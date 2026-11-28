@@ -32,7 +32,12 @@
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
     const headerBottom = header.offsetTop + header.offsetHeight;
     const top = masonryGridTop - outer;
-    return Math.max(0, top - headerBottom < from ? top - headerBottom : top);
+    if (headerFollowMedia.matches) return Math.max(0, top - headerBottom < from ? top - headerBottom : top);
+    // PC and tablet: going up does not bring the header back in the middle zone (owner 2026-11-22), so leave room for it only
+    // where it will show; guessing "up = header back" left a header-tall gap on the first press (owner 2026-11-28).
+    const middle = (y) => y > innerHeight * 0.5 && y < document.documentElement.scrollHeight - innerHeight * 1.25;
+    const shown = !middle(top) || (!header.classList.contains("is-hidden") && top - from <= 150);
+    return Math.max(0, shown ? top - headerBottom : top);
   };
   const dialog = document.querySelector("#site-menu");
   const openButton = document.querySelector("[data-menu-open]");

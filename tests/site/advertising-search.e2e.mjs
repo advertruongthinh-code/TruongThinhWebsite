@@ -758,6 +758,14 @@ for (const viewport of [WIDE, PHONE]) {
           assert(Math.abs((await scrollNow()) - settled) <= 2, `press ${press} keeps the page at ${settled}`);
           await atGridTop();
         }
+        // Wheeled down past it, one press glides back up to the right stop at once: on PC the header does not come back going up,
+        // so no gap is left for it (owner 2026-11-28, the stop with a header-tall gap).
+        await page.mouse.move(viewport.width / 2, viewport.height / 2);
+        await page.mouse.wheel(0, 1500);
+        await page.waitForTimeout(1500);
+        await page.click(".search-bar [type=submit]");
+        await page.waitForTimeout(1200);
+        await atGridTop();
         await context.close();
       } finally {
         await browser.close();
