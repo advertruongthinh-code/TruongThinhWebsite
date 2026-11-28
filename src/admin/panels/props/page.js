@@ -10,7 +10,7 @@ import { PROJECT_TYPES, SECTOR_LABEL } from "../../lib/scripts/site/block-pages.
 import { fullErrors, shapeErrors } from "../../lib/src/cms/contract.mjs";
 import { explain, fitMessage } from "../../lib/src/cms/errors-vi.mjs";
 import { LAYOUTS, expandLayout } from "../../lib/src/cms/layouts.mjs";
-import { blockTexts, fitCrops, kindOf, layoutChoices, pageMedia, relayout } from "../../lib/src/cms/page-model.mjs";
+import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../lib/src/cms/page-model.mjs";
 import { viewData } from "../../lib/src/cms/preview-data.mjs";
 
 const TABS = [["info", "Thông tin"], ["media", "Media của bài"], ["layout", "Layout"], ["missing", "Còn thiếu"]];
@@ -185,14 +185,32 @@ export function mountPageProps(root) {
     });
   }
 
+  // One block of the mini page in the Layout thumbnail: text is grey lines, every media frame a box in its real arrangement.
+  const skLine = (kind = "") => h("i", { className: `sk-line${kind}` });
+  const skFrame = (large) => h("i", { className: `sk-frame${large ? " is-large" : ""}` });
+  const skRow = (kind, ...children) => h("span", { className: `sk-row ${kind}` }, ...children);
+  function sketchBlock({ type, extra, frames }) {
+    if (type === "paragraph") return [skLine(), skLine(" is-short")];
+    if (type === "section-title") return skLine(" is-title");
+    if (type === "quote") return skLine(" is-quote");
+    if (type === "facts-grid") return skRow("is-facts", skLine(), skLine());
+    if (type === "hero-project") return skRow("is-hero", skFrame());
+    if (type === "media-text") return skRow("is-text", skFrame(), h("span", { className: "sk-col" }, skLine(), skLine(), skLine(" is-short")));
+    if (type === "media-single") return skRow(`is-single is-${extra}`, skFrame());
+    if (type === "media-pair") return skRow("is-pair", skFrame(extra === "left-large"), skFrame(extra === "right-large"));
+    if (type === "media-carousel") return skRow("is-carousel", Array.from({ length: frames }, () => skFrame()), h("b", {}, String(frames)));
+    return skLine();
+  }
+
   function layoutTab() {
     const kind = kindOf(s.record.type);
+    const withQuote = s.data.blocks.some((block) => block.type === "quote");
     return [
       s.data.layout === "legacy" && h("button", { type: "button", className: "layout is-current", disabled: true }, h("strong", {}, "Bố cục riêng (trang có trước CMS)")),
       ...layoutChoices(kind, s.media.length).map((choice) => h("button", {
         type: "button", className: `layout${choice.id === s.data.layout ? " is-current" : ""}`, disabled: !choice.open, "aria-pressed": String(choice.id === s.data.layout),
         onclick: () => { typing = false; session.setMedia(s.media, choice.id); },
-      }, h("span", { className: "layout__thumb", "aria-hidden": "true" }, ...LAYOUTS[choice.id].chain.map((block) => h("i", { className: block.min === undefined ? "is-text" : "is-media" }))),
+      }, h("span", { className: "layout__thumb", "aria-hidden": "true" }, layoutSketch(choice.id, s.media.length, withQuote).flatMap(sketchBlock)),
       h("strong", {}, layoutName(choice.id)), choice.note && h("small", {}, choice.note))),
       hasOptionalQuote() && h("label", { className: "switch" }, h("input", { type: "checkbox", checked: s.data.blocks.some((block) => block.type === "quote"), onchange: (event) => setQuote(event.target.checked) }), "Có trích dẫn"),
     ];
