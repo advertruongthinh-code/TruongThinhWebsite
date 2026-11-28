@@ -53,6 +53,9 @@ test("layoutSketch draws the chain with real frame counts, clamped into the layo
   assert.equal(layoutSketch("news-6-11", 6, false).some((block) => block.type === "quote"), false);
   assert.equal(layoutSketch("news-6-11", 6, true).some((block) => block.type === "quote"), true);
   assert.equal(layoutSketch("project-4-5", 4, false).some((block) => ["project-slider", "cta-arrow", "contact-quick"].includes(block.type)), false);
+  assert.deepEqual(layoutSketch("news-2-5", 9, false), layoutSketch("news-2-5", 5, false), "above max draws the maximum");
+  assert.equal(layoutSketch("news-12-16", 13, false).filter((block) => block.type === "media-pair").at(-1).extra, "right-large");
+  for (const id of Object.keys(LAYOUTS)) for (let count = 0; count <= 40; count += 1) assert.ok(layoutSketch(id, count, true).length > 0, `${id} at ${count}`);
 });
 
 test("fitCrops gives a new placement a centred crop at the nearest allowed ratio, one ratio per equal pair", async () => {

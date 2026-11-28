@@ -188,17 +188,17 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
   }
 
   // One block of the mini page in the Layout thumbnail: text is grey lines, every media frame a box in its real arrangement.
-  const skLine = (kind = "") => h("i", { className: `sk-line${kind}` });
+  const skLine = (mod) => h("i", { className: mod ? `sk-line is-${mod}` : "sk-line" });
   const skFrame = (large) => h("i", { className: `sk-frame${large ? " is-large" : ""}` });
-  const skRow = (kind, ...children) => h("span", { className: `sk-row ${kind}` }, ...children);
+  const skRow = (mod, ...children) => h("span", { className: `sk-row ${mod}`.trim() }, ...children);
   function sketchBlock({ type, extra, frames }) {
-    if (type === "paragraph") return [skLine(), skLine(" is-short")];
-    if (type === "section-title") return skLine(" is-title");
-    if (type === "quote") return skLine(" is-quote");
+    if (type === "paragraph") return [skLine(), skLine("short")];
+    if (type === "section-title") return skLine("title");
+    if (type === "quote") return skLine("quote");
     if (type === "facts-grid") return skRow("is-facts", skLine(), skLine());
     if (type === "hero-project") return skRow("is-hero", skFrame());
-    if (type === "media-text") return skRow("is-text", skFrame(), h("span", { className: "sk-col" }, skLine(), skLine(), skLine(" is-short")));
-    if (type === "media-single") return skRow(`is-single is-${extra}`, skFrame());
+    if (type === "media-text") return skRow("", skFrame(), h("span", { className: "sk-col" }, skLine(), skLine(), skLine("short")));
+    if (type === "media-single") return skRow(`is-${extra}`, skFrame());
     if (type === "media-pair") return skRow("is-pair", skFrame(extra === "left-large"), skFrame(extra === "right-large"));
     if (type === "media-carousel") return skRow("is-carousel", Array.from({ length: frames }, () => skFrame()), h("b", {}, String(frames)));
     return skLine();
@@ -214,7 +214,7 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
         onclick: () => { typing = false; session.setMedia(s.media, choice.id); },
       }, h("span", { className: "layout__thumb", "aria-hidden": "true" }, layoutSketch(choice.id, s.media.length, withQuote).flatMap(sketchBlock)),
       h("strong", {}, layoutName(choice.id)), choice.note && h("small", {}, choice.note))),
-      hasOptionalQuote() && h("label", { className: "switch" }, h("input", { type: "checkbox", checked: s.data.blocks.some((block) => block.type === "quote"), onchange: (event) => setQuote(event.target.checked) }), "Có trích dẫn"),
+      hasOptionalQuote() && h("label", { className: "switch" }, h("input", { type: "checkbox", checked: withQuote, onchange: (event) => setQuote(event.target.checked) }), "Có trích dẫn"),
     ];
   }
 
