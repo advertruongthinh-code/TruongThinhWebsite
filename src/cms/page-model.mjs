@@ -28,6 +28,23 @@ export function layoutChoices(kind, count) {
   }));
 }
 
+const SIGNATURE = /^([a-z-]+)(?::([a-z0-9-]+))?(?:#(\d+))?$/;
+
+// Blocks every layout of a kind ends with: the Layout tab thumbnail leaves them out so the layouts differ at a glance.
+const SHARED_END = new Set(["contact-quick", "news-cards", "cta-arrow", "project-slider"]);
+
+// What the Layout tab thumbnail draws for `layoutId` (R4): the block chain top to bottom, the page's media count clamped into the
+// layout's range so each media block shows its real number of frames; the optional quote only when the page has one.
+export function layoutSketch(layoutId, count, withQuote) {
+  const { min, max } = LAYOUTS[layoutId];
+  return expandLayout(layoutId, Math.min(max, Math.max(min, count))).blocks
+    .map(({ signature, optional }) => {
+      const [, type, extra, frames] = SIGNATURE.exec(signature);
+      return { type, extra, frames: frames === undefined ? 0 : Number(frames), optional };
+    })
+    .filter(({ type, optional }) => !SHARED_END.has(type) && (!optional || withQuote));
+}
+
 const empty = () => ({ vi: "", en: "" });
 // A block the new layout needs that the page had none of: text empty, so the Còn thiếu tab lists it.
 const DEFAULTS = {
@@ -40,7 +57,6 @@ const DEFAULTS = {
   "contact-quick": () => ({ title: empty() }),
   "cta-arrow": () => ({ text: empty(), hrefVi: "/", hrefEn: "/en/" }),
 };
-const SIGNATURE = /^([a-z-]+)(?::([a-z0-9-]+))?(?:#(\d+))?$/;
 
 // The block list of `layoutId` holding `media` (items of pageMedia), or { error } when the count does not fit. Blocks of the same
 // type keep their text and id in order; media blocks take media in chain order; `quote` stays only if the page has one.

@@ -37,13 +37,37 @@
 .picker__tile img { width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; object-fit: cover; }
 .picker__tile span { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 
-.layout { display: grid; gap: 4px; width: 100%; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-align: left; }
+.layout { display: grid; align-content: start; gap: 4px 12px; width: 100%; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-align: left; }
+.layout:has(.layout__thumb) { grid-template-columns: 80px 1fr; grid-template-rows: auto auto 1fr; }
+.layout__thumb ~ * { grid-column: 2; }
 .layout.is-current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .layout small { color: var(--muted); }
-.layout__thumb { display: flex; align-items: flex-end; gap: 2px; height: 22px; }
-.layout__thumb i { flex: 1; min-width: 2px; border-radius: 1px; background: var(--line); }
-.layout__thumb i.is-text { height: 6px; }
-.layout__thumb i.is-media { height: 22px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+/* Layout thumbnail: a mini page read top to bottom; grey lines are text, boxes are media frames in their real count and arrangement. */
+.layout__thumb { grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 3px; padding: 6px 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); }
+.sk-line { display: block; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--muted) 55%, transparent); }
+.sk-line.is-short { width: 70%; }
+.sk-line.is-title { width: 60%; height: 4px; background: var(--muted); }
+.sk-line.is-quote { width: 80%; margin-left: 4px; box-shadow: -3px 0 0 var(--accent); }
+.sk-row { position: relative; display: flex; gap: 2px; overflow: hidden; }
+.sk-col { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 3px; }
+.sk-frame { display: block; flex: 1; height: 15px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 60%, transparent); }
+.sk-frame.is-large { flex: 2; }
+.sk-frame.is-slide { background: var(--warn-line); }
+/* Colour key above the Layout thumbnails: one sample of each mark with its name. */
+.layout-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.layout-key > span { display: flex; align-items: center; gap: 6px; }
+.layout-key .sk-row { width: 18px; }
+.layout-key .sk-frame { height: 10px; }
+.layout-key .sk-line { flex: 1; }
+.sk-row.is-hero .sk-frame { height: 28px; }
+.sk-row.is-wide .sk-frame { height: 22px; }
+.sk-row.is-left-2-3 .sk-frame, .sk-row.is-right-2-3 .sk-frame { flex: 0 0 66%; }
+.sk-row.is-right-2-3 { justify-content: flex-end; }
+.sk-row.is-pair .sk-frame { height: 13px; }
+.sk-row.is-facts { gap: 6px; }
+.sk-row.is-facts .sk-line { flex: 1; }
+.sk-row.is-carousel .sk-frame { flex: 0 0 30%; height: 12px; }
+.sk-row.is-carousel b { position: absolute; top: 0; right: 0; padding: 0 2px; border-radius: 1px; background: var(--card); color: var(--ink); font-size: 9px; line-height: 12px; }
 .switch { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 
 .problem { width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: none; text-align: left; }

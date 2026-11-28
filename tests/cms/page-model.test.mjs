@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LAYOUTS, layoutErrors } from "../../src/cms/layouts.mjs";
 import { ratioErrors } from "../../src/cms/ratios.mjs";
-import { blockTexts, fitCrops, kindOf, layoutChoices, pageMedia, relayout } from "../../src/cms/page-model.mjs";
+import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../src/cms/page-model.mjs";
 
 const item = (n) => ({ image: { mediaId: `m${n}`, crop: [0, 0, 1200, 800] } });
 const media = (count) => Array.from({ length: count }, (_, n) => item(n));
@@ -44,6 +44,18 @@ test("layoutChoices opens by count and words what is missing or too much (R4)", 
   assert.equal(layoutChoices("news", 7).find((row) => row.id === "news-2-5").note, "bớt 2 media hoặc chọn layout lớn hơn");
   assert.equal(layoutChoices("news", 1).find((row) => row.id === "news-2-5").open, true, "the lowest layout always opens");
   assert.equal(kindOf("project"), "projects");
+});
+
+test("layoutSketch draws the chain with real frame counts, clamped into the layout, without the shared end blocks (R4)", () => {
+  const two = layoutSketch("news-2-5", 2, false);
+  assert.deepEqual(two.map((block) => block.type), ["paragraph", "media-single", "paragraph", "media-single"], "the empty pair drops with its paragraph");
+  assert.deepEqual(layoutSketch("news-6-11", 3, false).filter((block) => block.frames).map((block) => block.frames), [1, 2, 1, 2], "below min draws the minimum");
+  assert.equal(layoutSketch("news-6-11", 6, false).some((block) => block.type === "quote"), false);
+  assert.equal(layoutSketch("news-6-11", 6, true).some((block) => block.type === "quote"), true);
+  assert.equal(layoutSketch("project-4-5", 4, false).some((block) => ["project-slider", "cta-arrow", "contact-quick"].includes(block.type)), false);
+  assert.deepEqual(layoutSketch("news-2-5", 9, false), layoutSketch("news-2-5", 5, false), "above max draws the maximum");
+  assert.equal(layoutSketch("news-12-16", 13, false).filter((block) => block.type === "media-pair").at(-1).extra, "right-large");
+  for (const id of Object.keys(LAYOUTS)) for (let count = 0; count <= 40; count += 1) assert.ok(layoutSketch(id, count, true).length > 0, `${id} at ${count}`);
 });
 
 test("fitCrops gives a new placement a centred crop at the nearest allowed ratio, one ratio per equal pair", async () => {
