@@ -41,8 +41,8 @@ const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 const errors = [];
 
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, routes = {}, colorScheme = "light" } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: touch });
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(String(error)));
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
@@ -406,7 +406,7 @@ try {
   await page.context().close();
 
   // R3 Gherkin: a 768px window starts with both side edges collapsed; opening the left then the right one collapses the left.
-  page = await open({ width: 768, height: 1024, touch: true });
+  page = await open({ width: 768, height: 1024 });
   await page.locator(".dv-groupview[data-edge]").first().waitFor();
   await page.waitForTimeout(600);
   assert.deepEqual(await layoutOf(page), ["bottom[thu]: Còn thiếu,Trạng thái,Nhật ký,Thùng rác", "left[thu]: Nội dung,Media", "right[thu]: Thuộc tính,Nháp", "ws: Xem trước"]);
@@ -419,7 +419,7 @@ try {
   assert.ok(narrow.includes("left[thu]: Nội dung,Media") && narrow.includes("right: Thuộc tính,Nháp"), "the left edge gave way");
   assert.ok(await page.locator('.dv-groupview[data-edge=""]').first().evaluate((node) => node.getBoundingClientRect().right <= document.querySelector(".dv-grid-view").getBoundingClientRect().right + 1), "the workspace is not cut");
   await shot(page, "15-768-mo-phai");
-  // Turning the tablet to a narrower window collapses open edges until the workspace fits.
+  // Shrinking back to a narrower window collapses open edges until the workspace fits.
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.waitForTimeout(400);
   await edgeTab(page, "Nội dung").click();
@@ -487,22 +487,23 @@ try {
   await page.getByText("Phiên đăng nhập hết hạn. Tải lại trang.").waitFor();
   await page.context().close();
 
-  // (e) Phones get the note, tablets and PCs the editor. The screen's short side decides, so a tablet whose keyboard
-  // shrinks the window still keeps the editor.
-  const note = "CMS chỉ dùng trên máy tính hoặc máy tính bảng. Hãy mở lại bằng PC hoặc tablet.";
+  // (e) Only a PC opens the editor: a touch-first device (phone or tablet, any orientation, keyboard or not) or a window under
+  // 600px gets the note; a low-resolution PC screen stays allowed.
+  const note = "CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.";
   for (const [label, size, blocked] of [
     ["phone portrait", { width: 390, height: 844, touch: true }, true],
     ["phone landscape", { width: 844, height: 390, touch: true }, true],
-    ["iOS phone landscape, screen keeps portrait order", { width: 844, height: 390, screen: { width: 390, height: 844 }, touch: true }, true],
-    ["PC window under 600px", { width: 500, height: 900, screen: { width: 1920, height: 1080 } }, true],
+    ["tablet portrait", { width: 768, height: 1024, touch: true, mobile: false }, true],
+    ["tablet landscape", { width: 1366, height: 1024, touch: true, mobile: false }, true],
+    ["PC window 599px", { width: 599, height: 900, screen: { width: 1920, height: 1080 } }, true],
+    ["PC window 600px", { width: 600, height: 900, screen: { width: 1920, height: 1080 } }, false],
     ["low-resolution PC screen", { width: 1024, height: 500, screen: { width: 1024, height: 576 } }, false],
-    ["tablet portrait", { width: 768, height: 1024, touch: true }, false],
-    ["tablet landscape, keyboard open", { width: 1024, height: 420, screen: { width: 1024, height: 768 }, touch: true }, false],
+    ["PC window 768px", { width: 768, height: 900, screen: { width: 1920, height: 1080 } }, false],
   ]) {
     page = await open(size);
     assert.equal(await page.getByText(note).isVisible(), blocked, label);
     assert.equal(await page.locator(".dock").isVisible(), !blocked, label);
-    await shot(page, `${blocked ? "phone" : "tablet"}-${label.replace(/\W+/g, "-")}`);
+    await shot(page, `${blocked ? "chan" : "pc"}-${label.replace(/\W+/g, "-")}`);
     await page.context().close();
   }
 
