@@ -37,8 +37,9 @@
 .picker__tile img { width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; object-fit: cover; }
 .picker__tile span { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 
-.layout { display: grid; grid-template-columns: 80px 1fr; align-content: start; gap: 4px 12px; width: 100%; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-align: left; }
-.layout > :not(.layout__thumb) { grid-column: 2; }
+.layout { display: grid; align-content: start; gap: 4px 12px; width: 100%; margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-align: left; }
+.layout:has(.layout__thumb) { grid-template-columns: 80px 1fr; }
+.layout__thumb ~ * { grid-column: 2; }
 .layout.is-current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .layout small { color: var(--muted); }
 /* Layout thumbnail: a mini page read top to bottom; grey lines are text, boxes are media frames in their real count and arrangement. */
