@@ -477,6 +477,13 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
       });
     });
     assert(fits, "note fits the bar");
+    // The note's backing stays off the bar's 1px border, which it greyed at 125% screen scale (owner 2026-11-28).
+    const clear = await page.evaluate(() => {
+      // Layout boxes, not the screen rect: the note may still be sliding in.
+      const note = document.querySelector(".search-bar [data-search-note]");
+      return note.offsetTop >= 2 && note.offsetParent.clientHeight - note.offsetTop - note.offsetHeight >= 2;
+    });
+    assert(clear, "note keeps off the border");
     await page.click(".search-bar [data-search-note] button");
     await page.waitForTimeout(1500); // a fast second error lands while the first note still fades out
     assert.equal(calls, 2, "Try again asks the server again");

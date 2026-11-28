@@ -63,7 +63,7 @@ chữ trắng (vùng bấm 32px); thanh không cao thêm, không còn khay ảnh
 cũ ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)). Bỏ ảnh thì focus về nút ảnh. Phần tìm (1 ảnh gửi API) thuộc thread rà soát tìm kiếm ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)).
 
 **Thông báo.** ("Chưa thấy mẫu nào", thông báo về ảnh của R8, đang chậm, lỗi tìm): không còn khay, nên thông báo là một lớp chữ đè lên ô chữ (chữ khách gõ
-tạm trong suốt), trượt vào và ra như chữ gợi ý, chữ `ink` đậm 600 để khác chữ gợi ý; 4 giây rồi chữ khách gõ hiện lại. Khách gõ hoặc bấm vào ô thì thông báo tắt
+tạm trong suốt), trượt vào và ra như chữ gợi ý, chữ `ink` đậm 600 để khác chữ gợi ý; lớp này cách mép trên, dưới ô chữ 2px để nền không đè viền 1px của thanh (owner 2026-11-28); 4 giây rồi chữ khách gõ hiện lại. Khách gõ hoặc bấm vào ô thì thông báo tắt
 ngay. Đang chậm và lỗi tìm ([Tìm kiếm R6](advertising-search.md#r6-chờ-dự-phòng-và-lỗi)): thông báo ở lại tới khi khách làm gì đó, cuối ô chữ có nút icon vòng xoay 40px như nút ảnh, nhãn `aria-label`/`title` "Thử lại" / "Try again" (owner 2026-11-23, thay nút chữ). Câu ngắn
 như chữ gợi ý: vừa nguyên ô chữ phone 360px (khoảng 157px), câu có nút thử lại vừa phần còn lại (khoảng 107px): "Tìm ảnh chậm" / "Image is slow", "Lỗi tìm kiếm" /
 "Search error", "Lỗi tìm ảnh" / "Image error", "Ảnh lỗi, thử JPG" / "Bad image, try JPG", "File chưa hỗ trợ" / "File not supported", "Ảnh cần dưới 25 MB" /
