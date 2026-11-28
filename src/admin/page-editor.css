@@ -52,6 +52,13 @@
 .sk-col { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 3px; }
 .sk-frame { display: block; flex: 1; height: 15px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 60%, transparent); }
 .sk-frame.is-large { flex: 2; }
+.sk-frame.is-slide { background: var(--warn-line); }
+/* Colour key above the Layout thumbnails: one sample of each mark with its name. */
+.layout-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.layout-key > span { display: flex; align-items: center; gap: 6px; }
+.layout-key .sk-row { width: 18px; }
+.layout-key .sk-frame { height: 10px; }
+.layout-key .sk-line { flex: 1; }
 .sk-row.is-hero .sk-frame { height: 28px; }
 .sk-row.is-wide .sk-frame { height: 22px; }
 .sk-row.is-left-2-3 .sk-frame, .sk-row.is-right-2-3 .sk-frame { flex: 0 0 66%; }

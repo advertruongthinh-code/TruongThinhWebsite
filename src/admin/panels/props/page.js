@@ -189,7 +189,7 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
 
   // One block of the mini page in the Layout thumbnail: text is grey lines, every media frame a box in its real arrangement.
   const skLine = (mod) => h("i", { className: mod ? `sk-line is-${mod}` : "sk-line" });
-  const skFrame = (large) => h("i", { className: `sk-frame${large ? " is-large" : ""}` });
+  const skFrame = (mod) => h("i", { className: mod ? `sk-frame is-${mod}` : "sk-frame" });
   const skRow = (mod, ...children) => h("span", { className: `sk-row ${mod}`.trim() }, ...children);
   function sketchBlock({ type, extra, frames }) {
     if (type === "paragraph") return [skLine(), skLine("short")];
@@ -199,15 +199,17 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
     if (type === "hero-project") return skRow("is-hero", skFrame());
     if (type === "media-text") return skRow("", skFrame(), h("span", { className: "sk-col" }, skLine(), skLine(), skLine("short")));
     if (type === "media-single") return skRow(`is-${extra}`, skFrame());
-    if (type === "media-pair") return skRow("is-pair", skFrame(extra === "left-large"), skFrame(extra === "right-large"));
-    if (type === "media-carousel") return skRow("is-carousel", Array.from({ length: frames }, () => skFrame()), h("b", {}, String(frames)));
+    if (type === "media-pair") return skRow("is-pair", skFrame(extra === "left-large" && "large"), skFrame(extra === "right-large" && "large"));
+    if (type === "media-carousel") return skRow("is-carousel", Array.from({ length: frames }, () => skFrame("slide")), h("b", {}, String(frames)));
     return skLine();
   }
 
   function layoutTab() {
     const kind = kindOf(s.record.type);
     const withQuote = s.data.blocks.some((block) => block.type === "quote");
+    const key = (sample, label) => h("span", {}, h("span", { className: "sk-row", "aria-hidden": "true" }, sample), label);
     return [
+      h("p", { className: "layout-key" }, key(skFrame(), "Ảnh"), key(skFrame("slide"), "Slider (số ảnh ở góc)"), key(skLine(), "Chữ")),
       s.data.layout === "legacy" && h("button", { type: "button", className: "layout is-current", disabled: true }, h("strong", {}, "Bố cục riêng (trang có trước CMS)")),
       ...layoutChoices(kind, s.media.length).map((choice) => h("button", {
         type: "button", className: `layout${choice.id === s.data.layout ? " is-current" : ""}`, disabled: !choice.open, "aria-pressed": String(choice.id === s.data.layout),
