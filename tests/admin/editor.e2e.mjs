@@ -41,8 +41,8 @@ const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 const errors = [];
 
-async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, routes = {}, colorScheme = "light" } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: touch });
+async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(String(error)));
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
@@ -493,9 +493,10 @@ try {
   for (const [label, size, blocked] of [
     ["phone portrait", { width: 390, height: 844, touch: true }, true],
     ["phone landscape", { width: 844, height: 390, touch: true }, true],
-    ["tablet portrait", { width: 768, height: 1024, touch: true }, true],
-    ["tablet landscape", { width: 1366, height: 1024, touch: true }, true],
-    ["PC window under 600px", { width: 500, height: 900, screen: { width: 1920, height: 1080 } }, true],
+    ["tablet portrait", { width: 768, height: 1024, touch: true, mobile: false }, true],
+    ["tablet landscape", { width: 1366, height: 1024, touch: true, mobile: false }, true],
+    ["PC window 599px", { width: 599, height: 900, screen: { width: 1920, height: 1080 } }, true],
+    ["PC window 600px", { width: 600, height: 900, screen: { width: 1920, height: 1080 } }, false],
     ["low-resolution PC screen", { width: 1024, height: 500, screen: { width: 1024, height: 576 } }, false],
     ["PC window 768px", { width: 768, height: 900, screen: { width: 1920, height: 1080 } }, false],
   ]) {
