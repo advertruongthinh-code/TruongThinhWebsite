@@ -99,7 +99,7 @@ export function createDetailViewer({
   const geometryKey = () => {
     const styles = getComputedStyle(dialog);
     return [viewport.clientWidth, viewport.clientHeight, styles.paddingTop, styles.paddingRight,
-      styles.paddingBottom, styles.paddingLeft, thumbs?.offsetWidth].join(":");
+      styles.paddingBottom, styles.paddingLeft, thumbs?.offsetHeight].join(":");
   };
   const updateVisibleControls = () => {
     const { top, left, height, width } = getVisibleViewport();
