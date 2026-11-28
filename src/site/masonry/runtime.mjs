@@ -4160,16 +4160,12 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     node.toggleAttribute("data-fade-start", before > 1);
     node.toggleAttribute("data-fade-end", after > 1);
   };
-  // A thumbnail strip scrolls along one axis: the primary's row across, the viewer's column down (owner 2026-11-14).
-  const stripVertical = (strip) => strip.scrollHeight - strip.clientHeight > strip.scrollWidth - strip.clientWidth;
-  const stripScroll = (strip) => (stripVertical(strip)
-    ? { start: strip.scrollTop, room: strip.scrollHeight - strip.clientHeight }
-    : { start: strip.scrollLeft, room: strip.scrollWidth - strip.clientWidth });
+  // Every thumbnail strip is one row that scrolls across (owner 2026-11-24).
   const syncScrollHints = () => {
     for (const strip of [photoMediaThumbs, photoViewerThumbs]) {
       if (!strip) continue;
-      const { start, room } = stripScroll(strip);
-      syncScrollFade(strip, start, room - start);
+      const room = strip.scrollWidth - strip.clientWidth;
+      syncScrollFade(strip, strip.scrollLeft, room - strip.scrollLeft);
     }
     if (!photoDescriptionScroll) return;
     const { scrollTop, scrollHeight, clientHeight } = photoDescriptionScroll;
@@ -4185,25 +4181,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   if (photoDescriptionScroll) [photoDescriptionScroll, photoDescription].forEach((node) => scrollHintObserver.observe(node));
   if (photoViewerThumbs) scrollHintObserver.observe(photoViewerThumbs);
   photoViewerThumbs?.addEventListener("scroll", syncScrollHints, { passive: true, signal: controller.signal });
-  // The viewer thumbnail strip hides itself when the mouse is still for 3s; moving the mouse or pressing a key shows it again. Mouse over the strip or keyboard
-  // focus inside the strip keeps it visible (owner 2026-10-26).
-  let viewerThumbsTimer = 0;
-  const wakeViewerThumbs = () => {
-    photoViewerThumbs?.removeAttribute("data-viewer-idle");
-    clearTimeout(viewerThumbsTimer);
-    viewerThumbsTimer = setTimeout(() => {
-      if (!photoViewerThumbs?.matches(":hover, :has(:focus-visible)")) {
-        photoViewerThumbs?.setAttribute("data-viewer-idle", "");
-      }
-    }, 3000);
-  };
-  photoExpand?.addEventListener("click", wakeViewerThumbs, { signal: controller.signal });
-  photoDialog?.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "mouse") wakeViewerThumbs();
-  }, { signal: controller.signal });
   // Left/right arrows change media like clicking a thumbnail; when the image is zoomed the viewer uses arrows to pan the image (preventDefault).
   photoDialog?.addEventListener("keydown", (event) => {
-    wakeViewerThumbs();
     if (event.defaultPrevented || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
       || event.target.matches("input")) return;
     event.preventDefault();
@@ -4217,10 +4196,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       if (!button || !node.clientWidth) continue;
       const strip = node.getBoundingClientRect();
       const box = button.getBoundingClientRect();
-      const [start, end, size] = stripVertical(node) ? ["top", "bottom", "height"] : ["left", "right", "width"];
-      const fade = (name) => node.hasAttribute(name) ? box[size] : 0;
-      if (box[start] >= strip[start] + fade("data-fade-start") - 1 && box[end] <= strip[end] - fade("data-fade-end") + 1) continue;
-      node.scrollBy({ [start]: box[start] + box[size] / 2 - strip[start] - strip[size] / 2, behavior: reduced ? "auto" : "smooth" });
+      const fade = (name) => node.hasAttribute(name) ? box.width : 0;
+      if (box.left >= strip.left + fade("data-fade-start") - 1 && box.right <= strip.right - fade("data-fade-end") + 1) continue;
+      node.scrollBy({ left: box.left + box.width / 2 - strip.left - strip.width / 2, behavior: reduced ? "auto" : "smooth" });
     }
   };
   const renderSuggestionLinks = (browse, english) => {
