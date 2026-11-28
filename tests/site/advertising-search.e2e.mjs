@@ -435,6 +435,26 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
   }
 });
 
+test("R6: the same words again reuse the last answer, so pressing search twice does not spend the Worker rate limit", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, WIDE, PAGE, { status: 200 });
+    let calls = 0;
+    page.on("request", (request) => request.url().endsWith("/api/search") && calls++);
+    await search(page, "hộp đèn");
+    await announced(page, /kết quả/);
+    await page.click(".search-bar [type=submit]");
+    await page.waitForTimeout(1500);
+    assert.equal(calls, 1, "one server call for the same words");
+    await search(page, "chữ nổi");
+    await announced(page, /kết quả cho “chữ nổi”/);
+    assert.equal(calls, 2, "new words ask the server");
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 test("R6 at 384px: server trouble keeps keyword results with a short note and Try again; no keyword match says trouble and stays put", async () => {
   const browser = await launchBrowser();
   try {
@@ -721,6 +741,16 @@ for (const viewport of [WIDE, PHONE]) {
         await page.waitForTimeout(800);
         await search(page, "hộp đèn");
         await atGridTop();
+        // Pressing search again where the page already stands keeps it there (owner 2026-11-28: on PC it alternated between two stops).
+        const scrollNow = () => page.evaluate(() => Math.round(window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY));
+        await page.waitForTimeout(800);
+        const settled = await scrollNow();
+        for (let press = 1; press <= 2; press++) {
+          await page.click(".search-bar [type=submit]");
+          await page.waitForTimeout(1200);
+          assert(Math.abs((await scrollNow()) - settled) <= 2, `press ${press} keeps the page at ${settled}`);
+          await atGridTop();
+        }
         await context.close();
       } finally {
         await browser.close();
