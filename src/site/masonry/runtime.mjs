@@ -4034,6 +4034,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // results (new or the same again); for a chip or clearing only when the shorter grid left the CTA in view. Two frames let the slide and site:layout land first.
   const glideToGrid = (always) => requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!always && !(gridCta && gridCta.getBoundingClientRect().top < innerHeight)) return;
+    // Already at the grid top with the header as it is now: stay, or repeated searches step between the header-in and header-out stops.
+    const header = document.querySelector("[data-site-header]");
+    const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
+    if (header && Math.abs(grid.getBoundingClientRect().top - Math.max(0, header.getBoundingClientRect().bottom) - outer) <= 1) return;
     const y = getLogicalScroll();
     const target = scroll?.masonryTop?.(y);
     // In step with the cards sliding to their new places: --dur-card (search-bar R9, owner 2026-11-23).

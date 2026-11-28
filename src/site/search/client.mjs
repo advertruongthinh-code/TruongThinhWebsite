@@ -16,6 +16,9 @@ export function createClient(ui) {
   let timers = [];
   let inSearch = false;
   let lastText = "";
+  // The last good text answer: the same words again (the search button pressed twice) reuse it instead of spending one of the
+  // 30 text searches a minute the Worker allows each visitor (wrangler.static.toml); a rate-limit answer showed "Search error".
+  let lastAnswer = null;
   let lastImages = 0;
   // Set by any scroll, tap or key after the keyword results showed: late vector results then wait for a click instead of moving
   // the grid under the visitor. Untouched, the late results replace the keyword ones, so a query ends on the same list however
@@ -99,8 +102,8 @@ export function createClient(ui) {
         }
       }, cfg.timing.textWaitMs));
     }
-    let data = null;
-    try {
+    let data = !images.length && lastAnswer?.text === text ? lastAnswer.data : null;
+    if (!data) try {
       const response = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -126,6 +129,7 @@ export function createClient(ui) {
       if (!offered) ui.announce(`${copy.results(ids.length, text || copy.imageCount(images.length))}. ${note}`);
       return true;
     }
+    if (!images.length) lastAnswer = { text, data };
     ui.notice("");
     const ranked = rankSearch({ inputs: data.inputs, keyword, config: cfg, catalogOrder: order, productOf });
     if (shown) {

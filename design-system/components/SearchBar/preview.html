@@ -349,7 +349,9 @@ body.is-detail .search-host {
 .search-bar__hint,
 .search-bar__note {
   position: absolute;
-  inset: 0;
+  /* 2px off the field's top and bottom: its paper backing, a composited layer at 125% or 150% screen scale, greyed the bar's 1px
+     border along the field (owner 2026-11-28). The input text sits in the middle, so it stays covered. */
+  inset: 2px 0;
   pointer-events: none;
   /* The sliding tip runs on the compositor, where the field's overflow clip did not hold: the old tip showed above the block. */
   clip-path: inset(0);

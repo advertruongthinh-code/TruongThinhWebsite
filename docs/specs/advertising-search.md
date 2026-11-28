@@ -155,6 +155,8 @@ Máy chủ lỗi (lỗi, 429, chỉ mục `unavailable`, mất mạng, owner 202
 vì không có kết quả lúc này là do máy chủ, không phải chữ khách gõ. Không hiện lỗi kỹ thuật. Sửa chữ, thêm hoặc bỏ ảnh khi
 đang tìm thì huỷ request cũ (`AbortController`), lần mới nhất thắng; bỏ bớt ảnh sau khi có kết quả thì tự tìm lại sau 0,4
 giây. Bấm tìm khi chưa có chữ và ảnh thì chỉ đưa con trỏ vào ô chữ.
+Tìm lại đúng câu chữ vừa có kết quả (không ảnh) thì dùng lại điểm lần trước, không gọi Worker, để bấm tìm nhiều lần không tiêu giới hạn 30 lần/phút
+(2026-11-28: bấm lặp từng ra "Lỗi tìm kiếm"); lần lỗi không giữ lại nên "Thử lại" luôn hỏi lại máy chủ.
 
 ```gherkin
 Given Worker trả sau 2 giây
