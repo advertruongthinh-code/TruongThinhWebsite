@@ -66,8 +66,6 @@ Bảng cũng mở nhóm mép chứa nó.
 | Cửa sổ hẹp hơn mốc này thì mép trái, phải mở đầu ở dạng thu (lần đầu và Bố cục mặc định) | 1024px |
 | Mở một mép mà nhóm con hẹp nhất của workspace sẽ dưới 320px | Mép bên kia tự thu |
 
-Trên màn hình cảm ứng (tablet), kéo tab bằng cách giữ lâu rồi kéo, để vuốt cuộn không bị hiểu nhầm thành kéo.
-
 ```gherkin
 Given bố cục mặc định ở cửa sổ 1440px, mép trái đang mở 280px
 When kéo đường chia của mép trái còn 150px
@@ -166,7 +164,7 @@ Theo [CMS UI](cms.md#ui) và `editor.css`; tab giữ DOM `dv-default-tab` để 
 | R | Test hoặc command |
 | --- | --- |
 | R1, R4 | `tests/admin/editor.e2e.mjs` (ghim, hoàn tác bố cục) |
-| R2, R3 | `tests/admin/editor.e2e.mjs` (chặn thả giữa workspace và mép, tab icon và chữ theo mép, bấm mở và thu, tự thu dưới 170px, cửa sổ 768px, bố cục cũ về mặc định); giữ lâu để kéo trên cảm ứng là hành vi sẵn của Dockview (chờ 250 ms) |
+| R2, R3 | `tests/admin/editor.e2e.mjs` (chặn thả giữa workspace và mép, tab icon và chữ theo mép, bấm mở và thu, tự thu dưới 170px, cửa sổ 768px, bố cục cũ về mặc định) |
 | R5 | cần: e2e tab tạm, tab giữ, chấm chưa lưu, chia cùng bản ghi và đồng bộ, khôi phục sau tải lại |
 | R6 | cần: e2e zoom và Vừa khung, toolbar đổi mép, cụm ngữ cảnh theo chỗ chọn |
 

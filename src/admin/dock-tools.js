@@ -326,7 +326,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
       group.api.setSize(position === "bottom" ? { height: size - missing } : { width: size - missing });
     }
   }
-  // After the window shrinks (tablet turned) or a wide saved layout loads in a narrow window, open edges collapse, right
+  // After the window shrinks or a wide saved layout loads in a narrow window, open edges collapse, right
   // first, until the workspace fits again (cms-dock R3).
   function fit() {
     for (const position of ["right", "left", "bottom"]) {
