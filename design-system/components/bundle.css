@@ -6688,8 +6688,8 @@ body.is-masonry-browse .site-footer {
   user-select: none;
 }
 
-/* The viewer keeps a margin around the fitted image (owner 2026-11-23): 48px, phones 24px. Tablet and PC put the strip beside the image,
-   phones lay it over the image because a column plus margins would leave the image too narrow (detail-viewer measureFit reads both). */
+/* The viewer keeps a margin around the fitted image (owner 2026-11-23): 48px, phones 24px. Tablet and PC keep the strip row clear of the image,
+   phones lay it over the image so the image keeps its height (detail-viewer measureFit reads both). */
 .detail-dialog {
   --viewer-margin: 48px;
   --viewer-dock: beside;
@@ -6699,7 +6699,6 @@ body.is-masonry-browse .site-footer {
 .detail-dialog {
   --dock-thumb: var(--thumb-base);
   --dock-inset: var(--viewer-margin);
-  --dock-top: var(--viewer-visible-top, 0px);
   --dock-bottom: var(--viewer-visible-bottom, 0px);
   --dock-left: var(--viewer-visible-left, 0px);
 }
@@ -6778,10 +6777,9 @@ body.is-masonry-browse .site-footer {
   pointer-events: auto;
 }
 
-/* Idle mouse in the viewer (owner 2026-10-26) or while the viewer opens and closes: the strip and its button slide out past the bottom. */
-.thumb-dock[data-viewer-idle],
+/* While the viewer opens and closes the strip and its button slide out past the bottom. The strip never hides on its own: the 3s idle-mouse hide
+   (owner 2026-10-26) is gone, only the toggle collapses it (owner 2026-11-28). */
 .detail-dialog:is([data-viewer-state="opening"], [data-viewer-state="closing"]) > .thumb-dock,
-.thumb-dock[data-viewer-idle] ~ .thumbs-toggle,
 .detail-dialog:is([data-viewer-state="opening"], [data-viewer-state="closing"]) > .thumbs-toggle {
   opacity: 0;
   visibility: hidden;
@@ -6793,7 +6791,6 @@ body.is-masonry-browse .site-footer {
   transition-duration: var(--dur-quick);
 }
 
-.thumb-dock[data-viewer-idle] ~ .thumbs-toggle,
 .detail-dialog:is([data-viewer-state="opening"], [data-viewer-state="closing"]) > .thumbs-toggle {
   translate: -50% 100%;
 }

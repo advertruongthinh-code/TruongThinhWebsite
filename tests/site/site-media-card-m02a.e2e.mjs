@@ -1500,9 +1500,9 @@ test("M02a viewer thumbnails slide from the video to the image and closing keeps
   });
 });
 
-// The viewer thumbnail row auto-hides when the mouse is still for 3s, moving the mouse shows it; the left/right arrows change media like clicking a thumbnail
-// (owner 2026-10-26).
-test("M02a viewer strip hides while the mouse rests and arrow keys step the media", async () => {
+// The viewer thumbnail row never hides or shows on its own (owner 2026-11-28 removed the 3s idle-mouse hide of 2026-10-26): it stays open while the mouse
+// rests and moves; only the toggle collapses it. The left/right arrows change media like clicking a thumbnail (owner 2026-10-26).
+test("M02a viewer strip stays open while the mouse rests and arrow keys step the media", async () => {
   await withPage("en", async (page) => {
     const card = await openFixture(page, "en", { videoCover: true, direct: true });
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter")
@@ -1510,22 +1510,29 @@ test("M02a viewer strip hides while the mouse rests and arrow keys step the medi
     await page.locator("[data-detail-expand]").click();
     await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState
       === "open");
-    const opacity = () => page.locator("[data-detail-viewer-thumbs]")
-      .evaluate((node) => Number(getComputedStyle(node).opacity));
+    const shown = () => page.locator("[data-detail-viewer-thumbs]").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { opacity: Number(style.opacity), visibility: style.visibility, translate: style.translate };
+    });
     // The strip slides in once the opening morph ends (owner 2026-11-23).
     await settleTransitions(page);
-    assert.equal(await opacity(), 1, "the strip shows when the viewer opens");
-    // The `data-viewer-idle` state signal is set by the runtime 3s timer; wait for it then wait for the fade to finish.
-    const idle = (expected) => page.waitForFunction((expected) => document.querySelector("[data-detail-viewer-thumbs]")
-      .hasAttribute("data-viewer-idle") === expected, expected, { timeout: 10_000 });
-    await idle(true);
-    await settleTransitions(page);
-    assert.equal(await opacity(), 0, "the strip hides once the mouse rests for 3s");
+    const open = await shown();
+    assert.equal(open.opacity, 1, "the strip shows when the viewer opens");
+    // Watch the strip for longer than the old 3s idle timer: no state or style change while the mouse rests.
+    const changes = await page.locator("[data-detail-viewer-thumbs]").evaluate((node) => new Promise((resolve) => {
+      const seen = [];
+      const observer = new MutationObserver((records) => records.forEach((record) => seen.push(record.attributeName)));
+      observer.observe(node, { attributes: true, attributeFilter: ["data-viewer-idle", "hidden", "style"] });
+      const root = new MutationObserver(() => seen.push("data-thumbs-collapsed"));
+      root.observe(document.documentElement, { attributes: true, attributeFilter: ["data-thumbs-collapsed"] });
+      setTimeout(() => { observer.disconnect(); root.disconnect(); resolve(seen); }, 4_000);
+    }));
+    assert.deepEqual(changes, [], "the resting mouse never collapses or hides the strip");
+    assert.deepEqual(await shown(), open, "the strip is unchanged after 4s of a resting mouse");
     await page.mouse.move(200, 200);
     await page.mouse.move(220, 220);
-    await idle(false);
     await settleTransitions(page);
-    assert.equal(await opacity(), 1, "moving the mouse shows the strip again");
+    assert.deepEqual(await shown(), open, "moving the mouse leaves the strip as it is");
     const index = card.mediaItems.findIndex(({ id }) => id === videoId);
     const [key, target] = index > 0 ? ["ArrowLeft", card.mediaItems[index - 1]] : ["ArrowRight", card.mediaItems[index + 1]];
     await page.keyboard.press(key);
