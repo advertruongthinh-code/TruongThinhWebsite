@@ -283,21 +283,12 @@ body.is-detail .search-host {
 .search-bar__list {
   display: flex;
   flex-wrap: wrap;
-  /* Justified like a paragraph (owner 2026-11-29): each full line spreads its gaps to touch both sides, the same 14px inset on
-     all four sides of the frame; the last line packs left (see ::after). */
-  justify-content: space-between;
   gap: 12px 18px;
   min-height: 0;
   max-height: min(50vh, 320px);
-  padding: 14px;
+  /* Right: the row's padding plus the pinned chevron, so the first line breaks where the row's chips meet the chevron. */
+  padding: 14px 58px 14px 14px;
   overflow: hidden auto;
-}
-
-/* Takes the last line's spare room, so that line keeps the 18px gaps, and keeps 30px clear under the pinned chevron (44px wide
-   at the panel's bottom right, 14px of it in the inset). */
-.search-bar__list::after {
-  content: "";
-  flex: 1 0 30px;
 }
 
 /* A name longer than the panel's line wraps instead of scrolling the panel sideways. */
