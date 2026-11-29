@@ -85,6 +85,7 @@ try {
   assert.deepEqual(await layoutOf(page), DEFAULT_LAYOUT);
   assert.equal(await edgeSize(page, "left"), 280);
   assert.equal(await edgeSize(page, "right"), 380);
+  await page.waitForFunction(() => document.querySelector("#record-name")?.textContent === "Trang chủ"); // the record loads after the list
   assert.equal(await page.textContent("#record-name"), "Trang chủ");
   assert.equal(await page.textContent("#record-status"), "Đã đăng");
   assert.deepEqual(await rowNames(page, "pages"), ["Trang chủ", "Nhà ở", "Kinh doanh", "Giới thiệu"]);
@@ -228,7 +229,11 @@ try {
   assert.ok(await page.evaluate((id) => localStorage.getItem(`tt-cms-draft:news:${id}`), post.id));
   await page.locator(".preview__bar .seg", { hasText: "1440" }).click();
   // A click on a block selects it on the preview and opens its text fields.
+  await page.waitForFunction(() => document.querySelector(".preview__frame")?.offsetWidth === 1440);
+  await page.waitForFunction(() => document.querySelector(".preview__frame")?.contentWindow?.TTOverlay); // the overlay is attached
+  await frame.locator("[data-block-index]").first().waitFor();
   await frame.locator("[data-block-index]").first().click();
+  await frame.locator(".tt-selected").first().waitFor();
   assert.equal(await frame.locator(".tt-selected").count(), 1);
   await page.locator(".block-fields h3").waitFor();
   await shot(page, "7-chon-khoi");
