@@ -507,6 +507,20 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
   }
 });
 
+// Regression 2026-11-29: production answered a new query in 1.5 to 6 s and the bar gave up at 3 s with "Search error".
+test("R6: a slow answer (5 s) to a query with no keyword match still shows its results, with no trouble note", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, PHONE, PAGE, { delay: 5000 });
+    await search(page, "zzqxw");
+    await announced(page, /3 kết quả cho “zzqxw”/, 9000);
+    assert(await page.evaluate(() => document.querySelector(".search-bar [data-search-note]").hidden), "no trouble note");
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 test("R10: soft navigation from the menu does not restore, and leaving the page removes the bar", async () => {
   const browser = await launchBrowser();
   try {
