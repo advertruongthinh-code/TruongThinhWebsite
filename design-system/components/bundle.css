@@ -7790,6 +7790,11 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* Privacy page: a phone number in the text never breaks across lines (privacy-page R2). */
+[data-barba-namespace="privacy"] main a[data-channel] {
+  white-space: nowrap;
+}
+
 .blk-paragraph--columns {
   columns: 2 22rem;
   column-gap: clamp(2rem, 5vw, 5rem);
