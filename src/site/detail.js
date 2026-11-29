@@ -398,8 +398,23 @@
     const observer = new ResizeObserver(measure);
     observer.observe(journey);
     state.observers.push(observer);
+    // Phone thumbnails are <use> clones of the stage drawings and copy their inline styles, so below 981px (window narrowed,
+    // tablet turned) and on leaving the page the per-element progress is removed and every drawing shows complete again.
+    const clear = () => parts.forEach(({ strokes, groups, pass }) => {
+      for (const s of strokes) {
+        s.el.style.removeProperty("stroke-dashoffset");
+        s.el.style.removeProperty("fill-opacity");
+        s.k = -1;
+        s.f = -1;
+      }
+      for (const group of groups) group.style.removeProperty("--p");
+      pass?.style.removeProperty("transform");
+    });
+    const wide = window.matchMedia("(min-width: 981px)");
+    wide.addEventListener("change", () => (wide.matches ? setP(shown, p) : clear()), { signal });
     signal.addEventListener("abort", () => {
       window.cancelAnimationFrame(frame);
+      clear();
       journey.classList.remove("is-armed");
     }, { once: true });
   };

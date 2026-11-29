@@ -132,6 +132,32 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
   }
 });
 
+test("1440 play and rewind, then 800: phone thumbnails (use clones) show complete drawings, no leftover progress", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
+    await logicalScroll(page, await yearAt(page, 5, 0.4));
+    await page.waitForTimeout(400);
+    await logicalScroll(page, await yearAt(page, 2, 0.4));
+    await page.waitForTimeout(300);
+    await page.setViewportSize({ width: 800, height: 1180 });
+    await page.waitForTimeout(500);
+    const left = await page.evaluate(() => {
+      const els = [...document.querySelectorAll("[data-journey-art] *")];
+      return {
+        inline: els.filter((el) => el.style.strokeDashoffset || el.style.fillOpacity || el.style.transform).length,
+        blank: els.filter((el) => el.matches(".about-journey__ln[pathLength]") && Number.parseFloat(getComputedStyle(el).strokeDashoffset) > 0.01).length,
+      };
+    });
+    assert.deepEqual(left, { inline: 0, blank: 0 });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test("reduced motion at 1440: drawings are complete, only the swap follows the scroll", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { reducedMotion: "reduce" });
