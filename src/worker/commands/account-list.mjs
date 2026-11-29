@@ -1,5 +1,6 @@
 // GET /api/admin/account-list (CMS plan P7; cms-editor-ops.md R6): owner only; me marks the caller's own row; revokePending marks a
-// kick whose Cloudflare revoke has not gone through yet (docs/specs/cms-account.md R2).
+// kick whose Cloudflare revoke has not gone through yet (docs/specs/cms-account.md R2); drafts counts the row's server drafts for the
+// delete dialog (R7).
 import { json } from "../http.mjs";
 
 export default {
@@ -7,7 +8,8 @@ export default {
   owner: true,
   async run(_request, env, _ctx, actor) {
     const [{ results }, drift] = await Promise.all([
-      env.DB.prepare("SELECT a.email, a.role, a.status, a.updated_at, coalesce(s.revoke_pending, 0) = 1 AS revoke_pending FROM accounts a LEFT JOIN account_session s USING (email) ORDER BY a.email").all(),
+      env.DB.prepare(`SELECT a.email, a.role, a.status, a.updated_at, coalesce(s.revoke_pending, 0) = 1 AS revoke_pending,
+        (SELECT COUNT(*) FROM drafts d WHERE d.email = a.email) AS drafts FROM accounts a LEFT JOIN account_session s USING (email) ORDER BY a.email`).all(),
       env.DB.prepare("SELECT value FROM settings WHERE key = 'access_drift'").first("value"),
     ]);
     const items = results.map(({ revoke_pending: pending, ...row }) => ({ ...row, revokePending: pending === 1 }));
