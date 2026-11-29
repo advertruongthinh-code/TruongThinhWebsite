@@ -27,7 +27,7 @@ const yearAt = (page, n, share) => page.evaluate(([index, at]) => {
 const art = (page, n) => page.evaluate((index) => {
   const svg = document.querySelector(`[data-journey-art="${index}"]`);
   const brush = svg.querySelector(".about-journey__brush");
-  return { p: Number(svg.style.getPropertyValue("--p") || 0), current: svg.classList.contains("is-current"),
+  return { p: Number(svg.dataset.p || 0), current: svg.classList.contains("is-current"),
     painted: brush ? 1 - Number(getComputedStyle(brush).strokeDashoffset.match(/-?[\d.]+/)[0]) : null };
 }, n);
 
@@ -132,6 +132,32 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
   }
 });
 
+test("1440 play, then 800 while a rewind runs: phone thumbnails (use clones) show complete drawings, no leftover progress", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
+    await logicalScroll(page, await yearAt(page, 5, 0.4));
+    await page.waitForTimeout(400);
+    await logicalScroll(page, await yearAt(page, 2, 0.4));
+    await page.waitForTimeout(300);
+    await page.setViewportSize({ width: 800, height: 1180 });
+    await page.waitForTimeout(500);
+    const left = await page.evaluate(() => {
+      const els = [...document.querySelectorAll("[data-journey-art] *")];
+      return {
+        inline: els.filter((el) => el.style.strokeDashoffset || el.style.fillOpacity || el.style.transform).length,
+        blank: els.filter((el) => el.matches(".about-journey__ln[pathLength]") && Number.parseFloat(getComputedStyle(el).strokeDashoffset) > 0.01).length,
+      };
+    });
+    assert.deepEqual(left, { inline: 0, blank: 0 });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test("reduced motion at 1440: drawings are complete, only the swap follows the scroll", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { reducedMotion: "reduce" });
@@ -142,7 +168,7 @@ test("reduced motion at 1440: drawings are complete, only the swap follows the s
       const journey = document.querySelector(".about-journey");
       return {
         offset: Number(getComputedStyle(journey.querySelector(".about-journey__brush")).strokeDashoffset.match(/-?[\d.]+/)[0]),
-        p: [...journey.querySelectorAll("[data-journey-art]")].map((svg) => svg.style.getPropertyValue("--p")) };
+        p: [...journey.querySelectorAll("[data-journey-art]")].map((svg) => svg.dataset.p) };
     });
     assert.equal(state.offset, 0);
     assert.deepEqual([...new Set(state.p)], ["1.000"]);

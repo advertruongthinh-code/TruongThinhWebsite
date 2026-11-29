@@ -388,7 +388,8 @@ body.is-detail .search-host {
 
 .search-bar__note {
   background: var(--paper);
-  color: var(--ink);
+  /* Notices read in the action orange, apart from the black typed text (owner 2026-11-30). */
+  color: var(--orange);
   font-weight: 600;
 }
 
