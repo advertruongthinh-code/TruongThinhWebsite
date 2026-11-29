@@ -27,12 +27,13 @@ export function pushSlide(incoming, outgoing, direction = 1) {
 // - place(cell, incoming, current): put the incoming element into the DOM before the push.
 // - settle(cell, incoming, current): the push finished; incoming is now current.
 // - discard(cell, incoming): an unplaced or cancelled incoming element is dropped.
-// - cellPaused(cell): this cell alone holds still (its clock pauses, no new turn starts).
+// - cellPaused(cell): this cell alone holds still (its clock pauses, no new turn starts). With pauseCellPush false a push already
+//   running finishes first (home News: hovering a post mid-push must not freeze it half way).
 // - watch: extra [target, options] pairs for the MutationObserver whose changes affect cellPaused.
 // - subscribe(onChange): wire other caller-side triggers (events with the caller's signal); called once with the sync function.
 export function mountPushRotator(root, {
   cells, hold, stagger = 400, isReduced, reducedQuery, signal,
-  current, next, place, settle, discard, cellPaused = () => false, watch = [], subscribe,
+  current, next, place, settle, discard, cellPaused = () => false, pauseCellPush = true, watch = [], subscribe,
 }) {
   const pending = new Map();
   const clocks = new Map();
@@ -99,13 +100,13 @@ export function mountPushRotator(root, {
   const onVisibility = () => {
     if (isReduced() || preference.matches) { clear(); return; }
     const hidden = offscreenState;
-    const sync = (animation, cell) => {
+    const sync = (animation, cell, push = false) => {
       if (document.hidden || document.body.classList.contains("motion-paused") || covered()
-        || cellPaused(cell) || hidden) animation?.pause();
+        || ((pauseCellPush || !push) && cellPaused(cell)) || hidden) animation?.pause();
       else if (animation?.playState === "paused") animation.play();
     };
-    pending.forEach(({ animation, pushOut }, cell) => { sync(animation, cell); sync(pushOut, cell); });
-    clocks.forEach(sync);
+    pending.forEach(({ animation, pushOut }, cell) => { sync(animation, cell, true); sync(pushOut, cell, true); });
+    clocks.forEach((animation, cell) => sync(animation, cell));
   };
   document.addEventListener("visibilitychange", onVisibility, { signal });
   const viewport = new IntersectionObserver((entries) => {

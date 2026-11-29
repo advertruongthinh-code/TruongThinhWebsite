@@ -8352,6 +8352,35 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   transition-duration: var(--dur-hover);
 }
 
+/* Home News rotation (news R4): the build writes the whole home set; without home-news.mjs only the first 3 show. With it, each of the
+   3 cells stacks its shown post and the incoming one in one grid area; the cell clips only while a push runs so the focus ring is not cut
+   when resting, and the incoming post is opaque so the two titles never overlap. Scoped to .home-news: "Tin khác" shares the grid. */
+.home-news > .home-news__grid:not([data-rotator]) > .home-news__item:nth-child(n + 4),
+.home-news .home-news__item[hidden] {
+  display: none;
+}
+
+.home-news__cell {
+  display: grid;
+}
+
+.home-news__cell > .home-news__item {
+  grid-area: 1 / 1;
+}
+
+.home-news__cell.is-pushing {
+  overflow: clip;
+}
+
+.home-news__cell.is-pushing > .home-news__item:last-child {
+  background-color: var(--paper);
+}
+
+/* A rotated-in cover was decoded before the push; the media gate fade would replay when it is shown. */
+.home-news .home-news__item[data-rotated] .media-frame > picture > img {
+  animation: none;
+}
+
 @media (max-width: 1200px) {
   .home-news__grid {
     gap: 50px;

@@ -1,6 +1,6 @@
 # Trang danh sách News
 
-Nguồn: `scripts/site/block-pages.mjs`; CSS `.blk-article-head`, `.blk-news-filter`, `.blk-news-list`, `.blk-news-card`, `.blk-news-pager`, `.home-news`, `.blk-news-cards`; spec [news R2, R3](../../../docs/specs/news.md#r2-trang-danh-sách-news), [R4](../../../docs/specs/news.md#r4-news-trên-các-trang-khác).
+Nguồn: `scripts/site/block-pages.mjs`, `src/site/home-news.mjs` (xoay set trang chủ); CSS `.blk-article-head`, `.blk-news-filter`, `.blk-news-list`, `.blk-news-card`, `.blk-news-pager`, `.home-news`, `.blk-news-cards`; spec [news R2, R3](../../../docs/specs/news.md#r2-trang-danh-sách-news), [R4](../../../docs/specs/news.md#r4-news-trên-các-trang-khác).
 
 Trang `/news/` theo bố cục Espacio: đầu trang nền trắng có dòng nhỏ, `h1` lớn căn giữa và hàng lọc nhóm bài, rồi lưới bài. Bài mới nhất là thẻ
 lớn cột trái, bốn bài kế là lưới 2 × 2 cột phải, các bài còn lại là thẻ hàng ngang dưới lưới đó; 12 bài mỗi trang,
@@ -26,7 +26,7 @@ Rê chuột hoặc focus thẻ: gạch chân 3px chạy theo bề rộng chữ t
 
 ## Dải News trang chủ và "Tin khác"
 
-Khối News duy nhất ngoài trang News, ngay dưới hero trang chủ, theo trang chủ Espacio (đo lại 2026-11-11, lề và số cột đo 384 tới 1920 ngày 2026-11-14): 3 bài mới nhất, mỗi
+Khối News duy nhất ngoài trang News, ngay dưới hero trang chủ, theo trang chủ Espacio (đo lại 2026-11-11, lề và số cột đo 384 tới 1920 ngày 2026-11-14): luôn 3 ô lấy từ set trang chủ, mỗi lần tải xào thứ tự, mỗi ô đẩy ngang sang bài khác sau 8 giây theo sóng `0.4s` như [Suggestion](../Suggestion/README.md), chuột hoặc ngón tay trên bài nào thì ô đó dừng ([news R4](../../../docs/specs/news.md#r4-news-trên-các-trang-khác)); mỗi
 bài ảnh bìa trái (tối thiểu 5:6, cao theo chữ khi chữ dài hơn), phải là nhóm chữ hoa, tiêu đề, "Đọc tiếp". Cuối trang bài,
 khối "Tin khác" dùng đúng thẻ này dưới tiêu đề căn giữa 64px (40px phone); 3 bài do build chọn: cùng nhóm trước, rồi bài liên quan
 nhất ([news R3](../../../docs/specs/news.md#r3-trang-bài), owner 2026-11-22). Rê chuột hoặc focus: ảnh phóng 1.2 trong `0.6s ease-out`,

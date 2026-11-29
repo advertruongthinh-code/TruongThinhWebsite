@@ -1,6 +1,7 @@
 // Block-built pages (projects R3, news R3, layout-library R4): header, menu and footer frame come from an existing page,
 // the <main> body is the block list from src/site/content/<kind>.json. Routes use VI and EN slugs, one shared source file.
-import { NEWS_GROUPS, bilingualPicks, newsTeaser, renderBlocks } from "./blocks.mjs";
+import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
+import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, localePrefix, routeLocale } from "./lib-pure.mjs";
 import { layoutErrors } from "../../src/cms/layouts.mjs";
@@ -152,16 +153,15 @@ const newsCard = (post, variant = "") => {
 
 // Home News strip (news R4, owner 2026-11-11: News only on the home page, like espaciohomedesign.com/en right under the hero):
 // the 3 newest posts in 3 columns of teasers (group, title, "Read more" on hover).
+// Every post of the home set is a link in the HTML, newest first; CSS shows the first 3 until home-news.mjs takes over (news R4).
 export const renderHomeNews = (news) => {
-  const sorted = news.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
-  // EN shows the 3 newest posts that have EN (cms-content R2).
-  const posts = bilingualPicks(sorted.slice(0, 3), sorted.filter((post) => !post.noEn).slice(0, 3));
+  const posts = homeNewsSet(news);
   if (!posts.length) return "";
   return [
     '<section class="home-news section-gap" aria-labelledby="home-news-title" data-header-tone="ink">',
     '  <h2 class="sr-only" id="home-news-title" data-en="News">Tin tức</h2>',
     '  <div class="home-news__grid">',
-    ...posts.map(([post, only]) => newsTeaser(post, only)),
+    ...posts.map((post) => newsTeaser(post)),
     "  </div>",
     "</section>",
   ].join("\n");
