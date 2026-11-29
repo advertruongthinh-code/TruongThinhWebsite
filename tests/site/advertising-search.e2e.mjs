@@ -791,6 +791,22 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       return height;
     });
     const panelHeight = () => page.evaluate(() => document.querySelector(".search-bar__all").getBoundingClientRect().height);
+    // Every chip starts its glide where the row shows it (owner 2026-11-29: each chip slides from its place in the one-line row
+    // to its place in the panel), read in the same task as the click so no frame passes.
+    const starts = await page.evaluate(() => {
+      const row = [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].map((chip) => chip.getBoundingClientRect());
+      document.querySelector(".search-bar__more").click();
+      return [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip, i) => {
+        const at = chip.getBoundingClientRect();
+        return Math.round(Math.max(Math.abs(at.left - row[i].left), Math.abs(at.top - row[i].top)));
+      });
+    });
+    assert(starts.length && starts.every((gap) => gap <= 1), `panel chips start on the row's chips (${starts})`);
+    await page.waitForTimeout(600);
+    // Settled, no chip keeps a glide offset; closed again, the measured open below starts from rest.
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].some((chip) => chip.style.transform || chip.style.opacity)), false, "glide ends at the layout");
+    await page.click(".search-bar__more");
+    await page.waitForTimeout(600);
     await page.click(".search-bar__more");
     // It morphs open (owner 2026-11-23): partway a quarter into the morph, whole after it.
     const early = await quarterHeight();
@@ -819,6 +835,10 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
     await page.click(".search-bar__all .search-bar__chip:nth-child(2)");
     const closing = await quarterHeight();
+    // Closing by a pick, the chips glide back to the row (owner 2026-11-29): the panel is not rebuilt mid-close.
+    await page.waitForTimeout(50);
+    const gliding = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].filter((chip) => chip.style.transform).length);
+    assert(gliding > 0, "chips glide back as a pick closes the panel");
     assert(typeof closing === "number" && closing > 2 && closing < full, `the panel shrinks back (${closing}px of ${full}px)`);
     await page.waitForTimeout(600);
     const closed = await page.evaluate(() => {
@@ -832,6 +852,26 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     // A pick from the panel shows in the row, clear of the pinned button.
     await page.click(".search-bar__more");
     await page.click(".search-bar__all .search-bar__chip:last-child");
+    // At the very end of the close the picked chip sits on its row chip, after the row scrolled it into sight: no jump when the
+    // panel hides (review 2026-11-29).
+    const landing = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      await frame();
+      await frame();
+      const morph = document.querySelector(".search-bar__all").getAnimations().find((animation) => animation.transitionProperty === "grid-template-rows");
+      if (!morph) return "no morph";
+      morph.pause();
+      morph.currentTime = morph.effect.getTiming().duration - 1;
+      await frame();
+      await frame();
+      const chips = [...document.querySelectorAll(".search-bar__list .search-bar__chip")];
+      const index = chips.findIndex((chip) => chip.getAttribute("aria-pressed") === "true");
+      const at = chips[index]?.getBoundingClientRect();
+      const target = document.querySelectorAll(".search-bar__chiprow .search-bar__chip")[index]?.getBoundingClientRect();
+      morph.play();
+      return at && target ? Math.round(Math.abs(at.left - target.left) + Math.abs(at.top - target.top)) : `index ${index}`;
+    });
+    assert(typeof landing === "number" && landing <= 2, `the picked chip lands on its row chip (${landing})`);
     await page.waitForTimeout(900);
     assert(await page.evaluate(() => {
       const chip = document.querySelector(".search-bar__chiprow [aria-pressed=true]").getBoundingClientRect();
