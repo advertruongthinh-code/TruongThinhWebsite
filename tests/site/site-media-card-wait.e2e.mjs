@@ -105,6 +105,7 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
         `incoming lane carries its wait layer: ${JSON.stringify(state)}`);
       {
         assert(state.wait.frost && state.wait.flow, `every device waits under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
+        assert.equal(state.wait.colors, null, "no lane waits on the color layer");
         assert(Math.abs(state.wait.overhang) < 1 && !state.wait.mask.includes("gradient"), `lane layer is exactly the lane box, hard edge: ${JSON.stringify(state.wait)}`);
         const running = await card.evaluate((node) => new Promise((resolve) => setTimeout(() => {
           const frame = node.querySelector(".card-media__wait > .masonry-grid__cta-frame");
@@ -193,6 +194,7 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
       assert(state.moving > 0, `primary strip runs within two frames of the press: ${JSON.stringify(state)}`);
       assert(state.wait, `target lane carries its wait layer: ${JSON.stringify(state)}`);
       assert(state.wait.frost && state.wait.flow, `every device waits under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
+      assert.equal(state.wait.colors, null, "no lane waits on the color layer");
       await page.waitForFunction(() => !document.querySelector(".detail-view__strip"), null, { timeout: 15_000 });
       assert.match(await page.locator("[data-detail-view] [data-detail-image]").getAttribute("src"), /media-wait=1/);
       for (const end = Date.now() + DELAY_MS * 2; requested.size < 3 && Date.now() < end;) await page.waitForTimeout(100);
@@ -307,6 +309,7 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
       assert(state.wait && state.wait.moving > 0, `the target carries its wait layer along: ${JSON.stringify(state)}`);
       assert.equal(state.wait.box.height, state.image.height, "the wait layer has the image's fit size");
       assert(state.wait.flow && state.wait.box.width === state.image.width, `every device waits under Flow at the image box, hard edge: ${JSON.stringify(state)}`);
+      assert.equal(state.wait.colors, null, "no lane waits on the color layer");
       await page.waitForFunction(() => !document.querySelector(".detail-dialog__wait"), null, { timeout: 15_000 });
       const shown = await page.evaluate(() => {
         const image = document.querySelector("[data-detail-expanded-image]");

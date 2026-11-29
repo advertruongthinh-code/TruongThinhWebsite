@@ -138,8 +138,9 @@ try {
     assertNoBlank(`${label} load`, states);
     assert.ok(states.some(({ flow }) => flow === "running"), `${label}: waiting cards run Flow ${JSON.stringify(states)}`);
     assert.deepEqual(await gridCanvases(page), { count: 1, last: true, cardCanvases: 0 }, `${label}: one shared canvas in the grid, none per card`);
-    // The phone creates it at idle after load instead, so the context and shader compile stay out of the cold load (owner 2026-11-29).
-    if (label === "desktop") assert.equal(await page.evaluate(() => window.__canvasBeforeFirstFrame), true, `${label}: the grid's Flow canvas is created before the first card waits`);
+    // The phone creates it lazily at the first frame mount instead, so the context is not made while the cold page is still covered.
+    assert.equal(await page.evaluate(() => window.__canvasBeforeFirstFrame), label === "desktop",
+      `${label}: the grid's Flow canvas is created ${label === "desktop" ? "before" : "after"} the first card waits`);
     await context.close();
   }
 
@@ -253,9 +254,9 @@ try {
     await context.close();
   }
 
-  // Reduced motion: the card waits on the still Flow frame of its preset, not running, and nothing is blurred.
-  {
-    const { context, page } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  // Reduced motion, PC and phone: the card waits on the still Flow frame of its preset, not running, and nothing is blurred.
+  for (const device of [{ viewport: { width: 1440, height: 900 } }, phone]) {
+    const { context, page } = await open({ ...device, reducedMotion: "reduce" });
     await page.goto(base + "/advertising-products/", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("[data-project-grid] [data-masonry-card] [data-masonry-loading-skeleton]"));
     await page.waitForTimeout(500);

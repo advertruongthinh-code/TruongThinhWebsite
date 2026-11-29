@@ -1748,7 +1748,7 @@ body.is-masonry-browse .masonry-grid {
   --masonry-cta-frame-opacity: 1;
 }
 
-/* PC media being loaded waits under a Flow frame (docs/specs/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
+/* Media being loaded waits under a Flow frame on every device (docs/specs/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
 .card-media > .masonry-grid__cta-frame {
   z-index: 1;
   inset: 0;

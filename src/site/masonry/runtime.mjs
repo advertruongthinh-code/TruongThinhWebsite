@@ -150,12 +150,17 @@ const phoneSchedule = () => matchMedia("(pointer: coarse)").matches || navigator
 // Wide desktop shows 8-10 CTA frames at once; 12 keeps all of them alive and stays under Chrome's 16-context limit.
 // Phones also run every frame in the viewport (owner 2026-10-10), no longer limited to 2.
 const SKELETON_CONTEXT_BUDGET = 12;
+// Phone: the shared layers (grid, CTA, related, primary) plus at most 4 lane contexts stay at the 7-8 contexts advertising-skeleton R5 measured as the GPU limit.
+const PHONE_SKELETON_CONTEXT_BUDGET = 4;
+const skeletonContextBudget = () => (phoneSchedule() ? PHONE_SKELETON_CONTEXT_BUDGET : SKELETON_CONTEXT_BUDGET);
 // Approved reveal: glass in 0-0.6s, crossfade 0.3-0.9s, glass out 0.6-1.4s; card and primary shorten the duration to 0.6s (owner 19/10).
 const MEDIA_REVEAL_MS = 1400;
 const CARD_REVEAL_MS = DUR.hover;
 // Page at rest for this long before cards sitting whole on screen load the media beside the viewed one; same rest as the original upgrade
 // (progressive-loading R10).
 const NEIGHBOR_IDLE_MS = 250;
+// Longest a temp card waits for its card's Flow frame to enter before it is removed anyway.
+const GHOST_HOLD_MS = 2000;
 // Width in pixels of the photo copy the Flow canvas turns into frosted glass at reveal: stretched to the frame it blurs by itself (owner 2026-11-12).
 const FROST_COPY_WIDTH = 20;
 // The strip-lane frost draws that copy this many times larger with a cubic B-spline (2D canvas, no WebGL).
@@ -1377,11 +1382,12 @@ function createPhotoCard(record, locale, onMediaLoaded, related, initialMediaId 
       else void mediaQueue.load(url, { rank: Math.abs(index - activeIndex), current }).catch(() => {}).then(give);
     };
     // The 240 file of every other media loads when the card enters the screen, so a lane that slides in before its file arrives shows
-    // frosted glass of that media (owner 2026-11-12).
+    // frosted glass of that media (owner 2026-11-12). A phone warms only the lanes beside the viewed one: its 2-slot queue would otherwise put
+    // the next lane's sharp file behind a pile of 240 files after a fast swipe.
     figure.advertisingWarmMedia = () => {
       items.forEach((item, index) => {
         const tiny = laneTinySource(item);
-        if (index !== activeIndex && tiny !== laneWaitSource(item)) void mediaQueue.load(tiny, { rank: Math.abs(index - activeIndex) }).catch(() => {});
+        if (index !== activeIndex && !(phoneSchedule() && Math.abs(index - activeIndex) > 1) && tiny !== laneWaitSource(item)) void mediaQueue.load(tiny, { rank: Math.abs(index - activeIndex) }).catch(() => {});
       });
     };
     // The wait layer of a lane whose media is not ready; null when it is ready (or reduced motion: the media shows when it arrives).
@@ -1397,8 +1403,8 @@ function createPhotoCard(record, locale, onMediaLoaded, related, initialMediaId 
       waits.set(item.id, node);
       return node;
     };
-    // The media under a wait layer is ready: PC clears the frosted glass in the clearing part of the card reveal (0.6s, sample 10), the phone fades
-    // the media in over its color layer in 0.45s as a card does (progressive-loading R9); then the layer goes.
+    // The media under a wait layer is ready: the frosted glass clears in the clearing part of the card reveal (0.6s, sample 10) on every device
+    // (progressive-loading R9); then the layer goes.
     const dismissWait = (index) => {
       const item = items[index];
       const node = waits.get(item.id);
@@ -2939,15 +2945,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     return container ? sharedFlowLayer(container) : null;
   };
   // Create a container's layer ahead of its first frame, so the WebGL context and shader compile do not stall a scroll frame.
-  // PC main grid: while the page is still covered (owner PC 2026-11-12: 1% low 42 vs 83 on main in the first 3s). Phone: at idle after load like the
-  // batch, so the context and shader compile stay out of the cold load (owner 2026-11-29); a card waiting before then shows its still frame.
+  // PC main grid: while the page is still covered (owner PC 2026-11-12: 1% low 42 vs 83 on main in the first 3s). Phone: lazily at the first card
+  // frame mount, after the idle assignment pass (A04s 2026-11-29: grid fling 70.3 FPS, detail cold 85.7 FPS, same as the color layer).
   // CTA batch (every device): at idle after load; creating it when the batch neared the screen held the main thread 211ms in Brave 1.100
   // (owner 2026-11-21: stutter on reaching the batch).
   if (!skeletonMotionPreference.matches) {
     if (grid && !phoneSchedule()) sharedFlowLayer(grid);
     const loaded = document.readyState === "complete" ? Promise.resolve()
       : new Promise((resolve) => addEventListener("load", resolve, { once: true, signal: controller.signal }));
-    if (grid && phoneSchedule()) loaded.then(nextIdle).then(() => !controller.signal.aborted && !skeletonDocumentParked && sharedFlowLayer(grid));
     if (ctaSkeleton) loaded.then(nextIdle).then(() => !controller.signal.aborted && !skeletonDocumentParked && sharedFlowLayer(ctaSkeleton));
   }
   const mountSkeletonRenderer = (frame) => {
@@ -2966,7 +2971,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }
     // A card frame without a shared layer (no WebGL) keeps its still image: no context per card.
     if (sharedFlowContainer(frame)) return;
-    const budget = SKELETON_CONTEXT_BUDGET;
+    const budget = skeletonContextBudget();
     const lease = skeletonNativeContexts.find(record => !record.renderer && !record.gl.isContextLost());
     if (!lease && skeletonNativeContexts.length >= budget) return;
     const oldCanvas = frame.querySelector("canvas");
@@ -3031,7 +3036,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // `rects` is read before assignSkeleton appends the canvas; reading again afterwards forces another style recalc.
   // Frames on a shared layer have no cap: every visible one draws. Only frames with their own renderer count against the context budget.
   const syncSkeletonRenderers = (rects) => {
-    const budget = SKELETON_CONTEXT_BUDGET;
+    const budget = skeletonContextBudget();
     const eligible = skeletonMotionAllowed();
     const keep = new Set();
     let counted = 0;
@@ -3096,7 +3101,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       }
       const leased = skeletonNativeContexts.some((record) => !record.renderer && !record.gl.isContextLost());
       // The Worker creates its context off the main thread, no need to create one ahead.
-      if (!leased && !skeletonFlowWorkerSupported() && skeletonNativeContexts.length < SKELETON_CONTEXT_BUDGET) {
+      if (!leased && !skeletonFlowWorkerSupported() && skeletonNativeContexts.length < skeletonContextBudget()) {
         const canvas = document.createElement("canvas");
         const gl = canvas.getContext("webgl", SKELETON_FLOW_CONTEXT_ATTRIBUTES);
         if (gl) {
@@ -3326,7 +3331,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const BAKED_SCALE = 8;
   const BAKED_FILTERS = [[100, 1.7, 1.04]]
     .map(([blur, saturate, brightness]) => `blur(${blur / BAKED_SCALE}px) saturate(${saturate}) brightness(${brightness})`);
-  // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded (PC), or under the color layer (phone);
+  // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded, on every device;
   // already-loaded media shows immediately (loading-glass-and-page-entry R1-R3).
   const cardSkeletons = new Map();
   // A 20px copy of the decoded photo, flipped for WebGL; null when the browser cannot make one (the reveal then only fades Flow).
@@ -3351,11 +3356,17 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const colors = node.advertisingWaitColors();
     const frame = attachLoadingSkeleton(node.querySelector(".card-media"), mediaKey(node), null, new Set(colors).size > 1 ? colors : null);
     node.dataset.masonryMediaLoading = "";
-    // The card has drawn its Flow frame over the opaque media box of the temp card, so the temp card is removed in the next frame, no crossfade (R7).
+    // The temp card stays until the card's Flow frame has entered (its still image is visible), then goes with no crossfade (R7): removing it
+    // earlier showed the flat dominant color between the color layer and Flow on a phone, whose frames are assigned at idle (owner 2026-11-21 flash).
     if (node.masonryGhost) {
-      const ghost = node.masonryGhost;
-      node.masonryGhost = null;
-      requestAnimationFrame(() => ghost.remove());
+      const until = performance.now() + GHOST_HOLD_MS;
+      const removeWhenEntered = () => {
+        if (!node.masonryGhost) return;
+        if (!frame || !node.isConnected || performance.now() > until
+          || (frame?.classList.contains("is-entry-ready") && !skeletonEntryFrames.has(frame))) removeGhost(node);
+        else requestAnimationFrame(removeWhenEntered);
+      };
+      requestAnimationFrame(removeWhenEntered);
     }
     cardSkeletons.set(node, { frame, revealing: false, animations: [] });
   };
@@ -4874,7 +4885,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // A strip lane: the media (image, or poster of a video) and, while it has not decoded, its wait layer (media-card R6, owner 2026-11-12).
   // `done` settles once the lane's wait layer has cleared. The media being viewed, still under its first-load wait, takes that wait along: the
-  // running Flow frame moves into its lane (PC), the color layer keeps its shared phase (phone), so sliding away never shows the bare frame.
+  // running Flow frame moves into its lane, so sliding away never shows the bare frame.
   const primaryWaitColor = (item) => cardColor(cards.find((card) => card.id === activePhotoId) ?? { media: item });
   const primaryLane = (item, slot, index) => {
     const media = Object.assign(document.createElement("img"),
