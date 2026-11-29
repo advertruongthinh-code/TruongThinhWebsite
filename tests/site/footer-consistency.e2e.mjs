@@ -36,7 +36,8 @@ try {
   // Wider than 750px four columns (751-1023px three columns); at 750px and below the footer is compact: two columns stacked (icons stacked), address above the two numbers horizontally.
   for (const [width, height] of [[320, 912], [390, 912], [750, 912], [751, 912], [768, 912], [1024, 912], [1201, 912], [1440, 912], [1569, 912], [568, 320], [667, 375], [844, 390], [1280, 632]]) {
     const small = width <= 750 || height <= 640;
-    let expectedHeight;
+    // Same height on every page of one locale; the EN address (Google's own form) is longer, so EN may wrap one more line.
+    const expectedHeights = {};
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
     await page.route(/\.(?:avif|gif|jpe?g|jxl|mp4|png|webm|webp)(?:\?.*)?$/i, route => route.abort());
     for (const locale of ["vi", "en"]) {
@@ -83,7 +84,7 @@ try {
         });
         // Advertising browse drops the gap above the footer: its skeleton batch fills that space.
         const expectedTopGap = result.advertisingBrowse ? 0 : width <= 750 ? 48 : 64;
-        expectedHeight ??= result.height;
+        const expectedHeight = expectedHeights[locale] ??= result.height;
         assert.ok(Math.abs(result.height - expectedHeight) < 1, JSON.stringify({ width, route, locale, result, expectedHeight }));
         // Top border spans the page edge; no logo; hotline has the same weight as the landline number. No floating CTA lane reserved:
         // right margin equals left margin, normal screens pad vertically from 40px. Columns spread evenly: left edge to address equals
@@ -110,7 +111,7 @@ try {
         assert.equal(result.socialSize, height <= 640 && width > height ? 24 : width <= 750 ? 28 : 36);
         assert.ok(result.labelWidth <= 1, "icons replace visible footer labels");
         assert.equal(result.icons, 3);
-        assert.ok(result.address.includes("E16 Khu đô thị Hưng Phú"));
+        assert.ok(result.address.startsWith("E16 Đường Cảnh Quan"));
         assert.equal(result.copyright, 0);
         assert.equal(result.overflow, false, JSON.stringify({ width, route, locale }));
         // The page end already has the page Zalo button (invitation, .detail-cta), so the floating CTA does not reappear.
@@ -142,7 +143,7 @@ try {
       });
       assert.deepEqual(hits, [], JSON.stringify({ width, height, locale, route: "404" }));
     }
-    console.log(JSON.stringify({ width, height, footerHeight: expectedHeight }));
+    console.log(JSON.stringify({ width, height, footerHeights: expectedHeights }));
     await page.close();
   }
   console.log(`Footer consistency: ${count} route/locale/viewport checks passed`);

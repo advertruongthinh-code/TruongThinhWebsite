@@ -7,7 +7,16 @@ import { siteRoot } from "./lib.mjs";
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos"];
 const partials = Object.fromEntries(PARTIALS.map((name) => [name, readFileSync(path.join(siteRoot, "partials", `${name}.html`), "utf8").trimEnd()]));
 
-const home = { extraScripts: "", logoVi: "— về trang chủ", logoEn: "— go to homepage", ctaKey: "floating" };
+// Head office as Google Maps lists it (owner 2026-11-29): VI and EN text both find it on Maps, the link opens the place itself.
+export const OFFICE = {
+  name: "Quảng Cáo - Nội Thất TRƯỜNG THỊNH",
+  address: { vi: "E16 Đường Cảnh Quan, Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long", en: "E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú Phố đi bộ, Phú Tân, Vĩnh Long 930000, Vietnam" },
+  postal: { streetAddress: "E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú", addressLocality: "Phú Tân", addressRegion: "Vĩnh Long", postalCode: "930000", addressCountry: "VN" },
+  geo: { latitude: 10.2575424, longitude: 106.377428 },
+  mapsHref: "https://www.google.com/maps?cid=6639589751384683438",
+};
+const office = { officeVi: OFFICE.address.vi, officeEn: OFFICE.address.en, officeMaps: OFFICE.mapsHref };
+const home = { ...office, extraScripts: "", logoVi: "— về trang chủ", logoEn: "— go to homepage", ctaKey: "floating" };
 const project = { ctaAriaVi: "Trao đổi công trình qua Zalo", ctaAriaEn: "Discuss your project on Zalo", ctaKey: "floating-project" };
 // Values copied as they were in each page before the shell existed (nav and Zalo labels differ by page on purpose).
 // The floating CTA's link and text come from contact.json by ctaKey (K8); its aria-label stays per page, and an empty

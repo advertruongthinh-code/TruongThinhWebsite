@@ -7,9 +7,10 @@ import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxono
 import { PROJECT_TYPES } from "./block-pages.mjs";
 import { contentDirOf, loadBlockContent } from "./content-files.mjs";
 import { escapeHtml, siteRoot } from "./lib.mjs";
+import { ldScript, PUBLIC_ORIGIN } from "./lib-pure.mjs";
 import { hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 import { fillClientLogos } from "./client-logos.mjs";
-import { renderShell } from "./shell.mjs";
+import { OFFICE, renderShell } from "./shell.mjs";
 import { fillContact } from "./slots.mjs";
 
 export const MENU_PAGES = ["index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "about/index.html", "404.html"];
@@ -84,6 +85,15 @@ const linkContext = {
 const nav = renderMenuNav(menu, linkContext);
 const desktop = (indent) => renderDesktopList(menu, linkContext, indent);
 
+// Head office for Google (bilingual plan PR 4): one LocalBusiness on the homepage, VI and EN alike; no opening hours (owner).
+// sameAs lists the social channels contact.json has a link for.
+export const officeLd = () => ldScript([{
+  "@type": "LocalBusiness", "@id": `${PUBLIC_ORIGIN}/#office`, name: OFFICE.name, url: `${PUBLIC_ORIGIN}/`,
+  telephone: contact.channels.office.href.slice(4), address: { "@type": "PostalAddress", ...OFFICE.postal },
+  geo: { "@type": "GeoCoordinates", ...OFFICE.geo }, hasMap: OFFICE.mapsHref,
+  sameAs: ["facebook", "tiktok", "youtube"].map((key) => contact.channels[key].href).filter((href) => href.startsWith("https://")),
+}]);
+
 // Source page (path relative to src/site) with the shell, menu and navbar list rendered in place of their markers.
 export const readPageSource = (relativePath) => {
   const source = fillClientLogos(fillContact(renderShell(readFileSync(path.join(siteRoot, relativePath), "utf8"), relativePath), contact), clientLogos, relativePath);
@@ -93,7 +103,7 @@ export const readPageSource = (relativePath) => {
   const section = relativePath.split("/")[1] ? relativePath.split("/")[0] : null;
   const current = section ? nav.replace(`class="menu-group__title" href="/${section}/"`, `class="menu-group__title" href="/${section}/" aria-current="page"`) : nav;
   const markCurrent = (list) => section ? list.replace(`<li><a href="/${section}/"`, `<li class="selected"><a href="/${section}/" aria-current="page"`) : list;
-  return source
+  return (relativePath === "index.html" ? source.replace("</head>", () => `  ${officeLd()}\n  </head>`) : source)
     .replace(navMarker, (_match, indent) => `${indent}${current}`)
     .replace(desktopMarker, (_match, indent) => `${indent}${markCurrent(desktop(indent))}`);
 };
