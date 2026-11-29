@@ -132,7 +132,7 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
   }
 });
 
-test("1440 play and rewind, then 800: phone thumbnails (use clones) show complete drawings, no leftover progress", async () => {
+test("1440 play, then 800 while a rewind runs: phone thumbnails (use clones) show complete drawings, no leftover progress", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {

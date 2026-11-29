@@ -311,7 +311,10 @@
       return parts[index];
     };
     const clamp = (value, max = 1) => Math.min(max, Math.max(0, value));
+    // Below 981px nothing is written: a running tick or a scroll must not paint progress back onto the thumbnails' sources.
+    const wide = window.matchMedia("(min-width: 981px)");
     const setP = (index, value) => {
+      if (!wide.matches) return;
       const v = Math.max(0, value);
       const { strokes, groups, pass } = partsOf(index);
       arts[index].dataset.p = v.toFixed(3);
@@ -410,8 +413,12 @@
       for (const group of groups) group.style.removeProperty("--p");
       pass?.style.removeProperty("transform");
     });
-    const wide = window.matchMedia("(min-width: 981px)");
-    wide.addEventListener("change", () => (wide.matches ? setP(shown, p) : clear()), { signal });
+    wide.addEventListener("change", () => {
+      if (wide.matches) return setP(shown, p);
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+      clear();
+    }, { signal });
     signal.addEventListener("abort", () => {
       window.cancelAnimationFrame(frame);
       clear();
