@@ -12,7 +12,7 @@ import { fillClientLogos } from "./client-logos.mjs";
 import { renderShell } from "./shell.mjs";
 import { fillContact } from "./slots.mjs";
 
-export const MENU_PAGES = ["index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "about/index.html", "404.html"];
+export const MENU_PAGES = ["index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "about/index.html", "privacy/index.html", "404.html"];
 const navMarker = /( *)<!-- menu-nav -->/;
 const desktopMarker = /( *)<!-- desktop-nav -->/;
 // Navbar (site-shell R4): the first four menu groups, named by their aria (full name) or title.

@@ -12,15 +12,26 @@ import { legacyRedirects, redirectsFile, slugRedirects } from "../../scripts/sit
 import { PUBLIC_ORIGIN } from "../../scripts/site/lib.mjs";
 
 test("static hosting gets the same localized HTML as the preview server", async () => {
-  // 22 fixed routes (EN mobile-retail becomes a cluster page) plus two locales of each cluster page, product, card, project, News article, the News list page, and each moved path (legacyRedirects).
+  // 24 fixed routes (EN mobile-retail becomes a cluster page) plus two locales of each cluster page, product, card, project, News article, the News list page, and each moved path (legacyRedirects).
   const { projects, news } = loadBlockContent(fileURLToPath(new URL("../../src/site/", import.meta.url)));
-  assert.equal(ROUTES.size, 21 + (ADVERTISING_PAGES.length + ADVERTISING_CARDS.length + projects.length + news.length + projectListPages(projects).length) * 2 + newsListPages(news, "vi").length + newsListPages(news, "en").length - news.filter((post) => post.noEn).length - projects.filter((project) => project.noEn).length + legacyRedirects({ projects, news }).length);
+  assert.equal(ROUTES.size, 23 + (ADVERTISING_PAGES.length + ADVERTISING_CARDS.length + projects.length + news.length + projectListPages(projects).length) * 2 + newsListPages(news, "vi").length + newsListPages(news, "en").length - news.filter((post) => post.noEn).length - projects.filter((project) => project.noEn).length + legacyRedirects({ projects, news }).length);
   for (const [route, source] of ROUTES) {
     const locale = route.startsWith("/en/") ? "en" : "vi";
     const original = await readFile(new URL(`../../.site-output/${source}`, import.meta.url), "utf8");
     const deployed = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
     assert.equal(deployed, localeHtml(original, locale), route);
     assert.match(deployed, new RegExp(`<html[^>]*lang="${locale}"`), route);
+  }
+});
+
+test("the privacy policy page is public in both languages for the Google sign-in consent screen", async () => {
+  const sitemap = await readFile(new URL("../../.site-output/sitemap-pages.xml", import.meta.url), "utf8");
+  for (const [route, title] of [["/privacy/", "Chính sách bảo mật"], ["/en/privacy/", "Privacy Policy"]]) {
+    assert.match(sitemap, new RegExp(`<loc>${PUBLIC_ORIGIN}${route}</loc>`), route);
+    const html = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
+    // The build ties the last two words with a no-break space, which \s matches.
+    assert.match(html, new RegExp(`<h1[^>]*>${title.replaceAll(" ", "\\s")}</h1>`), route);
+    assert.doesNotMatch(html, /<meta name="robots" content="noindex/, route);
   }
 });
 
