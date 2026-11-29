@@ -2578,7 +2578,8 @@ em {
 }
 
 .footer-hotline,
-.footer-office {
+.footer-office,
+.footer-address {
   user-select: text;
   -webkit-user-drag: none;
 }

@@ -10316,8 +10316,14 @@ const BRAND_LOCKUP_ROUTE_CASES = ["vi", "en"].flatMap((locale) =>
 );
 
 const FOOTER_SOCIALS = ["facebook", "tiktok", "youtube"];
-const HEAD_OFFICE_ADDRESS =
-  "E16 Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long";
+// Head office address and social links come from their single sources (shell OFFICE, contact.json).
+const HEAD_OFFICE_ADDRESS = require("../../scripts/site/shell.mjs").OFFICE.address.vi;
+const SOCIAL_HREFS = Object.fromEntries(
+  FOOTER_SOCIALS.map((name) => [
+    name,
+    JSON.parse(fs.readFileSync(path.join(__dirname, "../../src/site/content/contact.json"), "utf8")).channels[name].href || null,
+  ]),
+);
 function expectedBrandHeaderHeight(width, sticky = false) {
   if (sticky) return 49.641;
   return width > 1200 ? 67.516 : 57.594;
@@ -10541,21 +10547,24 @@ function assertBrandShellSourceContracts() {
         new RegExp(
           '<(?:a|span|button)\\b(?=[^>]*\\bdata-footer-social="' +
             social +
-            '")(?=[^>]*\\baria-label=")[^>]*aria-disabled="true"[^>]*>[\\s\\S]*?<\\/(?:a|span|button)>',
+            '")(?=[^>]*\\baria-label=")[^>]*' +
+            (SOCIAL_HREFS[social] ? "" : 'aria-disabled="true"[^>]*') +
+            '>[\\s\\S]*?<\\/(?:a|span|button)>',
         ),
       )?.[0];
       assert(
         item &&
-          !/<(?:a|span|button)\b[^>]*\bhref\s*=/.test(item) &&
+          (SOCIAL_HREFS[social]
+            ? /^<a\b/.test(item) && item.includes('href="' + SOCIAL_HREFS[social] + '"') && /\btarget="_blank"/.test(item) && !/aria-disabled|tabindex="-1"/.test(item.match(/^<[^>]*>/)[0])
+            : !/<(?:a|span|button)\b[^>]*\bhref\s*=/.test(item) && (!/^<a\b/.test(item) || /\btabindex="-1"/.test(item))) &&
           /<svg\b[^>]*\bviewBox="0 0 24 24"/.test(item) &&
           /currentColor/.test(item) &&
           !/\bstroke(?:-width)?=/.test(item) &&
-          !/\bfill="none"/.test(item) &&
-          (!/^<a\b/.test(item) || /\btabindex="-1"/.test(item)),
+          !/\bfill="none"/.test(item),
         relativePath +
           " footer social placeholder " +
           social +
-          " must be inline, monochrome, disabled, and unfocusable",
+          " must be inline, monochrome, and a real link when contact.json has its href, else disabled and unfocusable",
       );
       const socialIndex = footer.indexOf('data-footer-social="' + social + '"');
       assert(
@@ -12168,7 +12177,7 @@ async function runBrandHeaderBboxMatrixChecks() {
 }
 
 async function readFooterRuntimeState(page) {
-  return page.evaluate((FOOTER_SOCIALS) => {
+  return page.evaluate(([FOOTER_SOCIALS, headOfficeAddress]) => {
     const footer = document.querySelector("footer");
     const statement = footer?.querySelector(".footer-statement");
     const statementStyle = statement ? getComputedStyle(statement) : null;
@@ -12235,9 +12244,7 @@ async function readFooterRuntimeState(page) {
             extraLeading: statementLineHeight - statementFontSize * 0.98,
           }
         : null,
-      address: footer?.textContent?.includes(
-        "E16 Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long",
-      ),
+      address: footer?.textContent?.includes(headOfficeAddress),
       social: FOOTER_SOCIALS.map((name) => {
         const item = footer?.querySelector('[data-footer-social="' + name + '"]');
         const svg = item?.querySelector("svg");
@@ -12259,7 +12266,7 @@ async function readFooterRuntimeState(page) {
       fullWidthLines,
       overflow: document.documentElement.scrollWidth - innerWidth,
     };
-  }, FOOTER_SOCIALS);
+  }, [FOOTER_SOCIALS, HEAD_OFFICE_ADDRESS]);
 }
 
 async function runFooterRuntimeChecks() {
@@ -12290,15 +12297,15 @@ async function runFooterRuntimeChecks() {
               state.social.every(
                 (item) =>
                   item.tag &&
-                  item.ariaDisabled === "true" &&
-                   item.href === null &&
+                  (SOCIAL_HREFS[item.name]
+                    ? item.ariaDisabled === null && item.href === SOCIAL_HREFS[item.name] && item.tabIndex >= 0
+                    : item.ariaDisabled === "true" && item.href === null && item.tabIndex < 0) &&
                    item.label &&
                    item.svg &&
                    item.viewBox === "0 0 24 24" &&
                    Math.abs(item.width - (viewport.width <= 750 ? 28 : 36)) <= 0.1 &&
                    Math.abs(item.height - (viewport.width <= 750 ? 28 : 36)) <= 0.1 &&
-                   !item.hasStroke &&
-                   item.tabIndex < 0,
+                   !item.hasStroke,
               ) &&
               state.fullWidthLines.some(
                 (line) =>
