@@ -19,7 +19,7 @@ Hộp thoại xem ảnh toàn cửa sổ mở từ nút `Xem lớn hơn` của
   phím `+`/`-`, chuột giữa về fit. Mở viewer thì focus vào chính hộp thoại.
 - Lề quanh ảnh `48px`, phone (cạnh nào tới `600px`) `24px`. Dãy thumbnail là [dãy nổi](../../../docs/specs/advertising-viewer-touch-zoom.md#r8-dãy-thumbnail-nổi-và-lề-viewer)
   (`.thumb-dock`, owner 2026-11-24): mọi máy một hàng ở đáy, thumbnail cao `7%` chiều cao màn hình (`36px` tới `80px`, `--thumb-base`), rộng theo đúng tỷ lệ media
-  như dãy Primary (owner 2026-11-14), vùng đen mờ dần sau dãy. Nút là thanh trắng ngang nhỏ có tam giác ▼/▲ giữa màn dưới hàng (owner 2026-11-29);
+  như dãy Primary (owner 2026-11-14), vùng đen mờ dần sau dãy. Nút chỉ là mũi tên trắng ▼/▲ giữa màn dưới hàng (owner 2026-11-29);
   thu thì dãy ẩn hẳn, nút đứng yên, bấm lại để mở. Tablet và PC: ảnh cách dãy `16px`, phía trên chừa bằng
   nên ảnh vẫn giữa màn hình; phone: dãy đè lên ảnh.
 - Mọi máy: nền tối `rgba(32, 33, 32, 0.85)` cộng blur `50px`; điện thoại cũng blur
