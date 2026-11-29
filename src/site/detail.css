@@ -1009,15 +1009,11 @@
 }
 
 /* About R9 journey: a pinned stage on the left shows one line drawing per milestone (machine or product; 2020 is the cabinet
-   nesting sheet) while nine milestones scroll on the right. From 981px with motion (is-armed) each milestone is a stage: when its year
-   passes the line its drawing plays on its own (--p 0 to 1 over time, detail.js), scrolling back rewinds it, never stopping halfway.
-   Every path has pathLength 1 and its own window (--a start, --b length) on --p; colour is painted by brush passes. Curved surfaces
-   are shaded by gradients, with no line where they turn. Without is-armed (no JavaScript, reduced motion) --p stays 1: drawings
-   complete. Below 981px each milestone shows its own drawing (a <use> of the stage drawing, landscape sheet for 2020). Geometry is
-   generated (Library thiet-ke-trang-gioi-thieu/v2/ and nesting/), not hand edited. */
+   nesting sheet) while nine milestones scroll on the right. From 981px (is-armed) the drawing of the milestone whose year passed
+   the line shows, complete and still (owner 2026-11-30: no drawing motion). The --p calc() rules below read 1 (--p is never
+   set), so every stroke and fill is complete. Below 981px each milestone shows its own drawing (a <use> of the stage drawing,
+   landscape sheet for 2020). Geometry is generated (Library thiet-ke-trang-gioi-thieu/v2/ and nesting/), not hand edited. */
 .about-journey {
-  /* Nesting parts (2020, studio years): light tint of the site blue. */
-  --about-journey-part: #eef3fa;
   --about-journey-faint: rgba(32, 33, 32, 0.3);
   /* The expanded header (scroll up shows it full height) must never cover the stage. */
   --about-journey-top: calc(35px + var(--header-row-height, 68px) + 24px);
@@ -1031,12 +1027,18 @@
   margin-inline: auto;
 }
 
+/* The stage drawings are only the source of the milestone thumbnails (owner 2026-11-30: each drawing scrolls with its text,
+   still): rendered but unseen (not display:none, not visibility:hidden), because the thumbs <use> them and their brush clips
+   and gradients only resolve from a rendered, visible subtree; otherwise colour spills past each shape. */
 .about-journey__aside {
-  position: sticky;
-  top: var(--about-journey-top);
-  align-self: start;
-  height: calc(100svh - var(--about-journey-top) - 24px);
-  padding-right: clamp(1.5rem, 3vw, 3rem);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .about-journey__frame {
@@ -1052,15 +1054,18 @@
   overflow: visible;
 }
 
-/* Not armed on a wide screen: the stage keeps the nesting sheet only. */
-@media (min-width: 981px) {
-  .about-journey:not(.is-armed) .about-journey__art:not([data-journey-art="7"]) {
-    visibility: hidden;
-  }
+/* From 981px each milestone's drawing sits in the left column beside its year and scrolls with it. */
+.about-journey__thumb {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: calc(100% + var(--about-journey-gap) + clamp(1.5rem, 3vw, 3rem));
+  width: calc(90% - clamp(1.5rem, 3vw, 3rem));
+  height: min(30rem, 62vh);
 }
 
-.about-journey__thumb {
-  display: none;
+.about-journey__sheet-svg--landscape {
+  height: auto;
 }
 
 .about-journey__ln {
@@ -1098,22 +1103,26 @@
   transform: translateY(calc(var(--lift, 0) * -1px * max(1 - 2 * var(--t), 2 * var(--t) - 1)));
 }
 
-/* Fills and strokes per kind; each drawing sets --art-line/-face/-side/-accent: black and CMY tints for the print shop years,
-   moving to the site blue and orange for the interior studio. */
-.about-journey__ln--face { fill: var(--art-face); }
-.about-journey__ln--side { fill: var(--art-side); }
-.about-journey__ln--paper { fill: var(--paper); }
+/* Fills per kind. Colour comes only from the halftone dots, which carry each area's colour (owner 2026-11-30: no flat colour
+   under the dots). Each area is paper with its lightest dot screen (--ht-<kind>, set on the drawing's group, so <use> clones
+   keep it); shaded faces add their dot bands on top. Ink parts stay solid. Each drawing sets --art-line/-accent. */
+.about-journey__ln--face { fill: var(--ht-face, var(--paper)); }
+.about-journey__ln--side { fill: var(--ht-side, var(--paper)); }
+.about-journey__ln--paper { fill: var(--ht-paper, var(--paper)); }
+.about-journey__ln--fc { fill: var(--ht-fc, var(--paper)); }
+.about-journey__ln--fm { fill: var(--ht-fm, var(--paper)); }
+.about-journey__ln--fy { fill: var(--ht-fy, var(--paper)); }
+.about-journey__ln--fn { fill: var(--ht-fn, var(--paper)); }
+.about-journey__ln--fw { fill: var(--ht-fw, var(--paper)); }
+.about-journey__ln--fs { fill: var(--ht-fs, var(--paper)); }
+.about-journey__ln--fr { fill: var(--ht-fr, var(--paper)); }
+.about-journey__ln--fq { fill: var(--ht-fq, var(--paper)); }
+.about-journey__ln--fl { fill: var(--ht-fl, var(--paper)); }
+.about-journey__ln--accent-fill { fill: var(--ht-accent-fill, var(--paper)); }
 .about-journey__ln--ink { fill: var(--art-line, var(--ink)); }
-.about-journey__ln--fc { fill: #7fcff1; }
-.about-journey__ln--fm { fill: #f283bf; }
-.about-journey__ln--fy { fill: #fff27f; }
 .about-journey__ln--fk { fill: #2b2a29; }
-.about-journey__ln--fn { fill: #8a8b8d; }
-.about-journey__ln--fw { fill: #e6d3a8; }
-.about-journey__ln--fs { fill: #cfd1d4; }
-.about-journey__ln--fr { fill: #f2b632; stroke-width: calc(1.2 * var(--art-k, 1)); }
-.about-journey__ln--fq { fill: #d1921a; stroke-width: calc(1.2 * var(--art-k, 1)); }
-.about-journey__ln--accent-fill { fill: var(--art-accent); }
+.about-journey__ln--fr,
+.about-journey__ln--fq { stroke-width: calc(1.2 * var(--art-k, 1)); }
 .about-journey__ln--thin,
 .about-journey__ln--thin-closed {
   stroke-width: calc(1.2 * var(--art-k, 1));
@@ -1129,8 +1138,7 @@
 .about-journey__ln--lc { stroke: #00a0e3; stroke-width: 3; }
 .about-journey__ln--lm { stroke: #e5097f; stroke-width: 3; }
 
-/* Colour is painted on: brush passes clipped to each shape run while its outline draws (owner 2026-11-23: paint, not fade). */
-.about-journey__ln--brushed { fill: none; }
+
 
 .about-journey__brush {
   fill: none;
@@ -1140,18 +1148,22 @@
   stroke-dashoffset: calc(1 - clamp(0, (var(--p, 1) - var(--a, 0)) / var(--b, 1), 1));
 }
 
-.about-journey__brush--face { stroke: var(--art-face); }
-.about-journey__brush--side { stroke: var(--art-side); }
-.about-journey__brush--paper { stroke: var(--paper); }
+/* Brushed shapes are filled by their brush passes: the area's lightest dot screen. Curved parts keep their inline shading
+   gradient (bags, drums: the look approved before the dots-only change, owner 2026-11-30). */
+.about-journey__brush { stroke: none; }
+.about-journey__brush--face { stroke: var(--ht-face, var(--paper)); }
+.about-journey__brush--side { stroke: var(--ht-side, var(--paper)); }
+.about-journey__brush--paper { stroke: var(--ht-paper, var(--paper)); }
+.about-journey__brush--fc { stroke: var(--ht-fc, var(--paper)); }
+.about-journey__brush--fm { stroke: var(--ht-fm, var(--paper)); }
+.about-journey__brush--fy { stroke: var(--ht-fy, var(--paper)); }
+.about-journey__brush--fn { stroke: var(--ht-fn, var(--paper)); }
+.about-journey__brush--fw { stroke: var(--ht-fw, var(--paper)); }
+.about-journey__brush--fs { stroke: var(--ht-fs, var(--paper)); }
+.about-journey__brush--fr { stroke: var(--ht-fr, var(--paper)); }
+.about-journey__brush--fl { stroke: var(--ht-fl, var(--paper)); }
+.about-journey__brush--accent-fill { stroke: var(--ht-accent-fill, var(--paper)); }
 .about-journey__brush--ink { stroke: var(--art-line, var(--ink)); }
-.about-journey__brush--fc { stroke: #7fcff1; }
-.about-journey__brush--fm { stroke: #f283bf; }
-.about-journey__brush--fy { stroke: #fff27f; }
-.about-journey__brush--fn { stroke: #8a8b8d; }
-.about-journey__brush--fw { stroke: #e6d3a8; }
-.about-journey__brush--fs { stroke: #cfd1d4; }
-.about-journey__brush--fr { stroke: #f2b632; }
-.about-journey__brush--accent-fill { stroke: var(--art-accent); }
 
 .about-journey__sheet-svg pattern path {
   stroke: rgba(23, 79, 155, 0.4);
@@ -1177,8 +1189,9 @@
   fill: url("#about-journey-hatch-l");
 }
 
+/* 2020 parts are a blue dot screen on paper, like the other drawings' halftone (owner 2026-11-30: no flat colour). */
 .about-journey__part {
-  fill: var(--about-journey-part);
+  fill: url(#about-journey-dots);
   fill-rule: evenodd;
   stroke: var(--blue);
   stroke-width: 3.6;
@@ -1272,6 +1285,7 @@
 }
 
 .about-journey__list {
+  grid-column: 2;
   position: relative;
   margin: 0;
   padding: 18vh 0 45vh;
@@ -1279,8 +1293,12 @@
   gap: clamp(10rem, 42vh, 24rem);
 }
 
+/* Off-screen milestones skip rendering (their drawings are heavy SVG <use> clones); measured: 1440px scroll long tasks about halve. */
 .about-journey__item {
   position: relative;
+  min-height: min(30rem, 62vh);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 32rem;
 }
 
 .about-journey__year {
@@ -1322,21 +1340,8 @@
 /* Armed (detail.js, from 981px): only the current milestone's drawing shows; the sheet is cut group by group by the 2020 progress.
    A resize below 981px (tablet turned) drops back to the phone layout: the rules only apply from 981px. */
 @media (min-width: 981px) {
-  /* A hidden drawing is not painted once it has faded out. */
-  .about-journey.is-armed .about-journey__art {
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
-  }
-
-  .about-journey.is-armed .about-journey__art.is-current {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.2s ease;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .about-journey.is-armed :is(.about-journey__art, .about-journey__item, .about-journey__rail-fill) {
+    .about-journey.is-armed :is(.about-journey__item, .about-journey__rail-fill) {
       transition: none;
     }
   }
@@ -1353,26 +1358,6 @@
     border-color: var(--about-journey-faint);
     background: var(--paper);
   }
-
-  .about-journey.is-armed [data-journey-art="7"] .about-journey__tool {
-    display: inline;
-    stroke-dashoffset: calc(1 - clamp(0, (var(--p, 1) - var(--a)) / (var(--b) * 0.8), 1));
-    opacity: clamp(0, (var(--a) + var(--b) - var(--p, 1)) * 40, 1);
-  }
-
-  .about-journey.is-armed [data-journey-art="7"] :is(.about-journey__part, .about-journey__groove, .about-journey__drill) {
-    fill-opacity: clamp(0, (var(--p, 1) - var(--a) - var(--b) * 0.8) * 40, 1);
-    stroke-opacity: clamp(0, max(min(var(--p, 1) * 3, 0.25), (var(--p, 1) - var(--a) - var(--b) * 0.8) * 40), 1);
-  }
-
-  /* The sheet and its edge fade in after a white first frame (owner 2026-11-23); no sheet size is written (owner 2026-11-24). */
-  .about-journey.is-armed [data-journey-art="7"] :is(.about-journey__board, .about-journey__edge) {
-    opacity: clamp(0, var(--p, 1) * 10, 1);
-  }
-
-  .about-journey.is-armed [data-journey-art="7"] :is(.about-journey__hole, .about-journey__waste, .about-journey__drill-axis) {
-    opacity: clamp(0, (var(--p, 1) - var(--a) - var(--b) * 0.8) * 40, 1);
-  }
 }
 
 @media (max-width: 980px) {
@@ -1381,27 +1366,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The stage drawings stay rendered but unseen (not display:none, not visibility:hidden): the thumbs <use> them, and their
-     brush clips and gradients only resolve from a rendered, visible subtree; otherwise colour spills past each shape. */
-  .about-journey__aside {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-
   .about-journey__rail,
   .about-journey__node {
     display: none;
   }
 
+  .about-journey__item {
+    min-height: 0;
+  }
+
   .about-journey__thumb {
-    display: block;
+    position: static;
     width: 100%;
     height: auto;
     max-height: 19rem;
@@ -1422,6 +1397,7 @@
   }
 
   .about-journey__list {
+    grid-column: 1;
     padding: 0;
     gap: 4rem;
   }

@@ -33,6 +33,19 @@ for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
   });
 }
 
+test("dots only (owner 2026-11-30): no flat colour, each area is paper with its own lightest dot screen, the 2020 parts too", () => {
+  for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
+    const style = html.match(new RegExp(`<g id="about-art-${n}" style="([^"]*)"`))[1];
+    for (const [, kind, id] of style.matchAll(/--ht-([a-z-]+):url\(#([^)]+)\)/g)) {
+      assert.match(art(n), new RegExp(`<pattern id="${id}"[^>]*><rect [^>]*fill="#fff"/><circle`), `drawing ${n} ${kind}: paper plus dots`);
+      assert.match(css, new RegExp(`\\.about-journey__ln--${kind} \\{ fill: var\\(--ht-${kind}, var\\(--paper\\)\\); \\}`));
+    }
+  }
+  assert.doesNotMatch(css, /\.about-journey__ln--fc \{ fill: #/, "no flat colour fill");
+  assert.match(css, /\.about-journey__part \{\s*fill: url\(#about-journey-dots\);/);
+  assert.match(html, /<pattern id="about-journey-dots"[^>]*><circle /);
+});
+
 test("the 2020 sheet's pen matches the other drawings (x2.52 for its 2520-unit frame)", () => {
   assert.match(css, /\[data-journey-art="7"\] :is\(\.about-journey__part, \.about-journey__edge\) \{ stroke-width: 6\.05; \}/);
   assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);
