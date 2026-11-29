@@ -8,6 +8,7 @@ source:
   - scripts/site/sync-site-menu.mjs
   - scripts/site/shell.mjs
   - src/site/partials/**
+  - src/site/head-inline.js
 tests:
   - tests/site/site.e2e.cjs
   - tests/site/site-static-contract.cjs
@@ -23,8 +24,9 @@ tests:
   - tests/site/route-veil-header.e2e.mjs
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/back-to-top.e2e.mjs
+  - tests/site/header-tap-glide.e2e.mjs
 notion: https://app.notion.com/p/3ef332849a0e8100bbd1e62ad5229067
-updated: 2026-11-23
+updated: 2026-11-30
 ---
 
 # Shell website
@@ -124,7 +126,7 @@ alternate, JSON-LD, `lang`, locale, class body, cây phần tử header (trừ l
 lệch số con hoặc request lỗi thì `location.assign`; response 404 là trang 404 của site vẫn đi route mềm (Back về 404). Vào trang: mount, đặt vị trí cuộn (R8), gỡ veil ngay khi trang sẵn sàng, không giữ tối thiểu ([logo đổi màu R2](logo-route-crossfade.md#r2-trang-đích-gắn-vào-tone-trang-đích)). Đích Advertising tải vendor (LazySizes; không còn Masonry 4.2.2), catalog, artifact, layout Worker ngay lúc bấm, song song veil phủ; gỡ trang cũ sau khi tải xong để scrollbar native không đẩy header. Route mềm bắt đầu khi màn gỡ veil của lần tải trực tiếp (R7) còn chờ font hoặc giữ veil thì màn gỡ cũ bỏ lượt, không dừng veil đang phủ của route mới; route vẫn xong (lỗi cũ: Barba treo quá 60s).
 Link đúng URL hiện tại, link `aria-disabled` bị chặn; `.brand` cùng document cuộn về đầu; click lại
 navbar hoặc tiêu đề menu của Residential, Commercial, Advertising (không `photo`) cuộn về 0, không thêm
-history ([detail R10](advertising-detail.md#r10-navbar-và-escape-trên-detail)).
+history ([detail R10](advertising-detail.md#r10-navbar-và-escape-trên-detail)). Màn cảm ứng: chạm vào logo `#header-logo` hoặc nút `[data-menu-open]` có tác dụng ngay ở `touchend` (một ngón, lệch dưới 10px, dưới 600ms, nhả trên cùng nút), kể cả khi trang còn trôi quán tính; iOS dùng chạm đầu để dừng trôi và không gửi click nên trước đây phải chạm 2-3 lần (chủ site 2026-11-30). Script ở cuối `src/site/head-inline.js` chặn click mặc định và gọi `click()` một lần, nên mọi xử lý click của logo, menu và route mềm chạy như cũ; vuốt không mở gì.
 
 ```gherkin
 Given / ở 1440px
@@ -265,7 +267,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R3 | `shared-header-bottom-p7-1.e2e.mjs`, `TT_E2E_HEADER_GEOMETRY_ONLY` |
 | R4 | `menu-reference-parity.e2e.mjs`, `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs`, `shared-header-menu-route-close.e2e.mjs`, `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
-| R6 | `logo-route-crossfade.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
+| R6 | `logo-route-crossfade.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (header dưới veil, intro kết thúc đúng trạng thái thu gọn), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
