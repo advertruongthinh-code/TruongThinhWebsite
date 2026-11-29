@@ -5371,7 +5371,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     --espacio-banner: 48px;
   }
 
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"]) main > :not(.hero) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"], [data-barba-namespace="privacy"]) main > :not(.hero) {
     --gutter: 15px;
   }
 }
