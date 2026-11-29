@@ -29,7 +29,7 @@
     const top = masonryGridTop - outer;
     // Touch screens keep the header shown (owner 2026-11-29, site-shell R3): leave room for it.
     if (phoneQuery.matches) return Math.max(0, top - headerBottom);
-    // PC and tablet: going up does not bring the header back in the middle zone (owner 2026-11-22), so leave room for it only
+    // PC (mouse): going up does not bring the header back in the middle zone (owner 2026-11-22), so leave room for it only
     // where it will show; guessing "up = header back" left a header-tall gap on the first press (owner 2026-11-28).
     const middle = (y) => y > innerHeight * 0.5 && y < document.documentElement.scrollHeight - innerHeight * 1.25;
     const shown = !middle(top) || (!header.classList.contains("is-hidden") && top - from <= 150);
