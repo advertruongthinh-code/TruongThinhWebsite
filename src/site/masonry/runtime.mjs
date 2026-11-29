@@ -155,15 +155,13 @@ const SKELETON_CONTEXT_BUDGET = 12;
 // iPhone and iPad: the shared layers (grid, CTA, related, primary) plus at most 4 lane contexts stay at the 7-8 contexts advertising-skeleton R5
 // measured as the phone GPU limit.
 const PHONE_SKELETON_CONTEXT_BUDGET = 4;
-const skeletonContextBudget = () => (skeletonPhone() ? PHONE_SKELETON_CONTEXT_BUDGET : SKELETON_CONTEXT_BUDGET);
+const skeletonContextBudget = () => (skeletonPhone() && !colorWait() ? PHONE_SKELETON_CONTEXT_BUDGET : SKELETON_CONTEXT_BUDGET);
 // Approved reveal: glass in 0-0.6s, crossfade 0.3-0.9s, glass out 0.6-1.4s; card and primary shorten the duration to 0.6s (owner 19/10).
 const MEDIA_REVEAL_MS = 1400;
 const CARD_REVEAL_MS = DUR.hover;
 // Page at rest for this long before cards sitting whole on screen load the media beside the viewed one; same rest as the original upgrade
 // (progressive-loading R10).
 const NEIGHBOR_IDLE_MS = 250;
-// Longest a temp card on an iPhone or iPad waits for its card's Flow frame to enter before it is removed anyway.
-const GHOST_HOLD_MS = 2000;
 // Width in pixels of the photo copy the Flow canvas turns into frosted glass at reveal: stretched to the frame it blurs by itself (owner 2026-11-12).
 const FROST_COPY_WIDTH = 20;
 // The strip-lane frost draws that copy this many times larger with a cubic B-spline (2D canvas, no WebGL).
@@ -3392,26 +3390,12 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       frame = attachLoadingSkeleton(node.querySelector(".card-media"), mediaKey(node), null, new Set(colors).size > 1 ? colors : null);
       node.dataset.masonryMediaLoading = "";
     }
-    // The card has drawn its wait state over the temp card (color-layer phone: the layer in the same phase; PC: the Flow frame over the opaque media
-    // box), so the temp card goes with no crossfade (R7). On an iPhone or iPad the card's frame is assigned at idle: the temp card stays until the
-    // frame has entered (at most 2s), so the flat dominant color never shows between the color layer and Flow (owner 2026-11-21 flash).
+    // The card has drawn its wait state over the temp card (phone: the color layer in the same phase; PC, iPhone, iPad: the Flow frame over the
+    // opaque media box), so the temp card is removed in the next frame, no crossfade (R7).
     if (node.masonryGhost) {
       const ghost = node.masonryGhost;
-      if (!frame || !skeletonPhone()) {
-        node.masonryGhost = null;
-        requestAnimationFrame(() => ghost.remove());
-      } else {
-        const until = performance.now() + GHOST_HOLD_MS;
-        const removeWhenEntered = () => {
-          if (node.masonryGhost !== ghost) return;
-          if (!node.isConnected || performance.now() > until
-            || (frame.classList.contains("is-entry-ready") && !skeletonEntryFrames.has(frame))) {
-            node.masonryGhost = null;
-            ghost.remove();
-          } else requestAnimationFrame(removeWhenEntered);
-        };
-        requestAnimationFrame(removeWhenEntered);
-      }
+      node.masonryGhost = null;
+      requestAnimationFrame(() => ghost.remove());
     }
     cardSkeletons.set(node, { frame, colors: phone, revealing: false, animations: [] });
   };
