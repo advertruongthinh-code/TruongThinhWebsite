@@ -53,6 +53,12 @@ try {
       await page.locator(".home-news__cell").nth(1).hover();
       const { log } = await page.evaluate(watch, 9500);
       assert.deepEqual(log.map(([cell]) => cell), [0, 2], `hovered cell holds: ${JSON.stringify(log)}`);
+      // Keyboard focus keeps holding cell 2 after the mouse leaves it: one source leaving does not release another.
+      await page.keyboard.press("Tab");
+      await page.locator(".home-news__cell").nth(1).locator(".home-news__item:not([hidden])").focus();
+      await page.mouse.move(5, 5);
+      const focused = await page.evaluate(watch, 9500);
+      assert.ok(!focused.log.some(([cell]) => cell === 1), `focused cell holds after the mouse leaves: ${JSON.stringify(focused.log)}`);
     } finally {
       await context.close();
     }

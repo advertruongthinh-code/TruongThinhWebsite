@@ -86,7 +86,8 @@ export function mountHomeNews(section, signal) {
 
   const reducedQuery = window.TruongThinhEnv?.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)");
   const busy = new Set(deck.slice(0, VISIBLE));
-  const held = new Set();
+  // Each cell keeps the set of sources holding it (mouse, focus, touch): one leaving does not release another.
+  const held = new Map(cells.map(cell => [cell, new Set()]));
   let pointer = VISIBLE;
   const shownIn = cell => cell.querySelector(":scope > .home-news__item:not([hidden])");
   const release = (cell, post) => {
@@ -99,18 +100,18 @@ export function mountHomeNews(section, signal) {
     cell.querySelectorAll(":scope > .home-news__item").forEach(item => { item.inert = false; });
   };
   let sync = () => {};
-  const hold = (cell, on) => {
-    if (on) held.add(cell); else held.delete(cell);
+  const hold = (cell, source, on) => {
+    if (on) held.get(cell).add(source); else held.get(cell).delete(source);
     sync();
   };
   for (const cell of cells) {
-    cell.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") hold(cell, true); }, { signal });
-    cell.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hold(cell, false); }, { signal });
-    cell.addEventListener("touchstart", () => hold(cell, true), { passive: true, signal });
-    cell.addEventListener("touchend", () => hold(cell, false), { passive: true, signal });
-    cell.addEventListener("touchcancel", () => hold(cell, false), { passive: true, signal });
-    cell.addEventListener("focusin", event => { if (event.target.matches(":focus-visible")) hold(cell, true); }, { signal });
-    cell.addEventListener("focusout", () => hold(cell, false), { signal });
+    cell.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") hold(cell, "mouse", true); }, { signal });
+    cell.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hold(cell, "mouse", false); }, { signal });
+    cell.addEventListener("touchstart", () => hold(cell, "touch", true), { passive: true, signal });
+    cell.addEventListener("touchend", () => hold(cell, "touch", false), { passive: true, signal });
+    cell.addEventListener("touchcancel", () => hold(cell, "touch", false), { passive: true, signal });
+    cell.addEventListener("focusin", event => { if (event.target.matches(":focus-visible")) hold(cell, "focus", true); }, { signal });
+    cell.addEventListener("focusout", () => hold(cell, "focus", false), { signal });
   }
   const stop = mountPushRotator(section, {
     cells: () => cells, hold: HOLD, isReduced: () => reducedQuery.matches, reducedQuery, signal,
@@ -137,7 +138,7 @@ export function mountHomeNews(section, signal) {
     },
     // Not placed yet: the post is still hidden in the grid. Placed mid-push (motion turned off): hide it, the shown post stays.
     discard: (cell, post) => { if (post.parentElement === cell) release(cell, post); else busy.delete(post); },
-    cellPaused: cell => held.has(cell),
+    cellPaused: cell => held.get(cell).size > 0,
     subscribe: (onChange) => { sync = onChange; },
   });
   signal.addEventListener("abort", stop, { once: true });

@@ -4,7 +4,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
-import { blockRoutes, newsListPages, newsListRoutes, renderBlockPage, renderHomeNews, renderNewsListPage } from "../../scripts/site/block-pages.mjs";
+import { blockRoutes, newsListPages, newsListRoutes, renderBlockPage, renderNewsListPage } from "../../scripts/site/block-pages.mjs";
 import { slugRedirects } from "../../scripts/site/redirects.mjs";
 import { enMissing } from "../../src/cms/contract.mjs";
 
@@ -53,10 +53,9 @@ test("the EN list leaves out the VI-only post and the VI list keeps all three", 
   assert.ok(html.includes('href="/en/news/" data-language-option="en"'));
 });
 
-test("home news cards: VI shows the 3 newest, EN the newest with EN", () => {
-  const html = renderHomeNews(posts);
-  assert.ok(html.includes(`href="/news/${viOnly.slugVi}/"`));
-  assert.ok(!html.includes(`/en/news/${viOnly.slugEn}/`));
+test("home news set: a VI-only post in the set stops the build (owner 2026-11-29: the set is shared by VI and EN)", async () => {
+  const { validateHomeNews } = await import("../../scripts/site/home-news.mjs");
+  assert.match(validateHomeNews(posts).join(), new RegExp(`${viOnly.id} has no EN`));
 });
 
 test("old and kept EN slugs of a VI-only post go to the EN news list", () => {

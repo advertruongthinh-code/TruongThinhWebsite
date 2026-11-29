@@ -2067,7 +2067,7 @@
         .then(({ mountHomeNews }) => {
           if (!state.abort.signal.aborted) mountHomeNews(homeNews, state.abort.signal);
         })
-        .catch(() => {});
+        .catch((error) => console.error("home-news", error));
     }
     if ("requestIdleCallback" in window) {
       state.idleCallback = window.requestIdleCallback(
