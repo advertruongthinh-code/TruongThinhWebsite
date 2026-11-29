@@ -28,7 +28,14 @@ for (const sector of SECTORS) test(`${sector} project page carries its own head,
   assert.match(html, new RegExp(`<title data-en="${project.seoTitle.en} — Trường Thịnh">${project.seoTitle.vi} — Trường Thịnh</title>`));
   assert.match(html, new RegExp(`<link rel="canonical" href="https://truongthinhads.vn/projects/${project.slugVi}/" data-en-href="https://truongthinhads.vn/en/projects/${project.slugEn}/" />`));
   assert.match(html, /<link rel="alternate" hreflang="x-default"/);
-  assert.match(html, /<script type="application\/ld\+json">\{"@context":"https:\/\/schema.org","@graph":\[\{"@type":"Article"/);
+  // One JSON-LD per locale (bilingual plan QĐ4): the EN one reads the EN title and the EN breadcrumb.
+  const ld = Object.fromEntries([...html.matchAll(/<script type="application\/ld\+json" data-ld-locale="(vi|en)">([\s\S]*?)<\/script>/g)].map(([, locale, json]) => [locale, JSON.parse(json)["@graph"]]));
+  for (const locale of ["vi", "en"]) {
+    assert.equal(ld[locale][0]["@type"], "Article");
+    assert.equal(ld[locale][0].headline, project.title[locale]);
+    assert.deepEqual(ld[locale][1].itemListElement.map(({ item }) => item.replace("https://truongthinhads.vn", "")),
+      locale === "vi" ? ["/", "/projects/", `/projects/${project.slugVi}/`] : ["/en/", "/en/projects/", `/en/projects/${project.slugEn}/`]);
+  }
   assert.ok(html.includes(`content="${project.description.vi}"`));
   assert.ok(html.includes(`href="/projects/${project.slugVi}/" data-language-option="vi"`));
   assert.ok(html.includes(`href="/en/projects/${project.slugEn}/" data-language-option="en"`));

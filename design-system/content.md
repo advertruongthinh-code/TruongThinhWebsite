@@ -23,6 +23,10 @@ chung chung và lưới bất động sản rập khuôn.
 - Không công bố dữ kiện owner chưa xác nhận (Zalo, năm thành lập, bảo hành);
   địa chỉ trụ sở VI và EN theo listing Google Maps (EN dạng Google tự ghi), giữ tên riêng có dấu. Danh sách ở
   [PRODUCT.md](../PRODUCT.md#operating-context).
+- Tên riêng ở bản EN (owner 2026-11-29): thương hiệu giữ "Trường Thịnh"; đối tác dùng tên EN chính thức nếu có, không có thì
+  dịch loại hình giữ tên ("Minh Đức Hospital"); chữ Việt in trên biển trong ảnh giữ nguyên, ngay sau là nghĩa EN trong ngoặc
+  ("reading CÀ PHÊ PHỐ CŨ (Old Town Coffee)"); địa danh và món quen (Bến Tre, bánh mì, chè, Tết) giữ. Test `static-locales`
+  quét trang EN (chữ, alt, aria-label, meta, JSON-LD) và đỏ khi có chữ Việt ngoài danh sách tên riêng.
 
 ## Hero ba route dịch vụ
 

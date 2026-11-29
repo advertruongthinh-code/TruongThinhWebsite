@@ -32,7 +32,7 @@ là bộ file này, qua cùng validator với build (một module dùng chung, k
 | `hero-slide` | `content/hero-slides.json` | `validateHeroSlides` (`scripts/site/hero-slides.mjs`) |
 | `home-projects` | `content/home-projects.json` | `validateHomeProjects` (`scripts/site/home-projects.mjs`) |
 | `menu` | `content/menu.json` (mở rộng theo R7) | `menuErrors` |
-| `client-logo` | `content/client-logos.json` | `shapeErrors` (`src/cms/contract.mjs`): media phải là SVG, không crop; SVG kiểm bằng `isSafeSvg` (`src/cms/svg.mjs`) |
+| `client-logo` | `content/client-logos.json` | `shapeErrors` (`src/cms/contract.mjs`): media phải là SVG, không crop; SVG kiểm bằng `isSafeSvg` (`src/cms/svg.mjs`); `name` là alt VI, `nameEn` là alt EN, thiếu `nameEn` thì chỉ lưu nháp (tên EN chính thức của đối tác, không có thì dịch loại hình giữ tên, ví dụ "Minh Đức Hospital"; owner 2026-11-29) |
 | `advertising-card` | `content/advertising-cards.json` (mới) | luật card hiện ở `catalog.mjs` và `media-contract.mjs`, tách ra file dữ liệu |
 | `page-copy` | `content/page-copy.json` (mới) | chưa có; plan viết, chữ và media theo slot trang chuẩn (R6) |
 | `contact` | `content/contact.json` (mới) | chưa có; plan viết, cách liên hệ và nút CTA (R7) |

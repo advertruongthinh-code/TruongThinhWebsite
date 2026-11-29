@@ -7,7 +7,7 @@ tests:
   - tests/site/site-media-card-contract.test.mjs
   - tests/site/advertising-products-lifecycle.test.mjs
 notion: https://app.notion.com/p/3ef332849a0e81978563c89bcb5d1ffc
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # SEO cho media của card
@@ -72,7 +72,7 @@ Trang R1 có JSON-LD trong HTML ban đầu: `WebPage` (tên, mô tả card) vớ
 (`contentUrl`, `creator` Organization Trường Thịnh, `creditText`; video lấy poster); mỗi video thêm một `VideoObject`
 khi media có ngày đăng thật (`uploadDate` bắt buộc; contract chưa có field nên chưa sinh). `og:image` là media cover.
 Ảnh minh họa AI chưa gắn nhãn IPTC Digital Source Type, đợi ảnh thật (owner 2026-10-18). Không dùng `Product`: Google
-chỉ nhận Product snippet khi có `offers`, `review` hoặc `aggregateRating`, mà card chưa có giá hay đánh giá.
+chỉ nhận Product snippet khi có `offers`, `review` hoặc `aggregateRating`, mà card chưa có giá hay đánh giá. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI. Tên `ImageObject` là alt của ngôn ngữ trang.
 
 ```gherkin
 Given trang R1 của một card có ảnh và video

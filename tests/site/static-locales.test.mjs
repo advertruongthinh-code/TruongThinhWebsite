@@ -4,12 +4,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS, ADVERTISING_PAGES } from "../../src/site/advertising-products/catalog.mjs";
 import { ROUTES } from "../../scripts/tooling/serve-static-parity.mjs";
-import { GROUP_SLUG_EN, localeHtml } from "../../scripts/site/lib-pure.mjs";
+import { GROUP_SLUG_EN, localeHtml, routeLocale } from "../../scripts/site/lib-pure.mjs";
 import { NEWS_GROUPS, PROJECT_FILTERS, PROJECT_TYPES, newsListPages } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { projectListPages } from "../../scripts/site/project-list.mjs";
 import { legacyRedirects, redirectsFile, slugRedirects } from "../../scripts/site/redirects.mjs";
 import { PUBLIC_ORIGIN } from "../../scripts/site/lib.mjs";
+import { OFFICE } from "../../scripts/site/shell.mjs";
 
 test("static hosting gets the same localized HTML as the preview server", async () => {
   // 24 fixed routes (EN mobile-retail becomes a cluster page) plus two locales of each cluster page, product, card, project, News article, the News list page, and each moved path (legacyRedirects).
@@ -19,7 +20,9 @@ test("static hosting gets the same localized HTML as the preview server", async 
     const locale = route.startsWith("/en/") ? "en" : "vi";
     const original = await readFile(new URL(`../../.site-output/${source}`, import.meta.url), "utf8");
     const deployed = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
-    assert.equal(deployed, localeHtml(original, locale), route);
+    // A VI route overwrites its source and keeps only the VI JSON-LD, so JSON-LD is left out here; the tests below check it per locale.
+    const withoutLd = (html) => html.replace(/<script type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/g, "");
+    assert.equal(withoutLd(deployed), withoutLd(localeHtml(original, locale)), route);
     assert.match(deployed, new RegExp(`<html[^>]*lang="${locale}"`), route);
   }
 });
@@ -120,4 +123,56 @@ test("no VI-only path is left in the site, build or CMS code (bilingual plan QĐ
       assert.ok(!/\bnoEn\b|data-vi-only|bilingualPicks/.test(await readFile(path, "utf8")), `${path} still has a VI-only path`);
     }
   }
+});
+
+// Bilingual-required R4 (owner 2026-11-29, QĐ4): an EN page shows no Vietnamese text except proper nouns. Allowed: the brand, partner and
+// place names, the office address as Google writes it, familiar dishes, and sign text followed by its EN meaning in parentheses.
+const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+const PROPER_NOUNS = [
+  OFFICE.name, OFFICE.address.en, OFFICE.postal.streetAddress, OFFICE.postal.addressLocality,
+  "Trường Thịnh", "Bến Tre", "Trà Vinh", "Cần Thơ", "Đồng Tháp", "Vĩnh Long", "Minh Đức", "Cửu Long", "An Cường", "Triều Chen",
+  "bánh mì", "chè", "Tết", "café", "cafés",
+].map((phrase) => phrase.replace(/\s+/g, " ")).sort((left, right) => right.length - left.length);
+const allowedRemoved = (text) => PROPER_NOUNS.reduce((rest, phrase) => rest.replace(new RegExp(`(?<![\\p{L}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "giu"), " "), text.replace(/\s+/g, " "));
+// Words with Vietnamese letters that are not sign text glossed within the next four words by "(EN meaning)".
+const strayWords = (text) => {
+  const words = allowedRemoved(text).split(" ");
+  return words.filter((word, index) => VIETNAMESE.test(word) && !words.slice(index + 1, index + 5).some((next) => next.startsWith("(")));
+};
+const pageTexts = (html) => {
+  const texts = [];
+  for (const [, json] of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    const collect = (value) => (typeof value === "string" ? !/^https?:/.test(value) && texts.push(value) : value && typeof value === "object" && Object.values(value).forEach(collect));
+    collect(JSON.parse(json));
+  }
+  const body = html.replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, " ");
+  for (const [, , value] of body.matchAll(/\s(alt|aria-label|title|content|placeholder)="([^"]*)"/g)) texts.push(value);
+  texts.push(...body.replace(/<[^>]*>/g, "\n").split("\n").filter((line) => line.trim()));
+  return texts;
+};
+
+test("EN pages show no Vietnamese text outside proper nouns, in text, attributes and JSON-LD (bilingual plan QĐ4)", async () => {
+  const stray = new Map();
+  for (const route of ROUTES.keys()) {
+    if (!route.startsWith("/en/")) continue;
+    for (const text of pageTexts(await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8"))) {
+      for (const word of strayWords(text)) if (!stray.has(word)) stray.set(word, `${route}: ${text.slice(0, 120)}`);
+    }
+  }
+  assert.deepEqual([...stray.values()], [], "Vietnamese words on EN pages; translate them or gloss sign text as VI (EN)");
+});
+
+test("every page keeps one JSON-LD per locale: none left marked, an EN page's JSON-LD is English", async () => {
+  for (const route of ROUTES.keys()) {
+    const html = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
+    assert.doesNotMatch(html, /data-ld-locale/, route);
+    const languages = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .flatMap(([, json]) => JSON.parse(json)["@graph"]).flatMap((node) => (node.inLanguage ? [node.inLanguage] : []));
+    assert.ok(languages.every((language) => language === routeLocale(route)), `${route}: ${languages}`);
+  }
+});
+
+test("strayWords allows proper nouns and glossed sign text, flags plain Vietnamese", () => {
+  assert.deepEqual(strayWords("Lightbox reading CÀ PHÊ PHỐ CŨ (Old Town Coffee) for a bánh mì café in Bến Tre, Trường Thịnh"), []);
+  assert.deepEqual(strayWords("Kiosk gỗ for cafés"), ["gỗ"]);
 });

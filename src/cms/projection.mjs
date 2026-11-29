@@ -38,7 +38,7 @@ export function filesToRecords(files, fileFacts = new Map()) {
           // An SVG logo's size is its viewBox rounded, at least 1 (K9).
           const box = type === "client-logo" ? ref.viewBox.trim().split(/[\s,]+/).map(Number) : null;
           media = box
-            ? { id, kind: "image", source: "repo", path: ref.src, ...fileFacts.get(ref.src), mime: SVG, width: Math.max(1, Math.round(box[2])), height: Math.max(1, Math.round(box[3])), viewBox: ref.viewBox, altVi: ref.name, altEn: ref.name, tags: [] }
+            ? { id, kind: "image", source: "repo", path: ref.src, ...fileFacts.get(ref.src), mime: SVG, width: Math.max(1, Math.round(box[2])), height: Math.max(1, Math.round(box[3])), viewBox: ref.viewBox, altVi: ref.name, altEn: ref.nameEn, tags: [] }
             : { id, kind: "image", source: "repo", path: ref.src, ...fileFacts.get(ref.src), mime: "image/webp", width: ref.width, height: ref.height, altVi: name ?? ref.altVi, altEn: name ?? ref.altEn, tags: [] };
           mediaByPath.set(ref.src, media);
         }
@@ -87,7 +87,7 @@ export function snapshotToFiles(snapshot, { mediaOrigin = "" } = {}) {
     else if (type === "menu") files[FILES[type]] = { ...rows[0], groups: rows[0].groups.map((group) => ({ ...group, items: group.items.filter(({ link }) => !link.startsWith("page:project/") || projectIds.has(link.slice(13))) })) };
     else if (type === "page-copy") files[FILES[type]] = Object.fromEntries(rows.map(({ id, ...data }) => [id, data]));
     else if (type === "contact") files[FILES[type]] = rows[0];
-    else if (type === "client-logo") files[FILES[type]] = rows.map(({ id, name, src, viewBox }, index) => ({ id, name, src, viewBox, order: index + 1 }));
+    else if (type === "client-logo") files[FILES[type]] = rows.map(({ id, name, nameEn, src, viewBox }, index) => ({ id, name, nameEn, src, viewBox, order: index + 1 }));
     else if (type === "advertising-card") {
       // sourceOrder follows records.position within each category, from 0 (cms-plan part 2 K6).
       const next = new Map();

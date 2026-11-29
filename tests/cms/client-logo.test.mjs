@@ -15,7 +15,7 @@ test("seed: 12 logos in order, each on an SVG repo media sized from its viewBox 
   assert.equal(logos.length, 12);
   assert.deepEqual(logos.map(({ position }) => position), [...logos.keys()]);
   const bcj = logos[0].data;
-  assert.deepEqual(Object.keys(bcj).toSorted(), ["id", "mediaId", "name", "src", "viewBox"]);
+  assert.deepEqual(Object.keys(bcj).toSorted(), ["id", "mediaId", "name", "nameEn", "src", "viewBox"]);
   assert.deepEqual(mediaById.get(bcj.mediaId), { ...mediaById.get(bcj.mediaId), mime: "image/svg+xml", source: "repo", path: bcj.src, width: 50, height: 30, viewBox: "0 0 49.86 29.51", altVi: "BCJ", altEn: "BCJ" });
 });
 
@@ -37,6 +37,9 @@ test("contract: SVG only in logos, a logo only on SVG, no crop, name required", 
   assert.deepEqual(await codes("client-logo", { ...logo, crop: [0, 0, 1, 1] }), ["crop"]);
   assert.deepEqual(await codes("client-logo", { ...logo, name: 1 }), ["logo-name"]);
   assert.deepEqual((await fullErrors("client-logo", { ...logo, name: " " })).map(({ level }) => level), ["missing"]);
+  // Bilingual-required R4: the EN name is the EN alt; a logo without it stays a draft.
+  assert.deepEqual((await fullErrors("client-logo", { ...logo, nameEn: "" })).map(({ level }) => level), ["missing"]);
+  assert.deepEqual(await codes("client-logo", { ...logo, nameEn: 1 }), ["logo-name"]);
 });
 
 test("materialize: a logo gets src and viewBox from its media, adds no crop or alt", async () => {
@@ -46,5 +49,5 @@ test("materialize: a logo gets src and viewBox from its media, adds no crop or a
   const uploaded = new Map([[logo.mediaId, { ...mediaById.get(logo.mediaId), source: "r2", hash: "abc" }]]);
   const r2 = await materialize("client-logo", logo, uploaded);
   assert.match(r2.data.src, /^\/v\/[0-9a-f]{32}\/bcj\.svg$/);
-  assert.deepEqual(Object.keys(r2.data).toSorted(), ["id", "mediaId", "name", "src", "viewBox"]);
+  assert.deepEqual(Object.keys(r2.data).toSorted(), ["id", "mediaId", "name", "nameEn", "src", "viewBox"]);
 });
