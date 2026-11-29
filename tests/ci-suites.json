@@ -88,7 +88,8 @@
         "node tests/site/route-early-navigation.e2e.mjs",
         "node tests/site/projects-back-scroll.e2e.mjs",
         "node tests/site/reduced-motion-live.e2e.mjs",
-        "node tests/site/brand-mark-flip.e2e.mjs"
+        "node tests/site/brand-mark-flip.e2e.mjs",
+        "node tests/site/header-tap-glide.e2e.mjs"
       ]
     },
     "header": {
@@ -320,7 +321,8 @@
     },
     "search": {
       "specs": ["advertising-search"],
-      "tests": ["node --test tests/search/*.test.mjs", "node tests/site/advertising-search.e2e.mjs", "node tests/site/advertising-search-slow.e2e.mjs", "node tests/site/advertising-offer-cta.e2e.mjs"]
+      "tests": ["node --test tests/search/*.test.mjs", "node tests/site/advertising-search.e2e.mjs", "node tests/site/advertising-search-slow.e2e.mjs", "node tests/site/advertising-offer-cta.e2e.mjs",
+        "node tests/site/search-note-color.e2e.mjs"]
     }
   },
   "manual": {

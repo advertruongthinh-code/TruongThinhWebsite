@@ -5192,26 +5192,15 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       });
     }
   };
-  // The viewer strip collapse state, kept while the page stays open (owner 2026-11-23). The button only collapses; a tap on
-  // the peeking collapsed strip opens it and does nothing else (no media change, no viewer open), so it is caught before any other listener.
+  // The viewer strip collapse state, kept while the page stays open (owner 2026-11-23). The button toggles both ways and stays in place (owner 2026-11-29).
   const setThumbsCollapsed = (collapsed) => {
     document.documentElement.toggleAttribute("data-thumbs-collapsed", collapsed);
     document.querySelectorAll("[data-thumbs-toggle]").forEach((button) => button.setAttribute("aria-expanded", String(!collapsed)));
   };
   document.addEventListener("click", (event) => {
-    const toggle = event.target.closest?.("[data-thumbs-toggle]");
-    if (toggle) {
-      // The button hides with the strip: keyboard focus moves to the peeking strip, where Enter opens it again.
-      const keyboard = toggle.matches(":focus-visible");
-      setThumbsCollapsed(true);
-      if (keyboard) toggle.parentElement.querySelector(".thumb-dock button")?.focus({ preventScroll: true });
-      return;
-    }
-    if (!document.documentElement.hasAttribute("data-thumbs-collapsed") || !event.target.closest?.(".thumb-dock")) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setThumbsCollapsed(false);
-  }, { capture: true, signal: controller.signal });
+    if (!event.target.closest?.("[data-thumbs-toggle]")) return;
+    setThumbsCollapsed(!document.documentElement.hasAttribute("data-thumbs-collapsed"));
+  }, { signal: controller.signal });
   const renderPrimaryThumbs = (record) => {
     const items = record.mediaItems || [];
     const authored = items.length > 1 || items.some((item) => item.id !== record.id

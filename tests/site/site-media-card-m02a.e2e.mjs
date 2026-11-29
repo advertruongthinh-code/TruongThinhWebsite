@@ -1417,9 +1417,9 @@ test("M02a touch primary video shows the expand button and a tap on the video pa
   });
 });
 
-// Collapsing the viewer strip (viewer R8, owner 2026-11-23/24): the white bar under the row only collapses and hides with the strip, the
-// thumbnails peek 16px above the bottom edge, and a tap on that band opens the strip again without changing media or closing the viewer.
-test("M02a collapsed viewer strip peeks at the bottom and a tap on the peek opens it", async () => {
+// Collapsing the viewer strip (viewer R8, owner 2026-11-29): the button toggles both ways and stays in place, its triangle points down while the
+// strip is open and up while collapsed; collapsed, no thumbnail peeks above the bottom edge.
+test("M02a collapsed viewer strip hides fully and the button opens it again", async () => {
   await withPage("vi", async (page) => {
     const card = await openFixture(page, "vi", { direct: true });
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
@@ -1427,30 +1427,37 @@ test("M02a collapsed viewer strip peeks at the bottom and a tap on the peek open
     await page.touchscreen.tap(frame.x + frame.width / 2, frame.y + frame.height / 2);
     await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
     await settleTransitions(page);
+    // Primary thumbnails keep their media ratio (owner 2026-11-29 saw them flattened on iOS): height follows width and ratio, not the row.
+    const primary = await page.$$eval(".detail-view__media-thumbs:not(.thumb-dock) button", (nodes) => nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      const ratio = parseFloat(getComputedStyle(node).getPropertyValue("--detail-thumb-ratio")) || 1;
+      return { width: box.width, height: box.height, ratio, img: node.querySelector("img")?.getBoundingClientRect().height };
+    }));
+    assert(primary.length > 1 && primary.every(({ width, height, ratio, img }) => Math.abs(width / height - ratio) <= 0.02
+      && Math.abs(img - height) <= 1), `each primary thumbnail keeps its ratio and its image fills it: ${JSON.stringify(primary)}`);
     const toggle = page.locator("#detail-dialog [data-thumbs-toggle]");
     const thumb = page.locator("#detail-dialog .thumb-dock button").first();
-    const open = { toggle: await toggle.boundingBox(), thumb: await thumb.boundingBox() };
+    const arrow = () => toggle.evaluate((node) => getComputedStyle(node, "::before").clipPath);
+    const open = { toggle: await toggle.boundingBox(), thumb: await thumb.boundingBox(), arrow: await arrow() };
     assert(open.toggle.y >= open.thumb.y + open.thumb.height && Math.abs(open.toggle.x + open.toggle.width / 2 - 195) <= 1,
-      `the collapse bar sits centered under the row: ${JSON.stringify(open)}`);
+      `the button sits centered under the row: ${JSON.stringify(open)}`);
     await toggle.tap();
     await settleTransitions(page);
-    const peek = await thumb.boundingBox();
-    assert(Math.abs(844 - peek.y - 16) <= 1, `16px of the thumbnails stay above the bottom edge: ${JSON.stringify(peek)}`);
-    assert.equal(await toggle.isVisible(), false, "the collapse bar hides while the strip is collapsed");
-    // The band just above the thumbnails (off any thumbnail) opens the strip too.
-    await page.touchscreen.tap(peek.x + peek.width / 2, 844 - 24);
-    await settleTransitions(page);
-    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-thumbs-collapsed")), false, "the band tap opens the strip");
+    assert.equal(await thumb.isVisible(), false, "no thumbnail peeks while the strip is collapsed");
+    const dockTop = await page.locator("#detail-dialog .thumb-dock").evaluate((node) => node.getBoundingClientRect().top);
+    assert(dockTop >= 844 - 1, `the collapsed strip slides fully below the bottom edge: ${dockTop}`);
+    assert.deepEqual(await toggle.boundingBox(), open.toggle, "the button stays in place");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.notEqual(await arrow(), open.arrow, "the triangle flips while collapsed");
     await toggle.tap();
     await settleTransitions(page);
-    await page.touchscreen.tap(peek.x + peek.width / 2, 844 - 6);
-    await settleTransitions(page);
-    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-thumbs-collapsed")), false, "the peek tap opens the strip");
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-thumbs-collapsed")), false, "the button opens the strip");
+    assert(await thumb.isVisible(), "the thumbnails show again");
+    assert.equal(await arrow(), open.arrow, "the triangle points down again");
     assert.equal(await page.evaluate(() => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId), card.mediaItems[0].id,
       "the taps do not change media");
     assert.equal(await page.locator("[data-detail-dialog]").evaluate((node) => node.open), true, "the viewer stays open");
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-    assert(await toggle.isVisible(), "the collapse bar shows again with the open strip");
   });
 });
 
