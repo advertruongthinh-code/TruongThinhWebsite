@@ -258,3 +258,27 @@ document.documentElement.classList.add("media-gate");
     })))))
     .observe(document, { childList: true, subtree: true, attributeFilter: ["src"] });
 })();
+// Touch screens: a tap on the header logo or menu button acts at touchend (owner 2026-11-30). iOS spends the first tap of a still-gliding page on
+// stopping the glide and sends no click, so the visitor had to tap 2-3 times; touchend still fires there. A tap is one finger that moved under
+// TAP_SLOP px within TAP_MS; preventDefault drops the browser's own click so the one dispatched here is the only one, and every click handler
+// (menu, logo, soft route) runs as before.
+(() => {
+  const TAP_SLOP = 10;
+  const TAP_MS = 600;
+  const TARGETS = "#header-logo, [data-menu-open]";
+  let start = null;
+  addEventListener("touchstart", (event) => {
+    const target = event.touches.length === 1 && event.target.closest?.(TARGETS);
+    start = target ? { target, x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp } : null;
+  }, { capture: true, passive: true });
+  addEventListener("touchend", (event) => {
+    const tap = start;
+    start = null;
+    const touch = event.changedTouches[0];
+    if (!tap || event.touches.length || !touch || event.timeStamp - tap.at > TAP_MS) return;
+    if (Math.hypot(touch.clientX - tap.x, touch.clientY - tap.y) > TAP_SLOP) return;
+    if (document.elementFromPoint(touch.clientX, touch.clientY)?.closest(TARGETS) !== tap.target) return;
+    event.preventDefault();
+    tap.target.click();
+  }, { capture: true, passive: false });
+})();

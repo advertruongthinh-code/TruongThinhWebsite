@@ -88,7 +88,8 @@
         "node tests/site/route-early-navigation.e2e.mjs",
         "node tests/site/projects-back-scroll.e2e.mjs",
         "node tests/site/reduced-motion-live.e2e.mjs",
-        "node tests/site/brand-mark-flip.e2e.mjs"
+        "node tests/site/brand-mark-flip.e2e.mjs",
+        "node tests/site/header-tap-glide.e2e.mjs"
       ]
     },
     "header": {
