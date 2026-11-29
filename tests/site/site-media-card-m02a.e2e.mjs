@@ -1446,6 +1446,8 @@ test("M02a collapsed viewer strip hides fully and the button opens it again", as
     assert.equal(await thumb.isVisible(), false, "no thumbnail peeks while the strip is collapsed");
     const dockTop = await page.locator("#detail-dialog .thumb-dock").evaluate((node) => node.getBoundingClientRect().top);
     assert(dockTop >= 844 - 1, `the collapsed strip slides fully below the bottom edge: ${dockTop}`);
+    const scroll = await page.locator("[data-detail-dialog]").evaluate((node) => [node.scrollHeight, node.clientHeight, getComputedStyle(node).overflowY]);
+    assert(scroll[0] <= scroll[1] || scroll[2] === "clip", `the viewer shows no scrollbar while the strip is out: ${scroll}`);
     assert.deepEqual(await toggle.boundingBox(), open.toggle, "the button stays in place");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     assert.notEqual(await arrow(), open.arrow, "the triangle flips while collapsed");
