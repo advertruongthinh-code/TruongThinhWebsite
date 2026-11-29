@@ -40,7 +40,7 @@ Quyết định owner trước đây vẫn giữ:
 | Dựng tĩnh từ bản chụp | SSR từ D1 (code dormant) | CMS hỏng thì site vẫn chạy; route trang không cần Worker |
 | D1 giữ nội dung | Commit file chiếu vào repo | Lưu là lên web, không qua Git và PR; bot commit thẳng `main` bỏ qua CI review, đụng PR đang sửa cùng file |
 | GitHub Actions dựng, sinh biến thể | Cloudflare Queues, Workflows, Images | Build và bộ kiểm phát hành đã chạy ở Actions; sharp không chạy trong Worker |
-| Access đăng nhập bằng mã PIN gửi qua email | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
+| Access đăng nhập bằng Google, mã PIN gửi qua email dự phòng | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
 | 404 tĩnh cho bài trong thùng rác | 410 (quyết định cũ) | Route trang không cần Worker |
 
 Ngoài phạm vi bản đầu: khôi phục phiên bản cũ, hẹn giờ đăng (owner 2026-11-15), tìm kiếm bản ghi `draft` trong CMS, hỗ trợ nhập bằng AI, sửa bảng đồng nghĩa
@@ -55,7 +55,7 @@ chậm hay chập chờn làm chậm lần lưu (R6).
 Route trang public (trang tiếng Việt ở gốc `/`, `/en/*`, ảnh, sitemap; `/vi/*` cũ trả 301) là Workers static assets, không chạy Worker, không đọc D1. Worker
 public duy nhất là tìm kiếm ở `/api/*` ([tìm kiếm Advertising](advertising-search.md)); nó không đọc D1 của CMS.
 Admin là một Worker riêng ở `cms.truongthinhads.vn`, sau một
-ứng dụng Access team `truongthinh` đăng nhập bằng mã PIN gửi qua email. Media public ở `media.truongthinhads.vn` (R2 custom domain). CMS
+ứng dụng Access team `truongthinh` đăng nhập bằng Google, mã PIN gửi qua email dự phòng. Media public ở `media.truongthinhads.vn` (R2 custom domain). CMS
 hỏng, D1 hết hạn mức hay admin tắt thì site vẫn chạy bản dựng cuối.
 
 ```gherkin

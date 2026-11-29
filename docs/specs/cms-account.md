@@ -37,7 +37,7 @@ Chưa có code (PR 3). Đáy dải icon trái có nút bánh răng (mở Cài đ
 10 giây), xóa mọi khóa `tt-cms-*` trong `localStorage` và `sessionStorage`, rồi điều hướng tới
 `/cdn-cgi/access/logout?returnTo=<gốc CMS>`. Còn nháp chưa lên server (R5) thì hỏi "Còn N nháp chưa lên server. Đăng
 xuất bây giờ sẽ mất phần đó." với "Ở lại" và "Vẫn đăng xuất". Phiên staging trên trình duyệt đó cũng hết, vì Access dùng
-chung một phiên. Trang sau đăng xuất là trang nhập mã PIN gửi qua email `[CẦN LÀM RÕ: returnTo có dẫn về trang nhập PIN
+chung một phiên. Trang sau đăng xuất là trang đăng nhập Access (Google, mã PIN gửi qua email dự phòng) `[CẦN LÀM RÕ: returnTo có dẫn về trang đăng nhập
 không; bước 0 của PR 2 kiểm]`. Phiên Access hết hạn vẫn tới client dạng chuyển hướng như hiện nay, không phải 401.
 
 ```gherkin
@@ -60,19 +60,19 @@ Hai lớp: `requireActor` đọc mốc trong cùng câu SELECT với `accounts` 
 403 trước, rồi JWT có `iat` không phải số nguyên hoặc `iat < signed_out_before` thì router trả 401 `{ error:
 "signed-out" }`, không ghi nhật ký; JWT cấp trong cùng giây với mốc vẫn qua. Service token bỏ qua bước này; đăng nhập
 dev (`localDevAdmin`) bỏ qua JWT và mốc nhưng vẫn đọc `account_session`. Lớp Cloudflare thu hồi phiên thật để máy kia
-phải nhập PIN lại `[CẦN LÀM RÕ: JWT Access của CMS có iat không; sau revoke_user máy kia có phải nhập PIN không; bước 0
+phải đăng nhập lại `[CẦN LÀM RÕ: JWT Access của CMS có iat không (tài liệu Cloudflare ghi có); sau revoke_user máy kia có phải đăng nhập lại không; bước 0
 của PR 2 kiểm, iat thiếu thì dừng PR 2 và hỏi owner]`. Cron mỗi phút ([CMS](cms.md)) thêm việc ở các phút chia hết cho 5
 (trừ phút của việc hằng ngày): gọi lại `revoke_user` cho dòng `revoke_pending = 1` có mốc cũ hơn 60 giây và mới hơn 24
 giờ; thành công thì `revoke_pending = 0` và một dòng nhật ký email `cron`, lệnh `access-synced`, `detail` là email bị đá.
-Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải nhập PIN
-lại". Token `ACCESS_API_TOKEN` thêm quyền "Access: Organizations Revoke" qua `pnpm token:roll cms-access`, không tạo token
+Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải đăng
+nhập lại". Token `ACCESS_API_TOKEN` thêm quyền "Access: Organizations Revoke" qua `pnpm token:roll cms-access`, không tạo token
 thứ hai. Client nhận 401 `signed-out` thì điều hướng tới trang logout như R1.
 
 ```gherkin
 Given owner đăng nhập CMS trên laptop A và PC B
 When trên PC B owner bấm "Đăng xuất khỏi mọi máy" ở Cài đặt, phần Cá nhân, và xác nhận
-Then lệnh kế tiếp từ laptop A bị từ chối và laptop A về trang nhập PIN, chỉ vào lại khi nhập mã PIN gửi vào email
-And Nhật ký có dòng đá phiên, và PC B cũng về trang nhập PIN
+Then lệnh kế tiếp từ laptop A bị từ chối và laptop A về trang đăng nhập, chỉ vào lại khi đăng nhập lại bằng Google hoặc mã PIN
+And Nhật ký có dòng đá phiên, và PC B cũng về trang đăng nhập
 
 Given như trên nhưng API Cloudflare trả lỗi
 When owner bấm "Đăng xuất khỏi mọi máy"
@@ -81,7 +81,7 @@ And phần Tài khoản hiện "Chưa thu hồi ở Cloudflare, đang thử lạ
 
 Given nhân viên X đang mở CMS
 When owner bấm "Đăng xuất người này khỏi mọi máy" ở dòng X và xác nhận
-Then lệnh kế tiếp của X bị từ chối, X về trang nhập PIN, tài khoản X vẫn hoạt động và Nhật ký ghi owner đá phiên X
+Then lệnh kế tiếp của X bị từ chối, X về trang đăng nhập, tài khoản X vẫn hoạt động và Nhật ký ghi owner đá phiên X
 ```
 
 ### R3. Một nơi sửa một lúc
@@ -108,7 +108,7 @@ người dùng, khóa theo email và lấy độ sống từ `active_at` này.
 Given owner đang sửa bài News A trên PC B, hai tab mở, mép phải thu, giao diện tối, nháp đã lên server
 When mở CMS trên PC C và chọn "Dùng ở đây"
 Then PC C hiện đúng hai tab, mép phải thu, giao diện tối, bài A có chấm chưa lưu và đúng nội dung nháp
-And chậm nhất 60 giây hoặc khi PC B được focus lại, PC B hiện "CMS đã mở ở nơi khác, máy này đăng xuất" và về trang nhập PIN
+And chậm nhất 60 giây hoặc khi PC B được focus lại, PC B hiện "CMS đã mở ở nơi khác, máy này đăng xuất" và về trang đăng nhập
 
 Given owner đóng trình duyệt trên PC B lúc tối
 When sáng hôm sau mở CMS trên PC B hoặc PC C
@@ -119,7 +119,7 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 Chưa có code (PR 2 cho server, PR 3 cho giao diện). Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm ba phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
-danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải nhập lại mã PIN. Staging trên
+danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
 [editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), mỗi dòng thêm "Đăng xuất người này khỏi mọi máy" và cảnh báo khi
 `revokePending`. Phím tắt: bảng R6 có ô tìm theo tên lệnh hoặc phím.
@@ -228,8 +228,8 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 
 ## Gate còn mở
 
-- Bước 0 của PR 2 trên CMS production bằng tài khoản owner: JWT có `iat`, `revoke_user` bắt nhập PIN lại, `returnTo` dẫn
-  về đâu, tên nhóm quyền thu hồi. Agent làm, owner lưu token và nhập PIN lại.
+- Bước 0 của PR 2 trên CMS production bằng tài khoản owner: JWT có `iat`, `revoke_user` bắt đăng nhập lại, `returnTo` dẫn
+  về đâu, tên nhóm quyền thu hồi. Agent làm, owner lưu token và đăng nhập lại.
 - Migration 0003 do owner chạy bằng PowerShell; PR 2 giữ nhãn `hold` tới lúc đó.
 - Phím Chrome và popout chưa kiểm (PR 3).
 
@@ -244,7 +244,7 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 - **Nháp lên server**: gửi nháp bằng `draft-put`, khác Lưu là ghi vào bản ghi thật.
 - **`rev`**: số lần nháp đã ghi lên server, để biết hai bản có tách nhau không.
 - **`iat`**: giờ cấp JWT, giây Unix. **JWT**: vé đăng nhập Access gửi kèm mỗi yêu cầu.
-- **Mã PIN**: mã một lần Access gửi vào email để đăng nhập.
+- **Đăng nhập Access**: bằng Google, dự phòng mã PIN một lần Access gửi vào email.
 - **`accountKey`**: chuỗi rút từ email bằng SHA-256, làm tiền tố khóa `localStorage`; không phải bí mật.
 - **`quiet`**: cờ lệnh, bỏ dòng nhật ký khi bị từ chối 429.
 - **Watermark**: hình mờ dockview hiện khi workspace trống.
