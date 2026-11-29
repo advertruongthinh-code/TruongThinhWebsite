@@ -28,7 +28,7 @@ và tablet (owner 2026-11-29). Máy có chuột theo Shell R3.
 
 Cuộn lên, xuống, dừng, cuộn quán tính hay cuối trang, header vẫn hiện đủ ở mép trên, không `is-hidden`,
 không trượt (owner 2026-11-29). `is-collapsed` khi `scrollY > 100`, tone theo section, menu, floating CTA
-giữ như Shell R2, R4, R10. Trang chi tiết Advertising cũng vậy.
+giữ như Shell R2, R4, R10. Trang chi tiết Advertising cũng luôn hiện header (ở đó header luôn thu gọn như Shell).
 
 ```gherkin
 Given trang Advertising trên điện thoại 412×915
