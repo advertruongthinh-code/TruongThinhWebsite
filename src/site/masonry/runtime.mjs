@@ -3379,7 +3379,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         REMOUNT_CACHE_WAIT_MS);
       return;
     }
-    // Phone: a flat layer cycling through the image's 4 dominant colors; the image stays hidden until decoded, then fades in (progressive-loading R9).
+    // Color-layer phone: a flat layer cycling through the image's 4 dominant colors; the image stays hidden until decoded, then fades in (progressive-loading R9).
     const phone = colorWait();
     holdColors(node);
     // PC: the image stays hidden under a Flow frame in its own 4 colors on the grid's shared canvas (progressive-loading R9); without a full palette Flow
