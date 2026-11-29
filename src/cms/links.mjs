@@ -1,6 +1,6 @@
 // One link syntax for menu, marked text and CTA (cms-plan part 2, K1). Pure module: build, preview and Worker share it.
 // VI paths sit at the root, EN under /en (static-release R5); every locale path goes through localePrefix.
-import { localePrefix } from "../../scripts/site/lib-pure.mjs";
+import { groupSlug, localePrefix } from "../../scripts/site/lib-pure.mjs";
 
 export const LINK = /^(page:[a-z0-9-]+(\/[a-z0-9-]+)?|contact:[a-z]+|https:\/\/[^\s"'<>()]+)$/;
 export const CONTACT_HREF = /^(https:\/\/[^\s"'<>]+|tel:\+?[0-9]+|mailto:[^\s"'<>]+)$/;
@@ -21,7 +21,7 @@ export function resolveLink(link, ctx = {}) {
   }
   const [page, key] = link.slice(5).split("/");
   if (key === undefined) return Object.hasOwn(PAGES, page) ? both(PAGES[page]) : null;
-  if (page === "project-type") return (ctx.projectTypes ?? []).includes(key) ? both(`/projects/${key}/`) : null;
+  if (page === "project-type") return (ctx.projectTypes ?? []).includes(key) ? both(`/projects/${key}/`, `/projects/${groupSlug(key, "en")}/`) : null;
   if (page === "about") return ABOUT_TOPICS.includes(key) ? both(`/about/?topic=${key}`) : null;
   if (page === "advertising") {
     const cluster = (ctx.clusters ?? []).find(({ slug }) => slug === key);

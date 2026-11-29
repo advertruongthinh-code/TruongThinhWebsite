@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS, ADVERTISING_PAGES } from "../../src/site/advertising-products/catalog.mjs";
 import { ROUTES } from "../../scripts/tooling/serve-static-parity.mjs";
-import { localeHtml } from "../../scripts/site/lib-pure.mjs";
-import { newsListPages } from "../../scripts/site/block-pages.mjs";
+import { GROUP_SLUG_EN, localeHtml } from "../../scripts/site/lib-pure.mjs";
+import { NEWS_GROUPS, PROJECT_FILTERS, PROJECT_TYPES, newsListPages } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { projectListPages } from "../../scripts/site/project-list.mjs";
 import { legacyRedirects, redirectsFile, slugRedirects } from "../../scripts/site/redirects.mjs";
@@ -52,6 +52,27 @@ test("Vietnamese lives at the root: no built page links /vi/, and old /vi/ URLs 
     const html = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
     assert.ok(!/(?:href|content|url)=["']?(?:https:\/\/truongthinhads\.vn)?\/vi\//.test(html), `${route} (${source}) links /vi/`);
   }
+});
+
+// EN group slugs (bilingual-required R3): every group has an English slug, no EN page links or lives at a Vietnamese one, and the old EN paths 301.
+test("EN group pages use English slugs and the old EN paths answer 301", async () => {
+  const groupKeys = [...Object.keys(NEWS_GROUPS), ...Object.values(PROJECT_FILTERS), ...Object.keys(PROJECT_TYPES)];
+  assert.deepEqual(groupKeys.filter((key) => !GROUP_SLUG_EN[key]), [], "every group has an English slug");
+  assert.equal(new Set(Object.values(GROUP_SLUG_EN)).size, Object.keys(GROUP_SLUG_EN).length, "English slugs are unique");
+  const vietnamese = new RegExp(`/en/(?:news|projects)/(?:${groupKeys.filter((key) => GROUP_SLUG_EN[key] !== key).join("|")})/`);
+  for (const route of ROUTES.keys()) {
+    if (!route.startsWith("/en/")) continue;
+    const html = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
+    const isMoved = route.match(vietnamese);
+    // A moved path is only the redirect fallback page; every other EN page neither lives at nor links a Vietnamese group slug.
+    if (isMoved) assert.match(html, /http-equiv="refresh"/, `${route} is a redirect page`);
+    else assert.doesNotMatch(html, new RegExp(`(?:href|content)="(?:https://truongthinhads\\.vn)?${vietnamese.source}`), `${route} links a Vietnamese group slug`);
+  }
+  const lines = redirectsFile(loadBlockContent(fileURLToPath(new URL("../../src/site/", import.meta.url)))).split("\n");
+  for (const [from, to] of [["/en/news/nha-o/", "/en/news/homes/"], ["/en/projects/kinh-doanh/", "/en/projects/commercial/"], ["/en/projects/nha-pho/", "/en/projects/townhouses/"], ["/en/projects/homestay-hotel/", "/en/projects/homestays-hotels/"]]) {
+    assert.ok(lines.includes(`${from} ${to} 301`), `${from} -> ${to}`);
+  }
+  assert.ok(!lines.some((line) => /^\/en\/\S+ \/en\/(?:news|projects)\/(?:nha-o|kinh-doanh|nha-pho|can-ho)\//.test(line)), "no 301 points at a Vietnamese group slug");
 });
 
 const content = loadBlockContent(fileURLToPath(new URL("../../src/site/", import.meta.url)));

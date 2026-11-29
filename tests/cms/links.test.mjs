@@ -15,7 +15,7 @@ const internal = (vi, en = `/en${vi}`) => ({ vi, en, external: false });
 test("every link form resolves to VI at the root and EN under /en", () => {
   assert.deepEqual(resolveLink("page:home", ctx), internal("/", "/en/"));
   assert.deepEqual(resolveLink("page:advertising", ctx), internal("/advertising-products/"));
-  assert.deepEqual(resolveLink("page:project-type/can-ho", ctx), internal("/projects/can-ho/"));
+  assert.deepEqual(resolveLink("page:project-type/can-ho", ctx), internal("/projects/can-ho/", "/en/projects/apartments/"));
   assert.deepEqual(resolveLink("page:about/process", ctx), internal("/about/?topic=process"));
   assert.deepEqual(resolveLink("page:advertising/signage", ctx), internal("/advertising-products/bang-hieu-quang-cao/", "/en/advertising-products/signage/"));
   assert.deepEqual(resolveLink("page:project/p1", ctx), internal("/projects/nha-a/", "/en/projects/house-a/"));

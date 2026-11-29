@@ -14,6 +14,15 @@ export function imageFieldErrors(image, where, isSrc = (src) => IMAGE_SRC.test(s
   return ["altVi", "altEn"].filter((field) => typeof image[field] !== "string" || !image[field].trim()).map((field) => `${where}: missing ${field}`);
 }
 
+// English slugs of the group pages (News groups, project sectors and types), keyed by the Vietnamese slug that stays the key and the VI path.
+// An EN path is visible text and cannot change once Google indexed it (bilingual-required R3); old EN paths 301 to these.
+export const GROUP_SLUG_EN = {
+  "nha-o": "homes", "kinh-doanh": "commercial", "quang-cao": "advertising", "xu-huong": "trends",
+  "nha-pho": "townhouses", "can-ho": "apartments", "homestay-khach-san": "homestays-hotels", "quan-cafe": "cafes",
+  "nha-hang": "restaurants", "showroom-cua-hang": "showrooms-stores", "van-phong": "offices",
+};
+export const groupSlug = (slug, locale) => (locale === "en" ? GROUP_SLUG_EN[slug] : slug);
+
 // Structured data shared by every page kind (SEO audit 2026-11-15): breadcrumb trail and list pages as CollectionPage + ItemList.
 // Items are [name, path] with a site path; JSON is escaped so it cannot close its script tag.
 const absolute = (pathname) => `${PUBLIC_ORIGIN}${pathname}`;

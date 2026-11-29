@@ -2,9 +2,9 @@
 // the HTML fallback pages and the preview server routes (static-release R9).
 import { ADVERTISING_PRODUCT_REDIRECTS } from "../../src/site/advertising-products/catalog.mjs";
 import { MERGED_CARD_REDIRECTS } from "../../src/site/advertising-products/media-manifest.mjs";
-import { KINDS, newsYearRedirects } from "./block-pages.mjs";
-import { RENAMED_FILTER_SLUGS } from "./project-list.mjs";
-import { localePrefix } from "./lib.mjs";
+import { KINDS, newsListPages, newsYearRedirects } from "./block-pages.mjs";
+import { RENAMED_FILTER_SLUGS, projectListPages } from "./project-list.mjs";
+import { groupSlug, localePrefix } from "./lib.mjs";
 
 // One 301 per old slug of a page that is still in the projected files; a trashed page falls through to the static 404 (cms R3).
 export const slugRedirects = (redirects, content) => redirects.flatMap(({ type, locale, slug, id }) => {
@@ -15,11 +15,20 @@ export const slugRedirects = (redirects, content) => redirects.flatMap(({ type, 
   return current && current !== slug ? [[at(slug), at(current)]] : [];
 });
 
+// EN group pages (News groups, project filters) moved from the Vietnamese slug to the English one (bilingual-required R3): one 301
+// per EN page that existed, taken from the VI list pages; the older renamed filter slugs go straight to the new EN slug.
+const groupRedirects = (content) => [
+  ...newsListPages(content.news).filter(({ group }) => group).map(({ paths }) => [paths.vi, paths.en]),
+  ...projectListPages(content.projects).filter(({ filter }) => filter.slug).map(({ paths }) => [paths.vi, paths.en]),
+  ...Object.entries(RENAMED_FILTER_SLUGS).map(([from, to]) => [`/projects/${from}/`, `/projects/${groupSlug(to, "en")}/`]),
+].map(([from, to]) => [`/en${from}`, `/en${to}`]);
+
 export const legacyRedirects = (content, redirects = []) => [
   ...Object.entries(MERGED_CARD_REDIRECTS).map(([from, to]) => [`/advertising-products/p/${from}/`, `/advertising-products/p/${to}/`]),
-  ...Object.entries(RENAMED_FILTER_SLUGS).map(([from, to]) => [`/projects/${from}/`, `/projects/${to}/`]),
   ...newsYearRedirects(content.news),
 ].flatMap(([from, to]) => ["vi", "en"].map((locale) => [`${localePrefix(locale)}${from}`, `${localePrefix(locale)}${to}`])).concat(
+  Object.entries(RENAMED_FILTER_SLUGS).map(([from, to]) => [`/projects/${from}/`, `/projects/${to}/`]),
+  groupRedirects(content),
   ADVERTISING_PRODUCT_REDIRECTS.map(([locale, from, to]) => [`${localePrefix(locale)}/advertising-products/${from}/`, `${localePrefix(locale)}/advertising-products/${to}/`]),
   slugRedirects(redirects, content),
 );

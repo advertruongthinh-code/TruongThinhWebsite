@@ -5,6 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
+import { GROUP_SLUG_EN } from "../../scripts/site/lib-pure.mjs";
 import { SECTORS, renderBlockPage, renderHomeNews, renderProjectPage } from "../../scripts/site/block-pages.mjs";
 
 const siteRoot = fileURLToPath(new URL("../../src/site/", import.meta.url));
@@ -60,8 +61,15 @@ test("News list: newest first, 12 per page, group pages with group chips, thin g
   assert.ok(renderNewsListPage(frame, pages[4]).includes('<meta name="robots" content="noindex, follow" />'));
   assert.doesNotMatch(renderNewsListPage(frame, pages[2]), /noindex/);
   assert.doesNotMatch(renderNewsListPage(frame, pages[0]), /noindex/);
-  const chips = [...renderNewsListPage(frame, pages[4]).matchAll(/class="blk-news-filter__chip" href="([^"]+)"(?: aria-current="true")?/g)].map((match) => match[0].includes("aria-current") ? `${match[1]}*` : match[1]);
+  const chips = [...renderNewsListPage(frame, pages[4]).matchAll(/class="blk-news-filter__chip" href="([^"]+)"(?: data-en-href="[^"]+")?(?: aria-current="true")?/g)].map((match) => match[0].includes("aria-current") ? `${match[1]}*` : match[1]);
   assert.deepEqual(chips, ["/news/", "/news/nha-o/", "/news/xu-huong/*"]);
+  // The EN group pages use the English slug in route, chips, pager and language switch (bilingual-required R3).
+  assert.deepEqual(newsListPages(posts, "en").map((page) => page.path), ["/news/", "/news/page/2/", "/news/homes/", "/news/homes/page/2/", "/news/trends/"]);
+  assert.deepEqual(newsListPages(posts, "en").map((page) => page.paths.vi), pages.map((page) => page.path));
+  const enGroup = renderNewsListPage(frame, newsListPages(posts, "en")[2]);
+  assert.ok(enGroup.includes('data-en-href="/en/news/homes/"') && enGroup.includes('data-en-href="/en/news/trends/"'), "EN chips");
+  assert.ok(enGroup.includes('href="/news/homes/page/2/"'), "pager follows the page locale");
+  assert.ok(enGroup.includes('href="/en/news/homes/" data-language-option="en"') && enGroup.includes('href="/news/nha-o/" data-language-option="vi"'), "language switch");
   // Espacio layout: the first article is a large card (image loads immediately for LCP), the next 4 are a 2x2 grid, the rest are horizontal row cards (lazy).
   const list = renderNewsListPage(frame, pages[0]);
   const main = list.match(/<div class="blk-news-list__main">([\s\S]*?)<\/div>/)[1];
@@ -77,7 +85,7 @@ test("News list: newest first, 12 per page, group pages with group chips, thin g
 test("News article head: group label links to its group page in both languages", () => {
   const post = news[0];
   const html = renderBlockPage("news", readPageSource("about/index.html"), post, ctx);
-  assert.ok(html.includes(`<a class="blk-article-head__group" href="/news/${post.group}/" data-en-href="/en/news/${post.group}/"`), "group link VI and EN");
+  assert.ok(html.includes(`<a class="blk-article-head__group" href="/news/${post.group}/" data-en-href="/en/news/${GROUP_SLUG_EN[post.group]}/"`), "group link VI and EN");
   // Espacio article head: white (ink header), "News / group" crumb, then title, then date.
   assert.match(html, /blk-article-head--post[^>]*data-header-tone="ink"[\s\S]*?blk-article-head__crumb[\s\S]*?<h1[\s\S]*?blk-article-head__date/);
 });
@@ -150,7 +158,9 @@ test("Projects list: all, sectors with projects, every type; filter slugs are re
   assert.deepEqual(kindFieldErrors("projects", { sector: "commercial", type: "van-phong", id: "x", slugVi: "x", slugEn: "x", card: { width: 3, height: 2, media: [{ src: "/x.webp", width: 200, height: 300, altVi: "x", altEn: "x" }] } }, "p"), ["p: card.media[0] khác tỷ lệ khung thẻ 3x2"]);
   assert.equal(artifact.cards.find((card) => card.id === "b").mediaItems.length, 1);
   assert.deepEqual(artifact.pages.map((page) => page.filter), ["all", "nha-o", "kinh-doanh", "nha-pho", "can-ho", "homestay-khach-san", "quan-cafe", "nha-hang", "showroom-cua-hang", "van-phong"]);
-  assert.equal(projectTypeHref("can-ho", "en"), "/en/projects/can-ho/");
+  assert.equal(projectTypeHref("can-ho", "en"), "/en/projects/apartments/");
+  assert.deepEqual(pages.slice(0, 3).map((page) => page.paths), [{ vi: "/projects/", en: "/projects/" }, { vi: "/projects/kinh-doanh/", en: "/projects/commercial/" }, { vi: "/projects/nha-pho/", en: "/projects/townhouses/" }]);
+  assert.deepEqual(artifact.pages.map((page) => page.en), ["", "homes", "commercial", "townhouses", "apartments", "homestays-hotels", "cafes", "restaurants", "showrooms-stores", "offices"]);
   assert.deepEqual(kindFieldErrors("projects", { sector: "residential", type: "can-ho", slugVi: "nha-o", slugEn: "can-ho" }, "p"), ["p: id hoặc slug nha-o trùng đường dẫn lọc công trình", "p: id hoặc slug can-ho trùng đường dẫn lọc công trình"]);
 });
 

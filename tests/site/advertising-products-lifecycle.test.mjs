@@ -220,7 +220,7 @@ assert.equal(
   false,
 );
 // The Projects page (projects R2) shares the runtime: a different root is a page change, an unknown slug under /projects/ is a detail page.
-const projectPages = [{ filter: "all", vi: "", en: "" }, { filter: "kinh-doanh", vi: "kinh-doanh", en: "kinh-doanh" }];
+const projectPages = [{ filter: "all", vi: "", en: "" }, { filter: "kinh-doanh", vi: "kinh-doanh", en: "commercial" }];
 assert.equal(isQueryOnlyNavigation("https://example.test/projects/", "https://example.test/advertising-products/", projectPages), false, "Projects to Advertising is a page change");
 assert.equal(isQueryOnlyNavigation("https://example.test/advertising-products/", "https://example.test/projects/"), false, "Advertising to Projects is a page change");
 assert.equal(isQueryOnlyNavigation("https://example.test/projects/", "https://example.test/projects/kinh-doanh/", projectPages), true, "a Projects filter path is in place");
@@ -232,7 +232,7 @@ assert.deepEqual(
 );
 assert.equal(
   serializeBrowseLocation("https://example.test/en/projects/", { category: "kinh-doanh" }, [], projectPages).pathname,
-  "/en/projects/kinh-doanh/",
+  "/en/projects/commercial/",
   "Projects filter URLs keep the /projects/ root",
 );
 assert.equal(

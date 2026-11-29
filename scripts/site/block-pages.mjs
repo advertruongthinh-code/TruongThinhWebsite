@@ -3,9 +3,9 @@
 import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, localePrefix, routeLocale } from "./lib-pure.mjs";
+import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, groupSlug, localePrefix, routeLocale } from "./lib-pure.mjs";
 import { layoutErrors } from "../../src/cms/layouts.mjs";
-import { LINK, resolveLink } from "../../src/cms/links.mjs";
+import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 
 export { NEWS_GROUPS };
 
@@ -61,7 +61,7 @@ const articleHead = (page) => {
     '<header class="blk blk-article-head blk-article-head--post section-gap" data-header-tone="ink">',
     // Opening motion like Espacio (owner 2026-11-14): the crumb rises line by line at once, the title 0.3s later, the date fades word by word at 0.9s.
     // The group label links to the group page: group pages have no filter chip on the list page (news R2, owner 2026-11-09).
-    `  <p class="blk-article-head__crumb" data-motion-lines><a class="blk-article-head__news" href="/news/" data-en-href="/en/news/" data-en="News">Tin tức</a><span class="blk-article-head__slash" aria-hidden="true">/</span><a class="blk-article-head__group" href="/news/${page.group}/" data-en-href="/en/news/${page.group}/" data-en="${escapeHtml(group.en)}">${escapeHtml(group.vi)}</a></p>`,
+    `  <p class="blk-article-head__crumb" data-motion-lines><a class="blk-article-head__news" href="/news/" data-en-href="/en/news/" data-en="News">Tin tức</a><span class="blk-article-head__slash" aria-hidden="true">/</span><a class="blk-article-head__group" href="/news/${page.group}/" data-en-href="/en/news/${groupSlug(page.group, "en")}/" data-en="${escapeHtml(group.en)}">${escapeHtml(group.vi)}</a></p>`,
     `  <h1 class="blk-article-head__title" data-motion-lines data-motion-delay="0.3" data-en="${escapeHtml(page.title.en)}">${escapeHtml(page.title.vi)}</h1>`,
     `  <p class="blk-article-head__date" data-motion-words data-motion-delay="0.9"><time datetime="${page.published}">${day}/${month}/${year}</time></p>`,
     "</header>\n",
@@ -105,23 +105,27 @@ export const renderProjectPage = (template, project, ctx) => renderBlockPage("pr
 // 2026-11-15, replacing the year chips); old year pages redirect to /news/ (NEWS_YEAR_REDIRECTS). A group page with fewer than
 // NEWS_GROUP_INDEX_MIN posts is noindex, follow (thin page). Every post has EN (cms-content R2), so VI and EN lists match.
 const NEWS_PAGE_SIZE = 12;
+// Reserved first path segments under /news/ in both locales.
+const NEWS_GROUP_SLUGS = Object.keys(NEWS_GROUPS).flatMap((group) => [group, GROUP_SLUG_EN[group]]);
 const newsLists = (news) => {
   const sorted = news.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
   const lists = [
-    { posts: sorted, base: "/news/" },
-    ...Object.keys(NEWS_GROUPS).map((group) => ({ group, posts: sorted.filter((post) => post.group === group), base: `/news/${group}/` })).filter((list) => list.posts.length),
+    { posts: sorted },
+    ...Object.keys(NEWS_GROUPS).map((group) => ({ group, posts: sorted.filter((post) => post.group === group) })).filter((list) => list.posts.length),
   ];
   const groups = lists.flatMap(({ group }) => (group ? [group] : []));
-  return lists.flatMap(({ group = null, posts, base }) => {
+  return lists.flatMap(({ group = null, posts }) => {
     const count = Math.max(1, Math.ceil(posts.length / NEWS_PAGE_SIZE));
+    // The group segment of the path is the English slug on an EN page (bilingual-required R3); bases and paths hold both locales.
+    const bases = Object.fromEntries(["vi", "en"].map((locale) => [locale, `/news/${group ? `${groupSlug(group, locale)}/` : ""}`]));
     return Array.from({ length: count }, (_, index) => ({
-      group, groups, total: posts.length, number: index + 1, count, base,
-      path: index ? `${base}page/${index + 1}/` : base,
+      group, groups, total: posts.length, number: index + 1, count, bases,
+      paths: Object.fromEntries(Object.entries(bases).map(([locale, base]) => [locale, index ? `${base}page/${index + 1}/` : base])),
       posts: posts.slice(index * NEWS_PAGE_SIZE, (index + 1) * NEWS_PAGE_SIZE),
     }));
   });
 };
-export const newsListPages = (news, locale = "vi") => newsLists(news).map((listPage) => ({ ...listPage, locale }));
+export const newsListPages = (news, locale = "vi") => newsLists(news).map((listPage) => ({ ...listPage, locale, base: listPage.bases[locale], path: listPage.paths[locale] }));
 // Year filter pages were removed (owner 2026-11-15): each year that has posts keeps its old path as a redirect to /news/.
 export const NEWS_GROUP_INDEX_MIN = 5;
 export const newsYearRedirects = (news) => [...new Set(news.map((post) => post.published.slice(0, 4)))].map((year) => [`/news/${year}/`, "/news/"]);
@@ -160,15 +164,15 @@ export const renderHomeNews = (news) => {
 };
 
 // List page frame (News, Projects) built on the About page: SEO head, namespace, language-switch link, h1 and filter row.
-const renderListFrame = (template, { path: listPath, title, kicker, h1, description, namespace, filterLabel, chips, body, noindex = false, image, ld }) => {
+const renderListFrame = (template, { paths, title, kicker, h1, description, namespace, filterLabel, chips, body, noindex = false, image, ld }) => {
   const head = [
     `<title data-en="${escapeHtml(title.en)} — Trường Thịnh">${escapeHtml(title.vi)} — Trường Thịnh</title>`,
-    ...alternateLinks(`${listPath}`, `/en${listPath}`),
+    ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(noindex ? ['<meta name="robots" content="noindex, follow" />'] : []),
     ...(image ? [`<meta property="og:image" content="${absoluteSrc(image, PUBLIC_ORIGIN)}" />`] : []),
     ...(ld ? [ld] : []),
   ].join("\n    ");
-  const chipLinks = chips.map(({ href, label, current }) => `<a class="blk-news-filter__chip" href="${href}"${current ? ' aria-current="true"' : ""} data-en="${escapeHtml(label.en)}">${escapeHtml(label.vi)}</a>`).join("");
+  const chipLinks = chips.map(({ href, enHref, label, current }) => `<a class="blk-news-filter__chip" ${hrefAttrs(href, enHref)}${current ? ' aria-current="true"' : ""} data-en="${escapeHtml(label.en)}">${escapeHtml(label.vi)}</a>`).join("");
   const main = [
     // White head with a small kicker over a large centred title and centred filters like Espacio /en/news (owner 2026-11-14).
     // Opening motion: the kicker and title block zooms from 1.1 to 1 in 2.5s while both fade in word by word after 0.6s.
@@ -186,8 +190,8 @@ const renderListFrame = (template, { path: listPath, title, kicker, h1, descript
     [/<title\b[^>]*>[\s\S]*?<\/title>/, () => head, "title"],
     [/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/, (_match, before, middle) => `${before}${escapeHtml(description.vi)}${middle}${escapeHtml(description.en)}"`, "meta description"],
     ['data-barba-namespace="about"', `data-barba-namespace="${namespace}"`, "namespace"],
-    ['href="/about/" data-language-option="vi"', `href="${listPath}" data-language-option="vi"`, "language vi"],
-    ['href="/en/about/" data-language-option="en"', `href="/en${listPath}" data-language-option="en"`, "language en"],
+    ['href="/about/" data-language-option="vi"', `href="${paths.vi}" data-language-option="vi"`, "language vi"],
+    ['href="/en/about/" data-language-option="en"', `href="/en${paths.en}" data-language-option="en"`, "language en"],
     // Drop the menu's aria-current before inserting the page body, because the pagination bar also uses aria-current="page".
     [' aria-current="page"', "", "menu current page"],
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${main}\n      </main>`, "main"],
@@ -217,15 +221,15 @@ export const renderNewsListPage = (template, listPage) => {
     return `<a href="${pagePath}"${index + 1 === listPage.number ? ' aria-current="page"' : ""}>${index + 1}</a>`;
   }).join("")}</nav>` : "";
   return renderListFrame(template, {
-    path: listPage.path, kicker: { vi: "Tư vấn và xu hướng", en: "Advice and trends" }, h1: listPage.group ? NEWS_GROUPS[listPage.group] : { vi: "Tin tức", en: "News" },
+    paths: listPage.paths, kicker: { vi: "Tư vấn và xu hướng", en: "Advice and trends" }, h1: listPage.group ? NEWS_GROUPS[listPage.group] : { vi: "Tin tức", en: "News" },
     namespace: "news", noindex: Boolean(listPage.group) && listPage.total < NEWS_GROUP_INDEX_MIN,
     title: { vi: name.vi + suffix.vi, en: name.en + suffix.en },
     description: { vi: `${name.vi}. Bài viết từ xưởng nội thất và quảng cáo Trường Thịnh ở Vĩnh Long, miền Tây.`, en: `${name.en}. Articles from the Trường Thịnh interior and signage workshop in Vinh Long, Mekong Delta.` },
     filterLabel: { vi: "Nhóm bài viết", en: "Article groups" },
-    chips: [null, ...listPage.groups].map((group) => ({ href: `/news/${group ? `${group}/` : ""}`, label: group ? NEWS_GROUPS[group].chip : { vi: "Tất cả", en: "All" }, current: group === listPage.group })),
+    chips: [null, ...listPage.groups].map((group) => ({ href: `/news/${group ? `${group}/` : ""}`, enHref: `/en/news/${group ? `${groupSlug(group, "en")}/` : ""}`, label: group ? NEWS_GROUPS[group].chip : { vi: "Tất cả", en: "All" }, current: group === listPage.group })),
     body: `<section class="blk blk-news-list section-gap" data-header-tone="ink">${newsListBody(listPage.posts)}${pager}</section>`,
     image: listPage.posts[0]?.cover.src,
-    ld: collectionLd({ path: `${listPage.path}`, name: name.vi, description: `${name.vi}.`, items: listPage.posts.map((post) => [post.title.vi, pageHref("news", "vi", post)]),
+    ld: collectionLd({ path: listPage.paths.vi, name: name.vi, description: `${name.vi}.`, items: listPage.posts.map((post) => [post.title.vi, pageHref("news", "vi", post)]),
       crumbs: [["Trường Thịnh", "/"], ["Tin tức", "/news/"], ...(listPage.group ? [[name.vi, `/news/${listPage.group}/`]] : [])] }),
   });
 };
@@ -262,7 +266,7 @@ export const kindFieldErrors = (kind, page, at) => {
   if (!Object.hasOwn(NEWS_GROUPS, page.group)) errors.push(`${at}: group phải là ${Object.keys(NEWS_GROUPS).join(", ")}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(page.published ?? "")) errors.push(`${at}: published phải là YYYY-MM-DD`);
   // id is also the source file directory (news/<id>/index.html); colliding with a group, year or pagination page would overwrite the list page.
-  for (const slug of new Set([page.id, page.slugVi, page.slugEn])) if (slug === "page" || Object.hasOwn(NEWS_GROUPS, slug) || /^\d{4}$/.test(slug ?? "")) errors.push(`${at}: id hoặc slug ${slug} trùng đường dẫn nhóm, năm hoặc phân trang`);
+  for (const slug of new Set([page.id, page.slugVi, page.slugEn])) if (slug === "page" || NEWS_GROUP_SLUGS.includes(slug) || /^\d{4}$/.test(slug ?? "")) errors.push(`${at}: id hoặc slug ${slug} trùng đường dẫn nhóm, năm hoặc phân trang`);
   return [...errors, ...pageLayoutErrors(kind, page, at)];
 };
 
@@ -280,8 +284,8 @@ export const PROJECT_TYPES = {
   "showroom-cua-hang": { sector: "commercial", label: { vi: "Showroom", en: "Showrooms" } },
   "van-phong": { sector: "commercial", label: { vi: "Văn phòng", en: "Offices" } },
 };
-export const projectTypeHref = (type, locale) => `${localePrefix(locale)}/projects/${type}/`;
-const FILTER_SLUGS = [...Object.values(PROJECT_FILTERS), ...Object.keys(PROJECT_TYPES)];
+export const projectTypeHref = (type, locale) => `${localePrefix(locale)}/projects/${groupSlug(type, locale)}/`;
+const FILTER_SLUGS = [...Object.values(PROJECT_FILTERS), ...Object.keys(PROJECT_TYPES)].flatMap((slug) => [slug, GROUP_SLUG_EN[slug]]);
 
 // Site menu (content/menu.json, cms-content R7, K8): exactly 6 groups { title, aria?, link, items }, at most 12 items
 // each; an item's label may be empty only on a project or news link (the record title is used).
