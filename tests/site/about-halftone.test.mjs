@@ -15,9 +15,10 @@ for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
     const els = svg.match(/<path\b[^>]*\/>/g);
     const bands = els.filter((el) => el.includes("about-journey__ht"));
     assert.ok(bands.length > 0, "has halftone bands");
-    assert.match(svg, new RegExp(`<mask id="htm${n}"[^>]*><rect class="about-journey__ht-pass"`), "one print-pass mask per drawing");
-    const loose = svg.replace(/<g mask="url\(#htm\d\)">(?:<path[^>]*\/>)+<\/g>/g, "");
-    assert.ok(!loose.includes("about-journey__ht\""), "every band sits inside a print-pass mask group");
+    assert.match(svg, new RegExp(`<clipPath id="htm${n}"><polygon class="about-journey__ht-pass"`), "one print-pass clip per drawing");
+    const loose = svg.replace(/<g clip-path="url\(#htm\d\)">(?:<path[^>]*\/>)+<\/g>/g, "");
+    assert.ok(!loose.includes("about-journey__ht\""), "every band sits inside a print-pass clip group");
+    assert.ok(bands.every((band) => band.includes('class="about-journey__ht"')), "a band has no about-journey__ln class (no per-frame restyle)");
     const ids = new Set([...svg.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]));
     for (const band of bands) {
       const ref = band.match(/fill:url\(#([^)]+)\)/)[1];
@@ -34,5 +35,5 @@ for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
 
 test("the 2020 sheet's pen matches the other drawings (x2.52 for its 2520-unit frame)", () => {
   assert.match(css, /\[data-journey-art="7"\] :is\(\.about-journey__part, \.about-journey__edge\) \{ stroke-width: 6\.05; \}/);
-  assert.match(css, /\.about-journey__ln\.about-journey__ht \{\s*stroke: none;/);
+  assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);
 });

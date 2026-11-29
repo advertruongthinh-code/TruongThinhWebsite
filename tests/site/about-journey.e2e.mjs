@@ -27,7 +27,7 @@ const yearAt = (page, n, share) => page.evaluate(([index, at]) => {
 const art = (page, n) => page.evaluate((index) => {
   const svg = document.querySelector(`[data-journey-art="${index}"]`);
   const brush = svg.querySelector(".about-journey__brush");
-  return { p: Number(svg.style.getPropertyValue("--p") || 0), current: svg.classList.contains("is-current"),
+  return { p: Number(svg.dataset.p || 0), current: svg.classList.contains("is-current"),
     painted: brush ? 1 - Number(getComputedStyle(brush).strokeDashoffset.match(/-?[\d.]+/)[0]) : null };
 }, n);
 
@@ -142,7 +142,7 @@ test("reduced motion at 1440: drawings are complete, only the swap follows the s
       const journey = document.querySelector(".about-journey");
       return {
         offset: Number(getComputedStyle(journey.querySelector(".about-journey__brush")).strokeDashoffset.match(/-?[\d.]+/)[0]),
-        p: [...journey.querySelectorAll("[data-journey-art]")].map((svg) => svg.style.getPropertyValue("--p")) };
+        p: [...journey.querySelectorAll("[data-journey-art]")].map((svg) => svg.dataset.p) };
     });
     assert.equal(state.offset, 0);
     assert.deepEqual([...new Set(state.p)], ["1.000"]);
