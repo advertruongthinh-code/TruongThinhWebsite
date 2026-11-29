@@ -44,7 +44,14 @@ export default {
         .bind(role, status, now, actor.email, email, keepsOwner, email),
       auditStatement(env, actor, "account-update", "account", email, "ok", { detail: `${role} ${status}`, guard: { sql: "EXISTS (SELECT 1 FROM accounts WHERE email = ? AND updated_at = ? AND updated_by = ?)", args: [email, now, actor.email] } }),
     ]);
-    if (updated.meta.changes !== 1) throw new HttpError(409, { error: "last-owner" }, target);
+    if (updated.meta.changes !== 1) {
+      // The row went away under us (account-delete, cms-account.md R7): undo a reopen's policy add and answer 404.
+      if (!(await env.DB.prepare("SELECT 1 FROM accounts WHERE email = ?").bind(email).first())) {
+        if (reopen) await removePolicyEmail(env, email).catch((error) => console.error("account-update access", error.message));
+        throw new HttpError(404, { error: "not-found" }, target);
+      }
+      throw new HttpError(409, { error: "last-owner" }, target);
+    }
     let accessSynced = true;
     if (status === "locked") {
       accessSynced = await removePolicyEmail(env, email).then(() => true, (error) => {

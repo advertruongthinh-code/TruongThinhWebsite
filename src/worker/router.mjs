@@ -4,6 +4,7 @@ import { hasAllowedOrigin, requireActor } from "./auth.mjs";
 import { auditStatement, HttpError, json } from "./http.mjs";
 import { alive, clientOf } from "./session.mjs";
 import accountAdd from "./commands/account-add.mjs";
+import accountDelete from "./commands/account-delete.mjs";
 import accountList from "./commands/account-list.mjs";
 import accountSignout from "./commands/account-signout.mjs";
 import accountUpdate from "./commands/account-update.mjs";
@@ -40,6 +41,7 @@ import whoami from "./commands/whoami.mjs";
 // quiet: no audit row on 429. client: X-CMS-Client is required. anyPlace: runs even when another place holds the account.
 export const COMMANDS = {
   "account-add": accountAdd,
+  "account-delete": accountDelete,
   "account-list": accountList,
   "account-signout": accountSignout,
   "account-update": accountUpdate,

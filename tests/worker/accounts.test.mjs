@@ -65,7 +65,7 @@ function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null,
 
 // route() refuses staff with 403 and an audit row "403 role" for owner commands (tests/worker/auth.test.mjs).
 test("account commands are owner-only", () => {
-  for (const name of ["account-add", "account-update", "account-list"]) assert.equal(COMMANDS[name].owner, true, name);
+  for (const name of ["account-add", "account-update", "account-list", "account-delete"]) assert.equal(COMMANDS[name].owner, true, name);
 });
 
 test("account-add writes Access first, then D1, and keeps the other policy rules and fields", async () => {
@@ -231,4 +231,51 @@ test("the CMS has exactly one owner: adding or promoting an owner is 409 one-own
   assert.deepEqual(t.audits(), ["account-add new@example.com 409 one-owner", "account-update s@example.com 409 one-owner"]);
   // The owner keeping the owner role is not a promotion.
   assert.equal((await t.call("account-update", { email: "a@example.com", role: "owner" })).status, 200);
+});
+
+// Account delete (docs/specs/cms-account.md R7).
+test("account-delete removes a staff account from Access and D1 with its session, settings and drafts; history keeps the email", async () => {
+  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"], ["l@example.com", "staff", "locked"]] });
+  const sql = (text, ...args) => t.env.DB.sqlite.prepare(text).run(...args);
+  sql("INSERT INTO account_session (email, signed_out_before, revoke_pending) VALUES ('s@example.com', 1, 1)");
+  sql("INSERT INTO account_prefs (email, theme) VALUES ('s@example.com', 'dark')");
+  for (const email of ["s@example.com", "a@example.com"]) sql("INSERT INTO drafts VALUES (?, 'news', 'n1', 1, 1, 2, '{}', 1)", email);
+  sql("INSERT INTO audit_log (at, email, command, type, id, result) VALUES ('x', 's@example.com', 'save', 'news', 'n1', 'ok')");
+  assert.deepEqual((await t.call("account-list")).body.items.map((row) => [row.email, row.drafts]), [["a@example.com", 1], ["l@example.com", 0], ["s@example.com", 1]]);
+  assert.deepEqual(await t.call("account-delete", { email: " S@Example.com " }), { status: 200, body: { email: "s@example.com", accessSynced: true } });
+  assert.deepEqual(t.rows(), ["a@example.com owner active", "l@example.com staff locked"]);
+  assert.deepEqual(t.emails(), ["a@example.com"]);
+  assert.deepEqual(t.revokes, [{ email: "s@example.com" }]);
+  const count = (table) => t.env.DB.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE email = 's@example.com'`).get().n;
+  assert.deepEqual(["account_session", "account_prefs", "drafts", "audit_log"].map(count), [0, 0, 0, 1]);
+  assert.equal(t.env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM drafts").get().n, 1);
+  // A locked staff account is deleted the same way; the email can be added again at once as a new account.
+  assert.equal((await t.call("account-delete", { email: "l@example.com" })).status, 200);
+  // A second delete at once finds no row: 404, no second "ok" row.
+  assert.deepEqual(await t.call("account-delete", { email: "l@example.com" }), { status: 404, body: { error: "not-found" } });
+  // A request of s that passed the actor check before the delete wrote after it; the re-add still starts empty, with a kick cutoff.
+  sql("INSERT INTO drafts VALUES ('s@example.com', 'news', 'n2', 1, 1, 1, '{}', 1)");
+  sql("INSERT INTO account_prefs (email, theme) VALUES ('s@example.com', 'light')");
+  assert.equal((await t.call("account-add", { email: "s@example.com", role: "staff" })).status, 201);
+  assert.ok(t.emails().includes("s@example.com"));
+  assert.deepEqual(["account_prefs", "drafts"].map(count), [0, 0]);
+  assert.ok(Math.abs(session(t, "s@example.com").signed_out_before - Date.now() / 1000) < 5);
+  assert.deepEqual(t.audits(), ["save n1 ok", "account-delete s@example.com ok", "account-delete l@example.com ok", "account-delete l@example.com 404 not-found", "account-add s@example.com ok"]);
+});
+
+test("account-delete refuses the owner, an unknown email and a bad body; an Access error changes nothing; a failed revoke still deletes", async () => {
+  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"]] });
+  assert.deepEqual(await t.call("account-delete", { email: "a@example.com" }), { status: 409, body: { error: "owner" } });
+  assert.deepEqual(await t.call("account-delete", { email: "nobody@example.com" }), { status: 404, body: { error: "not-found" } });
+  assert.deepEqual(await t.call("account-delete", { email: "" }), { status: 400, body: { error: "shape" } });
+  t.revoke = "fail";
+  assert.deepEqual(await t.call("account-delete", { email: "s@example.com" }), { status: 200, body: { email: "s@example.com", accessSynced: false } });
+  assert.deepEqual(t.rows(), ["a@example.com owner active"]);
+  assert.deepEqual(t.audits(), ["account-delete a@example.com 409 owner", "account-delete nobody@example.com 404 not-found", "account-delete null 400 shape",
+    "account-delete s@example.com ok", "account-delete s@example.com access-not-synced"]);
+  // setup() replaces the global fetch, so the Access-error case runs last.
+  const failing = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"]], fail: "PUT" });
+  assert.deepEqual(await failing.call("account-delete", { email: "s@example.com" }), { status: 502, body: { error: "access" } });
+  assert.deepEqual(failing.rows(), ["a@example.com owner active", "s@example.com staff active"]);
+  assert.deepEqual(failing.revokes, []);
 });
