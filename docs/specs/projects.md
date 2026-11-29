@@ -14,7 +14,7 @@ tests:
   - tests/site/project-hero-motion.e2e.mjs
   - tests/site/gallery-fill.e2e.mjs
 notion: https://app.notion.com/p/3f7332849a0e8189870ce4b4dfc502bf
-updated: 2026-11-14
+updated: 2026-11-29
 ---
 
 # Công trình nhà ở và kinh doanh
@@ -95,7 +95,7 @@ chữ hiện từng từ, dòng tên trượt vào từ trái lúc 1.2s, nút hi
 tiêu đề kể chuyện, đoạn giới thiệu,
 carousel, ô thông số (`facts-grid` 4 ô: Khu vực, Diện tích, Hạng mục, Vật liệu chính), các khối
 ảnh và chữ theo bảng R4, đoạn kể về xưởng và câu kết, khối liên hệ Zalo và đặt lịch khảo sát, dải công trình khác (tiêu đề nghiêng canh giữa "Công trình khác", EN "Other projects") và dòng "Xem toàn bộ công trình" tới `/<locale>/projects/`. Dải là khối `project-slider` không ghi `projectIds`: build tự lấy các công trình khác cùng mảng theo thứ tự trong dữ liệu, nên công trình mới tự vào dải mọi trang cùng mảng. Tên chủ nhà
-hay doanh nghiệp chỉ hiện khi owner xác nhận khách đồng ý. Dữ liệu cấu trúc `Article` và `BreadcrumbList` (Trường Thịnh, Công trình, tên công trình; SEO audit 2026-11-15). Trang lọc có `CollectionPage` + `ItemList` các công trình và ảnh share là ảnh bìa công trình đầu.
+hay doanh nghiệp chỉ hiện khi owner xác nhận khách đồng ý. Dữ liệu cấu trúc `Article` và `BreadcrumbList` (Trường Thịnh, Công trình, tên công trình; SEO audit 2026-11-15). Trang lọc có `CollectionPage` + `ItemList` các công trình và ảnh share là ảnh bìa công trình đầu. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI.
 Mỗi công trình là một mục trong `src/site/content/projects.json` (`id`, `sector`, `type`, `slugVi`, `slugEn`, tên, `seoTitle`, mô tả, ảnh bìa,
 chuỗi khối); `seoTitle` (vi và en, tùy chọn) là title tìm kiếm: từ khóa loại đứng đầu cộng nét riêng, ví dụ "Thiết kế nội thất nhà phố Indochine hiện đại"; `h1` giữ tên hiển thị, thiếu `seoTitle` thì title lấy tên (owner duyệt bảng từ khóa 2026-11-14); `scripts/site/block-pages.mjs` dựng trang từ khung trang cùng mảng (header, menu, footer), namespace `project`; navbar và menu đánh dấu (`aria-current`) mục Công trình, không phải mảng của khung (owner 2026-11-11); như detail sản phẩm quảng cáo, gạch chân ẩn trừ khi hover, focus (body `is-project-detail` dùng chung luật `is-detail` trong `detail.css`, owner 2026-11-13),
 route `/projects/<slugVi>/` và `/en/projects/<slugEn>/` cùng một file nguồn. Chữ kể chuyện như giới thiệu công trình, không đọc như AI; công

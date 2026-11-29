@@ -3,7 +3,7 @@
 import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
-import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, groupSlug, localePrefix, routeLocale } from "./lib-pure.mjs";
+import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, routeLocale } from "./lib-pure.mjs";
 import { layoutErrors } from "../../src/cms/layouts.mjs";
 import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 
@@ -16,9 +16,9 @@ export const SECTOR_LABEL = { residential: { vi: "Nhà ở", en: "Residential" }
 
 // Per page kind: route directory, frame page, namespace, JSON-LD type, parent breadcrumb entry.
 export const KINDS = {
-  projects: { dir: "projects", frame: (page) => page.sector, namespace: "project", schema: "Article", parent: () => ({ name: "Công trình", path: "/projects/" }) },
+  projects: { dir: "projects", frame: (page) => page.sector, namespace: "project", schema: "Article", parent: { vi: "Công trình", en: "Projects" } },
   // The About page is not on the navbar, so the frame underlines no item; drop the menu's aria-current.
-  news: { dir: "news", frame: () => "about", namespace: "news", schema: "BlogPosting", parent: () => ({ name: "Tin tức", path: "/news/" }) },
+  news: { dir: "news", frame: () => "about", namespace: "news", schema: "BlogPosting", parent: { vi: "Tin tức", en: "News" } },
 };
 
 export const pageHref = (kind, locale, page) => `${localePrefix(locale)}/${KINDS[kind].dir}/${locale === "vi" ? page.slugVi : page.slugEn}/`;
@@ -27,22 +27,18 @@ export const projectHref = (locale, project) => pageHref("projects", locale, pro
 export const pageSource = (kind, page) => `${KINDS[kind].dir}/${page.id}/index.html`;
 export const blockRoutes = (content) => Object.keys(KINDS).flatMap((kind) => (content[kind] ?? []).flatMap((page) => ["vi", "en"].map((locale) => [pageHref(kind, locale, page), pageSource(kind, page)])));
 
-const jsonLd = (kind, page) => {
-  const url = `${PUBLIC_ORIGIN}${pageHref(kind, "vi", page)}`;
-  const parent = KINDS[kind].parent(page);
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": KINDS[kind].schema, "@id": `${url}#article`, headline: page.title.vi, description: page.description.vi,
-        image: absoluteSrc(page.cover.src, PUBLIC_ORIGIN), mainEntityOfPage: url,
-        ...(page.published ? { datePublished: page.published, dateModified: page.updated ?? page.published } : {}),
-        author: { "@type": "Organization", name: "Trường Thịnh", url: `${PUBLIC_ORIGIN}/` },
-      },
-      breadcrumbLd([["Trường Thịnh", "/"], [parent.name, `${parent.path}`], [page.title.vi, pageHref(kind, "vi", page)]]),
-    ],
-  }).replace(/</g, "\\u003c");
-};
+const jsonLd = (kind, page) => localizedLd((locale) => {
+  const url = `${PUBLIC_ORIGIN}${pageHref(kind, locale, page)}`;
+  return [
+    {
+      "@type": KINDS[kind].schema, "@id": `${url}#article`, headline: page.title[locale], description: page.description[locale], inLanguage: locale,
+      image: absoluteSrc(page.cover.src, PUBLIC_ORIGIN), mainEntityOfPage: url,
+      ...(page.published ? { datePublished: page.published, dateModified: page.updated ?? page.published } : {}),
+      author: { "@type": "Organization", name: "Trường Thịnh", url: `${PUBLIC_ORIGIN}/` },
+    },
+    breadcrumbLd([["Trường Thịnh", homePath(locale)], [KINDS[kind].parent[locale], `${localePrefix(locale)}/${KINDS[kind].dir}/`], [page.title[locale], pageHref(kind, locale, page)]]),
+  ];
+});
 
 // Each anchor in the frame page must match exactly the expected number of times; if the frame changes the build stops instead of emitting a page missing SEO.
 const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
@@ -75,7 +71,7 @@ export const renderBlockPage = (kind, template, page, ctx) => {
     `<title data-en="${escapeHtml((page.seoTitle ?? page.title).en)} — Trường Thịnh">${escapeHtml((page.seoTitle ?? page.title).vi)} — Trường Thịnh</title>`,
     ...alternateLinks(pageHref(kind, "vi", page), pageHref(kind, "en", page)),
     `<meta property="og:image" content="${absoluteSrc(page.cover.src, PUBLIC_ORIGIN)}" />`,
-    `<script type="application/ld+json">${jsonLd(kind, page)}</script>`,
+    jsonLd(kind, page),
   ].join("\n    ");
   const heroScript = /<script>\s*\/\/ detail-pages R5:[\s\S]*?<\/script>\s*/;
   return [
@@ -229,8 +225,9 @@ export const renderNewsListPage = (template, listPage) => {
     chips: [null, ...listPage.groups].map((group) => ({ href: `/news/${group ? `${group}/` : ""}`, enHref: `/en/news/${group ? `${groupSlug(group, "en")}/` : ""}`, label: group ? NEWS_GROUPS[group].chip : { vi: "Tất cả", en: "All" }, current: group === listPage.group })),
     body: `<section class="blk blk-news-list section-gap" data-header-tone="ink">${newsListBody(listPage.posts)}${pager}</section>`,
     image: listPage.posts[0]?.cover.src,
-    ld: collectionLd({ path: listPage.paths.vi, name: name.vi, description: `${name.vi}.`, items: listPage.posts.map((post) => [post.title.vi, pageHref("news", "vi", post)]),
-      crumbs: [["Trường Thịnh", "/"], ["Tin tức", "/news/"], ...(listPage.group ? [[name.vi, `/news/${listPage.group}/`]] : [])] }),
+    ld: localizedLd((locale) => collectionLd({ path: `${localePrefix(locale)}${listPage.paths[locale]}`, name: name[locale], description: `${name[locale]}.`,
+      items: listPage.posts.map((post) => [post.title[locale], pageHref("news", locale, post)]),
+      crumbs: [["Trường Thịnh", homePath(locale)], [KINDS.news.parent[locale], `${localePrefix(locale)}/news/`], ...(listPage.group ? [[name[locale], `${localePrefix(locale)}${listPage.bases[locale]}`]] : [])] })),
   });
 };
 

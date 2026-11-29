@@ -136,7 +136,7 @@ Panel "Tài khoản" của editor (menu Bảng, chỉ owner) thêm người, đ�
 
 ## So khớp và diễn tập dựng từ bản chụp (J1)
 
-- So khớp: chạy tay `CMS parity` trên `main` (bản dựng từ repo và từ bản chụp D1 phải giống hệt, trừ `build-info.json`). Chạy ngay sau mỗi lần seed lại D1; đỏ thì sửa `snapshotToFiles` hoặc seed, không thêm ngoại lệ vào `diff`. Chỉ đúng khi D1 chưa có ảnh R2.
+- So khớp: chạy tay `CMS parity` trên `main` (bản dựng từ repo và từ bản chụp D1 phải giống hệt, trừ `build-info.json`). Chạy ngay sau mỗi lần seed lại D1; đỏ thì sửa `snapshotToFiles` hoặc seed, không thêm ngoại lệ vào `diff`. Chỉ đúng khi D1 chưa có ảnh R2. Logo khách hàng cần `nameEn` (plan song ngữ QĐ4, 2026-11-29): D1 seed trước đó chưa có trường này nên phải seed lại D1 trước lần `CMS parity` kế tiếp, nếu không bản dựng từ bản chụp dừng ở `fillClientLogos`.
 - Kéo nội dung D1 về repo: chạy tay `CMS pull`, tải artifact `cms-content`, chép file JSON cần vào `src/site/content/`, mở PR thường. So bằng `JSON.parse`, không so byte.
 - Biến repo `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN` được đọc lúc run được tạo (suy luận từ diễn tập): run CI tạo trước khi đặt hay xóa biến vẫn dựng theo giá trị cũ và có thể deploy đè bản mới hơn. Đặt hay xóa biến xong thì dispatch một run CI trên `main` và kiểm `build-info.json`.
 

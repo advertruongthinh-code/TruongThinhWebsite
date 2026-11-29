@@ -38,6 +38,7 @@ const sources = new Set();
 for (const [index, logo] of manifest.entries()) {
   assert.match(logo.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `Invalid logo id at index ${index}`);
   assert.ok(logo.name, `Missing client name for ${logo.id}`);
+  assert.ok(logo.nameEn, `Missing EN client name for ${logo.id}`);
   assert.equal(logo.order, index + 1, `Non-contiguous order for ${logo.id}`);
   assert.match(logo.src, /^\/assets\/content\/client-logos\/[a-z0-9-]+\.svg$/, `Invalid src for ${logo.id}`);
   assert.match(logo.viewBox, /^-?(?:\d+\.?\d*|\.\d+)(?:\s+-?(?:\d+\.?\d*|\.\d+)){3}$/, `Invalid viewBox for ${logo.id}`);
@@ -70,6 +71,7 @@ for (const [groupIndex, group] of groupMatches.entries()) {
   assert.deepEqual(imageTags.map((tag) => tag.match(/\bsrc="([^"]+)"/)?.[1]), expectedSources, `Logo order differs in group ${groupIndex + 1}`);
   if (groupIndex === 0) {
     assert.deepEqual(imageTags.map((tag) => tag.match(/\balt="([^"]*)"/)?.[1]), expectedNames, "Primary logo names must match the manifest");
+    assert.deepEqual(imageTags.map((tag) => tag.match(/\bdata-en-alt="([^"]*)"/)?.[1]), manifest.map((logo) => logo.nameEn), "Primary logo EN names must match the manifest");
   } else {
     assert.ok(imageTags.every((tag) => /\balt=""/.test(tag)), "Clone logos must use empty alt text");
   }
