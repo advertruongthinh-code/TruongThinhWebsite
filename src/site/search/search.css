@@ -278,12 +278,21 @@ body.is-detail .search-host {
 .search-bar__list {
   display: flex;
   flex-wrap: wrap;
+  /* Justified like a paragraph (owner 2026-11-29): each full line spreads its gaps to touch both sides, the same 14px inset on
+     all four sides of the frame; the last line packs left (see ::after). */
+  justify-content: space-between;
   gap: 12px 18px;
   min-height: 0;
   max-height: min(50vh, 320px);
-  /* Right: the row's padding plus the pinned chevron, so the first line breaks where the row's chips meet the chevron. */
-  padding: 14px 58px 14px 14px;
+  padding: 14px;
   overflow: hidden auto;
+}
+
+/* Takes the last line's spare room, so that line keeps the 18px gaps, and keeps 30px clear under the pinned chevron (44px wide
+   at the panel's bottom right, 14px of it in the inset). */
+.search-bar__list::after {
+  content: "";
+  flex: 1 0 30px;
 }
 
 /* A name longer than the panel's line wraps instead of scrolling the panel sideways. */
@@ -546,25 +555,10 @@ body.is-detail .search-host {
   font-weight: 500;
 }
 
-/* Back-to-top (search-bar R5): with the bar in a slot it stays out. While the bar floats it shares the bar's row on every touch
-   device (below); PC has no button. */
-body:is([data-search-place="cta"], [data-search-place="top"]) .back-to-top.show {
-  transform: translateX(150%);
-}
-
-/* Detail, sub-pages and cards hide the bar (place off), so the button takes the plain corner. */
-body:is(.is-detail, [data-search-place="off"]) .back-to-top {
-  --search-bar-offset: 0px;
-}
-
 @media (hover: none) and (pointer: coarse) {
   /* Keyboard open: only the input row stays above it. */
   .search-bar:not(.is-docked):has(input:focus) .search-bar__shell {
     grid-template-rows: 0fr auto;
-  }
-
-  body:has(.search-bar input:focus) .back-to-top {
-    visibility: hidden;
   }
 }
 
@@ -579,26 +573,18 @@ body:is(.is-detail, [data-search-place="off"]) .back-to-top {
   }
 }
 
-/* Every touch device, phone and tablet, portrait and landscape (owner 2026-11-23: option A on phones, then "các thiết bị cảm ứng phải
-   đồng bộ"): the floating bar and the back-to-top share one row 16px above the bottom, lined up with the grid: the bar from the grid's
-   left edge to 60px short of its right edge (50px button + 10px), the button on that edge. The host keeps its centring (rise and off
-   motions translate by -50%); the button lane is host padding, which lets taps through. */
+/* Every touch device, phone and tablet, portrait and landscape (owner 2026-11-23: "các thiết bị cảm ứng phải đồng bộ"): the floating
+   bar sits 16px above the bottom, lined up with the grid edges; touch screens have no back-to-top (owner 2026-11-29). */
 @media (hover: none) and (pointer: coarse) {
   .search-host {
     box-sizing: border-box;
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     width: calc(100% - (2 * var(--masonry-outer, 16px)));
-    padding-right: 60px;
   }
 
   .search-bar__shell,
   .search-bar[data-results]:not(.is-docked) .search-bar__shell {
     width: 100%;
-  }
-
-  body[data-search-place]:not([data-search-place="off"], .is-detail) .back-to-top {
-    right: var(--masonry-outer, 16px);
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
 

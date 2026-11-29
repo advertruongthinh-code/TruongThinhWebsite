@@ -288,7 +288,8 @@ function assertPersistentNavigationContracts() {
         // Six groups (site-shell R4); the project count and featured advertising groups follow menu.json, so only a lower bound is checked.
         (menuSource.match(/class="menu-option"/g) || []).length >= 20 &&
         !/<a\b[^>]*href="[^"]*#|data-menu-projects|data-social-placeholder/.test(menuSource) &&
-        /class="menu-appointment"[\s\S]*?data-menu-calendar viewBox="0 0 58\.09 57\.82"/.test(menuSource) &&
+        // Zalo's own icon on the Zalo button (owner 2026-11-29).
+        /class="menu-appointment"[\s\S]*?<svg class="zalo-icon"[^>]*>\s*<mask id="menu-zalo-mask"/.test(menuSource) &&
         !/class="menu-foot"/.test(menuSource),
       `${relativePath} must own locale, appointment, and six groups inside the full menu only`,
     );
@@ -536,7 +537,7 @@ function assertPersistentNavigationContracts() {
       /\.desktop-nav\.is-space-hidden\s*\{[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none;/.test(styleSource) &&
       !/grid-template-rows:\s*repeat\(2, auto\);/.test(styleSource) &&
       /const measureDesktopNav = \(\) => \{[\s\S]*?desktopNav\.inert = hidden;/.test(motionSource) &&
-      /@media \(max-width:\s*750px\)[\s\S]*?\.site-header\s*\{[\s\S]*?width:\s*calc\(100% - 30px\);[\s\S]*?padding:\s*15px 15px 0;[\s\S]*?grid-template-columns:\s*var\(--brand-header-track-width\) minmax\(0, 1fr\) 65px;[\s\S]*?grid-template-rows:\s*var\(--header-row-height\);[\s\S]*?column-gap:\s*15px;[\s\S]*?\.desktop-nav ul\s*\{\s*display:\s*none;/.test(
+      /@media \(max-width:\s*750px\)[\s\S]*?\.site-header\s*\{[\s\S]*?width:\s*calc\(100% - 40px\);[\s\S]*?padding:\s*15px 20px 0;[\s\S]*?grid-template-columns:\s*var\(--brand-header-track-width\) minmax\(0, 1fr\) 65px;[\s\S]*?grid-template-rows:\s*var\(--header-row-height\);[\s\S]*?column-gap:\s*15px;[\s\S]*?\.desktop-nav ul\s*\{\s*display:\s*none;/.test(
         styleSource,
       ) &&
       /@media \(max-width:\s*680px\)[\s\S]*?\.menu-button\s*\{[\s\S]*?gap:\s*normal 30px;/.test(
@@ -637,7 +638,7 @@ function assertPersistentNavigationContracts() {
   assert(
     /const collapsed = scrollY > 100 \|\| document\.body\.classList\.contains\("is-detail"\);/.test(motionSource) &&
       /scrollY - directionStartY > 150/.test(motionSource) &&
-      // Scrolling up does not reveal the header (owner 2026-11-22; behaviour checked in phone-header-scroll.e2e).
+      // Scrolling up does not reveal the header on PC (owner 2026-11-22); touch screens keep it shown (owner 2026-11-29).
       !/directionStartY - scrollY > 150/.test(motionSource) &&
       /const isMiddle =\s*scrollY > window\.innerHeight \* 0\.5 &&\s*scrollY < pageHeight - window\.innerHeight \* 1\.25;/.test(
         motionSource,
@@ -1962,7 +1963,7 @@ async function runHeaderParityChecks() {
         const expectedPadding = desktop
           ? [35, 35, 0, 35]
           : mobile
-            ? [15, 15, 0, 15]
+            ? (viewport.width < 340 ? [15, 15, 0, 15] : [15, 20, 0, 20]) // sides 20px from 340px, owner 2026-11-30
             : [25, 25, 0, 25];
         const expectedBrandTrack = expectedBrandHeaderTrackWidth(viewport.width);
         const expectedHeaderRow = desktop
@@ -2030,9 +2031,9 @@ async function runHeaderParityChecks() {
         );
         const expectedBrandWidth = expectedBrandHeaderWidth(viewport.width);
         const expectedBrandHeight = expectedBrandHeaderHeight(viewport.width);
-        // The logo hugs the top edge of the padding area, the same distance as the left edge.
-        const expectedBrandX = desktop ? 35 : mobile ? 15 : 25;
-        const expectedBrandY = expectedBrandX;
+        // The logo hugs the top edge of the padding area; on phones from 340px the sides are 20px, the top 15px (owner 2026-11-30).
+        const expectedBrandX = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
+        const expectedBrandY = desktop ? 35 : mobile ? 15 : 25;
         // When the nav is hidden by R2 (is-space-hidden), only the logo and the menu button remain.
         const navShown = !mobile && !expanded.navHidden;
         const brandClearance = navShown
@@ -2100,7 +2101,7 @@ async function runHeaderParityChecks() {
               document.documentElement.clientWidth,
           };
         });
-        const collapsedSide = desktop ? 35 : mobile ? 15 : 25;
+        const collapsedSide = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
         const collapsedHeaderHeight = mobile
           ? 70.640625
           : 81.390625;
@@ -2495,7 +2496,7 @@ async function runHeaderParityChecks() {
   );
 
   await runPageCase(
-    "touch input cannot force-show the hidden header",
+    "touch screens keep the header shown and cannot force-show it",
     {
       route: "/residential/",
       viewport: { width: 390, height: 844 },
@@ -2514,11 +2515,12 @@ async function runHeaderParityChecks() {
       await page.waitForTimeout(80);
       await page.evaluate(() => scrollTo(0, 700));
       await page.waitForTimeout(1_050);
-      // Phone: the header hides via a transform that follows scrolling (phone-header-scroll R2), not is-hidden.
-      const headerHidden = (element) => element.getBoundingClientRect().bottom <= 0;
+      // Touch screens keep the navbar shown mid-page (owner 2026-11-29, site-shell R3).
       assert(
-        await page.locator("[data-site-header]").evaluate(headerHidden),
-        "Touch-only context could not establish the hidden header state",
+        await page.locator("[data-site-header]").evaluate(
+          (element) => !element.classList.contains("is-hidden") && Math.abs(element.getBoundingClientRect().top) <= 1,
+        ),
+        "Touch-only context hid the header mid-page",
       );
       await page.touchscreen.tap(100, 100);
       await page.evaluate(() =>
@@ -2529,9 +2531,7 @@ async function runHeaderParityChecks() {
       await page.waitForTimeout(120);
       assert(
         await page.locator("[data-site-header]").evaluate(
-          (element) =>
-            !element.classList.contains("forceShow") &&
-            element.getBoundingClientRect().bottom <= 0,
+          (element) => !element.classList.contains("forceShow"),
         ),
         "Touch-only context triggered the mouse-only force-show region",
       );
@@ -4515,7 +4515,8 @@ async function runMenuChecks() {
         const expectedMenuHeight = desktopLogo ? 67.515625 : 59.578125;
         // `.brand` aligns to start in the header row (style.css), so the lockup sits above the top padding.
         const headerPadding = desktopLogo ? 35 : viewport.width <= 750 ? 15 : 25;
-        const expectedHeaderPosition = [headerPadding, headerPadding];
+        // Phones from 340px: header sides 20px, top 15px (owner 2026-11-30).
+        const expectedHeaderPosition = [viewport.width <= 750 && viewport.width >= 340 ? 20 : headerPadding, headerPadding];
         const expectedMenuPosition = [desktopLogo ? 35 : 25, desktopLogo ? 35 : 25];
         assert(
           menuContract.brandParity.header.pathCount === 4 &&
@@ -12957,7 +12958,7 @@ async function runP13NavbarChecks() {
         () => document.body.classList.contains("is-detail"),
       );
     }
-    // Touch phone: the header follows the scroll distance via translateY, with no is-hidden (phone-header-scroll R2).
+    // Touch screens keep the header shown (owner 2026-11-29, site-shell R3).
     const snapshot = () => page.locator("[data-site-header]").evaluate((header) => ({
       collapsed: header.classList.contains("is-collapsed"),
       hidden: header.classList.contains("is-hidden") || header.getBoundingClientRect().bottom <= 0,
@@ -13017,11 +13018,12 @@ async function runP13NavbarChecks() {
       () => window.TruongThinhMotion.getLogicalScroll() > 150,
     );
     await page.waitForFunction(
-      () => {
+      (touch) => {
         const header = document.querySelector("[data-site-header]");
+        if (touch) return !header?.classList.contains("is-hidden") && Math.abs(header?.getBoundingClientRect().top || 0) <= 1;
         return header?.classList.contains("is-hidden") || header?.getBoundingClientRect().bottom <= 0;
       },
-      null,
+      touch,
       { timeout: 4_000 },
     );
     const down = await snapshot();
@@ -13084,7 +13086,7 @@ async function runP13NavbarChecks() {
           const collapsedAtTop = name === "advertising";
           assert(
             state.top.collapsed === collapsedAtTop && !state.top.hidden && Math.abs(state.top.top) <= 1
-              && state.down.collapsed && state.down.hidden && state.down.logicalScroll > 150
+              && state.down.collapsed && state.down.hidden === !input.touch && state.down.logicalScroll > 150
               && state.up.collapsed && state.up.hidden === (collapsedAtTop && !input.touch) && state.up.logicalScroll > 100
               && state.restored.collapsed === collapsedAtTop && !state.restored.hidden
               && state.restored.logicalScroll <= 1 && Math.abs(state.restored.top) <= 1,
