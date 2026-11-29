@@ -35,11 +35,10 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
   cho `::selection` và indicator route.
 - Dùng icon thay nhãn chữ, inline SVG một màu `muted`, `aria-hidden`, rộng
   `1.3em`, cao một dòng chữ: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
-  `map-pin-2-fill`); icon Zalo cho Hotline vì đây cũng là số Zalo (bản một
-  màu owner chọn 2026-11-30: hình tròn đặc, chữ "Zalo" khoét bằng `mask`; path
-  chữ lấy nguyên từ Wikimedia Commons `Icon_of_Zalo.svg`, khớp wordmark chính
-  thức trên zalo.me; vòng tròn là hình ghép, Zalo không có bản tròn chính thức
-  và không công bố brand guideline); điện
+  `map-pin-2-fill`); icon Zalo cho Hotline vì đây cũng là số Zalo (badge app
+  Zalo bản một màu: khung squircle, bong bóng chat khoét bằng `mask`, chữ "Zalo"
+  bên trong; path lấy từ Wikimedia Commons `Icon_of_Zalo.svg`, khớp ảnh badge
+  chính thức trên zalo.me; Zalo không công bố brand guideline); điện
   thoại bàn cho Văn phòng (vẽ theo lưới 24px, góc bo và độ đậm của Remix, vì
   Remix không có icon điện thoại bàn). Nhãn "Trụ sở", "Hotline", "Văn phòng",
   "Mạng xã hội" (EN "Head office", "Hotline", "Office", "Social networks") vẫn

@@ -7,7 +7,7 @@ Nút liên hệ Zalo nổi ở góc phải dưới mọi trang. Markup `a.floati
 
 ## Hành vi
 
-- Nền `cta-black`, viền 2px đen, chữ trắng 0.8rem; icon Zalo 25px tô `currentColor` (hình tròn đặc, chữ "Zalo" gốc khoét rỗng, owner chọn 2026-11-30; nút Zalo trong full menu cùng icon).
+- Nền `cta-black`, viền 2px đen, chữ trắng 0.8rem; icon Zalo 25px tô `currentColor` (vector của chính Zalo, owner 2026-11-29; nút Zalo trong full menu cùng icon).
 - Cách mép 35px, 25px ở `<= 1200px`; ở `<= 750px` thu thành nút vuông 35px
   chỉ còn icon.
 - Hiện khi `scrollY` trong một viewport đầu; ngoài đó trượt ra phải
