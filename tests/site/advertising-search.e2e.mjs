@@ -864,6 +864,26 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     // A pick from the panel shows in the row, clear of the pinned button.
     await page.click(".search-bar__more");
     await page.click(".search-bar__all .search-bar__chip:last-child");
+    // At the very end of the close the picked chip sits on its row chip, after the row scrolled it into sight: no jump when the
+    // panel hides (review 2026-11-29).
+    const landing = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      await frame();
+      await frame();
+      const morph = document.querySelector(".search-bar__all").getAnimations().find((animation) => animation.transitionProperty === "grid-template-rows");
+      if (!morph) return "no morph";
+      morph.pause();
+      morph.currentTime = morph.effect.getTiming().duration - 1;
+      await frame();
+      await frame();
+      const chips = [...document.querySelectorAll(".search-bar__list .search-bar__chip")];
+      const index = chips.findIndex((chip) => chip.getAttribute("aria-pressed") === "true");
+      const at = chips[index]?.getBoundingClientRect();
+      const target = document.querySelectorAll(".search-bar__chiprow .search-bar__chip")[index]?.getBoundingClientRect();
+      morph.play();
+      return at && target ? Math.round(Math.abs(at.left - target.left) + Math.abs(at.top - target.top)) : `index ${index}`;
+    });
+    assert(typeof landing === "number" && landing <= 2, `the picked chip lands on its row chip (${landing})`);
     await page.waitForTimeout(900);
     assert(await page.evaluate(() => {
       const chip = document.querySelector(".search-bar__chiprow [aria-pressed=true]").getBoundingClientRect();

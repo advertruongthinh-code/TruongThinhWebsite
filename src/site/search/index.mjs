@@ -241,13 +241,19 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     const from = items.map((chip, i) => (running || !open
       ? { x: seen[i].left, y: seen[i].top, alpha: running ? fromOpacity[i] : 1 }
       : inRow[i] ?? inPanel[i]));
-    const to = items.map((chip, i) => (open ? inPanel[i] : inRow[i] ?? { ...from[i], alpha: 0 }));
+    // Closing, the row may still scroll (a pick far right is brought into view) or be rebuilt: its places are read every frame.
+    const targets = () => (open ? inPanel : rowPlaces());
+    let to = items.map((chip, i) => (open ? inPanel[i] : inRow[i] ?? { ...from[i], alpha: 0 }));
     // The chips follow the frame's own transition clock, so they stay in step with it (and with a slowed timeline in QA).
     const morph = panel.getAnimations().find((animation) => animation.transitionProperty === "grid-template-rows");
     const step = () => {
       const time = morph?.currentTime;
       const p = morph && morph.playState !== "finished" && time != null ? Math.min(1, Math.max(0, time / morph.effect.getTiming().duration)) : 1;
       const e = ease(p);
+      if (!open) {
+        const now = targets();
+        to = to.map((place, i) => now[i] ?? place);
+      }
       const box = list.getBoundingClientRect();
       // Up and down the chips follow how far the frame has really moved (its first line is a minimum height, so it lags the
       // curve at first): the first line rides with the frame's top and no chip runs ahead of it.
