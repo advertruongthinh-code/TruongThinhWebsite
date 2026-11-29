@@ -30,9 +30,11 @@ Tuyên bố “hơn 20 năm” được phép dùng. Năm thành lập chính x�
 
 Website phục vụ khách hàng, văn phòng và xưởng trong chuỗi từ khảo sát đến thi công. Tiếng Việt là source text; tiếng Anh là leaf copy tương ứng. Mỗi route cần giữ ngữ cảnh khi đổi locale, reload, dùng keyboard hoặc touch.
 
-Địa chỉ trụ sở đã được owner xác nhận và phải dùng đúng chuỗi sau trong footer và các nội dung địa chỉ, giữ nguyên ở cả locale VI và EN (không dịch tên riêng hành chính):
+Địa chỉ trụ sở theo listing Google Maps "Quảng Cáo - Nội Thất TRƯỜNG THỊNH" (owner 2026-11-29, tọa độ 10.2575424, 106.377428). Gõ chuỗi nào vào Google Maps cũng phải ra đúng khu văn phòng; giữ tên riêng có dấu, không dịch. Nguồn duy nhất trong code là `OFFICE` ở `scripts/site/shell.mjs`:
 
-`E16 Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long`
+- VI: `E16 Đường Cảnh Quan, Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long`
+- EN (dạng Google tự ghi, owner 2026-11-29): `E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú Phố đi bộ, Phú Tân, Vĩnh Long 930000, Vietnam`
+- Link bản đồ mở đúng place: `https://www.google.com/maps?cid=6639589751384683438`. Không lấy ảnh từ Maps, không ghi giờ mở cửa (owner 2026-11-29).
 
 Số điện thoại owner xác nhận ngày 12/10/2026, hiển thị kèm mã quốc gia, link `tel:` dạng `+84`:
 

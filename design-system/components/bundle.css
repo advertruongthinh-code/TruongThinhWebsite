@@ -2507,10 +2507,10 @@ em {
   word-spacing: var(--word-spacing-body);
 }
 
-/* The address has the same font size as the two numbers. */
+/* The address has the same font size as the two numbers; 26em keeps the full VI street address on two lines from 1440px. */
 .footer-address {
   grid-area: 1 / 1;
-  max-width: 18em;
+  max-width: 26em;
 }
 
 /* Hotline (also the Zalo number) then the landline, one number per column, same weight 500, tabular digits. Links have
@@ -2525,7 +2525,8 @@ em {
 }
 
 .footer-hotline,
-.footer-office {
+.footer-office,
+.footer-address {
   user-select: text;
   -webkit-user-drag: none;
 }
@@ -3106,7 +3107,7 @@ em {
     flex-direction: column;
   }
 
-  /* Narrow column: pretty breaks after "Hưng Phú," instead of splitting the name in two. */
+  /* Narrow column: pretty breaks between address parts instead of splitting a name in two. */
   .footer-address strong {
     text-wrap: pretty;
   }
@@ -7776,7 +7777,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 @media (max-width: 680px) {
-  :is([data-barba-namespace="project"], [data-barba-namespace="news"]) #noi-dung {
+  :is([data-barba-namespace="project"], [data-barba-namespace="news"], [data-barba-namespace="privacy"]) #noi-dung {
     --section-gap: 30px;
     --gutter: 15px;
   }
@@ -7788,6 +7789,11 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .blk-paragraph p:first-child {
     text-indent: 50px;
   }
+}
+
+/* Privacy page: a phone number in the text never breaks across lines (privacy-page R2). */
+[data-barba-namespace="privacy"] main a[data-channel] {
+  white-space: nowrap;
 }
 
 .blk-paragraph--columns {
@@ -8801,7 +8807,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     --espacio-banner: 48px;
   }
 
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"]) main > :not(.hero) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"], [data-barba-namespace="privacy"]) main > :not(.hero) {
     --gutter: 15px;
   }
 }
@@ -8817,6 +8823,12 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-weight: 400;
   letter-spacing: normal;
   line-height: 1.4;
+}
+
+/* hero-typography R7: the tied pair "years dedicated" of the About EN lead title is 7.75em wide, wider than the column at
+   40px below 345px; scale the title with the viewport there instead of letting the page scroll sideways. */
+.detail-lead__title {
+  font-size: min(var(--espacio-title), 11.6vw);
 }
 
 /* hero-typography R7: a contact title whose tied last two words do not fit the phone column (scripts/site/blocks.mjs) steps down. */

@@ -35,6 +35,7 @@
   "timing": {
     "textWaitMs": 800,
     "imageWaitMs": 3000,
+    "textGiveUpMs": 10000,
     "reSearchMs": 400
   }
 }
