@@ -4375,7 +4375,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 @media (max-width: 680px) {
-  :is([data-barba-namespace="project"], [data-barba-namespace="news"]) #noi-dung {
+  :is([data-barba-namespace="project"], [data-barba-namespace="news"], [data-barba-namespace="privacy"]) #noi-dung {
     --section-gap: 30px;
     --gutter: 15px;
   }
@@ -4387,6 +4387,11 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .blk-paragraph p:first-child {
     text-indent: 50px;
   }
+}
+
+/* Privacy page: a phone number in the text never breaks across lines (privacy-page R2). */
+[data-barba-namespace="privacy"] main a[data-channel] {
+  white-space: nowrap;
 }
 
 .blk-paragraph--columns {
@@ -5400,7 +5405,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     --espacio-banner: 48px;
   }
 
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"]) main > :not(.hero) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"], [data-barba-namespace="privacy"]) main > :not(.hero) {
     --gutter: 15px;
   }
 }

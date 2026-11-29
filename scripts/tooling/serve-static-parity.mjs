@@ -37,6 +37,8 @@ export const ROUTES = new Map([
   ...newsListRoutes(loadBlockContent(fileURLToPath(new URL("../../src/site/", import.meta.url))).news),
   ["/about/", "about/index.html"],
   ["/en/about/", "about/index.html"],
+  ["/privacy/", "privacy/index.html"],
+  ["/en/privacy/", "privacy/index.html"],
 ]);
 
 const MIME = new Map([
