@@ -20,7 +20,7 @@ export default {
     const gone = "NOT EXISTS (SELECT 1 FROM records WHERE type = ? AND id = ?)";
     const [deleted] = await env.DB.batch([
       env.DB.prepare("DELETE FROM records WHERE type = ? AND id = ? AND version = ? AND status = ?").bind(type, id, row.version, row.status),
-      ...["versions", "record_media", "slug_history"].map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE type = ? AND id = ? AND ${gone}`).bind(type, id, type, id)),
+      ...["versions", "record_media", "slug_history", "drafts"].map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE type = ? AND id = ? AND ${gone}`).bind(type, id, type, id)),
       env.DB.prepare(`INSERT INTO audit_log (at, email, command, type, id, result, detail) SELECT ?, ?, 'purge', ?, ?, 'ok', ? WHERE ${gone}`)
         .bind(new Date().toISOString(), actor.email, type, id, row.data, type, id),
       env.DB.prepare(`INSERT INTO settings (key, value) SELECT 'content_rev', '1' WHERE ${gone} ON CONFLICT (key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`).bind(type, id),

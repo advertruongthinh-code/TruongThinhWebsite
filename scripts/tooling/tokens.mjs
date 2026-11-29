@@ -21,7 +21,7 @@ const DAY = 86400000;
 // `seedFrom` copies the policies of an existing token instead (the seed itself is never deleted here).
 export const TOKENS = {
   'd1-export': { name: 'tt-d1-export', permissions: ['D1 Write'], days: 365, worker: ['D1_EXPORT_TOKEN'] },
-  'cms-access': { name: 'tt-cms-access', permissions: ['Access: Apps and Policies Write'], days: 365, worker: ['ACCESS_API_TOKEN'] },
+  'cms-access': { name: 'tt-cms-access', permissions: ['Access: Apps and Policies Write', 'Access: Organizations Revoke'], days: 365, worker: ['ACCESS_API_TOKEN'] },
   'ci-deploy': {
     name: 'tt-ci-deploy', seedFrom: 'Edit Cloudflare Workers', days: 365,
     github: [{ secret: 'CLOUDFLARE_API_TOKEN', env: 'cloudflare-deploy' }],

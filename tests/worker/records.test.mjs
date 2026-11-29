@@ -289,7 +289,8 @@ test("save prepares main + 1 statements for a news and main + 2 for a card", asy
   const prepare = DB.prepare.bind(DB);
   let count = 0;
   DB.prepare = (...args) => { count += 1; return prepare(...args); };
-  for (const [type, expected] of [["news", 16 + 1], ["advertising-card", 14 + 2]]) {
+  // +2 since cms-account: the dev login reads account_session, and save deletes the caller's server draft.
+  for (const [type, expected] of [["news", 18 + 1], ["advertising-card", 16 + 2]]) {
     const id = firstOf(DB, type);
     const got = await call("get", undefined, `?type=${type}&id=${id}`);
     count = 0;

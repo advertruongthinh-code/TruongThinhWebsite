@@ -1,6 +1,7 @@
 // POST /api/admin/account-update { email, role?, status? } (CMS plan P7; cms.md R2).
 // Lock: D1 first (the Worker refuses the person at once), then Access; an Access error still answers 200 with accessSynced: false,
-// and calling lock again retries the removal. Reopen: Access first, D1 only after it succeeds. At least one active owner stays.
+// and calling lock again retries the removal. Reopen: Access first, D1 only after it succeeds. At least one active owner stays,
+// and nobody is promoted to owner: the CMS has exactly one owner (owner 2026-11-29).
 import { addPolicyEmail, removePolicyEmail } from "../access.mjs";
 import { auditStatement, HttpError, json, readJson } from "../http.mjs";
 import { ROLES } from "./account-add.mjs";
@@ -18,6 +19,7 @@ export default {
     const target = { type: "account", id: email };
     const row = await env.DB.prepare("SELECT role, status FROM accounts WHERE email = ?").bind(email).first();
     if (!row) throw new HttpError(404, { error: "not-found" }, target);
+    if (body.role === "owner" && row.role !== "owner") throw new HttpError(409, { error: "one-owner" }, target);
     const role = body.role ?? row.role;
     const status = body.status ?? row.status;
     if (role !== "owner" || status !== "active") {

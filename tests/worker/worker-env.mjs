@@ -6,8 +6,8 @@ import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 const SEED = await seedSql({ now: "2026-11-22T00:00:00.000Z" });
 const ORIGIN = "http://127.0.0.1:8787";
 
-export function seededEnv({ email = "owner@example.com", role = "owner", seed = true } = {}) {
-  const DB = createD1(MIGRATIONS);
+export function seededEnv({ email = "owner@example.com", role = "owner", seed = true, afterSelect } = {}) {
+  const DB = createD1(MIGRATIONS, { afterSelect });
   if (seed) DB.sqlite.exec(SEED);
   const env = {
     DB,

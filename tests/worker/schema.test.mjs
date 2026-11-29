@@ -16,7 +16,7 @@ test("schema loads into the fake D1", async () => {
   const { results } = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
   assert.deepEqual(
     results.map((row) => row.name).filter((name) => !name.startsWith("sqlite_")),
-    ["accounts", "audit_log", "record_media", "records", "settings", "slug_history", "variants", "versions"],
+    ["account_prefs", "account_session", "accounts", "audit_log", "drafts", "record_media", "records", "settings", "slug_history", "variants", "versions"],
   );
 });
 

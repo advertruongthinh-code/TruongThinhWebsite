@@ -3,6 +3,7 @@ title: CMS tài khoản, phiên và cài đặt
 status: planned
 source:
   - src/db/migrations/0003_account_settings.sql
+  - src/worker/session.mjs
   - src/worker/commands/account-signout.mjs
   - src/worker/commands/claim.mjs
   - src/worker/commands/presence.mjs
@@ -49,7 +50,7 @@ And bấm "Ở lại" thì giữ nguyên; có mạng lại thì nháp tự gửi
 
 ### R2. Đá phiên
 
-Chưa có code (PR 2 cho server, PR 3 cho nút). Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
+Server có code (`account-signout.mjs`, `session.mjs`), nút chưa có (PR 3). Lệnh `account-signout` `{ email }`: owner gọi cho mọi email, nhân viên
 chỉ cho chính mình (người khác thì 403 `role`), email không có trong `accounts` thì 404. Cùng một batch ghi
 `account_session.signed_out_before` bằng giờ hiện tại (giây Unix), xóa `active_client`, đặt `revoke_pending = 1` và
 một dòng nhật ký; sau batch gọi Cloudflare `POST /accounts/{account_id}/access/organizations/revoke_user` với `{ email }`
@@ -86,7 +87,7 @@ Then lệnh kế tiếp của X bị từ chối, X về trang đăng nhập, t�
 
 ### R3. Một nơi sửa một lúc
 
-Chưa có code (PR 2 cho server, PR 3 cho client). Một nơi là một trang CMS đang mở, có `clientId`
+Server có code (`claim.mjs`, `presence.mjs`, kiểm ở `router.mjs`), client chưa có (PR 3). Một nơi là một trang CMS đang mở, có `clientId`
 (`crypto.randomUUID()`) trong `sessionStorage`, gửi bằng header `X-CMS-Client` ở mọi lệnh; tab nhân bản dò bằng
 `BroadcastChannel` và tạo id mới; cửa sổ tách ra (R4) dùng cùng id. Nơi đang giữ là `account_session.active_client`,
 còn sống khi `active_at` cách hiện tại dưới 180 giây. `whoami` trả `active: { mine, free, at }`; `mine` hoặc `free` thì
@@ -117,7 +118,7 @@ Then CMS mở thẳng, không hỏi "Dùng ở đây?"
 
 ### R4. Cài đặt và bố cục
 
-Chưa có code (PR 2 cho server, PR 3 cho giao diện). Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
+Server có code (`prefs-set.mjs`, `whoami.mjs`), giao diện chưa có (PR 3). Panel Cài đặt là panel chính trong workspace, thay tab Tài khoản,
 gồm ba phần. Cá nhân: email, vai trò, giao diện sáng, tối hoặc theo hệ thống ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)),
 danh sách bố cục có tên, "Đăng xuất khỏi mọi máy" (xác nhận "Mọi máy, kể cả máy này, phải đăng nhập lại. Staging trên
 các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài khoản (chỉ owner): nội dung của
@@ -150,8 +151,8 @@ And chọn "Viết bài" đưa khung về như đã lưu
 
 ### R5. Nháp trên server
 
-Chưa có code (PR 2 cho server, PR 3 cho client). Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
-nháp mỗi người); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
+Server có code (`draft-put.mjs`, `draft-delete.mjs`, `draft-list.mjs`, `get`, `save`, `purge`), client chưa có (PR 3). Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
+nháp mỗi người, không tính bản ghi trong thùng rác); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
 `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` ngay (kèm `rev` và cờ `dirty`), rồi `draft-put` 3 giây sau khi
 ngừng sửa và chậm nhất 30 giây một lần; lỗi mạng, 429, 503 thì thử lại sau 10, 30, 60 giây và khi trình duyệt báo
 `online`; trang ẩn thì gửi nốt. `accountKey` là 16 ký tự hex đầu của SHA-256 email, không phải bí mật; client chỉ đọc
@@ -221,8 +222,8 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 
 | R | Test hoặc command |
 | --- | --- |
-| R2 | cần: `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` |
-| R3, R4, R5 | cần: `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
+| R2 | `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` (đủ hai nhóm quyền) |
+| R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
 | R1, R3 tới R6 | cần: e2e PR 3 cho CUJ trong gherkin, phím trên Chrome, tab nhân bản, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 

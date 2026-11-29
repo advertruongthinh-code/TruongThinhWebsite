@@ -119,7 +119,7 @@ Owner nhập một lần; agent không đọc giá trị. Admin Worker dùng tok
 
 Panel "Tài khoản" của editor (menu Bảng, chỉ owner) thêm người, đổi vai trò, khóa và mở lại; Worker tự sửa danh sách email trong chính sách Access của app admin. Owner nhập một secret một lần; agent không đọc giá trị.
 
-1. Cloudflare, My Profile, API Tokens, Create Token, Custom token: tên `tt-cms-access`; Permissions: Account, Access: Apps and Policies, Edit; Account Resources: tài khoản của site; TTL 1 năm. Chép token.
+1. Cloudflare, My Profile, API Tokens, Create Token, Custom token: tên `tt-cms-access`; Permissions: Account, Access: Apps and Policies, Edit và Account, Access: Organizations, Revoke (đá phiên, [tài khoản CMS R2](../specs/cms-account.md#r2-đá-phiên)); Account Resources: tài khoản của site; TTL 1 năm. Chép token.
 2. Zero Trust, Access controls, Policies, Reusable policies, policy "CMS admin owner" (gắn vào app `cms.truongthinhads.vn`): id policy nằm trong URL trang sửa policy, ghi ở `ACCESS_POLICY_ID` trong `[vars]` của `wrangler.toml` (không bí mật). Worker sửa policy này qua API reusable policy, nên mọi app gắn policy này đều đổi theo.
 3. Cloudflare, Workers & Pages, `truong-thinh-admin`, Settings, Variables and Secrets: secret `ACCESS_API_TOKEN`: trên PC owner gõ `pnpm token:roll cms-access` (tạo token và đặt secret, không ai dán tay).
 4. Kiểm: thêm một email thử ở panel Tài khoản, thấy email đó trong policy; khóa nó, email biến khỏi policy. Ghi ngày hết hạn token vào bảng dưới.
@@ -173,7 +173,7 @@ Script `scripts/tooling/tokens.mjs` chạy trên PC, không dùng AI. Giá trị
 | Tên | Token | Đích |
 | --- | --- | --- |
 | `d1-export` | `tt-d1-export`, D1 Write | Secret Worker `D1_EXPORT_TOKEN` |
-| `cms-access` | `tt-cms-access`, Access: Apps and Policies Write | Secret Worker `ACCESS_API_TOKEN` |
+| `cms-access` | `tt-cms-access`, Access: Apps and Policies Write, Access: Organizations Revoke | Secret Worker `ACCESS_API_TOKEN` |
 | `ci-deploy` | `tt-ci-deploy`, chép quyền của "Edit Cloudflare Workers" | Secret `CLOUDFLARE_API_TOKEN` của environment `cloudflare-deploy`; xóa biến cùng tên trong environment đó. Token "Edit Cloudflare Workers" cũ không tự xóa: owner thu hồi sau khi kiểm token PC không dùng nó |
 | `cms-dispatch` | GitHub fine-grained `tt-cms-dispatch` (GitHub không có API tạo token này) | Owner tạo theo mục trên, dán vào lệnh; secret Worker `GITHUB_ACTIONS_TOKEN` |
 

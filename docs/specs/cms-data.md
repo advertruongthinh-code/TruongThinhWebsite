@@ -31,7 +31,7 @@ bản cũ, hẹn giờ đăng.
 
 ### R1. Bảng D1
 
-Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migrations/0001_cms.sql`, `0002_en_missing.sql` (thêm cột) và `0003_account_settings.sql` (ba bảng của [tài khoản CMS](cms-account.md), chưa có code), mọi bảng
+Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migrations/0001_cms.sql`, `0002_en_missing.sql` (thêm cột) và `0003_account_settings.sql` (ba bảng của [tài khoản CMS](cms-account.md)), mọi bảng
 `STRICT`, thời điểm là chuỗi ISO 8601 UTC, trừ ba bảng mới dùng giây Unix (so được với `iat` của JWT).
 
 | Bảng | Khóa chính | Cột |
@@ -200,7 +200,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
 | `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
-| `account-add`, `account-update` | `{ email, role, status }` | 201, 200 |
+| `account-add`, `account-update` | `{ email, role, status }` | 201, 200; 409 `one-owner` khi lệnh tạo owner thứ hai (CMS có đúng một owner) |
 | `account-signout` | `{ email }`; nhân viên chỉ cho chính mình | 200 `{ accessSynced }`; 403 `role`, 404 email lạ ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) |
 | `claim`, `presence` | `{}`; header `X-CMS-Client` bắt buộc; `presence` bỏ qua trường lạ (spec khóa từng bài thêm `watch`, `ack`) | 200 `{ active }` (`presence` của spec khóa thêm `locks`, `notices`); 400 `client` ([tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) |
 | `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
@@ -250,7 +250,7 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `node --test tests/worker/schema.test.mjs`; seed: `node --test tests/cms/seed.test.mjs`; còn cần `tests/worker/records.test.mjs` (P1) |
+| R1 | `node --test tests/worker/schema.test.mjs` (đủ bảng của mọi migration); seed: `node --test tests/cms/seed.test.mjs`; còn cần `tests/worker/records.test.mjs` (P1) |
 | R2, R3 | chưa có; cần test khứ hồi `tests/cms/projection.test.mjs`, test redirect trong `tests/site/` |
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
 | R5 | chưa có; cần `tests/cms/build-variants.test.mjs`, `tests/worker/variants.test.mjs` |
