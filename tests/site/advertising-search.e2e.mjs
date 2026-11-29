@@ -840,6 +840,11 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
     await page.click(".search-bar__all .search-bar__chip:nth-child(2)");
     const closing = await quarterHeight();
+    // Closing by a pick, the lower lines fade out with the frame (owner 2026-11-29): the panel is not rebuilt mid-close.
+    await page.waitForTimeout(50);
+    const fadingOut = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip[data-line]")]
+      .filter((chip) => chip.getAnimations().some((animation) => animation.transitionProperty === "opacity")).length);
+    assert(fadingOut > 0, "lower lines fade out as a pick closes the panel");
     assert(typeof closing === "number" && closing > 2 && closing < full, `the panel shrinks back (${closing}px of ${full}px)`);
     await page.waitForTimeout(600);
     const closed = await page.evaluate(() => {

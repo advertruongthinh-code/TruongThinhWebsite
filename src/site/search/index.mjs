@@ -182,21 +182,33 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   // one line to many never shows as a jump (owner 2026-11-29). Their line is read while closed: the list keeps its layout then.
   const markLines = () => {
     const chips = [...list.children];
-    list.toggleAttribute("data-instant", true);
-    const top = chips[0]?.offsetTop ?? 0;
+    let lastTop = chips[0]?.offsetTop ?? 0;
     let line = 0;
-    let lastTop = top;
+    const moved = [];
     for (const chip of chips) {
       if (chip.offsetTop > lastTop) (line += 1), (lastTop = chip.offsetTop);
-      chip.toggleAttribute("data-line", line > 0);
       chip.style.setProperty("--line", String(line));
+      if (chip.hasAttribute("data-line") === line > 0) continue;
+      // A chip that changes line takes its new look at once; a chip mid-fade keeps fading (reopened while closing).
+      chip.style.transition = "none";
+      chip.toggleAttribute("data-line", line > 0);
+      moved.push(chip);
     }
-    // Settle the closed look at once (no fade out on marking), then let data-open fade from it.
+    if (!moved.length) return;
     void list.offsetWidth;
-    list.removeAttribute("data-instant");
+    for (const chip of moved) chip.style.transition = "";
+  };
+  let pending = null;
+  const fillList = () => {
+    if (pending) list.replaceChildren(...pending.map(chipFor));
+    pending = null;
   };
   const setPanel = (open) => {
-    if (open && !isOpen()) markLines();
+    if (open !== isOpen()) {
+      if (open) fillList();
+      // Also on close: a resize while open may have moved chips between lines.
+      markLines();
+    }
     panel.toggleAttribute("data-open", open);
     panel.inert = !open;
     // The panel covers the row: its chips leave Tab and screen readers while it is open.
@@ -305,7 +317,9 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     products.sort((a, b) => countOf(b) - countOf(a)); // stable: equal counts keep the rail order
     const row = Object.assign(document.createElement("div"), { className: "search-bar__chiprow" });
     row.append(...products.map(chipFor));
-    list.replaceChildren(...products.map(chipFor));
+    // Closed or closing, the panel keeps its chips so they fade out with the frame; it gets the new ones as it opens.
+    pending = products;
+    if (isOpen()) fillList(), markLines();
     total = products.length;
     const scrollLeft = chips.querySelector(".search-bar__chiprow")?.scrollLeft ?? 0;
     // Re-inserting the button drops its focus: a keyboard pick from the panel keeps focus on it.
