@@ -695,6 +695,10 @@
     if (!headerSurfaceHeld) return;
     headerSurfaceHeld = false;
     paintHeaderSurface(...headerSurfaceLast);
+    if (routeMarkHeld) return;
+    headerMarkLeadFor = 0;
+    syncHeaderBrandSurface(headerSurfaceLast[0]);
+    headerMarkLeadFor = headerSettle;
   }
   const updateHeader = (scrollY = getPageScroll()) => {
     const routeTransitionActive =
@@ -727,8 +731,9 @@
     if (collapsedChanged) headerSurfaceHeld = !collapsed && hasGsap && !reduceMotion && header.classList.contains("is-surface");
     paintHeaderSurface(ink, collapsed);
     if (collapsedChanged) headerMarkLeadFor = 0;
+    // Opening keeps the mark CMYK while the white background is held; releaseHeaderSurface flips it once (owner 2026-11-29).
     if (!routeMarkHeld && (activeSection || routeTransitionActive || collapsed)) {
-      syncHeaderBrandSurface(ink);
+      syncHeaderBrandSurface(ink || headerSurfaceHeld);
     }
     headerMarkLeadFor = headerSettle;
     if (collapsedChanged) {
@@ -1170,8 +1175,9 @@
         duration: 0,
         disableLerp: true,
       });
-      // Locomotive 4.1.4 may defer a zero-duration scroll by one more frame.
-      if (instant) state.smoothScroll.setScroll(0, nextScroll);
+      // Locomotive 4.1.4 may defer a zero-duration scroll by one more frame; its next "scroll" event would then still carry the old y
+      // and collapse the header again for one frame (logo click from mid-page, owner 2026-11-29). Set the position now.
+      state.smoothScroll.setScroll(0, nextScroll);
       state.smoothScroll.update();
     } finally {
       pageScrollSetting = false;
