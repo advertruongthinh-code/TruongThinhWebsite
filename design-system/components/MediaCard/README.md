@@ -27,7 +27,10 @@ Một ô sản phẩm trong masonry Advertising (masonry chính và related). Ru
   `data-masonry-media-loading`), vẽ trên một canvas chung của lưới. Tải và giải mã xong thì Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, như
   primary; không Kính (owner 2026-11-12, kiểu 10 "Kính mờ rẻ": Kính làm GPU biên dịch shader giữa lượt lộ hàng loạt). Ảnh đã tải phủ đúng khung (`height: 100%`); khung có vòng trong `1px` màu giấy dưới media nên hụt subpixel không lộ màu chủ đạo. Ảnh đã có sẵn hiện ngay, không motion
   ([Motion](../../motion.md#ảnh-trong-card)).
-- Điện thoại, tablet và mọi màn cảm ứng chờ và lộ ảnh y như PC (owner 2026-11-29); canvas Flow của lưới tạo ở lần mount khung đầu tiên.
+- iPhone và iPad chờ và lộ ảnh y như PC (owner 2026-11-29); mục dưới chỉ cho điện thoại khác (Android).
+- Điện thoại (cảm ứng hoặc viewport từ 750px trở xuống) không Flow, không Kính: card chờ ảnh mang `data-media-wait="colors"`, một lớp phẳng đổi qua 4 màu
+  chủ đạo của ảnh (mỗi màu `2s`, `ease-in-out`, lặp `8s`; lớp trên đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ; token màu `--wait-1..4`), ảnh ẩn tới khi tải và giải mã xong rồi hiện `0.45s`
+  `cubic-bezier(0.16, 1, 0.3, 1)` trên lớp màu; xong lớp màu bị gỡ (`detail.css`, `[data-media-wait="colors"]`). Chưa đo trên A04s.
 - Card masonry không zoom ảnh khi hover hay focus (owner 2026-10-18). Dưới tên
   là lớp tối học nguyên Pinterest (`media-shade-card`: 48px trên phẳng
   `rgba(17, 17, 17, 0.4)`, rồi nhạt tuyến tính về 0 ở đáy card). Chuột thật: tên
@@ -130,7 +133,7 @@ Chấm và nút bước có outline 2px `ink` offset 2px; link card outline
   vòng xoay.
 - **Vừa xem:** lớp đen alpha 0.7 và nhãn trắng `0.8rem` 700 ở giữa có bóng D, chỉ phủ
   cả canvas, kể cả hàng pill. Lớp đen chỉ hiện khi media của card đã sẵn sàng (cùng nhịp `0.6s` của lộ ảnh); card còn chờ ảnh thì chỉ có chữ.
-- **Reduced motion:** không slideshow, skeleton đứng yên, lớp màu của card tạm đứng yên ở màu 1; ảnh hiện ngay, không transition,
+- **Reduced motion:** không slideshow, skeleton đứng yên, lớp màu (card tạm, card chờ trên điện thoại) đứng yên ở màu 1; ảnh hiện ngay, không transition,
   không zoom.
 
 ## Chú thích thuật ngữ

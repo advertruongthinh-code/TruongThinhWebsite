@@ -11,7 +11,7 @@ tests:
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
 notion: none
-updated: 2026-11-29
+updated: 2026-11-16
 ---
 
 # Masonry dùng chung
@@ -92,7 +92,7 @@ vào view, F5.
 | --- | --- | --- |
 | DOM hook | `[data-masonry-item]`, `[data-masonry-kind]` | Item masonry ở mọi lưới (R2) |
 | Hàm public | `createMasonryHost`, `pickMounts`, `SLIDE_ID`, `SIZE_ID` (`masonry/host.mjs`) | Sân masonry (R4) |
-| Hàm public | `createMountBudget`, `createGhostLayer`, `createDetachedCards`, `detachedCapacity`, `colorsPhase`, `setColorWait`, `clearColorWait` (`masonry/mount-budget.mjs`) | Ngân sách dựng, card tạm, hàng chờ LRU, lớp màu chờ ảnh của card tạm (PC và điện thoại) (R4) |
+| Hàm public | `createMountBudget`, `createGhostLayer`, `createDetachedCards`, `detachedCapacity`, `colorsPhase`, `setColorWait`, `clearColorWait` (`masonry/mount-budget.mjs`) | Ngân sách dựng, card tạm, hàng chờ LRU, lớp màu chờ ảnh (card tạm cả PC và điện thoại, card chờ trên điện thoại) (R4) |
 | Runtime | `playReveal` (`masonry/runtime.mjs`, nội bộ) | Reveal chung (R5) |
 
 ## UI

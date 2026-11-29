@@ -20,7 +20,7 @@ tests:
   - tests/site/related-scroll-device.mjs
   - tests/site/advertising-photo-header.e2e.mjs
 notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
-updated: 2026-11-29
+updated: 2026-11-23
 ---
 
 # Detail Advertising
@@ -92,7 +92,7 @@ And trên cảm ứng không có thanh, vuốt dọc trong mô tả cuộn chữ
 ### R4. Media primary và nền
 
 `renderPrimaryMedia` đổi ảnh tại chính khung primary: ảnh cũ ẩn ngay, skeleton phủ khung, giải mã xong thì trên PC Flow hóa kính mờ của
-ảnh rồi tan ra ảnh trong `0.6s`, không Kính, trên mọi thiết bị; ảnh có sẵn hay chưa cùng một chuỗi ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)). Nền vùng dư
+ảnh rồi tan ra ảnh trong `0.6s`, không Kính (điện thoại: lớp màu); ảnh có sẵn hay chưa cùng một chuỗi ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)). Nền vùng dư
 là bản sao cover (video dùng poster), phóng `1.12`, ẩn khi không có vùng dư; Kính phủ đều đặt sau nền. Video tự phát, tắt
 tiếng, player kiểu Pinterest ([media-card R6](media-card.md#r6-media-trong-primary)); nút `Xem lớn hơn` ẩn với video. Hình học
 primary và related theo cover của card, không theo media đang xem: đổi media qua dải trượt không làm related xếp lại.

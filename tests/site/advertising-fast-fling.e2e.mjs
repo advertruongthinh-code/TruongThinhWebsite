@@ -9,7 +9,7 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8787";
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 const scrollTo = (page, top) => page.evaluate((y) => window.TruongThinhMotion.setLogicalScroll(y), top);
 try {
-  const context = await browser.newContext({ viewport: { width: 384, height: 724 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 384, height: 724 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   // On a 0.5 GB machine the queue of just-removed cards is only 8, so the jump back to the old spot is still mostly placeholders turning into real cards.
   await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { value: 0.5, configurable: true }));
@@ -157,7 +157,7 @@ try {
     const blank = [...document.querySelectorAll("[data-project-grid] [data-masonry-card]")].filter((card) => {
       const rect = card.getBoundingClientRect();
       const image = [...card.querySelectorAll("img")].find((node) => !node.hidden);
-      return rect.bottom > 0 && rect.top < vh && !card.querySelector("[data-masonry-loading-skeleton].is-entry-ready") && !image?.classList.contains("is-masonry-media-ready");
+      return rect.bottom > 0 && rect.top < vh && !card.hasAttribute("data-media-wait") && !image?.classList.contains("is-masonry-media-ready");
     }).length;
     return { strayGhosts, wrong, blank };
   }, fling.ghosts);

@@ -13,7 +13,7 @@ tests:
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
 notion: https://app.notion.com/p/406332849a0e816ebc6af97487876c15
-updated: 2026-11-29
+updated: 2026-11-13
 ---
 
 # Ảnh JPEG XL progressive và thứ tự tải
@@ -92,7 +92,7 @@ Worker đếm byte; owner thấy chưa đủ chất lượng nên bỏ. Riêng b
 đang hiện nên ảnh không mờ đi.
 
 - Trang tĩnh: vệt sáng của [tải ảnh R6](media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh) che tới `load` và `decode()`.
-- Advertising: card giữ khung Flow tới khi ảnh tải xong (R9), primary lộ qua kính mờ lúc `decode()` xong, trên mọi thiết bị
+- Advertising: card giữ khung Flow (điện thoại: lớp màu 4 màu chủ đạo) tới khi ảnh tải xong (R9), primary lộ qua kính mờ lúc `decode()` xong (điện thoại: ảnh crossfade `0.6s` trên lớp màu)
   ([skeleton chờ ảnh R2, R4](loading-glass-and-page-entry.md)).
 - Viewer: mở trên ảnh primary đang có (cùng media, cỡ nhỏ hơn, đã tải xong), tải bản gốc riêng, `load` xong mới đổi.
 - Site không đăng ký Service Worker. `/sw.js` chỉ còn tự gỡ bản đã cài ở máy khách từ trước (`_headers` `no-cache`).
@@ -194,7 +194,7 @@ Then chỉ có các hàm settle sẵn có, được gọi từ load và decode
   30% dựa trên hiện từ ngưỡng, bỏ cùng R3 ngày 2026-10-31).
 - Lúc file ảnh về đủ không chậm hơn quá 5%; byte ảnh trước lúc nâng bản gốc (R10) không tăng (cùng dung lượng với AVIF).
 - Veil tan theo gate [mở trực tiếp R3](first-load-parity.md#r3-phần-nhẹ-hiện-trước-phần-nặng-không-chặn) (dưới 1s).
-- CLS tối đa 0,1; 0 request ảnh trùng URL; không frame nào thấy ảnh tải dở của card (R9: ảnh ẩn dưới khung Flow).
+- CLS tối đa 0,1; 0 request ảnh trùng URL; không frame nào thấy ảnh tải dở của card (R9: ảnh ẩn dưới khung Flow hoặc lớp màu).
 - LCP không tăng quá 5%.
 
 ```gherkin
@@ -205,13 +205,16 @@ Then summary.json đạt mọi ngân sách ở trên, kể cả lượt --warm
 
 ### R9. Card chờ ảnh bằng Flow hoặc lớp màu
 
-Mọi thiết bị (PC owner 2026-11-12, đo ở DRY 3b.1; điện thoại và cảm ứng owner 2026-11-29): card masonry chính và related vào viewport khi ảnh chưa tải xong thì ảnh ẩn dưới một khung [skeleton](advertising-skeleton.md) Flow (`[data-masonry-loading-skeleton]` trong `.card-media`) mang 4 màu của chính ảnh (`MEDIA_COLORS[1..4]`; thiếu thì màu preset), vẽ trên canvas Flow chung của lưới ([skeleton R5](advertising-skeleton.md#r5-webgl-context)). Khung tô màu chủ đạo của ảnh (`MEDIA_COLORS`, `dominant` trong `image-palette.mjs`, khớp `sharp` `stats().dominant`) nằm dưới khung Flow nên ảnh chưa có byte không thành ô trắng (A04s 400 kbit/s: ô trắng 2 đến 4s; owner chọn 2026-10-31 11:09). Tải và `decode()` xong (R3) thì lộ ảnh như primary: canvas Flow hóa kính mờ của chính ảnh rồi tan ra ảnh nét trong `0.6s`, rồi gỡ khung, không Kính ([skeleton chờ ảnh R1, R2](loading-glass-and-page-entry.md#r1-card-đang-tải-chờ-dưới-flow)). Owner chọn kiểu 10 "Kính mờ rẻ" (2026-11-12) sau khi đo: Kính lộ ảnh làm Skia biên dịch shader lần đầu dùng, một khung GPU 47 đến 106ms giữa lượt lộ hàng loạt trên PC owner kể cả khi chỉ 2 Kính cùng lúc; crossfade không Kính thì khớp main (3b.2 lượt 5 đến 7). Không còn ảnh mờ hay thở trên card.
+PC (owner 2026-11-12, đo ở DRY 3b.1): card masonry chính và related vào viewport khi ảnh chưa tải xong thì ảnh ẩn dưới một khung [skeleton](advertising-skeleton.md) Flow (`[data-masonry-loading-skeleton]` trong `.card-media`) mang 4 màu của chính ảnh (`MEDIA_COLORS[1..4]`; thiếu thì màu preset), vẽ trên canvas Flow chung của lưới ([skeleton R5](advertising-skeleton.md#r5-webgl-context)). Khung tô màu chủ đạo của ảnh (`MEDIA_COLORS`, `dominant` trong `image-palette.mjs`, khớp `sharp` `stats().dominant`) nằm dưới khung Flow nên ảnh chưa có byte không thành ô trắng (A04s 400 kbit/s: ô trắng 2 đến 4s; owner chọn 2026-10-31 11:09). Tải và `decode()` xong (R3) thì lộ ảnh như primary: canvas Flow hóa kính mờ của chính ảnh rồi tan ra ảnh nét trong `0.6s`, rồi gỡ khung, không Kính ([skeleton chờ ảnh R1, R2](loading-glass-and-page-entry.md#r1-card-đang-tải-chờ-dưới-flow)). Owner chọn kiểu 10 "Kính mờ rẻ" (2026-11-12) sau khi đo: Kính lộ ảnh làm Skia biên dịch shader lần đầu dùng, một khung GPU 47 đến 106ms giữa lượt lộ hàng loạt trên PC owner kể cả khi chỉ 2 Kính cùng lúc; crossfade không Kính thì khớp main (3b.2 lượt 5 đến 7). Không còn ảnh mờ hay thở trên card.
 
 Lịch sử số đo: bản đầu đặt Kính ba bậc (`backdrop-filter`) thường trực trên 15 đến 18 card đang chờ; owner kéo thanh cuộn cực đoan (tắt cache, 3G) thấy FPS không hơn Flow (2026-10-31 09:59). Trace 1920px: Kính thường trực 14 đến 15 FPS, blur 41; A04s 400 kbit/s: Kính 8,6 đến 10,6, blur 74 đến 82. Owner chọn blur trên ảnh (2026-10-31). PC owner (RTX 3090, 1920x1080, 3G, tắt cache, trung vị 3 lượt, 2026-11-12): kéo thanh cuộn blur 83,3 FPS (1% low 80,0), Flow rồi crossfade 83,4 (80,6), Flow rồi Kính 83,7 (80,0), không long task; cả ba chạm trần nhịp khung và Kính chỉ chạy 3 đến 5 lần mỗi lượt, nên chưa tách được chi phí GPU và chưa đo máy yếu hơn. Gate PC (áp cho bản kính mờ): cùng kịch bản kéo thanh cuộn không dưới 81,3 FPS, 1% low không dưới 78, không long task trên 50ms; lượt lộ hàng loạt (Fast 4G, tắt cache, 3 giây đầu) không thấp hơn bản blur quá 2 FPS.
 
-- Điện thoại, tablet và mọi màn cảm ứng chờ và lộ ảnh y như PC (owner 2026-11-29: hiệu ứng PC trên mọi thiết bị; thay lớp màu của owner 2026-11-12). Chỉ khác lịch: điện thoại (`phoneSchedule` trong `runtime.mjs`) tạo canvas Flow chung của lưới ở lần mount khung đầu tiên (lượt gán khung idle), không lúc trang còn che như PC; tối đa 4 context riêng cho làn (`PHONE_SKELETON_CONTEXT_BUDGET`); chỉ tải trước bản 240 của hai làn kề làn đang xem. Khung của làn (media-card R5) trên điện thoại không có worker Flow thì giữ frame tĩnh, không mở context riêng trên main thread. Card tạm giữ tới khi khung Flow của card thật đã vào (`is-entry-ready`, tối đa `2s`), để không lộ màu phẳng giữa hai lớp. Card tạm ([skeleton chờ ảnh R10](loading-glass-and-page-entry.md#r10-card-tạm-khi-vuốt-nhanh)) giữ lớp màu phẳng đổi qua 4 màu chủ đạo (`[data-media-wait="colors"]`, `detail.css`, chu kỳ `8s`) trên mọi thiết bị (owner 2026-11-15); lúc trang đang cuộn lớp đứng yên ở màu đang hiện (`:root[data-colors-still]`, `holdColorsWhileScrolling`). Số đo A04s 2026-11-12 của lớp màu (fling lưới 71,3 FPS) là mốc so sánh; bản Flow trên điện thoại chờ đo lại theo [scroll-feel R7](scroll-feel.md#r7-trên-60fps-trên-phone-android).
+- iPhone và iPad (`appleTouch` trong `runtime.mjs`: UA iPhone/iPad/iPod, hoặc Mac có cảm ứng của iPadOS; owner 2026-11-29: hiệu ứng PC trên iPhone, iPad đời mới, không Android) chờ và lộ ảnh y như PC: khung Flow, kính mờ, khung làn; vẫn theo lịch điện thoại (`skeletonPhone`), canvas Flow của lưới tạo lười ở lần mount khung đầu, tối đa 4 context riêng (`PHONE_SKELETON_CONTEXT_BUDGET`), chỉ tải trước bản 240 của hai làn kề, card tạm giữ tới khi khung của card thật đã vào (tối đa `2s`). Lớp màu dưới đây chỉ còn cho điện thoại khác (`colorWait`). A04s 2026-11-29: Flow trong làn trên Android làm vuốt dải có 9-18 frame chậm mỗi lượt (main 0-2).
+- Điện thoại (`skeletonPhone`, owner 2026-11-12) không Flow, không Kính: card chờ ảnh (chính, related, card tạm) và primary chờ bằng lớp màu phẳng đổi qua 4 màu chủ đạo (`MEDIA_COLORS[1..4]`,
+  `2s` mỗi màu, chu kỳ `8s`; lớp trên chỉ đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ; `[data-media-wait="colors"]` trong `detail.css`); ảnh ẩn tới khi `decode()` xong rồi crossfade `0.6s` `cubic-bezier(0.65, 0, 0.35, 1)` trên lớp màu, xong gỡ lớp; card đang trên màn hình mà ảnh tải xong không qua lượt lộ riêng (lớp màu giữ sẵn, khung chờ đã gỡ) cũng crossfade như vậy (owner 2026-11-22: trước đó ảnh hiện một nhát).
+  Lúc trang đang cuộn mọi lớp màu đứng yên ở đúng màu đang hiện (`:root[data-colors-still]`, `holdColorsWhileScrolling` trong `mount-budget.mjs`), ngừng cuộn thì chu kỳ chạy tiếp từ chính thời điểm đó, nên lúc bắt đầu và lúc dừng không đổi màu (owner 2026-11-22: khoảng 40 lớp cùng chạy opacity trên compositor làm A04s rasterize không kịp, nền trang lộ thành vệt trắng, 29 đến 32 lần mỗi lượt cuộn mẫu so với 4 đến 5 khi lớp đứng yên). Thiếu đủ 5 màu thì lớp đứng yên ở màu chủ đạo. Giữ luật chờ ngừng cuộn `120ms` (`PHONE_REVEAL_SCROLL_IDLE_MS`). A04s 400 kbit/s (2026-11-12, trung vị 3 lượt, SurfaceFlinger `ChromeChildSurface`, so với blur trước #864): fling lưới 71,3 so với 70,9 FPS, related 71,8 so với 71,1, detail lạnh 76,0 so với 75,9; 1% low 32 đến 37 so với 30 đến 33. rAF trong trang 40 đến 50 và 1% low khoảng 30 ở cả hai bản là nợ có từ trước.
 - Ảnh có sẵn ([skeleton chờ ảnh R3](loading-glass-and-page-entry.md#r3-ảnh-có-sẵn)) không có khung Flow. Card ra khỏi viewport khi chưa lộ thì gỡ khung; vào lại khi ảnh đã tải xong thì hiện thẳng.
-- Primary giữ [skeleton chờ ảnh R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ) trên mọi thiết bị.
+- Primary trên PC giữ [skeleton chờ ảnh R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ); trên điện thoại chờ bằng lớp màu như trên.
 
 ```gherkin
 Given masonry Advertising trên PC 1440px, tắt cache, mạng chậm

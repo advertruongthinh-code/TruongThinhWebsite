@@ -288,12 +288,15 @@ Masonry chính và masonry related chỉ có hai kiểu motion cho card: vị tr
   Không Kính, không blur filter. Không làm được bản ảnh 20px hoặc canvas chưa sẵn thì crossfade (`0.13s` tới `0.39s`, `cubic-bezier(0.65, 0, 0.35, 1)`).
   Canvas của lưới card vẽ trên cả card (mỗi card là một stacking context vì `contain: layout`, nền `.card-media` đục nên canvas không thể nằm dưới): lúc chờ và lúc lộ, pill chỉ số và nhãn vừa xem nằm dưới Flow.
   Khung card, link luôn hiện.
-- Điện thoại, tablet và mọi màn cảm ứng chạy đúng khung Flow và kính mờ trên (owner 2026-11-29); canvas Flow của lưới tạo ở lần mount khung đầu tiên.
+- iPhone và iPad (owner 2026-11-29) chạy đúng khung Flow và kính mờ như PC; mục dưới chỉ cho điện thoại khác (Android).
+- Điện thoại (`skeletonPhone`): thay khung Flow bằng lớp màu phẳng (`[data-media-wait="colors"]`, `detail.css`): đổi qua 4 màu chủ đạo của ảnh, mỗi màu `2s`
+  `ease-in-out`, chu kỳ `8s` (lớp trên đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ), dùng chung pha `--wait-phase` giữa card tạm, card và primary; ảnh ẩn tới khi tải và giải mã xong rồi
+  hiện `opacity 0 → 1` trong `0.45s` `cubic-bezier(0.16, 1, 0.3, 1)` (`--dur-fade`, `--ease-expo-out`) trên lớp màu, xong gỡ lớp màu. Reduced motion: lớp màu đứng yên ở màu 1, ảnh hiện thẳng.
 - Ảnh đã có (cache, tải trước, hoặc vào lại sau khi rời hẳn viewport với
   `intersectionRatio = 0`): hiện ngay, không kính, không crossfade.
-- Vuốt rất nhanh: card chưa dựng kịp trong ngân sách frame có card tạm đúng chỗ và cỡ card, là lớp màu phẳng đổi qua 4 màu chủ đạo của media bìa
-  (`[data-media-wait="colors"]`, `detail.css`, mỗi màu `2s` `ease-in-out`, chu kỳ `8s`, chung pha `--wait-phase`), PC và điện thoại như nhau. Card tạm lên card thật thì ảnh có sẵn hiện dần trên lớp màu, opacity `0 → 1` trong `0.45s`
-  `cubic-bezier(0.16, 1, 0.3, 1)` (cùng nhịp ảnh nội dung ngoài masonry), chỉ opacity; ảnh chưa xong thì card nhận khung Flow
+- Vuốt rất nhanh: card chưa dựng kịp trong ngân sách frame có card tạm đúng chỗ và cỡ card, là lớp màu 4 màu chủ đạo của media bìa (như lớp màu
+  điện thoại ở trên, cùng pha), PC và điện thoại như nhau. Card tạm lên card thật thì ảnh có sẵn hiện dần trên lớp màu, opacity `0 → 1` trong `0.45s`
+  `cubic-bezier(0.16, 1, 0.3, 1)` (cùng nhịp ảnh nội dung ngoài masonry), chỉ opacity; ảnh chưa xong thì card nhận khung Flow (điện thoại: lớp màu)
   và card tạm gỡ ở frame sau, vì card thật đã phủ kín nó. Reduced motion: lớp màu đứng yên ở màu 1, ảnh hiện thẳng.
 - Reduced motion: khung Flow đứng yên ở ảnh tĩnh của preset, tải xong thì ảnh hiện ngay, không Kính.
 - Batch mới nối vào cột thấp nhất; card cũ không chạy lại motion.

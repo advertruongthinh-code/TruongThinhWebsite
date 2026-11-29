@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
 import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
 
-// media-card R3, R5 (owner 2026-11-12): the strip slides at once to a media still loading, which rides in under a wait layer (Flow over frosted
-// glass, on every device) until its file has decoded; the shared queue never runs more than its cap plus the viewed media.
+// media-card R3, R5 (owner 2026-11-12): the strip slides at once to a media still loading, which rides in under a wait layer (PC frosted
+// glass, phone color layer) until its file has decoded; the shared queue never runs more than its cap plus the viewed media.
 const fixtureId = "signage-raised-letters-01";
 const DELAY_MS = 2_000;
 
@@ -79,10 +79,14 @@ async function settled(card, id) {
   }), id);
 }
 
-for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true]]) {
+// iPhone and iPad wait under Flow like PC (owner 2026-11-29: PC effects on new iPhone and iPad, not Android).
+const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+for (const [label, viewport, touch, userAgent] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true],
+  ["iPhone 390", VIEWPORTS.phone, true, IPHONE_UA]]) {
+  const colorLayer = touch && !userAgent;
   test(`media-card R5 ${label}: the strip slides at once onto a loading media under its wait layer, then shows it`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch, ...(userAgent && { userAgent }) });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
@@ -103,10 +107,10 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
       assert(state.moving > 0, `strip runs within two frames of the press, before the file arrives: ${JSON.stringify(state)}`);
       assert(state.wait && state.wait.id === `${fixtureId}-wait-1` && !state.wait.hidden,
         `incoming lane carries its wait layer: ${JSON.stringify(state)}`);
-      {
-        assert(state.wait.frost && state.wait.flow, `every device waits under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
-        assert.equal(state.wait.colors, null, "no lane waits on the color layer");
-        assert(Math.abs(state.wait.overhang) < 1 && !state.wait.mask.includes("gradient"), `lane layer is exactly the lane box, hard edge: ${JSON.stringify(state.wait)}`);
+      if (colorLayer) assert.equal(state.wait.colors, "colors", "Android phone waits on the color layer");
+      else {
+        assert(state.wait.frost && state.wait.flow, `PC, iPhone wait under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
+        assert(Math.abs(state.wait.overhang) < 1 && !state.wait.mask.includes("gradient"), `PC lane layer is exactly the lane box, hard edge: ${JSON.stringify(state.wait)}`);
         const running = await card.evaluate((node) => new Promise((resolve) => setTimeout(() => {
           const frame = node.querySelector(".card-media__wait > .masonry-grid__cta-frame");
           resolve(frame ? { ready: frame.classList.contains("is-entry-ready"), backend: frame.querySelector("canvas")?.dataset.masonryFlowBackend } : null);
@@ -193,8 +197,8 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
       });
       assert(state.moving > 0, `primary strip runs within two frames of the press: ${JSON.stringify(state)}`);
       assert(state.wait, `target lane carries its wait layer: ${JSON.stringify(state)}`);
-      assert(state.wait.frost && state.wait.flow, `every device waits under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
-      assert.equal(state.wait.colors, null, "no lane waits on the color layer");
+      if (touch) assert.equal(state.wait.colors, "colors", "phone waits on the color layer");
+      else assert(state.wait.frost && state.wait.flow, `PC waits under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
       await page.waitForFunction(() => !document.querySelector(".detail-view__strip"), null, { timeout: 15_000 });
       assert.match(await page.locator("[data-detail-view] [data-detail-image]").getAttribute("src"), /media-wait=1/);
       for (const end = Date.now() + DELAY_MS * 2; requested.size < 3 && Date.now() < end;) await page.waitForTimeout(100);
@@ -308,8 +312,8 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
       assert(state.moving > 0, `the viewer strip runs within two frames of the press: ${JSON.stringify(state)}`);
       assert(state.wait && state.wait.moving > 0, `the target carries its wait layer along: ${JSON.stringify(state)}`);
       assert.equal(state.wait.box.height, state.image.height, "the wait layer has the image's fit size");
-      assert(state.wait.flow && state.wait.box.width === state.image.width, `every device waits under Flow at the image box, hard edge: ${JSON.stringify(state)}`);
-      assert.equal(state.wait.colors, null, "no lane waits on the color layer");
+      if (touch) assert.equal(state.wait.colors, "colors", "phone waits on the color layer");
+      else assert(state.wait.flow && state.wait.box.width === state.image.width, `PC waits under Flow at the image box, hard edge: ${JSON.stringify(state)}`);
       await page.waitForFunction(() => !document.querySelector(".detail-dialog__wait"), null, { timeout: 15_000 });
       const shown = await page.evaluate(() => {
         const image = document.querySelector("[data-detail-expanded-image]");

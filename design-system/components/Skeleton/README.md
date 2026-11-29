@@ -41,7 +41,7 @@ Cùng khung này phủ đúng hộp `contain` của ảnh [primary](../Primary/R
 đậm (không nhạt dần), gỡ sau khi ảnh hiện; vùng dư là zoom blur của chính Flow đang chạy như video đang play: nền realtime chép Flow
 qua `afterDraw` của canvas chung, ngay sau mỗi lần vẽ (owner 2026-11-13); bốn màu Flow lấy từ chính ảnh đó
 (build trích bằng k-means), batch giữ 12 preset. [Media card](../MediaCard/README.md)
-chờ ảnh bằng chính khung này trên mọi thiết bị, cũng với bốn màu của ảnh (owner 2026-11-29). Flow chạy cả khi đang
+trên PC chờ ảnh bằng chính khung này, cũng với bốn màu của ảnh; điện thoại dùng lớp màu. Flow chạy cả khi đang
 cuộn. Mỗi vùng vẽ trên một canvas WebGL chung ở nửa độ phân giải, là con cuối của vùng đó, nằm trên khung; canvas batch nằm dưới Kính, CTA, còn canvas card nằm trên cả card, canvas primary trên ảnh và dưới nút ảnh:
 batch, card lưới chính, card lưới related, khung primary (tối đa 4 context); không giới hạn số khung vẽ.
 Khung chưa chạy hoặc mất context hiện một khung hình Flow đứng yên của chính

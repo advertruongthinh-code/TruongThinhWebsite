@@ -21,7 +21,7 @@ Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, m�
 - Nút `Xem lớn hơn` vuông 48px, viền 1px, neo phải trong vùng ảnh; mở
   [Viewer](../Viewer/README.md). Màn cảm ứng ẩn nút này, chạm đúp ảnh để mở. Video có thêm nút tiếng.
   Nút không bao giờ khóa, icon phóng to đứng yên: ảnh chưa tải xong thì viewer vẫn mở ngay,
-  ảnh chờ dưới lớp chờ Flow, mọi thiết bị. Màn cảm ứng chạm ảnh cũng vậy.
+  ảnh chờ dưới lớp chờ (PC Flow, phone lớp màu). Màn cảm ứng chạm ảnh cũng vậy.
 - Cột chữ: breadcrumb phân loại (link tới từng cấp lọc), mô tả (chia trang khi dài), CTA `Trao đổi ý tưởng`.
   Không có tiêu đề ảnh.
 - Mô tả hiện từng dòng: đoạn mở, các dòng `•` thụt một tab và treo đầu dòng (cột `•` 1.1em, lùi 2em), câu kết; giữa các đoạn cách 0.6em (media-seo R7).
@@ -73,8 +73,9 @@ Rule đầy đủ: [detail](../../../docs/specs/advertising-detail.md).
 [skeleton](../Skeleton/README.md), ảnh có sẵn crossfade từ ảnh đang xem
 ([Motion](../../motion.md#suggestion-và-detail)).
 
-Đổi ảnh (mọi thiết bị, owner 2026-11-29): ảnh giải mã xong thì Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, như
-[Media card](../MediaCard/README.md); kính mờ đặt đúng chỗ ảnh nằm, vùng dư phủ như nền mờ. Không Kính (owner 2026-11-12).
+Đổi ảnh trên PC: ảnh giải mã xong thì Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, như
+[Media card](../MediaCard/README.md); kính mờ đặt đúng chỗ ảnh nằm, vùng dư phủ như nền mờ. Không Kính (owner 2026-11-12). Điện thoại không có skeleton: khung ảnh đang tải mang
+lớp màu đổi qua 4 màu chủ đạo của ảnh (`data-media-wait="colors"`, như card, [MediaCard](../MediaCard/README.md)), ảnh và nền vùng dư hiện `0.45s` trên lớp màu rồi lớp màu bị gỡ.
 
 ## Chú thích thuật ngữ
 

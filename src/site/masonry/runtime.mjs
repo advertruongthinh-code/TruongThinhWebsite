@@ -45,7 +45,7 @@ import { MEDIA_COLORS } from "../media-lib/colors.mjs";
 import { mediaQueue } from "../media-lib/media-queue.mjs";
 import { DUR, EASE } from "./motion-tokens.mjs";
 import {
-  GHOST_FADE_EASING, GHOST_FADE_MS,
+  clearColorWait, GHOST_FADE_EASING, GHOST_FADE_MS, setColorWait,
 } from "./mount-budget.mjs";
 
 // The detail thumbnail strip spans the info column: the whole number of slots `base` high (width `base` times the media ratio) plus the 8px gap
@@ -143,33 +143,37 @@ const detailId = (url) => {
 const skeletonNativeContexts = [];
 let skeletonDocumentParked = false;
 let skeletonDocumentEventsBound = false;
-// Phone-class device (coarse pointer, touch or a window up to 750px): only picks the phone frame schedule (decision phone-frame-budget),
-// never the wait style; every device waits under Flow and reveals through frosted glass (progressive-loading R9, owner 2026-11-29).
-const phoneSchedule = () => matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0
+const skeletonPhone = () => matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0
   || document.documentElement.clientWidth <= 750;
+// iPhone and iPad (iPadOS reports a Mac with touch) wait under Flow and reveal through frosted glass like PC; other phones (Android) keep the color
+// layer (owner 2026-11-29: PC effects on new iPhone and iPad, not Android). skeletonPhone() still picks the phone frame schedule on both.
+const appleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0);
+const colorWait = () => skeletonPhone() && !appleTouch();
 // Wide desktop shows 8-10 CTA frames at once; 12 keeps all of them alive and stays under Chrome's 16-context limit.
 // Phones also run every frame in the viewport (owner 2026-10-10), no longer limited to 2.
 const SKELETON_CONTEXT_BUDGET = 12;
-// Phone: the shared layers (grid, CTA, related, primary) plus at most 4 lane contexts stay at the 7-8 contexts advertising-skeleton R5 measured as the GPU limit.
+// iPhone and iPad: the shared layers (grid, CTA, related, primary) plus at most 4 lane contexts stay at the 7-8 contexts advertising-skeleton R5
+// measured as the phone GPU limit.
 const PHONE_SKELETON_CONTEXT_BUDGET = 4;
-const skeletonContextBudget = () => (phoneSchedule() ? PHONE_SKELETON_CONTEXT_BUDGET : SKELETON_CONTEXT_BUDGET);
+const skeletonContextBudget = () => (skeletonPhone() ? PHONE_SKELETON_CONTEXT_BUDGET : SKELETON_CONTEXT_BUDGET);
 // Approved reveal: glass in 0-0.6s, crossfade 0.3-0.9s, glass out 0.6-1.4s; card and primary shorten the duration to 0.6s (owner 19/10).
 const MEDIA_REVEAL_MS = 1400;
 const CARD_REVEAL_MS = DUR.hover;
 // Page at rest for this long before cards sitting whole on screen load the media beside the viewed one; same rest as the original upgrade
 // (progressive-loading R10).
 const NEIGHBOR_IDLE_MS = 250;
-// Longest a temp card waits for its card's Flow frame to enter before it is removed anyway.
+// Longest a temp card on an iPhone or iPad waits for its card's Flow frame to enter before it is removed anyway.
 const GHOST_HOLD_MS = 2000;
 // Width in pixels of the photo copy the Flow canvas turns into frosted glass at reveal: stretched to the frame it blurs by itself (owner 2026-11-12).
 const FROST_COPY_WIDTH = 20;
 // The strip-lane frost draws that copy this many times larger with a cubic B-spline (2D canvas, no WebGL).
 const FROST_UPSCALE = 4;
-// Lane wait layer (media-card R5, R6): a card or primary strip lane whose media has not decoded slides in under this layer. Every device uses cheap frosted
-// glass (sample 10: the 240 file drawn at 20px and stretched, 14% white veil, fine grain). Only a real 240 file is drawn: drawImage decodes on the main thread, and a media without size variants would decode its full file.
+// Lane wait layer (media-card R5, R6): a card or primary strip lane whose media has not decoded slides in under this layer. PC is cheap frosted
+// glass (sample 10: the 240 file drawn at 20px and stretched, 14% white veil, fine grain), the phone the 4-colour layer of a card waiting for
+// its image. Only a real 240 file is drawn: drawImage decodes on the main thread, and a media without size variants would decode its full file.
 // waitSrc: the image file, or the poster of a video; tinySrc: its 240 file.
-// Lane Flow (owner 2026-11-13): the mounted page lends its loading skeleton here, so a lane waits under Flow in its image's 4 colors over
-// the frosted glass; null before a mount.
+// PC lane Flow (owner 2026-11-13): the mounted page lends its loading skeleton here, so a lane waits under Flow in its image's 4 colors over
+// the frosted glass; null on the phone and before a mount.
 let laneFlow = null;
 // The file a lane waits for (a video waits for its poster) and its 240 file.
 const laneWaitSource = (item) => item.kind === "video" ? item.posterSrc : item.src;
@@ -186,24 +190,28 @@ function createLaneWait(item, color, flowFrame = null) {
   node.className = "card-media__wait";
   node.dataset.mediaId = id;
   node.setAttribute("aria-hidden", "true");
-  node.classList.add("card-media__wait--frost");
-  node.style.backgroundColor = mediaColors(waitSrc)?.[0] || color || "";
-  const grain = frostGrainUrl();
-  if (grain) {
-    node.style.setProperty("--frost-grain", `url("${grain}")`);
-    node.style.setProperty("--frost-grain-size", `${256 / devicePixelRatio}px`);
-  }
-  if (tinySrc !== waitSrc) void mediaQueue.load(tinySrc, { rank: 0 }).then(() => drawFrostCopy(node, tinySrc, () => !("waitDone" in node.dataset)), () => {});
-  // Flow over the glass, exactly the lane box with a hard edge (detail.css).
-  if (laneFlow) {
-    node.classList.add("card-media__wait--flow");
-    const colors = flowColors(waitSrc);
-    node.laneFlowFrame = laneFlow.attach(node, id, colors?.length === 4 && new Set(colors).size > 1 ? colors : null, flowFrame);
+  if (colorWait()) setColorWait(node, waitColors(waitSrc, color));
+  else {
+    node.classList.add("card-media__wait--frost");
+    node.style.backgroundColor = mediaColors(waitSrc)?.[0] || color || "";
+    const grain = frostGrainUrl();
+    if (grain) {
+      node.style.setProperty("--frost-grain", `url("${grain}")`);
+      node.style.setProperty("--frost-grain-size", `${256 / devicePixelRatio}px`);
+    }
+    if (tinySrc !== waitSrc) void mediaQueue.load(tinySrc, { rank: 0 }).then(() => drawFrostCopy(node, tinySrc, () => !("waitDone" in node.dataset)), () => {});
+    // Flow over the glass, exactly the lane box with a hard edge (detail.css).
+    if (laneFlow) {
+      node.classList.add("card-media__wait--flow");
+      const colors = flowColors(waitSrc);
+      node.laneFlowFrame = laneFlow.attach(node, id, colors?.length === 4 && new Set(colors).size > 1 ? colors : null, flowFrame);
+    }
   }
   return node;
 }
-// The media under a wait layer has decoded: Flow turns into the frosted glass under it, then the glass clears, in the 0.6s card reveal
-// (45% then 55%, like the primary's first image, owner 2026-11-13); without Flow it only clears the glass (0.33s); then the layer goes. The media stays unpainted
+// The media under a wait layer has decoded: PC turns Flow into the frosted glass under it, then clears the glass, in the 0.6s card reveal
+// (45% then 55%, like the primary's first image, owner 2026-11-13); without Flow it only clears the glass (0.33s). The phone
+// crossfades its colour layer to the media in 0.45s as a card does (progressive-loading R9); then the layer goes. The media stays unpainted
 // (visibility hidden) under its layer until then: a file that arrives mid-slide would otherwise decode while the strip moves and hold its frames
 // (headless Chromium measured 66-110ms per 3072 WebP).
 // Returns a promise that settles once the layer is gone.
@@ -230,15 +238,17 @@ function clearLaneWait(node, media, reduced) {
     if (frame) laneFlow?.detach(frame);
     finish();
   };
-  if (frame) {
+  if (frame && !colorWait()) {
     frame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CARD_REVEAL_MS * 0.45, easing: "cubic-bezier(0.42, 0, 0.58, 1)", fill: "forwards" })
       .finished.then(() => node.animate([{ opacity: 1 }, { opacity: 0 }],
         { duration: CARD_REVEAL_MS * 0.55, easing: "cubic-bezier(0.42, 0, 0.58, 1)", fill: "forwards" }).finished)
       .then(finishFlow, finishFlow);
     return cleared;
   }
-  const fade = node.animate([{ opacity: 1 }, { opacity: 0 }],
-    { duration: CARD_REVEAL_MS * 0.55, easing: "cubic-bezier(0.42, 0, 0.58, 1)", fill: "forwards" });
+  const fade = colorWait()
+    ? node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GHOST_FADE_MS, easing: GHOST_FADE_EASING, fill: "forwards" })
+    : node.animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: CARD_REVEAL_MS * 0.55, easing: "cubic-bezier(0.42, 0, 0.58, 1)", fill: "forwards" });
   fade.finished.then(finish, finish);
   return cleared;
 }
@@ -1381,13 +1391,14 @@ function createPhotoCard(record, locale, onMediaLoaded, related, initialMediaId 
       // A failed download still hands the URL to the img so its own error path (fallback, error marker) runs.
       else void mediaQueue.load(url, { rank: Math.abs(index - activeIndex), current }).catch(() => {}).then(give);
     };
-    // The 240 file of every other media loads when the card enters the screen, so a lane that slides in before its file arrives shows
-    // frosted glass of that media (owner 2026-11-12). A phone warms only the lanes beside the viewed one: its 2-slot queue would otherwise put
-    // the next lane's sharp file behind a pile of 240 files after a fast swipe.
+    // PC: the 240 file of every other media loads when the card enters the screen, so a lane that slides in before its file arrives shows
+    // frosted glass of that media (owner 2026-11-12). The color-layer phone loads no 240 file; an iPhone or iPad warms only the lanes beside the
+    // viewed one, so its 2-slot queue never puts the next lane's sharp file behind a pile of 240 files after a fast swipe.
     figure.advertisingWarmMedia = () => {
+      if (colorWait()) return;
       items.forEach((item, index) => {
         const tiny = laneTinySource(item);
-        if (index !== activeIndex && !(phoneSchedule() && Math.abs(index - activeIndex) > 1) && tiny !== laneWaitSource(item)) void mediaQueue.load(tiny, { rank: Math.abs(index - activeIndex) }).catch(() => {});
+        if (index !== activeIndex && !(skeletonPhone() && Math.abs(index - activeIndex) > 1) && tiny !== laneWaitSource(item)) void mediaQueue.load(tiny, { rank: Math.abs(index - activeIndex) }).catch(() => {});
       });
     };
     // The wait layer of a lane whose media is not ready; null when it is ready (or reduced motion: the media shows when it arrives).
@@ -1403,8 +1414,8 @@ function createPhotoCard(record, locale, onMediaLoaded, related, initialMediaId 
       waits.set(item.id, node);
       return node;
     };
-    // The media under a wait layer is ready: the frosted glass clears in the clearing part of the card reveal (0.6s, sample 10) on every device
-    // (progressive-loading R9); then the layer goes.
+    // The media under a wait layer is ready: PC clears the frosted glass in the clearing part of the card reveal (0.6s, sample 10), the phone fades
+    // the media in over its color layer in 0.45s as a card does (progressive-loading R9); then the layer goes.
     const dismissWait = (index) => {
       const item = items[index];
       const node = waits.get(item.id);
@@ -2094,6 +2105,16 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // Show immediately at the final opacity, bypassing the CSS opacity transition (R3): read the style to pin `none` before restoring.
   // All media shown in the same task share one forced style (read opacity once for the whole batch) instead of one per media.
   const mediaToShow = [];
+  // Phone: a card waiting for its media shows the color layer from the moment it is built, in or out of view, so it never paints its single
+  // dominant color first and then jumps to the layer when the visibility observer reports it (owner 2026-11-21: flicker while swiping). Setting the
+  // layer again would shift its phase, so a node that has it keeps it.
+  const holdColors = (node) => {
+    if (!colorWait() || node.dataset.mediaWait || !node.advertisingPendingMediaId?.()) return;
+    // A temp card hands over its own colors so the layer does not jump when the real card shows a different media than the cover.
+    const ghost = node.masonryGhost;
+    setColorWait(node, ghost?.dataset.mediaWait
+      ? [1, 2, 3, 4].map((index) => ghost.style.getPropertyValue(`--wait-${index}`)) : node.advertisingWaitColors());
+  };
   const removeGhost = (node) => {
     const ghost = node.masonryGhost;
     if (!ghost) return;
@@ -2105,18 +2126,28 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (!batch.length) return;
     getComputedStyle(batch[0].media).opacity;
     const fading = new Map();
-    for (const { node, media } of batch) {
+    const onScreen = (node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight;
+    };
+    for (const { node, media, waited } of batch) {
       media.style.removeProperty("transition");
       // The real card replaces the temp card: the image fades in from the temp card's dominant color; with reduced motion it shows directly.
       // A card built at its target during a slide (masonry-live-layout R7) fades its media in the same way, even when the file was cached.
-      if ((node.masonryGhost || node.masonryEnter) && !reduced) {
+      // An on-screen card that waited under its color layer without a reveal of its own (held layer, or a skeleton dropped before the reveal)
+      // fades in over that layer too: shown at once, the photo replaced the breathing colors with no motion (owner 2026-11-22).
+      if ((node.masonryGhost || node.masonryEnter || (waited && onScreen(node))) && !reduced) {
         const fades = fading.get(node) || [];
         fades.push(media.animate([{ opacity: 0 }, { opacity: 1 }], { duration: GHOST_FADE_MS, easing: GHOST_FADE_EASING }).finished);
         fading.set(node, fades);
       }
     }
-    // The temp card goes once the media covers it; earlier, the media box's dominant color would show under the fade.
-    const settle = (node) => removeGhost(node);
+    // The temp card and a color layer held without a skeleton entry (holdColors) go once the media covers them; earlier, the media box's
+    // dominant color would show under the fade.
+    const settle = (node) => {
+      removeGhost(node);
+      if (!cardSkeletons.has(node)) clearColorWait(node);
+    };
     for (const { node } of batch) {
       node.masonryEnter = false;
       const fades = fading.get(node);
@@ -2129,7 +2160,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     mediaLayers(node).forEach((media) => {
       media.style.setProperty("transition", "none", "important");
       media.classList.add("is-masonry-media-ready");
-      mediaToShow.push({ node, media });
+      mediaToShow.push({ node, media, waited: node.dataset.mediaWait === "colors" });
     });
     if (!queued && mediaToShow.length) queueMicrotask(flushShownMedia);
   };
@@ -2156,6 +2187,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         visibleMediaCards.delete(id);
         // The skeleton's color is tied to the media id, so dropping it here still keeps the color for the next entry.
         dropCardSkeleton(node);
+        holdColors(node);
         return;
       }
       if (!entry.isIntersecting) return;
@@ -2181,6 +2213,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { threshold: [0, 0.99] });
   document.addEventListener("scroll", () => wholeCards.size && preloadWholeCards(), { capture: true, passive: true, signal: controller.signal });
   const observeMediaCard = (node) => {
+    holdColors(node);
     mediaObserver.observe(node);
     if (node.advertisingPreloadNeighbors) wholeObserver.observe(node);
   };
@@ -2798,7 +2831,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const fadingSkeletonFrames = new Set();
   const skeletonFlowByFrame = new Map();
   const skeletonLeaseByFrame = new Map();
-  const sharedFlowAllowed = () => skeletonFlowWorkerSupported() && !phoneSchedule();
+  const sharedFlowAllowed = () => skeletonFlowWorkerSupported() && !skeletonPhone();
   const skeletonAssignmentByFrame = new Map();
   const skeletonFrameBySlot = new Map();
   const skeletonPhaseBySlot = new Map();
@@ -2944,12 +2977,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     return container ? sharedFlowLayer(container) : null;
   };
   // Create a container's layer ahead of its first frame, so the WebGL context and shader compile do not stall a scroll frame.
-  // PC main grid: while the page is still covered (owner PC 2026-11-12: 1% low 42 vs 83 on main in the first 3s). Phone: lazily at the first card
-  // frame mount, after the idle assignment pass (A04s 2026-11-29: grid fling 70.3 FPS, detail cold 85.7 FPS, same as the color layer).
+  // PC main grid: while the page is still covered (owner PC 2026-11-12: 1% low 42 vs 83 on main in the first 3s).
   // CTA batch (every device): at idle after load; creating it when the batch neared the screen held the main thread 211ms in Brave 1.100
   // (owner 2026-11-21: stutter on reaching the batch).
   if (!skeletonMotionPreference.matches) {
-    if (grid && !phoneSchedule()) sharedFlowLayer(grid);
+    if (grid && !skeletonPhone()) sharedFlowLayer(grid);
     const loaded = document.readyState === "complete" ? Promise.resolve()
       : new Promise((resolve) => addEventListener("load", resolve, { once: true, signal: controller.signal }));
     if (ctaSkeleton) loaded.then(nextIdle).then(() => !controller.signal.aborted && !skeletonDocumentParked && sharedFlowLayer(ctaSkeleton));
@@ -3075,11 +3107,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // Compiling the shader and creating the context stalls the card's 0.4s slide frame, so mount waits for it to finish. Batch frames
   // on phones also wait for the swipe to stop (R5 "smooth scroll wins"); card frames mount immediately during a swipe (owner 18/10).
   const skeletonMountWait = (frame) => Math.max(motionUntil - performance.now(),
-    phoneSchedule() && frame.dataset.masonryCtaFrame ? phoneScrollWait() : 0);
-  // A strip lane frame on a phone without the Flow worker keeps its still image: one main-thread context per lane is the GPU overload of R5.
-  const ownFlowAllowed = (frame) => !(laneSkeletonFrame(frame) && phoneSchedule() && !skeletonFlowWorkerSupported());
-  const pendingSkeletonMounts = () => [...skeletonMountWanted]
-    .filter((node) => node.isConnected && !skeletonFlowByFrame.has(node) && ownFlowAllowed(node));
+    skeletonPhone() && frame.dataset.masonryCtaFrame ? phoneScrollWait() : 0);
+  const pendingSkeletonMounts = () => [...skeletonMountWanted].filter((node) => node.isConnected && !skeletonFlowByFrame.has(node));
   const scheduleSkeletonMount = () => {
     if (skeletonMountTimer || controller.signal.aborted) return;
     const wait = Math.min(...pendingSkeletonMounts().map(skeletonMountWait));
@@ -3230,7 +3259,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       if (controller.signal.aborted) return;
       // A PC busy enough that idle times out (tall window, every card waiting) still assigns a full budget: one frame per pass left
       // cards without Flow for seconds. The phone keeps the idle remainder (decision phone-frame-budget).
-      skeletonAssignBudget = deadline?.didTimeout && !phoneSchedule() ? SKELETON_ASSIGN_BUDGET_MS
+      skeletonAssignBudget = deadline?.didTimeout && !skeletonPhone() ? SKELETON_ASSIGN_BUDGET_MS
         : Math.min(SKELETON_ASSIGN_BUDGET_MS, deadline?.timeRemaining() ?? SKELETON_ASSIGN_BUDGET_MS);
       skeletonAssignIdle = true;
       syncSkeletonMotion();
@@ -3285,22 +3314,24 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // Lane Flow (createLaneWait): a frame inside the lane wait layer, own renderer (it moves with the strip on the compositor, which the grid's shared
   // canvas would trail); dropped once the layer leaves the document however it was removed.
-  laneFlow = {
-    attach: (host, mediaId, colors, running = null) => {
-      const frame = running ? host.appendChild(running) : attachLoadingSkeleton(host, `lane:${mediaId}`, null, colors);
-      let seen = false;
-      const watch = () => {
-        if (!loadingSkeletonFrames.has(frame) || controller.signal.aborted) return;
-        if (frame.isConnected) seen = true;
-        else if (seen) return detachLoadingSkeleton(frame);
+  if (!colorWait()) {
+    laneFlow = {
+      attach: (host, mediaId, colors, running = null) => {
+        const frame = running ? host.appendChild(running) : attachLoadingSkeleton(host, `lane:${mediaId}`, null, colors);
+        let seen = false;
+        const watch = () => {
+          if (!loadingSkeletonFrames.has(frame) || controller.signal.aborted) return;
+          if (frame.isConnected) seen = true;
+          else if (seen) return detachLoadingSkeleton(frame);
+          requestAnimationFrame(watch);
+        };
         requestAnimationFrame(watch);
-      };
-      requestAnimationFrame(watch);
-      return frame;
-    },
-    detach: detachLoadingSkeleton,
-  };
-  controller.signal.addEventListener("abort", () => { laneFlow = null; }, { once: true });
+        return frame;
+      },
+      detach: detachLoadingSkeleton,
+    };
+    controller.signal.addEventListener("abort", () => { laneFlow = null; }, { once: true });
+  }
   // Crossfade step of the approved reveal: the old layer fades from its current opacity, the new layer from 0.
   const crossfadeLayers = (from, to, total) => {
     const scale = total / MEDIA_REVEAL_MS;
@@ -3330,7 +3361,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const BAKED_SCALE = 8;
   const BAKED_FILTERS = [[100, 1.7, 1.04]]
     .map(([blur, saturate, brightness]) => `blur(${blur / BAKED_SCALE}px) saturate(${saturate}) brightness(${brightness})`);
-  // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded, on every device;
+  // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded (PC), or under the color layer (phone);
   // already-loaded media shows immediately (loading-glass-and-page-entry R1-R3).
   const cardSkeletons = new Map();
   // A 20px copy of the decoded photo, flipped for WebGL; null when the browser cannot make one (the reveal then only fades Flow).
@@ -3350,27 +3381,44 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         REMOUNT_CACHE_WAIT_MS);
       return;
     }
-    // The image stays hidden under a Flow frame in its own 4 colors on the grid's shared canvas, on every device (progressive-loading R9); without a
-    // full palette Flow keeps the preset colors. The data attribute marks the card as waiting (just-viewed label, detail.css).
-    const colors = node.advertisingWaitColors();
-    const frame = attachLoadingSkeleton(node.querySelector(".card-media"), mediaKey(node), null, new Set(colors).size > 1 ? colors : null);
-    node.dataset.masonryMediaLoading = "";
-    // The temp card stays until the card's Flow frame has entered (its still image is visible), then goes with no crossfade (R7): removing it
-    // earlier showed the flat dominant color between the color layer and Flow on a phone, whose frames are assigned at idle (owner 2026-11-21 flash).
-    if (node.masonryGhost) {
-      const until = performance.now() + GHOST_HOLD_MS;
-      const removeWhenEntered = () => {
-        if (!node.masonryGhost) return;
-        if (!frame || !node.isConnected || performance.now() > until
-          || (frame?.classList.contains("is-entry-ready") && !skeletonEntryFrames.has(frame))) removeGhost(node);
-        else requestAnimationFrame(removeWhenEntered);
-      };
-      requestAnimationFrame(removeWhenEntered);
+    // Phone: a flat layer cycling through the image's 4 dominant colors; the image stays hidden until decoded, then fades in (progressive-loading R9).
+    const phone = colorWait();
+    holdColors(node);
+    // PC: the image stays hidden under a Flow frame in its own 4 colors on the grid's shared canvas (progressive-loading R9); without a full palette Flow
+    // keeps the preset colors. The data attribute marks the card as waiting (just-viewed label, detail.css).
+    let frame = null;
+    if (!phone) {
+      const colors = node.advertisingWaitColors();
+      frame = attachLoadingSkeleton(node.querySelector(".card-media"), mediaKey(node), null, new Set(colors).size > 1 ? colors : null);
+      node.dataset.masonryMediaLoading = "";
     }
-    cardSkeletons.set(node, { frame, revealing: false, animations: [] });
+    // The card has drawn its wait state over the temp card (color-layer phone: the layer in the same phase; PC: the Flow frame over the opaque media
+    // box), so the temp card goes with no crossfade (R7). On an iPhone or iPad the card's frame is assigned at idle: the temp card stays until the
+    // frame has entered (at most 2s), so the flat dominant color never shows between the color layer and Flow (owner 2026-11-21 flash).
+    if (node.masonryGhost) {
+      const ghost = node.masonryGhost;
+      if (!frame || !skeletonPhone()) {
+        node.masonryGhost = null;
+        requestAnimationFrame(() => ghost.remove());
+      } else {
+        const until = performance.now() + GHOST_HOLD_MS;
+        const removeWhenEntered = () => {
+          if (node.masonryGhost !== ghost) return;
+          if (!node.isConnected || performance.now() > until
+            || (frame.classList.contains("is-entry-ready") && !skeletonEntryFrames.has(frame))) {
+            node.masonryGhost = null;
+            ghost.remove();
+          } else requestAnimationFrame(removeWhenEntered);
+        };
+        requestAnimationFrame(removeWhenEntered);
+      }
+    }
+    cardSkeletons.set(node, { frame, colors: phone, revealing: false, animations: [] });
   };
-  // The media shows now without a reveal.
-  const showWithoutReveal = (node) => {
+  // The media shows now without a reveal: the color layer stays under the fade and goes when it ends (flushShownMedia).
+  const showOverColors = (node) => {
+    const entry = cardSkeletons.get(node);
+    if (entry) entry.colors = false;
     dropCardSkeleton(node);
     showMedia(node);
   };
@@ -3380,6 +3428,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (!entry) return;
     cardSkeletons.delete(node);
     delete node.dataset.masonryMediaLoading;
+    if (entry.colors) clearColorWait(node);
     entry.animations.forEach((animation) => animation.cancel());
     if (entry.frame) {
       fadingSkeletonFrames.delete(entry.frame);
@@ -3403,7 +3452,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const revealCard = (node) => {
     let entry = cardSkeletons.get(node);
     if (entry?.revealing) return;
-    if (!reduced && phoneSchedule() && phoneScrollWait() > 0) {
+    if (!reduced && skeletonPhone() && phoneScrollWait() > 0) {
       heldReveals.add(node);
       revealHoldTimer ||= setTimeout(releaseHeldReveals, PHONE_REVEAL_SCROLL_IDLE_MS);
       return;
@@ -3413,7 +3462,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const failed = layer instanceof HTMLImageElement && !layer.naturalWidth;
     if (failed || reduced || !visibleMediaCards.has(id)) {
       if (failed) dropCardSkeleton(node);
-      else showWithoutReveal(node);
+      else showOverColors(node);
       return;
     }
     if (!entry) {
@@ -3430,11 +3479,23 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         return;
       }
       if (!visibleMediaCards.has(id)) {
-        showWithoutReveal(node);
+        showOverColors(node);
         return;
       }
       const layers = mediaLayers(node);
-      // The grid's Flow canvas turns into frosted glass of the photo, then clears to the photo already shown under it, in 0.6s
+      if (entry.colors) {
+        // The image fades in over the color layer (kept under it by CSS); the layer is removed when the fade ends. No `fill`: the ready class set here holds opacity 1 afterwards.
+        layers.forEach((media) => {
+          media.style.setProperty("transition", "none", "important");
+          media.classList.add("is-masonry-media-ready");
+        });
+        entry.animations = layers.map((media) => media.animate([{ opacity: 0 }, { opacity: 1 }],
+          { duration: GHOST_FADE_MS, easing: GHOST_FADE_EASING }));
+        Promise.all(entry.animations.map(({ finished }) => finished))
+          .then(() => cardSkeletons.get(node) === entry && dropCardSkeleton(node), () => {});
+        return;
+      }
+      // PC: the grid's Flow canvas turns into frosted glass of the photo, then clears to the photo already shown under it, in 0.6s
       // (progressive-loading R9, owner 2026-11-12). No Glass: its blur made the GPU compile shaders for ~47ms at the first reveal.
       // A frame the canvas does not draw yet, or no shared layer, crossfades instead.
       const renderer = entry.frame && skeletonFlowByFrame.get(entry.frame);
@@ -3472,6 +3533,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       return;
     }
     if (cardSkeletons.has(node)) revealCard(node);
+    // A held layer under a media that failed: the error frame covers the card, the layer only costs its animation.
+    else if (node.querySelector(".is-media-error")) clearColorWait(node);
   };
   // A first-load build reveals its batch in a later task (renderCtaSkeleton `split`); any other build or clear drops that pending reveal.
   let ctaRevealToken = 0;
@@ -4634,6 +4697,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     animations.forEach((animation) => animation.cancel());
     // A frame a strip lane took along (primaryLane) stays with that lane, which drops it when it leaves.
     if (frame && !frame.closest(".detail-view__strip")) detachLoadingSkeleton(frame);
+    clearColorWait(heroFrame);
     delete heroFrame.dataset.detailLoading;
     heroFrame.removeAttribute("aria-busy");
     // The zoom blur stops copying the Flow (drawLiveBackground).
@@ -4656,7 +4720,17 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // and only then runs the reveal from 0 (flash bug on Back, Forward).
     delete heroFrame.dataset.detailLoading;
     heroFrame.removeAttribute("aria-busy");
-    // The shared layer turns Flow into frosted glass of the photo, then clears it (owner sample 10, 2026-11-12). The image and background
+    // Phone: no skeleton and no frosted glass; the photo (and a video or live background, hidden by CSS while waiting) fades in over the color layer (kept under it by CSS), which
+    // settlePrimaryReveal removes. No `fill`: removing data-detail-loading above holds opacity 1 afterwards.
+    if (reveal.colors) {
+      const shown = [...incoming, ...[photoVideo, liveBackground].filter((node) => node && !node.hidden)];
+      reveal.animations = shown.map((node) => node.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: GHOST_FADE_MS, easing: GHOST_FADE_EASING }));
+      Promise.all(reveal.animations.map(({ finished }) => finished))
+        .then(() => primaryReveal === reveal && settlePrimaryReveal(), () => {});
+      return;
+    }
+    // PC: the shared layer turns Flow into frosted glass of the photo, then clears it (owner sample 10, 2026-11-12). The image and background
     // are already shown under the opaque frame; the canvas takes over in the frame the frame hides.
     const renderer = skeletonFlowByFrame.get(reveal.frame);
     const settle = () => primaryReveal === reveal && settlePrimaryReveal();
@@ -4893,7 +4967,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // A strip lane: the media (image, or poster of a video) and, while it has not decoded, its wait layer (media-card R6, owner 2026-11-12).
   // `done` settles once the lane's wait layer has cleared. The media being viewed, still under its first-load wait, takes that wait along: the
-  // running Flow frame moves into its lane, so sliding away never shows the bare frame.
+  // running Flow frame moves into its lane (PC), the color layer keeps its shared phase (phone), so sliding away never shows the bare frame.
   const primaryWaitColor = (item) => cardColor(cards.find((card) => card.id === activePhotoId) ?? { media: item });
   const primaryLane = (item, slot, index) => {
     const media = Object.assign(document.createElement("img"),
@@ -5079,8 +5153,12 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (changed) {
       // Whether the image is available or not, both run the slow-loading card motion (loading-glass-and-page-entry R4): the old image and background hide immediately,
       // the skeleton covers the frame until the new image has decoded; an available image only makes the skeleton stand shorter.
+      // Color-layer phone: the same color layer as the cards instead of the Flow skeleton (progressive-loading R9).
+      const phone = colorWait();
       const waitSrc = video ? item.posterSrc : item.src;
-      const reveal = { frame: attachLoadingSkeleton(heroFrame, item.id, photoVideo.nextSibling, flowColors(waitSrc)), animations: [] };
+      if (phone) setColorWait(heroFrame, waitColors(waitSrc, cardColor(record)));
+      const reveal = { frame: phone ? null : attachLoadingSkeleton(heroFrame, item.id, photoVideo.nextSibling,
+        flowColors(waitSrc)), colors: phone, animations: [] };
       primaryReveal = reveal;
       heroFrame.setAttribute("aria-busy", "true");
       heroFrame.dataset.detailLoading = "true";

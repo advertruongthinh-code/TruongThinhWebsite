@@ -14,7 +14,7 @@ tests:
   - tests/site/advertising-primary-flow-colors.e2e.mjs
   - tests/site/flow-frame-edges.e2e.mjs
 notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
-updated: 2026-11-29
+updated: 2026-11-13
 ---
 
 # Skeleton cuối masonry Advertising
@@ -23,7 +23,7 @@ updated: 2026-11-29
 
 Batch skeleton nối tiếp [masonry](advertising-masonry.md) từ đáy card thật tới footer, mặt là Flow WebGL với 12
 preset, làm nền cho CTA cuối trang. Spec sở hữu hình học batch, preset, assignment, vòng đời và WebGL context. Card
-Mọi thiết bị chờ ảnh bằng khung Flow trong 4 màu của ảnh ([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Vị trí chữ CTA ở
+PC chờ ảnh bằng khung Flow trong 4 màu của ảnh, điện thoại bằng lớp màu ([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Vị trí chữ CTA ở
 [CTA giữa viewport](advertising-cta-center-parallax.md), kính ở [Kính](glass-surface.md).
 
 ## Hành vi
@@ -134,7 +134,7 @@ Then fade không chạy lại, Flow tiếp tục từ pha lúc dừng
 Mỗi vùng vẽ mọi khung của nó bằng một canvas WebGL chung (một context), con cuối của vùng: batch trong `.masonry-grid__cta-skeleton`,
 khung chờ ảnh của card PC trong `[data-project-grid]` và `[data-detail-related-grid]`, khung chờ ảnh của primary PC trong `.detail-view__hero-frame`
 (`sharedFlowContainer`, `sharedSkeletonFlows` theo vùng, tối đa 4 context). Batch giữ vùng riêng vì trong detail batch nằm ngoài lưới related; vùng card giữ canvas là con cuối dù masonry gắn card sau nó
-(runtime gắn lại canvas mỗi lần mount khung). 7-8 context riêng làm GPU phone quá tải, một context ở nửa độ phân giải đạt gate. Điện thoại giữ tối đa 4 context riêng cho làn (`PHONE_SKELETON_CONTEXT_BUDGET`), PC 12.
+(runtime gắn lại canvas mỗi lần mount khung). 7-8 context riêng làm GPU phone quá tải, một context ở nửa độ phân giải đạt gate.
 Trên PC, lớp của lưới chính được tạo ngay lúc mount (kèm một lần vẽ khởi động để GPU biên dịch shader), không đợi card đầu tiên chờ ảnh: tạo lúc đó làm rớt khung trong 3 giây đầu (PC owner 2026-11-12, 1% low 42 so với 83 của main). Nơi có `KHR_parallel_shader_compile`, lớp chỉ đọc `LINK_STATUS` khi driver báo link xong, ở một frame sau; tới lúc đó canvas trong suốt và khung giữ ảnh tĩnh (đọc ngay sau `linkProgram` chặn luồng chính 27ms trên PC owner, lượt đo 2 của 3b.2). Khung trên canvas chung không có trần số khung: mọi khung đang thấy đều vẽ (bỏ `SKELETON_SHARED_BUDGET` 24, owner 2026-11-12); không có WebGL thì
 khung card giữ frame tĩnh, không mở context riêng cho từng card. Canvas cao gấp đôi viewport, cuộn cùng
 nội dung và chỉ dời khi viewport ra khỏi nó; độ phân giải bằng nửa CSS px trên mọi máy. Mỗi frame canvas xóa trong
@@ -214,8 +214,8 @@ Then mọi khung hiện ngay ở opacity cuối, không khung nào có is-loopin
 
 Desktop 1569×912: khi mọi khung giao viewport và mọi renderer đang chạy, đo 5s sau warm-up, mỗi renderer đạt ít nhất
 30fps, vòng lặp không có long task trên 50ms. Điện thoại: gate [phone Android trên 60fps](scroll-feel.md#r7-trên-60fps-trên-phone-android)
-(trên 60fps), mọi khung trong viewport đều chạy. Batch đạt gate nhờ một canvas chung nửa độ phân giải (R5); khung chờ ảnh của điện thoại vẽ trên canvas chung của lưới như PC
-([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu), owner 2026-11-29), chờ đo lại trên A04s. Không hạ preset, noise hay số khung chạy để đạt gate.
+(trên 60fps), mọi khung trong viewport đều chạy. Batch đạt gate nhờ một canvas chung nửa độ phân giải (R5); điện thoại không có khung chờ ảnh (lớp màu,
+[tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Không hạ preset, noise hay số khung chạy để đạt gate.
 Mọi renderer trong một thread dùng chung một noise texture. Ảnh tĩnh render CPU tối đa `8ms` mỗi task; khung còn lại nhận
 assignment ở task sau và chưa vào entry trước đó. Đồng bộ chạy trong rAF (chung task với frame cuộn và layout
 masonry) không render ảnh tĩnh nào mà chuyển hết sang task sau. Task sau chạy trong idle sau frame, ngân sách là phần
