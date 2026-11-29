@@ -831,6 +831,20 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       };
     });
     assert.deepEqual(panel, { open: true, chips: row.counts.length, joined: true, rowHidden: true, moreOnTop: true, expanded: "true", label: "Thu gọn" });
+    // Justified like a paragraph (owner 2026-11-29): every line of two or more chips but the last ends on the list's 14px
+    // inset (a lone chip stays at the start, like a lone word).
+    const ends = await page.evaluate(() => {
+      const list = document.querySelector(".search-bar__list");
+      const right = list.getBoundingClientRect().right - 14;
+      const lines = new Map();
+      for (const chip of list.querySelectorAll(".search-bar__chip")) {
+        const at = chip.getBoundingClientRect();
+        const line = lines.get(Math.round(at.top)) ?? { end: 0, count: 0 };
+        lines.set(Math.round(at.top), { end: Math.max(line.end, at.right), count: line.count + 1 });
+      }
+      return [...lines.values()].slice(0, -1).filter((line) => line.count > 1).map((line) => Math.round(right - line.end));
+    });
+    assert(ends.length && ends.every((gap) => Math.abs(gap) <= 1), `full lines reach the right inset (${ends})`);
     const full = await panelHeight();
     assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
     await page.click(".search-bar__all .search-bar__chip:nth-child(2)");
