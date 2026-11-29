@@ -157,7 +157,7 @@ try {
     const blank = [...document.querySelectorAll("[data-project-grid] [data-masonry-card]")].filter((card) => {
       const rect = card.getBoundingClientRect();
       const image = [...card.querySelectorAll("img")].find((node) => !node.hidden);
-      return rect.bottom > 0 && rect.top < vh && !card.hasAttribute("data-media-wait") && !image?.classList.contains("is-masonry-media-ready");
+      return rect.bottom > 0 && rect.top < vh && !card.querySelector("[data-masonry-loading-skeleton]") && !image?.classList.contains("is-masonry-media-ready");
     }).length;
     return { strayGhosts, wrong, blank };
   }, fling.ghosts);

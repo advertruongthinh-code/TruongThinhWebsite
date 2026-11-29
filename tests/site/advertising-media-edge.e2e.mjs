@@ -1,7 +1,6 @@
 // Dark seam at the masonry card edge (owner 2026-11-09): the frame's dominant-color background must not show at the media edge.
 // 1. A loaded image covers the frame exactly, even when the file still loading rounds pixels to a skewed ratio (480w: 437x245 of a 3065x1725 frame).
-// 2. A card waiting to load: on PC the Flow frame fills the media box and the image is hidden, unfiltered; on the phone the color layer fills the frame
-//    and the image is hidden. Neither blurs, so no edge band can show.
+// 2. A card waiting to load: on PC and phone the Flow frame fills the media box and the image is hidden, unfiltered, so no edge band can show.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-media-edge.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -61,35 +60,20 @@ try {
     await page.close();
   }
 
-  // Card image held for 8s like Slow 3G: the card in the viewport is covered by its Flow frame on PC, by the color layer on the phone.
+  // Card image held for 8s like Slow 3G: the card in the viewport is covered by its Flow frame on PC and phone.
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const phone = viewport.width <= 750;
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({ viewport, isMobile: phone, hasTouch: phone });
     const page = await context.newPage();
     await page.route("**/assets/content/**", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 8000));
       await route.continue().catch(() => {});
     });
     await page.goto(base + "/advertising-products/", { waitUntil: "domcontentloaded" });
-    // PC: wait for the Flow frames themselves, not the loading mark: right after the mark appears the frames can be missing from the media box
+    // Wait for the Flow frames themselves, not the loading mark: right after the mark appears the frames can be missing from the media box
     // for one task; they are there by the next animation frame, before any paint.
     await page.waitForFunction((selector) => document.querySelectorAll(selector).length > 2,
-      phone ? "[data-project-grid] [data-masonry-card][data-media-wait='colors']"
-        : "[data-project-grid] [data-masonry-media-loading] .masonry-card__media [data-masonry-loading-skeleton]");
-    if (phone) {
-      const layers = await page.evaluate(() => [...document.querySelectorAll("[data-project-grid] [data-masonry-card][data-media-wait='colors']")].map((tile) => {
-        const card = tile.getBoundingClientRect();
-        const layer = getComputedStyle(tile, "::after");
-        const image = tile.querySelector(".masonry-card__foreground:not([hidden])");
-        return { id: tile.dataset.masonryCard, width: Number.parseFloat(layer.width) - card.width, height: Number.parseFloat(layer.height) - card.height,
-          blur: Boolean(image?.style.filter), opacity: image && Number(getComputedStyle(image).opacity) };
-      }));
-      assert.deepEqual(layers.filter(({ width, height, blur, opacity }) => Math.abs(width) > 0.5 || Math.abs(height) > 0.5 || blur || opacity !== 0), [],
-        "390px: the color layer fills the frame and the waiting image is hidden, unfiltered");
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-      await context.close();
-      continue;
-    }
+      "[data-project-grid] [data-masonry-media-loading] .masonry-card__media [data-masonry-loading-skeleton]");
     const frames = await page.evaluate(() => [...document.querySelectorAll("[data-project-grid] [data-masonry-media-loading]")].flatMap((tile) => {
       const media = tile.querySelector(".masonry-card__media");
       const frame = media?.querySelector("[data-masonry-loading-skeleton]");

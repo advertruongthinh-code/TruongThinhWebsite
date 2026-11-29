@@ -1,5 +1,5 @@
 // Card waiting for its image on a slow network (progressive-loading R9): on PC the image stays hidden under a Flow frame in its 4 colors, drawn on the grid's
-// shared canvas, and shows through Glass once loaded; on the phone a flat layer cycles through the image's 4 dominant colors and the image fades in once loaded.
+// shared canvas, and shows through frosted glass once loaded, on PC and phone alike (owner 2026-11-29); temp cards keep the 4-color layer.
 // Card images are held 8s like Slow 3G.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-skeleton-slow-network.e2e.mjs
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ const open = async (device) => {
   });
   return { context, page, slow };
 };
-// Card in the viewport: an image not yet loaded without a Flow frame (PC), the color layer (phone) or a dominant color is an empty cell.
+// Card in the viewport: an image not yet loaded without a Flow frame or a dominant color is an empty cell.
 const cardStates = (page, selector = "[data-project-grid] [data-masonry-card]") => page.evaluate((selector) =>
   [...document.querySelectorAll(selector)].filter((card) => {
     const { top, bottom } = card.getBoundingClientRect();
@@ -37,9 +37,6 @@ const cardStates = (page, selector = "[data-project-grid] [data-masonry-card]") 
       flow: card.querySelector("[data-masonry-loading-skeleton]")?.dataset.masonryFlowState ?? null,
       revealing: Boolean(image?.getAnimations().length),
       color: Boolean(card.querySelector(".card-media")?.style.backgroundColor),
-      // Phone: the card waits on the color layer (progressive-loading R9); the image stays hidden, unfiltered, until it is decoded.
-      wait: card.dataset.mediaWait === "colors",
-      hidden: Boolean(image) && Number(getComputedStyle(image).opacity) === 0 && !image.style.filter,
       glass: Boolean(card.querySelector(".glass-surface")),
       skeleton: Boolean(card.querySelector("[data-masonry-loading-skeleton], canvas")),
     };
@@ -49,7 +46,7 @@ const ghostsInView = (page) => page.evaluate(() => [...document.querySelectorAll
   const { top, bottom } = ghost.getBoundingClientRect();
   return bottom > 0 && top < innerHeight;
 }).length);
-// PC: every card still waiting carries a Flow frame over its hidden image, never blur; the frame sits on the dominant color (owner 2026-10-31).
+// Every card still waiting carries a Flow frame over its hidden image, never blur; the frame sits on the dominant color (owner 2026-10-31).
 const assertNoBlank = (label, states) => {
   assert.ok(states.length, `${label}: cards in view`);
   assert.deepEqual(states.filter(({ loaded, skeleton, revealing }) => !loaded && !skeleton && !revealing), [], `${label}: loading cards without a Flow frame`);
@@ -67,111 +64,8 @@ const gridCanvases = (page) => page.evaluate(() => {
     cardCanvases: grid.querySelectorAll("[data-masonry-card] canvas[data-masonry-flow-backend='webgl']").length };
 });
 
-// Phone: every card still waiting has the color layer and a hidden image, never blur, breathing, Kính or Flow.
-const assertPhoneWait = (label, states) => {
-  assert.ok(states.length, `${label}: cards in view`);
-  assert.deepEqual(states.filter(({ loaded, wait, hidden }) => !loaded && !(wait && hidden)), [], `${label}: loading cards without the color layer`);
-  assert.deepEqual(states.filter(({ blur, marked }) => blur || marked), [], `${label}: cards still blur or breathe`);
-  assert.deepEqual(states.filter(({ glass }) => glass), [], `${label}: cards still carry Kính`);
-  assert.deepEqual(states.filter(({ skeleton }) => skeleton), [], `${label}: cards still carry skeleton Flow`);
-};
 
 try {
-  // Phone page load: cards wait on the color layer from the first frame.
-  {
-    const { context, page } = await open(phone);
-    await page.goto(base + "/advertising-products/", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => document.querySelector("[data-project-grid] [data-masonry-card][data-media-wait='colors']"));
-    assertPhoneWait("phone load", await cardStates(page));
-    // First frames: every card in view whose image has not loaded carries the layer on every sampled frame (no blank frame), keeps one image node and never animates
-    // its image before the image is decoded.
-    const trace = await page.evaluate(async () => {
-      const ids = new WeakMap();
-      const samples = [];
-      for (let frame = 0; frame < 60; frame += 1) {
-        await new Promise(requestAnimationFrame);
-        for (const card of document.querySelectorAll("[data-project-grid] [data-masonry-card]")) {
-          const { top, bottom } = card.getBoundingClientRect();
-          const image = card.querySelector("img:not([hidden])");
-          if (bottom <= 0 || top >= innerHeight || !image || image.complete) continue;
-          if (!ids.has(image)) ids.set(image, ids.size + 1);
-          samples.push({ card: card.dataset.masonryCard, wait: card.dataset.mediaWait, image: ids.get(image), animations: image.getAnimations().length });
-        }
-      }
-      return samples;
-    });
-    assert.ok(trace.length, "phone: first frames sampled loading cards");
-    assert.deepEqual(trace.filter(({ wait, animations }) => wait !== "colors" || animations), [], "phone: loading cards wear the layer on every frame and do not animate the image early");
-    const nodes = new Map();
-    for (const { card, image } of trace) nodes.set(card, new Set([...(nodes.get(card) || []), image]));
-    assert.deepEqual([...nodes].filter(([, set]) => set.size > 1).map(([card]) => card), [], "phone: each card keeps one image node");
-    // The layer cycles through the 4 colors: the top layer's fade runs 8s and the colors are the file's own (--wait-1..4 set).
-    const layer = await page.evaluate(() => {
-      const card = document.querySelector("[data-project-grid] [data-masonry-card][data-media-wait='colors']");
-      const style = getComputedStyle(card);
-      const timing = card.getAnimations({ subtree: true }).map((animation) => animation.effect.getComputedTiming().duration);
-      return { vars: [1, 2, 3, 4].every((index) => style.getPropertyValue(`--wait-${index}`).trim()), timing };
-    });
-    assert.ok(layer.vars, "phone: the card carries four wait colors");
-    assert.ok(layer.timing.length === 3 && layer.timing.every((duration) => duration === 8000), `phone: two layers (three animations: base, fade, shift) cycle in 8s ${JSON.stringify(layer)}`);
-    await context.close();
-  }
-
-  // Phone: when the image arrives it crossfades in over 600ms (progressive-loading R9, owner 2026-11-22), then the layer is removed and the image stays opaque; nothing is left waiting.
-  {
-    const { context, page } = await open(phone);
-    await page.addInitScript(() => {
-      window.__fades = new Map();
-      const tick = () => {
-        for (const image of document.querySelectorAll("[data-project-grid] [data-masonry-card] img")) {
-          const fade = image.getAnimations().find((animation) => animation.effect.getTiming().duration === 600);
-          if (!fade) continue;
-          const card = image.closest("[data-masonry-card]");
-          const keyframes = fade.effect.getKeyframes();
-          window.__fades.set(card.dataset.masonryCard, {
-            easing: fade.effect.getTiming().easing, from: keyframes[0].opacity, to: keyframes.at(-1).opacity,
-            // The layer stays under the fading image and the image carries no filter.
-            layer: card.dataset.mediaWait, filter: image.style.filter });
-        }
-        if (performance.now() < 14000) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    await page.goto(base + "/advertising-products/", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => performance.now() > 14000, null, { timeout: 30_000 });
-    const fades = await page.evaluate(() => [...window.__fades.values()]);
-    assert.ok(fades.length, "phone: some card image fades in over 600ms when it arrives");
-    assert.deepEqual(fades.filter(({ easing, from, to, layer, filter }) => easing !== "cubic-bezier(0.65, 0, 0.35, 1)" || from !== "0" || to !== "1"
-      || layer !== "colors" || filter), [], "phone: the fade is opacity 0 to 1 on the --ease-card curve, over the color layer, unfiltered");
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[data-project-grid] [data-masonry-card]")]
-      .filter((card) => card.querySelector("img:not([hidden])")?.naturalWidth > 0)
-      .filter((card) => card.hasAttribute("data-media-wait") || getComputedStyle(card.querySelector("img:not([hidden])")).opacity !== "1"
-        || card.style.getPropertyValue("--wait-1") || card.querySelector("img:not([hidden])").style.filter)
-      .map((card) => card.dataset.masonryCard)), [], "phone: loaded cards drop the color layer and show the image");
-    await context.close();
-  }
-
-  // Phone with reduced motion: the layer stays still on color 1, the image is not hidden by a second layer.
-  {
-    const { context, page } = await open({ ...phone, reducedMotion: "reduce" });
-    await page.goto(base + "/advertising-products/", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => document.querySelector("[data-project-grid] [data-masonry-card][data-media-wait='colors']"));
-    const still = await page.evaluate(() => {
-      const card = document.querySelector("[data-project-grid] [data-masonry-card][data-media-wait='colors']");
-      const base = getComputedStyle(card, "::before");
-      // Resolve --wait-1 through a probe element so the comparison is between computed colors.
-      const probe = document.body.appendChild(document.createElement("canvas"));
-      probe.style.transition = "none";
-      probe.style.backgroundColor = getComputedStyle(card).getPropertyValue("--wait-1").trim();
-      const expected = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return { animation: base.animationName, top: getComputedStyle(card, "::after").display, color: base.backgroundColor, expected };
-    });
-    assert.deepEqual([still.animation, still.top], ["none", "none"], "phone reduced motion: the layers do not animate");
-    assert.ok(still.expected !== "rgba(0, 0, 0, 0)" && still.color === still.expected, `phone reduced motion: still color layer on color 1 ${JSON.stringify(still)}`);
-    await context.close();
-  }
-
   // Phone fast fling: temp cards use the color layer too, in the same phase as the card that replaces them.
   {
     const { context, page } = await open(phone);
@@ -201,7 +95,7 @@ try {
 
   // On page load: the first cards wait under a running Flow frame on the grid's one shared canvas, the image stays hidden and does not animate before it loads,
   // and its node is not replaced.
-  for (const [label, device] of [["desktop", { viewport: { width: 1440, height: 900 } }]]) {
+  for (const [label, device] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["phone", phone]]) {
     const { context, page } = await open(device);
     await page.addInitScript(() => {
       const ids = new WeakMap();
@@ -244,7 +138,8 @@ try {
     assertNoBlank(`${label} load`, states);
     assert.ok(states.some(({ flow }) => flow === "running"), `${label}: waiting cards run Flow ${JSON.stringify(states)}`);
     assert.deepEqual(await gridCanvases(page), { count: 1, last: true, cardCanvases: 0 }, `${label}: one shared canvas in the grid, none per card`);
-    assert.equal(await page.evaluate(() => window.__canvasBeforeFirstFrame), true, `${label}: the grid's Flow canvas is created before the first card waits`);
+    // The phone creates it at idle after load instead, so the context and shader compile stay out of the cold load (owner 2026-11-29).
+    if (label === "desktop") assert.equal(await page.evaluate(() => window.__canvasBeforeFirstFrame), true, `${label}: the grid's Flow canvas is created before the first card waits`);
     await context.close();
   }
 
@@ -450,7 +345,7 @@ try {
     await context.close();
   }
 
-  // Phone: opening detail from a scrolled masonry jumps back to y=0 without scrollend; related card images wait on the color layer,
+  // Phone: opening detail from a scrolled masonry jumps back to y=0 without scrollend; related card images wait under Flow,
   // and still clear once loaded without the viewer scrolling further.
   {
     const { context, page, slow } = await open(phone);
@@ -474,12 +369,12 @@ try {
     await page.evaluate(() => scrollTo(0, document.querySelector("[data-masonry-related-card]").getBoundingClientRect().top - 100));
     await page.waitForTimeout(500);
     const related = await cardStates(page, "[data-masonry-related-card]");
-    assert.ok(related.some(({ wait }) => wait), `phone: related cards wait on the color layer ${JSON.stringify(related)}`);
-    assertPhoneWait("phone related", related);
+    assert.ok(related.some(({ skeleton }) => skeleton), `phone: related cards wait under Flow ${JSON.stringify(related)}`);
+    assertNoBlank("phone related", related);
     await page.waitForFunction(() => {
       const loaded = [...document.querySelectorAll("[data-masonry-related-card]")]
         .map((card) => card.querySelector("img:not([hidden])")).filter((image) => image?.naturalWidth > 0);
-      return loaded.length && loaded.every((image) => !image.closest("[data-media-wait]"));
+      return loaded.length && loaded.every((image) => !image.closest("[data-masonry-related-card]").querySelector("[data-masonry-loading-skeleton]"));
     }, null, { timeout: DELAY + 6000 }).catch(async () => assert.fail("phone: loaded related cards still wait "
       + JSON.stringify(await cardStates(page, "[data-masonry-related-card]"))));
     await context.close();

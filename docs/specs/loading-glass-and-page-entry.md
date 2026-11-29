@@ -13,14 +13,14 @@ tests:
   - tests/site/advertising-media-edge.e2e.mjs
   - tests/site/primary-flow-zoom-blur.e2e.mjs
 notion: https://app.notion.com/p/3e9332849a0e814995c2fbb2e5393803
-updated: 2026-11-13
+updated: 2026-11-29
 ---
 
 # Skeleton chờ ảnh và kính mờ hiện ảnh
 
 ## Mục đích
 
-Khách không thấy vùng trắng khi ảnh Advertising chưa tải: ảnh card ở masonry và related phải chờ tải thì chờ dưới Flow (PC) hoặc lớp màu (điện thoại) rồi lộ
+Khách không thấy vùng trắng khi ảnh Advertising chưa tải: ảnh card ở masonry và related phải chờ tải thì chờ dưới Flow trên mọi thiết bị rồi lộ
 trong `0.6s` qua kính mờ của chính ảnh (PC), ảnh card đã có sẵn hiện ngay không motion; primary đang chờ mang skeleton cuối masonry
 và lộ cùng kiểu, đổi ảnh tại chính khung của nó. Không dùng [Kính](glass-surface.md) khi lộ ảnh (owner 2026-11-12). Renderer, preset,
 kính mờ, WebGL context ở [skeleton](advertising-skeleton.md); card ở
@@ -45,8 +45,8 @@ Khung media (`.card-media`) mang inline `background-color` là màu chủ đạo
 Không đặt Kính thường trực trên card: Kính `backdrop-filter` ba bậc trên 15 đến 18 card làm kéo thanh cuộn tụt còn 14 FPS (2026-10-31). Card mount
 sẵn ngoài viewport chưa chờ.
 
-Điện thoại (`skeletonPhone`, owner 2026-11-12) không Flow, không Kính: card chờ ảnh nhận `data-media-wait="colors"` và lớp màu đổi qua 4 màu chủ đạo của ảnh
-([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)); media ẩn (`opacity: 0`, không filter, không `scale`) tới khi tải xong; card mount sẵn ngoài viewport không chờ.
+Điện thoại, tablet và mọi màn cảm ứng chờ y như PC (owner 2026-11-29, thay lớp màu của owner 2026-11-12); chỉ lúc tạo canvas chung của lưới khác
+([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Card tạm giữ lớp màu (R10).
 
 ```gherkin
 Given masonry Advertising trên PC 1440px, ảnh tải chậm
@@ -54,8 +54,8 @@ When kéo thanh cuộn làm card mới vào viewport
 Then ngay khi vào viewport mỗi card chưa tải xong có khung Flow đang chạy trong 4 màu của ảnh, ảnh ẩn và không mờ, card không đổi kích thước
 
 Given masonry Advertising trên điện thoại, ảnh tải chậm
-When vuốt nhanh làm card mới vào viewport
-Then card chưa tải xong có lớp màu, không Kính, canvas Flow hay khung skeleton
+When vuốt làm card mới vào viewport
+Then card chưa tải xong có khung Flow trong 4 màu của ảnh, không Kính
 ```
 
 ### R2. Lộ ảnh khi tải xong
@@ -72,9 +72,8 @@ canvas chưa sẵn (context mất, shader chưa link) hay khung chưa vào (`is-
 chỉ crossfade media. Canvas của lưới card vẽ trên cả card (mỗi card là một stacking context vì `contain: layout`, nền `.card-media` đục nên canvas
 không thể nằm dưới): lúc chờ và lúc lộ, pill chỉ số và nhãn vừa xem nằm dưới Flow.
 
-Trên điện thoại (cùng điều kiện `skeletonPhone` của [skeleton R1](advertising-skeleton.md)) không có khung: `revealCard` cho media hiện
-`opacity 0 → 1` trong `0.6s` (`GHOST_FADE_MS`, `GHOST_FADE_EASING` = `--ease-card`, owner 2026-11-22 chọn crossfade) trên lớp màu, xong gỡ lớp màu (`clearColorWait`), không gọi `playReveal`; bị gỡ giữa chừng thì hủy animation và hiện media ngay.
-Card đến lượt hiện khi đang vuốt thì giữ lớp màu tới khi trang ngừng cuộn `120ms` (`PHONE_REVEAL_SCROLL_IDLE_MS`). Media chỉ đổi opacity, không đổi
+Điện thoại lộ ảnh y như PC (owner 2026-11-29). Lịch riêng của điện thoại (`phoneSchedule`: pointer coarse, có touch hoặc `clientWidth <= 750`) chỉ còn
+về thời điểm: card đến lượt hiện khi đang vuốt thì giữ khung Flow tới khi trang ngừng cuộn `120ms` (`PHONE_REVEAL_SCROLL_IDLE_MS`). Media chỉ đổi opacity, không đổi
 `transform`, nên hover zoom ([masonry R8](advertising-masonry.md#r8-card-và-ảnh-trong-card)) giữ nguyên sau đó.
 
 ```gherkin
@@ -119,9 +118,7 @@ sẵn hay chưa, để người xem không phân biệt được hai trường h
 Không có lớp tạm giữ ảnh cũ, không Kính. Xong thì gỡ skeleton và bỏ `aria-busy`. Media video ở primary
 không có skeleton. Morph sang viewer theo [detail R9](advertising-detail.md#r9-viewer).
 
-Điện thoại (cảm ứng, mọi chiều xoay) chạy chuỗi riêng (owner 2026-11-12): không skeleton Flow, không kính mờ. Khung primary nhận
-`data-media-wait="colors"` (lớp màu 4 màu của ảnh, như card), ảnh và nền vùng dư ẩn; `decode()` xong thì ảnh và nền hiện `opacity 0 → 1`
-trong `0.6s` trên lớp màu rồi `settlePrimaryReveal` gỡ lớp màu và `aria-busy`. Giảm chuyển động: settle ngay. Bước 1 và 2 ở trên là chuỗi của PC.
+Điện thoại và mọi màn cảm ứng chạy đúng chuỗi trên (owner 2026-11-29, thay chuỗi lớp màu riêng của owner 2026-11-12).
 
 ```gherkin
 Given primary đang xem ảnh A, ảnh B đã có trong cache
@@ -139,7 +136,7 @@ Then Flow chỉ nằm trong hộp ảnh, vùng dư hai bên là zoom blur của 
 
 Given điện thoại mở detail, ảnh primary tải chậm
 When ảnh giải mã xong
-Then khung có lớp màu đổi qua 4 màu của ảnh, không skeleton Flow, rồi ảnh hiện trong 0.6s và lớp màu bị gỡ
+Then khung có skeleton Flow trong 4 màu của ảnh, rồi lộ qua kính mờ của ảnh trong 0.6s như PC, không Kính
 ```
 
 ### R5. Skeleton thay vòng xoay
@@ -147,7 +144,7 @@ Then khung có lớp màu đổi qua 4 màu của ảnh, không skeleton Flow, r
 Advertising không có vệt sáng: vệt CSS của [tải ảnh R6](media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh) không áp trong
 `[data-project-grid]` và `[data-detail-view]` (`style.css`), và script head không gắn `.media-frame` cho ảnh trong
 viewer "Xem lớn hơn" (`[data-detail-dialog]`) nên viewer không có vệt sáng lẫn fade-in 0,45s mỗi lần mở; card chờ ảnh
-bằng khung Flow hoặc lớp màu (R1), primary bằng skeleton (R4), không spinner. Khung primary mang `aria-busy="true"` từ lúc đổi `src` tới khi ảnh giải mã xong hoặc lỗi. Card nhiều media
+bằng khung Flow (R1), primary bằng skeleton (R4), không spinner. Khung primary mang `aria-busy="true"` từ lúc đổi `src` tới khi ảnh giải mã xong hoặc lỗi. Card nhiều media
 giữ status ẩn cho trình đọc màn hình theo [media-card R5](media-card.md#r5-chờ-tải-và-lỗi-media).
 
 ```gherkin
@@ -159,7 +156,7 @@ And mở viewer thì không có vệt sáng hay fade-in chờ ảnh trong viewer
 
 ### R6. Rời đi giữa chừng
 
-- Card ra hẳn khỏi viewport (`intersectionRatio = 0`): đang chờ hoặc chạy R2 thì hủy animation, gỡ khung Flow (hoặc lớp màu) ngay, lần vào sau chạy
+- Card ra hẳn khỏi viewport (`intersectionRatio = 0`): đang chờ hoặc chạy R2 thì hủy animation, gỡ khung Flow ngay, lần vào sau chạy
   lại theo R1 hoặc R3. Ảnh tải xong khi card còn ngoài viewport thì hiện không qua R2.
   Card ra khỏi viewport khi đang chờ `decode()` của R2: decode xong thì media hiện ngay ở opacity cuối
   (`tests/site/advertising-reveal-offscreen.e2e.mjs`).
@@ -178,7 +175,7 @@ And khi B hiện xong, khung không còn aria-busy hay skeleton
 
 ### R7. Ảnh lỗi
 
-Ảnh card lỗi: runtime hủy lượt chờ, gỡ khung Flow (hoặc lớp màu), không chạy R2; ảnh lỗi không hiện (`.masonry-card img` giữ opacity
+Ảnh card lỗi: runtime hủy lượt chờ, gỡ khung Flow, không chạy R2; ảnh lỗi không hiện (`.masonry-card img` giữ opacity
 0), khung hiện dấu báo lỗi theo [media-card R5](media-card.md#r5-chờ-tải-và-lỗi-media). Card nhiều media đổi sang media
 khác theo media-card R5 trước khi tới bước này. Primary: `decode()` bị từ chối vì lỗi thì gỡ skeleton,
 bỏ `aria-busy` và `data-detail-loading` ngay, rồi hiện cùng dấu báo lỗi.
@@ -223,7 +220,7 @@ ra sau lần dựng (gồm style, layout, paint, không chỉ phần JS), `budge
 dừng vuốt không dựng dồn), và một frame chỉ dựng một lần dù renderWindow chạy hai lần. Card cần dựng mà chưa tới lượt có card tạm: khối đúng vị trí và kích thước card, là lớp màu
 4 màu chủ đạo của media bìa (bìa là video: 4 màu của poster), PC và điện thoại như nhau (owner 2026-11-15), cùng pha `--wait-phase`, `aria-hidden`, không link, ảnh hay observer, nằm trong lớp riêng đầu
 grid dưới mọi card. Vuốt trên một viewport mỗi `100ms`, hoặc nhảy xa quá hai viewport, thì chỉ gắn card tạm; hết vuốt thì
-dựng dần mỗi frame (`requestAnimationFrame`). Mọi lớp màu chung pha (`colorsPhase`, `animation-delay` âm theo giờ chung); trên điện thoại card tạm và card chờ dùng chung pha nên không nhảy màu.
+dựng dần mỗi frame (`requestAnimationFrame`). Mọi card tạm chung pha (`colorsPhase`, `animation-delay` âm theo giờ chung).
 
 Card tạm lên card thật: ảnh đã có hiện dần trên lớp màu, opacity `0 → 1` trong `0.6s` `cubic-bezier(0.65, 0, 0.35, 1)`
 (cùng nhịp ảnh trang tĩnh), chỉ opacity, xong gỡ card tạm; ảnh chưa xong thì theo R1 và card tạm gỡ ở frame kế (card thật với nền media đục đã phủ kín nó); card tạm
@@ -269,7 +266,7 @@ E2E cần `pnpm dev`, `BASE_URL`; `CASE=<tên>` chạy một ca của `advertisi
 | R1 | `image-loading-frame.e2e.mjs` (P9: ảnh card đang tải ẩn dưới khung Flow, không mờ, không thở; card, CTA, footer, filter giữ hình học khi ảnh tải); `advertising-skeleton-slow-network.e2e.mjs` (lúc tải trang card đầu chờ dưới Flow đang chạy, ảnh ẩn, không animate vào; một canvas chung trong lưới, không canvas mỗi card; kéo thanh cuộn không card trống); `advertising-skeleton-flow.test.mjs` (pha liên tục, cùng preset lệch ít nhất 1/4 vòng); `advertising-media-edge.e2e.mjs` (khung Flow phủ đúng khung media, ảnh đã tải phủ đúng khung ở 1920 và 390) |
 | R2 | `image-loading-frame.e2e.mjs` (P9: khung gỡ sau khi tải, ảnh kết thúc `filter: none`, card không Kính, card PC làm bản sao kính mờ, phone không); `advertising-skeleton-slow-network.e2e.mjs` (lộ hàng loạt không Kính, có bản sao 20px tải lên WebGL, sau đó không còn khung, ảnh kẹt dưới opacity 1); `image-reveal-complete.e2e.mjs` (card chỉ lộ khi ảnh tải xong); `TT_E2E_ADVERTISING_MEDIA_ENTRANCE_ONLY` (ảnh hiện `0.13s` tới `0.39s`) |
 | R3 | `image-loading-frame.e2e.mjs` (P9: card đã tải ra hẳn rồi vào lại viewport hiện ngay, không skeleton, không blur), `TT_E2E_ADVERTISING_MEDIA_ENTRANCE_ONLY` (card ảo hóa gắn lại); `advertising-remount-no-cache.e2e.mjs` (tắt cache, mạng chậm, cuộn nhảy: không card trắng quá `400ms`) |
-| R4 | `image-loading-frame.e2e.mjs` (P9: primary đang tải có skeleton, PC lộ qua kính mờ không Kính, phone lớp màu); `CASE=m02b-grid-detail-no-clone-no-jump`, `morph-backdrop-lifecycle` |
+| R4 | `image-loading-frame.e2e.mjs` (P9: primary đang tải có skeleton, lộ qua kính mờ không Kính trên phone và PC); `CASE=m02b-grid-detail-no-clone-no-jump`, `morph-backdrop-lifecycle` |
 | R5 | `image-loading-frame.e2e.mjs` (P9: `aria-busy` theo ảnh primary hiện tại); vắng vệt sáng trong masonry, detail chưa có test; `advertising-products-static.test.mjs` (viewer không nhận `.media-frame`); `site-media-card-m02a.e2e.mjs` (`viewerMediaGate`: viewer ảnh và video không có vệt sáng, fade-in) |
 | R6 | `image-loading-frame.e2e.mjs` (P9: đổi ảnh nhanh không để lại skeleton, `aria-busy` cũ; về masonry gỡ skeleton primary); `CASE=delayed-image-resize-latest-wins`; `advertising-remount-no-cache.e2e.mjs` (card bị gỡ không còn `img` đang tải) |
 | R7 | chưa có test |

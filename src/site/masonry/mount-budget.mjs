@@ -2,11 +2,11 @@
 import { mountQuota } from "./layout.mjs";
 import { DUR, EASE } from "./motion-tokens.mjs";
 
-// Media crossfade over a wait layer (temp card, phone color layer): 0.6s symmetric ease-in-out. The 0.45s expo-out it replaced did most of
+// Media crossfade over a wait layer (temp card): 0.6s symmetric ease-in-out. The 0.45s expo-out it replaced did most of
 // the change in its first 100ms, so on a phone the photo read as appearing at once (owner 2026-11-22: "đơn giản nhất là crossfade").
 export const GHOST_FADE_MS = DUR.hover;
 export const GHOST_FADE_EASING = EASE.card;
-// One full color cycle of the phone image-wait layer: 4 dominant colors, 2s each (detail.css, [data-media-wait="colors"]).
+// One full color cycle of the temp card wait layer: 4 dominant colors, 2s each (detail.css, [data-media-wait="colors"]).
 const COLORS_CYCLE_MS = 8000;
 // Swiping a viewport every 100ms only holds places and does not mount real cards.
 const FAST_VIEWPORTS_PER_S = 10;
@@ -84,7 +84,7 @@ const holdColorsWhileScrolling = () => {
   addEventListener("scrollend", () => colorsStill >= 0 && holdColors(COLORS_SCROLL_IDLE_MS), { capture: true });
 };
 
-// Phone image wait (progressive-loading R9): a flat layer cycling through the image's 4 dominant colors. `colors` is a list of 4 CSS colors.
+// Temp card wait (progressive-loading R9): a flat layer cycling through the image's 4 dominant colors. `colors` is a list of 4 CSS colors.
 export const setColorWait = (node, colors) => {
   holdColorsWhileScrolling();
   node.dataset.mediaWait = "colors";

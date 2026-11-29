@@ -284,7 +284,6 @@ try {
   const primaryReveals = [];
   for (const viewport of viewports) {
     // Phone: cards and the primary wait on the dominant-color layer instead of blur, Flow and Kính (progressive-loading R9).
-    const phoneView = viewport.width <= 750;
     // Longer delay so the entry layout settles while the card image is still in flight.
     const { context, page, counts } = await open({ viewport, delay: 4000 });
     await page.goto(BASE_URL + "/advertising-products/", { waitUntil: "domcontentloaded" });
@@ -321,9 +320,8 @@ try {
       filters: [...document.querySelectorAll("[data-masonry-filter]")].map(node => [node.offsetLeft, node.offsetTop]),
     }));
     await page.waitForFunction(() => document.querySelector("[data-project-grid] img.lazyloading"));
-    // A card image waiting to load stays hidden under a Flow frame (PC) or the color layer (phone) (progressive-loading R9).
-    const waitingImage = phoneView ? "[data-project-grid] [data-media-wait='colors'] img.lazyloading"
-      : "[data-project-grid] [data-masonry-card]:has([data-masonry-loading-skeleton]) img.lazyloading";
+    // A card image waiting to load stays hidden under a Flow frame on every device (progressive-loading R9).
+    const waitingImage = "[data-project-grid] [data-masonry-card]:has([data-masonry-loading-skeleton]) img.lazyloading";
     await page.waitForFunction((selector) => document.querySelector(selector), waitingImage);
     const loading = await page.evaluate((selector) => {
       const image = document.querySelector(selector);
@@ -332,15 +330,9 @@ try {
       return { blur: filter.startsWith("blur("), animationName, opacity: Number(opacity),
         marked: card.hasAttribute("data-masonry-media-loading"), layer: getComputedStyle(card, "::after").animationName };
     }, waitingImage);
-    if (phoneView) {
-      // The image stays hidden (no blur, no breathing) over a color layer that cycles through its 4 colors.
-      assert.deepEqual(loading, { blur: false, animationName: "none", opacity: 0, marked: false, layer: "media-colors-fade, media-colors-shift" },
-        `${viewport.width}px: loading card waits on the color layer, image hidden`);
-    } else {
-      // The image stays hidden, unblurred and still under the card's Flow frame; the card is marked as waiting.
-      assert.deepEqual(loading, { blur: false, animationName: "none", opacity: 0, marked: true, layer: "none" },
-        `${viewport.width}px: loading card waits under Flow, image hidden`);
-    }
+    // The image stays hidden, unblurred and still under the card's Flow frame; the card is marked as waiting.
+    assert.deepEqual(loading, { blur: false, animationName: "none", opacity: 0, marked: true, layer: "none" },
+      `${viewport.width}px: loading card waits under Flow, image hidden`);
     let duringLoad = await geometry();
     for (let previous; JSON.stringify(previous) !== JSON.stringify(duringLoad); duringLoad = await geometry()) {
       previous = duringLoad;
@@ -366,21 +358,19 @@ try {
     const outside = [...counts.keys()].filter((url) => !renderedFiles.has(original(url)));
     assert.ok(counts.size > 0 && outside.length === 0 && cardCount < 154,
       `${viewport.width}px: lazy window bounds requests (${counts.size} for ${cardCount} rendered cards, outside: ${JSON.stringify(outside)})`);
-    // The Flow frame or color layer goes within 0.6 s after the last image finishes loading. On the phone a rendered card whose image has not
-    // started (outside the lazy window) keeps its color layer from the moment it is built, so only cards with a loaded image count.
+    // The Flow frame goes within 0.6 s after the last image finishes loading.
     await page.waitForFunction((selector) => ![...document.querySelectorAll(selector)].some((node) => !node.closest("[data-masonry-card]")
-      .advertisingPendingMediaId?.()), phoneView ? "[data-project-grid] [data-masonry-card][data-media-wait]"
-      : "[data-project-grid] [data-masonry-card] [data-masonry-loading-skeleton]", { timeout: 5000 })
-      .catch(() => assert.fail(`${viewport.width}px: loaded cards drop the Flow frame or color layer`));
+      .advertisingPendingMediaId?.()), "[data-project-grid] [data-masonry-card] [data-masonry-loading-skeleton]", { timeout: 5000 })
+      .catch(() => assert.fail(`${viewport.width}px: loaded cards drop the Flow frame`));
     // When loading finishes the breathing stops: no attribute, animation or half-done opacity remains (image-wait spec S2).
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[data-project-grid] [data-masonry-card]")]
       .filter((card) => card.hasAttribute("data-masonry-media-loading")
         || [...card.querySelectorAll("img")].some((image) => getComputedStyle(image).animationName !== "none")).length), 0,
       `${viewport.width}px: loaded cards stop breathing`);
-    // No card wears Kính; a PC card reveals from its Flow frame through frosted glass of its photo, the phone through the color layer.
+    // No card wears Kính; a card reveals from its Flow frame through frosted glass of its photo on every device.
     assert.deepEqual(await revealGlass("card"), [], `${viewport.width}px: loading cards wear no Kính`);
     const cardFrost = await frostCopies("card");
-    assert.ok(phoneView ? cardFrost === 0 : cardFrost > 0, `${viewport.width}px: ${phoneView ? "phone cards make no" : "PC cards reveal through a"} frosted copy (${cardFrost})`);
+    assert.ok(cardFrost > 0, `${viewport.width}px: cards reveal through a frosted copy (${cardFrost})`);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-project-grid] img")]
       .filter((image) => getComputedStyle(image).filter !== "none").length), 0, `${viewport.width}px: loaded card images end sharp`);
     // A card that finished loading and left the viewport shows again at once: no blur, no skeleton (R3).
@@ -443,14 +433,12 @@ try {
     });
     // The Kính reveal belongs to the image; a card opened with video (temporary multi-media) has no image skeleton so pick a card opened with an image.
     await page.locator("[data-masonry-card]:not(:has(video)) a").first().click();
-    await page.waitForFunction((colors) => {
+    await page.waitForFunction(() => {
       const frame = document.querySelector("[data-detail-image]")?.parentElement;
-      return frame?.getAttribute("aria-busy") === "true"
-        && (colors ? frame.dataset.mediaWait === "colors" : frame.querySelector("[data-masonry-loading-skeleton]"));
-    }, phoneView);
+      return frame?.getAttribute("aria-busy") === "true" && frame.querySelector("[data-masonry-loading-skeleton]");
+    });
     const first = await viewer();
-    assert.ok(first.photo && (phoneView ? first.wait === "colors" && !first.skeleton : first.skeleton),
-      `${viewport.width}px: viewer shows the ${phoneView ? "color layer" : "skeleton"} while primary loads`);
+    assert.ok(first.photo && first.skeleton && !first.wait, `${viewport.width}px: viewer shows the skeleton while primary loads`);
     await page.waitForFunction(() => document.querySelector("[data-masonry-related-card] > a"));
     const relatedId = await page.evaluate(() => {
       const card = [...document.querySelectorAll("[data-masonry-related-card]")].find(node => node.querySelector("a") && !node.querySelector("video") && node.getBoundingClientRect().height);
@@ -466,11 +454,11 @@ try {
     assert.deepEqual({ busy: swapped.busy, skeleton: swapped.skeleton, glass: swapped.glass, wait: swapped.wait },
       { busy: null, skeleton: false, glass: false, wait: null },
       `${viewport.width}px: earlier photo leaves no stale skeleton or Kính`);
-    // loading-glass-and-page-entry R4: the PC primary reveals like cards, through frosted glass of its photo on its own shared Flow canvas;
-    // the phone primary uses the color layer, then a 0.45 s fade. Neither wears Kính.
+    // loading-glass-and-page-entry R4: the primary reveals like cards on every device, through frosted glass of its photo on its own shared
+    // Flow canvas, and wears no Kính.
     assert.deepEqual(await revealGlass("primary"), [], `${viewport.width}px: the primary wears no Kính`);
     const primaryFrost = await frostCopies("primary");
-    assert.ok(phoneView ? primaryFrost === 0 : primaryFrost > 0, `${viewport.width}px: primary frosted copies ${primaryFrost}`);
+    assert.ok(primaryFrost > 0, `${viewport.width}px: primary frosted copies ${primaryFrost}`);
     // The copy comes from the 240px background: copying the full-size photo decodes its JXL again on the main thread (owner PC run 8: 59 ms).
     assert.equal(await frostCopies("primary-full"), 0, `${viewport.width}px: primary frost never copies the full-size photo`);
     // Back to the first image also swaps the image in place (R4).
@@ -481,14 +469,14 @@ try {
     await page.goBack();
     await page.waitForFunction(() => window.TruongThinhMasonry.getBrowseState().photo === null);
     assert.equal(await page.evaluate(() => document.querySelectorAll("[data-detail-view] [data-masonry-loading-skeleton], [data-detail-view] [data-media-wait]").length), 0,
-      `${viewport.width}px: closing the viewer clears the skeleton and the color layer`);
+      `${viewport.width}px: closing the viewer clears the skeleton`);
     assert.deepEqual((await geometry()).filters, loaded.filters, `${viewport.width}px: history return keeps filters`);
     results.push({ case: "p9-advertising", width: viewport.width, cardCount, cardRequests: counts.size, first: first.photo, swapped: relatedId });
     await context.close();
   }
-  // Only the PC primary reveals through frosted glass; the phone primary uses the color layer; neither wears Kính.
-  assert.deepEqual(primaryReveals[0], { glass: [], frost: 0 }, "phone primary reveals through no Kính and no frosted glass");
-  assert.ok(primaryReveals[1].glass.length === 0 && primaryReveals[1].frost > 0, `PC primary reveals through frosted glass ${JSON.stringify(primaryReveals[1])}`);
+  // The primary reveals through frosted glass and wears no Kính, phone and PC alike.
+  primaryReveals.forEach((reveal, index) => assert.ok(reveal.glass.length === 0 && reveal.frost > 0,
+    `${viewports[index].width}px: primary reveals through frosted glass ${JSON.stringify(reveal)}`));
   // Barba builds the container outside the document: an image that finishes loading before attaching must still settle, with no stuck sweep.
   for (const route of ["/commercial/", "/residential/"]) {
     const { context, page } = await open({ delay: 0, viewport: viewports[1] });
