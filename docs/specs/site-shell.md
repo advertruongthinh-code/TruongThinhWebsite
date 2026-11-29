@@ -185,7 +185,7 @@ Then logical scroll bằng giới hạn cuộn (sai số 1px); ở 390px không 
 
 ### R10. Floating CTA và footer
 
-Floating CTA (Zalo, href `https://zalo.me/0949131050`, icon Zalo lấy vector của chính Zalo, owner 2026-11-29; nút Zalo trong menu cùng icon) có `.show` khi `scrollY` tới một chiều cao cửa sổ, trượt vào từ phải; cuối trang không hiện lại vì đã có nút Zalo của trang (lời mời, `.detail-cta`); từ 750px trở xuống
+Floating CTA (Zalo, href `https://zalo.me/0949131050`, icon Zalo một màu: hình tròn đặc, chữ "Zalo" lấy vector gốc khoét rỗng, owner chọn 2026-11-30; nút Zalo trong menu cùng icon) có `.show` khi `scrollY` tới một chiều cao cửa sổ, trượt vào từ phải; cuối trang không hiện lại vì đã có nút Zalo của trang (lời mời, `.detail-cta`); từ 750px trở xuống
 là nút vuông chỉ icon; Advertising browse ẩn nó. Không có nút về đầu trang (bỏ `button.back-to-top`, owner 2026-11-29); trên màn cảm ứng logo header đưa về đầu trang ([header cảm ứng R3](phone-header-scroll.md#r3-logo-về-đầu-trang-rồi-về-trang-chủ)). Footer `#lien-he` (`data-header-tone="ink"`) giống hệt ở năm trang, icon thay nhãn chữ, không logo, không dòng bản quyền:
 Hotline Zalo đứng trước Văn phòng, cùng độ đậm 500, dạng `+84` màu `ink`; Hotline là link mở Zalo (`https://zalo.me/0949131050`, tab mới, icon Zalo, owner 2026-11-29), Văn phòng là link `tel:`; chữ số tabular, hover không motion ([PRODUCT](../../PRODUCT.md)); địa chỉ là link mở place trên Google Maps (tab mới) ở cả VI và EN; ba icon
 Facebook, TikTok, YouTube lấy link từ `contact.json`; kênh chưa có URL thì `role="link"`, `aria-disabled="true"`, `tabindex="-1"`, không `href` (TikTok có link từ 2026-11-29). Viền trên tràn mép, không viền dưới. CTA ẩn khi footer lọt vào
