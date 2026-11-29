@@ -19,6 +19,11 @@ test("explain gives a chip naming each empty VI or EN field", () => {
   assert.equal(chip("chon.blocks[0].tagline[1]: missing EN text"), "EN: Khối 1, dòng 2");
   assert.equal(chip("chon.blocks[4].items[0].hrefEn: missing link"), "EN: Khối 5 mục 1, link");
   assert.equal(chip("anh-1: missing altEn"), "EN: Alt ảnh");
+  assert.equal(chip("chon.cover: missing altEn"), "EN: Ảnh bìa, alt");
+  assert.equal(chip("chon.blocks[3].images[1]: missing altEn"), "EN: Khối 4, alt ảnh 2");
+  assert.equal(chip("chon.blocks[2].items[0].image: missing altVi"), "VI: Khối 3 mục 1, alt ảnh");
+  assert.equal(chip("chon.seoTitle: missing EN text"), "EN: Tiêu đề SEO");
+  assert.equal(chip("the-1.description: missing EN text"), "EN: Mô tả");
   assert.equal(chip("chon.blocks[4].items[0].hrefEn: invalid link"), null);
   assert.equal(chip("chon: crop must be 3:2"), null);
 });

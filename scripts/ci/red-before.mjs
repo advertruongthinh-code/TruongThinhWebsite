@@ -40,6 +40,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   // Main's src/site/ with this PR's tests: restore without overlay also removes files main does not have.
   git("restore", `--source=${base}`, "--worktree", "--", "src/site");
+  // Keep the PR's data: the PR's build scripts read src/site/content/ (a new required field would stop main's copy from building, PR 1169).
+  git("restore", "--source=HEAD", "--worktree", "--", "src/site/content");
   let results;
   try {
     // One red file is enough (owner 2026-11-23): stop there, so a long suite after it cannot run the job past its timeout.

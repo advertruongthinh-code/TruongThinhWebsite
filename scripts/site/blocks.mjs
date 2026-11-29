@@ -138,7 +138,6 @@ export const autoNewsIds = (ctx, page) => {
     .map(({ post }) => post.id);
 };
 
-
 // Each block: required fields by type and the HTML builder. ctx holds the project and News lists so blocks can look them up.
 // media-single renders an image (old image-single) or a 16:9 video (old video-single); class names are unchanged.
 const renderImage = (block, ctx) => [

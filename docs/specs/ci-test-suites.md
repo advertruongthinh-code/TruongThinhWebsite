@@ -9,7 +9,7 @@ source:
 tests:
   - tests/tooling/ci-suites.test.mjs
 notion: https://app.notion.com/p/3f8332849a0e81198d94caa0b8a03699
-updated: 2026-11-23
+updated: 2026-11-29
 ---
 
 # Bộ test CI chia theo phần website
@@ -57,7 +57,7 @@ And test fail nếu một mode mới của site.e2e.cjs chưa nằm ở đâu
 | `footer` | site-shell, page-home, detail-pages, advertising-cta-center-parallax | footer chung mọi trang ở mười ba cỡ màn hình, footer khi chạy |
 | `home` | page-home | hero (kể cả chuyển động zoom của slide), portal, marquee logo khách, scroll cue, wheel, media hover |
 | `detail-pages` | detail-pages | Residential, Commercial, About: hero, carousel, detail chậm, boot chậm, ảnh lỗi tải lại |
-| `block-pages` | layout-library, projects, news | trang công trình, bài News, danh sách News, trang Công trình, dải công trình: PC và phone, VI và EN, một h1, khối không tràn, link ngôn ngữ, link tới trang chi tiết; đầu trang News và đầu bài News: vị trí và motion mở trang (`news-head-motion.e2e.mjs`); hero trang công trình, nút tới khối Zalo, motion thân bài (`project-hero-motion.e2e.mjs`); lề và cột News trang chủ như Espacio từ 384 tới 1920 (`home-news-layout.e2e.mjs`); gallery trang công trình ít ảnh vẫn kín hàng (`gallery-fill.e2e.mjs`) |
+| `block-pages` | layout-library, projects, news | trang công trình, bài News, danh sách News, trang Công trình, dải công trình: PC và phone, VI và EN, một h1, khối không tràn, link ngôn ngữ, link tới trang chi tiết; đầu trang News và đầu bài News: vị trí và motion mở trang (`news-head-motion.e2e.mjs`); hero trang công trình, nút tới khối Zalo, motion thân bài (`project-hero-motion.e2e.mjs`); lề và cột News trang chủ như Espacio từ 384 tới 1920 (`home-news-layout.e2e.mjs`); News trang chủ xoay theo sóng, không trùng bài, dừng từng ô khi rê chuột (`home-news-rotation.e2e.mjs`); gallery trang công trình ít ảnh vẫn kín hàng (`gallery-fill.e2e.mjs`) |
 | `entry` | detail-pages, site-shell | chuyển trang Barba, hero detail, gallery, noscript, motion hỏng vẫn mở trang |
 | `adv-grid` | advertising-masonry | hình học lưới, ảo hóa 3.000 card, bàn phím, lọc, card, không tiêu đề |
 | `adv-browse` | advertising-masonry | lượt duyệt ngẫu nhiên, hero một lần, history, đổi ngôn ngữ, URL cũ, preload route, footer route, bấm filter khi cache xếp card đang tải, preload cache từ head |
@@ -245,7 +245,7 @@ Then mọi bộ được chọn vì harness nằm trong shared
 ### R13. Test đã thấy đỏ
 
 PR sẵn sàng (không nháp) có code, đổi `src/site/` và thêm hoặc sửa file `tests/site/*.e2e.mjs`, `*.test.mjs`: job `red-before` dựng lại `src/site/` của `main` (giữ test của PR), build, mở preview rồi chạy từng file test đó, dừng ở file đỏ đầu tiên (owner 2026-11-23: một file đỏ là đủ; chạy hết thì `detail-view` đẩy job quá 12 phút ở PR 1098); mỗi file tối đa 4 phút, quá giờ thì ghi `timeout`, không tính đỏ, chạy file kế: `detail-view` một mình chạy hơn 11 phút ở PR 1130). Xanh khi ít nhất một file đỏ; mọi file xanh thì job đỏ, vì test chưa từng đỏ chưa chứng minh thay đổi ([kim tự tháp niềm tin](../operations/agent-rule-verification-roles.md#kim-tự-tháp-niềm-tin) tầng 2). PR chỉ dời code hoặc chỉ sửa test cũ ghi dòng `Test đỏ trước: không áp dụng - <lý do>` (không tính dòng còn `<`). `static-release` cần job này xanh hoặc skipped.
-Test chạy tay (`manual`, `pending`) không tính. Local: `node scripts/ci/red-before.mjs` (so với `origin/main`; `src/site/` phải sạch, script trả lại bản của branch khi xong).
+Job giữ cả `src/site/content/` của PR: đó là dữ liệu script build của PR đọc, không phải code được kiểm (PR 1169). Test chạy tay (`manual`, `pending`) không tính. Local: `node scripts/ci/red-before.mjs` (so với `origin/main`; `src/site/` phải sạch, script trả lại bản của branch khi xong).
 
 ```gherkin
 Given PR #1061 thêm test "Hiện tất cả (N)" và sửa src/site/search/

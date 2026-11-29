@@ -82,11 +82,17 @@ test("News article head: group label links to its group page in both languages",
   assert.match(html, /blk-article-head--post[^>]*data-header-tone="ink"[\s\S]*?blk-article-head__crumb[\s\S]*?<h1[\s\S]*?blk-article-head__date/);
 });
 
-test("home News strip: 3 newest posts, each with group, title and Read more like Espacio", () => {
+test("home News strip: every post of the home set, newest first, each with group, title and Read more like Espacio", () => {
   const html = renderHomeNews(news);
-  assert.equal((html.match(/class="home-news__item"/g) ?? []).length, 3);
-  assert.equal((html.match(/class="home-news__group"/g) ?? []).length, 3);
-  assert.equal((html.match(/class="home-news__more"/g) ?? []).length, 3);
+  const set = news.filter((post) => post.homeNews);
+  assert.ok(set.length > 3, "the repo set rotates");
+  assert.equal((html.match(/class="home-news__item"/g) ?? []).length, set.length);
+  assert.equal((html.match(/class="home-news__group"/g) ?? []).length, set.length);
+  assert.equal((html.match(/class="home-news__more"/g) ?? []).length, set.length);
+  const hrefs = [...html.matchAll(/class="home-news__item" href="\/news\/([^/]+)\/"/g)].map((match) => match[1]);
+  const newest = set.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
+  assert.deepEqual(hrefs, newest.map((post) => post.slugVi));
+  assert.ok(!html.includes(" hidden"), "the build hides nothing; CSS shows the first 3 without JavaScript");
 });
 
 test("every page links to News from the hamburger menu only", () => {
@@ -160,7 +166,7 @@ test("Projects SEO: every filter page has its own title and a meta of at most 15
   assert.equal(new Set(pages.map(({ filter }) => filter.name.vi)).size, pages.length, "one keyword per page");
   assert.ok(projects.every((project) => project.seoTitle?.vi && project.seoTitle.en), "every project has seoTitle");
   assert.equal(new Set(projects.map((project) => project.seoTitle.vi)).size, projects.length, "seoTitle unique");
-  assert.deepEqual(kindFieldErrors("projects", { id: "x", slugVi: "x", slugEn: "x", sector: "commercial", type: "van-phong", seoTitle: { vi: "a" } }, "p"), ["p: seoTitle phải có vi và en"]);
+  assert.deepEqual(kindFieldErrors("projects", { id: "x", slugVi: "x", slugEn: "x", sector: "commercial", type: "van-phong", seoTitle: { vi: "a" } }, "p"), ["p.seoTitle: missing EN text"]);
   assert.deepEqual(RENAMED_FILTER_SLUGS, { "homestay-hotel": "homestay-khach-san", "cafe-nha-hang": "quan-cafe" });
   assert.match(renderRedirectPage("/projects/homestay-khach-san/"), /<meta http-equiv="refresh" content="0; url=\/projects\/homestay-khach-san\/">/);
 });

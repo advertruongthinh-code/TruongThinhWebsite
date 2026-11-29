@@ -107,6 +107,15 @@ test("a draft without EN saves as a draft; filling EN publishes it", async () =>
   assert.equal(full.body.status, "published");
 });
 
+test("a published Advertising card that drops titleEn is 400", async () => {
+  const { call, DB } = setup();
+  const id = firstOf(DB, "advertising-card");
+  const got = await call("get", undefined, `?type=advertising-card&id=${id}`);
+  const saved = await call("save", { type: "advertising-card", id, version: got.body.version, data: { ...got.body.data, titleEn: "" } });
+  assert.equal(saved.status, 400, JSON.stringify(saved.body));
+  assert.deepEqual(missingEn(saved.body), [`${id}.title: missing EN text`]);
+});
+
 test("a page-copy text slot with VI but empty EN is 400", async () => {
   const { call } = setup();
   const got = await call("get", undefined, "?type=page-copy&id=home");

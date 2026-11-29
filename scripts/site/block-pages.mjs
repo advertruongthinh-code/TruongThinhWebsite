@@ -1,6 +1,7 @@
 // Block-built pages (projects R3, news R3, layout-library R4): header, menu and footer frame come from an existing page,
 // the <main> body is the block list from src/site/content/<kind>.json. Routes use VI and EN slugs, one shared source file.
 import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
+import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, localePrefix, routeLocale } from "./lib-pure.mjs";
 import { layoutErrors } from "../../src/cms/layouts.mjs";
@@ -144,9 +145,9 @@ const newsCard = (post, variant = "") => {
 
 // Home News strip (news R4, owner 2026-11-11: News only on the home page, like espaciohomedesign.com/en right under the hero):
 // the 3 newest posts in 3 columns of teasers (group, title, "Read more" on hover).
+// Every post of the home set is a link in the HTML, newest first; CSS shows the first 3 until home-news.mjs takes over (news R4).
 export const renderHomeNews = (news) => {
-  const sorted = news.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
-  const posts = sorted.slice(0, 3);
+  const posts = homeNewsSet(news);
   if (!posts.length) return "";
   return [
     '<section class="home-news section-gap" aria-labelledby="home-news-title" data-header-tone="ink">',
@@ -250,7 +251,7 @@ export const kindFieldErrors = (kind, page, at) => {
     ...(PROJECT_TYPES[page.type]?.sector === page.sector ? [] : [`${at}: type phải là loại thuộc mảng ${page.sector}: ${Object.keys(PROJECT_TYPES).filter((type) => PROJECT_TYPES[type].sector === page.sector).join(", ")}`]),
     // id is also the source file directory (projects/<id>/index.html); colliding with a filter slug would overwrite the filter page.
     ...[...new Set([page.id, page.slugVi, page.slugEn])].filter((slug) => FILTER_SLUGS.includes(slug)).map((slug) => `${at}: id hoặc slug ${slug} trùng đường dẫn lọc công trình`),
-    ...(page.seoTitle === undefined || (page.seoTitle?.vi && page.seoTitle?.en) ? [] : [`${at}: seoTitle phải có vi và en`]),
+    ...(page.seoTitle === undefined ? [] : ["vi", "en"].filter((side) => !page.seoTitle?.[side]?.trim?.()).map((side) => `${at}.seoTitle: missing ${side.toUpperCase()} text`)),
     ...cardErrors(page.card, at),
     // The Zalo CTA block is always the last block, right above the footer (owner 2026-11-22).
     ...(page.blocks?.some((block) => block.type === "contact-quick") && page.blocks.at(-1)?.type !== "contact-quick" ? [`${at}: contact-quick (CTA) must be the last block`] : []),

@@ -23,10 +23,13 @@ const BY_CODE = {
   "list-mismatch": () => "Danh sách tiếng Việt và tiếng Anh không khớp.",
 };
 const BY_TEXT = [
+  [/seoTitle: missing VI text/, "Tiêu đề SEO chưa có chữ tiếng Việt."],
+  [/seoTitle: missing EN text/, "Tiêu đề SEO chưa có chữ tiếng Anh."],
   [/missing VI text/, "Chưa có chữ tiếng Việt."],
   [/missing EN text/, "Chưa có chữ tiếng Anh."],
   [/paragraph counts differ/, "Số đoạn tiếng Việt và tiếng Anh khác nhau."],
   [/missing alt(Vi|En)/, "Media thiếu mô tả (alt)."],
+  [/card\.media\[\d+\] is missing src, altVi or altEn/, "Media của card thiếu ảnh hoặc mô tả (alt)."],
   [/missing slugVi/, "Chưa có link tiếng Việt."],
   [/missing slugEn/, "Chưa có link tiếng Anh."],
   [/missing link/, "Chưa có link."],
@@ -36,7 +39,6 @@ const BY_TEXT = [
   [/group phải là/, "Chưa chọn nhóm."],
   [/sector phải là/, "Chưa chọn mảng."],
   [/type phải là/, "Loại công trình không thuộc mảng này."],
-  [/seoTitle phải có/, "Tiêu đề SEO cần đủ chữ Việt và chữ Anh."],
   [/contact-quick \(CTA\) must be the last block/, "Khối liên hệ phải nằm cuối."],
   [/needs at least one block/, "Bài chưa có khối nào."],
   [/mark/i, "Dấu định dạng trong chữ chưa đúng."],
@@ -44,11 +46,20 @@ const BY_TEXT = [
 const FIELDS = /(?:\.|: |missing )(title|description|cover|slugVi|slugEn|published|group|sector|type|seoTitle)\b/;
 
 // Chip of an empty field: language from the message, place from the field path (top-level field, or block, item and field).
-const PLACES = { title: "Tên", description: "Mô tả", slugVi: "Link", slugEn: "Link", cover: "Ảnh bìa" };
+const PLACES = { title: "Tên", description: "Mô tả", seoTitle: "Tiêu đề SEO" };
 const BLOCK_FIELDS = { text: "chữ", title: "tiêu đề", caption: "chú thích", label: "nhãn", author: "tác giả", tagline: "dòng", hrefVi: "link", hrefEn: "link", image: "ảnh" };
 function chipOf(message) {
-  const named = /missing (slug|alt)(Vi|En)\b/.exec(message);
-  if (named) return `${named[2].toUpperCase()}: ${named[1] === "slug" ? "Link" : "Alt ảnh"}`;
+  const slug = /missing slug(Vi|En)\b/.exec(message);
+  if (slug) return `${slug[1].toUpperCase()}: Link`;
+  const alt = /missing alt(Vi|En)\b/.exec(message);
+  if (alt) {
+    const lang = alt[1].toUpperCase();
+    if (/\.cover: missing alt/.test(message)) return `${lang}: Ảnh bìa, alt`;
+    const [, block, item, line] = /blocks\[(\d+)\](?:\.items\[(\d+)\])?\.[a-zA-Z]+(?:\[(\d+)\])?: missing alt/.exec(message) ?? [];
+    if (block === undefined) return `${lang}: Alt ảnh`;
+    const place = [`Khối ${Number(block) + 1}`, item !== undefined && `mục ${Number(item) + 1}`].filter(Boolean).join(" ");
+    return `${lang}: ${place}, alt ảnh${line !== undefined ? ` ${Number(line) + 1}` : ""}`;
+  }
   const found = /(?:^|\.|: )(?:blocks\[(\d+)\]\.)?(?:items\[(\d+)\]\.)?([a-zA-Z]+)(?:\[(\d+)\])?: missing (?:(VI|EN) text|link)/.exec(message);
   const [, block, item, name, line] = found ?? [];
   const lang = found?.[5] ?? /(Vi|En)$/.exec(name ?? "")?.[1].toUpperCase();

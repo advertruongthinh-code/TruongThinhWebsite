@@ -63,8 +63,8 @@ Hai lớp: `requireActor` đọc mốc trong cùng câu SELECT với `accounts` 
 403 trước, rồi JWT có `iat` không phải số nguyên hoặc `iat < signed_out_before` thì router trả 401 `{ error:
 "signed-out" }`, không ghi nhật ký; JWT cấp trong cùng giây với mốc vẫn qua. Service token bỏ qua bước này; đăng nhập
 dev (`localDevAdmin`) bỏ qua JWT và mốc nhưng vẫn đọc `account_session`. Lớp Cloudflare thu hồi phiên thật để máy kia
-phải đăng nhập lại `[CẦN LÀM RÕ: JWT Access của CMS có iat không (tài liệu Cloudflare ghi có); sau revoke_user máy kia có phải đăng nhập lại không; bước 0
-của PR 2 kiểm, iat thiếu thì dừng PR 2 và hỏi owner]`. Cron mỗi phút ([CMS](cms.md)) thêm việc ở các phút chia hết cho 5
+phải đăng nhập lại (đã kiểm trên CMS thật 2026-11-29: sau `account-signout` lệnh kế tiếp 401 `signed-out`, tải lại trang
+về trang đăng nhập Access có `redirect_url` về CMS, staging cũng phải đăng nhập lại). Cron mỗi phút ([CMS](cms.md)) thêm việc ở các phút chia hết cho 5
 (trừ phút của việc hằng ngày): gọi lại `revoke_user` cho dòng `revoke_pending = 1` có mốc cũ hơn 60 giây và mới hơn 24
 giờ; thành công thì `revoke_pending = 0` và một dòng nhật ký email `cron`, lệnh `access-synced`, `detail` là email bị đá.
 Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải đăng
@@ -263,9 +263,6 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 
 ## Gate còn mở
 
-- Bước 0 của PR 2 trên CMS production bằng tài khoản owner: JWT có `iat`, `revoke_user` bắt đăng nhập lại, `returnTo` dẫn
-  về đâu, tên nhóm quyền thu hồi. Agent làm, owner lưu token và đăng nhập lại.
-- Migration 0003 do owner chạy bằng PowerShell; PR 2 giữ nhãn `hold` tới lúc đó.
 - Phím Chrome và popout chưa kiểm (PR 3).
 
 ## Chú thích thuật ngữ

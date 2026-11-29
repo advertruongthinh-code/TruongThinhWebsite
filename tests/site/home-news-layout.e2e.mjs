@@ -22,7 +22,8 @@ try {
     const { context, page } = await openPage(browser, viewportAt(Number(width)));
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
-      const items = await page.$$eval(".home-news__item", (links) => links.map((link) => {
+      await page.waitForSelector(".home-news__grid[data-rotator]");
+      const items = await page.$$eval(".home-news__item:not([hidden])", (links) => links.map((link) => {
         const box = link.getBoundingClientRect();
         return [Math.round(box.left), Math.round(box.width)];
       }));

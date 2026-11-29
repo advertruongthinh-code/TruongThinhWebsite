@@ -170,9 +170,13 @@ export async function shapeErrors(type, data, ctx = {}) {
 // Media ids of a news or project page: cover and every block image (a project card may use only these).
 export const pageMediaIds = (data) => new Set(mediaRefs("news", data).map((ref) => ref.mediaId).filter((id) => id !== undefined));
 
-const pageCopyMissing = (data, at) => Object.entries(isObject(data?.slots) ? data.slots : {})
-  .filter(([key, value]) => SLOTS[data.id]?.[key]?.kind === "text" && isObject(value) && isText(value.vi) !== isText(value.en))
-  .map(([key, value]) => `${at}.${key}: missing ${isText(value.vi) ? "EN" : "VI"} text`);
+// Text slots: vi and en; image slots: the alts of the placed media (a draft media may lack one).
+const pageCopyMissing = (data, at) => Object.entries(isObject(data?.slots) ? data.slots : {}).flatMap(([key, value]) => {
+  const text = SLOTS[data.id]?.[key]?.kind === "text";
+  const [vi, en] = text ? [value?.vi, value?.en] : [value?.altVi, value?.altEn];
+  if (!isObject(value) || isText(vi) === isText(en)) return [];
+  return [`${at}.${key}: missing ${text ? `${isText(vi) ? "EN" : "VI"} text` : `alt${isText(vi) ? "En" : "Vi"}`}`];
+});
 
 // ctx: { checkImage, projects, news (Maps id -> published data), id, mediaById, usage, pool (crossErrors) }.
 export async function fullErrors(type, data, ctx = {}) {
@@ -201,6 +205,8 @@ export async function fullErrors(type, data, ctx = {}) {
   } else if (type === "home-projects") messages = validateHomeProjects(data.ids, projects);
   else if (type === "advertising-card") {
     const card = deriveCard(data);
+    // Title and description in both languages (cms-content R2): the build's card check needs them too.
+    for (const field of ["title", "description"]) for (const [side, lang] of [["Vi", "VI"], ["En", "EN"]]) if (!isText(data[`${field}${side}`])) messages.push(`${at}.${field}: missing ${lang} text`);
     if (!card.tagIds.length) messages.push(`${at}: a card needs tagIds`);
     try { validateAdvertisingCardMedia(card); } catch (error) { messages.push(error.message); }
   } else if (type === "media") messages = mediaErrors(data);

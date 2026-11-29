@@ -63,8 +63,9 @@ test("fillSlots writes text, marked text and images, and never touches outside <
 });
 
 // cms-content R2 (owner 2026-11-29 QĐ2): a text slot needs EN, the EN page never falls back to VI.
-test("a text slot with VI and empty EN stops the build", () => {
+test("a slot with VI and empty EN text or alt stops the build", () => {
   assert.throws(() => fillSlots(html, { slots: { "a.label": { vi: "VỀ CHÚNG TÔI", en: " " } } }), /page-copy slot a\.label has no EN text/);
+  assert.throws(() => fillSlots(html, { slots: { "a.image-1": { mediaId: "m", src: "/assets/content/y.webp", width: 300, height: 200, altVi: "Ảnh", altEn: "" } } }), /page-copy slot a\.image-1 has no EN alt/);
 });
 
 test("empty slots show placeholder text cut to the source length and the placeholder of the frame direction", () => {
