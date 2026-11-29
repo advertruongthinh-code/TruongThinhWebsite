@@ -9,6 +9,10 @@ const { chromium } = await import("playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8787";
 const DELAY = 8000;
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+// iPhone and iPad wait under Flow like PC (owner 2026-11-29: PC effects on new iPhone and iPad, not Android); iPadOS reports a Mac with touch.
+const iphone = { ...phone, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" };
+const ipad = { viewport: { width: 820, height: 1180 }, hasTouch: true,
+  userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15" };
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 const open = async (device) => {
   const context = await browser.newContext(device);
@@ -201,7 +205,7 @@ try {
 
   // On page load: the first cards wait under a running Flow frame on the grid's one shared canvas, the image stays hidden and does not animate before it loads,
   // and its node is not replaced.
-  for (const [label, device] of [["desktop", { viewport: { width: 1440, height: 900 } }]]) {
+  for (const [label, device] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["iphone", iphone], ["ipad", ipad]]) {
     const { context, page } = await open(device);
     await page.addInitScript(() => {
       const ids = new WeakMap();
@@ -244,7 +248,11 @@ try {
     assertNoBlank(`${label} load`, states);
     assert.ok(states.some(({ flow }) => flow === "running"), `${label}: waiting cards run Flow ${JSON.stringify(states)}`);
     assert.deepEqual(await gridCanvases(page), { count: 1, last: true, cardCanvases: 0 }, `${label}: one shared canvas in the grid, none per card`);
-    assert.equal(await page.evaluate(() => window.__canvasBeforeFirstFrame), true, `${label}: the grid's Flow canvas is created before the first card waits`);
+    // A phone-schedule device (iPhone, iPad) creates it lazily at the first frame mount instead of while the cold page is still covered.
+    assert.equal(await page.evaluate(() => window.__canvasBeforeFirstFrame), label === "desktop",
+      `${label}: the grid's Flow canvas is created ${label === "desktop" ? "before" : "after"} the first card waits`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll("[data-project-grid] [data-masonry-card][data-media-wait='colors']").length), 0,
+      `${label}: no card waits on the color layer`);
     await context.close();
   }
 

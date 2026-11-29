@@ -79,10 +79,14 @@ async function settled(card, id) {
   }), id);
 }
 
-for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true]]) {
+// iPhone and iPad wait under Flow like PC (owner 2026-11-29: PC effects on new iPhone and iPad, not Android).
+const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+for (const [label, viewport, touch, userAgent] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true],
+  ["iPhone 390", VIEWPORTS.phone, true, IPHONE_UA]]) {
+  const colorLayer = touch && !userAgent;
   test(`media-card R5 ${label}: the strip slides at once onto a loading media under its wait layer, then shows it`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch, ...(userAgent && { userAgent }) });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
@@ -103,9 +107,9 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
       assert(state.moving > 0, `strip runs within two frames of the press, before the file arrives: ${JSON.stringify(state)}`);
       assert(state.wait && state.wait.id === `${fixtureId}-wait-1` && !state.wait.hidden,
         `incoming lane carries its wait layer: ${JSON.stringify(state)}`);
-      if (touch) assert.equal(state.wait.colors, "colors", "phone waits on the color layer");
+      if (colorLayer) assert.equal(state.wait.colors, "colors", "Android phone waits on the color layer");
       else {
-        assert(state.wait.frost && state.wait.flow, `PC waits under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
+        assert(state.wait.frost && state.wait.flow, `PC, iPhone wait under Flow over frosted glass: ${JSON.stringify(state.wait)}`);
         assert(Math.abs(state.wait.overhang) < 1 && !state.wait.mask.includes("gradient"), `PC lane layer is exactly the lane box, hard edge: ${JSON.stringify(state.wait)}`);
         const running = await card.evaluate((node) => new Promise((resolve) => setTimeout(() => {
           const frame = node.querySelector(".card-media__wait > .masonry-grid__cta-frame");
