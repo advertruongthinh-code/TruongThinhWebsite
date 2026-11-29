@@ -45,7 +45,7 @@ Khung media (`.card-media`) mang inline `background-color` là màu chủ đạo
 Không đặt Kính thường trực trên card: Kính `backdrop-filter` ba bậc trên 15 đến 18 card làm kéo thanh cuộn tụt còn 14 FPS (2026-10-31). Card mount
 sẵn ngoài viewport chưa chờ.
 
-Điện thoại (`skeletonPhone`, owner 2026-11-12) không Flow, không Kính: card chờ ảnh nhận `data-media-wait="colors"` và lớp màu đổi qua 4 màu chủ đạo của ảnh
+iPhone và iPad (`appleTouch` trong `runtime.mjs`: UA iPhone/iPad/iPod, hoặc Mac có cảm ứng của iPadOS; owner 2026-11-29: hiệu ứng PC trên iPhone, iPad đời mới, không Android) chờ và lộ ảnh như PC; đoạn dưới chỉ áp cho điện thoại khác (`colorWait`). Điện thoại (`skeletonPhone`, owner 2026-11-12) không Flow, không Kính: card chờ ảnh nhận `data-media-wait="colors"` và lớp màu đổi qua 4 màu chủ đạo của ảnh
 ([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)); media ẩn (`opacity: 0`, không filter, không `scale`) tới khi tải xong; card mount sẵn ngoài viewport không chờ.
 
 ```gherkin

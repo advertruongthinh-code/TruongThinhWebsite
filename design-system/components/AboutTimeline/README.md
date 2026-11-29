@@ -1,6 +1,6 @@
 # Dòng thời gian About
 
-Nguồn: CSS `.about-journey`; motion `detail.js` (`mountAboutJourney`); spec [ba trang con R9](../../../docs/specs/detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ).
+Nguồn: CSS `.about-journey`; trạng thái mốc `detail.js` (`mountAboutJourney`); spec [ba trang con R9](../../../docs/specs/detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ).
 
 Chín mốc của Trường Thịnh (Những năm 2000 tới Hôm nay, có 2021 máy dán cạnh), mỗi mốc một bản vẽ nét. Preview là các bản vẽ đã vẽ xong.
 
@@ -20,17 +20,15 @@ Chín mốc của Trường Thịnh (Những năm 2000 tới Hôm nay, có 2021 
 
 ## Bố cục
 
-- Từ 981px: cột trái khung bản vẽ sticky; cột phải chín `article` mốc, mốc đang đọc đậm, mốc khác `ink` 20%. Thanh tiến độ nằm
+- Từ 981px: mỗi mốc có bản vẽ đủ của nó ở cột trái, ngang năm và trôi cùng chữ (không sticky, owner 2026-11-30); cột phải chín `article` mốc, mốc đang đọc đậm, mốc khác `ink` 20%. Thanh tiến độ nằm
   ở khe giữa hai cột, chạy từ nút đầu qua Hôm nay rồi mờ dần (tương lai); mỗi nút ngang tâm năm của mốc mình và trôi cùng chữ; phần cam chạy tới nút mốc hiện tại.
 - Tới 980px: một cột, mỗi mốc có bản vẽ đủ của nó ở trên chữ, không thanh tiến độ. Sân khấu vẫn render trong ô 1px trong suốt
   (không `display: none`), vì ảnh nhỏ dùng lại bản vẽ của nó.
 
 ## Chuyển động
 
-- Mỗi mốc là một chặng: năm qua vạch thì bản vẽ tự chạy hết (1,5 giây), không dừng giữa chừng; cuộn ngược thì tua về trắng
-  (0,8 giây) rồi bản vẽ mốc trước hiện đủ. Khung đầu trắng tinh; nét viền chạy theo đường; màu quét lên bằng nét cọ cắt theo
-  hình, vật trước che dần vật sau. Chữ nổi 2012 nổi lên khỏi nền; con dấu 2006 hạ xuống rồi nhấc lên.
-- Reduced motion: bản vẽ đủ, chỉ đổi bản vẽ theo mốc. Không JavaScript và dưới 981px: bản vẽ đủ, đứng yên.
+- Không hoạt ảnh vẽ (owner 2026-11-30, trang lag): mọi bản vẽ luôn đủ. JavaScript chỉ đổi mốc đang đọc, nút và thanh tiến độ.
+- Màu chỉ đến từ hạt halftone, hạt mang màu của vùng; không nền màu đặc. Một nguồn sáng trên trái: mặt trên sáng, mặt trước vừa, mặt hông tối.
 
 ## Chú thích thuật ngữ
 
