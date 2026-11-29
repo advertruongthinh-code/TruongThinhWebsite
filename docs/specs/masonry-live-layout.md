@@ -14,8 +14,9 @@ tests:
   - tests/site/masonry-live-layout.e2e.mjs
   - tests/site/advertising-layout-pending.e2e.mjs
   - tests/site/masonry-hosts.e2e.mjs
+  - tests/site/advertising-offer-cta.e2e.mjs
 notion: https://app.notion.com/p/419332849a0e814ea474c19b061cbae2
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # Masonry xếp trực tiếp
@@ -127,7 +128,7 @@ chỉ đặt lại tọa độ. Thứ tự media trong card không đổi; lư�
 
 - `setPending(true)`: lưới cũ mờ còn 0,6 (`data-masonry-pending`) trong lúc chờ; `setResults` hoặc `clearResults` bỏ mờ.
   Giảm chuyển động thì đổi ngay, không mờ dần.
-- `offerResults(ids)`: hiện nút "Có thêm kết quả gợi ý" / "More suggested results" ngay trên lưới; bấm mới đặt `ids`.
+- `offerResults(ids)`: hiện nút "Có thêm kết quả gợi ý" / "More suggested results" ngay trên lưới; bấm mới đặt `ids`. Nút đẩy lưới xuống nên cụm CTA và Kính dời theo đúng khoảng đó (`grid.offsetTop`), hiện hay gỡ nút đều dựng lại batch CTA (2026-11-29: hàng khung cuối từng thò ra dưới Kính, sát footer).
 - Gọi `setResults` trước khi lưới dựng xong: lượt mới nhất được giữ và áp ngay lần dựng đầu, không có lưới duyệt chớp qua.
 - Lọc trong kết quả (owner 2026-11-18): lúc vào tìm, rail chọn "Tất cả"; nhóm và chip không có kết quả nào mang
   `data-search-empty` và ẩn, số trên chip thành số kết quả; mục còn lại trượt về chỗ mới (FLIP 0,5 giây), mục hiện lại thì hiện

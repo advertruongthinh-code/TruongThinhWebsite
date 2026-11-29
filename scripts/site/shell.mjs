@@ -16,7 +16,12 @@ export const OFFICE = {
   geo: { latitude: 10.2575424, longitude: 106.377428 },
   mapsHref: "https://www.google.com/maps?cid=6639589751384683438",
 };
-const office = { officeVi: OFFICE.address.vi, officeEn: OFFICE.address.en, officeMaps: OFFICE.mapsHref };
+// Zalo's own icon (owner 2026-11-29: the Zalo buttons show it), one vector for the footer number, the floating CTA and the menu button;
+// each copy gets its own mask id.
+const zaloIconSource = readFileSync(path.join(siteRoot, "partials", "zalo-icon.svg"), "utf8").trimEnd();
+const zaloIcon = (className, id) => zaloIconSource.replaceAll("{{zaloIconClass}}", className).replaceAll("{{zaloIconId}}", id);
+const zalo = { zaloFooterIcon: zaloIcon("footer-icon", "footer-zalo-mask"), zaloCtaIcon: zaloIcon("zalo-icon", "cta-zalo-mask"), zaloMenuIcon: zaloIcon("zalo-icon", "menu-zalo-mask") };
+const office = { ...zalo, officeVi: OFFICE.address.vi, officeEn: OFFICE.address.en, officeMaps: OFFICE.mapsHref };
 const home = { ...office, extraScripts: "", logoVi: "— về trang chủ", logoEn: "— go to homepage", ctaKey: "floating" };
 const project = { ctaAriaVi: "Trao đổi công trình qua Zalo", ctaAriaEn: "Discuss your project on Zalo", ctaKey: "floating-project" };
 // Values copied as they were in each page before the shell existed (nav and Zalo labels differ by page on purpose).

@@ -23,7 +23,7 @@
   --ease-underline: cubic-bezier(0.4, 0, 0, 1);
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-card: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Floating CTA, phone back-to-top and the floating search bar entering the screen (owner 2026-11-23: same rhythm). */
+  /* Floating CTA and the floating search bar entering the screen (owner 2026-11-23: same rhythm). */
   --ease-float: cubic-bezier(0.63, 0, 0.08, 1);
   --ease-viewer: cubic-bezier(0.55, 0, 0, 1);
   --dur-fast: 150ms;
@@ -310,11 +310,6 @@ html.route-enter .site-header {
   transform: translateY(-100%);
 }
 
-/* Phone: transform follows the finger so the transform transition is removed (phone-header-scroll R3). */
-.site-header.is-follow {
-  transition: none;
-}
-
 /* PC Advertising detail: the header scrolls away with the page, so no transition while it is partly off (site-shell R3). */
 .site-header.is-scroll-away {
   transition: none;
@@ -565,10 +560,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   grid-row: 1;
   width: 25px;
   height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-miterlimit: 10;
   transition: color var(--dur-base) ease-out;
 }
 
@@ -582,68 +573,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
 
 .floating-cta.show {
   transform: translateX(0);
-}
-
-/* Back to top (owner 2026-11-13, unified 2026-11-22): phones only (no PC, owner 2026-11-22), on a page with a masonry layout, past the
-   first screen, in the bottom-right corner the floating CTA leaves; white 50px square with the search block's shadow (search-bar R5).
-   motion.js adds .show.
-   It stays at the right edge on every page and sits under the floating search block so its shadow never covers the bar (owner 2026-11-22). */
-.back-to-top {
-  position: fixed;
-  z-index: 973;
-  right: 35px;
-  bottom: calc(35px + var(--search-bar-offset, 0px));
-  display: grid;
-  box-sizing: border-box;
-  width: 50px;
-  height: 50px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
-  cursor: pointer;
-  transform: translateX(150%);
-  transition: transform 1s var(--ease-float);
-}
-
-.back-to-top.show {
-  transform: translateX(0);
-}
-
-.back-to-top svg {
-  width: 25px;
-  height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: square;
-}
-
-@media (max-width: 1200px) {
-  .back-to-top {
-    right: 25px;
-    bottom: calc(25px + var(--search-bar-offset, 0px));
-  }
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .back-to-top {
-    right: 16px;
-  }
-}
-
-@media (hover: hover), (pointer: fine) {
-  .back-to-top {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .back-to-top {
-    transition: none;
-  }
 }
 
 .site-menu {
@@ -848,11 +777,6 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
   flex-shrink: 0;
   width: 35px;
   height: 35px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: butt;
-  stroke-linejoin: miter;
 }
 
 .menu-close {
@@ -2740,12 +2664,21 @@ em {
     --header-collapsed-row-height: 49.640625px;
   }
 
+  /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30). */
   .site-header {
-    width: calc(100% - 30px);
-    padding: 15px 15px 0;
+    width: calc(100% - 40px);
+    padding: 15px 20px 0;
     grid-template-columns: var(--brand-header-track-width) minmax(0, 1fr) 65px;
     grid-template-rows: var(--header-row-height);
     column-gap: 15px;
+  }
+
+  /* Below 340px the logo and menu button need the old 15px sides to not touch. */
+  @media (max-width: 339px) {
+    .site-header {
+      width: calc(100% - 30px);
+      padding-inline: 15px;
+    }
   }
 
   .desktop-nav ul {
@@ -2759,7 +2692,7 @@ em {
 }
 
 /* Phone portrait and landscape: the page-top header is as tall as the collapsed header, only background, border and color change past 100px;
-   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R6). */
+   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4). */
 @media (hover: none) and (pointer: coarse) and (max-width: 750px),
   (hover: none) and (pointer: coarse) and (max-height: 750px) {
   .site-header {
@@ -4469,7 +4402,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   fill: none;
   fill-rule: evenodd;
   stroke: var(--art-line, var(--ink));
-  stroke-width: 2.4;
+  stroke-width: calc(2.4 * var(--art-k, 1));
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1 2;
@@ -4510,25 +4443,21 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 .about-journey__ln--fm { fill: #f283bf; }
 .about-journey__ln--fy { fill: #fff27f; }
 .about-journey__ln--fk { fill: #2b2a29; }
-.about-journey__ln--fg { fill: #8fd19e; }
 .about-journey__ln--fn { fill: #8a8b8d; }
-/* Small rivets and rollers: colour only, an outline would swallow them. */
-.about-journey__ln--dy { fill: #f2b632; stroke: none; }
+.about-journey__ln--fw { fill: #e6d3a8; }
+.about-journey__ln--fs { fill: #cfd1d4; }
+.about-journey__ln--fr { fill: #f2b632; stroke-width: calc(1.2 * var(--art-k, 1)); }
+.about-journey__ln--fq { fill: #d1921a; stroke-width: calc(1.2 * var(--art-k, 1)); }
 .about-journey__ln--accent-fill { fill: var(--art-accent); }
 .about-journey__ln--thin,
 .about-journey__ln--thin-closed {
-  stroke-width: 1.2;
-}
-
-/* The CNC bit: one bold stroke (owner 2026-11-24). */
-.about-journey__ln--bold {
-  stroke-width: 6;
+  stroke-width: calc(1.2 * var(--art-k, 1));
 }
 
 .about-journey__ln--accent,
 .about-journey__ln--accent-ln {
   stroke: var(--art-accent);
-  stroke-width: 3.2;
+  stroke-width: calc(3.2 * var(--art-k, 1));
 }
 
 
@@ -4554,6 +4483,9 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 .about-journey__brush--fm { stroke: #f283bf; }
 .about-journey__brush--fy { stroke: #fff27f; }
 .about-journey__brush--fn { stroke: #8a8b8d; }
+.about-journey__brush--fw { stroke: #e6d3a8; }
+.about-journey__brush--fs { stroke: #cfd1d4; }
+.about-journey__brush--fr { stroke: #f2b632; }
 .about-journey__brush--accent-fill { stroke: var(--art-accent); }
 
 .about-journey__sheet-svg pattern path {
@@ -4617,6 +4549,29 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   stroke-width: 4;
   stroke-dasharray: 1 1;
 }
+
+/* Halftone (owner 2026-11-29: "halftone nghệ thuật", motion "Cách 3 · Lượt in"). Each shaded face carries bands of dot screen
+   (SVG patterns in the drawing's own defs, fill set inline) under the shape's outline. One clip per drawing reveals every band
+   along a 45 degree print pass from top left to bottom right; detail.js moves only the clip polygon, and bands carry no
+   about-journey__ln class, so no band restyles per frame (review of PR #1182). */
+.about-journey__ht {
+  fill-rule: evenodd;
+  stroke: none;
+}
+
+.about-journey__ht-pass {
+  --s: clamp(0, (var(--p, 1) - 0.45) / 0.5, 1.2);
+  transform: translate(calc(var(--s) * 800px), calc(var(--s) * 1000px));
+}
+
+/* Line weight audit (owner 2026-11-29 23:09): the sheet's viewBox is 2520 tall against the 1000 of the other drawings, so
+   it shows at 1/2.52 of their scale. These weights are the other drawings' weights times 2.52, so every drawing reads with the
+   same pen on screen: outline 2.4, thin 1.2, accent 3.2. The phone thumbnail keeps its own weights. */
+[data-journey-art="7"] :is(.about-journey__part, .about-journey__edge) { stroke-width: 6.05; }
+[data-journey-art="7"] :is(.about-journey__groove, .about-journey__drill) { stroke-width: 3.02; }
+[data-journey-art="7"] .about-journey__drill-axis { stroke-width: 1.5; }
+[data-journey-art="7"] .about-journey__tool { stroke-width: 8.06; }
+
 
 /* The rail and its nodes scroll with the milestones (owner 2026-11-24): the rail sits in the column gap, from the first year's
    centre to the last (detail.js measures them); each node is beside its year. */
@@ -6243,10 +6198,13 @@ body.is-masonry-browse .site-footer {
 
 /* A single-row thumbnail strip fits a whole number of thumbnails (at least --thumb-base high, gap 8px), overflow scrolls horizontally (owner 2026-10-24); the runtime
    widens each thumbnail (--detail-thumb-size) so the strip spans the full column like the text below (owner 2026-11-12). */
+/* Each thumbnail takes its height from its own width and ratio, never from the row (align-items: flex-start): owner 2026-11-29 saw flattened,
+   clipped primary thumbnails on new iOS Safari; not reproduced in WebKit emulation, so this removes the row stretch as a possible cause. */
 .detail-view__media-thumbs {
   --scroll-fade-direction: to right;
   --scroll-fade-size: var(--detail-thumb-size, var(--thumb-base));
   display: flex;
+  align-items: flex-start;
   gap: 8px;
   width: 100%;
   overflow-x: auto;
@@ -6275,6 +6233,8 @@ body.is-masonry-browse .site-footer {
   position: relative;
   flex: 0 0 auto;
   width: var(--detail-thumb-size, calc(var(--thumb-base) * var(--detail-thumb-ratio, 1)));
+  height: calc(var(--detail-thumb-size, calc(var(--thumb-base) * var(--detail-thumb-ratio, 1))) / var(--detail-thumb-ratio, 1));
+  /* Unused here (both sizes are set), but the viewer strip below sets width: auto and keeps the ratio through it. */
   aspect-ratio: var(--detail-thumb-ratio, 1);
   overflow: hidden;
   padding: 0;
@@ -6681,7 +6641,8 @@ body.is-masonry-browse .site-footer {
   --viewer-dock: beside;
 }
 
-/* Viewer thumbnails are the shared screen-height share (--thumb-base). */
+/* Viewer thumbnails are the shared screen-height share (--thumb-base). The strip and its button sit on the visual viewport's bottom edge, above
+   what the browser covers there (iOS Safari with the address bar at the bottom, owner 2026-11-29; detail-viewer measures --viewer-visible-bottom). */
 .detail-dialog {
   --dock-thumb: var(--thumb-base);
   --dock-inset: var(--viewer-margin);
@@ -6700,24 +6661,14 @@ body.is-masonry-browse .site-footer {
   outline-color: #fff;
 }
 
-/* Registered so the dark edge behind the strip can fade while the collapsed strip still peeks out. */
-@property --dock-shade-alpha {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 1;
-}
-
 /* Viewer thumbnail strip (owner 2026-11-24): on every device and orientation one row at the bottom, the dark edge fading up like the hero shade.
    The strip itself takes no touch between thumbnails so the image under it still swipes and zooms. */
 .thumb-dock {
   --dock-fade: 48px;
-  /* Collapsed, this much of the thumbnails stays on screen; the touch band reaches 16px further in (owner 2026-11-23). */
-  --dock-peek: 16px;
-  --dock-hit: 16px;
-  --dock-shade: rgb(0 0 0 / calc(0.55 * var(--dock-shade-alpha))), rgb(0 0 0 / calc(0.529 * var(--dock-shade-alpha))) 12.5%,
-    rgb(0 0 0 / calc(0.469 * var(--dock-shade-alpha))) 25%, rgb(0 0 0 / calc(0.38 * var(--dock-shade-alpha))) 37.5%,
-    rgb(0 0 0 / calc(0.275 * var(--dock-shade-alpha))) 50%, rgb(0 0 0 / calc(0.17 * var(--dock-shade-alpha))) 62.5%,
-    rgb(0 0 0 / calc(0.081 * var(--dock-shade-alpha))) 75%, rgb(0 0 0 / calc(0.021 * var(--dock-shade-alpha))) 87.5%, transparent;
+  --dock-shade: rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.529) 12.5%,
+    rgb(0 0 0 / 0.469) 25%, rgb(0 0 0 / 0.38) 37.5%,
+    rgb(0 0 0 / 0.275) 50%, rgb(0 0 0 / 0.17) 62.5%,
+    rgb(0 0 0 / 0.081) 75%, rgb(0 0 0 / 0.021) 87.5%, transparent;
   --scroll-fade-size: var(--dock-thumb);
   --scroll-fade-direction: to right;
   position: absolute;
@@ -6738,9 +6689,7 @@ body.is-masonry-browse .site-footer {
   pointer-events: none;
   scrollbar-width: none;
   touch-action: pan-x;
-  clip-path: inset(0);
-  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), clip-path var(--dur-card) var(--ease-card),
-    --dock-shade-alpha var(--dur-card) var(--ease-card), visibility 0s;
+  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s;
 }
 
 .thumb-dock > * {
@@ -6748,19 +6697,18 @@ body.is-masonry-browse .site-footer {
   pointer-events: auto;
 }
 
+/* Same specificity as .detail-view__media-thumbs button: wins by coming later in the file. */
 .thumb-dock button {
   width: auto;
   height: var(--dock-thumb);
 }
 
-/* Collapsed by the toggle (owner 2026-11-23): the row slides down until only --dock-peek of the thumbnails shows at the bottom, the dark edge fades,
-   and the whole band (thumbnails plus --dock-hit above) takes the tap that opens it again. The clip keeps the band from covering more image. */
+/* Collapsed by the toggle (owner 2026-11-29): the whole row and its dark edge slide out past the bottom, no thumbnail peeks; only the button stays. */
 :root[data-thumbs-collapsed] .thumb-dock {
-  --dock-shade-alpha: 0;
-  translate: 0 calc(var(--dock-inset) + var(--dock-thumb) - var(--dock-peek));
-  clip-path: inset(calc(var(--dock-fade) - var(--dock-hit)) 0 0 0);
-  cursor: pointer;
-  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 100%;
+  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s var(--dur-card);
 }
 
 /* While the viewer opens and closes the strip and its button slide out past the bottom. The strip never hides on its own: the 3s idle-mouse hide
@@ -6781,8 +6729,9 @@ body.is-masonry-browse .site-footer {
   translate: -50% 100%;
 }
 
-/* The collapse button (owner 2026-11-24): a small white horizontal bar centered under the open row, inside the bottom margin so it takes no room.
-   The bar is drawn small, the button around it is a 44x24 touch target. It shows only while the strip shows and is open. */
+/* The strip button (owner 2026-11-24, symbol 2026-11-29): a small white horizontal bar centered in the bottom margin under the row, with a small
+   triangle above it, pointing down while the strip is open and up while it is collapsed. The button stays in place in both states and is the only
+   way to toggle; the drawing is small, the button around it is a 44x24 touch target. It shows only while the viewer has a strip. */
 .thumbs-toggle {
   position: absolute;
   z-index: 3;
@@ -6791,32 +6740,43 @@ body.is-masonry-browse .site-footer {
   display: none;
   width: 44px;
   height: 24px;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
+  /* Keeps the white drawing readable over a bright image once the dark edge is gone. */
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
   translate: -50% 0;
   transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s;
 }
 
-.thumbs-toggle::before {
-  width: 28px;
-  height: 4px;
+.thumbs-toggle::before,
+.thumbs-toggle::after {
   background: #fff;
   content: "";
+}
+
+.thumbs-toggle::before {
+  width: 10px;
+  height: 6px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.thumbs-toggle::after {
+  width: 28px;
+  height: 4px;
+}
+
+:root[data-thumbs-collapsed] .thumbs-toggle::before {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .thumbs-toggle:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 0;
-}
-
-:root[data-thumbs-collapsed] .thumbs-toggle {
-  opacity: 0;
-  visibility: hidden;
-  translate: -50% 100%;
-  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s var(--dur-card);
 }
 
 .detail-dialog:has(> .thumb-dock:not([hidden])) > .thumbs-toggle {

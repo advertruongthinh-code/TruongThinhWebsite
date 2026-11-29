@@ -40,8 +40,7 @@ const search = async (page, text) => {
   await page.fill(".search-bar input", text);
   await page.press(".search-bar input", "Enter");
 };
-// A search glides the page to the grid top (search-bar R9), past the hero rail and with the header slid away: back to the top first,
-// once the glide has ended.
+// A search glides the page to the grid top (search-bar R9), past the hero rail: back to the top first, once the glide has ended.
 const backToTop = async (page) => {
   await page.waitForTimeout(800);
   await page.evaluate(() => window.TruongThinhMotion?.setLogicalScroll(0) || scrollTo({ top: 0, behavior: "instant" }));
@@ -181,17 +180,6 @@ for (const viewport of [WIDE, PHONE]) {
       await page.locator(".search-bar input").blur();
       await scrollToTop(page);
       await scrollToGrid(page);
-      if (viewport.hasTouch) {
-        // Past the first screen the back-to-top button shows; the floating bar must not cover it.
-        await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: "instant" }));
-        await page.waitForFunction(() => document.querySelector(".back-to-top.show"), null, { timeout: 4000 });
-        await page.waitForTimeout(1100);
-        const hit = await page.evaluate(() => {
-          const rect = document.querySelector(".back-to-top").getBoundingClientRect();
-          return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest(".back-to-top") !== null;
-        });
-        assert(hit, "back-to-top is above the bar");
-      }
       await context.close();
     } finally {
       await browser.close();
@@ -601,7 +589,7 @@ test("search-bar R4: at the end of the page the space above and below the bar is
       const cta = await page.evaluate(() => {
         const heading = document.querySelector("#cta-title").getBoundingClientRect();
         const slot = document.querySelector("[data-search-dock]").getBoundingClientRect();
-        // Phones slide the header away on the way down (phone-header-scroll R2): the room then starts at the screen's top.
+        // The room starts under the header, which every device shows here (site-shell R3).
         const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
         const footer = document.querySelector("footer.site-footer").getBoundingClientRect().top;
         const optical = header + (footer - header) * 0.45;
@@ -803,6 +791,22 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       return height;
     });
     const panelHeight = () => page.evaluate(() => document.querySelector(".search-bar__all").getBoundingClientRect().height);
+    // Every chip starts its glide where the row shows it (owner 2026-11-29: each chip slides from its place in the one-line row
+    // to its place in the panel), read in the same task as the click so no frame passes.
+    const starts = await page.evaluate(() => {
+      const row = [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].map((chip) => chip.getBoundingClientRect());
+      document.querySelector(".search-bar__more").click();
+      return [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip, i) => {
+        const at = chip.getBoundingClientRect();
+        return Math.round(Math.max(Math.abs(at.left - row[i].left), Math.abs(at.top - row[i].top)));
+      });
+    });
+    assert(starts.length && starts.every((gap) => gap <= 1), `panel chips start on the row's chips (${starts})`);
+    await page.waitForTimeout(600);
+    // Settled, no chip keeps a glide offset; closed again, the measured open below starts from rest.
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].some((chip) => chip.style.transform || chip.style.opacity)), false, "glide ends at the layout");
+    await page.click(".search-bar__more");
+    await page.waitForTimeout(600);
     await page.click(".search-bar__more");
     // It morphs open (owner 2026-11-23): partway a quarter into the morph, whole after it.
     const early = await quarterHeight();
@@ -831,6 +835,10 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
     await page.click(".search-bar__all .search-bar__chip:nth-child(2)");
     const closing = await quarterHeight();
+    // Closing by a pick, the chips glide back to the row (owner 2026-11-29): the panel is not rebuilt mid-close.
+    await page.waitForTimeout(50);
+    const gliding = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].filter((chip) => chip.style.transform).length);
+    assert(gliding > 0, "chips glide back as a pick closes the panel");
     assert(typeof closing === "number" && closing > 2 && closing < full, `the panel shrinks back (${closing}px of ${full}px)`);
     await page.waitForTimeout(600);
     const closed = await page.evaluate(() => {
@@ -844,6 +852,26 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     // A pick from the panel shows in the row, clear of the pinned button.
     await page.click(".search-bar__more");
     await page.click(".search-bar__all .search-bar__chip:last-child");
+    // At the very end of the close the picked chip sits on its row chip, after the row scrolled it into sight: no jump when the
+    // panel hides (review 2026-11-29).
+    const landing = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      await frame();
+      await frame();
+      const morph = document.querySelector(".search-bar__all").getAnimations().find((animation) => animation.transitionProperty === "grid-template-rows");
+      if (!morph) return "no morph";
+      morph.pause();
+      morph.currentTime = morph.effect.getTiming().duration - 1;
+      await frame();
+      await frame();
+      const chips = [...document.querySelectorAll(".search-bar__list .search-bar__chip")];
+      const index = chips.findIndex((chip) => chip.getAttribute("aria-pressed") === "true");
+      const at = chips[index]?.getBoundingClientRect();
+      const target = document.querySelectorAll(".search-bar__chiprow .search-bar__chip")[index]?.getBoundingClientRect();
+      morph.play();
+      return at && target ? Math.round(Math.abs(at.left - target.left) + Math.abs(at.top - target.top)) : `index ${index}`;
+    });
+    assert(typeof landing === "number" && landing <= 2, `the picked chip lands on its row chip (${landing})`);
     await page.waitForTimeout(900);
     assert(await page.evaluate(() => {
       const chip = document.querySelector(".search-bar__chiprow [aria-pressed=true]").getBoundingClientRect();
@@ -974,8 +1002,8 @@ test("search-bar R8: the bar stays on a filter, searches inside it, offers all w
   }
 });
 
-// Owner 2026-11-23: on a phone the floating bar shares its row with the back-to-top button, so its field is 60px narrower; every tip
-// and notice still fits it whole at 360px, and a notice with a retry keeps room for the 40px icon and its 10px gap.
+// Every tip and notice fits the floating phone field whole at 360px, and a notice with a retry keeps room for the 40px icon and its
+// 10px gap.
 test("search-bar R3 at 360px: every tip and notice fits the floating phone field, retry notices beside the icon", async () => {
   const browser = await launchBrowser();
   try {
