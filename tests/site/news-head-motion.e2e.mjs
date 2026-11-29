@@ -110,6 +110,10 @@ try {
       near(post.width, POST[viewport.width].width, `${at} title width`, 2);
       assert.ok(post.linesEnd <= 1, `${at}: crumb and title lines end in place, offset ${post.linesEnd}`);
       assert.equal(post.dateEnd, 1, `${at}: date ends visible`);
+      // A paragraph cannot be named by aria-label: the split date must stay readable in the accessibility tree (QA of PR 1170).
+      const [year, month, day] = news[0].published.slice(0, 10).split("-");
+      const dateTree = await page.locator(".blk-article-head__date").ariaSnapshot();
+      assert.ok(dateTree.replace(/\s+/g, "").includes(`${day}/${month}/${year}`), `${at}: screen readers read the date, tree ${dateTree}`);
       if (reducedMotion === "no-preference") {
         assert.ok(post.samples.crumb > 8 && post.samples.line > 8, `${at}: crumb and title rise line by line ${JSON.stringify(post.samples)}`);
         assert.ok(post.samples.date < 0.05, `${at}: date fades in ${JSON.stringify(post.samples)}`);

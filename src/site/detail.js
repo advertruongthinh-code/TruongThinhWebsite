@@ -587,7 +587,11 @@
           state.splitObservers.get(group)?.disconnect();
           state.splitObservers.delete(group);
         };
+        // aria-label names a heading, but a paragraph (role paragraph) cannot take a name, so its split text would not be read at all
+        // (News post date, QA of PR 1170). Paragraphs keep their word and line spans readable instead (aria "none").
+        const splitAria = (group) => (/^H[1-6]$/.test(group.tagName) ? "auto" : "none");
         const syncSplitAria = (group) => {
+          if (splitAria(group) === "none") return;
           group.setAttribute(
             "aria-label",
             group.textContent.replace(/\s+/g, " ").trim(),
@@ -598,7 +602,7 @@
           const split = SplitText.create(group, {
             type: "words",
             wordsClass: "motion-word",
-            aria: "auto",
+            aria: splitAria(group),
           });
           state.splitInstances.set(group, split);
           syncSplitAria(group);
@@ -610,7 +614,7 @@
             type: "lines",
             linesClass: "motion-line",
             mask: "lines",
-            aria: "auto",
+            aria: splitAria(group),
             onSplit: (self) => {
               const lineState = captureLineState(group);
               lineTweens.get(group)?.kill();
