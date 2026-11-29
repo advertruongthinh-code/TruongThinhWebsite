@@ -96,6 +96,7 @@ file của spec sở hữu; spec sở hữu link tới spec con trong bảng R h
 | cms-data | `cms-data.md` | dữ liệu CMS: bảng D1, bản chụp, redirect slug, biến thể media, đường dựng CI, bảng lệnh (planned) | |
 | cms-editor | `cms-editor.md` | `src/admin/`, `scripts/cms/`: khung editor, danh sách nội dung, xem trước, soạn bài và trang, nháp và lưu (planned) | |
 | cms-editor-media | `cms-editor-media.md` | `src/admin/media/`: thư viện, upload ảnh và video, khung crop, card (planned) | |
+| cms-account | `cms-account.md` | đăng xuất, đá phiên, một nơi sửa, cài đặt, bố cục và nháp theo tài khoản, phím tắt (planned) | `cms-dock.md`, `cms-editor.md` |
 | cms-editor-ops | `cms-editor-ops.md` | `src/admin/ops/`, `release.yml`: trạng thái staging, phát hành, rollback, thùng rác, nhật ký, tài khoản (planned) | |
 | seo | `seo.md` | SEO cho người, Google và AI (planned, tạm dừng) | |
 

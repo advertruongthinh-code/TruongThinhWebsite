@@ -33,7 +33,7 @@ Trang tạm (2026-11-23, owner cần CRUD trước editor E12): `/admin/records.
 
 ### R1. Khung làm việc
 
-`/admin/` là một trang tiếng Việt, `noindex`, chỉ mở trên máy tính (owner 2026-11-28, thay quyết định "máy tính và tablet" cùng ngày): máy có con trỏ chính là cảm ứng (`pointer: coarse`: điện thoại, tablet, iPad kể cả khi gắn bàn phím) hoặc cửa sổ rộng dưới 600px thấy "CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC." thay cho editor. Laptop màn cảm ứng vẫn mở được vì con trỏ chính là chuột hoặc trackpad; máy 2 trong 1 ở chế độ tablet (tháo hoặc gập bàn phím) bị chặn, Android ở chế độ desktop (DeX) có chuột thì mở được (theo cách trình duyệt báo con trỏ chính); màn hình máy tính độ phân giải thấp không bị chặn. Cửa sổ PC hẹp mở mép trái, phải ở dạng thu theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép). Hai trang tạm `records.html` và `status.html` chưa chặn, hết khi editor thay. Thân trang là một dock của [Dockview](https://dockview.dev) (`dockview` 8.8.0, theme `themeLight` hoặc `themeDark` theo [R10](#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); owner chọn 2026-10-31): theo triết lý IDE của VS Code (owner 2026-11-28): workspace ở giữa chỉ chứa tab trang đang sửa (và tab Tài khoản), mọi panel khác nằm ở nhóm mép trái, phải, dưới; panel đóng mở lại từ menu "Bảng"; workspace, nhóm mép, tab bản ghi, toolbar xem trước, ghim tab, lịch sử bố cục theo [dock](cms-dock.md).
+`/admin/` là một trang tiếng Việt, `noindex`, chỉ mở trên máy tính (owner 2026-11-28, thay quyết định "máy tính và tablet" cùng ngày): máy có con trỏ chính là cảm ứng (`pointer: coarse`: điện thoại, tablet, iPad kể cả khi gắn bàn phím) hoặc cửa sổ rộng dưới 600px thấy "CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC." thay cho editor. Laptop màn cảm ứng vẫn mở được vì con trỏ chính là chuột hoặc trackpad; máy 2 trong 1 ở chế độ tablet (tháo hoặc gập bàn phím) bị chặn, Android ở chế độ desktop (DeX) có chuột thì mở được (theo cách trình duyệt báo con trỏ chính); màn hình máy tính độ phân giải thấp không bị chặn. Cửa sổ PC hẹp mở mép trái, phải ở dạng thu theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép). Hai trang tạm `records.html` và `status.html` chưa chặn, hết khi editor thay. Thân trang là một dock của [Dockview](https://dockview.dev) (`dockview` 8.8.0, theme `themeLight` hoặc `themeDark` theo [R10](#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); owner chọn 2026-10-31): theo triết lý IDE của VS Code (owner 2026-11-28): workspace ở giữa chỉ chứa panel chính (tab trang đang sửa và Cài đặt), panel phụ nằm ở nhóm mép trái, phải, dưới và không đóng được, không còn menu "Bảng" ([tài khoản CMS](cms-account.md), owner 2026-11-29); workspace, nhóm mép, tab bản ghi, toolbar xem trước, ghim tab, lịch sử bố cục theo [dock](cms-dock.md).
 
 | Panel | Nội dung | Ai thấy |
 | --- | --- | --- |
@@ -41,20 +41,20 @@ Trang tạm (2026-11-23, owner cần CRUD trước editor E12): `/admin/records.
 | Xem trước | Trang đang sửa (R3), một tab mỗi bản ghi trong workspace ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)) | Mọi người |
 | Thuộc tính | Trường của bản ghi hoặc chỗ đang chọn (R4 tới R7) | Mọi người |
 | Media | Thư viện ([editor media R1](cms-editor-media.md#r1-thư-viện-media)) | Mọi người |
-| Nháp | Thay đổi chưa lưu trên máy này (R8) | Mọi người |
+| Nháp | Thay đổi chưa lưu của tài khoản (R8) | Mọi người |
 | Còn thiếu | Chỗ còn thiếu để đăng của bản ghi đang mở (R4) | Mọi người |
 | Trạng thái, Thùng rác, Nhật ký | [Editor vận hành](cms-editor-ops.md) | Mọi người |
-| Tài khoản | [Editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), tab trong workspace | Chỉ owner |
+| Cài đặt | Cá nhân, Tài khoản ([editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), chỉ owner), Phím tắt ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)); panel chính trong workspace | Mọi người |
 
-Panel Media là trang quản lý media (owner 2026-10-31): chi tiết ở [editor media](cms-editor-media.md). Bố cục mặc định (owner 2026-11-28): workspace một nhóm với tab xem trước; mép trái Nội dung (mở, 280px) và Media; mép phải Thuộc tính (mở, 380px) và Nháp; mép dưới thu gọn với Còn thiếu, Trạng thái, Nhật ký, Thùng rác. Cửa sổ dưới 1024px thì hai mép bên mở đầu ở dạng thu ([dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép)). Đáy dải icon mép trái có nút tròn Tài khoản như nút tài khoản của VS Code: mọi người thấy email đang đăng nhập khi rê chuột; owner bấm thì mở tab Tài khoản trong workspace. Bố cục lưu trong `localStorage` `tt-cms-layout` như hiện tại.
+Panel Media là trang quản lý media (owner 2026-10-31): chi tiết ở [editor media](cms-editor-media.md). Bố cục mặc định (owner 2026-11-28): workspace một nhóm với tab xem trước; mép trái Nội dung (mở, 280px) và Media; mép phải Thuộc tính (mở, 380px) và Nháp; mép dưới thu gọn với Còn thiếu, Trạng thái, Nhật ký, Thùng rác. Cửa sổ dưới 1024px thì hai mép bên mở đầu ở dạng thu ([dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép)). Đáy dải icon mép trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, rê chuột hiện email ([tài khoản CMS R1](cms-account.md#r1-đăng-xuất)). Bố cục đang dùng và bố cục có tên lưu theo tài khoản trên server ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)); tới khi có code, bố cục vẫn ở `localStorage` `tt-cms-layout`.
 
-Thanh trên, từ trái sang: tên CMS, nút Hoàn tác, nút Lưu (cả hai tác động tab đang chọn), menu Bảng, nút "Phát hành" ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)), pill giao diện (R10). Tên bản ghi nằm trên tab, không lặp trên thanh trên. Thanh trạng thái mới ở đáy cửa sổ, một dòng mỏng (owner 2026-11-28): bên trái nhãn của bản ghi đang chọn (R8), người và giờ sửa cuối; bên phải trạng thái dựng staging và site chính ([editor vận hành R1](cms-editor-ops.md#r1-trạng-thái-staging-và-site-chính)). Mở lại editor thì mở lại các tab của lần trước ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)); không còn tab nào thì mở bản ghi dùng lần cuối (`tt-cms-open`), lần đầu là Trang chủ. Mở editor gọi `get` cho bản ghi đó và `list` cho nhóm đang mở; lệnh trả 403 thì trang hiện "Tài khoản của bạn chưa được mở trong CMS." và không hiện panel nào. Nút "Xuất JSON" của bản cũ bỏ. Admin dùng `editor.css` riêng, không dùng token Design System ([CMS UI](cms.md#ui)).
+Thanh trên, từ trái sang: tên CMS, nút Hoàn tác, nút Lưu (cả hai tác động tab đang chọn), nút "Phát hành" ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)), pill giao diện (R10). Tên bản ghi nằm trên tab, không lặp trên thanh trên. Thanh trạng thái mới ở đáy cửa sổ, một dòng mỏng (owner 2026-11-28): bên trái nhãn của bản ghi đang chọn (R8), người và giờ sửa cuối; bên phải trạng thái dựng staging và site chính ([editor vận hành R1](cms-editor-ops.md#r1-trạng-thái-staging-và-site-chính)). Mở lại editor thì mở lại các tab của lần trước ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)); không còn tab nào thì workspace trống hiện watermark, chỉ lần đầu tài khoản dùng CMS mới mở Trang chủ ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Mở editor gọi `get` cho bản ghi đó và `list` cho nhóm đang mở; lệnh trả 403 thì trang hiện "Tài khoản của bạn chưa được mở trong CMS." và không hiện panel nào. Nút "Xuất JSON" của bản cũ bỏ. Admin dùng `editor.css` riêng, không dùng token Design System ([CMS UI](cms.md#ui)).
 
 ```gherkin
 Given nhân viên mở /admin/ trên cửa sổ 1440px lần đầu
 When trang tải xong
 Then mép trái mở Nội dung, mép phải mở Thuộc tính, workspace có tab "Trang chủ" đang tải
-And menu Bảng không có mục Tài khoản và bấm nút Tài khoản ở đáy mép trái không mở tab nào
+And Cài đặt không có phần Tài khoản, và rê chuột lên nút Đăng xuất ở đáy dải icon trái hiện email đang đăng nhập
 ```
 
 ### R2. Panel Nội dung
@@ -196,7 +196,7 @@ Then lệnh trả 409, biểu mẫu ghi "Trang phải còn ít nhất một ản
 
 ### R8. Nháp, lưu và xung đột
 
-Mọi thay đổi ghi ngay vào nháp trên máy `localStorage` `tt-cms-draft:<kiểu>:<id>`: `{ baseVersion, data }`, với `baseVersion` là `version` của bản đã tải. Nháp không gửi lên server; đổi máy hay xóa dữ liệu trình duyệt thì mất phần chưa lưu ([CMS R7](cms.md#r7-xem-trước-gần-11-với-site)). Nhãn trên thanh đáy (R1): "Nháp" hoặc "Đã đăng" theo bản ghi của tab đang chọn, thêm "Chưa lưu · n thay đổi" khi có nháp; tab có nháp hiện chấm chưa lưu ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)). Hoàn tác theo từng thao tác, gõ liên tục một ô gộp một mốc. Panel Nháp liệt kê mọi bản ghi có nháp trên máy, mỗi dòng có "Mở" và "Bỏ nháp".
+Mọi thay đổi ghi ngay vào nháp trên máy `localStorage` `tt-cms-draft:<kiểu>:<id>`: `{ baseVersion, data }`, với `baseVersion` là `version` của bản đã tải. Nháp lên server theo tài khoản, khóa có thêm tiền tố `accountKey`, thanh đáy hiện "Nháp đã lên server" hoặc "Nháp chưa đồng bộ" ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server), chưa có code); tới khi có code, đổi máy hay xóa dữ liệu trình duyệt thì mất phần chưa lưu. Nhãn trên thanh đáy (R1): "Nháp" hoặc "Đã đăng" theo bản ghi của tab đang chọn, thêm "Chưa lưu · n thay đổi" khi có nháp; tab có nháp hiện chấm chưa lưu ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)). Hoàn tác theo từng thao tác, gõ liên tục một ô gộp một mốc. Panel Nháp liệt kê mọi bản ghi có nháp của tài khoản, mỗi dòng có "Mở" và "Bỏ nháp".
 
 Bấm Lưu gọi `save` với `baseVersion`. Editor chỉ gửi `mediaId` và `crop` cho chỗ đặt media.
 
@@ -211,7 +211,7 @@ Bấm Lưu gọi `save` với `baseVersion`. Editor chỉ gửi `mediaId` và `c
 | 403 | Giữ nháp; ghi "Tài khoản không có quyền này." |
 | 429, 503, mất mạng | Giữ nháp; ghi "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau." |
 
-Mở một bản ghi có nháp mà `baseVersion` nhỏ hơn `version` hiện tại thì hộp thoại 409 hiện ngay, trước khi sửa tiếp. Rời trang khi còn nháp không hỏi lại, vì nháp vẫn ở máy.
+Mở một bản ghi có nháp mà `baseVersion` nhỏ hơn `version` hiện tại thì hộp thoại 409 hiện ngay, trước khi sửa tiếp. Rời trang khi còn nháp không hỏi lại; Đăng xuất khi còn nháp chưa lên server thì hỏi ([tài khoản CMS R1](cms-account.md#r1-đăng-xuất)).
 
 ```gherkin
 Given owner và nhân viên cùng mở một bài ở version 4
@@ -233,7 +233,7 @@ Then 200 với editor; GET /admin/ là 301 về /; site public không chứa fil
 
 ### R10. Giao diện sáng, tối hoặc theo hệ thống
 
-Chỉ đổi giao diện của admin, không đổi site public và không đổi trang trong khung Xem trước (preview giữ UI public). Thanh trên có thêm một nút pill ở mép phải, ba nút chỉ có icon, không có chữ: mặt trời (sáng), mặt trăng (tối), màn hình (theo hệ thống). Mỗi nút có `aria-label` và `title` tiếng Việt ("Giao diện sáng", "Giao diện tối", "Theo hệ thống"), nút đang chọn có `aria-pressed="true"`. Lựa chọn lưu trong `localStorage` `tt-cms-theme` (`light`, `dark`, `system`); giá trị khác hoặc không đọc được thì là `system`, lần đầu cũng là `system`. `system` theo `prefers-color-scheme` và đổi ngay khi hệ điều hành đổi. Thuộc tính `data-theme` trên `<html>` giữ lựa chọn và được đặt trước khi vẽ để trang tối không nháy sáng; màu của admin là token `light-dark()` trong `editor.css`, dock đổi giữa `themeLight` và `themeDark` của Dockview. Chữ và nhãn trạng thái ở cả hai giao diện đạt tương phản 4.5:1.
+Chỉ đổi giao diện của admin, không đổi site public và không đổi trang trong khung Xem trước (preview giữ UI public). Thanh trên có thêm một nút pill ở mép phải, ba nút chỉ có icon, không có chữ: mặt trời (sáng), mặt trăng (tối), màn hình (theo hệ thống). Mỗi nút có `aria-label` và `title` tiếng Việt ("Giao diện sáng", "Giao diện tối", "Theo hệ thống"), nút đang chọn có `aria-pressed="true"`. Lựa chọn lưu theo tài khoản trên server ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)), `localStorage` `tt-cms-theme` (`light`, `dark`, `system`) là bộ đệm để áp trước lần vẽ đầu; giá trị khác hoặc không đọc được thì là `system`, lần đầu cũng là `system`. `system` theo `prefers-color-scheme` và đổi ngay khi hệ điều hành đổi. Thuộc tính `data-theme` trên `<html>` giữ lựa chọn và được đặt trước khi vẽ để trang tối không nháy sáng; màu của admin là token `light-dark()` trong `editor.css`, dock đổi giữa `themeLight` và `themeDark` của Dockview. Chữ và nhãn trạng thái ở cả hai giao diện đạt tương phản 4.5:1.
 
 ```gherkin
 Given hệ điều hành đang ở chế độ tối và nhân viên chưa chọn giao diện
@@ -251,8 +251,8 @@ Then admin vẫn sáng, nút "Giao diện sáng" đang chọn
 | Module thuần | `src/cms/page-model.mjs`, `draft-session.mjs`, `preview-data.mjs`, `errors-vi.mjs` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8) |
 | Hàm | `renderBlockPage`, `fillSlots`, `inlineMarks`, `assignMedia`, `shapeErrors`, `fullErrors` | Module thuần dùng chung với build và Worker (R3 tới R6) |
 | DOM hook | `data-slot` trên bốn trang chuẩn; iframe `data-cms-preview` | Khóa slot (R6); khung preview |
-| Lệnh | `list`, `get`, `context`, `media-list`, `create`, `save`, `reorder`, `media-file` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
-| Storage | `localStorage` `tt-cms-draft:<kiểu>:<id>`, `tt-cms-layout`, `tt-cms-open`, `tt-cms-theme` | Nháp (R8), bố cục, bản ghi mở lần cuối (R1), giao diện (R10) |
+| Lệnh | `list`, `get`, `context`, `media-list`, `create`, `save`, `reorder`, `media-file`; `whoami`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
+| Storage | `localStorage` `tt-cms-draft:<kiểu>:<id>`, `tt-cms-layout`, `tt-cms-open`, `tt-cms-theme` | Nháp (R8), bố cục, bản ghi mở lần cuối (R1), giao diện (R10); theo [tài khoản CMS](cms-account.md) khóa nháp thêm tiền tố `accountKey`, bố cục và giao diện lên server, `tt-cms-layout` và `tt-cms-open` bỏ, `tt-cms-theme` là bộ đệm |
 | Thư viện | `dockview` 8.8.0 | Dock (R1) |
 
 ## UI
@@ -283,7 +283,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 
 - **Slot**: chỗ đặt nội dung cố định trong một trang chuẩn, có khóa `data-slot`.
 - **Overlay**: lớp script và CSS chèn vào trang xem trước để chọn và sửa.
-- **Nháp trên máy**: thay đổi chưa lưu, chỉ nằm trong trình duyệt. Khác bản ghi `draft` là bản đã lưu nhưng chưa đủ trường.
+- **Nháp**: thay đổi chưa lưu, ghi trong trình duyệt rồi lên server theo tài khoản. Khác bản ghi `draft` là bản đã lưu nhưng chưa đủ trường.
 - **Dấu chữ**: ký hiệu trong chuỗi thuần (`**`, `*`, `^`, `[]()`) mà site đổi thành thẻ trình bày.
 - **Dock**: vùng chia panel có tab, kéo thả được.
 - **Staging**: bản thử `staging.truongthinhads.vn`, nơi mọi lần lưu hiện ra trước khi phát hành.

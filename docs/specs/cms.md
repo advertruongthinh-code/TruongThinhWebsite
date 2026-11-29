@@ -40,7 +40,7 @@ Quyết định owner trước đây vẫn giữ:
 | Dựng tĩnh từ bản chụp | SSR từ D1 (code dormant) | CMS hỏng thì site vẫn chạy; route trang không cần Worker |
 | D1 giữ nội dung | Commit file chiếu vào repo | Lưu là lên web, không qua Git và PR; bot commit thẳng `main` bỏ qua CI review, đụng PR đang sửa cùng file |
 | GitHub Actions dựng, sinh biến thể | Cloudflare Queues, Workflows, Images | Build và bộ kiểm phát hành đã chạy ở Actions; sharp không chạy trong Worker |
-| Access đăng nhập Google | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
+| Access đăng nhập bằng mã PIN gửi qua email | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
 | 404 tĩnh cho bài trong thùng rác | 410 (quyết định cũ) | Route trang không cần Worker |
 
 Ngoài phạm vi bản đầu: khôi phục phiên bản cũ, hẹn giờ đăng (owner 2026-11-15), tìm kiếm bản ghi `draft` trong CMS, hỗ trợ nhập bằng AI, sửa bảng đồng nghĩa
@@ -55,7 +55,7 @@ chậm hay chập chờn làm chậm lần lưu (R6).
 Route trang public (trang tiếng Việt ở gốc `/`, `/en/*`, ảnh, sitemap; `/vi/*` cũ trả 301) là Workers static assets, không chạy Worker, không đọc D1. Worker
 public duy nhất là tìm kiếm ở `/api/*` ([tìm kiếm Advertising](advertising-search.md)); nó không đọc D1 của CMS.
 Admin là một Worker riêng ở `cms.truongthinhads.vn`, sau một
-ứng dụng Access team `truongthinh` đăng nhập Google. Media public ở `media.truongthinhads.vn` (R2 custom domain). CMS
+ứng dụng Access team `truongthinh` đăng nhập bằng mã PIN gửi qua email. Media public ở `media.truongthinhads.vn` (R2 custom domain). CMS
 hỏng, D1 hết hạn mức hay admin tắt thì site vẫn chạy bản dựng cuối.
 
 ```gherkin
@@ -77,12 +77,12 @@ admin ở slice Storage.
 | Xóa vào thùng rác | Có | Có |
 | Khôi phục từ thùng rác | Có | Có |
 | Xóa hẳn: dọn thùng rác, hoặc xóa thẳng không qua thùng rác | Có | Không |
-| Trang tài khoản: thêm, khóa, đổi vai trò owner hoặc nhân viên | Có | Không |
+| Trang tài khoản: thêm, khóa, đổi vai trò owner hoặc nhân viên, đá phiên người khác ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) | Có | Không |
 | Phát hành bản staging lên site chính (owner 2026-11-22) | Có | Có |
 | Quay staging hoặc site chính về bản trước | Có | Không |
 | Xem nhật ký thao tác | Có | Chỉ thao tác của mình |
 
-Worker cho qua khi JWT Access hợp lệ và email có tài khoản đang mở trong D1; thiếu một trong hai thì 403. Riêng
+Worker cho qua khi JWT Access hợp lệ và email có tài khoản đang mở trong D1; thiếu một trong hai thì 403. JWT cấp trước mốc đá phiên của tài khoản thì 401 `signed-out` ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)). Riêng
 `GET /api/admin/snapshot` và `GET /api/admin/media-original` nằm sau chính sách Service Auth riêng: chỉ nhận service
 token của workflow, chỉ đọc, không qua bảng tài khoản. Ít nhất một
 owner luôn còn mở: lệnh khóa hay hạ vai trò owner cuối cùng trả 409. Danh sách email của chính sách Access phải khớp bảng
@@ -107,7 +107,7 @@ Then trả 403, không dòng nào đổi, nhật ký ghi lần bị từ chối
 | `published` | Có, từ lần dựng sau | Lưu khi đủ trường bắt buộc (owner 2026-11-15: lưu là lên web, không bước duyệt) |
 | `trashed` | Không | Lệnh xóa của owner hoặc nhân viên; owner chọn xóa thẳng thì bản ghi mất luôn (owner 2026-11-15) |
 
-Chỉ lệnh `save` tạo phiên bản; nháp tự lưu theo R7. Thùng rác giữ bản ghi và mọi phiên bản 30 ngày, khôi phục về đúng trạng thái trước khi xóa; quá 30 ngày hoặc owner xóa
+Chỉ lệnh `save` tạo phiên bản; nháp tự lưu theo [tài khoản CMS R5](cms-account.md#r5-nháp-trên-server). Thùng rác giữ bản ghi và mọi phiên bản 30 ngày, khôi phục về đúng trạng thái trước khi xóa; quá 30 ngày hoặc owner xóa
 hẳn thì mất. Xóa hẳn cần gõ lại tên bản ghi để xác nhận; nhật ký giữ phiên bản cuối 1 năm; bản gốc media
 của bản ghi chờ hết 30 ngày orphan ([nội dung CMS R3](cms-content.md#r3-media)) rồi mới dọn. URL của bài trong thùng rác rơi về trang 404 tĩnh: xem bảng phương án. Cron Trigger
 hằng ngày của admin Worker dọn thùng rác quá 30 ngày, orphan, nhật ký quá 1 năm và chạy export D1 (R6). Xóa nội dung đang được nội dung khác trỏ tới (menu, `home-projects`) thì lần dựng
@@ -123,8 +123,8 @@ Then trang công trình không còn, menu không còn mục đó, owner hoặc n
 
 Mỗi lần lưu tạo một phiên bản mới có số `version` tăng dần; lệnh lưu gửi kèm `version` đang sửa và
 ghi bằng một câu `UPDATE` có điều kiện `version`. Lệch thì trả 409 kèm
-bản đang có, admin cho chọn giữ bản nào, không ghi đè im lặng. Mỗi lệnh ghi (thành công hay bị từ chối) thêm một dòng
-nhật ký: email, lệnh, kiểu, id, thời điểm, kết quả; giữ 1 năm. Dòng nhật ký của `purge` giữ thêm JSON phiên bản cuối để
+bản đang có, admin cho chọn giữ bản nào, không ghi đè im lặng. Mỗi lệnh ghi (thành công hay bị từ chối) thêm một dòng nhật ký, trừ các lệnh nền `prefs-set`, `presence`, `draft-put`, `draft-delete` và 409 `stale` ([tài khoản CMS](cms-account.md)).
+Dòng nhật ký gồm email, lệnh, kiểu, id, thời điểm, kết quả; giữ 1 năm. Dòng nhật ký của `purge` giữ thêm JSON phiên bản cuối để
 đối chiếu, CMS không khôi phục từ đó.
 
 Kiểu danh sách (`news`, `project`, `advertising-card`, `hero-slide`, `client-logo`, media) đi đủ vòng R3. Kiểu đơn (`menu`,
@@ -141,7 +141,7 @@ Then nhân viên nhận 409 kèm bản version 5, bài vẫn là bản của own
 
 ### R5. Lệnh admin có kiểu
 
-API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`, `media-list`, `media-file`, `account-list`, `audit-log`, `build-status`, `snapshot`, `media-original` (thân, query, mã trả về ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)); mỗi lệnh validate bằng module dùng chung ở
+API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`, `whoami`, `context`, `release-changes`, `draft-list`, `media-list`, `media-file`, `account-list`, `audit-log`, `build-status`, `snapshot`, `media-original` (thân, query, mã trả về ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)); mỗi lệnh validate bằng module dùng chung ở
 [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu), kiểm quyền theo R2, ghi nhật ký theo R4.
 
 | Lệnh | Kết quả | Lỗi |
@@ -155,6 +155,7 @@ API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
 | `release` | Đưa đúng bản staging đang chạy lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 409 khi staging chưa cập nhật xong, đã đổi, hoặc đang tạm dừng |
+| `account-signout`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete` | Đá phiên, một nơi sửa, cài đặt và nháp theo [tài khoản CMS](cms-account.md) | 400 `client`, 403 `role`, 409 `moved`, 409 `stale` |
 | `reorder`, `retry-variant` | Xếp lại thứ tự bản ghi của một kiểu; gọi lại job biến thể lỗi | 409 danh sách đã đổi; 404 |
 
 Request ghi chỉ nhận `application/json` (upload gửi byte file làm thân, `Content-Type` là loại của file, 415 nếu khác); mọi request không phải GET
@@ -220,8 +221,8 @@ việc mới: trang chuẩn hiện là HTML tĩnh có `data-cms`, `page-copy.jso
 thành module thuần (không `node:fs`, `node:path`) chạy được ở Node lẫn trình duyệt; phần kiểm file ảnh, đọc JSON ở lại
 adapter của build. Preview chạy với cùng CSS, JS, motion của site trong một `iframe` có khung trang thật.
 
-Nháp tự lưu chỉ nằm trong `localStorage` như editor R8, không gửi lên server; đổi máy hay xóa dữ liệu trình duyệt thì mất
-phần chưa lưu (giới hạn chấp nhận). "Nháp" ở nơi khác là bản ghi `draft`. Cách soạn (owner 2026-11-15): sửa ngay trên
+Nháp tự lưu ghi `localStorage` trước rồi lên server theo tài khoản ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)); đổi máy vẫn có
+phần đã lên server. "Nháp" ở nơi khác là bản ghi `draft`. Cách soạn (owner 2026-11-15): sửa ngay trên
 preview, bấm chữ để sửa, bấm khung ảnh để kéo, phóng; layout khóa hiện hình thu nhỏ kèm số ảnh còn thiếu; đổi bề rộng
 preview theo sáu mốc 384, 768, 1024, 1280, 1440, 1920.
 

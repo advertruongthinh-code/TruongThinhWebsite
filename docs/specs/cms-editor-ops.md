@@ -19,7 +19,7 @@ Phần vận hành của [editor](cms-editor.md): xem nội dung đã lên stagi
 trước, thùng rác, nhật ký, tài khoản và cảnh báo cho owner. Quyền, trạng thái và lệnh thuộc [CMS R2 tới R6](cms.md);
 đường dựng thuộc [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci). Spec này định giao diện, thứ tự gọi lệnh và
 hợp đồng của chức năng "Phát hành". Mọi thao tác ở đây là lệnh chạy bằng code cố định; không bước nào cần agent hay
-AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`, từ owner 2026-11-28 mở bằng nút Tài khoản ở đáy mép trái thành tab trong workspace, [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)). Trang tạm `/admin/status.html` của phần 1 bị thay bằng các
+AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`, mở thành tab trong workspace; owner 2026-11-29 chuyển nó thành phần Tài khoản của panel Cài đặt, chưa có code, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Trang tạm `/admin/status.html` của phần 1 bị thay bằng các
 panel này.
 
 ## Hành vi
@@ -149,11 +149,11 @@ Then mọi dòng mang email của nhân viên đó, không có bộ lọc theo n
 
 ### R6. Tài khoản
 
-Chỉ owner mở được panel Tài khoản (đọc `account-list`): email, vai trò, trạng thái, lần sửa cuối. "Thêm tài khoản" nhận
-email Google và vai trò rồi gọi `account-add`; mỗi dòng có "Đổi vai trò" và "Khóa" hoặc "Mở lại" (`account-update`).
+Chỉ owner thấy phần Tài khoản của panel Cài đặt ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục); đọc `account-list`): email, vai trò, trạng thái, lần sửa cuối. "Thêm tài khoản" nhận
+email và vai trò rồi gọi `account-add`; mỗi dòng có "Đổi vai trò", "Khóa" hoặc "Mở lại" (`account-update`) và "Đăng xuất người này khỏi mọi máy" (`account-signout`, không khóa tài khoản; `revokePending` thì dòng ghi "Chưa thu hồi ở Cloudflare, đang thử lại", [tài khoản CMS R2](cms-account.md#r2-đá-phiên)).
 502 (API Access lỗi) thì ghi "Chưa đổi được quyền đăng nhập, thử lại sau", danh sách không đổi. `accessSynced: false`
 sau khi khóa thì dòng đó ghi "Đã khóa trong CMS, chưa gỡ được khỏi đăng nhập" kèm "Thử lại". 409 owner cuối thì ghi
-"Phải còn ít nhất một owner đang mở." Email chỉ nằm trong bảng `accounts`, các cột `created_by`, `updated_by` và nhật ký; panel Nội dung hiện email người sửa cuối trên mỗi dòng ([editor R2](cms-editor.md#r2-panel-nội-dung), owner 2026-11-28).
+"Phải còn ít nhất một owner đang mở." Email chỉ nằm trong bảng `accounts`, `account_session`, `account_prefs`, `drafts`, các cột `created_by`, `updated_by` của `accounts` và `records`, `versions.saved_by` và nhật ký; panel Nội dung hiện email người sửa cuối trên mỗi dòng ([editor R2](cms-editor.md#r2-panel-nội-dung), owner 2026-11-28).
 
 ```gherkin
 Given chỉ còn một owner đang mở
