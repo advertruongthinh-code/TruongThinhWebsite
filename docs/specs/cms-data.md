@@ -13,7 +13,7 @@ tests:
   - tests/tooling/deploy-marker.test.mjs
   - tests/worker/schema.test.mjs
 notion: https://app.notion.com/p/420332849a0e81c9adfcf363d96fcde5
-updated: 2026-11-23
+updated: 2026-11-29
 ---
 
 # Dữ liệu và đường xuất bản của CMS
@@ -37,7 +37,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 | Bảng | Khóa chính | Cột |
 | --- | --- | --- |
 | `accounts` | `email` (chữ thường) | `role` (`owner`, `staff`), `status` (`active`, `locked`), `created_at`, `created_by`, `updated_at`, `updated_by` |
-| `records` | `type`, `id` | `status` (`draft`, `published`, `trashed`), `prev_status`, `version`, `live_version`, `pending`, `position`, `name`, `slug_vi`, `slug_en`, `data` (JSON), `write_id`, `created_at`, `created_by`, `updated_at`, `updated_by`, `trashed_at`, `en_missing` (1 khi thiếu trường EN bắt buộc) |
+| `records` | `type`, `id` | `status` (`draft`, `published`, `trashed`), `prev_status`, `version`, `live_version`, `pending`, `position`, `name`, `slug_vi`, `slug_en`, `data` (JSON), `write_id`, `created_at`, `created_by`, `updated_at`, `updated_by`, `trashed_at`, `en_missing` (không còn đọc, ghi từ 2026-11-29; chờ gỡ ở PR riêng sau khi Worker mới live) |
 | `versions` | `type`, `id`, `version` | `status`, `data`, `saved_at`, `saved_by` |
 | `variants` | `key` (32 ký tự hex) | `media_id`, `crop` (`x,y,w,h`), `status` (`pending`, `ready`, `error`), `error` (lý do: `timeout`, `size`), `run_id`, `created_at`, `settled_at` |
 | `record_media` | `type`, `id`, `media_id`, `variant_key` | Media và biến thể mà phiên bản mới nhất của bản ghi dùng |
@@ -54,7 +54,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 ([editor R6](cms-editor.md#r6-trang-chuẩn)). Phần 1 mở `media`, `news`, `project`, `advertising-card`, `hero-slide`,
 `home-projects`, `menu`; ba kiểu còn lại mở ở phần 2: `page-copy` ở task E6, `contact` ở task E7, `client-logo` ở task E8 (lệnh upload SVG ở PR Worker của E8).
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
-(tới khi phần 2 mở EN không bắt buộc theo [nội dung CMS R2](cms-content.md)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
+([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
 các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409. `save` ghi bằng một câu
 `UPDATE ... WHERE version = ?`; mọi câu khác của cùng `batch` chỉ chạy khi câu đó đã ghi (so `write_id`).
 `live_version` là phiên bản `published` gần nhất có đủ biến thể; `pending` là số biến thể của phiên bản mới nhất chưa
@@ -222,8 +222,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 lệnh thành công nằm trong cùng `batch` với câu ghi dữ liệu; lệnh bị từ chối do `Origin`, `Content-Type`, rate limit,
 vai trò hoặc lỗi 4xx cũng có một dòng; ngoại lệ: lệnh có cờ `quiet` (`prefs-set`, `presence`, `draft-put`, `draft-delete`) không có dòng khi thành công hay bị 429, còn 409 `stale` và 401 `signed-out` không bao giờ có dòng. Mọi lệnh trả 401 `signed-out` khi JWT cấp trước mốc đá phiên, và lệnh POST trả 409 `moved` khi nơi khác của cùng tài khoản đang giữ ([tài khoản CMS](cms-account.md)). `upload-media` có thêm hạn mức 20 lần mỗi 60 giây. Lệnh xóa giữ luật cả bộ:
 `home-projects` còn từ 3 công trình, mỗi trang còn ít nhất một slide hero `published`. Khóa tài khoản ghi D1 trước rồi
-mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả `enMissing` từ cột `records.en_missing` (Worker tính
-lúc lưu), `variantError`, `slugVi` khi có, `published` (ngày đăng của News) và `product` (sản phẩm chính của card Advertising) cho panel Nội dung của editor, và với bản ghi trong thùng rác thì `trashedBy`, `trashedAt` (`trash` ghi `updated_by`,
+mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả `variantError`, `slugVi` khi có, `published` (ngày đăng của News) và `product` (sản phẩm chính của card Advertising) cho panel Nội dung của editor, và với bản ghi trong thùng rác thì `trashedBy`, `trashedAt` (`trash` ghi `updated_by`,
 `trashed_at`, nên không cần đọc nhật ký); `audit-log` lọc theo `email`, `command`. `reorder` ghi mọi `position` bằng một câu
 `UPDATE` (nguyên tử, không giới hạn số câu của D1; câu đó kiểm lại tập id nên tập đổi giữa lúc đọc và ghi thì 409, không ghi
 gì), không tăng `version`; khi tập có bản ghi `published` thì đặt `build_wanted` và ghi `settings.last_save_at` để
@@ -263,7 +262,7 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 Chưa có code. Phần 1, owner duyệt từng gate: chặng A (chuẩn bị trong repo, không chạm Cloudflare), Storage,
 Publishing, Public projection như [CMS](cms.md#gate-còn-mở). Trong cả phần 1 site vẫn dựng từ repo; Public projection
 chỉ bật dựng từ bản chụp để so khớp và diễn tập rollback rồi tắt lại. Phần 2 có plan riêng sau khi viết lại
-[spec editor](cms-editor.md): build đọc ảnh R2 và card Advertising từ file chiếu, EN không bắt buộc, logo khách hàng,
+[spec editor](cms-editor.md): build đọc ảnh R2 và card Advertising từ file chiếu, logo khách hàng,
 `contact`, `page-copy`, kiểm tỷ lệ khung crop, editor; task cuối của phần 2 seed lại D1, đặt `cms_live` và bật hẳn.
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.
 

@@ -4,7 +4,6 @@ import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs"
 import { renderBlockPage, PROJECT_TYPES, pageHref, KINDS } from "../../scripts/site/block-pages.mjs";
 import { localeHtml } from "../../scripts/site/lib-pure.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
-import { enMissing } from "./contract.mjs";
 import { materialize, mediaRefs } from "./media-ref.mjs";
 
 const VARIANT_SRC = /^\/v\/([0-9a-f]{32})\//;
@@ -36,11 +35,10 @@ export function previewSrcs(type, data, { mediaOrigin = "", ready = new Set() } 
 }
 
 // The context renderBlockPage reads (blockContext of the build): published News and projects from the `context` command, the open
-// page added or replaced by its draft, the lists the links resolve against, and the contact record. noEn like the build (K3).
+// page added or replaced by its draft, the lists the links resolve against, and the contact record.
 export function previewContext({ news, projects }, contact, type, page, { editor = false, srcs } = {}) {
   const prepare = (rowType) => (row) => {
     const copy = previewSrcs(rowType, structuredClone(row), srcs);
-    if (enMissing(rowType, copy).length) copy.noEn = true;
     return [copy.id, copy];
   };
   const maps = { news: new Map(news.map(prepare("news"))), projects: new Map(projects.map(prepare("project"))) };

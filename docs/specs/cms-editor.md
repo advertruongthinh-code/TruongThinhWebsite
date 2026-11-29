@@ -14,7 +14,7 @@ tests:
   - tests/cms/errors-vi.test.mjs
   - tests/tooling/admin-output.test.mjs
 notion: https://app.notion.com/p/420332849a0e81ffb9e4e85372f1a0f7
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # CMS editor
@@ -69,16 +69,15 @@ Panel xếp bản ghi theo nhóm; mỗi nhóm đọc bằng lệnh `list` của 
 | Card Advertising, theo cụm rồi sản phẩm | `advertising-card` | Có | Kéo thả trong một sản phẩm |
 | Menu và liên hệ | `menu`, `contact` | Không | Không |
 
-Mỗi dòng ghi tên, email người sửa cuối (owner 2026-11-28) và giờ sửa, và các nhãn: "Nháp" (`draft`), "Đang xử lý media" (`pending > 0`), "Lỗi media" (có biến thể `error`), "Thiếu EN" ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)), "Chưa lưu" (có nháp trên máy này). Ô tìm lọc theo tên, bỏ dấu; bộ lọc: Tất cả, Nháp, Thiếu EN, Có lỗi. Bấm một dòng mở bản ghi đó trong workspace theo [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (một lần bấm là tab tạm, bấm đúp là tab giữ); Thuộc tính theo tab đang chọn. Menu chuột phải của dòng: "Mở trên staging", "Đưa vào thùng rác" ([editor vận hành R4](cms-editor-ops.md#r4-thùng-rác)).
+Mỗi dòng ghi tên, email người sửa cuối (owner 2026-11-28) và giờ sửa, và các nhãn: "Nháp" (`draft`), "Đang xử lý media" (`pending > 0`), "Lỗi media" (có biến thể `error`), "Chưa lưu" (có nháp trên máy này). Không có nhãn hay bộ lọc "Thiếu EN": EN bắt buộc ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ), owner 2026-11-29), bài thiếu EN là "Nháp". Ô tìm lọc theo tên, bỏ dấu; bộ lọc: Tất cả, Nháp, Có lỗi. Bấm một dòng mở bản ghi đó trong workspace theo [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (một lần bấm là tab tạm, bấm đúp là tab giữ); Thuộc tính theo tab đang chọn. Menu chuột phải của dòng: "Mở trên staging", "Đưa vào thùng rác" ([editor vận hành R4](cms-editor-ops.md#r4-thùng-rác)).
 
 Tạo mới mở một hộp thoại: tên tiếng Việt (bắt buộc) và các trường phân loại bắt buộc của kiểu (News: nhóm; công trình: mảng và loại; card: sản phẩm chính). `id` và slug VI tự sinh từ tên (chữ thường, bỏ dấu, nối bằng gạch ngang), sửa được trong hộp thoại; `id` không đổi sau khi tạo. Bấm "Tạo" gọi `create`, mở bản ghi mới ở trạng thái Nháp; 409 thì hộp thoại ghi "Tên định danh này đã có, đổi tên khác." và giữ nguyên dữ liệu đã gõ.
 
 Kéo thả đổi thứ tự gọi lệnh `reorder` với toàn bộ danh sách id theo thứ tự mới; 409 (danh sách đã đổi ở máy khác) thì tải lại nhóm và báo "Danh sách vừa đổi, xếp lại giúp."
 
 ```gherkin
-Given nhóm News có một bài thiếu description.en
-When chọn bộ lọc "Thiếu EN"
-Then chỉ bài đó hiện, kèm nhãn "Thiếu EN"
+Given panel Nội dung đang mở
+Then bộ lọc là Tất cả, Nháp, Có lỗi
 When bấm Tạo, gõ tên "Chọn màu gỗ cho phòng ngủ", chọn nhóm rồi bấm Tạo
 Then bài mới có id "chon-mau-go-cho-phong-ngu", nhãn "Nháp" và mở ở Xem trước
 ```
@@ -93,7 +92,7 @@ Khung xem trước là một `iframe` cùng origin, chạy cùng CSS, JS và mot
 | Trang chuẩn | HTML đã dựng của trang, cộng hàm `fillSlots` mà build dùng (R6) |
 | Lưới và trang card Advertising | Bản xem trước `advertising.html` với catalog vá từ dữ liệu card đang sửa, như bản hiện có |
 
-Điều khiển nằm trên toolbar của panel ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)). Thanh cỡ có đúng sáu mốc 384, 768, 1024, 1280, 1440, 1920 (owner 2026-11-15); ô bề rộng tự do và các preset cũ bỏ. Khung lớn hơn panel thì mặc định thu nhỏ vừa khung bằng `transform: scale`; zoom 25 tới 200% và "Vừa khung" theo dock R6. Mỗi nhóm của workspace giữ mốc cỡ, ngôn ngữ, zoom riêng. Đổi mốc tải lại iframe (runtime của site chỉ dựng đúng lúc tải trang) rồi cuộn lại chỗ đang chọn. Mọi thay đổi dựng lại HTML trong iframe sau 250 ms kể từ thay đổi cuối và giữ vị trí cuộn (sửa chữ tại chỗ không dựng lại: E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản ghi chưa đủ EN thì nút English mờ kèm "Bài chưa có bản tiếng Anh". "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
+Điều khiển nằm trên toolbar của panel ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)). Thanh cỡ có đúng sáu mốc 384, 768, 1024, 1280, 1440, 1920 (owner 2026-11-15); ô bề rộng tự do và các preset cũ bỏ. Khung lớn hơn panel thì mặc định thu nhỏ vừa khung bằng `transform: scale`; zoom 25 tới 200% và "Vừa khung" theo dock R6. Mỗi nhóm của workspace giữ mốc cỡ, ngôn ngữ, zoom riêng. Đổi mốc tải lại iframe (runtime của site chỉ dựng đúng lúc tải trang) rồi cuộn lại chỗ đang chọn. Mọi thay đổi dựng lại HTML trong iframe sau 250 ms kể từ thay đổi cuối và giữ vị trí cuộn (sửa chữ tại chỗ không dựng lại: E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
 
 Media chưa có biến thể hiện bằng bản gốc qua lệnh `media-file`, với vùng crop áp bằng CSS, và góc khung ghi "bản xem trước". Lưới card trong preview xếp như PC và tablet ở mọi mốc; thứ tự dựng sẵn của điện thoại chỉ có ở lần dựng thật.
 
@@ -118,7 +117,7 @@ Hình thu nhỏ của mỗi layout là một trang đứng thu nhỏ đọc từ
 
 Trên preview: bấm một chữ để sửa tại chỗ (R5); bấm một khung media để mở khung crop ([editor media R4](cms-editor-media.md#r4-khung-crop)); kéo một media từ tab Media của bài thả vào một khung để đổi media của khung đó (hai media đổi chỗ cho nhau trong danh sách). Khối `facts-grid` sửa từng ô nhãn và giá trị tại chỗ.
 
-Panel Còn thiếu (mép dưới, tên tab kèm số mục, từ I1) chạy `shapeErrors` và `fullErrors` của `src/cms/contract.mjs` ngay trong trình duyệt sau mỗi thay đổi; mỗi dòng ghi lỗi bằng tiếng Việt và bấm vào thì chọn đúng chỗ trên preview hoặc đúng trường. Đổi slug của bài đã `published` hiện ghi chú "Link cũ sẽ tự chuyển sang link mới."
+Panel Còn thiếu (mép dưới, tên tab kèm số mục, từ I1) chạy `shapeErrors` và `fullErrors` của `src/cms/contract.mjs` ngay trong trình duyệt sau mỗi thay đổi; mỗi dòng ghi lỗi bằng tiếng Việt và bấm vào thì chọn đúng chỗ trên preview hoặc đúng trường. Trường chữ, link, alt còn trống hiện thành chip đầu panel, sau nhãn "Còn trống:", mỗi trường một chip ghi ngôn ngữ và chỗ, ví dụ "EN: Tên", "EN: Mô tả", "EN: Link", "VI: Khối 4, chữ", "EN: Khối 3 mục 2, tiêu đề", "EN: Alt ảnh" (owner 2026-11-29); chip EN màu tím, chip VI màu vàng; bấm chip chọn chỗ đó như một dòng. Lỗi khác vẫn là dòng. Đổi slug của bài đã `published` hiện ghi chú "Link cũ sẽ tự chuyển sang link mới."
 
 ```gherkin
 Given bài News có 5 media, đang ở layout "2 tới 5 ảnh"
@@ -265,10 +264,10 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | --- | --- |
 | R8 | `tests/admin/editor.e2e.mjs`: lưu 400 giữ nháp và chỉ gửi `mediaId`, `crop`; 409 version với hộp thoại và "Giữ bản của tôi"; mất mạng giữ nháp; panel Nháp và tải lại; `tests/cms/draft-session.test.mjs` (bảng R8, hoàn tác gộp, nháp cũ) |
 | R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, hai ngôn ngữ); e2e: sáu mốc, chữ chưa lưu còn sau khi đổi mốc. Còn cần: bốn trang chuẩn và card (E17, E18) |
-| R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
+| R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
 | R5 | cần: đơn vị `inlineMarks` (từng dấu, thoát HTML, dán chữ thuần) |
 | R6, R7 | cần: đơn vị `fillSlots`; test mọi `data-slot` duy nhất trong trang; e2e luật 6 mục menu và ảnh hero cuối |
-| R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, menu Bảng theo vai, lọc Thiếu EN, tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px; `tests/admin/slug.test.mjs` |
+| R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, menu Bảng theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px; `tests/admin/slug.test.mjs` |
 | R10 | `tests/admin/theme.test.mjs` (chọn, lưu, theo hệ thống, lưu trữ lỗi); `tests/admin/editor.e2e.mjs` (nhãn nút, màu và dock đổi, giữ sau tải lại) |
 | R9 | `tests/tooling/admin-output.test.mjs` (output public không có admin; editor ở gốc, `/admin/` chuyển về `/`; `admin/lib` chỉ có module thuần; không `sw.js`); `tests/admin/editor.e2e.mjs` (301 của `/admin/` trên Worker local) |
 

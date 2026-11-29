@@ -19,8 +19,7 @@ const desktopMarker = /( *)<!-- desktop-nav -->/;
 const DESKTOP_GROUPS = 4;
 
 // A VI-to-EN route that only changes the prefix is swapped by the runtime itself; a different slug needs data-en-href.
-// viOnly: a project without EN (cms-content R2) shows in the VI menu only; localeHtml drops it from EN pages.
-const option = ({ vi, en, label, viOnly = false }) => `<a class="menu-option" ${hrefAttrs(vi, viOnly ? undefined : en)}${viOnly ? " data-vi-only" : ""} data-en="${escapeHtml(label.en ?? "")}">${escapeHtml(label.vi)}</a>`;
+const option = ({ vi, en, label }) => `<a class="menu-option" ${hrefAttrs(vi, en)} data-en="${escapeHtml(label.en ?? "")}">${escapeHtml(label.vi)}</a>`;
 // Outside links (https, contact channels) open in a new tab; a contact channel without a link stays as a disabled item.
 const outside = (href, label) => {
   const en = label.en && label.en !== label.vi ? ` data-en="${escapeHtml(label.en)}"` : "";
@@ -39,7 +38,7 @@ const item = ({ label, link }, ctx) => {
   // A link whose target is gone (trashed project, unknown page) drops the item; the group stays.
   if (!target) return null;
   const record = recordOf(link, ctx);
-  return option({ vi: target.vi, en: target.en, label: label ?? record.title, viOnly: Boolean(record?.noEn) });
+  return option({ vi: target.vi, en: target.en, label: label ?? record.title });
 };
 
 const group = (number, { title, aria, link, items }, ctx) => {

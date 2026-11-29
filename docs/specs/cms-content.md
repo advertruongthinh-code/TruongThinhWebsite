@@ -7,7 +7,7 @@ source:
 tests:
   - tests/site/blocks.test.mjs
 notion: https://app.notion.com/p/419332849a0e816388dbd2395acd97d4
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # Nội dung CMS
@@ -48,16 +48,25 @@ Then lần dựng không chạy, admin báo đúng id bài và trường thiếu
 
 ### R2. Hai ngôn ngữ
 
-Mọi trường chữ có cặp VI và EN (`title.vi`, `title.en` hoặc `altVi`, `altEn` như file chiếu hiện tại). VI bắt buộc để
-lưu. Thiếu EN ở một trường bắt buộc thì bài vẫn lên bản VI; bản EN không sinh, không có `hreflang` en, link đổi ngôn ngữ
-của bài đó trỏ trang danh sách EN ([layout-library R4](layout-library.md#r4-dữ-liệu-và-render-tĩnh)). Admin hiện bài thiếu
-EN trong một danh sách riêng. Chỉ News và công trình được thiếu EN; card Advertising, slide hero và alt của media vẫn
-cần đủ EN mới lên site; slot của trang chuẩn để trống EN thì bản EN hiện chữ VI (owner 2026-11-23). Định dạng chữ theo R8; không nhận HTML, CSS hay script thô.
+Mọi trường chữ có cặp VI và EN (`title.vi`, `title.en` hoặc `altVi`, `altEn` như file chiếu hiện tại), và mọi thứ
+lên site có đủ cả hai (owner 2026-11-29, đảo rule 2026-11-23). Trường chữ thiếu VI hoặc EN là trường bắt buộc còn thiếu
+([CMS R4](cms.md#r4-phiên-bản-xung-đột-và-nhật-ký)): bản ghi lưu được dạng `draft`, không đăng được; bản đã `published` mà
+sửa xóa EN thì `save` trả 400. `page-copy`, `menu`, `contact` không có `draft`, nên slot chữ của trang chuẩn có VI mà
+trống EN (hay ngược lại) trả 400; slot trống cả hai vẫn hiện chữ giữ chỗ ([editor R6](cms-editor.md#r6-trang-chuẩn)).
+Bản dựng không còn đường chỉ có VI: mỗi bài có cả trang VI và EN, bản EN không bao giờ lấy chữ VI thay; dữ liệu thiếu EN
+(file sửa tay) làm lần dựng dừng. Panel Còn thiếu ghi từng trường trống bằng chip ([editor R4](cms-editor.md#r4-soạn-bài-news-và-công-trình)).
+CMS không dịch tự động. Định dạng chữ theo R8; không nhận HTML, CSS hay script thô.
 
 ```gherkin
-Given bài news có đủ VI, thiếu description.en
+Given bài news đã đăng
+When người soạn xóa description.en rồi lưu
+Then save trả 400, bài giữ bản đã đăng
+Given bài news nháp thiếu title.en
 When lưu bài
-Then /news/<slugVi>/ lên ở lần dựng sau, /en/news/<slugEn>/ không sinh và sitemap không có URL EN của bài
+Then bài vẫn là nháp, panel Còn thiếu có chip "EN: Tên"
+Given slot hero.title của Trang chủ có VI, trống EN
+When lưu page-copy home
+Then save trả 400
 ```
 
 ### R3. Media
@@ -66,7 +75,7 @@ Media là một bản ghi riêng, nội dung tham chiếu theo `mediaId`; một 
 trang công trình và News nhận cả ảnh lẫn video, nên gọi chung là chỗ media (owner 2026-11-15; tên khối ở R5).
 
 - `kind`: `image` hoặc `video`. Ảnh có `width`, `height` thật. Video có `posterId` trỏ một ảnh, cùng tỷ lệ với video.
-- Alt: `altVi` bắt buộc, `altEn` theo R2; tả đúng thứ trong media, không trùng alt cùng ngôn ngữ trong một card
+- Alt: `altVi`, `altEn` bắt buộc (R2); tả đúng thứ trong media, không trùng alt cùng ngôn ngữ trong một card
   ([media-seo R3](media-seo.md#r3-alt-và-tên-file-của-từng-media)); gợi ý tự động để sau bản đầu (R9).
 - Khung: mỗi chỗ media có khung tỷ lệ khóa theo [layout-library R7](layout-library.md#r7-khung-ảnh-cố-định-từng-khối); người
   soạn kéo, phóng ảnh đều trong khung, CMS lưu vùng crop cùng bản gốc, lần dựng cắt biến thể theo vùng đó.
@@ -257,6 +266,7 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 | R | Test hoặc command |
 | --- | --- |
 | R1, R2, R5 | validator dùng chung trên fixture và bản chụp ([test không phụ thuộc nội dung](content-independent-tests.md)); cần thêm: layout khóa theo số media |
+| R2 | `tests/worker/records.test.mjs` (bản đã đăng xóa EN trả 400, nháp thiếu EN giữ `draft` rồi đăng khi đủ, slot `page-copy` trống EN trả 400); `tests/site/slots.test.mjs` (slot trống EN dừng lần dựng); `tests/cms/errors-vi.test.mjs` (chip) |
 | R3 | `pnpm qa:worker:security` (WebP, SVG an toàn); cần thêm: loại, cỡ, poster, alt trùng, orphan, crop |
 | R4 | `media-contract.mjs` hiện tại; cần thêm: card công trình từ 2 media, media thuộc trang |
 | R6, R7, R8 | chưa có; cần: placeholder slot, 6 mục menu, CTA đọc một nguồn, bộ kiểm chữ |

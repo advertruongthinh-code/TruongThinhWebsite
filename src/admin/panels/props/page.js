@@ -225,8 +225,15 @@ export function mountPageProps(root, { missingRoot, onCount, reveal }) {
   function missingList() {
     if (!isPage()) return h("p", { className: "note" }, "Loại này chưa có kiểm tra còn thiếu.");
     if (!problems.length) return h("p", { className: "note" }, "Đủ mục. Bài sẵn sàng để đăng.");
-    return h("ul", { className: "problems" }, ...problems.map((problem) => h("li", {}, h("button", { type: "button", className: "problem", onclick: () => jump(problem) },
-      problem.level === "shape" && h("b", {}, "Lỗi: "), problem.block !== null && `Khối ${problem.block + 1}: `, problem.text))));
+    // An empty VI or EN field is one chip naming it (cms-editor R4); the other problems stay one line each.
+    const chips = problems.filter((problem) => problem.chip);
+    const rows = problems.filter((problem) => !problem.chip);
+    return h("div", {},
+      chips.length > 0 && h("div", { className: "chips", role: "group", "aria-label": "Trường còn trống" },
+        h("span", { className: "chips__label" }, "Còn trống:"),
+        ...chips.map((problem) => h("button", { type: "button", className: `chip chip--${problem.chip.slice(0, 2).toLowerCase()}`, title: problem.text, onclick: () => jump(problem) }, problem.chip))),
+      rows.length > 0 && h("ul", { className: "problems" }, ...rows.map((problem) => h("li", {}, h("button", { type: "button", className: "problem", onclick: () => jump(problem) },
+        problem.level === "shape" && h("b", {}, "Lỗi: "), problem.block !== null && `Khối ${problem.block + 1}: `, problem.text)))));
   }
   function jump({ block, field }) {
     if (block !== null) selectBlock(block);

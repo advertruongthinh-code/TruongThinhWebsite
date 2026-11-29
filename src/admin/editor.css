@@ -172,7 +172,6 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .badge--draft { background: var(--warn-soft); color: var(--warn-text); }
 .badge--pending { background: var(--accent-soft); color: var(--accent-text); }
 .badge--error { background: var(--danger-soft); color: var(--danger); }
-.badge--en { background: var(--en-soft); color: var(--en-text); }
 .badge--unsaved { border-color: var(--warn-line); color: var(--warn-text); }
 .sub { margin: 2px 0 6px; }
 .sub__cluster { margin: 8px 8px 2px; color: var(--faint); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }

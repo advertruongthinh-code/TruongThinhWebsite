@@ -7,11 +7,9 @@ export const HOME_NEWS_MAX = 9;
 export const homeNewsSet = (news) => news.filter((post) => post.homeNews === true)
   .toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
 
-// Returns the error list: 3-9 posts in the set, each with EN (owner 2026-11-29: the set is shared by VI and EN).
+// Returns the error list: 3-9 posts in the set (owner 2026-11-29: the set is shared by VI and EN; every post has EN, cms-content R2).
 export function validateHomeNews(news) {
   const set = homeNewsSet(news);
-  const errors = set.length < HOME_NEWS_MIN || set.length > HOME_NEWS_MAX
+  return set.length < HOME_NEWS_MIN || set.length > HOME_NEWS_MAX
     ? [`home news: need ${HOME_NEWS_MIN}-${HOME_NEWS_MAX} posts with homeNews, got ${set.length}`] : [];
-  for (const post of set) if (post.noEn) errors.push(`home news: ${post.id} has no EN`);
-  return errors;
 }

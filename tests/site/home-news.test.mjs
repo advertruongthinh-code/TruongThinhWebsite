@@ -7,12 +7,11 @@ import { nextFreeIndex } from "../../src/site/home-news.mjs";
 const post = (id, extra = {}) => ({ id, published: `2026-11-${String(10 + Number(id.slice(1))).padStart(2, "0")}`, homeNews: true, ...extra });
 const posts = (count) => Array.from({ length: count }, (_, index) => post(`p${index}`));
 
-test("home News set: 3 to 9 posts, every post with EN (news R4)", () => {
+test("home News set: 3 to 9 posts (news R4)", () => {
   assert.deepEqual(validateHomeNews(posts(3)), []);
   assert.deepEqual(validateHomeNews(posts(HOME_NEWS_MAX)), []);
   assert.match(validateHomeNews(posts(2)).join(), /need 3-9 posts with homeNews, got 2/);
   assert.match(validateHomeNews(posts(10)).join(), /got 10/);
-  assert.match(validateHomeNews([...posts(3), post("p5", { noEn: true })]).join(), /p5 has no EN/);
   assert.deepEqual(validateHomeNews([...posts(3), { ...post("p7"), homeNews: false }]), [], "an unticked post is not in the set");
 });
 

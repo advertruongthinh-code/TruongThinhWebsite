@@ -94,18 +94,8 @@ try {
   assert.equal(await page.locator(".dock-account").getAttribute("title"), "admin@localhost");
   await shot(page, "1-mac-dinh");
 
-  // (c) R2 Gherkin: one News without description.en; filter "Thiếu EN" shows only it with the label.
-  const news = (await api(page, "list?type=news")).items[0];
-  const got = await api(page, `get?type=news&id=${news.id}`);
-  await api(page, "save", { type: "news", id: news.id, version: got.version, data: { ...got.data, description: { ...got.data.description, en: "" } } });
-  await page.reload();
-  await page.locator('.group[data-group="news"] .row').first().waitFor();
-  await page.locator(".seg", { hasText: "Thiếu EN" }).click();
-  assert.deepEqual(await rowNames(page, "news"), [news.name]);
-  assert.deepEqual(await rowNames(page, "projects"), []);
-  assert.equal(await page.locator('.group[data-group="news"] .badge').allTextContents().then((labels) => labels.join(",")), "Thiếu EN");
-  await shot(page, "2-loc-thieu-en");
-  await page.locator(".seg", { hasText: "Tất cả" }).click();
+  // (c) R2: EN is required (owner 2026-11-29), so there is no "Thiếu EN" filter.
+  assert.deepEqual(await page.locator(".content__tools .seg").allTextContents(), ["Tất cả", "Nháp", "Có lỗi"]);
 
   // Search ignores Vietnamese marks.
   await page.getByLabel("Tìm theo tên").fill("go soi");
@@ -276,17 +266,22 @@ try {
   const placements = JSON.stringify(saved.data).match(/"mediaId":"[^"]+"[^{}]*/g) ?? [];
   assert.ok(placements.length >= 6 && placements.every((text) => !/"src"|"width"|"altVi"/.test(text)), "placements are mediaId and crop only");
   // The Còn thiếu panel opens by itself in the bottom edge and names its count.
-  await page.locator(".panel--missing .problem").first().waitFor();
+  await page.locator(".panel--missing .chip").first().waitFor();
   assert.match(await page.locator('.dv-groupview[data-edge="bottom"] .dv-tab').first().textContent(), /^Còn thiếu \(\d+\)$/);
   await settle();
   await shot(page, "10-con-thieu");
-  // Fill the empty block, then a version conflict: someone else saved first, so the dialog names them and the draft survives.
-  const gaps = await page.locator(".problem", { hasText: "Chưa có chữ tiếng Việt" }).count();
+  // cms-editor R4: each empty field is one chip naming its language and place; a VI chip and an EN chip per empty block.
+  const chips = await page.locator(".panel--missing .chip").allTextContents();
+  assert.ok(chips.length >= 2 && chips.every((text) => /^(VI|EN): Khối \d+, chữ$/.test(text)), chips.join(" | "));
+  assert.equal(chips.filter((text) => text.startsWith("EN")).length, chips.filter((text) => text.startsWith("VI")).length);
+  // Fill the empty block from its EN chip, then a version conflict: someone else saved first, so the dialog names them and the draft survives.
+  const gaps = await page.locator(".chip--en").count();
   for (let index = 0; index < gaps; index += 1) {
-    await page.locator(".problem", { hasText: "Chưa có chữ tiếng Việt" }).first().click();
+    await page.locator(".chip--en").first().click();
     await page.locator(".block-fields textarea").nth(0).fill("Đoạn mới thêm.");
     await page.locator(".block-fields textarea").nth(1).fill("A new paragraph.");
   }
+  assert.equal(await page.locator(".panel--missing .chip").count(), 0);
   const current = await api(page, `get?type=news&id=${post.id}`);
   await api(page, "save", { type: "news", id: post.id, version: current.version, data: { ...current.data, description: { ...current.data.description, vi: `${current.data.description.vi} (người khác sửa)` } } });
   await page.click("#save");

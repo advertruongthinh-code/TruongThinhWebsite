@@ -166,7 +166,7 @@ test("Projects SEO: every filter page has its own title and a meta of at most 15
   assert.equal(new Set(pages.map(({ filter }) => filter.name.vi)).size, pages.length, "one keyword per page");
   assert.ok(projects.every((project) => project.seoTitle?.vi && project.seoTitle.en), "every project has seoTitle");
   assert.equal(new Set(projects.map((project) => project.seoTitle.vi)).size, projects.length, "seoTitle unique");
-  assert.deepEqual(kindFieldErrors("projects", { id: "x", slugVi: "x", slugEn: "x", sector: "commercial", type: "van-phong", seoTitle: { vi: "a" } }, "p"), ["p: seoTitle phải có vi và en"]);
+  assert.deepEqual(kindFieldErrors("projects", { id: "x", slugVi: "x", slugEn: "x", sector: "commercial", type: "van-phong", seoTitle: { vi: "a" } }, "p"), ["p.seoTitle: missing EN text"]);
   assert.deepEqual(RENAMED_FILTER_SLUGS, { "homestay-hotel": "homestay-khach-san", "cafe-nha-hang": "quan-cafe" });
   assert.match(renderRedirectPage("/projects/homestay-khach-san/"), /<meta http-equiv="refresh" content="0; url=\/projects\/homestay-khach-san\/">/);
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS, ADVERTISING_PAGES } from "../../src/site/advertising-products/catalog.mjs";
@@ -14,7 +14,7 @@ import { PUBLIC_ORIGIN } from "../../scripts/site/lib.mjs";
 test("static hosting gets the same localized HTML as the preview server", async () => {
   // 22 fixed routes (EN mobile-retail becomes a cluster page) plus two locales of each cluster page, product, card, project, News article, the News list page, and each moved path (legacyRedirects).
   const { projects, news } = loadBlockContent(fileURLToPath(new URL("../../src/site/", import.meta.url)));
-  assert.equal(ROUTES.size, 21 + (ADVERTISING_PAGES.length + ADVERTISING_CARDS.length + projects.length + news.length + projectListPages(projects).length) * 2 + newsListPages(news, "vi").length + newsListPages(news, "en").length - news.filter((post) => post.noEn).length - projects.filter((project) => project.noEn).length + legacyRedirects({ projects, news }).length);
+  assert.equal(ROUTES.size, 21 + (ADVERTISING_PAGES.length + ADVERTISING_CARDS.length + projects.length + news.length + projectListPages(projects).length) * 2 + newsListPages(news, "vi").length + newsListPages(news, "en").length + legacyRedirects({ projects, news }).length);
   for (const [route, source] of ROUTES) {
     const locale = route.startsWith("/en/") ? "en" : "vi";
     const original = await readFile(new URL(`../../.site-output/${source}`, import.meta.url), "utf8");
@@ -78,4 +78,14 @@ test("redirectsFile stops the build above 1,900 lines", () => {
   const base = redirectsFile(content).split("\n").length - 1;
   assert.doesNotThrow(() => redirectsFile(content, fill(1900 - base)));
   assert.throws(() => redirectsFile(content, fill(1901 - base)), /_redirects has 1901 lines, limit 1900/);
+});
+
+test("no VI-only path is left in the site, build or CMS code (bilingual plan QĐ5, owner 2026-11-29)", async () => {
+  for (const dir of ["src", "scripts"]) {
+    for (const entry of await readdir(new URL(`../../${dir}/`, import.meta.url), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.(m?js|cjs|html|css)$/.test(entry.name)) continue;
+      const path = `${entry.parentPath}/${entry.name}`;
+      assert.ok(!/\bnoEn\b|data-vi-only|bilingualPicks/.test(await readFile(path, "utf8")), `${path} still has a VI-only path`);
+    }
+  }
 });
