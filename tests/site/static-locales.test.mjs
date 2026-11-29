@@ -134,10 +134,19 @@ const PROPER_NOUNS = [
   "bánh mì", "chè", "Tết", "café", "cafés",
 ].map((phrase) => phrase.replace(/\s+/g, " ")).sort((left, right) => right.length - left.length);
 const allowedRemoved = (text) => PROPER_NOUNS.reduce((rest, phrase) => rest.replace(new RegExp(`(?<![\\p{L}])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "giu"), " "), text.replace(/\s+/g, " "));
-// Words with Vietnamese letters that are not sign text glossed within the next four words by "(EN meaning)".
+// Words with Vietnamese letters that are not sign text glossed by "(EN meaning)": the gloss comes within the next four words and
+// every word before it is still sign text (Vietnamese letters or a capital), so "gỗ for cafés (...)" is not glossed.
+const isSignWord = (word) => VIETNAMESE.test(word) || /^\p{Lu}/u.test(word);
+const glossed = (words, index) => {
+  for (const next of words.slice(index + 1, index + 5)) {
+    if (next.startsWith("(")) return true;
+    if (!isSignWord(next)) return false;
+  }
+  return false;
+};
 const strayWords = (text) => {
   const words = allowedRemoved(text).split(" ");
-  return words.filter((word, index) => VIETNAMESE.test(word) && !words.slice(index + 1, index + 5).some((next) => next.startsWith("(")));
+  return words.filter((word, index) => VIETNAMESE.test(word) && !glossed(words, index));
 };
 const pageTexts = (html) => {
   const texts = [];
@@ -175,4 +184,6 @@ test("every page keeps one JSON-LD per locale: none left marked, an EN page's JS
 test("strayWords allows proper nouns and glossed sign text, flags plain Vietnamese", () => {
   assert.deepEqual(strayWords("Lightbox reading CÀ PHÊ PHỐ CŨ (Old Town Coffee) for a bánh mì café in Bến Tre, Trường Thịnh"), []);
   assert.deepEqual(strayWords("Kiosk gỗ for cafés"), ["gỗ"]);
+  assert.deepEqual(strayWords("Kiosk gỗ for cafés (wood)"), ["gỗ"]);
+  assert.deepEqual(strayWords("Lễ Vu Quy (bride's send-off ceremony) wedding arch, lotus neon reading Thư giãn (Relax)"), []);
 });
