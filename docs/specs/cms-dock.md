@@ -20,13 +20,13 @@ module enterprise. Dock, panel và bố cục mặc định thuộc [editor R1](
 
 Owner 2026-11-28 (phỏng vấn, card trong frontmatter): CMS theo triết lý của một IDE, học VS Code, cả giao diện và cách
 vận hành. Vùng giữa là workspace chứa trang đang sửa như tab code trong IDE; mọi panel khác nằm ở các nhóm mép như
-sidebar và panel dưới của VS Code. Không thêm phím tắt cho mép (owner 2026-11-28).
+sidebar và panel dưới của VS Code. Phím tắt, kể cả phím thu mở mép, theo [tài khoản CMS R6](cms-account.md#r6-phím-tắt) (owner 2026-11-29); tách panel chính ra cửa sổ riêng và bố cục có tên theo [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục).
 
 ## Hành vi
 
 ### R1. Ghim tab
 
-Chuột phải tab chọn "Ghim tab" (hoặc Ctrl+Shift+Enter với tab đang mở). Tab ghim đứng đầu nhóm, nút đóng
+Chuột phải tab chọn "Ghim tab" (hoặc Ctrl+Shift+Enter với tab đang mở, [bảng phím](cms-account.md#r6-phím-tắt)). Tab ghim đứng đầu nhóm, nút đóng
 thành biểu tượng ghim (bấm để bỏ ghim); tab thường kéo lên trước khối ghim bị đẩy về sau. Trạng thái nằm trong
 `params.pinned` nên lưu cùng bố cục. Chỉ tab trong workspace ghim được; tab ở nhóm mép không có ghim.
 
@@ -36,12 +36,12 @@ Dock có đúng hai loại vùng (owner 2026-11-28):
 
 | Vùng | Chứa | Chia, kéo |
 | --- | --- | --- |
-| Workspace (một vùng duy nhất ở giữa) | Tab xem trước bản ghi ([R5](#r5-tab-bản-ghi-trong-workspace)) và tab Tài khoản | Chia thành nhiều nhóm con như Dockview: kéo tab ra cạnh một nhóm, hoặc chuột phải tab chọn "Chia phải", "Chia dưới" |
-| Nhóm mép trái, phải, dưới | Mọi panel còn lại: Nội dung, Media, Thuộc tính, Nháp, Còn thiếu, Trạng thái, Nhật ký, Thùng rác | Không chia trong mép: mỗi mép là một dãy tab, mỗi lúc hiện một panel. Kéo tab để đổi thứ tự trong mép hoặc chuyển sang mép khác |
+| Workspace (một vùng duy nhất ở giữa) | Panel chính: tab xem trước bản ghi ([R5](#r5-tab-bản-ghi-trong-workspace)) và Cài đặt | Chia thành nhiều nhóm con như Dockview: kéo tab ra cạnh một nhóm, hoặc chuột phải tab chọn "Chia phải", "Chia dưới" |
+| Nhóm mép trái, phải, dưới | Panel phụ: Nội dung, Media, Thuộc tính, Nháp, Còn thiếu, Trạng thái, Nhật ký, Thùng rác; không có nút đóng và không có "Đóng tab" ở menu chuột phải (owner 2026-11-29) | Không chia trong mép: mỗi mép là một dãy tab, mỗi lúc hiện một panel. Kéo tab để đổi thứ tự trong mép hoặc chuyển sang mép khác |
 
 - Panel của nhóm mép không thả được vào workspace; tab của workspace không thả được vào nhóm mép. Khi kéo, chỉ những chỗ thả hợp lệ sáng lên.
 - Tab ở mép trái, phải chỉ có icon (rê chuột hiện tên trong `title`, có `aria-label`); tab ở mép dưới là chữ. Kéo một panel từ mép bên xuống mép dưới thì tab đổi sang chữ và ngược lại.
-- Nhóm mép rỗng không chiếm chỗ; dải icon trái luôn còn vì có nút Tài khoản ([editor R1](cms-editor.md#r1-khung-làm-việc)).
+- Nhóm mép rỗng không chiếm chỗ; dải icon trái luôn còn vì có nút bánh răng và nút Đăng xuất ([editor R1](cms-editor.md#r1-khung-làm-việc)); Ctrl+B thu mép trái, không ẩn dải icon.
 - Nhóm con của workspace tối thiểu 320px rộng, 200px cao; kéo đường chia không cho nhỏ hơn. Đóng tab cuối của một nhóm con thì nhóm đó gộp vào nhóm bên cạnh.
 
 ```gherkin
@@ -55,8 +55,7 @@ Then Media thành tab chữ "Media" ở mép dưới, mép trái còn tab icon N
 ### R3. Mở, thu và đổi cỡ nhóm mép
 
 Bấm một tab ở dải mép thì panel mở ra và đẩy workspace hẹp lại, như sidebar của VS Code; bấm lại tab đang mở thì
-nhóm thu về dải. Kiểu trượt đè lên lưới và nút "Tự ẩn" của bản trước bỏ (owner 2026-11-28 chọn đẩy). Mở panel từ menu
-Bảng cũng mở nhóm mép chứa nó.
+nhóm thu về dải. Kiểu trượt đè lên lưới và nút "Tự ẩn" của bản trước bỏ (owner 2026-11-28 chọn đẩy).
 
 | Ngưỡng | Giá trị |
 | --- | --- |
@@ -82,8 +81,8 @@ Then mép trái tự thu vì workspace sẽ dưới 320px
 ### R4. Lịch sử bố cục
 
 Mỗi thay đổi bố cục (thêm, đóng, di chuyển, ghim, chia, thu, mở nhóm mép, kéo đổi cỡ) là một bước, gộp thay
-đổi cách nhau dưới 400 ms, tối đa 25 bước; đổi tab hoặc nhóm đang chọn và đổi cỡ cửa sổ không tạo bước. Menu Bảng có
-"Hoàn tác bố cục" (Ctrl+Alt+Z), "Làm lại bố cục" (Ctrl+Alt+Y); khác nút Hoàn tác trên thanh trên (hoàn tác nội dung).
+đổi cách nhau dưới 400 ms, tối đa 25 bước; đổi tab hoặc nhóm đang chọn và đổi cỡ cửa sổ không tạo bước. Hoàn tác bố cục
+(Ctrl+Alt+Z), làm lại bố cục (Ctrl+Alt+Y) chỉ qua phím vì menu Bảng bị bỏ (owner 2026-11-29); khác nút Hoàn tác trên thanh trên (hoàn tác nội dung).
 "Bố cục mặc định" cũng là một bước nên hoàn tác được.
 
 ```gherkin
@@ -100,9 +99,9 @@ Mỗi tab xem trước là một bản ghi; tên tab là tên bản ghi (owner 2
 - Mở bản ghi đã có tab thì chọn tab đó, không mở tab thứ hai. Muốn xem cùng bản ghi ở hai nhóm thì chia tab ("Chia phải", "Chia dưới" hoặc kéo ra cạnh); khi đó mỗi nhóm có mốc cỡ, ngôn ngữ và zoom riêng ([R6](#r6-toolbar-trong-panel-xem-trước)), cùng một nháp: sửa ở nhóm này thì nhóm kia cập nhật ngay.
 - Panel Thuộc tính, Nháp, Còn thiếu và thanh đáy theo tab đang chọn của nhóm đang chọn.
 - Tab có thay đổi chưa lưu hiện chấm tròn thay dấu đóng (rê chuột lên chấm thì thành dấu đóng). Nút Lưu và Hoàn tác trên thanh trên tác động bản ghi của tab đang chọn; không có "Lưu tất cả" vì mỗi lần lưu là lên staging.
-- Đóng tab chưa lưu không hỏi: nháp vẫn ở máy ([editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột)), mở lại bản ghi là thấy.
-- Tab Tài khoản (chỉ owner) mở từ nút Tài khoản và là tab giữ của workspace như tab bản ghi.
-- Danh sách tab, cách chia, tab đang chọn và mốc cỡ, ngôn ngữ, zoom của từng nhóm lưu cùng bố cục trong `tt-cms-layout`; mở lại CMS thì về đúng như cũ. Tab của bản ghi đã bị xóa hẳn hoặc tài khoản không còn quyền thì không mở lại.
+- Đóng tab chưa lưu không hỏi: nháp vẫn còn ([editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột)), mở lại bản ghi là thấy.
+- Cài đặt mở từ nút bánh răng (hoặc Ctrl+,) và là tab giữ của workspace như tab bản ghi.
+- Danh sách tab, cách chia, tab đang chọn và mốc cỡ, ngôn ngữ, zoom của từng nhóm lưu cùng bố cục trong `tt-cms-layout` (sau [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục) thì lưu theo tài khoản trên server); mở lại CMS thì về đúng như cũ. Tab của bản ghi đã bị xóa hẳn hoặc tài khoản không còn quyền thì không mở lại.
 
 ```gherkin
 Given workspace có tab giữ "Trang chủ"
@@ -153,7 +152,7 @@ Then cụm ngữ cảnh hiện nút Đậm, Nghiêng, Chỉ số trên, Link, Xu
 | --- | --- | --- |
 | File | `src/admin/dock-tools.js` | `dockOptions()` (tab tự vẽ), `setupDockTools(dock, root)` trả `undo`, `redo`, `reveal`, `headerActions`, `onLayoutChange`, `start`; luật chỗ thả workspace và mép, ngưỡng thu (R2, R3) |
 | File | `src/admin/editor.css` | dải mép, tab icon và chữ, chấm chưa lưu, toolbar của panel xem trước (class `dock-*`) |
-| Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `tt-cms-layout` | Lưu cùng bố cục (R1, R5, R6) |
+| Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `tt-cms-layout`, sau này trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
 
 ## UI
 
@@ -170,7 +169,7 @@ Theo [CMS UI](cms.md#ui) và `editor.css`; tab giữ DOM `dv-default-tab` để 
 
 ## Gate còn mở
 
-- Mép trên chưa có dải (thanh trên đã ở đó); chưa có popout window.
+- Mép trên chưa có dải (thanh trên đã ở đó).
 - Icon riêng của từng panel (task I1) chờ owner duyệt trong ảnh 1440px.
 
 ## Chú thích thuật ngữ

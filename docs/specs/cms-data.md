@@ -31,8 +31,8 @@ bản cũ, hẹn giờ đăng.
 
 ### R1. Bảng D1
 
-Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migrations/0001_cms.sql` và `0002_en_missing.sql` (thêm cột), mọi bảng
-`STRICT`, thời điểm là chuỗi ISO 8601 UTC.
+Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migrations/0001_cms.sql`, `0002_en_missing.sql` (thêm cột) và `0003_account_settings.sql` (ba bảng của [tài khoản CMS](cms-account.md), chưa có code), mọi bảng
+`STRICT`, thời điểm là chuỗi ISO 8601 UTC, trừ ba bảng mới dùng giây Unix (so được với `iat` của JWT).
 
 | Bảng | Khóa chính | Cột |
 | --- | --- | --- |
@@ -43,6 +43,9 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 | `record_media` | `type`, `id`, `media_id`, `variant_key` | Media và biến thể mà phiên bản mới nhất của bản ghi dùng |
 | `slug_history` | `type`, `locale`, `slug` | `id`, `changed_at` |
 | `audit_log` | `seq` | `at`, `email`, `command`, `type`, `id`, `result`, `detail` (JSON phiên bản cuối, chỉ lệnh `purge`) |
+| `account_session` | `email` | `signed_out_before` (mốc đá phiên), `revoke_pending` (0, 1: Cloudflare chưa thu hồi), `active_client` (UUID nơi đang giữ), `active_at` |
+| `account_prefs` | `email` | `theme` (`light`, `dark`, `system`), `workspace` (JSON bố cục đang dùng, tối đa 48.000 ký tự), `layouts` (mảng JSON bố cục có tên, tối đa 40.000 ký tự) |
+| `drafts` | `email`, `type`, `id` | `base_version`, `rev` (từ 1), `changes`, `body` (JSON nháp, Worker không parse), `updated_at`; tối đa 100 dòng mỗi email |
 | `settings` | `key` | `value`; khóa `publish_paused`, `dispatch_error`, `build_wanted`, `build_sent` (Cron gọi dựng khi hai giá trị khác nhau, [CMS R6](cms.md#r6-xuất-bản-và-rollback)), `cron_at` (nhịp tim Cron), `access_drift`, `orphan_cursor`, `cms_live` |
 
 `records.type` là một trong `media`, `news`, `project`, `advertising-card`, `hero-slide`, `client-logo`,
@@ -198,20 +201,25 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
 | `account-add`, `account-update` | `{ email, role, status }` | 201, 200 |
+| `account-signout` | `{ email }`; nhân viên chỉ cho chính mình | 200 `{ accessSynced }`; 403 `role`, 404 email lạ ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) |
+| `claim`, `presence` | `{}`; header `X-CMS-Client` bắt buộc; `presence` bỏ qua trường lạ (spec khóa từng bài thêm `watch`, `ack`) | 200 `{ active }` (`presence` của spec khóa thêm `locks`, `notices`); 400 `client` ([tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) |
+| `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
+| `draft-put` | Thân là JSON nháp (tối đa 600.000 byte); query `type`, `id`, `rev`, `baseVersion`, `changes` | 200 `{ rev }`; 404 bản ghi không có hoặc trong thùng rác, 409 `stale` kèm `rev`, 409 `limit`, 413 ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)) |
+| `draft-delete` | `{ type, id }` | 200 cả khi không có nháp |
 | `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó | 202; đích `staging` thì tự đăng tạm dừng |
 | `release` | `{ commit, snapshotId }` của dấu deployment staging mới nhất | 202; 409 `staging-changed`, `staging-behind`, `paused`, `already-released`, `cms-not-live` |
 | `reorder` | `{ type, ids }`: mọi id chưa vào thùng rác của kiểu, theo thứ tự mới; card Advertising thêm `scope` (id sản phẩm chính), chỉ xếp card của sản phẩm đó | 200; 409 khi tập id khác hiện tại |
 | `retry-variant` | `{ key }` của một biến thể `error` | 202, biến thể về `pending` |
 | `resume-publish`, `rebuild` | `{}` | 200, 202 |
-| `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status` | query | 200; `get` kèm `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp); `build-status` kèm `held`, `releases` (10 dấu phát hành), `releaseRuns` |
-| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"); `data` của mọi News và công trình `published` cho preview; thay đổi kể từ lần phát hành trước |
+| `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending`; `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp); `build-status` kèm `held`, `releases` (10 dấu phát hành), `releaseRuns` |
+| `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `data` của mọi News và công trình `published` cho preview; thay đổi kể từ lần phát hành trước |
 | `media-file` | `?id=` | Byte bản gốc cho người đã đăng nhập, dùng cho xem trước; kèm `nosniff` và CSP `sandbox` |
 | `snapshot`, `media-original` | chỉ service token | R2; byte bản gốc kèm `X-Hash` |
 
 `save` phân loại lỗi bằng hai hàm dùng chung của `src/cms/contract.mjs`: `shapeErrors` (sai dạng, trả 400) và
 `fullErrors` (thiếu trường bắt buộc: bản ghi giữ `draft`, đã `published` hoặc là kiểu đơn thì 400). Dòng nhật ký của
 lệnh thành công nằm trong cùng `batch` với câu ghi dữ liệu; lệnh bị từ chối do `Origin`, `Content-Type`, rate limit,
-vai trò hoặc lỗi 4xx cũng có một dòng. `upload-media` có thêm hạn mức 20 lần mỗi 60 giây. Lệnh xóa giữ luật cả bộ:
+vai trò hoặc lỗi 4xx cũng có một dòng; ngoại lệ: lệnh có cờ `quiet` (`prefs-set`, `presence`, `draft-put`, `draft-delete`) không có dòng khi thành công hay bị 429, còn 409 `stale` và 401 `signed-out` không bao giờ có dòng. Mọi lệnh trả 401 `signed-out` khi JWT cấp trước mốc đá phiên, và lệnh POST trả 409 `moved` khi nơi khác của cùng tài khoản đang giữ ([tài khoản CMS](cms-account.md)). `upload-media` có thêm hạn mức 20 lần mỗi 60 giây. Lệnh xóa giữ luật cả bộ:
 `home-projects` còn từ 3 công trình, mỗi trang còn ít nhất một slide hero `published`. Khóa tài khoản ghi D1 trước rồi
 mới gỡ khỏi chính sách Access. `list` nhận `status=trashed` và trả `enMissing` từ cột `records.en_missing` (Worker tính
 lúc lưu), `variantError`, `slugVi` khi có, `published` (ngày đăng của News) và `product` (sản phẩm chính của card Advertising) cho panel Nội dung của editor, và với bản ghi trong thùng rác thì `trashedBy`, `trashedAt` (`trash` ghi `updated_by`,
@@ -247,7 +255,7 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
 | R5 | chưa có; cần `tests/cms/build-variants.test.mjs`, `tests/worker/variants.test.mjs` |
 | R6 | `tests/tooling/fetch-snapshot.test.mjs` (bản chụp chia trang, 423, 500, bỏ qua bản trùng), `tests/tooling/deploy-marker.test.mjs` (khóa dấu deployment), `tests/tooling/wrangler-config.test.mjs` (bước chỉ cho staging); còn một lần đo thật trên CI |
-| R7 | chưa có; cần `pnpm qa:worker` |
+| R7 | chưa có; cần `pnpm qa:worker`; lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
 
 ## Gate còn mở
 
