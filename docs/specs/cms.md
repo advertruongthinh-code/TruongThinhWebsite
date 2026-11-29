@@ -77,15 +77,15 @@ admin ở slice Storage.
 | Xóa vào thùng rác | Có | Có |
 | Khôi phục từ thùng rác | Có | Có |
 | Xóa hẳn: dọn thùng rác, hoặc xóa thẳng không qua thùng rác | Có | Không |
-| Trang tài khoản: thêm, khóa, đổi vai trò owner hoặc nhân viên, đá phiên người khác ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) | Có | Không |
+| Trang tài khoản: thêm nhân viên, khóa, đá phiên người khác ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) | Có | Không |
 | Phát hành bản staging lên site chính (owner 2026-11-22) | Có | Có |
 | Quay staging hoặc site chính về bản trước | Có | Không |
 | Xem nhật ký thao tác | Có | Chỉ thao tác của mình |
 
 Worker cho qua khi JWT Access hợp lệ và email có tài khoản đang mở trong D1; thiếu một trong hai thì 403. JWT cấp trước mốc đá phiên của tài khoản thì 401 `signed-out` ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)). Riêng
 `GET /api/admin/snapshot` và `GET /api/admin/media-original` nằm sau chính sách Service Auth riêng: chỉ nhận service
-token của workflow, chỉ đọc, không qua bảng tài khoản. Ít nhất một
-owner luôn còn mở: lệnh khóa hay hạ vai trò owner cuối cùng trả 409. Danh sách email của chính sách Access phải khớp bảng
+token của workflow, chỉ đọc, không qua bảng tài khoản. CMS có đúng một
+owner (owner 2026-11-29): không lệnh nào tạo owner mới (409 `one-owner`), lệnh khóa hay hạ vai trò owner cuối cùng trả 409. Danh sách email của chính sách Access phải khớp bảng
 tài khoản, vì Access tính seat ở lần đăng nhập đầu và chặn người mới khi hết seat (suy luận theo tài liệu Access, kiểm
 ở slice Storage). Trang tài khoản tự thêm, gỡ email
 trong chính sách Access qua API Cloudflare (owner 2026-11-15): token chỉ có quyền Access, nằm ở secret, Worker chỉ sửa
@@ -151,7 +151,7 @@ API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`
 | `trash`, `restore` | Đổi trạng thái R3, áp cho cả bản ghi media | 404, 409 khi slug đã bị bài khác dùng lúc khôi phục |
 | `purge` | Xóa hẳn từ thùng rác hoặc thẳng (chỉ owner) | 403, 404 |
 | `upload-media`, `update-media` | Bản ghi media theo [nội dung CMS R3](cms-content.md#r3-media) | 400 loại hoặc cỡ sai, 413 quá cỡ |
-| `account-add`, `account-update` | Theo R2 (chỉ owner) | 403, 409 owner cuối |
+| `account-add`, `account-update` | Theo R2 (chỉ owner) | 403, 409 owner cuối, 409 `one-owner` |
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
 | `release` | Đưa đúng bản staging đang chạy lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 409 khi staging chưa cập nhật xong, đã đổi, hoặc đang tạm dừng |

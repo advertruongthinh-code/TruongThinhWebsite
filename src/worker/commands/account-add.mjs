@@ -1,4 +1,5 @@
 // POST /api/admin/account-add { email, role } (CMS plan P7; cms.md R2): Access policy first, D1 only after it succeeds.
+// The CMS has exactly one owner (owner 2026-11-29), so a new account is always staff: role owner is 409 one-owner.
 import { addPolicyEmail, removePolicyEmail } from "../access.mjs";
 import { auditStatement, HttpError, json, readJson } from "../http.mjs";
 
@@ -13,6 +14,7 @@ export default {
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     if (email.length > 254 || !EMAIL.test(email) || !ROLES.includes(body.role)) throw new HttpError(400, { error: "shape" });
     const target = { type: "account", id: email };
+    if (body.role === "owner") throw new HttpError(409, { error: "one-owner" }, target);
     if (await env.DB.prepare("SELECT 1 FROM accounts WHERE email = ?").bind(email).first()) throw new HttpError(409, { error: "exists" }, target);
     try {
       await addPolicyEmail(env, email);

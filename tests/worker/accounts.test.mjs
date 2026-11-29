@@ -124,16 +124,17 @@ test("reopen adds to Access first; an Access error answers 502 and keeps the loc
   assert.deepEqual(failing.rows(), ["a@example.com owner active", "s@example.com staff locked"]);
 
   const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "locked"]] });
-  assert.equal((await t.call("account-update", { email: "s@example.com", status: "active", role: "owner" })).status, 200);
-  assert.deepEqual(t.rows(), ["a@example.com owner active", "s@example.com owner active"]);
+  assert.equal((await t.call("account-update", { email: "s@example.com", status: "active" })).status, 200);
+  assert.deepEqual(t.rows(), ["a@example.com owner active", "s@example.com staff active"]);
   assert.deepEqual(t.emails(), ["a@example.com", "s@example.com"]);
 });
 
 test("a role change alone does not call Access", async () => {
-  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"]] });
-  assert.equal((await t.call("account-update", { email: "s@example.com", role: "owner" })).status, 200);
+  // Two owners exist only in data from before the one-owner rule; demoting one is a role change.
+  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["b@example.com", "owner", "active"]] });
+  assert.equal((await t.call("account-update", { email: "b@example.com", role: "staff" })).status, 200);
   assert.equal(t.puts.length, 0);
-  assert.equal((await t.call("account-update", { email: "x@example.com", role: "owner" })).status, 404);
+  assert.equal((await t.call("account-update", { email: "x@example.com", role: "staff" })).status, 404);
 });
 
 test("account-list returns rows, the caller and the stored drift", async () => {
@@ -218,4 +219,15 @@ test("Cron retries a pending revoke at minutes divisible by 5, only for kicks be
   assert.equal(session(t, "o@example.com").revoke_pending, 1);
   const synced = t.env.DB.sqlite.prepare("SELECT email, command, id, result, detail FROM audit_log WHERE command = 'access-synced'").all().map((row) => ({ ...row }));
   assert.deepEqual(synced, [{ email: "cron", command: "access-synced", id: "s@example.com", result: "ok", detail: "s@example.com" }]);
+});
+
+test("the CMS has exactly one owner: adding or promoting an owner is 409 one-owner and touches neither D1 nor Access", async () => {
+  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"]] });
+  assert.deepEqual(await t.call("account-add", { email: "new@example.com", role: "owner" }), { status: 409, body: { error: "one-owner" } });
+  assert.deepEqual(await t.call("account-update", { email: "s@example.com", role: "owner" }), { status: 409, body: { error: "one-owner" } });
+  assert.deepEqual(t.rows(), ["a@example.com owner active", "s@example.com staff active"]);
+  assert.equal(t.puts.length, 0);
+  assert.deepEqual(t.audits(), ["account-add new@example.com 409 one-owner", "account-update s@example.com 409 one-owner"]);
+  // The owner keeping the owner role is not a promotion.
+  assert.equal((await t.call("account-update", { email: "a@example.com", role: "owner" })).status, 200);
 });

@@ -200,7 +200,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `purge` | `{ type, id, confirm }` | 200; `confirm` phải bằng tên bản ghi |
 | `upload-media` | Thân là byte file; query `slugBase`, `width`, `height`, `altVi`, `altEn` | 201, media và biến thể `pending` |
 | `update-media` | `{ id, version, altVi, altEn, tags }` | 200; alt mới ghi vào mọi bản ghi dùng media; 400 `alt-dup` kèm `usedBy` khi alt mới trùng alt của media khác trong cùng card |
-| `account-add`, `account-update` | `{ email, role, status }` | 201, 200 |
+| `account-add`, `account-update` | `{ email, role, status }` | 201, 200; 409 `one-owner` khi lệnh tạo owner thứ hai (CMS có đúng một owner) |
 | `account-signout` | `{ email }`; nhân viên chỉ cho chính mình | 200 `{ accessSynced }`; 403 `role`, 404 email lạ ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) |
 | `claim`, `presence` | `{}`; header `X-CMS-Client` bắt buộc; `presence` bỏ qua trường lạ (spec khóa từng bài thêm `watch`, `ack`) | 200 `{ active }` (`presence` của spec khóa thêm `locks`, `notices`); 400 `client` ([tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) |
 | `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
