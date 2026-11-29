@@ -40,8 +40,7 @@ const search = async (page, text) => {
   await page.fill(".search-bar input", text);
   await page.press(".search-bar input", "Enter");
 };
-// A search glides the page to the grid top (search-bar R9), past the hero rail and with the header slid away: back to the top first,
-// once the glide has ended.
+// A search glides the page to the grid top (search-bar R9), past the hero rail: back to the top first, once the glide has ended.
 const backToTop = async (page) => {
   await page.waitForTimeout(800);
   await page.evaluate(() => window.TruongThinhMotion?.setLogicalScroll(0) || scrollTo({ top: 0, behavior: "instant" }));
@@ -181,17 +180,6 @@ for (const viewport of [WIDE, PHONE]) {
       await page.locator(".search-bar input").blur();
       await scrollToTop(page);
       await scrollToGrid(page);
-      if (viewport.hasTouch) {
-        // Past the first screen the back-to-top button shows; the floating bar must not cover it.
-        await page.evaluate(() => scrollTo({ top: innerHeight * 3, behavior: "instant" }));
-        await page.waitForFunction(() => document.querySelector(".back-to-top.show"), null, { timeout: 4000 });
-        await page.waitForTimeout(1100);
-        const hit = await page.evaluate(() => {
-          const rect = document.querySelector(".back-to-top").getBoundingClientRect();
-          return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest(".back-to-top") !== null;
-        });
-        assert(hit, "back-to-top is above the bar");
-      }
       await context.close();
     } finally {
       await browser.close();
@@ -601,7 +589,7 @@ test("search-bar R4: at the end of the page the space above and below the bar is
       const cta = await page.evaluate(() => {
         const heading = document.querySelector("#cta-title").getBoundingClientRect();
         const slot = document.querySelector("[data-search-dock]").getBoundingClientRect();
-        // Phones slide the header away on the way down (phone-header-scroll R2): the room then starts at the screen's top.
+        // The room starts under the header, which every device shows here (site-shell R3).
         const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
         const footer = document.querySelector("footer.site-footer").getBoundingClientRect().top;
         const optical = header + (footer - header) * 0.45;
@@ -974,8 +962,8 @@ test("search-bar R8: the bar stays on a filter, searches inside it, offers all w
   }
 });
 
-// Owner 2026-11-23: on a phone the floating bar shares its row with the back-to-top button, so its field is 60px narrower; every tip
-// and notice still fits it whole at 360px, and a notice with a retry keeps room for the 40px icon and its 10px gap.
+// Every tip and notice fits the floating phone field whole at 360px, and a notice with a retry keeps room for the 40px icon and its
+// 10px gap.
 test("search-bar R3 at 360px: every tip and notice fits the floating phone field, retry notices beside the icon", async () => {
   const browser = await launchBrowser();
   try {

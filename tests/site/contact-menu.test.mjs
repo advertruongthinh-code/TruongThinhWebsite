@@ -60,6 +60,13 @@ test("a channel's text goes in its strong or in the link; an empty channel rende
   assert.match(live, /<a role="link" aria-disabled="true" tabindex="-1" class="f" data-channel="hotline" draggable="false">/);
 });
 
+test("data-text-channel shows another channel's text: the footer Zalo link shows the hotline number (owner 2026-11-29)", () => {
+  const out = fillContact('<a href="#" data-channel="zalo" data-text-channel="hotline"><svg></svg> <strong>0</strong></a>', contact);
+  assert.match(out, /href="https:\/\/zalo\.me\/0949131050"[^>]*><svg><\/svg> <strong>\+84 949 131 050<\/strong><\/a>/);
+  const unknown = fillContact('<a href="#" data-channel="zalo" data-text-channel="nope"><strong>0</strong></a>', contact);
+  assert.match(unknown, /<strong>0<\/strong>/, "an unknown text channel leaves the text");
+});
+
 test("fillContact stops on an unknown cta key and on a link left as #", () => {
   assert.throws(() => fillContact('<a href="#" data-cta="nope"></a>', contact), /no cta "nope"/);
   assert.throws(() => fillContact('<a href="#" data-cta="menu"></a>', copy({ channels: { ...contact.channels, zalo: undefined } })), /no channel "zalo"/);

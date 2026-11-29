@@ -241,10 +241,12 @@ export function fillContact(html, contact) {
       if (label) edits.push({ start: label.start, end: label.contentEnd, text: setAttr(label.tag, "data-en", escapeHtml(cta.en)) + escapeHtml(cta.vi) });
       const aria = cta.aria ?? (!label || attrOf(element.tag, "aria-label") === "" ? cta : null);
       if (aria) tag = setAttr(setAttr(tag, "aria-label", escapeHtml(aria.vi)), "data-en-aria-label", escapeHtml(aria.en));
-    } else if (channel.text) {
+    } else {
+      // data-text-channel shows another channel's text: the footer Zalo link shows the hotline number (owner 2026-11-29).
+      const text = contact.channels?.[attrOf(element.tag, "data-text-channel") ?? channelKey]?.text;
       const strong = element.children.find((child) => child.name === "strong");
-      if (strong) replaceInner(strong, channel.text);
-      else if (!element.children.length) replaceInner(element, channel.text);
+      if (text && strong) replaceInner(strong, text);
+      else if (text && !element.children.length) replaceInner(element, text);
     }
     edits.push({ start: element.start, end: element.contentStart, text: tag });
   }
