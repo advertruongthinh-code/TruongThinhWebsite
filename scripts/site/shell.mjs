@@ -19,6 +19,7 @@ export const SHELL_PAGES = {
   "advertising-products/index.html": { ...home, ...project, route: "advertising-products/", navVi: "Điều hướng công trình và sản phẩm", navEn: "Projects and products navigation", logoEn: "— back to home", ctaKey: "floating-advertising",
     extraScripts: '\n<script defer src="/assets/vendor/lazysizes-5.3.2.min.js"></script>' },
   "about/index.html": { ...home, ...project, route: "about/", navVi: "Điều hướng trang giới thiệu", navEn: "About page navigation" },
+  "privacy/index.html": { ...home, ...project, route: "privacy/", navVi: "Điều hướng trang chính sách bảo mật", navEn: "Privacy policy navigation" },
   "404.html": { ...home, ...project, route: "", navVi: "Điều hướng chính", navEn: "Primary navigation" },
 };
 
