@@ -290,7 +290,53 @@
     let p = 0;
     let frame = 0;
     let last = 0;
-    const setP = (index, value) => arts[index].style.setProperty("--p", Math.max(0, value).toFixed(3));
+    // Progress is written as inline styles on the elements it moves, never as an inherited --p on the drawing: a custom
+    // property on the <svg> restyles every descendant each frame (PR #1182 review: 4x long tasks). The CSS calc() on --p
+    // stays as the no-JavaScript and reduced-motion state (--p unset reads 1). The 2020 sheet keeps --p (few elements).
+    const parts = [];
+    const num = (style, name, fallback) => {
+      const value = parseFloat(style.getPropertyValue(name));
+      return Number.isFinite(value) ? value : fallback;
+    };
+    const partsOf = (index) => {
+      if (parts[index]) return parts[index];
+      const svg = arts[index];
+      const sheet = svg.dataset.journeyArt === "7";
+      const strokes = sheet ? [] : [...svg.querySelectorAll(".about-journey__ln, .about-journey__brush")].map((el) => {
+        const style = getComputedStyle(el);
+        return { el, a: num(style, "--a", 0), b: num(style, "--b", 1), fills: el.classList.contains("about-journey__ln"), k: -1, f: -1 };
+      });
+      const groups = sheet ? [svg] : [...svg.querySelectorAll(".about-journey__rise, .about-journey__reveal, .about-journey__press")];
+      parts[index] = { strokes, groups, pass: svg.querySelector(".about-journey__ht-pass") };
+      return parts[index];
+    };
+    const clamp = (value, max = 1) => Math.min(max, Math.max(0, value));
+    // Below 981px nothing is written: a running tick or a scroll must not paint progress back onto the thumbnails' sources.
+    const wide = window.matchMedia("(min-width: 981px)");
+    const setP = (index, value) => {
+      if (!wide.matches) return;
+      const v = Math.max(0, value);
+      const { strokes, groups, pass } = partsOf(index);
+      arts[index].dataset.p = v.toFixed(3);
+      for (const s of strokes) {
+        const k = Math.round(clamp((v - s.a) / s.b) * 1000) / 1000;
+        if (k !== s.k) {
+          s.k = k;
+          s.el.style.strokeDashoffset = String(1 - k);
+        }
+        if (!s.fills) continue;
+        const f = Math.round(clamp((v - s.a) / (s.b * 0.35)) * 1000) / 1000;
+        if (f !== s.f) {
+          s.f = f;
+          s.el.style.fillOpacity = String(f);
+        }
+      }
+      for (const group of groups) group.style.setProperty("--p", v.toFixed(3));
+      if (pass) {
+        const t = clamp((v - 0.45) / 0.5, 1.2);
+        pass.style.transform = `translate(${(t * 800).toFixed(1)}px, ${(t * 1000).toFixed(1)}px)`;
+      }
+    };
     const swap = (index, value) => {
       arts[shown].classList.remove("is-current");
       shown = index;
@@ -346,7 +392,7 @@
       paintRail();
       update();
     };
-    arts.forEach((_, index) => setP(index, reduceMotion ? 1 : 0));
+    if (reduceMotion) arts.forEach((_, index) => setP(index, 1));
     swap(0, reduceMotion ? 1 : 0);
     journey.classList.add("is-armed");
     const { signal } = state.abort;
@@ -355,8 +401,27 @@
     const observer = new ResizeObserver(measure);
     observer.observe(journey);
     state.observers.push(observer);
+    // Phone thumbnails are <use> clones of the stage drawings and copy their inline styles, so below 981px (window narrowed,
+    // tablet turned) and on leaving the page the per-element progress is removed and every drawing shows complete again.
+    const clear = () => parts.forEach(({ strokes, groups, pass }) => {
+      for (const s of strokes) {
+        s.el.style.removeProperty("stroke-dashoffset");
+        s.el.style.removeProperty("fill-opacity");
+        s.k = -1;
+        s.f = -1;
+      }
+      for (const group of groups) group.style.removeProperty("--p");
+      pass?.style.removeProperty("transform");
+    });
+    wide.addEventListener("change", () => {
+      if (wide.matches) return setP(shown, p);
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+      clear();
+    }, { signal });
     signal.addEventListener("abort", () => {
       window.cancelAnimationFrame(frame);
+      clear();
       journey.classList.remove("is-armed");
     }, { once: true });
   };

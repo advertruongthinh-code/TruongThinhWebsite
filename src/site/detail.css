@@ -1067,7 +1067,7 @@
   fill: none;
   fill-rule: evenodd;
   stroke: var(--art-line, var(--ink));
-  stroke-width: 2.4;
+  stroke-width: calc(2.4 * var(--art-k, 1));
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1 2;
@@ -1108,25 +1108,21 @@
 .about-journey__ln--fm { fill: #f283bf; }
 .about-journey__ln--fy { fill: #fff27f; }
 .about-journey__ln--fk { fill: #2b2a29; }
-.about-journey__ln--fg { fill: #8fd19e; }
 .about-journey__ln--fn { fill: #8a8b8d; }
-/* Small rivets and rollers: colour only, an outline would swallow them. */
-.about-journey__ln--dy { fill: #f2b632; stroke: none; }
+.about-journey__ln--fw { fill: #e6d3a8; }
+.about-journey__ln--fs { fill: #cfd1d4; }
+.about-journey__ln--fr { fill: #f2b632; stroke-width: calc(1.2 * var(--art-k, 1)); }
+.about-journey__ln--fq { fill: #d1921a; stroke-width: calc(1.2 * var(--art-k, 1)); }
 .about-journey__ln--accent-fill { fill: var(--art-accent); }
 .about-journey__ln--thin,
 .about-journey__ln--thin-closed {
-  stroke-width: 1.2;
-}
-
-/* The CNC bit: one bold stroke (owner 2026-11-24). */
-.about-journey__ln--bold {
-  stroke-width: 6;
+  stroke-width: calc(1.2 * var(--art-k, 1));
 }
 
 .about-journey__ln--accent,
 .about-journey__ln--accent-ln {
   stroke: var(--art-accent);
-  stroke-width: 3.2;
+  stroke-width: calc(3.2 * var(--art-k, 1));
 }
 
 
@@ -1152,6 +1148,9 @@
 .about-journey__brush--fm { stroke: #f283bf; }
 .about-journey__brush--fy { stroke: #fff27f; }
 .about-journey__brush--fn { stroke: #8a8b8d; }
+.about-journey__brush--fw { stroke: #e6d3a8; }
+.about-journey__brush--fs { stroke: #cfd1d4; }
+.about-journey__brush--fr { stroke: #f2b632; }
 .about-journey__brush--accent-fill { stroke: var(--art-accent); }
 
 .about-journey__sheet-svg pattern path {
@@ -1215,6 +1214,29 @@
   stroke-width: 4;
   stroke-dasharray: 1 1;
 }
+
+/* Halftone (owner 2026-11-29: "halftone nghệ thuật", motion "Cách 3 · Lượt in"). Each shaded face carries bands of dot screen
+   (SVG patterns in the drawing's own defs, fill set inline) under the shape's outline. One clip per drawing reveals every band
+   along a 45 degree print pass from top left to bottom right; detail.js moves only the clip polygon, and bands carry no
+   about-journey__ln class, so no band restyles per frame (review of PR #1182). */
+.about-journey__ht {
+  fill-rule: evenodd;
+  stroke: none;
+}
+
+.about-journey__ht-pass {
+  --s: clamp(0, (var(--p, 1) - 0.45) / 0.5, 1.2);
+  transform: translate(calc(var(--s) * 800px), calc(var(--s) * 1000px));
+}
+
+/* Line weight audit (owner 2026-11-29 23:09): the sheet's viewBox is 2520 tall against the 1000 of the other drawings, so
+   it shows at 1/2.52 of their scale. These weights are the other drawings' weights times 2.52, so every drawing reads with the
+   same pen on screen: outline 2.4, thin 1.2, accent 3.2. The phone thumbnail keeps its own weights. */
+[data-journey-art="7"] :is(.about-journey__part, .about-journey__edge) { stroke-width: 6.05; }
+[data-journey-art="7"] :is(.about-journey__groove, .about-journey__drill) { stroke-width: 3.02; }
+[data-journey-art="7"] .about-journey__drill-axis { stroke-width: 1.5; }
+[data-journey-art="7"] .about-journey__tool { stroke-width: 8.06; }
+
 
 /* The rail and its nodes scroll with the milestones (owner 2026-11-24): the rail sits in the column gap, from the first year's
    centre to the last (detail.js measures them); each node is beside its year. */
