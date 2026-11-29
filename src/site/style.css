@@ -2717,12 +2717,21 @@ em {
     --header-collapsed-row-height: 49.640625px;
   }
 
+  /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30). */
   .site-header {
-    width: calc(100% - 30px);
-    padding: 15px 15px 0;
+    width: calc(100% - 40px);
+    padding: 15px 20px 0;
     grid-template-columns: var(--brand-header-track-width) minmax(0, 1fr) 65px;
     grid-template-rows: var(--header-row-height);
     column-gap: 15px;
+  }
+
+  /* Below 340px the logo and menu button need the old 15px sides to not touch. */
+  @media (max-width: 339px) {
+    .site-header {
+      width: calc(100% - 30px);
+      padding-inline: 15px;
+    }
   }
 
   .desktop-nav ul {

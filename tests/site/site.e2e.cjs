@@ -537,7 +537,7 @@ function assertPersistentNavigationContracts() {
       /\.desktop-nav\.is-space-hidden\s*\{[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none;/.test(styleSource) &&
       !/grid-template-rows:\s*repeat\(2, auto\);/.test(styleSource) &&
       /const measureDesktopNav = \(\) => \{[\s\S]*?desktopNav\.inert = hidden;/.test(motionSource) &&
-      /@media \(max-width:\s*750px\)[\s\S]*?\.site-header\s*\{[\s\S]*?width:\s*calc\(100% - 30px\);[\s\S]*?padding:\s*15px 15px 0;[\s\S]*?grid-template-columns:\s*var\(--brand-header-track-width\) minmax\(0, 1fr\) 65px;[\s\S]*?grid-template-rows:\s*var\(--header-row-height\);[\s\S]*?column-gap:\s*15px;[\s\S]*?\.desktop-nav ul\s*\{\s*display:\s*none;/.test(
+      /@media \(max-width:\s*750px\)[\s\S]*?\.site-header\s*\{[\s\S]*?width:\s*calc\(100% - 40px\);[\s\S]*?padding:\s*15px 20px 0;[\s\S]*?grid-template-columns:\s*var\(--brand-header-track-width\) minmax\(0, 1fr\) 65px;[\s\S]*?grid-template-rows:\s*var\(--header-row-height\);[\s\S]*?column-gap:\s*15px;[\s\S]*?\.desktop-nav ul\s*\{\s*display:\s*none;/.test(
         styleSource,
       ) &&
       /@media \(max-width:\s*680px\)[\s\S]*?\.menu-button\s*\{[\s\S]*?gap:\s*normal 30px;/.test(
@@ -1963,7 +1963,7 @@ async function runHeaderParityChecks() {
         const expectedPadding = desktop
           ? [35, 35, 0, 35]
           : mobile
-            ? [15, 15, 0, 15]
+            ? (viewport.width < 340 ? [15, 15, 0, 15] : [15, 20, 0, 20]) // sides 20px from 340px, owner 2026-11-30
             : [25, 25, 0, 25];
         const expectedBrandTrack = expectedBrandHeaderTrackWidth(viewport.width);
         const expectedHeaderRow = desktop
@@ -2031,9 +2031,9 @@ async function runHeaderParityChecks() {
         );
         const expectedBrandWidth = expectedBrandHeaderWidth(viewport.width);
         const expectedBrandHeight = expectedBrandHeaderHeight(viewport.width);
-        // The logo hugs the top edge of the padding area, the same distance as the left edge.
-        const expectedBrandX = desktop ? 35 : mobile ? 15 : 25;
-        const expectedBrandY = expectedBrandX;
+        // The logo hugs the top edge of the padding area; on phones from 340px the sides are 20px, the top 15px (owner 2026-11-30).
+        const expectedBrandX = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
+        const expectedBrandY = desktop ? 35 : mobile ? 15 : 25;
         // When the nav is hidden by R2 (is-space-hidden), only the logo and the menu button remain.
         const navShown = !mobile && !expanded.navHidden;
         const brandClearance = navShown
@@ -2101,7 +2101,7 @@ async function runHeaderParityChecks() {
               document.documentElement.clientWidth,
           };
         });
-        const collapsedSide = desktop ? 35 : mobile ? 15 : 25;
+        const collapsedSide = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
         const collapsedHeaderHeight = mobile
           ? 70.640625
           : 81.390625;
@@ -4515,7 +4515,8 @@ async function runMenuChecks() {
         const expectedMenuHeight = desktopLogo ? 67.515625 : 59.578125;
         // `.brand` aligns to start in the header row (style.css), so the lockup sits above the top padding.
         const headerPadding = desktopLogo ? 35 : viewport.width <= 750 ? 15 : 25;
-        const expectedHeaderPosition = [headerPadding, headerPadding];
+        // Phones from 340px: header sides 20px, top 15px (owner 2026-11-30).
+        const expectedHeaderPosition = [viewport.width <= 750 && viewport.width >= 340 ? 20 : headerPadding, headerPadding];
         const expectedMenuPosition = [desktopLogo ? 35 : 25, desktopLogo ? 35 : 25];
         assert(
           menuContract.brandParity.header.pathCount === 4 &&
