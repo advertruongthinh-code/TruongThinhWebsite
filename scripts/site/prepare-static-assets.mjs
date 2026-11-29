@@ -16,6 +16,7 @@ import { expandHero, validateHeroSlides } from "./hero-slides.mjs";
 import { contentDirOf, fileImageCheck, loadBlockContent, loadVariants, readHeroSources, readRedirects } from "./content-files.mjs";
 import { SLOT_PAGES, fillSlots } from "./slots.mjs";
 import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs";
+import { validateHomeNews } from "./home-news.mjs";
 import { validateHomeProjects } from "./home-projects.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, newsListPages, newsListSource, pageSource, renderBlockPage, renderHomeNews, renderNewsListPage } from "./block-pages.mjs";
 import { legacyRedirects, redirectsFile } from "./redirects.mjs";
@@ -387,6 +388,8 @@ for (const { file: page, projectIds, more, path: morePath } of projectStrips) {
   const file = path.join(outputRoot, "index.html");
   const html = await readFile(file, "utf8");
   if (!html.includes("<!-- home-news -->")) throw new Error("index.html lost <!-- home-news -->");
+  const homeNewsErrors = validateHomeNews(blockContent.news);
+  if (homeNewsErrors.length) throw new Error(`home news data invalid:\n${homeNewsErrors.join("\n")}`);
   await writeFile(file, html.replace("<!-- home-news -->", () => renderHomeNews(blockContent.news)), "utf8");
 }
 const frameTemplates = new Map();

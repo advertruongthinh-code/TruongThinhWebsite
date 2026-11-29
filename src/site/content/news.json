@@ -4,6 +4,7 @@
     "layout": "news-2-5",
     "group": "nha-o",
     "published": "2026-11-07",
+    "homeNews": true,
     "slugVi": "chon-tu-bep-go-cong-nghiep",
     "slugEn": "choosing-engineered-wood-kitchen-cabinets",
     "title": {
@@ -120,6 +121,7 @@
     "layout": "news-2-5",
     "group": "kinh-doanh",
     "published": "2026-11-06",
+    "homeNews": true,
     "slugVi": "lam-noi-that-quan-ca-phe-nho",
     "slugEn": "fitting-out-a-small-cafe",
     "title": {
@@ -236,6 +238,7 @@
     "layout": "legacy",
     "group": "xu-huong",
     "published": "2026-11-05",
+    "homeNews": true,
     "slugVi": "nha-pho-gieng-troi-go-toi-mau",
     "slugEn": "light-wells-and-dark-timber-townhouses",
     "title": {
@@ -352,6 +355,7 @@
     "layout": "news-2-5",
     "group": "quang-cao",
     "published": "2026-11-09",
+    "homeNews": true,
     "slugVi": "chon-bien-hieu-chu-noi-hay-hop-den",
     "slugEn": "raised-letters-or-light-box-signs",
     "title": {
@@ -468,6 +472,7 @@
     "layout": "news-2-5",
     "group": "nha-o",
     "published": "2026-11-08",
+    "homeNews": true,
     "slugVi": "thiet-ke-tu-ao-am-tuong",
     "slugEn": "planning-a-built-in-wardrobe",
     "title": {
@@ -584,6 +589,7 @@
     "layout": "news-2-5",
     "group": "kinh-doanh",
     "published": "2026-11-04",
+    "homeNews": true,
     "slugVi": "bo-tri-quay-ke-cua-hang-nho",
     "slugEn": "planning-fixtures-for-a-small-store",
     "title": {
@@ -700,6 +706,7 @@
     "layout": "news-2-5",
     "group": "quang-cao",
     "published": "2026-11-02",
+    "homeNews": true,
     "slugVi": "man-hinh-led-module-san-khau-hoi-truong",
     "slugEn": "led-module-screens-for-stages-and-halls",
     "title": {
@@ -816,6 +823,7 @@
     "layout": "news-2-5",
     "group": "xu-huong",
     "published": "2026-10-30",
+    "homeNews": true,
     "slugVi": "xu-huong-bo-goc-cong-noi-that-go",
     "slugEn": "rounded-corners-in-panel-furniture",
     "title": {

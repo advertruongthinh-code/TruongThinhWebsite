@@ -2060,6 +2060,15 @@
       softNavigation,
       settledStartup,
     );
+    // Home News rotation (news R4): its own module, loaded only where the block exists; torn down with the page.
+    const homeNews = container.querySelector(".home-news");
+    if (homeNews) {
+      import("/home-news.mjs")
+        .then(({ mountHomeNews }) => {
+          if (!state.abort.signal.aborted) mountHomeNews(homeNews, state.abort.signal);
+        })
+        .catch((error) => console.error("home-news", error));
+    }
     if ("requestIdleCallback" in window) {
       state.idleCallback = window.requestIdleCallback(
         () => hydrateDeferredHeroImages(state),
