@@ -1176,8 +1176,9 @@
         disableLerp: true,
       });
       // Locomotive 4.1.4 may defer a zero-duration scroll by one more frame; its next "scroll" event would then still carry the old y
-      // and collapse the header again for one frame (logo click from mid-page, owner 2026-11-29). Set the position now.
-      state.smoothScroll.setScroll(0, nextScroll);
+      // and collapse the header again for one frame (logo click from mid-page, owner 2026-11-29). Set the position now when going to
+      // the top: on touch PCs Locomotive runs native mode, whose setScroll stores y 0 whatever the target is.
+      if (instant || !nextScroll) state.smoothScroll.setScroll(0, nextScroll);
       state.smoothScroll.update();
     } finally {
       pageScrollSetting = false;

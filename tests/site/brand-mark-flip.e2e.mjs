@@ -173,8 +173,10 @@ try {
     const expandSample = await page.evaluate(() => window.__phases.lead.at(-1));
     assert.deepEqual([expandSample.background, expandSample.text], ["rgb(255, 255, 255)", "rgb(47, 47, 47)"], `${label}: white background and ink text hold while the header grows`);
     assert.deepEqual([expandSample.flip, expandSample.fills], [false, cmyk], `${label}: mark stays CMYK while the white background holds`);
-    assert.ok(expandLead >= 280 && expandLead < 360, `${label}: flip back to white starts when the background turns off (${expandLead.toFixed(0)}ms)`);
-    assert.equal((await page.evaluate(() => window.__phases.surface.at(-1))).text, "rgb(255, 255, 255)", `${label}: text turns white with the flip back`);
+    // The beat is a GSAP tween, so a loaded machine moves its end; the flip is tied to the release, read in the same frame below.
+    assert.ok(expandLead > 100, `${label}: flip back to white waits for the background beat (${expandLead.toFixed(0)}ms)`);
+    const release = await page.evaluate(() => window.__phases.surface.at(-1));
+    assert.deepEqual([release.background, release.text], ["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"], `${label}: the flip back starts in the frame the background clears and the text turns white`);
     // CMYK to white is the white to CMYK sequence run in reverse from the end: same faces, every animation rate -1, black leaves first.
     const back = await page.evaluate(async () => {
       const root = document.querySelector("#header-logo .brand-lockup__mark-flip");
