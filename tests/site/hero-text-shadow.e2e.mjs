@@ -9,7 +9,8 @@ const withShadow = [
   // Residential and Commercial type portals have no link and reuse the commitment card (owner 2026-11-22, 2469d106).
   { route: "residential/", selectors: [".hero h1", ".detail-cta h2", ".detail-cta p"] },
   { route: "commercial/", selectors: [".hero h1", ".detail-cta h2", ".detail-cta p"] },
-  { route: "about/", selectors: [".hero h1", ".detail-cta h2", ".detail-cta p"] },
+  // The About CTA has no paragraph since the About redesign: its Zalo label is the white text under the title.
+  { route: "about/", selectors: [".hero h1", ".detail-cta h2", ".detail-cta .portal-subtitle"] },
 ];
 const withoutShadow = [
   { route: "advertising-products/", selectors: [".hero h1", ".detail-cta[data-masonry-grid-cta] h2"] },
