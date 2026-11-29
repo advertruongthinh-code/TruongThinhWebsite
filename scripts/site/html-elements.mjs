@@ -1,5 +1,5 @@
-// Balanced element walk of built HTML (cms-plan part 2 K3): the build's data-vi embedding and the locale build that drops
-// data-vi-only / data-en-only elements share it, so neither relies on a greedy regex. Pure module, no Node built-ins.
+// Balanced element walk of built HTML (cms-plan part 2 K3): the build's data-vi embedding and the page-copy slots share it, so
+// neither relies on a greedy regex. Pure module, no Node built-ins.
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 
 // Every opening tag in source order: { name, tag, start, contentStart, contentEnd?, end? }; contentEnd and end are set once the
@@ -38,18 +38,4 @@ export function htmlElements(html) {
     if (!/\/$/.test(token.slice(0, -1).trim()) && !VOID.has(name)) stack.push(entry);
   }
   return elements;
-}
-
-// Drops every element whose opening tag has the attribute (nested matches go with their outer one). Quoted values are
-// blanked before the test, so the name inside another attribute's value does not count. An element carrying it that has no
-// closing tag (void, self-closing, unclosed) stops the build instead of shipping its content in the wrong locale.
-export function dropElements(html, attribute) {
-  const pattern = new RegExp(`\\s${attribute}(?=[\\s=>/])`, "i");
-  const spans = [];
-  for (const { tag, start, end } of htmlElements(html)) {
-    if (!pattern.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'))) continue;
-    if (end === undefined) throw new Error(`${attribute} on an element without a closing tag: ${tag}`);
-    if (!spans.some((span) => start >= span.start && start < span.end)) spans.push({ start, end });
-  }
-  return spans.reduceRight((output, { start, end }) => output.slice(0, start) + output.slice(end), html);
 }

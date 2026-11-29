@@ -1,6 +1,6 @@
 # Suggestion "Có thể bạn thích"
 
-Nguồn: `src/site/masonry/suggestion-slideshow.mjs`; CSS `.detail-view__suggestion`; spec [Detail](../../../docs/specs/advertising-detail.md).
+Nguồn: `src/site/masonry/suggestion-slideshow.mjs`, `src/site/masonry/push-rotator.mjs` (lõi đồng hồ, sóng, đẩy ngang); CSS `.detail-view__suggestion`; spec [Detail](../../../docs/specs/advertising-detail.md).
 
 Danh sách tối đa bốn nút gợi ý nhóm sản phẩm cùng loại, là card ghim đầu
 related cạnh [Primary](../Primary/README.md): bốn cột thì đầu cột 4 ngang đỉnh

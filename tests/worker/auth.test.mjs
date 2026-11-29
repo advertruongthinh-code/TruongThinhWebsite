@@ -236,3 +236,16 @@ test("staff may kick only their own sessions: another email is 403 role with an 
   assert.deepEqual([own.status, await own.json()], [200, { accessSynced: false }]);
   assert.deepEqual(auditRows(env).map((row) => `${row.command} ${row.result}`), ["account-signout 403 role", "account-signout ok", "account-signout access-not-synced"]);
 });
+
+test("a deleted account is refused at once, and after a re-add its JWT from before the re-add is 401 (cms-account.md R7)", async () => {
+  const env = setup({ accounts: [["owner@example.test", "owner", "active"], ["staff@example.test", "staff", "active"]] });
+  const old = await token({ email: "staff@example.test", iat: Math.floor(Date.now() / 1000) - 10 });
+  assert.equal((await call(env, "whoami", { jwt: old })).status, 200);
+  env.DB.sqlite.prepare("DELETE FROM accounts WHERE email = 'staff@example.test'").run();
+  assert.equal((await call(env, "whoami", { jwt: old })).status, 403);
+  // account-add writes the row and a kick cutoff of now (tests/worker/accounts.test.mjs).
+  env.DB.sqlite.prepare("INSERT INTO accounts VALUES ('staff@example.test', 'staff', 'active', ?, 'o', ?, 'o')").run(NOW, NOW);
+  env.DB.sqlite.prepare("INSERT INTO account_session (email, signed_out_before) VALUES ('staff@example.test', ?)").run(Math.floor(Date.now() / 1000));
+  assert.equal((await call(env, "whoami", { jwt: old })).status, 401);
+  assert.equal((await call(env, "whoami", { jwt: await token({ email: "staff@example.test" }) })).status, 200);
+});

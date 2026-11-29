@@ -74,6 +74,58 @@ test("saving a published news with a missing field is 400 and changes nothing", 
   assert.deepEqual(row("news", id), before);
 });
 
+// cms-content R2 (owner 2026-11-29 QĐ1, QĐ2): EN is required to publish; a draft may lack it, a published record may not drop it.
+const missingEn = (body) => (body.missing ?? []).filter(({ message }) => /missing EN text/.test(message)).map(({ message }) => message);
+
+test("a published news that drops an EN field is 400 and names it", async () => {
+  const { call, DB, row } = setup();
+  const id = firstOf(DB, "news");
+  const before = row("news", id);
+  const got = await call("get", undefined, `?type=news&id=${id}`);
+  const data = { ...got.body.data, description: { ...got.body.data.description, en: " " } };
+  const saved = await call("save", { type: "news", id, version: got.body.version, data });
+  assert.equal(saved.status, 400, JSON.stringify(saved.body));
+  assert.deepEqual(missingEn(saved.body), [`${id}.description: missing EN text`]);
+  assert.deepEqual(row("news", id), before);
+});
+
+test("a draft without EN saves as a draft; filling EN publishes it", async () => {
+  const { call, DB } = setup();
+  const source = firstOf(DB, "news");
+  const { body: { data } } = await call("get", undefined, `?type=news&id=${source}`);
+  // The copy reuses the source's photos (one photo, one page): trash the source so EN is the only thing missing.
+  assert.equal((await call("trash", { type: "news", id: source })).status, 200);
+  const fresh = { ...data, id: "chi-co-vi", slugVi: "chi-co-vi", slugEn: "vi-only-draft" };
+  assert.equal((await call("create", { type: "news", id: "chi-co-vi", data: fresh })).status, 201);
+  const noEn = { ...fresh, title: { ...fresh.title, en: "" } };
+  const draft = await call("save", { type: "news", id: "chi-co-vi", version: 1, data: noEn });
+  assert.equal(draft.status, 200, JSON.stringify(draft.body));
+  assert.equal(draft.body.status, "draft");
+  assert.deepEqual(missingEn(draft.body), ["chi-co-vi.title: missing EN text"]);
+  const full = await call("save", { type: "news", id: "chi-co-vi", version: 2, data: { ...noEn, title: { ...noEn.title, en: "VI only draft" } } });
+  assert.equal(full.status, 200, JSON.stringify(full.body));
+  assert.equal(full.body.status, "published");
+});
+
+test("a published Advertising card that drops titleEn is 400", async () => {
+  const { call, DB } = setup();
+  const id = firstOf(DB, "advertising-card");
+  const got = await call("get", undefined, `?type=advertising-card&id=${id}`);
+  const saved = await call("save", { type: "advertising-card", id, version: got.body.version, data: { ...got.body.data, titleEn: "" } });
+  assert.equal(saved.status, 400, JSON.stringify(saved.body));
+  assert.deepEqual(missingEn(saved.body), [`${id}.title: missing EN text`]);
+});
+
+test("a page-copy text slot with VI but empty EN is 400", async () => {
+  const { call } = setup();
+  const got = await call("get", undefined, "?type=page-copy&id=home");
+  const [key] = Object.entries(got.body.data.slots).find(([, value]) => typeof value?.vi === "string" && value.vi.trim());
+  const data = { ...got.body.data, slots: { ...got.body.data.slots, [key]: { ...got.body.data.slots[key], en: "" } } };
+  const saved = await call("save", { type: "page-copy", id: "home", version: got.body.version, data });
+  assert.equal(saved.status, 400, JSON.stringify(saved.body));
+  assert.deepEqual(missingEn(saved.body), [`home.${key}: missing EN text`]);
+});
+
 test("create makes a draft, list shows it, a slug clash is 409, a duplicate id is 409", async () => {
   const { call, DB } = setup();
   const id = firstOf(DB, "news");

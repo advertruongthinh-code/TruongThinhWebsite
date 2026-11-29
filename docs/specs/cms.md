@@ -12,7 +12,7 @@ tests:
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
 notion: https://app.notion.com/p/3e8332849a0e816eb46ece5834b67178
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # CMS xuất bản ra trang tĩnh
@@ -77,7 +77,7 @@ admin ở slice Storage.
 | Xóa vào thùng rác | Có | Có |
 | Khôi phục từ thùng rác | Có | Có |
 | Xóa hẳn: dọn thùng rác, hoặc xóa thẳng không qua thùng rác | Có | Không |
-| Trang tài khoản: thêm nhân viên, khóa, đá phiên người khác ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) | Có | Không |
+| Trang tài khoản: thêm, xóa nhân viên, khóa, đá phiên người khác ([tài khoản CMS R2, R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) | Có | Không |
 | Phát hành bản staging lên site chính (owner 2026-11-22) | Có | Có |
 | Quay staging hoặc site chính về bản trước | Có | Không |
 | Xem nhật ký thao tác | Có | Chỉ thao tác của mình |
@@ -129,7 +129,7 @@ Dòng nhật ký gồm email, lệnh, kiểu, id, thời điểm, kết quả; g
 
 Kiểu danh sách (`news`, `project`, `advertising-card`, `hero-slide`, `client-logo`, media) đi đủ vòng R3. Kiểu đơn (`menu`,
 `contact`, `page-copy`, `home-projects`) chỉ có `get`, `save`: luôn `published`, không `create`, thùng rác hay `draft`.
-Trường bắt buộc của mỗi kiểu là trường validator ở [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu) đánh dấu bắt buộc (VI, cover, alt VI, số media tối
+Trường bắt buộc của mỗi kiểu là trường validator ở [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu) đánh dấu bắt buộc (VI và EN, cover, alt VI và EN, số media tối
 thiểu). `save` trả 400 khi dữ liệu sai dạng (kiểu, id, `layoutKey`, layout đang khóa, tỷ lệ khung); thiếu trường bắt buộc thì bản ghi giữ
 `draft`, riêng bản ghi đã `published` thì trả 400.
 
@@ -151,7 +151,7 @@ API admin chỉ có các lệnh ghi dưới và các lệnh đọc `list`, `get`
 | `trash`, `restore` | Đổi trạng thái R3, áp cho cả bản ghi media | 404, 409 khi slug đã bị bài khác dùng lúc khôi phục |
 | `purge` | Xóa hẳn từ thùng rác hoặc thẳng (chỉ owner) | 403, 404 |
 | `upload-media`, `update-media` | Bản ghi media theo [nội dung CMS R3](cms-content.md#r3-media) | 400 loại hoặc cỡ sai, 413 quá cỡ |
-| `account-add`, `account-update` | Theo R2 (chỉ owner) | 403, 409 owner cuối, 409 `one-owner` |
+| `account-add`, `account-update`, `account-delete` | Theo R2 (chỉ owner); xóa theo [tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản) | 403, 409 owner cuối, 409 `one-owner`, 409 `owner` |
 | `rollback`, `resume-publish` | Quay site về deployment trước; mở lại tự đăng (chỉ owner) | 403 |
 | `rebuild` | Dựng lại từ bản chụp hiện tại sau lần dựng lỗi | 409 khi đang tạm dừng tự đăng |
 | `release` | Đưa đúng bản staging đang chạy lên site chính ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)) | 409 khi staging chưa cập nhật xong, đã đổi, hoặc đang tạm dừng |

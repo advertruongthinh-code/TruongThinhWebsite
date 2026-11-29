@@ -113,7 +113,8 @@
     "hrefVi": "/vi/news/",
     "hrefEn": "/en/news/"
    }
-  ]
+  ],
+  "homeNews": true
  },
  {
   "id": "mo-quan-ca-phe",
@@ -226,6 +227,124 @@
      "en": "See all articles"
     },
     "hrefVi": "/vi/news/",
+    "hrefEn": "/en/news/"
+   }
+  ],
+  "homeNews": true
+ },
+ {
+  "id": "nha-pho-giu-mat",
+  "layout": "legacy",
+  "group": "xu-huong",
+  "published": "2026-11-05",
+  "homeNews": true,
+  "slugVi": "nha-pho-gieng-troi-go-toi-mau",
+  "slugEn": "light-wells-and-dark-timber-townhouses",
+  "title": {
+   "vi": "Giếng trời và gỗ tối màu: nhà phố vừa sáng vừa ấm",
+   "en": "Light wells and dark timber: townhouses that are bright and warm"
+  },
+  "description": {
+   "vi": "Cách phối giếng trời, cây xanh và gỗ tối màu để nhà phố hẹp vẫn đủ sáng mà không lạnh.",
+   "en": "How light wells, planting and dark timber keep a narrow townhouse bright without feeling cold."
+  },
+  "cover": {
+   "src": "/assets/content/shared/phong-khach-nha-pho-gieng-troi.webp",
+   "width": 1536,
+   "height": 1024,
+   "altVi": "Phòng khách nhà phố sofa gỗ tối, kệ tivi và giếng trời",
+   "altEn": "Townhouse living room with a dark wood sofa, TV unit and planted lightwell"
+  },
+  "blocks": [
+   {
+    "id": "intro",
+    "type": "paragraph",
+    "text": {
+     "vi": "Nhà phố thường hẹp và sâu, mặt tiền chỉ bốn, năm mét nhưng dài tới hai mươi mét. Ánh sáng chỉ vào từ hai đầu nên phần giữa nhà tối quanh năm. Giếng trời giữa nhà giải quyết được chuyện thiếu sáng, nhưng nếu mọi bề mặt đều trắng, căn nhà sẽ chói và lạnh. Vì vậy chúng tôi thường gợi ý dùng thêm gỗ tối màu như óc chó để giữ lại cảm giác ấm.",
+     "en": "Townhouses are usually narrow and deep: only four or five metres wide but up to twenty metres long. Light only comes in at the two ends, so the middle of the house stays dark all year. A central lightwell solves the darkness, but if every surface is white the house feels glaring and cold. That is why we often suggest adding a dark timber such as walnut to keep it warm."
+    }
+   },
+   {
+    "id": "image-a",
+    "type": "media-single",
+    "position": "wide",
+    "image": {
+     "src": "/assets/content/shared/phong-khach-nha-pho-gieng-troi.webp",
+     "width": 1536,
+     "height": 1024,
+     "altVi": "Phòng khách nhà phố sofa gỗ tối, kệ tivi và giếng trời",
+     "altEn": "Townhouse living room with a dark wood sofa, TV unit and planted lightwell"
+    }
+   },
+   {
+    "id": "detail",
+    "type": "paragraph",
+    "text": {
+     "vi": "Khi dùng gỗ tối, bạn nên giữ hình khối thật gọn. Mảng tủ lớn dùng cánh phẳng, tay nắm âm, khe cánh thẳng và đều, để cả bức tủ trông như một mặt gỗ liền. Xen vào vài hốc kệ có đèn hắt vàng, mắt sẽ có chỗ nghỉ và buổi tối căn nhà vẫn ấm áp.",
+     "en": "With dark timber, keep the shapes simple. Large runs of cabinets work best with flat doors, recessed handles and straight, even gaps, so the whole wall reads as one surface of wood. Add a few warmly lit niches and the eye has somewhere to rest, while the house still feels warm in the evening."
+    }
+   },
+   {
+    "id": "image-bc",
+    "type": "media-pair",
+    "layout": "equal",
+    "images": [
+     {
+      "src": "/assets/content/shared/cau-thang-go-toi-gieng-troi.webp",
+      "width": 1024,
+      "height": 1536,
+      "altVi": "Cầu thang bậc gỗ tối cạnh giếng trời trồng cây, nền sỏi trắng",
+      "altEn": "Dark timber staircase beside a planted lightwell with white pebbles"
+     },
+     {
+      "src": "/assets/content/shared/tu-xam-hoc-ke-den.webp",
+      "width": 1024,
+      "height": 1536,
+      "altVi": "Mảng tủ cánh phẳng xám tay nắm âm, hốc kệ có đèn hắt vàng",
+      "altEn": "Flat-panel grey cabinetry with recessed pulls and a warm-lit display niche"
+     }
+    ]
+   },
+   {
+    "id": "quote",
+    "type": "quote",
+    "text": {
+     "vi": "Gỗ tối cần ánh sáng; ánh sáng cần một chất liệu đủ ấm để giữ lại.",
+     "en": "Dark timber needs light; light needs a material warm enough to hold it."
+    }
+   },
+   {
+    "id": "image-d",
+    "type": "media-single",
+    "position": "right-2-3",
+    "image": {
+     "src": "/assets/content/shared/phong-ngu-go-toi-nha-pho.webp",
+     "width": 1024,
+     "height": 1536,
+     "altVi": "Phòng ngủ nhà phố gỗ tối, giường tựa vách gỗ, ánh sáng hắt trần",
+     "altEn": "Dark wood townhouse bedroom with a panelled headboard wall and soft ceiling light"
+    }
+   },
+   {
+    "id": "contact",
+    "type": "contact-quick",
+    "title": {
+     "vi": "Muốn nhà phố sáng hơn?",
+     "en": "Want a brighter townhouse?"
+    }
+   },
+   {
+    "id": "related",
+    "type": "news-cards"
+   },
+   {
+    "id": "all-news",
+    "type": "cta-arrow",
+    "text": {
+     "vi": "Xem tất cả bài viết",
+     "en": "See all articles"
+    },
+    "hrefVi": "/news/",
     "hrefEn": "/en/news/"
    }
   ]

@@ -5,6 +5,7 @@ source:
   - src/db/migrations/0003_account_settings.sql
   - src/worker/session.mjs
   - src/worker/commands/account-signout.mjs
+  - src/worker/commands/account-delete.mjs
   - src/worker/commands/claim.mjs
   - src/worker/commands/presence.mjs
   - src/worker/commands/prefs-set.mjs
@@ -24,7 +25,8 @@ updated: 2026-11-29
 ## Mục đích
 
 Đăng xuất, đá phiên, mỗi tài khoản một nơi sửa một lúc, và cài đặt, bố cục, nháp lưu theo tài khoản trên server, cộng
-bảng phím tắt chung của editor (owner duyệt 2026-11-29, card trong frontmatter). Phần server (R1 tới R5) làm trước, không
+bảng phím tắt chung của editor (owner duyệt 2026-11-29, card trong frontmatter), và xóa tài khoản (R7, owner duyệt
+2026-11-29 17:54 ICT). Phần server (R1 tới R5) làm trước, không
 phụ thuộc framework; phần giao diện làm sau bước B7 của kế hoạch chuyển admin sang React, cùng task I2 tới I4. Hợp đồng
 từng lệnh nằm ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin); dock ở [cms-dock](cms-dock.md), khung editor ở
 [editor R1](cms-editor.md#r1-khung-làm-việc). Không lệnh nào ở đây dùng AI ([CMS](cms.md)).
@@ -61,8 +63,8 @@ Hai lớp: `requireActor` đọc mốc trong cùng câu SELECT với `accounts` 
 403 trước, rồi JWT có `iat` không phải số nguyên hoặc `iat < signed_out_before` thì router trả 401 `{ error:
 "signed-out" }`, không ghi nhật ký; JWT cấp trong cùng giây với mốc vẫn qua. Service token bỏ qua bước này; đăng nhập
 dev (`localDevAdmin`) bỏ qua JWT và mốc nhưng vẫn đọc `account_session`. Lớp Cloudflare thu hồi phiên thật để máy kia
-phải đăng nhập lại `[CẦN LÀM RÕ: JWT Access của CMS có iat không (tài liệu Cloudflare ghi có); sau revoke_user máy kia có phải đăng nhập lại không; bước 0
-của PR 2 kiểm, iat thiếu thì dừng PR 2 và hỏi owner]`. Cron mỗi phút ([CMS](cms.md)) thêm việc ở các phút chia hết cho 5
+phải đăng nhập lại (đã kiểm trên CMS thật 2026-11-29: sau `account-signout` lệnh kế tiếp 401 `signed-out`, tải lại trang
+về trang đăng nhập Access có `redirect_url` về CMS, staging cũng phải đăng nhập lại). Cron mỗi phút ([CMS](cms.md)) thêm việc ở các phút chia hết cho 5
 (trừ phút của việc hằng ngày): gọi lại `revoke_user` cho dòng `revoke_pending = 1` có mốc cũ hơn 60 giây và mới hơn 24
 giờ; thành công thì `revoke_pending = 0` và một dòng nhật ký email `cron`, lệnh `access-synced`, `detail` là email bị đá.
 Lần thử lại thành công thu hồi cả phiên đăng nhập lại sau mốc, nên cảnh báo ghi "Khi thu hồi xong, mọi máy phải đăng
@@ -203,12 +205,43 @@ Then mép trái thu, bài A được lưu như khi bấm nút Lưu
 And danh sách còn dòng "Lưu" với phím "Ctrl+S", và rê chuột lên nút Lưu hiện "Lưu (Ctrl+S)"
 ```
 
+### R7. Thêm và xóa tài khoản
+
+Server có code (`account-delete.mjs`, `account-list` kèm `drafts`), nút chưa có (PR 3, sau B7). Owner duyệt 2026-11-29 17:54
+ICT. Thêm giữ như [cms-editor-ops R6](cms-editor-ops.md#r6-tài-khoản): gõ email, người đó thành nhân viên, email phải đúng
+dạng và không trùng (400 `shape`, 409 `exists`). Người vừa thêm đăng nhập bằng Google ngay, không cần mã PIN; PIN vẫn là
+đường dự phòng (thread đăng nhập Google đưa app Google sang chế độ chính thức).
+
+Chỉ owner xóa được, và chỉ dòng nhân viên, đang mở hay đã khóa; dòng owner không có nút Xóa (409 `owner`), email lạ 404.
+Lệnh `account-delete` `{ email }`: bỏ email khỏi policy Access trước (lỗi thì 502 `access`, D1 không đổi, bấm Xóa lại), rồi một batch
+xóa dòng `accounts`, `account_session`, `account_prefs`, `drafts` của email đó và ghi một dòng nhật ký; Worker từ chối
+người đó (403) ngay từ lệnh kế tiếp. Sau batch gọi `revoke_user` như R2; lỗi thì trả `accessSynced: false` và thêm dòng
+`access-not-synced`, không thử lại vì tài khoản đã hết (policy không còn email, Worker vẫn chặn). Lịch sử giữ email dạng
+chữ: `created_by`, `updated_by`, `versions.saved_by`, nhật ký. Thêm lại đúng email đó là một tài khoản mới, trống:
+`account-add` xóa cài đặt, nháp còn sót và đặt mốc đá phiên bằng giờ thêm, nên JWT cũ không dùng lại được. Xóa hai lần cùng
+lúc thì lần sau 404. Khóa
+từng bài (spec khóa từng bài, task L1) sống theo `account_session.active_at`, nên nhả khi dòng đó bị xóa.
+
+Nút Xóa mở hộp "Xóa tài khoản <email>? Không hoàn tác được. Còn N nháp chưa lưu của người này sẽ mất." (N là `drafts`
+của dòng trong `account-list`; N = 0 thì bỏ câu sau) với "Hủy" và nút đỏ "Xóa"; không bắt gõ lại email.
+
+```gherkin
+Given nhân viên X đang mở CMS và có 2 nháp trên server
+When owner bấm "Xóa" ở dòng X và xác nhận
+Then dòng X biến mất khỏi phần Tài khoản, lệnh kế tiếp của X bị từ chối và nháp, cài đặt của X bị xóa
+And Nhật ký ghi owner xóa X, các bài X từng sửa vẫn hiện email X là người sửa cuối
+
+Given X vừa bị xóa
+When owner thêm lại email X
+Then X là nhân viên mới, chưa có nháp, cài đặt hay bố cục nào
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Bảng D1 | `account_session`, `account_prefs`, `drafts` | Mốc đá phiên, nơi giữ; cài đặt và bố cục; nháp ([dữ liệu CMS R1](cms-data.md#r1-bảng-d1)) |
-| Lệnh | `account-signout`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list`; thêm trường cho `whoami`, `get`, `account-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
+| Lệnh | `account-signout`, `account-delete`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list`; thêm trường cho `whoami`, `get`, `account-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Header | `X-CMS-Client` | `clientId` của nơi gửi (R3) |
 | Storage | `sessionStorage` `clientId`; `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>`, `tt-cms-theme` (bộ đệm) | R3, R5, R4 |
 | Biến và token | `ACCESS_API_TOKEN` thêm quyền thu hồi; `pnpm token:roll cms-access` | R2 |
@@ -223,15 +256,13 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R | Test hoặc command |
 | --- | --- |
 | R2 | `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` (đủ hai nhóm quyền) |
+| R7 | `tests/worker/accounts.test.mjs` (`account-delete` xóa khỏi Access và D1 cùng phiên, cài đặt, nháp; nhật ký còn email; nhân viên đã khóa; xóa hai lần thì 404; thêm lại ngay và trống, có mốc đá phiên; owner 409, 404, 400, Access lỗi 502 không đổi gì, revoke lỗi vẫn xóa; `account-list` đếm `drafts`); `tests/worker/auth.test.mjs` (tài khoản bị xóa 403 ngay, JWT cũ sau khi thêm lại 401) |
 | R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
-| R1, R3 tới R6 | cần: e2e PR 3 cho CUJ trong gherkin, phím trên Chrome, tab nhân bản, tách cửa sổ |
+| R1, R3 tới R7 | cần: e2e PR 3 cho CUJ trong gherkin, phím trên Chrome, tab nhân bản, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 
 ## Gate còn mở
 
-- Bước 0 của PR 2 trên CMS production bằng tài khoản owner: JWT có `iat`, `revoke_user` bắt đăng nhập lại, `returnTo` dẫn
-  về đâu, tên nhóm quyền thu hồi. Agent làm, owner lưu token và đăng nhập lại.
-- Migration 0003 do owner chạy bằng PowerShell; PR 2 giữ nhãn `hold` tới lúc đó.
 - Phím Chrome và popout chưa kiểm (PR 3).
 
 ## Chú thích thuật ngữ

@@ -72,6 +72,13 @@
 
 .problem { width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: none; text-align: left; }
 .problem:hover { background: var(--paper); }
+/* Còn thiếu: one chip per empty VI or EN field (cms-editor R4). */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.chips__label { color: var(--faint); font-size: 12px; }
+.chip { padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; line-height: 18px; white-space: nowrap; }
+.chip--en { background: var(--en-soft); color: var(--en-text); }
+.chip--vi { background: var(--warn-soft); color: var(--warn-text); }
+.chip:hover { border-color: currentColor; }
 .drafts__row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
 .drafts__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drafts__name small { color: var(--muted); }

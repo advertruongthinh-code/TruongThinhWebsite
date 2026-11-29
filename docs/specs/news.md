@@ -3,15 +3,19 @@ title: News
 status: planned
 source:
   - src/site/content/news.json
+  - src/site/home-news.mjs
+  - scripts/site/home-news.mjs
 tests:
   - tests/site/blocks.test.mjs
   - tests/site/block-pages.test.mjs
   - tests/site/block-pages.e2e.mjs
   - tests/site/news-head-motion.e2e.mjs
   - tests/site/home-news-layout.e2e.mjs
+  - tests/site/home-news-rotation.e2e.mjs
+  - tests/site/home-news.test.mjs
   - tests/site/static-locales.test.mjs
 notion: https://app.notion.com/p/3f7332849a0e8189870ce4b4dfc502bf
-updated: 2026-11-14
+updated: 2026-11-29
 ---
 
 # News
@@ -109,18 +113,30 @@ Then cuối bài có 3 bài khác, cùng nhóm trước, bài có nội dung g�
 
 ### R4. News trên các trang khác
 
-Khối News chỉ có ở trang chủ (owner 2026-11-11), theo trang chủ espaciohomedesign.com/en: ngay dưới hero, 3 bài mới nhất
-thành 3 cột (tablet 2 cột, phone một cột), mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề và chữ "Đọc tiếp" chỉ hiện khi rê
+Khối News chỉ có ở trang chủ (owner 2026-11-11), theo trang chủ espaciohomedesign.com/en: ngay dưới hero, luôn hiện 3 bài
+thành 3 cột (tablet 2 cột rồi 1, phone 3 bài xếp dọc), mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề và chữ "Đọc tiếp" chỉ hiện khi rê
 chuột hoặc focus, ảnh phóng 1.2 trong 0.6s; nhóm chữ hoa nét 600, ảnh bìa theo tỉ lệ vàng: cột ảnh : chữ = 1 : 1.618, ảnh tối thiểu 1 : 1.618 dọc và kéo cao theo khối chữ (owner 2026-11-22), phone cách hero
 và khối dưới 30px như Espacio; lề và cột như Espacio ở mọi cỡ: khung tối đa 1500px canh giữa, gap 70px (50px từ 1200px, 30px từ 750px),
 2 cột từ 960px, 1 cột từ 578px (đo lại 384 tới 1920 ngày 2026-11-14); cả bài là một link (`newsTeaser` trong `scripts/site/blocks.mjs`, `renderHomeNews` trong `scripts/site/block-pages.mjs`, chỗ đặt `<!-- home-news -->` trong
 `src/site/index.html`). Trang Nhà ở, Kinh doanh, Advertising và trang chi tiết công trình không có khối News. Cuối bài News vẫn
-có khối 3 bài (R3). News chỉ có trong hamburger menu, không trên navbar, không ở footer (owner duyệt 2026-10-12).
+có khối 3 bài (R3, không xào). News chỉ có trong hamburger menu, không trên navbar, không ở footer (owner duyệt 2026-10-12).
+
+Bài trên trang chủ lấy từ **set trang chủ** (owner 2026-11-29): các bài có `homeNews: true` (ô "Hiện ở trang chủ" khi đăng bài; bài không tick không vào), từ 3 tới 9 bài, dùng chung VI và EN, mọi bài trong set có EN vì mọi bài đăng đều có EN ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)); `validateHomeNews` trong `scripts/site/home-news.mjs` kiểm số bài, sai thì dừng build. Không ai sắp được thứ tự. Build ghi mọi bài trong set thành link, mới nhất trước; không có JS thì CSS chỉ hiện 3 bài đầu.
+
+`src/site/home-news.mjs` (gọi từ `motion.js` khi trang có khối, gỡ khi rời trang): mỗi lần trang chủ mount xào set thành deck, 3 bài đầu vào 3 ô. Set hơn 3 bài và không giảm chuyển động thì mỗi ô giữ bài 8 giây rồi đẩy ngang sang bài kế trong deck đang rảnh (không hiện, không đang đẩy ở ô khác); hết deck quay lại đầu deck, nên mọi bài hiện trước khi một bài lặp lại. Nhịp, sóng `0.4s` giữa các ô và đẩy ngang `0.9s` dùng chung lõi với nút Suggestion (`masonry/push-rotator.mjs`); cả ô (ảnh và chữ) đẩy, bài mới nền trắng; set 4 hoặc 5 bài thì ô chờ bài rảnh nên sóng giãn tới khoảng 1 giây. Ảnh bài mới giải mã xong mới đẩy. Chuột, focus bàn phím hoặc ngón tay trên một bài chỉ dừng ô đó (đẩy dở thì đẩy cho xong); khối ngoài viewport, tab ẩn, dialog hoặc menu mở, nút dừng hero (`motion-paused`) dừng cả khối. Không nút, không chấm. Set đúng 3 bài hoặc giảm chuyển động: chỉ xào lúc mount. Mọi ô cao bằng bài cao nhất của set ở bề rộng đang xem, nên đổi bài không làm trang nhảy.
 
 ```gherkin
-Given owner đăng một bài mới
+Given set trang chủ có 8 bài và trang chủ đang mở
+When chờ 8 giây
+Then ô 1 đẩy sang bài kế của deck, ô 2 trễ 0.4s, ô 3 trễ 0.8s, không bài nào ở hai ô cùng lúc, khối không đổi chiều cao
+
+Given chuột đang trên bài ở ô 2
+When qua 8 giây
+Then ô 2 giữ bài, ô 1 và ô 3 vẫn đổi
+
+Given owner tick "Hiện ở trang chủ" khi đăng một bài và set đang dưới 9 bài
 When lần dựng xong
-Then trang chủ hiện bài đó trong khối News và hamburger menu có mục News
+Then bài đó có trong set trang chủ
 ```
 
 ### R5. Đường dẫn và đổi ngôn ngữ
@@ -153,7 +169,7 @@ Danh sách và thẻ bài: [Danh sách News](../../design-system/components/News
 | R | Test hoặc command |
 | --- | --- |
 | R2, R3 | `node --test tests/site/block-pages.test.mjs tests/site/blocks.test.mjs` (R3: tự lấy 3 bài); `node scripts/ci/suites.mjs block-pages` (thẻ lớn dính khi lăn wheel) |
-| R4 | `tests/site/block-pages.test.mjs` (3 bài trang chủ), `tests/site/home-news-layout.e2e.mjs` (lề, bề rộng, số cột như Espacio từ 384 tới 1920) |
+| R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, dừng từng ô khi rê chuột, giảm chuyển động) |
 | R1, R5 | chưa có test; viết khi owner mở slice code |
 
 ## Gate còn mở

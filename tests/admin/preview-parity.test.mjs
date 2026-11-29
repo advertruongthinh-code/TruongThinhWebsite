@@ -21,7 +21,7 @@ test("the preview HTML equals the built HTML of every post and project", { skip:
     const context = (page) => previewContext(content, contact, type, page);
     for (const page of pages) {
       const frame = readPageSource(`${KINDS[kind].frame(page)}/index.html`);
-      for (const locale of page.noEn ? ["vi"] : ["vi", "en"]) {
+      for (const locale of ["vi", "en"]) {
         const built = readFileSync(path.join(out, pageHref(kind, locale, page), "index.html"), "utf8");
         assert.equal(renderPreview(type, frame, page, context(page), { locale, finish }), built, `${type} ${page.id} ${locale}`);
         compared += 1;
