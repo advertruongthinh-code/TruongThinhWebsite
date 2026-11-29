@@ -23,7 +23,7 @@ import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
 import { renderBlocks } from "./blocks.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, groupSlug, localeHtml, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, groupSlug, homePath, localeHtml, localizedLd, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
@@ -215,13 +215,22 @@ const advertisingTemplate = (await readFile(advertisingIndexPath, "utf8")).repla
 // Advertising list pages (root, cluster, product) as CollectionPage: the cards of that filter, the first cover as share image.
 const cardsOf = (filter) => ADVERTISING_CARDS.filter((card) => filter === "all" || card.clusterIds.includes(filter) || card.productIds.includes(filter));
 const ADVERTISING_LIST_ITEMS = 30;
-const advertisingListHead = (page, vi, en, crumbs) => {
+// Path of an Advertising list page; the root page has an empty slug.
+const pageHref = (locale, page) => `${localePrefix(locale)}/advertising-products/${page[locale] ? `${page[locale]}/` : ""}`;
+const clusterPageOf = (cluster) => ADVERTISING_PAGES.find((entry) => entry.filter === cluster);
+// Locale field of a catalog entry: "label" gives labelVi or labelEn.
+const field = (entry, name, locale) => entry[`${name}${locale === "vi" ? "Vi" : "En"}`];
+// Breadcrumb trail down to a list page: home, the root page, the cluster of a product page, the page itself.
+const advertisingCrumbs = (locale, page) => [["Trường Thịnh", homePath(locale)],
+  ...[ADVERTISING_ROOT_PAGE, ...(page.filter !== "all" && page.filter !== page.cluster ? [clusterPageOf(page.cluster)] : []), ...(page.filter === "all" ? [] : [page])]
+    .map((entry) => [field(entry, "label", locale), pageHref(locale, entry)])];
+const advertisingListHead = (page) => {
   const cards = cardsOf(page.filter);
   return [
-    ...alternateLinks(vi, en),
+    ...alternateLinks(pageHref("vi", page), pageHref("en", page)),
     `<meta property="og:image" content="${absoluteSrc(cards[0].media.src, PUBLIC_ORIGIN)}" />`,
-    collectionLd({ path: vi, name: page.labelVi, description: page.descriptionVi ?? page.labelVi,
-      items: cards.slice(0, ADVERTISING_LIST_ITEMS).map((card) => [card.titleVi, `/advertising-products/p/${card.id}/`]), crumbs }),
+    localizedLd((locale) => collectionLd({ path: pageHref(locale, page), name: field(page, "label", locale), description: field(page, "description", locale) ?? field(page, "label", locale),
+      items: cards.slice(0, ADVERTISING_LIST_ITEMS).map((card) => [field(card, "title", locale), cardHref(locale, card)]), crumbs: advertisingCrumbs(locale, page) })),
   ];
 };
 // The root and every cluster and product page carry the phone packs of their own filter (masonry-live-layout R3); card pages none.
@@ -229,20 +238,16 @@ const withPhonePacks = (html, filter) => {
   if (html.split("</main>").length !== 2) throw new Error("advertising template must have exactly one </main> for the phone packs");
   return html.replace("</main>", () => `${phonePacksScript(gridCards, filter)}\n      </main>`);
 };
-await writeFile(advertisingIndexPath, withPhonePacks(advertisingTemplate.replace(/<\/title>/, () => `</title>\n    ${advertisingListHead(ADVERTISING_ROOT_PAGE, "/advertising-products/", "/en/advertising-products/",
-    [["Trường Thịnh", "/"], ["Sản phẩm quảng cáo", "/advertising-products/"]]).join("\n    ")}`), "all"), "utf8");
+await writeFile(advertisingIndexPath, withPhonePacks(advertisingTemplate.replace(/<\/title>/, () => `</title>\n    ${advertisingListHead(ADVERTISING_ROOT_PAGE).join("\n    ")}`), "all"), "utf8");
 
 // Cluster and product pages (taxonomy R4): the root page template, changing title, meta, canonical, hreflang, the selected rail item and
 // noscript (intro, links to every page). The source file is written to both locale directories; the ROUTES loop below translates.
-const pageHref = (locale, page) => `${localePrefix(locale)}/advertising-products/${page[locale]}/`;
 const pageLinks = ADVERTISING_PAGES.map((page) =>
   `<li><a href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}" data-en="${escapeHtml(page.labelEn)}">${escapeHtml(page.labelVi)}</a></li>`).join("");
-const clusterPageOf = (cluster) => ADVERTISING_PAGES.find((entry) => entry.filter === cluster);
 const renderAdvertisingPage = (page) => advertisingTemplate
   .replace(/<title\b[^>]*>[\s\S]*?<\/title>/, [
     `<title data-en="${escapeHtml(page.titleEn)}">${escapeHtml(page.titleVi)}</title>`,
-    ...advertisingListHead(page, pageHref("vi", page), pageHref("en", page), [["Trường Thịnh", "/"], ["Sản phẩm quảng cáo", "/advertising-products/"],
-      ...(page.filter === page.cluster ? [] : [[clusterPageOf(page.cluster).labelVi, pageHref("vi", clusterPageOf(page.cluster))]]), [page.labelVi, pageHref("vi", page)]]),
+    ...advertisingListHead(page),
   ].join("\n    "))
   .replace(/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/,
     (_match, before, middle) => `${before}${escapeHtml(page.descriptionVi)}${middle}${escapeHtml(page.descriptionEn)}"`)
@@ -294,30 +299,26 @@ const renderCardStatic = (card) => {
 };
 // Every image is an ImageObject (video takes its poster); creator and creditText suffice for Google Image metadata.
 // ponytail: no VideoObject yet because video media has no real publish date (uploadDate is required); add the field to the media contract when real video exists.
-const cardJsonLd = (card) => {
-  const url = cardUrl("vi", card);
+const cardJsonLd = (card) => localizedLd((locale) => {
+  const url = cardUrl(locale, card);
   const owner = { "@type": "Organization", name: "Trường Thịnh", url: `${PUBLIC_ORIGIN}/` };
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@graph": [
-      { "@type": "WebPage", "@id": url, url, name: card.titleVi, description: openingOf(card.descriptionVi), inLanguage: "vi",
-        primaryImageOfPage: { "@id": absoluteSrc(mediaImage(coverOf(card)), PUBLIC_ORIGIN) } },
-      breadcrumbLd([["Trường Thịnh", "/"], ["Sản phẩm quảng cáo", "/advertising-products/"],
-        ...card.clusterIds.slice(0, 1).map((id) => [clusterPageOf(id).labelVi, pageHref("vi", clusterPageOf(id))]), [card.titleVi, cardHref("vi", card)]]),
-      ...card.mediaItems.map((item) => ({
-        "@type": "ImageObject", "@id": absoluteSrc(mediaImage(item), PUBLIC_ORIGIN), contentUrl: absoluteSrc(mediaImage(item), PUBLIC_ORIGIN),
-        name: item.altVi, creator: owner, creditText: "Trường Thịnh",
-      })),
-    ],
-  }).replace(/</g, "\\u003c");
-};
+  return [
+    { "@type": "WebPage", "@id": url, url, name: field(card, "title", locale), description: openingOf(field(card, "description", locale)), inLanguage: locale,
+      primaryImageOfPage: { "@id": absoluteSrc(mediaImage(coverOf(card)), PUBLIC_ORIGIN) } },
+    breadcrumbLd([...advertisingCrumbs(locale, card.clusterIds.length ? clusterPageOf(card.clusterIds[0]) : ADVERTISING_ROOT_PAGE), [field(card, "title", locale), cardHref(locale, card)]]),
+    ...card.mediaItems.map((item) => ({
+      "@type": "ImageObject", "@id": absoluteSrc(mediaImage(item), PUBLIC_ORIGIN), contentUrl: absoluteSrc(mediaImage(item), PUBLIC_ORIGIN),
+      name: field(item, "alt", locale), creator: owner, creditText: "Trường Thịnh",
+    })),
+  ];
+});
 const renderCardPage = (card) => advertisingTemplate
     // A direct card page keeps the grid hidden; its cache waits until the grid is needed (runtime preloadMasonry).
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/, [
       `<title data-en="${escapeHtml(card.titleEn)} — Trường Thịnh">${escapeHtml(card.titleVi)} — Trường Thịnh</title>`,
       ...alternateLinks(cardHref("vi", card), cardHref("en", card)),
       `<meta property="og:image" content="${absoluteSrc(mediaImage(coverOf(card)), PUBLIC_ORIGIN)}" />`,
-      `<script type="application/ld+json">${cardJsonLd(card)}</script>`,
+      cardJsonLd(card),
     ].join("\n    "))
     .replace(/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/,
       (_match, before, middle) => `${before}${escapeHtml(openingOf(card.descriptionVi))}${middle}${escapeHtml(openingOf(card.descriptionEn))}"`)

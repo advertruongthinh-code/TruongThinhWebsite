@@ -30,12 +30,16 @@ export const breadcrumbLd = (items) => ({
   "@type": "BreadcrumbList",
   itemListElement: items.map(([name, pathname], index) => ({ "@type": "ListItem", position: index + 1, name, item: absolute(pathname) })),
 });
-export const ldScript = (graph) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c")}</script>`;
-export const collectionLd = ({ path: pathname, name, description, items, crumbs }) => ldScript([
+// locale marks a script of one language: the build writes a VI and an EN script, localeHtml keeps the page's own (bilingual plan QĐ4).
+export const ldScript = (graph, locale) => `<script type="application/ld+json"${locale ? ` data-ld-locale="${locale}"` : ""}>${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c")}</script>`;
+export const localizedLd = (graphOf) => ["vi", "en"].map((locale) => ldScript(graphOf(locale), locale)).join("\n    ");
+// Home page path of a locale, the first breadcrumb item.
+export const homePath = (locale) => `${localePrefix(locale)}/`;
+export const collectionLd = ({ path: pathname, name, description, items, crumbs }) => [
   { "@type": "CollectionPage", "@id": absolute(pathname), url: absolute(pathname), name, description,
     mainEntity: { "@type": "ItemList", itemListElement: items.map(([itemName, itemPath], index) => ({ "@type": "ListItem", position: index + 1, name: itemName, url: absolute(itemPath) })) } },
   breadcrumbLd(crumbs),
-]);
+];
 // Absolute canonical and hreflang links for a page whose VI and EN paths are given.
 // en null: the page has VI only (cms-content R2), so no EN alternate.
 export const alternateLinks = (vi, en) => en ? [
@@ -66,7 +70,8 @@ function setAttribute(tag, name, value) {
 
 const ATTRIBUTE = String.raw`(?:\s+[\w:-]+(?:="[^"]*")?)`;
 const EN_TEXT_ELEMENT = new RegExp(String.raw`<([a-z][\w:-]*)(${ATTRIBUTE}*?\s+data-en="([^"]*)"${ATTRIBUTE}*\s*)>[\s\S]*?<\/\1\s*>`, "gi");
-// Switches a built page to one locale: swaps data-en text and attributes, prefixes links.
+const LOCALE_LD = /<script type="application\/ld\+json" data-ld-locale="(vi|en)">([\s\S]*?)<\/script>(?:\n\s*)?/g;
+// Switches a built page to one locale: swaps data-en text and attributes, keeps the JSON-LD of that locale, prefixes links.
 export function localeHtml(source, locale = "vi") {
   let html = source.replace(/<html\b[^>]*>/i, (tag) => setAttribute(setAttribute(tag, "lang", locale), "data-route-locale", locale));
   if (locale === "en") {
@@ -84,6 +89,7 @@ export function localeHtml(source, locale = "vi") {
     // Attributes match as whole name="value" tokens, so text such as "data-en=" inside another attribute value is not read as one.
     html = html.replace(EN_TEXT_ELEMENT, (_match, tag, attributes, english) => `<${tag}${attributes}>${english}</${tag}>`);
   }
+  html = html.replace(LOCALE_LD, (_match, scriptLocale, json) => (scriptLocale === locale ? `<script type="application/ld+json">${json}</script>` : ""));
   return html.replace(/<a\b[^>]*>/gi, (tag) => {
     if (/\bdata-language-option\s*=/.test(tag)) return tag;
     const href = attribute(tag, "href");

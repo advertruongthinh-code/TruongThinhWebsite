@@ -2,9 +2,9 @@
 // (masonry/runtime.mjs) with the project card set, no detail view. Each filter has its own crawlable page; the artifact
 // is embedded in the page so the runtime changes the filter in place.
 import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/masonry/layout.mjs";
-import { PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
+import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
 import { absoluteSrc, siblingSrc } from "./media-src.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, collectionLd, escapeHtml, groupSlug, localePrefix, routeLocale, pageNameHeading, phonePacksScript } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, routeLocale, pageNameHeading, phonePacksScript } from "./lib.mjs";
 import { hrefAttrs } from "../../src/cms/links.mjs";
 
 // Hero kicker (unchanged for every filter, owner 2026-11-08) and slogan; only the accent word of line two is bold italic (owner 2026-11-08), like the em of the Commercial hero.
@@ -178,8 +178,9 @@ export const renderProjectListPage = (template, listPage, artifact) => {
     `<title data-en="${escapeHtml(filter.name.en)} — Trường Thịnh">${escapeHtml(filter.name.vi)} — Trường Thịnh</title>`,
     ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(projects.length ? [`<meta property="og:image" content="${absoluteSrc(projects[0].cover.src, PUBLIC_ORIGIN)}" />`] : ['<meta name="robots" content="noindex" />']),
-    collectionLd({ path: `${listPath}`, name: filter.name.vi, description: filter.description.vi, items: projects.map((project) => [project.title.vi, pageHref("projects", "vi", project)]),
-      crumbs: [["Trường Thịnh", "/"], ["Công trình", "/projects/"], ...(filter.slug ? [[filter.label.vi, `${listPath}`]] : [])] }),
+    localizedLd((locale) => collectionLd({ path: `${localePrefix(locale)}${paths[locale]}`, name: filter.name[locale], description: filter.description[locale],
+      items: projects.map((project) => [project.title[locale], pageHref("projects", locale, project)]),
+      crumbs: [["Trường Thịnh", homePath(locale)], [KINDS.projects.parent[locale], `${localePrefix(locale)}/projects/`], ...(filter.slug ? [[filter.label[locale], `${localePrefix(locale)}${paths[locale]}`]] : [])] })),
   ].join("\n    ");
   const { description } = filter;
   return [

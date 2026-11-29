@@ -136,6 +136,7 @@ export async function shapeErrors(type, data, ctx = {}) {
   // Client logo (K9): the name is the alt; src and viewBox come from the SVG media on save; a logo is never cropped.
   if (type === "client-logo") {
     if (typeof data.name !== "string") errors.push(shape(`${at}: name must be a string`, "logo-name"));
+    if (data.nameEn !== undefined && typeof data.nameEn !== "string") errors.push(shape(`${at}: nameEn must be a string`, "logo-name"));
     if (data.crop !== undefined) errors.push(shape(`${at}: a logo is not cropped`, "crop"));
   }
   // Menu (cms-content R7): 6 groups, item and link shape; a deleted group is a 400.
@@ -211,7 +212,7 @@ export async function fullErrors(type, data, ctx = {}) {
     try { validateAdvertisingCardMedia(card); } catch (error) { messages.push(error.message); }
   } else if (type === "media") messages = mediaErrors(data);
   else if (type === "page-copy") messages = pageCopyMissing(data, at);
-  else if (type === "client-logo" && !isText(data.name)) messages = [`${at}: logo cần tên (alt)`];
+  else if (type === "client-logo") messages = [...(isText(data.name) ? [] : [`${at}: logo cần tên (alt)`]), ...(isText(data.nameEn) ? [] : [`${at}: logo cần tên EN (alt EN)`])];
   // A button on a channel without a link renders disabled: the save goes through but the record is not complete.
   else if (type === "contact") messages = Object.entries(data.cta ?? {}).filter(([, cta]) => !data.channels?.[cta?.channel]?.href).map(([key, cta]) => `contact: cta ${key} points to ${cta?.channel}, which has no link`);
   // Cross-record rules (K10) carry their code; the same text from a build validator is not listed twice.

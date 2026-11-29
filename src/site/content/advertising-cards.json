@@ -1665,7 +1665,7 @@
     "mediaDescriptions": {
       "mobile-retail-15": {
         "vi": "Xe bánh mì gỗ khung thép hợp với tiệm bánh mì, quán ăn sáng muốn đặt quầy trước cửa hàng hoặc trong sân quán, nơi cần chỗ hâm bánh, bày nhân và gói ngay trên một mặt xe.\n\n• Khung xe: thép hộp sơn tĩnh điện, thân gỗ dầu hoặc gỗ nhựa ngoài trời\n• Mặt quầy: inox 304 ở khu bày nhân, phần gỗ dùng để gói và bày bánh\n• Kích thước thường làm: dài 1,6-2,0 m, rộng 0,7-0,8 m\n• Lưu ý: khay nhân nên có nắp kính hoặc tủ kính nhỏ để đạt yêu cầu an toàn thực phẩm khi bán vỉa hè\n\nTrường Thịnh thiết kế, đóng xe tại xưởng và giao tận nơi trọn gói.",
-        "en": "A timber banh mi cart on a steel frame suits banh mi shops and breakfast stalls setting up outside the shop or in a courtyard, with room to warm bread, lay out fillings and wrap on one top.\n\n• Frame: powder-coated steel box section, body in dầu hardwood or exterior wood-plastic composite\n• Counter: 304 stainless over the filling area, timber for wrapping and bread display\n• Typical size: 1.6-2.0 m long, 0.7-0.8 m deep\n• Tip: fillings need a glass lid or a small glass case to meet food safety rules for pavement trading\n\nTrường Thịnh designs, builds the cart in its workshop and delivers it ready to use."
+        "en": "A timber banh mi cart on a steel frame suits banh mi shops and breakfast stalls setting up outside the shop or in a courtyard, with room to warm bread, lay out fillings and wrap on one top.\n\n• Frame: powder-coated steel box section, body in yang hardwood or exterior wood-plastic composite\n• Counter: 304 stainless over the filling area, timber for wrapping and bread display\n• Typical size: 1.6-2.0 m long, 0.7-0.8 m deep\n• Tip: fillings need a glass lid or a small glass case to meet food safety rules for pavement trading\n\nTrường Thịnh designs, builds the cart in its workshop and delivers it ready to use."
       }
     }
   },
@@ -2225,7 +2225,7 @@
         "width": 3072,
         "height": 2048,
         "altVi": "Hộp đèn tròn viền inox ghi CÀ PHÊ PHỐ CŨ trên phố tối",
-        "altEn": "Round stainless-rimmed lightbox reading CÀ PHÊ PHỐ CŨ on a street at dusk",
+        "altEn": "Round stainless-rimmed lightbox reading CÀ PHÊ PHỐ CŨ (Old Town Coffee) on a street at dusk",
         "source": "/assets/content/projects/advertising/signage-raised-letters/hop-den-quan-ca-phe-phin.webp",
         "sha256": "be672d25ed49cb3480c1d405ab59a4594bf51c4e120ae8583184f68c49ded38e",
         "provenance": "AI-generated illustration; source ID imagegen:2026-10-19:signage-detail-x3-1; original SHA256 91650ee1e1bbcff4f7bd08047743c5c20183d207663b75048086b064600eb1ae; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26.",
@@ -6377,7 +6377,7 @@
       "width": 3072,
       "height": 2804,
       "altVi": "Decal mờ chữ PHÒNG HỌP và họa tiết lá trên vách kính văn phòng",
-      "altEn": "Frosted PHÒNG HỌP decal with leaf motifs on an office glass partition",
+      "altEn": "Frosted PHÒNG HỌP (Meeting Room) decal with leaf motifs on an office glass partition",
       "source": "/assets/content/projects/advertising/print-decals/decal-mo-dan-kinh-phong-hop.webp",
       "sha256": "de9fad1d893ffaf62567f79a1d096c00b3a0caf397545d3e3dd5f81c009f4041",
       "provenance": "AI-generated illustration; owner approved 2026-09-24; original SHA256 f68bceaa3940ae9723950d49cf0387f3d52849adab01a64eeda8f15316c5b84a; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26."
@@ -6403,7 +6403,7 @@
         "width": 3072,
         "height": 2804,
         "altVi": "Decal mờ chữ PHÒNG HỌP và họa tiết lá trên vách kính văn phòng",
-        "altEn": "Frosted PHÒNG HỌP decal with leaf motifs on an office glass partition",
+        "altEn": "Frosted PHÒNG HỌP (Meeting Room) decal with leaf motifs on an office glass partition",
         "source": "/assets/content/projects/advertising/print-decals/decal-mo-dan-kinh-phong-hop.webp",
         "sha256": "de9fad1d893ffaf62567f79a1d096c00b3a0caf397545d3e3dd5f81c009f4041",
         "provenance": "AI-generated illustration; owner approved 2026-09-24; original SHA256 f68bceaa3940ae9723950d49cf0387f3d52849adab01a64eeda8f15316c5b84a; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26."
@@ -7210,7 +7210,7 @@
       "provenance": "AI-generated illustration; source ID imagegen:2026-10-18:mobile-retail-22-1; original SHA256 38c0a74a55cb71c34a37ef2f8b4e14b12219bf837ed8e8ca3a308a4effa0f3b2; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26."
     },
     "descriptionVi": "Xe nước mía khung gỗ hợp với người bán nước mía, nước ép ở bờ kè, công viên, phố đi bộ, cần xe gọn, chở được máy ép và mía cây mà một người vẫn đẩy được.\n\n• Thân xe: gỗ dầu hoặc gỗ thông xử lý chống mối, sơn PU ngoài trời\n• Mặt quầy: lót inox chỗ đặt máy ép, cánh gỗ gấp hai bên để mía và ly\n• Kích thước thường làm: dài 1,4-1,6 m, rộng 0,6-0,7 m, cao tổng khoảng 2,2 m\n• Lưu ý: máy ép mía khá nặng, nên đặt gần trục bánh xe và gia cố khung đáy\n\nTrường Thịnh thiết kế, đóng xe tại xưởng và giao tận nơi trọn gói.",
-    "descriptionEn": "A timber sugarcane juice cart suits juice sellers on riverside walks, in parks and on walking streets who need a compact cart that carries the press and cane yet one person can still push.\n\n• Body: termite-treated dầu hardwood or pine in an exterior PU finish\n• Counter: stainless lining under the press, fold-out timber leaves for cane and cups\n• Typical size: 1.4-1.6 m long, 0.6-0.7 m deep, about 2.2 m tall overall\n• Tip: a cane press is heavy, so mount it near the axle and reinforce the base frame\n\nTrường Thịnh designs, builds the cart in its workshop and delivers it ready to use.",
+    "descriptionEn": "A timber sugarcane juice cart suits juice sellers on riverside walks, in parks and on walking streets who need a compact cart that carries the press and cane yet one person can still push.\n\n• Body: termite-treated yang hardwood or pine in an exterior PU finish\n• Counter: stainless lining under the press, fold-out timber leaves for cane and cups\n• Typical size: 1.4-1.6 m long, 0.6-0.7 m deep, about 2.2 m tall overall\n• Tip: a cane press is heavy, so mount it near the axle and reinforce the base frame\n\nTrường Thịnh designs, builds the cart in its workshop and delivers it ready to use.",
     "productIds": [
       "mobile-retail/carts"
     ],
@@ -7737,7 +7737,7 @@
       "width": 3072,
       "height": 2304,
       "altVi": "Túi quai giấy kraft và hộp in chữ BÁNH MÌ NƯỚNG trên quầy",
-      "altEn": "Kraft handle bags and boxes printed BÁNH MÌ NƯỚNG on a bakery counter",
+      "altEn": "Kraft handle bags and boxes printed BÁNH MÌ NƯỚNG (grilled bánh mì) on a bakery counter",
       "source": "/assets/content/projects/advertising/print-decals/in-tui-giay-kraft-tiem-banh.webp",
       "sha256": "ad0aadbd8cdca026c6c99cccd108b87d0207a8987d5b071b1d1d55045a402392",
       "provenance": "AI-generated illustration; owner approved 2026-10-12; original SHA256 88d3486d4883426d5bf5e533a500e497c2d62008247df20ff6d116fc02186fb6; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26."
@@ -7762,7 +7762,7 @@
         "width": 3072,
         "height": 2304,
         "altVi": "Túi quai giấy kraft và hộp in chữ BÁNH MÌ NƯỚNG trên quầy",
-        "altEn": "Kraft handle bags and boxes printed BÁNH MÌ NƯỚNG on a bakery counter",
+        "altEn": "Kraft handle bags and boxes printed BÁNH MÌ NƯỚNG (grilled bánh mì) on a bakery counter",
         "source": "/assets/content/projects/advertising/print-decals/in-tui-giay-kraft-tiem-banh.webp",
         "sha256": "ad0aadbd8cdca026c6c99cccd108b87d0207a8987d5b071b1d1d55045a402392",
         "provenance": "AI-generated illustration; owner approved 2026-10-12; original SHA256 88d3486d4883426d5bf5e533a500e497c2d62008247df20ff6d116fc02186fb6; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26."
@@ -8530,7 +8530,7 @@
       "width": 3072,
       "height": 2048,
       "altVi": "Cổng vòm Lễ Vu Quy cắm hoa cam hồng dẫn vào rạp cưới",
-      "altEn": "Lễ Vu Quy wedding arch with orange and pink flowers leading into a marquee",
+      "altEn": "Lễ Vu Quy (bride's send-off ceremony) wedding arch with orange and pink flowers leading into a marquee",
       "source": "/assets/content/projects/advertising/kiosk-posm/cong-cuoi-hoa-ngoai-troi.webp",
       "sha256": "c525b04769e6df50d02fcea0f1405298c3cf39c9eec0eac5735a1522b998ff73",
       "provenance": "AI-generated illustration; ChatGPT web image edit (owner chat 6adfd365-4208-83ec-af8f-57fa7fa79f6b); upscaled RunningHub SeedVR2 tile to 3072; owner approved 2026-10-27 01:07Z; master PNG SHA256 28ca2e759527185848ba965764644815f28c293df40d051ad5b624c595398761."
@@ -8556,7 +8556,7 @@
         "width": 3072,
         "height": 2048,
         "altVi": "Cổng vòm Lễ Vu Quy cắm hoa cam hồng dẫn vào rạp cưới",
-        "altEn": "Lễ Vu Quy wedding arch with orange and pink flowers leading into a marquee",
+        "altEn": "Lễ Vu Quy (bride's send-off ceremony) wedding arch with orange and pink flowers leading into a marquee",
         "source": "/assets/content/projects/advertising/kiosk-posm/cong-cuoi-hoa-ngoai-troi.webp",
         "sha256": "c525b04769e6df50d02fcea0f1405298c3cf39c9eec0eac5735a1522b998ff73",
         "provenance": "AI-generated illustration; ChatGPT web image edit (owner chat 6adfd365-4208-83ec-af8f-57fa7fa79f6b); upscaled RunningHub SeedVR2 tile to 3072; owner approved 2026-10-27 01:07Z; master PNG SHA256 28ca2e759527185848ba965764644815f28c293df40d051ad5b624c595398761."
@@ -8959,7 +8959,7 @@
         "width": 3072,
         "height": 2048,
         "altVi": "Đèn neon hoa sen chữ Thư giãn phía trên giường spa",
-        "altEn": "Lotus neon artwork reading Thư giãn above a spa massage bed",
+        "altEn": "Lotus neon artwork reading Thư giãn (Relax) above a spa massage bed",
         "source": "/assets/content/projects/advertising/led-displays-lightboxes/den-neon-spa-hoa-sen.webp",
         "sha256": "b230e85f70fdf09dea72106140df0a8cdbbfee40fe43ddb0910566b1bede6b1b",
         "provenance": "AI-generated illustration; source ID imagegen:2026-10-18:led-neon-uv-spa-2; original SHA256 44b06ebc9519baaa323860165241ff488c29861de0584a5bad34bbda65c72fbf; upscaled RunningHub SeedVR2 tile to 3072, owner approved 2026-10-26.",

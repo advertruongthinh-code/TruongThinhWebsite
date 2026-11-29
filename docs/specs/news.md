@@ -58,7 +58,7 @@ Hàng lọc là "Tất cả" và các nhóm có bài (Nhà ở, Kinh doanh, Qu�
 đường dẫn năm cũ `/<locale>/news/<năm>/` chuyển hướng 301 về `/<locale>/news/`. Trang nhóm có title dạng tư vấn
 (`NEWS_GROUPS.title`, ví dụ "Kinh nghiệm làm biển hiệu, màn hình LED") để không giành từ khóa với trang Nhà ở, Kinh doanh,
 Sản phẩm quảng cáo; nhóm dưới 5 bài là `noindex, follow` (trang mỏng). Trang danh sách có JSON-LD `CollectionPage` và
-`BreadcrumbList`, ảnh share là ảnh bìa bài đầu. Id và slug bài không được là `page`, slug nhóm hay số năm. Bài chỉ có một ngôn ngữ chỉ hiện ở danh sách của ngôn ngữ đó.
+`BreadcrumbList`, ảnh share là ảnh bìa bài đầu. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI. Id và slug bài không được là `page`, slug nhóm hay số năm. Bài chỉ có một ngôn ngữ chỉ hiện ở danh sách của ngôn ngữ đó.
 Đầu trang danh sách theo Espacio `/en/news` (owner 2026-11-11, đo lại 2026-11-14): nền trắng, dòng nhỏ "Tư vấn và xu hướng"
 (EN "Advice and trends", owner 2026-11-14) 16px chữ hoa đậm ngay trên `h1`, `h1` chữ hoa căn giữa lấp đầy cột (tối đa 900px,
 112px), hàng lọc cách chân `h1` 119px (phone 39px), chữ đậm mờ 30%, mục đang chọn và mục rê chuột đậm đủ, gạch chân 3px; phone
