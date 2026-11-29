@@ -1,4 +1,4 @@
-// Header follows the scroll distance on phone (docs/specs/phone-header-scroll.md R1-R4, R6).
+// Header on touch screens (docs/specs/phone-header-scroll.md R1-R4): always shown, the logo goes to the top then home, no back-to-top.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
@@ -13,13 +13,10 @@ const scrollTo = async (page, y) => {
   await page.evaluate(top => window.scrollTo({ top, behavior: "instant" }), y);
   await frames(page);
 };
-const headerBox = page => page.evaluate(() => {
-  const rect = document.querySelector("[data-site-header]").getBoundingClientRect();
-  return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), height: Math.round(rect.height) };
-});
-const open = async (viewport, touch) => {
+const headerTop = page => page.evaluate(() => Math.round(document.querySelector("[data-site-header]").getBoundingClientRect().top));
+const open = async (viewport, touch, url = "/") => {
   const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: "reduce" });
-  await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${origin}${url}`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready"));
   await page.evaluate(() => document.fonts.ready);
   await frames(page);
@@ -27,12 +24,13 @@ const open = async (viewport, touch) => {
 };
 
 try {
-  for (const viewport of [{ width: 412, height: 915 }, { width: 915, height: 412 }]) {
+  // Phone portrait, phone landscape and a tablet: every touch screen (R1).
+  for (const viewport of [{ width: 412, height: 915 }, { width: 915, height: 412 }, { width: 1194, height: 834 }]) {
     const label = `${viewport.width}x${viewport.height}`;
-    const page = await open(viewport, true);
+    const page = await open(viewport, true, "/advertising-products/");
     try {
-      assert.equal((await headerBox(page)).top, 0, `${label}: header fully visible at page top`);
-      // R6: one header height on phone, logo the same size before and after the 100px collapse point.
+      assert.equal(await page.locator(".back-to-top").count(), 0, `${label}: no back-to-top button (R3)`);
+      // R4: one header height on phones, logo the same size before and after the 100px collapse point.
       const size = () => page.evaluate(() => {
         const header = document.querySelector("[data-site-header]");
         const logo = header.querySelector(".brand-lockup").getBoundingClientRect();
@@ -41,32 +39,21 @@ try {
       const topSize = await size();
       await scrollTo(page, 150);
       assert.ok(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-collapsed")));
-      assert.deepEqual(await size(), topSize, `${label}: collapsing keeps header and logo size (R6)`);
-      await scrollTo(page, 0);
-      await scrollTo(page, 30);
-      assert.equal((await headerBox(page)).top, -30, `${label}: scrolling 30px shifts the header 30px (R2)`);
-      await scrollTo(page, 20);
-      assert.equal((await headerBox(page)).top, -20, `${label}: scrolling up 10px reveals 10px again (R2)`);
-      await page.waitForTimeout(400);
-      assert.equal((await headerBox(page)).top, -20, `${label}: stopping the scroll keeps the position (R3)`);
-
-      await scrollTo(page, 1500);
-      assert((await headerBox(page)).bottom <= 0, `${label}: scrolling far hides the header fully`);
-      await scrollTo(page, 1490);
-      assert.equal((await headerBox(page)).bottom, 10, `${label}: scrolling up 10px reveals 10px`);
-      const max = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      await scrollTo(page, max);
-      assert((await headerBox(page)).bottom <= 0, `${label}: page end does not reveal the header`);
-
-      // The header is out of view so click via DOM; R4 only needs the menu to open then close.
-      await page.evaluate(() => document.querySelector("[data-menu-open]").click());
-      await page.waitForFunction(() => document.body.classList.contains("menu-open"));
-      await page.keyboard.press("Escape");
-      await page.waitForFunction(() => !document.body.classList.contains("menu-open"));
-      await frames(page);
-      assert.equal((await headerBox(page)).top, 0, `${label}: closing the menu shows the full header (R4)`);
-      await scrollTo(page, max - 40);
-      assert.equal((await headerBox(page)).top, 0, `${label}: scrolling up after the menu keeps the header fully visible`);
+      if (Math.min(viewport.width, viewport.height) <= 750) assert.deepEqual(await size(), topSize, `${label}: collapsing keeps header and logo size (R4)`);
+      // R2: scrolling down far, stopping, then up a little keeps the header fully shown.
+      for (const y of [1500, 3000, 2900]) {
+        await scrollTo(page, y);
+        await page.waitForTimeout(400);
+        assert.equal(await headerTop(page), 0, `${label}: header stays shown at scroll ${y} (R2)`);
+        assert.equal(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-hidden")), false);
+      }
+      // R3: a tap on the logo mid-page goes to the top and stays on the page; a second tap at the top goes home.
+      await page.locator("[data-site-header] .brand").tap();
+      await page.waitForFunction(() => scrollY <= 1, null, { timeout: 5000 });
+      await page.waitForTimeout(300);
+      assert.equal(new URL(page.url()).pathname, "/advertising-products/", `${label}: the first tap keeps the page (R3)`);
+      await page.locator("[data-site-header] .brand").tap();
+      await page.waitForFunction(() => location.pathname === "/", null, { timeout: 8000 });
     } finally {
       await page.close();
     }
@@ -77,11 +64,7 @@ try {
     const tall = await desktop.evaluate(() => document.querySelector("[data-site-header]").offsetHeight);
     await scrollTo(desktop, 150);
     assert.ok(await desktop.evaluate(() => document.querySelector("[data-site-header]").offsetHeight) < tall,
-      "1440px mouse: collapsing still shrinks the header (R6 is phone only)");
-    await scrollTo(desktop, 0);
-    await scrollTo(desktop, 30);
-    assert.equal((await headerBox(desktop)).top, 0, "1440px mouse: header follows Shell R3, not the scroll");
-    assert.equal(await desktop.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-follow")), false);
+      "1440px mouse: collapsing still shrinks the header (R4 is phone only)");
     // Shell R3 (owner 2026-11-22): scrolling down hides, scrolling up inside the middle zone does not reveal; the page top does.
     const hidden = () => desktop.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"));
     await scrollTo(desktop, 1000);

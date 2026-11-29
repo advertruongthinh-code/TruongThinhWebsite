@@ -93,7 +93,7 @@ Quy trình nội dung canonical có năm bước: **Khảo sát → Tư vấn �
 Ràng buộc public:
 
 - Dùng data và block composition của source hiện có; không tạo component API, route CMS hoặc claim sản phẩm chưa có bằng chứng.
-- Filter, grid, gallery, route link, CTA và back-to-top phải có keyboard và touch path; locale phải giữ qua reload.
+- Filter, grid, gallery, route link và CTA phải có keyboard và touch path; locale phải giữ qua reload.
 - Nội dung, title, description, alt và aria khác ngôn ngữ phải có cặp VI/EN ở leaf node.
 - Espacio chỉ là nguồn tham khảo cho layout, câu chuyện và motion; giá trị đã dùng nằm trong Design System, không so khớp 1:1 và không là gate phát hành (owner, 2026-10-06). Không sao chép source, media hoặc nội dung.
 - Admin và Worker là dormant/dev; không trình bày primitive của chúng như public design system.
@@ -140,7 +140,7 @@ Trạng thái bằng chứng:
 
 - Mục tiêu nội dung và controls chính là WCAG 2.1 AA.
 - Kiểm tra các mốc responsive 320, 390, 768, 1024 và 1440 px; không để overflow ngang.
-- Focus keyboard dùng trạng thái nhìn thấy; filter, gallery, menu, route link, CTA và back-to-top có đường thao tác keyboard và touch.
+- Focus keyboard dùng trạng thái nhìn thấy; filter, gallery, menu, route link và CTA có đường thao tác keyboard và touch.
 - `prefers-reduced-motion` bỏ transform hoặc autoplay không thiết yếu và không để nội dung bị ẩn.
 - VI/EN giữ cùng ngữ cảnh; mọi hình ảnh và control có alt, label hoặc aria phù hợp ở leaf node.
 - Không dùng nhận diện khuôn mặt làm bằng chứng thương hiệu; ngoại lệ asset đã duyệt phải giữ provenance.

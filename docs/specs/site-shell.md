@@ -23,7 +23,7 @@ tests:
   - tests/site/reduced-motion-live.e2e.mjs
   - tests/site/route-veil-header.e2e.mjs
   - tests/site/projects-back-scroll.e2e.mjs
-  - tests/site/back-to-top.e2e.mjs
+  - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
 notion: https://app.notion.com/p/3ef332849a0e8100bbd1e62ad5229067
 updated: 2026-11-30
@@ -69,9 +69,9 @@ Header chỉ ẩn trong vùng `0.5 × viewport < scrollY < pageHeight - 1.25 × 
 chiều thì header `is-hidden`, cuộn lên không làm hiện (owner 2026-11-22); ngoài vùng (đầu và cuối trang) hiện
 ngay. Đang chuyển route, menu mở hoặc `pageshow` thì header hiện. Chuột thật (`any-hover: hover`
 và `any-pointer: fine`) lên vùng 350px trên cùng màn hình thì header hiện; focus trong header cũng
-giữ hiện. Điện thoại cảm ứng chạy [header đi theo ngón tay](phone-header-scroll.md) thay cho R3.
+giữ hiện. Màn cảm ứng (`(hover: none) and (pointer: coarse)`, mọi cỡ) không theo R3: header luôn hiện, logo đưa về đầu trang rồi về trang chủ ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
-Trang chi tiết Advertising (`body.is-detail`, owner 2026-11-23) bỏ vùng giữa: máy có hover thì header trôi theo trang như nội dung (`translateY(-scrollY)`, `is-scroll-away`, không transition), trôi hết chiều cao thì `is-hidden`, cuộn lên giữa trang không hiện, chuột lên vùng 350px vẫn hiện; màn cảm ứng không hover giữ hành vi chung (owner 2026-11-23 16:25: điện thoại vẫn [đi theo ngón tay](phone-header-scroll.md)).
+Trang chi tiết Advertising (`body.is-detail`, owner 2026-11-23) bỏ vùng giữa: máy có hover thì header trôi theo trang như nội dung (`translateY(-scrollY)`, `is-scroll-away`, không transition), trôi hết chiều cao thì `is-hidden`, cuộn lên giữa trang không hiện, chuột lên vùng 350px vẫn hiện; màn cảm ứng không hover luôn hiện header ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
 ```gherkin
 Given trang dài đã cuộn quá nửa cửa sổ và header đang ẩn
@@ -80,7 +80,7 @@ Then header hiện; cuộn ngược về giữa trang rồi xuống quá 150px t
 
 Given /advertising-products/p/signage-raised-letters-33/ ở 1440×900 với chuột, cuộn 30px rồi quá chiều cao header
 When đưa chuột lên mép trên màn hình; cùng trang ở điện thoại cuộn 600px
-Then header lệch đúng 30px rồi is-hidden, chuột ở mép trên thì hiện; điện thoại header lệch hết chiều cao theo ngón tay
+Then header lệch đúng 30px rồi is-hidden, chuột ở mép trên thì hiện; điện thoại header vẫn hiện đủ
 ```
 
 ### R4. Full menu
@@ -185,9 +185,9 @@ Then logical scroll bằng giới hạn cuộn (sai số 1px); ở 390px không 
 
 ### R10. Floating CTA và footer
 
-Floating CTA (Zalo, href `https://zalo.me/0949131050`) có `.show` khi `scrollY` tới một chiều cao cửa sổ, trượt vào từ phải; cuối trang không hiện lại vì đã có nút Zalo của trang (lời mời, `.detail-cta`); từ 750px trở xuống
-là nút vuông chỉ icon; Advertising browse ẩn nó. Nút về đầu trang `button.back-to-top` (owner 2026-11-13; một kiểu từ 2026-11-22) chỉ có trên điện thoại (`(hover: none) and (pointer: coarse)`, PC không có, owner 2026-11-22) ở trang có masonry (`[data-masonry-item]`): `.show` khi trang đã cuộn quá mức đầu masonry (đầu lưới cách đáy header một lề `--masonry-outer`, owner 2026-11-23, như [search-bar R9](search-bar.md#r9-tìm-xong-về-đầu-lưới)), đúng góc phải dưới floating CTA vừa rời (cách phải 16px; trang Advertising có thanh tìm kiếm nổi thì chung hàng với thanh, thẳng mép phải lưới, trên mọi máy cảm ứng (owner 2026-11-23), [search-bar R5](search-bar.md#r5-nút-về-đầu-trang-phone-và-chuyển-động)), ô 50px nền `paper`, viền 1px `ink`, bóng như khối tìm kiếm, chỉ icon (mũi tên lên, có `aria-label`); trượt vào từ phải; bấm thì trượt 600ms `--ease-card` về đầu masonry (owner 2026-11-23), reduced motion nhảy thẳng. Footer `#lien-he` (`data-header-tone="ink"`) giống hệt ở năm trang, icon thay nhãn chữ, không logo, không dòng bản quyền:
-Hotline Zalo đứng trước Văn phòng, cùng độ đậm 500, dạng `+84` link `tel:` màu `ink`, chữ số tabular, hover không motion ([PRODUCT](../../PRODUCT.md)); địa chỉ là link mở place trên Google Maps (tab mới) ở cả VI và EN; ba icon
+Floating CTA (Zalo, href `https://zalo.me/0949131050`, icon Zalo lấy vector của chính Zalo, owner 2026-11-29; nút Zalo trong menu cùng icon) có `.show` khi `scrollY` tới một chiều cao cửa sổ, trượt vào từ phải; cuối trang không hiện lại vì đã có nút Zalo của trang (lời mời, `.detail-cta`); từ 750px trở xuống
+là nút vuông chỉ icon; Advertising browse ẩn nó. Không có nút về đầu trang (bỏ `button.back-to-top`, owner 2026-11-29); trên màn cảm ứng logo header đưa về đầu trang ([header cảm ứng R3](phone-header-scroll.md#r3-logo-về-đầu-trang-rồi-về-trang-chủ)). Footer `#lien-he` (`data-header-tone="ink"`) giống hệt ở năm trang, icon thay nhãn chữ, không logo, không dòng bản quyền:
+Hotline Zalo đứng trước Văn phòng, cùng độ đậm 500, dạng `+84` màu `ink`; Hotline là link mở Zalo (`https://zalo.me/0949131050`, tab mới, icon Zalo, owner 2026-11-29), Văn phòng là link `tel:`; chữ số tabular, hover không motion ([PRODUCT](../../PRODUCT.md)); địa chỉ là link mở place trên Google Maps (tab mới) ở cả VI và EN; ba icon
 Facebook, TikTok, YouTube lấy link từ `contact.json`; kênh chưa có URL thì `role="link"`, `aria-disabled="true"`, `tabindex="-1"`, không `href` (TikTok có link từ 2026-11-29). Viền trên tràn mép, không viền dưới. CTA ẩn khi footer lọt vào
 viewport (404) nên footer không chừa làn nút: đệm dọc rộng, bốn cột giãn đều giữa hai biên `gutter`: địa chỉ (cùng cỡ chữ hai số), Hotline, Văn phòng, mạng xã hội xếp ngang (751-1023px Văn phòng xếp dưới Hotline); kéo chuột bôi đen copy được số và địa chỉ. Khoảng trên là `--footer-top-gap`; gọn từ 750px trở xuống ([CTA giữa viewport](advertising-cta-center-parallax.md)).
 
@@ -271,7 +271,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R7 | `route-veil-header.e2e.mjs` (header dưới veil, intro kết thúc đúng trạng thái thu gọn), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
-| R10 | `footer-consistency.e2e.mjs`, `TT_E2E_FOOTER_ONLY`, `shared-header-menu-p7.test.mjs`; `back-to-top.e2e.mjs` (điện thoại trang masonry hiện khi dưới đầu masonry, ô trắng 50px, bấm về đầu masonry; PC và trang không masonry không hiện) |
+| R10 | `footer-consistency.e2e.mjs`, `TT_E2E_FOOTER_ONLY`, `shared-header-menu-p7.test.mjs` |
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
 | R12 | `mobile-layout-parity.e2e.mjs --scope matrix` (22 × 5 × 2 cỡ chữ × 3 engine = 660 ca) |
 | R13 | `TT_E2E_REDUCED_ONLY`, `cross-browser.smoke.spec.cjs`; `reduced-motion-live.e2e.mjs` (đổi reduced motion khi trang đang mở thì dừng hoặc chạy lại, không reload) |
