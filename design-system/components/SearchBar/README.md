@@ -16,7 +16,7 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
   chip đang chọn gạch chân 2px; số kết quả `sup` 10px. Không có chip "Tất cả": bấm lại chip đang chọn để về tất cả. Chip
   lấy từ chip của lưới, lọc trong kết quả, nhiều card xếp trước; bấm chip giữ đủ hàng. Tràn ngang thì mờ mép phải, chuột kéo hoặc lăn trên hàng để cuộn và nút icon mũi tên `.search-bar__more`
   (nhãn "Hiện tất cả (N)" / "Thu gọn") ghim cuối hàng mở bảng `.search-bar__all` thế chỗ hàng chip, liền hàng nhập thành một khung (mọi chip,
-  xuống dòng, lúc bắt đầu mở dòng đầu đúng chỗ chip của hàng, chỗ nối là đường mảnh); mở thì hàng chip bị phủ và `inert`, không chip nào hiện hai lần. Bảng mọc lên từ đúng hàng chip và thu về bằng morph chiều cao, mũi tên đứng trên bảng, quay 180 độ cùng nhịp.
+  xuống dòng, lúc bắt đầu mở dòng đầu đúng chỗ chip của hàng, chỗ nối là đường mảnh); mở thì hàng chip bị phủ và `inert`, không chip nào hiện hai lần. Bảng mọc lên từ đúng hàng chip và thu về bằng morph chiều cao, mũi tên đứng trên bảng, quay 180 độ cùng nhịp. Mỗi chip trượt từ chỗ của nó trên hàng tới chỗ trong bảng cùng nhịp khung (0.4s ease), thu lại trượt ngược về hàng; chip ở mép mờ hay khuất đi vào từ mép phải, độ đậm theo mép mờ.
 - Hàng chữ: mép trái tới chữ 18px; bên phải nút xoá chữ (khi đã gõ), vạch 22px, ô ảnh, kính lúp; nút 40px, icon 20px.
   Chữ nhập 16px. Focus: viền trong 1px `ink`; nút và link có outline 2px khi `:focus-visible`.
 - Gợi ý `[data-search-hint]` đổi mỗi 3 giây bằng cú trượt dọc 450ms, dừng khi focus hoặc hover; reduced motion chỉ hiện gợi ý

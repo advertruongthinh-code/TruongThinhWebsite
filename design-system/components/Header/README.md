@@ -1,6 +1,6 @@
 # Header
 
-Nguồn: CSS `.site-header`, `.desktop-nav`, `.menu-button`; spec [Shell](../../../docs/specs/site-shell.md), [Header trên điện thoại](../../../docs/specs/phone-header-scroll.md).
+Nguồn: CSS `.site-header`, `.desktop-nav`, `.menu-button`; spec [Shell](../../../docs/specs/site-shell.md), [Header trên màn cảm ứng](../../../docs/specs/phone-header-scroll.md).
 
 Thanh điều hướng cố định đầu trang: brand lockup, nav bốn route (Nhà ở, Kinh doanh, Công trình, Quảng cáo) và nút
 mở full menu. Markup ở mọi trang (`<header class="site-header">`), style ở
@@ -22,10 +22,11 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 
 | Width | Cao expanded | Cao sticky | Padding expanded | Padding sticky | Cách cột | Lockup expanded | Nút menu |
 | --- | ---: | ---: | --- | --- | ---: | --- | --- |
-| `<= 750` | 72.59 | 70.64 | `15px 15px 0` | `10px 15px` | 15 | `222.63 × 57.59` | `65 × 57.59` |
+| `<= 750` | 72.59 | 70.64 | `15px 20px 0` | `10px 20px` | 15 | `222.63 × 57.59` | `65 × 57.59` |
 | `751–1200` | 85.39 | 81.39 | `25px 25px 0` | `10px 25px` | 25 | `222.63 × 57.59` | `65 × 60.39` |
 | `> 1200` | 102.52 | 81.39 | `35px 35px 0` | `10px 35px` | 70 | `260.97 × 67.52` | `65 × 67.52` |
 
+- `<= 750`: lề hai bên 20px từ 2026-11-30 (owner: logo và icon menu xa mép hơn một tí; trước là 15px); dưới 340px giữ 15px để logo không chạm nút menu.
 - Lockup sticky `191.88 × 49.64` mọi width.
 - Nav ẩn tới 750px; bốn link một hàng, chữ hoa 600 16/22.4, chỉ hiện khi
   đủ chỗ (từ khoảng 1040px; hẹp hơn thì `is-space-hidden`, còn nút menu).

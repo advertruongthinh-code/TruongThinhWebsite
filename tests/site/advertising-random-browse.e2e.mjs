@@ -80,8 +80,10 @@ try {
     window.addEventListener("scroll", () => { window.__pendingBrowseScrollTime = performance.now(); }, { once: true });
     // html has scroll-behavior: smooth; scroll instantly to read the visible link right in this frame.
     window.scrollTo({ top: 900, behavior: "instant" });
+    // Touch screens keep the header shown (phone-header-scroll R2): pick a card below it.
+    const headerBottom = document.querySelector("[data-site-header]").getBoundingClientRect().bottom;
     const link = [...document.querySelectorAll('[data-masonry-card] a')].find(node => {
-      const r = node.getBoundingClientRect(); return r.top >= 10 && r.top < innerHeight - 100;
+      const r = node.getBoundingClientRect(); return r.top >= headerBottom + 10 && r.top < innerHeight - 100;
     });
     if (!link) throw Error("visible link required for pending-scroll navigation");
     window.__pendingBrowseClick = null;
@@ -149,11 +151,11 @@ try {
           await restingPage.goto(base + "/advertising-products/", {waitUntil:"networkidle"}); await ready(restingPage);
           const restingSeed = (await read(restingPage)).browse.seed;
           const restingOrigin = await restingPage.evaluate(() => performance.timeOrigin);
-          // The phone header follows the scroll (phone-header-scroll), so it may have left the logo's spot when the mouse clicks;
-          // this case checks route and Back keeping position, so click the logo with the DOM's click().
+          // On touch a logo tap mid-page scrolls to the top instead of routing (phone-header-scroll R3);
+          // this case checks route and Back keeping position, so click a plain home link from 80px.
           await restingPage.evaluate(() => {
             scrollTo({top:80,behavior:"instant"});
-            const node = document.querySelector("#header-logo");
+            const node = document.querySelector('[data-barba="container"]').appendChild(Object.assign(document.createElement("a"), {href:"/"}));
             node.addEventListener("click", () => {window.__restingRouteScroll = scrollY;}, {once:true,capture:true});
             node.click();
           });
