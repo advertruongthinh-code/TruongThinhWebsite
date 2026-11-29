@@ -13019,14 +13019,18 @@ async function runP13NavbarChecks() {
     );
     const down = await snapshot();
     await physicalScroll("up", 220);
+    // Advertising detail with a mouse: the header scrolls away with the page and scrolling up mid-page does not show it
+    // (site-shell R3, owner 2026-11-23); touch keeps the shared behaviour.
+    const scrollAway = alwaysCollapsed && !touch;
     await page.waitForFunction(
-      () => {
+      (scrollAway) => {
         const header = document.querySelector("[data-site-header]");
-        return window.TruongThinhMotion.getLogicalScroll() > 100
-          && !header?.classList.contains("is-hidden")
+        if (window.TruongThinhMotion.getLogicalScroll() <= 100) return false;
+        if (scrollAway) return header?.classList.contains("is-hidden");
+        return !header?.classList.contains("is-hidden")
           && Math.abs(header?.getBoundingClientRect().top || 0) <= 1;
       },
-      null,
+      scrollAway,
       { timeout: 4_000 },
     );
     const up = await snapshot();
@@ -13074,7 +13078,7 @@ async function runP13NavbarChecks() {
           assert(
             state.top.collapsed === collapsedAtTop && !state.top.hidden && Math.abs(state.top.top) <= 1
               && state.down.collapsed && state.down.hidden && state.down.logicalScroll > 150
-              && state.up.collapsed && !state.up.hidden && state.up.logicalScroll > 100
+              && state.up.collapsed && state.up.hidden === (collapsedAtTop && !input.touch) && state.up.logicalScroll > 100
               && state.restored.collapsed === collapsedAtTop && !state.restored.hidden
               && state.restored.logicalScroll <= 1 && Math.abs(state.restored.top) <= 1,
             `${input.label} ${name} header state drifted: ${JSON.stringify(state)}`,
