@@ -15,11 +15,14 @@ for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
     const els = svg.match(/<path\b[^>]*\/>/g);
     const bands = els.filter((el) => el.includes("about-journey__ht"));
     assert.ok(bands.length > 0, "has halftone bands");
+    assert.match(svg, new RegExp(`<mask id="htm${n}"[^>]*><rect class="about-journey__ht-pass"`), "one print-pass mask per drawing");
+    const loose = svg.replace(/<g mask="url\(#htm\d\)">(?:<path[^>]*\/>)+<\/g>/g, "");
+    assert.ok(!loose.includes("about-journey__ht\""), "every band sits inside a print-pass mask group");
     const ids = new Set([...svg.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]));
     for (const band of bands) {
       const ref = band.match(/fill:url\(#([^)]+)\)/)[1];
       assert.ok(ref.startsWith(`ht${n}-`) && ids.has(ref), `pattern ${ref} is defined in drawing ${n}`);
-      assert.match(band, /--x:[\d.]+/, "band has its place on the print pass");
+      assert.doesNotMatch(band, /--[a-z]+:/, "a band has no per-frame custom property (PR #1182 review: per-band calc was too heavy)");
     }
     els.forEach((el, i) => {
       const isBand = el.includes("about-journey__ht");

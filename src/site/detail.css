@@ -1116,7 +1116,6 @@
 .about-journey__ln--fq { fill: #d1921a; stroke-width: calc(1.2 * var(--art-k, 1)); }
 /* Small rivets and rollers: colour only, an outline would swallow them. */
 .about-journey__ln--dy { fill: #f2b632; stroke: none; }
-.about-journey__ln--dw { fill: #ffffff; stroke: none; }
 .about-journey__ln--accent-fill { fill: var(--art-accent); }
 .about-journey__ln--thin,
 .about-journey__ln--thin-closed {
@@ -1226,11 +1225,16 @@
 }
 
 /* Halftone (owner 2026-11-29: "halftone nghệ thuật", motion "Cách 3 · Lượt in"). Each shaded face carries bands of dot screen
-   (SVG patterns in the drawing's own defs, fill set inline) under the shape's outline. --x is the band's place along a 45 degree
-   pass from top left to bottom right: once the drawing is drawn and painted, one print pass lays the dots down across it. */
+   (SVG patterns in the drawing's own defs, fill set inline) under the shape's outline. One mask per drawing reveals every band
+   along a 45 degree print pass from top left to bottom right: only the mask's gradient moves with --p, so no band restyles per
+   frame (review of PR #1182: per-band calc() cost 4x long tasks). */
 .about-journey__ln.about-journey__ht {
   stroke: none;
-  fill-opacity: clamp(0, (var(--p, 1) - 0.45 - var(--x, 0) * 0.5) / 0.06, 1);
+}
+
+.about-journey__ht-pass {
+  --s: clamp(0, (var(--p, 1) - 0.45) / 0.5, 1.2);
+  transform: translate(calc(var(--s) * 800px), calc(var(--s) * 1000px));
 }
 
 /* Line weight audit (owner 2026-11-29 23:09): the sheet's viewBox is 2520 tall against the 1000 of the other drawings, so
