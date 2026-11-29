@@ -1121,6 +1121,12 @@
 .about-journey__ln--accent-fill { fill: var(--ht-accent-fill, var(--paper)); }
 .about-journey__ln--ink { fill: var(--art-line, var(--ink)); }
 .about-journey__ln--fk { fill: #2b2a29; }
+/* CNC 2015 generator kinds (owner-approved review 2026-11-29): dark parts (hose clamps, screen) stay solid like fk;
+   w1 is the thin outline, w0 has no outline (chain links, valve levers, small marks). */
+.about-journey__ln--fd { fill: #2b2a29; }
+.about-journey__brush--fd { stroke: #2b2a29; }
+.about-journey__ln--w1 { stroke-width: calc(1.2 * var(--art-k, 1)); }
+.about-journey__ln--w0 { stroke: none; }
 .about-journey__ln--fr,
 .about-journey__ln--fq { stroke-width: calc(1.2 * var(--art-k, 1)); }
 .about-journey__ln--thin,
