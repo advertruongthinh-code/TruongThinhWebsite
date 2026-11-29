@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS, ADVERTISING_PAGES } from "../../src/site/advertising-products/catalog.mjs";
@@ -78,4 +78,14 @@ test("redirectsFile stops the build above 1,900 lines", () => {
   const base = redirectsFile(content).split("\n").length - 1;
   assert.doesNotThrow(() => redirectsFile(content, fill(1900 - base)));
   assert.throws(() => redirectsFile(content, fill(1901 - base)), /_redirects has 1901 lines, limit 1900/);
+});
+
+test("no VI-only path is left in the site, build or CMS code (bilingual plan QĐ5, owner 2026-11-29)", async () => {
+  for (const dir of ["src", "scripts"]) {
+    for (const entry of await readdir(new URL(`../../${dir}/`, import.meta.url), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.(m?js|cjs|html|css)$/.test(entry.name)) continue;
+      const path = `${entry.parentPath}/${entry.name}`;
+      assert.ok(!/\bnoEn\b|data-vi-only|bilingualPicks/.test(await readFile(path, "utf8")), `${path} still has a VI-only path`);
+    }
+  }
 });
