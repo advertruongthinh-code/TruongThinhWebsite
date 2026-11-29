@@ -1299,12 +1299,17 @@
   gap: clamp(10rem, 42vh, 24rem);
 }
 
-/* Off-screen milestones skip rendering (their drawings are heavy SVG <use> clones); measured: 1440px scroll long tasks about halve. */
 .about-journey__item {
   position: relative;
   min-height: min(30rem, 62vh);
+}
+
+/* Off-screen drawings skip rendering (heavy SVG <use> clones). On the thumb, not the item: content-visibility adds paint
+   containment, and from 981px the thumb sits outside its item's box, so on the item it was clipped away (blank drawings). */
+.about-journey__thumb {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 32rem;
+  contain-intrinsic-block-size: auto 30rem;
+  will-change: transform;
 }
 
 .about-journey__year {

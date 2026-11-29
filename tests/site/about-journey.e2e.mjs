@@ -97,6 +97,9 @@ test("1440: each drawing sits beside its year, scrolls with it and is complete; 
     assert(after[1].top < before[1].top - 50 && after.every((n) => n.gap <= 1), "the nodes scroll with the milestones");
     assert(second.current, "the printer is current once its year passes");
     assert(second.thumbHeight > 200 && second.thumbRight < second.yearLeft, "the drawing sits in the left column beside its year");
+    const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
+      const cs = getComputedStyle(item); return `${cs.contentVisibility}/${cs.contain}`; }))]);
+    assert.deepEqual(contain, ["visible/none"], "no paint containment on the item: the drawing sits outside its box and would be clipped blank (2026-11-30)");
     assert(Math.abs((second.thumbTop - second.yearTop) - (first.thumbTop - first.yearTop)) <= 1, "the drawing scrolls with its text");
     const still = await page.evaluate(() => {
       const journey = document.querySelector(".about-journey");
