@@ -147,3 +147,14 @@ test("the build reads contact.json and menu.json of the content dir: every data-
     assert.match(html, /<strong>\+84 900 000 001<\/strong>/, page);
   }
 });
+
+test("homepage carries one LocalBusiness for the head office, social sameAs from contact.json, no opening hours", async () => {
+  const { officeLd } = await import("../../scripts/site/sync-site-menu.mjs");
+  const { OFFICE } = await import("../../scripts/site/shell.mjs");
+  const ld = JSON.parse(officeLd().replace(/^<script type="application\/ld\+json">|<\/script>$/g, ""))["@graph"];
+  assert.equal(ld.length, 1);
+  assert.equal(ld[0]["@type"], "LocalBusiness");
+  assert.equal(ld[0].hasMap, OFFICE.mapsHref);
+  assert.deepEqual(ld[0].sameAs, ["facebook", "tiktok", "youtube"].map((key) => contact.channels[key].href).filter(Boolean));
+  assert.equal(ld[0].openingHoursSpecification, undefined);
+});

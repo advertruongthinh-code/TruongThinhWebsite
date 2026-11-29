@@ -10,7 +10,8 @@ const partials = Object.fromEntries(PARTIALS.map((name) => [name, readFileSync(p
 // Head office as Google Maps lists it (owner 2026-11-29): VI and EN text both find it on Maps, the link opens the place itself.
 export const OFFICE = {
   name: "Quảng Cáo - Nội Thất TRƯỜNG THỊNH",
-  address: { vi: "E16 Đường Cảnh Quan, Khu đô thị Hưng Phú, Phường Phú Tân, tỉnh Vĩnh Long", en: "E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú Phố đi bộ, Phú Tân, Vĩnh Long 930000, Vietnam" },
+  // No-break spaces keep each place name on one line when the footer wraps.
+  address: { vi: "E16 Đường Cảnh\u00a0Quan, Khu đô\u00a0thị Hưng\u00a0Phú, Phường Phú\u00a0Tân, tỉnh Vĩnh\u00a0Long", en: "E16 Đường Cảnh\u00a0Quan, Khu Đô\u00a0Thị Hưng\u00a0Phú Phố đi\u00a0bộ, Phú\u00a0Tân, Vĩnh\u00a0Long 930000, Vietnam" },
   postal: { streetAddress: "E16 Đường Cảnh Quan, Khu Đô Thị Hưng Phú", addressLocality: "Phú Tân", addressRegion: "Vĩnh Long", postalCode: "930000", addressCountry: "VN" },
   geo: { latitude: 10.2575424, longitude: 106.377428 },
   mapsHref: "https://www.google.com/maps?cid=6639589751384683438",

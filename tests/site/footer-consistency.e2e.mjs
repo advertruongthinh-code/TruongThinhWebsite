@@ -68,7 +68,8 @@ try {
             bodyClass: document.body.className,
             children: [...footer.querySelector(".footer-contact").children].map(e => e.className),
             invitation: footer.querySelectorAll(".footer-intro, .site-invitation__link").length,
-            address: footer.querySelector(".footer-address strong").textContent,
+            address: footer.querySelector(".footer-address strong").textContent.replace(/\u00a0/g, " "),
+            addressLink: [footer.querySelector(".footer-address").getAttribute("href"), footer.querySelector(".footer-address").target],
             phones: [...footer.querySelectorAll(".footer-hotline, .footer-office")].map(e => [e.getAttribute("href"), e.querySelector("strong").textContent]),
             overflow: document.documentElement.scrollWidth > innerWidth + 1,
             socials: [...footer.querySelectorAll(".footer-social[aria-label]")].map(e => e.dataset.footerSocial),
@@ -112,6 +113,8 @@ try {
         assert.ok(result.labelWidth <= 1, "icons replace visible footer labels");
         assert.equal(result.icons, 3);
         assert.ok(result.address.startsWith("E16 Đường Cảnh Quan"));
+        // The address opens the office's own Google Maps place (owner 2026-11-29).
+        assert.deepEqual(result.addressLink, ["https://www.google.com/maps?cid=6639589751384683438", "_blank"]);
         assert.equal(result.copyright, 0);
         assert.equal(result.overflow, false, JSON.stringify({ width, route, locale }));
         // The page end already has the page Zalo button (invitation, .detail-cta), so the floating CTA does not reappear.

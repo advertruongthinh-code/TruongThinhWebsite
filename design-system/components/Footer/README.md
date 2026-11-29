@@ -22,7 +22,7 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
   `gutter`, thẳng mép logo và nội dung trang. Dòng đầu các cột thẳng baseline.
   Cao khoảng 201px ở 1920px, 173px ở 1440px (VI).
 - Tablet 751-1023px: ba cột, Văn phòng xếp dưới Hotline cách 16px để địa chỉ
-  giữ hai dòng; cao 147px ở 768px.
+  giữ tối đa ba dòng; cao khoảng 157px ở 768px (VI), 182px (EN).
 - Laptop cao 641-799px: đệm dọc 24px để tiêu đề CTA Advertising không bị thu nhỏ.
 - Line-height 1.4, cột cách ít nhất `clamp(32px, 3vw, 64px)`.
 - Địa chỉ cùng cỡ chữ hai số: `clamp(1.125rem, 1.8vw, 1.6rem)`; từ 1440px một
