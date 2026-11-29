@@ -30,7 +30,7 @@ globalThis.fetch = async (url) => {
 
 async function token(claims, { key = pair.privateKey, alg = "RS256" } = {}) {
   const head = b64(JSON.stringify({ alg, kid: "k1", typ: "JWT" }));
-  const body = b64(JSON.stringify({ iss: TEAM, aud: ["user-aud"], exp: Math.floor(Date.now() / 1000) + 300, ...claims }));
+  const body = b64(JSON.stringify({ iss: TEAM, aud: ["user-aud"], iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300, ...claims }));
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${body}`));
   return `${head}.${body}.${b64(new Uint8Array(signature))}`;
 }
@@ -190,4 +190,49 @@ test("dev login works only on a loopback host", async () => {
   assert.equal((await worker.fetch(new Request("http://127.0.0.1:8788/api/admin/build-status"), env)).status, 200);
   assert.equal((await worker.fetch(new Request("http://admin.localhost:8788/api/admin/build-status"), env)).status, 200);
   assert.equal((await call(env, "build-status")).status, 403);
+});
+
+// Session kick (docs/specs/cms-account.md R2): account_session.signed_out_before against the JWT iat.
+test("a JWT issued before the kick is 401 signed-out without an audit row; same second passes; no iat fails once kicked", async () => {
+  const env = setup({ accounts: [["staff@example.test", "staff", "active"]] });
+  const cutoff = Math.floor(Date.now() / 1000) - 10;
+  // Before any kick a JWT without iat still passes.
+  assert.equal((await call(env, "build-status", { jwt: await token({ email: "staff@example.test", iat: undefined }) })).status, 200);
+  env.DB.sqlite.prepare("INSERT INTO account_session (email, signed_out_before) VALUES ('staff@example.test', ?)").run(cutoff);
+  const status = async (iat) => (await call(env, "build-status", { jwt: await token({ email: "staff@example.test", iat }) })).status;
+  assert.equal(await status(cutoff - 1), 401);
+  assert.equal(await status(cutoff), 200);
+  assert.equal(await status(cutoff + 5), 200);
+  assert.equal(await status(undefined), 401);
+  assert.equal(await status(cutoff + 0.5), 401);
+  const kicked = await post(env, "test-write", await token({ email: "staff@example.test", iat: cutoff - 1 }));
+  assert.equal(kicked.status, 401);
+  assert.deepEqual(await kicked.json(), { error: "signed-out" });
+  assert.deepEqual(auditRows(env), []);
+});
+
+test("a locked account stays 403 even when it was also kicked", async () => {
+  const env = setup({ accounts: [["staff@example.test", "staff", "locked"]] });
+  env.DB.sqlite.prepare("INSERT INTO account_session (email, signed_out_before) VALUES ('staff@example.test', ?)").run(Math.floor(Date.now() / 1000));
+  assert.equal((await call(env, "build-status", { jwt: await token({ email: "staff@example.test", iat: 1 }) })).status, 403);
+});
+
+test("the dev login skips the kick check", async () => {
+  const env = { ...setup(), CMS_LOCAL_ADMIN_EMAIL: "admin@localhost" };
+  env.DB.sqlite.prepare("INSERT INTO account_session (email, signed_out_before) VALUES ('admin@localhost', ?)").run(Math.floor(Date.now() / 1000) + 60);
+  assert.equal((await worker.fetch(new Request("http://127.0.0.1:8788/api/admin/build-status"), env)).status, 200);
+});
+
+test("staff may kick only their own sessions: another email is 403 role with an audit row", async () => {
+  const env = setup({ accounts: [["owner@example.test", "owner", "active"], ["staff@example.test", "staff", "active"]] });
+  const jwt = await token({ email: "staff@example.test" });
+  const kick = (email) => call(env, "account-signout", { jwt, method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+  const other = await kick("owner@example.test");
+  assert.equal(other.status, 403);
+  assert.deepEqual(await other.json(), { error: "role" });
+  assert.equal(env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM account_session").get().n, 0);
+  // Access is not configured in this env, so the revoke fails and the kick still holds in D1.
+  const own = await kick("staff@example.test");
+  assert.deepEqual([own.status, await own.json()], [200, { accessSynced: false }]);
+  assert.deepEqual(auditRows(env).map((row) => `${row.command} ${row.result}`), ["account-signout 403 role", "account-signout ok", "account-signout access-not-synced"]);
 });

@@ -1,5 +1,6 @@
 // Access JWT check and actor lookup of the admin Worker (docs/specs/cms.md R2, CMS plan Q7).
 import { isPlainObject } from "./http.mjs";
+import { readSession } from "./session.mjs";
 
 const ACCESS_JWKS_TTL_MS = 60 * 60 * 1000;
 let accessJwksCache = { expiresAt: 0, keys: new Map() };
@@ -9,10 +10,12 @@ const SERVICE_PATHS = new Set(["/api/admin/snapshot", "/api/admin/media-original
 // Production does not set this variable and does not accept loopback host requests, so it still goes only through Access.
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
-// Returns { email, role } for a person, { service: true } for the build, or null (403).
+// Returns { email, role, session } for a person, { signedOut: true } for a JWT issued before the account's kick (401,
+// docs/specs/cms-account.md R2), { service: true } for the build, or null (403). session = { activeClient, activeAt } (R3).
 export async function requireActor(request, env, url) {
   const local = localDevAdmin(request, env);
-  if (local) return { email: local, role: "owner" };
+  // The dev login has no JWT, so no kick check, but it still reads the holding place so R3 runs under pnpm cms:dev.
+  if (local) return { email: local, role: "owner", session: await readSession(env, local) };
   const servicePath = SERVICE_PATHS.has(url.pathname);
   const claims = await verifyAccessJwt(request, env, servicePath ? env.ACCESS_SERVICE_AUD : env.ACCESS_AUD);
   if (!claims) return null;
@@ -22,9 +25,16 @@ export async function requireActor(request, env, url) {
   }
   const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
   if (!email) return null;
-  const account = await env.DB.prepare("SELECT role, status FROM accounts WHERE email = ?").bind(email).first();
-  if (account) return account.status === "active" ? { email, role: account.role } : null;
-  return bootstrapOwner(env, email);
+  // One read per command: the account and its session row together.
+  const row = await env.DB
+    .prepare("SELECT a.role, a.status, s.signed_out_before, s.active_client, s.active_at FROM (SELECT ? AS email) e LEFT JOIN accounts a USING (email) LEFT JOIN account_session s USING (email)")
+    .bind(email).first();
+  if (!row?.role) return bootstrapOwner(env, email).then((owner) => owner && { ...owner, session: { activeClient: null, activeAt: null } });
+  // A locked account stays 403 even when it was also kicked.
+  if (row.status !== "active") return null;
+  // A JWT issued in the same second as the kick passes; one without an integer iat fails once the account was kicked.
+  if (row.signed_out_before !== null && !(Number.isInteger(claims.iat) && claims.iat >= row.signed_out_before)) return { signedOut: true };
+  return { email, role: row.role, session: { activeClient: row.active_client, activeAt: row.active_at } };
 }
 
 // Inserts the first owner once, only while accounts is empty and the email is CMS_BOOTSTRAP_OWNER.

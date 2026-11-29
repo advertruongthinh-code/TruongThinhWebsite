@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { checkAccessDrift } from "../../src/worker/access.mjs";
+import { runCron } from "../../src/worker/cron.mjs";
 import { COMMANDS, route } from "../../src/worker/router.mjs";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
@@ -11,7 +12,8 @@ const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
 
 // The fake policy keeps a non-email rule and extra fields that every PUT must carry over unchanged.
-function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null } = {}) {
+// revoke: "ok", "fail" (HTTP 500) or "unsuccessful" (200 with success false) for revoke_user calls, recorded in revokes.
+function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null, revoke = "ok" } = {}) {
   const DB = createD1(SCHEMA);
   for (const [email, role, status] of accounts) DB.sqlite.prepare("INSERT INTO accounts VALUES (?, ?, ?, 'x', 'x', 'x', 'x')").run(email, role, status);
   const policy = {
@@ -20,9 +22,16 @@ function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null 
     created_at: "x",
   };
   const puts = [];
+  const revokes = [];
   globalThis.fetch = async (url, init = {}) => {
-    assert.equal(String(url), "https://api.cloudflare.com/client/v4/accounts/acc/access/policies/p1");
     assert.equal(init.headers.Authorization, "Bearer t");
+    if (String(url) === "https://api.cloudflare.com/client/v4/accounts/acc/access/organizations/revoke_user") {
+      assert.equal(init.method, "POST");
+      revokes.push(JSON.parse(init.body));
+      if (t.revoke === "fail") return new Response("{}", { status: 500 });
+      return new Response(JSON.stringify({ success: t.revoke === "ok", result: null }), { status: 200 });
+    }
+    assert.equal(String(url), "https://api.cloudflare.com/client/v4/accounts/acc/access/policies/p1");
     const method = init.method ?? "GET";
     if (fail === method) return new Response("{}", { status: 500 });
     if (method === "PUT") {
@@ -50,7 +59,8 @@ function setup({ accounts = [["a@example.com", "owner", "active"]], fail = null 
   const rows = () => DB.sqlite.prepare("SELECT email, role, status FROM accounts ORDER BY email").all().map((row) => `${row.email} ${row.role} ${row.status}`);
   const emails = () => policy.include.filter((rule) => rule.email).map((rule) => rule.email.email);
   const audits = () => DB.sqlite.prepare("SELECT command, id, result FROM audit_log ORDER BY seq").all().map((row) => `${row.command} ${row.id} ${row.result}`);
-  return { env, call, rows, emails, audits, puts, policy };
+  const t = { env, call, rows, emails, audits, puts, policy, revokes, revoke };
+  return t;
 }
 
 // route() refuses staff with 403 and an audit row "403 role" for owner commands (tests/worker/auth.test.mjs).
@@ -149,4 +159,63 @@ test("two owners demoting each other at once leave one active owner", async () =
   ]);
   assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
   assert.equal(t.rows().filter((row) => row.endsWith("owner active")).length, 1);
+});
+
+// Session kick (docs/specs/cms-account.md R2).
+const session = (t, email) => {
+  const row = t.env.DB.sqlite.prepare("SELECT signed_out_before, revoke_pending, active_client FROM account_session WHERE email = ?").get(email);
+  return row && { ...row };
+};
+
+test("account-signout: the owner kicks another account without locking it and Cloudflare revokes it", async () => {
+  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"]] });
+  t.env.DB.sqlite.prepare("INSERT INTO account_session (email, active_client, active_at) VALUES ('s@example.com', ?, 1)").run("11111111-1111-4111-8111-111111111111");
+  assert.deepEqual(await t.call("account-signout", { email: " S@Example.com " }), { status: 200, body: { accessSynced: true } });
+  assert.deepEqual(t.revokes, [{ email: "s@example.com" }]);
+  const row = session(t, "s@example.com");
+  assert.ok(Math.abs(row.signed_out_before - Date.now() / 1000) < 5);
+  assert.deepEqual({ ...row, signed_out_before: 0 }, { signed_out_before: 0, revoke_pending: 0, active_client: null });
+  assert.deepEqual(t.rows(), ["a@example.com owner active", "s@example.com staff active"]);
+  assert.deepEqual(t.audits(), ["account-signout s@example.com ok"]);
+  assert.deepEqual(await t.call("account-signout", { email: "nobody@example.com" }), { status: 404, body: { error: "not-found" } });
+  assert.deepEqual(await t.call("account-signout", { email: "" }), { status: 400, body: { error: "shape" } });
+});
+
+test("a failed revoke answers accessSynced false, keeps revoke_pending and shows it in account-list", async () => {
+  for (const revoke of ["fail", "unsuccessful"]) {
+    const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"]], revoke });
+    assert.deepEqual(await t.call("account-signout", { email: "s@example.com" }), { status: 200, body: { accessSynced: false } }, revoke);
+    assert.equal(session(t, "s@example.com").revoke_pending, 1);
+    assert.deepEqual(t.audits(), ["account-signout s@example.com ok", "account-signout s@example.com access-not-synced"]);
+    const items = (await t.call("account-list")).body.items;
+    assert.deepEqual(items.map((row) => [row.email, row.revokePending]), [["a@example.com", false], ["s@example.com", true]]);
+  }
+});
+
+test("Cron retries a pending revoke at minutes divisible by 5, only for kicks between 60 s and 24 h old", async () => {
+  const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"], ["n@example.com", "staff", "active"], ["o@example.com", "staff", "active"]] });
+  const at = Date.parse("2026-11-29T08:05:00Z");
+  const now = at / 1000;
+  const pending = t.env.DB.sqlite.prepare("INSERT INTO account_session (email, signed_out_before, revoke_pending) VALUES (?, ?, 1)");
+  pending.run("s@example.com", now - 120);
+  pending.run("n@example.com", now - 30);
+  pending.run("o@example.com", now - 25 * 60 * 60);
+  const run = async (time) => {
+    const waits = [];
+    await runCron({ scheduledTime: time }, t.env, { waitUntil: (promise) => waits.push(promise) });
+    await Promise.all(waits);
+  };
+  await run(at + 60_000); // 08:06: not a retry minute
+  assert.deepEqual(t.revokes, []);
+  t.revoke = "fail";
+  await run(at);
+  assert.deepEqual(t.revokes, [{ email: "s@example.com" }]);
+  assert.equal(session(t, "s@example.com").revoke_pending, 1);
+  t.revoke = "ok";
+  await run(at);
+  assert.equal(session(t, "s@example.com").revoke_pending, 0);
+  assert.equal(session(t, "n@example.com").revoke_pending, 1);
+  assert.equal(session(t, "o@example.com").revoke_pending, 1);
+  const synced = t.env.DB.sqlite.prepare("SELECT email, command, id, result, detail FROM audit_log WHERE command = 'access-synced'").all().map((row) => ({ ...row }));
+  assert.deepEqual(synced, [{ email: "cron", command: "access-synced", id: "s@example.com", result: "ok", detail: "s@example.com" }]);
 });

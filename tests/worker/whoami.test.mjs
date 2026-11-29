@@ -1,11 +1,10 @@
 // whoami and the ADMIN_ORIGIN write check (cms-editor R1, CMS plan E12).
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { route } from "../../src/worker/router.mjs";
-import { createD1 } from "./d1-fake.mjs";
+import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 
-const SCHEMA = fileURLToPath(new URL("../../src/db/migrations/0001_cms.sql", import.meta.url));
+const SCHEMA = MIGRATIONS;
 const ORIGIN = "http://127.0.0.1:8787";
 const env = (vars = {}) => ({
   DB: createD1(SCHEMA),
@@ -19,9 +18,9 @@ const call = async (vars, command, init) => {
   return { status: response.status, body: await response.json() };
 };
 
-test("whoami returns the caller and the staging origin", async () => {
+test("whoami returns the caller, the staging origin and, before any setting or claim, no prefs and a free place", async () => {
   assert.deepEqual(await call({ STAGING_ORIGIN_PUBLIC: "https://staging.example" }, "whoami"),
-    { status: 200, body: { email: "owner@example.com", role: "owner", stagingOrigin: "https://staging.example" } });
+    { status: 200, body: { email: "owner@example.com", role: "owner", stagingOrigin: "https://staging.example", accountKey: "c8cd3c6427301eaf", prefs: null, firstUse: true, active: { mine: false, free: true, at: null } } });
   assert.equal((await call({}, "whoami", { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN }, body: "{}" })).status, 405);
 });
 

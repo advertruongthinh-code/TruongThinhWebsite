@@ -1,10 +1,28 @@
-// GET /api/admin/whoami (cms-editor R1, CMS plan E12): the caller's email and role, read once when the editor opens, plus
-// the public staging origin for "Mở trên staging" links. A locked or unknown account never gets here (router answers 403).
+// GET /api/admin/whoami (cms-editor R1, CMS plan E12; docs/specs/cms-account.md R3, R4): the caller's email and role, read once when
+// the editor opens, the public staging origin for "Mở trên staging" links, the localStorage key prefix, the saved settings and who
+// holds the editing place. A locked or unknown account never gets here (router answers 403).
 import { json } from "../http.mjs";
+import { activeOf, clientOf } from "../session.mjs";
+
+// First 16 hex of SHA-256 of the email: a key prefix that keeps the email out of localStorage, not a secret.
+async function accountKey(email) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)));
+  return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export default {
   method: "GET",
-  async run(_request, env, _ctx, actor) {
-    return json({ email: actor.email, role: actor.role, stagingOrigin: env.STAGING_ORIGIN_PUBLIC ?? null });
+  async run(request, env, _ctx, actor) {
+    const row = await env.DB.prepare("SELECT theme, workspace, layouts FROM account_prefs WHERE email = ?").bind(actor.email).first();
+    const prefs = row ? { theme: row.theme, workspace: row.workspace === null ? null : JSON.parse(row.workspace), layouts: JSON.parse(row.layouts) } : null;
+    return json({
+      email: actor.email,
+      role: actor.role,
+      stagingOrigin: env.STAGING_ORIGIN_PUBLIC ?? null,
+      accountKey: await accountKey(actor.email),
+      prefs,
+      firstUse: !prefs?.workspace,
+      active: activeOf(actor.session, clientOf(request) || null),
+    });
   },
 };

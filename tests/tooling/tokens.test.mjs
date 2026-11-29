@@ -16,6 +16,7 @@ function fakeCloudflare(tokens) {
       { id: 'g-d1', name: 'D1 Write', scopes: ['com.cloudflare.api.account'] },
       { id: 'g-access-zone', name: 'Access: Apps and Policies Write', scopes: ['com.cloudflare.api.account.zone'] },
       { id: 'g-access-account', name: 'Access: Apps and Policies Write', scopes: ['com.cloudflare.api.account'] },
+      { id: 'g-revoke', name: 'Access: Organizations Revoke', scopes: ['com.cloudflare.api.account'] },
     ];
     else if (path === '/user/tokens/seed') result = { policies: [{ effect: 'allow', resources: { a: '*' }, permission_groups: [{ id: 'g1', name: 'x' }] }] };
     else if (method === 'DELETE') result = {};
@@ -56,8 +57,8 @@ test('the guard blocks reading the bootstrap token file', () => {
   assert.match(verdict({ tool_input: { command: 'cat ~/.truongthinh/cf-token-admin' } }), /Blocked/);
 });
 
-test('cms-access asks for the account-scoped Access group, not the zone group with the same name', async () => {
+test('cms-access asks for the account-scoped Access group (not the zone group with the same name) and the session revoke group', async () => {
   const cf = fakeCloudflare([]);
   await roll('cms-access', { token: 'ADMIN', accountId: 'acc', fetchImpl: cf.fetchImpl, runImpl: async () => {} });
-  assert.deepEqual(cf.created[0].policies[0].permission_groups, [{ id: 'g-access-account' }]);
+  assert.deepEqual(cf.created[0].policies[0].permission_groups, [{ id: 'g-access-account' }, { id: 'g-revoke' }]);
 });

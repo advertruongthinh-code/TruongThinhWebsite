@@ -31,7 +31,7 @@ bản cũ, hẹn giờ đăng.
 
 ### R1. Bảng D1
 
-Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migrations/0001_cms.sql`, `0002_en_missing.sql` (thêm cột) và `0003_account_settings.sql` (ba bảng của [tài khoản CMS](cms-account.md), chưa có code), mọi bảng
+Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migrations/0001_cms.sql`, `0002_en_missing.sql` (thêm cột) và `0003_account_settings.sql` (ba bảng của [tài khoản CMS](cms-account.md)), mọi bảng
 `STRICT`, thời điểm là chuỗi ISO 8601 UTC, trừ ba bảng mới dùng giây Unix (so được với `iat` của JWT).
 
 | Bảng | Khóa chính | Cột |
@@ -250,7 +250,7 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `node --test tests/worker/schema.test.mjs`; seed: `node --test tests/cms/seed.test.mjs`; còn cần `tests/worker/records.test.mjs` (P1) |
+| R1 | `node --test tests/worker/schema.test.mjs` (đủ bảng của mọi migration); seed: `node --test tests/cms/seed.test.mjs`; còn cần `tests/worker/records.test.mjs` (P1) |
 | R2, R3 | chưa có; cần test khứ hồi `tests/cms/projection.test.mjs`, test redirect trong `tests/site/` |
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
 | R5 | chưa có; cần `tests/cms/build-variants.test.mjs`, `tests/worker/variants.test.mjs` |

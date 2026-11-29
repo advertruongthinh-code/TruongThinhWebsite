@@ -82,6 +82,8 @@ export default {
         // Q8: a published save without pending variants wants a content build; Cron dispatches it (no GitHub call here).
         wantBuildStatement(env, { sql: "EXISTS (SELECT 1 FROM records WHERE type = ? AND id = ? AND write_id = ? AND status = 'published' AND pending = 0)", args: G.args }),
         auditStatement(env, actor, "save", type, id, "ok", { guard: G }),
+        // The saved record covers the caller's server draft (cms-account R5); the client waits for its in-flight draft-put first.
+        env.DB.prepare(`DELETE FROM drafts WHERE email = ? AND type = ? AND id = ? AND ${G.sql}`).bind(actor.email, type, id, ...G.args),
         env.DB.prepare("SELECT pending, (SELECT value FROM settings WHERE key = 'cron_at') AS cron_at FROM records WHERE type = ? AND id = ? AND write_id = ?").bind(type, id, writeId),
       ]);
     } catch (error) {

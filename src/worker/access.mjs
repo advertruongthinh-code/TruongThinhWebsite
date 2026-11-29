@@ -1,23 +1,42 @@
-// Cloudflare Access policy of the admin app, kept in sync with the accounts table (docs/specs/cms.md R2, CMS plan P7).
-// The token has only "Access: Apps and Policies Write"; the Worker touches only the policy named by its secrets.
+// Cloudflare Access calls of the admin Worker: the app policy kept in sync with the accounts table (docs/specs/cms.md R2, CMS plan P7)
+// and the session revoke of a kicked account (docs/specs/cms-account.md R2).
+// The token has "Access: Apps and Policies Write" and "Access: Organizations Revoke"; the Worker touches only the policy named by
+// its secrets and revokes sessions only through revoke_user.
 // PUT replaces the whole policy: send every field read back except the read-only ones, so no setting is reset.
 const READ_ONLY_KEYS = ["id", "uid", "created_at", "updated_at", "version", "app_count", "reusable"];
 
 // The admin app uses a reusable policy, edited at the account level (Cloudflare API "Update an Access reusable policy").
-const policyUrl = (env) => `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/access/policies/${env.ACCESS_POLICY_ID}`;
+const policyPath = (env) => `/access/policies/${env.ACCESS_POLICY_ID}`;
 
-async function call(env, init = {}) {
-  if (!env.ACCESS_API_TOKEN || !env.ACCESS_POLICY_ID) throw new Error("access not configured");
-  const response = await fetch(policyUrl(env), {
+// path is relative to the account; returns the parsed answer, throws on a missing config or a status other than 200.
+async function call(env, path, init = {}) {
+  if (!env.ACCESS_API_TOKEN || !env.CF_ACCOUNT_ID) throw new Error("access not configured");
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${env.ACCESS_API_TOKEN}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(10_000),
   });
   if (response.status !== 200) throw new Error(`access ${response.status}`);
-  return (await response.json()).result;
+  return response.json();
 }
 
-export const readPolicy = (env) => call(env);
+async function policyCall(env, init) {
+  if (!env.ACCESS_POLICY_ID) throw new Error("access not configured");
+  return (await call(env, policyPath(env), init)).result;
+}
+
+// Ends every Access session of the email (Cloudflare API "Revoke all Access tokens for a user"); true only on 200 with success.
+export async function revokeUser(env, email) {
+  try {
+    const payload = await call(env, "/access/organizations/revoke_user", { method: "POST", body: JSON.stringify({ email }) });
+    return payload?.success === true;
+  } catch (error) {
+    console.error("revokeUser", error.message);
+    return false;
+  }
+}
+
+export const readPolicy = (env) => policyCall(env);
 
 export async function readPolicyEmails(env) {
   return (await readPolicy(env)).include.filter((rule) => rule.email).map((rule) => rule.email.email.toLowerCase());
@@ -28,7 +47,7 @@ export async function writePolicyEmails(env, emails) {
   const policy = await readPolicy(env);
   const body = Object.fromEntries(Object.entries(policy).filter(([key]) => !READ_ONLY_KEYS.includes(key)));
   body.include = [...policy.include.filter((rule) => !rule.email), ...[...new Set(emails)].map((email) => ({ email: { email } }))];
-  await call(env, { method: "PUT", body: JSON.stringify(body) });
+  await policyCall(env, { method: "PUT", body: JSON.stringify(body) });
 }
 
 export const addPolicyEmail = async (env, email) => writePolicyEmails(env, [...(await readPolicyEmails(env)), email]);
