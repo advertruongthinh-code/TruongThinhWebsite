@@ -6258,10 +6258,13 @@ body.is-masonry-browse .site-footer {
 
 /* A single-row thumbnail strip fits a whole number of thumbnails (at least --thumb-base high, gap 8px), overflow scrolls horizontally (owner 2026-10-24); the runtime
    widens each thumbnail (--detail-thumb-size) so the strip spans the full column like the text below (owner 2026-11-12). */
+/* Each thumbnail takes its height from its own width and ratio, never from the row (align-items: flex-start): owner 2026-11-29 saw flattened,
+   clipped primary thumbnails on new iOS Safari; not reproduced in WebKit emulation, so this removes the row stretch as a possible cause. */
 .detail-view__media-thumbs {
   --scroll-fade-direction: to right;
   --scroll-fade-size: var(--detail-thumb-size, var(--thumb-base));
   display: flex;
+  align-items: flex-start;
   gap: 8px;
   width: 100%;
   overflow-x: auto;
@@ -6290,6 +6293,7 @@ body.is-masonry-browse .site-footer {
   position: relative;
   flex: 0 0 auto;
   width: var(--detail-thumb-size, calc(var(--thumb-base) * var(--detail-thumb-ratio, 1)));
+  height: calc(var(--detail-thumb-size, calc(var(--thumb-base) * var(--detail-thumb-ratio, 1))) / var(--detail-thumb-ratio, 1));
   aspect-ratio: var(--detail-thumb-ratio, 1);
   overflow: hidden;
   padding: 0;
@@ -6696,11 +6700,12 @@ body.is-masonry-browse .site-footer {
   --viewer-dock: beside;
 }
 
-/* Viewer thumbnails are the shared screen-height share (--thumb-base). */
+/* Viewer thumbnails are the shared screen-height share (--thumb-base). The strip and its button sit above the part of the screen the browser
+   covers at the bottom: the visual viewport edge plus the safe area (iOS Safari with the address bar at the bottom, owner 2026-11-29). */
 .detail-dialog {
   --dock-thumb: var(--thumb-base);
   --dock-inset: var(--viewer-margin);
-  --dock-bottom: var(--viewer-visible-bottom, 0px);
+  --dock-bottom: calc(var(--viewer-visible-bottom, 0px) + env(safe-area-inset-bottom, 0px));
   --dock-left: var(--viewer-visible-left, 0px);
 }
 
@@ -6715,24 +6720,14 @@ body.is-masonry-browse .site-footer {
   outline-color: #fff;
 }
 
-/* Registered so the dark edge behind the strip can fade while the collapsed strip still peeks out. */
-@property --dock-shade-alpha {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 1;
-}
-
 /* Viewer thumbnail strip (owner 2026-11-24): on every device and orientation one row at the bottom, the dark edge fading up like the hero shade.
    The strip itself takes no touch between thumbnails so the image under it still swipes and zooms. */
 .thumb-dock {
   --dock-fade: 48px;
-  /* Collapsed, this much of the thumbnails stays on screen; the touch band reaches 16px further in (owner 2026-11-23). */
-  --dock-peek: 16px;
-  --dock-hit: 16px;
-  --dock-shade: rgb(0 0 0 / calc(0.55 * var(--dock-shade-alpha))), rgb(0 0 0 / calc(0.529 * var(--dock-shade-alpha))) 12.5%,
-    rgb(0 0 0 / calc(0.469 * var(--dock-shade-alpha))) 25%, rgb(0 0 0 / calc(0.38 * var(--dock-shade-alpha))) 37.5%,
-    rgb(0 0 0 / calc(0.275 * var(--dock-shade-alpha))) 50%, rgb(0 0 0 / calc(0.17 * var(--dock-shade-alpha))) 62.5%,
-    rgb(0 0 0 / calc(0.081 * var(--dock-shade-alpha))) 75%, rgb(0 0 0 / calc(0.021 * var(--dock-shade-alpha))) 87.5%, transparent;
+  --dock-shade: rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.529) 12.5%,
+    rgb(0 0 0 / 0.469) 25%, rgb(0 0 0 / 0.38) 37.5%,
+    rgb(0 0 0 / 0.275) 50%, rgb(0 0 0 / 0.17) 62.5%,
+    rgb(0 0 0 / 0.081) 75%, rgb(0 0 0 / 0.021) 87.5%, transparent;
   --scroll-fade-size: var(--dock-thumb);
   --scroll-fade-direction: to right;
   position: absolute;
@@ -6753,9 +6748,7 @@ body.is-masonry-browse .site-footer {
   pointer-events: none;
   scrollbar-width: none;
   touch-action: pan-x;
-  clip-path: inset(0);
-  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), clip-path var(--dur-card) var(--ease-card),
-    --dock-shade-alpha var(--dur-card) var(--ease-card), visibility 0s;
+  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s;
 }
 
 .thumb-dock > * {
@@ -6768,14 +6761,12 @@ body.is-masonry-browse .site-footer {
   height: var(--dock-thumb);
 }
 
-/* Collapsed by the toggle (owner 2026-11-23): the row slides down until only --dock-peek of the thumbnails shows at the bottom, the dark edge fades,
-   and the whole band (thumbnails plus --dock-hit above) takes the tap that opens it again. The clip keeps the band from covering more image. */
+/* Collapsed by the toggle (owner 2026-11-29): the whole row and its dark edge slide out past the bottom, no thumbnail peeks; only the button stays. */
 :root[data-thumbs-collapsed] .thumb-dock {
-  --dock-shade-alpha: 0;
-  translate: 0 calc(var(--dock-inset) + var(--dock-thumb) - var(--dock-peek));
-  clip-path: inset(calc(var(--dock-fade) - var(--dock-hit)) 0 0 0);
-  cursor: pointer;
-  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 100%;
+  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s var(--dur-card);
 }
 
 /* While the viewer opens and closes the strip and its button slide out past the bottom. The strip never hides on its own: the 3s idle-mouse hide
@@ -6796,8 +6787,9 @@ body.is-masonry-browse .site-footer {
   translate: -50% 100%;
 }
 
-/* The collapse button (owner 2026-11-24): a small white horizontal bar centered under the open row, inside the bottom margin so it takes no room.
-   The bar is drawn small, the button around it is a 44x24 touch target. It shows only while the strip shows and is open. */
+/* The strip button (owner 2026-11-24, symbol 2026-11-29): a small white horizontal bar centered in the bottom margin under the row, with a small
+   triangle above it, pointing down while the strip is open and up while it is collapsed. The button stays in place in both states and is the only
+   way to toggle; the drawing is small, the button around it is a 44x24 touch target. It shows only while the viewer has a strip. */
 .thumbs-toggle {
   position: absolute;
   z-index: 3;
@@ -6806,32 +6798,43 @@ body.is-masonry-browse .site-footer {
   display: none;
   width: 44px;
   height: 24px;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
+  /* Keeps the white drawing readable over a bright image once the dark edge is gone. */
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
   translate: -50% 0;
   transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s;
 }
 
-.thumbs-toggle::before {
-  width: 28px;
-  height: 4px;
+.thumbs-toggle::before,
+.thumbs-toggle::after {
   background: #fff;
   content: "";
+}
+
+.thumbs-toggle::before {
+  width: 10px;
+  height: 6px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.thumbs-toggle::after {
+  width: 28px;
+  height: 4px;
+}
+
+:root[data-thumbs-collapsed] .thumbs-toggle::before {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .thumbs-toggle:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 0;
-}
-
-:root[data-thumbs-collapsed] .thumbs-toggle {
-  opacity: 0;
-  visibility: hidden;
-  translate: -50% 100%;
-  transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s var(--dur-card);
 }
 
 .detail-dialog:has(> .thumb-dock:not([hidden])) > .thumbs-toggle {
