@@ -6578,6 +6578,8 @@ body.is-masonry-browse .site-footer {
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
   border: 0;
+  /* The full-screen viewer never scrolls: the strip sliding out past the bottom must not make the dialog scrollable (owner 2026-11-29). */
+  overflow: clip;
   background: transparent;
   color: var(--white);
 }
@@ -6744,9 +6746,9 @@ body.is-masonry-browse .site-footer {
   translate: -50% 100%;
 }
 
-/* The strip button (owner 2026-11-24, symbol 2026-11-29): a small white horizontal bar centered in the bottom margin under the row, with a small
-   triangle above it, pointing down while the strip is open and up while it is collapsed. The button stays in place in both states and is the only
-   way to toggle; the drawing is small, the button around it is a 44x24 touch target. It shows only while the viewer has a strip. */
+/* The strip button (owner 2026-11-24, arrow only 2026-11-29): a white triangle centered in the bottom margin under the row, pointing down while
+   the strip is open and up while it is collapsed. The button stays in place in both states and is the only way to toggle; the drawing is small,
+   the button around it is a 44x24 touch target. It shows only while the viewer has a strip. */
 .thumbs-toggle {
   position: absolute;
   z-index: 3;
@@ -6755,9 +6757,7 @@ body.is-masonry-browse .site-footer {
   display: none;
   width: 44px;
   height: 24px;
-  place-content: center;
-  justify-items: center;
-  gap: 3px;
+  place-items: center;
   padding: 0;
   border: 0;
   background: none;
@@ -6768,21 +6768,12 @@ body.is-masonry-browse .site-footer {
   transition: translate var(--dur-card) var(--ease-card), opacity var(--dur-card) var(--ease-card), visibility 0s;
 }
 
-.thumbs-toggle::before,
-.thumbs-toggle::after {
-  background: #fff;
-  content: "";
-}
-
 .thumbs-toggle::before {
-  width: 10px;
-  height: 6px;
+  width: 18px;
+  height: 10px;
+  background: #fff;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-
-.thumbs-toggle::after {
-  width: 28px;
-  height: 4px;
+  content: "";
 }
 
 :root[data-thumbs-collapsed] .thumbs-toggle::before {
