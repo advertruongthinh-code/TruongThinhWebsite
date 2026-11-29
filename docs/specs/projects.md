@@ -66,7 +66,8 @@ tên; thẻ cao đúng bằng media, batch skeleton không chừa chỗ tên ([m
 `aria-labelledby` (tên hiển thị `aria-hidden` để không đọc lặp). Màu chờ ảnh là màu chủ đạo ảnh bìa (build tính bằng sharp). CTA đuôi
 "Không gian tiếp theo dành cho bạn". Không JavaScript thì thẻ tĩnh trong noscript. Dòng mũi tên dưới dải R1 dẫn tới trang lọc cùng mảng; slug công trình không được
 trùng slug lọc. Loại con (owner 2026-11-08, cho menu site): `nha-pho`, `can-ho`, `homestay-khach-san` thuộc Nhà ở (slug cũ `homestay-hotel` đổi 2026-11-14, đường dẫn cũ là trang chuyển hướng `noindex` theo `RENAMED_FILTER_SLUGS`);
-`quan-cafe`, `nha-hang`, `showroom-cua-hang`, `van-phong` thuộc Kinh doanh (`cafe-nha-hang` tách 2026-11-15, đường dẫn cũ 301 về `quan-cafe`); mỗi loại một trang lọc `/<locale>/projects/<loại>/`
+`quan-cafe`, `nha-hang`, `showroom-cua-hang`, `van-phong` thuộc Kinh doanh (`cafe-nha-hang` tách 2026-11-15, đường dẫn cũ 301 về `quan-cafe`);
+bản EN của mọi trang lọc dùng slug chữ Anh (owner 2026-11-29, bảng `GROUP_SLUG_EN`): `nha-o` thành `homes`, `kinh-doanh` `commercial`, `nha-pho` `townhouses`, `can-ho` `apartments`, `homestay-khach-san` `homestays-hotels`, `quan-cafe` `cafes`, `nha-hang` `restaurants`, `showroom-cua-hang` `showrooms-stores`, `van-phong` `offices`; link EN cũ (cả slug cũ đã đổi tên) 301 thẳng tới link mới, slug công trình không được trùng slug lọc ở cả hai ngôn ngữ; mỗi loại một trang lọc `/<locale>/projects/<loại>/`
 luôn có để link menu không 404, loại chưa có công trình hiện "đang cập nhật" và `noindex`. Hàng lọc gồm Tất cả rồi các loại, nhãn và thứ tự theo kicker trang Nhà ở và Kinh doanh: Nhà phố, Căn hộ, Homestay, Cafe, Nhà hàng, Showroom, Văn phòng (owner 2026-11-15); trang mảng `nha-o`, `kinh-doanh` vẫn còn nhưng không có chip. Hàng lọc chỉ hiện bộ lọc có công
 trình, cộng bộ lọc của trang đang xem. Mảng, loại, nhãn lấy từ `PROJECT_TYPES` của `scripts/site/block-pages.mjs`; khung trang lấy qua `readPageSource` (menu dựng lúc build, không nằm trong HTML nguồn).
 Công trình và nhóm sản phẩm quảng cáo tiêu biểu trên menu site là mục con trong `src/site/content/menu.json` (nhóm 03 và 04,
@@ -177,7 +178,7 @@ Then tên công trình trong bài là link tới trang công trình đó
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | công trình: mảng, loại, địa điểm, diện tích, năm, hạng mục, thứ tự, đồng ý nêu tên, khối, SEO | R1 đến R5 |
-| Route | `/<locale>/projects/`, bộ lọc, `/<locale>/projects/<slug>/` | R2, R3, R5 |
+| Route | `/<locale>/projects/`, bộ lọc (slug theo locale), `/<locale>/projects/<slug>/` | R2, R3, R5 |
 | Khối | `hero-project`, `project-slider`, `project-masonry`, `facts-grid`, `contact-quick`, `cta-arrow` | [layout-library](layout-library.md) |
 
 ## UI

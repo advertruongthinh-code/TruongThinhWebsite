@@ -23,7 +23,7 @@ import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
 import { renderBlocks } from "./blocks.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, localeHtml, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, groupSlug, localeHtml, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
@@ -371,15 +371,15 @@ const projectStrips = [
     file: `${sector}/index.html`,
     projectIds: blockContent.projects.filter((project) => project.sector === sector).map((project) => project.id),
     more: sector === "residential" ? { vi: "Xem các công trình nhà ở", en: "See our residential projects" } : { vi: "Xem các công trình kinh doanh", en: "See our commercial projects" },
-    path: `/projects/${PROJECT_FILTERS[sector]}/`,
+    path: `/projects/${PROJECT_FILTERS[sector]}/`, pathEn: `/projects/${groupSlug(PROJECT_FILTERS[sector], "en")}/`,
   })),
   { file: "index.html", projectIds: homeProjectIds, more: { vi: "Xem tất cả công trình", en: "See all projects" }, path: "/projects/" },
 ];
-for (const { file: page, projectIds, more, path: morePath } of projectStrips) {
+for (const { file: page, projectIds, more, path: morePath, pathEn = morePath } of projectStrips) {
   const file = path.join(outputRoot, page);
   const html = await readFile(file, "utf8");
   if (!html.includes("<!-- project-strip -->")) throw new Error(`${page} lost <!-- project-strip -->`);
-  const cta = { type: "cta-arrow", text: more, hrefVi: `${morePath}`, hrefEn: `/en${morePath}` };
+  const cta = { type: "cta-arrow", text: more, hrefVi: morePath, hrefEn: `/en${pathEn}` };
   const strip = projectIds.length ? renderBlocks({ blocks: [{ type: "project-slider", projectIds }, cta] }, blockContext) : "";
   await writeFile(file, html.replace("<!-- project-strip -->", () => strip), "utf8");
 }

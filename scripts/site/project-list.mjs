@@ -4,7 +4,8 @@
 import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/masonry/layout.mjs";
 import { PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
 import { absoluteSrc, siblingSrc } from "./media-src.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, collectionLd, escapeHtml, localePrefix, routeLocale, pageNameHeading, phonePacksScript } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, collectionLd, escapeHtml, groupSlug, localePrefix, routeLocale, pageNameHeading, phonePacksScript } from "./lib.mjs";
+import { hrefAttrs } from "../../src/cms/links.mjs";
 
 // Hero kicker (unchanged for every filter, owner 2026-11-08) and slogan; only the accent word of line two is bold italic (owner 2026-11-08), like the em of the Commercial hero.
 const ROOT_KICKER = { vi: "Công trình tiêu biểu", en: "Our featured projects" };
@@ -66,18 +67,20 @@ export const projectListPages = (projects) => {
   ].map((filter) => ({ ...filter, name: FILTER_SEO[filter.slug ?? "all"].title, description: FILTER_SEO[filter.slug ?? "all"].description, intro: FILTER_SEO[filter.slug ?? "all"].intro, projects: projects.filter(filter.match) }));
   return filters.filter((filter) => filter.type || filter.projects.length).map((filter) => ({
     filter, path: filter.slug ? `/projects/${filter.slug}/` : "/projects/", projects: filter.projects,
+    // The page has one source file; its EN route uses the English slug (bilingual-required R3).
+    paths: { vi: filter.slug ? `/projects/${filter.slug}/` : "/projects/", en: filter.slug ? `/projects/${groupSlug(filter.slug, "en")}/` : "/projects/" },
   }));
 };
 export const projectListSource = (listPage) => `${listPage.path.slice(1)}index.html`;
-export const projectListRoutes = (projects) => projectListPages(projects).flatMap((listPage) => ["vi", "en"].map((locale) => [`${localePrefix(locale)}${listPage.path}`, projectListSource(listPage)]));
+export const projectListRoutes = (projects) => projectListPages(projects).flatMap((listPage) => ["vi", "en"].map((locale) => [`${localePrefix(locale)}${listPage.paths[locale]}`, projectListSource(listPage)]));
 
 // Project card set in the Advertising masonry runtime artifact shape (projects R2): sector is the category, type is the cluster
 // (clusterIds) for filtering; cards carry only an image like Advertising cards, with the detail page link and the cover image dominant color (computed at build) built in.
 export const buildProjectArtifact = (projects, colors = {}) => {
   const categories = [
     // Sectors filter cards but have no rail chip (owner 2026-11-15).
-    ...SECTORS.map((sector) => ({ slug: PROJECT_FILTERS[sector], slugVi: PROJECT_FILTERS[sector], slugEn: PROJECT_FILTERS[sector], titleVi: SECTOR_LABEL[sector].vi, titleEn: SECTOR_LABEL[sector].en, rail: false })),
-    ...Object.entries(PROJECT_TYPES).map(([type, { label }]) => ({ slug: type, slugVi: type, slugEn: type, titleVi: label.vi, titleEn: label.en })),
+    ...SECTORS.map((sector) => ({ slug: PROJECT_FILTERS[sector], slugVi: PROJECT_FILTERS[sector], slugEn: groupSlug(PROJECT_FILTERS[sector], "en"), titleVi: SECTOR_LABEL[sector].vi, titleEn: SECTOR_LABEL[sector].en, rail: false })),
+    ...Object.entries(PROJECT_TYPES).map(([type, { label }]) => ({ slug: type, slugVi: type, slugEn: groupSlug(type, "en"), titleVi: label.vi, titleEn: label.en })),
   ];
   const nextSourceOrder = new Map();
   const cards = scheduleRank(projects.map((project) => {
@@ -97,7 +100,7 @@ export const buildProjectArtifact = (projects, colors = {}) => {
     };
   }), categories.map((entry) => entry.slug));
   const pages = projectListPages(projects).map(({ filter }) => ({
-    filter: filter.slug ?? "all", vi: filter.slug ?? "", en: filter.slug ?? "", labelVi: filter.name.vi, labelEn: filter.name.en,
+    filter: filter.slug ?? "all", vi: filter.slug ?? "", en: filter.slug ? groupSlug(filter.slug, "en") : "", labelVi: filter.name.vi, labelEn: filter.name.en,
     titleVi: `${filter.name.vi} — Trường Thịnh`, titleEn: `${filter.name.en} — Trường Thịnh`, kickerVi: ROOT_KICKER.vi, kickerEn: ROOT_KICKER.en,
   }));
   const datasetVersion = `projects-${fnv1a32(JSON.stringify(cards))}`;
@@ -141,7 +144,7 @@ const main = ({ filter, projects }, artifact, template) => {
   // Every page: the kicker is fixed as p, the slogan is p.hero-title, h1 is the filter keyword name (owner 2026-11-15); filters differ only in title, description and URL. The filter row follows the DOM contract of
   // catalog-runtime (like the Advertising page, without the viewer and product chips).
   // The rail lists Tất cả and the types only (owner 2026-11-15); the sector pages stay reachable from the menu and old links.
-  const chipLinks = artifact.pages.filter((page) => artifact.categories.find((entry) => entry.slug === page.filter)?.rail !== false).map((page) => `<a class="project-filter" href="/projects/${page.vi ? `${page.vi}/` : ""}" data-masonry-filter="${page.filter}" aria-current="${page.filter === (filter.slug ?? "all")}"${page.filter === "all" || page.filter === (filter.slug ?? "all") || artifact.cards.some((card) => card.category === page.filter || card.clusterIds.includes(page.filter)) ? "" : " hidden"} data-en="${escapeHtml(page.filter === "all" ? "All" : artifact.categories.find((entry) => entry.slug === page.filter).titleEn)}">${escapeHtml(page.filter === "all" ? "Tất cả" : artifact.categories.find((entry) => entry.slug === page.filter).titleVi)}</a>`).join("\n              ");
+  const chipLinks = artifact.pages.filter((page) => artifact.categories.find((entry) => entry.slug === page.filter)?.rail !== false).map((page) => `<a class="project-filter" ${hrefAttrs(`/projects/${page.vi ? `${page.vi}/` : ""}`, `/en/projects/${page.en ? `${page.en}/` : ""}`)} data-masonry-filter="${page.filter}" aria-current="${page.filter === (filter.slug ?? "all")}"${page.filter === "all" || page.filter === (filter.slug ?? "all") || artifact.cards.some((card) => card.category === page.filter || card.clusterIds.includes(page.filter)) ? "" : " hidden"} data-en="${escapeHtml(page.filter === "all" ? "All" : artifact.categories.find((entry) => entry.slug === page.filter).titleEn)}">${escapeHtml(page.filter === "all" ? "Tất cả" : artifact.categories.find((entry) => entry.slug === page.filter).titleVi)}</a>`).join("\n              ");
   return `<main id="noi-dung">
         <section class="hero detail-hero detail-index-hero" id="top" data-header-tone="ink">
           ${pageNameHeading(filter.name)}
@@ -170,10 +173,10 @@ const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
 
 // artifact: buildProjectArtifact, identical on every filter page; the runtime changes the filter in place.
 export const renderProjectListPage = (template, listPage, artifact) => {
-  const { filter, path: listPath, projects } = listPage;
+  const { filter, path: listPath, paths, projects } = listPage;
   const head = [
     `<title data-en="${escapeHtml(filter.name.en)} — Trường Thịnh">${escapeHtml(filter.name.vi)} — Trường Thịnh</title>`,
-    ...alternateLinks(`${listPath}`, `/en${listPath}`),
+    ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(projects.length ? [`<meta property="og:image" content="${absoluteSrc(projects[0].cover.src, PUBLIC_ORIGIN)}" />`] : ['<meta name="robots" content="noindex" />']),
     collectionLd({ path: `${listPath}`, name: filter.name.vi, description: filter.description.vi, items: projects.map((project) => [project.title.vi, pageHref("projects", "vi", project)]),
       crumbs: [["Trường Thịnh", "/"], ["Công trình", "/projects/"], ...(filter.slug ? [[filter.label.vi, `${listPath}`]] : [])] }),
@@ -190,7 +193,7 @@ export const renderProjectListPage = (template, listPage, artifact) => {
     ['<li><a href="/projects/"', '<li class="selected"><a href="/projects/" aria-current="page"', "nav projects"],
     ['class="menu-group__title" href="/projects/"', 'class="menu-group__title" href="/projects/" aria-current="page"', "menu projects"],
     ['href="/advertising-products/" data-language-option="vi"', `href="${listPath}" data-language-option="vi"`, "language vi"],
-    ['href="/en/advertising-products/" data-language-option="en"', `href="/en${listPath}" data-language-option="en"`, "language en"],
+    ['href="/en/advertising-products/" data-language-option="en"', `href="/en${paths.en}" data-language-option="en"`, "language en"],
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => main(listPage, artifact, template), "main"],
   ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), template);
 };

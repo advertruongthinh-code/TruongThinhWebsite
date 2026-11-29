@@ -33,6 +33,7 @@ Bố cục theo trang News của Espacio trong [khảo sát](https://claude.ai/a
 
 Mỗi bài thuộc đúng một nhóm: Không gian nhà ở, Không gian kinh doanh, Xu hướng thiết kế, Sản phẩm quảng cáo (owner duyệt
 2026-10-12). Tên hiển thị và slug nhóm chốt theo số liệu Keyword Planner; tới lúc đó dùng tên tạm trên.
+Slug nhóm bản VI là `nha-o`, `kinh-doanh`, `quang-cao`, `xu-huong`; bản EN dùng chữ Anh `homes`, `commercial`, `advertising`, `trends` (owner 2026-11-29, bảng `GROUP_SLUG_EN` trong `scripts/site/lib-pure.mjs`). Link EN cũ `/en/news/<slug nhóm VI>/` chuyển 301 sang link mới.
 
 ```gherkin
 Given một bài chưa chọn nhóm
@@ -141,7 +142,7 @@ Then bài đó có trong set trang chủ
 
 ### R5. Đường dẫn và đổi ngôn ngữ
 
-Đường dẫn dạng `/news/<slug>/` và `/en/news/<slug>/` theo kiểu site hiện tại. Bài hai ngôn ngữ có hreflang hai chiều;
+Đường dẫn dạng `/news/<slug>/` và `/en/news/<slug>/` theo kiểu site hiện tại; đoạn nhóm trong link danh sách là slug VI ở bản VI và slug Anh ở bản EN (R1), nút đổi ngôn ngữ và hreflang trỏ đúng cặp đó. Bài hai ngôn ngữ có hreflang hai chiều;
 bài một ngôn ngữ không có, và nút đổi ngôn ngữ dẫn về trang News của ngôn ngữ kia. Đổi slug sau khi đăng thì tạo redirect 301
 từ slug cũ. `[CẦN LÀM RÕ: chữ "news" trong đường dẫn giữ tiếng Anh cho cả hai ngôn ngữ hay đổi theo từ khóa, chốt cùng
 Keyword Planner]`
@@ -157,7 +158,7 @@ Then chuyển 301 sang đường dẫn mới
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | bài News: nhóm, slug, ngôn ngữ, khối, SEO, ngày đăng, ngày sửa, tác giả | R1 đến R5 |
-| Route | `/<locale>/news/`, `/<locale>/news/page/<n>/`, `/<locale>/news/<năm>/`, `/<locale>/news/<năm>/page/<n>/`, `/<locale>/news/<nhóm>/`, `/<locale>/news/<nhóm>/page/<n>/`, `/<locale>/news/<slug>/` | R2, R3, R5 |
+| Route | `/<locale>/news/`, `/<locale>/news/page/<n>/`, `/<locale>/news/<năm>/`, `/<locale>/news/<năm>/page/<n>/`, `/<locale>/news/<nhóm theo locale>/`, `/<locale>/news/<nhóm theo locale>/page/<n>/`, `/<locale>/news/<slug>/` | R2, R3, R5 |
 | Khối | `news-list`, `news-cards`, `cta-arrow` | [layout-library](layout-library.md) |
 
 ## UI

@@ -53,7 +53,7 @@ const COMPONENTS = [
     markup: `<main id="noi-dung">\n${renderBlocks(blocksPreview.page, blocksPreviewContext)}\n</main>` },
   // News list page (news R2) is built on the About page frame like the build; the preview takes the <main> part.
   { name: 'NewsList', group: 'Page', height: 1250, file: BLOCKS_PREVIEW, start: /"news"/,
-    markup: extract(renderNewsListPage(readSource('src/site/about/index.html'), { path: '/news/', base: '/news/', number: 1, count: 2,
+    markup: extract(renderNewsListPage(readSource('src/site/about/index.html'), { path: '/news/', base: '/news/', paths: { vi: '/news/', en: '/news/' }, number: 1, count: 2,
       group: null, groups: ['nha-o', 'kinh-doanh', 'quang-cao', 'xu-huong'], total: blocksPreview.news.length, posts: blocksPreview.news }), /<main id="noi-dung"/) },
   { name: 'Process', group: 'Page', height: 1100, file: 'src/site/residential/index.html', start: /<section\s+class="editorial-strip detail-process-editorial/ },
   // The journey preview is the static (unarmed) sheet: the scroll-driven cut only runs on the page.

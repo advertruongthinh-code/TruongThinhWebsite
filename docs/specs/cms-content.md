@@ -198,7 +198,7 @@ nút không có chữ hiện, hay nhãn trong nguồn để trống, thì nhãn 
 riêng từng trang (trang chủ để trống nên theo chữ); đổi kênh không đổi nhãn riêng đó, và nút giữ `target` của nguồn. `menu.json` là
 `{ groups }` với đúng 6 nhóm `{ title, aria?, link, items: [{ label, link }] }`, tối đa 12 mục con mỗi nhóm; navbar
 PC đọc bốn nhóm đầu. Link có một cú pháp cho menu, chữ và CTA: `page:<trang>` hoặc `page:<loại>/<id>` (trang cố định,
-`project-type`, `about`, `advertising`, `project`, `news`), `contact:<kênh>`, hoặc `https://…`. Link trỏ đích không còn
+`project-type`, `about`, `advertising`, `project`, `news`; `page:project-type/<loại>` luôn ghi khóa VI, đích bản EN là slug chữ Anh trong `GROUP_SLUG_EN`), `contact:<kênh>`, hoặc `https://…`. Link trỏ đích không còn
 thì mục menu bị bỏ, chữ có link thành chữ thường, nút CTA hiện dạng tắt, và lần lưu báo thiếu `link-target`.
 
 ```gherkin
