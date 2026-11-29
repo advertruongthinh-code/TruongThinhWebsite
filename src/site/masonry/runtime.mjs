@@ -3636,6 +3636,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const slideOrigins = slide ? new Map(ctaSlideNodes().map((node) => [node, node.getBoundingClientRect()])) : null;
     cancelCtaSlides(slideOrigins?.keys() || []);
     const gap = hostGeometry.interCardGap;
+    // The CTA cluster and the Kính sit in the section while the frames sit in the grid: anything above the grid inside the section (the late
+    // "More suggested results" button) shifts the grid, so the section-side boxes move by the same amount (2026-11-29: frames stuck out below the Kính).
+    const gridShift = detailHost ? 0 : grid.offsetTop;
     const ctaTop = hostGeometry.totalPixelHeight + gap;
     // In detail the gap comes from the canvas yard, set on the cluster before the copy is measured; in the grid it inherits from .masonry-section.
     if (detailHost) {
@@ -3646,12 +3649,12 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     lastCtaViewportHeight = viewportHeight;
     // The batch top is set directly on the CTA cluster (the only place that uses it), in both yards: an inherited variable changed on the canvas
     // or on .masonry-section recomputes style for every card under it (A04s-class CPU: about 20ms per build).
-    setStyleVar(gridCta, "--masonry-cta-top", `${ctaTop}px`);
+    setStyleVar(gridCta, "--masonry-cta-top", `${ctaTop + gridShift}px`);
     // The last baseline sits D above the batch bottom; if the window is too short, the button keeps a gap from it.
     const baselineGap = Math.max(ctaAnchorGap(viewportHeight, footerHeight, headerHeight), gap + ctaCopyMetrics.below);
     const tailHeight = Math.max(Math.ceil(hostGeometry.cardWidth * 0.25) + 1,
       viewportHeight - gap - footerHeight, Math.ceil(baselineGap + ctaCopyMetrics.baseline));
-    const nextCtaGeometryHash = `${detailHost ? "detail" : "grid"}:${hostGeometry.coordinateHash}:${tailHeight.toFixed(3)}`;
+    const nextCtaGeometryHash = `${detailHost ? "detail" : "grid"}:${hostGeometry.coordinateHash}:${tailHeight.toFixed(3)}:${gridShift}`;
     // Same geometry: layoutRelated just rewrote the canvas height to the related height, so reset the CTA bottom.
     if (ctaGeometryHash === nextCtaGeometryHash) {
       if (detailHost) setCtaHostHeight(ctaBottom);
@@ -3731,11 +3734,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         arcGlass.hidden = false;
         layoutArcGlass(arcGlass, arcGlassGeometry({
           width: arcGlass.clientWidth,
-          batchBottom: skeletonBoundaryBottom,
-          realBottom: hostGeometry.totalPixelHeight,
+          batchBottom: skeletonBoundaryBottom + gridShift,
+          realBottom: hostGeometry.totalPixelHeight + gridShift,
           cardWidth: hostGeometry.cardWidth,
-          clusterTop: clusterBottom - ctaCopyMetrics.baseline - ctaCopyMetrics.below,
-          clusterBottom,
+          clusterTop: clusterBottom + gridShift - ctaCopyMetrics.baseline - ctaCopyMetrics.below,
+          clusterBottom: clusterBottom + gridShift,
         }));
       }
       ctaSkeleton.style.height = `${skeletonBoundaryBottom}px`;
@@ -4086,9 +4089,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   let offer = null;
   const setOffer = (ids) => {
+    const had = Boolean(offer);
     offer?.remove();
     offer = null;
-    if (!ids) return;
+    if (!ids) {
+      // The grid moves back up: the CTA cluster and the Kính follow it.
+      if (had) renderCtaSkeleton();
+      return;
+    }
     offer = document.createElement("button");
     offer.type = "button";
     offer.className = "masonry-offer";
@@ -4099,6 +4107,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Late results with none in the filter open on the whole catalogue (search-bar R8).
     offer.addEventListener("click", () => setResults(ids, countInScope(ids) ? undefined : { scope: "all" }));
     grid.before(offer);
+    renderCtaSkeleton();
   };
   const setPending = (pending) => {
     grid.toggleAttribute("data-masonry-pending", Boolean(pending));
