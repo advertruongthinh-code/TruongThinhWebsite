@@ -122,7 +122,12 @@ test("draft-put compares rev: new draft, update, stale, limit, missing record, b
   // The 100th draft is fine, the 101st is 409 limit.
   const ids = DB.sqlite.prepare("SELECT id FROM records WHERE type = 'news' AND status != 'trashed'").all().map((row) => row.id);
   DB.sqlite.prepare("DELETE FROM drafts").run();
-  for (let i = 0; i < 99; i += 1) DB.sqlite.prepare("INSERT INTO drafts VALUES ('owner@example.com', 'project', ?, 1, 1, 0, '{}', 0)").run(`p${i}`);
+  // Drafts of trashed records do not count toward the limit, so p99 (trashed) is extra.
+  const record = DB.sqlite.prepare("INSERT INTO records (type, id, status, version, position, name, data, write_id, created_at, created_by, updated_at, updated_by) VALUES ('project', ?, ?, 1, 0, 'p', '{}', 'w', 'x', 'x', 'x', 'x')");
+  for (let i = 0; i < 100; i += 1) {
+    record.run(`p${i}`, i === 99 ? "trashed" : "draft");
+    DB.sqlite.prepare("INSERT INTO drafts VALUES ('owner@example.com', 'project', ?, 1, 1, 0, '{}', 0)").run(`p${i}`);
+  }
   assert.equal((await call("draft-put", { raw: "{}", query: putQuery(0, { id: ids[0] }) })).status, 200);
   assert.deepEqual(await call("draft-put", { raw: "{}", query: putQuery(0, { id: ids[1] }) }), { status: 409, body: { error: "limit" } });
   // 409 stale is never audited; the refusals around it are.
@@ -156,6 +161,25 @@ test("a successful save deletes the caller's draft, a 409 save keeps it; purge d
   const purged = await call("purge", { body: { type: "news", id: news.id, confirm: name } });
   assert.equal(purged.status, 200, JSON.stringify(purged.body));
   assert.deepEqual(drafts(), []);
+});
+
+test("a save whose record changes after its first read is 409 and keeps the draft", async () => {
+  let bump = null;
+  const { call, DB, news, putQuery } = setup({
+    afterSelect: (sql) => { if (bump && sql.includes("slug_vi, slug_en") && sql.includes("FROM records")) { bump(); bump = null; } },
+  });
+  const record = (await call("get", { query: `?type=news&id=${news.id}` })).body;
+  await call("draft-put", { raw: "{}", query: putQuery(0) });
+  bump = () => DB.sqlite.prepare("UPDATE records SET version = version + 1 WHERE type = 'news' AND id = ?").run(news.id);
+  assert.equal((await call("save", { body: { type: "news", id: news.id, version: record.version, data: record.data } })).status, 409);
+  assert.equal(bump, null);
+  assert.equal(DB.sqlite.prepare("SELECT COUNT(*) AS n FROM drafts").get().n, 1);
+});
+
+test("account-signout is not blocked by another live place", async () => {
+  const { call } = setup();
+  await call("claim", { body: {}, client: A });
+  assert.equal((await call("account-signout", { body: { email: "owner@example.com" }, client: B })).status, 200);
 });
 
 test("the dev login still reads the holding place", async () => {

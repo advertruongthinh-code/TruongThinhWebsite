@@ -34,7 +34,7 @@ export default {
     try {
       written = rev === 0
         ? await env.DB.prepare(`INSERT INTO drafts (email, type, id, base_version, rev, changes, body, updated_at)
-            SELECT ?, ?, ?, ?, 1, ?, ?, ? WHERE (SELECT COUNT(*) FROM drafts WHERE email = ?) < ${MAX_DRAFTS} ON CONFLICT DO NOTHING`)
+            SELECT ?, ?, ?, ?, 1, ?, ?, ? WHERE (SELECT COUNT(*) FROM drafts d JOIN records r ON r.type = d.type AND r.id = d.id WHERE d.email = ? AND r.status != 'trashed') < ${MAX_DRAFTS} ON CONFLICT DO NOTHING`)
           .bind(...key, baseVersion, changes, body, now, actor.email).run()
         : await env.DB.prepare("UPDATE drafts SET body = ?, base_version = ?, changes = ?, rev = rev + 1, updated_at = ? WHERE email = ? AND type = ? AND id = ? AND rev = ?")
           .bind(body, baseVersion, changes, now, ...key, rev).run();

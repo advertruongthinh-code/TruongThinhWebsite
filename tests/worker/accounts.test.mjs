@@ -207,6 +207,7 @@ test("Cron retries a pending revoke at minutes divisible by 5, only for kicks be
     await Promise.all(waits);
   };
   await run(at + 60_000); // 08:06: not a retry minute
+  await run(Date.parse("2026-11-29T18:05:00Z")); // a daily-job minute: the retry waits
   assert.deepEqual(t.revokes, []);
   t.revoke = "fail";
   await run(at);

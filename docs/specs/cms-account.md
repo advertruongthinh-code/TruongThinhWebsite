@@ -152,7 +152,7 @@ And chọn "Viết bài" đưa khung về như đã lưu
 ### R5. Nháp trên server
 
 Server có code (`draft-put.mjs`, `draft-delete.mjs`, `draft-list.mjs`, `get`, `save`, `purge`), client chưa có (PR 3). Mỗi người một nháp cho mỗi bản ghi trong bảng `drafts` (tối đa 100
-nháp mỗi người); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
+nháp mỗi người, không tính bản ghi trong thùng rác); thay [editor R8](cms-editor.md#r8-nháp-lưu-và-xung-đột) ở chỗ nháp chỉ nằm trên máy. Mỗi thay đổi ghi
 `localStorage` `tt-cms-draft:<accountKey>:<kiểu>:<id>` ngay (kèm `rev` và cờ `dirty`), rồi `draft-put` 3 giây sau khi
 ngừng sửa và chậm nhất 30 giây một lần; lỗi mạng, 429, 503 thì thử lại sau 10, 30, 60 giây và khi trình duyệt báo
 `online`; trang ẩn thì gửi nốt. `accountKey` là 16 ký tự hex đầu của SHA-256 email, không phải bí mật; client chỉ đọc

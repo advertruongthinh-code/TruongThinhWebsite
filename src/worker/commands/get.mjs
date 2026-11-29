@@ -13,7 +13,7 @@ export default {
     const [record, variants, draft] = await env.DB.batch([
       env.DB.prepare("SELECT status, version, pending, data, updated_at, updated_by FROM records WHERE type = ? AND id = ?").bind(type, id),
       env.DB.prepare("SELECT DISTINCT v.key, v.media_id AS mediaId, v.status, v.error FROM record_media m JOIN variants v ON v.key = m.variant_key WHERE m.type = ? AND m.id = ? ORDER BY v.key").bind(type, id),
-      env.DB.prepare("SELECT base_version, rev, body, updated_at FROM drafts WHERE email = ? AND type = ? AND id = ?").bind(actor.email, type, id),
+      env.DB.prepare("SELECT base_version, rev, json(body) AS body, updated_at FROM drafts WHERE email = ? AND type = ? AND id = ?").bind(actor.email, type, id),
     ]);
     const row = record.results[0];
     if (!row) throw new HttpError(404, { error: "not-found" });

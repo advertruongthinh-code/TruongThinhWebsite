@@ -32,7 +32,7 @@ export async function readSession(env, email) {
 // Cron, minutes divisible by 5: retries the Cloudflare revoke of kicks older than 60 s (the command's own call) and younger than 24 h.
 export async function retryRevokes(env, now = nowSeconds()) {
   const { results } = await env.DB
-    .prepare("SELECT email, signed_out_before FROM account_session WHERE revoke_pending = 1 AND signed_out_before <= ? AND signed_out_before > ?")
+    .prepare("SELECT email, signed_out_before FROM account_session WHERE revoke_pending = 1 AND signed_out_before < ? AND signed_out_before > ?")
     .bind(now - 60, now - 24 * 60 * 60).all();
   for (const { email, signed_out_before: cutoff } of results) {
     if (!(await revokeUser(env, email))) continue;
