@@ -286,23 +286,6 @@ body.is-detail .search-host {
   overflow: hidden auto;
 }
 
-/* Below the first line, chips fade in and rise 6px while the frame grows, one line after another, all done when the frame is
-   (owner 2026-11-29: timing matches the frame); closing, they fade out together as it shrinks. The first line sits over the row
-   and stays. */
-.search-bar__list .search-bar__chip[data-line] {
-  --line-delay: min(calc(var(--line) * 40ms), calc(var(--search-morph) / 2));
-  opacity: 0;
-  translate: 0 6px;
-  transition: opacity var(--search-morph) var(--search-ease), translate var(--search-morph) var(--search-ease);
-}
-
-.search-bar__all[data-open] .search-bar__chip[data-line] {
-  opacity: 1;
-  translate: 0 0;
-  transition-duration: calc(var(--search-morph) - var(--line-delay));
-  transition-delay: var(--line-delay);
-}
-
 /* A name longer than the panel's line wraps instead of scrolling the panel sideways. */
 .search-bar__list .search-bar__chip {
   flex-shrink: 1;

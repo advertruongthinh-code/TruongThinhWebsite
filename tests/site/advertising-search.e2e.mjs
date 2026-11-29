@@ -803,18 +803,25 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       return height;
     });
     const panelHeight = () => page.evaluate(() => document.querySelector(".search-bar__all").getBoundingClientRect().height);
+    // Every chip starts its glide where the row shows it (owner 2026-11-29: each chip slides from its place in the one-line row
+    // to its place in the panel), read in the same task as the click so no frame passes.
+    const starts = await page.evaluate(() => {
+      const row = [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].map((chip) => chip.getBoundingClientRect());
+      document.querySelector(".search-bar__more").click();
+      return [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip, i) => {
+        const at = chip.getBoundingClientRect();
+        return Math.round(Math.max(Math.abs(at.left - row[i].left), Math.abs(at.top - row[i].top)));
+      });
+    });
+    assert(starts.length && starts.every((gap) => gap <= 1), `panel chips start on the row's chips (${starts})`);
+    await page.waitForTimeout(600);
+    // Settled, no chip keeps a glide offset; closed again, the measured open below starts from rest.
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].some((chip) => chip.style.transform || chip.style.opacity)), false, "glide ends at the layout");
+    await page.click(".search-bar__more");
+    await page.waitForTimeout(600);
     await page.click(".search-bar__more");
     // It morphs open (owner 2026-11-23): partway a quarter into the morph, whole after it.
     const early = await quarterHeight();
-    // Chips below the first line fade in, every fade ends with the frame (owner 2026-11-29); the first line does not move.
-    const fades = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip) => {
-      const fade = chip.getAnimations().find((animation) => animation.transitionProperty === "opacity");
-      if (!fade) return null;
-      const { delay, duration, easing } = fade.effect.getTiming();
-      return `${Math.round(delay + duration)} ${easing}`;
-    }));
-    assert.equal(fades[0], null, "the first line stays");
-    assert(fades.some(Boolean) && fades.every((fade) => fade === null || fade === "400 ease"), `lower lines fade in with the frame (${fades})`);
     await page.waitForTimeout(600);
     const panel = await page.evaluate(() => {
       const node = document.querySelector(".search-bar__all");
@@ -840,11 +847,10 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
     await page.click(".search-bar__all .search-bar__chip:nth-child(2)");
     const closing = await quarterHeight();
-    // Closing by a pick, the lower lines fade out with the frame (owner 2026-11-29): the panel is not rebuilt mid-close.
+    // Closing by a pick, the chips glide back to the row (owner 2026-11-29): the panel is not rebuilt mid-close.
     await page.waitForTimeout(50);
-    const fadingOut = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip[data-line]")]
-      .filter((chip) => chip.getAnimations().some((animation) => animation.transitionProperty === "opacity")).length);
-    assert(fadingOut > 0, "lower lines fade out as a pick closes the panel");
+    const gliding = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].filter((chip) => chip.style.transform).length);
+    assert(gliding > 0, "chips glide back as a pick closes the panel");
     assert(typeof closing === "number" && closing > 2 && closing < full, `the panel shrinks back (${closing}px of ${full}px)`);
     await page.waitForTimeout(600);
     const closed = await page.evaluate(() => {

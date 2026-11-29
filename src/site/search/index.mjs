@@ -178,25 +178,91 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   more.setAttribute("aria-controls", panel.id);
   let total = 0;
   const isOpen = () => panel.hasAttribute("data-open");
-  // Chips below the panel's first line fade in as the frame grows and out as it shrinks, in the frame's beat, so the switch from
-  // one line to many never shows as a jump (owner 2026-11-29). Their line is read while closed: the list keeps its layout then.
-  const markLines = () => {
-    const chips = [...list.children];
-    let lastTop = chips[0]?.offsetTop ?? 0;
-    let line = 0;
-    const moved = [];
-    for (const chip of chips) {
-      if (chip.offsetTop > lastTop) (line += 1), (lastTop = chip.offsetTop);
-      chip.style.setProperty("--line", String(line));
-      if (chip.hasAttribute("data-line") === line > 0) continue;
-      // A chip that changes line takes its new look at once; a chip mid-fade keeps fading (reopened while closing).
-      chip.style.transition = "none";
-      chip.toggleAttribute("data-line", line > 0);
-      moved.push(chip);
+  // Every chip glides between its place in the one-line row and its place in the panel, in the frame's 0.4s ease, and back the
+  // same way on close (owner 2026-11-29: "mỗi chip trượt từ chỗ của nó ở hàng 1 dòng tới chỗ mới trong bảng"), so the switch from
+  // one line to many never shows as a jump. Chips cut off at the row's faded edge or hidden past it come in from that edge and
+  // fade with it. The frame's height is not linear in time (its first line is a minimum), so each frame places the chips from
+  // the list's actual position. Reduced motion: no glide.
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  // CSS `ease` (--search-ease), solved for x.
+  const ease = (x) => {
+    const bez = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 20; i++) {
+      const mid = (lo + hi) / 2;
+      if (bez(mid, 0.25, 0.25) < x) lo = mid;
+      else hi = mid;
     }
-    if (!moved.length) return;
-    void list.offsetWidth;
-    for (const chip of moved) chip.style.transition = "";
+    return bez((lo + hi) / 2, 0.1, 1);
+  };
+  let glide = 0;
+  // Where a chip of the row is: its box (past the row's ends too, so hidden chips slide in from the edge in order), and how much
+  // of it the row's edge fade lets through.
+  const rowPlaces = () => {
+    const row = chips.querySelector(".search-bar__chiprow");
+    if (!row) return [];
+    const box = row.getBoundingClientRect();
+    const fadeFrom = box.left + box.width * 0.85;
+    return [...row.children].map((chip) => {
+      const at = chip.getBoundingClientRect();
+      const x = at.left;
+      const centre = x + at.width / 2;
+      const alpha = !row.hasAttribute("data-more") || centre <= fadeFrom ? (at.right < box.left ? 0 : 1)
+        : Math.max(0, (box.right - centre) / (box.right - fadeFrom));
+      return { x, y: at.top, alpha };
+    });
+  };
+  const glideChips = (open) => {
+    cancelAnimationFrame(glide);
+    const items = [...list.children];
+    const running = items.some((chip) => chip.style.transform);
+    if (reduceMotion.matches || !items.length) {
+      for (const chip of items) chip.style.transform = chip.style.opacity = "";
+      return;
+    }
+    const seen = items.map((chip) => chip.getBoundingClientRect());
+    const fromOpacity = items.map((chip) => (chip.style.opacity === "" ? 1 : Number(chip.style.opacity)));
+    for (const chip of items) chip.style.transform = chip.style.opacity = "";
+    const listBox = list.getBoundingClientRect();
+    // Each chip's place inside the list, which keeps its layout whether the panel is open or not.
+    const inList = items.map((chip) => {
+      const at = chip.getBoundingClientRect();
+      return { x: at.left - listBox.left, y: at.top - listBox.top };
+    });
+    // The open panel: the list's bottom sits on the panel's, which stays joined to the input row.
+    const panelBox = panel.getBoundingClientRect();
+    const foldMin = parseFloat(getComputedStyle(fold).minHeight) || 0;
+    const openTop = panelBox.bottom - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0) - Math.max(list.offsetHeight, foldMin);
+    const inPanel = inList.map((place) => ({ x: listBox.left + place.x, y: openTop + place.y, alpha: 1 }));
+    // Where the list's top ends: open, as above; closed, the fold's one line over the row.
+    const endTop = open ? openTop : openTop + Math.max(list.offsetHeight, foldMin) - foldMin;
+    const inRow = rowPlaces();
+    const from = items.map((chip, i) => (running || !open
+      ? { x: seen[i].left, y: seen[i].top, alpha: running ? fromOpacity[i] : 1 }
+      : inRow[i] ?? inPanel[i]));
+    const to = items.map((chip, i) => (open ? inPanel[i] : inRow[i] ?? { ...from[i], alpha: 0 }));
+    // The chips follow the frame's own transition clock, so they stay in step with it (and with a slowed timeline in QA).
+    const morph = panel.getAnimations().find((animation) => animation.transitionProperty === "grid-template-rows");
+    const step = () => {
+      const time = morph?.currentTime;
+      const p = morph && morph.playState !== "finished" && time != null ? Math.min(1, Math.max(0, time / morph.effect.getTiming().duration)) : 1;
+      const e = ease(p);
+      const box = list.getBoundingClientRect();
+      // Up and down the chips follow how far the frame has really moved (its first line is a minimum height, so it lags the
+      // curve at first): the first line rides with the frame's top and no chip runs ahead of it.
+      const g = Math.abs(endTop - listBox.top) < 1 ? e : Math.min(1, Math.max(0, (box.top - listBox.top) / (endTop - listBox.top)));
+      items.forEach((chip, i) => {
+        if (p === 1) return void (chip.style.transform = chip.style.opacity = "");
+        const x = from[i].x + (to[i].x - from[i].x) * e - box.left - inList[i].x;
+        const y = from[i].y + (to[i].y - from[i].y) * g - box.top - inList[i].y;
+        chip.style.transform = `translate(${x}px, ${y}px)`;
+        chip.style.opacity = String(from[i].alpha + (to[i].alpha - from[i].alpha) * e);
+      });
+      if (p < 1) glide = requestAnimationFrame(step);
+    };
+    step();
+    glide = requestAnimationFrame(step);
   };
   let pending = null;
   const fillList = () => {
@@ -204,12 +270,10 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     pending = null;
   };
   const setPanel = (open) => {
-    if (open !== isOpen()) {
-      if (open) fillList();
-      // Also on close: a resize while open may have moved chips between lines.
-      markLines();
-    }
+    const turning = open !== isOpen();
+    if (turning && open) fillList();
     panel.toggleAttribute("data-open", open);
+    if (turning) glideChips(open);
     panel.inert = !open;
     // The panel covers the row: its chips leave Tab and screen readers while it is open.
     const row = chips.querySelector(".search-bar__chiprow");
@@ -319,7 +383,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     row.append(...products.map(chipFor));
     // Closed or closing, the panel keeps its chips so they fade out with the frame; it gets the new ones as it opens.
     pending = products;
-    if (isOpen()) fillList(), markLines();
+    if (isOpen()) fillList();
     total = products.length;
     const scrollLeft = chips.querySelector(".search-bar__chiprow")?.scrollLeft ?? 0;
     // Re-inserting the button drops its focus: a keyboard pick from the panel keeps focus on it.
