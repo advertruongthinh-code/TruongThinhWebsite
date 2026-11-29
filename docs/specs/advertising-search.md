@@ -147,7 +147,7 @@ Then lưới có card khớp cả hai ảnh trước, rồi card hai nhóm xen k
 
 Gửi tìm thì gọi `setPending(true)`. Câu chữ: trình duyệt tính K ngay. Worker trả trong 0,8 giây thì `setResults` theo R5.
 Quá 0,8 giây, lỗi, 429 hoặc chỉ mục `unavailable` mà có card K từ `keywordMin` (0,6) thì `setResults` các card đó xếp theo K; điểm vector về muộn mà khách chưa cuộn, chạm hay bấm phím từ lúc đó thì `setResults` luôn kết quả R5 (cùng câu ra cùng lưới dù mạng nhanh hay chậm, rà soát 2026-11-18); khách đã thao tác thì `offerResults`. Không card nào có K từ `keywordMin` mà Worker còn đang chạy thì giữ `setPending(true)` tới khi điểm
-vector về hoặc tới 3 giây, rồi coi như máy chủ lỗi (dưới đây). Có ảnh: chờ tới 3 giây, quá thì báo "Tìm ảnh chậm" kèm nút thử lại;
+vector về hoặc tới 10 giây (`textGiveUpMs`; owner 2026-11-29: model mất 1,5 đến 6 giây với câu mới, chờ 3 giây từng báo lỗi oan), rồi coi như máy chủ lỗi (dưới đây). Có ảnh: chờ tới 3 giây, quá thì báo "Tìm ảnh chậm" kèm nút thử lại;
 điểm về sau đó mà khách đã cuộn, chạm hay bấm phím từ lúc báo chậm thì `offerResults`, chưa thì `setResults` (owner 2026-11-23).
 Máy chủ lỗi (lỗi, 429, chỉ mục `unavailable`, mất mạng, owner 2026-11-23): có card K thì vẫn `setResults` các card đó; thanh báo
 "Lỗi tìm kiếm" / "Search error", có ảnh thì "Lỗi tìm ảnh" / "Image error", kèm nút icon "Thử lại" gửi lại đúng câu và ảnh đó

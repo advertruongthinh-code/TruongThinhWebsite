@@ -98,7 +98,9 @@ export function createClient(ui) {
           show(ids);
           touched = false;
         } else {
-          timers.push(setTimeout(() => my === turn && (stop(), finishEmpty(copy.trouble, retry)), cfg.timing.imageWaitMs - cfg.timing.textWaitMs));
+          // The model often takes 1.5 to 6 s for a new query (measured on production 2026-11-29); giving up at 3 s showed
+          // "Search error" on a first search that would have answered.
+          timers.push(setTimeout(() => my === turn && (stop(), finishEmpty(copy.trouble, retry)), cfg.timing.textGiveUpMs - cfg.timing.textWaitMs));
         }
       }, cfg.timing.textWaitMs));
     }
