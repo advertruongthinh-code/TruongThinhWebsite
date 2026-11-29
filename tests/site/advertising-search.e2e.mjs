@@ -806,6 +806,15 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     await page.click(".search-bar__more");
     // It morphs open (owner 2026-11-23): partway a quarter into the morph, whole after it.
     const early = await quarterHeight();
+    // Chips below the first line fade in, every fade ends with the frame (owner 2026-11-29); the first line does not move.
+    const fades = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip) => {
+      const fade = chip.getAnimations().find((animation) => animation.transitionProperty === "opacity");
+      if (!fade) return null;
+      const { delay, duration, easing } = fade.effect.getTiming();
+      return `${Math.round(delay + duration)} ${easing}`;
+    }));
+    assert.equal(fades[0], null, "the first line stays");
+    assert(fades.some(Boolean) && fades.every((fade) => fade === null || fade === "400 ease"), `lower lines fade in with the frame (${fades})`);
     await page.waitForTimeout(600);
     const panel = await page.evaluate(() => {
       const node = document.querySelector(".search-bar__all");

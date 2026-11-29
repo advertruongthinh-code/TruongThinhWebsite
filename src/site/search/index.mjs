@@ -178,7 +178,25 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   more.setAttribute("aria-controls", panel.id);
   let total = 0;
   const isOpen = () => panel.hasAttribute("data-open");
+  // Chips below the panel's first line fade in as the frame grows and out as it shrinks, in the frame's beat, so the switch from
+  // one line to many never shows as a jump (owner 2026-11-29). Their line is read while closed: the list keeps its layout then.
+  const markLines = () => {
+    const chips = [...list.children];
+    list.toggleAttribute("data-instant", true);
+    const top = chips[0]?.offsetTop ?? 0;
+    let line = 0;
+    let lastTop = top;
+    for (const chip of chips) {
+      if (chip.offsetTop > lastTop) (line += 1), (lastTop = chip.offsetTop);
+      chip.toggleAttribute("data-line", line > 0);
+      chip.style.setProperty("--line", String(line));
+    }
+    // Settle the closed look at once (no fade out on marking), then let data-open fade from it.
+    void list.offsetWidth;
+    list.removeAttribute("data-instant");
+  };
   const setPanel = (open) => {
+    if (open && !isOpen()) markLines();
     panel.toggleAttribute("data-open", open);
     panel.inert = !open;
     // The panel covers the row: its chips leave Tab and screen readers while it is open.
