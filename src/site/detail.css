@@ -2892,6 +2892,7 @@ body.is-masonry-browse .site-footer {
   flex: 0 0 auto;
   width: var(--detail-thumb-size, calc(var(--thumb-base) * var(--detail-thumb-ratio, 1)));
   height: calc(var(--detail-thumb-size, calc(var(--thumb-base) * var(--detail-thumb-ratio, 1))) / var(--detail-thumb-ratio, 1));
+  /* Unused here (both sizes are set), but the viewer strip below sets width: auto and keeps the ratio through it. */
   aspect-ratio: var(--detail-thumb-ratio, 1);
   overflow: hidden;
   padding: 0;
@@ -3298,12 +3299,12 @@ body.is-masonry-browse .site-footer {
   --viewer-dock: beside;
 }
 
-/* Viewer thumbnails are the shared screen-height share (--thumb-base). The strip and its button sit above the part of the screen the browser
-   covers at the bottom: the visual viewport edge plus the safe area (iOS Safari with the address bar at the bottom, owner 2026-11-29). */
+/* Viewer thumbnails are the shared screen-height share (--thumb-base). The strip and its button sit on the visual viewport's bottom edge, above
+   what the browser covers there (iOS Safari with the address bar at the bottom, owner 2026-11-29; detail-viewer measures --viewer-visible-bottom). */
 .detail-dialog {
   --dock-thumb: var(--thumb-base);
   --dock-inset: var(--viewer-margin);
-  --dock-bottom: calc(var(--viewer-visible-bottom, 0px) + env(safe-area-inset-bottom, 0px));
+  --dock-bottom: var(--viewer-visible-bottom, 0px);
   --dock-left: var(--viewer-visible-left, 0px);
 }
 
@@ -3354,6 +3355,7 @@ body.is-masonry-browse .site-footer {
   pointer-events: auto;
 }
 
+/* Same specificity as .detail-view__media-thumbs button: wins by coming later in the file. */
 .thumb-dock button {
   width: auto;
   height: var(--dock-thumb);

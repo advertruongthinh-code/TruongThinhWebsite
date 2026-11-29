@@ -1427,6 +1427,14 @@ test("M02a collapsed viewer strip hides fully and the button opens it again", as
     await page.touchscreen.tap(frame.x + frame.width / 2, frame.y + frame.height / 2);
     await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
     await settleTransitions(page);
+    // Primary thumbnails keep their media ratio (owner 2026-11-29 saw them flattened on iOS): height follows width and ratio, not the row.
+    const primary = await page.$$eval(".detail-view__media-thumbs:not(.thumb-dock) button", (nodes) => nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      const ratio = parseFloat(getComputedStyle(node).getPropertyValue("--detail-thumb-ratio")) || 1;
+      return { width: box.width, height: box.height, ratio, img: node.querySelector("img")?.getBoundingClientRect().height };
+    }));
+    assert(primary.length > 1 && primary.every(({ width, height, ratio, img }) => Math.abs(width / height - ratio) <= 0.02
+      && Math.abs(img - height) <= 1), `each primary thumbnail keeps its ratio and its image fills it: ${JSON.stringify(primary)}`);
     const toggle = page.locator("#detail-dialog [data-thumbs-toggle]");
     const thumb = page.locator("#detail-dialog .thumb-dock button").first();
     const arrow = () => toggle.evaluate((node) => getComputedStyle(node, "::before").clipPath);
@@ -1436,6 +1444,8 @@ test("M02a collapsed viewer strip hides fully and the button opens it again", as
     await toggle.tap();
     await settleTransitions(page);
     assert.equal(await thumb.isVisible(), false, "no thumbnail peeks while the strip is collapsed");
+    const dockTop = await page.locator("#detail-dialog .thumb-dock").evaluate((node) => node.getBoundingClientRect().top);
+    assert(dockTop >= 844 - 1, `the collapsed strip slides fully below the bottom edge: ${dockTop}`);
     assert.deepEqual(await toggle.boundingBox(), open.toggle, "the button stays in place");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     assert.notEqual(await arrow(), open.arrow, "the triangle flips while collapsed");
