@@ -3037,9 +3037,9 @@
     }
     hardNavigate(intent.href);
   };
-  // Dragging the mouse to select the footer phone number to copy does not open the tel: link (owner 12/10).
+  // Dragging the mouse to select the footer phone number or address to copy does not open its tel: or Maps link (owner 12/10).
   document.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest(".footer-hotline, .footer-office")
+    if (event.target instanceof Element && event.target.closest(".footer-hotline, .footer-office, .footer-address")
       && getSelection().toString()) event.preventDefault();
   });
   document.addEventListener("click", (event) => {

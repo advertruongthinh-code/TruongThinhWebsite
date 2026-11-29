@@ -2507,10 +2507,10 @@ em {
   word-spacing: var(--word-spacing-body);
 }
 
-/* The address has the same font size as the two numbers. */
+/* The address has the same font size as the two numbers; 26em keeps the full VI street address on two lines from 1440px. */
 .footer-address {
   grid-area: 1 / 1;
-  max-width: 18em;
+  max-width: 26em;
 }
 
 /* Hotline (also the Zalo number) then the landline, one number per column, same weight 500, tabular digits. Links have
@@ -2525,7 +2525,8 @@ em {
 }
 
 .footer-hotline,
-.footer-office {
+.footer-office,
+.footer-address {
   user-select: text;
   -webkit-user-drag: none;
 }
@@ -3106,7 +3107,7 @@ em {
     flex-direction: column;
   }
 
-  /* Narrow column: pretty breaks after "Hưng Phú," instead of splitting the name in two. */
+  /* Narrow column: pretty breaks between address parts instead of splitting a name in two. */
   .footer-address strong {
     text-wrap: pretty;
   }

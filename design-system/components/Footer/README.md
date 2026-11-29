@@ -20,13 +20,13 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
 - Bốn cột (`repeat(4, auto)`, `justify-content: space-between`): địa chỉ,
   Hotline Zalo, Văn phòng, icon mạng xã hội xếp ngang, giãn đều giữa hai biên
   `gutter`, thẳng mép logo và nội dung trang. Dòng đầu các cột thẳng baseline.
-  Cao khoảng 201px ở 1920px, 173px ở 1440px.
+  Cao khoảng 201px ở 1920px, 173px ở 1440px (VI).
 - Tablet 751-1023px: ba cột, Văn phòng xếp dưới Hotline cách 16px để địa chỉ
-  giữ hai dòng; cao 147px ở 768px.
+  giữ tối đa ba dòng; cao khoảng 157px ở 768px (VI), 182px (EN).
 - Laptop cao 641-799px: đệm dọc 24px để tiêu đề CTA Advertising không bị thu nhỏ.
 - Line-height 1.4, cột cách ít nhất `clamp(32px, 3vw, 64px)`.
 - Địa chỉ cùng cỡ chữ hai số: `clamp(1.125rem, 1.8vw, 1.6rem)`; từ 1440px một
-  dòng cao 36px, bằng icon mạng xã hội. Địa chỉ rộng tối đa 18em (hai dòng), `text-wrap: balance`.
+  dòng cao 36px, bằng icon mạng xã hội. Địa chỉ rộng tối đa 26em (VI hai dòng từ 1440px, EN dài hơn có thể ba dòng), `text-wrap: balance`.
 - Hotline (cũng là số Zalo) đứng trước Văn phòng, cùng độ đậm 500, chữ số `tabular-nums`
   nên thẳng hàng. Số màu `ink`, dạng `+84`, link `tel:`, cùng chuỗi ở VI và EN.
   Kéo chuột bôi đen copy được số (`-webkit-user-drag: none`,
@@ -43,11 +43,12 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
   Remix không có icon điện thoại bàn). Nhãn "Trụ sở", "Hotline", "Văn phòng",
   "Mạng xã hội" (EN "Head office", "Hotline", "Office", "Social networks") vẫn
   trong DOM nhưng ẩn bằng mắt, làm tên cho trình đọc màn hình.
-- Địa chỉ trụ sở giữ nguyên chuỗi ở cả VI và EN (xem
-  [Content](../../content.md#song-ngữ-vien)), `text-wrap: balance`.
+- Địa chỉ trụ sở theo listing Google Maps, VI và EN (xem
+  [Content](../../content.md#song-ngữ-vien)), `text-wrap: balance`; cả khối địa chỉ
+  là link mở place trên Google Maps ở tab mới; bôi đen copy được như hai số (click sau khi bôi đen không mở Maps).
 - Ba icon mạng xã hội 36px cách nhau 24px, xếp ngang, theo thứ tự Facebook, TikTok,
-  YouTube (Remix Icon 4.6.0), inline SVG một màu; chưa có URL nên
-  `aria-disabled`, không nhận focus.
+  YouTube (Remix Icon 4.6.0), inline SVG một màu; link lấy từ `contact.json`
+  (TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
 
 ## Footer gọn
 
@@ -55,7 +56,7 @@ Từ 750px trở xuống: địa chỉ và hai số `1.125rem`, cột cách 24px
 `gutter`, đệm dọc 32px, icon mạng xã hội 28px cách 16px.
 Footer không cao quá 38.2% viewport:
 
-- Dọc: hai cột, địa chỉ (`text-wrap: pretty`, ngắt sau "Hưng Phú,") rồi hai số
+- Dọc: hai cột, địa chỉ (`text-wrap: pretty`) rồi hai số
   cách 16px ở cột trái, icon xếp dọc ở cột phải. Cao khoảng 223px ở 390×844.
 - Cửa sổ cao `≤640px` nằm ngang: icon 24px cách 8px, đệm dọc 14px; dưới 750px
   địa chỉ hàng trên, hai số cạnh nhau hàng dưới. Cao 115px ở 568×320.
