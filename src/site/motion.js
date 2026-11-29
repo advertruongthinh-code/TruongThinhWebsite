@@ -9,19 +9,14 @@
   const headerHoverMedia = window.matchMedia(
     "(any-hover: hover) and (any-pointer: fine)",
   );
-  // Phones in both portrait and landscape: the header follows the scroll distance (phone-header-scroll R1).
-  const headerFollowMedia = window.matchMedia(
-    "(hover: none) and (pointer: coarse) and (max-width: 750px), (hover: none) and (pointer: coarse) and (max-height: 750px)",
-  );
   const header = document.querySelector("[data-site-header]");
   const routeVeil = document.querySelector(".route-veil");
   const floatingCta = document.querySelector(".floating-cta");
-  const backToTop = document.querySelector(".back-to-top");
   const phoneQuery = window.matchMedia("(hover: none) and (pointer: coarse)");
   // The masonry grid's top in page coordinates (offsetTop ignores Locomotive's transform), read again after a layout change.
   let masonryGridTop;
-  // The scroll that puts the masonry grid's top one outer margin under the header (search-bar R9, phone back-to-top). The header comes
-  // back going up and slides away going down (phone-header-scroll R2), so `from` says which way the page will move. Null off a masonry page.
+  // The scroll that puts the masonry grid's top one outer margin under the header (search-bar R9). On PC the header comes back going up
+  // and slides away going down, so `from` says which way the page will move; touch keeps it shown. Null off a masonry page.
   const masonryTop = (from = getPageScroll()) => {
     const grid = document.querySelector("[data-project-grid]");
     if (!grid) return null;
@@ -32,7 +27,8 @@
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
     const headerBottom = header.offsetTop + header.offsetHeight;
     const top = masonryGridTop - outer;
-    if (headerFollowMedia.matches) return Math.max(0, top - headerBottom < from ? top - headerBottom : top);
+    // Touch screens keep the header shown (owner 2026-11-29, site-shell R3): leave room for it.
+    if (phoneQuery.matches) return Math.max(0, top - headerBottom);
     // PC and tablet: going up does not bring the header back in the middle zone (owner 2026-11-22), so leave room for it only
     // where it will show; guessing "up = header back" left a header-tall gap on the first press (owner 2026-11-28).
     const middle = (y) => y > innerHeight * 0.5 && y < document.documentElement.scrollHeight - innerHeight * 1.25;
@@ -68,7 +64,6 @@
   const persistentSelectors = [
     "[data-site-header]",
     ".floating-cta",
-    ".back-to-top",
     "#site-menu",
   ];
 
@@ -756,34 +751,23 @@
       if (pageState) pageState.floatingCtaShown = nextCtaShown;
       floatingCta?.classList.toggle("show", nextCtaShown);
     }
-    // Back to top (owner 2026-11-13; phones only, owner 2026-11-22): on a page with a masonry layout.
-    // It takes the corner the floating CTA leaves at that point (masonry browse hides the CTA altogether).
-    // Owner 2026-11-23: it shows once the page is below the masonry top and takes the page back there.
-    const topShown = phoneQuery.matches && Boolean(document.querySelector("[data-masonry-item]")) && scrollY > (masonryTop(scrollY) ?? Infinity) + 1;
-    if (backToTop && topShown !== backToTop.classList.contains("show")) {
-      backToTop.classList.toggle("show", topShown);
-      backToTop.tabIndex = topShown ? 0 : -1;
-    }
     if (pageState?.scrollCue instanceof HTMLElement) {
       const cueHidden = scrollY > 200;
       pageState.scrollCue.classList.toggle("is-hidden", cueHidden);
       pageState.scrollCue.tabIndex = cueHidden ? -1 : 0;
     }
 
-    const follow = headerFollowMedia.matches;
     const settledY = Math.max(0, Math.min(scrollY, maxScroll));
-    if (follow !== header.classList.contains("is-follow")) {
-      header.classList.toggle("is-follow", follow);
-      showHeader();
-    }
     if (routeTransitionActive) {
       showHeader();
     } else if (document.body.classList.contains("menu-open")) {
-      // Scroll locked: do not count delta (phone-header-scroll R4).
-    } else if (!follow && headerHoverMedia.matches && document.body.classList.contains("is-detail")) {
+      // Scroll locked: the header stays as it is.
+    } else if (phoneQuery.matches) {
+      // Touch screens, phone and tablet: the navbar always shows (owner 2026-11-29, site-shell R3).
+      showHeader();
+    } else if (headerHoverMedia.matches && document.body.classList.contains("is-detail")) {
       // Advertising detail with a mouse (owner 2026-11-23, site-shell R3): the header scrolls away with the page like content and
       // shows again only near the page top or by mouse at the top edge (once fully gone it is is-hidden so forceShow slides it in).
-      // Touch screens keep their usual behaviour (owner 2026-11-23 16:25).
       if (headerFollowStale) {
         headerFollowHeight = header.offsetHeight;
         headerFollowStale = false;
@@ -793,27 +777,6 @@
       header.classList.toggle("is-hidden", gone);
       header.classList.toggle("is-scroll-away", headerOffset > 0 && !gone);
       if (headerOffset && !gone) header.style.transform = `translateY(${-headerOffset}px)`;
-      else header.style.removeProperty("transform");
-    } else if (follow) {
-      // Offset exactly equals the scroll distance, clamped to [0, header height] and no more than scrollY;
-      // when scrolling stops it stays as is (phone-header-scroll R2, R3).
-      if (headerFollowStale) {
-        // Re-measure the height; a header that is fully hidden stays fully hidden at the new height.
-        const height = header.offsetHeight;
-        if (headerOffset >= headerFollowHeight) headerOffset = height;
-        headerFollowHeight = height;
-        headerFollowStale = false;
-      }
-      // Browser URL bar first (owner 2026-11-22, phone-header-scroll R7): scrolling down moves the header only once the bar
-      // is fully hidden, scrolling up only once it is fully shown; while the bar slides, Chrome pushes scrollY back, so hold.
-      const delta = settledY - lastScrollY;
-      const bar = urlBarState();
-      const held = bar && (delta > 0 ? bar !== "hidden" : delta < 0 && bar !== "shown");
-      headerOffset = Math.min(
-        held ? headerOffset : Math.max(0, Math.min(headerOffset + delta, headerFollowHeight)),
-        settledY,
-      );
-      if (headerOffset) header.style.transform = `translateY(${-headerOffset}px)`;
       else header.style.removeProperty("transform");
     } else {
       header.classList.remove("is-scroll-away");
@@ -839,22 +802,6 @@
     }
     lastScrollY = settledY;
     ticking = false;
-  };
-
-  // Dynamic URL bar state from the visual viewport: "shown" at 100svh, "hidden" at 100lvh, "moving" between; null when the
-  // browser has no dynamic bar or the page is pinch-zoomed.
-  const urlBarProbe = document.createElement("div");
-  urlBarProbe.setAttribute("aria-hidden", "true");
-  urlBarProbe.style.cssText =
-    "position:fixed;top:0;left:0;width:100lvh;height:100svh;visibility:hidden;pointer-events:none;contain:strict";
-  document.body.append(urlBarProbe);
-  const urlBarState = () => {
-    const visible = window.visualViewport;
-    if (!visible || visible.scale !== 1) return null;
-    const { width: large, height: small } = urlBarProbe.getBoundingClientRect();
-    if (large - small < 1) return null;
-    if (visible.height <= small + 1) return "shown";
-    return visible.height >= large - 1 ? "hidden" : "moving";
   };
 
   const requestHeaderUpdate = () => {
@@ -2744,6 +2691,14 @@
         && normalizePathname(destination.pathname) === normalizePathname(window.location.pathname)
         && (!persistentAdvertisingLink || destination.search === window.location.search)
         && !isAdvertisingPhotoUrl(new URL(window.location.href));
+      // Touch screens have no back-to-top button (owner 2026-11-29, site-shell R3): the header logo first takes the page to the top,
+      // and from the top it goes to the homepage.
+      if (plainPrimaryClick && phoneQuery.matches && link.matches("[data-site-header] .brand") && getPageScroll() > 1) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setPageScroll(pageState, 0);
+        return;
+      }
       if (currentParentLink) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -2830,8 +2785,6 @@
     { signal: runtimeAbort.signal },
   );
 
-  // Phones scroll natively (Locomotive is off there); reduced motion jumps.
-  backToTop?.addEventListener("click", () => window.TruongThinhMotion.glideTo(masonryTop() ?? 0), { signal: runtimeAbort.signal });
   openButton.addEventListener("click", openMenu, {
     signal: runtimeAbort.signal,
   });
@@ -2873,7 +2826,7 @@
     { signal: runtimeAbort.signal },
   );
 
-  // Header padding changes gradually on collapse: re-measure height after the transition (phone-header-scroll R2).
+  // Header padding changes gradually on collapse: re-measure height after the transition.
   header.addEventListener(
     "transitionend",
     (event) => {

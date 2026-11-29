@@ -23,7 +23,7 @@
   --ease-underline: cubic-bezier(0.4, 0, 0, 1);
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-card: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Floating CTA, phone back-to-top and the floating search bar entering the screen (owner 2026-11-23: same rhythm). */
+  /* Floating CTA and the floating search bar entering the screen (owner 2026-11-23: same rhythm). */
   --ease-float: cubic-bezier(0.63, 0, 0.08, 1);
   --ease-viewer: cubic-bezier(0.55, 0, 0, 1);
   --dur-fast: 150ms;
@@ -310,11 +310,6 @@ html.route-enter .site-header {
   transform: translateY(-100%);
 }
 
-/* Phone: transform follows the finger so the transform transition is removed (phone-header-scroll R3). */
-.site-header.is-follow {
-  transition: none;
-}
-
 /* PC Advertising detail: the header scrolls away with the page, so no transition while it is partly off (site-shell R3). */
 .site-header.is-scroll-away {
   transition: none;
@@ -565,10 +560,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   grid-row: 1;
   width: 25px;
   height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-miterlimit: 10;
   transition: color var(--dur-base) ease-out;
 }
 
@@ -582,68 +573,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
 
 .floating-cta.show {
   transform: translateX(0);
-}
-
-/* Back to top (owner 2026-11-13, unified 2026-11-22): phones only (no PC, owner 2026-11-22), on a page with a masonry layout, past the
-   first screen, in the bottom-right corner the floating CTA leaves; white 50px square with the search block's shadow (search-bar R5).
-   motion.js adds .show.
-   It stays at the right edge on every page and sits under the floating search block so its shadow never covers the bar (owner 2026-11-22). */
-.back-to-top {
-  position: fixed;
-  z-index: 973;
-  right: 35px;
-  bottom: calc(35px + var(--search-bar-offset, 0px));
-  display: grid;
-  box-sizing: border-box;
-  width: 50px;
-  height: 50px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
-  cursor: pointer;
-  transform: translateX(150%);
-  transition: transform 1s var(--ease-float);
-}
-
-.back-to-top.show {
-  transform: translateX(0);
-}
-
-.back-to-top svg {
-  width: 25px;
-  height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: square;
-}
-
-@media (max-width: 1200px) {
-  .back-to-top {
-    right: 25px;
-    bottom: calc(25px + var(--search-bar-offset, 0px));
-  }
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .back-to-top {
-    right: 16px;
-  }
-}
-
-@media (hover: hover), (pointer: fine) {
-  .back-to-top {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .back-to-top {
-    transition: none;
-  }
 }
 
 .site-menu {
@@ -848,11 +777,6 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
   flex-shrink: 0;
   width: 35px;
   height: 35px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: butt;
-  stroke-linejoin: miter;
 }
 
 .menu-close {
@@ -2759,7 +2683,7 @@ em {
 }
 
 /* Phone portrait and landscape: the page-top header is as tall as the collapsed header, only background, border and color change past 100px;
-   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R6). */
+   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4). */
 @media (hover: none) and (pointer: coarse) and (max-width: 750px),
   (hover: none) and (pointer: coarse) and (max-height: 750px) {
   .site-header {

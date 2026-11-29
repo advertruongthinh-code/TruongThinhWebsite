@@ -26,13 +26,13 @@ Giữa trang: nổi trong lớp cố định ở đáy, ngang giữa. Cuối lư
 
 | | PC (chuột), màn từ 751px | Máy cảm ứng (phone, tablet, mọi chiều); PC dưới 751px |
 | --- | --- | --- |
-| Nổi, chưa có kết quả | rộng `min(560px, 100% - 32px)`, cách đáy 35px, bóng `0 12px 32px rgb(0 0 0 / 18%)` | máy cảm ứng: từ mép trái lưới tới cách mép phải lưới 60px (làn nút về đầu, [R5](#r5-nút-về-đầu-trang-phone-và-chuyển-động)); PC hẹp: rộng 100% trừ 16px mỗi bên; cách đáy 16px cộng `safe-area-inset-bottom`, cùng bóng |
+| Nổi, chưa có kết quả | rộng `min(560px, 100% - 32px)`, cách đáy 35px, bóng `0 12px 32px rgb(0 0 0 / 18%)` | máy cảm ứng: thẳng hai mép lưới ([R5](#r5-phone-và-chuyển-động)); PC hẹp: rộng 100% trừ 16px mỗi bên; cách đáy 16px cộng `safe-area-inset-bottom`, cùng bóng |
 | Nổi, có kết quả | rộng `min(760px, 100% - 32px)`, thêm hàng chip phía trên | như trên, thêm hàng chip |
 | Khe đầu trang, khe CTA | rộng bằng khe, tối đa 1000px; không bóng, không hàng chip | rộng bằng khe; không bóng, không hàng chip |
 
 **Hàng chữ.** cao 48px ở mọi chỗ: ô chữ 16px (16px để iOS không phóng to khi gõ), đệm trái 18px; bên phải: nút xoá chữ (chỉ hiện khi đã gõ), vạch 1px cao 22px
 (màu `ink` 14%, cách hai bên 4px), nút ảnh, nút kính lúp, mỗi nút ô 40px, icon 20px nét 1.8, đệm phải 4px. Nút xoá chữ đứng trước vạch. Ô chữ đang focus: viền khối
-dày thêm 1px vào trong (bóng `inset 0 0 0 1px ink`), không outline; nút, chip, link và nút về đầu trang focus bằng bàn phím: outline 2px `ink` cách 2px. Bỏ đường kẻ
+dày thêm 1px vào trong (bóng `inset 0 0 0 1px ink`), không outline; nút, chip và link focus bằng bàn phím: outline 2px `ink` cách 2px. Bỏ đường kẻ
 3px `.search-bar__rule`, nút `.search-bar__talk`, chữ `placeholderDocked` và quy tắc ẩn `legacy-link`.
 
 ### R2. Hàng chip khi nổi
@@ -41,7 +41,7 @@ dày thêm 1px vào trong (bóng `inset 0 0 0 1px ink`), không outline; nút, c
 rail nhóm, không chip "Tất cả" (như mock): các sản phẩm có ít nhất một kết quả, sản phẩm nhiều card kết quả xếp trước, bằng nhau thì theo thứ tự rail của trang (owner 2026-11-23; hero đang chọn một nhóm thì chỉ sản phẩm của nhóm đó; bấm một chip thì hàng vẫn giữ đủ chip như trước khi bấm, owner 2026-11-23);
 bấm chip là lọc trong kết quả, câu tìm giữ nguyên (gọi cùng bộ lọc của lưới như chip ở hero); bấm lại chip đang chọn thì về toàn bộ kết quả. Chip là `button`
 có `aria-pressed`, theo thứ tự Tab sau ô chữ và các nút. Số cạnh tên là số kết quả của sản phẩm đó. Chip chữ 13px đậm 600, cách nhau 18px; số kết quả nhỏ 10px đậm 700 màu `muted` cạnh tên; chip đang chọn gạch dưới 2px, cách chữ 5px.
-Dài quá thì cuộn ngang trong hàng (vuốt trên màn cảm ứng; chuột thì kéo hàng hoặc lăn bánh xe trên hàng, owner 2026-11-23: lăn tới đầu hoặc cuối hàng thì trả lăn về trang; kéo không tính là bấm chip), mép phải mờ dần (chỉ khi còn chip bị che), và nút icon mũi tên 44px ghim ở cuối hàng (chỉ hiện khi có chip bị cắt, owner 2026-11-23); tên nút cho screen reader và tooltip là "Hiện tất cả (N)" / "Show all (N)" khi bảng đóng (N là số sản phẩm có kết quả), "Thu gọn" / "Show less" khi mở. Bảng đóng thì mũi tên chỉ lên, mở thì quay 180 độ chỉ xuống, cùng nhịp morph (owner 2026-11-23). Bấm nút thì bảng thế chỗ hàng chip rồi mọc lên, liền với hàng nhập thành một khung (owner 2026-11-23); mở thì hàng chip thu gọn không còn hiện, không chip nào hiện hai lần (owner 2026-11-23): bảng phủ đúng hàng chip, lúc bắt đầu mở dòng đầu của bảng nằm đúng chỗ các chip của hàng rồi đi lên cùng mép trên bảng, nút mũi tên đứng yên trên bảng, chip của hàng ra khỏi thứ tự Tab (`inert`) tới khi bảng đóng; rộng bằng thanh, viền 1px `ink` hai bên và trên nối tiếp viền thanh, chỗ nối với hàng nhập là đường mảnh 1px `ink` 14% của hàng chip, bóng như thanh nhưng không đổ xuống hàng nhập; chứa mọi chip theo cùng thứ tự, xuống dòng, cao tối đa `min(50vh, 320px)` rồi cuộn dọc, hàng cuối mờ dần khi còn chip bên dưới. Mở và đóng là morph chiều cao từ đúng hàng chip tới đủ bảng (và ngược lại) cùng nhịp với thanh (`--search-morph`, [R5](#r5-nút-về-đầu-trang-phone-và-chuyển-động)); đóng xong thì bảng ẩn hẳn, hàng chip hiện lại; giảm chuyển động thì đổi ngay. Nút có `aria-expanded`, bảng đóng thì `inert`. Chọn một chip trong bảng thì lọc như chip ở hàng và bảng đóng; bấm lại nút, bấm ra ngoài thanh hoặc Esc (trong bảng hoặc trên nút) cũng đóng. Chip đang chọn luôn nằm trong phần thấy được của hàng, không bị nút che. Lăn chuột trên thanh nổi mà hàng chip không dùng thì trang cuộn như mọi chỗ khác. Thanh vào khe thì bảng ẩn cùng hàng chip. Chữ phóng 200% thì hàng chip cao theo chữ. Bỏ tìm thì hàng chip đóng. Hàng chip mở và đóng bằng chiều cao 0 tới 44px cùng nhịp đổi bề rộng.
+Dài quá thì cuộn ngang trong hàng (vuốt trên màn cảm ứng; chuột thì kéo hàng hoặc lăn bánh xe trên hàng, owner 2026-11-23: lăn tới đầu hoặc cuối hàng thì trả lăn về trang; kéo không tính là bấm chip), mép phải mờ dần (chỉ khi còn chip bị che), và nút icon mũi tên 44px ghim ở cuối hàng (chỉ hiện khi có chip bị cắt, owner 2026-11-23); tên nút cho screen reader và tooltip là "Hiện tất cả (N)" / "Show all (N)" khi bảng đóng (N là số sản phẩm có kết quả), "Thu gọn" / "Show less" khi mở. Bảng đóng thì mũi tên chỉ lên, mở thì quay 180 độ chỉ xuống, cùng nhịp morph (owner 2026-11-23). Bấm nút thì bảng thế chỗ hàng chip rồi mọc lên, liền với hàng nhập thành một khung (owner 2026-11-23); mở thì hàng chip thu gọn không còn hiện, không chip nào hiện hai lần (owner 2026-11-23): bảng phủ đúng hàng chip, lúc bắt đầu mở dòng đầu của bảng nằm đúng chỗ các chip của hàng rồi đi lên cùng mép trên bảng, nút mũi tên đứng yên trên bảng, chip của hàng ra khỏi thứ tự Tab (`inert`) tới khi bảng đóng; rộng bằng thanh, viền 1px `ink` hai bên và trên nối tiếp viền thanh, chỗ nối với hàng nhập là đường mảnh 1px `ink` 14% của hàng chip, bóng như thanh nhưng không đổ xuống hàng nhập; chứa mọi chip theo cùng thứ tự, xuống dòng, cao tối đa `min(50vh, 320px)` rồi cuộn dọc, hàng cuối mờ dần khi còn chip bên dưới. Mở và đóng là morph chiều cao từ đúng hàng chip tới đủ bảng (và ngược lại) cùng nhịp với thanh (`--search-morph`, [R5](#r5-phone-và-chuyển-động)); đóng xong thì bảng ẩn hẳn, hàng chip hiện lại; giảm chuyển động thì đổi ngay. Nút có `aria-expanded`, bảng đóng thì `inert`. Chọn một chip trong bảng thì lọc như chip ở hàng và bảng đóng; bấm lại nút, bấm ra ngoài thanh hoặc Esc (trong bảng hoặc trên nút) cũng đóng. Chip đang chọn luôn nằm trong phần thấy được của hàng, không bị nút che. Lăn chuột trên thanh nổi mà hàng chip không dùng thì trang cuộn như mọi chỗ khác. Thanh vào khe thì bảng ẩn cùng hàng chip. Chữ phóng 200% thì hàng chip cao theo chữ. Bỏ tìm thì hàng chip đóng. Hàng chip mở và đóng bằng chiều cao 0 tới 44px cùng nhịp đổi bề rộng.
 
 ```gherkin
 Given trang gốc ở 384px, khách tìm "đèn" ra 19 sản phẩm
@@ -52,8 +52,7 @@ Then hàng chip có nút mũi tên "Hiện tất cả (19)" ở cuối; bấm th
 
 **Chữ gợi ý.** Ô trống, không focus, không rê chuột thì chữ mờ (`muted`) đổi mỗi 3 giây; câu cũ trượt lên 60% và mờ đi, câu mới trượt từ dưới lên,
 `--dur-fade` `--ease-expo-out`. Focus, rê chuột hoặc đã có chữ thì dừng ở câu đang hiện. Giảm chuyển động: không đổi, chỉ hiện câu đầu. Đang có ảnh mà chưa gõ chữ thì
-hiện cố định "Thêm chữ để lọc" / "Add a few words". Owner 2026-11-23: phone chung hàng với nút về đầu trang ([R5](#r5-nút-về-đầu-trang-phone-và-chuyển-động)) nên ô chữ
-phone 360px chỉ còn khoảng 157px; mỗi câu (khoảng 20 ký tự) phải vừa nguyên ô đó, không bị cắt "…".
+hiện cố định "Thêm chữ để lọc" / "Add a few words". Mỗi câu (khoảng 20 ký tự) phải vừa nguyên ô chữ phone 360px, không bị cắt "…".
 Danh sách (VI / EN): "Tìm hộp đèn, chữ nổi" / "Search lightboxes…"; "Thử: chữ nổi inox" / "Try: steel letters"; "Mẹo: tìm bằng ảnh" /
 "Tip: search by photo"; "Gõ không dấu được" / "Typos are fine"; "Thử: kệ mỹ phẩm" / "Try: display shelves". Lớp chữ gợi ý là `aria-hidden`; ô chữ giữ
 `placeholder` tĩnh cho trình đọc màn hình.
@@ -74,18 +73,16 @@ như chữ gợi ý: vừa nguyên ô chữ phone 360px (khoảng 157px), câu c
 **Khe CTA.** Thanh không còn nút "Trao đổi ý tưởng". Link "Trao đổi ý tưởng" của CTA luôn hiện, nằm dưới khe, giống trang Công trình (chữ hoa đậm, rê chuột thì
 gạch chân 3px chạy ra, `--ease-underline`). Khoảng trống trên và dưới thanh bằng nhau theo nét chữ: chân chữ dòng cuối tiêu đề tới đỉnh thanh bằng đáy thanh tới
 đỉnh chữ hoa của link (mock: 48px PC, 23px phone). Khi trang cuộn tới tận cuối, tâm cụm tiêu đề và thanh nằm ở tâm thị giác của vùng nhìn thấy: giữa đáy header và
-đỉnh footer, nhích lên 5% chiều cao vùng đó; điện thoại tới cuối trang bằng cuộn xuống nên header đã khuất ([phone-header-scroll R2](phone-header-scroll.md#r2-header-đi-theo-quãng-cuộn)), vùng tính từ mép trên màn hình (thay quy tắc cũ "đường chân chữ dòng cuối ở giữa viewport"). Link không tính vào cụm. Cửa sổ thấp quá thì giữ quy tắc
+đỉnh footer, nhích lên 5% chiều cao vùng đó; cuối trang header luôn hiện (PC ngoài vùng giữa của Shell R3, màn cảm ứng [luôn hiện](phone-header-scroll.md#r2-header-luôn-hiện), owner 2026-11-29) nên vùng tính từ đáy header (thay quy tắc cũ "đường chân chữ dòng cuối ở giữa viewport"). Link không tính vào cụm. Cửa sổ thấp quá thì giữ quy tắc
 dự phòng cũ: link cách đáy khối ít nhất `--masonry-gap`.
 
-### R5. Nút về đầu trang, phone và chuyển động
+### R5. Phone và chuyển động
 
-**Nút về đầu trang (thiết bị cảm ứng, theo điều kiện hiện nay `(hover: none) and (pointer: coarse)`).** Nút luôn là ô 50px nền `paper`, viền 1px `ink`, cùng bóng
-với thanh ([shell](site-shell.md), owner 2026-11-22). Mọi máy cảm ứng, phone và tablet, dọc và ngang (owner 2026-11-23: phương án A trên phone, rồi "các thiết bị cảm ứng phải đồng bộ",
-chọn "Thẳng lưới như phone" cho tablet): thanh và nút chung một hàng cách đáy 16px, thẳng mép lưới: thanh từ mép trái lưới tới cách
-mép phải lưới 60px, nút 50px nằm cuối hàng cách thanh 10px, đáy nút bằng đáy thanh; có kết quả thì hàng chip mở phía trên thanh, nút đứng yên. Thanh ở khe thì nút ẩn. Nút nằm dưới khối tìm kiếm (z-index), bóng không phủ lên thanh. Detail view ẩn thanh nên nút về góc thường. `--search-bar-offset` = chiều cao khối (gồm hàng
-chip) + 12px; Floating CTA và nút về đầu trang không cùng hiện nên không cộng hàng nút.
+**Máy cảm ứng (`(hover: none) and (pointer: coarse)`).** Mọi máy cảm ứng, phone và tablet, dọc và ngang: thanh nổi cách đáy 16px, thẳng hai mép lưới; có kết quả thì
+hàng chip mở phía trên thanh. Không có nút về đầu trang (owner 2026-11-29 bỏ nút; bản trước owner 2026-11-23 đặt nút cuối hàng thanh). `--search-bar-offset` = chiều cao
+khối (gồm hàng chip) + 12px.
 
-**Phone, bàn phím mở.** Ô chữ focus trên phone: hàng chip và nút về đầu trang ẩn, chỉ còn hàng chữ trên bàn phím; thanh không đổi chỗ tới khi blur (như nay).
+**Phone, bàn phím mở.** Ô chữ focus trên phone: hàng chip ẩn, chỉ còn hàng chữ trên bàn phím; thanh không đổi chỗ tới khi blur (như nay).
 
 **Chuyển động.** Đổi chỗ giữa nổi và khe theo [R7](#r7-vào-khe-dứt-khoát): morph vào và ra khe CTA, kéo dài ra ở khe đầu trang. Có kết quả và bỏ tìm khi đang nổi: bề rộng 560 và 760px, hàng chip đổi bằng morph
 `--search-morph` `--search-ease`. Mọi chuyển động của thanh theo nhịp masonry (owner 2026-11-23: "cân chỉnh lại nhịp motion của toàn bộ các thứ liên quan tới searchbar để nó phù hợp với nhịp của các thứ thuộc masonry"): đổi chỗ, đổi bề rộng, hàng chip, bảng chip, mũi tên, kéo dài ở khe đầu trang, bay lên, trượt xuống khi ẩn chạy `--dur-card` 400ms, đường `ease` như card đổi vị trí trên lưới; cú trượt về đầu lưới (R9) cùng 400ms, giữ đường `--ease-card` của trượt trang; chữ gợi ý và thông báo đổi như ảnh lưới hiện dần, `--dur-fade` `--ease-expo-out`. Giảm chuyển động: morph đó và cú trượt lên của R7 đổi ngay.
@@ -107,7 +104,7 @@ Then khoảng trống trên và dưới thanh lệch nhau không quá 2px, link 
 
 Owner yêu cầu (2026-11-22): xong code phải audit trang thật với mock trước khi đưa owner xem. Script Playwright chụp trang thật ở 1440px và 390px, ba chỗ (khe đầu
 trang, nổi, khe CTA) và ba trạng thái (chưa tìm, có kết quả, 1 ảnh), đo các số trong R1 đến R5 (bề rộng, chiều cao hàng, vị trí, viền, cỡ chữ, khoảng trống CTA, tâm
-cụm CTA, vị trí nút về đầu trang) và so với số CSS của mock (mock thu nhỏ bằng `transform`, nên không so pixel ảnh), lệch tối đa 2px; màu và bóng so đúng giá trị
+cụm CTA) và so với số CSS của mock (mock thu nhỏ bằng `transform`, nên không so pixel ảnh), lệch tối đa 2px; màu và bóng so đúng giá trị
 CSS. Hai ngoại lệ ở R1 không tính là lệch. Kết quả là một trang so sánh đặt ảnh trang thật cạnh mock cho owner xem.
 
 ### R7. Vào khe dứt khoát
@@ -126,7 +123,7 @@ Owner sửa 2026-11-23 (thay bản "đi theo ngón tay" 2026-11-22): thanh đổ
   điểm đó thì về nổi, morph ngược lại.
 - **Tải lại giữa trang:** thanh đứng ngay ở chỗ của vị trí cuộn, không chạy hiệu ứng (trừ kéo dài ra ở khe đầu trang).
 - **Giảm chuyển động:** mọi motion trên đổi ngay.
-- **Phone đang gõ** (bàn phím mở): thanh đứng yên tới khi thôi gõ. Nút về đầu trang chỉ hiện khi thanh nổi.
+- **Phone đang gõ** (bàn phím mở): thanh đứng yên tới khi thôi gõ.
 
 ```gherkin
 Given trang gốc ở 1440px, đầu trang, thanh trong khe đầu trang
@@ -177,9 +174,9 @@ chỉ đọc vị trí hai khe và đáy header.
 ### R9. Tìm xong về đầu lưới
 
 Owner 2026-11-23: tìm xong (Enter, kính lúp, thêm ảnh) thì trang trượt tới đầu lưới, ở cả ba chỗ (khe đầu trang, nổi giữa lưới, khe CTA),
-PC và phone. Đầu lưới nằm dưới đáy header một khoảng bằng lề trái, phải của lưới so với mép trang (`--masonry-outer`); header ẩn khi cuộn
-xuống và hiện khi cuộn lên ([phone-header-scroll R2](phone-header-scroll.md#r2-header-đi-theo-quãng-cuộn)), nên cuộn xuống thì khoảng đó tính
-từ mép trên màn hình. Trượt `--dur-card` 400ms theo đường `--ease-card`, cùng lúc và cùng độ dài với card trượt khi lưới xếp lại (owner 2026-11-23); chạm, lăn chuột hoặc bấm phím thì dừng; giảm chuyển động
+PC và phone. Đầu lưới nằm dưới đáy header một khoảng bằng lề trái, phải của lưới so với mép trang (`--masonry-outer`); trên PC header ẩn khi cuộn
+xuống giữa trang (Shell R3) nên cuộn xuống thì khoảng đó tính từ mép trên màn hình; màn cảm ứng header luôn hiện
+([header cảm ứng](phone-header-scroll.md#r2-header-luôn-hiện)) nên luôn tính từ đáy header. Trượt `--dur-card` 400ms theo đường `--ease-card`, cùng lúc và cùng độ dài với card trượt khi lưới xếp lại (owner 2026-11-23); chạm, lăn chuột hoặc bấm phím thì dừng; giảm chuyển động
 thì nhảy ngay. Tìm lại đúng câu cũ (kết quả y hệt) cũng trượt (owner 2026-11-23). Trang đã đứng đúng đầu lưới (tính theo header lúc đó) thì bấm tìm lại đứng yên, không nhảy qua lại giữa hai điểm dừng (owner 2026-11-28). Không có kết quả thì đứng yên; trang chỉ trượt khi kết quả về,
 không trượt lúc bấm. Ảnh về muộn sau khi khách đã cuộn thì thành nút "Có thêm kết quả gợi ý", bấm mới trượt ([Tìm kiếm R6](advertising-search.md#r6-chờ-dự-phòng-và-lỗi)).
 Bấm chip trong kết quả hoặc bỏ tìm (Esc, nút xoá): chỉ trượt khi lưới mới ngắn hơn làm trang lùi về chỗ thấy CTA; còn lại đứng yên.

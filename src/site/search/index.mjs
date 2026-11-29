@@ -338,7 +338,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     addFiles(event.dataTransfer.files);
   }, { signal });
 
-  // The floating buttons stand above the floating bar; the phone's back-to-top sits on its own row above the block (search-bar R5).
+  // The floating buttons stand above the floating bar (search-bar R5).
   const syncOffset = () => {
     const floating = !dock?.docked && !dock?.off;
     // Out of the floating place the chip rows hide: the panel closes too, so the bar comes back without it.

@@ -1,6 +1,6 @@
 # Header
 
-Nguồn: CSS `.site-header`, `.desktop-nav`, `.menu-button`; spec [Shell](../../../docs/specs/site-shell.md), [Header trên điện thoại](../../../docs/specs/phone-header-scroll.md).
+Nguồn: CSS `.site-header`, `.desktop-nav`, `.menu-button`; spec [Shell](../../../docs/specs/site-shell.md), [Header trên màn cảm ứng](../../../docs/specs/phone-header-scroll.md).
 
 Thanh điều hướng cố định đầu trang: brand lockup, nav bốn route (Nhà ở, Kinh doanh, Công trình, Quảng cáo) và nút
 mở full menu. Markup ở mọi trang (`<header class="site-header">`), style ở

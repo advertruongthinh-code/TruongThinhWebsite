@@ -2435,9 +2435,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // Distance from the batch bottom (the footer's top at the scroll limit) up to the anchor. Search slot: the optical centre of the room
   // between header and footer, 5% of that room above its middle; otherwise the viewport's middle.
   // At the scroll limit the header is collapsed: 10px padding top and bottom, its row, a 1px border (style.css .site-header.is-collapsed).
-  // Phones reach the end scrolling down, which slides the header away (phone-header-scroll R2): the room starts at the screen's top.
-  const followHeader = matchMedia("(hover: none) and (pointer: coarse) and (max-width: 750px), (hover: none) and (pointer: coarse) and (max-height: 750px)");
-  const ctaHeaderHeight = () => (ctaSlot() && !followHeader.matches
+  // Touch screens keep the header shown too (owner 2026-11-29, site-shell R3).
+  const ctaHeaderHeight = () => (ctaSlot()
     ? 21 + (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-row-height")) || 0) : 0);
   const ctaAnchorGap = (viewportHeight, footerHeight, headerHeight) => (ctaSlot()
     ? 0.55 * (viewportHeight - headerHeight - footerHeight) : viewportHeight / 2 - footerHeight);

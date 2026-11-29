@@ -149,7 +149,7 @@ try {
           await restingPage.goto(base + "/advertising-products/", {waitUntil:"networkidle"}); await ready(restingPage);
           const restingSeed = (await read(restingPage)).browse.seed;
           const restingOrigin = await restingPage.evaluate(() => performance.timeOrigin);
-          // The phone header follows the scroll (phone-header-scroll), so it may have left the logo's spot when the mouse clicks;
+          // On touch a logo tap mid-page scrolls to the top instead of routing (site-shell R3);
           // this case checks route and Back keeping position, so click the logo with the DOM's click().
           await restingPage.evaluate(() => {
             scrollTo({top:80,behavior:"instant"});
