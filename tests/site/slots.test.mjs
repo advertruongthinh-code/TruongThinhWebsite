@@ -50,16 +50,21 @@ test("slotValues reads text with marks and images; the same values leave the HTM
 
 test("fillSlots writes text, marked text and images, and never touches outside <main>", () => {
   const out = fillSlots(html, { slots: {
-    "a.label": { vi: "VỀ <CHÚNG TÔI>", en: "" },
+    "a.label": { vi: "VỀ <CHÚNG TÔI>", en: "ABOUT <US>" },
     "a.title": { vi: "Nhà để *ở*", en: "A home to *live*" },
     "a.image-1": { mediaId: "m", src: "https://media.test/v/ab/m.webp", width: 1600, height: 900, altVi: "Mới", altEn: "New" },
     "head.body": { vi: "X", en: "X" },
   } });
-  assert.match(out, /<p data-slot="a.label" class="kicker" data-en="VỀ &lt;CHÚNG TÔI&gt;">VỀ &lt;CHÚNG TÔI&gt;<\/p>/, "empty EN takes VI");
+  assert.match(out, /<p data-slot="a.label" class="kicker" data-en="ABOUT &lt;US&gt;">VỀ &lt;CHÚNG TÔI&gt;<\/p>/);
   assert.match(out, /<h2 data-slot="a.title">.*<em[^>]*>ở<\/em><\/h2>/s);
   assert.doesNotMatch(out.match(/<h2[^>]*>/)[0], /data-en/);
   assert.match(out, /<img data-slot="a.image-1" src="https:\/\/media.test\/v\/ab\/m.webp" width="1600" height="900" alt="Mới" data-en-alt="New" \/>/);
   assert.ok(out.startsWith(html.slice(0, html.indexOf("<main>"))), "the header is unchanged");
+});
+
+// cms-content R2 (owner 2026-11-29 QĐ2): a text slot needs EN, the EN page never falls back to VI.
+test("a text slot with VI and empty EN stops the build", () => {
+  assert.throws(() => fillSlots(html, { slots: { "a.label": { vi: "VỀ CHÚNG TÔI", en: " " } } }), /page-copy slot a\.label has no EN text/);
 });
 
 test("empty slots show placeholder text cut to the source length and the placeholder of the frame direction", () => {

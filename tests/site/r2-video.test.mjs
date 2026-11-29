@@ -18,7 +18,7 @@ test("the fixture page renders its R2 video with absolute src and poster", async
     const html = renderBlocks(page, ctx);
     const key = "e5".repeat(16);
     assert.match(html, new RegExp(`<video src="https://media\\.test/v/${key}/960\\.mp4" poster="https://media\\.test/v/${"f6".repeat(16)}/m-poster\\.webp" width="1920" height="1080"`));
-    const errors = await validateBlockPage(page, { checkImage: fileImageCheck(siteRoot), projects: ctx.projects, news: ctx.news, en: "optional" });
+    const errors = await validateBlockPage(page, { checkImage: fileImageCheck(siteRoot), projects: ctx.projects, news: ctx.news });
     assert.ok(!errors.some((error) => error.includes(".video")), errors.join("\n"));
   } finally {
     delete process.env.TT_CONTENT_DIR;

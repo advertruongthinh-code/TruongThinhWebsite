@@ -12,7 +12,7 @@ tests:
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
 notion: https://app.notion.com/p/3e8332849a0e816eb46ece5834b67178
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # CMS xuất bản ra trang tĩnh
@@ -129,7 +129,7 @@ Dòng nhật ký gồm email, lệnh, kiểu, id, thời điểm, kết quả; g
 
 Kiểu danh sách (`news`, `project`, `advertising-card`, `hero-slide`, `client-logo`, media) đi đủ vòng R3. Kiểu đơn (`menu`,
 `contact`, `page-copy`, `home-projects`) chỉ có `get`, `save`: luôn `published`, không `create`, thùng rác hay `draft`.
-Trường bắt buộc của mỗi kiểu là trường validator ở [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu) đánh dấu bắt buộc (VI, cover, alt VI, số media tối
+Trường bắt buộc của mỗi kiểu là trường validator ở [nội dung CMS R1](cms-content.md#r1-kiểu-nội-dung-và-file-chiếu) đánh dấu bắt buộc (VI và EN, cover, alt VI và EN, số media tối
 thiểu). `save` trả 400 khi dữ liệu sai dạng (kiểu, id, `layoutKey`, layout đang khóa, tỷ lệ khung); thiếu trường bắt buộc thì bản ghi giữ
 `draft`, riêng bản ghi đã `published` thì trả 400.
 

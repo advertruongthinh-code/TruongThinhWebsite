@@ -52,17 +52,9 @@ test("retry-variant: error goes back to pending and is dispatched; ready is 409,
   assert.deepEqual(t.audits(), ["retry-variant ok", "retry-variant 409 not-error", "retry-variant 404 not-found", "retry-variant 400 shape", "retry-variant 400 shape"]);
 });
 
-test("list gives enMissing from the column, variantError, and who trashed a trashed record", async () => {
+test("list gives variantError, and who trashed a trashed record", async () => {
   const t = seededEnv();
   const { project } = withVariants(t);
-  const news = t.one("SELECT id FROM records WHERE type = 'news' ORDER BY position LIMIT 1").id;
-  const got = await t.call("get", undefined, `?type=news&id=${news}`);
-  const data = { ...got.body.data, description: { ...got.body.data.description, en: "" } };
-  const saved = await t.call("save", { type: "news", id: news, version: got.body.version, data });
-  assert.equal(saved.status, 200, JSON.stringify(saved.body));
-  assert.equal(t.one("SELECT en_missing FROM records WHERE type = 'news' AND id = ?", news).en_missing, 1);
-  const items = (await t.call("list", undefined, "?type=news")).body.items;
-  assert.deepEqual(items.filter((item) => item.enMissing).map((item) => item.id), [news]);
   const projects = (await t.call("list", undefined, "?type=project")).body.items;
   assert.deepEqual(projects.filter((item) => item.variantError).map((item) => item.id), [project]);
   const other = projects.find((item) => item.id !== project && !["menu"].includes(item.id));

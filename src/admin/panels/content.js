@@ -1,5 +1,5 @@
 // Content panel (cms-editor R2, CMS plan E12): records by group, read with `list` per type and loaded further on scroll;
-// labels, search without marks, four filters, a context menu, the Create dialog and drag to reorder (`reorder`).
+// labels, search without marks, three filters, a context menu, the Create dialog and drag to reorder (`reorder`).
 import { call } from "../api.js";
 import { h, time, toast } from "../dom.js";
 import { slugOf } from "../slug.mjs";
@@ -26,7 +26,6 @@ const GROUPS = [
 const FILTERS = [
   ["all", "Tất cả", () => true],
   ["draft", "Nháp", (item) => item.status === "draft"],
-  ["en", "Thiếu EN", (item) => item.enMissing],
   ["error", "Có lỗi", (item) => item.variantError],
 ];
 const CREATE_TITLE = { news: "Tạo bài News", project: "Tạo công trình", "advertising-card": "Tạo card Advertising" };
@@ -75,7 +74,6 @@ export function mountContent(root, { open }) {
       item.status === "draft" && ["Nháp", "draft"],
       item.pending > 0 && ["Đang xử lý media", "pending"],
       item.variantError && ["Lỗi media", "error"],
-      item.enMissing && ["Thiếu EN", "en"],
       hasDraft(type, item.id) && ["Chưa lưu", "unsaved"],
     ].filter(Boolean).map(([text, kind]) => h("span", { className: `badge badge--${kind}` }, text));
   }

@@ -1,6 +1,6 @@
 // Shared record contract of the CMS (cms-plan Q1, Q5, Q10): record types, names and slugs, and the two error levels the
 // Worker and the build both use. Pure module: must not import catalog.mjs (it drags the 733 KB card manifest into the Worker).
-import { BLOCK_TYPES, blockEmptyEnHrefs, blockMarksErrors, blockTextFields, validateBlockPage } from "../../scripts/site/blocks.mjs";
+import { BLOCK_TYPES, blockMarksErrors, validateBlockPage } from "../../scripts/site/blocks.mjs";
 import { kindFieldErrors, menuShapeErrors } from "../../scripts/site/block-pages.mjs";
 import { heroSlideErrors } from "../../scripts/site/hero-slides.mjs";
 import { validateHomeProjects } from "../../scripts/site/home-projects.mjs";
@@ -77,7 +77,8 @@ export function deriveCard(data, { products = ADVERTISING_PRODUCTS, clusters = A
 }
 
 // Page copy (cms-plan part 2 K7): one record per standard page; every key is a slot of that page, text checked by its kind's
-// marks, media by the placement rules below. An empty slot is valid (the page shows a placeholder).
+// marks, media by the placement rules below. An empty slot is valid (the page shows a placeholder); a text slot with only one
+// language is a missing error (pageCopyMissing), and page-copy has no drafts, so its save is a 400 (cms-content R2).
 function pageCopyErrors(data, at) {
   if (!Object.hasOwn(SLOT_PAGES, data.id)) return [shape(`${at}: page-copy id must be ${Object.keys(SLOT_PAGES).join(", ")}`, "page-id")];
   if (!isObject(data.slots)) return [shape(`${at}: slots must be an object`)];
@@ -169,19 +170,9 @@ export async function shapeErrors(type, data, ctx = {}) {
 // Media ids of a news or project page: cover and every block image (a project card may use only these).
 export const pageMediaIds = (data) => new Set(mediaRefs("news", data).map((ref) => ref.mediaId).filter((id) => id !== undefined));
 
-// Required EN fields that are empty (cms-content R2, K3): a news or project record with any of them builds in VI only.
-// Image alt EN stays required and is not listed here.
-export function enMissing(type, data) {
-  if (type !== "news" && type !== "project") return [];
-  const empty = (value) => typeof value?.en !== "string" || !value.en.trim();
-  return [
-    ...["title", "description"].filter((field) => empty(data?.[field])).map((field) => `${field}.en`),
-    ...(typeof data?.slugEn === "string" && data.slugEn ? [] : ["slugEn"]),
-    ...(type === "project" && data?.seoTitle !== undefined && empty(data.seoTitle) ? ["seoTitle.en"] : []),
-    ...blockTextFields(data).filter(([, value]) => empty(value)).map(([field]) => `${field}.en`),
-    ...blockEmptyEnHrefs(data),
-  ];
-}
+const pageCopyMissing = (data, at) => Object.entries(isObject(data?.slots) ? data.slots : {})
+  .filter(([key, value]) => SLOTS[data.id]?.[key]?.kind === "text" && isObject(value) && isText(value.vi) !== isText(value.en))
+  .map(([key, value]) => `${at}.${key}: missing ${isText(value.vi) ? "EN" : "VI"} text`);
 
 // ctx: { checkImage, projects, news (Maps id -> published data), id, mediaById, usage, pool (crossErrors) }.
 export async function fullErrors(type, data, ctx = {}) {
@@ -197,8 +188,8 @@ export async function fullErrors(type, data, ctx = {}) {
     // Mark errors are shape errors (shapeErrors reports them), so the mark check does not run again here.
     const reported = new Set(layout.map(({ message }) => `${at}: ${message}`));
     messages = [
-      ...(await validateBlockPage(data, { checkImage: ctx.checkImage, projects, news: ctx.news ?? new Map(), en: "optional", marks: false })).filter((message) => !reported.has(message)),
-      ...kindFieldErrors(kind, data, at, { en: "optional" }).filter((message) => !reported.has(message)),
+      ...(await validateBlockPage(data, { checkImage: ctx.checkImage, projects, news: ctx.news ?? new Map(), marks: false })).filter((message) => !reported.has(message)),
+      ...kindFieldErrors(kind, data, at).filter((message) => !reported.has(message)),
     ];
     // cms-content R4: a project card always has 2 or more media, so a page without a card is missing them too.
     if (type === "project" && !(Array.isArray(data.card?.media) && data.card.media.length >= 2)) cardMin.push({ ...missing(`${at}: card công trình cần ít nhất 2 media`), code: "card-min" });
@@ -213,6 +204,7 @@ export async function fullErrors(type, data, ctx = {}) {
     if (!card.tagIds.length) messages.push(`${at}: a card needs tagIds`);
     try { validateAdvertisingCardMedia(card); } catch (error) { messages.push(error.message); }
   } else if (type === "media") messages = mediaErrors(data);
+  else if (type === "page-copy") messages = pageCopyMissing(data, at);
   else if (type === "client-logo" && !isText(data.name)) messages = [`${at}: logo cần tên (alt)`];
   // A button on a channel without a link renders disabled: the save goes through but the record is not complete.
   else if (type === "contact") messages = Object.entries(data.cta ?? {}).filter(([, cta]) => !data.channels?.[cta?.channel]?.href).map(([key, cta]) => `contact: cta ${key} points to ${cta?.channel}, which has no link`);

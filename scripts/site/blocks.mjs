@@ -51,18 +51,11 @@ export const NEWS_GROUPS = {
 
 // News teaser like the espaciohomedesign.com news block (home strip and "Other news" at the end of an article, news R3, R4, measured 2026-11-11):
 // small cover left, group in capitals, title, and "Read more" that fades in on hover. The whole item is one link.
-// VI and EN pick lists rendered once (cms-content R2): an item only VI shows gets data-vi-only, one only EN shows gets data-en-only,
-// and localeHtml drops each from the other locale. Returns [item, attribute] in VI order, then the EN-only items.
-export const bilingualPicks = (vi, en) => [
-  ...vi.map((item) => [item, en.includes(item) ? "" : " data-vi-only"]),
-  ...en.filter((item) => !vi.includes(item)).map((item) => [item, " data-en-only"]),
-];
-// EN link of a page, or none for a page without EN (its EN route does not exist).
-const enHrefAttr = (page, dir) => (page.noEn ? "" : ` data-en-href="/en/${dir}/${page.slugEn}/"`);
-export const newsTeaser = (post, only = "") => {
+const enHrefAttr = (page, dir) => ` data-en-href="/en/${dir}/${page.slugEn}/"`;
+export const newsTeaser = (post) => {
   const group = NEWS_GROUPS[post.group];
   return [
-    `    <a class="home-news__item" href="/news/${post.slugVi}/"${enHrefAttr(post, "news")}${only}>`,
+    `    <a class="home-news__item" href="/news/${post.slugVi}/"${enHrefAttr(post, "news")}>`,
     `      <span class="home-news__media">${image(post.cover)}</span>`,
     '      <span class="home-news__text">',
     `        ${localized("span", group, ' class="home-news__group"')}`,
@@ -145,17 +138,6 @@ export const autoNewsIds = (ctx, page) => {
     .map(({ post }) => post.id);
 };
 
-// "Other news" for VI and EN: chosen ids minus posts without EN; picked ones are ranked again among the posts that have EN.
-const enNewsMaps = new WeakMap();
-const enNews = (news) => {
-  if (!enNewsMaps.has(news)) enNewsMaps.set(news, new Map([...news].filter(([, post]) => !post.noEn)));
-  return enNewsMaps.get(news);
-};
-const newsPicks = (block, ctx, page) => {
-  if (block.newsIds) return [block.newsIds, block.newsIds.filter((id) => !ctx.news.get(id).noEn)];
-  const vi = autoNewsIds(ctx, page);
-  return [vi, enNews(ctx.news).size === ctx.news.size ? vi : autoNewsIds({ ...ctx, news: enNews(ctx.news) }, page)];
-};
 
 // Each block: required fields by type and the HTML builder. ctx holds the project and News lists so blocks can look them up.
 // media-single renders an image (old image-single) or a 16:9 video (old video-single); class names are unchanged.
@@ -287,11 +269,11 @@ const BLOCKS = {
         '<section class="blk blk-projects section-gap" data-header-tone="ink" data-motion-left>',
         ...(onProjectPage ? ['  <h2 class="blk-projects__title" data-motion-words data-en="Other projects">Công trình khác</h2>'] : []),
         '  <div class="blk-projects__track">',
-        ...bilingualPicks(ids, ids.filter((id) => !ctx.projects.get(id).noEn)).map(([id, only], index) => {
+        ...ids.map((id, index) => {
           const project = ctx.projects.get(id);
           const cover = project.cover;
           return [
-            `    <a class="project-card ${variants[index % 2]} blk-projects__card" href="/projects/${project.slugVi}/"${enHrefAttr(project, "projects")}${only}>`,
+            `    <a class="project-card ${variants[index % 2]} blk-projects__card" href="/projects/${project.slugVi}/"${enHrefAttr(project, "projects")}>`,
             `      <span class="project-card__media">${image(cover)}</span>`,
             `      ${localized("span", project.title, ' class="blk-projects__name"')}`,
             "    </a>",
@@ -320,7 +302,7 @@ const BLOCKS = {
       '<section class="blk blk-news-cards section-gap" data-header-tone="ink">',
       '  <h2 class="blk-news-cards__title" data-en="Other news">Tin khác</h2>',
       '  <div class="home-news__grid">',
-      ...bilingualPicks(...newsPicks(block, ctx, page)).map(([id, only]) => newsTeaser(ctx.news.get(id), only)),
+      ...(block.newsIds ?? autoNewsIds(ctx, page)).map((id) => newsTeaser(ctx.news.get(id))),
       "  </div>",
       "</section>",
     ].join("\n"),
@@ -338,10 +320,7 @@ const BLOCKS = {
 export const BLOCK_TYPES = Object.keys(BLOCKS);
 
 // Every text field of a page's blocks: [path, value, marks kind]; path is relative to the page ("blocks[2].text"). Hero lines
-// have no marks kind (null): they keep their own italic rule. Used by the mark check and by enMissing (cms-plan part 2 K3).
-// Empty EN links of list items (banner-links hrefEn): a page with one is VI only (cms-content R2).
-export const blockEmptyEnHrefs = (page) => (Array.isArray(page?.blocks) ? page.blocks : []).flatMap((block, index) => (BLOCKS[block?.type]?.list?.href ?? []).includes("hrefEn") && Array.isArray(block.items)
-  ? block.items.flatMap((item, line) => (item?.hrefEn ? [] : [`blocks[${index}].items[${line}].hrefEn`])) : []);
+// have no marks kind (null): they keep their own italic rule. Used by the mark check (cms-plan part 2 K3).
 export function blockTextFields(page) {
   const fields = [];
   for (const [index, block] of (Array.isArray(page?.blocks) ? page.blocks : []).entries()) {
@@ -366,21 +345,20 @@ export const blockMarksErrors = (page, at = page?.id ?? "page") => blockTextFiel
 
 // Validate one page (project or News post). Returns the error list, does not stop at the first error.
 // checkImage(image, where) returns the errors of one image reference: fileImageCheck(siteRoot) in the build, a record check in the Worker.
-// en: "optional" (News and projects, cms-content R2): an empty EN field is not an error, a filled one is checked as before.
 // marks: false skips the mark check for a caller that already ran blockMarksErrors (the CMS reports marks as shape errors).
-export async function validateBlockPage(page, { checkImage, projects = new Map(), news = new Map(), at = page?.id ?? "page", en = "required", marks = true }) {
+export async function validateBlockPage(page, { checkImage, projects = new Map(), news = new Map(), at = page?.id ?? "page", marks = true }) {
   if (typeof checkImage !== "function") throw new Error("validateBlockPage: checkImage is required");
   const errors = [];
   const text = (value, where) => {
     if (!value || typeof value.vi !== "string" || !value.vi.trim()) errors.push(`${where}: missing VI text`);
-    if (!value || typeof value.en !== "string" || !value.en.trim()) { if (en !== "optional") errors.push(`${where}: missing EN text`); }
+    if (!value || typeof value.en !== "string" || !value.en.trim()) errors.push(`${where}: missing EN text`);
     else if (typeof value.vi === "string" && paragraphs(value.vi).length !== paragraphs(value.en).length) errors.push(`${where}: paragraph counts differ between VI and EN`);
   };
   const media = async (value, where) => { errors.push(...await checkImage(value, where)); };
-  const href = (value, where) => { if (!SAFE_HREF.test(value ?? "")) errors.push(`${where}: invalid link`); };
+  const href = (value, where) => { if (!SAFE_HREF.test(value ?? "")) errors.push(`${where}: ${value ? "invalid" : "missing"} link`); };
 
   if (!KEBAB.test(page?.id ?? "")) errors.push(`${at}: id must be kebab-case`);
-  for (const field of ["slugVi", "slugEn"]) if (!(field === "slugEn" && en === "optional" && !page?.slugEn) && !KEBAB.test(page?.[field] ?? "")) errors.push(`${at}: ${field} must be unaccented kebab-case`);
+  for (const field of ["slugVi", "slugEn"]) if (!KEBAB.test(page?.[field] ?? "")) errors.push(`${at}: ${page?.[field] ? `${field} must be unaccented kebab-case` : `missing ${field}`}`);
   text(page?.title, `${at}.title`);
   text(page?.description, `${at}.description`);
   await media(page?.cover, `${at}.cover`);
@@ -438,7 +416,7 @@ export async function validateBlockPage(page, { checkImage, projects = new Map()
       for (const [item, value] of list.entries()) {
         for (const field of spec.list.text ?? []) text(value?.[field], `${where}.items[${item}].${field}`);
         for (const field of spec.list.media ?? []) await media(value?.[field], `${where}.items[${item}].${field}`);
-        for (const field of spec.list.href ?? []) if (!(field === "hrefEn" && en === "optional" && !value?.[field])) href(value?.[field], `${where}.items[${item}].${field}`);
+        for (const field of spec.list.href ?? []) href(value?.[field], `${where}.items[${item}].${field}`);
       }
     }
     if (spec.ids) {

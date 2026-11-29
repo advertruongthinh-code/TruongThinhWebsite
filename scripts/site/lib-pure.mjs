@@ -1,6 +1,5 @@
 // Pure helpers of scripts/site (cms R7): no Node built-ins, no packages, so the build, the admin Worker and the browser
 // import the same code. File and size checks stay in lib.mjs.
-import { dropElements } from "./html-elements.mjs";
 
 export const PUBLIC_ORIGIN = "https://truongthinhads.vn";
 // Content images are WebP only, under assets/content, kebab-case path (media-delivery R5).
@@ -58,11 +57,9 @@ function setAttribute(tag, name, value) {
 
 const ATTRIBUTE = String.raw`(?:\s+[\w:-]+(?:="[^"]*")?)`;
 const EN_TEXT_ELEMENT = new RegExp(String.raw`<([a-z][\w:-]*)(${ATTRIBUTE}*?\s+data-en="([^"]*)"${ATTRIBUTE}*\s*)>[\s\S]*?<\/\1\s*>`, "gi");
-// Switches a built page to one locale (cms-content R2): drops the other locale's only-items, swaps data-en text and attributes, prefixes links.
+// Switches a built page to one locale: swaps data-en text and attributes, prefixes links.
 export function localeHtml(source, locale = "vi") {
-  // A post without EN shows only on VI pages (data-vi-only), its EN-only replacement only on EN pages (cms-content R2).
-  const other = locale === "en" ? "data-vi-only" : "data-en-only";
-  let html = (source.includes(other) ? dropElements(source, other) : source).replace(/<html\b[^>]*>/i, (tag) => setAttribute(setAttribute(tag, "lang", locale), "data-route-locale", locale));
+  let html = source.replace(/<html\b[^>]*>/i, (tag) => setAttribute(setAttribute(tag, "lang", locale), "data-route-locale", locale));
   if (locale === "en") {
     html = html.replace(/<[^>]+>/g, (tag) => {
       let output = tag;

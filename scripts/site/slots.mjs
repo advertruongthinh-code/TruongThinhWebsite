@@ -195,7 +195,9 @@ export function fillSlots(html, record, ctx = {}) {
       continue;
     }
     const value = isEmptyText(slots[id]) ? { vi: placeholderText(source[id].vi), en: placeholderText(source[id].en || source[id].vi) } : slots[id];
-    const en = String(value.en ?? "").trim() ? value.en : value.vi;
+    // Every text slot needs EN (cms-content R2): no VI fallback; the CMS refuses such a save, so only a hand-edited file gets here.
+    if (!String(value.en ?? "").trim()) throw new Error(`page-copy slot ${id} has no EN text`);
+    const { en } = value;
     if (value.vi === source[id].vi && en === source[id].en) continue;
     const segments = markedInner(value.vi, en);
     const tag = segments === null ? setAttr(element.tag, "data-en", escapeHtml(en)) : dropAttr(element.tag, "data-en");
