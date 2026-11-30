@@ -115,6 +115,49 @@ try {
     }
   }
 
+  // A whole-block pause in the middle of a turn (hero pause button, menu, tab hidden, block off screen): the text jumps to its end so
+  // the cell never holds a cover with no text, and resuming never replays a part of the turn that had already finished.
+  for (const [pauseAt, check] of [[500, "text shown while paused"], [1100, "no replay after resume"]]) {
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    try {
+      await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+      await page.waitForSelector(".home-news__grid[data-rotator]");
+      await page.locator(".home-news").scrollIntoViewIfNeeded();
+      const { paused, log } = await page.evaluate((at) => new Promise((resolve) => {
+        const cell = document.querySelector(".home-news__cell");
+        new MutationObserver((records, observer) => {
+          const post = records.flatMap((record) => [...record.addedNodes]).find((node) => node.classList?.contains("home-news__item"));
+          if (!post) return;
+          observer.disconnect();
+          const frame = post.querySelector(".home-news__media").getBoundingClientRect();
+          const read = () => ({
+            image: post.querySelector(".home-news__media img").getBoundingClientRect().left - frame.left,
+            title: Number(getComputedStyle(post.querySelector(".home-news__title")).opacity),
+          });
+          setTimeout(() => {
+            document.body.classList.add("motion-paused");
+            setTimeout(() => {
+              const paused = read(), log = [], t0 = performance.now();
+              document.body.classList.remove("motion-paused");
+              const tick = () => {
+                log.push(read());
+                if (performance.now() - t0 < 900) requestAnimationFrame(tick); else resolve({ paused, log });
+              };
+              requestAnimationFrame(tick);
+            }, 300);
+          }, at);
+        }).observe(cell, { childList: true });
+      }), pauseAt);
+      assert.ok(paused.title > 0.99, `${check}: paused at ${pauseAt}ms, title opacity ${paused.title}`);
+      if (pauseAt > 900) {
+        assert.ok(log.every(({ image }) => Math.abs(image) < 1), `${check}: the cover stays in place: ${JSON.stringify(log.find(({ image }) => Math.abs(image) >= 1))}`);
+        assert.ok(log.every(({ title }) => title > 0.99), `${check}: the title stays shown`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+
   // A mouse on the middle post pauses that cell only.
   {
     const { context, page } = await openPage(browser, VIEWPORTS.desktop);

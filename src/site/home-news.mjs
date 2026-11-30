@@ -1,5 +1,5 @@
 import { EASE, DUR } from "./masonry/motion-tokens.mjs";
-import { mountPushRotator, pushSlide, PUSH_TIMING } from "./masonry/push-rotator.mjs";
+import { FINISH_ON_PAUSE, mountPushRotator, pushSlide, PUSH_TIMING } from "./masonry/push-rotator.mjs";
 // Home page News rotation (news R4, owner 2026-11-29): the build deals every post of the home set into 3 cells; this module shuffles the
 // set once per mount into a deck, shows the first 3 in the 3 cells and, when the set has more than 3 posts, turns each cell to the next
 // free post of the deck every 8s in the suggestion wave. Hover, keyboard focus or a finger on a post pauses that cell only.
@@ -7,6 +7,7 @@ import { mountPushRotator, pushSlide, PUSH_TIMING } from "./masonry/push-rotator
 // group and title rise 60px and fade in, the title 0.1s later. The cells keep their height by CSS, so nothing here measures.
 const VISIBLE = 3;
 const HOLD = 8000;
+// The "rise" of design-system/motion.md (data-motion-up in motion.js, GSAP): 60px over DUR.hover with EASE.standard.
 const RISE = 60;
 const LIFT = 20;
 const TITLE_DELAY = 100;
@@ -52,17 +53,18 @@ const setIdle = (post, idle) => {
   post.inert = idle;
 };
 
-// The animations of one turn (motion B); fill backwards only on the new text, so a cancelled turn leaves it fully shown.
+// The animations of one turn (motion B); fill backwards only on the new text, so a cancelled turn leaves it fully shown, and the text
+// finishes rather than pauses when the block pauses, so a paused cell always has its text.
 const turnAnimations = (incoming, shown) => {
   const cover = post => post?.querySelector(".home-news__media img");
   const { animation, pushOut } = pushSlide(cover(incoming), cover(shown), 1, "translate");
   const out = shown?.querySelector(".home-news__text").animate(
     [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: `0 ${-LIFT}px` }],
-    { duration: DUR.base, easing: EASE.standard, fill: "forwards" },
+    { duration: DUR.base, easing: EASE.standard, fill: "forwards", id: FINISH_ON_PAUSE },
   );
   const rise = [...incoming.querySelectorAll(".home-news__group, .home-news__title")].map((line, index) => line.animate(
     [{ opacity: 0, translate: `0 ${RISE}px` }, { opacity: 1, translate: "0 0" }],
-    { duration: DUR.hover, easing: EASE.standard, delay: PUSH_TIMING.duration + TITLE_DELAY * index, fill: "backwards" },
+    { duration: DUR.hover, easing: EASE.standard, delay: PUSH_TIMING.duration + TITLE_DELAY * index, fill: "backwards", id: FINISH_ON_PAUSE },
   ));
   return [animation, pushOut, out, ...rise].filter(Boolean);
 };

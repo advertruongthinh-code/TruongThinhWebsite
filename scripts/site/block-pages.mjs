@@ -144,7 +144,7 @@ const newsCard = (post, variant = "") => {
 };
 
 // Home News strip (news R4, owner 2026-11-11: News only on the home page, like espaciohomedesign.com/en right under the hero):
-// the 3 newest posts in 3 columns of teasers (group, title, "Read more" on hover).
+// 3 cells of teasers (group, title, "Read more" on hover) over the whole home set.
 // Every post of the home set is a link in the HTML, dealt newest first into 3 cells (post i in cell i % 3). The first post of each cell shows;
 // the others are idle, stacked in the same grid area, so every cell is as tall as the tallest post without JavaScript (news R4).
 export const renderHomeNews = (news) => {

@@ -9,6 +9,9 @@ const covered = () => document.querySelector("dialog[open]") !== null;
 // Horizontal push: new content enters from the direction side, old content recedes 35% and fades 0.4.
 // The card and primary media strips reuse the PUSH_TIMING timing, with no recede and no fade (media-card R3, owner 2026-10-19).
 export const PUSH_TIMING = { duration: 900, easing: EASE.push, fill: "forwards" };
+// A turn animation with this id jumps to its end when the cluster pauses instead of holding a half state (home News text: a paused
+// turn must not leave a cell with a cover and no text).
+export const FINISH_ON_PAUSE = "finish-on-pause";
 // property "translate" moves the element without replacing a transform it already has (home News covers keep their hover zoom).
 export function pushSlide(incoming, outgoing, direction = 1, property = "transform") {
   const at = percent => (property === "translate" ? { translate: `${percent}% 0` } : { transform: `translateX(${percent}%)` });
@@ -28,7 +31,7 @@ export function pushSlide(incoming, outgoing, direction = 1, property = "transfo
 // - settle(cell, incoming, current): the push finished; incoming is now current.
 // - discard(cell, incoming): an unplaced or cancelled incoming element is dropped.
 // - animate(cell, incoming, current): the animations of one turn, by default the push of the whole content (pushSlide); the turn
-//   settles when every one has finished, and they pause and cancel together.
+//   settles when every one has finished, and they pause and cancel together (FINISH_ON_PAUSE ones finish instead of pausing).
 // - cellPaused(cell): this cell alone holds still (its clock pauses, no new turn starts). With pauseCellPush false a push already
 //   running finishes first (home News: hovering a post mid-push must not freeze it half way).
 // - watch: extra [target, options] pairs for the MutationObserver whose changes affect cellPaused.
@@ -103,9 +106,12 @@ export function mountPushRotator(root, {
     if (isReduced() || preference.matches) { clear(); return; }
     const hidden = offscreenState;
     const sync = (animation, cell, push = false) => {
+      // play() on a finished animation restarts it: a turn keeps animations of different lengths, some done while others still run.
+      if (!animation || (push && animation.playState === "finished")) return;
       if (document.hidden || document.body.classList.contains("motion-paused") || covered()
-        || ((pauseCellPush || !push) && cellPaused(cell)) || hidden) animation?.pause();
-      else if (animation?.playState === "paused") animation.play();
+        || ((pauseCellPush || !push) && cellPaused(cell)) || hidden) {
+        if (push && animation.id === FINISH_ON_PAUSE) animation.finish(); else animation.pause();
+      } else if (animation.playState === "paused") animation.play();
     };
     pending.forEach(({ animations }, cell) => animations.forEach(animation => sync(animation, cell, true)));
     clocks.forEach((animation, cell) => sync(animation, cell));

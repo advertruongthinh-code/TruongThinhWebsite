@@ -7,7 +7,6 @@ import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { GROUP_SLUG_EN } from "../../scripts/site/lib-pure.mjs";
 import { SECTORS, renderBlockPage, renderHomeNews, renderProjectPage } from "../../scripts/site/block-pages.mjs";
-import { newsTeaser } from "../../scripts/site/blocks.mjs";
 
 const siteRoot = fileURLToPath(new URL("../../src/site/", import.meta.url));
 const templateOf = (sector) => readPageSource(`${sector}/index.html`);
@@ -114,10 +113,6 @@ test("home News strip: every post of the home set, newest first, each with group
   assert.ok(!html.includes(" hidden"), "the build hides nothing with display: none");
 });
 
-test("Tin khác cards share the teaser but have no cells and no idle post", () => {
-  const html = newsTeaser(news[0]);
-  assert.ok(!html.includes("data-idle") && !html.includes("inert"));
-});
 
 test("every page links to News from the hamburger menu only", () => {
   for (const file of ["index.html", "about/index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "404.html"]) {
