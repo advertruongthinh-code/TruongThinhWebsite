@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   bump:
+    # Only main's copy of this workflow may write skills-state; a dispatch from another branch does nothing.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

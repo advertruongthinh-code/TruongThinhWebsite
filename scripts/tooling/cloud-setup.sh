@@ -32,7 +32,8 @@ SKILLS_JSON="$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/advert
   echo "FAIL tooling-skills.json: no skill is installed"
 fetch() { # <owner/repo>: checkout of the adopted commit; on failure the directory is removed, so it is not linked
   local d="$T/src/${1#*/}" old sha
-  sha="$(node -e 'try { process.stdout.write(JSON.parse(process.argv[1])[process.argv[2]].adopted) } catch {}' "$SKILLS_JSON" "$1")"
+  # Only a full 40-hex SHA reaches git fetch: anything else (e.g. an option such as --upload-pack) installs nothing.
+  sha="$(node -e 'try { const s = JSON.parse(process.argv[1])[process.argv[2]].adopted; if (/^[0-9a-f]{40}$/.test(s)) process.stdout.write(s) } catch {}' "$SKILLS_JSON" "$1")"
   old="$(git -C "$d" rev-parse -q --verify HEAD 2>/dev/null)"
   rm -rf "$d"
   if [ -n "$sha" ] && git init -q "$d" &&
