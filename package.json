@@ -48,7 +48,7 @@
     "hls.js": "1.7.3",
     "lazysizes": "5.3.2",
     "linkedom": "0.18.14",
-    "locomotive-scroll": "4.1.4",
+    "locomotive-scroll": "5.1.1",
     "swiper": "14.2.0"
   }
 }
