@@ -162,13 +162,13 @@ export function designLineErrors(changedFiles, body) {
   return ['design line: the PR changes application source but has no line "Design: <link to the approved spec or ops issue>" or "Mức 0: <lý do>" (AGENTS.md)'];
 }
 
-// Model routing (agent-rule-model-routing.md, owner 2026-11-30): every PR names the route its agent ran on. Fable, a Fable
-// advisor, or an advisor on a thread other than sonnet or haiku need the owner's own request. Only the declared line is
-// checked, not the model that ran. `sources` is the PR description, then the branch's commit messages newest first: the
+// Model routing (agent-rule-model-routing.md, owner 2026-11-30): every PR names the route its agent ran on, and Fable needs
+// the owner's own request. The advisor is left to the host's system prompt (owner 2026-11-30, ops#26), so it is not part of
+// the route. Only the declared line is checked, not the model that ran. `sources` is the PR description, then the branch's commit messages newest first: the
 // first source with a Route line is the one checked, so a later commit or the description can replace a wrong line in a
 // pushed commit (no rebase, no force-push).
-const ROUTE = /^Route: (opus|sonnet|haiku|fable|gpt-6\.1-sol|gpt-6-astra) (low|medium|high|xhigh|max)(?:, advisor (opus|fable))?\s*$/i;
-const ROUTE_FORMAT = 'Route: <opus|sonnet|haiku|fable|gpt-6.1-sol|gpt-6-astra> <low|medium|high|xhigh|max>[, advisor <opus|fable>]';
+const ROUTE = /^Route: (opus|sonnet|haiku|fable|gpt-6\.1-sol|gpt-6-astra) (low|medium|high|xhigh|max)\s*$/i;
+const ROUTE_FORMAT = 'Route: <opus|sonnet|haiku|fable|gpt-6.1-sol|gpt-6-astra> <low|medium|high|xhigh|max>';
 export function routeLineErrors(sources) {
   const all = [].concat(sources);
   const lines = all.map((s) => s.split(/\r?\n/).filter((l) => l.startsWith('Route:'))).find((l) => l.length);
@@ -176,17 +176,11 @@ export function routeLineErrors(sources) {
   const asked = all.some((s) => /^Owner yêu cầu route: https?:\/\/\S+/m.test(s));
   const errors = [];
   for (const line of lines) {
-    const [, model, , advisor] = (line.match(ROUTE) ?? []).map((x) => x?.toLowerCase());
+    const model = line.match(ROUTE)?.[1]?.toLowerCase();
     if (!model) errors.push(`route line: "${line.slice(0, 80)}" is not ${ROUTE_FORMAT}`);
-    else if (!asked && (model === 'fable' || advisor === 'fable' || (advisor && !['sonnet', 'haiku'].includes(model)))) {
+    else if (!asked && model === 'fable') {
       errors.push(`route line: "${line}" needs the owner's own request; add the line "Owner yêu cầu route: <link to his message>" (agent-rule-model-routing.md)`);
     }
-  }
-  // A route with an advisor carries the transcript audit (scripts/tooling/advisor-audit.mjs, ops#22), newest source first.
-  if (lines.some((l) => ROUTE.exec(l)?.[3])) {
-    const audit = all.map((s) => s.match(/^Advisor: (\d+) lần, thread \S+\s*$/m)).find(Boolean);
-    if (!audit) errors.push('advisor line: the route names an advisor; add the line printed by node scripts/tooling/advisor-audit.mjs <transcript.jsonl>: "Advisor: <n> lần, thread <model>"');
-    else if (audit[1] === '0') errors.push('advisor line: the route names an advisor but the transcript audit shows no advisor call');
   }
   return errors;
 }

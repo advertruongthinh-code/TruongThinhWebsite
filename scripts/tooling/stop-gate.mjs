@@ -53,21 +53,6 @@ export function stopNotes(message, session = {}, warnedEdits = 0) {
   return notes;
 }
 
-// Advisor check at the end of a turn (agent-rule-model-routing.md "Advisor", ops#22). `stop` is the gate's own record:
-// advisor calls already reported, and per thread (main or a subagent id) the last zone edit already reminded about.
-export async function advisorStop(payload, stop, readFile) {
-  const { advisorAudit, advisorNotes, transcriptOf } = await import('./advisor-audit.mjs');
-  const { EDIT_TOOLS } = await import('./pre-tool-guard.mjs');
-  const transcript = transcriptOf(payload);
-  if (!transcript) return { notes: [], state: {} };
-  const audit = advisorAudit(readFile(transcript, 'utf8'), EDIT_TOOLS);
-  const thread = payload.agent_id ?? 'main';
-  const edits = stop.advisorEditWarned && typeof stop.advisorEditWarned === 'object' ? stop.advisorEditWarned : {};
-  const notes = advisorNotes(audit, { phase: 'stop', warned: stop.advisorWarned ?? [], editWarned: edits[thread] ?? null });
-  const warned = [...new Set([...(stop.advisorWarned ?? []), ...audit.calls.map((c) => c.id)])];
-  return { notes, state: { advisorWarned: warned, advisorEditWarned: { ...edits, [thread]: audit.zoneEdits.at(-1)?.at ?? null } } };
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
@@ -75,7 +60,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try { payload = JSON.parse(raw || 'null'); } catch { /* unreadable payload: allow */ }
   if (payload && !payload.stop_hook_active) {
     try {
-      const { readFileSync, writeFileSync, appendFileSync, mkdirSync, renameSync } = await import('node:fs');
+      const { readFileSync, writeFileSync, appendFileSync, mkdirSync } = await import('node:fs');
       const { join } = await import('node:path');
       const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
       const dir = join(root, '.tmp', 'hooks');
@@ -84,20 +69,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const session = read(`${id}.json`);
       // The Stop gate keeps its own file so it never races the pre-tool guard writing the session record.
       const stop = read(`${id}.stop.json`);
-      // A subagent's last message is a report for its parent, not a reply to the owner: it only gets the advisor check.
-      const subagent = payload.hook_event_name === 'SubagentStop';
-      const notes = subagent ? [] : stopNotes(payload.last_assistant_message, session, stop.warnedEdits ?? 0);
-      // An unreadable transcript only drops the advisor check, never the other reminders.
-      const advisor = await advisorStop(payload, stop, readFileSync).catch(() => ({ notes: [], state: {} }));
-      notes.push(...advisor.notes);
+      const notes = stopNotes(payload.last_assistant_message, session, stop.warnedEdits ?? 0);
       if (notes.length) {
         mkdirSync(dir, { recursive: true });
-        // Only the main thread's Stop shows the review reminder, so only it moves that counter on.
-        const warnedEdits = subagent ? stop.warnedEdits ?? 0 : Math.max(stop.warnedEdits ?? 0, session.sourceEdits ?? 0);
-        // Sibling file then rename: parallel subagents ending at once never read a half-written record.
-        const file = join(dir, `${id}.stop.json`);
-        writeFileSync(`${file}.${process.pid}`, JSON.stringify({ ...stop, ...advisor.state, warnedEdits }));
-        renameSync(`${file}.${process.pid}`, file);
+        writeFileSync(join(dir, `${id}.stop.json`), JSON.stringify({ warnedEdits: session.sourceEdits ?? 0 }));
         appendFileSync(join(dir, 'reminders.log'), notes.map((n) => `${new Date().toISOString()}\t${id}\tstop\t${n}\n`).join(''));
         process.stdout.write(JSON.stringify({ systemMessage: `Stop gate (reminder only, not blocking yet): ${notes.join("; ")}.` }));
       }

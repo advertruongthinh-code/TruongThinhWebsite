@@ -9,16 +9,16 @@ Owner duyệt 2026-10-15, cập nhật họ model 2026-11-13, lấy lại số �
 
 ### Được phép
 
-Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) chỉ dùng bản mới nhất của Opus, Sonnet, Haiku, mọi mức effort (`low` tới `max`); bảng dưới là mặc định. Fable chỉ theo mục [Fable](#fable), advisor theo mục [Advisor](#advisor). Model mới ra thì thay ID và lấy lại số đo.
+Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) chỉ dùng bản mới nhất của Opus, Sonnet, Haiku, mọi mức effort (`low` tới `max`); bảng dưới là mặc định. Fable chỉ theo mục [Fable](#fable). Model mới ra thì thay ID và lấy lại số đo.
 
-Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort, advisor lúc nào cũng được; route owner đặt thắng bảng.
+Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort lúc nào cũng được; route owner đặt thắng bảng.
 
-Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `Route: <model> <effort>[, advisor <opus|fable>]` của thread viết PR, ví dụ `Route: sonnet high, advisor opus`. Route có Fable, advisor Fable, hoặc advisor trên thread không phải sonnet, haiku thì thêm dòng `Owner yêu cầu route: <link lời owner>`. Dòng đứng riêng, không định dạng; `qa:docs` kiểm dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó ([R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)); chỉ kiểm dòng đã ghi, không kiểm model thực chạy.
+Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `Route: <model> <effort>` của thread viết PR, ví dụ `Route: sonnet high`. Route có Fable thì thêm dòng `Owner yêu cầu route: <link lời owner>`. Dòng đứng riêng, không định dạng; `qa:docs` kiểm dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó ([R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)); chỉ kiểm dòng đã ghi, không kiểm model thực chạy.
 
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |
 | Fable 5.2 | `claude-fable-5-2` | 8 / 40 | Chỉ khi owner yêu cầu; không có trong routing tự động |
-| Opus 5.5 | `claude-opus-5-5` | 4 / 20 | Mặc định cho code phức tạp; advisor mặc định |
+| Opus 5.5 | `claude-opus-5-5` | 4 / 20 | Mặc định cho code phức tạp |
 | Sonnet 5.5 | `claude-sonnet-5-5` | 2 / 10 | Việc nói được "xong là gì" trong một câu |
 | Haiku 5.5 | `claude-haiku-5-5` | 0,10 / 0,50 (prompt trên 100K: 0,50 / 2,50) | Việc lặp nhiều, nhạy chi phí, context ngắn |
 
@@ -26,19 +26,11 @@ Giá theo tài liệu Claude API (2026-11-13).
 
 ### Fable
 
-Owner 2026-11-30, thay quyết định 2026-11-11 và 2026-11-22: Fable và advisor Fable bị chặn trong routing tự động (điều phối, brief, plan, kể cả plan đã duyệt, leo bậc); trần tự động là Opus. Chỉ owner tự yêu cầu trong thread mới dùng; relay, card, plan không tính. Khi dùng: ưu tiên plan cho worker rẻ hơn; effort bắt đầu `high`.
+Owner 2026-11-30, thay quyết định 2026-11-11 và 2026-11-22: Fable bị chặn trong routing tự động (điều phối, brief, plan, kể cả plan đã duyệt, leo bậc); trần tự động là Opus. Chỉ owner tự yêu cầu trong thread mới dùng; relay, card, plan không tính. Khi dùng: ưu tiên plan cho worker rẻ hơn; effort bắt đầu `high`.
 
 ### Advisor
 
-Owner 2026-11-30. Advisor là Opus hoặc Fable, chỉ đọc. Agent chỉ tự gọi advisor cao hơn model thread; còn lại cần owner tự yêu cầu trong thread (như mục Fable), kể cả thread GPT.
-
-| Thread | Tự gọi | Chỉ khi owner tự yêu cầu |
-| --- | --- | --- |
-| Haiku, Sonnet | advisor Opus | advisor Fable |
-| Opus | không | advisor Opus, advisor Fable |
-| Fable | không | advisor Opus, advisor Fable |
-
-- Kiểm: hook đọc transcript ([Hook phiên](TOOLING.md#hook-phiên)); Route có advisor thì PR thêm dòng `Advisor:` do `advisor-audit.mjs` in.
+Owner 2026-11-30 (ops#26): project không có rule, hook hay check riêng cho advisor; thread làm theo system prompt của host.
 
 ### Căn cứ số liệu
 
@@ -53,10 +45,10 @@ Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routin
 | Việc | Category gần nhất | Model, effort | Ghi chú |
 | --- | --- | --- | --- |
 | interview-me, spec, plan | Reasoning, Long Agentic | opus medium | opus high khi chạm 3+ file nóng (catalog-runtime, motion.js, skeleton-flow, design-system) |
-| Motion/UI trong `src/site` | Coding, Design | sonnet high, advisor Opus | opus medium khi chạm 3+ file nóng hoặc sau một lần owner chê; owner 2026-11-30: Coding sonnet 77.2, opus 87.1 nên hỏi advisor Opus trước khi sửa và trước khi báo xong |
+| Motion/UI trong `src/site` | Coding, Design | sonnet high | opus medium khi chạm 3+ file nóng hoặc sau một lần owner chê; Coding sonnet 77.2, opus 87.1 |
 | Design thuần, không code | Design | sonnet high | haiku xhigh cho việc nhỏ |
 | Perf/fps gate phone Android | Data Analysis, Long Agentic | opus high | opus xhigh chỉ sau một vòng đo vẫn chưa đạt |
-| Sửa e2e có test đỏ rõ | Coding | sonnet high, advisor Opus | opus medium nếu sửa xong vẫn đỏ; advisor như dòng Motion/UI |
+| Sửa e2e có test đỏ rõ | Coding | sonnet high | opus medium nếu sửa xong vẫn đỏ |
 | Phân tích số liệu (thống kê ảnh, số đo, log) | Data Analysis | opus medium | sonnet, haiku dưới 60 điểm |
 | Research (SEO, đối thủ, tài liệu ngoài) | Research | opus medium | haiku high chỉ để gom link |
 | QA trình duyệt, đo thiết bị (Playwright, CDP, adb) | Browser Use | sonnet high | 2026-11-30 đổi từ haiku xhigh: haiku Browser Use tụt còn 69.5; chẩn đoán số đo thuộc thread perf |
