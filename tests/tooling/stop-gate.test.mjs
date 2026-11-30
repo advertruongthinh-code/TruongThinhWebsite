@@ -27,10 +27,19 @@ test("an unclosed fence counts to the end", () => {
   assert.equal(longestFence("~~~\na\n~~~\n```\nb\nc\n```"), 2);
 });
 
-test("source edits without a reviewer get a reminder; with one they do not", () => {
-  assert.match(stopNotes("ok", { sourceEdits: 2 })[0], /no independent reviewer/);
-  assert.deepEqual(stopNotes("ok", { sourceEdits: 2, reviews: ["abc"] }), []);
+test("unreviewed source edits get one reminder; edits after a review get a new one", () => {
+  assert.match(stopNotes("ok", { sourceEdits: 2 })[0], /after its last independent review/);
+  assert.deepEqual(stopNotes("ok", { sourceEdits: 2 }, 2), [], "the same batch is reminded once");
+  assert.deepEqual(stopNotes("ok", { sourceEdits: 2, reviewedEdits: 2 }), []);
+  assert.equal(stopNotes("ok", { sourceEdits: 3, reviewedEdits: 2 }, 2).length, 1, "an edit after the review is new");
   assert.deepEqual(stopNotes("ok", { graphify: true }), []);
+});
+
+test("check marks inside quoted output are not emoji; nested fences close on their own marker", () => {
+  assert.deepEqual(stopNotes("Kết quả:\n```\n✔ test a\n```"), []);
+  assert.match(stopNotes("Xong ✔")[0], /emoji/, "the same mark in prose still counts");
+  assert.equal(longestFence("````\n```\ninner\n```\nafter\n````"), 4);
+  assert.equal(longestFence("```\n~~~\nx\n```"), 2);
 });
 
 test("the hook warns through systemMessage, logs, and stays silent while a stop hook is continuing", (t) => {
@@ -43,8 +52,9 @@ test("the hook warns through systemMessage, logs, and stays silent while a stop 
   assert.equal(warned.status, 0);
   const out = JSON.parse(warned.stdout);
   assert.equal(out.decision, undefined, "warn mode never blocks");
-  assert.match(out.systemMessage, /emoji.*reviewer/);
+  assert.match(out.systemMessage, /emoji.*review/);
   assert.match(readFileSync(join(root, ".tmp", "hooks", "reminders.log"), "utf8"), /\ts1\tstop\t/);
   assert.equal(run({ session_id: "s1", stop_hook_active: true, last_assistant_message: "Xong \u{2705}" }).stdout, "");
+  assert.equal(run({ session_id: "s1", last_assistant_message: "ok" }).stdout, "", "the unreviewed batch is not reminded twice");
   assert.equal(run({ session_id: "s2", last_assistant_message: "ok" }).stdout, "");
 });
