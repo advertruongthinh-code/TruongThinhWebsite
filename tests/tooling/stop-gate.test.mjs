@@ -79,3 +79,21 @@ test("a subagent on Opus calling the advisor on its own is reported once; its re
   assert.equal(run(payload).stdout, "", "the same call is not reported twice");
   assert.equal(run({ ...payload, agent_transcript_path: join(root, "missing.jsonl") }).stdout, "", "an unreadable transcript stays silent");
 });
+
+test("a SubagentStop never swallows the main thread's review reminder", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "tt-stop-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
+  writeFileSync(join(root, ".tmp", "hooks", "s4.json"), JSON.stringify({ sourceEdits: 2, reviewedEdits: 0 }));
+  const transcript = join(root, "agent-a2.jsonl");
+  const call = { type: "assistant", timestamp: "2026-11-30T10:00:01.000Z", message: { model: "claude-opus-5-5", content: [{ type: "server_tool_use", id: "srv9", name: "advisor" }] } };
+  writeFileSync(transcript, JSON.stringify(call));
+  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/stop-gate.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  assert.match(run({ session_id: "s4", hook_event_name: "SubagentStop", agent_id: "a2", agent_transcript_path: transcript, last_assistant_message: "ok" }).stdout, /advisor/);
+  assert.match(JSON.parse(run({ session_id: "s4", hook_event_name: "Stop", last_assistant_message: "ok" }).stdout).systemMessage, /review/);
+});
+
+test("Stop and SubagentStop both run the gate", () => {
+  const settings = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
+  for (const event of ["Stop", "SubagentStop"]) assert.ok(settings.hooks[event].some((h) => h.hooks.some((x) => x.command.includes("stop-gate.mjs"))), event);
+});

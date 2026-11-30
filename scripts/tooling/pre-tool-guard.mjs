@@ -32,7 +32,7 @@ export function verdict(payload) {
 // source before both lookups gets a reminder. Reminders only warn for now (owner 2026-11-30: nhắc trước, chặn sau 1
 // tuần); every reminder is logged to .tmp/hooks/reminders.log so the switch to blocking can be judged on real counts.
 const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
-const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files))$/;
+export const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files))$/;
 export const REVIEW_ROLES = /code-reviewer|test-engineer|security-auditor|web-performance-auditor|ponytail-review/;
 // Tools that change the session record; every other tool (Read, Grep, Bash...) skips the file entirely.
 export const RECORDED = (tool) => EDIT_TOOLS.test(tool) || tool === 'Agent' || /^mcp__(graphify|serena)__/.test(tool);
@@ -105,17 +105,18 @@ async function recordSession(payload) {
 // Imported lazily: cloud-setup.sh copies this file alone, and a missing module must never break the secret guard.
 async function advisorReminder(payload) {
   if (!EDIT_TOOLS.test(String(payload.tool_name))) return null;
-  const { ADVISOR_ZONE, advisorAudit, advisorNotes, transcriptOf } = await import('./advisor-audit.mjs');
-  const input = payload.tool_input ?? {};
-  const file = input.file_path ?? input.notebook_path;
-  if (!EDIT_TOOLS.test(String(payload.tool_name)) || !ADVISOR_ZONE.test(String(file ?? '').replace(/\\/g, '/'))) return null;
+  const { ADVISOR_ZONE, advisorAudit, advisorNotes, editedFile, transcriptOf } = await import('./advisor-audit.mjs');
+  const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
+  // Repository-relative, so a src/site folder outside this repository is not the zone; Serena sends relative_path.
+  const file = repoPath(editedFile(payload.tool_input ?? {}) || null, root, payload.cwd || root);
+  if (!file || !ADVISOR_ZONE.test(file)) return null;
   const transcript = transcriptOf(payload);
   if (!transcript) return null;
   const { readFileSync, mkdirSync, appendFileSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const notes = advisorNotes(advisorAudit(readFileSync(transcript, 'utf8')), { phase: 'edit', file });
+  const notes = advisorNotes(advisorAudit(readFileSync(transcript, 'utf8'), EDIT_TOOLS), { phase: 'edit', file });
   if (!notes.length) return null;
-  const dir = join(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd(), '.tmp', 'hooks');
+  const dir = join(root, '.tmp', 'hooks');
   mkdirSync(dir, { recursive: true });
   appendFileSync(join(dir, 'reminders.log'), notes.map((n) => `${new Date().toISOString()}\t${payload.session_id ?? ''}\tadvisor\t${n}\n`).join(''));
   return `Reminder: ${notes.join('; ')}.`;

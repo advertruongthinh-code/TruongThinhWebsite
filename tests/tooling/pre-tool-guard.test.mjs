@@ -189,3 +189,16 @@ test("a Sonnet edit of site source before any advisor call gets a reminder, not 
   assert.match(JSON.parse(edit.stdout).hookSpecificOutput.additionalContext, /ask the Opus advisor before editing/);
   assert.doesNotMatch(run("docs/a.md").stdout, /advisor/);
 });
+
+test("the guard copied alone, as cloud-setup.sh does, still blocks a secret read and lets edits through", async (t) => {
+  const { mkdtempSync, rmSync, copyFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "tt-alone-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync("scripts/tooling/pre-tool-guard.mjs", join(dir, "pre-tool-guard.mjs"));
+  const run = (payload) => spawnSync(process.execPath, [join(dir, "pre-tool-guard.mjs")], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
+  assert.equal(run({ tool_name: "Read", tool_input: { file_path: join(dir, ".env") } }).status, 2);
+  const edit = run({ session_id: "s", transcript_path: join(dir, "none.jsonl"), tool_name: "Edit", tool_input: { file_path: join(dir, "src/site/a.js") }, cwd: dir });
+  assert.equal(edit.status, 0, "a missing advisor module only drops the reminder");
+});
