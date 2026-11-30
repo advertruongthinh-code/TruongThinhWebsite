@@ -190,7 +190,8 @@ export function cardClaimErrors(issue) {
   // A template placeholder `Agent: <thread>` is not a claim.
   const agent = issue?.body?.match(/^Agent: (?!<)(.+)$/m)?.[1].trim() ?? '';
   if (['closed', 'status:in-progress'].includes(status) && agent) return [];
-  return [`card claim: the card is "${status}" with Agent "${agent}"; add the label status:in-progress and a line "Agent: <thread>" before opening the PR (AGENTS.md)`];
+  // The message names no label or body text: qa-docs logs are public and the card lives in a private repository.
+  return [`card claim: ops issue #${issue?.number ?? '?'} needs exactly the label status:in-progress (or to be closed) and a line "Agent: <thread>" before the PR opens (AGENTS.md)`];
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes

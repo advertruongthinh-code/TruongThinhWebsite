@@ -43,10 +43,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         method: "POST",
         body: { title: TITLE, labels: [LABEL, "status:up-next", "priority:P1"], body: `Điều phối giao thread sửa các suite đỏ (link run bên dưới).\n\n${line}` },
       });
-      console.log(`nightly-card: opened ${issue.html_url}`);
+      console.log(`nightly-card: opened ops#${issue.number}`);
     } else if (!red && open) {
       await ops(`/issues/${open.number}`, { method: "PATCH", body: { state: "closed", state_reason: "completed" } });
-      console.log(`nightly-card: closed ${open.html_url}`);
-    } else if (open) console.log(`nightly-card: updated ${open.html_url}`);
+      console.log(`nightly-card: closed ops#${open.number}`);
+    } else if (open) console.log(`nightly-card: updated ops#${open.number}`);
   }
 }

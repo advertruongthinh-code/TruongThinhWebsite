@@ -31,10 +31,16 @@ dòng chưa tick chỉ bỏ khi owner nói bỏ; trước khi báo xong, mở PR
 Label: `status:up-next`, `status:in-progress`, `status:blocked` (issue đóng là xong), `tier:0` tới `tier:3`,
 `nightly-ci`, `adr`. Label dùng chung chỉ thêm, không xóa hay đổi tên.
 
-CI của repo site dùng hai fine-grained token, cả hai chỉ cho repo `TruongThinhWebsite-ops`. Secret `OPS_TOKEN_READ`
-(Issues: chỉ đọc) cho `qa-docs` và `card-report`, vì `qa-docs` chạy code của branch PR. Secret `OPS_TOKEN` (Issues: đọc
-và ghi) chỉ cho job `nightly-card`, job này chỉ chạy theo lịch trên `main`. Thiếu secret: gate card chỉ cảnh báo, riêng
-tầng 2-3 fail.
+CI của repo site dùng hai fine-grained token, cả hai chỉ cho repo `TruongThinhWebsite-ops`:
+
+- `OPS_TOKEN_READ` (Issues: chỉ đọc), secret của repo, cho `qa-docs` và `card-report`. `qa-docs` chạy code của branch PR,
+  nên ai push được branch thì đọc được issue repo ops; quyền chỉ đọc giới hạn thiệt hại ở mức lộ nội dung. PR từ fork không
+  nhận secret.
+- `OPS_TOKEN` (Issues: đọc và ghi), secret của environment `ops` (Deployment branches: chỉ `main`), chỉ cho job
+  `nightly-card`. Branch sửa workflow không đọc được secret của environment này.
+
+Log và job summary của repo site là public: script chỉ in số issue (`ops#<số>`), không in tiêu đề hay nội dung issue.
+Thiếu secret: gate card chỉ cảnh báo, riêng tầng 2-3 fail.
 Agent dùng `gh` (`gh issue view|create|edit|comment -R advertruongthinh-code/TruongThinhWebsite-ops`).
 
 ## Chú thích thuật ngữ

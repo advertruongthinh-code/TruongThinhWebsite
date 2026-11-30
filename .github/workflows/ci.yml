@@ -182,6 +182,9 @@ jobs:
   nightly-card:
     needs: [static-release, cms-cron]
     if: ${{ always() && github.event_name == 'schedule' }}
+    # The write token lives in the environment `ops`, whose deployment branches are main only: a branch that edits this
+    # workflow cannot read it (issue-tracking.md "Label và quyền").
+    environment: ops
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

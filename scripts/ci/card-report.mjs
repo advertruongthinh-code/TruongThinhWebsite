@@ -48,14 +48,14 @@ async function planReport() {
     for (const issue of await issues(`state=open&labels=status:in-progress,${tier}`)) {
       if (!planErrors(issue.body).length) continue;
       const parent = await ops(`/issues/${issue.number}/parent`, { allow404: true });
-      if (!parent || planErrors(parent.body).length) lines.push(`- Thiếu plan: ${issue.title} ${issue.html_url}`);
+      if (!parent || planErrors(parent.body).length) lines.push(`- Thiếu plan: ops#${issue.number}`);
     }
   }
   for (const issue of await issues(`state=closed&since=${since}`)) {
     // Closed as not planned (duplicate, dropped) keeps its unticked steps on purpose.
     if (issue.closed_at < since || issue.state_reason === 'not_planned') continue;
     const left = openSteps(issue.body);
-    if (left) lines.push(`- Đóng còn ${left} bước chưa tick: ${issue.title} ${issue.html_url}`);
+    if (left) lines.push(`- Đóng còn ${left} bước chưa tick: ops#${issue.number}`);
   }
   return { bad: lines.length, text: `\nPlan trên card (tầng 2-3 đang làm; đóng còn bước chưa tick):\n${lines.join('\n') || 'không'}\n` };
 }
