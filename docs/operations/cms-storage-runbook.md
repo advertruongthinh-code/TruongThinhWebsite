@@ -176,6 +176,8 @@ Script `scripts/tooling/tokens.mjs` chạy trên PC, không dùng AI. Giá trị
 | `cms-access` | `tt-cms-access`, Access: Apps and Policies Write, Access: Organizations Revoke | Secret Worker `ACCESS_API_TOKEN` |
 | `ci-deploy` | `tt-ci-deploy`, chép quyền của "Edit Cloudflare Workers" | Secret `CLOUDFLARE_API_TOKEN` của environment `cloudflare-deploy`; xóa biến cùng tên trong environment đó. Token "Edit Cloudflare Workers" cũ không tự xóa: owner thu hồi sau khi kiểm token PC không dùng nó |
 | `cms-dispatch` | GitHub fine-grained `tt-cms-dispatch` (GitHub không có API tạo token này) | Owner tạo theo mục trên, dán vào lệnh; secret Worker `GITHUB_ACTIONS_TOKEN` |
+| `ops-read` | GitHub fine-grained `TruongThinhWebsite-ops-read`, repo `TruongThinhWebsite-ops`, Issues chỉ đọc | Secret repo `OPS_TOKEN_READ` ([theo dõi việc](issue-tracking.md#label-và-quyền)) |
+| `ops-write` | GitHub fine-grained `TruongThinhWebsite-ops-token`, repo `TruongThinhWebsite-ops`, Issues đọc và ghi | Secret `OPS_TOKEN` của environment `ops` |
 
 Không tự động: service token Access, token R2 (S3), token gốc. Thêm token mới: thêm một dòng vào `TOKENS` trong script.
 
@@ -193,3 +195,4 @@ Không ghi giá trị. Hạn thật của token Cloudflare và token nhập tay:
 | Token R2 chỉ đọc bucket private (rclone `r2cms` trên PC) | S5 | | R2, Manage API tokens |
 | Token GitHub fine-grained (`tt-cms-dispatch`, secret Worker `GITHUB_ACTIONS_TOKEN`) | P4 | 1 năm sau ngày tạo (ghi ngày khi tạo) | GitHub, Developer settings, Fine-grained tokens |
 | Token Access API (`tt-cms-access`, secret Worker `ACCESS_API_TOKEN`) | P7 | 1 năm sau ngày tạo (ghi ngày khi tạo) | Cloudflare, API Tokens |
+| Token GitHub repo ops (`TruongThinhWebsite-ops-read`, `TruongThinhWebsite-ops-token`) | 2026-11-30 | Đang không hết hạn; đặt 1 năm khi gia hạn | `pnpm token:roll ops-read`, `pnpm token:roll ops-write` |

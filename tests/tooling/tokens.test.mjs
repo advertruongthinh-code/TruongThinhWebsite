@@ -62,3 +62,14 @@ test('cms-access asks for the account-scoped Access group (not the zone group wi
   await roll('cms-access', { token: 'ADMIN', accountId: 'acc', fetchImpl: cf.fetchImpl, runImpl: async () => {} });
   assert.deepEqual(cf.created[0].policies[0].permission_groups, [{ id: 'g-access-account' }, { id: 'g-revoke' }]);
 });
+
+test('ops tokens are pasted by the owner and land in the right GitHub secret', async () => {
+  const calls = [];
+  const runImpl = async (cmd, args, input) => calls.push([cmd, ...args, input]);
+  const answers = ['tok-r', '2027-11-30', 'tok-w', '2027-11-30'];
+  const promptImpl = async () => answers.shift();
+  assert.deepEqual(await roll('ops-read', { runImpl, promptImpl }), { key: 'ops-read', expiresOn: '2027-11-30' });
+  await roll('ops-write', { runImpl, promptImpl });
+  assert.deepEqual(calls[0], ['gh', 'secret', 'set', 'OPS_TOKEN_READ', '--repo', 'advertruongthinh-code/TruongThinhWebsite', 'tok-r']);
+  assert.deepEqual(calls[1], ['gh', 'secret', 'set', 'OPS_TOKEN', '--repo', 'advertruongthinh-code/TruongThinhWebsite', '--env', 'ops', 'tok-w']);
+});
