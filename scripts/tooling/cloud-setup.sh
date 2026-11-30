@@ -189,9 +189,9 @@ EOF
 ln -sfnT "$P" "$CFG/skills/cloud-stack"
 
 # Pre-tool guard (TOOLING.md): blocks reading .env, keytabs, private keys and force-push; notes Graphify, Serena and reviewer calls.
-# This user-level copy is the secret backstop and runs alone: the advisor reminders (scripts/tooling/advisor-audit.mjs) and the
-# Stop and SubagentStop gates come from the repository's .claude/settings.json once the session runs in its checkout. Owner
-# 2026-11-30: cloud sessions are on hold; audit this file again before the next cloud session.
+# This user-level copy is the secret backstop and runs alone: the session reminders and the Stop gate come from the
+# repository's .claude/settings.json once the session runs in its checkout. Owner 2026-11-30: cloud sessions are on hold;
+# audit this file again before the next cloud session.
 curl -fsSL https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/main/scripts/tooling/pre-tool-guard.mjs \
   -o "$T/pre-tool-guard.mjs" &&
   node -e '

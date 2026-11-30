@@ -92,28 +92,24 @@ test("application source needs a Design or Mức 0 line", () => {
   assert.equal(designLineErrors(["src/worker/a.mjs"], "Design: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/3").length, 0);
 });
 
-test("every PR names its route; Fable and an advisor on Opus need the owner's request", () => {
+test("every PR names its route; Fable needs the owner's request; the advisor is not part of the route", () => {
   const owner = "Owner yêu cầu route: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/13#issuecomment-1";
   assert.equal(routeLineErrors("").length, 1, "no Route line");
   assert.equal(routeLineErrors("Route: <model> <effort>").length, 1, "template placeholder");
   assert.equal(routeLineErrors("Route: sonnet").length, 1, "effort is required");
   assert.equal(routeLineErrors("Route: opus ultra").length, 1, "unknown effort");
   assert.equal(routeLineErrors("Route: claude-opus-4 high").length, 1, "older model families are not routed");
-  // Routes with an advisor also carry the transcript audit line (next test).
-  const audit = "\nAdvisor: 1 lần, thread claude-sonnet-5-5";
-  for (const ok of ["Route: opus medium", `Route: sonnet high, advisor opus${audit}`, "Route: haiku max", "Route: gpt-6.1-sol high", "Route: gpt-6-astra max"]) {
+  for (const ok of ["Route: opus medium", "Route: haiku max", "Route: gpt-6.1-sol high", "Route: gpt-6-astra max"]) {
     assert.deepEqual(routeLineErrors(ok), [], ok);
   }
   assert.equal(routeLineErrors("Route: fable high").length, 1, "Fable without the owner's request");
-  assert.equal(routeLineErrors(`Route: sonnet high, advisor fable${audit}`).length, 1, "Fable advisor without the owner's request");
-  assert.equal(routeLineErrors(`Route: opus high, advisor opus${audit}`).length, 1, "an Opus thread does not call an advisor by itself");
-  assert.equal(routeLineErrors(`Route: gpt-6.1-sol high, advisor opus${audit}`).length, 1, "only sonnet and haiku threads call an advisor by themselves");
-  assert.deepEqual(routeLineErrors(`Route: sonnet high, advisor Opus\r${audit}`), [], "table casing and CRLF pass");
+  // Owner 2026-11-30 (ops#26): threads follow the host's system prompt for the advisor, so the route names no advisor.
+  assert.equal(routeLineErrors("Route: sonnet high, advisor opus").length, 1, "the advisor is not part of the route");
+  assert.deepEqual(routeLineErrors("Route: Sonnet high\r\n"), [], "casing and CRLF pass");
   assert.equal(routeLineErrors("- Route: sonnet high").length, 1, "a bulleted line is not the line");
   assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: ok").length, 1, "the owner's request is a link");
   assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: <link>").length, 1, "placeholder is not a request");
-  assert.deepEqual(routeLineErrors(`Route: fable high, advisor fable\n${owner}${audit}`), []);
-  assert.deepEqual(routeLineErrors(`Route: opus xhigh, advisor opus\n${owner}${audit}`), []);
+  assert.deepEqual(routeLineErrors(`Route: fable high\n${owner}`), []);
   // The body joins the PR description and every commit message: each Route line must hold, not just the first.
   assert.equal(routeLineErrors("Route: sonnet high\nRoute: fable max").length, 1, "a later Fable line is still checked");
   // Sources: PR description, then commits newest first. The first source with a Route line wins, so a pushed typo can be replaced.
@@ -121,14 +117,6 @@ test("every PR names its route; Fable and an advisor on Opus need the owner's re
   assert.deepEqual(routeLineErrors(["", "Route: opus medium", "Route: <model> <effort>"]), [], "the newest commit line replaces an older one");
   assert.equal(routeLineErrors(["Route: <model> <effort>", "Route: opus medium"]).length, 1, "a template line left in the description fails");
   assert.deepEqual(routeLineErrors(["Route: fable high", owner]), [], "the owner's request may sit in any source");
-});
-
-test("a route with an advisor carries the audit line, with at least one call", () => {
-  // The line comes from node scripts/tooling/advisor-audit.mjs <transcript> (ops#22); only the count is checked here.
-  assert.match(routeLineErrors("Route: sonnet high, advisor opus").join(), /Advisor: <n> lần/);
-  assert.match(routeLineErrors("Route: sonnet high, advisor opus\nAdvisor: 0 lần, thread claude-sonnet-5-5").join(), /no advisor call/);
-  assert.deepEqual(routeLineErrors(["Route: sonnet high, advisor opus", "Advisor: 2 lần, thread claude-sonnet-5-5"]), []);
-  assert.deepEqual(routeLineErrors("Route: sonnet high"), [], "no advisor in the route, no audit line needed");
 });
 
 test("one PR per card: another open PR with the same card fails", () => {
