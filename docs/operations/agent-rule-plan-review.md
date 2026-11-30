@@ -41,7 +41,7 @@ Task là dài khi estimate trong plan, hoặc diff thực tế trước merge, k
 | Điều kiện | Ngưỡng |
 | --- | --- |
 | `LOC` (định nghĩa ở [Notion](notion.md#rule)) | từ 400 |
-| File source/test bị sửa, thêm, xóa | từ 8 |
+| File source/test bị sửa, thêm, xóa (trừ ảnh) | từ 8 |
 | File nóng ([routing](agent-rule-model-routing.md#bảng-mặc-định)) | từ 2 |
 | Vùng bị chạm: `src/site/`, CMS (`src/worker/`, `src/admin/`, `src/db/`), `scripts/` và `.github/workflows/`, `design-system/` (không tính file sinh từ site: `bundle.css`, `bundle.js`, `preview.html`; Markdown vẫn tính) | từ 2 vùng |
 

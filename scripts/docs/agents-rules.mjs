@@ -233,12 +233,18 @@ const NOT_LOC = /\.md$|(^|\/)pnpm-lock\.yaml$|^(\.site-output|\.tmp|\.tooling|gr
 // neither LOC nor a zone of their own. Markdown still counts as a zone: specs and rules are Markdown (trust tiers, PR #1123).
 const GENERATED = /^design-system\/components\/(bundle\.(css|js)|[^/]+\/preview\.html)$/;
 export const LONG_TASK = { loc: 400, files: 8, hot: 2, zones: 2 };
+// Image files are media, not source: one approved image ships as several size and format variants, so they do not count
+// toward the long-task file threshold. svg stays source (hand-written icons). png-goc.csv covers content masters only.
+const IMAGE = /\.(webp|avif|jxl|png|jpe?g)$/i;
+
+// numstat names a rename `dir/{old => new}.ext` or `old => new`; the tier rules look at the new path.
+export const renamedTo = (file) => file.replace(/\{[^}]* => ([^}]*)\}/, '$1').replace(/^.* => /, '').replace(/\/\//g, '/');
 
 // numstat: [{ file, added, deleted }] from `git diff --numstat` (binary files carry NaN and count as 0 LOC).
 export function tierFloor(numstat, hotFiles = []) {
   const files = numstat.map((r) => r.file);
   const loc = numstat.filter((r) => !NOT_LOC.test(r.file) && !GENERATED.test(r.file)).reduce((n, r) => n + (r.added || 0) + (r.deleted || 0), 0);
-  const sourceTest = files.filter((f) => /^(src|tests)\//.test(f) && !f.endsWith('.md')).length;
+  const sourceTest = files.filter((f) => /^(src|tests)\//.test(f) && !f.endsWith('.md') && !IMAGE.test(f)).length;
   const hot = files.filter((f) => hotFiles.includes(f)).length;
   const zoneFiles = files.filter((f) => !GENERATED.test(f));
   const zones = ZONES.filter((z) => zoneFiles.some((f) => z.test(f))).length;

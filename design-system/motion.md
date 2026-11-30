@@ -288,6 +288,7 @@ Masonry chính và masonry related chỉ có hai kiểu motion cho card: vị tr
   Không Kính, không blur filter. Không làm được bản ảnh 20px hoặc canvas chưa sẵn thì crossfade (`0.13s` tới `0.39s`, `cubic-bezier(0.65, 0, 0.35, 1)`).
   Canvas của lưới card vẽ trên cả card (mỗi card là một stacking context vì `contain: layout`, nền `.card-media` đục nên canvas không thể nằm dưới): lúc chờ và lúc lộ, pill chỉ số và nhãn vừa xem nằm dưới Flow.
   Khung card, link luôn hiện.
+- iPhone và iPad (owner 2026-11-29) chạy đúng khung Flow và kính mờ như PC; mục dưới chỉ cho điện thoại khác (Android).
 - Điện thoại (`skeletonPhone`): thay khung Flow bằng lớp màu phẳng (`[data-media-wait="colors"]`, `detail.css`): đổi qua 4 màu chủ đạo của ảnh, mỗi màu `2s`
   `ease-in-out`, chu kỳ `8s` (lớp trên đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ), dùng chung pha `--wait-phase` giữa card tạm, card và primary; ảnh ẩn tới khi tải và giải mã xong rồi
   hiện `opacity 0 → 1` trong `0.45s` `cubic-bezier(0.16, 1, 0.3, 1)` (`--dur-fade`, `--ease-expo-out`) trên lớp màu, xong gỡ lớp màu. Reduced motion: lớp màu đứng yên ở màu 1, ảnh hiện thẳng.

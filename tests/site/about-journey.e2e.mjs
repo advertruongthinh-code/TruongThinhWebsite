@@ -23,12 +23,13 @@ const yearAt = (page, n, share) => page.evaluate(([index, at]) => {
   return Math.round(year.getBoundingClientRect().top + now - innerHeight * at);
 }, [n, share]);
 
-// Drawing n: its scroll progress, whether it is the shown one, and how far its first brush pass has painted (0 to 1).
-const art = (page, n) => page.evaluate((index) => {
-  const svg = document.querySelector(`[data-journey-art="${index}"]`);
-  const brush = svg.querySelector(".about-journey__brush");
-  return { p: Number(svg.dataset.p || 0), current: svg.classList.contains("is-current"),
-    painted: brush ? 1 - Number(getComputedStyle(brush).strokeDashoffset.match(/-?[\d.]+/)[0]) : null };
+// Milestone n: whether it is current, and its drawing's box against its year's box.
+const milestone = (page, n) => page.evaluate((index) => {
+  const item = document.querySelectorAll(".about-journey__item")[index - 1];
+  const thumb = item.querySelector(".about-journey__thumb").getBoundingClientRect();
+  const year = item.querySelector(".about-journey__year").getBoundingClientRect();
+  return { current: item.classList.contains("is-current"), thumbRight: thumb.right, thumbTop: thumb.top, thumbHeight: thumb.height,
+    yearLeft: year.left, yearTop: year.top };
 }, n);
 
 // Per milestone: vertical distance from its node's centre to its year's centre, and the year's top in the viewport.
@@ -71,15 +72,15 @@ for (const locale of ["", "en/"]) {
   });
 }
 
-test("1440: a drawing plays to the end on its own once its year passes, and rewinds when scrolling back", async () => {
+test("1440: each drawing sits beside its year, scrolls with it and is complete; the current milestone follows the scroll", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
     await logicalScroll(page, await yearAt(page, 2, 0.7));
-    await page.waitForTimeout(2000);
-    assert.equal((await art(page, 2)).current, false, "the printer waits for its year");
+    await page.waitForTimeout(500);
+    assert.equal((await milestone(page, 2)).current, false, "the printer waits for its year");
     const rail = await page.evaluate(() => {
       const box = document.querySelector(".about-journey__rail").getBoundingClientRect();
       const year = [...document.querySelectorAll(".about-journey__year")].at(-1).getBoundingClientRect();
@@ -88,27 +89,24 @@ test("1440: a drawing plays to the end on its own once its year passes, and rewi
     assert(rail.past > 100, `the rail runs on past today into the future: ${rail.past}`);
     const before = await nodes(page);
     assert(before.every((n) => n.gap <= 1), `each node sits beside its year: ${before.map((n) => n.gap.toFixed(1))}`);
+    const first = await milestone(page, 2);
     await logicalScroll(page, await yearAt(page, 2, 0.5));
-    const start = await art(page, 2);
+    await page.waitForTimeout(300);
     const after = await nodes(page);
+    const second = await milestone(page, 2);
     assert(after[1].top < before[1].top - 50 && after.every((n) => n.gap <= 1), "the nodes scroll with the milestones");
-    assert(start.current && start.p < 0.5, `the printer starts near white: ${start.p}`);
-    await page.waitForTimeout(2200);
-    const done = await art(page, 2);
-    assert.equal(done.p, 1, "with no more scrolling the drawing still finishes");
-    assert.equal(done.painted, 1, "its colour is painted");
-    await logicalScroll(page, await yearAt(page, 3, 0.45));
-    await page.waitForTimeout(2200);
-    assert.equal((await art(page, 3)).current, true);
-    assert.equal((await art(page, 2)).p, 1, "a passed drawing is complete");
-    await logicalScroll(page, await yearAt(page, 3, 0.7));
-    await page.waitForTimeout(250);
-    const rewinding = await art(page, 3);
-    assert(rewinding.current && rewinding.p > 0 && rewinding.p < 1, `scrolling back rewinds the shown drawing: ${rewinding.p}`);
-    await page.waitForTimeout(1500);
-    const back = await art(page, 2);
-    assert(back.current && back.p === 1, "then the previous drawing shows complete, not redrawn");
-    assert.equal((await art(page, 3)).p, 0);
+    assert(second.current, "the printer is current once its year passes");
+    assert(second.thumbHeight > 200 && second.thumbRight < second.yearLeft, "the drawing sits in the left column beside its year");
+    const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
+      const cs = getComputedStyle(item); return `${cs.contentVisibility}/${cs.contain}`; }))]);
+    assert.deepEqual(contain, ["visible/none"], "no paint containment on the item: the drawing sits outside its box and would be clipped blank (2026-11-30)");
+    assert(Math.abs((second.thumbTop - second.yearTop) - (first.thumbTop - first.yearTop)) <= 1, "the drawing scrolls with its text");
+    const still = await page.evaluate(() => {
+      const journey = document.querySelector(".about-journey");
+      return { inline: [...journey.querySelectorAll("[data-journey-art] *")].filter((el) => el.style.strokeDashoffset || el.style.fillOpacity).length,
+        offset: Number(getComputedStyle(journey.querySelector(".about-journey__brush")).strokeDashoffset.match(/-?[\d.]+/)[0]) };
+    });
+    assert.deepEqual(still, { inline: 0, offset: 0 }, "no drawing motion: every stroke is complete");
   } finally {
     await context.close();
     await browser.close();
@@ -126,52 +124,6 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
     const colors = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")]
       .map((item) => getComputedStyle(item).color))]);
     assert.deepEqual(colors, ["rgb(32, 33, 32)"]);
-  } finally {
-    await context.close();
-    await browser.close();
-  }
-});
-
-test("1440 play, then 800 while a rewind runs: phone thumbnails (use clones) show complete drawings, no leftover progress", async () => {
-  const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
-  try {
-    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
-    await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
-    await logicalScroll(page, await yearAt(page, 5, 0.4));
-    await page.waitForTimeout(400);
-    await logicalScroll(page, await yearAt(page, 2, 0.4));
-    await page.waitForTimeout(300);
-    await page.setViewportSize({ width: 800, height: 1180 });
-    await page.waitForTimeout(500);
-    const left = await page.evaluate(() => {
-      const els = [...document.querySelectorAll("[data-journey-art] *")];
-      return {
-        inline: els.filter((el) => el.style.strokeDashoffset || el.style.fillOpacity || el.style.transform).length,
-        blank: els.filter((el) => el.matches(".about-journey__ln[pathLength]") && Number.parseFloat(getComputedStyle(el).strokeDashoffset) > 0.01).length,
-      };
-    });
-    assert.deepEqual(left, { inline: 0, blank: 0 });
-  } finally {
-    await context.close();
-    await browser.close();
-  }
-});
-
-test("reduced motion at 1440: drawings are complete, only the swap follows the scroll", async () => {
-  const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { reducedMotion: "reduce" });
-  try {
-    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
-    await page.waitForTimeout(1500);
-    const state = await page.evaluate(() => {
-      const journey = document.querySelector(".about-journey");
-      return {
-        offset: Number(getComputedStyle(journey.querySelector(".about-journey__brush")).strokeDashoffset.match(/-?[\d.]+/)[0]),
-        p: [...journey.querySelectorAll("[data-journey-art]")].map((svg) => svg.dataset.p) };
-    });
-    assert.equal(state.offset, 0);
-    assert.deepEqual([...new Set(state.p)], ["1.000"]);
   } finally {
     await context.close();
     await browser.close();
