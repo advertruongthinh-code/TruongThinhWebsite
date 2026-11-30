@@ -21,7 +21,8 @@ async function runScript(t, script, env, routes) {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const child = spawn(process.execPath, [fileURLToPath(new URL(`../../scripts/ci/${script}`, import.meta.url))], {
-    env: { ...process.env, GITHUB_STEP_SUMMARY: "", GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x", ...env },
+    env: { ...process.env, GITHUB_STEP_SUMMARY: "", GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x", HOURS: "24", ...env },
+    timeout: 10000,
   });
   let stdout = "";
   let stderr = "";
@@ -54,6 +55,7 @@ test("card-report pages through issues, skips pull requests and issues closed as
   });
   assert.ok(seen.some((r) => r.url.includes("tier:2") && r.url.endsWith("page=2")), "second page requested");
   assert.match(stdout, /Thiếu plan: ops#5/);
+  assert.ok(seen.some((r) => r.url === `${OPS}/issues/8/parent`), "the tier 3 child was checked against its parent");
   assert.doesNotMatch(stdout, /ops#8|ops#1\d\d/, "a child with a planned parent and pull requests are not listed");
   assert.match(stdout, /Đóng còn 1 bước chưa tick: ops#7/);
   assert.doesNotMatch(stdout, /ops#6|ops#9/);
@@ -63,7 +65,7 @@ test("card-report pages through issues, skips pull requests and issues closed as
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
 
 test("nightly-card comments on the open issue when red and opens none", async (t) => {
-  const { seen } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9" }, (method, url) => {
+  const { seen, status } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9" }, (method, url) => {
     if (url.startsWith("/repos/o/r/actions/runs/9/jobs")) return jobs("failure");
     if (method === "GET" && url.startsWith(`${OPS}/issues?`)) return [200, [{ number: 3, title: "Nightly CI đỏ" }]];
     if (method === "POST" && url === `${OPS}/issues/3/comments`) return [201, {}];
@@ -71,10 +73,11 @@ test("nightly-card comments on the open issue when red and opens none", async (t
   });
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/3/comments` && /đỏ 1 suite \(header\)/.test(r.body.body)));
   assert.ok(!seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues`));
+  assert.equal(status, 0);
 });
 
 test("nightly-card opens one issue when red and none is open", async (t) => {
-  const { seen } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9" }, (method, url) => {
+  const { seen, status } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9" }, (method, url) => {
     if (url.startsWith("/repos/o/r/actions/runs/9/jobs")) return jobs("failure");
     if (method === "GET" && url.startsWith(`${OPS}/issues?`)) return [200, []];
     if (method === "POST" && url === `${OPS}/issues`) return [201, { number: 4 }];
@@ -83,10 +86,11 @@ test("nightly-card opens one issue when red and none is open", async (t) => {
   const created = seen.find((r) => r.method === "POST" && r.url === `${OPS}/issues`);
   assert.equal(created.body.title, "Nightly CI đỏ");
   assert.deepEqual(created.body.labels, ["nightly-ci", "status:up-next", "priority:P1"]);
+  assert.equal(status, 0);
 });
 
 test("nightly-card comments and closes the open issue when green", async (t) => {
-  const { seen } = await runScript(t, "nightly-card.mjs", { RESULT: "success", GITHUB_RUN_ID: "9" }, (method, url) => {
+  const { seen, status } = await runScript(t, "nightly-card.mjs", { RESULT: "success", GITHUB_RUN_ID: "9" }, (method, url) => {
     if (url.startsWith("/repos/o/r/actions/runs/9/jobs")) return jobs("success");
     if (method === "GET" && url.startsWith(`${OPS}/issues?`)) return [200, [{ number: 3, title: "Nightly CI đỏ" }]];
     if (url.startsWith(`${OPS}/issues/3`)) return [200, {}];
@@ -94,4 +98,11 @@ test("nightly-card comments and closes the open issue when green", async (t) => 
   });
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/3/comments` && /xanh lại/.test(r.body.body)));
   assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/3` && r.body.state === "closed"));
+  assert.equal(status, 0);
+});
+
+test("nightly-card without the token still fails a red run", async (t) => {
+  const { status } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9", OPS_TOKEN: "" }, (method, url) =>
+    url.startsWith("/repos/o/r/actions/runs/9/jobs") ? jobs("failure") : null);
+  assert.equal(status, 1);
 });
