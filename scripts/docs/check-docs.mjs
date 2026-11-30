@@ -150,7 +150,7 @@ if (docsBase) {
   }
   // AGENTS.md rules on the branch (R11): new Markdown names, and the Ảnh QA, Design and Route lines on PRs (same PR_NUMBER or PR_BODY condition as the card gate).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
-  if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(body),
+  if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody),
     ...routeLineErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
   const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));

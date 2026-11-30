@@ -9,9 +9,10 @@ const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
-// The PR description and commit messages count too: Claude Code's default PR attribution line carries an emoji (ops#27).
+// The PR description counts too: Claude Code's default PR attribution line carries an emoji (ops#27). Commit messages are
+// left out: a pushed message cannot be fixed without a rebase, which AGENTS.md forbids, so the PR would stay red.
 export const bodyEmojiErrors = (body) => (EMOJI.test(body)
-  ? ['emoji: the PR description or a commit message has emoji; AGENTS.md bans emoji, drop the default "Generated with Claude Code" icon too']
+  ? ['emoji: the PR description has emoji; edit it: AGENTS.md bans emoji, drop the default "Generated with Claude Code" icon too']
   : []);
 
 export function emojiErrors(files, read) {

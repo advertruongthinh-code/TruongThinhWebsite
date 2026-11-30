@@ -2,7 +2,7 @@
 
 ## Bắt đầu
 
-1. Mọi role dùng `ponytail` ultra. Skill của agent-skills, ponytail, impeccable, graphify, `i-have-adhd` do AI tự gọi; skill caveman (22 skill từ juliusbrussee/caveman) chỉ chạy khi user chỉ định (`disable-model-invocation: true` do `cloud-setup.sh`/`local-setup.ps1` gắn). Không emoji ở mọi nơi (repo, commit, mô tả PR, card, issue, chat); dòng attribution PR mặc định của Claude Code bỏ icon, `qa:docs` kiểm.
+1. Mọi role dùng `ponytail` ultra. Skill của agent-skills, ponytail, impeccable, graphify, `i-have-adhd` do AI tự gọi; skill caveman (22 skill từ juliusbrussee/caveman) chỉ chạy khi user chỉ định (`disable-model-invocation: true` do `cloud-setup.sh`/`local-setup.ps1` gắn). Không emoji ở mọi nơi (repo, commit, mô tả PR, card, issue, chat); dòng attribution PR mặc định của Claude Code bỏ icon, `qa:docs` kiểm mô tả PR.
 2. Đọc issue ghim Trạng thái website và card của task trong [repo ops](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues). Không đọc được: chỉ làm việc owner giao thẳng (`Card: chờ tạo`).
 3. Chọn module theo trigger dưới. Link là rule bắt buộc, không phải đọc thêm.
    Cần kiến thức ngoài module (tech stack, runtime, spec): mở [docs index](docs/index.md), chọn đúng file `docs/*.md` rồi đọc; tech stack ở [Architecture](docs/architecture.md#tech-stack).

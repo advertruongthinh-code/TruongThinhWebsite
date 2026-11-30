@@ -247,7 +247,8 @@ test("card plan: needs a Plan heading with task-list steps and an approval line 
 });
 
 // AGENTS.md bans emoji everywhere; Claude Code's default PR attribution line carries one (owner 2026-11-30, ops#27).
-test("emoji in the PR description or a commit message fails", () => {
+test("emoji in the PR description fails, dingbats included", () => {
+  assert.equal(bodyEmojiErrors(`CI ${String.fromCodePoint(0x2713)} green`).length, 1, "check marks are emoji under AGENTS.md");
   const robot = String.fromCodePoint(0x1F916);
   assert.equal(bodyEmojiErrors(`Card: x\n\n${robot} Generated with [Claude Code](https://claude.com/claude-code)`).length, 1);
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
