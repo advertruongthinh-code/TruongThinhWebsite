@@ -100,13 +100,13 @@ else { $failures += "Missing user-global personas: $($missingPersonas -join ', '
 $globalConfig = Join-Path $env:USERPROFILE ".codex\config.toml"
 try {
   $configText = Get-Content -Raw -LiteralPath $globalConfig
-  if ($configText -notmatch '(?ms)^\[features\]\s*(?:(?!^\[).)*^hooks\s*=\s*false\s*$') { throw "features.hooks is not false" }
+  if ($configText -notmatch '(?ms)^\[features\]\s*(?:(?!^\[).)*^hooks\s*=\s*true\s*$') { throw "features.hooks is not true" }
   if ($configText -match '(?m)^\[hooks\.state') { throw "stale hooks.state remains" }
   if ($configText -match 'ponytail@ponytail|marketplaces\.ponytail') { throw "Ponytail plugin remains enabled" }
   foreach ($server in @("graphify")) {
     if ($configText -notmatch "(?ms)^\[mcp_servers\.$server\]\s*(?:(?!^\[).)*^required\s*=\s*true\s*$") { throw "$server is not required" }
   }
-  $passes += "Global hooks disabled and required MCP policy"
+  $passes += "Global hooks enabled and required MCP policy"
 } catch { $failures += "Global Codex config invalid: $($_.Exception.Message)" }
 
 try {
