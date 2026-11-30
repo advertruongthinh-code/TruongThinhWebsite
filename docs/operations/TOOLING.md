@@ -153,12 +153,19 @@ Sửa source `src/**/*.{js,mjs,cjs,ts,tsx,css,html}` khi phiên chưa tra cả G
 agent qua `additionalContext`. Thiếu `graphify-out/` hay `.serena/` thì không nhắc phần đó. Tuần đầu chỉ nhắc (owner
 2026-11-30: nhắc trước, chặn sau 1 tuần); mỗi lần nhắc ghi `.tmp/hooks/reminders.log` để đếm báo nhầm trước khi
 chuyển sang chặn (ops#9 PR3f). Lỗi khi ghi phiên chỉ bỏ lời nhắc, không chặn tool.
+Gọi `Agent` đọc code (Explore, Plan, general-purpose, `claude`, egm, cavecrew, vai review) mà `prompt` không chứa cả
+`graphify` lẫn `serena`: guard nhắc thêm dòng đó vào brief (log loại `agent-brief`, ops#33); `fork` và agent chỉ đọc
+docs được miễn.
 
 Stop gate `scripts/tooling/stop-gate.mjs` (hook `Stop` trong `.claude/settings.json`; cloud dùng chung file này vì phiên
 chạy trong checkout của repo) đọc tin cuối của agent và bản ghi phiên: emoji, khối thô trên 45 dòng, báo cáo trên
 3200 ký tự (không tính emoji trong khối code trích), và sửa source sau lần review gần nhất (mỗi đợt sửa nhắc một lần). Cũng chỉ nhắc: owner thấy qua `systemMessage`, mỗi lần ghi
 `reminders.log`; không chạy khi `stop_hook_active` để tránh vòng lặp. Không có luật "báo xong khi chưa review" vì lượt
 thường kết thúc khi reviewer còn chạy nền; gate PR (`Kiểm độc lập`) vẫn là chỗ chặn.
+Guard chỉ thấy tool sửa, nên sửa `src/` bằng Python, sed hay PowerShell qua shell lọt qua (ops#33). Stop gate đọc Git
+trong `cwd` của phiên (worktree, không phải `CLAUDE_PROJECT_DIR`): file source đổi so với `merge-base HEAD origin/main`,
+gồm file chưa commit và untracked. Có file mà phiên chưa tra Graphify/Serena hoặc chưa gọi reviewer nào thì nhắc, log
+loại `stop-lookup`, mỗi tập file nhắc một lần. Git lỗi hoặc quá 3 giây thì bỏ luật này.
 
 ## Git hook trên app desktop
 

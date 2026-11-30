@@ -185,3 +185,17 @@ test("the guard copied alone, as cloud-setup.sh does, still blocks a secret read
   assert.equal(run({ tool_name: "Read", tool_input: { file_path: join(dir, ".env") } }).status, 2);
   assert.equal(run({ session_id: "s", tool_name: "Edit", tool_input: { file_path: join(dir, "src/site/a.js") }, cwd: dir }).status, 0);
 });
+
+// ops#33: a subagent brief that does not name Graphify and Serena gets a reminder; a fork inherits the rules.
+test("session markers: a subagent brief without Graphify and Serena gets a reminder", async () => {
+  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const ctx = { root: "/r", exists: () => true, head: () => "abc" };
+  const agent = (subagent_type, prompt) => sessionNote({ tool_name: "Agent", tool_input: { subagent_type, prompt } }, {}, ctx);
+  assert.match(agent("Explore", "find the menu code"), /brief.*Graphify.*Serena/);
+  assert.match(agent("agent-skills:code-reviewer", "review, use graphify"), /Serena/);
+  assert.match(agent(undefined, "do x"), /Graphify/, "no type is general-purpose");
+  assert.equal(agent("Explore", "Use GRAPHIFY first for blast radius, Serena for symbols."), null);
+  assert.equal(agent("fork", "continue"), null);
+  assert.equal(agent("claude-code-guide", "how do hooks work"), null, "docs-only agents are not code readers");
+  assert.equal(sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore", prompt: "x" } }, {}, { ...ctx, exists: () => false }), null);
+});
