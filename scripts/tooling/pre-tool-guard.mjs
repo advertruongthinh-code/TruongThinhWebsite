@@ -57,6 +57,8 @@ export function sessionNote(payload, state, { root, cwd = root, exists, head }) 
   else if (tool.startsWith('mcp__serena__') && !EDIT_TOOLS.test(tool)) state.serena = true;
   else if (tool === 'Agent' && REVIEW_ROLES.test(String(input.subagent_type ?? ''))) {
     state.reviews = [...new Set([...(state.reviews ?? []), head()])];
+    // Edits up to this review are covered; the Stop gate reminds only about edits made after it.
+    state.reviewedEdits = state.sourceEdits ?? 0;
   }
   if (!EDIT_TOOLS.test(tool)) return null;
   const file = repoPath(input.file_path ?? input.notebook_path ?? input.relative_path, root, cwd);

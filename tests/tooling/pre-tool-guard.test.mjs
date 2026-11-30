@@ -161,3 +161,14 @@ test("every agent host calls the same guard", async (t) => {
   assert.equal(edit.stdout, "");
   assert.equal(existsSync(join(root, ".tmp")), false, "Codex keeps no session record");
 });
+
+test("session markers: a review covers the edits made before it", async () => {
+  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const state = {};
+  const ctx = { root: "/r", exists: () => false, head: () => "abc" };
+  sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
+  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "code-reviewer" } }, state, ctx);
+  sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
+  assert.equal(state.sourceEdits, 2);
+  assert.equal(state.reviewedEdits, 1);
+});
