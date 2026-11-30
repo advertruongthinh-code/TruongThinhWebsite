@@ -8,8 +8,9 @@
 # Owner rule: skills, commands, agents and MCP only; the one agent hook is the secret guard
 # scripts/tooling/pre-tool-guard.mjs (owner 2026-11-21), fetched from main because this file is pasted.
 # Each plugin loads as a skills-directory plugin (~/.claude/skills/<name>/ with
-# .claude-plugin/plugin.json) linked to a checkout of the default branch HEAD with hooks removed.
-# MCP servers live in the local plugin "cloud-stack". Every session installs the latest stack (owner 2026-11-30).
+# .claude-plugin/plugin.json) linked to the newest default-branch commit at least 7 days old, with hooks
+# and MCP servers removed. MCP servers live in the local plugin "cloud-stack". Every session installs the
+# latest stack that is at least 7 days old (owner 2026-11-30, supply-chain delay).
 # Always exits 0 so an install failure does not block the session; see
 # /opt/agent-tools/setup.log for per-item results.
 set -uo pipefail
@@ -22,11 +23,17 @@ mkdir -p "$T/src" "$CFG/skills"
 exec >"$T/setup.log" 2>&1 </dev/null
 export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
 
-fetch() { # <owner/repo>: shallow checkout of the default branch HEAD
-  local d="$T/src/${1#*/}"
+CUTOFF="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+# Skill repositories: mirrors repository_urls in tooling-versions.json (this file is pasted before the
+# repository exists, so it cannot read it); tests/tooling/plugin-setup-sync.test.mjs keeps them equal.
+fetch() { # <owner/repo>: checkout of the newest default-branch commit older than CUTOFF (HEAD if none)
+  local d="$T/src/${1#*/}" old new
+  old="$(git -C "$d" rev-parse -q --verify HEAD 2>/dev/null)"
   rm -rf "$d" && git init -q "$d" &&
-    git -C "$d" fetch -q --depth 1 "https://github.com/$1.git" HEAD &&
-    git -C "$d" checkout -q FETCH_HEAD
+    git -C "$d" -c credential.helper= fetch -q --depth 200 "https://github.com/$1.git" HEAD || { echo "FAIL fetch $1"; return 1; }
+  new="$(git -C "$d" rev-list -1 --before="$CUTOFF" FETCH_HEAD)"
+  [ -n "$new" ] || { new="$(git -C "$d" rev-parse FETCH_HEAD)"; echo "WARN $1: no commit older than $CUTOFF, using HEAD"; }
+  git -C "$d" checkout -q "$new" && echo "skill $1: ${old:-none} -> $new"
 }
 
 fetch addyosmani/agent-skills &
@@ -37,11 +44,11 @@ fetch ayghri/i-have-adhd &
 fetch vercel-labs/skills &
 fetch google/elephant-goldfish-model &
 {
-  uv tool install -q -U --python 3.13 "graphifyy[all]"
-  uv tool install -q -U --python 3.13 serena-agent
+  uv tool install -q -U --python 3.13 --exclude-newer "$CUTOFF" "graphifyy[all]"
+  uv tool install -q -U --python 3.13 --exclude-newer "$CUTOFF" serena-agent
 } &
-npm install -g --silent --no-audit --no-fund \
-  impeccable@latest chrome-devtools-mcp@latest &
+npm install -g --silent --no-audit --no-fund --before="$CUTOFF" \
+  impeccable chrome-devtools-mcp &
 wait
 
 ln -sfnT "$T/src/skills/skills/find-skills" "$CFG/skills/find-skills"
@@ -75,14 +82,42 @@ exec /opt/pw-browsers/chromium --no-sandbox "$@"
 EOF
 chmod +x /usr/local/bin/chromium
 
-# Remove hooks in place: drop the default hooks/hooks.json and the `hooks` key in the manifest.
-# Leave the rest of hooks/ untouched. A component directory that is a symlink is
-# rejected with "path escapes plugin directory", so link the checkout root itself.
+# Remove hooks and MCP servers in place: the default hooks/hooks.json, .mcp.json, the manifest `hooks` and
+# `mcpServers` keys and `hooks` in Markdown frontmatter; the rest of hooks/ stays. A plugin that still defines
+# one is not linked (FAIL in setup.log) so the session still starts. A component directory that is a symlink
+# is rejected with "path escapes plugin directory", so link the checkout root itself.
+# Kept identical to local-setup.ps1 by tests/tooling/plugin-setup-sync.test.mjs.
+read -r -d '' STRIP_JS <<'EOF'
+// strip-plugin:start
+// Remove lifecycle hooks and MCP servers from a plugin checkout, then exit 1 when any definition remains.
+const fs = require("fs"), path = require("path"), root = process.argv[1];
+const manifest = path.join(root, ".claude-plugin", "plugin.json");
+const files = [path.join(root, "hooks", "hooks.json"), path.join(root, ".mcp.json")];
+for (const f of files) fs.rmSync(f, { force: true });
+const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
+delete m.hooks;
+delete m.mcpServers;
+fs.writeFileSync(manifest, JSON.stringify(m, null, 2) + "\n");
+const front = /^(---\r?\n)([\s\S]*?)(\r?\n---)/;
+const hookKey = /^hooks:[^\n]*\n(?:[ \t-][^\n]*\n|[ \t]*\r?\n)*/gm;
+const markdown = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+  e.name === ".git" || e.name === "node_modules" ? [] :
+  e.isDirectory() ? markdown(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []);
+const left = files.filter((f) => fs.existsSync(f));
+const after = JSON.parse(fs.readFileSync(manifest, "utf8"));
+if ("hooks" in after || "mcpServers" in after) left.push(manifest);
+for (const f of markdown(root)) {
+  const text = fs.readFileSync(f, "utf8"), head = text.match(front);
+  if (!head) continue;
+  const body = (head[2] + "\n").replace(hookKey, "").replace(/\n$/, "");
+  if (body !== head[2]) fs.writeFileSync(f, head[1] + body + head[3] + text.slice(head[0].length));
+  if (/^hooks:/m.test(body)) left.push(f);
+}
+if (left.length) { console.error("Hook or MCP definition remains: " + left.join(", ")); process.exit(1); }
+// strip-plugin:end
+EOF
 unhook() { # <checkout> <name>
-  local m="$1/.claude-plugin/plugin.json"
-  rm -f "$1/hooks/hooks.json"
-  jq 'del(.hooks)' "$m" > "$m.tmp" && mv "$m.tmp" "$m"
-  ln -sfnT "$1" "$CFG/skills/$2"
+  if node -e "$STRIP_JS" "$1"; then ln -sfnT "$1" "$CFG/skills/$2"; else rm -f "$CFG/skills/$2"; echo "FAIL $2: hook or MCP definition remains, not linked"; fi
 }
 unhook "$T/src/agent-skills" agent-skills
 unhook "$T/src/caveman" caveman

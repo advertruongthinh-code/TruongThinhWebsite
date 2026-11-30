@@ -58,7 +58,10 @@ function Install-GlobalPython {
     & $base -m venv (Join-Path $globalRoot "python")
     if ($LASTEXITCODE -ne 0) { throw "Global Python environment creation failed." }
   }
-  & $python -m pip install --disable-pip-version-check --upgrade uv "graphifyy[all]"
+  # pip has no release-age limit: it only bootstraps uv, then uv pip installs with the 7-day cutoff.
+  & $python -m pip install --disable-pip-version-check uv
+  if ($LASTEXITCODE -ne 0) { throw "Global uv installation failed." }
+  & (Join-Path $globalRoot "python\Scripts\uv.exe") pip install --python $python --upgrade --exclude-newer (Get-ToolCutoff) uv "graphifyy[all]"
   if ($LASTEXITCODE -ne 0) { throw "Global Graphify installation failed." }
 
   & $python -m pip check
@@ -78,7 +81,7 @@ function Install-GlobalNode {
   }
   Write-Utf8Atomic (Join-Path $nodeRoot "package.json") (($package | ConvertTo-Json -Depth 5) + [Environment]::NewLine)
   # Impeccable 4 ships its engine as a per-platform optional dependency.
-  & (Get-ProjectPnpm) --dir $nodeRoot install --no-frozen-lockfile
+  & (Get-ProjectPnpm) --dir $nodeRoot install --no-frozen-lockfile (Get-PnpmMinAgeArg)
   if ($LASTEXITCODE -ne 0) { throw "Global Node dependency installation failed." }
 }
 

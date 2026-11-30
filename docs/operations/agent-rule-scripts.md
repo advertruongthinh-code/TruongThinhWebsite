@@ -39,7 +39,7 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 | Graphify Linux/cloud | `scripts/tooling/invoke-graphify.sh query|path|explain ...` | Tự cài Graphify khi thiếu, refresh AST khi tree đổi. |
 | Token Cloudflare, GitHub | `pnpm token:setup`, `pnpm token:roll <tên>`, `pnpm token:list` | Chỉ chạy trên PC; tạo, đặt và liệt kê hạn token ([runbook](cms-storage-runbook.md#token-tự-động)). Agent chạy được, không đọc giá trị. |
 | Health | `pnpm tooling:doctor`, `pnpm tooling:doctor -- -Mcp` | Diagnose reported setup/MCP issue. |
-| Update tool | `pwsh -File scripts/tooling/update-tools.ps1 [-IfDue]` | Task hằng ngày tự chạy ([TOOLING](TOOLING.md#doctor-và-update)). |
+| Update tool | `pwsh -File scripts/tooling/update-tools.ps1` | Task hằng ngày tự chạy ([TOOLING](TOOLING.md#doctor-và-update)). |
 | Impeccable Windows | `& "$env:USERPROFILE\.agents\skills\impeccable\scripts\impeccable.cmd" context|doctor|detect` | `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
 | Graphify query | `& ".\scripts\tooling\invoke-graphify.ps1" query|path|explain ...`; khi watcher active: thêm `-SkipAstRefresh` trước command | Mặc định refresh fail closed; switch chỉ dùng graph hiện có sau save đã được watcher xử lý. |
 | Graph hook | `pwsh -File scripts/tooling/graphify-git-hooks.ps1 -Action status` | Diagnose/approved repair; hook tự refresh khi active. |

@@ -1,6 +1,6 @@
 # Vận hành Graphify
 
-Graphify ở user scope, chỉ dùng bản cài local (package `graphifyy` bản mới nhất,
+Graphify ở user scope, chỉ dùng bản cài local (package `graphifyy` bản mới nhất cũ ít nhất 7 ngày,
 `update-tools.ps1` cập nhật hằng ngày), không dùng dịch vụ cloud của Graphify Labs. Đây là runbook setup/repair, không
 phải checklist mỗi task. Normal task chỉ query wrapper; Git hook, watcher và wrapper sở hữu
 structural freshness. Agent lifecycle hook bị disabled.

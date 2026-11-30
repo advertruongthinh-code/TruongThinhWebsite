@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "policy": "The agent stack installs latest and self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions); only the runtimes below stay SHA-256 pinned.",
+  "policy": "The agent stack installs the newest releases and default-branch commits at least 7 days old and self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and mirrored in cloud-setup.sh.",
   "scope": {
     "global": [
       "graphify",
@@ -36,7 +36,6 @@
     "addyosmani/agent-skills": "https://github.com/addyosmani/agent-skills.git",
     "juliusbrussee/caveman": "https://github.com/juliusbrussee/caveman.git",
     "pbakaus/impeccable": "https://github.com/pbakaus/impeccable.git",
-    "microsoft/playwright": "https://github.com/microsoft/playwright.git",
     "dietrichgebert/ponytail": "https://github.com/dietrichgebert/ponytail.git",
     "vercel-labs/skills": "https://github.com/vercel-labs/skills.git",
     "google/elephant-goldfish-model": "https://github.com/google/elephant-goldfish-model.git"

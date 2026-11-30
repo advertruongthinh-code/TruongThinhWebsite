@@ -1,14 +1,19 @@
 # GitHub Actions and the project npm dependencies (package.json, pnpm-lock.yaml); Automerge merges green PRs.
+# cooldown: only propose releases at least 7 days old (supply-chain delay, same as update-tools.ps1).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       minor-and-patch:
         update-types:

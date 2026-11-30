@@ -2,8 +2,9 @@
 
 Repository chứa policy, wrapper, test và watcher của project; không vendor skill.
 Runtime agent package nằm ở user scope; Claude Code và Codex dùng chung một stack trong
-mọi workspace. Stack tự cập nhật (owner 2026-11-30): cài bản mới nhất, cập nhật hằng ngày;
-chỉ runtime `jq`, `libjxl` ghim SHA-256 trong `tooling-versions.json`.
+mọi workspace. Stack tự cập nhật (owner 2026-11-30): cài bản phát hành và commit mới nhất đã cũ ít nhất
+7 ngày (độ trễ chống supply-chain), cập nhật hằng ngày; chỉ runtime `jq`, `libjxl` ghim SHA-256 trong
+`tooling-versions.json`.
 
 ## Ownership
 
@@ -17,12 +18,14 @@ Owner đổi 2026-11-30 ([ops#5](https://github.com/advertruongthinh-code/Truong
 
 | Scope | Nội dung | Cập nhật |
 | --- | --- | --- |
-| User global | Graphify, Serena, chrome-devtools-mcp, uv, Impeccable CLI, skill plugin (gồm EGM), jq, native persona | Cài bản mới nhất; `update-tools.ps1` cập nhật hằng ngày ([Doctor và update](#doctor-và-update)); jq ghim SHA-256 |
-| Project | pnpm (`packageManager`), Playwright, browser engine, static Node preview, `.graphifyignore`, Git hook, watcher và policy | `package.json`, `pnpm-lock.yaml` qua Dependabot |
+| User global | Graphify, Serena, chrome-devtools-mcp, uv, Impeccable CLI, skill plugin (gồm EGM), jq, native persona | Bản mới nhất cũ ít nhất 7 ngày; `update-tools.ps1` cập nhật hằng ngày ([Doctor và update](#doctor-và-update)); jq ghim SHA-256 |
+| Project | pnpm (`packageManager`), Playwright, browser engine, static Node preview, `.graphifyignore`, Git hook, watcher và policy | `package.json`, `pnpm-lock.yaml` qua Dependabot (`cooldown` 7 ngày) |
 | Encode ảnh | `cjxl`, `djxl` libjxl 0.11.1 Linux x86_64 (`scripts/tooling/install-jxl.sh` cài vào `.tooling/libjxl/`, kiểm SHA-256 ghim; chỉ cần khi sinh JXL) |
 
 Năm plugin skill (agent-skills, caveman, ponytail, impeccable, i-have-adhd) cài
-từ HEAD nhánh mặc định của repo nguồn (`repository_urls` trong `tooling-versions.json`). Ponytail bắt buộc `ultra`; skill caveman
+từ commit mới nhất cũ ít nhất 7 ngày trên nhánh mặc định (HEAD nếu không có commit nào đủ cũ), nguồn là
+`repository_urls` trong `tooling-versions.json`; `local-setup.ps1` đọc field này, `cloud-setup.sh` chép lại
+(dán trước khi có repo) và `tests/tooling/plugin-setup-sync.test.mjs` giữ hai bên khớp. Ponytail bắt buộc `ultra`; skill caveman
 chỉ chạy khi user gọi; `i-have-adhd` tự gọi.
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
@@ -63,13 +66,13 @@ browser engine đã verify. Backup ở `~/.codex/tooling/backups/`; receipt ở
 
 ## Claude Code: skill
 
-Một nguồn skill duy nhất: năm plugin bản mới nhất, cùng quy tắc ở mọi nơi (bỏ hook, caveman
+Một nguồn skill duy nhất: năm plugin, cùng quy tắc ở mọi nơi (bỏ hook và MCP, caveman
 chỉ user gọi, `i-have-adhd` tự gọi). Cloud cài bằng `cloud-setup.sh` (mục dưới),
 máy local bằng `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` (một lần mỗi
 máy, restart Claude Code; `bootstrap.ps1` cũng gọi script này). Repo không còn
 `.claude/skills`.
 Trên Linux/cloud không có PowerShell: Graphify chạy qua
-`scripts/tooling/invoke-graphify.sh`, tự cài Graphify bản mới nhất lần đầu.
+`scripts/tooling/invoke-graphify.sh`, tự cài Graphify (bản cũ ít nhất 7 ngày) lần đầu.
 
 ## Claude Code: cloud environment
 
@@ -80,10 +83,11 @@ Script chạy bằng root trước khi Claude Code khởi động; kết quả �
 khoảng 7 ngày, nên áp dụng cho mọi cloud session, mọi repo.
 
 Cơ chế: cloud chỉ có skill, command, agent, MCP và secret guard ở trên. Mỗi plugin là skills-directory plugin
-`~/.claude/skills/<tên>`, symlink tới checkout HEAD nhánh mặc định trong `/opt/agent-tools/src`;
-script xóa `hooks/hooks.json` và khóa `hooks` của manifest ngay trong checkout
-(thư mục bọc bằng symlink từng phần bị Claude Code từ chối: "Path escapes plugin
-directory"). Claude Code nạp
+`~/.claude/skills/<tên>`, symlink tới checkout trong `/opt/agent-tools/src`; script xóa `hooks/hooks.json`, `.mcp.json`, khóa
+`hooks`, `mcpServers` của manifest và `hooks` trong frontmatter Markdown ngay trong checkout, rồi quét lại:
+còn định nghĩa hook hay MCP thì cloud ghi `FAIL` và không link plugin đó (session vẫn chạy), local `throw`.
+Cùng một đoạn script cho lần cài đầu và lần cập nhật hằng ngày. Sửa ngay trong checkout vì thư mục bọc bằng
+symlink từng phần bị Claude Code từ chối ("Path escapes plugin directory"). Claude Code nạp
 plugin dạng này mọi session, không cần `settings.json` (docs cloud ghi user
 settings "not read"). Plugin local `cloud-stack` chỉ giữ MCP. Rule global ghi
 vào `~/.claude/CLAUDE.md` của VM, chép nguyên khối `codex:global-stack` trong
@@ -104,8 +108,8 @@ Caveman chỉ chạy khi user gọi; bật qua rule này như local, không qua 
 | chrome-devtools | `chrome-devtools-mcp@latest`, MCP `chrome-devtools`, không cửa sổ |
 | find-skills | Skill thường trong `~/.claude/skills`. kie-models, kie-chat-agents đã bỏ khỏi bộ chuẩn (owner 2026-11-21): chỉ dùng kie.ai khi owner nêu tên ảnh |
 
-Script cài bản mới nhất mỗi lần environment build lại cache; marketplace trong
-`settings.json` được bật `autoUpdate`. Đổi script thì dán lại, cache tự build lại.
+Script cài bản mới nhất cũ ít nhất 7 ngày (`uv --exclude-newer`, `npm --before`) mỗi lần environment build
+lại cache; marketplace trong `settings.json` được bật `autoUpdate`. Đổi script thì dán lại, cache tự build lại.
 
 Không cài, có lý do:
 
@@ -169,20 +173,27 @@ PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright LAYOUT_ENGINES=firefox node 
 ```powershell
 pnpm tooling:doctor
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/doctor.ps1 -Mcp
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/update-tools.ps1 [-IfDue]
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/update-tools.ps1
 ```
 
-Doctor chỉ diagnose issue đã report. `update-tools.ps1` tự cập nhật stack user-global: pip
-nâng `uv`, `graphifyy[all]` trong Python global rồi chạy lại `patch-graphify-query.ps1` (patch sửa package
-đã cài), `uv self update`, `uv tool upgrade --all`, `npm update -g`, `pnpm update --latest` trong Node global
-(Impeccable CLI), `local-setup.ps1 -SkillsOnly` (fetch lại skill), `claude plugin marketplace update` từng
-marketplace đã biết, `winget upgrade --id GitHub.cli`. Thiếu command thì bỏ qua bước; bước lỗi ghi log rồi chạy
-tiếp; exit khác 0 chỉ khi mọi bước lỗi. Log ở `.tooling/state/update-tools.log` (gồm SHA cũ, mới của từng repo
-skill). `-IfDue` bỏ qua khi log mới ghi dưới 24 giờ. `local-setup.ps1` đăng ký Scheduled Task hằng ngày
-"TruongThinh tool update" (09:00, `StartWhenAvailable` chạy bù khi máy tắt lúc đó). Fetch skill lỗi thì giữ
-checkout cũ: script fetch trước, chỉ reset khi fetch thành công.
-Dependabot (`.github/dependabot.yml`) mở PR hằng tuần cho GitHub Actions và npm (gộp minor, patch);
-Automerge gộp khi CI xanh.
+Doctor chỉ diagnose issue đã report. `update-tools.ps1` tự cập nhật stack user-global, mọi package và commit
+cũ ít nhất 7 ngày (`Get-ToolCutoff` trong `common.ps1`): `uv pip` nâng `uv`, `graphifyy[all]` trong Python
+global với `--exclude-newer` rồi chạy lại `patch-graphify-query.ps1` (patch sửa package đã cài); `uv self update`
+(bỏ qua khi uv do pip cài trong Python global); `uv tool upgrade` riêng `graphifyy`, `serena-agent` nếu có;
+`pnpm update --latest` với `minimum-release-age` trong Node global (danh sách package là `package.json` do
+bootstrap ghi, hiện là Impeccable CLI); `local-setup.ps1 -SkillsOnly`; `claude plugin marketplace update` từng
+marketplace đã biết; `winget upgrade --id GitHub.cli` khi gh cài qua winget. Thiếu command thì bỏ qua bước;
+bước lỗi ghi log rồi chạy tiếp; exit khác 0 chỉ khi mọi bước lỗi. Log ở `.tooling/state/update-tools.log`
+(xoay vòng ở 1 MB, gồm SHA cũ, mới của từng repo skill). `local-setup.ps1` đăng ký Scheduled Task hằng ngày
+"TruongThinh tool update" (09:00, `StartWhenAvailable` chạy bù khi máy tắt lúc đó), trỏ vào checkout chính
+(cha của `git rev-parse --git-common-dir`); chạy từ worktree phụ thì bỏ qua bước đăng ký. Fetch skill lỗi thì
+giữ checkout cũ: script fetch trước, chỉ reset khi fetch thành công.
+
+Rủi ro còn lại: plugin cài qua marketplace có `autoUpdate` (`cloudflare`, `egm`) do Claude Code tự cập nhật,
+không qua bước gỡ hook, MCP và không có độ trễ 7 ngày; hook hay MCP mới của upstream chạy ngay ở phiên sau.
+`winget` và `claude plugin marketplace update` cũng không có độ trễ.
+Dependabot (`.github/dependabot.yml`) mở PR hằng tuần cho GitHub Actions và npm (gộp minor, patch), chỉ đề
+xuất bản cũ ít nhất 7 ngày (`cooldown`); Automerge gộp khi CI xanh.
 Sau khi đổi global config hoặc persona, start session mới để host nhận MCP.
 
 Watcher Graphify là monitoring tùy chọn; xem
