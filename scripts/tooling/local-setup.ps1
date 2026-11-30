@@ -1,9 +1,9 @@
 # Local version of cloud-setup.sh for Claude Code skills: install the plugins
 # agent-skills, caveman, ponytail, impeccable, i-have-adhd and egm into ~/.claude/skills as
-# skills-directory plugins, each at the newest default-branch commit at least 7 days old, with the
-# same owner rules: no plugin hooks or MCP servers (the agent hooks are the repository's pre-tool guard
-# and stop gate in .claude/settings.json and .codex/hooks.json), i-have-adhd self-invokes, caveman
-# skills run only when the user invokes them.
+# skills-directory plugins, each at the commit adopted in tooling-skills.json (skill-bump.yml adopts a
+# default-branch HEAD after 7 days), with the same owner rules: no plugin hooks, MCP or LSP servers (the
+# agent hooks are the repository's pre-tool guard and stop gate in .claude/settings.json and
+# .codex/hooks.json), i-have-adhd self-invokes, caveman skills run only when the user invokes them.
 # A full run also turns on autoUpdate for the plugin marketplaces in settings.json and registers
 # the daily "TruongThinh tool update" task (update-tools.ps1). -SkillsOnly refreshes the skills only.
 # MCP servers are still handled by bootstrap.ps1. Run once per machine, then restart Claude Code:
@@ -19,6 +19,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $cfg "skills"), $src | Out-
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $env:GIT_TERMINAL_PROMPT = "0"
 $urls = (Get-Content -Raw (Join-Path (Get-ProjectRoot) "tooling-versions.json") | ConvertFrom-Json).repository_urls
+$adopted = Get-Content -Raw (Join-Path (Get-ProjectRoot) "tooling-skills.json") | ConvertFrom-Json
 
 function Edit-Text([string]$Path, [scriptblock]$Change) {
   $text = [System.IO.File]::ReadAllText($Path) -replace "`r`n", "`n"
@@ -28,31 +29,37 @@ function Edit-Text([string]$Path, [scriptblock]$Change) {
 # Kept identical to cloud-setup.sh by tests/tooling/plugin-setup-sync.test.mjs.
 $stripJs = @'
 // strip-plugin:start
-// Remove lifecycle hooks and MCP servers from a plugin checkout, then exit 1 when any definition remains.
+// Remove lifecycle hooks, MCP and LSP servers from a plugin checkout, then exit 1 when any definition remains.
 const fs = require("fs"), path = require("path"), root = process.argv[1];
+const keys = ["hooks", "mcpServers", "lspServers"];
 const manifest = path.join(root, ".claude-plugin", "plugin.json");
-const files = [path.join(root, "hooks", "hooks.json"), path.join(root, ".mcp.json")];
+const files = ["hooks/hooks.json", ".mcp.json", ".lsp.json"].map((f) => path.join(root, f));
 for (const f of files) fs.rmSync(f, { force: true });
-const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
-delete m.hooks;
-delete m.mcpServers;
+const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^﻿/, ""));
+const m = readJson(manifest);
+for (const k of keys) delete m[k];
 fs.writeFileSync(manifest, JSON.stringify(m, null, 2) + "\n");
-const front = /^(---\r?\n)([\s\S]*?)(\r?\n---)/;
-const hookKey = /^hooks:[^\n]*\n(?:[ \t-][^\n]*\n|[ \t]*\r?\n)*/gm;
+// Frontmatter key, bare or quoted.
+const key = `["']?(?:${keys.join("|")})["']?[ \\t]*:`;
+// A denied top-level key and its value: the key line plus every line up to the next top-level key (block or flow style).
+const block = new RegExp(`^${key}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, "gm");
+// Leftover check: a denied key at a line start or inside a flow mapping.
+const found = new RegExp(`(?:^|[{,][ \\t]*)${key}`, "m");
+const front = /^(﻿?---\r?\n)([\s\S]*?)(\r?\n---)/;
 const markdown = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.name === ".git" || e.name === "node_modules" ? [] :
   e.isDirectory() ? markdown(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []);
 const left = files.filter((f) => fs.existsSync(f));
-const after = JSON.parse(fs.readFileSync(manifest, "utf8"));
-if ("hooks" in after || "mcpServers" in after) left.push(manifest);
+const after = readJson(manifest);
+if (keys.some((k) => k in after)) left.push(manifest);
 for (const f of markdown(root)) {
   const text = fs.readFileSync(f, "utf8"), head = text.match(front);
   if (!head) continue;
-  const body = (head[2] + "\n").replace(hookKey, "").replace(/\n$/, "");
+  const body = (head[2] + "\n").replace(block, "").replace(/\n$/, "");
   if (body !== head[2]) fs.writeFileSync(f, head[1] + body + head[3] + text.slice(head[0].length));
-  if (/^hooks:/m.test(body)) left.push(f);
+  if (found.test(body)) left.push(f);
 }
-if (left.length) { console.error("Hook or MCP definition remains: " + left.join(", ")); process.exit(1); }
+if (left.length) { console.error("Hook, MCP or LSP definition remains: " + left.join(", ")); process.exit(1); }
 // strip-plugin:end
 '@
 
@@ -64,32 +71,28 @@ $plugins = [ordered]@{
   "i-have-adhd"  = "ayghri/i-have-adhd"
   "egm"          = "google/elephant-goldfish-model"
 }
-$cutoff = Get-ToolCutoff
 $failed = @()
 foreach ($name in $plugins.Keys) {
   $repo = $plugins[$name]
   $url = [string]$urls.$repo
-  if (-not $url) { throw "tooling-versions.json repository_urls has no $repo" }
+  $new = [string]$adopted.$repo.adopted
+  if (-not $url -or $new -notmatch '^[0-9a-f]{40}$') { throw "No repository_urls entry or adopted SHA for $repo" }
   $dir = Join-Path $src $name
-  # Fetch before touching the checkout, so an offline run keeps the installed skills.
+  # Fetch the adopted commit before touching the checkout; no HEAD fallback, a failed fetch keeps the installed skills.
   if (-not (Test-Path -LiteralPath (Join-Path $dir ".git"))) { git init -q $dir }
   $old = git -C $dir rev-parse -q --verify HEAD 2>$null
-  git -C $dir -c credential.helper= fetch -q --depth 200 $url HEAD
-  if ($LASTEXITCODE -ne 0) { Write-Warning "Fetch failed, kept $($old ?? 'nothing'): $repo"; $failed += $name; continue }
-  # Newest commit at least 7 days old; HEAD only when the fetched history has none that old.
-  $new = git -C $dir rev-list -1 "--before=$cutoff" FETCH_HEAD
-  $note = ""
-  if (-not $new) { $new = git -C $dir rev-parse FETCH_HEAD; $note = " (no commit older than $cutoff, using HEAD)" }
+  git -C $dir -c credential.helper= fetch -q --depth 1 $url $new
+  if ($LASTEXITCODE -ne 0) { Write-Warning "Fetch of adopted $new failed, kept $($old ?? 'nothing'): $repo"; $failed += $name; continue }
   git -C $dir reset -q --hard $new
   git -C $dir clean -q -fdx
-  "{0}: {1} -> {2}{3}" -f $repo, ($old ?? "none"), $new, $note
+  "{0}: {1} -> {2}" -f $repo, ($old ?? "none"), $new
   $root = if ($name -eq "impeccable") { Join-Path $dir "plugin" } else { $dir }
 
   $link = Join-Path $cfg "skills/$name"
   node -e $stripJs $root
   if ($LASTEXITCODE -ne 0) {
     Remove-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
-    throw "Plugin $name still defines hooks or MCP servers; it was unlinked."
+    throw "Plugin $name still defines hooks, MCP or LSP servers; it was unlinked."
   }
   $existing = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
   if ($existing -and -not $existing.LinkType) { throw "Refusing to replace a real folder: $link" }

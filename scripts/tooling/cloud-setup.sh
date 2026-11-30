@@ -8,9 +8,9 @@
 # Owner rule: skills, commands, agents and MCP only; the one agent hook is the secret guard
 # scripts/tooling/pre-tool-guard.mjs (owner 2026-11-21), fetched from main because this file is pasted.
 # Each plugin loads as a skills-directory plugin (~/.claude/skills/<name>/ with
-# .claude-plugin/plugin.json) linked to the newest default-branch commit at least 7 days old, with hooks
-# and MCP servers removed. MCP servers live in the local plugin "cloud-stack". Every session installs the
-# latest stack that is at least 7 days old (owner 2026-11-30, supply-chain delay).
+# .claude-plugin/plugin.json) linked to the commit adopted in tooling-skills.json on main (skill-bump.yml
+# adopts a default-branch HEAD after 7 days), with hooks, MCP and LSP servers removed. MCP servers live in
+# the local plugin "cloud-stack". Packages install the newest release at least 7 days old (owner 2026-11-30).
 # Always exits 0 so an install failure does not block the session; see
 # /opt/agent-tools/setup.log for per-item results.
 set -uo pipefail
@@ -26,14 +26,21 @@ export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
 CUTOFF="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
 # Skill repositories: mirrors repository_urls in tooling-versions.json (this file is pasted before the
 # repository exists, so it cannot read it); tests/tooling/plugin-setup-sync.test.mjs keeps them equal.
-fetch() { # <owner/repo>: checkout of the newest default-branch commit older than CUTOFF (HEAD if none)
-  local d="$T/src/${1#*/}" old new
+# The commit to install is the adopted SHA in tooling-skills.json on main; no HEAD fallback.
+SKILLS_JSON="$(curl -fsSL https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/main/tooling-skills.json)" ||
+  echo "FAIL tooling-skills.json: no skill is installed"
+fetch() { # <owner/repo>: checkout of the adopted commit; on failure the directory is removed, so it is not linked
+  local d="$T/src/${1#*/}" old sha
+  sha="$(node -e 'try { process.stdout.write(JSON.parse(process.argv[1])[process.argv[2]].adopted) } catch {}' "$SKILLS_JSON" "$1")"
   old="$(git -C "$d" rev-parse -q --verify HEAD 2>/dev/null)"
-  rm -rf "$d" && git init -q "$d" &&
-    git -C "$d" -c credential.helper= fetch -q --depth 200 "https://github.com/$1.git" HEAD || { echo "FAIL fetch $1"; return 1; }
-  new="$(git -C "$d" rev-list -1 --before="$CUTOFF" FETCH_HEAD)"
-  [ -n "$new" ] || { new="$(git -C "$d" rev-parse FETCH_HEAD)"; echo "WARN $1: no commit older than $CUTOFF, using HEAD"; }
-  git -C "$d" checkout -q "$new" && echo "skill $1: ${old:-none} -> $new"
+  rm -rf "$d"
+  if [ -n "$sha" ] && git init -q "$d" &&
+    git -C "$d" -c credential.helper= fetch -q --depth 1 "https://github.com/$1.git" "$sha" &&
+    git -C "$d" checkout -q FETCH_HEAD; then
+    echo "skill $1: ${old:-none} -> $sha"
+  else
+    rm -rf "$d"; echo "FAIL skill $1: adopted commit ${sha:-missing} not fetched, not linked"
+  fi
 }
 
 fetch addyosmani/agent-skills &
@@ -51,10 +58,7 @@ npm install -g --silent --no-audit --no-fund --before="$CUTOFF" \
   impeccable chrome-devtools-mcp &
 wait
 
-ln -sfnT "$T/src/skills/skills/find-skills" "$CFG/skills/find-skills"
-
-# Hide the npm CLI so the skill's launcher caches the engine its checkout names.
-PATH=/usr/bin:/bin "$T/src/impeccable/plugin/skills/impeccable/scripts/impeccable" engine-probe
+[ -d "$T/src/skills/skills/find-skills" ] && ln -sfnT "$T/src/skills/skills/find-skills" "$CFG/skills/find-skills"
 
 # Global rules: a copy of the codex:global-stack block in scripts/tooling/bootstrap.ps1
 # (Claude local import qua ~/.claude/CLAUDE.md). tests/tooling/global-rules-sync.test.mjs
@@ -82,42 +86,48 @@ exec /opt/pw-browsers/chromium --no-sandbox "$@"
 EOF
 chmod +x /usr/local/bin/chromium
 
-# Remove hooks and MCP servers in place: the default hooks/hooks.json, .mcp.json, the manifest `hooks` and
-# `mcpServers` keys and `hooks` in Markdown frontmatter; the rest of hooks/ stays. A plugin that still defines
+# Remove hooks, MCP and LSP servers in place: hooks/hooks.json, .mcp.json, .lsp.json, the manifest keys and
+# the same keys in Markdown frontmatter (bare, quoted, block or flow style, after a BOM); the rest of hooks/ stays. A plugin that still defines
 # one is not linked (FAIL in setup.log) so the session still starts. A component directory that is a symlink
 # is rejected with "path escapes plugin directory", so link the checkout root itself.
 # Kept identical to local-setup.ps1 by tests/tooling/plugin-setup-sync.test.mjs.
 read -r -d '' STRIP_JS <<'EOF'
 // strip-plugin:start
-// Remove lifecycle hooks and MCP servers from a plugin checkout, then exit 1 when any definition remains.
+// Remove lifecycle hooks, MCP and LSP servers from a plugin checkout, then exit 1 when any definition remains.
 const fs = require("fs"), path = require("path"), root = process.argv[1];
+const keys = ["hooks", "mcpServers", "lspServers"];
 const manifest = path.join(root, ".claude-plugin", "plugin.json");
-const files = [path.join(root, "hooks", "hooks.json"), path.join(root, ".mcp.json")];
+const files = ["hooks/hooks.json", ".mcp.json", ".lsp.json"].map((f) => path.join(root, f));
 for (const f of files) fs.rmSync(f, { force: true });
-const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
-delete m.hooks;
-delete m.mcpServers;
+const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^﻿/, ""));
+const m = readJson(manifest);
+for (const k of keys) delete m[k];
 fs.writeFileSync(manifest, JSON.stringify(m, null, 2) + "\n");
-const front = /^(---\r?\n)([\s\S]*?)(\r?\n---)/;
-const hookKey = /^hooks:[^\n]*\n(?:[ \t-][^\n]*\n|[ \t]*\r?\n)*/gm;
+// Frontmatter key, bare or quoted.
+const key = `["']?(?:${keys.join("|")})["']?[ \\t]*:`;
+// A denied top-level key and its value: the key line plus every line up to the next top-level key (block or flow style).
+const block = new RegExp(`^${key}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, "gm");
+// Leftover check: a denied key at a line start or inside a flow mapping.
+const found = new RegExp(`(?:^|[{,][ \\t]*)${key}`, "m");
+const front = /^(﻿?---\r?\n)([\s\S]*?)(\r?\n---)/;
 const markdown = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.name === ".git" || e.name === "node_modules" ? [] :
   e.isDirectory() ? markdown(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []);
 const left = files.filter((f) => fs.existsSync(f));
-const after = JSON.parse(fs.readFileSync(manifest, "utf8"));
-if ("hooks" in after || "mcpServers" in after) left.push(manifest);
+const after = readJson(manifest);
+if (keys.some((k) => k in after)) left.push(manifest);
 for (const f of markdown(root)) {
   const text = fs.readFileSync(f, "utf8"), head = text.match(front);
   if (!head) continue;
-  const body = (head[2] + "\n").replace(hookKey, "").replace(/\n$/, "");
+  const body = (head[2] + "\n").replace(block, "").replace(/\n$/, "");
   if (body !== head[2]) fs.writeFileSync(f, head[1] + body + head[3] + text.slice(head[0].length));
-  if (/^hooks:/m.test(body)) left.push(f);
+  if (found.test(body)) left.push(f);
 }
-if (left.length) { console.error("Hook or MCP definition remains: " + left.join(", ")); process.exit(1); }
+if (left.length) { console.error("Hook, MCP or LSP definition remains: " + left.join(", ")); process.exit(1); }
 // strip-plugin:end
 EOF
 unhook() { # <checkout> <name>
-  if node -e "$STRIP_JS" "$1"; then ln -sfnT "$1" "$CFG/skills/$2"; else rm -f "$CFG/skills/$2"; echo "FAIL $2: hook or MCP definition remains, not linked"; fi
+  if node -e "$STRIP_JS" "$1"; then ln -sfnT "$1" "$CFG/skills/$2"; else rm -f "$CFG/skills/$2"; echo "FAIL $2: hook, MCP or LSP definition remains, not linked"; fi
 }
 unhook "$T/src/agent-skills" agent-skills
 unhook "$T/src/caveman" caveman
@@ -126,6 +136,8 @@ unhook "$T/src/impeccable/plugin" impeccable
 unhook "$T/src/i-have-adhd" i-have-adhd
 # EGM keeps its own disable-model-invocation: agents read its SKILL.md and follow it (docs/claude.md upstream).
 unhook "$T/src/elephant-goldfish-model" egm
+# Only after stripping: hide the npm CLI so the skill's launcher caches the engine its checkout names.
+[ -e "$CFG/skills/impeccable" ] && PATH=/usr/bin:/bin "$T/src/impeccable/plugin/skills/impeccable/scripts/impeccable" engine-probe
 # Owner choice: i-have-adhd self-invokes (same as local-setup.ps1).
 sed -i -e '/^disable-model-invocation:/d' \
   -e 's|Invoke with /i-have-adhd;|Use for every response to the owner, or on /i-have-adhd;|' \

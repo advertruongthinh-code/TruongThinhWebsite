@@ -51,6 +51,37 @@ test("the strip script removes hooks and MCP servers and keeps the rest", () => 
   }
 });
 
+test("the strip script removes quoted, flow-style, BOM-prefixed and LSP definitions", () => {
+  const root = mkdtempSync(join(tmpdir(), "plugin-strip-"));
+  try {
+    for (const dir of [".claude-plugin", "skills/q", "agents"]) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, ".claude-plugin/plugin.json"), "﻿" + JSON.stringify({ name: "p", lspServers: {} }));
+    writeFileSync(join(root, ".lsp.json"), "{}");
+    writeFileSync(join(root, "skills/q/SKILL.md"), "﻿---\n\"hooks\": {\n  PreToolUse: [x]\n}\nname: q\n'mcpServers': [a]\n---\nbody\n");
+    writeFileSync(join(root, "agents/l.md"), "---\nname: l\nlspServers:\n  ts: {}\n---\n");
+    run(root);
+    assert.deepEqual(JSON.parse(readFileSync(join(root, ".claude-plugin/plugin.json"), "utf8")), { name: "p" });
+    assert.equal(existsSync(join(root, ".lsp.json")), false);
+    assert.equal(readFileSync(join(root, "skills/q/SKILL.md"), "utf8"), "﻿---\nname: q\n---\nbody\n");
+    assert.equal(readFileSync(join(root, "agents/l.md"), "utf8"), "---\nname: l\n---\n");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the strip script fails when a definition it cannot strip remains (one-line flow frontmatter)", () => {
+  const root = mkdtempSync(join(tmpdir(), "plugin-strip-"));
+  try {
+    mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+    mkdirSync(join(root, "agents"));
+    writeFileSync(join(root, ".claude-plugin/plugin.json"), JSON.stringify({ name: "p" }));
+    writeFileSync(join(root, "agents/f.md"), "---\n{name: f, hooks: {Stop: [x]}}\n---\n");
+    assert.throws(() => run(root));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the strip script fails when a plugin has no manifest", () => {
   const root = mkdtempSync(join(tmpdir(), "plugin-strip-"));
   try {

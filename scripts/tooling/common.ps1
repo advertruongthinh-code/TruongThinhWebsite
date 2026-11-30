@@ -71,7 +71,7 @@ function Get-ClaudeConfigDir {
   return Join-Path $HOME ".claude"
 }
 
-# Supply-chain delay for the self-updating stack: install only releases and commits at least this old.
+# Supply-chain delay for the self-updating stack: install only package releases at least this old.
 $ToolMinAgeDays = 7
 function Get-ToolCutoff {
   return (Get-Date).ToUniversalTime().AddDays(-$ToolMinAgeDays).ToString("yyyy-MM-ddTHH:mm:ssZ")

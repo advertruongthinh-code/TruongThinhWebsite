@@ -1,5 +1,5 @@
 # Apply updates to the user-global agent stack (owner 2026-11-30: self-updating, no version pins).
-# Every package and skill commit must be at least 7 days old (Get-ToolCutoff in common.ps1).
+# Every package release must be at least 7 days old (Get-ToolCutoff in common.ps1); skills follow tooling-skills.json.
 # local-setup.ps1 registers this as the daily "TruongThinh tool update" task. Each step logs to
 # .tooling/state/update-tools.log (rotated at 1 MB) and the run continues past a failure;
 # exit 1 only when every step failed.
@@ -48,16 +48,12 @@ $python = Join-Path $pythonScripts "python.exe"
 $venvUv = Join-Path $pythonScripts "uv.exe"
 if ((Test-Path -LiteralPath $python -PathType Leaf) -and (Test-Path -LiteralPath $venvUv -PathType Leaf)) {
   # bootstrap.ps1 installs uv and Graphify into this environment; uv pip applies the age limit that pip lacks.
-  Invoke-Step "uv pip upgrade uv graphifyy" $null { & $venvUv pip install --python $python --upgrade --exclude-newer $cutoff uv "graphifyy[all]" }
+  # uv itself is updated only by bootstrap.ps1, never by this daily run.
+  Invoke-Step "uv pip upgrade graphifyy" $null { & $venvUv pip install --python $python --upgrade --exclude-newer $cutoff "graphifyy[all]" }
   # The query stamp patch edits the installed graphify package, so an upgrade must re-apply it.
   Invoke-Step "patch graphify query" $null { & (Join-Path $PSScriptRoot "patch-graphify-query.ps1") -Python $python }
 }
 $uv = Get-Command uv -ErrorAction SilentlyContinue
-if ($uv -and $uv.Source.StartsWith($pythonScripts, [System.StringComparison]::OrdinalIgnoreCase)) {
-  Write-Log "SKIP uv self update (uv was installed by pip in $pythonScripts; the step above updates it)"
-} else {
-  Invoke-Step "uv self update" "uv" { uv self update }
-}
 if ($uv) {
   # Only the uv tools this repository installs (cloud-setup.sh names the same two).
   $uvTools = uv tool list 2>$null | Out-String

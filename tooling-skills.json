@@ -1,0 +1,37 @@
+{
+  "ayghri/i-have-adhd": {
+    "adopted": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
+    "candidate": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
+    "candidate_seen": "2026-11-30"
+  },
+  "addyosmani/agent-skills": {
+    "adopted": "aeac41d4d005999432bb7312f7ff06383a91d59d",
+    "candidate": "aeac41d4d005999432bb7312f7ff06383a91d59d",
+    "candidate_seen": "2026-11-30"
+  },
+  "juliusbrussee/caveman": {
+    "adopted": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
+    "candidate": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
+    "candidate_seen": "2026-11-30"
+  },
+  "pbakaus/impeccable": {
+    "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
+    "candidate": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
+    "candidate_seen": "2026-11-30"
+  },
+  "dietrichgebert/ponytail": {
+    "adopted": "16352ac229eb08a9598dcae48fe9f2b342567d86",
+    "candidate": "16352ac229eb08a9598dcae48fe9f2b342567d86",
+    "candidate_seen": "2026-11-30"
+  },
+  "vercel-labs/skills": {
+    "adopted": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
+    "candidate": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
+    "candidate_seen": "2026-11-30"
+  },
+  "google/elephant-goldfish-model": {
+    "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
+    "candidate": "7d1b721e51448518cc9b0336465041230200dd10",
+    "candidate_seen": "2026-11-30"
+  }
+}

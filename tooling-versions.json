@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "policy": "The agent stack installs the newest releases and default-branch commits at least 7 days old and self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and mirrored in cloud-setup.sh.",
+  "policy": "The agent stack self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown), installing package releases at least 7 days old; skill plugins install the commit adopted in tooling-skills.json (skill-bump.yml adopts a default-branch HEAD after 7 days); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and skill-bump.mjs and mirrored in cloud-setup.sh.",
   "scope": {
     "global": [
       "graphify",

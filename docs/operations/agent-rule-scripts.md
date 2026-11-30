@@ -34,7 +34,7 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 | Need | Entrypoint | Boundary |
 | --- | --- | --- |
 | Clone, approved repair | `pnpm tooling:bootstrap` | Cài stack user-global, project browser. |
-| Skill Claude local | `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` | Cài skill, task update hằng ngày; `-SkillsOnly` chỉ fetch skill; cloud: `cloud-setup.sh`. |
+| Skill Claude local | `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` | Cài skill `adopted` (`tooling-skills.json`), task update hằng ngày; `-SkillsOnly` chỉ skill; cloud: `cloud-setup.sh`. |
 | Approved repair từng phần | `pwsh -NoProfile -File scripts/tooling/bootstrap.ps1 -Components Skills` | Chọn `Python`, `Node` hoặc `Skills`; không chạy full bootstrap, đổi host agent config hay cài Git hook. |
 | Graphify Linux/cloud | `scripts/tooling/invoke-graphify.sh query|path|explain ...` | Tự cài Graphify khi thiếu, refresh AST khi tree đổi. |
 | Token Cloudflare, GitHub | `pnpm token:setup`, `pnpm token:roll <tên>`, `pnpm token:list` | Chỉ chạy trên PC; tạo, đặt và liệt kê hạn token ([runbook](cms-storage-runbook.md#token-tự-động)). Agent chạy được, không đọc giá trị. |
