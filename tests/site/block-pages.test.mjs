@@ -7,6 +7,7 @@ import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { GROUP_SLUG_EN } from "../../scripts/site/lib-pure.mjs";
 import { SECTORS, renderBlockPage, renderHomeNews, renderProjectPage } from "../../scripts/site/block-pages.mjs";
+import { newsTeaser } from "../../scripts/site/blocks.mjs";
 
 const siteRoot = fileURLToPath(new URL("../../src/site/", import.meta.url));
 const templateOf = (sector) => readPageSource(`${sector}/index.html`);
@@ -104,10 +105,18 @@ test("home News strip: every post of the home set, newest first, each with group
   assert.equal((html.match(/class="home-news__item"/g) ?? []).length, set.length);
   assert.equal((html.match(/class="home-news__group"/g) ?? []).length, set.length);
   assert.equal((html.match(/class="home-news__more"/g) ?? []).length, set.length);
-  const hrefs = [...html.matchAll(/class="home-news__item" href="\/news\/([^/]+)\/"/g)].map((match) => match[1]);
   const newest = set.toSorted((left, right) => right.published.localeCompare(left.published) || left.id.localeCompare(right.id));
-  assert.deepEqual(hrefs, newest.map((post) => post.slugVi));
-  assert.ok(!html.includes(" hidden"), "the build hides nothing; CSS shows the first 3 without JavaScript");
+  // Dealt newest first into 3 cells; the first post of each cell shows, the rest wait idle and out of reach (news R4).
+  const cells = html.split('<div class="home-news__cell">').slice(1)
+    .map((cell) => [...cell.matchAll(/class="home-news__item" href="\/news\/([^/]+)\/"[^>]*?( data-idle inert)?>/g)].map(([, slug, idle]) => [slug, Boolean(idle)]));
+  assert.equal(cells.length, 3);
+  cells.forEach((cell, index) => assert.deepEqual(cell, newest.filter((_, order) => order % 3 === index).map((post, round) => [post.slugVi, round > 0])));
+  assert.ok(!html.includes(" hidden"), "the build hides nothing with display: none");
+});
+
+test("Tin khác cards share the teaser but have no cells and no idle post", () => {
+  const html = newsTeaser(news[0]);
+  assert.ok(!html.includes("data-idle") && !html.includes("inert"));
 });
 
 test("every page links to News from the hamburger menu only", () => {

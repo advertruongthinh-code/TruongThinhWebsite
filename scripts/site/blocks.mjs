@@ -52,10 +52,11 @@ export const NEWS_GROUPS = {
 // News teaser like the espaciohomedesign.com news block (home strip and "Other news" at the end of an article, news R3, R4, measured 2026-11-11):
 // small cover left, group in capitals, title, and "Read more" that fades in on hover. The whole item is one link.
 const enHrefAttr = (page, dir) => ` data-en-href="/en/${dir}/${page.slugEn}/"`;
-export const newsTeaser = (post) => {
+// idle: a home News post waiting in its cell (news R4): it keeps its place but is hidden and out of reach until the rotator shows it.
+export const newsTeaser = (post, { idle = false } = {}) => {
   const group = NEWS_GROUPS[post.group];
   return [
-    `    <a class="home-news__item" href="/news/${post.slugVi}/"${enHrefAttr(post, "news")}>`,
+    `    <a class="home-news__item" href="/news/${post.slugVi}/"${enHrefAttr(post, "news")}${idle ? " data-idle inert" : ""}>`,
     `      <span class="home-news__media">${image(post.cover)}</span>`,
     '      <span class="home-news__text">',
     `        ${localized("span", group, ' class="home-news__group"')}`,

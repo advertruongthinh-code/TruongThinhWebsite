@@ -14,7 +14,7 @@ tests:
   - tests/site/home-news-rotation.e2e.mjs
   - tests/site/home-news.test.mjs
   - tests/site/static-locales.test.mjs
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # News
@@ -121,14 +121,22 @@ và khối dưới 30px như Espacio; lề và cột như Espacio ở mọi cỡ
 `src/site/index.html`). Trang Nhà ở, Kinh doanh, Advertising và trang chi tiết công trình không có khối News. Cuối bài News vẫn
 có khối 3 bài (R3, không xào). News chỉ có trong hamburger menu, không trên navbar, không ở footer (owner duyệt 2026-10-12).
 
-Bài trên trang chủ lấy từ **set trang chủ** (owner 2026-11-29): các bài có `homeNews: true` (ô "Hiện ở trang chủ" khi đăng bài; bài không tick không vào), từ 3 tới 9 bài, dùng chung VI và EN, mọi bài trong set có EN vì mọi bài đăng đều có EN ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)); `validateHomeNews` trong `scripts/site/home-news.mjs` kiểm số bài, sai thì dừng build. Không ai sắp được thứ tự. Build ghi mọi bài trong set thành link, mới nhất trước; không có JS thì CSS chỉ hiện 3 bài đầu.
+Bài trên trang chủ lấy từ **set trang chủ** (owner 2026-11-29): các bài có `homeNews: true` (ô "Hiện ở trang chủ" khi đăng bài; bài không tick không vào), từ 3 tới 9 bài, dùng chung VI và EN, mọi bài trong set có EN vì mọi bài đăng đều có EN ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)); `validateHomeNews` trong `scripts/site/home-news.mjs` kiểm số bài, sai thì dừng build. Không ai sắp được thứ tự. Build ghi mọi bài trong set thành link, chia lần lượt vào 3 ô theo thứ tự mới nhất trước (bài thứ i vào ô i chia 3 dư); bài đầu mỗi ô hiện, bài còn lại là bài chờ (`data-idle`, `inert`): ẩn nhưng giữ chỗ, xếp chồng cùng một vùng lưới với bài đang hiện, ảnh bìa chưa tải. Lưới đặt mọi hàng `1fr`, nên mọi ô cao bằng bài cao nhất của set ở bề rộng đang xem ngay từ khung hình đầu, có JS hay không (owner 2026-12-01: trang không nhảy trên phone).
 
-`src/site/home-news.mjs` (gọi từ `motion.js` khi trang có khối, gỡ khi rời trang): mỗi lần trang chủ mount xào set thành deck, 3 bài đầu vào 3 ô. Set hơn 3 bài và không giảm chuyển động thì mỗi ô giữ bài 8 giây rồi đẩy ngang sang bài kế trong deck đang rảnh (không hiện, không đang đẩy ở ô khác); hết deck quay lại đầu deck, nên mọi bài hiện trước khi một bài lặp lại. Nhịp, sóng `0.4s` giữa các ô và đẩy ngang `0.9s` dùng chung lõi với nút Suggestion (`masonry/push-rotator.mjs`); cả ô (ảnh và chữ) đẩy, bài mới nền trắng; set 4 hoặc 5 bài thì ô chờ bài rảnh nên sóng giãn tới khoảng 1 giây. Ảnh bài mới giải mã xong mới đẩy. Chuột, focus bàn phím hoặc ngón tay trên một bài chỉ dừng ô đó (đẩy dở thì đẩy cho xong); khối ngoài viewport, tab ẩn, dialog hoặc menu mở, nút dừng hero (`motion-paused`) dừng cả khối. Không nút, không chấm. Set đúng 3 bài hoặc giảm chuyển động: chỉ xào lúc mount. Mọi ô cao bằng bài cao nhất của set ở bề rộng đang xem, nên đổi bài không làm trang nhảy.
+`src/site/home-news.mjs` (gọi từ `motion.js` khi trang có khối, gỡ khi rời trang): mỗi lần trang chủ mount xào set thành deck, 3 bài đầu vào 3 ô (dời bài giữa các ô không đổi chiều cao). Set hơn 3 bài và không giảm chuyển động thì mỗi ô giữ bài 8 giây rồi đổi sang bài kế trong deck đang rảnh (không hiện, không đang đổi ở ô khác); hết deck quay lại đầu deck, nên mọi bài hiện trước khi một bài lặp lại. Nhịp, sóng `0.4s` giữa các ô và đẩy ngang `0.9s` dùng chung lõi với nút Suggestion (`masonry/push-rotator.mjs`). Một lượt đổi là motion B (owner 2026-12-01): chỉ ảnh bìa đẩy ngang trong khung ảnh (ảnh mới vào từ mép phải, ảnh cũ lùi 35% và mờ còn 0.4, `cubic-bezier(0.76, 0, 0.24, 1)`); chữ cũ mờ đi và nhích lên 20px trong `0.3s --ease`; ảnh đẩy xong thì nhóm chữ hoa rồi tiêu đề (trễ thêm `0.1s`) nhô lên `y 60px → 0` và hiện dần trong `0.6s --ease`, cả lượt `1.6s`; "Đọc tiếp" không có motion vì chỉ hiện khi rê chuột hoặc focus, lúc đó ô đã dừng. Dừng hay tắt giữa lượt thì chữ về trạng thái cuối. Set 4 hoặc 5 bài thì ô chờ bài rảnh nên sóng giãn tới khoảng 1 giây. Ảnh bài mới giải mã xong mới đẩy. Chuột, focus bàn phím hoặc ngón tay trên một bài chỉ dừng ô đó (đổi dở thì đổi cho xong); khối ngoài viewport, tab ẩn, dialog hoặc menu mở, nút dừng hero (`motion-paused`) dừng cả khối. Không nút, không chấm: nút dừng hero là nút dừng chung của khối (owner 2026-12-01, giữ sau khi đối chiếu WCAG 2.2.2). Set đúng 3 bài hoặc giảm chuyển động: chỉ xào lúc mount.
 
 ```gherkin
 Given set trang chủ có 8 bài và trang chủ đang mở
 When chờ 8 giây
-Then ô 1 đẩy sang bài kế của deck, ô 2 trễ 0.4s, ô 3 trễ 0.8s, không bài nào ở hai ô cùng lúc, khối không đổi chiều cao
+Then ô 1 đổi sang bài kế của deck, ô 2 trễ 0.4s, ô 3 trễ 0.8s, không bài nào ở hai ô cùng lúc, khối không đổi chiều cao
+
+Given trang chủ mở trên điện thoại 320px
+When script xoay bài chưa chạy, rồi chạy xong
+Then khối News và khung ảnh bìa giữ nguyên cỡ
+
+Given một ô đến lượt đổi bài
+When lượt đổi chạy
+Then ảnh bìa đẩy ngang trong khung, chữ không trượt ngang, tiêu đề mới chỉ hiện sau khi ảnh đẩy xong
 
 Given chuột đang trên bài ở ô 2
 When qua 8 giây
@@ -169,7 +177,7 @@ Danh sách và thẻ bài: [Danh sách News](../../design-system/components/News
 | R | Test hoặc command |
 | --- | --- |
 | R2, R3 | `node --test tests/site/block-pages.test.mjs tests/site/blocks.test.mjs` (R3: tự lấy 3 bài); `node scripts/ci/suites.mjs block-pages` (thẻ lớn dính khi lăn wheel) |
-| R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, dừng từng ô khi rê chuột, giảm chuyển động) |
+| R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, chiều cao không JS bằng khi xoay ở 320 và 390, motion B, dừng từng ô khi rê chuột, giảm chuyển động); `tests/site/block-pages.test.mjs` (3 ô, bài chờ) |
 | R1, R5 | chưa có test; viết khi owner mở slice code |
 
 ## Gate còn mở

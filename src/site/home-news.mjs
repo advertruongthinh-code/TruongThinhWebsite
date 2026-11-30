@@ -1,9 +1,15 @@
-import { mountPushRotator } from "./masonry/push-rotator.mjs";
-// Home page News rotation (news R4, owner 2026-11-29): the build writes every post of the home set; this module shuffles the set
-// once per mount into a deck, shows the first 3 in 3 cells and, when the set has more than 3 posts, pushes each cell to the next
+import { EASE, DUR } from "./masonry/motion-tokens.mjs";
+import { mountPushRotator, pushSlide, PUSH_TIMING } from "./masonry/push-rotator.mjs";
+// Home page News rotation (news R4, owner 2026-11-29): the build deals every post of the home set into 3 cells; this module shuffles the
+// set once per mount into a deck, shows the first 3 in the 3 cells and, when the set has more than 3 posts, turns each cell to the next
 // free post of the deck every 8s in the suggestion wave. Hover, keyboard focus or a finger on a post pauses that cell only.
+// A turn (motion B, owner 2026-12-01): the cover pushes inside its frame; the old text fades out and lifts, then after the push the new
+// group and title rise 60px and fade in, the title 0.1s later. The cells keep their height by CSS, so nothing here measures.
 const VISIBLE = 3;
 const HOLD = 8000;
+const RISE = 60;
+const LIFT = 20;
+const TITLE_DELAY = 100;
 
 // Index of the first deck post from `start` (wrapping) that is not busy, or -1.
 export function nextFreeIndex(deck, start, busy) {
@@ -40,48 +46,39 @@ async function readyPost(post, width) {
   }
 }
 
+// Idle: hidden in its cell but keeping its place, out of reach, cover not loaded (detail.css).
+const setIdle = (post, idle) => {
+  post.toggleAttribute("data-idle", idle);
+  post.inert = idle;
+};
+
+// The animations of one turn (motion B); fill backwards only on the new text, so a cancelled turn leaves it fully shown.
+const turnAnimations = (incoming, shown) => {
+  const cover = post => post?.querySelector(".home-news__media img");
+  const { animation, pushOut } = pushSlide(cover(incoming), cover(shown), 1, "translate");
+  const out = shown?.querySelector(".home-news__text").animate(
+    [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: `0 ${-LIFT}px` }],
+    { duration: DUR.base, easing: EASE.standard, fill: "forwards" },
+  );
+  const rise = [...incoming.querySelectorAll(".home-news__group, .home-news__title")].map((line, index) => line.animate(
+    [{ opacity: 0, translate: `0 ${RISE}px` }, { opacity: 1, translate: "0 0" }],
+    { duration: DUR.hover, easing: EASE.standard, delay: PUSH_TIMING.duration + TITLE_DELAY * index, fill: "backwards" },
+  ));
+  return [animation, pushOut, out, ...rise].filter(Boolean);
+};
+
 export function mountHomeNews(section, signal) {
   const grid = section.querySelector(".home-news__grid");
-  const posts = grid ? [...grid.querySelectorAll(":scope > .home-news__item")] : [];
-  if (posts.length < VISIBLE || signal.aborted) return;
+  const cells = grid ? [...grid.querySelectorAll(":scope > .home-news__cell")] : [];
+  const posts = cells.flatMap(cell => [...cell.querySelectorAll(":scope > .home-news__item")]);
+  if (cells.length !== VISIBLE || posts.length < VISIBLE || signal.aborted) return;
   const deck = shuffle(posts);
-  const cells = deck.slice(0, VISIBLE).map((post) => {
-    const cell = document.createElement("div");
-    cell.className = "home-news__cell";
-    cell.append(post);
-    return cell;
+  posts.forEach(post => setIdle(post, true));
+  deck.slice(0, VISIBLE).forEach((post, index) => {
+    cells[index].append(post);
+    setIdle(post, false);
   });
-  deck.slice(VISIBLE).forEach(post => { post.hidden = true; });
-  grid.prepend(...cells);
   grid.dataset.rotator = "";
-
-  // Every cell keeps the height of the tallest post at the current width, so changing posts never moves the page.
-  const measure = () => {
-    const width = cells[0].getBoundingClientRect().width;
-    if (!width) return;
-    let tallest = 0;
-    for (const post of posts) {
-      const probe = post.cloneNode(true);
-      probe.querySelector("picture")?.remove();
-      probe.hidden = false;
-      probe.removeAttribute("inert");
-      probe.style.cssText = `position: absolute; visibility: hidden; width: ${width}px; transform: none;`;
-      grid.append(probe);
-      tallest = Math.max(tallest, probe.getBoundingClientRect().height);
-      probe.remove();
-    }
-    cells.forEach(cell => { cell.style.minHeight = `${Math.ceil(tallest)}px`; });
-  };
-  let measuredWidth = 0;
-  const resize = new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width === measuredWidth) return;
-    measuredWidth = entry.contentRect.width;
-    measure();
-  });
-  resize.observe(grid);
-  document.fonts?.ready.then(() => { if (!signal.aborted) measure(); });
-  window.addEventListener("languagechange", measure, { signal });
-  signal.addEventListener("abort", () => resize.disconnect(), { once: true });
   if (posts.length === VISIBLE) return;
 
   const reducedQuery = window.TruongThinhEnv?.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)");
@@ -89,15 +86,13 @@ export function mountHomeNews(section, signal) {
   // Each cell keeps the set of sources holding it (mouse, focus, touch): one leaving does not release another.
   const held = new Map(cells.map(cell => [cell, new Set()]));
   let pointer = VISIBLE;
-  const shownIn = cell => cell.querySelector(":scope > .home-news__item:not([hidden])");
+  const shownIn = cell => cell.querySelector(":scope > .home-news__item:not([data-idle])");
+  // The released post stays idle in this cell; moving a post between cells never changes a height because every row is 1fr.
   const release = (cell, post) => {
-    post.getAnimations().forEach(animation => animation.cancel());
-    post.hidden = true;
-    post.inert = false;
-    grid.append(post);
+    post.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    setIdle(post, true);
     busy.delete(post);
-    cell.classList.remove("is-pushing");
-    cell.querySelectorAll(":scope > .home-news__item").forEach(item => { item.inert = false; });
+    cell.querySelectorAll(":scope > .home-news__item:not([data-idle])").forEach(item => { item.inert = false; });
   };
   let sync = () => {};
   const hold = (cell, source, on) => {
@@ -127,16 +122,15 @@ export function mountHomeNews(section, signal) {
     },
     place: (cell, post, shown) => {
       post.dataset.rotated = "";
-      post.hidden = false;
-      cell.classList.add("is-pushing");
       cell.append(post);
+      setIdle(post, false);
       if (shown) shown.inert = true;
     },
     settle: (cell, post, shown) => {
       if (shown) release(cell, shown);
-      cell.classList.remove("is-pushing");
     },
-    // Not placed yet: the post is still hidden in the grid. Placed mid-push (motion turned off): hide it, the shown post stays.
+    animate: (cell, post, shown) => turnAnimations(post, shown),
+    // Not placed yet: the post is still idle in some cell. Placed mid-turn (motion turned off): make it idle, the shown post stays.
     discard: (cell, post) => { if (post.parentElement === cell) release(cell, post); else busy.delete(post); },
     cellPaused: cell => held.get(cell).size > 0,
     subscribe: (onChange) => { sync = onChange; },
