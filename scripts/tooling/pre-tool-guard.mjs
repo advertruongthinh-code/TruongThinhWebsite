@@ -32,7 +32,7 @@ export function verdict(payload) {
 // source before both lookups gets a reminder. Reminders only warn for now (owner 2026-11-30: nhắc trước, chặn sau 1
 // tuần); every reminder is logged to .tmp/hooks/reminders.log so the switch to blocking can be judged on real counts.
 const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
-const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files))$/;
+export const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files))$/;
 export const REVIEW_ROLES = /code-reviewer|test-engineer|security-auditor|web-performance-auditor|ponytail-review/;
 // Tools that change the session record; every other tool (Read, Grep, Bash...) skips the file entirely.
 export const RECORDED = (tool) => EDIT_TOOLS.test(tool) || tool === 'Agent' || /^mcp__(graphify|serena)__/.test(tool);
@@ -100,6 +100,28 @@ async function recordSession(payload) {
   return note;
 }
 
+// Advisor reminder (agent-rule-model-routing.md "Advisor", ops#22): a Sonnet thread editing site source or an e2e test
+// before asking the Opus advisor. Reads the thread's transcript; reminds only, like the session markers above.
+// Imported lazily: cloud-setup.sh copies this file alone, and a missing module must never break the secret guard.
+async function advisorReminder(payload) {
+  if (!EDIT_TOOLS.test(String(payload.tool_name))) return null;
+  const { ADVISOR_ZONE, advisorAudit, advisorNotes, editedFile, transcriptOf } = await import('./advisor-audit.mjs');
+  const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
+  // Repository-relative, so a src/site folder outside this repository is not the zone; Serena sends relative_path.
+  const file = repoPath(editedFile(payload.tool_input ?? {}) || null, root, payload.cwd || root);
+  if (!file || !ADVISOR_ZONE.test(file)) return null;
+  const transcript = transcriptOf(payload);
+  if (!transcript) return null;
+  const { readFileSync, mkdirSync, appendFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const notes = advisorNotes(advisorAudit(readFileSync(transcript, 'utf8'), EDIT_TOOLS), { phase: 'edit', file });
+  if (!notes.length) return null;
+  const dir = join(root, '.tmp', 'hooks');
+  mkdirSync(dir, { recursive: true });
+  appendFileSync(join(dir, 'reminders.log'), notes.map((n) => `${new Date().toISOString()}\t${payload.session_id ?? ''}\tadvisor\t${n}\n`).join(''));
+  return `Reminder: ${notes.join('; ')}.`;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
@@ -115,8 +137,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Codex (--codex, .codex/hooks.json) runs the guard on Bash only and marks a hook output with unsupported fields
     // as failed, so it gets the block above but no session record or reminder.
     // Never let the session record break a tool call: any failure here only drops the reminder.
-    const note = await recordSession(payload).catch(() => null);
+    const notes = [await recordSession(payload).catch(() => null), await advisorReminder(payload).catch(() => null)].filter(Boolean);
     // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
-    if (note) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: note } }));
+    if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: notes.join(' ') } }));
   }
 }

@@ -34,6 +34,7 @@ Owner 2026-11-30. Model của advisor chỉ là Opus hoặc Fable.
 
 - Agent tự gọi: thread Sonnet, Haiku được hỏi advisor Opus (chỉ đọc); thread Opus không tự gọi; không tự gọi advisor Fable.
 - Owner yêu cầu: thread bất kỳ model, advisor Opus hoặc Fable.
+- Kiểm: hook đọc transcript ([Hook phiên](TOOLING.md#hook-phiên)); Route có advisor thì PR thêm dòng `Advisor:` do `advisor-audit.mjs` in.
 
 ### Căn cứ số liệu
 
