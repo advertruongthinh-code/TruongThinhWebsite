@@ -142,14 +142,15 @@ test("session markers: the hook answers with a reminder in JSON and never blocks
 
 // TOOLING.md: Claude Code, Codex and Antigravity call the same guard script; Codex blocks on exit 2 and gets no reminder JSON.
 test("every agent host calls the same guard", async (t) => {
-  const { readFileSync, mkdtempSync, mkdirSync, rmSync } = await import("node:fs");
+  const { readFileSync, mkdtempSync, mkdirSync, rmSync, existsSync } = await import("node:fs");
   const { join } = await import("node:path");
   const { tmpdir } = await import("node:os");
   // Every hook `command` string of a config file that runs the guard.
   const walk = (v) => (Array.isArray(v) ? v.flatMap(walk) : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => (k === "command" ? [x] : walk(x))) : []);
   const commands = (file) => walk(JSON.parse(readFileSync(file, "utf8"))).filter((c) => /pre-tool-guard\.mjs/.test(c));
   for (const file of [".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json"]) assert.ok(commands(file).length, file);
-  assert.ok(commands(".codex/hooks.json").every((c) => c.endsWith("--codex")));
+  // Codex runs hooks in the session directory, which may be a subdirectory: the guard path starts at the git root.
+  assert.ok(commands(".codex/hooks.json").every((c) => c.endsWith("--codex") && c.includes("$(git rev-parse --show-toplevel)/scripts/tooling/")));
   const root = mkdtempSync(join(tmpdir(), "tt-codex-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const d of ["graphify-out", ".serena"]) mkdirSync(join(root, d));
@@ -158,4 +159,5 @@ test("every agent host calls the same guard", async (t) => {
   const edit = run({ session_id: "c1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "a.js") } });
   assert.equal(edit.status, 0);
   assert.equal(edit.stdout, "");
+  assert.equal(existsSync(join(root, ".tmp")), false, "Codex keeps no session record");
 });
