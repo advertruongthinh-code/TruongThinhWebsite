@@ -119,7 +119,7 @@ export function packBand(cards, band, { rankOf } = {}) {
     if (!best) return false;
     const { left, picks, ref, crop } = best;
     const picked = picks.map((pick) => ({ card: queue[pick.i], column: left + pick.k, i: pick.i }));
-    picked.slice().sort((x, y) => y.i - x.i).forEach((pick) => queue.splice(pick.i, 1));
+    picked.toSorted((x, y) => y.i - x.i).forEach((pick) => queue.splice(pick.i, 1));
     picked.forEach((pick) => putSingle(pick.card, pick.column));
     const base = cols[left + ref], h = inv(wide);
     const a = base.a + 2 * h, k = base.k + (base.n ? gap : 0) + gap * h;

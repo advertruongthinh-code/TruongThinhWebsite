@@ -214,8 +214,7 @@ function createLaneWait(item, color, flowFrame = null) {
 // (headless Chromium measured 66-110ms per 3072 WebP).
 // Returns a promise that settles once the layer is gone.
 function clearLaneWait(node, media, reduced) {
-  let done;
-  const cleared = new Promise((resolve) => { done = resolve; });
+  const { promise: cleared, resolve: done } = Promise.withResolvers();
   node.dataset.waitDone = "";
   media.style.removeProperty("visibility");
   const finish = () => {

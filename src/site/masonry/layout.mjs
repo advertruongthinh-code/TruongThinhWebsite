@@ -242,7 +242,7 @@ export function validateMasonryCards(cards, options = {}) {
         if (queue[sourceOrder]) expectedIds.push(queue[sourceOrder].id);
       }
     }
-    const rankedIds = [...cards].sort(byRank).map((card) => card.id);
+    const rankedIds = cards.toSorted(byRank).map((card) => card.id);
     if (expectedIds.some((id, index) => id !== rankedIds[index])) throw new Error("Cards do not follow the canonical rank schedule");
   }
   return cards;
@@ -867,7 +867,7 @@ function compileLayoutPhase(options = {}) {
   }).sort((a, b) => a.height - b.height || a.id.localeCompare(b.id));
   /** @param {any} state @param {Record<string, any>} [diagnostics] */
   const makeResult = (state, diagnostics = {}) => {
-    const placements = state.placements.slice().sort(comparePlacement).map((placement, index) => ({ ...placement, index }));
+    const placements = state.placements.toSorted(comparePlacement).map((placement, index) => ({ ...placement, index }));
     const totalPixelHeight = Math.max(0, ...state.columnBottoms);
     const coordinates = coordinateKey(placements);
     const coordinateHash = fnv1a32(`${datasetVersion}:${MASONRY_LAYOUT_VERSION}:${staggerMode}:${JSON.stringify(settings)}:${filter}:${layoutViewportWidth}:${columns}:${JSON.stringify(initialColumnBottoms)}:${JSON.stringify(terminalPhotoPeek)}:${continuousDetail}:${pool.map(({ id }) => id).join(",")}:${coordinates || "empty"}`).toString(16).padStart(8, "0");
