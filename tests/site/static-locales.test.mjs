@@ -61,10 +61,9 @@ test("every path gets the security headers of static-release R9", async () => {
   assert.equal(headers["X-Frame-Options"], "SAMEORIGIN");
   assert.equal(headers["Cross-Origin-Opener-Policy"], "same-origin-allow-popups");
   assert.equal(headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
-  const csp = headers["Content-Security-Policy"].split(/;\s*/);
-  assert.deepEqual(csp, ["frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'"]);
-  // The CMS editor serves this file too (scripts/cms/build-admin.mjs copies .site-output) and needs <base href="/admin/">.
-  assert.ok(!csp.some((directive) => directive.startsWith("script-src")), "script-src waits for the CMS React rewrite (ops card #16, step B1)");
+  // The CMS editor serves this file too (scripts/cms/build-admin.mjs copies .site-output) and needs <base href="/admin/">;
+  // script-src waits for the CMS React rewrite (ops card #16, step B1).
+  assert.deepEqual(headers["Content-Security-Policy"].split(/;\s*/), ["frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'"]);
 });
 
 test("demo and preview serve the localized 404 page for unknown paths", async () => {
