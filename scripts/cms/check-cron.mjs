@@ -1,6 +1,6 @@
 // Nightly dead-Cron check (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"; cms.md R6):
 // reads cronAt from the admin snapshot index with the CMS service token and exits 1 when the Cron heartbeat is older than
-// CRON_STALE_MS, so the nightly run turns red and nightly-card opens a Notion card. Paused publishing (423) is not checked.
+// CRON_STALE_MS, so the nightly run turns red and nightly-card opens a card. Paused publishing (423) is not checked.
 import { CRON_STALE_MS, cronStale } from "../../src/worker/dispatch.mjs";
 
 const env = process.env;

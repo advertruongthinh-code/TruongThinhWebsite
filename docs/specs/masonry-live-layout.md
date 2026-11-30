@@ -15,7 +15,6 @@ tests:
   - tests/site/advertising-layout-pending.e2e.mjs
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-offer-cta.e2e.mjs
-notion: https://app.notion.com/p/419332849a0e814ea474c19b061cbae2
 updated: 2026-11-29
 ---
 

@@ -1,7 +1,7 @@
 # Tài liệu Trường Thịnh
 
-Bắt đầu bằng [trang Notion Trạng thái website](https://app.notion.com/p/41f332849a0e81db8b39eeb226e20824) và card của task, rồi chọn nguồn theo việc cần làm. Git `main` giữ kiến thức
-đã chấp nhận; [Notion](operations/notion.md) chỉ giữ backlog card. Evidence của mỗi thay đổi
+Bắt đầu bằng issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)) và card của task, rồi chọn nguồn theo việc cần làm. Git `main` giữ kiến thức
+đã chấp nhận; [Issues của repo ops](operations/issue-tracking.md) chỉ giữ backlog card. Evidence của mỗi thay đổi
 nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git show <commit>:<path>`.
 
 ## Tìm theo công việc
@@ -20,7 +20,7 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 | Reference hành vi | [Nguồn tham khảo](../design-system/README.md#nguồn-tham-khảo), [Pinterest photo view](reference/pinterest-photo-view.md); không tự thành target |
 | Brief ảnh khách hàng | [Hồ sơ 12 đối tác](reference/advertising-partners.md), [sản phẩm BEINCO, Betrimex, Dừa Cửu Long](reference/advertising-client-products.md), [tham khảo thị trường 13 họ sản phẩm](reference/advertising-market-references.md) (mỗi họ một file, chỉ nạp họ cần) |
 | Gate NOT PASS còn mở | Mục "Gate còn mở" của spec sở hữu |
-| Quyết định | ADR trên Notion; quyết định đã duyệt nằm trong spec sở hữu |
+| Quyết định | ADR là issue label `adr` trong repo ops; quyết định đã duyệt nằm trong spec sở hữu |
 | Tool, agent, test | [AGENTS](../AGENTS.md), [TOOLING](operations/TOOLING.md), [tests](../tests/README.md), [bộ test CI](specs/ci-test-suites.md), [test không phụ thuộc nội dung](specs/content-independent-tests.md), [Android thật](operations/android-real-device-debugging.md), [vai kiểm tra](operations/agent-rule-verification-roles.md) |
 | Tên gọi | [Tên gọi chuẩn](terminology.md) |
 | Giấy phép bên thứ ba | [Thông báo](third-party-notices.md) |
@@ -46,7 +46,7 @@ target. Spec chỉ link contract ngoài phần của mình, không giữ bản s
 
 ## Supersession
 
-Quyết định đã duyệt đổi: ghi ADR mới trên Notion (trang ADR), sửa chính văn spec sở hữu
+Quyết định đã duyệt đổi: ghi ADR mới thành issue label `adr` trong repo ops, sửa chính văn spec sở hữu
 contract và mọi link trong cùng PR; Git history giữ bản cũ.
 Source đổi mà target đã duyệt chưa đổi: ghi phần lệch vào "Gate còn mở", không tự sửa
 yêu cầu thiết kế.

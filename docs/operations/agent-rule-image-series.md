@@ -25,7 +25,7 @@ doanh); mâu thuẫn với [Tạo ảnh](agent-rule-ad-images.md#tạo-ảnh) th
    học kiểu món, không chép màu, thiết kế, không đưa lên site.
 3. Moodboard tạo bằng ChatGPT web từ brief kèm ref, đủ chuẩn đưa lên site; lưu
    `moodboard-01.png`, `chat.md`, `record.json`; owner duyệt trước khi gen ảnh camera
-   (owner 2026-11-13). Không dùng Pinterest API hay Notion làm moodboard.
+   (owner 2026-11-13). Không dùng Pinterest API làm moodboard.
 4. Gen từng camera kèm moodboard (chỉ để theo màu, vật liệu, decor; không chép bố cục)
    và chỉ những ref hợp góc đó (ví dụ ref cửa sổ bếp cho camera thấy bếp).
 

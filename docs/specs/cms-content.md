@@ -6,7 +6,6 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-notion: https://app.notion.com/p/419332849a0e816388dbd2395acd97d4
 updated: 2026-11-29
 ---
 

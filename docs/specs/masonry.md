@@ -10,7 +10,6 @@ tests:
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
-notion: none
 updated: 2026-11-16
 ---
 

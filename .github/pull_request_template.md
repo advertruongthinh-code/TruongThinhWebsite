@@ -1,4 +1,4 @@
-Card: <link card Notion của việc này; bắt buộc, qa-docs kiểm>
+Card: <link issue của việc này trong TruongThinhWebsite-ops; bắt buộc, qa-docs kiểm>
 
 Before:
 

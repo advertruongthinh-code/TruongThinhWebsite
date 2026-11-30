@@ -21,7 +21,6 @@ tests:
   - tests/site/hero-slideshow.test.mjs
   - tests/site/hero-motion.e2e.mjs
   - tests/site/home-projects.test.mjs
-notion: https://app.notion.com/p/3ef332849a0e81f3ad86f1fd913afab7
 updated: 2026-11-12
 ---
 

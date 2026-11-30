@@ -11,7 +11,6 @@ tests:
   - tests/worker/auth.test.mjs
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
-notion: https://app.notion.com/p/3e8332849a0e816eb46ece5834b67178
 updated: 2026-11-29
 ---
 
@@ -27,7 +26,7 @@ giới, quyền, trạng thái, lệnh admin, xuất bản, xem trước; kiểu
 ## Bối cảnh và phương án
 
 Bản tĩnh chạy trên demo; phát hành chính thức trên `truongthinhads.vn` cần xong phase này (owner 2026-10-18). CMS chạy hoàn toàn bằng code cố định: không lệnh admin, Cron hay workflow nào của CMS gọi AI hay AI agent, cùng dữ liệu vào thì cùng kết quả (owner 2026-11-22, thay câu "AI agent của CMS" ngày 2026-10-18). Chỗ duy nhất trên đường dựng có gọi model là `pnpm search:index` tính vector tìm kiếm ([nội dung CMS R9](cms-content.md#r9-tìm-kiếm-ngữ-nghĩa)); lỗi ở đó không chặn deploy.
-Kiến trúc xuất bản tĩnh owner duyệt 2026-11-15 ([ADR trên Notion](https://app.notion.com/p/3e8332849a0e816eb46ece5834b67178)).
+Kiến trúc xuất bản tĩnh owner duyệt 2026-11-15.
 Quyết định owner trước đây vẫn giữ:
 
 - Media gốc (owner 2026-10-03): giữ gốc ở storage private, public chỉ dùng biến thể cùng chuẩn site tĩnh
@@ -174,7 +173,7 @@ Then trả 415, không phiên bản nào được tạo
 
 ### R6. Xuất bản và rollback
 
-Lần lưu `published` không tự gọi GitHub: nó đánh dấu cần dựng trong cùng batch ghi, và Cron mỗi phút của admin Worker gọi `workflow_dispatch` của `ci.yml` trên `main` nhiều nhất một lần khi có dấu mới (`ci.yml` gọi `Deploy demo`, workflow này chỉ có `workflow_call`), nên nhiều lần lưu trong một phút thành một lần dựng và staging chậm thêm tối đa khoảng một phút (owner 2026-11-23: "Giữ Free, tối ưu lệnh lưu", "CMS không cần cập nhật ngay nội dung trên site"; để CPU lệnh lưu dưới hạn Workers Free). Cron chết (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"): mỗi phút Cron ghi `cron_at`; quá 5 phút thì lần lưu `published` và lần mở trang trạng thái tự gọi dựng, trang trạng thái cảnh báo, và lượt CI đêm đỏ (job `cms-cron`) nên có card Notion.
+Lần lưu `published` không tự gọi GitHub: nó đánh dấu cần dựng trong cùng batch ghi, và Cron mỗi phút của admin Worker gọi `workflow_dispatch` của `ci.yml` trên `main` nhiều nhất một lần khi có dấu mới (`ci.yml` gọi `Deploy demo`, workflow này chỉ có `workflow_call`), nên nhiều lần lưu trong một phút thành một lần dựng và staging chậm thêm tối đa khoảng một phút (owner 2026-11-23: "Giữ Free, tối ưu lệnh lưu", "CMS không cần cập nhật ngay nội dung trên site"; để CPU lệnh lưu dưới hạn Workers Free). Cron chết (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"): mỗi phút Cron ghi `cron_at`; quá 5 phút thì lần lưu `published` và lần mở trang trạng thái tự gọi dựng, trang trạng thái cảnh báo, và lượt CI đêm đỏ (job `cms-cron`) nên có issue trong repo ops.
 Gọi lỗi thì thử lại 3 lần rồi gọi lại mỗi 5 phút, trong lúc đó admin hiện "site chậm hơn lần lưu cuối" (so thời điểm deploy cuối với lần lưu cuối) kèm nút "dựng lại". Không
 có hàng đợi riêng: nhóm `concurrency` của `ci.yml` và `Deploy demo` giữ một run chạy và một run chờ, run chờ mới thay run
 chờ cũ, và job deploy lấy bản chụp lúc bắt đầu, nên lưu dồn dập được gom (hành vi dự kiến, kiểm ở slice Publishing).

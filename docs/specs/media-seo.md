@@ -6,7 +6,6 @@ tests:
   - tests/site/media-seo.test.mjs
   - tests/site/site-media-card-contract.test.mjs
   - tests/site/advertising-products-lifecycle.test.mjs
-notion: https://app.notion.com/p/3ef332849a0e81978563c89bcb5d1ffc
 updated: 2026-11-29
 ---
 

@@ -1,7 +1,7 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blockLines, cardClaimErrors, cardId, cardLevel, parentIds, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -89,24 +89,39 @@ test("application source needs a Design or Mức 0 line", () => {
   assert.equal(designLineErrors(["src/search/index.mjs"], "").length, 1);
   assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: <lý do>").length, 1);
   assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: sửa lỗi chính tả").length, 0);
-  assert.equal(designLineErrors(["src/worker/a.mjs"], "Design: https://app.notion.com/p/abc").length, 0);
+  assert.equal(designLineErrors(["src/worker/a.mjs"], "Design: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/3").length, 0);
 });
 
 test("one PR per card: another open PR with the same card fails", () => {
-  const body = "x\nCard: https://app.notion.com/p/41f332849a0e81db9d01c30d47251df6?pvs=4\n";
-  assert.equal(cardId(body), "41f332849a0e81db9d01c30d47251df6");
+  const ops = "https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues";
+  const body = `x\nCard: ${ops}/41#issuecomment-1\n`;
+  assert.equal(cardId(body), "41");
   assert.equal(cardId("Card: chờ tạo"), null);
-  const open = [{ number: 5, body }, { number: 7, body: "Card: https://www.notion.so/Name-41f332849a0e81db9d01c30d47251df6" }, { number: 8, body: "Card: chờ tạo" }];
+  assert.equal(cardId("Card: https://github.com/someone/else/issues/41"), null, "only issues of the ops repository are cards");
+  assert.equal(cardId(`Card: ${ops}/411`), "411", "41 is not a prefix of 411");
+  // The PR body may still say chờ tạo while a later commit message carries the real link.
+  const backfilled = `Card: chờ tạo\nx\nCard: ${ops}/7`;
+  assert.equal(cardId(backfilled), "7", "a real link wins over an earlier chờ tạo");
+  assert.equal(sameCardErrors(5, backfilled, [{ number: 6, body: `Card: ${ops}/7` }]).length, 1);
+  assert.equal(sameCardErrors(6, `Card: ${ops}/7`, [{ number: 5, body: backfilled }]).length, 1);
+  const open = [{ number: 5, body }, { number: 7, body: `Card: ${ops}/41` }, { number: 8, body: "Card: chờ tạo" }, { number: 9, body: `Card: ${ops}/411` }];
   assert.deepEqual(sameCardErrors(5, body, open).map((e) => e.split(": ")[1].split(" ")[0]), ["#7"]);
   assert.equal(sameCardErrors(8, "Card: chờ tạo", open).length, 0);
 });
 
-test("card claim needs In progress (or Done) and an Agent", () => {
-  const page = (status, agent) => ({ properties: { Status: { status: { name: status } }, Agent: { rich_text: agent ? [{ plain_text: agent }] : [] } } });
-  assert.equal(cardClaimErrors(page("In progress", "Claude thread X")).length, 0);
-  assert.equal(cardClaimErrors(page("Done", "Claude thread X")).length, 0);
-  assert.equal(cardClaimErrors(page("Not started", "Claude thread X")).length, 1);
-  assert.equal(cardClaimErrors(page("In progress", "")).length, 1);
+test("card claim needs status:in-progress (or a closed issue) and an Agent line", () => {
+  const issue = (state, label, agent) => ({ state, labels: label ? [{ name: label }] : [], body: agent ? `Mục tiêu: x\nAgent: ${agent}\n` : "Mục tiêu: x" });
+  assert.equal(cardClaimErrors(issue("open", "status:in-progress", "Claude thread X")).length, 0);
+  assert.equal(cardClaimErrors(issue("closed", null, "Claude thread X")).length, 0);
+  assert.equal(cardClaimErrors(issue("open", "status:up-next", "Claude thread X")).length, 1);
+  assert.equal(cardClaimErrors(issue("open", null, "Claude thread X")).length, 1);
+  assert.equal(cardClaimErrors(issue("open", "status:in-progress", "")).length, 1);
+  assert.equal(cardClaimErrors(issue("open", "status:in-progress", "<thread>")).length, 1, "a template placeholder is not a claim");
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "completed", labels: [], body: "Agent: X" }).length, 0);
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "not_planned", labels: [], body: "Agent: X" }).length, 1, "a dropped card is not a claim");
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "duplicate", labels: [], body: "Agent: X" }).length, 1, "a merged card is not a claim");
+  assert.equal(cardClaimErrors({ state: "open", labels: ["status:in-progress"], body: "Mục tiêu: x\r\nAgent: Claude thread X\r\n" }).length, 0, "CRLF body");
+  assert.equal(cardClaimErrors({ state: "open", labels: ["status:blocked", "status:in-progress"], body: "Agent: X" }).length, 1, "two status labels are not a clean claim");
 });
 
 test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting an assertion needs the owner's words", () => {
@@ -132,7 +147,7 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   const reindented = { file: "tests/a.test.mjs", removed: ["  assert.equal(a, 1);"], added: ["      assert.equal(a, 1);"] };
   assert.deepEqual(ownerLockErrors([reindented], ""), []);
   // Files outside docs/specs and tests are not checked.
-  assert.deepEqual(ownerLockErrors([{ file: "docs/operations/notion.md", removed: ["Một câu (owner 2026-11-13)."], added: [] }], ""), []);
+  assert.deepEqual(ownerLockErrors([{ file: "docs/operations/issue-tracking.md", removed: ["Một câu (owner 2026-11-13)."], added: [] }], ""), []);
 });
 
 test("unified diff with -U0 splits into removed and added lines", () => {
@@ -171,24 +186,23 @@ test("tier line: missing or below the floor or the card's Plan level fails", () 
   assert.deepEqual(tierLineErrors(1, "Kiểm độc lập: tầng 2, vai 1-5, https://x"), []);
   assert.match(tierLineErrors(3, "Kiểm độc lập: tầng 1, vai 1")[0], /at least tầng 3/);
   assert.match(tierLineErrors(0, "Kiểm độc lập: tầng 0 - chỉ docs", 2)[0], /Plan level is 2/);
-  assert.equal(cardLevel({ properties: { "Plan level": { select: { name: "3" } } } }), 3);
-  assert.equal(cardLevel({ properties: { "Plan level": { select: null } } }), 0);
+  assert.equal(cardLevel({ labels: [{ name: "status:in-progress" }, { name: "tier:3" }] }), 3);
+  assert.equal(cardLevel({ labels: [] }), 0);
+  assert.equal(cardLevel({ labels: [{ name: "tier:1" }, { name: "tier:3" }] }), 3, "two tier labels count the higher");
   assert.equal(cardLevel(null), 0);
 });
 
-test("card plan: needs a Plan heading with to-dos and an approval line with a link", () => {
-  const block = (type, text, href = null) => ({ type, [type]: { rich_text: [{ plain_text: text, href }] } });
-  const good = blockLines([
-    block("paragraph", "Mục tiêu: x"),
-    block("heading_2", "Plan"),
-    block("to_do", "B1"),
-    block("paragraph", "Plan đã duyệt: tin owner", "https://claude.ai/code/project/x?thread=y"),
-  ]);
+test("card plan: needs a Plan heading with task-list steps and an approval line with a link", () => {
+  const good = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n- [x] B2\n\nPlan đã duyệt: https://claude.ai/code/project/x?thread=y\n";
   assert.deepEqual(planErrors(good), []);
-  assert.deepEqual(planErrors(blockLines([block("heading_2", "Plan"), block("to_do", "B1"), block("paragraph", "Plan đã duyệt: https://claude.ai/x")])), []);
-  assert.equal(planErrors(blockLines([block("to_do", "B1"), block("heading_2", "Plan"), block("paragraph", "Plan đã duyệt: https://x")])).length, 1, "to-do before the heading");
-  assert.equal(planErrors(blockLines([block("heading_2", "Plan"), block("to_do", "B1"), block("paragraph", "Plan đã duyệt: chờ")])).length, 1, "approval without link");
-  assert.equal(planErrors([]).length, 2);
-  assert.deepEqual(parentIds({ properties: { "Parent item": { relation: [{ id: "4213-3284" }] } } }), ["42133284"]);
-  assert.deepEqual(parentIds({}), []);
+  assert.deepEqual(planErrors("### Plan\r\n* [X] B1\r\nPlan đã duyệt: https://claude.ai/x"), [], "CRLF bodies from the web editor");
+  assert.equal(planErrors("- [ ] B1\n## Plan\nPlan đã duyệt: https://x").length, 1, "step before the heading");
+  assert.equal(planErrors("## Plan\n- [ ] B1\nPlan đã duyệt: chờ").length, 1, "approval without link");
+  assert.equal(planErrors("## Planning\n- [ ] B1\nPlan đã duyệt: https://x").length, 1, "the heading is exactly Plan");
+  assert.equal(planErrors("## Plan\n\n## Ghi chú\n- [ ] note\nPlan đã duyệt: https://x").length, 1, "a step under a later heading is not a plan step");
+  assert.equal(planErrors("## Plan\n```\n- [ ] example\n```\nPlan đã duyệt: https://x").length, 1, "a step inside a code fence is not a plan step");
+  assert.equal(planErrors("").length, 2);
+  assert.equal(planErrors(null).length, 2);
+  assert.equal(openSteps(good), 1);
+  assert.equal(openSteps(null), 0);
 });

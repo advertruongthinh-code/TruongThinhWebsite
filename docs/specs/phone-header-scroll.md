@@ -4,7 +4,6 @@ status: live
 source: []
 tests:
   - tests/site/phone-header-scroll.e2e.mjs
-notion: none
 updated: 2026-11-29
 ---
 

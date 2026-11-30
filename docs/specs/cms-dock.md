@@ -5,7 +5,6 @@ source:
   - src/admin/dock-tools.js
 tests:
   - tests/admin/editor.e2e.mjs
-notion: https://app.notion.com/p/426332849a0e81b7ae1efd14b5b9b18f
 updated: 2026-11-28
 ---
 

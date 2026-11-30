@@ -5,7 +5,6 @@ source: []
 tests:
   - tests/site/logo-route-crossfade.e2e.mjs
   - tests/site/brand-mark-flip.e2e.mjs
-notion: none
 updated: 2026-11-15
 ---
 

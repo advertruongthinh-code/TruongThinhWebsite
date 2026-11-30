@@ -12,7 +12,6 @@ tests:
   - tests/tooling/fetch-snapshot.test.mjs
   - tests/tooling/deploy-marker.test.mjs
   - tests/worker/schema.test.mjs
-notion: https://app.notion.com/p/420332849a0e81c9adfcf363d96fcde5
 updated: 2026-11-29
 ---
 

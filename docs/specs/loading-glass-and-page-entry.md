@@ -12,7 +12,6 @@ tests:
   - tests/site/advertising-detached-cards.e2e.mjs
   - tests/site/advertising-media-edge.e2e.mjs
   - tests/site/primary-flow-zoom-blur.e2e.mjs
-notion: https://app.notion.com/p/3e9332849a0e814995c2fbb2e5393803
 updated: 2026-11-13
 ---
 

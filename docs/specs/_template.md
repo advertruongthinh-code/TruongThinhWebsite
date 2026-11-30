@@ -5,7 +5,6 @@ source:
   - <glob file source spec này sở hữu, ví dụ src/site/about/**>
 tests:
   - <file test chứng minh hành vi>
-notion: none
 updated: YYYY-MM-DD
 ---
 

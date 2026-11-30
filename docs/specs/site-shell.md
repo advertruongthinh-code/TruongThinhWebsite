@@ -25,7 +25,6 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-notion: https://app.notion.com/p/3ef332849a0e8100bbd1e62ad5229067
 updated: 2026-11-30
 ---
 

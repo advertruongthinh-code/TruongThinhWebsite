@@ -19,7 +19,6 @@ tests:
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs
   - tests/site/advertising-photo-header.e2e.mjs
-notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
 updated: 2026-11-23
 ---
 
@@ -279,7 +278,7 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. `CASE=<tên>` chạ
 
 ## Gate còn mở
 
-Gate thiết bị theo card [kiểm thiết bị](https://app.notion.com/p/3ef332849a0e8100bbd1e62ad5229067).
+Gate thiết bị theo card kiểm thiết bị trong repo ops.
 
 - Landscape VI `Y=2` trên emulator FAIL, phone thật `Y=0`, owner giữ FAIL kèm ghi chú; 17 ca ép viewport desktop 1010 đến 1569px lên phone FAIL, chưa
   kết luận, cần đối chiếu Chromium PC, cùng [shell](site-shell.md#gate-còn-mở). Máy PC.

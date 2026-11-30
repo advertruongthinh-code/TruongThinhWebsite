@@ -41,7 +41,7 @@ public.
 Phát hành chính thức trên `truongthinhads.vn` chỉ sau phase 2, khi admin và nhân viên CRUD được nội dung
 (owner 2026-10-18); bản tĩnh vẫn là fallback và rollback.
 
-Việc còn mở của phase 1 (owner kiểm nhận giao diện, fact chưa xác minh) được [trang Notion Trạng thái website](https://app.notion.com/p/41f332849a0e81db8b39eeb226e20824) theo dõi; không lặp lại ở đây.
+Việc còn mở của phase 1 (owner kiểm nhận giao diện, fact chưa xác minh) được issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)) theo dõi; không lặp lại ở đây.
 
 ## Điều kiện chuyển sang phase 2
 

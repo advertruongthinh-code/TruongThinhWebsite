@@ -7,7 +7,6 @@ tests:
   - tests/site/hero-text-shadow.e2e.mjs
   - tests/site/text-mask-hidden.e2e.mjs
   - tests/site/orphan-words.e2e.mjs
-notion: https://app.notion.com/p/3fd332849a0e81bfac09f20245186976
 updated: 2026-11-23
 ---
 

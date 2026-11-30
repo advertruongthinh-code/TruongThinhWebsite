@@ -5,7 +5,6 @@ source:
   - src/site/privacy/**
 tests:
   - tests/site/static-locales.test.mjs
-notion: https://app.notion.com/p/427332849a0e812d9375c375cf089eb3
 updated: 2026-11-29
 ---
 

@@ -8,7 +8,6 @@ tests:
   - tests/site/detail-view.e2e.mjs
   - tests/site/advertising-photo-transitions.e2e.mjs
   - tests/site/advertising-viewer-stale-image.e2e.mjs
-notion: https://app.notion.com/p/3f0332849a0e8178be65cd68d4de4b43
 updated: 2026-11-24
 ---
 
