@@ -33,7 +33,7 @@ function frame(layoutViewportWidth) {
 
 function result(f, placed, columnBottoms, { layoutViewportWidth, filter, settings, source, hash = true }) {
   const placementOrder = placed.map((placement) => placement.card.id);
-  const placements = placed.slice().sort(comparePlacement).map(({ natural, ...placement }, index) => ({ ...placement, index }));
+  const placements = placed.toSorted(comparePlacement).map(({ natural, ...placement }, index) => ({ ...placement, index }));
   const totalPixelHeight = Math.max(0, ...columnBottoms);
   // The packer's candidate scoring only reads placements; the coordinate string and hash are most of a replay's cost.
   const coordinateHash = hash && fnv1a32(`${MASONRY_LAYOUT_VERSION}:${source}:${filter}:${layoutViewportWidth}:${f.columns}:${placementOrder.join(",")}:${coordinateKey(placements) || "empty"}`).toString(16).padStart(8, "0");

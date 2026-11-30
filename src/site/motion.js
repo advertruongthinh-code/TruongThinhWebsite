@@ -2125,9 +2125,7 @@
   const closeMenu = (restoreFocus = true) => {
     if (!dialog.open) return Promise.resolve();
     if (menuClosePromise) return menuClosePromise;
-    menuClosePromise = new Promise((resolve) => {
-      resolveMenuClose = resolve;
-    });
+    ({ promise: menuClosePromise, resolve: resolveMenuClose } = Promise.withResolvers());
     document.body.classList.remove("menu-open");
     dialog.classList.remove("is-active");
     openButton.setAttribute("aria-expanded", "false");
