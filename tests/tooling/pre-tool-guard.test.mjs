@@ -84,6 +84,28 @@ test("session markers: a source edit before Graphify and Serena gets a reminder,
   // Without graphify-out/ and .serena/ (cloud, fresh clone) there is nothing to remind.
   assert.equal(sessionNote(edit, {}, { ...ctx, exists: () => false }), null);
   assert.equal(repoPath("./src/a.js", root), "src/a.js");
+  // Relative paths resolve against the payload cwd; drive-letter and directory case do not matter.
+  assert.equal(repoPath("a.js", root, "E:/repo/src/site"), "src/site/a.js");
+  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/REPO/SRC/site/a.js" } }, {}, ctx));
+});
+
+test("Serena paths pass through the secret check", () => {
+  assert.ok(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: ".env" } }));
+});
+
+test("session markers: a corrupt record is replaced, and read-only tools never touch it", async (t) => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  assert.equal(run({ session_id: "s2", tool_name: "Read", tool_input: { file_path: join(root, "a.txt") } }).status, 0);
+  assert.equal(existsSync(join(root, ".tmp")), false, "Read writes nothing");
+  mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
+  writeFileSync(join(root, ".tmp", "hooks", "s2.json"), "null");
+  run({ session_id: "s2", tool_name: "mcp__graphify__query_graph", tool_input: {} });
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { graphify: true });
 });
 
 test("session markers: an independent reviewer records the commit it saw", async () => {
@@ -107,7 +129,8 @@ test("session markers: the hook answers with a reminder in JSON and never blocks
   const edit = run({ session_id: "s1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
   assert.equal(edit.status, 0);
   const out = JSON.parse(edit.stdout).hookSpecificOutput;
-  assert.equal(out.permissionDecision, "allow");
+  // "allow" would skip the owner's permission prompt; the reminder only adds context (PR #1207 review).
+  assert.equal(out.permissionDecision, undefined);
   assert.match(out.additionalContext, /Graphify/);
   assert.match(readFileSync(join(root, ".tmp", "hooks", "reminders.log"), "utf8"), /\ts1\tsource-lookup\t/);
   run({ session_id: "s1", tool_name: "mcp__graphify__query_graph", tool_input: {} });
