@@ -40,13 +40,15 @@ const startWorker = () => {
     { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
   worker.on("exit", (code, signal) => { workerExit = `exit ${code ?? signal}`; });
 };
+// On POSIX the whole process group is killed even after the pnpm leader exited: wrangler and workerd can outlive it and hold
+// the port. Cleanup never throws, so it cannot hide the test's own error.
 const stopWorker = () => {
-  if (!worker || workerExit) return;
+  if (!worker || (process.platform === "win32" && workerExit)) return;
   try {
     if (process.platform === "win32") worker.kill();
     else process.kill(-worker.pid);
   } catch (error) {
-    if (error.code !== "ESRCH") throw error; // already gone
+    if (error.code !== "ESRCH") console.error(`[editor.e2e] could not stop the local Worker: ${error.message}`);
   }
 };
 for (let attempt = 1; ; attempt++) {
