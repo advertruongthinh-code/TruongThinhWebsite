@@ -30,9 +30,12 @@ test("every command-running tool passes through the guard", async () => {
   for (const tool of ["Bash", "PowerShell", "mcp__terminal__run_in_terminal", "Read", "Edit", "Write", "Grep"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
   }
-  // The cloud setup writes the same hook into ~/.claude/settings.json; both matchers stay identical.
-  const cloud = readFileSync("scripts/tooling/cloud-setup.sh", "utf8").match(/PreToolUse\.push\(\{ matcher: "([^"]+)"/)?.[1];
-  assert.equal(cloud, guards[0].matcher);
+  // The cloud setup writes the same hooks into ~/.claude/settings.json; the matchers stay identical.
+  const cloud = [...readFileSync("scripts/tooling/cloud-setup.sh", "utf8").matchAll(/PreToolUse\.push\(\{ matcher: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(cloud, guards.map((g) => g.matcher));
+  for (const tool of ["MultiEdit", "Agent", "mcp__graphify__query_graph", "mcp__serena__find_symbol"]) {
+    assert.ok(matchers.some((m) => m.test(tool)), tool);
+  }
   assert.ok(verdict({ tool_name: "PowerShell", tool_input: { command: "Get-Content .env" } }));
   assert.ok(verdict({ tool_name: "mcp__terminal__run_in_terminal", tool_input: { command: "git push --force" } }));
 });
@@ -53,4 +56,86 @@ test("answers each host in its own format", () => {
   assert.equal(run({ tool_name: "Bash", tool_input: { command: "ls" } }).status, 0);
   const agy = run({ toolCall: { args: { CommandLine: "git reset --hard" } } });
   assert.equal(JSON.parse(agy.stdout).decision, "deny");
+});
+
+// TOOLING.md "Hook phiên" (owner 2026-11-30, Mức 4): the guard records Graphify, Serena and reviewer calls per session
+// and reminds, without blocking, when site or CMS source is edited before both lookups.
+test("session markers: a source edit before Graphify and Serena gets a reminder, after both it does not", async () => {
+  const { sessionNote, repoPath } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const root = "E:/repo";
+  const ctx = { root, exists: () => true, head: () => "abc" };
+  const edit = { tool_name: "Edit", tool_input: { file_path: String.raw`e:\repo\src\site\a.js` } };
+  const state = {};
+  assert.match(sessionNote(edit, state, ctx), /Graphify.*Serena/);
+  sessionNote({ tool_name: "mcp__graphify__query_graph", tool_input: {} }, state, ctx);
+  assert.match(sessionNote(edit, state, ctx), /Serena/);
+  assert.doesNotMatch(sessionNote(edit, state, ctx), /Graphify/);
+  sessionNote({ tool_name: "mcp__serena__find_symbol", tool_input: {} }, state, ctx);
+  assert.equal(sessionNote(edit, state, ctx), null);
+  assert.equal(state.sourceEdits, 4);
+  // A Serena edit tool is an edit, not a lookup.
+  const fresh = {};
+  assert.ok(sessionNote({ tool_name: "mcp__serena__replace_symbol_body", tool_input: { relative_path: "src/admin/b.js" } }, fresh, ctx));
+  assert.equal(fresh.serena, undefined);
+  // Docs, tests and files outside the repository are not source.
+  for (const file of ["e:/repo/docs/x.md", "e:/repo/tests/site/a.e2e.mjs", "C:/other/src/a.js", "e:/repo/src/site/assets/a.webp"]) {
+    assert.equal(sessionNote({ tool_name: "Write", tool_input: { file_path: file } }, {}, ctx), null, file);
+  }
+  // Without graphify-out/ and .serena/ (cloud, fresh clone) there is nothing to remind.
+  assert.equal(sessionNote(edit, {}, { ...ctx, exists: () => false }), null);
+  assert.equal(repoPath("./src/a.js", root), "src/a.js");
+  // Relative paths resolve against the payload cwd; drive-letter and directory case do not matter.
+  assert.equal(repoPath("a.js", root, "E:/repo/src/site"), "src/site/a.js");
+  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/REPO/SRC/site/a.js" } }, {}, ctx));
+});
+
+test("Serena paths pass through the secret check", () => {
+  assert.ok(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: ".env" } }));
+});
+
+test("session markers: a corrupt record is replaced, and read-only tools never touch it", async (t) => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  assert.equal(run({ session_id: "s2", tool_name: "Read", tool_input: { file_path: join(root, "a.txt") } }).status, 0);
+  assert.equal(existsSync(join(root, ".tmp")), false, "Read writes nothing");
+  mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
+  writeFileSync(join(root, ".tmp", "hooks", "s2.json"), "null");
+  run({ session_id: "s2", tool_name: "mcp__graphify__query_graph", tool_input: {} });
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { graphify: true });
+});
+
+test("session markers: an independent reviewer records the commit it saw", async () => {
+  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const state = {};
+  const ctx = { root: "/r", exists: () => true, head: () => "abc" };
+  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "agent-skills:code-reviewer" } }, state, ctx);
+  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore" } }, state, ctx);
+  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "test-engineer" } }, state, ctx);
+  assert.deepEqual(state.reviews, ["abc"]);
+});
+
+test("session markers: the hook answers with a reminder in JSON and never blocks", async (t) => {
+  const { mkdtempSync, mkdirSync, rmSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const d of ["graphify-out", ".serena"]) mkdirSync(join(root, d));
+  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  const edit = run({ session_id: "s1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
+  assert.equal(edit.status, 0);
+  const out = JSON.parse(edit.stdout).hookSpecificOutput;
+  // "allow" would skip the owner's permission prompt; the reminder only adds context (PR #1207 review).
+  assert.equal(out.permissionDecision, undefined);
+  assert.match(out.additionalContext, /Graphify/);
+  assert.match(readFileSync(join(root, ".tmp", "hooks", "reminders.log"), "utf8"), /\ts1\tsource-lookup\t/);
+  run({ session_id: "s1", tool_name: "mcp__graphify__query_graph", tool_input: {} });
+  run({ session_id: "s1", tool_name: "mcp__serena__find_symbol", tool_input: {} });
+  const again = run({ session_id: "s1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
+  assert.equal(again.status, 0);
+  assert.equal(again.stdout, "");
 });

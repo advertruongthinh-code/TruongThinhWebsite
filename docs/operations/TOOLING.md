@@ -8,7 +8,7 @@ mọi workspace. Pin canonical: `tooling-versions.json`.
 
 - [Scripts map](agent-rule-scripts.md) là canonical ownership/fallback. Rule chỉ nêu trigger/boundary.
 - Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git `pre-commit`/`pre-push` chạy `claude -p /ponytail-review` mức ultra, read-only trên diff code (bỏ qua `*.md`), chặn khi đề xuất cắt hơn 20 dòng hoặc review lỗi. Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
-- Agent hook duy nhất là secret guard `scripts/tooling/pre-tool-guard.mjs` (owner 2026-11-21): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Guard là lớp phụ; check secret của `qa:docs` mới là gate. Codex giữ `features.hooks = false`. Skill đến từ plugin pin ở user scope (cloud: `cloud-setup.sh`, local: `local-setup.ps1`), repo không vendor skill; không persona, MCP definition project-local. Không tạo/sửa hook, helper ngoài approved tooling repair.
+- Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; thêm [hook phiên](#hook-phiên) owner 2026-11-30, Mức 4): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Guard là lớp phụ; check secret của `qa:docs` mới là gate. Codex giữ `features.hooks = false`. Skill đến từ plugin pin ở user scope (cloud: `cloud-setup.sh`, local: `local-setup.ps1`), repo không vendor skill; không persona, MCP definition project-local. Không tạo/sửa hook, helper ngoài approved tooling repair.
 
 ## Pin
 
@@ -122,6 +122,16 @@ Không cài, có lý do:
 
 Kiểm tra trong session mới: `/opt/agent-tools/setup.log` có dòng `OK`/`FAIL`;
 `claude plugin list` liệt kê sáu plugin `@skills-dir`. Script đổi thì owner dán lại vào environment.
+
+## Hook phiên
+
+Owner 2026-11-30 (Mức 4, plan ops#9): guard ghi theo phiên vào `.tmp/hooks/<session_id>.json` khi agent gọi
+`mcp__graphify__*`, `mcp__serena__*` (tra cứu, không tính lệnh sửa của Serena) và `Agent` với vai review
+(`code-reviewer`, `test-engineer`, `security-auditor`, `web-performance-auditor`, `ponytail-review`; ghi commit HEAD lúc gọi).
+Sửa source `src/**/*.{js,mjs,cjs,ts,tsx,css,html}` khi phiên chưa tra cả Graphify lẫn Serena: guard cho qua và nhắc
+agent qua `additionalContext`. Thiếu `graphify-out/` hay `.serena/` thì không nhắc phần đó. Tuần đầu chỉ nhắc (owner
+2026-11-30: nhắc trước, chặn sau 1 tuần); mỗi lần nhắc ghi `.tmp/hooks/reminders.log` để đếm báo nhầm trước khi
+chuyển sang chặn (ops#9 PR3f). Lỗi khi ghi phiên chỉ bỏ lời nhắc, không chặn tool.
 
 ## Git hook trên app desktop
 
