@@ -5,7 +5,7 @@ và [OpenAI, Codex](#openai-codex).
 
 ## Claude
 
-Owner duyệt 2026-10-15, thêm provider kie.ai 2026-10-19, cập nhật họ model 2026-11-13, lấy lại số đo và chặn Fable 2026-11-30. Điều phối đặt model, effort và provider cho mọi thread, ghi kèm lý do một dòng trong brief. Luôn ghi effort rõ, không dựa mặc định (mặc định khác nhau giữa Claude Code và API). Subagent dùng mặc định Claude Code, không rule riêng.
+Owner duyệt 2026-10-15, cập nhật họ model 2026-11-13, lấy lại số đo, chặn Fable và bỏ chế độ kie.ai riêng 2026-11-30. Điều phối đặt model và effort cho mọi thread, ghi kèm lý do một dòng trong brief. Luôn ghi effort rõ, không dựa mặc định (mặc định khác nhau giữa Claude Code và API). Subagent dùng mặc định Claude Code, không rule riêng.
 
 ### Được phép
 
@@ -33,17 +33,6 @@ Owner 2026-11-30. Model của advisor chỉ là Opus hoặc Fable.
 - Agent tự gọi: thread Sonnet, Haiku được hỏi advisor Opus (chỉ đọc); thread Opus không tự gọi; không tự gọi advisor Fable.
 - Owner yêu cầu: thread bất kỳ model, advisor Opus hoặc Fable.
 
-### Provider và chế độ
-
-Owner chạy song song gói Max (usage limit tuần, đã trả cố định) và [kie.ai](https://kie.ai/pricing) (credit, tiền thật). Ưu tiên tiết kiệm credit kie.ai.
-
-| Chế độ | Khi nào | Provider |
-| --- | --- | --- |
-| 1. Max còn hạn mức | Mặc định | Max; dòng haiku chạy kie.ai |
-| 2. Max hết hạn mức | Owner báo Max chạm limit tuần | kie.ai, theo cột chế độ 2 |
-
-Đổi chế độ bằng tay, không tự động.
-
 ### Căn cứ số liệu
 
 Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routing-benchmarks.md). Kết luận dùng trong rule:
@@ -54,26 +43,24 @@ Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routin
 
 ### Bảng mặc định
 
-Chế độ 2 hạ xuống mức Pareto rẻ hơn chỉ khi điểm Category gần nhất giảm không quá 5 điểm; `=` là giữ như chế độ 1.
-
-| Việc | Category gần nhất | Chế độ 1: model, effort, provider | Chế độ 2 (kie) | Ghi chú |
-| --- | --- | --- | --- | --- |
-| interview-me, spec, plan | Reasoning, Long Agentic | opus medium, Max | = | opus high khi chạm 3+ file nóng (catalog-runtime, motion.js, skeleton-flow, design-system) |
-| Motion/UI trong `src/site` | Coding, Design | sonnet high, Max; opus medium khi chạm cùng lúc data, runtime, CSS | = | opus medium khi chạm 3+ file nóng hoặc sau một lần owner chê |
-| Design thuần, không code | Design | sonnet high, Max | haiku xhigh | 81.3 so với 79.3 |
-| Perf/fps gate phone Android | Data Analysis, Long Agentic | opus high, Max | = | opus xhigh chỉ sau một vòng đo vẫn chưa đạt |
-| Sửa e2e có test đỏ rõ | Coding | sonnet high, Max | = | opus medium nếu sửa xong vẫn đỏ |
-| Phân tích số liệu (thống kê ảnh, số đo, log) | Data Analysis | opus medium, Max | = | sonnet, haiku dưới 60 điểm |
-| Research (SEO, đối thủ, tài liệu ngoài) | Research | opus medium, Max | sonnet high | 88.9 so với 88.0; haiku high chỉ để gom link |
-| QA trình duyệt, đo thiết bị (Playwright, CDP, adb) | Browser Use | sonnet high, Max | = | 2026-11-30 đổi từ haiku xhigh: haiku Browser Use tụt còn 69.5; chẩn đoán số đo thuộc thread perf |
-| QA độc lập ([vai kiểm tra](agent-rule-verification-roles.md) tầng 1, 2) | Browser Use, Design | sonnet high, Max | = | nhiều bước, nhiều tool và nhìn ảnh nên không dùng haiku |
-| Docs, issue, memory | Reasoning | haiku xhigh, kie | = | sonnet high (Max) khi context dài hoặc owner chê |
-| Điều phối (coordinator của Claude project) | Long Agentic | opus low (nền tảng cố định, không đổi được) | = | owner 2026-11-22; việc cần phán đoán (phạm vi, đọc ý owner, plan) giao thread chạy theo bảng này |
-| Relay, kiểm tra CI/PR, đổi status card, search chỉ đọc | Reasoning | haiku medium, kie | = | haiku không sửa code sẽ merge |
-| Chạy lại hoặc thêm runner CI | Long Agentic ngắn | haiku xhigh, kie | = | lên sonnet high (Max) nếu quá vài bước |
-| Chấm ảnh | không có | sonnet high, Max | = | không benchmark nào đo vision; theo gate trong [QA ảnh](agent-rule-ad-images.md#chấm-điểm) |
-| Reviewer task dài | Coding | opus medium, Max | = | opus high: 3+ file nóng |
-| Wrap-up deep code-review | Coding | owner đặt, Max | = | khởi động không kèm tham số |
+| Việc | Category gần nhất | Model, effort | Ghi chú |
+| --- | --- | --- | --- |
+| interview-me, spec, plan | Reasoning, Long Agentic | opus medium | opus high khi chạm 3+ file nóng (catalog-runtime, motion.js, skeleton-flow, design-system) |
+| Motion/UI trong `src/site` | Coding, Design | sonnet high; opus medium khi chạm cùng lúc data, runtime, CSS | opus medium khi chạm 3+ file nóng hoặc sau một lần owner chê |
+| Design thuần, không code | Design | sonnet high | haiku xhigh cho việc nhỏ |
+| Perf/fps gate phone Android | Data Analysis, Long Agentic | opus high | opus xhigh chỉ sau một vòng đo vẫn chưa đạt |
+| Sửa e2e có test đỏ rõ | Coding | sonnet high | opus medium nếu sửa xong vẫn đỏ |
+| Phân tích số liệu (thống kê ảnh, số đo, log) | Data Analysis | opus medium | sonnet, haiku dưới 60 điểm |
+| Research (SEO, đối thủ, tài liệu ngoài) | Research | opus medium | haiku high chỉ để gom link |
+| QA trình duyệt, đo thiết bị (Playwright, CDP, adb) | Browser Use | sonnet high | 2026-11-30 đổi từ haiku xhigh: haiku Browser Use tụt còn 69.5; chẩn đoán số đo thuộc thread perf |
+| QA độc lập ([vai kiểm tra](agent-rule-verification-roles.md) tầng 1, 2) | Browser Use, Design | sonnet high | nhiều bước, nhiều tool và nhìn ảnh nên không dùng haiku |
+| Docs, issue, memory | Reasoning | haiku xhigh | sonnet high khi context dài hoặc owner chê |
+| Điều phối (coordinator của Claude project) | Long Agentic | opus low (nền tảng cố định, không đổi được) | owner 2026-11-22; việc cần phán đoán (phạm vi, đọc ý owner, plan) giao thread chạy theo bảng này |
+| Relay, kiểm tra CI/PR, đổi status card, search chỉ đọc | Reasoning | haiku medium | haiku không sửa code sẽ merge |
+| Chạy lại hoặc thêm runner CI | Long Agentic ngắn | haiku xhigh | lên sonnet high nếu quá vài bước |
+| Chấm ảnh | không có | sonnet high | không benchmark nào đo vision; theo gate trong [QA ảnh](agent-rule-ad-images.md#chấm-điểm) |
+| Reviewer task dài | Coding | opus medium | opus high: 3+ file nóng |
+| Wrap-up deep code-review | Coding | owner đặt | khởi động không kèm tham số |
 
 Haiku chỉ cho việc ngắn; việc nhiều bước nhiều tool dùng sonnet high trở lên. Không đặt override effort cố định cho một thread; chỉ owner đặt lại khi cần. `ponytail-audit` và `ponytail-debt` ngoài wrap-up chạy opus medium, chỉ khi owner gọi.
 
@@ -87,7 +74,7 @@ Cùng check đỏ hai lần sau sửa hoặc owner chê: chẩn đoán theo th�
 2. Thiếu công (sót file, không chạy test): tăng effort một bậc, giữ model và prompt cache. Sonnet quá high thì sang opus medium (sonnet xhigh, max ngoài Pareto); opus xhigh vẫn thiếu thì sang bước 3.
 3. Thiếu hiểu biết (context đủ mà sai tự tin, bug tinh vi, kiến trúc, đề mơ hồ): lên model kế (haiku, sonnet, opus) ở medium. Đã là opus thì dùng opus max, rồi dừng hỏi owner; không tự lên Fable.
 
-Ba lần: dừng ([nguyên tắc](../../AGENTS.md#nguyên-tắc-làm-việc)). Không leo vì lỗi môi trường. Chỉ áp cho lần thử lại; giữ provider của chế độ. Hạ bậc: phần cơ học còn lại giao subagent nhỏ hơn, brief ghi rõ bước và tiêu chí xong.
+Ba lần: dừng ([nguyên tắc](../../AGENTS.md#nguyên-tắc-làm-việc)). Không leo vì lỗi môi trường. Chỉ áp cho lần thử lại. Hạ bậc: phần cơ học còn lại giao subagent nhỏ hơn, brief ghi rõ bước và tiêu chí xong.
 
 ## OpenAI, Codex
 
