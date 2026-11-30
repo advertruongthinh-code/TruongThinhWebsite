@@ -1,19 +1,31 @@
 // Independent AI review in CI (ci-evidence-shots.md R3, ops#9 PR3h, owner 2026-11-30): a ready PR at tầng 2 or 3 gets a review
-// by a fresh Claude session that the implementing thread cannot write or skip. The workflow runs on pull_request_target from
-// main's copy of this script; the PR head is only read. The result is the commit status `ai-review` on the PR head.
-//   node <trusted>/scripts/ci/ai-review.mjs gate   decides whether to review: prints run=true|false for GITHUB_OUTPUT
-//   node <trusted>/scripts/ci/ai-review.mjs post   comments the reviewer's structured verdict and sets the status
-// Run both from the PR checkout (cwd), so `git diff` sees the PR; env: GH_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, HEAD_SHA,
-// BASE_REF, PR_BODY (gate), STRUCTURED (post, the action's structured_output).
-import { execFileSync } from "node:child_process";
+// by a fresh Claude session that the implementing thread cannot write, skip or forge. The workflow runs on pull_request_target;
+// this script always runs from main's checkout and talks to the API only (it never runs code of the PR):
+//   gate   decides whether to review (prints run=true|false to GITHUB_OUTPUT), marks the status pending or passes tầng < 2
+//   post   turns the reviewer's structured verdict into a PR comment and the signed commit status `ai-review`
+// A success status carries an HMAC of "<sha>:pass" keyed by AI_REVIEW_KEY, a secret of the main-only environment `ops`:
+// a status posted by any other workflow (a PR can add one) has no valid signature, and Automerge ignores it.
+// Env: GH_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, HEAD_SHA, AI_REVIEW_KEY, PR_BODY (gate), STRUCTURED (post).
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { HOT_FILES, declaredTier, renamedTo, tierFloor } from "../docs/agents-rules.mjs";
+import { HOT_FILES, declaredTier, tierFloor } from "../docs/agents-rules.mjs";
 
 export const VERDICTS = ["đạt", "cần sửa"];
 export const CONTEXT = "ai-review";
 
-// The tier qa-docs also enforces: the higher of the declared line and the floor computed from the diff (card labels need the
-// ops token and qa-docs already holds the declared line at or above them).
+export const signature = (key, sha) => createHmac("sha256", key).update(`${sha}:pass`).digest("hex").slice(0, 32);
+
+// A success status is genuine only with the signature for this commit at the end of its description.
+export function signedPass(status, key, sha) {
+  if (status?.state !== "success" || !key) return false;
+  const got = String(status.description ?? "").match(/sig ([0-9a-f]{32})$/)?.[1];
+  if (!got) return false;
+  const want = signature(key, sha);
+  return timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}
+
+// The tier qa-docs also enforces: the higher of the declared line and the floor computed from the PR's files.
 export function prTier(body, numstat) {
   return Math.max(declaredTier(body ?? "") ?? 0, tierFloor(numstat, HOT_FILES));
 }
@@ -53,25 +65,32 @@ const setStatus = (sha, state, description) =>
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const mode = process.argv[2];
-  const { HEAD_SHA, PR_NUMBER, BASE_REF, PR_BODY, STRUCTURED, GITHUB_OUTPUT } = process.env;
+  const { HEAD_SHA, PR_NUMBER, PR_BODY, STRUCTURED, GITHUB_OUTPUT, AI_REVIEW_KEY } = process.env;
+  if (!AI_REVIEW_KEY) throw new Error("ai-review: secret AI_REVIEW_KEY of environment ops is not set");
+  const pass = (label) => setStatus(HEAD_SHA, "success", `${label} sig ${signature(AI_REVIEW_KEY, HEAD_SHA)}`);
   if (mode === "gate") {
-    // A commit already reviewed with "đạt" is not reviewed again (a description edit re-runs the workflow).
     const statuses = await api(`/commits/${HEAD_SHA}/statuses?per_page=100`);
     const latest = statuses.find((s) => s.context === CONTEXT);
-    execFileSync("git", ["fetch", "-q", "origin", BASE_REF]);
-    const numstat = execFileSync("git", ["diff", "--numstat", `origin/${BASE_REF}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean)
-      .map((l) => { const [a, d, file] = l.split("\t"); return { file: renamedTo(file), added: Number(a), deleted: Number(d) }; });
-    const tier = prTier(PR_BODY, numstat);
+    const files = [];
+    for (let page = 1; ; page++) {
+      const batch = await api(`/pulls/${PR_NUMBER}/files?per_page=100&page=${page}`);
+      files.push(...batch);
+      if (batch.length < 100) break;
+    }
+    const tier = prTier(PR_BODY, files.map((f) => ({ file: f.filename, added: f.additions, deleted: f.deletions })));
     let run = false;
-    if (latest?.state === "success" && /^đạt/.test(latest.description ?? "")) console.log(`already reviewed: ${latest.description}`);
-    else if (tier < 2) await setStatus(HEAD_SHA, "success", `tầng ${tier}: không cần review CI`);
+    if (signedPass(latest, AI_REVIEW_KEY, HEAD_SHA)) console.log("already passed for this commit");
+    // A failed review stays failed for its commit: lowering the declared tier in the description does not clear it.
+    else if (latest?.state === "failure") console.log("this commit already failed review; push a fix");
+    else if (tier < 2) await pass(`tầng ${tier}: không cần review CI`);
     else { run = true; await setStatus(HEAD_SHA, "pending", `tầng ${tier}: đang review`); }
     console.log(`tier ${tier}, run ${run}`);
-    if (GITHUB_OUTPUT) (await import("node:fs")).appendFileSync(GITHUB_OUTPUT, `run=${run}\n`);
+    if (GITHUB_OUTPUT) appendFileSync(GITHUB_OUTPUT, `run=${run}\n`);
   } else if (mode === "post") {
     const result = STRUCTURED ? parseVerdict(STRUCTURED) : { verdict: "cần sửa", findings: [], error: "the review returned no verdict" };
     await api(`/issues/${PR_NUMBER}/comments`, { method: "POST", body: { body: commentBody(result, HEAD_SHA) } });
-    await setStatus(HEAD_SHA, result.verdict === "đạt" ? "success" : "failure", result.verdict === "đạt" ? "đạt" : `cần sửa: ${result.findings.length} finding`);
+    if (result.verdict === "đạt") await pass("đạt");
+    else await setStatus(HEAD_SHA, "failure", `cần sửa: ${result.findings.length} finding`);
     console.log(`verdict ${result.verdict}`);
   } else {
     console.error("usage: node scripts/ci/ai-review.mjs gate | post");

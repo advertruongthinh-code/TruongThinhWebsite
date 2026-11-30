@@ -46,14 +46,16 @@ Then job evidence bị bỏ qua và static-release-draft không chờ ảnh
 ### R3. Review độc lập chạy trong CI
 
 Owner 2026-11-30 ("PR3h, mở lại Card #3", ops#9, ops#3): PR sẵn sàng của repo này ở tầng 2 trở lên (mức cao hơn giữa
-dòng `Kiểm độc lập` và tầng sàn tính từ diff, như `qa-docs`) thì workflow `AI review` mở một phiên Claude mới
-(`anthropics/claude-code-action`, model opus) chỉ có tool đọc và `git diff/log/show`, review năm trục cùng spec sở hữu
-file đổi, trả kết luận qua `--json-schema`. Workflow chạy `pull_request_target`: file workflow và `scripts/ci/ai-review.mjs`
-lấy từ `main`, PR không sửa được review của chính nó; bản PR chỉ được checkout để đọc, không cài, không chạy, không để
-token trong `.git/config`. Kết quả là comment trên PR và commit status `ai-review` trên commit đầu của PR: "đạt" là
-success, còn lại là failure. Tầng dưới 2 thì status success ngay; commit đã "đạt" không review lại khi sửa mô tả.
-Automerge xét mọi PR đang mở sau mỗi lượt CI, Docs, AI review, merge khi hai check và status `ai-review` cùng xanh.
-Credential: secret `CLAUDE_CODE_OAUTH_TOKEN` (hoặc `ANTHROPIC_API_KEY`); thiếu thì PR tầng 2-3 có status failure.
+dòng `Kiểm độc lập` và tầng sàn tính từ file của PR, như `qa-docs`) thì workflow `AI review` (`pull_request_target`,
+file workflow và script lấy từ `main`) chạy ba job. `gate` và `post` chạy `scripts/ci/ai-review.mjs` của `main` chỉ qua
+API, không đụng file của PR. `review` là job duy nhất thấy PR (checkout vào `pr/`, không token trong `.git/config`), chỉ
+có quyền đọc và tool đọc, mở phiên Claude mới (`anthropics/claude-code-action`, model opus) review năm trục cùng spec sở
+hữu file đổi, trả kết luận qua `--json-schema`. `post` comment lên PR và đặt commit status `ai-review` trên commit đầu
+của PR: "đạt" là success kèm chữ ký HMAC của commit (khóa `AI_REVIEW_KEY`), còn lại là failure. Tầng dưới 2 thì success
+có chữ ký ngay; commit đã qua không review lại; commit đã failure giữ failure dù sửa mô tả. Secret reviewer
+(`CLAUDE_CODE_OAUTH_TOKEN` hoặc `ANTHROPIC_API_KEY`) và khóa ký nằm trong environment `ops` (chỉ `main`), nên workflow do
+PR thêm vào không đọc được và không giả được status. Automerge xét mọi PR mở vào `main` sau mỗi lượt CI, Docs, AI review,
+chỉ merge khi hai check xanh và status `ai-review` có chữ ký đúng.
 
 ```gherkin
 Given PR sẵn sàng khai "Kiểm độc lập: tầng 3" và review trả "cần sửa" kèm một finding chặn merge
@@ -76,7 +78,7 @@ Then PR có comment liệt kê finding, check ai-review đỏ và Automerge khô
 | --- | --- |
 | R1 | PR đổi `src/site/` bỏ nháp: run có job `evidence` xanh và artifact 48 ảnh |
 | R2 | PR nháp hoặc chỉ đổi docs: job `evidence` bỏ qua |
-| R3 | `tests/tooling/ai-review.test.mjs`: tầng lấy mức cao hơn giữa dòng khai và tầng sàn của diff; kết luận hỏng hay lạ tính là "cần sửa"; comment có commit và finding |
+| R3 | `tests/tooling/ai-review.test.mjs`: chỉ status success có chữ ký đúng của commit mới qua; tầng lấy mức cao hơn giữa dòng khai và tầng sàn của diff; kết luận hỏng hay lạ tính là "cần sửa"; comment có commit và finding |
 
 ## Chú thích thuật ngữ
 

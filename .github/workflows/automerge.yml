@@ -1,6 +1,6 @@
 name: Automerge
 
-# Auto-merge a PR when CI and Docs are green and the ai-review status is success, no agent needed. On by default; hold a PR back with
+# Auto-merge a PR when CI and Docs are green and the ai-review status is a signed success, no agent needed. On by default; hold a PR back with
 # draft or the `hold` label. Reads metadata only, never checks out PR code.
 on:
   workflow_run:
@@ -20,10 +20,19 @@ jobs:
     if: github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # AI_REVIEW_KEY verifies the signed ai-review status; it lives in the main-only environment ops.
+    environment: ops
     steps:
+      # main's scripts/ci/ai-review.mjs holds the signature check, so it has one definition.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          AI_REVIEW_KEY: ${{ secrets.AI_REVIEW_KEY }}
         with:
           script: |
+            const { signedPass } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/ci/ai-review.mjs`);
             const { owner, repo } = context.repo;
             const required = ['static-release', 'qa-docs'];
             const status = 'ai-review';
@@ -31,7 +40,8 @@ jobs:
             for (const pr of open) {
               const { number } = pr;
               const sha = pr.head.sha;
-              if (pr.draft || pr.head.repo?.full_name !== `${owner}/${repo}`) continue;
+              // Stacked PRs (base is not the default branch) wait for their base to merge.
+              if (pr.draft || pr.head.repo?.full_name !== `${owner}/${repo}` || pr.base.ref !== context.payload.repository.default_branch) continue;
               if (pr.labels.some((label) => label.name === 'hold')) {
                 core.info(`PR #${number}: hold label, leaving it open.`);
                 continue;
@@ -41,7 +51,7 @@ jobs:
               const statuses = await github.paginate(github.rest.repos.listCommitStatusesForRef, { owner, repo, ref: sha, per_page: 100 });
               const review = statuses.find((s) => s.context === status);
               const green = required.every((name) =>
-                runs.some((run) => run.name === name && run.conclusion === 'success')) && review?.state === 'success';
+                runs.some((run) => run.name === name && run.conclusion === 'success')) && signedPass(review, process.env.AI_REVIEW_KEY, sha);
               if (!green) {
                 core.info(`PR #${number}: not green yet (${required.join(', ')}, status ${status}: ${review?.state ?? 'none'}).`);
                 continue;

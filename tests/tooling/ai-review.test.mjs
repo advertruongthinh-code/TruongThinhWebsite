@@ -2,7 +2,21 @@
 // the ai-review status; anything unreadable is "cần sửa".
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { commentBody, parseVerdict, prTier } from "../../scripts/ci/ai-review.mjs";
+import { commentBody, parseVerdict, prTier, signature, signedPass } from "../../scripts/ci/ai-review.mjs";
+
+test("only a success status signed for this commit with the key passes", () => {
+  const key = "k".repeat(64);
+  const sha = "abc123";
+  const good = { state: "success", description: `đạt sig ${signature(key, sha)}` };
+  assert.equal(signedPass(good, key, sha), true);
+  // A status forged by another workflow has no key, so no valid signature.
+  assert.equal(signedPass({ state: "success", description: "đạt" }, key, sha), false);
+  assert.equal(signedPass({ state: "success", description: `đạt sig ${signature("other", sha)}` }, key, sha), false);
+  assert.equal(signedPass(good, key, "def456"), false, "a signature does not carry over to another commit");
+  assert.equal(signedPass({ ...good, state: "failure" }, key, sha), false);
+  assert.equal(signedPass(good, "", sha), false, "no key, no pass");
+  assert.equal(signedPass(undefined, key, sha), false);
+});
 
 test("the review tier is the higher of the declared line and the diff floor", () => {
   const docs = [{ file: "docs/a.md", added: 1, deleted: 0 }];
