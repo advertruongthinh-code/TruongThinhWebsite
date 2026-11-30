@@ -29,6 +29,10 @@ export const TOKENS = {
   },
   // GitHub has no API that creates fine-grained PATs: the owner makes it, the tool fans it out and records the expiry.
   'cms-dispatch': { manual: 'GitHub fine-grained token tt-cms-dispatch', days: 365, worker: ['GITHUB_ACTIONS_TOKEN'] },
+  // Issues of the private ops repository (docs/operations/issue-tracking.md): read-only for qa-docs and card-report,
+  // read and write for the nightly-card job in the main-only environment ops.
+  'ops-read': { manual: 'GitHub fine-grained token TruongThinhWebsite-ops-read (Issues read-only)', days: 365, github: [{ secret: 'OPS_TOKEN_READ' }] },
+  'ops-write': { manual: 'GitHub fine-grained token TruongThinhWebsite-ops-token (Issues read and write)', days: 365, github: [{ secret: 'OPS_TOKEN', env: 'ops' }] },
 };
 
 export async function cf(token, path, { method = 'GET', body, fetchImpl = fetch } = {}) {

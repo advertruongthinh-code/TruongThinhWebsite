@@ -1,6 +1,7 @@
 // Nightly CI card (ci-test-suites R13, owner 2026-11-22): a red nightly run opens one issue in the ops repository, or
 // comments on the one already open; a green run comments and closes it. The job summary always lists the red suites.
 // Without OPS_TOKEN it only writes the summary and exits 1 on red so the run still shows it.
+import { pathToFileURL } from "node:url";
 import { OPS_REPO } from "../docs/agents-rules.mjs";
 
 const { GITHUB_API_URL = "https://api.github.com", GITHUB_REPOSITORY, GITHUB_RUN_ID, GH_TOKEN, OPS_TOKEN, RESULT, GITHUB_STEP_SUMMARY } = process.env;
@@ -25,7 +26,7 @@ export const runLine = ({ date, failed, runUrl }) =>
 
 export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name)).map((job) => job.name).sort();
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const runUrl = `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
   const failed = redSuites((await request(`/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100`, GH_TOKEN)).jobs);
   const red = RESULT !== "success";
