@@ -8,7 +8,6 @@ source:
   - tests/site/harness.mjs
 tests:
   - tests/tooling/ci-suites.test.mjs
-notion: https://app.notion.com/p/3f8332849a0e81198d94caa0b8a03699
 updated: 2026-11-29
 ---
 
@@ -193,7 +192,7 @@ cho lượt đêm. Lượt đêm đỏ là đỏ; người xem lượt đêm có
 
 Workflow `card-report.yml` chạy cùng giờ lượt đêm, ngoài bộ test: `scripts/ci/card-report.mjs` liệt kê PR merge trong 24 giờ
 và dòng `Card:` của từng PR vào job summary, đỏ khi PR thiếu link card hoặc còn `Card: chờ tạo`
-([notion](../operations/notion.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc Notion; điều phối đối chiếu card khi xem lượt đêm.
+([theo dõi việc](../operations/issue-tracking.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc issue; điều phối đối chiếu card khi xem lượt đêm.
 
 ### R10. Đo thời gian từng lệnh
 
@@ -262,7 +261,7 @@ Then advertising-search.e2e.mjs đỏ, job xanh
 | Lệnh | `pnpm qa:suite` | Gọi script trên, dùng chung cho local và CI |
 | Helper | `tests/site/harness.mjs` | `BASE_URL`, `VIEWPORTS`, mở trình duyệt và trang, chờ frame và transition, kéo, vuốt, đo motion cho test ESM (R12) |
 | Script | `scripts/ci/red-before.mjs` | R13: chạy test PR đổi trên `src/site/` của `main`; `plan()` chọn file hoặc lý do bỏ qua |
-| Check | `static-release` | Check tổng mà Automerge đọc; lượt đêm thêm job `nightly-card`: đỏ thì mở hoặc cập nhật card Notion, xanh thì đóng ([Notion rule 16](../operations/notion.md#rule), `tests/tooling/nightly-card.test.mjs`) |
+| Check | `static-release` | Check tổng mà Automerge đọc; lượt đêm thêm job `nightly-card`: đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 14](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
 

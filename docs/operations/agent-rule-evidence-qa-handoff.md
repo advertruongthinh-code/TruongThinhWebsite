@@ -36,7 +36,7 @@ Chỉ là con trỏ: mọi rule tạo, chấm ảnh AI nằm ở [Tạo và ch�
 ## Handoff
 
 - Behavior/project policy đổi: update spec; evidence (command, kết quả, scope) vào mô tả PR.
-- Handoff ghi: changed file, observed behavior, exact command, result, blocker, owner TODO, Notion status, Graphify semantic freshness.
+- Handoff ghi: changed file, observed behavior, exact command, result, blocker, owner TODO, trạng thái card, Graphify semantic freshness.
 - Docs impact theo living-docs gate ở [AGENTS.md](../../AGENTS.md#ssot-và-living-docs);
   chạy `pnpm qa:docs`, kiểm symbol/example, status. Test PASS không thay docs gate.
 - Xóa hoặc gộp docs: kiểm consumer (link, script) trước và sau; Git history giữ bản gốc.

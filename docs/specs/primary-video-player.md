@@ -6,7 +6,6 @@ tests:
   - tests/site/site-media-card-m02a.e2e.mjs
   - tests/site/primary-video-keyframes.test.mjs
   - tests/site/advertising-photo-layout.test.mjs
-notion: https://app.notion.com/p/3ef332849a0e81978563c89bcb5d1ffc
 updated: 2026-11-12
 ---
 

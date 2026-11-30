@@ -2,8 +2,8 @@
 
 ## Bắt đầu
 
-1. Mọi role dùng `ponytail` ultra. Skill của agent-skills, ponytail, impeccable, graphify, `i-have-adhd` do AI tự gọi; skill caveman (22 skill từ juliusbrussee/caveman) chỉ chạy khi user chỉ định (`disable-model-invocation: true` do `cloud-setup.sh`/`local-setup.ps1` gắn). Không emoji ở mọi nơi (repo, commit, card, Notion, chat).
-2. Đọc [Trạng thái website](https://app.notion.com/p/41f332849a0e81db8b39eeb226e20824) và card của task trên Notion. Không vào được Notion: không lấy việc từ backlog, chỉ làm việc owner giao thẳng (`Card: chờ tạo`).
+1. Mọi role dùng `ponytail` ultra. Skill của agent-skills, ponytail, impeccable, graphify, `i-have-adhd` do AI tự gọi; skill caveman (22 skill từ juliusbrussee/caveman) chỉ chạy khi user chỉ định (`disable-model-invocation: true` do `cloud-setup.sh`/`local-setup.ps1` gắn). Không emoji ở mọi nơi (repo, commit, card, issue, chat).
+2. Đọc issue ghim Trạng thái website và card của task trong [repo ops](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues). Không đọc được: chỉ làm việc owner giao thẳng (`Card: chờ tạo`).
 3. Chọn module theo trigger dưới. Link là rule bắt buộc, không phải đọc thêm.
    Cần kiến thức ngoài module (tech stack, runtime, spec): mở [docs index](docs/index.md), chọn đúng file `docs/*.md` rồi đọc; tech stack ở [Architecture](docs/architecture.md#tech-stack).
 4. Hỏi về hình thức, token, số đo, motion, component: đọc [Design System](design-system/README.md) rồi README component trước Graphify, Serena; dòng `Nguồn:` ở đầu README chỉ file code và spec. Design System mô tả code đang chạy: lệch thì code thắng, sửa Design System trong cùng PR.
@@ -39,11 +39,11 @@
 - QA nhìn ảnh, không chỉ đọc số; đo đủ dải cỡ màn từ điện thoại tới PC rộng; có tham chiếu thì so cùng cỡ. Test cả chuỗi thao tác, không chỉ trạng thái cuối. Bug hồi quy: test đỏ trước.
 - Site tham khảo chỉ để research, không copy source, media, logo, font. Bản EN theo dấu câu của bản VI.
 
-## Notion trong workflow
+## Theo dõi việc bằng Issues
 
-Board Tasks trên Notion là backlog; Git `main` giữ contract, card chỉ trỏ tới đó. Mọi việc có card trước khi làm, card ở `In progress` và cột `Agent` ghi thread (`qa:docs` kiểm); hai thread không sửa cùng file nóng cùng lúc: điều phối
-tạo và ghi link trong brief, việc owner giao thẳng thì thread tự tạo. Card nhỏ (dưới 50 LOC, một PR) chỉ tên, status, link PR;
-card lớn là plan, không bỏ bước chưa tick khi owner chưa nói bỏ. Mọi PR có dòng `Card: <link>` (không vào được Notion:
+Issues repo ops (private) là backlog; Git `main` giữ contract, card chỉ trỏ tới đó. Mọi việc có card trước khi làm, card có `status:in-progress` và dòng `Agent:` ghi thread (`qa:docs` kiểm); hai thread không sửa cùng file nóng cùng lúc: điều phối
+tạo và ghi link trong brief, việc owner giao thẳng thì thread tự tạo. Card nhỏ (dưới 50 LOC, một PR) chỉ tiêu đề, label, link PR;
+card lớn là plan, không bỏ bước chưa tick khi owner chưa nói bỏ. Mọi PR có dòng `Card: <link issue>` (chưa có issue:
 `Card: chờ tạo`), qa-docs kiểm.
 
 ## Routing theo path
@@ -85,10 +85,10 @@ File `untracked` review riêng trước khi stage; không stage hàng loạt.
 | Nơi | Vai trò | Chứa |
 | --- | --- | --- |
 | GitHub `main` | SSoT sản phẩm | Code, script build/verify, README cài và chạy, spec sống đã duyệt, `design-system/`, `.agents/hooks.json`, `AGENTS.md` |
-| Notion | SSoT vận hành | Backlog, ADR, nháp chưa duyệt, trạng thái, trao đổi với owner, nhật ký triển khai |
+| Issues repo ops (private) | SSoT vận hành | Backlog, ADR, nháp chưa duyệt, trạng thái, trao đổi với owner, nhật ký triển khai |
 | Library, `.tmp/` | Nháp tạm | Nháp EGM, ghi chú; không commit |
 
-- Không đưa backlog, ADR, nháp, nhật ký trò chuyện hay file trạng thái lên GitHub. Notion trỏ link về commit, tag, spec; GitHub chỉ giữ link card.
+- Không đưa backlog, ADR, nháp, nhật ký trò chuyện hay file trạng thái vào repo site. Issue repo ops trỏ link về commit, tag, spec; repo site chỉ giữ link card.
 - Không đọc, in, commit hay gửi ra ngoài credential, token, `.env`, keytab, database thật, dữ liệu khách thật. Hook `pre-tool-guard.mjs` và `qa:docs` kiểm.
 
 - Living-docs gate: đổi file thuộc `source:` của spec thì sửa spec đó trong cùng PR,
@@ -117,7 +117,7 @@ File `untracked` review riêng trước khi stage; không stage hàng loạt.
 | Trigger | Phải đọc |
 | --- | --- |
 | Copy, media, layout, UI | [content/media](design-system/content.md), [ba trang con](docs/specs/detail-pages.md#r4-nội-dung-vien-và-hook), [chuẩn file ảnh](docs/specs/media-delivery.md#r5-chuẩn-file-ảnh), [Design System](design-system/README.md) và spec sở hữu; fact theo [authority map](docs/index.md#authority-map) |
-| Plan, card, Notion, task từ `200 LOC` | [Notion và Git](docs/operations/notion.md#rule) |
+| Plan, card, task từ `200 LOC` | [Theo dõi việc](docs/operations/issue-tracking.md#rule) |
 | Viết spec, plan; task dài cần thread reviewer | [Plan và review](docs/operations/agent-rule-plan-review.md) |
 | Change, QA, release, handoff | [Evidence, QA, handoff](docs/operations/agent-rule-evidence-qa-handoff.md) |
 | Tạo, chấm, phóng to media AI (ảnh, chuỗi ảnh công trình mẫu, video, âm thanh) | [Tạo và chấm media AI](docs/operations/agent-rule-ad-images.md); chuỗi ảnh: [một không gian](docs/operations/agent-rule-image-series.md) |
@@ -136,7 +136,7 @@ khi tool báo lỗi hoặc blocked.
 
 ## Chú thích thuật ngữ
 
-- **Backlog**: danh sách việc chờ làm, sắp theo ưu tiên; ở đây là board Tasks trên Notion.
+- **Backlog**: danh sách việc chờ làm, sắp theo ưu tiên; ở đây là Issues repo ops.
 - **Điều phối**: agent giao việc cho worker (coordinator của Claude project hoặc main agent).
 - **Rule module**: file rule theo chủ đề, đọc khi trigger khớp.
 - **Scripts map**: bảng entrypoint script đã verify.

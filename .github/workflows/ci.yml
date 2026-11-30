@@ -178,7 +178,7 @@ jobs:
           CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
 
-  # A red nightly run opens or updates one Notion card in Tasks, a green one closes it (spec ci-test-suites R13, owner 2026-11-22).
+  # A red nightly run opens or updates one issue in the ops repository, a green one closes it (spec ci-test-suites R13, owner 2026-11-22).
   nightly-card:
     needs: [static-release, cms-cron]
     if: ${{ always() && github.event_name == 'schedule' }}
@@ -195,7 +195,7 @@ jobs:
       - run: node scripts/ci/nightly-card.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
           RESULT: ${{ needs.static-release.result == 'success' && needs.cms-cron.result == 'success' && 'success' || 'failure' }}
 
   # Deploy demo runs only on main (push or Automerge dispatch) when static-release, i.e. the fast suite, is green; the nightly run does not deploy.

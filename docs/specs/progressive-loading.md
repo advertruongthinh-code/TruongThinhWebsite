@@ -12,7 +12,6 @@ tests:
   - tests/site/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-notion: https://app.notion.com/p/406332849a0e816ebc6af97487876c15
 updated: 2026-11-13
 ---
 

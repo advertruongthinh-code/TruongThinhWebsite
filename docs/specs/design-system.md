@@ -12,7 +12,6 @@ source:
 tests:
   - scripts/docs/check-docs.mjs
   - tests/site/motion-tokens.test.mjs
-notion: none
 ---
 
 # Design System và Impeccable

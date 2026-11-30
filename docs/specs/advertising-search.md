@@ -12,7 +12,6 @@ tests:
   - tests/search/worker.test.mjs
   - tests/search/calibrate.test.mjs
   - tests/site/advertising-search.e2e.mjs
-notion: https://app.notion.com/p/419332849a0e8118ba24ffb730cdecf5
 updated: 2026-11-22
 ---
 

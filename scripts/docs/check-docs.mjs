@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { blockLines, cardClaimErrors, cardId, cardLevel, declaredTier, parentIds, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
+import { CARD_LINE, OPS_REPO, cardClaimErrors, cardId, cardLevel, declaredTier, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 // Raw evidence under source-assets/ and research/ lives on the owner's PC by design (docs/index.md).
@@ -116,19 +116,15 @@ async function hotFileWarnings(api, prNumber, changed, openPrs) {
   }
 }
 
-const notion = (path) => fetch(`https://api.notion.com/v1${path}`, { headers: { authorization: `Bearer ${process.env.NOTION_TOKEN}`, 'notion-version': '2022-06-28' } }).catch(() => null);
-// Top-level blocks of a Notion page, every page of results; a failed read throws so the check never passes on missing data.
-async function notionBlocks(id) {
-  const all = [];
-  let cursor = '';
-  do {
-    const res = await notion(`/blocks/${id}/children?page_size=100${cursor ? `&start_cursor=${cursor}` : ''}`);
-    if (!res?.ok) throw new Error(`card plan: cannot read Notion page ${id}, HTTP ${res?.status ?? 'no response'}`);
-    const json = await res.json();
-    all.push(...json.results);
-    cursor = json.has_more ? json.next_cursor : '';
-  } while (cursor);
-  return blockLines(all);
+// Cards are issues of the private ops repository, read with the secret OPS_TOKEN (issue-tracking.md).
+const ops = (path) => fetch(`${process.env.GITHUB_API_URL ?? 'https://api.github.com'}/repos/${OPS_REPO}${path}`,
+  { headers: { authorization: `Bearer ${process.env.OPS_TOKEN}`, accept: 'application/vnd.github+json' } }).catch(() => null);
+// The parent issue of a sub-issue, or null; any answer other than 404 that is not ok throws so the check never passes on missing data.
+async function parentIssue(number) {
+  const res = await ops(`/issues/${number}/parent`);
+  if (res?.status === 404) return null;
+  if (!res?.ok) throw new Error(`card plan: cannot read the parent of ops issue ${number}, HTTP ${res?.status ?? 'no response'}`);
+  return res.json();
 }
 
 const originMain = () => { try { return git('rev-parse', '--verify', '-q', 'origin/main').trim(); } catch { return ''; } };
@@ -148,9 +144,9 @@ if (docsBase) {
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
   const floor = tierFloor(git('diff', '--numstat', base).split('\n').filter(Boolean)
     .map((l) => { const [a, d, file] = l.split('\t'); return { file: renamedTo(file), added: Number(a), deleted: Number(d) }; }), HOT_FILES);
-  // Card gate (docs-system.md R4, notion.md): every PR names its Notion card. A local run without PR_NUMBER or PR_BODY skips it.
-  if ((PR_NUMBER || process.env.PR_BODY) && !/^Card: (https:\/\/(app\.notion\.com|www\.notion\.so)\/\S+|chờ tạo)/m.test(body)) {
-    errors.push('card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: <link Notion card> (or Card: chờ tạo when Notion is unreachable)');
+  // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card. A local run without PR_NUMBER or PR_BODY skips it.
+  if ((PR_NUMBER || process.env.PR_BODY) && !CARD_LINE.test(body)) {
+    errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${OPS_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
   }
   // AGENTS.md rules on the branch (R11): new Markdown names, and the Ảnh QA line on PRs (same PR_NUMBER or PR_BODY condition as the card gate).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
@@ -158,7 +154,7 @@ if (docsBase) {
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
   const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));
-  // One PR per card and the card claimed on Notion (AGENTS.md SSoT). Both need a real PR; Notion trouble warns, never passes silently.
+  // One PR per card and the card claimed (AGENTS.md SSoT). Both need a real PR; a missing token or an unreadable card warns, never passes silently.
   if (PR_NUMBER) {
     const api = (path) => fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
     const open = await api('/pulls?state=open&per_page=100');
@@ -168,21 +164,21 @@ if (docsBase) {
     await hotFileWarnings(api, PR_NUMBER, changed, openPrs);
     const id = cardId(body);
     let card = null;
-    if (id && process.env.NOTION_TOKEN) {
-      const page = await notion(`/pages/${id}`);
-      if (page?.ok) errors.push(...cardClaimErrors(card = await page.json()));
-      else console.warn(`WARN card claim: Notion answered ${page?.status ?? 'no response'}; card status not checked`);
-    } else if (id) console.warn('WARN card claim: secret NOTION_TOKEN is not set; card status not checked');
+    if (id && process.env.OPS_TOKEN) {
+      const issue = await ops(`/issues/${id}`);
+      if (issue?.ok) errors.push(...cardClaimErrors(card = await issue.json()));
+      else console.warn(`WARN card claim: GitHub answered ${issue?.status ?? 'no response'} for ops issue ${id}; card status not checked`);
+    } else if (id) console.warn('WARN card claim: secret OPS_TOKEN is not set; card status not checked');
     // Trust tiers (agent-rule-verification-roles.md): from tầng 2 the card carries an approved plan, from tầng 3 a parent
-    // plan card (Plan tổng). There Notion trouble or `Card: chờ tạo` fails instead of warning (owner 2026-11-23).
+    // plan card (Plan tổng). There an unreadable card or `Card: chờ tạo` fails instead of warning (owner 2026-11-23).
     errors.push(...tierLineErrors(floor, body, cardLevel(card)));
     const tier = Math.max(floor, declaredTier(body) ?? 0, cardLevel(card));
-    if (tier >= 2 && !card) errors.push(`card plan: tầng ${tier} needs a readable Notion card (secret NOTION_TOKEN set, a real Card: link, Notion reachable); it was not read`);
-    else if (tier === 2) errors.push(...planErrors(await notionBlocks(id), 'card'));
+    if (tier >= 2 && !card) errors.push(`card plan: tầng ${tier} needs a readable card (secret OPS_TOKEN set, a real Card: link); it was not read`);
+    else if (tier === 2) errors.push(...planErrors(card.body, 'card'));
     else if (tier === 3) {
-      const parent = parentIds(card)[0];
-      if (!parent) errors.push('card plan: tầng 3 needs the card under a Plan tổng card (Parent item) with the plan and its owner approval');
-      else errors.push(...planErrors(await notionBlocks(parent), 'parent card (Plan tổng)'));
+      const parent = await parentIssue(id);
+      if (!parent) errors.push('card plan: tầng 3 needs the card as a sub-issue of a Plan tổng issue with the plan and its owner approval');
+      else errors.push(...planErrors(parent.body, 'parent card (Plan tổng)'));
     }
   } else if (process.env.PR_BODY) errors.push(...tierLineErrors(floor, body));
   pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
@@ -227,7 +223,7 @@ if (docsBase) {
 const tracked = git('ls-files').split('\n').filter((f) => f && existsSync(f));
 const readText = (f) => readFileSync(f, 'utf8');
 errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
-// SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live on Notion.
+// SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live in the ops repository's issues.
 errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText), ...ssotPathErrors(tracked));
 
 // Site image masters and their AI PNG originals (agent-rule-ad-images.md "PNG gốc").

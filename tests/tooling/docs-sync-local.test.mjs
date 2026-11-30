@@ -44,18 +44,20 @@ test("local docs gate checks spec sync against origin/main and reads the waiver 
   assert.equal(green.status, 0, green.stderr);
 });
 
-// docs-system.md R4 card check: a PR run needs a `Card: <Notion link>` line in the PR body or a commit message.
-test("PR docs gate requires a Card line linking the Notion card", (t) => {
+// docs-system.md R4 card check: a PR run needs a `Card: <ops issue link>` line in the PR body or a commit message.
+test("PR docs gate requires a Card line linking the ops issue", (t) => {
   const { git, run } = fixture(t, { PR_BODY: "no card here" });
   const red = run();
   assert.equal(red.status, 1);
   assert.match(red.stderr, /card: the PR description or a commit message/);
-  git("commit", "-q", "--allow-empty", "-m", "Card\n\nCard: https://app.notion.com/p/418332849a0e81959339c4aa4591f5cd");
+  git("commit", "-q", "--allow-empty", "-m", "Other repo\n\nCard: https://github.com/someone/else/issues/7");
+  assert.equal(run().status, 1, "an issue outside the ops repository is not a card");
+  git("commit", "-q", "--allow-empty", "-m", "Card\n\nCard: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7");
   const green = run();
   assert.equal(green.status, 0, green.stderr);
 });
 
-// notion.md rule 8: when Notion is unreachable, `Card: chờ tạo` passes and the coordinator backfills.
+// issue-tracking.md rule 8: when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
 test("PR docs gate accepts Card: chờ tạo", (t) => {
   const { run } = fixture(t, { PR_BODY: "Card: chờ tạo\nTên: x; Status: In progress" });
   const result = run();

@@ -12,7 +12,6 @@ tests:
   - tests/site/advertising-skeleton-flow.test.mjs
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/mobile-layout-parity.e2e.mjs
-notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
 updated: 2026-11-22
 ---
 

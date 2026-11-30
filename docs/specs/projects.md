@@ -13,7 +13,6 @@ tests:
   - tests/site/block-pages.e2e.mjs
   - tests/site/project-hero-motion.e2e.mjs
   - tests/site/gallery-fill.e2e.mjs
-notion: https://app.notion.com/p/3f7332849a0e8189870ce4b4dfc502bf
 updated: 2026-11-29
 ---
 

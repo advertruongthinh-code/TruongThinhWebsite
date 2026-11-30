@@ -32,11 +32,11 @@ Persona có sẵn theo vùng: `code-reviewer`; `security-auditor` khi chạm CMS
 
 ## Tầng rủi ro: gọi vai nào
 
-Một PR khớp nhiều dòng thì theo dòng cao nhất. Tầng cũng là cột `Plan level` trên card và quyết định sổ việc Notion ([notion](notion.md#rule) rule 4); owner 2026-11-23 gắn effort workflow với Notion theo kim tự tháp này.
+Một PR khớp nhiều dòng thì theo dòng cao nhất. Tầng cũng là label `tier:N` trên card và quyết định sổ việc ([theo dõi việc](issue-tracking.md#rule) rule 4); owner 2026-11-23 gắn effort workflow với card theo kim tự tháp này.
 
 | Tầng | Khi nào | Gọi thêm | Model |
 | --- | --- | --- | --- |
-| 0 | Mức 0; chỉ docs, CI, Notion; dữ liệu nội dung có `qa:content` | Không; tầng 1, 2 của kim tự tháp và tự review | - |
+| 0 | Mức 0; chỉ docs, CI, issue; dữ liệu nội dung có `qa:content` | Không; tầng 1, 2 của kim tự tháp và tự review | - |
 | 1 | Đổi `src/site/` nhìn thấy được, không thêm thao tác hay motion | Một subagent QA độc lập: vai 1, 4 (thêm 6 khi đổi chữ) | sonnet high |
 | 2 | Thêm hoặc đổi thao tác (kéo, cuộn, chip, menu, form), motion, trạng thái nhiều bước; hoặc owner đã chê tính năng đó | QA độc lập: vai 1-5 (thêm 6 khi đổi chữ); thêm persona `code-reviewer` | sonnet high; `code-reviewer` opus medium |
 | 3 | [Task dài](agent-rule-plan-review.md#ngưỡng-task-dài), chạm CMS, input người dùng, secret | Thread reviewer và persona theo vùng; có UI thì thêm QA độc lập như tầng 2 | theo [routing](agent-rule-model-routing.md#bảng-mặc-định) |

@@ -133,7 +133,7 @@ viewport, console/network và accessibility theo [tests README](../tests/README.
 - Trang chủ: [page-home](specs/page-home.md).
 - CMS dormant và gate mở phase: [spec CMS](specs/cms.md).
 - Từng phần website: [capability map](specs/docs-system.md#r2-capability-map-và-spec-sống).
-- Project-wide phase/blocker: [trang Notion Trạng thái website](https://app.notion.com/p/41f332849a0e81db8b39eeb226e20824).
+- Project-wide phase/blocker: issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)).
 
 ## Chú thích thuật ngữ
 

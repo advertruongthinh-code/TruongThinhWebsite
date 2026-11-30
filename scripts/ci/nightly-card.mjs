@@ -1,21 +1,23 @@
-// Nightly CI card (ci-test-suites R13, owner 2026-11-22): a red nightly run opens one Notion card in Tasks, or adds the
-// new run to the card already open; a green run closes that card as Done with the run as Evidence. The job summary always
-// lists the red suites. Without NOTION_TOKEN it only writes the summary and exits 1 on red so the run still shows it.
-const { GITHUB_API_URL = "https://api.github.com", GITHUB_REPOSITORY, GITHUB_RUN_ID, GH_TOKEN, NOTION_TOKEN, RESULT, GITHUB_STEP_SUMMARY } = process.env;
+// Nightly CI card (ci-test-suites R13, owner 2026-11-22): a red nightly run opens one issue in the ops repository, or
+// comments on the one already open; a green run comments and closes it. The job summary always lists the red suites.
+// Without OPS_TOKEN it only writes the summary and exits 1 on red so the run still shows it.
+import { OPS_REPO } from "../docs/agents-rules.mjs";
+
+const { GITHUB_API_URL = "https://api.github.com", GITHUB_REPOSITORY, GITHUB_RUN_ID, GH_TOKEN, OPS_TOKEN, RESULT, GITHUB_STEP_SUMMARY } = process.env;
 export const TITLE = "Nightly CI đỏ";
-const TASKS = "3b533284-9a0e-801b-ae03-000b19a87b7b";
-const PROJECT = "3b7332849a0e81c6bd2be63fe44e67ac";
+const LABEL = "nightly-ci";
 const NOT_SUITES = new Set(["select", "static-release", "deploy-demo", "nightly-card"]);
 
-const request = async (url, { method = "GET", body, headers }) => {
-  const res = await fetch(url, { method, headers: { "content-type": "application/json", ...headers }, body: body && JSON.stringify(body) });
-  if (!res.ok) throw new Error(`nightly-card: ${method} ${url} HTTP ${res.status} ${await res.text()}`);
+const request = async (path, token, { method = "GET", body } = {}) => {
+  const res = await fetch(`${GITHUB_API_URL}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "content-type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`nightly-card: ${method} ${path} HTTP ${res.status} ${await res.text()}`);
   return res.json();
 };
-const github = (path) => request(`${GITHUB_API_URL}${path}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
-const notion = (path, method, body) =>
-  request(`https://api.notion.com/v1${path}`, { method, body, headers: { authorization: `Bearer ${NOTION_TOKEN}`, "notion-version": "2025-09-03" } });
-const paragraph = (content) => ({ object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content } }] } });
+const ops = (path, options) => request(`/repos/${OPS_REPO}${path}`, OPS_TOKEN, options);
 
 // One line per run: date, red suites, run link.
 export const runLine = ({ date, failed, runUrl }) =>
@@ -25,35 +27,26 @@ export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "fail
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const runUrl = `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
-  const failed = redSuites((await github(`/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100`)).jobs);
+  const failed = redSuites((await request(`/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100`, GH_TOKEN)).jobs);
   const red = RESULT !== "success";
   const line = runLine({ date: new Date().toISOString().slice(0, 10), failed: red && !failed.length ? ["static-release"] : red ? failed : [], runUrl });
   if (GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(GITHUB_STEP_SUMMARY, `## Nightly CI\n\n${line}\n`);
   console.log(line);
-  if (!NOTION_TOKEN) {
-    console.warn("nightly-card: secret NOTION_TOKEN is not set; no Notion card");
+  if (!OPS_TOKEN) {
+    console.warn("nightly-card: secret OPS_TOKEN is not set; no card");
     process.exitCode = red ? 1 : 0;
   } else {
-    const open = (await notion(`/data_sources/${TASKS}/query`, "POST", {
-      filter: { and: [{ property: "Name", title: { equals: TITLE } }, { property: "Status", status: { does_not_equal: "Done" } }] },
-    })).results[0];
-    if (open) await notion(`/blocks/${open.id}/children`, "PATCH", { children: [paragraph(line)] });
+    const open = (await ops(`/issues?state=open&labels=${LABEL}&per_page=10`)).find((issue) => issue.title === TITLE && !issue.pull_request);
+    if (open) await ops(`/issues/${open.number}/comments`, { method: "POST", body: { body: line } });
     if (red && !open) {
-      const page = await notion("/pages", "POST", {
-        parent: { type: "data_source_id", data_source_id: TASKS },
-        properties: {
-          Name: { title: [{ text: { content: TITLE } }] },
-          Status: { status: { name: "Up next" } },
-          Priority: { select: { name: "P1" } },
-          Project: { relation: [{ id: PROJECT }] },
-          "Next action": { rich_text: [{ text: { content: "Điều phối giao thread sửa các suite đỏ (link run trong card)" } }] },
-        },
-        children: [paragraph(line)],
+      const issue = await ops("/issues", {
+        method: "POST",
+        body: { title: TITLE, labels: [LABEL, "status:up-next"], body: `Điều phối giao thread sửa các suite đỏ (link run bên dưới).\n\n${line}` },
       });
-      console.log(`nightly-card: opened ${page.url}`);
+      console.log(`nightly-card: opened ${issue.html_url}`);
     } else if (!red && open) {
-      await notion(`/pages/${open.id}`, "PATCH", { properties: { Status: { status: { name: "Done" } }, Evidence: { url: runUrl } } });
-      console.log(`nightly-card: closed ${open.url}`);
-    } else if (open) console.log(`nightly-card: updated ${open.url}`);
+      await ops(`/issues/${open.number}`, { method: "PATCH", body: { state: "closed", state_reason: "completed" } });
+      console.log(`nightly-card: closed ${open.html_url}`);
+    } else if (open) console.log(`nightly-card: updated ${open.html_url}`);
   }
 }

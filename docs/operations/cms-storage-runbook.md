@@ -181,7 +181,7 @@ Không tự động: service token Access, token R2 (S3), token gốc. Thêm tok
 
 ## Hạn dùng credential
 
-Không ghi giá trị. Hạn thật của token Cloudflare và token nhập tay: `pnpm token:list`. Thread tạo credential điền dòng của nó; card Notion nhắc gia hạn 30 ngày trước hạn sớm nhất. Service token hết hạn thì mọi lần dựng từ bản chụp dừng.
+Không ghi giá trị. Hạn thật của token Cloudflare và token nhập tay: `pnpm token:list`. Thread tạo credential điền dòng của nó; card trong repo ops nhắc gia hạn 30 ngày trước hạn sớm nhất. Service token hết hạn thì mọi lần dựng từ bản chụp dừng.
 
 | Credential | Tạo ở | Hết hạn | Gia hạn ở |
 | --- | --- | --- | --- |

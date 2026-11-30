@@ -13,7 +13,6 @@ tests:
   - tests/site/media-colors.test.mjs
   - tests/site/advertising-primary-flow-colors.e2e.mjs
   - tests/site/flow-frame-edges.e2e.mjs
-notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
 updated: 2026-11-13
 ---
 

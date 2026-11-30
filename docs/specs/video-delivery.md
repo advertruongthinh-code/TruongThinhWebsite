@@ -9,7 +9,6 @@ tests:
   - tests/site/primary-video-keyframes.test.mjs
   - tests/site/video-delivery.e2e.mjs
   - tests/site/video-delivery-measure.mjs
-notion: https://app.notion.com/p/404332849a0e81aa9718f91db2d05e51
 updated: 2026-11-23
 ---
 

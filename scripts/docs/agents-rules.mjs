@@ -120,11 +120,11 @@ export function pngOriginErrors(masters, addedMasters, csvText, body) {
   return errors;
 }
 
-// SSoT (AGENTS.md "SSoT"): GitHub holds the product only. Decisions (ADR) and work state live on Notion.
+// SSoT (AGENTS.md "SSoT"): this repository holds the product only. Decisions (ADR) and work state live in the ops repository's issues.
 const OFF_SSOT = [/^docs\/decisions\//, /^docs\/STATE\.md$/];
 export function ssotPathErrors(files) {
   return files.filter((f) => OFF_SSOT.some((re) => re.test(f)))
-    .map((f) => `ssot: ${f} belongs on Notion (ADR, work state), not in Git (AGENTS.md SSoT)`);
+    .map((f) => `ssot: ${f} belongs in an issue of the ops repository (ADR, work state), not in this repository (AGENTS.md SSoT)`);
 }
 
 // Secrets never enter Git: env files, keytabs, private keys, real databases (AGENTS.md SSoT).
@@ -138,7 +138,6 @@ const SECRET_TEXT = [
   ['AWS key', /\bAKIA[0-9A-Z]{16}\b/],
   ['GitHub token', /\b(ghp|gho|ghs|ghu|ghr)_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}/],
   ['Cloudflare token', /\bcfat_[A-Za-z0-9_-]{20,}/],
-  ['Notion token', /\b(ntn|secret)_[A-Za-z0-9]{40,}/],
   ['Slack token', /\bxox[abpr]-[A-Za-z0-9-]{20,}/],
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
 ];
@@ -159,13 +158,17 @@ const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];
   if (/^Design: (https?:\/\/\S+|docs\/specs\/\S+)/m.test(body) || /^Mức 0: (?!<)\S/m.test(body)) return [];
-  return ['design line: the PR changes application source but has no line "Design: <link to the approved spec or Notion page>" or "Mức 0: <lý do>" (AGENTS.md)'];
+  return ['design line: the PR changes application source but has no line "Design: <link to the approved spec or ops issue>" or "Mức 0: <lý do>" (AGENTS.md)'];
 }
 
-// One PR per card (AGENTS.md, owner 2026-11-21): the Notion page id of the PR's `Card:` line, or null for `Card: chờ tạo`.
+// Cards are issues of the private ops repository (docs/operations/issue-tracking.md). A PR names its card with a line
+// `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
+export const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
+export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${OPS_REPO}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
+
+// One PR per card (AGENTS.md, owner 2026-11-21): the issue number of the PR's `Card:` line, or null for `Card: chờ tạo`.
 export function cardId(body) {
-  const url = body.match(/^Card: (https:\/\/(?:app\.notion\.com|www\.notion\.so)\/\S+)/m)?.[1];
-  return url?.split('?')[0].match(/([0-9a-f]{32})$/i)?.[1].toLowerCase() ?? null;
+  return body.match(CARD_LINE)?.[2] ?? null;
 }
 
 // Another open PR naming the same card fails: finish or close it first, or open a new card.
@@ -176,12 +179,15 @@ export function sameCardErrors(prNumber, body, openPrs) {
     .map((pr) => `one pr per card: #${pr.number} is already open for this card; one card has exactly one PR (AGENTS.md)`);
 }
 
-// The card is claimed before the work: Status In progress (Done once merged) and the Agent column filled (owner 2026-11-21).
-export function cardClaimErrors(page) {
-  const status = page?.properties?.Status?.status?.name;
-  const agent = (page?.properties?.Agent?.rich_text ?? []).map((t) => t.plain_text).join('').trim();
-  if (['In progress', 'Done'].includes(status) && agent) return [];
-  return [`card claim: the card is "${status ?? 'unknown'}" with Agent "${agent}"; set Status In progress and fill Agent before opening the PR (AGENTS.md)`];
+const labels = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l.name));
+
+// The card is claimed before the work: label status:in-progress (or the issue closed once merged) and a line
+// `Agent: <thread>` in the issue body (owner 2026-11-21).
+export function cardClaimErrors(issue) {
+  const status = issue?.state === 'closed' ? 'closed' : labels(issue).find((l) => l.startsWith('status:')) ?? 'no status label';
+  const agent = issue?.body?.match(/^Agent: (.+)$/m)?.[1].trim() ?? '';
+  if (['closed', 'status:in-progress'].includes(status) && agent) return [];
+  return [`card claim: the card is "${status}" with Agent "${agent}"; add the label status:in-progress and a line "Agent: <thread>" before opening the PR (AGENTS.md)`];
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
@@ -257,9 +263,10 @@ export function declaredTier(body) {
   return m ? Number(m[1]) : null;
 }
 
-export function cardLevel(page) {
-  const name = page?.properties?.['Plan level']?.select?.name;
-  return /^[0-3]$/.test(name ?? '') ? Number(name) : 0;
+// The card's tier is its label tier:0 .. tier:3; no label counts as 0.
+export function cardLevel(issue) {
+  const tier = labels(issue).map((l) => l.match(/^tier:([0-3])$/)?.[1]).find(Boolean);
+  return tier ? Number(tier) : 0;
 }
 
 // The PR declares a tier no lower than the diff's floor or the card's Plan level. Returns the tier the PR runs at.
@@ -273,26 +280,18 @@ export function tierLineErrors(floor, body, level = 0) {
   return errors;
 }
 
-// Notion blocks reduced to { type, text, links, checked }: the text of rich_text, every href in it, and a to-do's tick.
-export function blockLines(blocks) {
-  return blocks.map((b) => {
-    const rich = b[b.type]?.rich_text ?? [];
-    return { type: b.type, text: rich.map((t) => t.plain_text).join('').trim(), links: rich.map((t) => t.href).filter(Boolean), checked: b.to_do?.checked ?? null };
-  });
-}
-
-// A plan (notion.md "Sổ việc trên card"): a heading "Plan" followed by at least one to-do, and a line
-// "Plan đã duyệt: <link to the owner's message>". `what` names the page in the error ("card", "card cha").
-export function planErrors(lines, what = 'card') {
-  const head = lines.findIndex((l) => /^heading_[123]$/.test(l.type) && l.text === 'Plan');
-  const todos = head < 0 ? [] : lines.slice(head + 1).filter((l) => l.type === 'to_do');
-  const approved = lines.find((l) => l.text.startsWith('Plan đã duyệt:'));
+// A plan (issue-tracking.md "Sổ việc trên card"): a heading "Plan" followed by at least one task-list item, and a line
+// "Plan đã duyệt: <link to the owner's message>". `markdown` is the issue body; `what` names the issue in the error.
+export function planErrors(markdown, what = 'card') {
+  const lines = (markdown ?? '').split(/\r?\n/);
+  const head = lines.findIndex((l) => /^#{1,3} Plan\s*$/.test(l));
+  const todos = head < 0 ? [] : lines.slice(head + 1).filter((l) => /^\s*[-*] \[[ xX]\] /.test(l));
+  const approved = lines.find((l) => l.startsWith('Plan đã duyệt:'));
   const errors = [];
-  if (!todos.length) errors.push(`card plan: the ${what} has no heading "Plan" followed by to-do steps (notion.md "Sổ việc trên card")`);
-  if (!approved || !(approved.links.length || /https?:\/\/\S+/.test(approved.text))) errors.push(`card plan: the ${what} has no line "Plan đã duyệt: <link to the owner's message>"`);
+  if (!todos.length) errors.push(`card plan: the ${what} has no heading "Plan" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);
+  if (!approved || !/https?:\/\/\S+/.test(approved)) errors.push(`card plan: the ${what} has no line "Plan đã duyệt: <link to the owner's message>"`);
   return errors;
 }
 
-export function parentIds(page) {
-  return (page?.properties?.['Parent item']?.relation ?? []).map((r) => r.id.replaceAll('-', ''));
-}
+// Unticked task-list steps of an issue body.
+export const openSteps = (markdown) => (markdown ?? '').split(/\r?\n/).filter((l) => /^\s*[-*] \[ \] /.test(l)).length;

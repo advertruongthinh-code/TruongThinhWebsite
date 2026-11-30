@@ -14,7 +14,6 @@ tests:
   - tests/site/home-news-rotation.e2e.mjs
   - tests/site/home-news.test.mjs
   - tests/site/static-locales.test.mjs
-notion: https://app.notion.com/p/3f7332849a0e8189870ce4b4dfc502bf
 updated: 2026-11-29
 ---
 

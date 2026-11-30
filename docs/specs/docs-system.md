@@ -12,7 +12,6 @@ tests:
   - tests/tooling/docs-malformed-link.test.mjs
   - tests/tooling/docs-sync-local.test.mjs
   - tests/tooling/agents-rules.test.mjs
-notion: https://app.notion.com/p/419332849a0e81648515dee0df69a0af
 ---
 
 # Hệ thống tài liệu gọn, spec sống theo code
@@ -26,7 +25,7 @@ nằm trong một Design System dùng chung cho website, Impeccable và claude.a
 
 ## Chuẩn áp dụng
 
-Giữ agent-skills (đã cài, lifecycle trong `AGENTS.md`; ADR viết trên Notion); không cài spec-kit.
+Giữ agent-skills (đã cài, lifecycle trong `AGENTS.md`; ADR là issue label `adr` trong repo ops); không cài spec-kit.
 
 | Tiêu chí | agent-skills | spec-kit |
 | --- | --- | --- |
@@ -42,7 +41,7 @@ của OpenSpec: spec mô tả sự thật hiện tại; thay đổi đang làm l
 
 ### R1. Cấu trúc tài liệu
 
-Cây đích (mọi path khác dưới `docs/` bị xóa hoặc gộp). ADR và bản nháp nằm trên Notion; GitHub chỉ giữ tài liệu sống đã duyệt, nên không có `docs/decisions/`:
+Cây đích (mọi path khác dưới `docs/` bị xóa hoặc gộp). ADR và bản nháp nằm trong issue của repo ops; repo site chỉ giữ tài liệu sống đã duyệt, nên không có `docs/decisions/`:
 
 ```text
 AGENTS.md, README.md             rule agent, lối vào
@@ -54,7 +53,7 @@ docs/index.md                     bản đồ tài liệu
 docs/goal.md, docs/terminology.md
 docs/architecture.md              runtime, build, ranh giới CMS
 docs/specs/<capability>.md        spec sống, một file một capability
-docs/operations/*.md              runbook: tooling, release, thiết bị, Notion
+docs/operations/*.md              runbook: tooling, release, thiết bị, theo dõi việc
 ```
 
 ```gherkin
@@ -103,8 +102,7 @@ file của spec sở hữu; spec sở hữu link tới spec con trong bảng R h
 Mỗi spec theo `docs/specs/_template.md` mới:
 
 1. Frontmatter: `title`, `status` (`live`, `planned`, `dormant`),
-   `source` (glob file spec sở hữu), `tests` (file test), `notion` (link card
-   hoặc `none`), `updated`.
+   `source` (glob file spec sở hữu), `tests` (file test), `updated`.
 2. `## Mục đích`: tối đa 5 dòng.
 3. `## Hành vi`: requirement đánh số `R1..Rn`, mỗi requirement có ít nhất một
    scenario Gherkin; câu không chắc ghi `[CẦN LÀM RÕ: ...]`.
@@ -144,7 +142,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | --- | --- |
 | ownership | File Git quản lý trong `src/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
-| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link card Notion>` hoặc `Card: chờ tạo` ([notion](../operations/notion.md#rule)) |
+| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue repo ops>` hoặc `Card: chờ tạo` ([theo dõi việc](../operations/issue-tracking.md#rule)) |
 | budget | Spec quá 300 dòng, `index.md` quá 80 dòng; file agent nạp theo trigger quá ngân sách byte (R9) |
 | links | Link Markdown nội bộ hoặc anchor gãy |
 
@@ -180,7 +178,7 @@ thay đổi mới nằm trong mô tả PR.
 
 ### R9. Trạng thái, index và rule agent
 
-- Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở trang Notion Trạng thái website, không trong Git.
+- Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website trong repo ops, không trong repo site.
 - `docs/index.md` tối đa 80 dòng: bảng "việc cần làm" -> file.
 - `AGENTS.md` và `docs/operations/agent-rule-*.md` cập nhật path mới; living-docs
   gate trỏ tới `pnpm qa:docs` thay vì checklist chữ.
@@ -193,12 +191,12 @@ thay đổi mới nằm trong mô tả PR.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI và rule routing (Claude, OpenAI) gom một file với ngân sách riêng ở trên.
 
-### R10. Notion chỉ giữ backlog
+### R10. Issues repo ops chỉ giữ backlog
 
-Card Notion gồm tên, status, thứ tự ưu tiên, link spec, link PR và sổ việc:
-plan và việc owner giao dạng ô tick ([sổ việc](../operations/notion.md#sổ-việc-trên-card),
-owner 2026-10-25). Không spec nháp hay evidence trong Notion. Board Tasks là backlog của điều phối và mọi worker; quyền tạo, cập
-nhật, xóa card theo [Notion và Git](../operations/notion.md#rule).
+Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label trạng thái, thứ tự ưu tiên, link spec, link PR và sổ việc:
+plan và việc owner giao dạng ô tick ([sổ việc](../operations/issue-tracking.md#sổ-việc-trên-card),
+owner 2026-10-25; chuyển sang Issues owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues repo ops là backlog của điều phối và mọi worker; quyền tạo, cập
+nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule).
 
 ### R11. Rule AGENTS.md máy kiểm được
 
@@ -213,15 +211,15 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
 | qa line | Chạy trên PR, branch đổi `src/site/` mà mô tả PR và commit message không có dòng `Ảnh QA ...:` đã điền (không còn `<...>` của template) |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
-| ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trên Notion) |
+| ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue repo ops) |
 | secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
-| secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Notion, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
-| design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link spec hoặc trang Notion owner duyệt>` hoặc `Mức 0: <lý do>` |
+| secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
+| design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link spec hoặc issue owner duyệt>` hoặc `Mức 0: <lý do>` |
 | one pr per card | Một PR đang mở khác có cùng card trong dòng `Card:` |
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/specs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ không tính), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
-| card claim | Có secret `NOTION_TOKEN`: card không ở `In progress`/`Done` hoặc cột `Agent` trống. Thiếu secret hoặc Notion lỗi: chỉ cảnh báo |
-| tier line | PR chạm `src/site`, `src/search`, CMS, task dài, hoặc card có `Plan level` từ 1, mà không có dòng `Kiểm độc lập: tầng N`; hoặc N thấp hơn tầng sàn của diff hay `Plan level` (owner 2026-11-23) |
-| card plan | Tầng từ 2: card thiếu heading `Plan` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không có `Parent item` hoặc card cha thiếu hai thứ đó. Thiếu secret, Notion lỗi, `Card: chờ tạo` đều fail |
+| card claim | Có secret `OPS_TOKEN`: issue mở mà thiếu label `status:in-progress`, hoặc thân issue thiếu dòng `Agent:`. Thiếu secret hoặc đọc issue lỗi: chỉ cảnh báo |
+| tier line | PR chạm `src/site`, `src/search`, CMS, task dài, hoặc card có label `tier:` từ 1, mà không có dòng `Kiểm độc lập: tầng N`; hoặc N thấp hơn tầng sàn của diff hay label `tier:` (owner 2026-11-23) |
+| card plan | Tầng từ 2: card thiếu heading `Plan` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
 
 ## Ranh giới
 
@@ -229,7 +227,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
   [tên gọi chuẩn](../terminology.md); mỗi bước một PR nhỏ vào `main`.
 - Hỏi trước: đổi `PRODUCT.md`, đổi hành vi website để
   khớp spec.
-- Không: xóa vĩnh viễn card Notion (gộp thì archive); sửa source website trong
+- Không: xóa vĩnh viễn card (gộp thì đóng kèm comment); sửa source website trong
   đợt đại tu docs; chạy semantic Graphify khi chưa được yêu cầu; sửa sổ việc trên card mà thread khác đang giữ.
 
 ## Kiểm tra
@@ -241,7 +239,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs` |
 | R3 | Agent đối chiếu từng requirement với source và test khi review PR |
 | R5-R7 | Xem [Design System và Impeccable](design-system.md#kiểm-tra) |
-| R10 | Owner xem board Notion |
+| R10 | Owner xem Issues repo ops |
 | Gate link | `tests/tooling/docs-malformed-link.test.mjs`: link mã hóa phần trăm hỏng thì gate báo rõ, không crash |
 
 ## Chú thích thuật ngữ
@@ -251,5 +249,5 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 - **Gherkin**: mẫu kịch bản Given/When/Then dùng làm tiêu chí kiểm.
 - **Design System**: loại artifact claude.ai gồm README, token, component, asset.
 - **Design drift**: giá trị trong CSS lệch với token đã ghi.
-- **ADR**: bản ghi quyết định kiến trúc, lưu trên Notion.
+- **ADR**: bản ghi quyết định kiến trúc, lưu thành issue label `adr` trong repo ops.
 - **OpenSpec**: chuẩn spec tách spec hiện hành và thay đổi đang đề xuất.

@@ -5,7 +5,6 @@ source:
   - src/admin/media/**
 tests:
   - tests/admin/editor.e2e.mjs
-notion: https://app.notion.com/p/420332849a0e81ffb9e4e85372f1a0f7
 updated: 2026-11-22
 ---
 

@@ -28,7 +28,6 @@ tests:
   - tests/site/advertising-resize-card-width.e2e.mjs
   - tests/site/masonry-first-build.e2e.mjs
   - tests/site/site.e2e.cjs
-notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
 updated: 2026-11-16
 ---
 

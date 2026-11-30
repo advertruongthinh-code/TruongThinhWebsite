@@ -8,7 +8,6 @@ tests:
   - tests/site/advertising-random-browse.e2e.mjs
   - tests/site/advertising-pages.test.mjs
   - tests/site/advertising-rail-two-tier.e2e.mjs
-notion: https://app.notion.com/p/3f6332849a0e8113b8c0dbb53a4770fe
 updated: 2026-11-23
 ---
 

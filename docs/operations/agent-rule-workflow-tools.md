@@ -29,7 +29,7 @@ Host agent là Claude Code hoặc Codex; rule dưới áp dụng như nhau.
 - Skill chỉ có một nguồn: plugin pin ở user scope ([TOOLING](TOOLING.md#claude-code-skill)); repo không vendor skill.
 - `/build auto` không thay hai human gate.
 - Rule/context: `context-engineering`. UI: `frontend-ui-engineering`, `impeccable`; browser thật: `browser-testing-with-devtools`.
-- Durable decision: `documentation-and-adrs`, ghi lên Notion, không vào repo. Xóa consumed document: `deprecation-and-migration` trước. Trước handoff: `ponytail` bỏ complexity thừa.
+- Durable decision: `documentation-and-adrs`, ghi thành issue label `adr` trong repo ops, không vào repo site. Xóa consumed document: `deprecation-and-migration` trước. Trước handoff: `ponytail` bỏ complexity thừa.
 - Không cài router runtime riêng hoặc model pin chung; effective model/effort thiếu evidence ghi unknown.
 
 ## Automation
@@ -41,7 +41,7 @@ Host agent là Claude Code hoặc Codex; rule dưới áp dụng như nhau.
 
 - Ultra luôn bật khi code. Trước mọi commit, push chạy `ponytail-review` (target `staged`, `branch` hoặc link PR); lỗi thì fail closed, không dùng `--no-verify`. PC có Git hook tự chạy, cloud thì agent tự chạy.
 - Review xét bug, bảo mật, tải, test và độ phức tạp, nhưng không thay five-axis review.
-- Shortcut có chủ đích ghi `shortcut: <vì sao>, <khi nào quay lại>`. `ponytail-debt` đọc cả comment `ponytail:` cũ; nợ cần xử lý ghi vào card Notion, không tạo file ledger.
+- Shortcut có chủ đích ghi `shortcut: <vì sao>, <khi nào quay lại>`. `ponytail-debt` đọc cả comment `ponytail:` cũ; nợ cần xử lý ghi vào card (issue repo ops), không tạo file ledger.
 - `ponytail-audit` chỉ báo cáo, chạy trong code review của wrap-up session hoặc khi owner gọi.
 
 ## Impeccable

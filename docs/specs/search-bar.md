@@ -5,7 +5,6 @@ source: []
 tests:
   - tests/site/advertising-search.e2e.mjs
   - tests/site/search-note-color.e2e.mjs
-notion: https://app.notion.com/p/420332849a0e81dda7d5ecc5fa185ea2
 updated: 2026-11-30
 ---
 

@@ -5,7 +5,6 @@ source:
   - scripts/ci/content-contract.mjs
 tests:
   - tests/tooling/content-contract.test.mjs
-notion: https://app.notion.com/p/402332849a0e81f0a455f750f1142504
 updated: 2026-11-13
 ---
 

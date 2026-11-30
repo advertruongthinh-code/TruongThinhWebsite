@@ -11,7 +11,6 @@ tests:
   - tests/site/media-sweep-contained.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-notion: https://app.notion.com/p/3e6332849a0e81508d66ca0b3cfebf18
 updated: 2026-11-13
 ---
 
@@ -273,7 +272,7 @@ E2E cần `pnpm dev`, `BASE_URL=http://127.0.0.1:8787`.
 
 ## Gate còn mở
 
-Gate thiết bị theo card [kiểm thiết bị](https://app.notion.com/p/3ef332849a0e8100bbd1e62ad5229067).
+Gate thiết bị theo card kiểm thiết bị trong repo ops.
 
 - Cache hit: ảnh từ cache vẫn qua `decode()` rồi fade `0.45s`, nên có thể lóe nền tối một nhịp khi chuyển trang Barba
   (suy luận, cùng gate ở [trang chủ](page-home.md#gate-còn-mở)). Main đo; owner xem trên demo.

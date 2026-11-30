@@ -4,7 +4,6 @@ status: live
 source: []
 tests:
   - tests/site/first-load-parity.e2e.mjs
-notion: https://app.notion.com/p/3fd332849a0e81eda926d2c089fa4d5a
 updated: 2026-10-31
 ---
 

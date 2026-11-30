@@ -16,7 +16,6 @@ tests:
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
-notion: https://app.notion.com/p/426332849a0e81bf8118fb86d8925000
 updated: 2026-11-29
 ---
 
@@ -281,5 +280,5 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 - **`quiet`**: cờ lệnh, bỏ dòng nhật ký khi bị từ chối 429.
 - **Watermark**: hình mờ dockview hiện khi workspace trống.
 - **Popout**: cửa sổ trình duyệt riêng chứa một panel chính tách ra.
-- **B3a, B7, I2 tới I4**: bước của kế hoạch chuyển admin sang React và task giao diện CMS kế tiếp trên Notion.
+- **B3a, B7, I2 tới I4**: bước của kế hoạch chuyển admin sang React và task giao diện CMS kế tiếp trong repo ops.
 - **Spec khóa từng bài**: spec xung đột nhiều người dùng (khóa mềm, chiếm quyền), viết riêng.
