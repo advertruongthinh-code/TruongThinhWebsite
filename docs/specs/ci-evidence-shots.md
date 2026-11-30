@@ -1,14 +1,16 @@
 ---
-title: Ảnh evidence do CI chụp
+title: Evidence kiểm độc lập do CI tạo
 status: live
 source:
   - scripts/ci/evidence-shots.mjs
+  - scripts/ci/ai-review.mjs
+  - .github/workflows/ai-review.yml
 tests:
-  - .github/workflows/ci.yml
+  - tests/tooling/ai-review.test.mjs
 updated: 2026-11-30
 ---
 
-# Ảnh evidence do CI chụp
+# Evidence kiểm độc lập do CI tạo
 
 ## Mục đích
 
@@ -41,12 +43,28 @@ When CI chạy
 Then job evidence bị bỏ qua và static-release-draft không chờ ảnh
 ```
 
+### R3. Review độc lập chạy trong CI
+
+Owner 2026-11-30 ("PR3h", ops#9): PR sẵn sàng khai `Kiểm độc lập: tầng 2` trở lên thì workflow `AI review` mở một phiên
+Claude mới (`anthropics/claude-code-action`, model opus), review diff trên năm trục cùng spec sở hữu file đổi, ghi
+`.tmp/ai-review.json`; `scripts/ci/ai-review.mjs post` comment kết quả lên PR (marker `<!-- ai-review sha=... -->`) và
+check `ai-review` đỏ trừ khi kết luận là "đạt". Tầng dưới 2 thì check xanh ngay. Automerge chờ `ai-review` cùng
+`static-release`, `qa-docs`. Thread implementer không viết hay bỏ qua được review này. Credential: secret
+`CLAUDE_CODE_OAUTH_TOKEN` (hoặc `ANTHROPIC_API_KEY`); thiếu thì PR tầng 2-3 đỏ. Không chạy lại khi chỉ sửa mô tả PR.
+
+```gherkin
+Given PR sẵn sàng khai "Kiểm độc lập: tầng 3" và review trả "cần sửa" kèm một finding chặn merge
+When workflow AI review chạy xong
+Then PR có comment liệt kê finding, check ai-review đỏ và Automerge không merge
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Script | `scripts/ci/evidence-shots.mjs` | `ROUTES`; `node scripts/ci/evidence-shots.mjs <out>` dựng site, chụp vào `<out>` (mặc định `.tmp/evidence-shots`) |
 | Job | `evidence` trong `ci.yml` | Chạy script, upload artifact `evidence-shots`; output `site` của job `select` quyết định có chạy |
+| Script | `scripts/ci/ai-review.mjs` | `tier`: in tầng khai trong mô tả PR; `post <file>`: comment kết luận, exit 1 trừ khi "đạt" |
 | Artifact | `evidence-shots` | `pr-<route>-<bề rộng>.png`, tải bằng `gh run download <run> -n evidence-shots` |
 
 ## Kiểm tra
@@ -55,6 +73,7 @@ Then job evidence bị bỏ qua và static-release-draft không chờ ảnh
 | --- | --- |
 | R1 | PR đổi `src/site/` bỏ nháp: run có job `evidence` xanh và artifact 48 ảnh |
 | R2 | PR nháp hoặc chỉ đổi docs: job `evidence` bỏ qua |
+| R3 | `tests/tooling/ai-review.test.mjs`: kết luận đọc từ file, file hỏng hay kết luận lạ tính là "cần sửa"; comment có commit và finding |
 
 ## Chú thích thuật ngữ
 

@@ -1,10 +1,10 @@
 name: Automerge
 
-# Auto-merge a PR when CI and Docs are both green, no agent needed. On by default; hold a PR back with
+# Auto-merge a PR when CI, Docs and AI review are green, no agent needed. On by default; hold a PR back with
 # draft or the `hold` label. Reads metadata only, never checks out PR code.
 on:
   workflow_run:
-    workflows: [CI, Docs]
+    workflows: [CI, Docs, AI review]
     types: [completed]
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const sha = context.payload.workflow_run.head_sha;
-            const required = ['static-release', 'qa-docs'];
+            const required = ['static-release', 'qa-docs', 'ai-review'];
             for (const { number } of context.payload.workflow_run.pull_requests) {
               const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
               if (pr.state !== 'open' || pr.draft || pr.head.sha !== sha) continue;

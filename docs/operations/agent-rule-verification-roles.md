@@ -39,7 +39,7 @@ Một PR khớp nhiều dòng thì theo dòng cao nhất. Tầng cũng là label
 | 0 | Mức 0; chỉ docs, CI, issue; dữ liệu nội dung có `qa:content` | Không; tầng 1, 2 của kim tự tháp và tự review | - |
 | 1 | Đổi `src/site/` nhìn thấy được, không thêm thao tác hay motion | Một subagent QA độc lập: vai 1, 4 (thêm 6 khi đổi chữ) | sonnet high |
 | 2 | Thêm hoặc đổi thao tác (kéo, cuộn, chip, menu, form), motion, trạng thái nhiều bước; hoặc owner đã chê tính năng đó | QA độc lập: vai 1-5 (thêm 6 khi đổi chữ); thêm persona `code-reviewer` | sonnet high; `code-reviewer` opus medium |
-| 3 | [Task dài](agent-rule-plan-review.md#ngưỡng-task-dài), chạm CMS, input người dùng, secret | Thread reviewer và persona theo vùng; có UI thì thêm QA độc lập như tầng 2 | theo [routing](agent-rule-model-routing.md#bảng-mặc-định) |
+| 3 | [Task dài](agent-rule-plan-review.md#ngưỡng-task-dài), chạm CMS, input người dùng, secret | Review CI `ai-review` ([R3](../specs/ci-evidence-shots.md#r3-review-độc-lập-chạy-trong-ci), cả tầng 2); thread reviewer và persona theo vùng; có UI thì thêm QA độc lập như tầng 2 | theo [routing](agent-rule-model-routing.md#bảng-mặc-định) |
 
 ## Cách chạy cho rẻ
 

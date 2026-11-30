@@ -1,0 +1,61 @@
+name: AI review
+
+# Independent review for tầng 2 and 3 (docs/specs/ci-evidence-shots.md R3, ops#9 PR3h, owner 2026-11-30): a fresh Claude
+# session reviews the PR diff and posts its verdict; the check is red unless the verdict is "đạt". Automerge waits for
+# this check. PRs below tầng 2 pass at once, so the check exists on every ready PR.
+on:
+  pull_request:
+    # Not `edited`: each review costs tokens, and a body edit does not change the code.
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ai-review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      # The PR body arrives through env, never inside the script text.
+      - id: tier
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: echo "tier=$(node scripts/ci/ai-review.mjs tier)" >> "$GITHUB_OUTPUT"
+      - if: steps.tier.outputs.tier >= 2
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 40
+            --allowedTools Read,Grep,Glob,Write,Bash(git diff:*),Bash(git log:*),Bash(git show:*)
+          prompt: |
+            You are an independent reviewer for pull request #${{ github.event.pull_request.number }} of this repository.
+            You did not write it. Read AGENTS.md and docs/operations/agent-rule-verification-roles.md first.
+            Review the change `git diff origin/${{ github.event.pull_request.base.ref }}...HEAD` (and the code it touches)
+            on five axes: correctness, readability, architecture, security, performance; for tầng 3 also check tests
+            prove the behaviour and any CMS, user input or secret handling. Check the change against the specs it edits
+            or that own the changed files (docs/specs, `source:` frontmatter). Do not edit any repository file.
+            Write your result as JSON to .tmp/ai-review.json with exactly this shape:
+            {"verdict": "đạt" | "cần sửa", "findings": [{"severity": "chặn merge" | "nên sửa" | "nhỏ", "file": "...", "line": 0, "problem": "...", "fix": "..."}]}
+            Use "cần sửa" when at least one finding blocks merge; write problems and fixes in Vietnamese.
+      - if: steps.tier.outputs.tier >= 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/ai-review.mjs post .tmp/ai-review.json
