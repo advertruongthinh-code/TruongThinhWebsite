@@ -184,7 +184,7 @@ hành hiện có, rồi deploy. Hiện tại `Deploy demo` chỉ đưa lên bả
 "ok phát hành" (owner 2026-11-22, [phát hành tĩnh](static-release.md)); lần lưu CMS vì vậy lên staging ngay, staging là bản thử cho mọi thao tác thêm, sửa, xóa trên CMS; người dùng thấy ổn thì dùng chức năng "Phát hành" trong CMS để đưa đúng bản staging đang hiện lên site thật, chạy bằng code cố định như mọi lệnh khác của CMS (owner 2026-11-22; phần 2 làm nút này, tới đó site thật dựng từ repo), theo hợp đồng ở [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính). CMS chỉ có một bộ dữ liệu, staging không có D1 hay R2 riêng. Mục tiêu: lên staging trong 10 phút sau lần lưu cuối, cộng thời
 gian job biến thể nếu có media mới (suy luận theo thời gian `Deploy demo` hiện tại, đo ở slice Publishing).
 
-Từ khi CMS mở, mọi lần dựng kể cả merge code vào `main` đều lấy bản chụp mới nhất; file chiếu trong repo là seed và
+Khi bật dựng từ bản chụp (biến `CMS_SNAPSHOT_URL` có giá trị; hiện chưa đặt, staging và site thật dựng từ repo), mọi lần dựng kể cả merge code vào `main` đều lấy bản chụp mới nhất; file chiếu trong repo là seed và
 fixture (slice Public projection thêm lệnh kéo bản chụp về repo), nên merge code không ghi đè nội dung CMS. Endpoint bản
 chụp không trả lời thì lần dựng lỗi, không dùng file trong repo. Lỗi bước nào thì không deploy, site giữ bản cũ, admin hiện
 lý do và nút "dựng lại"; lần lưu kế tiếp cũng dựng lại. Admin đọc trạng thái run qua API GitHub bằng cùng token: chờ,
@@ -207,7 +207,7 @@ Then không deploy, site giữ bản trước, admin báo id media lỗi
 Sao lưu: D1 Time Travel 7 ngày (suy luận, kiểm ở slice Storage); Cron Trigger hằng ngày export D1 ra R2 private qua REST
 API D1 (token D1 trong secret; suy luận, kiểm ở slice Storage); mỗi tuần một tác vụ hẹn giờ trên PC owner chép export và
 bản gốc media về PC rồi NAS (plan viết, không báo về admin). Admin xem tuổi file export mới nhất trong R2, quá 2 ngày thì
-cảnh báo owner. Khôi phục làm thử một lần trước khi mở CMS cho nhân viên.
+cảnh báo owner. Đã khôi phục thử một lần ngày 2026-11-24, số dòng mọi bảng khớp ([runbook lưu trữ CMS](../operations/cms-storage-runbook.md#diễn-tập-khôi-phục)).
 
 ### R7. Xem trước gần 1:1 với site
 
@@ -255,7 +255,7 @@ Admin là [editor](cms-editor.md), không thuộc Design System, không đưa to
 | R1 | chưa có; cần: route trang không chạy Worker, trang mở được khi admin tắt |
 | R2, R5 | `pnpm qa:worker:security` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; cần thêm: ma trận quyền, xóa thẳng chỉ owner |
 | R3, R4, R6 | chưa có; cần integration lưu, thùng rác, version lệch, dựng lỗi giữ bản cũ, rollback chặn dựng |
-| R6 sao lưu | chưa có; cần diễn tập khôi phục, ghi kết quả trong PR slice Storage |
+| R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../operations/cms-storage-runbook.md#diễn-tập-khôi-phục) |
 | R7 | chưa có; cần HTML preview bằng HTML build trên fixture mọi khối, slot trang chuẩn và card |
 
 ## Code cũ đã thay
@@ -280,11 +280,8 @@ Khóa slot `page-copy` đã chốt ở [editor R6](cms-editor.md#r6-trang-chuẩ
 Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slug, preview URL, đường dựng và bảng lệnh ở
 [dữ liệu CMS](cms-data.md); chuỗi khối cố định ở [News R3](news.md#r3-trang-bài), [công trình R4](projects.md#r4-ảnh-và-video-công-trình).
 
-Thứ tự slice, mỗi slice owner duyệt gate: Contract (spec này; gate: owner duyệt spec),
-Storage (migration `0001` mới, bucket, export; gate: migration có snapshot, khôi phục thử, đường lùi), Publishing
-(lệnh R5, dựng R6; gate: test contract, security, integration), Public projection (file chiếu; gate: bản dựng từ
-bản chụp giống bản dựng từ repo, diễn tập rollback). Editor nối API theo [cms-editor](cms-editor.md) sau Publishing.
-Storage, Publishing, Public projection là phần 1: site vẫn dựng từ repo. Phần 2 (editor, build đọc ảnh R2) kết thúc bằng task bật hẳn dựng từ bản chụp.
+Phần 1 đã xong: Contract (spec này), Storage (`0001_cms.sql`, bucket trong `wrangler.toml`, export `src/worker/backup.mjs`, khôi phục thử 2026-11-24), Publishing (lệnh R5 trong `src/worker/commands/`, admin Worker deploy qua job `deploy-admin` của CI), Public projection (`scripts/cms/fetch-snapshot.mjs`; `CMS parity` và diễn tập rollback 2026-11-23 ở [runbook lưu trữ CMS](../operations/cms-storage-runbook.md#so-khớp-và-diễn-tập-dựng-từ-bản-chụp-j1)).
+Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: tới 2026-11-30 biến `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` chưa đặt ở repo hay environment `cloudflare-deploy`, nên staging và site thật vẫn dựng từ repo.
 
 ## Chú thích thuật ngữ
 

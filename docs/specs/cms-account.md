@@ -16,7 +16,7 @@ tests:
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # CMS tài khoản, phiên và cài đặt
@@ -34,7 +34,8 @@ từng lệnh nằm ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin)
 
 ### R1. Đăng xuất
 
-Chưa có code (PR 3). Đáy dải icon trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, rê chuột hiện
+Chưa chạy: R1 không cần lệnh Worker, và `src/admin/` chưa có nút Đăng xuất hay lời gọi `/cdn-cgi/access/logout`
+(PR 3). Đáy dải icon trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, rê chuột hiện
 "Đăng xuất (email)"; nút tròn Tài khoản bị bỏ. Đăng xuất máy này không cần lệnh Worker: gửi nốt nháp đang chờ (tối đa
 10 giây), xóa mọi khóa `tt-cms-*` trong `localStorage` và `sessionStorage`, rồi điều hướng tới
 `/cdn-cgi/access/logout?returnTo=<gốc CMS>`. Còn nháp chưa lên server (R5) thì hỏi "Còn N nháp chưa lên server. Đăng
@@ -177,7 +178,8 @@ Then hộp thoại hỏi "Giữ bản trên máy này" hoặc "Lấy bản trên
 
 ### R6. Phím tắt
 
-Chưa có code (PR 3). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
+Chưa chạy bảng phím chung (PR 3). Admin hiện chỉ có phím rời: Ctrl+Z hoàn tác nội dung (`src/admin/editor.js`,
+`src/admin/overlay.js`), Ctrl+Alt+Z, Ctrl+Alt+Y và Ctrl+Shift+Enter cho bố cục (`src/admin/dock-tools.js`). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
 label, when }`; nút ghi `title` "Tên (phím)", phần Phím tắt của Cài đặt đọc bảng, một bộ nghe phím gắn ở trang chính và
 mỗi cửa sổ tách. Owner 2026-11-29 thay quyết định "Không thêm phím tắt cho mép" (cms-dock, 2026-11-28). Menu Bảng bị bỏ
 (task I2); hoàn tác, làm lại bố cục chỉ qua phím.

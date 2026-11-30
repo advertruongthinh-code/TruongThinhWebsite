@@ -3,7 +3,7 @@ title: SEO cho người, Google và AI
 status: planned
 source: []
 tests: []
-updated: 2026-10-18
+updated: 2026-11-30
 ---
 
 # SEO cho người, Google và AI
@@ -67,7 +67,7 @@ Then nhận 301 tới trang mới tương ứng
 
 ### R5. Nền đo
 
-Phase tĩnh chỉ làm nền: xác minh domain với Google Search Console và chỗ đếm lượt bấm Zalo OA. Xác minh bằng bản ghi
+Nền đo gồm hai việc: xác minh domain với Google Search Console và chỗ đếm lượt bấm Zalo OA. Xác minh bằng bản ghi
 TXT ở DNS làm trước phát hành, không đụng site cũ; trước khi đổi DNS, xuất dữ liệu trang và từ khóa của site cũ để
 giữ đủ trang đang mang khách về. Bộ đo (dashboard trong site admin) thuộc [CMS](cms.md).
 
@@ -100,7 +100,7 @@ Chưa có; trang dịch vụ theo khu vực sẽ dùng component trong [Design S
   giữ 200.000 đ để kiểm thẻ), rồi tra 50 từ khóa bằng Keyword Planner.
 - Link Zalo OA thật ([PRODUCT](../../PRODUCT.md) đang để link tạm).
 - Owner duyệt bản chốt intent, rồi viết spec đầy đủ và plan (hai human gate).
-- Ngoài phạm vi: blog hằng tuần, quảng cáo trả tiền, AI agent tự đặt lịch, dashboard đo ở phase tĩnh.
+- Ngoài phạm vi: blog hằng tuần, quảng cáo trả tiền, AI agent tự đặt lịch, dashboard đo trên site public (dashboard thuộc CMS, R5).
 
 ## Chú thích thuật ngữ
 
