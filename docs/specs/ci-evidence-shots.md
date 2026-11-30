@@ -13,7 +13,7 @@ updated: 2026-11-30
 ## Mục đích
 
 Kiểm độc lập tầng 3 ([vai kiểm tra](../operations/agent-rule-verification-roles.md)) không chỉ dựa vào lời khai của
-agent: CI tự chụp ảnh site của chính PR, gắn với đúng commit, để agent và owner nhìn. Bộ suite và gate tổng ở
+agent: CI tự chụp ảnh site của chính PR (merge commit của PR với `main`, như mọi job PR), để agent và owner nhìn. Bộ suite và gate tổng ở
 [CI test suites](ci-test-suites.md).
 
 ## Hành vi
@@ -22,13 +22,13 @@ agent: CI tự chụp ảnh site của chính PR, gắn với đúng commit, đ�
 
 Owner 2026-11-30 (ops#9 PR3g): PR sẵn sàng (không nháp) đổi `src/site/` thì job `evidence` của `ci.yml` dựng site của
 PR, mở preview (`withPreview` của `scripts/ci/suites.mjs`) và chụp mọi route trong `ROUTES` ở đủ sáu bề rộng của
-harness bằng `qa:shots`. Ảnh lên artifact `evidence-shots`, giữ 30 ngày. Trang tràn ngang thì job đỏ, như `qa:shots`.
+harness bằng `qa:shots`. Ảnh (cùng `static-server.log`) lên artifact `evidence-shots`, giữ 30 ngày. Trang tràn ngang thì job đỏ, như `qa:shots`.
 `static-release` chờ job này: xanh hoặc bỏ qua mới cho merge. Dòng `Ảnh QA` của PR trỏ tới run có artifact đó.
 
 ```gherkin
 Given PR sẵn sàng đổi src/site/style.css
 When CI chạy
-Then job evidence upload 48 ảnh (8 route, 6 bề rộng) của đúng commit, và static-release chờ nó
+Then job evidence upload 48 ảnh (8 route, 6 bề rộng) của merge commit PR với main, và static-release chờ nó
 ```
 
 ### R2. Không chụp khi không cần

@@ -60,7 +60,7 @@ jobs:
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all)
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
-          if git diff --name-only HEAD^1 HEAD -- src/site | grep -q .; then echo "site=true" >> "$GITHUB_OUTPUT"; fi
+          git diff --quiet HEAD^1 HEAD -- src/site || echo "site=true" >> "$GITHUB_OUTPUT"
 
   suite:
     needs: select
@@ -155,7 +155,7 @@ jobs:
     needs: select
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.site == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -175,7 +175,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: evidence-shots
-          path: .tmp/evidence-shots/
+          path: |
+            .tmp/evidence-shots/
+            static-server.log
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 30
