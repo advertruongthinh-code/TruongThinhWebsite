@@ -57,7 +57,7 @@ Nguồn: `package.json`, `pnpm-workspace.yaml`, `wrangler*.toml`, `.github/workf
 | Hosting public | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)), binding AI, ASSETS, rate limit |
 | CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](specs/cms.md) |
 | Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](specs/ci-test-suites.md), [tests](../tests/README.md) |
-| CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](specs/static-release.md#r10-gate-ci) |
+| CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `card-close.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](specs/static-release.md#r10-gate-ci) |
 | Tooling agent | Graphify, ponytail, agent-skills | Bản mới nhất, tự cập nhật hằng ngày, xem [TOOLING](operations/TOOLING.md) |
 
 ## Route canonical

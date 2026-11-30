@@ -37,7 +37,7 @@ CI của repo site dùng hai fine-grained token, cả hai chỉ cho repo `Truong
   nên ai push được branch thì đọc được issue repo ops; quyền chỉ đọc giới hạn thiệt hại ở mức lộ nội dung. PR từ fork không
   nhận secret.
 - `OPS_TOKEN` (Issues: đọc và ghi), secret của environment `ops` (Deployment branches: chỉ `main`), chỉ cho job
-  `nightly-card`. Branch sửa workflow không đọc được secret của environment này.
+  `nightly-card` và workflow `Card close`. Branch sửa workflow không đọc được secret của environment này.
 
 Log và job summary của repo site là public: script chỉ in số issue (`ops#<số>`), không in tiêu đề hay nội dung issue.
 Thiếu secret: gate card chỉ cảnh báo, riêng tầng 2-3 fail.

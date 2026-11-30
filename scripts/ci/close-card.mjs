@@ -8,7 +8,8 @@ import { request } from "./nightly-card.mjs";
 
 // What to do with the card once its PR merged: null (nothing), or the comment and whether to close.
 export function cardAction(card, pr, comments = []) {
-  if (!card || card.state !== "open" || comments.some((c) => String(c.body).includes(pr.html_url))) return null;
+  // An issue number that is a pull request of the ops repository is not a card.
+  if (!card || card.pull_request || card.state !== "open" || comments.some((c) => String(c.body).includes(pr.html_url))) return null;
   const left = openSteps(card.body);
   const merged = `${pr.html_url} đã merge (commit ${String(pr.merge_commit_sha).slice(0, 8)})`;
   if (left) return { close: false, comment: `${merged}; card còn ${left} bước chưa tick nên để mở.` };
@@ -39,6 +40,11 @@ async function closeFor(number, { GITHUB_REPOSITORY, GH_TOKEN, OPS_TOKEN }) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const env = process.env;
+  // Same as nightly-card: without the write token, say so and leave the run green.
+  if (!env.OPS_TOKEN) {
+    console.warn("close-card: secret OPS_TOKEN of the environment ops is not set; no card closed");
+    process.exit(0);
+  }
   if (env.PR_NUMBER && !/^\d+$/.test(env.PR_NUMBER)) throw new Error(`close-card: PR_NUMBER "${env.PR_NUMBER}" is not a number`);
   const numbers = env.PR_NUMBER ? [env.PR_NUMBER]
     : (await request(`/repos/${env.GITHUB_REPOSITORY}/commits/${env.MERGE_SHA}/pulls`, env.GH_TOKEN)).filter((p) => p.merged_at).map((p) => p.number);

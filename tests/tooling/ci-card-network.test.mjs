@@ -130,7 +130,7 @@ test("close-card closes the card of a PR merged by a push to main, then drops it
   assert.equal(status, 0);
   const writes = seen.filter((r) => r.method !== "GET").map((r) => `${r.method} ${r.url.replace(OPS, "")}`);
   assert.deepEqual(writes, ["PATCH /issues/5", "DELETE /issues/5/labels/status%3Ain-progress", "POST /issues/5/comments"], "close first, only status labels, then the comment");
-  assert.equal(seen.find((r) => r.method === "PATCH").body.state, "closed");
+  assert.deepEqual(seen.find((r) => r.method === "PATCH").body, { state: "closed", state_reason: "completed" });
   assert.ok(seen.some((r) => r.method === "POST" && r.body.body.includes(PR_URL) && /abc1234/.test(r.body.body)));
   assert.ok(!seen.some((r) => r.url.includes("/pulls/8")), "an unmerged PR of the commit is skipped");
 });
@@ -159,4 +159,14 @@ test("close-card finds the card in a commit message and leaves closed cards, chá
   const open = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, (method, url) => url === "/repos/o/r/pulls/7" ? [200, { number: 7, merged: false, body: CARD }] : null);
   assert.equal(open.status, 0);
   assert.ok(!open.seen.some((r) => r.url.startsWith(OPS)), "an unmerged PR closes nothing");
+});
+
+test("close-card leaves an ops pull request alone, and a missing write token keeps the run green", async (t) => {
+  const pr = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ pull_request: {} }), merged(`x\n${CARD}`)));
+  assert.equal(pr.status, 0);
+  assert.ok(!pr.seen.some((r) => r.method !== "GET"), "a Card: link to an ops PR closes nothing");
+  const { spawnSync } = await import("node:child_process");
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/ci/close-card.mjs", import.meta.url))], { env: { ...process.env, OPS_TOKEN: "", PR_NUMBER: "7" }, encoding: "utf8" });
+  assert.equal(run.status, 0);
+  assert.match(run.stderr, /OPS_TOKEN .* not set/);
 });
