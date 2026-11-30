@@ -1,7 +1,16 @@
-# Only update GitHub Actions; npm dependencies stay hand-pinned per tooling-versions.json.
+# GitHub Actions and the project npm dependencies (package.json, pnpm-lock.yaml); Automerge merges green PRs.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch

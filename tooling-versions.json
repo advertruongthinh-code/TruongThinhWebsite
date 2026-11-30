@@ -1,7 +1,6 @@
 {
-  "schema": 2,
-  "resolved_at": "2026-10-17",
-  "policy": "User-global agent stack and project-local browser QA are pinned; update checks notify only.",
+  "schema": 3,
+  "policy": "The agent stack installs latest and self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions); only the runtimes below stay SHA-256 pinned.",
   "scope": {
     "global": [
       "graphify",
@@ -20,31 +19,6 @@
       "graphify-watcher"
     ]
   },
-  "skills": {
-    "agent-skills-count": 25,
-    "caveman-count": 22,
-    "impeccable-skill": "4.8.0",
-    "ponytail-count": 6,
-    "ponytail-skill": "5.3.2",
-    "global-total": 67,
-    "egm-version": "0.1.1"
-  },
-  "python": {
-    "graphifyy": "0.9.97",
-    "serena-agent": "2.1.0",
-    "uv": "0.13.1",
-    "graphify_extras": "all"
-  },
-  "node": {
-    "global": {
-      "impeccable": "4.8.0",
-      "chrome-devtools-mcp": "1.12.0"
-    },
-    "project": {
-      "playwright": "1.64.1",
-      "pnpm": "12.14.0"
-    }
-  },
   "runtimes": {
     "jq": {
       "version": "1.8.2",
@@ -56,16 +30,6 @@
       "url": "https://github.com/libjxl/libjxl/releases/download/v0.11.1/jxl-linux-x86_64-static-v0.11.1.tar.gz",
       "sha256": "7ba87d09f220568a7e84c2a62e9fa8be608443930dec10b2799271d4cf032293"
     }
-  },
-  "repositories": {
-    "ayghri/i-have-adhd": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
-    "addyosmani/agent-skills": "aeac41d4d005999432bb7312f7ff06383a91d59d",
-    "juliusbrussee/caveman": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
-    "pbakaus/impeccable": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "microsoft/playwright": "cfe490d941f992655948eee8fd4fd94e1c4234bf",
-    "dietrichgebert/ponytail": "16352ac229eb08a9598dcae48fe9f2b342567d86",
-    "vercel-labs/skills": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
-    "google/elephant-goldfish-model": "7d1b721e51448518cc9b0336465041230200dd10"
   },
   "repository_urls": {
     "ayghri/i-have-adhd": "https://github.com/ayghri/i-have-adhd.git",

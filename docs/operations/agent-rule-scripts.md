@@ -33,14 +33,14 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 
 | Need | Entrypoint | Boundary |
 | --- | --- | --- |
-| Clone, approved repair | `pnpm tooling:bootstrap` | Mutate pinned user-global stack/project browser. |
-| Skill Claude local | `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` | Cài năm plugin skill pin vào `~/.claude/skills`; cloud dùng `cloud-setup.sh`. |
+| Clone, approved repair | `pnpm tooling:bootstrap` | Cài stack user-global, project browser. |
+| Skill Claude local | `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` | Cài skill, task update hằng ngày; `-SkillsOnly` chỉ fetch skill; cloud: `cloud-setup.sh`. |
 | Approved repair từng phần | `pwsh -NoProfile -File scripts/tooling/bootstrap.ps1 -Components Skills` | Chọn `Python`, `Node` hoặc `Skills`; không chạy full bootstrap, đổi host agent config hay cài Git hook. |
-| Graphify Linux/cloud | `scripts/tooling/invoke-graphify.sh query|path|explain ...` | Tự cài Graphify pin, refresh AST khi tree đổi. |
+| Graphify Linux/cloud | `scripts/tooling/invoke-graphify.sh query|path|explain ...` | Tự cài Graphify khi thiếu, refresh AST khi tree đổi. |
 | Token Cloudflare, GitHub | `pnpm token:setup`, `pnpm token:roll <tên>`, `pnpm token:list` | Chỉ chạy trên PC; tạo, đặt và liệt kê hạn token ([runbook](cms-storage-runbook.md#token-tự-động)). Agent chạy được, không đọc giá trị. |
 | Health | `pnpm tooling:doctor`, `pnpm tooling:doctor -- -Mcp` | Diagnose reported setup/MCP issue. |
-| Update report | `pwsh -File scripts/tooling/check-updates.ps1 [-IfDue]` | Notify-only; không install. |
-| Impeccable Windows | `& "$env:USERPROFILE\.agents\skills\impeccable\scripts\impeccable.cmd" context|doctor|detect` | Skill 4.8.0; `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
+| Update tool | `pwsh -File scripts/tooling/update-tools.ps1 [-IfDue]` | Task hằng ngày tự chạy ([TOOLING](TOOLING.md#doctor-và-update)). |
+| Impeccable Windows | `& "$env:USERPROFILE\.agents\skills\impeccable\scripts\impeccable.cmd" context|doctor|detect` | `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
 | Graphify query | `& ".\scripts\tooling\invoke-graphify.ps1" query|path|explain ...`; khi watcher active: thêm `-SkipAstRefresh` trước command | Mặc định refresh fail closed; switch chỉ dùng graph hiện có sau save đã được watcher xử lý. |
 | Graph hook | `pwsh -File scripts/tooling/graphify-git-hooks.ps1 -Action status` | Diagnose/approved repair; hook tự refresh khi active. |
 | Ponytail Git gate | `pwsh -File scripts/tooling/ponytail-git-hooks.ps1 -Action install` | `pre-push` chạy `pnpm qa:docs` trước (khoảng 2 giây, ops#9 PR3e); `pre-commit`/`pre-push` gọi `claude -p /ponytail-review` mức ultra, chặn khi net cắt > 20 dòng hoặc lỗi; install chỉ approved repair, gỡ bằng xóa `.git/hooks/pre-*`. |

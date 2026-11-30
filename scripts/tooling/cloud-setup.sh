@@ -8,8 +8,8 @@
 # Owner rule: skills, commands, agents and MCP only; the one agent hook is the secret guard
 # scripts/tooling/pre-tool-guard.mjs (owner 2026-11-21), fetched from main because this file is pasted.
 # Each plugin loads as a skills-directory plugin (~/.claude/skills/<name>/ with
-# .claude-plugin/plugin.json) linked to a pinned checkout with hooks removed.
-# MCP servers live in the local plugin "cloud-stack". Pins match tooling-versions.json.
+# .claude-plugin/plugin.json) linked to a checkout of the default branch HEAD with hooks removed.
+# MCP servers live in the local plugin "cloud-stack". Every session installs the latest stack (owner 2026-11-30).
 # Always exits 0 so an install failure does not block the session; see
 # /opt/agent-tools/setup.log for per-item results.
 set -uo pipefail
@@ -22,31 +22,31 @@ mkdir -p "$T/src" "$CFG/skills"
 exec >"$T/setup.log" 2>&1 </dev/null
 export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
 
-fetch() { # <owner/repo> <sha>: shallow checkout of one pinned commit
+fetch() { # <owner/repo>: shallow checkout of the default branch HEAD
   local d="$T/src/${1#*/}"
   rm -rf "$d" && git init -q "$d" &&
-    git -C "$d" fetch -q --depth 1 "https://github.com/$1.git" "$2" &&
+    git -C "$d" fetch -q --depth 1 "https://github.com/$1.git" HEAD &&
     git -C "$d" checkout -q FETCH_HEAD
 }
 
-fetch addyosmani/agent-skills aeac41d4d005999432bb7312f7ff06383a91d59d &
-fetch juliusbrussee/caveman f5837c46f8a38915ebc8dd1e6250598fb7482863 &
-fetch dietrichgebert/ponytail 16352ac229eb08a9598dcae48fe9f2b342567d86 &
-fetch pbakaus/impeccable 414603bf14c7a344edb466bb1f85690c77ce8b7d &
-fetch ayghri/i-have-adhd 1ecea1993b7fce257ffbd686c070948b5e07eda6 &
-fetch vercel-labs/skills 92a9a34ac3bf88e695e468b90c7bf32f163d32c8 &
-fetch google/elephant-goldfish-model 7d1b721e51448518cc9b0336465041230200dd10 &
+fetch addyosmani/agent-skills &
+fetch juliusbrussee/caveman &
+fetch dietrichgebert/ponytail &
+fetch pbakaus/impeccable &
+fetch ayghri/i-have-adhd &
+fetch vercel-labs/skills &
+fetch google/elephant-goldfish-model &
 {
-  uv tool install -q --python 3.13 "graphifyy[all]==0.9.97"
-  uv tool install -q --python 3.13 "serena-agent==2.1.0"
+  uv tool install -q -U --python 3.13 "graphifyy[all]"
+  uv tool install -q -U --python 3.13 serena-agent
 } &
 npm install -g --silent --no-audit --no-fund \
-  impeccable@4.8.0 chrome-devtools-mcp@1.12.0 &
+  impeccable@latest chrome-devtools-mcp@latest &
 wait
 
 ln -sfnT "$T/src/skills/skills/find-skills" "$CFG/skills/find-skills"
 
-# Hide the npm CLI so the skill's launcher caches the pinned engine (engine 0.1.18).
+# Hide the npm CLI so the skill's launcher caches the engine its checkout names.
 PATH=/usr/bin:/bin "$T/src/impeccable/plugin/skills/impeccable/scripts/impeccable" engine-probe
 
 # Global rules: a copy of the codex:global-stack block in scripts/tooling/bootstrap.ps1
@@ -149,6 +149,8 @@ s.hooks = s.hooks || {};
 s.hooks.PreToolUse = (s.hooks.PreToolUse || []).filter((h) => !JSON.stringify(h).includes("pre-tool-guard"));
 s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep", hooks: [{ type: "command", command: cmd }] });
 s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [{ type: "command", command: cmd }] });
+// Third-party marketplaces default to auto-update off; turn it on for every entry (same as local-setup.ps1).
+for (const m of Object.values(s.extraKnownMarketplaces || {})) m.autoUpdate = true;
 fs.writeFileSync(f, JSON.stringify(s, null, 2));' "$CFG/settings.json" "node $T/pre-tool-guard.mjs"
 
 for f in "$CFG"/skills/{agent-skills,caveman,ponytail,impeccable,i-have-adhd,egm,cloud-stack}/.claude-plugin/plugin.json \

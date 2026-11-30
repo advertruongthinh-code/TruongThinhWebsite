@@ -32,7 +32,7 @@ jobs:
       # The script reads the PR description through the API at run time, so a re-run after editing the PR description reads the new text.
       - run: node scripts/docs/check-docs.mjs
         env:
-          # Dependabot PRs only bump action versions, not specs: skip sync.
+          # Dependabot PRs only bump action and npm versions, not specs: skip sync.
           DOCS_BASE: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.base.sha || '' }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}

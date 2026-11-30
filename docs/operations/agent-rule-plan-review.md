@@ -4,7 +4,7 @@ Owner yêu cầu 2026-10-31. Lifecycle và human gate ở [Skill lifecycle](agen
 
 ## Thiết kế bằng EGM
 
-Owner chọn 2026-11-21, học theo PrintWork: việc Mức 1 (đổi giao diện, hợp đồng, vùng nhạy cảm) có thể thiết kế bằng plugin EGM (pin ở `tooling-versions.json`), kết hợp agent-skills theo ba chặng.
+Owner chọn 2026-11-21, học theo PrintWork: việc Mức 1 (đổi giao diện, hợp đồng, vùng nhạy cảm) có thể thiết kế bằng plugin EGM (nguồn ở `tooling-versions.json`), kết hợp agent-skills theo ba chặng.
 
 Chỉ chạy EGM khi owner chỉ thị tường minh (owner 2026-11-22): owner tự viết trong thread, hoặc brief trích nguyên tin owner, rằng việc đó dùng EGM. Không có chỉ thị thì không gọi skill `egm-*` nào, kể cả `egm-drift-report`; coordinator, advisor hay reviewer đề xuất không thay được chỉ thị owner. Khi đó việc Mức 1 thiết kế bằng `spec-driven-development`, advisor review như cũ, owner duyệt design.
 
