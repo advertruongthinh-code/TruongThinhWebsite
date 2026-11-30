@@ -162,6 +162,22 @@ export function designLineErrors(changedFiles, body) {
   return ['design line: the PR changes application source but has no line "Design: <link to the approved spec or ops issue>" or "Mức 0: <lý do>" (AGENTS.md)'];
 }
 
+// Model routing (agent-rule-model-routing.md, owner 2026-11-30): every PR names the route its agent ran on. Fable, a Fable
+// advisor, or an advisor on an Opus thread need the owner's own request. Only the declared line is checked, not the model that ran.
+const ROUTE = /^Route: (opus|sonnet|haiku|fable|gpt-6\.1-sol|gpt-6-astra) (low|medium|high|xhigh|max)(?:, advisor (opus|fable))?\s*$/;
+export function routeLineErrors(body) {
+  const lines = body.split(/\r?\n/).filter((l) => l.startsWith('Route:'));
+  if (!lines.length) return ['route line: the PR has no line "Route: <model> <effort>[, advisor opus]" (agent-rule-model-routing.md)'];
+  const asked = /^Owner yêu cầu route: (?!<)\S/m.test(body);
+  const errors = [];
+  for (const line of lines) {
+    const m = line.match(ROUTE);
+    if (!m) errors.push(`route line: "${line.slice(0, 80)}" is not "Route: <opus|sonnet|haiku|fable|gpt-6.1-sol|gpt-6-astra> <low|medium|high|xhigh|max>[, advisor <opus|fable>]"`);
+    else if (!asked && (m[1] === 'fable' || m[3] === 'fable' || (m[1] === 'opus' && m[3]))) errors.push(`route line: "${line}" needs the owner's own request; add the line "Owner yêu cầu route: <link to his message>" (agent-rule-model-routing.md)`);
+  }
+  return errors;
+}
+
 // Cards are issues of the private ops repository (docs/operations/issue-tracking.md). A PR names its card with a line
 // `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
 export const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
