@@ -1,0 +1,37 @@
+name: Card sweep
+
+# Nightly tidy of the ops backlog (issue-tracking.md rule 16, ops#32): strips status labels from closed cards, closes cards whose
+# PR merged, nudges cards that sat in progress for a week. Runs main's code only; the write token lives in the environment `ops`.
+on:
+  schedule:
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+    inputs:
+      pr_days:
+        description: How many days of merged PRs to re-check (backfill)
+        default: "14"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: card-sweep
+
+jobs:
+  sweep:
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: node scripts/ci/sweep-cards.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+          PR_DAYS: ${{ github.event.inputs.pr_days || '14' }}
