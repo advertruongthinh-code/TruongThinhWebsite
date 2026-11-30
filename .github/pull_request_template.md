@@ -1,6 +1,6 @@
 Card: <link issue của việc này trong TruongThinhWebsite-ops; bắt buộc, qa-docs kiểm>
 
-Route: <model> <effort>, ví dụ `Route: sonnet high, advisor opus`; Fable hoặc advisor trên thread không phải sonnet, haiku thêm dòng `Owner yêu cầu route: <link>` (agent-rule-model-routing.md)
+Route: <model> <effort>, ví dụ `Route: sonnet high`; Fable thêm dòng `Owner yêu cầu route: <link>` (agent-rule-model-routing.md)
 
 Before:
 

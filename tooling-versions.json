@@ -40,5 +40,15 @@
     "vercel-labs/skills": "https://github.com/vercel-labs/skills.git",
     "google/elephant-goldfish-model": "https://github.com/google/elephant-goldfish-model.git"
   },
-  "skills_state_url": "https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json"
+  "skills_state_url": "https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json",
+  "marketplace_plugins": [
+    {
+      "marketplace": "GoogleChrome/modern-web-guidance",
+      "plugin": "modern-web-guidance@googlechrome",
+      "agents": [
+        "claude",
+        "codex"
+      ]
+    }
+  ]
 }

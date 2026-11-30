@@ -14,7 +14,7 @@ Chỉ chạy EGM khi owner chỉ thị tường minh (owner 2026-11-22): owner t
 
 Phỏng vấn (`egm-brainstorm`, `interview-me` hay câu hỏi thường): đáp án đoán sẵn chỉ nằm trong phạm vi câu owner đã nói; thêm thiết bị, trang hay tính năng owner chưa nhắc thì hỏi câu riêng, không kèm đáp án đoán (owner 2026-11-22).
 
-Điểm nghẽn trong EGM (finding chặn, mâu thuẫn, thiếu dữ kiện; owner 2026-11-29): không tự chọn, không hỏi mở; đưa 2 tới 4 hướng có lợi, giá và một hướng đề xuất kèm lý do, hỏi owner như phỏng vấn ở trên. Thread Sonnet hỏi advisor Opus trước khi trình.
+Điểm nghẽn trong EGM (finding chặn, mâu thuẫn, thiếu dữ kiện; owner 2026-11-29): không tự chọn, không hỏi mở; đưa 2 tới 4 hướng có lợi, giá và một hướng đề xuất kèm lý do, hỏi owner như phỏng vấn ở trên.
 
 Goldfish cần subagent ngữ cảnh mới: host không có thì dừng, không review trong cùng ngữ cảnh. PC đã cài `egm@egm` qua marketplace thì gỡ (`claude plugin uninstall egm@egm`) trước khi chạy `local-setup.ps1`.
 

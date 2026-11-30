@@ -172,3 +172,16 @@ test("session markers: a review covers the edits made before it", async () => {
   assert.equal(state.sourceEdits, 2);
   assert.equal(state.reviewedEdits, 1);
 });
+
+// cloud-setup.sh copies the guard alone into the user settings: on its own it must still block secret reads.
+test("the guard copied alone, as cloud-setup.sh does, still blocks a secret read and lets edits through", async (t) => {
+  const { mkdtempSync, rmSync, copyFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "tt-alone-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync("scripts/tooling/pre-tool-guard.mjs", join(dir, "pre-tool-guard.mjs"));
+  const run = (payload) => spawnSync(process.execPath, [join(dir, "pre-tool-guard.mjs")], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
+  assert.equal(run({ tool_name: "Read", tool_input: { file_path: join(dir, ".env") } }).status, 2);
+  assert.equal(run({ session_id: "s", tool_name: "Edit", tool_input: { file_path: join(dir, "src/site/a.js") }, cwd: dir }).status, 0);
+});

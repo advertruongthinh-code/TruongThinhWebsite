@@ -206,7 +206,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 
 | Check | Fail khi |
 | --- | --- |
-| emoji | File text Git quản lý có emoji |
+| emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
 | comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
 | cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
@@ -215,7 +215,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue repo ops) |
 | secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
 | secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
-| route line | PR không có dòng `Route: <model> <effort>[, advisor <opus|fable>]` (model: opus, sonnet, haiku, fable, gpt-6.1-sol, gpt-6-astra; effort: low tới max), hoặc dòng có Fable, advisor Fable, hay advisor trên thread không phải sonnet, haiku mà thiếu dòng `Owner yêu cầu route: <link>`; xét dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó (owner 2026-11-30); chỉ kiểm dòng đã ghi, không kiểm model thực chạy |
+| route line | PR không có dòng `Route: <model> <effort>` (model: opus, sonnet, haiku, fable, gpt-6.1-sol, gpt-6-astra; effort: low tới max), hoặc dòng có Fable mà thiếu dòng `Owner yêu cầu route: <link>`; xét dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó (owner 2026-11-30); chỉ kiểm dòng đã ghi, không kiểm model thực chạy; advisor không thuộc route, thread theo system prompt (owner 2026-11-30, ops#26) |
 | design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link spec hoặc issue owner duyệt>` hoặc `Mức 0: <lý do>` |
 | one pr per card | Một PR đang mở khác có cùng card trong dòng `Card:` |
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/specs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ không tính), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |

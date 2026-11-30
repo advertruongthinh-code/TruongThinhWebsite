@@ -27,12 +27,12 @@ Suy luận từ video, map vào bảng mặc định.
 | --- | --- | --- |
 | Khối mới trang chủ chạm data catalog, runtime và CSS | opus medium | Tính năng nhiều lớp (owner chọn 2026-11-12) |
 | Chuyển sang CMS, refactor DRY cả repo, đổi kiến trúc masonry | opus lập plan và dẫn; worker sonnet | Việc mở, nhiều mốc; Fable chỉ khi owner yêu cầu |
-| Sửa bug có reproduction (e2e đỏ, lệch layout có ảnh) | sonnet high, advisor Opus | Xong là gì nói được trong một câu; owner 2026-11-30 thêm advisor Opus vì Coding LiveBench sonnet 77.2, opus 87.1 |
+| Sửa bug có reproduction (e2e đỏ, lệch layout có ảnh) | sonnet high | Xong là gì nói được trong một câu |
 | Đổi chữ, token màu, đường dẫn ảnh theo danh sách sẵn | sonnet low | Sửa cơ học, soát từng bước |
 | Gom link, phân loại ảnh, đổi status card, relay CI | haiku medium | Lặp nhiều, nhạy chi phí |
 | Job lớn có phần cơ học (nâng version từng package, sửa test từng package) | lead opus; subagent sonnet | Lead giữ quyết định, phần rõ phạm vi giao model rẻ |
 
-Ví dụ ghi brief: `route: sonnet high, advisor opus; lý do: bug có reproduction; leo: lần 2 đỏ -> opus medium`.
+Ví dụ ghi brief: `route: sonnet high; lý do: bug có reproduction; leo: lần 2 đỏ -> opus medium`.
 
 ## Chú thích thuật ngữ
 

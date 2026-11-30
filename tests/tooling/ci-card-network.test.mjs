@@ -106,3 +106,95 @@ test("nightly-card without the token still fails a red run", async (t) => {
     url.startsWith("/repos/o/r/actions/runs/9/jobs") ? jobs("failure") : null);
   assert.equal(status, 1);
 });
+
+// issue-tracking.md rule 5 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
+const PR_URL = "https://github.com/o/r/pull/7";
+const merged = (body, commits = []) => (method, url) => {
+  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merge_commit_sha: "abc1234", html_url: PR_URL, body }];
+  if (url.startsWith("/repos/o/r/pulls/7/commits")) return [200, commits.map((message) => ({ commit: { message } }))];
+  return null;
+};
+const CARD = `Card: https://github.com${OPS.replace("/repos", "")}/issues/5`;
+const card = (fields, comments = []) => (method, url) => {
+  if (method === "GET" && url === `${OPS}/issues/5`) return [200, { number: 5, state: "open", body: "", labels: [], ...fields }];
+  if (method === "GET" && url.startsWith(`${OPS}/issues/5/comments`)) return [200, comments];
+  if (method !== "GET" && url.startsWith(`${OPS}/issues/5`)) return [200, {}];
+  return null;
+};
+const both = (...routes) => (method, url) => routes.reduce((hit, r) => hit ?? r(method, url), null);
+
+test("close-card closes the card of a PR merged by a push to main, then drops its status labels", async (t) => {
+  const { status, seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "", MERGE_SHA: "abc1234" }, both(
+    (method, url) => url === "/repos/o/r/commits/abc1234/pulls" ? [200, [{ number: 7, merged_at: "2026-12-01T00:00:00Z" }, { number: 8, merged_at: null }]] : null,
+    card({ body: "- [x] done", labels: [{ name: "status:in-progress" }, { name: "tier:0" }] }), merged(`x\n${CARD}`)));
+  assert.equal(status, 0);
+  const writes = seen.filter((r) => r.method !== "GET").map((r) => `${r.method} ${r.url.replace(OPS, "")}`);
+  assert.deepEqual(writes, ["PATCH /issues/5", "DELETE /issues/5/labels/status%3Ain-progress", "POST /issues/5/comments"], "close first, only status labels, then the comment");
+  assert.deepEqual(seen.find((r) => r.method === "PATCH").body, { state: "closed", state_reason: "completed" });
+  assert.ok(seen.some((r) => r.method === "POST" && r.body.body.includes(PR_URL) && /abc1234/.test(r.body.body)));
+  assert.ok(!seen.some((r) => r.url.includes("/pulls/8")), "an unmerged PR of the commit is skipped");
+});
+
+test("close-card keeps a card with unticked steps open, and a re-run adds no second comment", async (t) => {
+  const first = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body: "- [x] a\n- [ ] b\n- [ ] c" }), merged(`x\n${CARD}`)));
+  assert.equal(first.status, 0);
+  assert.ok(first.seen.some((r) => r.method === "POST" && /còn 2 bước chưa tick/.test(r.body.body)));
+  assert.ok(!first.seen.some((r) => r.method === "PATCH"), "the card stays open");
+  const again = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body: "- [ ] b" }, [{ body: `${PR_URL} đã merge` }]), merged(`x\n${CARD}`)));
+  assert.equal(again.status, 0);
+  assert.ok(!again.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
+});
+
+test("close-card finds the card in a commit message and leaves closed cards, chờ tạo, missing cards and unmerged PRs alone", async (t) => {
+  const closedCard = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ state: "closed" }), merged("Card: chờ tạo", [`fix\n\n${CARD}`])));
+  assert.equal(closedCard.status, 0);
+  assert.ok(closedCard.seen.some((r) => r.url === `${OPS}/issues/5`), "the commit message card was read");
+  assert.ok(!closedCard.seen.some((r) => r.method !== "GET"), "an already closed card is left as it is");
+  const missing = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, merged(`x\n${CARD}`));
+  assert.equal(missing.status, 0, "a Card: link to a missing issue does not turn main red");
+  assert.match(missing.stderr, /card #5 unreadable/);
+  const pending = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, merged("Card: chờ tạo"));
+  assert.equal(pending.status, 0);
+  assert.ok(!pending.seen.some((r) => r.url.startsWith(OPS)), "no card, no ops request");
+  const open = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, (method, url) => url === "/repos/o/r/pulls/7" ? [200, { number: 7, merged: false, body: CARD }] : null);
+  assert.equal(open.status, 0);
+  assert.ok(!open.seen.some((r) => r.url.startsWith(OPS)), "an unmerged PR closes nothing");
+});
+
+test("close-card leaves an ops pull request alone, and a missing write token keeps the run green", async (t) => {
+  const pr = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ pull_request: {} }), merged(`x\n${CARD}`)));
+  assert.equal(pr.status, 0);
+  assert.ok(!pr.seen.some((r) => r.method !== "GET"), "a Card: link to an ops PR closes nothing");
+  const { spawnSync } = await import("node:child_process");
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/ci/close-card.mjs", import.meta.url))], { env: { ...process.env, OPS_TOKEN: "", PR_NUMBER: "7" }, encoding: "utf8" });
+  assert.equal(run.status, 0);
+  assert.match(run.stderr, /OPS_TOKEN .* not set/);
+});
+
+test("sweep-cards strips status labels from closed cards, closes merged PR cards and comments on stale ones", async (t) => {
+  const old = new Date(Date.now() - 9 * 864e5).toISOString();
+  const { seen, status, stdout, stderr } = await runScript(t, "sweep-cards.mjs", {}, (method, url) => {
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed&labels=status%3Ain-progress`)) return [200, [{ number: 4 }]];
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed`)) return [200, []];
+    if (method === "DELETE" && url === `${OPS}/issues/4/labels/status%3Ain-progress`) return [200, []];
+    if (url.startsWith("/search/issues")) return [200, { items: [{ number: 50 }, { number: 51 }] }];
+    if (url === "/repos/o/r/pulls/51") return [500, { message: "boom" }];
+    if (url === "/repos/o/r/pulls/50") return [200, { merged: true, body: `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7`, html_url: "https://x/pull/50", merge_commit_sha: "abcdef123456" }];
+    if (url.startsWith("/repos/o/r/pulls/50/commits")) return [200, []];
+    if (url === `${OPS}/issues/7`) return [200, { number: 7, state: "open", body: "done", labels: [{ name: "status:in-progress" }] }];
+    if (url.startsWith(`${OPS}/issues/7/comments`)) return method === "POST" ? [201, {}] : [200, []];
+    if (method === "PATCH" && url === `${OPS}/issues/7`) return [200, {}];
+    if (method === "DELETE" && url === `${OPS}/issues/7/labels/status%3Ain-progress`) return [200, []];
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=open&labels=status:in-progress`)) return [200, [{ number: 9, updated_at: old }, { number: 10, updated_at: now() }, { number: 11, updated_at: old, pull_request: {} }]];
+    if (method === "POST" && url === `${OPS}/issues/9/comments`) return [201, {}];
+    return null;
+  });
+  assert.equal(status, 1, "a failing PR makes the run red but never stops the rest");
+  assert.match(stdout, /Failed: PR #51/);
+  assert.doesNotMatch(stdout + stderr, /TruongThinhWebsite-ops\/issues\/\d+ HTTP|boom/, "no ops path or API body in public logs");
+  assert.ok(seen.some((r) => r.url.includes("merged%3A%3E%3D") ), "search carries the merged window");
+  assert.ok(seen.some((r) => r.method === "DELETE" && r.url === `${OPS}/issues/4/labels/status%3Ain-progress`), "closed card loses its label");
+  assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/7` && r.body.state === "closed"), "merged PR card closed");
+  assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/9/comments`), "stale card commented");
+  assert.ok(!seen.some((r) => /\/issues\/1[01]/.test(r.url)), "fresh card and pull request left alone");
+});

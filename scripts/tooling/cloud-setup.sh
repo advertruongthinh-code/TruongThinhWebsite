@@ -189,6 +189,9 @@ EOF
 ln -sfnT "$P" "$CFG/skills/cloud-stack"
 
 # Pre-tool guard (TOOLING.md): blocks reading .env, keytabs, private keys and force-push; notes Graphify, Serena and reviewer calls.
+# This user-level copy is the secret backstop and runs alone: the session reminders and the Stop gate come from the
+# repository's .claude/settings.json once the session runs in its checkout. Owner 2026-11-30: cloud sessions are on hold;
+# audit this file again before the next cloud session.
 curl -fsSL https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/main/scripts/tooling/pre-tool-guard.mjs \
   -o "$T/pre-tool-guard.mjs" &&
   node -e '
@@ -201,6 +204,13 @@ s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__
 // Third-party marketplaces default to auto-update off; turn it on for every entry (same as local-setup.ps1).
 for (const m of Object.values(s.extraKnownMarketplaces || {})) m.autoUpdate = true;
 fs.writeFileSync(f, JSON.stringify(s, null, 2));' "$CFG/settings.json" "node $T/pre-tool-guard.mjs"
+
+# Marketplace plugins: mirrors marketplace_plugins (agent "claude") in tooling-versions.json; skill-only, no hooks or MCP.
+mkt() { # <owner/repo> <plugin@marketplace>
+  claude plugin marketplace add "$1" >/dev/null 2>&1 && claude plugin install "$2" >/dev/null 2>&1 &&
+    echo "OK   marketplace plugin $2" || echo "FAIL marketplace plugin $2"
+}
+mkt GoogleChrome/modern-web-guidance modern-web-guidance@googlechrome
 
 for f in "$CFG"/skills/{agent-skills,caveman,ponytail,impeccable,i-have-adhd,egm,cloud-stack}/.claude-plugin/plugin.json \
   "$CFG"/skills/{graphify,find-skills}/SKILL.md \
