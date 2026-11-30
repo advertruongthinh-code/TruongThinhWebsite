@@ -30,11 +30,36 @@ mkdirSync(".tmp/cms", { recursive: true });
 spawnSync("node", ["scripts/cms/seed.mjs", "--out", ".tmp/cms/e2e-seed.sql"], { stdio: "inherit" });
 wrangler("d1", "migrations", "apply", "DB", "--local");
 wrangler("d1", "execute", "DB", "--local", "--file", ".tmp/cms/e2e-seed.sql");
-const worker = spawn("pnpm", ["-s", "demo:wrangler", "dev", "--config", CONFIG, "--persist-to", persist, "--ip", "127.0.0.1", "--port", String(port)],
-  { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
-for (let i = 0; !(await fetch(`${baseUrl}/api/admin/whoami`).then((r) => r.ok, () => false)); i++) {
-  if (i > 60) throw new Error(`local Worker did not start on ${baseUrl}`);
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+// `wrangler dev` sometimes exits during start-up on CI (ops#15): a Worker that dies before it answers is started once more.
+// One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
+let worker;
+let workerExit = null;
+const startWorker = () => {
+  workerExit = null;
+  worker = spawn("pnpm", ["-s", "demo:wrangler", "dev", "--config", CONFIG, "--persist-to", persist, "--ip", "127.0.0.1", "--port", String(port)],
+    { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
+  worker.on("exit", (code, signal) => { workerExit = `exit ${code ?? signal}`; });
+};
+const stopWorker = () => {
+  if (!worker || workerExit) return;
+  try {
+    if (process.platform === "win32") worker.kill();
+    else process.kill(-worker.pid);
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error; // already gone
+  }
+};
+for (let attempt = 1; ; attempt++) {
+  startWorker();
+  let ready = false;
+  for (let i = 0; i <= 60 && !workerExit; i++) {
+    if (await fetch(`${baseUrl}/api/admin/whoami`).then((r) => r.ok, () => false)) { ready = true; break; }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  if (ready) break;
+  stopWorker();
+  if (attempt === 2 || !workerExit) throw new Error(`local Worker did not start on ${baseUrl} (${workerExit ?? "timeout"}, attempt ${attempt})`);
+  console.warn(`[editor.e2e] wrangler dev ended during start-up (${workerExit}); starting it again`);
 }
 
 const { chromium } = await import("playwright");
@@ -547,7 +572,7 @@ try {
   console.log("[editor.e2e] PASS");
 } finally {
   await browser.close();
-  if (process.platform === "win32") worker.kill();
-  else process.kill(-worker.pid);
+  if (workerExit) console.error(`[editor.e2e] the local Worker ended during the run (${workerExit}); failures above may come from that`);
+  stopWorker();
   rmSync(persist, { recursive: true, force: true });
 }
