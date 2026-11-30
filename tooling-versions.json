@@ -1,7 +1,6 @@
 {
-  "schema": 2,
-  "resolved_at": "2026-10-17",
-  "policy": "User-global agent stack and project-local browser QA are pinned; update checks notify only.",
+  "schema": 3,
+  "policy": "The agent stack self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown), installing package releases at least 7 days old; skill plugins install the commit adopted in skills_state_url (tooling-skills.json on the skills-state branch, written by skill-bump.yml after a 7-day wait); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and skill-bump.mjs; cloud-setup.sh mirrors both fields.",
   "scope": {
     "global": [
       "graphify",
@@ -20,31 +19,6 @@
       "graphify-watcher"
     ]
   },
-  "skills": {
-    "agent-skills-count": 25,
-    "caveman-count": 22,
-    "impeccable-skill": "4.8.0",
-    "ponytail-count": 6,
-    "ponytail-skill": "5.3.2",
-    "global-total": 67,
-    "egm-version": "0.1.1"
-  },
-  "python": {
-    "graphifyy": "0.9.97",
-    "serena-agent": "2.1.0",
-    "uv": "0.13.1",
-    "graphify_extras": "all"
-  },
-  "node": {
-    "global": {
-      "impeccable": "4.8.0",
-      "chrome-devtools-mcp": "1.12.0"
-    },
-    "project": {
-      "playwright": "1.64.1",
-      "pnpm": "12.14.0"
-    }
-  },
   "runtimes": {
     "jq": {
       "version": "1.8.2",
@@ -57,24 +31,14 @@
       "sha256": "7ba87d09f220568a7e84c2a62e9fa8be608443930dec10b2799271d4cf032293"
     }
   },
-  "repositories": {
-    "ayghri/i-have-adhd": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
-    "addyosmani/agent-skills": "aeac41d4d005999432bb7312f7ff06383a91d59d",
-    "juliusbrussee/caveman": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
-    "pbakaus/impeccable": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "microsoft/playwright": "cfe490d941f992655948eee8fd4fd94e1c4234bf",
-    "dietrichgebert/ponytail": "16352ac229eb08a9598dcae48fe9f2b342567d86",
-    "vercel-labs/skills": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
-    "google/elephant-goldfish-model": "7d1b721e51448518cc9b0336465041230200dd10"
-  },
   "repository_urls": {
     "ayghri/i-have-adhd": "https://github.com/ayghri/i-have-adhd.git",
     "addyosmani/agent-skills": "https://github.com/addyosmani/agent-skills.git",
     "juliusbrussee/caveman": "https://github.com/juliusbrussee/caveman.git",
     "pbakaus/impeccable": "https://github.com/pbakaus/impeccable.git",
-    "microsoft/playwright": "https://github.com/microsoft/playwright.git",
     "dietrichgebert/ponytail": "https://github.com/dietrichgebert/ponytail.git",
     "vercel-labs/skills": "https://github.com/vercel-labs/skills.git",
     "google/elephant-goldfish-model": "https://github.com/google/elephant-goldfish-model.git"
-  }
+  },
+  "skills_state_url": "https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json"
 }

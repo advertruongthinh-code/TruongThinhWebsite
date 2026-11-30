@@ -1,25 +1,42 @@
 # Agent tooling
 
-Repository chứa pin, policy, wrapper, test và watcher của project; không vendor skill.
+Repository chứa policy, wrapper, test và watcher của project; không vendor skill.
 Runtime agent package nằm ở user scope; Claude Code và Codex dùng chung một stack trong
-mọi workspace. Pin canonical: `tooling-versions.json`.
+mọi workspace. Stack tự cập nhật (owner 2026-11-30): cài bản phát hành và commit mới nhất đã cũ ít nhất
+7 ngày (độ trễ chống supply-chain), cập nhật hằng ngày; chỉ runtime `jq`, `libjxl` ghim SHA-256 trong
+`tooling-versions.json`.
 
 ## Ownership
 
 - [Scripts map](agent-rule-scripts.md) là canonical ownership/fallback. Rule chỉ nêu trigger/boundary.
 - Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git `pre-commit`/`pre-push` chạy `claude -p /ponytail-review` mức ultra, read-only trên diff code (bỏ qua `*.md`), chặn khi đề xuất cắt hơn 20 dòng hoặc review lỗi. Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
-- Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; thêm [hook phiên](#hook-phiên) owner 2026-11-30, Mức 4): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Guard là lớp phụ; check secret của `qa:docs` mới là gate. Codex bật `features.hooks = true` (owner 2026-11-30, ops#9; `bootstrap.ps1` ghi, doctor kiểm) và chạy guard qua `.codex/hooks.json` với `--codex`: chỉ tool `Bash` (nội dung `apply_patch` nhắc tên file secret sẽ bị chặn nhầm), không ghi phiên, không nhận lời nhắc JSON (Codex coi output có trường không hỗ trợ là hook lỗi và vẫn cho tool chạy). Lệnh hook gọi guard theo `git rev-parse --show-toplevel` vì Codex chạy hook ở thư mục phiên; guard không tìm thấy thì Codex cũng cho tool chạy. Codex chỉ nạp hook của project đã trust và hỏi trust lại khi hook đổi: đọc `.codex/hooks.json` trước khi trust, không dùng `--dangerously-bypass-hook-trust`. Skill đến từ plugin pin ở user scope (cloud: `cloud-setup.sh`, local: `local-setup.ps1`), repo không vendor skill; không persona, MCP definition project-local. Không tạo/sửa hook, helper ngoài approved tooling repair.
+- Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; thêm [hook phiên](#hook-phiên) owner 2026-11-30, Mức 4): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Guard là lớp phụ; check secret của `qa:docs` mới là gate. Codex bật `features.hooks = true` (owner 2026-11-30, ops#9; `bootstrap.ps1` ghi, doctor kiểm) và chạy guard qua `.codex/hooks.json` với `--codex`: chỉ tool `Bash` (nội dung `apply_patch` nhắc tên file secret sẽ bị chặn nhầm), không ghi phiên, không nhận lời nhắc JSON (Codex coi output có trường không hỗ trợ là hook lỗi và vẫn cho tool chạy). Lệnh hook gọi guard theo `git rev-parse --show-toplevel` vì Codex chạy hook ở thư mục phiên; guard không tìm thấy thì Codex cũng cho tool chạy. Codex chỉ nạp hook của project đã trust và hỏi trust lại khi hook đổi: đọc `.codex/hooks.json` trước khi trust, không dùng `--dangerously-bypass-hook-trust`. Skill đến từ plugin ở user scope (HEAD nhánh mặc định) (cloud: `cloud-setup.sh`, local: `local-setup.ps1`), repo không vendor skill; không persona, MCP definition project-local. Không tạo/sửa hook, helper ngoài approved tooling repair.
 
-## Pin
+## Phiên bản
 
-| Scope | Nội dung đã cài (2026-10-17) |
-| --- | --- |
-| User global | Graphify 0.9.97, Serena 2.1.0, chrome-devtools-mcp 1.12.0, uv 0.13.1, Impeccable CLI 4.8.0/skill 4.8.0, jq 1.8.2, 67 direct skill (gồm 8 skill EGM 0.1.1) và native persona |
-| Project | pnpm 12.14.0, Playwright 1.64.1, browser engine, static Node preview, `.graphifyignore`, Git hook, watcher và policy |
+Owner đổi 2026-11-30 ([ops#5](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/5)): bỏ chính sách ghim mọi version.
+
+| Scope | Nội dung | Cập nhật |
+| --- | --- | --- |
+| User global | Graphify, Serena, chrome-devtools-mcp, uv, Impeccable CLI, skill plugin (gồm EGM), jq, native persona | Bản mới nhất cũ ít nhất 7 ngày; `update-tools.ps1` cập nhật hằng ngày ([Doctor và update](#doctor-và-update)); jq ghim SHA-256 |
+| Project | pnpm (`packageManager`), Playwright, browser engine, static Node preview, `.graphifyignore`, Git hook, watcher và policy | `package.json`, `pnpm-lock.yaml` qua Dependabot (`cooldown` 7 ngày) |
 | Encode ảnh | `cjxl`, `djxl` libjxl 0.11.1 Linux x86_64 (`scripts/tooling/install-jxl.sh` cài vào `.tooling/libjxl/`, kiểm SHA-256 ghim; chỉ cần khi sinh JXL) |
 
 Năm plugin skill (agent-skills, caveman, ponytail, impeccable, i-have-adhd) cài
-từ commit trong `tooling-versions.json`. Ponytail bắt buộc `ultra`; skill caveman
+đúng commit `adopted` trong `tooling-skills.json` của nhánh `skills-state` (đọc qua `skills_state_url`,
+raw.githubusercontent.com, timeout 30 giây), không fallback về HEAD; không đọc được thì local giữ checkout hiện tại,
+cloud không link plugin, cả hai ghi log. Nguồn là `repository_urls`, `skills_state_url` trong `tooling-versions.json`
+(`local-setup.ps1` đọc hai field này, `cloud-setup.sh` chép lại vì được dán trước khi có repo,
+`tests/tooling/plugin-setup-sync.test.mjs` giữ hai bên khớp).
+
+Workflow `.github/workflows/skill-bump.yml` (`scripts/ci/skill-bump.mjs`, hằng ngày và `workflow_dispatch`) đọc HEAD
+nhánh mặc định của từng repo qua GitHub API. HEAD khác `candidate` thì ghi candidate mới với ngày job thấy nó
+(`candidate_seen`), không dùng ngày commit vì người push tự đặt được. Candidate đã chờ đủ 7 ngày được adopt khi
+compare API báo nó `ahead`/`identical` so với `adopted` và vẫn nằm trong lịch sử HEAD (không bị force-push viết
+lại); adopt chạy trước khi thay candidate để repo commit liên tục vẫn tiến. State nằm trên nhánh orphan
+`skills-state` (chỉ một file `tooling-skills.json`), không trên `main`: job checkout nhánh đó, có thay đổi thì commit
+và push bằng `GITHUB_TOKEN` (`contents: write`), không PR, không cần CI. Lần chạy đầu (`workflow_dispatch`) tạo nhánh
+từ `SEED` trong `skill-bump.mjs`, là các commit `main` đã ghim trước khi bỏ chính sách ghim. Ponytail bắt buộc `ultra`; skill caveman
 chỉ chạy khi user gọi; `i-have-adhd` tự gọi.
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
@@ -60,13 +77,13 @@ browser engine đã verify. Backup ở `~/.codex/tooling/backups/`; receipt ở
 
 ## Claude Code: skill
 
-Một nguồn skill duy nhất: năm plugin pin, cùng quy tắc ở mọi nơi (bỏ hook, caveman
+Một nguồn skill duy nhất: năm plugin, cùng quy tắc ở mọi nơi (bỏ hook và MCP, caveman
 chỉ user gọi, `i-have-adhd` tự gọi). Cloud cài bằng `cloud-setup.sh` (mục dưới),
 máy local bằng `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` (một lần mỗi
 máy, restart Claude Code; `bootstrap.ps1` cũng gọi script này). Repo không còn
 `.claude/skills`.
 Trên Linux/cloud không có PowerShell: Graphify chạy qua
-`scripts/tooling/invoke-graphify.sh`, tự cài Graphify pin lần đầu.
+`scripts/tooling/invoke-graphify.sh`, tự cài Graphify (bản cũ ít nhất 7 ngày) lần đầu.
 
 ## Claude Code: cloud environment
 
@@ -77,10 +94,14 @@ Script chạy bằng root trước khi Claude Code khởi động; kết quả �
 khoảng 7 ngày, nên áp dụng cho mọi cloud session, mọi repo.
 
 Cơ chế: cloud chỉ có skill, command, agent, MCP và secret guard ở trên. Mỗi plugin là skills-directory plugin
-`~/.claude/skills/<tên>`, symlink tới checkout pin trong `/opt/agent-tools/src`;
-script xóa `hooks/hooks.json` và khóa `hooks` của manifest ngay trong checkout
-(thư mục bọc bằng symlink từng phần bị Claude Code từ chối: "Path escapes plugin
-directory"). Claude Code nạp
+`~/.claude/skills/<tên>`, symlink tới checkout commit `adopted` (đọc `tooling-skills.json` trên nhánh `skills-state`
+qua raw.githubusercontent.com) trong `/opt/agent-tools/src`; script xóa `hooks/hooks.json`, `.mcp.json`, `.lsp.json`,
+khóa `hooks`, `mcpServers`, `lspServers` của manifest và cùng các khóa đó trong frontmatter Markdown (khóa trần hay
+có nháy, block hay flow, sau BOM) ngay trong checkout, rồi quét lại cùng danh sách: còn định nghĩa thì cloud ghi
+`FAIL` và không link plugin đó (session vẫn chạy), local `throw`. Frontmatter flow một dòng
+(`{name: x, hooks: ...}`) không gỡ được, chỉ bị phát hiện và chặn. Impeccable `engine-probe` chỉ chạy sau bước gỡ.
+Cùng một đoạn script cho lần cài đầu và lần cập nhật hằng ngày. Sửa ngay trong checkout vì thư mục bọc bằng
+symlink từng phần bị Claude Code từ chối ("Path escapes plugin directory"). Claude Code nạp
 plugin dạng này mọi session, không cần `settings.json` (docs cloud ghi user
 settings "not read"). Plugin local `cloud-stack` chỉ giữ MCP. Rule global ghi
 vào `~/.claude/CLAUDE.md` của VM, chép nguyên khối `codex:global-stack` trong
@@ -94,15 +115,15 @@ Caveman chỉ chạy khi user gọi; bật qua rule này như local, không qua 
 | agent-skills | Plugin: 25 skill, 9 command, 4 agent, references |
 | caveman | Plugin: 22 skill (chỉ user gọi, `disable-model-invocation: true`), 3 agent, `/caveman-init`; không cài CLI và MCP |
 | ponytail | Plugin: 6 skill (bản 5 bỏ MCP `ponytail`) |
-| impeccable | Plugin: skill, 4 agent; engine 0.1.18 cache, CLI npm 4.8.0 |
+| impeccable | Plugin: skill, 4 agent; engine cache theo checkout, CLI npm `@latest` |
 | i-have-adhd | Plugin: skill, tự gọi (script bỏ `disable-model-invocation`, giống override repo) |
-| graphify | `graphifyy[all]` 0.9.97, skill global, MCP `graphify` |
-| serena | `serena-agent` 2.1.0, MCP `serena`, context `claude-code` |
-| chrome-devtools | `chrome-devtools-mcp` 1.12.0, MCP `chrome-devtools`, không cửa sổ |
+| graphify | `graphifyy[all]` (`uv tool install -U`), skill global, MCP `graphify` |
+| serena | `serena-agent` (`uv tool install -U`), MCP `serena`, context `claude-code` |
+| chrome-devtools | `chrome-devtools-mcp@latest`, MCP `chrome-devtools`, không cửa sổ |
 | find-skills | Skill thường trong `~/.claude/skills`. kie-models, kie-chat-agents đã bỏ khỏi bộ chuẩn (owner 2026-11-21): chỉ dùng kie.ai khi owner nêu tên ảnh |
 
-Pin trong script khớp `tooling-versions.json`; đổi pin thì sửa cả hai rồi dán
-lại script, cache tự build lại.
+Script cài bản mới nhất cũ ít nhất 7 ngày (`uv --exclude-newer`, `npm --before`) mỗi lần environment build
+lại cache; marketplace trong `settings.json` được bật `autoUpdate`. Đổi script thì dán lại, cache tự build lại.
 
 Không cài, có lý do:
 
@@ -166,12 +187,28 @@ PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright LAYOUT_ENGINES=firefox node 
 ```powershell
 pnpm tooling:doctor
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/doctor.ps1 -Mcp
-pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/check-updates.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/update-tools.ps1
 ```
 
-Doctor chỉ diagnose issue đã report. Update notify-only: review upstream
-release, sửa `tooling-versions.json`, chạy bootstrap, commit pin cùng evidence.
-Dependabot (`.github/dependabot.yml`) chỉ mở PR cập nhật GitHub Actions hằng tuần; npm giữ pin tay.
+Doctor chỉ diagnose issue đã report. `update-tools.ps1` tự cập nhật stack user-global, mọi package và commit
+cũ ít nhất 7 ngày (`Get-ToolCutoff` trong `common.ps1`): `uv pip` nâng `graphifyy[all]` trong Python global với
+`--exclude-newer` rồi chạy lại `patch-graphify-query.ps1` (patch sửa package đã cài); `uv tool upgrade` riêng
+`graphifyy`, `serena-agent` nếu có. Không chạy `uv self update` (không có độ trễ): uv chỉ được nâng khi chạy
+`bootstrap.ps1`;
+`pnpm update --latest` với `minimum-release-age` trong Node global (danh sách package là `package.json` do
+bootstrap ghi, hiện là Impeccable CLI); `local-setup.ps1 -SkillsOnly` (cài `adopted` đọc từ nhánh `skills-state`); `claude plugin marketplace update` từng
+marketplace đã biết; `winget upgrade --id GitHub.cli` khi gh cài qua winget. Thiếu command thì bỏ qua bước;
+bước lỗi ghi log rồi chạy tiếp; exit khác 0 chỉ khi mọi bước lỗi. Log ở `.tooling/state/update-tools.log`
+(xoay vòng ở 1 MB, gồm SHA cũ, mới của từng repo skill). `local-setup.ps1` đăng ký Scheduled Task hằng ngày
+"TruongThinh tool update" (09:00, `StartWhenAvailable` chạy bù khi máy tắt lúc đó), trỏ vào checkout chính
+(cha của `git rev-parse --git-common-dir`); chạy từ worktree phụ thì bỏ qua bước đăng ký. Fetch skill lỗi thì
+giữ checkout cũ: script fetch commit `adopted` trước, chỉ reset khi fetch thành công.
+
+Rủi ro còn lại: plugin cài qua marketplace có `autoUpdate` (`cloudflare`, `egm`) do Claude Code tự cập nhật,
+không qua bước gỡ hook, MCP và không có độ trễ 7 ngày; hook hay MCP mới của upstream chạy ngay ở phiên sau.
+`winget` và `claude plugin marketplace update` cũng không có độ trễ.
+Dependabot (`.github/dependabot.yml`) mở PR hằng tuần cho GitHub Actions và npm (gộp minor, patch), chỉ đề
+xuất bản cũ ít nhất 7 ngày (`cooldown`); Automerge gộp khi CI xanh.
 Sau khi đổi global config hoặc persona, start session mới để host nhận MCP.
 
 Watcher Graphify là monitoring tùy chọn; xem
@@ -226,7 +263,7 @@ Quy ước owner chốt 2026-10-18:
 - **User-global**: cài một lần ở user scope để dùng cho nhiều repository.
 - **Project-local**: chỉ thuộc repository hiện tại.
 - **STDIO MCP**: MCP server giao tiếp qua standard input/output.
-- **Pin**: version hoặc commit bị khóa để workflow tái lập.
+- **Pin**: version hoặc hash bị khóa để tái lập; ở đây chỉ còn runtime `jq`, `libjxl`.
 - **Doctor**: lệnh health check của tooling.
 - **Automation**: hook, watcher, wrapper hoặc launcher tự chạy mechanics.
 - **Junction**: liên kết thư mục Windows, hai path cùng trỏ một nội dung.

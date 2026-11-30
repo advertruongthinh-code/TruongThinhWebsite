@@ -1,0 +1,48 @@
+name: Skill bump
+
+# docs/operations/TOOLING.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
+# candidate that has waited 7 days (scripts/ci/skill-bump.mjs). The state file tooling-skills.json lives on the orphan
+# branch skills-state (created on the first run from the seed in skill-bump.mjs); local-setup.ps1 and cloud-setup.sh
+# read it from there and install only adopted commits. No PR: the job pushes that branch directly.
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: skill-bump
+
+jobs:
+  bump:
+    # Only main's copy of this workflow may write skills-state; a dispatch from another branch does nothing.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - name: Check out skills-state (orphan on the first run)
+        run: |
+          if git fetch -q --depth 1 origin skills-state; then
+            git worktree add -q -B skills-state state FETCH_HEAD
+          else
+            git worktree add -q --orphan -b skills-state state
+          fi
+      - run: node scripts/ci/skill-bump.mjs state/tooling-skills.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Push the state when it changed
+        working-directory: state
+        run: |
+          git add tooling-skills.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Skill state: adopted and candidate skill commits" \
+            -m "Only tooling-skills.json; written by scripts/ci/skill-bump.mjs on main (docs/operations/TOOLING.md)."
+          git push -q origin skills-state

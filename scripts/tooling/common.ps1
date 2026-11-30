@@ -65,3 +65,17 @@ function Initialize-ToolingState {
     New-Item -ItemType Directory -Force -Path (Join-Path $root $relative) | Out-Null
   }
 }
+
+function Get-ClaudeConfigDir {
+  if ($env:CLAUDE_CONFIG_DIR) { return $env:CLAUDE_CONFIG_DIR }
+  return Join-Path $HOME ".claude"
+}
+
+# Supply-chain delay for the self-updating stack: install only package releases at least this old.
+$ToolMinAgeDays = 7
+function Get-ToolCutoff {
+  return (Get-Date).ToUniversalTime().AddDays(-$ToolMinAgeDays).ToString("yyyy-MM-ddTHH:mm:ssZ")
+}
+function Get-PnpmMinAgeArg {
+  return "--config.minimum-release-age=$($ToolMinAgeDays * 24 * 60)"
+}

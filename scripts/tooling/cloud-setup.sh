@@ -8,8 +8,9 @@
 # Owner rule: skills, commands, agents and MCP only; the one agent hook is the secret guard
 # scripts/tooling/pre-tool-guard.mjs (owner 2026-11-21), fetched from main because this file is pasted.
 # Each plugin loads as a skills-directory plugin (~/.claude/skills/<name>/ with
-# .claude-plugin/plugin.json) linked to a pinned checkout with hooks removed.
-# MCP servers live in the local plugin "cloud-stack". Pins match tooling-versions.json.
+# .claude-plugin/plugin.json) linked to the commit adopted in tooling-skills.json on skills-state (skill-bump.yml
+# adopts a default-branch HEAD after 7 days), with hooks, MCP and LSP servers removed. MCP servers live in
+# the local plugin "cloud-stack". Packages install the newest release at least 7 days old (owner 2026-11-30).
 # Always exits 0 so an install failure does not block the session; see
 # /opt/agent-tools/setup.log for per-item results.
 set -uo pipefail
@@ -22,32 +23,44 @@ mkdir -p "$T/src" "$CFG/skills"
 exec >"$T/setup.log" 2>&1 </dev/null
 export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
 
-fetch() { # <owner/repo> <sha>: shallow checkout of one pinned commit
-  local d="$T/src/${1#*/}"
-  rm -rf "$d" && git init -q "$d" &&
-    git -C "$d" fetch -q --depth 1 "https://github.com/$1.git" "$2" &&
-    git -C "$d" checkout -q FETCH_HEAD
+CUTOFF="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+# Skill repositories: mirrors repository_urls in tooling-versions.json (this file is pasted before the
+# repository exists, so it cannot read it); tests/tooling/plugin-setup-sync.test.mjs keeps them equal.
+# The commit to install is the adopted SHA in the skills-state branch file (skills_state_url, mirrored the same
+# way); no HEAD fallback, and an unreadable file links no skill plugin.
+SKILLS_JSON="$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json)" ||
+  echo "FAIL tooling-skills.json: no skill is installed"
+fetch() { # <owner/repo>: checkout of the adopted commit; on failure the directory is removed, so it is not linked
+  local d="$T/src/${1#*/}" old sha
+  # Only a full 40-hex SHA reaches git fetch: anything else (e.g. an option such as --upload-pack) installs nothing.
+  sha="$(node -e 'try { const s = JSON.parse(process.argv[1])[process.argv[2]].adopted; if (/^[0-9a-f]{40}$/.test(s)) process.stdout.write(s) } catch {}' "$SKILLS_JSON" "$1")"
+  old="$(git -C "$d" rev-parse -q --verify HEAD 2>/dev/null)"
+  rm -rf "$d"
+  if [ -n "$sha" ] && git init -q "$d" &&
+    git -C "$d" -c credential.helper= fetch -q --depth 1 "https://github.com/$1.git" "$sha" &&
+    git -C "$d" checkout -q FETCH_HEAD; then
+    echo "skill $1: ${old:-none} -> $sha"
+  else
+    rm -rf "$d"; echo "FAIL skill $1: adopted commit ${sha:-missing} not fetched, not linked"
+  fi
 }
 
-fetch addyosmani/agent-skills aeac41d4d005999432bb7312f7ff06383a91d59d &
-fetch juliusbrussee/caveman f5837c46f8a38915ebc8dd1e6250598fb7482863 &
-fetch dietrichgebert/ponytail 16352ac229eb08a9598dcae48fe9f2b342567d86 &
-fetch pbakaus/impeccable 414603bf14c7a344edb466bb1f85690c77ce8b7d &
-fetch ayghri/i-have-adhd 1ecea1993b7fce257ffbd686c070948b5e07eda6 &
-fetch vercel-labs/skills 92a9a34ac3bf88e695e468b90c7bf32f163d32c8 &
-fetch google/elephant-goldfish-model 7d1b721e51448518cc9b0336465041230200dd10 &
+fetch addyosmani/agent-skills &
+fetch juliusbrussee/caveman &
+fetch dietrichgebert/ponytail &
+fetch pbakaus/impeccable &
+fetch ayghri/i-have-adhd &
+fetch vercel-labs/skills &
+fetch google/elephant-goldfish-model &
 {
-  uv tool install -q --python 3.13 "graphifyy[all]==0.9.97"
-  uv tool install -q --python 3.13 "serena-agent==2.1.0"
+  uv tool install -q -U --python 3.13 --exclude-newer "$CUTOFF" "graphifyy[all]"
+  uv tool install -q -U --python 3.13 --exclude-newer "$CUTOFF" serena-agent
 } &
-npm install -g --silent --no-audit --no-fund \
-  impeccable@4.8.0 chrome-devtools-mcp@1.12.0 &
+npm install -g --silent --no-audit --no-fund --before="$CUTOFF" \
+  impeccable chrome-devtools-mcp &
 wait
 
-ln -sfnT "$T/src/skills/skills/find-skills" "$CFG/skills/find-skills"
-
-# Hide the npm CLI so the skill's launcher caches the pinned engine (engine 0.1.18).
-PATH=/usr/bin:/bin "$T/src/impeccable/plugin/skills/impeccable/scripts/impeccable" engine-probe
+[ -d "$T/src/skills/skills/find-skills" ] && ln -sfnT "$T/src/skills/skills/find-skills" "$CFG/skills/find-skills"
 
 # Global rules: a copy of the codex:global-stack block in scripts/tooling/bootstrap.ps1
 # (Claude local import qua ~/.claude/CLAUDE.md). tests/tooling/global-rules-sync.test.mjs
@@ -75,14 +88,48 @@ exec /opt/pw-browsers/chromium --no-sandbox "$@"
 EOF
 chmod +x /usr/local/bin/chromium
 
-# Remove hooks in place: drop the default hooks/hooks.json and the `hooks` key in the manifest.
-# Leave the rest of hooks/ untouched. A component directory that is a symlink is
-# rejected with "path escapes plugin directory", so link the checkout root itself.
+# Remove hooks, MCP and LSP servers in place: hooks/hooks.json, .mcp.json, .lsp.json, the manifest keys and
+# the same keys in Markdown frontmatter (bare, quoted, block or flow style, after a BOM); the rest of hooks/ stays. A plugin that still defines
+# one is not linked (FAIL in setup.log) so the session still starts. A component directory that is a symlink
+# is rejected with "path escapes plugin directory", so link the checkout root itself.
+# Kept identical to local-setup.ps1 by tests/tooling/plugin-setup-sync.test.mjs.
+read -r -d '' STRIP_JS <<'EOF'
+// strip-plugin:start
+// Remove lifecycle hooks, MCP and LSP servers from a plugin checkout, then exit 1 when any definition remains.
+const fs = require("fs"), path = require("path"), root = process.argv[1];
+const keys = ["hooks", "mcpServers", "lspServers"];
+const manifest = path.join(root, ".claude-plugin", "plugin.json");
+const files = ["hooks/hooks.json", ".mcp.json", ".lsp.json"].map((f) => path.join(root, f));
+for (const f of files) fs.rmSync(f, { force: true });
+const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, ""));
+const m = readJson(manifest);
+for (const k of keys) delete m[k];
+fs.writeFileSync(manifest, JSON.stringify(m, null, 2) + "\n");
+// Frontmatter key, bare or quoted.
+const key = `["']?(?:${keys.join("|")})["']?[ \\t]*:`;
+// A denied top-level key and its value: the key line plus every line up to the next top-level key (block or flow style).
+const block = new RegExp(`^${key}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, "gm");
+// Leftover check: a denied key at a line start or inside a flow mapping.
+const found = new RegExp(`(?:^|[{,][ \\t]*)${key}`, "m");
+const front = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---)/;
+const markdown = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+  e.name === ".git" || e.name === "node_modules" ? [] :
+  e.isDirectory() ? markdown(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []);
+const left = files.filter((f) => fs.existsSync(f));
+const after = readJson(manifest);
+if (keys.some((k) => k in after)) left.push(manifest);
+for (const f of markdown(root)) {
+  const text = fs.readFileSync(f, "utf8"), head = text.match(front);
+  if (!head) continue;
+  const body = (head[2] + "\n").replace(block, "").replace(/\n$/, "");
+  if (body !== head[2]) fs.writeFileSync(f, head[1] + body + head[3] + text.slice(head[0].length));
+  if (found.test(body)) left.push(f);
+}
+if (left.length) { console.error("Hook, MCP or LSP definition remains: " + left.join(", ")); process.exit(1); }
+// strip-plugin:end
+EOF
 unhook() { # <checkout> <name>
-  local m="$1/.claude-plugin/plugin.json"
-  rm -f "$1/hooks/hooks.json"
-  jq 'del(.hooks)' "$m" > "$m.tmp" && mv "$m.tmp" "$m"
-  ln -sfnT "$1" "$CFG/skills/$2"
+  if node -e "$STRIP_JS" "$1"; then ln -sfnT "$1" "$CFG/skills/$2"; else rm -f "$CFG/skills/$2"; echo "FAIL $2: hook, MCP or LSP definition remains, not linked"; fi
 }
 unhook "$T/src/agent-skills" agent-skills
 unhook "$T/src/caveman" caveman
@@ -91,6 +138,8 @@ unhook "$T/src/impeccable/plugin" impeccable
 unhook "$T/src/i-have-adhd" i-have-adhd
 # EGM keeps its own disable-model-invocation: agents read its SKILL.md and follow it (docs/claude.md upstream).
 unhook "$T/src/elephant-goldfish-model" egm
+# Only after stripping: hide the npm CLI so the skill's launcher caches the engine its checkout names.
+[ -e "$CFG/skills/impeccable" ] && PATH=/usr/bin:/bin "$T/src/impeccable/plugin/skills/impeccable/scripts/impeccable" engine-probe
 # Owner choice: i-have-adhd self-invokes (same as local-setup.ps1).
 sed -i -e '/^disable-model-invocation:/d' \
   -e 's|Invoke with /i-have-adhd;|Use for every response to the owner, or on /i-have-adhd;|' \
@@ -149,6 +198,8 @@ s.hooks = s.hooks || {};
 s.hooks.PreToolUse = (s.hooks.PreToolUse || []).filter((h) => !JSON.stringify(h).includes("pre-tool-guard"));
 s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep", hooks: [{ type: "command", command: cmd }] });
 s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [{ type: "command", command: cmd }] });
+// Third-party marketplaces default to auto-update off; turn it on for every entry (same as local-setup.ps1).
+for (const m of Object.values(s.extraKnownMarketplaces || {})) m.autoUpdate = true;
 fs.writeFileSync(f, JSON.stringify(s, null, 2));' "$CFG/settings.json" "node $T/pre-tool-guard.mjs"
 
 for f in "$CFG"/skills/{agent-skills,caveman,ponytail,impeccable,i-have-adhd,egm,cloud-stack}/.claude-plugin/plugin.json \
