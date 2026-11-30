@@ -155,6 +155,8 @@ test("tier floor: CMS code or a long task is 3, site code is 1, docs and CI are 
   assert.equal(tierFloor([row("src/site/a.css", 250), row("design-system/components/bundle.css", 250)]), 1, "generated files are not LOC");
   assert.equal(tierFloor([row("src/site/a.css"), row("design-system/tokens.json")]), 3, "hand-written Design System files stay a zone");
   assert.equal(tierFloor(Array.from({ length: 8 }, (_, i) => row(`tests/t${i}.mjs`))), 3);
+  const images = ["webp", "avif", "jxl", "png", "jpg"].flatMap((ext) => [240, 480].map((w) => row(`src/site/assets/content/shared/a-${w}.${ext}`, NaN)));
+  assert.equal(tierFloor([row("src/site/about/index.html"), ...images]), 1, "image files are not source files");
   assert.equal(tierFloor([row("src/site/motion.js"), row("src/site/m.mjs")], ["src/site/motion.js", "src/site/m.mjs"]), 3, "two hot files");
 });
 
