@@ -49,6 +49,23 @@ test("production serves the canonical host, staging its subdomain, and no worker
   assert.doesNotMatch(config, /^workers_dev = true$/m);
 });
 
+test("every path gets the security headers of static-release R9", async () => {
+  const built = await readFile(new URL("../../.site-output/_headers", import.meta.url), "utf8");
+  const all = built.match(/^\/\*\r?\n((?: {2}.+\r?\n)+)/m)?.[1] ?? "";
+  const headers = Object.fromEntries(all.trim().split(/\r?\n/).map((line) => {
+    const colon = line.indexOf(":");
+    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
+  }));
+  assert.equal(headers["X-Content-Type-Options"], "nosniff");
+  assert.equal(headers["Referrer-Policy"], "strict-origin-when-cross-origin");
+  assert.equal(headers["X-Frame-Options"], "SAMEORIGIN");
+  assert.equal(headers["Cross-Origin-Opener-Policy"], "same-origin-allow-popups");
+  assert.equal(headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  // The CMS editor serves this file too (scripts/cms/build-admin.mjs copies .site-output) and needs <base href="/admin/">;
+  // script-src waits for the CMS React rewrite (ops card #16, step B1).
+  assert.deepEqual(headers["Content-Security-Policy"].split(/;\s*/), ["frame-ancestors 'self'", "object-src 'none'", "base-uri 'self'"]);
+});
+
 test("demo and preview serve the localized 404 page for unknown paths", async () => {
   const output = (file) => readFile(new URL(`../../.site-output/${file}`, import.meta.url), "utf8");
   const config = await readFile(new URL("../../wrangler.static.toml", import.meta.url), "utf8");
