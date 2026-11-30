@@ -27,7 +27,7 @@ process.exitCode = missing.length || plans.bad ? 1 : 0;
 
 async function planReport() {
   const { OPS_TOKEN } = process.env;
-  if (!OPS_TOKEN) return { bad: 0, text: '\nPlan trên card: không kiểm (thiếu secret OPS_TOKEN)\n' };
+  if (!OPS_TOKEN) return { bad: 0, text: '\nPlan trên card: không kiểm (thiếu secret OPS_TOKEN_READ)\n' };
   const ops = async (path, { allow404 = false } = {}) => {
     const res = await fetch(`${GITHUB_API_URL}/repos/${OPS_REPO}${path}`, { headers: { authorization: `Bearer ${OPS_TOKEN}`, accept: 'application/vnd.github+json' } });
     if (allow404 && res.status === 404) return null;

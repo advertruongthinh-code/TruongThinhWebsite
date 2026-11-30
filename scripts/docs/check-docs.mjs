@@ -168,12 +168,12 @@ if (docsBase) {
       const issue = await ops(`/issues/${id}`);
       if (issue?.ok) errors.push(...cardClaimErrors(card = await issue.json()));
       else console.warn(`WARN card claim: GitHub answered ${issue?.status ?? 'no response'} for ops issue ${id}; card status not checked`);
-    } else if (id) console.warn('WARN card claim: secret OPS_TOKEN is not set; card status not checked');
+    } else if (id) console.warn('WARN card claim: secret OPS_TOKEN_READ is not set; card status not checked');
     // Trust tiers (agent-rule-verification-roles.md): from tầng 2 the card carries an approved plan, from tầng 3 a parent
     // plan card (Plan tổng). There an unreadable card or `Card: chờ tạo` fails instead of warning (owner 2026-11-23).
     errors.push(...tierLineErrors(floor, body, cardLevel(card)));
     const tier = Math.max(floor, declaredTier(body) ?? 0, cardLevel(card));
-    if (tier >= 2 && !card) errors.push(`card plan: tầng ${tier} needs a readable card (secret OPS_TOKEN set, a real Card: link); it was not read`);
+    if (tier >= 2 && !card) errors.push(`card plan: tầng ${tier} needs a readable card (secret OPS_TOKEN_READ set, a real Card: link); it was not read`);
     else if (tier === 2) errors.push(...planErrors(card.body, 'card'));
     else if (tier === 3) {
       const parent = await parentIssue(id);

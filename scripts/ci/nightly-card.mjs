@@ -33,7 +33,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(GITHUB_STEP_SUMMARY, `## Nightly CI\n\n${line}\n`);
   console.log(line);
   if (!OPS_TOKEN) {
-    console.warn("nightly-card: secret OPS_TOKEN is not set; no card");
+    console.warn("nightly-card: secret OPS_TOKEN of the environment ops is not set; no card");
     process.exitCode = red ? 1 : 0;
   } else {
     const open = (await ops(`/issues?state=open&labels=${LABEL}&per_page=10`)).find((issue) => issue.title === TITLE && !issue.pull_request);
