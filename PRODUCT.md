@@ -96,7 +96,7 @@ Ràng buộc public:
 - Filter, grid, gallery, route link và CTA phải có keyboard và touch path; locale phải giữ qua reload.
 - Nội dung, title, description, alt và aria khác ngôn ngữ phải có cặp VI/EN ở leaf node.
 - Espacio chỉ là nguồn tham khảo cho layout, câu chuyện và motion; giá trị đã dùng nằm trong Design System, không so khớp 1:1 và không là gate phát hành (owner, 2026-10-06). Không sao chép source, media hoặc nội dung.
-- Admin và Worker là công cụ nội bộ của CMS; không trình bày primitive của chúng như public design system.
+- Admin và Worker là công cụ nội bộ của CMS; không trình bày primitive của chúng như public design system. Định hướng UI/UX của admin ở [surface brief CMS](.impeccable/surfaces/src-admin-index-html.md).
 
 ## Brand Commitments
 
