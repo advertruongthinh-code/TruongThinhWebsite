@@ -13,7 +13,7 @@ Snapshot lấy 2026-11-12, owner duyệt cùng ngày. Rule áp dụng ở [Model
 | Model | Vai | Dấu hiệu nhận ra việc | Giá/token so với opus |
 | --- | --- | --- | --- |
 | `opus` medium | Mặc định cho code và việc trí óc phức tạp | Một tính năng chạm nhiều lớp nhưng mục tiêu rõ | 1x |
-| `fable` | Việc tham vọng, mở, chưa ai viết lộ trình | Nhiều mốc, nhiều quyết định chưa ghi, chạm cả codebase; chất lượng quan trọng hơn giá | 2x |
+| `fable` | Chỉ khi owner yêu cầu (chặn trong routing tự động từ 2026-11-30); việc tham vọng, mở | Nhiều mốc, nhiều quyết định chưa ghi, chạm cả codebase; chất lượng quan trọng hơn giá | 2x |
 | `sonnet` | Việc phạm vi rõ, cần nhanh, rẻ | Nói được "xong là gì" trong một câu; có reproduction | 0.5x |
 | `haiku` | Việc lặp nhiều, nhạy chi phí | Tóm tắt, phân loại, định tuyến, relay | rẻ nhất |
 
@@ -26,11 +26,11 @@ Suy luận từ video, map vào bảng mặc định.
 | Việc ví dụ | Route bắt đầu | Vì sao |
 | --- | --- | --- |
 | Khối mới trang chủ chạm data catalog, runtime và CSS | opus medium | Tính năng nhiều lớp (owner chọn 2026-11-12) |
-| Chuyển sang CMS, refactor DRY cả repo, đổi kiến trúc masonry | fable lập plan và dẫn; worker sonnet | Việc mở, nhiều mốc; Fable code chỉ khi owner cho |
+| Chuyển sang CMS, refactor DRY cả repo, đổi kiến trúc masonry | opus lập plan và dẫn; worker sonnet | Việc mở, nhiều mốc; Fable chỉ khi owner yêu cầu |
 | Sửa bug có reproduction (e2e đỏ, lệch layout có ảnh) | sonnet high | Xong là gì nói được trong một câu |
 | Đổi chữ, token màu, đường dẫn ảnh theo danh sách sẵn | sonnet low | Sửa cơ học, soát từng bước |
 | Gom link, phân loại ảnh, đổi status card, relay CI | haiku medium | Lặp nhiều, nhạy chi phí |
-| Job lớn có phần cơ học (nâng version từng package, sửa test từng package) | lead opus hoặc fable; subagent sonnet | Lead giữ quyết định, phần rõ phạm vi giao model rẻ |
+| Job lớn có phần cơ học (nâng version từng package, sửa test từng package) | lead opus; subagent sonnet | Lead giữ quyết định, phần rõ phạm vi giao model rẻ |
 
 Ví dụ ghi brief: `route: sonnet high; lý do: bug có reproduction; leo: lần 2 đỏ -> opus medium (trần sonnet là high)`.
 
