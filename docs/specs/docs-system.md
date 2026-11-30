@@ -87,6 +87,7 @@ file của spec sở hữu; spec sở hữu link tới spec con trong bảng R h
 | video | `video-delivery.md` | `build-video-ladder.mjs`, `media-lib/video-source.mjs` | |
 | release | `static-release.md` | `scripts/site/` (trừ biến thể ảnh), preview, `_headers`, `404.html`, demo Cloudflare | |
 | ci-suites | `ci-test-suites.md` | `ci.yml`, `tests/ci-suites.json`, `scripts/ci/` | |
+| ci-evidence | `ci-evidence-shots.md` | `scripts/ci/evidence-shots.mjs`, job `evidence`: ảnh evidence do CI chụp | `ci-test-suites.md` |
 | content-tests | `content-independent-tests.md` | `content-contract.mjs` | |
 | design-system | `design-system.md` | `scripts/docs/build-*`, `capture-*`, `stage-*` | |
 | docs | `docs-system.md` | `check-docs.mjs`, PR template, `docs.yml` | |

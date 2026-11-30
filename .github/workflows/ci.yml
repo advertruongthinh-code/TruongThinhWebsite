@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       suites: ${{ steps.select.outputs.suites }}
+      site: ${{ steps.select.outputs.site }}
     steps:
       # The PR checkout is a merge commit: HEAD^1 is main, so the diff HEAD^1...HEAD is exactly what the PR changed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -59,6 +60,7 @@ jobs:
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all)
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          if git diff --name-only HEAD^1 HEAD -- src/site | grep -q .; then echo "site=true" >> "$GITHUB_OUTPUT"; fi
 
   suite:
     needs: select
@@ -146,21 +148,54 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/ci/red-before.mjs --base HEAD^1
 
+  # Tier 3 evidence made by CI (agent-rule-verification-roles.md, ops#9 PR3g): a ready PR that changes src/site/ gets
+  # screenshots of the main routes at every sweep width from its own build; sideways overflow fails. Artifact
+  # `evidence-shots` holds the PNGs the agent and the owner look at.
+  evidence:
+    needs: select
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - name: Install browsers
+        env:
+          BROWSERS: chromium
+        run: scripts/ci/install-browsers.sh
+      - run: node scripts/ci/evidence-shots.mjs .tmp/evidence-shots
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidence-shots
+          path: .tmp/evidence-shots/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 30
+
   # Automerge and Deploy demo read this check; suites that are not selected (skipped) do not count as red. The draft PR run renames
   # the check so Automerge does not merge on a result that covers only the fast suite. If the whole run is cancelled (new push, PR leaves draft) the job is skipped
   # instead of red; Automerge accepts only success, so skipped cannot merge.
   static-release:
     name: ${{ github.event.pull_request.draft && 'static-release-draft' || 'static-release' }}
-    needs: [select, suite, red-before]
+    needs: [select, suite, red-before, evidence]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - run: |
-          echo "select=${{ needs.select.result }} suites=${{ needs.select.outputs.suites }} result=${{ needs.suite.result }} red-before=${{ needs.red-before.result }}"
+          echo "select=${{ needs.select.result }} suites=${{ needs.select.outputs.suites }} result=${{ needs.suite.result }} red-before=${{ needs.red-before.result }} evidence=${{ needs.evidence.result }}"
           [ "${{ needs.select.result }}" = success ] || exit 1
           case "${{ needs.suite.result }}" in success|skipped) ;; *) exit 1 ;; esac
           case "${{ needs.red-before.result }}" in success|skipped) ;; *) exit 1 ;; esac
+          case "${{ needs.evidence.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
   # Nightly dead-Cron check of the CMS admin Worker (cms.md R6, owner 2026-11-23): red when its Cron heartbeat is stale.
   cms-cron:

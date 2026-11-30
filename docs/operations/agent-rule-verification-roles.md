@@ -24,7 +24,7 @@ Vai là checklist, không phải agent riêng: một agent chạy được nhi�
 | 1. Đối chiếu lời owner | Mỗi câu trong nguyên văn tin owner thành một hành vi trên trang, kèm evidence; không thêm phạm vi owner chưa nói | Mọi câu có evidence |
 | 2. Thử tương tác | Thao tác thật ở PC 1440 và phone 384: chuột (`mouseDrag`, lăn, hover), touch (`touchSwipe`, chạm) của [harness](../specs/ci-test-suites.md#r12-harness-test-trình-duyệt), bàn phím (Tab, Enter, Esc). Dữ liệu biên: 0, 1, rất nhiều kết quả, chữ dài, EN. Chuỗi: bấm lặp, đổi route, quay lại, resize. Kiểm bất biến: thứ không được đổi sau thao tác | Không lỗi; mỗi lỗi có test đỏ |
 | 3. Soát motion | Mọi chuyển trạng thái đã đổi: `trackMotion` của harness (`jump` tối đa 0,5) hoặc quay video; không frame nào nhảy, đúng token [Design System](../../design-system/README.md), reduced motion, khớp chữ owner tả | Chuỗi frame hoặc video đính PR |
-| 4. Soát giao diện | `pnpm qa:shots` trước và sau đủ sáu bề rộng, nhìn ảnh: chồng, tràn, lệch, cắt chữ; so mock, Design System | Ảnh trước, sau đính PR |
+| 4. Soát giao diện | `pnpm qa:shots` trước và sau đủ sáu bề rộng (PR sẵn sàng đổi `src/site/`: CI tự chụp bản sau vào artifact `evidence-shots`, [CI evidence](../specs/ci-evidence-shots.md)), nhìn ảnh: chồng, tràn, lệch, cắt chữ; so mock, Design System | Ảnh trước, sau đính PR |
 | 5. Tiếp cận | Focus thấy được, thứ tự Tab, `aria-*`, tương phản, chữ 200% (skill `accessibility-review`) | Không lỗi chặn |
 | 6. Chữ và song ngữ | VI, EN đủ; dấu câu EN theo VI; [tên gọi chuẩn](../terminology.md) | Không lệch |
 
