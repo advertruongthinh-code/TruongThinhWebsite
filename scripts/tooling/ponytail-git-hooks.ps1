@@ -31,7 +31,11 @@ if (-not $Hook) { throw "-Hook is required for -Action run." }
 # Docs gate before push (ops#9 PR3e, owner 2026-11-30 Mức 4): the same qa:docs the PR runs, about two seconds, so a
 # missing Card, Route or spec waiver line fails here instead of in CI.
 if ($Hook -eq "pre-push") {
-  $root = (& git -C $PSScriptRoot rev-parse --show-toplevel).Trim()
+  # Git starts pre-push in the root of the worktree that pushes; the hook script itself may live in another checkout.
+  $root = (& git rev-parse --show-toplevel).Trim()
+  # A non-empty PR_BODY turns on the PR-line checks (Card, Route, Design, tier); check-docs appends the branch's commit
+  # messages to it, so the lines are read from the commits. It checks the worktree's HEAD against origin/main.
+  $env:PR_BODY = "(pre-push)"
   $docs = (& pnpm --dir $root -s qa:docs 2>&1 | Out-String).Trim()
   if ($LASTEXITCODE -ne 0) { throw "qa:docs blocks the push. Fix it and push again.`n$docs" }
 }
