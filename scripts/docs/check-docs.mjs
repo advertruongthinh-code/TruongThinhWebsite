@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { blockLines, cardClaimErrors, cardId, cardLevel, declaredTier, parentIds, planErrors, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
+import { blockLines, cardClaimErrors, cardId, cardLevel, declaredTier, parentIds, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 // Raw evidence under source-assets/ and research/ lives on the owner's PC by design (docs/index.md).
@@ -147,7 +147,7 @@ if (docsBase) {
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
   const floor = tierFloor(git('diff', '--numstat', base).split('\n').filter(Boolean)
-    .map((l) => { const [a, d, file] = l.split('\t'); return { file, added: Number(a), deleted: Number(d) }; }), HOT_FILES);
+    .map((l) => { const [a, d, file] = l.split('\t'); return { file: renamedTo(file), added: Number(a), deleted: Number(d) }; }), HOT_FILES);
   // Card gate (docs-system.md R4, notion.md): every PR names its Notion card. A local run without PR_NUMBER or PR_BODY skips it.
   if ((PR_NUMBER || process.env.PR_BODY) && !/^Card: (https:\/\/(app\.notion\.com|www\.notion\.so)\/\S+|chờ tạo)/m.test(body)) {
     errors.push('card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: <link Notion card> (or Card: chờ tạo when Notion is unreachable)');
