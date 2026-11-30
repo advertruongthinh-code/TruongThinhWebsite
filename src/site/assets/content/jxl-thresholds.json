@@ -2818,12 +2818,12 @@
  "assets/content/shared/xuong-lap-rap-thung-tu-go.jxl": {
   "960": 29904
  },
- "assets/content/shared/survey-modern.jxl": {
-  "960": 32370
- },
  "assets/content/shared/xuong-cnc-san-xuat-do-go.jxl": {
   "960": 140333,
   "1600": 152462,
   "2048": 157036
+ },
+ "assets/content/shared/survey-laser-level.jxl": {
+  "960": 44381
  }
 }
