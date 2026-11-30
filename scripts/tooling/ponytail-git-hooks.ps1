@@ -28,6 +28,13 @@ if ($Action -eq "install") {
 }
 
 if (-not $Hook) { throw "-Hook is required for -Action run." }
+# Docs gate before push (ops#9 PR3e, owner 2026-11-30 Mức 4): the same qa:docs the PR runs, about two seconds, so a
+# missing Card, Route or spec waiver line fails here instead of in CI.
+if ($Hook -eq "pre-push") {
+  $root = (& git -C $PSScriptRoot rev-parse --show-toplevel).Trim()
+  $docs = (& pnpm --dir $root -s qa:docs 2>&1 | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0) { throw "qa:docs blocks the push. Fix it and push again.`n$docs" }
+}
 $scope = if ($Hook -eq "pre-commit") {
   "Review only the staged code diff returned by git diff --cached -- . ':(exclude)*.md'. Ignore unstaged and untracked work."
 } else {
