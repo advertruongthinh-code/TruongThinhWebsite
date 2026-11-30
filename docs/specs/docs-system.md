@@ -206,7 +206,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 
 | Check | Fail khi |
 | --- | --- |
-| emoji | File text Git quản lý có emoji |
+| emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
 | comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
 | cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
