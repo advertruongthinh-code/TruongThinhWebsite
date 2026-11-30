@@ -1,7 +1,7 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -244,4 +244,11 @@ test("card plan: needs a Plan heading with task-list steps and an approval line 
   assert.equal(planErrors(null).length, 2);
   assert.equal(openSteps(good), 1);
   assert.equal(openSteps(null), 0);
+});
+
+// AGENTS.md bans emoji everywhere; Claude Code's default PR attribution line carries one (owner 2026-11-30, ops#27).
+test("emoji in the PR description or a commit message fails", () => {
+  const robot = String.fromCodePoint(0x1F916);
+  assert.equal(bodyEmojiErrors(`Card: x\n\n${robot} Generated with [Claude Code](https://claude.com/claude-code)`).length, 1);
+  assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
 });

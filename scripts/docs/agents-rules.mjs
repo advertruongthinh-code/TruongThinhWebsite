@@ -9,6 +9,11 @@ const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
+// The PR description and commit messages count too: Claude Code's default PR attribution line carries an emoji (ops#27).
+export const bodyEmojiErrors = (body) => (EMOJI.test(body)
+  ? ['emoji: the PR description or a commit message has emoji; AGENTS.md bans emoji, drop the default "Generated with Claude Code" icon too']
+  : []);
+
 export function emojiErrors(files, read) {
   const errors = [];
   for (const file of files.filter((f) => TEXT.test(f) && f !== 'pnpm-lock.yaml')) {
