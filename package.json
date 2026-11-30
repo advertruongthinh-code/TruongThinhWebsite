@@ -36,19 +36,19 @@
     "tooling:doctor": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/doctor.ps1"
   },
   "devDependencies": {
-    "esbuild": "0.25.5",
+    "esbuild": "0.28.2",
     "playwright": "1.64.1",
     "sharp": "0.35.5"
   },
   "dependencies": {
     "@barba/core": "2.10.3",
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
-    "dockview": "8.8.0",
-    "gsap": "3.15.0",
-    "hls.js": "1.7.3",
+    "dockview": "8.9.1",
+    "gsap": "3.15.1",
+    "hls.js": "1.7.4",
     "lazysizes": "5.3.2",
-    "linkedom": "0.18.14",
+    "linkedom": "0.18.15",
     "locomotive-scroll": "4.1.4",
-    "swiper": "14.2.0"
+    "swiper": "14.4.0"
   }
 }
