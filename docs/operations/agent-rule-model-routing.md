@@ -30,10 +30,13 @@ Owner 2026-11-30, thay quyết định 2026-11-11 và 2026-11-22: Fable và advi
 
 ### Advisor
 
-Owner 2026-11-30. Model của advisor chỉ là Opus hoặc Fable.
+Owner 2026-11-30. Advisor chỉ là Opus hoặc Fable, và là model cao hơn thread; advisor chỉ đọc, không code.
 
-- Agent tự gọi: thread Sonnet, Haiku được hỏi advisor Opus (chỉ đọc); thread Opus không tự gọi; không tự gọi advisor Fable.
-- Owner yêu cầu: thread bất kỳ model, advisor Opus hoặc Fable.
+| Thread | Tự gọi | Chỉ khi owner cho phép |
+| --- | --- | --- |
+| Haiku, Sonnet | advisor Opus | advisor Fable |
+| Opus | không | advisor Opus, advisor Fable |
+| Fable | không | advisor Opus, advisor Fable |
 - Kiểm: hook đọc transcript ([Hook phiên](TOOLING.md#hook-phiên)); Route có advisor thì PR thêm dòng `Advisor:` do `advisor-audit.mjs` in.
 
 ### Căn cứ số liệu
