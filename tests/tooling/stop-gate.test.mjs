@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { LIMITS, longestFence, stopNotes } from "../../scripts/tooling/stop-gate.mjs";
 
+// A dingbat check mark, built from its code point so the file itself has no emoji.
+const CHECK = String.fromCodePoint(0x2714);
 const fence = (n) => ["```", ...Array.from({ length: n }, (_, i) => `line ${i}`), "```"].join("\n");
 
 test("a plain short reply passes", () => {
@@ -36,8 +38,8 @@ test("unreviewed source edits get one reminder; edits after a review get a new o
 });
 
 test("check marks inside quoted output are not emoji; nested fences close on their own marker", () => {
-  assert.deepEqual(stopNotes("Kết quả:\n```\n✔ test a\n```"), []);
-  assert.match(stopNotes("Xong ✔")[0], /emoji/, "the same mark in prose still counts");
+  assert.deepEqual(stopNotes(`Kết quả:\n\`\`\`\n${CHECK} test a\n\`\`\``), []);
+  assert.match(stopNotes(`Xong ${CHECK}`)[0], /emoji/, "the same mark in prose still counts");
   assert.equal(longestFence("````\n```\ninner\n```\nafter\n````"), 4);
   assert.equal(longestFence("```\n~~~\nx\n```"), 2);
 });
