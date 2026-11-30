@@ -6,7 +6,7 @@ Owner yêu cầu 2026-10-31. Lifecycle và human gate ở [Skill lifecycle](agen
 
 Owner chọn 2026-11-21, học theo PrintWork: việc Mức 1 (đổi giao diện, hợp đồng, vùng nhạy cảm) có thể thiết kế bằng plugin EGM (nguồn ở `tooling-versions.json`), kết hợp agent-skills theo ba chặng.
 
-Chỉ chạy EGM khi owner chỉ thị tường minh (owner 2026-11-22): owner tự viết trong thread, hoặc brief trích nguyên tin owner, rằng việc đó dùng EGM. Không có chỉ thị thì không gọi skill `egm-*` nào, kể cả `egm-drift-report`; coordinator, advisor hay reviewer đề xuất không thay được chỉ thị owner. Khi đó việc Mức 1 thiết kế bằng `spec-driven-development`, owner duyệt design.
+Chỉ chạy EGM khi owner chỉ thị tường minh (owner 2026-11-22): owner tự viết trong thread, hoặc brief trích nguyên tin owner, rằng việc đó dùng EGM. Không có chỉ thị thì không gọi skill `egm-*` nào, kể cả `egm-drift-report`; coordinator, advisor hay reviewer đề xuất không thay được chỉ thị owner. Khi đó việc Mức 1 thiết kế bằng `spec-driven-development`, advisor review như cũ, owner duyệt design.
 
 1. Thiết kế: `egm-brainstorm` (hỏi owner từng câu, reviewer Goldfish phản biện) -> `egm-draft` -> `egm-review`. Skill EGM tắt tự gọi: agent đọc `SKILL.md` của skill rồi làm theo trong cùng thread, owner không phải gõ lệnh. Nháp và report ghi vào `.tmp/egm/<slug>/` (ghi dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; chép sang Library và gắn link vào card. Advisor của owner review bản đã qua Goldfish; owner duyệt thì nội dung vào `docs/specs/`, PR ghi `Design: <link>`.
 2. Thi công, test, sửa lỗi: agent-skills tự gọi cùng `ponytail` ultra; việc Mức 0 vào thẳng chặng này. Không dùng `egm-lite` cho việc nhỏ.
