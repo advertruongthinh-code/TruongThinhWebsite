@@ -99,6 +99,11 @@ test("one PR per card: another open PR with the same card fails", () => {
   assert.equal(cardId("Card: chờ tạo"), null);
   assert.equal(cardId("Card: https://github.com/someone/else/issues/41"), null, "only issues of the ops repository are cards");
   assert.equal(cardId(`Card: ${ops}/411`), "411", "41 is not a prefix of 411");
+  // The PR body may still say chờ tạo while a later commit message carries the real link.
+  const backfilled = `Card: chờ tạo\nx\nCard: ${ops}/7`;
+  assert.equal(cardId(backfilled), "7", "a real link wins over an earlier chờ tạo");
+  assert.equal(sameCardErrors(5, backfilled, [{ number: 6, body: `Card: ${ops}/7` }]).length, 1);
+  assert.equal(sameCardErrors(6, `Card: ${ops}/7`, [{ number: 5, body: backfilled }]).length, 1);
   const open = [{ number: 5, body }, { number: 7, body: `Card: ${ops}/41` }, { number: 8, body: "Card: chờ tạo" }, { number: 9, body: `Card: ${ops}/411` }];
   assert.deepEqual(sameCardErrors(5, body, open).map((e) => e.split(": ")[1].split(" ")[0]), ["#7"]);
   assert.equal(sameCardErrors(8, "Card: chờ tạo", open).length, 0);
@@ -112,6 +117,9 @@ test("card claim needs status:in-progress (or a closed issue) and an Agent line"
   assert.equal(cardClaimErrors(issue("open", null, "Claude thread X")).length, 1);
   assert.equal(cardClaimErrors(issue("open", "status:in-progress", "")).length, 1);
   assert.equal(cardClaimErrors(issue("open", "status:in-progress", "<thread>")).length, 1, "a template placeholder is not a claim");
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "completed", labels: [], body: "Agent: X" }).length, 0);
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "not_planned", labels: [], body: "Agent: X" }).length, 1, "a dropped card is not a claim");
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "duplicate", labels: [], body: "Agent: X" }).length, 1, "a merged card is not a claim");
   assert.equal(cardClaimErrors({ state: "open", labels: ["status:in-progress"], body: "Mục tiêu: x\r\nAgent: Claude thread X\r\n" }).length, 0, "CRLF body");
   assert.equal(cardClaimErrors({ state: "open", labels: ["status:blocked", "status:in-progress"], body: "Agent: X" }).length, 1, "two status labels are not a clean claim");
 });
@@ -191,6 +199,8 @@ test("card plan: needs a Plan heading with task-list steps and an approval line 
   assert.equal(planErrors("- [ ] B1\n## Plan\nPlan đã duyệt: https://x").length, 1, "step before the heading");
   assert.equal(planErrors("## Plan\n- [ ] B1\nPlan đã duyệt: chờ").length, 1, "approval without link");
   assert.equal(planErrors("## Planning\n- [ ] B1\nPlan đã duyệt: https://x").length, 1, "the heading is exactly Plan");
+  assert.equal(planErrors("## Plan\n\n## Ghi chú\n- [ ] note\nPlan đã duyệt: https://x").length, 1, "a step under a later heading is not a plan step");
+  assert.equal(planErrors("## Plan\n```\n- [ ] example\n```\nPlan đã duyệt: https://x").length, 1, "a step inside a code fence is not a plan step");
   assert.equal(planErrors("").length, 2);
   assert.equal(planErrors(null).length, 2);
   assert.equal(openSteps(good), 1);

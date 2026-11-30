@@ -52,8 +52,8 @@ async function planReport() {
     }
   }
   for (const issue of await issues(`state=closed&since=${since}`)) {
-    // Closed as not planned (duplicate, dropped) keeps its unticked steps on purpose.
-    if (issue.closed_at < since || issue.state_reason === 'not_planned') continue;
+    // Closed as not planned or duplicate keeps its unticked steps on purpose.
+    if (issue.closed_at < since || ['not_planned', 'duplicate'].includes(issue.state_reason)) continue;
     const left = openSteps(issue.body);
     if (left) lines.push(`- Đóng còn ${left} bước chưa tick: ops#${issue.number}`);
   }

@@ -63,3 +63,66 @@ test("PR docs gate accepts Card: chờ tạo", (t) => {
   const result = run();
   assert.equal(result.status, 0, result.stderr);
 });
+
+// docs-system.md R11 card claim and card plan on a real PR run: check-docs reads the PR and the ops issue through the
+// GitHub API (mocked here). A tier 3 card needs a parent plan issue; 404 means no parent, any other error must not pass.
+async function prRun(t, { issue, parent, prBody }) {
+  const { createServer } = await import("node:http");
+  const { spawn } = await import("node:child_process");
+  const ops = "/repos/advertruongthinh-code/TruongThinhWebsite-ops/issues/7";
+  const seen = [];
+  const server = createServer((req, res) => {
+    seen.push(req.url);
+    const send = (status, json) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(json)); };
+    if (req.url === "/repos/o/r/pulls/5") return send(200, { body: prBody });
+    if (req.url.startsWith("/repos/o/r/pulls?")) return send(200, []);
+    if (req.url === ops) return send(200, issue);
+    if (req.url === `${ops}/parent`) return send(parent.status, parent.json ?? { message: "x" });
+    send(404, { message: "not mocked" });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const { root } = fixture(t);
+  const env = { ...process.env, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x",
+    GITHUB_API_URL: `http://127.0.0.1:${server.address().port}` };
+  delete env.DOCS_BASE;
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, env });
+  let stderr = "";
+  child.stderr.on("data", (d) => { stderr += d; });
+  child.stdout.on("data", () => {});
+  const status = await new Promise((resolve) => child.on("close", resolve));
+  assert.ok(seen.includes(ops), "the card was read from the mock");
+  return { status, stderr };
+}
+
+const PLAN = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n\nPlan đã duyệt: https://claude.ai/x\n";
+const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }], body: `Agent: Claude thread X\n\n${PLAN}` });
+const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\n`;
+
+test("PR run: a tier 2 card with its plan passes", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: body(2) });
+  assert.equal(status, 0, stderr);
+});
+
+test("PR run: a tier 3 card without a parent plan issue fails", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:3"), parent: { status: 404 }, prBody: body(3) });
+  assert.equal(status, 1);
+  assert.match(stderr, /sub-issue of a Plan tổng/);
+});
+
+test("PR run: a tier 3 card under a parent with its plan passes", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:3"), parent: { status: 200, json: { number: 1, body: PLAN } }, prBody: body(3) });
+  assert.equal(status, 0, stderr);
+});
+
+test("PR run: an unreadable parent never passes", async (t) => {
+  const { status } = await prRun(t, { issue: card("tier:3"), parent: { status: 500 }, prBody: body(3) });
+  assert.notEqual(status, 0);
+});
+
+test("PR run: a card not in progress fails the claim", async (t) => {
+  const issue = { ...card("tier:2"), labels: [{ name: "status:up-next" }, { name: "tier:2" }] };
+  const { status, stderr } = await prRun(t, { issue, parent: { status: 404 }, prBody: body(2) });
+  assert.equal(status, 1);
+  assert.match(stderr, /card claim: ops issue #7/);
+});

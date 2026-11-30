@@ -168,8 +168,10 @@ export const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${OPS_REPO}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 
 // One PR per card (AGENTS.md, owner 2026-11-21): the issue number of the PR's `Card:` line, or null for `Card: chờ tạo`.
+// A real link anywhere wins over an earlier `Card: chờ tạo` (the PR body may lag behind a backfilled commit message).
+const CARD_LINKS = new RegExp(String.raw`^Card: https://github\.com/${OPS_REPO}/issues/(\d+)\b`, 'gm');
 export function cardId(body) {
-  return body.match(CARD_LINE)?.[2] ?? null;
+  return [...body.matchAll(CARD_LINKS)][0]?.[1] ?? null;
 }
 
 // Another open PR naming the same card fails: finish or close it first, or open a new card.
@@ -186,7 +188,9 @@ const labels = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string
 // `Agent: <thread>` in the issue body (owner 2026-11-21).
 export function cardClaimErrors(issue) {
   const statuses = labels(issue).filter((l) => l.startsWith('status:'));
-  const status = issue?.state === 'closed' ? 'closed' : statuses.join(', ') || 'no status label';
+  // Closed as not planned (dropped, merged into another card) is not a claim; work goes under the surviving card.
+  const status = issue?.state === 'closed' ? (issue.state_reason === 'completed' || !issue.state_reason ? 'closed' : `closed ${issue.state_reason}`)
+    : statuses.join(', ') || 'no status label';
   // A template placeholder `Agent: <thread>` is not a claim.
   const agent = issue?.body?.match(/^Agent: (?!<)(.+)$/m)?.[1].trim() ?? '';
   if (['closed', 'status:in-progress'].includes(status) && agent) return [];
@@ -288,7 +292,11 @@ export function tierLineErrors(floor, body, level = 0) {
 export function planErrors(markdown, what = 'card') {
   const lines = (markdown ?? '').split(/\r?\n/);
   const head = lines.findIndex((l) => /^#{1,3} Plan\s*$/.test(l));
-  const todos = head < 0 ? [] : lines.slice(head + 1).filter((l) => /^\s*[-*] \[[ xX]\] /.test(l));
+  // The Plan section ends at the next heading; steps under `## Ghi chú` or inside a code fence do not count.
+  const end = head < 0 ? head : lines.findIndex((l, i) => i > head && /^#{1,6} /.test(l));
+  const section = head < 0 ? [] : lines.slice(head + 1, end < 0 ? undefined : end);
+  let fenced = false;
+  const todos = section.filter((l) => { if (/^\s*(```|~~~)/.test(l)) fenced = !fenced; return !fenced && /^\s*[-*] \[[ xX]\] /.test(l); });
   const approved = lines.find((l) => l.startsWith('Plan đã duyệt:'));
   const errors = [];
   if (!todos.length) errors.push(`card plan: the ${what} has no heading "Plan" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);
