@@ -5,12 +5,18 @@ và [OpenAI, Codex](#openai-codex).
 
 ## Claude
 
-Owner duyệt 2026-10-15, thêm provider kie.ai 2026-10-19, cập nhật họ model 2026-11-13. Điều phối đặt model, effort và provider cho mọi thread, ghi kèm lý do một dòng trong brief. Luôn ghi effort rõ, không dựa mặc định (mặc định khác nhau giữa Claude Code và API). Subagent dùng mặc định Claude Code, không rule riêng.
+Owner duyệt 2026-10-15, thêm provider kie.ai 2026-10-19, cập nhật họ model 2026-11-13, lấy lại số đo và chặn Fable 2026-11-30. Điều phối đặt model, effort và provider cho mọi thread, ghi kèm lý do một dòng trong brief. Luôn ghi effort rõ, không dựa mặc định (mặc định khác nhau giữa Claude Code và API). Subagent dùng mặc định Claude Code, không rule riêng.
+
+### Được phép
+
+Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) chỉ dùng bản mới nhất của Opus, Sonnet, Haiku, mọi mức effort (`low` tới `max`); bảng dưới là mặc định. Fable chỉ theo mục [Fable](#fable), advisor theo mục [Advisor](#advisor). Model mới ra thì thay ID và lấy lại số đo.
+
+Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort, advisor lúc nào cũng được; route owner đặt thắng bảng. Lớp cưỡng chế, nếu owner cho làm, chỉ áp cho AI agent.
 
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |
-| Fable 5.2 | `claude-fable-5-2` | 8 / 40 | Việc mở, nhiều mốc; chỉ theo mục [Fable](#fable) |
-| Opus 5.5 | `claude-opus-5-5` | 4 / 20 | Mặc định cho code phức tạp |
+| Fable 5.2 | `claude-fable-5-2` | 8 / 40 | Chỉ khi owner yêu cầu; không có trong routing tự động |
+| Opus 5.5 | `claude-opus-5-5` | 4 / 20 | Mặc định cho code phức tạp; model của advisor |
 | Sonnet 5.5 | `claude-sonnet-5-5` | 2 / 10 | Việc nói được "xong là gì" trong một câu |
 | Haiku 5.5 | `claude-haiku-5-5` | 0,10 / 0,50 (prompt trên 100K: 0,50 / 2,50) | Việc lặp nhiều, nhạy chi phí, context ngắn |
 
@@ -18,7 +24,14 @@ Giá theo tài liệu Claude API (2026-11-13).
 
 ### Fable
 
-Owner duyệt 2026-11-11. Fable ưu tiên làm plan chi tiết cho worker rẻ hơn implement. Fable chỉ code hoặc code review khi owner cho phép. Owner 2026-11-22: khi implement CMS, worker và reviewer được hỏi advisor Fable (chỉ đọc, không code), và model của worker, reviewer theo bảng trong plan CMS đã duyệt (link trên card của plan). Effort bắt đầu `high`; `xhigh` chỉ khi đo thấy lợi (AA: high và xhigh cùng điểm).
+Owner 2026-11-30, thay quyết định 2026-11-11 và 2026-11-22: Fable và advisor Fable bị chặn trong routing tự động (điều phối, brief, plan, kể cả plan đã duyệt, leo bậc); trần tự động là Opus. Chỉ owner tự yêu cầu trong thread mới dùng; relay, card, plan không tính. Khi dùng: ưu tiên plan cho worker rẻ hơn; effort bắt đầu `high`.
+
+### Advisor
+
+Owner 2026-11-30. Model của advisor chỉ là Opus hoặc Fable.
+
+- Agent tự gọi: thread Sonnet, Haiku được hỏi advisor Opus (chỉ đọc); thread Opus không tự gọi; không tự gọi advisor Fable.
+- Owner yêu cầu: thread bất kỳ model, advisor Opus hoặc Fable.
 
 ### Provider và chế độ
 
@@ -35,10 +48,9 @@ Owner chạy song song gói Max (usage limit tuần, đã trả cố định) v�
 
 Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routing-benchmarks.md). Kết luận dùng trong rule:
 
-- Chỉ dùng mức nằm trên Pareto của ma trận AA (điểm cao hơn thì đắt hơn); `sonnet low`, `sonnet medium`, `opus low`, `sonnet xhigh`, `sonnet max` ngoài Pareto.
-- Theo Category LiveBench: opus cho Coding, Long Agentic, Research, Data Analysis; haiku cho Browser Use và việc ngắn; sonnet chỉ có lợi ở effort high, sonnet high bị chê thì lên opus thay vì tăng effort sonnet. Không dùng max (xhigh không kém max).
+- Mặc định chọn mức nằm trên Pareto của ma trận AA v5.0.2 (điểm cao hơn thì đắt hơn); `sonnet low`, `sonnet medium`, `opus low`, `sonnet xhigh`, `sonnet max` ngoài Pareto. Mức ngoài Pareto vẫn được phép khi brief ghi lý do.
+- Theo Category LiveBench 20261106: opus cho Coding, Long Agentic, Research, Data Analysis; sonnet cho Browser Use (89.3, opus 88.4, haiku 69.5); haiku cho việc ngắn (Reasoning, Design nhỏ). Sonnet chỉ có lợi ở effort high; sonnet high bị chê thì lên opus thay vì tăng effort sonnet. Max không phải mặc định (LiveBench v1: xhigh không kém max).
 - Giá haiku tăng 5 lần khi prompt trên 100K token: haiku chỉ cho context ngắn.
-- AA v5.0.1 (2026-11-13): Fable 5.2 high và xhigh cùng 62 điểm, max 65; Opus 5.5 max 59.
 
 ### Bảng mặc định
 
@@ -48,12 +60,12 @@ Chế độ 2 hạ xuống mức Pareto rẻ hơn chỉ khi điểm Category g�
 | --- | --- | --- | --- | --- |
 | interview-me, spec, plan | Reasoning, Long Agentic | opus medium, Max | = | opus high khi chạm 3+ file nóng (catalog-runtime, motion.js, skeleton-flow, design-system) |
 | Motion/UI trong `src/site` | Coding, Design | sonnet high, Max; opus medium khi chạm cùng lúc data, runtime, CSS | = | opus medium khi chạm 3+ file nóng hoặc sau một lần owner chê |
-| Design thuần, không code | Design | sonnet high, Max | haiku xhigh | 85.0 so với 82.2 |
+| Design thuần, không code | Design | sonnet high, Max | haiku xhigh | 81.3 so với 79.3 |
 | Perf/fps gate phone Android | Data Analysis, Long Agentic | opus high, Max | = | opus xhigh chỉ sau một vòng đo vẫn chưa đạt |
 | Sửa e2e có test đỏ rõ | Coding | sonnet high, Max | = | opus medium nếu sửa xong vẫn đỏ |
 | Phân tích số liệu (thống kê ảnh, số đo, log) | Data Analysis | opus medium, Max | = | sonnet, haiku dưới 60 điểm |
-| Research (SEO, đối thủ, tài liệu ngoài) | Research | opus medium, Max | sonnet high | 85.0 so với 83.6; haiku high chỉ để gom link |
-| QA trình duyệt, đo thiết bị (Playwright, CDP, adb) | Browser Use | haiku xhigh, kie | = | chẩn đoán số đo thuộc thread perf |
+| Research (SEO, đối thủ, tài liệu ngoài) | Research | opus medium, Max | sonnet high | 88.9 so với 88.0; haiku high chỉ để gom link |
+| QA trình duyệt, đo thiết bị (Playwright, CDP, adb) | Browser Use | sonnet high, Max | = | 2026-11-30 đổi từ haiku xhigh: haiku Browser Use tụt còn 69.5; chẩn đoán số đo thuộc thread perf |
 | QA độc lập ([vai kiểm tra](agent-rule-verification-roles.md) tầng 1, 2) | Browser Use, Design | sonnet high, Max | = | nhiều bước, nhiều tool và nhìn ảnh nên không dùng haiku |
 | Docs, issue, memory | Reasoning | haiku xhigh, kie | = | sonnet high (Max) khi context dài hoặc owner chê |
 | Điều phối (coordinator của Claude project) | Long Agentic | opus low (nền tảng cố định, không đổi được) | = | owner 2026-11-22; việc cần phán đoán (phạm vi, đọc ý owner, plan) giao thread chạy theo bảng này |
@@ -67,15 +79,15 @@ Haiku chỉ cho việc ngắn; việc nhiều bước nhiều tool dùng sonnet 
 
 ### Leo bậc
 
-Owner duyệt 2026-11-12 theo video và docs Anthropic ([nguồn, case mẫu](../reference/claude-routing-cases.md)). Vai: opus medium mặc định; fable cho việc mở, nhiều mốc (giá 2x opus, cần owner cho); sonnet khi nói được "xong là gì" trong một câu (0.5x); haiku cho việc lặp nhiều, nhạy chi phí. Job lớn: model lớn dẫn, subagent sonnet làm phần rõ phạm vi.
+Owner duyệt 2026-11-12 theo video và docs Anthropic ([nguồn, case mẫu](../reference/claude-routing-cases.md)). Vai: opus medium mặc định, cả cho việc mở, nhiều mốc (Fable chỉ khi owner yêu cầu); sonnet khi nói được "xong là gì" trong một câu (0.5x); haiku cho việc lặp nhiều, nhạy chi phí. Job lớn: model lớn dẫn, subagent sonnet làm phần rõ phạm vi.
 
 Cùng check đỏ hai lần sau sửa hoặc owner chê: chẩn đoán theo thứ tự, ghi một dòng trong brief.
 
 1. Thiếu context (brief mơ hồ, thiếu skill, tool): sửa context, giữ route.
-2. Thiếu công (sót file, không chạy test): tăng effort một bậc, giữ model và prompt cache. Trần sonnet là high, quá thì opus medium; xhigh vẫn thiếu thì sang bước 3.
-3. Thiếu hiểu biết (context đủ mà sai tự tin, bug tinh vi, kiến trúc, đề mơ hồ): lên model kế (haiku, sonnet, opus, fable) ở medium.
+2. Thiếu công (sót file, không chạy test): tăng effort một bậc, giữ model và prompt cache. Sonnet quá high thì sang opus medium (sonnet xhigh, max ngoài Pareto); opus xhigh vẫn thiếu thì sang bước 3.
+3. Thiếu hiểu biết (context đủ mà sai tự tin, bug tinh vi, kiến trúc, đề mơ hồ): lên model kế (haiku, sonnet, opus) ở medium. Đã là opus thì dùng opus max, rồi dừng hỏi owner; không tự lên Fable.
 
-Ba lần: dừng ([nguyên tắc](../../AGENTS.md#nguyên-tắc-làm-việc)). Opus max chỉ cho perf hoặc security, owner duyệt riêng. Không leo vì lỗi môi trường. Chỉ áp cho lần thử lại; giữ provider của chế độ. Hạ bậc: phần cơ học còn lại giao subagent nhỏ hơn, brief ghi rõ bước và tiêu chí xong.
+Ba lần: dừng ([nguyên tắc](../../AGENTS.md#nguyên-tắc-làm-việc)). Không leo vì lỗi môi trường. Chỉ áp cho lần thử lại; giữ provider của chế độ. Hạ bậc: phần cơ học còn lại giao subagent nhỏ hơn, brief ghi rõ bước và tiêu chí xong.
 
 ## OpenAI, Codex
 
