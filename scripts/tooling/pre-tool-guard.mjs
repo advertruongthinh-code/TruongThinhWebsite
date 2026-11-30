@@ -111,7 +111,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (reason) {
     process.stderr.write(reason);
     process.exitCode = 2;
-  } else if (payload?.tool_name) {
+  } else if (payload?.tool_name && !process.argv.includes('--codex')) {
+    // Codex (--codex, .codex/hooks.json) runs the guard on Bash only and marks a hook output with unsupported fields
+    // as failed, so it gets the block above but no session record or reminder.
     // Never let the session record break a tool call: any failure here only drops the reminder.
     const note = await recordSession(payload).catch(() => null);
     // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
