@@ -166,6 +166,10 @@ Guard chỉ thấy tool sửa, nên sửa `src/` bằng Python, sed hay PowerShe
 trong `cwd` của phiên (worktree, không phải `CLAUDE_PROJECT_DIR`): file source đổi so với `merge-base HEAD origin/main`,
 gồm file chưa commit và untracked. Có file mà phiên chưa tra Graphify/Serena hoặc chưa gọi reviewer nào thì nhắc, log
 loại `stop-lookup`, mỗi tập file nhắc một lần. Git lỗi hoặc quá 3 giây thì bỏ luật này.
+Dòng `Dùng:` (owner 2026-12-01, ops#33) nêu mọi skill, MCP, plugin, extension, subagent, tool built-in đã gọi. Stop gate đọc `transcript_path`, lấy mọi `tool_use` sau tin user cuối (skill
+theo tên, subagent theo `subagent_type`, MCP theo server; bỏ `ToolSearch` và `mcp__ccd_*` của app) và nhắc khi reply
+thiếu dòng `Dùng:` hay thiếu tên (log `stop-tools`). Hook `SubagentStop` chạy cùng script trên `agent_transcript_path`,
+chỉ kiểm luật này. Brief subagent thiếu chữ `Dùng:` thì guard nhắc như trên.
 
 ## Git hook trên app desktop
 

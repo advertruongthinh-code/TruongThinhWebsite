@@ -72,7 +72,9 @@ export function sessionNote(payload, state, { root, cwd = root, exists, head }) 
     if (!CODE_READERS.test(type) && !REVIEW_ROLES.test(type)) return null;
     const prompt = String(input.prompt ?? '').toLowerCase();
     const missing = lookupGaps({ graphify: prompt.includes('graphify'), serena: prompt.includes('serena') }, exists);
-    return missing.length ? `Reminder: the subagent brief does not name ${missing.join(' and ')}; add a line telling it to use Graphify first for relations and blast radius and Serena for symbols, since it may not read AGENTS.md (TOOLING.md "Hook phiên").` : null;
+    // The subagent reports its tools in a final "Dùng:" line (owner 2026-12-01, ops#33 D).
+    if (!prompt.includes('dùng:')) missing.push('a final "Dùng:" line listing every skill, MCP, subagent and tool it used');
+    return missing.length ? `Reminder: the subagent brief does not name ${missing.join(' and ')}; add it, since the subagent may not read AGENTS.md (Graphify first for relations and blast radius, Serena for symbols; TOOLING.md "Hook phiên").` : null;
   }
   if (!EDIT_TOOLS.test(tool)) return null;
   const file = repoPath(input.file_path ?? input.notebook_path ?? input.relative_path, root, cwd);

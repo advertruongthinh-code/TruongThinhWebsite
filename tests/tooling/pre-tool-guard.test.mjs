@@ -194,8 +194,16 @@ test("session markers: a subagent brief without Graphify and Serena gets a remin
   assert.match(agent("Explore", "find the menu code"), /brief.*Graphify.*Serena/);
   assert.match(agent("agent-skills:code-reviewer", "review, use graphify"), /Serena/);
   assert.match(agent(undefined, "do x"), /Graphify/, "no type is general-purpose");
-  assert.equal(agent("Explore", "Use GRAPHIFY first for blast radius, Serena for symbols."), null);
+  assert.equal(agent("Explore", "Use GRAPHIFY first for blast radius, Serena for symbols. End with Dùng:"), null);
   assert.equal(agent("fork", "continue"), null);
   assert.equal(agent("claude-code-guide", "how do hooks work"), null, "docs-only agents are not code readers");
-  assert.equal(sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore", prompt: "x" } }, {}, { ...ctx, exists: () => false }), null);
+  assert.equal(sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore", prompt: "End with Dùng:" } }, {}, { ...ctx, exists: () => false }), null);
+});
+
+test("session markers: a subagent brief must ask for the Dùng line", async () => {
+  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const ctx = { root: "/r", exists: () => true, head: () => "abc" };
+  const agent = (prompt) => sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore", prompt } }, {}, ctx);
+  assert.match(agent("Graphify first, Serena for symbols."), /Dùng/);
+  assert.equal(agent("Graphify first, Serena for symbols. End with a line Dùng: listing every tool."), null);
 });
