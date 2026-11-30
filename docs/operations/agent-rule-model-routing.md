@@ -46,10 +46,10 @@ Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routin
 | Việc | Category gần nhất | Model, effort | Ghi chú |
 | --- | --- | --- | --- |
 | interview-me, spec, plan | Reasoning, Long Agentic | opus medium | opus high khi chạm 3+ file nóng (catalog-runtime, motion.js, skeleton-flow, design-system) |
-| Motion/UI trong `src/site` | Coding, Design | opus medium | opus high khi chạm 3+ file nóng hoặc sau một lần owner chê; owner 2026-11-30 đổi từ sonnet high (Coding: sonnet 77.2, opus 87.1) |
+| Motion/UI trong `src/site` | Coding, Design | sonnet high, advisor Opus | opus medium khi chạm 3+ file nóng hoặc sau một lần owner chê; owner 2026-11-30: Coding sonnet 77.2, opus 87.1 nên hỏi advisor Opus trước khi sửa và trước khi báo xong |
 | Design thuần, không code | Design | sonnet high | haiku xhigh cho việc nhỏ |
 | Perf/fps gate phone Android | Data Analysis, Long Agentic | opus high | opus xhigh chỉ sau một vòng đo vẫn chưa đạt |
-| Sửa e2e có test đỏ rõ | Coding | opus medium | opus high nếu sửa xong vẫn đỏ; owner 2026-11-30 đổi từ sonnet high |
+| Sửa e2e có test đỏ rõ | Coding | sonnet high, advisor Opus | opus medium nếu sửa xong vẫn đỏ; advisor như dòng Motion/UI |
 | Phân tích số liệu (thống kê ảnh, số đo, log) | Data Analysis | opus medium | sonnet, haiku dưới 60 điểm |
 | Research (SEO, đối thủ, tài liệu ngoài) | Research | opus medium | haiku high chỉ để gom link |
 | QA trình duyệt, đo thiết bị (Playwright, CDP, adb) | Browser Use | sonnet high | 2026-11-30 đổi từ haiku xhigh: haiku Browser Use tụt còn 69.5; chẩn đoán số đo thuộc thread perf |
