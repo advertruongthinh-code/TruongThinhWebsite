@@ -34,7 +34,15 @@ async function planReport() {
     if (!res.ok) throw new Error(`card-report: ops ${path} HTTP ${res.status}`);
     return res.json();
   };
-  const issues = async (query) => (await ops(`/issues?${query}&per_page=100`)).filter((i) => !i.pull_request);
+  // Every page of an issue list; the issues API also returns pull requests, which are not cards.
+  const issues = async (query) => {
+    const all = [];
+    for (let page = 1; ; page++) {
+      const batch = await ops(`/issues?${query}&per_page=100&page=${page}`);
+      all.push(...batch);
+      if (batch.length < 100) return all.filter((i) => !i.pull_request);
+    }
+  };
   const lines = [];
   for (const tier of ['tier:2', 'tier:3']) {
     for (const issue of await issues(`state=open&labels=status:in-progress,${tier}`)) {
@@ -44,7 +52,8 @@ async function planReport() {
     }
   }
   for (const issue of await issues(`state=closed&since=${since}`)) {
-    if (issue.closed_at < since) continue;
+    // Closed as not planned (duplicate, dropped) keeps its unticked steps on purpose.
+    if (issue.closed_at < since || issue.state_reason === 'not_planned') continue;
     const left = openSteps(issue.body);
     if (left) lines.push(`- Đóng còn ${left} bước chưa tick: ${issue.title} ${issue.html_url}`);
   }

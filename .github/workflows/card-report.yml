@@ -22,4 +22,4 @@ jobs:
       - run: node scripts/ci/card-report.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN_READ }}

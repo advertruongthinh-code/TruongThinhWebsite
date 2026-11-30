@@ -41,7 +41,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (red && !open) {
       const issue = await ops("/issues", {
         method: "POST",
-        body: { title: TITLE, labels: [LABEL, "status:up-next"], body: `Điều phối giao thread sửa các suite đỏ (link run bên dưới).\n\n${line}` },
+        body: { title: TITLE, labels: [LABEL, "status:up-next", "priority:P1"], body: `Điều phối giao thread sửa các suite đỏ (link run bên dưới).\n\n${line}` },
       });
       console.log(`nightly-card: opened ${issue.html_url}`);
     } else if (!red && open) {

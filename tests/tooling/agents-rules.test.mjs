@@ -111,6 +111,9 @@ test("card claim needs status:in-progress (or a closed issue) and an Agent line"
   assert.equal(cardClaimErrors(issue("open", "status:up-next", "Claude thread X")).length, 1);
   assert.equal(cardClaimErrors(issue("open", null, "Claude thread X")).length, 1);
   assert.equal(cardClaimErrors(issue("open", "status:in-progress", "")).length, 1);
+  assert.equal(cardClaimErrors(issue("open", "status:in-progress", "<thread>")).length, 1, "a template placeholder is not a claim");
+  assert.equal(cardClaimErrors({ state: "open", labels: ["status:in-progress"], body: "Mục tiêu: x\r\nAgent: Claude thread X\r\n" }).length, 0, "CRLF body");
+  assert.equal(cardClaimErrors({ state: "open", labels: ["status:blocked", "status:in-progress"], body: "Agent: X" }).length, 1, "two status labels are not a clean claim");
 });
 
 test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting an assertion needs the owner's words", () => {
@@ -177,6 +180,7 @@ test("tier line: missing or below the floor or the card's Plan level fails", () 
   assert.match(tierLineErrors(0, "Kiểm độc lập: tầng 0 - chỉ docs", 2)[0], /Plan level is 2/);
   assert.equal(cardLevel({ labels: [{ name: "status:in-progress" }, { name: "tier:3" }] }), 3);
   assert.equal(cardLevel({ labels: [] }), 0);
+  assert.equal(cardLevel({ labels: [{ name: "tier:1" }, { name: "tier:3" }] }), 3, "two tier labels count the higher");
   assert.equal(cardLevel(null), 0);
 });
 

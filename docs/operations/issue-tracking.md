@@ -31,8 +31,10 @@ dòng chưa tick chỉ bỏ khi owner nói bỏ; trước khi báo xong, mở PR
 Label: `status:up-next`, `status:in-progress`, `status:blocked` (issue đóng là xong), `tier:0` tới `tier:3`,
 `nightly-ci`, `adr`. Label dùng chung chỉ thêm, không xóa hay đổi tên.
 
-CI của repo site đọc và ghi issue qua secret `OPS_TOKEN`: fine-grained token chỉ cho repo
-`TruongThinhWebsite-ops`, quyền Issues đọc và ghi. Thiếu secret: gate card chỉ cảnh báo, riêng tầng 2-3 fail.
+CI của repo site dùng hai fine-grained token, cả hai chỉ cho repo `TruongThinhWebsite-ops`. Secret `OPS_TOKEN_READ`
+(Issues: chỉ đọc) cho `qa-docs` và `card-report`, vì `qa-docs` chạy code của branch PR. Secret `OPS_TOKEN` (Issues: đọc
+và ghi) chỉ cho job `nightly-card`, job này chỉ chạy theo lịch trên `main`. Thiếu secret: gate card chỉ cảnh báo, riêng
+tầng 2-3 fail.
 Agent dùng `gh` (`gh issue view|create|edit|comment -R advertruongthinh-code/TruongThinhWebsite-ops`).
 
 ## Chú thích thuật ngữ

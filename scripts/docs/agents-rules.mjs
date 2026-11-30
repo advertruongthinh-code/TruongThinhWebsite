@@ -138,6 +138,7 @@ const SECRET_TEXT = [
   ['AWS key', /\bAKIA[0-9A-Z]{16}\b/],
   ['GitHub token', /\b(ghp|gho|ghs|ghu|ghr)_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}/],
   ['Cloudflare token', /\bcfat_[A-Za-z0-9_-]{20,}/],
+  ['integration token', /\b(ntn|secret)_[A-Za-z0-9]{40,}/],
   ['Slack token', /\bxox[abpr]-[A-Za-z0-9-]{20,}/],
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
 ];
@@ -184,8 +185,10 @@ const labels = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string
 // The card is claimed before the work: label status:in-progress (or the issue closed once merged) and a line
 // `Agent: <thread>` in the issue body (owner 2026-11-21).
 export function cardClaimErrors(issue) {
-  const status = issue?.state === 'closed' ? 'closed' : labels(issue).find((l) => l.startsWith('status:')) ?? 'no status label';
-  const agent = issue?.body?.match(/^Agent: (.+)$/m)?.[1].trim() ?? '';
+  const statuses = labels(issue).filter((l) => l.startsWith('status:'));
+  const status = issue?.state === 'closed' ? 'closed' : statuses.join(', ') || 'no status label';
+  // A template placeholder `Agent: <thread>` is not a claim.
+  const agent = issue?.body?.match(/^Agent: (?!<)(.+)$/m)?.[1].trim() ?? '';
   if (['closed', 'status:in-progress'].includes(status) && agent) return [];
   return [`card claim: the card is "${status}" with Agent "${agent}"; add the label status:in-progress and a line "Agent: <thread>" before opening the PR (AGENTS.md)`];
 }
@@ -263,10 +266,9 @@ export function declaredTier(body) {
   return m ? Number(m[1]) : null;
 }
 
-// The card's tier is its label tier:0 .. tier:3; no label counts as 0.
+// The card's tier is its label tier:0 .. tier:3; no label counts as 0, and a card left with two tier labels counts the higher.
 export function cardLevel(issue) {
-  const tier = labels(issue).map((l) => l.match(/^tier:([0-3])$/)?.[1]).find(Boolean);
-  return tier ? Number(tier) : 0;
+  return Math.max(0, ...labels(issue).map((l) => l.match(/^tier:([0-3])$/)?.[1]).filter(Boolean).map(Number));
 }
 
 // The PR declares a tier no lower than the diff's floor or the card's Plan level. Returns the tier the PR runs at.
