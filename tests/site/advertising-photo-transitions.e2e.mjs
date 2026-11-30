@@ -2225,6 +2225,10 @@ try {
     await page.goForward(); await ready(page, B);
 
     stage("navbar-return-current-photo");
+    // Forward restores the scroll B had (keyboard focus moved it), where the mouse-device detail header has scrolled away (site-shell R3);
+    // a user brings it back by moving the mouse to the top edge.
+    await page.mouse.move(700, 10);
+    await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().top > -1);
     await page.locator('[data-site-header] a[href="/advertising-products/"]').click();
     await page.waitForFunction((id) => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
       && document.activeElement?.closest("[data-masonry-card]")?.dataset.masonryCard === id, B);
