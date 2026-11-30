@@ -97,3 +97,10 @@ test("the strip script fails when a plugin has no manifest", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("marketplace plugins: cloud-setup.sh installs exactly the claude entries of marketplace_plugins", () => {
+  const cloudPlugins = [...cloud.matchAll(/^mkt (\S+) (\S+)$/gm)].map((m) => `${m[1]} ${m[2]}`).sort();
+  const listed = versions.marketplace_plugins.filter((e) => e.agents.includes("claude")).map((e) => `${e.marketplace} ${e.plugin}`).sort();
+  assert.deepEqual(cloudPlugins, listed);
+  assert.ok(local.includes("$versions.marketplace_plugins"), "local-setup.ps1 reads the same list");
+});
