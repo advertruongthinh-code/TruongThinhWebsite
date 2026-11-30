@@ -219,6 +219,13 @@ giữ checkout cũ: script fetch commit `adopted` trước, chỉ reset khi fetc
 Rủi ro còn lại: plugin cài qua marketplace có `autoUpdate` (`cloudflare`, `egm`) do Claude Code tự cập nhật,
 không qua bước gỡ hook, MCP và không có độ trễ 7 ngày; hook hay MCP mới của upstream chạy ngay ở phiên sau.
 `winget` và `claude plugin marketplace update` cũng không có độ trễ.
+
+Plugin marketplace chỉ có skill (`marketplace_plugins` trong `tooling-versions.json`, `local-setup.ps1` cài cho Claude Code
+và Codex, `cloud-setup.sh` cài cho Claude Code; test giữ hai danh sách khớp): Modern Web Guidance
+(`modern-web-guidance@googlechrome`, owner 2026-11-30) của nhóm Chrome. Skill tự gọi đầu mọi việc HTML, CSS, JS phía
+client, tra hướng dẫn web hiện đại qua `npx modern-web-guidance@latest`. Baseline target của site: Baseline Widely
+available (mặc định của skill); dùng tính năng mới hơn thì cần fallback và ghi trong spec sở hữu. Owner đặt mục tiêu
+khác thì ghi ở đây. Plugin không có hook, MCP; vẫn tính vào rủi ro marketplace ở trên.
 Dependabot (`.github/dependabot.yml`) mở PR hằng tuần cho GitHub Actions và npm (gộp minor, patch), chỉ đề
 xuất bản cũ ít nhất 7 ngày (`cooldown`); Automerge gộp khi CI xanh.
 Sau khi đổi global config hoặc persona, start session mới để host nhận MCP.

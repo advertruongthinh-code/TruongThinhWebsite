@@ -202,6 +202,13 @@ s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__
 for (const m of Object.values(s.extraKnownMarketplaces || {})) m.autoUpdate = true;
 fs.writeFileSync(f, JSON.stringify(s, null, 2));' "$CFG/settings.json" "node $T/pre-tool-guard.mjs"
 
+# Marketplace plugins: mirrors marketplace_plugins (agent "claude") in tooling-versions.json; skill-only, no hooks or MCP.
+mkt() { # <owner/repo> <plugin@marketplace>
+  claude plugin marketplace add "$1" >/dev/null 2>&1 && claude plugin install "$2" >/dev/null 2>&1 &&
+    echo "OK   marketplace plugin $2" || echo "FAIL marketplace plugin $2"
+}
+mkt GoogleChrome/modern-web-guidance modern-web-guidance@googlechrome
+
 for f in "$CFG"/skills/{agent-skills,caveman,ponytail,impeccable,i-have-adhd,egm,cloud-stack}/.claude-plugin/plugin.json \
   "$CFG"/skills/{graphify,find-skills}/SKILL.md \
   "$CFG/CLAUDE.md" "$T/pre-tool-guard.mjs" "$BIN"/{graphify,graphify-mcp,serena} "$T/graphify-mcp-live" \
