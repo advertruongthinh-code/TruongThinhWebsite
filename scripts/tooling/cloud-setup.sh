@@ -147,7 +147,7 @@ const fs = require("fs"), f = process.argv[1], cmd = process.argv[2];
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
 s.hooks = s.hooks || {};
 s.hooks.PreToolUse = (s.hooks.PreToolUse || []).filter((h) => !JSON.stringify(h).includes("pre-tool-guard"));
-s.hooks.PreToolUse.push({ matcher: "Bash|Read|Edit|Write|Grep", hooks: [{ type: "command", command: cmd }] });
+s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep", hooks: [{ type: "command", command: cmd }] });
 fs.writeFileSync(f, JSON.stringify(s, null, 2));' "$CFG/settings.json" "node $T/pre-tool-guard.mjs"
 
 for f in "$CFG"/skills/{agent-skills,caveman,ponytail,impeccable,i-have-adhd,egm,cloud-stack}/.claude-plugin/plugin.json \

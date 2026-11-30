@@ -21,6 +21,30 @@ test("allows ordinary work", () => {
   assert.equal(verdict(null), null);
 });
 
+test("every command-running tool passes through the guard", async () => {
+  const { readFileSync } = await import("node:fs");
+  const settings = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
+  const guards = settings.hooks.PreToolUse.filter((h) => h.hooks.some((x) => x.command.includes("pre-tool-guard.mjs")));
+  const matchers = guards.map((h) => new RegExp(`^(${h.matcher})$`));
+  // Shell tools of Claude Code on Windows and the desktop app's terminal tool run commands too (PR #1199 review).
+  for (const tool of ["Bash", "PowerShell", "mcp__terminal__run_in_terminal", "Read", "Edit", "Write", "Grep"]) {
+    assert.ok(matchers.some((m) => m.test(tool)), tool);
+  }
+  // The cloud setup writes the same hook into ~/.claude/settings.json; both matchers stay identical.
+  const cloud = readFileSync("scripts/tooling/cloud-setup.sh", "utf8").match(/PreToolUse\.push\(\{ matcher: "([^"]+)"/)?.[1];
+  assert.equal(cloud, guards[0].matcher);
+  assert.ok(verdict({ tool_name: "PowerShell", tool_input: { command: "Get-Content .env" } }));
+  assert.ok(verdict({ tool_name: "mcp__terminal__run_in_terminal", tool_input: { command: "git push --force" } }));
+});
+
+test("reads the Codex command array", () => {
+  assert.ok(verdict({ tool_name: "exec_command", tool_input: { cmd: ["bash", "-lc", "cat .env"] } }));
+  assert.ok(verdict({ tool_name: "exec_command", tool_input: { cmd: "git reset --hard" } }));
+  assert.ok(verdict({ tool_name: "exec_command", tool_input: { command: "", cmd: ["cat", ".env"] } }), "an empty command field does not hide cmd");
+  assert.ok(verdict({ tool_name: "PowerShell", tool_input: { command: "Get-Content -Path .env,notes.txt" } }), "a comma-separated path list");
+  assert.equal(verdict({ tool_name: "exec_command", tool_input: { cmd: ["ls", "-a"] } }), null);
+});
+
 test("answers each host in its own format", () => {
   const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8" });
   const claude = run({ tool_name: "Bash", tool_input: { command: "cat .env" } });

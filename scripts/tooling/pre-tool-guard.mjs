@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 // Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check.
 export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db))$/i;
-const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin)(?=$|[\s"';|&)<>])/i;
+const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin)(?=$|[\s"';,|&)<>])/i;
 const COMMAND_RULES = [
   [/\bgit\s+push\b[^\n]*\s(--force(-with-lease)?|-f)(\s|=|$)/, 'force-push rewrites pushed history'],
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
@@ -17,7 +17,9 @@ const COMMAND_RULES = [
 
 export function verdict(payload) {
   const input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
-  const command = String(input.command ?? input.CommandLine ?? '');
+  // Codex exec_command sends `cmd` as an argv array or a string.
+  const cmd = Array.isArray(input.cmd) ? input.cmd.join(' ') : input.cmd;
+  const command = String(input.command || input.CommandLine || cmd || '');
   const paths = [input.file_path, input.path, input.notebook_path].filter(Boolean).map(String);
   const hit = COMMAND_RULES.find(([re]) => re.test(command));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
