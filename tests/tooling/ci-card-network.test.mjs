@@ -108,47 +108,51 @@ test("nightly-card without the token still fails a red run", async (t) => {
 });
 
 // issue-tracking.md rule 5 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
+const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
-  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merge_commit_sha: "abc1234", html_url: "https://github.com/o/r/pull/7", body }];
+  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merge_commit_sha: "abc1234", html_url: PR_URL, body }];
   if (url.startsWith("/repos/o/r/pulls/7/commits")) return [200, commits.map((message) => ({ commit: { message } }))];
   return null;
 };
 const CARD = `Card: https://github.com${OPS.replace("/repos", "")}/issues/5`;
+const card = (fields, comments = []) => (method, url) => {
+  if (method === "GET" && url === `${OPS}/issues/5`) return [200, { number: 5, state: "open", body: "", labels: [], ...fields }];
+  if (method === "GET" && url.startsWith(`${OPS}/issues/5/comments`)) return [200, comments];
+  if (method !== "GET" && url.startsWith(`${OPS}/issues/5`)) return [200, {}];
+  return null;
+};
+const both = (...routes) => (method, url) => routes.reduce((hit, r) => hit ?? r(method, url), null);
 
-test("close-card closes a merged PR's card and drops its status labels", async (t) => {
-  const base = merged(`x\n${CARD}`);
-  const { status, seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, (method, url) => {
-    if (method === "GET" && url === `${OPS}/issues/5`) return [200, { number: 5, state: "open", body: "- [x] done", labels: [{ name: "status:in-progress" }, { name: "tier:0" }] }];
-    if (method === "POST" && url === `${OPS}/issues/5/comments`) return [201, {}];
-    if (method === "PATCH" && url === `${OPS}/issues/5`) return [200, {}];
-    return base(method, url);
-  });
+test("close-card closes the card of a PR merged by a push to main, then drops its status labels", async (t) => {
+  const { status, seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "", MERGE_SHA: "abc1234" }, both(
+    (method, url) => url === "/repos/o/r/commits/abc1234/pulls" ? [200, [{ number: 7, merged_at: "2026-12-01T00:00:00Z" }, { number: 8, merged_at: null }]] : null,
+    card({ body: "- [x] done", labels: [{ name: "status:in-progress" }, { name: "tier:0" }] }), merged(`x\n${CARD}`)));
   assert.equal(status, 0);
-  assert.ok(seen.some((r) => r.method === "POST" && /pull\/7/.test(r.body.body) && /abc1234/.test(r.body.body)), "comment links the PR and merge commit");
-  const patch = seen.find((r) => r.method === "PATCH");
-  assert.equal(patch.body.state, "closed");
-  assert.deepEqual(patch.body.labels, ["tier:0"], "status labels go, the tier stays");
+  const writes = seen.filter((r) => r.method !== "GET").map((r) => `${r.method} ${r.url.replace(OPS, "")}`);
+  assert.deepEqual(writes, ["PATCH /issues/5", "DELETE /issues/5/labels/status%3Ain-progress", "POST /issues/5/comments"], "close first, only status labels, then the comment");
+  assert.equal(seen.find((r) => r.method === "PATCH").body.state, "closed");
+  assert.ok(seen.some((r) => r.method === "POST" && r.body.body.includes(PR_URL) && /abc1234/.test(r.body.body)));
+  assert.ok(!seen.some((r) => r.url.includes("/pulls/8")), "an unmerged PR of the commit is skipped");
 });
 
-test("close-card keeps a card with unticked steps open and says how many are left", async (t) => {
-  const { status, seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, (method, url) => {
-    if (method === "GET" && url === `${OPS}/issues/5`) return [200, { number: 5, state: "open", body: "- [x] a\n- [ ] b\n- [ ] c", labels: [] }];
-    if (method === "POST" && url === `${OPS}/issues/5/comments`) return [201, {}];
-    return merged(`x\n${CARD}`)(method, url);
-  });
-  assert.equal(status, 0);
-  assert.ok(seen.some((r) => r.method === "POST" && /còn 2 bước chưa tick/.test(r.body.body)));
-  assert.ok(!seen.some((r) => r.method === "PATCH"), "the card stays open");
+test("close-card keeps a card with unticked steps open, and a re-run adds no second comment", async (t) => {
+  const first = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body: "- [x] a\n- [ ] b\n- [ ] c" }), merged(`x\n${CARD}`)));
+  assert.equal(first.status, 0);
+  assert.ok(first.seen.some((r) => r.method === "POST" && /còn 2 bước chưa tick/.test(r.body.body)));
+  assert.ok(!first.seen.some((r) => r.method === "PATCH"), "the card stays open");
+  const again = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body: "- [ ] b" }, [{ body: `${PR_URL} đã merge` }]), merged(`x\n${CARD}`)));
+  assert.equal(again.status, 0);
+  assert.ok(!again.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
 });
 
-test("close-card finds the card in a commit message and leaves closed cards, chờ tạo and unmerged PRs alone", async (t) => {
-  const closedCard = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, (method, url) => {
-    if (method === "GET" && url === `${OPS}/issues/5`) return [200, { number: 5, state: "closed", body: "", labels: [] }];
-    return merged("Card: chờ tạo", [`fix\n\n${CARD}`])(method, url);
-  });
+test("close-card finds the card in a commit message and leaves closed cards, chờ tạo, missing cards and unmerged PRs alone", async (t) => {
+  const closedCard = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ state: "closed" }), merged("Card: chờ tạo", [`fix\n\n${CARD}`])));
   assert.equal(closedCard.status, 0);
   assert.ok(closedCard.seen.some((r) => r.url === `${OPS}/issues/5`), "the commit message card was read");
   assert.ok(!closedCard.seen.some((r) => r.method !== "GET"), "an already closed card is left as it is");
+  const missing = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, merged(`x\n${CARD}`));
+  assert.equal(missing.status, 0, "a Card: link to a missing issue does not turn main red");
+  assert.match(missing.stderr, /card #5 unreadable/);
   const pending = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, merged("Card: chờ tạo"));
   assert.equal(pending.status, 0);
   assert.ok(!pending.seen.some((r) => r.url.startsWith(OPS)), "no card, no ops request");

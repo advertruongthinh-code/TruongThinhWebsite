@@ -72,8 +72,10 @@ jobs:
               await github.rest.actions.createWorkflowDispatch({
                 owner, repo, workflow_id: 'ci.yml', ref: pr.base.ref,
               });
-              // Same reason: the merge raises no pull_request_target event, so close the PR's card here (ops#28).
-              await github.rest.actions.createWorkflowDispatch({
-                owner, repo, workflow_id: 'card-close.yml', ref: pr.base.ref, inputs: { pr: String(number) },
-              }).catch((error) => core.warning(`PR #${number}: could not dispatch Card close: ${error.message}`));
+              // Same reason: the merge raises no push event, so close the PR's card here (ops#28). Card close needs main (ops environment).
+              if (pr.base.ref === context.payload.repository.default_branch) {
+                await github.rest.actions.createWorkflowDispatch({
+                  owner, repo, workflow_id: 'card-close.yml', ref: pr.base.ref, inputs: { pr: String(number) },
+                }).catch((error) => core.warning(`PR #${number}: could not dispatch Card close: ${error.message}`));
+              }
             }
