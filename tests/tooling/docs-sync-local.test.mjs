@@ -46,7 +46,7 @@ test("local docs gate checks spec sync against origin/main and reads the waiver 
 
 // docs-system.md R4 card check: a PR run needs a `Card: <ops issue link>` line in the PR body or a commit message.
 test("PR docs gate requires a Card line linking the ops issue", (t) => {
-  const { git, run } = fixture(t, { PR_BODY: "no card here" });
+  const { git, run } = fixture(t, { PR_BODY: "no card here\nRoute: opus medium" });
   const red = run();
   assert.equal(red.status, 1);
   assert.match(red.stderr, /card: the PR description or a commit message/);
@@ -59,9 +59,22 @@ test("PR docs gate requires a Card line linking the ops issue", (t) => {
 
 // issue-tracking.md rule 8: when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
 test("PR docs gate accepts Card: chờ tạo", (t) => {
-  const { run } = fixture(t, { PR_BODY: "Card: chờ tạo\nTên: x; Status: In progress" });
+  const { run } = fixture(t, { PR_BODY: "Card: chờ tạo\nTên: x; Status: In progress\nRoute: sonnet high" });
   const result = run();
   assert.equal(result.status, 0, result.stderr);
+});
+
+// agent-rule-model-routing.md: a PR run needs a Route line; without one in the description, the newest commit that has one counts.
+test("PR docs gate requires a Route line and lets a newer commit replace a wrong one", (t) => {
+  const { git, run } = fixture(t, { PR_BODY: "Card: chờ tạo" });
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /route line: the PR description or a commit message has no line/);
+  git("commit", "-q", "--allow-empty", "-m", "Typo\n\nRoute: sonnet hgih");
+  assert.equal(run().status, 1, "a malformed route fails");
+  git("commit", "-q", "--allow-empty", "-m", "Fix\n\nRoute: sonnet high");
+  const green = run();
+  assert.equal(green.status, 0, green.stderr);
 });
 
 // docs-system.md R11 card claim and card plan on a real PR run: check-docs reads the PR and the ops issue through the
@@ -97,7 +110,7 @@ async function prRun(t, { issue, parent, prBody }) {
 
 const PLAN = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n\nPlan đã duyệt: https://claude.ai/x\n";
 const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }], body: `Agent: Claude thread X\n\n${PLAN}` });
-const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\n`;
+const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\nRoute: opus medium\n`;
 
 test("PR run: a tier 2 card with its plan passes", async (t) => {
   const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: body(2) });
