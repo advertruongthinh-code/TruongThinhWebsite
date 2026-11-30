@@ -105,11 +105,20 @@ test("every PR names its route; Fable and an advisor on Opus need the owner's re
   assert.equal(routeLineErrors("Route: fable high").length, 1, "Fable without the owner's request");
   assert.equal(routeLineErrors("Route: sonnet high, advisor fable").length, 1, "Fable advisor without the owner's request");
   assert.equal(routeLineErrors("Route: opus high, advisor opus").length, 1, "an Opus thread does not call an advisor by itself");
+  assert.equal(routeLineErrors("Route: gpt-6.1-sol high, advisor opus").length, 1, "only sonnet and haiku threads call an advisor by themselves");
+  assert.deepEqual(routeLineErrors("Route: sonnet high, advisor Opus\r\n"), [], "table casing and CRLF pass");
+  assert.equal(routeLineErrors("- Route: sonnet high").length, 1, "a bulleted line is not the line");
+  assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: ok").length, 1, "the owner's request is a link");
   assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: <link>").length, 1, "placeholder is not a request");
   assert.deepEqual(routeLineErrors(`Route: fable high, advisor fable\n${owner}`), []);
   assert.deepEqual(routeLineErrors(`Route: opus xhigh, advisor opus\n${owner}`), []);
   // The body joins the PR description and every commit message: each Route line must hold, not just the first.
   assert.equal(routeLineErrors("Route: sonnet high\nRoute: fable max").length, 1, "a later Fable line is still checked");
+  // Sources: PR description, then commits newest first. The first source with a Route line wins, so a pushed typo can be replaced.
+  assert.deepEqual(routeLineErrors(["Route: sonnet high", "Route: sonnet hgih"]), [], "the description replaces an old commit line");
+  assert.deepEqual(routeLineErrors(["", "Route: opus medium", "Route: <model> <effort>"]), [], "the newest commit line replaces an older one");
+  assert.equal(routeLineErrors(["Route: <model> <effort>", "Route: opus medium"]).length, 1, "a template line left in the description fails");
+  assert.deepEqual(routeLineErrors(["Route: fable high", owner]), [], "the owner's request may sit in any source");
 });
 
 test("one PR per card: another open PR with the same card fails", () => {

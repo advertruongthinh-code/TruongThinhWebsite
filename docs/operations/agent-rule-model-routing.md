@@ -13,7 +13,7 @@ Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) 
 
 Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort, advisor lúc nào cũng được; route owner đặt thắng bảng.
 
-Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `Route: <model> <effort>[, advisor opus]` của thread viết PR, ví dụ `Route: sonnet high, advisor opus`. Route có Fable, advisor Fable, hoặc advisor trên thread opus thì thêm dòng `Owner yêu cầu route: <link lời owner>`. `qa:docs` kiểm ([R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)); chỉ kiểm dòng đã ghi, không kiểm model thực chạy.
+Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `Route: <model> <effort>[, advisor <opus|fable>]` của thread viết PR, ví dụ `Route: sonnet high, advisor opus`. Route có Fable, advisor Fable, hoặc advisor trên thread không phải sonnet, haiku thì thêm dòng `Owner yêu cầu route: <link lời owner>`. Dòng đứng riêng, không định dạng; `qa:docs` kiểm dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó ([R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)); chỉ kiểm dòng đã ghi, không kiểm model thực chạy.
 
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |

@@ -163,17 +163,24 @@ export function designLineErrors(changedFiles, body) {
 }
 
 // Model routing (agent-rule-model-routing.md, owner 2026-11-30): every PR names the route its agent ran on. Fable, a Fable
-// advisor, or an advisor on an Opus thread need the owner's own request. Only the declared line is checked, not the model that ran.
-const ROUTE = /^Route: (opus|sonnet|haiku|fable|gpt-6\.1-sol|gpt-6-astra) (low|medium|high|xhigh|max)(?:, advisor (opus|fable))?\s*$/;
-export function routeLineErrors(body) {
-  const lines = body.split(/\r?\n/).filter((l) => l.startsWith('Route:'));
-  if (!lines.length) return ['route line: the PR has no line "Route: <model> <effort>[, advisor opus]" (agent-rule-model-routing.md)'];
-  const asked = /^Owner yêu cầu route: (?!<)\S/m.test(body);
+// advisor, or an advisor on a thread other than sonnet or haiku need the owner's own request. Only the declared line is
+// checked, not the model that ran. `sources` is the PR description, then the branch's commit messages newest first: the
+// first source with a Route line is the one checked, so a later commit or the description can replace a wrong line in a
+// pushed commit (no rebase, no force-push).
+const ROUTE = /^Route: (opus|sonnet|haiku|fable|gpt-6\.1-sol|gpt-6-astra) (low|medium|high|xhigh|max)(?:, advisor (opus|fable))?\s*$/i;
+const ROUTE_FORMAT = 'Route: <opus|sonnet|haiku|fable|gpt-6.1-sol|gpt-6-astra> <low|medium|high|xhigh|max>[, advisor <opus|fable>]';
+export function routeLineErrors(sources) {
+  const all = [].concat(sources);
+  const lines = all.map((s) => s.split(/\r?\n/).filter((l) => l.startsWith('Route:'))).find((l) => l.length);
+  if (!lines) return [`route line: the PR description or a commit message has no line, alone and unformatted: ${ROUTE_FORMAT} (agent-rule-model-routing.md)`];
+  const asked = all.some((s) => /^Owner yêu cầu route: https?:\/\/\S+/m.test(s));
   const errors = [];
   for (const line of lines) {
-    const m = line.match(ROUTE);
-    if (!m) errors.push(`route line: "${line.slice(0, 80)}" is not "Route: <opus|sonnet|haiku|fable|gpt-6.1-sol|gpt-6-astra> <low|medium|high|xhigh|max>[, advisor <opus|fable>]"`);
-    else if (!asked && (m[1] === 'fable' || m[3] === 'fable' || (m[1] === 'opus' && m[3]))) errors.push(`route line: "${line}" needs the owner's own request; add the line "Owner yêu cầu route: <link to his message>" (agent-rule-model-routing.md)`);
+    const [, model, , advisor] = (line.match(ROUTE) ?? []).map((x) => x?.toLowerCase());
+    if (!model) errors.push(`route line: "${line.slice(0, 80)}" is not ${ROUTE_FORMAT}`);
+    else if (!asked && (model === 'fable' || advisor === 'fable' || (advisor && !['sonnet', 'haiku'].includes(model)))) {
+      errors.push(`route line: "${line}" needs the owner's own request; add the line "Owner yêu cầu route: <link to his message>" (agent-rule-model-routing.md)`);
+    }
   }
   return errors;
 }
