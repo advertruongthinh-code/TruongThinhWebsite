@@ -195,4 +195,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log("home-news-rotation e2e PASS: wave, no duplicates, steady height, static height without JS, motion B, per-cell hover pause, reduced motion");
+console.log("home-news-rotation e2e PASS: wave, no duplicates, steady height, static height without JS, motion B, block pause mid turn, per-cell hover pause, reduced motion");
