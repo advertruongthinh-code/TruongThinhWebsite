@@ -1,7 +1,7 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -90,6 +90,35 @@ test("application source needs a Design or Mức 0 line", () => {
   assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: <lý do>").length, 1);
   assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: sửa lỗi chính tả").length, 0);
   assert.equal(designLineErrors(["src/worker/a.mjs"], "Design: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/3").length, 0);
+});
+
+test("every PR names its route; Fable and an advisor on Opus need the owner's request", () => {
+  const owner = "Owner yêu cầu route: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/13#issuecomment-1";
+  assert.equal(routeLineErrors("").length, 1, "no Route line");
+  assert.equal(routeLineErrors("Route: <model> <effort>").length, 1, "template placeholder");
+  assert.equal(routeLineErrors("Route: sonnet").length, 1, "effort is required");
+  assert.equal(routeLineErrors("Route: opus ultra").length, 1, "unknown effort");
+  assert.equal(routeLineErrors("Route: claude-opus-4 high").length, 1, "older model families are not routed");
+  for (const ok of ["Route: opus medium", "Route: sonnet high, advisor opus", "Route: haiku max", "Route: gpt-6.1-sol high", "Route: gpt-6-astra max"]) {
+    assert.deepEqual(routeLineErrors(ok), [], ok);
+  }
+  assert.equal(routeLineErrors("Route: fable high").length, 1, "Fable without the owner's request");
+  assert.equal(routeLineErrors("Route: sonnet high, advisor fable").length, 1, "Fable advisor without the owner's request");
+  assert.equal(routeLineErrors("Route: opus high, advisor opus").length, 1, "an Opus thread does not call an advisor by itself");
+  assert.equal(routeLineErrors("Route: gpt-6.1-sol high, advisor opus").length, 1, "only sonnet and haiku threads call an advisor by themselves");
+  assert.deepEqual(routeLineErrors("Route: sonnet high, advisor Opus\r\n"), [], "table casing and CRLF pass");
+  assert.equal(routeLineErrors("- Route: sonnet high").length, 1, "a bulleted line is not the line");
+  assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: ok").length, 1, "the owner's request is a link");
+  assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: <link>").length, 1, "placeholder is not a request");
+  assert.deepEqual(routeLineErrors(`Route: fable high, advisor fable\n${owner}`), []);
+  assert.deepEqual(routeLineErrors(`Route: opus xhigh, advisor opus\n${owner}`), []);
+  // The body joins the PR description and every commit message: each Route line must hold, not just the first.
+  assert.equal(routeLineErrors("Route: sonnet high\nRoute: fable max").length, 1, "a later Fable line is still checked");
+  // Sources: PR description, then commits newest first. The first source with a Route line wins, so a pushed typo can be replaced.
+  assert.deepEqual(routeLineErrors(["Route: sonnet high", "Route: sonnet hgih"]), [], "the description replaces an old commit line");
+  assert.deepEqual(routeLineErrors(["", "Route: opus medium", "Route: <model> <effort>"]), [], "the newest commit line replaces an older one");
+  assert.equal(routeLineErrors(["Route: <model> <effort>", "Route: opus medium"]).length, 1, "a template line left in the description fails");
+  assert.deepEqual(routeLineErrors(["Route: fable high", owner]), [], "the owner's request may sit in any source");
 });
 
 test("one PR per card: another open PR with the same card fails", () => {

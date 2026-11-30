@@ -11,7 +11,9 @@ Owner duyệt 2026-10-15, cập nhật họ model 2026-11-13, lấy lại số �
 
 Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) chỉ dùng bản mới nhất của Opus, Sonnet, Haiku, mọi mức effort (`low` tới `max`); bảng dưới là mặc định. Fable chỉ theo mục [Fable](#fable), advisor theo mục [Advisor](#advisor). Model mới ra thì thay ID và lấy lại số đo.
 
-Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort, advisor lúc nào cũng được; route owner đặt thắng bảng. Lớp cưỡng chế, nếu owner cho làm, chỉ áp cho AI agent.
+Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort, advisor lúc nào cũng được; route owner đặt thắng bảng.
+
+Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `Route: <model> <effort>[, advisor <opus|fable>]` của thread viết PR, ví dụ `Route: sonnet high, advisor opus`. Route có Fable, advisor Fable, hoặc advisor trên thread không phải sonnet, haiku thì thêm dòng `Owner yêu cầu route: <link lời owner>`. Dòng đứng riêng, không định dạng; `qa:docs` kiểm dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó ([R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)); chỉ kiểm dòng đã ghi, không kiểm model thực chạy.
 
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |
