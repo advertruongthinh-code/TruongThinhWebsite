@@ -100,6 +100,27 @@ async function recordSession(payload) {
   return note;
 }
 
+// Advisor reminder (agent-rule-model-routing.md "Advisor", ops#22): a Sonnet thread editing site source or an e2e test
+// before asking the Opus advisor. Reads the thread's transcript; reminds only, like the session markers above.
+// Imported lazily: cloud-setup.sh copies this file alone, and a missing module must never break the secret guard.
+async function advisorReminder(payload) {
+  if (!EDIT_TOOLS.test(String(payload.tool_name))) return null;
+  const { ADVISOR_ZONE, advisorAudit, advisorNotes, transcriptOf } = await import('./advisor-audit.mjs');
+  const input = payload.tool_input ?? {};
+  const file = input.file_path ?? input.notebook_path;
+  if (!EDIT_TOOLS.test(String(payload.tool_name)) || !ADVISOR_ZONE.test(String(file ?? '').replace(/\\/g, '/'))) return null;
+  const transcript = transcriptOf(payload);
+  if (!transcript) return null;
+  const { readFileSync, mkdirSync, appendFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const notes = advisorNotes(advisorAudit(readFileSync(transcript, 'utf8')), { phase: 'edit', file });
+  if (!notes.length) return null;
+  const dir = join(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd(), '.tmp', 'hooks');
+  mkdirSync(dir, { recursive: true });
+  appendFileSync(join(dir, 'reminders.log'), notes.map((n) => `${new Date().toISOString()}\t${payload.session_id ?? ''}\tadvisor\t${n}\n`).join(''));
+  return `Reminder: ${notes.join('; ')}.`;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
@@ -115,8 +136,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // Codex (--codex, .codex/hooks.json) runs the guard on Bash only and marks a hook output with unsupported fields
     // as failed, so it gets the block above but no session record or reminder.
     // Never let the session record break a tool call: any failure here only drops the reminder.
-    const note = await recordSession(payload).catch(() => null);
+    const notes = [await recordSession(payload).catch(() => null), await advisorReminder(payload).catch(() => null)].filter(Boolean);
     // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
-    if (note) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: note } }));
+    if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: notes.join(' ') } }));
   }
 }

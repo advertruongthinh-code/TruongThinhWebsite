@@ -139,6 +139,15 @@ chạy trong checkout của repo) đọc tin cuối của agent và bản ghi ph
 `reminders.log`; không chạy khi `stop_hook_active` để tránh vòng lặp. Không có luật "báo xong khi chưa review" vì lượt
 thường kết thúc khi reviewer còn chạy nền; gate PR (`Kiểm độc lập`) vẫn là chỗ chặn.
 
+Advisor (owner 2026-11-30, ops#22): `scripts/tooling/advisor-audit.mjs` đọc transcript của Claude Code (model của
+thread, tool advisor có bật không, mỗi lần gọi `server_tool_use` tên `advisor`, sửa file, lời owner). Guard nhắc thread
+Sonnet sửa `src/site/**` hoặc test `*.e2e.*` khi chưa hỏi advisor Opus; Stop gate (cả hook `SubagentStop`, đọc
+`agent_transcript_path` của subagent) nhắc khi chưa hỏi lại sau lần sửa cuối, và báo mỗi lần thread Opus hay Fable tự
+gọi advisor mà owner không yêu cầu. Cũng chỉ nhắc, ghi `reminders.log` với nhãn `advisor`; host không bật advisor thì
+không nhắc. Định dạng transcript là nội bộ Claude Code: dòng không đọc được bị bỏ qua, lỗi đọc chỉ bỏ lời nhắc. PR có
+Route ghi advisor thì thêm dòng do `node scripts/tooling/advisor-audit.mjs <transcript.jsonl>` in
+(`Advisor: <n> lần, thread <model>`); `qa:docs` đòi dòng này và n từ 1.
+
 ## Git hook trên app desktop
 
 - App desktop của owner chạy qua provider KIE.ai và đặt `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST` cho shell con; CLI trong hook kế thừa nên báo "Not logged in". Chạy `git commit`/`git push` với `env -u` các biến đó để hook dùng phiên claude.ai của CLI.

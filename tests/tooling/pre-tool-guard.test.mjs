@@ -172,3 +172,20 @@ test("session markers: a review covers the edits made before it", async () => {
   assert.equal(state.sourceEdits, 2);
   assert.equal(state.reviewedEdits, 1);
 });
+
+// agent-rule-model-routing.md "Advisor" (ops#22): a Sonnet thread editing site source before asking the Opus advisor.
+test("a Sonnet edit of site source before any advisor call gets a reminder, not a block", async (t) => {
+  const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { tmpdir } = await import("node:os");
+  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const transcript = join(root, "s.jsonl");
+  const entries = [{ type: "attachment", attachment: { type: "advisor_tool", available: true } }, { type: "assistant", message: { model: "claude-sonnet-5-5", content: [{ type: "text", text: "x" }] } }];
+  writeFileSync(transcript, entries.map((e) => JSON.stringify(e)).join("\n"));
+  const run = (file) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify({ session_id: "s", transcript_path: transcript, tool_name: "Edit", tool_input: { file_path: join(root, file) }, cwd: root }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
+  const edit = run("src/site/a.js");
+  assert.equal(edit.status, 0, "reminder only");
+  assert.match(JSON.parse(edit.stdout).hookSpecificOutput.additionalContext, /ask the Opus advisor before editing/);
+  assert.doesNotMatch(run("docs/a.md").stdout, /advisor/);
+});

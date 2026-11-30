@@ -182,6 +182,12 @@ export function routeLineErrors(sources) {
       errors.push(`route line: "${line}" needs the owner's own request; add the line "Owner yêu cầu route: <link to his message>" (agent-rule-model-routing.md)`);
     }
   }
+  // A route with an advisor carries the transcript audit (scripts/tooling/advisor-audit.mjs, ops#22), newest source first.
+  if (lines.some((l) => ROUTE.exec(l)?.[3])) {
+    const audit = all.map((s) => s.match(/^Advisor: (\d+) lần, thread \S+\s*$/m)).find(Boolean);
+    if (!audit) errors.push('advisor line: the route names an advisor; add the line printed by node scripts/tooling/advisor-audit.mjs <transcript.jsonl>: "Advisor: <n> lần, thread <model>"');
+    else if (audit[1] === '0') errors.push('advisor line: the route names an advisor but the transcript audit shows no advisor call');
+  }
   return errors;
 }
 

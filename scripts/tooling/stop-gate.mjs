@@ -53,6 +53,19 @@ export function stopNotes(message, session = {}, warnedEdits = 0) {
   return notes;
 }
 
+// Advisor check at the end of a turn (agent-rule-model-routing.md "Advisor", ops#22). `stop` is the gate's own record:
+// advisor calls already reported and the last zone edit already reminded about, so each is reported once.
+export async function advisorStop(payload, stop, readFile) {
+  const { advisorAudit, advisorNotes, transcriptOf } = await import('./advisor-audit.mjs');
+  const transcript = transcriptOf(payload);
+  if (!transcript) return { notes: [], state: {} };
+  const audit = advisorAudit(readFile(transcript, 'utf8'));
+  const lastEdit = audit.zoneEdits.at(-1)?.at ?? null;
+  const notes = advisorNotes(audit, { phase: 'stop', warned: stop.advisorWarned ?? [] })
+    .filter((n) => !n.startsWith('ask the Opus advisor again') || lastEdit !== stop.advisorEditWarned);
+  return { notes, state: { advisorWarned: audit.calls.map((c) => c.id).concat(stop.advisorWarned ?? []).filter((v, i, a) => a.indexOf(v) === i), advisorEditWarned: lastEdit } };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
@@ -69,10 +82,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const session = read(`${id}.json`);
       // The Stop gate keeps its own file so it never races the pre-tool guard writing the session record.
       const stop = read(`${id}.stop.json`);
-      const notes = stopNotes(payload.last_assistant_message, session, stop.warnedEdits ?? 0);
+      // A subagent's last message is a report for its parent, not a reply to the owner: it only gets the advisor check.
+      const notes = payload.hook_event_name === 'SubagentStop' ? [] : stopNotes(payload.last_assistant_message, session, stop.warnedEdits ?? 0);
+      // An unreadable transcript only drops the advisor check, never the other reminders.
+      const advisor = await advisorStop(payload, stop, readFileSync).catch(() => ({ notes: [], state: {} }));
+      notes.push(...advisor.notes);
       if (notes.length) {
         mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, `${id}.stop.json`), JSON.stringify({ warnedEdits: session.sourceEdits ?? 0 }));
+        writeFileSync(join(dir, `${id}.stop.json`), JSON.stringify({ ...stop, ...advisor.state, warnedEdits: Math.max(stop.warnedEdits ?? 0, session.sourceEdits ?? 0) }));
         appendFileSync(join(dir, 'reminders.log'), notes.map((n) => `${new Date().toISOString()}\t${id}\tstop\t${n}\n`).join(''));
         process.stdout.write(JSON.stringify({ systemMessage: `Stop gate (reminder only, not blocking yet): ${notes.join("; ")}.` }));
       }
