@@ -1,4 +1,4 @@
-# Admin Worker of the CMS (docs/specs/cms.md R1). Deployed only after the owner approves the Storage slice.
+# Admin Worker of the CMS (docs/specs/cms.md R1). The deploy-admin job in ci.yml deploys it from main.
 name = "truong-thinh-admin"
 main = "src/worker/index.js"
 compatibility_date = "2026-07-31"

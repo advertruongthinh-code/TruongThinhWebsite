@@ -1,6 +1,6 @@
 ---
 title: CMS dock
-status: planned
+status: live
 source:
   - src/admin/dock-tools.js
 tests:

@@ -104,7 +104,7 @@ trang một `h1`, không nhảy cấp heading. Giữ `data-motion-lines`, `data-
 `data-motion-word-source`, `data-motion-fade|up|media`; không viết tay `.motion-line`, `.motion-word` (`detail.js` sinh
 lại). Thêm, bớt ảnh gallery bằng clone hoặc xóa trọn một `figure` (ảnh, caption, alt VI/EN). Cụm portal giữ ba mục; đổi
 số portal là đổi layout, motion, giao riêng. Copy dài hơn đổi nhịp reveal: kiểm VI, EN ở mobile và desktop.
-`data-cms="hero.kicker"` là hook CMS dormant. Giọng văn, crop: [content](../../design-system/content.md).
+`data-cms="hero.kicker"` là hook cũ; `scripts/cms/assign-slots.mjs` thay bằng `data-slot`. Giọng văn, crop: [content](../../design-system/content.md).
 
 ```gherkin
 Given output đã build, JavaScript tắt
@@ -251,7 +251,7 @@ Then không phần tử reveal nào bị ẩn, ảnh hero không scale, marquee 
 | DOM hook | `[data-gallery]`, `[data-gallery-track]` | Gallery (R7) |
 | Class runtime | `motion-line`, `motion-word`, `is-motion-inview`, `is-dragging` | `detail.js`, `motion.js` ghi |
 | Hàm public | `window.TruongThinhDetail`: `mount(container, {settled, softNavigation})`, `unmount()`, `revertSplitText()`, `rebuildSplitText()` | `motion.js` gọi; `ensureAdvertisingDependencies` thuộc Advertising |
-| Data | `data-cms="hero.kicker"` | Worker CMS dormant đọc |
+| Data | `data-cms="hero.kicker"` | Hook cũ, `assign-slots.mjs` thay bằng `data-slot` |
 
 ## UI
 

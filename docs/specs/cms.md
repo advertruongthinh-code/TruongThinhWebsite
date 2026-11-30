@@ -1,6 +1,6 @@
 ---
 title: CMS xuất bản ra trang tĩnh
-status: planned
+status: live
 source:
   - src/worker/**
   - src/db/migrations/**
@@ -11,7 +11,7 @@ tests:
   - tests/worker/auth.test.mjs
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # CMS xuất bản ra trang tĩnh
@@ -21,11 +21,11 @@ updated: 2026-11-29
 Owner và nhân viên tự đăng, sửa mọi nội dung VI/EN của site (card Advertising, công trình, News, chữ và ảnh trang
 chuẩn) qua trang admin; khách chỉ nhận file tĩnh, CMS ghi nội dung rồi dựng lại site. Spec này là phần nền tảng: ranh
 giới, quyền, trạng thái, lệnh admin, xuất bản, xem trước; kiểu nội dung, media, layout, menu, soạn chữ ở
-[nội dung CMS](cms-content.md). Chưa có code mới; code cũ tái dùng được ở [Code dormant](#code-dormant-hiện-có).
+[nội dung CMS](cms-content.md). Code theo quyết định cũ và cách đã thay: [Code cũ đã thay](#code-cũ-đã-thay).
 
 ## Bối cảnh và phương án
 
-Bản tĩnh chạy trên demo; phát hành chính thức trên `truongthinhads.vn` cần xong phase này (owner 2026-10-18). CMS chạy hoàn toàn bằng code cố định: không lệnh admin, Cron hay workflow nào của CMS gọi AI hay AI agent, cùng dữ liệu vào thì cùng kết quả (owner 2026-11-22, thay câu "AI agent của CMS" ngày 2026-10-18). Chỗ duy nhất trên đường dựng có gọi model là `pnpm search:index` tính vector tìm kiếm ([nội dung CMS R9](cms-content.md#r9-tìm-kiếm-ngữ-nghĩa)); lỗi ở đó không chặn deploy.
+Quyết định cũ "phát hành chính thức trên `truongthinhads.vn` cần xong CMS" (owner 2026-10-18) đã qua: site đã phát hành, CMS đang chạy và còn phát triển. CMS chạy hoàn toàn bằng code cố định: không lệnh admin, Cron hay workflow nào của CMS gọi AI hay AI agent, cùng dữ liệu vào thì cùng kết quả (owner 2026-11-22, thay câu "AI agent của CMS" ngày 2026-10-18). Chỗ duy nhất trên đường dựng có gọi model là `pnpm search:index` tính vector tìm kiếm ([nội dung CMS R9](cms-content.md#r9-tìm-kiếm-ngữ-nghĩa)); lỗi ở đó không chặn deploy.
 Kiến trúc xuất bản tĩnh owner duyệt 2026-11-15.
 Quyết định owner trước đây vẫn giữ:
 
@@ -36,7 +36,7 @@ Quyết định owner trước đây vẫn giữ:
 
 | Chọn | Thay cho | Lý do |
 | --- | --- | --- |
-| Dựng tĩnh từ bản chụp | SSR từ D1 (code dormant) | CMS hỏng thì site vẫn chạy; route trang không cần Worker |
+| Dựng tĩnh từ bản chụp | SSR từ D1 (code cũ, đã gỡ) | CMS hỏng thì site vẫn chạy; route trang không cần Worker |
 | D1 giữ nội dung | Commit file chiếu vào repo | Lưu là lên web, không qua Git và PR; bot commit thẳng `main` bỏ qua CI review, đụng PR đang sửa cùng file |
 | GitHub Actions dựng, sinh biến thể | Cloudflare Queues, Workflows, Images | Build và bộ kiểm phát hành đã chạy ở Actions; sharp không chạy trong Worker |
 | Access đăng nhập bằng Google, mã PIN gửi qua email dự phòng | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
@@ -258,9 +258,9 @@ Admin là [editor](cms-editor.md), không thuộc Design System, không đưa to
 | R6 sao lưu | chưa có; cần diễn tập khôi phục, ghi kết quả trong PR slice Storage |
 | R7 | chưa có; cần HTML preview bằng HTML build trên fixture mọi khối, slot trang chuẩn và card |
 
-## Code dormant hiện có
+## Code cũ đã thay
 
-Code trên `main` theo decision cũ (SSR từ D1), chưa chạy trên demo. Slice Storage và Publishing xử lý theo bảng:
+Code theo decision cũ (SSR từ D1) và cách slice Storage, Publishing xử lý:
 
 | Phần | Vị trí | Xử lý |
 | --- | --- | --- |
@@ -296,4 +296,4 @@ Storage, Publishing, Public projection là phần 1: site vẫn dựng từ repo
 - **Slice**: một chặng làm CMS có gate owner duyệt (mục Gate còn mở).
 - **Espacio**: site espaciohomedesign.com, mẫu owner chọn cho layout, chữ và motion.
 - **D1**, **Cloudflare R2**, **Worker**: database SQL, kho object và code chạy trên Cloudflare. "R2" đứng một mình là yêu cầu R2.
-- **Orphan**: object không còn bản ghi nào trỏ tới. **Dormant**: code có trên `main` nhưng chưa chạy.
+- **Orphan**: object không còn bản ghi nào trỏ tới.

@@ -1,6 +1,6 @@
 ---
 title: CMS tài khoản, phiên và cài đặt
-status: planned
+status: live
 source:
   - src/db/migrations/0003_account_settings.sql
   - src/worker/session.mjs

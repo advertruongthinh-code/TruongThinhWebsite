@@ -1,9 +1,9 @@
 # Website Trường Thịnh
 
 Website tĩnh VI/EN theo hướng static-first cho Trường Thịnh Interior và
-Advertising. Root của repository là site canonical. Mục tiêu trước mắt là bản tĩnh
-đáng tin cậy trên demo; phát hành chính thức trên `truongthinhads.vn` chờ xong CMS,
-private admin, D1 và R2 (phase 2).
+Advertising. Root của repository là site canonical. Site public chạy ở
+`https://truongthinhads.vn`, vẫn là output tĩnh dựng từ repo; nội dung sửa qua CMS (admin private,
+D1, R2) ở `cms.truongthinhads.vn` lên bản thử staging.
 
 GitHub repository: [advertruongthinh-code/TruongThinhWebsite](https://github.com/advertruongthinh-code/TruongThinhWebsite)
 
@@ -28,10 +28,10 @@ serve bằng static Node server của repository; current local preview không k
 ## Phạm vi hiện tại
 
 Năm route VI/EN tĩnh (home, residential, commercial, advertising-products,
-about); route table ở [architecture](docs/architecture.md). Static page
-không cần D1, R2, Access hoặc CMS secret. Dynamic route, admin và publishing
-thuộc CMS phase. Phát hành chính thức chỉ khi xong CMS, tức admin và nhân viên CRUD được nội dung
-(owner 2026-10-18); bản tĩnh luôn là fallback và rollback.
+about); route table ở [architecture](docs/architecture.md). Trang public
+không đọc D1, R2, Access hoặc CMS secret. Admin và publishing thuộc CMS (admin Worker
+riêng). Quyết định cũ "phát hành chính thức chỉ khi xong CMS" (owner 2026-10-18) đã qua:
+site đã phát hành, CMS đang chạy và còn phát triển; bản tĩnh luôn là fallback và rollback.
 
 Public copy vẫn cần owner xác nhận Zalo, founding year và warranty; địa chỉ
 trụ sở đã xác nhận ([PRODUCT](PRODUCT.md)).
@@ -48,7 +48,7 @@ pnpm qa:cross-browser
 `prepare:site` tạo public output và HTML VI/EN tại `.site-output`; nó loại tooling,
 report, reference archive, CMS admin file và repository metadata.
 `qa:static` kiểm tra source contract mà không start server.
-Worker contract dormant đến CMS phase. Browser matrix và evidence contract ở
+`pnpm qa:worker` kiểm Worker CMS. Browser matrix và evidence contract ở
 [`tests/README.md`](tests/README.md).
 
 ## Deployment
@@ -58,11 +58,8 @@ Bản tĩnh chạy trên Cloudflare Workers static assets: workflow `Deploy demo
 tự chạy `pnpm deploy:demo` lên bản thử `staging.truongthinhads.vn` khi CI xanh trên `main`;
 `truongthinhads.vn` chỉ cập nhật khi owner chạy workflow `Release site`, theo
 [các bước phát hành](docs/specs/static-release.md#r11-phát-hành-demo-cloudflare).
-CMS chưa activate. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)); lịch sử thay đổi
-đọc trong PR và `git log`.
-Wrangler cho CMS Worker chỉ được cài và activate
-khi owner mở CMS phase theo
-[điều kiện mở CMS](docs/specs/cms.md#gate-còn-mở).
+Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)); lịch sử thay đổi
+đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/specs/cms.md#gate-còn-mở).
 
 ## Cây thư mục và trạng thái
 
@@ -77,8 +74,8 @@ commit; kiểm bằng `git status --short`, không gắn nhãn tracked vào bả
 ```text
 .
 ├─ src/site/                        # LIVE: HTML/CSS/JS, media public, catalog
-├─ src/worker/                      # DORMANT: route/SEO/API/CMS
-├─ src/admin/, src/db/migrations/   # DEV: CMS shell và schema
+├─ src/worker/                      # LIVE: admin Worker của CMS (API, Cron)
+├─ src/admin/, src/db/migrations/   # LIVE: giao diện admin CMS và schema D1
 ├─ scripts/                         # site build, media, tooling
 ├─ tests/                           # QA trong GitHub; tests/reports/ GENERATED
 ├─ docs/                            # index, goal, architecture.md, terminology,
@@ -93,23 +90,23 @@ commit; kiểm bằng `git status --short`, không gắn nhãn tracked vào bả
 ├─ .site-output/, .tmp/, _temp/, test-results/ # GENERATED, không edit/commit
 ├─ .tooling/, graphify-out/, .wrangler/, node_modules/ # CACHE
 └─ package.json, pnpm-lock.yaml, playwright.config.cjs, tooling-versions.json,
-   wrangler.toml (CMS dormant), wrangler.static.toml (demo)
+   wrangler.toml (admin Worker CMS), wrangler.static.toml (site public)
 ```
 
 Source, config, test và Markdown đã chấp nhận cần Git quản lý; raw evidence,
 build output, research archive và cache nằm ngoài Git index. Rule edit,
 untracked và commit ở [`AGENTS.md`](AGENTS.md#routing-theo-path).
 
-## CMS phase
+## CMS
 
-CMS tương lai có thể activate Worker dormant, selected structured-data storage,
-selected media object storage và Access-protected admin shell. Nó không được
-block hoặc destabilize static release. Xem
+CMS đang chạy: admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Cloudflare Access
+(Google, mã PIN qua email dự phòng), D1 `truong-thinh-cms`, R2 cho media gốc và media public, Cron gọi `ci.yml`
+dựng lại staging sau khi đăng. CMS lỗi không được làm mất site public. Xem
 [`docs/specs/cms.md`](docs/specs/cms.md).
 
 ### Chạy CMS local
 
-CMS chưa bật trên web; chạy thử trên máy, không cần tài khoản Cloudflare, không tạo tài nguyên thật.
+Chạy thử trên máy, không cần tài khoản Cloudflare, không đụng tài nguyên thật.
 
 ```powershell
 corepack enable
@@ -128,8 +125,7 @@ pnpm cms:dev
 4. Dừng bằng `Ctrl+C`. Nội dung đã lưu còn trong `.wrangler/` cho lần chạy sau; xóa thư mục đó là về bản gốc.
 
 Đổi cổng: `$env:CMS_PORT=8790; pnpm cms:dev` (PowerShell). Chỉ dựng D1 local, không chạy server:
-`node scripts/cms/dev-local.mjs --setup-only`. Cách dùng editor: [`docs/specs/cms-editor.md`](docs/specs/cms-editor.md);
-các bước bật trên Cloudflare thật làm sau.
+`node scripts/cms/dev-local.mjs --setup-only`. Cách dùng editor: [`docs/specs/cms-editor.md`](docs/specs/cms-editor.md).
 
 ## Agent instruction
 
@@ -142,6 +138,5 @@ các bước bật trên Cloudflare thật làm sau.
 - **Canonical**: bản được xem là nguồn chuẩn.
 - **Deployment**: quá trình đưa output lên môi trường phục vụ.
 - **Workers static assets**: Cloudflare phục vụ file tĩnh từ Worker, không cần code.
-- **Dormant**: đã có trong source nhưng hiện chưa được activate.
 - **D1 local**: bản giả lập cơ sở dữ liệu Cloudflare D1 trên máy, lưu trong `.wrangler/`.
 - **Worker local**: Worker chạy trên máy bằng `wrangler dev`, giống Worker trên Cloudflare.

@@ -1,6 +1,6 @@
 ---
 title: Thư viện layout trang và khối
-status: planned
+status: live
 source:
   - scripts/site/blocks.mjs
 tests:
@@ -15,7 +15,7 @@ updated: 2026-11-29
 Một bộ mẫu trang và khối nội dung đã duyệt, dùng chung cho site tĩnh và CMS: mỗi trang là một chuỗi khối, mỗi khối là
 dữ liệu VI/EN có kiểu cố định, render ra HTML tĩnh. Điểm xuất phát là [khảo sát bố cục Espacio](https://claude.ai/artifact/RFPAHbDHRa4tXa7pS1AoEy)
 (292 trang, 39 khối, 2026-10-12); từng mẫu được chỉnh cho hợp Trường Thịnh, không chép 1:1. Module `layout-library`
-trong capability map CMS phase 2. Soạn bài thuộc `cms-editor`, media thuộc `cms-media`, xuất bản thuộc `cms-publish`.
+trong capability map của CMS. Soạn bài thuộc `cms-editor`, media thuộc `cms-media`, xuất bản thuộc `cms-publish`.
 Phạm vi bản đầu (owner 2026-10-26): mẫu Espacio chỉ dùng cho News và hai trang công trình nhà ở, kinh doanh. Trang đang có
 (trang chủ, Nhà ở, Kinh doanh, Giới thiệu, Sản phẩm quảng cáo) giữ layout hiện tại; CMS chỉ sửa chữ và ảnh trong các khối
 của chúng ([CMS editor](cms-editor.md)).

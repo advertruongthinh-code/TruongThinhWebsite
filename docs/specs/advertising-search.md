@@ -1,6 +1,6 @@
 ---
 title: Tìm kiếm theo nghĩa cho sản phẩm quảng cáo
-status: planned
+status: live
 source:
   - src/search/**
   - src/site/search/**
