@@ -9,13 +9,14 @@ export const TITLE = "Nightly CI đỏ";
 const LABEL = "nightly-ci";
 const NOT_SUITES = new Set(["select", "static-release", "deploy-demo", "nightly-card"]);
 
-const request = async (path, token, { method = "GET", body } = {}) => {
+// GitHub API call shared by the scripts that write ops cards (close-card.mjs).
+export const request = async (path, token, { method = "GET", body } = {}) => {
   const res = await fetch(`${GITHUB_API_URL}${path}`, {
     method,
     headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "content-type": "application/json" },
     body: body && JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`nightly-card: ${method} ${path} HTTP ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`${method} ${path} HTTP ${res.status} ${await res.text()}`);
   return res.json();
 };
 const ops = (path, options) => request(`/repos/${OPS_REPO}${path}`, OPS_TOKEN, options);

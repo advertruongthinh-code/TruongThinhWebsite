@@ -68,6 +68,13 @@ jobs:
                 await github.rest.git.deleteRef({ owner, repo, ref: `heads/${pr.head.ref}` })
                   .catch((error) => core.warning(`PR #${number}: could not delete branch: ${error.message}`));
               }
+              // A merge by GITHUB_TOKEN raises no push event: close the PR's card here (ops#28), before the CI dispatch below
+              // so a failed CI dispatch never skips it. Card close needs main (ops environment).
+              if (pr.base.ref === context.payload.repository.default_branch) {
+                await github.rest.actions.createWorkflowDispatch({
+                  owner, repo, workflow_id: 'card-close.yml', ref: pr.base.ref, inputs: { pr: String(number) },
+                }).catch((error) => core.warning(`PR #${number}: could not dispatch Card close: ${error.message}`));
+              }
               // A merge by GITHUB_TOKEN does not trigger CI push; dispatch manually so Deploy demo continues.
               await github.rest.actions.createWorkflowDispatch({
                 owner, repo, workflow_id: 'ci.yml', ref: pr.base.ref,
