@@ -17,6 +17,7 @@
 13. Label `status:up-next` cộng thứ tự owner yêu cầu (ghi trong issue Trạng thái website); thứ tự không chứng minh việc xong hay chưa, đối chiếu spec/evidence trước khi làm card cũ.
 14. Lượt CI đêm đỏ (owner 2026-11-22: đỏ từ 2026-11-14 mà không ai thấy): job `nightly-card` (`scripts/ci/nightly-card.mjs`) mở issue "Nightly CI đỏ" (label `nightly-ci`, `status:up-next`) hoặc comment vào issue đang mở một dòng ngày, các bộ đỏ, link run; lượt xanh comment "xanh lại" và đóng issue. Điều phối giao thread sửa khi thấy issue.
 15. Trạng thái chung của project (phase, việc đang làm, blocker, demo) nằm trong một issue ghim tên "Trạng thái website"; lệch evidence repo thì evidence thắng, sửa issue.
+16. Mỗi đêm workflow `Card sweep` (`scripts/ci/sweep-cards.mjs`, ops#32; chạy được tay với `pr_days` để backfill) dọn backlog bằng `OPS_TOKEN`: card đã đóng thì gỡ nhãn `status:*`; PR merge trong 14 ngày mà card còn mở thì chạy lại logic của `Card close`; card `status:in-progress` không động tĩnh quá 7 ngày nhận một comment nhắc đổi `status:blocked` hoặc đóng. Việc local theo cùng rule: mỗi card một branch, một PR gộp mọi commit của việc đó.
 
 ## Sổ việc trên card
 

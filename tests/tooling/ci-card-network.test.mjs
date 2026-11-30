@@ -170,3 +170,31 @@ test("close-card leaves an ops pull request alone, and a missing write token kee
   assert.equal(run.status, 0);
   assert.match(run.stderr, /OPS_TOKEN .* not set/);
 });
+
+test("sweep-cards strips status labels from closed cards, closes merged PR cards and comments on stale ones", async (t) => {
+  const old = new Date(Date.now() - 9 * 864e5).toISOString();
+  const { seen, status, stdout, stderr } = await runScript(t, "sweep-cards.mjs", {}, (method, url) => {
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed&labels=status%3Ain-progress`)) return [200, [{ number: 4 }]];
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed`)) return [200, []];
+    if (method === "DELETE" && url === `${OPS}/issues/4/labels/status%3Ain-progress`) return [200, []];
+    if (url.startsWith("/search/issues")) return [200, { items: [{ number: 50 }, { number: 51 }] }];
+    if (url === "/repos/o/r/pulls/51") return [500, { message: "boom" }];
+    if (url === "/repos/o/r/pulls/50") return [200, { merged: true, body: `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7`, html_url: "https://x/pull/50", merge_commit_sha: "abcdef123456" }];
+    if (url.startsWith("/repos/o/r/pulls/50/commits")) return [200, []];
+    if (url === `${OPS}/issues/7`) return [200, { number: 7, state: "open", body: "done", labels: [{ name: "status:in-progress" }] }];
+    if (url.startsWith(`${OPS}/issues/7/comments`)) return method === "POST" ? [201, {}] : [200, []];
+    if (method === "PATCH" && url === `${OPS}/issues/7`) return [200, {}];
+    if (method === "DELETE" && url === `${OPS}/issues/7/labels/status%3Ain-progress`) return [200, []];
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=open&labels=status:in-progress`)) return [200, [{ number: 9, updated_at: old }, { number: 10, updated_at: now() }, { number: 11, updated_at: old, pull_request: {} }]];
+    if (method === "POST" && url === `${OPS}/issues/9/comments`) return [201, {}];
+    return null;
+  });
+  assert.equal(status, 1, "a failing PR makes the run red but never stops the rest");
+  assert.match(stdout, /Failed: PR #51/);
+  assert.doesNotMatch(stdout + stderr, /TruongThinhWebsite-ops\/issues\/\d+ HTTP|boom/, "no ops path or API body in public logs");
+  assert.ok(seen.some((r) => r.url.includes("merged%3A%3E%3D") ), "search carries the merged window");
+  assert.ok(seen.some((r) => r.method === "DELETE" && r.url === `${OPS}/issues/4/labels/status%3Ain-progress`), "closed card loses its label");
+  assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/7` && r.body.state === "closed"), "merged PR card closed");
+  assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/9/comments`), "stale card commented");
+  assert.ok(!seen.some((r) => /\/issues\/1[01]/.test(r.url)), "fresh card and pull request left alone");
+});
