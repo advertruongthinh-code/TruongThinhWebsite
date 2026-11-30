@@ -35,7 +35,7 @@ public.
 
 | Phần | Trạng thái | Phạm vi | Nguồn chuẩn |
 | --- | --- | --- | --- |
-| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging từ bản chụp D1, site thật từ repo); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](specs/static-release.md) |
+| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging lấy bản chụp D1 khi `CMS_SNAPSHOT_URL` có giá trị, site thật dựng từ repo); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](specs/static-release.md) |
 | CMS | Đang chạy, còn phát triển | Admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Access, D1, R2, Cron dựng lại staging sau khi đăng | [Spec CMS](specs/cms.md) |
 
 Quyết định cũ "phát hành chính thức chỉ sau khi admin và nhân viên CRUD được nội dung" (owner 2026-10-18) đã qua:

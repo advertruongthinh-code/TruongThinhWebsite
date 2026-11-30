@@ -23,7 +23,7 @@ từ commit trong `tooling-versions.json`. Ponytail bắt buộc `ultra`; skill 
 chỉ chạy khi user gọi; `i-have-adhd` tự gọi.
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
-`pnpm release:site` ([phát hành demo](../specs/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`
+`pnpm release:site` ([phát hành demo](../specs/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`, `pnpm token:*`
 và job `deploy-admin` (admin Worker CMS từ `wrangler.toml`).
 
 ## Path user-global

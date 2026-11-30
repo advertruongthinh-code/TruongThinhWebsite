@@ -258,9 +258,8 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 
 ## Gate còn mở
 
-Chưa có code. Phần 1, owner duyệt từng gate: chặng A (chuẩn bị trong repo, không chạm Cloudflare), Storage,
-Publishing, Public projection như [CMS](cms.md#gate-còn-mở). Trong cả phần 1 site vẫn dựng từ repo; Public projection
-chỉ bật dựng từ bản chụp để so khớp và diễn tập rollback rồi tắt lại. Phần 2 có plan riêng sau khi viết lại
+Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
+biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Phần 2 có plan riêng sau khi viết lại
 [spec editor](cms-editor.md): build đọc ảnh R2 và card Advertising từ file chiếu, logo khách hàng,
 `contact`, `page-copy`, kiểm tỷ lệ khung crop, editor; task cuối của phần 2 seed lại D1, đặt `cms_live` và bật hẳn.
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.

@@ -72,9 +72,10 @@ Các route dưới đây là public static contract. `locale` là `vi` hoặc `e
 | `/{locale}/advertising-products/` | `src/site/advertising-products/index.html` | Catalog, filter, masonry |
 | `/{locale}/advertising-products/{slug}/` | `scripts/site/prepare-static-assets.mjs` + `catalog.mjs` | Sáu compatibility entry chuyển về parent `?category=<slug>`; photo view hiện hành dùng query `photo` |
 | `/{locale}/about/` | `src/site/about/index.html` | About/detail |
+| `/{locale}/projects/{slug}/` | `scripts/site/block-pages.mjs` (`projects/<id>/index.html`) | Trang công trình dựng từ khối |
+| `/{locale}/news/`, `/{locale}/news/{slug}/` | `scripts/site/block-pages.mjs` (`news/<id>/index.html`) | News: danh sách, nhóm và bài |
 
-`/{locale}/projects/:slug/` là CMS target trong tương lai, không phải current
-static detail route. Worker CMS chỉ còn API admin, không phục vụ route public nào.
+Worker CMS chỉ phục vụ API admin, không phục vụ route public nào.
 
 ## Luồng public hiện tại
 

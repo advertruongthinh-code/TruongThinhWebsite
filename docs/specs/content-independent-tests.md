@@ -107,7 +107,7 @@ assertion e2e). Ngoại lệ phải nằm trong danh sách có lý do; danh sác
 
 Admin CMS dùng chung module của R2 để kiểm nội dung lúc lưu: nội dung sai luật bị từ chối trước khi
 publish. CI chạy R2 trên bản xuất nội dung (seed) và R3 trên fixture, nên nhân viên sửa nội dung không làm CI đỏ.
-[CẦN LÀM RÕ: admin [CMS](cms.md) đã dùng module R2 lúc lưu chưa.]
+Hiện trạng: lệnh lưu của admin (`src/worker/commands/save.mjs`) kiểm bằng `src/cms/contract.mjs`, chưa dùng chung module R2.
 
 ## Giao diện và dữ liệu
 
