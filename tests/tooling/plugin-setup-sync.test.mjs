@@ -11,7 +11,8 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 const local = read("scripts/tooling/local-setup.ps1");
 const cloud = read("scripts/tooling/cloud-setup.sh");
 const strip = (text) => text.slice(text.indexOf("// strip-plugin:start"), text.indexOf("// strip-plugin:end"));
-const urls = JSON.parse(read("tooling-versions.json")).repository_urls;
+const versions = JSON.parse(read("tooling-versions.json"));
+const urls = versions.repository_urls;
 
 test("local-setup.ps1 and cloud-setup.sh share the plugin strip script", () => {
   assert.ok(strip(local).length > 200);
@@ -25,6 +26,12 @@ test("skill sources: cloud-setup.sh fetches exactly repository_urls, local-setup
   const localRepos = [...local.matchAll(/^\s+"[\w-]+"\s+= "([\w.-]+\/[\w.-]+)"$/gm)].map((m) => m[1]);
   assert.equal(localRepos.length, 6);
   for (const repo of localRepos) assert.ok(repo in urls, `${repo} missing from repository_urls`);
+});
+
+test("cloud-setup.sh reads the skill state from skills_state_url, the skills-state branch", () => {
+  assert.match(versions.skills_state_url, /\/skills-state\/tooling-skills\.json$/);
+  const cloudUrl = cloud.match(/curl -fsSL --max-time \d+ (\S+tooling-skills\.json)\)/)?.[1];
+  assert.equal(cloudUrl, versions.skills_state_url);
 });
 
 const run = (root) => execFileSync(process.execPath, ["-e", strip(local), root], { stdio: "pipe" });
@@ -55,14 +62,14 @@ test("the strip script removes quoted, flow-style, BOM-prefixed and LSP definiti
   const root = mkdtempSync(join(tmpdir(), "plugin-strip-"));
   try {
     for (const dir of [".claude-plugin", "skills/q", "agents"]) mkdirSync(join(root, dir), { recursive: true });
-    writeFileSync(join(root, ".claude-plugin/plugin.json"), "﻿" + JSON.stringify({ name: "p", lspServers: {} }));
+    writeFileSync(join(root, ".claude-plugin/plugin.json"), "\uFEFF" + JSON.stringify({ name: "p", lspServers: {} }));
     writeFileSync(join(root, ".lsp.json"), "{}");
-    writeFileSync(join(root, "skills/q/SKILL.md"), "﻿---\n\"hooks\": {\n  PreToolUse: [x]\n}\nname: q\n'mcpServers': [a]\n---\nbody\n");
+    writeFileSync(join(root, "skills/q/SKILL.md"), "\uFEFF---\n\"hooks\": {\n  PreToolUse: [x]\n}\nname: q\n'mcpServers': [a]\n---\nbody\n");
     writeFileSync(join(root, "agents/l.md"), "---\nname: l\nlspServers:\n  ts: {}\n---\n");
     run(root);
     assert.deepEqual(JSON.parse(readFileSync(join(root, ".claude-plugin/plugin.json"), "utf8")), { name: "p" });
     assert.equal(existsSync(join(root, ".lsp.json")), false);
-    assert.equal(readFileSync(join(root, "skills/q/SKILL.md"), "utf8"), "﻿---\nname: q\n---\nbody\n");
+    assert.equal(readFileSync(join(root, "skills/q/SKILL.md"), "utf8"), "\uFEFF---\nname: q\n---\nbody\n");
     assert.equal(readFileSync(join(root, "agents/l.md"), "utf8"), "---\nname: l\n---\n");
   } finally {
     rmSync(root, { recursive: true, force: true });

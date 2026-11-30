@@ -8,7 +8,7 @@
 # Owner rule: skills, commands, agents and MCP only; the one agent hook is the secret guard
 # scripts/tooling/pre-tool-guard.mjs (owner 2026-11-21), fetched from main because this file is pasted.
 # Each plugin loads as a skills-directory plugin (~/.claude/skills/<name>/ with
-# .claude-plugin/plugin.json) linked to the commit adopted in tooling-skills.json on main (skill-bump.yml
+# .claude-plugin/plugin.json) linked to the commit adopted in tooling-skills.json on skills-state (skill-bump.yml
 # adopts a default-branch HEAD after 7 days), with hooks, MCP and LSP servers removed. MCP servers live in
 # the local plugin "cloud-stack". Packages install the newest release at least 7 days old (owner 2026-11-30).
 # Always exits 0 so an install failure does not block the session; see
@@ -26,8 +26,9 @@ export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
 CUTOFF="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
 # Skill repositories: mirrors repository_urls in tooling-versions.json (this file is pasted before the
 # repository exists, so it cannot read it); tests/tooling/plugin-setup-sync.test.mjs keeps them equal.
-# The commit to install is the adopted SHA in tooling-skills.json on main; no HEAD fallback.
-SKILLS_JSON="$(curl -fsSL https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/main/tooling-skills.json)" ||
+# The commit to install is the adopted SHA in the skills-state branch file (skills_state_url, mirrored the same
+# way); no HEAD fallback, and an unreadable file links no skill plugin.
+SKILLS_JSON="$(curl -fsSL --max-time 30 https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json)" ||
   echo "FAIL tooling-skills.json: no skill is installed"
 fetch() { # <owner/repo>: checkout of the adopted commit; on failure the directory is removed, so it is not linked
   local d="$T/src/${1#*/}" old sha
@@ -99,7 +100,7 @@ const keys = ["hooks", "mcpServers", "lspServers"];
 const manifest = path.join(root, ".claude-plugin", "plugin.json");
 const files = ["hooks/hooks.json", ".mcp.json", ".lsp.json"].map((f) => path.join(root, f));
 for (const f of files) fs.rmSync(f, { force: true });
-const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^﻿/, ""));
+const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, ""));
 const m = readJson(manifest);
 for (const k of keys) delete m[k];
 fs.writeFileSync(manifest, JSON.stringify(m, null, 2) + "\n");
@@ -109,7 +110,7 @@ const key = `["']?(?:${keys.join("|")})["']?[ \\t]*:`;
 const block = new RegExp(`^${key}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, "gm");
 // Leftover check: a denied key at a line start or inside a flow mapping.
 const found = new RegExp(`(?:^|[{,][ \\t]*)${key}`, "m");
-const front = /^(﻿?---\r?\n)([\s\S]*?)(\r?\n---)/;
+const front = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---)/;
 const markdown = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.name === ".git" || e.name === "node_modules" ? [] :
   e.isDirectory() ? markdown(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []);

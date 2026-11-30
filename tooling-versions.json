@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "policy": "The agent stack self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown), installing package releases at least 7 days old; skill plugins install the commit adopted in tooling-skills.json (skill-bump.yml adopts a default-branch HEAD after 7 days); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and skill-bump.mjs and mirrored in cloud-setup.sh.",
+  "policy": "The agent stack self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown), installing package releases at least 7 days old; skill plugins install the commit adopted in skills_state_url (tooling-skills.json on the skills-state branch, written by skill-bump.yml after a 7-day wait); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and skill-bump.mjs; cloud-setup.sh mirrors both fields.",
   "scope": {
     "global": [
       "graphify",
@@ -39,5 +39,6 @@
     "dietrichgebert/ponytail": "https://github.com/dietrichgebert/ponytail.git",
     "vercel-labs/skills": "https://github.com/vercel-labs/skills.git",
     "google/elephant-goldfish-model": "https://github.com/google/elephant-goldfish-model.git"
-  }
+  },
+  "skills_state_url": "https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json"
 }

@@ -23,18 +23,20 @@ Owner đổi 2026-11-30 ([ops#5](https://github.com/advertruongthinh-code/Truong
 | Encode ảnh | `cjxl`, `djxl` libjxl 0.11.1 Linux x86_64 (`scripts/tooling/install-jxl.sh` cài vào `.tooling/libjxl/`, kiểm SHA-256 ghim; chỉ cần khi sinh JXL) |
 
 Năm plugin skill (agent-skills, caveman, ponytail, impeccable, i-have-adhd) cài
-đúng commit `adopted` trong `tooling-skills.json`, không fallback về HEAD; nguồn là `repository_urls` trong
-`tooling-versions.json` (`local-setup.ps1` đọc field này, `cloud-setup.sh` chép lại vì được dán trước khi có repo,
+đúng commit `adopted` trong `tooling-skills.json` của nhánh `skills-state` (đọc qua `skills_state_url`,
+raw.githubusercontent.com, timeout 30 giây), không fallback về HEAD; không đọc được thì local giữ checkout hiện tại,
+cloud không link plugin, cả hai ghi log. Nguồn là `repository_urls`, `skills_state_url` trong `tooling-versions.json`
+(`local-setup.ps1` đọc hai field này, `cloud-setup.sh` chép lại vì được dán trước khi có repo,
 `tests/tooling/plugin-setup-sync.test.mjs` giữ hai bên khớp).
 
 Workflow `.github/workflows/skill-bump.yml` (`scripts/ci/skill-bump.mjs`, hằng ngày và `workflow_dispatch`) đọc HEAD
 nhánh mặc định của từng repo qua GitHub API. HEAD khác `candidate` thì ghi candidate mới với ngày job thấy nó
 (`candidate_seen`), không dùng ngày commit vì người push tự đặt được. Candidate đã chờ đủ 7 ngày được adopt khi
 compare API báo nó `ahead`/`identical` so với `adopted` và vẫn nằm trong lịch sử HEAD (không bị force-push viết
-lại); adopt chạy trước khi thay candidate để repo commit liên tục vẫn tiến. Có thay đổi thì job mở PR
-`bot/skill-bump` bằng `GITHUB_TOKEN`. Hạn chế: PR do `GITHUB_TOKEN` mở không kích hoạt workflow `pull_request`,
-nên CI, Docs không tự chạy và Automerge không tự gộp; cần người đóng/mở lại PR hoặc token khác (chưa có).
-Candidate chỉ được ghi nhận khi PR vào `main`, nên đồng hồ 7 ngày chỉ chạy khi PR bump được gộp. Ponytail bắt buộc `ultra`; skill caveman
+lại); adopt chạy trước khi thay candidate để repo commit liên tục vẫn tiến. State nằm trên nhánh orphan
+`skills-state` (chỉ một file `tooling-skills.json`), không trên `main`: job checkout nhánh đó, có thay đổi thì commit
+và push bằng `GITHUB_TOKEN` (`contents: write`), không PR, không cần CI. Lần chạy đầu (`workflow_dispatch`) tạo nhánh
+từ `SEED` trong `skill-bump.mjs`, là các commit `main` đã ghim trước khi bỏ chính sách ghim. Ponytail bắt buộc `ultra`; skill caveman
 chỉ chạy khi user gọi; `i-have-adhd` tự gọi.
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
@@ -92,8 +94,8 @@ Script chạy bằng root trước khi Claude Code khởi động; kết quả �
 khoảng 7 ngày, nên áp dụng cho mọi cloud session, mọi repo.
 
 Cơ chế: cloud chỉ có skill, command, agent, MCP và secret guard ở trên. Mỗi plugin là skills-directory plugin
-`~/.claude/skills/<tên>`, symlink tới checkout commit `adopted` (đọc `tooling-skills.json` trên `main` qua
-raw.githubusercontent.com) trong `/opt/agent-tools/src`; script xóa `hooks/hooks.json`, `.mcp.json`, `.lsp.json`,
+`~/.claude/skills/<tên>`, symlink tới checkout commit `adopted` (đọc `tooling-skills.json` trên nhánh `skills-state`
+qua raw.githubusercontent.com) trong `/opt/agent-tools/src`; script xóa `hooks/hooks.json`, `.mcp.json`, `.lsp.json`,
 khóa `hooks`, `mcpServers`, `lspServers` của manifest và cùng các khóa đó trong frontmatter Markdown (khóa trần hay
 có nháy, block hay flow, sau BOM) ngay trong checkout, rồi quét lại cùng danh sách: còn định nghĩa thì cloud ghi
 `FAIL` và không link plugin đó (session vẫn chạy), local `throw`. Frontmatter flow một dòng
@@ -194,8 +196,7 @@ cũ ít nhất 7 ngày (`Get-ToolCutoff` trong `common.ps1`): `uv pip` nâng `gr
 `graphifyy`, `serena-agent` nếu có. Không chạy `uv self update` (không có độ trễ): uv chỉ được nâng khi chạy
 `bootstrap.ps1`;
 `pnpm update --latest` với `minimum-release-age` trong Node global (danh sách package là `package.json` do
-bootstrap ghi, hiện là Impeccable CLI); `local-setup.ps1 -SkillsOnly` (cài `adopted` trong `tooling-skills.json` của checkout chính, nên skill chỉ tiến khi
-checkout đó được pull); `claude plugin marketplace update` từng
+bootstrap ghi, hiện là Impeccable CLI); `local-setup.ps1 -SkillsOnly` (cài `adopted` đọc từ nhánh `skills-state`); `claude plugin marketplace update` từng
 marketplace đã biết; `winget upgrade --id GitHub.cli` khi gh cài qua winget. Thiếu command thì bỏ qua bước;
 bước lỗi ghi log rồi chạy tiếp; exit khác 0 chỉ khi mọi bước lỗi. Log ở `.tooling/state/update-tools.log`
 (xoay vòng ở 1 MB, gồm SHA cũ, mới của từng repo skill). `local-setup.ps1` đăng ký Scheduled Task hằng ngày

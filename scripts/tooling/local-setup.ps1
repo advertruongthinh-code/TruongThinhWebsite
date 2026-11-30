@@ -1,7 +1,7 @@
 # Local version of cloud-setup.sh for Claude Code skills: install the plugins
 # agent-skills, caveman, ponytail, impeccable, i-have-adhd and egm into ~/.claude/skills as
-# skills-directory plugins, each at the commit adopted in tooling-skills.json (skill-bump.yml adopts a
-# default-branch HEAD after 7 days), with the same owner rules: no plugin hooks, MCP or LSP servers (the
+# skills-directory plugins, each at the commit adopted in tooling-skills.json on the skills-state branch
+# (skills_state_url in tooling-versions.json; skill-bump.yml adopts a default-branch HEAD after 7 days), with the same owner rules: no plugin hooks, MCP or LSP servers (the
 # agent hooks are the repository's pre-tool guard and stop gate in .claude/settings.json and
 # .codex/hooks.json), i-have-adhd self-invokes, caveman skills run only when the user invokes them.
 # A full run also turns on autoUpdate for the plugin marketplaces in settings.json and registers
@@ -18,8 +18,12 @@ $src = Join-Path $cfg "agent-tools/src"
 New-Item -ItemType Directory -Force -Path (Join-Path $cfg "skills"), $src | Out-Null
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $env:GIT_TERMINAL_PROMPT = "0"
-$urls = (Get-Content -Raw (Join-Path (Get-ProjectRoot) "tooling-versions.json") | ConvertFrom-Json).repository_urls
-$adopted = Get-Content -Raw (Join-Path (Get-ProjectRoot) "tooling-skills.json") | ConvertFrom-Json
+$versions = Get-Content -Raw (Join-Path (Get-ProjectRoot) "tooling-versions.json") | ConvertFrom-Json
+$urls = $versions.repository_urls
+# Unreadable state: keep every current checkout and link, report each plugin as failed.
+$adopted = try { Invoke-RestMethod -Uri $versions.skills_state_url -TimeoutSec 30 } catch {
+  Write-Warning "Cannot read $($versions.skills_state_url), kept the current skills: $($_.Exception.Message)"; $null
+}
 
 function Edit-Text([string]$Path, [scriptblock]$Change) {
   $text = [System.IO.File]::ReadAllText($Path) -replace "`r`n", "`n"
@@ -35,7 +39,7 @@ const keys = ["hooks", "mcpServers", "lspServers"];
 const manifest = path.join(root, ".claude-plugin", "plugin.json");
 const files = ["hooks/hooks.json", ".mcp.json", ".lsp.json"].map((f) => path.join(root, f));
 for (const f of files) fs.rmSync(f, { force: true });
-const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^﻿/, ""));
+const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\uFEFF/, ""));
 const m = readJson(manifest);
 for (const k of keys) delete m[k];
 fs.writeFileSync(manifest, JSON.stringify(m, null, 2) + "\n");
@@ -45,7 +49,7 @@ const key = `["']?(?:${keys.join("|")})["']?[ \\t]*:`;
 const block = new RegExp(`^${key}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, "gm");
 // Leftover check: a denied key at a line start or inside a flow mapping.
 const found = new RegExp(`(?:^|[{,][ \\t]*)${key}`, "m");
-const front = /^(﻿?---\r?\n)([\s\S]*?)(\r?\n---)/;
+const front = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---)/;
 const markdown = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.name === ".git" || e.name === "node_modules" ? [] :
   e.isDirectory() ? markdown(path.join(dir, e.name)) : e.name.endsWith(".md") ? [path.join(dir, e.name)] : []);
@@ -75,6 +79,7 @@ $failed = @()
 foreach ($name in $plugins.Keys) {
   $repo = $plugins[$name]
   $url = [string]$urls.$repo
+  if (-not $adopted) { $failed += $name; continue }
   $new = [string]$adopted.$repo.adopted
   if (-not $url -or $new -notmatch '^[0-9a-f]{40}$') { throw "No repository_urls entry or adopted SHA for $repo" }
   $dir = Join-Path $src $name

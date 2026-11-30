@@ -1,7 +1,9 @@
 name: Skill bump
 
 # docs/operations/TOOLING.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
-# candidate that has waited 7 days (scripts/ci/skill-bump.mjs); local-setup.ps1 and cloud-setup.sh install only adopted.
+# candidate that has waited 7 days (scripts/ci/skill-bump.mjs). The state file tooling-skills.json lives on the orphan
+# branch skills-state (created on the first run from the seed in skill-bump.mjs); local-setup.ps1 and cloud-setup.sh
+# read it from there and install only adopted commits. No PR: the job pushes that branch directly.
 on:
   schedule:
     - cron: "0 1 * * *"
@@ -9,7 +11,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: skill-bump
@@ -23,25 +24,23 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
-      - run: node scripts/ci/skill-bump.mjs
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - name: Open or update the bump PR
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check out skills-state (orphan on the first run)
         run: |
-          if git diff --quiet -- tooling-skills.json; then echo "No change."; exit 0; fi
+          if git fetch -q --depth 1 origin skills-state; then
+            git worktree add -q -B skills-state state FETCH_HEAD
+          else
+            git worktree add -q --orphan -b skills-state state
+          fi
+      - run: node scripts/ci/skill-bump.mjs state/tooling-skills.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Push the state when it changed
+        working-directory: state
+        run: |
+          git add tooling-skills.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c bot/skill-bump
-          git commit -q -m "Bump skill candidates and adopted commits" -- tooling-skills.json
-          # The bot owns this branch: each run rebuilds it from main.
-          git push --force origin bot/skill-bump
-          if [ "$(gh pr view bot/skill-bump --json state -q .state 2>/dev/null)" = "OPEN" ]; then exit 0; fi
-          gh pr create --base main --head bot/skill-bump --title "Bump SHA skill" --body-file - <<'EOF'
-          Bump SHA skill tự động (`scripts/ci/skill-bump.mjs`): ghi candidate mới, adopt candidate đã chờ đủ 7 ngày.
-
-          Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/5
-          Route: haiku low
-          Spec: không đổi - chỉ bump SHA skill
-          EOF
+          git commit -q -m "Skill state: adopted and candidate skill commits" \
+            -m "Only tooling-skills.json; written by scripts/ci/skill-bump.mjs on main (docs/operations/TOOLING.md)."
+          git push -q origin skills-state
