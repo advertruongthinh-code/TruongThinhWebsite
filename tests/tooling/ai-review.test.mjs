@@ -1,10 +1,21 @@
-// ci-evidence-shots.md R3 (ops#9 PR3h): the CI reviewer's verdict file decides the ai-review check; anything unreadable is "cần sửa".
+// ci-evidence-shots.md R3 (ops#9 PR3h): the tier decides whether CI reviews, and the reviewer's structured verdict decides
+// the ai-review status; anything unreadable is "cần sửa".
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { commentBody, parseVerdict } from "../../scripts/ci/ai-review.mjs";
+import { commentBody, parseVerdict, prTier } from "../../scripts/ci/ai-review.mjs";
 
-test("a clean verdict passes, a blocking one and a broken file do not", () => {
+test("the review tier is the higher of the declared line and the diff floor", () => {
+  const docs = [{ file: "docs/a.md", added: 1, deleted: 0 }];
+  assert.equal(prTier("Kiểm độc lập: tầng 2, vai 1", docs), 2);
+  assert.equal(prTier("", docs), 0);
+  // CMS code means tầng 3 even when the body says less or nothing (a body edit cannot dodge the review).
+  assert.equal(prTier("Kiểm độc lập: tầng 1, vai 1", [{ file: "src/worker/a.mjs", added: 3, deleted: 0 }]), 3);
+  assert.equal(prTier(undefined, [{ file: "src/admin/b.js", added: 1, deleted: 1 }]), 3);
+});
+
+test("a clean verdict passes, a blocking one and anything unreadable do not", () => {
   assert.equal(parseVerdict(JSON.stringify({ verdict: "đạt", findings: [] })).verdict, "đạt");
+  assert.equal(parseVerdict({ verdict: "đạt", findings: [] }).verdict, "đạt");
   assert.equal(parseVerdict(JSON.stringify({ verdict: "cần sửa", findings: [{ severity: "chặn merge" }] })).verdict, "cần sửa");
   assert.equal(parseVerdict("not json").verdict, "cần sửa");
   assert.equal(parseVerdict(JSON.stringify({ verdict: "ok" })).verdict, "cần sửa", "an unknown verdict is not a pass");

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { CARD_LINE, OPS_REPO, cardClaimErrors, cardId, cardLevel, declaredTier, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
+import { CARD_LINE, HOT_FILES, OPS_REPO, cardClaimErrors, cardId, cardLevel, declaredTier, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 // Raw evidence under source-assets/ and research/ lives on the owner's PC by design (docs/index.md).
@@ -105,7 +105,6 @@ if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/site/
 // The PR description is read through the API at run time, not from the event: a re-run after editing the description reads the new text.
 // A local run without PR_NUMBER reads PR_BODY.
 // Hot files (AGENTS.md: no two agents on the same sensitive area): a warning only, since a shared file is not always a clash.
-const HOT_FILES = ['src/site/advertising-products/catalog.mjs', 'src/site/motion.js', 'src/site/masonry/skeleton-flow.mjs', 'scripts/site/build-image-variants.mjs', '.github/workflows/ci.yml', 'AGENTS.md'];
 async function hotFileWarnings(api, prNumber, changed, openPrs) {
   const mine = changed.filter((f) => HOT_FILES.includes(f));
   if (!mine.length) return;

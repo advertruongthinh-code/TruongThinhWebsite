@@ -270,6 +270,8 @@ const NOT_LOC = /\.md$|(^|\/)pnpm-lock\.yaml$|^(\.site-output|\.tmp|\.tooling|gr
 // neither LOC nor a zone of their own. Markdown still counts as a zone: specs and rules are Markdown (trust tiers, PR #1123).
 const GENERATED = /^design-system\/components\/(bundle\.(css|js)|[^/]+\/preview\.html)$/;
 export const LONG_TASK = { loc: 400, files: 8, hot: 2, zones: 2 };
+// Hot files (AGENTS.md: no two agents on the same sensitive area); qa:docs warns on shared ones and counts them toward the tier.
+export const HOT_FILES = ['src/site/advertising-products/catalog.mjs', 'src/site/motion.js', 'src/site/masonry/skeleton-flow.mjs', 'scripts/site/build-image-variants.mjs', '.github/workflows/ci.yml', 'AGENTS.md'];
 // Image files are media, not source: one approved image ships as several size and format variants, so they do not count
 // toward the long-task file threshold. svg stays source (hand-written icons). png-goc.csv covers content masters only.
 const IMAGE = /\.(webp|avif|jxl|png|jpe?g)$/i;

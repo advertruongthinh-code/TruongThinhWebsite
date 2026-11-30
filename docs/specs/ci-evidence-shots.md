@@ -45,12 +45,15 @@ Then job evidence bị bỏ qua và static-release-draft không chờ ảnh
 
 ### R3. Review độc lập chạy trong CI
 
-Owner 2026-11-30 ("PR3h", ops#9): PR sẵn sàng khai `Kiểm độc lập: tầng 2` trở lên thì workflow `AI review` mở một phiên
-Claude mới (`anthropics/claude-code-action`, model opus), review diff trên năm trục cùng spec sở hữu file đổi, ghi
-`.tmp/ai-review.json`; `scripts/ci/ai-review.mjs post` comment kết quả lên PR (marker `<!-- ai-review sha=... -->`) và
-check `ai-review` đỏ trừ khi kết luận là "đạt". Tầng dưới 2 thì check xanh ngay. Automerge chờ `ai-review` cùng
-`static-release`, `qa-docs`. Thread implementer không viết hay bỏ qua được review này. Credential: secret
-`CLAUDE_CODE_OAUTH_TOKEN` (hoặc `ANTHROPIC_API_KEY`); thiếu thì PR tầng 2-3 đỏ. Không chạy lại khi chỉ sửa mô tả PR.
+Owner 2026-11-30 ("PR3h, mở lại Card #3", ops#9, ops#3): PR sẵn sàng của repo này ở tầng 2 trở lên (mức cao hơn giữa
+dòng `Kiểm độc lập` và tầng sàn tính từ diff, như `qa-docs`) thì workflow `AI review` mở một phiên Claude mới
+(`anthropics/claude-code-action`, model opus) chỉ có tool đọc và `git diff/log/show`, review năm trục cùng spec sở hữu
+file đổi, trả kết luận qua `--json-schema`. Workflow chạy `pull_request_target`: file workflow và `scripts/ci/ai-review.mjs`
+lấy từ `main`, PR không sửa được review của chính nó; bản PR chỉ được checkout để đọc, không cài, không chạy, không để
+token trong `.git/config`. Kết quả là comment trên PR và commit status `ai-review` trên commit đầu của PR: "đạt" là
+success, còn lại là failure. Tầng dưới 2 thì status success ngay; commit đã "đạt" không review lại khi sửa mô tả.
+Automerge xét mọi PR đang mở sau mỗi lượt CI, Docs, AI review, merge khi hai check và status `ai-review` cùng xanh.
+Credential: secret `CLAUDE_CODE_OAUTH_TOKEN` (hoặc `ANTHROPIC_API_KEY`); thiếu thì PR tầng 2-3 có status failure.
 
 ```gherkin
 Given PR sẵn sàng khai "Kiểm độc lập: tầng 3" và review trả "cần sửa" kèm một finding chặn merge
@@ -64,7 +67,7 @@ Then PR có comment liệt kê finding, check ai-review đỏ và Automerge khô
 | --- | --- | --- |
 | Script | `scripts/ci/evidence-shots.mjs` | `ROUTES`; `node scripts/ci/evidence-shots.mjs <out>` dựng site, chụp vào `<out>` (mặc định `.tmp/evidence-shots`) |
 | Job | `evidence` trong `ci.yml` | Chạy script, upload artifact `evidence-shots`; output `site` của job `select` quyết định có chạy |
-| Script | `scripts/ci/ai-review.mjs` | `tier`: in tầng khai trong mô tả PR; `post <file>`: comment kết luận, exit 1 trừ khi "đạt" |
+| Script | `scripts/ci/ai-review.mjs` | `gate`: tính tầng, bỏ qua commit đã "đạt", đặt status `ai-review` pending hoặc success; `post`: comment kết luận, đặt status success hoặc failure |
 | Artifact | `evidence-shots` | `pr-<route>-<bề rộng>.png`, tải bằng `gh run download <run> -n evidence-shots` |
 
 ## Kiểm tra
@@ -73,7 +76,7 @@ Then PR có comment liệt kê finding, check ai-review đỏ và Automerge khô
 | --- | --- |
 | R1 | PR đổi `src/site/` bỏ nháp: run có job `evidence` xanh và artifact 48 ảnh |
 | R2 | PR nháp hoặc chỉ đổi docs: job `evidence` bỏ qua |
-| R3 | `tests/tooling/ai-review.test.mjs`: kết luận đọc từ file, file hỏng hay kết luận lạ tính là "cần sửa"; comment có commit và finding |
+| R3 | `tests/tooling/ai-review.test.mjs`: tầng lấy mức cao hơn giữa dòng khai và tầng sàn của diff; kết luận hỏng hay lạ tính là "cần sửa"; comment có commit và finding |
 
 ## Chú thích thuật ngữ
 
