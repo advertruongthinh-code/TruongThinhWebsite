@@ -1,6 +1,6 @@
 ---
 title: CMS editor, vận hành và phát hành
-status: planned
+status: live
 source:
   - src/admin/ops/**
   - .github/workflows/release.yml

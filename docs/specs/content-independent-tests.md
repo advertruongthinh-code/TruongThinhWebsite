@@ -12,7 +12,7 @@ updated: 2026-11-13
 
 ## Mục đích
 
-Ảnh, card, tag, hero và gallery đổi thường xuyên; tới phase CMS, admin và nhân viên đổi chúng không qua PR. Test phải
+Ảnh, card, tag, hero và gallery đổi thường xuyên; từ khi có CMS, admin và nhân viên đổi chúng không qua PR. Test phải
 bắt lỗi luật và hành vi, không bắt lỗi "dữ liệu khác hôm qua". PR chỉ thêm, bớt, đổi nội dung hợp lệ thì không sửa
 file test nào; nội dung sai luật thì đỏ ngay, nêu đúng file. Spec này sở hữu cách viết assertion và bộ kiểm nội
 dung; cách chọn và chạy bộ test vẫn thuộc [bộ test CI](ci-test-suites.md).
@@ -103,11 +103,11 @@ nên giá trị đó nằm một chỗ và không lẫn vào assertion nội dun
 literal R1 (ví dụ `ADVERTISING_MEDIA_MANIFEST.length, 266`, hash 8 ký tự hex trên catalog thật, id card trong
 assertion e2e). Ngoại lệ phải nằm trong danh sách có lý do; danh sách rỗng khi chuyển đổi xong.
 
-### R6. Phase CMS
+### R6. Kiểm nội dung trong CMS
 
-Khi CMS mở, admin dùng chung module của R2 để kiểm nội dung lúc lưu: nội dung sai luật bị từ chối trước khi
+Admin CMS dùng chung module của R2 để kiểm nội dung lúc lưu: nội dung sai luật bị từ chối trước khi
 publish. CI chạy R2 trên bản xuất nội dung (seed) và R3 trên fixture, nên nhân viên sửa nội dung không làm CI đỏ.
-Requirement này dormant tới khi owner mở [CMS](cms.md).
+[CẦN LÀM RÕ: admin [CMS](cms.md) đã dùng module R2 lúc lưu chưa.]
 
 ## Giao diện và dữ liệu
 
@@ -131,7 +131,7 @@ Không có; spec chỉ đổi test và tooling.
 | R3 | Test layout chạy golden trên fixture; đổi tỷ lệ một ảnh thật không đổi hash fixture |
 | R4 | Mỗi e2e đã chuyển xanh trên catalog thật và trên catalog thêm, bớt card |
 | R5 | chưa có test; xem Gate còn mở |
-| R6 | Chưa có test; dormant tới phase CMS |
+| R6 | Chưa có test |
 
 ## Gate còn mở
 
@@ -149,4 +149,4 @@ Không có; spec chỉ đổi test và tooling.
 - **Golden**: kết quả mẫu chính xác dùng để so từng giá trị.
 - **Fixture**: dữ liệu mẫu cố định chỉ dùng cho test.
 - **Consumer**: trang, file dữ liệu hoặc preview đang dùng một file ảnh.
-- **Seed**: bản xuất nội dung dùng để dựng dữ liệu test ở phase CMS.
+- **Seed**: bản xuất nội dung dùng để dựng dữ liệu test cho CMS.

@@ -1,6 +1,6 @@
 ---
 title: Nội dung CMS
-status: planned
+status: live
 source:
   - src/site/content/**
   - scripts/site/**
@@ -15,7 +15,7 @@ updated: 2026-11-29
 
 Contract của những gì người soạn thêm, sửa, xóa trong CMS: kiểu nội dung và file chiếu, hai ngôn ngữ, media, card
 masonry, layout khóa theo số media, trang chuẩn, menu và CTA, soạn chữ, tìm kiếm ngữ nghĩa. Nền tảng (quyền, trạng thái, lệnh admin, xuất
-bản, xem trước) ở [CMS](cms.md). Chưa có code mới; validator tái dùng nằm ở bảng R1.
+bản, xem trước) ở [CMS](cms.md). Validator dùng chung nằm ở bảng R1.
 
 ## Hành vi
 

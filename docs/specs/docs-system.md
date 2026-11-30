@@ -80,7 +80,7 @@ file của spec sở hữu; spec sở hữu link tới spec con trong bảng R h
 | adv-detail | `advertising-detail.md` | `masonry/suggestion-slideshow.mjs`; trang card `p/<id>`: primary, related, suggestion | `primary-video-player.md`, `advertising-cta-center-parallax.md` (R9, R10: CTA cuối related, card vòng primary) |
 | adv-viewer | `advertising-viewer-touch-zoom.md` | `masonry/detail-viewer.mjs` | |
 | adv-taxonomy | `advertising-taxonomy.md` | `taxonomy.mjs`: cụm, sản phẩm, tag, trang index | |
-| adv-search | `advertising-search.md` | `src/search/`, `src/site/search/`, `scripts/search/`: tìm kiếm theo nghĩa (planned) | `search-bar.md` |
+| adv-search | `advertising-search.md` | `src/search/`, `src/site/search/`, `scripts/search/`: tìm kiếm theo nghĩa | `search-bar.md` |
 | glass | `glass-surface.md` | `masonry/glass-surface.mjs` | |
 | media | `media-delivery.md` | biến thể ảnh, `media-lib/responsive-image.mjs`, `head-inline.js`, `build-image-variants.mjs` | |
 | progressive | `progressive-loading.md` | `sw.js`, `media-lib/colors.mjs` | |
@@ -90,13 +90,13 @@ file của spec sở hữu; spec sở hữu link tới spec con trong bảng R h
 | content-tests | `content-independent-tests.md` | `content-contract.mjs` | |
 | design-system | `design-system.md` | `scripts/docs/build-*`, `capture-*`, `stage-*` | |
 | docs | `docs-system.md` | `check-docs.mjs`, PR template, `docs.yml` | |
-| cms | `cms.md` | contract CMS (planned); `src/worker/`, `src/db/migrations/`, `wrangler.toml` dormant | |
-| cms-content | `cms-content.md` | nội dung CMS: kiểu nội dung, media, card, layout, menu, soạn chữ (planned) | |
-| cms-data | `cms-data.md` | dữ liệu CMS: bảng D1, bản chụp, redirect slug, biến thể media, đường dựng CI, bảng lệnh (planned) | |
-| cms-editor | `cms-editor.md` | `src/admin/`, `scripts/cms/`: khung editor, danh sách nội dung, xem trước, soạn bài và trang, nháp và lưu (planned) | |
+| cms | `cms.md` | contract CMS; `src/worker/`, `src/db/migrations/`, `wrangler.toml` (admin Worker) | |
+| cms-content | `cms-content.md` | nội dung CMS: kiểu nội dung, media, card, layout, menu, soạn chữ | |
+| cms-data | `cms-data.md` | dữ liệu CMS: bảng D1, bản chụp, redirect slug, biến thể media, đường dựng CI, bảng lệnh | |
+| cms-editor | `cms-editor.md` | `src/admin/`, `scripts/cms/`: khung editor, danh sách nội dung, xem trước, soạn bài và trang, nháp và lưu | |
 | cms-editor-media | `cms-editor-media.md` | `src/admin/media/`: thư viện, upload ảnh và video, khung crop, card (planned) | |
-| cms-account | `cms-account.md` | đăng xuất, đá phiên, một nơi sửa, cài đặt, bố cục và nháp theo tài khoản, phím tắt (planned) | `cms-dock.md`, `cms-editor.md` |
-| cms-editor-ops | `cms-editor-ops.md` | `src/admin/ops/`, `release.yml`: trạng thái staging, phát hành, rollback, thùng rác, nhật ký, tài khoản (planned) | |
+| cms-account | `cms-account.md` | đăng xuất, đá phiên, một nơi sửa, cài đặt, bố cục và nháp theo tài khoản, phím tắt | `cms-dock.md`, `cms-editor.md` |
+| cms-editor-ops | `cms-editor-ops.md` | `src/admin/ops/`, `release.yml`: trạng thái staging, phát hành, rollback, thùng rác, nhật ký, tài khoản | |
 | seo | `seo.md` | SEO cho người, Google và AI (planned, tạm dừng) | |
 
 Mỗi spec theo `docs/specs/_template.md` mới:

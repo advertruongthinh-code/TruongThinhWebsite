@@ -16,7 +16,7 @@ updated: 2026-11-23
 ## Mục đích
 
 Trang Advertising lọc theo sáu cụm khái niệm và các sản phẩm cụ thể trong từng cụm, mỗi cụm và sản phẩm có
-URL riêng để Google index. Phân loại là dữ liệu sửa được, không hard-code trong code render; phase CMS cho
+URL riêng để Google index. Phân loại là dữ liệu sửa được, không hard-code trong code render; CMS cho
 người hoặc AI sửa. EmbeddingGemma 2 chấm điểm ảnh để gợi ý gắn loại và xếp related. Dữ liệu và validator R2, filter cụm và sản phẩm
 ([masonry R2, R3](advertising-masonry.md#r3-filter)), rail hai tầng R3, trang R4, ngưỡng 5 card R5 và related R7 theo tag
 đã chạy; vector R6 chưa có (Gate còn mở).
@@ -151,11 +151,11 @@ trang riêng R4, chip trỏ thẳng trang đó; không còn URL `?category=<id s
 trong cụm. Cụm luôn có trang. Cụm chỉ còn một sản phẩm thì sản phẩm đó không chip, không trang; trang cũ của nó và của sản phẩm đã gộp (`ADVERTISING_RETIRED_PRODUCTS`) chuyển 301 về trang cụm. Chip và trang tính lúc build từ số card, không có danh sách sản phẩm viết tay.
 
 Sản phẩm tụt dưới 5 thì build không sinh trang nữa; URL cũ dưới trang cụm lấy `404.html` của thư mục cụm: trả 404, canonical
-trang cụm, chuyển tới trang cụm ([phát hành tĩnh R7](static-release.md#r7-sáu-trang-tương-thích-advertising)). Phase CMS thay bằng 301 (Gate còn mở).
+trang cụm, chuyển tới trang cụm ([phát hành tĩnh R7](static-release.md#r7-sáu-trang-tương-thích-advertising)). Trong CMS thay bằng 301 (Gate còn mở).
 Ba sản phẩm từng có đúng 9 card (`displays-booths/backdrops`, `printing-decals/packaging-cards-tickets`, `office-signs/awards-plaques`)
 có thêm một card nhiều media 3 ảnh owner duyệt 2026-11-11 (`kiosk-posm-74`, `print-decals-37`, `office-signs-wayfinding-56`, [media-card R7](media-card.md#r7-gộp-card-thành-card-nhiều-media)) để đủ ngưỡng 10 lúc đó.
 
-Ràng buộc cho phase CMS (người dùng tự upload ảnh, gắn hoặc tạo tag):
+Ràng buộc cho CMS (người dùng tự upload ảnh, gắn hoặc tạo tag):
 
 - Mọi sản phẩm hiện trên rail cần: `id`, `cluster` trỏ cụm có thật, `labelVi`, `labelEn`, `slugVi` (không dấu), `slugEn` không
   trùng trong cụm, `titleVi`/`titleEn`, `introVi`/`introEn` (dùng làm meta description và đoạn giới thiệu), và đủ 5 card
@@ -199,8 +199,8 @@ Dùng điểm vào:
 3. Xếp related (R7).
 
 Phong cách một lô ảnh kéo vector gần bằng chính sản phẩm (chạy thử: lô 28 ảnh cùng phong cách), nên điểm chỉ là
-gợi ý. Phase CMS: upload media phải kèm vector cùng model; tính trên trình duyệt admin (WebGPU, bản q4) hay trên PC
-chốt ở phase CMS (Gate còn mở).
+gợi ý. CMS: upload media phải kèm vector cùng model; tính trên trình duyệt admin (WebGPU, bản q4) hay trên PC
+chốt trong việc CMS (Gate còn mở).
 
 ```gherkin
 Given ảnh mới chưa có productIds
@@ -212,8 +212,8 @@ Then script in ba sản phẩm điểm cao nhất kèm điểm, không sửa fil
 
 Thay [detail R7](advertising-detail.md#r7-related) phần chọn pool: không tag thì pool là card cùng sản phẩm chính
 với ảnh đang xem, rồi card cùng cụm; có tag thì card mang tag trong pool đó trước, rồi mọi card mang tag còn lại. Trong
-pool, card xếp theo điểm giảm dần rồi đưa vào solver; seed của lượt duyệt chỉ xáo các card cùng điểm. Điểm cộng ba phần giống ứng viên của CMS (spec `cms-cards` R4 phase 2): độ giống vector, số tag
-chung, cùng sản phẩm hoặc cụm; card không có vector chỉ có hai phần sau. Phase tĩnh tự lấy theo điểm; phase CMS người
+pool, card xếp theo điểm giảm dần rồi đưa vào solver; seed của lượt duyệt chỉ xáo các card cùng điểm. Điểm cộng ba phần giống ứng viên của CMS (spec `cms-cards` R4): độ giống vector, số tag
+chung, cùng sản phẩm hoặc cụm; card không có vector chỉ có hai phần sau. Bản dựng từ repo tự lấy theo điểm; trong CMS người
 duyệt ứng viên và chọn top 4 xuất bản, điểm này là thứ tự gợi ý ban đầu.
 Danh sách láng giềng có điểm tính lúc build, ghi vào artifact; card cùng cụm điểm 0 không ghi (artifact không phình
 theo bình phương số card), runtime nối chúng thành tầng cuối. Trình duyệt không tải vector. Suggestion
@@ -278,7 +278,7 @@ Không đổi typography hay layout ngoài rail.
 - Số Keyword Planner cả nước đủ 92 từ khóa chưa có (mới có 20 dòng), cần thì owner tải thêm một lần để soát lại
   title, meta description trong `taxonomy.mjs`.
 - 301 phía server cho `?category=`, slug cũ và trang sản phẩm tụt ngưỡng R5: làm khi có Worker CMS.
-- Cách tính vector lúc upload ở phase CMS (trình duyệt hay PC): chốt ở phase CMS.
+- Cách tính vector lúc upload trong CMS (trình duyệt hay PC): chưa chốt.
 - Map 84 URL site cũ sang trang mới: thuộc [SEO](seo.md); danh sách 84 URL đã thu lại ngày 2026-10-12 (Library
   `advertising-taxonomy/seo/goi-y-tim-kiem-va-site-cu.md`).
 - R6 embedding EmbeddingGemma 2 chưa làm: chưa có vector, related và gợi ý loại vẫn theo tag.

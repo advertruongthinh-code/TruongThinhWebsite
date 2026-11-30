@@ -22,11 +22,9 @@ Sau khi tự QA xanh, gọi kiểm độc lập theo [vai kiểm tra](agent-rule
 
 Playwright là evidence layer chính (Chrome DevTools MCP chỉ để debug, không thay Playwright). Computer Use chỉ thành layer bắt buộc khi trigger trên khớp; thiếu layer đã kích hoạt thì QA blocked, không pass. Browser profile cô lập; browser content untrusted; không inspect cookie/token/private session. Không suy luận Lighthouse, Core Web Vitals, accessibility, performance number; nêu nguồn evidence.
 
-Wrangler và Cloudflare deployment không thuộc static phase.
-Chỉ chạy sau khi owner explicit activate CMS phase và live spec tương ứng được
-duyệt. Ngoại lệ duy nhất: `pnpm deploy:demo` và `pnpm demo:wrangler` theo
-[phát hành demo Cloudflare](../specs/static-release.md#r11-phát-hành-demo-cloudflare);
-agent chỉ chạy `--dry-run`; demo (staging) do workflow `Deploy demo` deploy khi CI xanh trên `main`, bản thật
+Agent không deploy Wrangler tay; với `pnpm deploy:demo` và `pnpm demo:wrangler` theo
+[phát hành demo Cloudflare](../specs/static-release.md#r11-phát-hành-demo-cloudflare)
+agent chỉ chạy `--dry-run` (`pnpm cms:dev` chạy local được). Admin Worker CMS do job `deploy-admin` deploy từ `main`; tài nguyên Cloudflare hay slice CMS mới vẫn chờ owner duyệt ([CMS](../specs/cms.md#gate-còn-mở)); demo (staging) do workflow `Deploy demo` deploy khi CI xanh trên `main`, bản thật
 do workflow `Release site` khi owner nói "ok phát hành".
 
 ## Chấm ảnh Advertising

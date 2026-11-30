@@ -1,6 +1,6 @@
 ---
 title: Dữ liệu và đường xuất bản của CMS
-status: planned
+status: live
 source:
   - src/cms/**
   - src/db/migrations/**
@@ -21,7 +21,7 @@ updated: 2026-11-29
 
 Hợp đồng dữ liệu mà plan chi tiết đã chốt cho [CMS](cms.md) và [nội dung CMS](cms-content.md): bảng D1, bản chụp,
 redirect khi đổi slug, preview URL, media và biến thể, đường dựng trong CI, bảng lệnh admin. Quyền, trạng thái và
-luật nội dung vẫn thuộc hai spec kia. Chưa có code; thứ tự làm ở mục Gate còn mở.
+luật nội dung vẫn thuộc hai spec kia. Việc còn lại ở mục Gate còn mở.
 
 Không thuộc bản đầu (owner 2026-11-22): tính vector lúc lưu, tìm bản ghi `draft`, hỗ trợ nhập bằng AI, khôi phục phiên
 bản cũ, hẹn giờ đăng.

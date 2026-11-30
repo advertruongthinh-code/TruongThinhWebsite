@@ -1,6 +1,6 @@
 ---
 title: Công trình nhà ở và kinh doanh
-status: planned
+status: live
 source:
   - scripts/site/block-pages.mjs
   - scripts/site/project-list.mjs
@@ -22,7 +22,7 @@ updated: 2026-11-29
 
 Bằng chứng công trình thật cho hai mảng thiết kế thi công không gian nhà ở và không gian kinh doanh: trang mảng (Residential,
 Commercial) có dải công trình cùng mảng, trang toàn bộ công trình dạng masonry, và trang chi tiết từng công trình. Module
-`projects` trong capability map CMS phase 2. Bố cục theo Espacio (`/en/interior-design`, `/en/kitchens`, `/en/projects`, 47
+`projects` trong capability map của CMS. Bố cục theo Espacio (`/en/interior-design`, `/en/kitchens`, `/en/projects`, 47
 trang chi tiết trong [khảo sát](https://claude.ai/artifact/RFPAHbDHRa4tXa7pS1AoEy)), chỉnh qua [layout-library](layout-library.md).
 
 ## Hành vi

@@ -2,7 +2,7 @@
 title: Kiến trúc runtime Trường Thịnh
 type: architecture
 status: living
-updated: 2026-11-22
+updated: 2026-11-30
 related_specs:
   - specs/detail-pages.md
   - specs/page-home.md
@@ -13,8 +13,8 @@ related_specs:
 
 Website hiện đi theo static-first. `src/site/` là source public canonical;
 `scripts/site/prepare-static-assets.mjs` tạo `.site-output/`; Node static server
-phục vụ local preview. Worker, D1, R2 và admin là scaffold dormant/dev cho CMS
-phase, không phải dependency của demo tĩnh; phát hành chính thức chờ xong CMS phase.
+phục vụ local preview. Site public chạy ở `https://truongthinhads.vn`, vẫn là output tĩnh. CMS (admin Worker,
+D1, R2, Access) đang chạy riêng và còn phát triển; trang public không cần nó để phục vụ.
 
 Ranh giới repository theo runtime responsibility: production source ở `src/`; test nhóm theo subsystem trong `tests/`;
 utility deploy và tham chiếu tách khỏi `scripts/tooling/` (trust boundary ổn định); file discovery/config quy ước ở root;
@@ -28,7 +28,7 @@ flowchart LR
   P --> O[".site-output\ngenerated"]
   O --> V["serve-static-parity\nlocal preview"]
   C["catalog.mjs + layout-core"] --> P
-  W["src/worker + src/admin\ndormant/dev"] -. CMS phase .-> D["D1/R2/Access\nplanned"]
+  W["src/worker + src/admin\nadmin Worker CMS"] --> D["D1/R2/Access"]
   Q["tests/site + tests/worker"] --> S
 ```
 
@@ -38,10 +38,10 @@ flowchart LR
 | Static build | Đang dùng | `scripts/site/prepare-static-assets.mjs` copy source/vendor, tạo catalog artifact, sáu compatibility HTML và 22 HTML VI/EN vào `.site-output/` |
 | Local preview | Đang dùng | `pnpm dev` chạy `prepare:site` rồi `scripts/tooling/serve-static-parity.mjs --port 8787` |
 | QA | Chỉ ở repository | `tests/` và scripts kiểm chứng source/build; không thuộc public output |
-| Demo hosting | Đã chọn cho static release | `pnpm deploy:demo` đẩy `.site-output/` lên bản thử staging, `pnpm release:site` lên `truongthinhads.vn`, cùng Workers static assets qua `wrangler.static.toml`; Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)) |
-| Worker | Dormant | `src/worker/index.js` giữ route, SEO, API và CMS boundary; Wrangler chưa thuộc static gate |
-| Admin | Dev/dormant | `src/admin/` là shell private cho CMS, không copy vào public output |
-| CMS data | Planned | D1/R2/Access/provider chỉ chọn và verify khi owner mở CMS phase |
+| Hosting public | Đang dùng | `pnpm deploy:demo` đẩy `.site-output/` lên bản thử staging, `pnpm release:site` lên `truongthinhads.vn`, cùng Workers static assets qua `wrangler.static.toml`; Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)) |
+| Admin Worker | Đang dùng | `src/worker/` là admin Worker `truong-thinh-admin` (`wrangler.toml`): API admin, Cron gọi `ci.yml` dựng lại staging; job `deploy-admin` deploy từ `main` |
+| Admin UI | Đang dùng, còn phát triển | `src/admin/` là giao diện CMS private ở `cms.truongthinhads.vn`, không copy vào public output |
+| CMS data | Đang dùng | D1 `truong-thinh-cms`, R2 media gốc và media public, Access (Google, mã PIN email dự phòng) |
 
 ## Tech stack
 
@@ -54,8 +54,8 @@ Nguồn: `package.json`, `pnpm-workspace.yaml`, `wrangler*.toml`, `.github/workf
 | Thư viện runtime | GSAP và SplitText, Locomotive Scroll, Barba, Masonry, Swiper, lazysizes | `prepare:site` chép từ `node_modules` vào `assets/vendor/` |
 | Font | Plus Jakarta Sans (`@fontsource-variable`) | Self-host, không gọi CDN |
 | Build | Node.js 22+, pnpm qua Corepack, script `scripts/site/prepare-static-assets.mjs` | `sharp` xử lý ảnh; output `.site-output/` |
-| Hosting demo | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)), binding AI, ASSETS, rate limit |
-| CMS (dormant) | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Chưa activate, xem [CMS](specs/cms.md) |
+| Hosting public | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)), binding AI, ASSETS, rate limit |
+| CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](specs/cms.md) |
 | Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](specs/ci-test-suites.md), [tests](../tests/README.md) |
 | CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](specs/static-release.md#r10-gate-ci) |
 | Tooling agent | Graphify, ponytail, agent-skills | Pin trong `tooling-versions.json`, xem [TOOLING](operations/TOOLING.md) |
@@ -74,9 +74,7 @@ Các route dưới đây là public static contract. `locale` là `vi` hoặc `e
 | `/{locale}/about/` | `src/site/about/index.html` | About/detail |
 
 `/{locale}/projects/:slug/` là CMS target trong tương lai, không phải current
-static detail route. `src/worker/index.js` vẫn giữ parser và lookup cho target
-này để bảo toàn contract tương lai. Legacy/source aliases thuộc redirect
-compatibility trong Worker dormant; không dùng chúng làm canonical source path.
+static detail route. Worker CMS chỉ còn API admin, không phục vụ route public nào.
 
 ## Luồng public hiện tại
 
@@ -92,7 +90,7 @@ compatibility trong Worker dormant; không dùng chúng làm canonical source pa
 
 Chi tiết từng phần website nằm trong spec theo
 [capability map](specs/docs-system.md#r2-capability-map-và-spec-sống). Worker,
-admin, D1 và điều kiện mở CMS nằm trong [spec CMS](specs/cms.md); spec dẫn tới
+admin, D1 và việc CMS còn mở nằm trong [spec CMS](specs/cms.md); spec dẫn tới
 nguồn sở hữu contract thay vì chép lại toàn bộ requirement.
 
 ## Trust boundary và fallback
@@ -110,8 +108,8 @@ hoặc CMS provider decision từ tài liệu này; các claim đó cần eviden
 
 ## Deployment và kiểm chứng
 
-Demo hosting theo [phát hành demo Cloudflare](specs/static-release.md#r11-phát-hành-demo-cloudflare);
-Wrangler cho CMS khóa tới khi owner mở CMS phase ([điều kiện](specs/cms.md#gate-còn-mở)).
+Hosting public theo [phát hành demo Cloudflare](specs/static-release.md#r11-phát-hành-demo-cloudflare);
+admin Worker CMS deploy qua job `deploy-admin` của `ci.yml` ([CMS](specs/cms.md#gate-còn-mở)).
 
 Các command có trong repository:
 
@@ -123,15 +121,14 @@ pnpm qa:static
 pnpm qa:site
 ```
 
-`pnpm qa:worker` chỉ cần khi Worker source bị tác động; deploy admin Worker
-thuộc CMS gate. Browser evidence phải ghi route,
+`pnpm qa:worker` chỉ cần khi Worker source bị tác động; admin Worker do job `deploy-admin` deploy. Browser evidence phải ghi route,
 viewport, console/network và accessibility theo [tests README](../tests/README.md).
 
 ## Canonical documents
 
 - Route và i18n: [phát hành tĩnh](specs/static-release.md#r5-văn-bản-song-ngữ-và-route-locale), [ba trang con](specs/detail-pages.md).
 - Trang chủ: [page-home](specs/page-home.md).
-- CMS dormant và gate mở phase: [spec CMS](specs/cms.md).
+- CMS và việc còn mở: [spec CMS](specs/cms.md).
 - Từng phần website: [capability map](specs/docs-system.md#r2-capability-map-và-spec-sống).
 - Project-wide phase/blocker: issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)).
 
@@ -139,8 +136,7 @@ viewport, console/network và accessibility theo [tests README](../tests/README.
 
 - **Static-first**: ưu tiên phát hành website tĩnh trước phần dynamic.
 - **Canonical**: nguồn chuẩn dùng để quyết định contract hoặc path.
-- **Dormant**: source đã có nhưng capability hiện chưa activate.
 - **Generated**: output có thể tạo lại từ source; không edit trực tiếp.
 - **Fallback**: nhánh vẫn phục vụ content khi capability nâng cao lỗi hoặc bị tắt.
 - **Trust boundary**: ranh giới nơi input, quyền hoặc dependency phải được kiểm tra.
-- **Demo hosting**: nơi phục vụ bản tĩnh public để owner và khách xem.
+- **Hosting public**: nơi phục vụ bản tĩnh public cho khách.

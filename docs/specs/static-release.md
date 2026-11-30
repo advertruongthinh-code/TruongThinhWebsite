@@ -214,19 +214,19 @@ And workflow Release site chạy tay từ main đưa đúng commit đó lên tru
 And request www.truongthinhads.vn hoặc http:// trả 301 về https://truongthinhads.vn cùng path, query; không còn URL workers.dev public
 ```
 
-### R12. Ranh giới với CMS dormant
+### R12. Ranh giới với CMS
 
 `wrangler.toml` là admin Worker `truong-thinh-admin` của CMS (`main = "src/worker/index.js"`, chỉ chạy Worker cho
-`/api/*`), chưa deploy, không script nào trong `package.json` dùng. Build chỉ chép `src/site/`, không lấy `src/worker/`, `src/admin/`, `src/db/`. CI chỉ chạy
-`pnpm qa:worker:security` (import Worker trong Node, env giả). Redirect `/` sang
-`/vi/` và redirect `projects-products` chỉ có ở Worker CMS dormant, không chuyển sang static assets (owner 2026-11-22: giữ
-trang gốc như hiện tại). Sau đó owner chọn tiếng Việt ở gốc (R5): `/` là trang chủ tiếng Việt, Worker CMS chưa đổi theo, thread CMS sửa khi mở phase. Sitemap đã là file tĩnh do `prepare-static-assets.mjs` sinh. Wrangler cho CMS chỉ cài và nối lại khi owner mở phase
-theo [điều kiện mở CMS](cms.md#gate-còn-mở). Từ task S2 của CMS, Worker CMS chỉ còn API admin; hai redirect đó đã bỏ cùng Worker cũ.
+`/api/*`), do job `deploy-admin` của `ci.yml` deploy từ `main`; trong `package.json`, `token:*` đặt secret cho nó và
+`cms:dev` chạy bản local `scripts/cms/wrangler.local.toml`. Build chỉ chép `src/site/`, không lấy `src/worker/`, `src/admin/`, `src/db/`.
+Redirect `/` sang `/vi/` và redirect `projects-products` không chuyển sang static assets (owner 2026-11-22: giữ
+trang gốc như hiện tại). Sau đó owner chọn tiếng Việt ở gốc (R5): `/` là trang chủ tiếng Việt. Sitemap là file tĩnh do
+`prepare-static-assets.mjs` sinh. Worker CMS chỉ còn API admin; hai redirect đó đã bỏ cùng Worker cũ.
 
 ```gherkin
-Given phase tĩnh
-When chạy bất kỳ script nào trong package.json trừ deploy:demo, release:site và demo:wrangler
-Then không lệnh nào khởi động Wrangler hoặc đọc wrangler.toml
+Given build và QA site public
+When chạy bất kỳ script nào trong package.json trừ deploy:demo, release:site, demo:wrangler, cms:dev và token:*
+Then không lệnh nào khởi động Wrangler
 And .site-output/ không chứa file từ src/worker/, src/admin/ hoặc src/db/
 ```
 
@@ -296,4 +296,3 @@ phát hành, không chặn, WebKit desktop là sàn; Feral Flow chỉ là tham k
 - **Local preview**: server Node phục vụ `.site-output/` trên máy để kiểm.
 - **Workers static assets**: Cloudflare phục vụ file tĩnh từ Worker, không cần code.
 - **LCP**: thời điểm phần tử lớn nhất trong khung nhìn đầu được vẽ.
-- **Dormant**: source có nhưng chưa chạy trong runtime public.

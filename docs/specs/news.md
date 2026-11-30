@@ -1,6 +1,6 @@
 ---
 title: News
-status: planned
+status: live
 source:
   - src/site/content/news.json
   - src/site/home-news.mjs
@@ -22,7 +22,7 @@ updated: 2026-11-29
 ## Mục đích
 
 Mục bài viết tư vấn và bình luận xu hướng về không gian nhà ở, không gian kinh doanh, thiết kế và sản phẩm quảng cáo; là kênh
-SEO chính kéo khách từ Google, Cốc Cốc, Bing và trợ lý AI về site và Zalo. Module `news` trong capability map CMS phase 2.
+SEO chính kéo khách từ Google, Cốc Cốc, Bing và trợ lý AI về site và Zalo. Module `news` trong capability map của CMS.
 Bố cục theo trang News của Espacio trong [khảo sát](https://claude.ai/artifact/RFPAHbDHRa4tXa7pS1AoEy), chỉnh qua
 [layout-library](layout-library.md); soạn qua [CMS editor](cms-editor.md); xuất bản theo [CMS](cms.md).
 

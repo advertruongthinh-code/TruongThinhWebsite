@@ -1,6 +1,6 @@
 ---
 title: CMS editor
-status: planned
+status: live
 source:
   - src/admin/**
   - scripts/cms/**

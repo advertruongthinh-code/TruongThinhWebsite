@@ -18,7 +18,7 @@ Ba nhóm được trình bày như ba năng lực ngang hàng; chưa có nhóm k
 
 Website là kênh thương hiệu và tạo lead cho **Nội thất, Quảng Cáo Trường Thịnh**. Website giúp khách hiểu năng lực đi từ khảo sát, tư vấn và thiết kế đến sản xuất, lắp đặt hoàn thiện, xem bằng chứng công trình và chuyển sang Zalo tư vấn hoặc đặt lịch khảo sát.
 
-Repository này là nguồn website public tĩnh hiện hành. Worker, D1, R2 và admin là phạm vi CMS hoặc phát triển còn dormant; chúng không tạo thêm khả năng public trong tài liệu này.
+Repository này là nguồn website public tĩnh đang chạy ở `truongthinhads.vn`. Worker, D1, R2 và admin thuộc CMS (đang chạy, ở `cms.truongthinhads.vn`) để nhân viên sửa nội dung; chúng không tạo thêm khả năng public trong tài liệu này.
 
 ## Positioning
 
@@ -96,7 +96,7 @@ Ràng buộc public:
 - Filter, grid, gallery, route link và CTA phải có keyboard và touch path; locale phải giữ qua reload.
 - Nội dung, title, description, alt và aria khác ngôn ngữ phải có cặp VI/EN ở leaf node.
 - Espacio chỉ là nguồn tham khảo cho layout, câu chuyện và motion; giá trị đã dùng nằm trong Design System, không so khớp 1:1 và không là gate phát hành (owner, 2026-10-06). Không sao chép source, media hoặc nội dung.
-- Admin và Worker là dormant/dev; không trình bày primitive của chúng như public design system.
+- Admin và Worker là công cụ nội bộ của CMS; không trình bày primitive của chúng như public design system.
 
 ## Brand Commitments
 
@@ -152,5 +152,4 @@ Trạng thái bằng chứng:
 - **CTA**: lời kêu gọi hành động, như gọi Zalo hoặc đặt lịch.
 - **Leaf node**: node cuối chứa text hoặc thuộc tính song ngữ.
 - **Canonical**: route hoặc dữ kiện chuẩn được dùng làm nguồn quyết định.
-- **Dormant**: có trong repository nhưng chưa thuộc public runtime hiện hành.
 - **WCAG**: bộ tiêu chuẩn accessibility cho nội dung web.

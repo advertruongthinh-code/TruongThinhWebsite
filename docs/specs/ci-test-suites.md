@@ -79,7 +79,7 @@ Danh sách file test từng bộ nằm trong manifest, không chép vào đây. 
 `suites.mjs --select` so file đổi với merge base của `main`; `pnpm qa:suite --changed` (R6) dùng kết quả này. Trên CI, PR và push chỉ dùng nó để biết có code hay không (R4):
 
 1. File chỉ là tài liệu (`docs/**`, `research/**`, `*.md` ở root trừ `AGENTS.md`): không bộ nào chạy, kể cả `fast`; Docs workflow kiểm phần này.
-2. File khớp `fastOnly` (`AGENTS.md`, `design-system/**`, `tests/tooling/**`, code CMS dormant, workflow khác CI): chỉ `fast`.
+2. File khớp `fastOnly` (`AGENTS.md`, `design-system/**`, `tests/tooling/**`, code CMS, workflow khác CI): chỉ `fast`.
 3. File khớp `shared` (`src/site/motion.js`, `src/site/style.css`, `src/site/assets/brand/**`, `package.json`, `pnpm-lock.yaml`, `playwright.config.cjs`, `tooling-versions.json`, `scripts/site/**`, `scripts/tooling/serve-static-parity.mjs`, `scripts/ci/**`, `tests/ci-suites.json`, `.github/workflows/ci.yml`, helper dùng chung trong `tests/site/`): mọi bộ.
 4. File khớp đường kích hoạt của một bộ: bộ đó.
 5. File code không khớp quy tắc nào (ví dụ file mới trong `src/site/` chưa có spec sở hữu): mọi bộ.

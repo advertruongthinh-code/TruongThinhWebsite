@@ -2,7 +2,7 @@
 
 `site.e2e.cjs` chạy Chromium thật bằng Playwright, không cần test runner riêng.
 Bộ test bao phủ public route ở nhiều viewport, tải image sau khi cuộn từng bước,
-lỗi console/network, horizontal overflow và interaction chính. Static phase dùng
+lỗi console/network, horizontal overflow và interaction chính. Bộ này dùng
 Node server của repository; không cài hoặc khởi động Wrangler.
 
 ## Chạy chuẩn

@@ -1,8 +1,8 @@
 ---
-title: Mục tiêu dự án và hai phase
+title: Mục tiêu dự án và trạng thái
 type: project
 status: living
-updated: 2026-10-18
+updated: 2026-11-30
 related_docs:
   - ../PRODUCT.md
   - architecture.md
@@ -10,7 +10,7 @@ related_docs:
   - specs/cms.md
 ---
 
-# Mục tiêu dự án và hai phase
+# Mục tiêu dự án và trạng thái
 
 ## Mục tiêu
 
@@ -31,23 +31,22 @@ assets cho public, admin Worker sau Access, D1, R2
 Static route luôn là fallback và rollback path; CMS lỗi không được làm mất trang
 public.
 
-## Hai phase
+## Trạng thái hiện tại
 
-| Phase | Trạng thái | Phạm vi | Nguồn chuẩn |
+| Phần | Trạng thái | Phạm vi | Nguồn chuẩn |
 | --- | --- | --- | --- |
-| 1. Static | **Đang ở phase này** | Website tĩnh VI/EN: `src/site/` build ra `.site-output/`, không cần D1, R2, Access hay CMS secret | [Static release](specs/static-release.md) |
-| 2. CMS | Slice Contract (2026-11-15) | Worker, D1, R2, admin private, publish bài song ngữ có ảnh và video qua layout đã duyệt | [Spec CMS](specs/cms.md) |
+| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging từ bản chụp D1, site thật từ repo); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](specs/static-release.md) |
+| CMS | Đang chạy, còn phát triển | Admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Access, D1, R2, Cron dựng lại staging sau khi đăng | [Spec CMS](specs/cms.md) |
 
-Phát hành chính thức trên `truongthinhads.vn` chỉ sau phase 2, khi admin và nhân viên CRUD được nội dung
-(owner 2026-10-18); bản tĩnh vẫn là fallback và rollback.
+Quyết định cũ "phát hành chính thức chỉ sau khi admin và nhân viên CRUD được nội dung" (owner 2026-10-18) đã qua:
+site đã phát hành, CMS đang chạy; bản tĩnh vẫn là fallback và rollback.
 
-Việc còn mở của phase 1 (owner kiểm nhận giao diện, fact chưa xác minh) được issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)) theo dõi; không lặp lại ở đây.
+Việc còn mở (owner kiểm nhận giao diện, fact chưa xác minh) được issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)) theo dõi; không lặp lại ở đây.
 
-## Điều kiện chuyển sang phase 2
+## Việc CMS còn mở
 
-Năm điều kiện đã đóng ngày 2026-11-15; mỗi slice sau vẫn cần owner mở
-([spec CMS](specs/cms.md#gate-còn-mở)). Không suy quyền activate
-CMS, Wrangler hoặc đổi domain từ tài liệu này.
+Mỗi slice CMS còn lại vẫn cần owner duyệt ([spec CMS](specs/cms.md#gate-còn-mở)). Không suy quyền deploy,
+nối Wrangler mới hoặc đổi domain từ tài liệu này.
 
 ## Chi phí tham khảo (kiểm 2026-10-03)
 
@@ -65,8 +64,5 @@ database và storage tích hợp.
 
 ## Chú thích thuật ngữ
 
-- **Phase**: giai đoạn phát triển có gate riêng.
-- **Static-first**: phát hành website tĩnh trước, phần dynamic sau.
 - **Fallback/rollback**: đường quay về output tĩnh khi phần dynamic lỗi.
-- **Dormant**: source có nhưng chưa activate.
 - **Revalidate**: kiểm lại với nguồn chính thức tại thời điểm quyết định.
