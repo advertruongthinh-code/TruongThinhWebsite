@@ -128,15 +128,17 @@ if ($SkillsOnly) {
 }
 
 # Marketplace plugins (tooling-versions.json marketplace_plugins): skill-only plugins installed for each listed agent.
-# Adding an installed marketplace or plugin again is harmless, so every run reinstalls the list.
+# Adding an installed marketplace or plugin again exits 0 (checked 2026-11-30 for Claude Code and Codex), so every run reinstalls the list.
 foreach ($entry in @($versions.marketplace_plugins)) {
   if ($entry.agents -contains "claude") {
     claude plugin marketplace add $entry.marketplace | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Claude marketplace add failed: $($entry.marketplace)" }
     claude plugin install $entry.plugin | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Claude plugin install failed: $($entry.plugin)" }
   }
   if (($entry.agents -contains "codex") -and (Get-Command codex -ErrorAction SilentlyContinue)) {
     codex plugin marketplace add $entry.marketplace | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Codex marketplace add failed: $($entry.marketplace)" }
     codex plugin add $entry.plugin | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Codex plugin install failed: $($entry.plugin)" }
   }
