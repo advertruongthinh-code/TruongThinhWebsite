@@ -43,8 +43,13 @@ test("a verdict that quotes something secret-shaped is withheld and fails", () =
   assert.equal(leaked.verdict, "cần sửa");
   assert.deepEqual(leaked.findings, []);
   assert.match(leaked.error, /secret/);
-  const long = parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: "A".repeat(80) }] });
-  assert.equal(long.verdict, "cần sửa", "a long unbroken token-like run is withheld");
+  const random = "aB3" .repeat(25);
+  assert.equal(parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: random }] }).verdict, "cần sửa", "a long random-looking run is withheld");
+  const halves = [random.slice(0, 40), random.slice(40)];
+  assert.equal(parseVerdict({ verdict: "đạt", findings: halves.map((h) => ({ severity: "nhỏ", file: "a", problem: h })) }).verdict, "cần sửa", "split across findings");
+  assert.equal(parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: random.split("").join(" ") }] }).verdict, "cần sửa", "spaced out");
+  const prose = "Ham render tra ve sai khi danh sach rong va nguoi dung bam nut tai lai trang nhieu lan lien tiep";
+  assert.equal(parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "src/site/a.js", problem: prose, fix: prose }] }).verdict, "đạt", "prose is not a secret");
   const normal = parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "src/a.js", line: 3, problem: "Tên biến chưa rõ.", fix: "Đổi tên." }] });
   assert.equal(normal.verdict, "đạt");
   assert.equal(parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: "x ".repeat(500) }] }).findings[0].problem.length, 600);

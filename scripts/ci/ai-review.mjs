@@ -33,7 +33,11 @@ export function prTier(body, numstat) {
 // Token shapes of the qa:docs secret check, plus any long unbroken base64-like run: the verdict lands in a public comment,
 // so a prompt-injected reviewer must not be able to publish a secret it read.
 const LONG_TOKEN = /[A-Za-z0-9+/=_-]{60,}/;
-export const leaksSecret = (text) => LONG_TOKEN.test(text) || SECRET_TEXT.some(([, re]) => re.test(text));
+// Also with whitespace removed, so a token spaced out or split across fields still shows; a run counts only when it looks
+// random (upper and lower case and digits), so ordinary prose joined together does not.
+const randomLooking = (run) => /[A-Z]/.test(run) && /[a-z]/.test(run) && (run.match(/\d/g) ?? []).length >= 3;
+export const leaksSecret = (text) => SECRET_TEXT.some(([, re]) => re.test(text) || re.test(text.replace(/\s+/g, "")))
+  || [text, text.replace(/\s+/g, "")].some((t) => (t.match(new RegExp(LONG_TOKEN.source, "g")) ?? []).some(randomLooking));
 const FIELD_MAX = 600;
 
 export function parseVerdict(text) {
@@ -42,7 +46,12 @@ export function parseVerdict(text) {
   const known = VERDICTS.includes(data?.verdict);
   const findings = (Array.isArray(data?.findings) ? data.findings : []).map((f) => Object.fromEntries(
     ["severity", "file", "line", "problem", "fix"].map((k) => [k, typeof f?.[k] === "string" ? f[k].slice(0, FIELD_MAX) : f?.[k]])));
-  if (leaksSecret(JSON.stringify(findings))) return { verdict: "cần sửa", findings: [], error: "the review text looked like a secret and was withheld" };
+  // Each field joined across findings, and all fields of a finding joined, with nothing between: a token split across
+  // findings or fields joins back up.
+  const KEYS = ["severity", "file", "problem", "fix"];
+  const joined = [...KEYS.map((k) => findings.map((f) => (typeof f[k] === "string" ? f[k] : "")).join("")),
+    ...findings.map((f) => KEYS.map((k) => (typeof f[k] === "string" ? f[k] : "")).join(""))];
+  if (joined.some(leaksSecret)) return { verdict: "cần sửa", findings: [], error: "the review text looked like a secret and was withheld" };
   return { verdict: known ? data.verdict : "cần sửa", findings, error: known ? null : "the verdict is missing or unknown" };
 }
 
