@@ -17,7 +17,9 @@ const COMMAND_RULES = [
 
 export function verdict(payload) {
   const input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
-  const command = String(input.command ?? input.CommandLine ?? '');
+  // Codex exec_command sends `cmd` as an argv array or a string.
+  const cmd = Array.isArray(input.cmd) ? input.cmd.join(' ') : input.cmd;
+  const command = String(input.command ?? input.CommandLine ?? cmd ?? '');
   const paths = [input.file_path, input.path, input.notebook_path].filter(Boolean).map(String);
   const hit = COMMAND_RULES.find(([re]) => re.test(command));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
