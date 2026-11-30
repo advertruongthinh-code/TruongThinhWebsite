@@ -18,7 +18,7 @@ Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `R
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |
 | Fable 5.2 | `claude-fable-5-2` | 8 / 40 | Chỉ khi owner yêu cầu; không có trong routing tự động |
-| Opus 5.5 | `claude-opus-5-5` | 4 / 20 | Mặc định cho code phức tạp; model của advisor |
+| Opus 5.5 | `claude-opus-5-5` | 4 / 20 | Mặc định cho code phức tạp; advisor mặc định |
 | Sonnet 5.5 | `claude-sonnet-5-5` | 2 / 10 | Việc nói được "xong là gì" trong một câu |
 | Haiku 5.5 | `claude-haiku-5-5` | 0,10 / 0,50 (prompt trên 100K: 0,50 / 2,50) | Việc lặp nhiều, nhạy chi phí, context ngắn |
 
@@ -30,13 +30,14 @@ Owner 2026-11-30, thay quyết định 2026-11-11 và 2026-11-22: Fable và advi
 
 ### Advisor
 
-Owner 2026-11-30. Advisor chỉ là Opus hoặc Fable, và là model cao hơn thread; advisor chỉ đọc, không code.
+Owner 2026-11-30. Advisor là Opus hoặc Fable, chỉ đọc. Agent chỉ tự gọi advisor cao hơn model thread; còn lại cần owner tự yêu cầu trong thread (như mục Fable), kể cả thread GPT.
 
-| Thread | Tự gọi | Chỉ khi owner cho phép |
+| Thread | Tự gọi | Chỉ khi owner tự yêu cầu |
 | --- | --- | --- |
 | Haiku, Sonnet | advisor Opus | advisor Fable |
 | Opus | không | advisor Opus, advisor Fable |
 | Fable | không | advisor Opus, advisor Fable |
+
 - Kiểm: hook đọc transcript ([Hook phiên](TOOLING.md#hook-phiên)); Route có advisor thì PR thêm dòng `Advisor:` do `advisor-audit.mjs` in.
 
 ### Căn cứ số liệu
