@@ -26,7 +26,7 @@ Host agent là Claude Code hoặc Codex; rule dưới áp dụng như nhau.
 
 ## Skill routing
 
-- Skill chỉ có một nguồn: plugin pin ở user scope ([TOOLING](TOOLING.md#claude-code-skill)); repo không vendor skill.
+- Skill chỉ có một nguồn: plugin ở user scope ([TOOLING](TOOLING.md#claude-code-skill)); repo không vendor skill.
 - `/build auto` không thay hai human gate.
 - Rule/context: `context-engineering`. UI: `frontend-ui-engineering`, `impeccable`; browser thật: `browser-testing-with-devtools`.
 - Durable decision: `documentation-and-adrs`, ghi thành issue label `adr` trong repo ops, không vào repo site. Xóa consumed document: `deprecation-and-migration` trước. Trước handoff: `ponytail` bỏ complexity thừa.

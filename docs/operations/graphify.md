@@ -1,7 +1,7 @@
 # Vận hành Graphify
 
-Graphify 0.9.97 ở user scope, chỉ dùng bản cài local (package `graphifyy` pin
-trong `tooling-versions.json`), không dùng dịch vụ cloud của Graphify Labs. Đây là runbook setup/repair, không
+Graphify ở user scope, chỉ dùng bản cài local (package `graphifyy` bản mới nhất cũ ít nhất 7 ngày,
+`update-tools.ps1` cập nhật hằng ngày), không dùng dịch vụ cloud của Graphify Labs. Đây là runbook setup/repair, không
 phải checklist mỗi task. Normal task chỉ query wrapper; Git hook, watcher và wrapper sở hữu
 structural freshness. Agent lifecycle hook bị disabled.
 
@@ -34,7 +34,7 @@ watcher hoặc chưa chắc save gần nhất đã được watcher xử lý.
 
 ## Setup hoặc repair
 
-Chỉ clone, approved repair hoặc đổi pinned version:
+Chỉ clone hoặc approved repair:
 
 ```powershell
 pnpm tooling:bootstrap
@@ -111,8 +111,8 @@ reproduce được zero-AST case.
   user approval, rồi chạy lại wrapper.
 - Git-hook log: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 
-Nếu command vẫn fail, kiểm tra changelog của bản `graphifyy` đang pin trên PyPI
-trước khi thêm workaround: <https://pypi.org/project/graphifyy/0.9.97/>.
+Nếu command vẫn fail, kiểm tra changelog của bản `graphifyy` đang cài trên PyPI
+trước khi thêm workaround: <https://pypi.org/project/graphifyy/>.
 
 ## Chú thích thuật ngữ
 

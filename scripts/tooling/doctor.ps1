@@ -56,7 +56,7 @@ foreach ($obsolete in @(
   if (Test-Path -LiteralPath (Join-Path $root $obsolete)) { $failures += "Project-local payload remains: $obsolete" }
 }
 
-$pluginRoot = Join-Path $env:USERPROFILE ".claude\skills"
+$pluginRoot = Join-Path (Get-ClaudeConfigDir) "skills"
 $missingPlugins = @("agent-skills", "caveman", "ponytail", "impeccable", "i-have-adhd", "egm" | Where-Object {
   -not (Test-Path -LiteralPath (Join-Path $pluginRoot "$_\.claude-plugin\plugin.json") -PathType Leaf)
 })

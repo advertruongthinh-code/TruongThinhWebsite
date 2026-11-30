@@ -10,7 +10,8 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 $projectRoot = Get-ProjectRoot
 $globalRoot = Get-GlobalToolingRoot
-$pins = Get-Content -Raw (Join-Path $projectRoot "tooling-versions.json") | ConvertFrom-Json
+# pnpm follows the project packageManager (Dependabot updates it); the user-global stack installs latest.
+$packageManager = (Get-Content -Raw (Join-Path $projectRoot "package.json") | ConvertFrom-Json).packageManager
 $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
 $backupRoot = Join-Path $globalRoot "backups\bootstrap-$stamp"
 $stagingRoot = Join-Path $globalRoot "staging\bootstrap-$stamp"
@@ -57,7 +58,10 @@ function Install-GlobalPython {
     & $base -m venv (Join-Path $globalRoot "python")
     if ($LASTEXITCODE -ne 0) { throw "Global Python environment creation failed." }
   }
-  & $python -m pip install --disable-pip-version-check --upgrade "uv==$($pins.python.uv)" "graphifyy[$($pins.python.graphify_extras)]==$($pins.python.graphifyy)"
+  # pip has no release-age limit: it only bootstraps uv, then uv pip installs with the 7-day cutoff.
+  & $python -m pip install --disable-pip-version-check uv
+  if ($LASTEXITCODE -ne 0) { throw "Global uv installation failed." }
+  & (Join-Path $globalRoot "python\Scripts\uv.exe") pip install --python $python --upgrade --exclude-newer (Get-ToolCutoff) uv "graphifyy[all]"
   if ($LASTEXITCODE -ne 0) { throw "Global Graphify installation failed." }
 
   & $python -m pip check
@@ -70,22 +74,22 @@ function Install-GlobalNode {
   $package = [ordered]@{
     name = "codex-global-tooling"
     private = $true
-    packageManager = "pnpm@$($pins.node.project.pnpm)"
+    packageManager = $packageManager
     dependencies = [ordered]@{
-      impeccable = [string]$pins.node.global.impeccable
+      impeccable = "latest"
     }
   }
   Write-Utf8Atomic (Join-Path $nodeRoot "package.json") (($package | ConvertTo-Json -Depth 5) + [Environment]::NewLine)
   # Impeccable 4 ships its engine as a per-platform optional dependency.
-  & (Get-ProjectPnpm) --dir $nodeRoot install --no-frozen-lockfile
+  & (Get-ProjectPnpm) --dir $nodeRoot install --no-frozen-lockfile (Get-PnpmMinAgeArg)
   if ($LASTEXITCODE -ne 0) { throw "Global Node dependency installation failed." }
 }
 
 function Install-PnpmShim {
   $corepack = Get-Command corepack -ErrorAction SilentlyContinue
-  if (-not $corepack) { throw "Corepack is required for pinned pnpm." }
-  & $corepack.Source install --global "pnpm@$($pins.node.project.pnpm)"
-  if ($LASTEXITCODE -ne 0) { throw "Pinned pnpm installation failed." }
+  if (-not $corepack) { throw "Corepack is required for the project pnpm." }
+  & $corepack.Source install --global ($packageManager -replace '\+.*$', '')
+  if ($LASTEXITCODE -ne 0) { throw "Project pnpm installation failed." }
   $shim = Join-Path $env:USERPROFILE ".codex\bin\pnpm.cmd"
   $content = @"
 @echo off
@@ -95,7 +99,7 @@ function Install-PnpmShim {
 }
 
 function Install-GlobalSkills {
-  # Claude Code skills come from the pinned plugins (local-setup.ps1), like cloud-setup.sh.
+  # Claude Code skills come from the plugins at their default branch HEAD (local-setup.ps1), like cloud-setup.sh.
   # Codex reinstalls its own skills when needed; here only the Graphify skill is kept.
   & (Join-Path $PSScriptRoot "local-setup.ps1")
   & (Join-Path $globalRoot "python\Scripts\graphify.exe") install --platform agents
@@ -278,7 +282,6 @@ $manifest = [ordered]@{
   installed_at = (Get-Date).ToUniversalTime().ToString("o")
   global_root = $globalRoot
   backup = $backupRoot
-  versions = $pins
 }
 Write-Utf8Atomic (Join-Path $projectRoot ".tooling\state\install-manifest.json") (($manifest | ConvertTo-Json -Depth 12) + [Environment]::NewLine)
 Write-Output "Global stack and project tooling ready."

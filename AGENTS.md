@@ -13,7 +13,7 @@
 
 ## Ranh giới
 
-- Diff nhỏ, reversible; ưu tiên dependency có sẵn, native platform; handoff có evidence. Dùng command nội bộ repository, pin ở `tooling-versions.json`, không tạo workflow riêng cho từng host agent.
+- Diff nhỏ, reversible; ưu tiên dependency có sẵn, native platform; handoff có evidence. Dùng command nội bộ repository, tool tự cập nhật, không tạo workflow riêng cho từng host agent.
 - Trang public: không D1, Access, CMS secret, admin; R2 chỉ ảnh public. CMS: Worker riêng; không speculative abstraction.
 - Không connect domain/publish owner data chưa approval; agent không deploy tay. Demo = staging, tự deploy
   khi CI xanh; site thật: `Release site` khi owner "ok phát hành" ([R11](docs/specs/static-release.md)). Republish

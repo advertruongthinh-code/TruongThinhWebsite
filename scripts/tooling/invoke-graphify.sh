@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux/cloud version of invoke-graphify.ps1: installs the pinned Graphify on first use,
+# Linux/cloud version of invoke-graphify.ps1: installs the latest Graphify on first use,
 # refreshes the AST graph when the working tree changes, then runs the query.
 #   scripts/tooling/invoke-graphify.sh query "a specific question"
 set -euo pipefail
@@ -12,11 +12,9 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
-pin="$(node -p "require('./tooling-versions.json').python.graphifyy")"
-extras="$(node -p "require('./tooling-versions.json').python.graphify_extras")"
-installed="$(uv tool list 2>/dev/null | awk '$1 == "graphifyy" { print $2 }')"
-if [ "$installed" != "v$pin" ]; then
-  uv tool install --quiet --force "graphifyy[$extras]==$pin" >&2
+# Install Graphify (newest release at least 7 days old) only when missing; cloud-setup.sh upgrades it each session.
+if ! uv tool list 2>/dev/null | grep -q '^graphifyy '; then
+  uv tool install --quiet --exclude-newer "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" "graphifyy[all]" >&2
 fi
 export PATH="$(uv tool dir --bin):$PATH"
 
