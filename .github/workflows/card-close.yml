@@ -1,0 +1,37 @@
+name: Card close
+
+# A merged PR closes the ops card in its `Card:` line, or comments when the card still has unticked steps
+# (issue-tracking.md rule 5, ops#28). pull_request_target runs on main and never checks out PR code; a merge by
+# Automerge's GITHUB_TOKEN raises no event, so Automerge dispatches this workflow with the PR number.
+on:
+  pull_request_target:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Merged PR number
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  close:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.merged }}
+    # The write token lives in the environment `ops`, whose deployment branches are main only (issue-tracking.md "Label và quyền").
+    environment: ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: node scripts/ci/close-card.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
+          PR_NUMBER: ${{ github.event.inputs.pr || github.event.pull_request.number }}
