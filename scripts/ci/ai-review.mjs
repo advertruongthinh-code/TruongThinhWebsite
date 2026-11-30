@@ -9,7 +9,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { HOT_FILES, declaredTier, tierFloor } from "../docs/agents-rules.mjs";
+import { HOT_FILES, SECRET_TEXT, declaredTier, tierFloor } from "../docs/agents-rules.mjs";
 
 export const VERDICTS = ["đạt", "cần sửa"];
 export const CONTEXT = "ai-review";
@@ -30,11 +30,20 @@ export function prTier(body, numstat) {
   return Math.max(declaredTier(body ?? "") ?? 0, tierFloor(numstat, HOT_FILES));
 }
 
+// Token shapes of the qa:docs secret check, plus any long unbroken base64-like run: the verdict lands in a public comment,
+// so a prompt-injected reviewer must not be able to publish a secret it read.
+const LONG_TOKEN = /[A-Za-z0-9+/=_-]{60,}/;
+export const leaksSecret = (text) => LONG_TOKEN.test(text) || SECRET_TEXT.some(([, re]) => re.test(text));
+const FIELD_MAX = 600;
+
 export function parseVerdict(text) {
   let data;
   try { data = typeof text === "string" ? JSON.parse(text) : text; } catch { return { verdict: "cần sửa", findings: [], error: "the review returned no readable verdict" }; }
   const known = VERDICTS.includes(data?.verdict);
-  return { verdict: known ? data.verdict : "cần sửa", findings: Array.isArray(data?.findings) ? data.findings : [], error: known ? null : "the verdict is missing or unknown" };
+  const findings = (Array.isArray(data?.findings) ? data.findings : []).map((f) => Object.fromEntries(
+    ["severity", "file", "line", "problem", "fix"].map((k) => [k, typeof f?.[k] === "string" ? f[k].slice(0, FIELD_MAX) : f?.[k]])));
+  if (leaksSecret(JSON.stringify(findings))) return { verdict: "cần sửa", findings: [], error: "the review text looked like a secret and was withheld" };
+  return { verdict: known ? data.verdict : "cần sửa", findings, error: known ? null : "the verdict is missing or unknown" };
 }
 
 // PR comment: a hidden marker with the reviewed commit, the verdict, then one line per finding.

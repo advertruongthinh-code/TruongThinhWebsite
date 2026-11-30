@@ -48,9 +48,10 @@ Then job evidence bị bỏ qua và static-release-draft không chờ ảnh
 Owner 2026-11-30 ("PR3h, mở lại Card #3", ops#9, ops#3): PR sẵn sàng của repo này ở tầng 2 trở lên (mức cao hơn giữa
 dòng `Kiểm độc lập` và tầng sàn tính từ file của PR, như `qa-docs`) thì workflow `AI review` (`pull_request_target`,
 file workflow và script lấy từ `main`) chạy ba job. `gate` và `post` chạy `scripts/ci/ai-review.mjs` của `main` chỉ qua
-API, không đụng file của PR. `review` là job duy nhất thấy PR (checkout vào `pr/`, không token trong `.git/config`), chỉ
-có quyền đọc và tool đọc, mở phiên Claude mới (`anthropics/claude-code-action`, model opus) review năm trục cùng spec sở
-hữu file đổi, trả kết luận qua `--json-schema`. `post` comment lên PR và đặt commit status `ai-review` trên commit đầu
+API, không đụng file của PR. `review` là job duy nhất thấy PR (checkout vào `pr/`, không token trong `.git/config`, diff
+ghi sẵn vào `pr-diff.txt`), chỉ có quyền đọc và chỉ đọc được file trong thư mục làm việc (không shell, nên không đọc được
+biến môi trường chứa token), mở phiên Claude mới (`anthropics/claude-code-action`, model opus) review năm trục cùng spec sở
+hữu file đổi, trả kết luận qua `--json-schema`. `post` (giữ tối đa 600 ký tự mỗi trường, bỏ cả kết quả và báo failure nếu có chuỗi giống secret) comment lên PR và đặt commit status `ai-review` trên commit đầu
 của PR: "đạt" là success kèm chữ ký HMAC của commit (khóa `AI_REVIEW_KEY`), còn lại là failure. Tầng dưới 2 thì success
 có chữ ký ngay; commit đã qua không review lại; commit đã failure giữ failure dù sửa mô tả. Secret reviewer
 (`CLAUDE_CODE_OAUTH_TOKEN` hoặc `ANTHROPIC_API_KEY`) và khóa ký nằm trong environment `ops` (chỉ `main`), nên workflow do

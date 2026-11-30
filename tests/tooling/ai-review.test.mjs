@@ -36,6 +36,20 @@ test("a clean verdict passes, a blocking one and anything unreadable do not", ()
   assert.match(parseVerdict(JSON.stringify({})).error, /missing or unknown/);
 });
 
+test("a verdict that quotes something secret-shaped is withheld and fails", () => {
+  // Built at run time so the test file itself holds no token-shaped text.
+  const token = ["sk", "ant", "x".repeat(40)].join("-");
+  const leaked = parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: `env: ${token}` }] });
+  assert.equal(leaked.verdict, "cần sửa");
+  assert.deepEqual(leaked.findings, []);
+  assert.match(leaked.error, /secret/);
+  const long = parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: "A".repeat(80) }] });
+  assert.equal(long.verdict, "cần sửa", "a long unbroken token-like run is withheld");
+  const normal = parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "src/a.js", line: 3, problem: "Tên biến chưa rõ.", fix: "Đổi tên." }] });
+  assert.equal(normal.verdict, "đạt");
+  assert.equal(parseVerdict({ verdict: "đạt", findings: [{ severity: "nhỏ", file: "a", problem: "x ".repeat(500) }] }).findings[0].problem.length, 600);
+});
+
 test("the comment carries the reviewed commit and one line per finding", () => {
   const body = commentBody({ verdict: "cần sửa", findings: [{ severity: "chặn merge", file: "a.js", line: 3, problem: "Sai.", fix: "Sửa." }], error: null }, "abc123");
   assert.match(body, /^<!-- ai-review sha=abc123 verdict=cần sửa -->/);

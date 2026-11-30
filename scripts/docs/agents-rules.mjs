@@ -133,7 +133,7 @@ export function secretFileErrors(files) {
 }
 
 // Token shapes anchored on length so ordinary words (kiosk-posm, --mask-x) never match. The value is never printed.
-const SECRET_TEXT = [
+export const SECRET_TEXT = [
   ['OpenAI-style key', /\bsk-[A-Za-z0-9_-]{20,}/],
   ['AWS key', /\bAKIA[0-9A-Z]{16}\b/],
   ['GitHub token', /\b(ghp|gho|ghs|ghu|ghr)_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}/],
