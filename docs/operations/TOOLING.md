@@ -133,6 +133,12 @@ agent qua `additionalContext`. Thiếu `graphify-out/` hay `.serena/` thì khôn
 2026-11-30: nhắc trước, chặn sau 1 tuần); mỗi lần nhắc ghi `.tmp/hooks/reminders.log` để đếm báo nhầm trước khi
 chuyển sang chặn (ops#9 PR3f). Lỗi khi ghi phiên chỉ bỏ lời nhắc, không chặn tool.
 
+Stop gate `scripts/tooling/stop-gate.mjs` (hook `Stop` trong `.claude/settings.json`; cloud dùng chung file này vì phiên
+chạy trong checkout của repo) đọc tin cuối của agent và bản ghi phiên: emoji, khối thô trên 45 dòng, báo cáo trên
+3200 ký tự, và phiên có sửa source mà chưa gọi reviewer. Cũng chỉ nhắc: owner thấy qua `systemMessage`, mỗi lần ghi
+`reminders.log`; không chạy khi `stop_hook_active` để tránh vòng lặp. Không có luật "báo xong khi chưa review" vì lượt
+thường kết thúc khi reviewer còn chạy nền; gate PR (`Kiểm độc lập`) vẫn là chỗ chặn.
+
 ## Git hook trên app desktop
 
 - App desktop của owner chạy qua provider KIE.ai và đặt `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST` cho shell con; CLI trong hook kế thừa nên báo "Not logged in". Chạy `git commit`/`git push` với `env -u` các biến đó để hook dùng phiên claude.ai của CLI.
