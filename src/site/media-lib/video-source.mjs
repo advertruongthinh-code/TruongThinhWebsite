@@ -1,6 +1,6 @@
 // Video source by quality ladder (video-delivery R3, R4): with Media Source, play `hlsSrc` through hls.js; otherwise play the
 // fixed-rung file. When the network speeds up, replace the already-buffered low-rung part ahead of the playhead.
-const HLS_URL = "/assets/vendor/hls.light-1.7.3.min.js";
+const HLS_URL = "/assets/vendor/hls.light-1.7.4.min.js";
 const players = new Map();
 // undefined: not loaded yet; null: the browser has no Media Source or loading failed.
 let hlsLibrary;

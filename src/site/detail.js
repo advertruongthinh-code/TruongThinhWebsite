@@ -30,8 +30,8 @@
   const ADVERTISING_DEPENDENCY_TIMEOUT = 4_000;
 
   const ADVERTISING_DEPENDENCIES = [
-    { name: "GSAP 3.15.0", source: "/assets/vendor/gsap-3.15.0.min.js", ready: () => window.gsap?.version === "3.15.0", optional: true },
-    { name: "SplitText 3.15.0", source: "/assets/vendor/SplitText-3.15.0.min.js", ready: () => typeof window.SplitText === "function", optional: true },
+    { name: "GSAP 3.15.1", source: "/assets/vendor/gsap-3.15.1.min.js", ready: () => window.gsap?.version === "3.15.1", optional: true },
+    { name: "SplitText 3.15.1", source: "/assets/vendor/SplitText-3.15.1.min.js", ready: () => typeof window.SplitText === "function", optional: true },
     { name: "LazySizes 5.3.2", source: "/assets/vendor/lazysizes-5.3.2.min.js", ready: () => Boolean(window.lazySizes?.loader) },
   ];
 
@@ -139,7 +139,7 @@
   const ensureAdvertisingCarouselStyle = () => {
     if (advertisingCarouselStylePromise) return advertisingCarouselStylePromise;
     advertisingCarouselStylePromise = new Promise((resolve, reject) => {
-      const source = "/assets/vendor/swiper-14.2.0/swiper.css";
+      const source = "/assets/vendor/swiper-14.4.0/swiper.css";
       let timer;
       let link = document.querySelector(`link[data-tt-advertising-carousel-style="${source}"]`);
       if (link?.sheet) {
@@ -185,10 +185,10 @@
     if (advertisingCarouselModulesPromise) return advertisingCarouselModulesPromise;
     advertisingCarouselModulesPromise = Promise.all([
       ensureAdvertisingCarouselStyle(),
-      import("/assets/vendor/swiper-14.2.0/swiper.mjs"),
-      import("/assets/vendor/swiper-14.2.0/modules/mousewheel.mjs"),
-      import("/assets/vendor/swiper-14.2.0/modules/pagination.mjs"),
-      import("/assets/vendor/swiper-14.2.0/modules/a11y.mjs"),
+      import("/assets/vendor/swiper-14.4.0/swiper.mjs"),
+      import("/assets/vendor/swiper-14.4.0/modules/mousewheel.mjs"),
+      import("/assets/vendor/swiper-14.4.0/modules/pagination.mjs"),
+      import("/assets/vendor/swiper-14.4.0/modules/a11y.mjs"),
     ]).then(([, { default: Swiper }, { default: Mousewheel }, { default: Pagination }, { default: A11y }]) => ({
       A11y,
       Mousewheel,

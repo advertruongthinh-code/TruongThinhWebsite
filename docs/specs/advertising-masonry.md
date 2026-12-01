@@ -203,7 +203,7 @@ Then hero không chạy lại, container giữ nguyên
 
 ### R10. Phụ thuộc, lỗi và không JavaScript
 
-`detail.js` nạp tuần tự GSAP 3.15.0, SplitText 3.15.0 (tùy chọn: thiếu thì chỉ cảnh báo), LazySizes
+`detail.js` nạp tuần tự GSAP 3.15.1, SplitText 3.15.1 (tùy chọn: thiếu thì chỉ cảnh báo), LazySizes
 5.3.2 (bắt buộc), mỗi file chờ tối đa 4s, script có sẵn mà lỗi thì nạp lại một lần, rồi import `masonry/runtime.mjs`.
 Runtime kiểm artifact (`layoutAlgorithmVersion` bằng `masonry-grid-v18`, nhóm không rỗng, card hợp lệ); không còn thư viện Masonry ([xếp trực tiếp R7](masonry-live-layout.md#r7-trượt-tới-tọa-độ-đã-tính)).
 Tải trực tiếp mà lỗi: masonry bị dọn và ẩn, container có `data-masonry-fallback="failed"`, html có
