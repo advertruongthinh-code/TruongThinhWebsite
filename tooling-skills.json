@@ -16,8 +16,8 @@
   },
   "pbakaus/impeccable": {
     "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "f203ac0b2912b3ae147bc1a6a2c82ddb940d2e3e",
-    "candidate_seen": "2026-12-01"
+    "candidate": "71af978006b342555176b8c2898ba1ce447b1ff0",
+    "candidate_seen": "2026-12-02"
   },
   "dietrichgebert/ponytail": {
     "adopted": "16352ac229eb08a9598dcae48fe9f2b342567d86",
@@ -26,12 +26,12 @@
   },
   "vercel-labs/skills": {
     "adopted": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
-    "candidate": "6de9f49a6025650df82d05dabae7a0a5c3f254ad",
-    "candidate_seen": "2026-12-01"
+    "candidate": "e097e34892e30a76539f93a228a84a321321c2f7",
+    "candidate_seen": "2026-12-02"
   },
   "google/elephant-goldfish-model": {
     "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "d306fb1fe813115d2ee5da11abb3fc949f4962ee",
-    "candidate_seen": "2026-12-01"
+    "candidate": "660bd44fa01a479bf8ae80856f6980e5a29c0e00",
+    "candidate_seen": "2026-12-02"
   }
 }
