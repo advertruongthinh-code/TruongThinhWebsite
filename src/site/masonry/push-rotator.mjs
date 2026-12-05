@@ -9,8 +9,8 @@ const covered = () => document.querySelector("dialog[open]") !== null;
 // Horizontal push: new content enters from the direction side, old content recedes 35% and fades 0.4.
 // The card and primary media strips reuse the PUSH_TIMING timing, with no recede and no fade (media-card R3, owner 2026-10-19).
 export const PUSH_TIMING = { duration: 900, easing: EASE.push, fill: "forwards" };
-// A turn animation with this id jumps to its end when the cluster pauses instead of holding a half state (home News text: a paused
-// turn must not leave a cell with a cover and no text).
+// A turn animation with this id jumps to its end when the cluster pauses instead of holding a half state (home News: a paused turn
+// must not leave a cell with one post's cover and another post's text, or none).
 export const FINISH_ON_PAUSE = "finish-on-pause";
 // property "translate" moves the element without replacing a transform it already has (home News covers keep their hover zoom).
 export function pushSlide(incoming, outgoing, direction = 1, property = "transform") {

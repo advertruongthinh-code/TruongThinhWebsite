@@ -53,20 +53,22 @@ const setIdle = (post, idle) => {
   post.inert = idle;
 };
 
-// The animations of one turn (motion B); fill backwards only on the new text, so a cancelled turn leaves it fully shown, and the text
-// finishes rather than pauses when the block pauses, so a paused cell always has its text.
+// The animations of one turn (motion B); fill backwards only on the new text, so a cancelled turn leaves it fully shown. A block pause
+// finishes the whole turn rather than holding it, so a paused cell shows one post, its cover with its own text.
 const turnAnimations = (incoming, shown) => {
   const cover = post => post?.querySelector(".home-news__media img");
   const { animation, pushOut } = pushSlide(cover(incoming), cover(shown), 1, "translate");
   const out = shown?.querySelector(".home-news__text").animate(
     [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: `0 ${-LIFT}px` }],
-    { duration: DUR.base, easing: EASE.standard, fill: "forwards", id: FINISH_ON_PAUSE },
+    { duration: DUR.base, easing: EASE.standard, fill: "forwards" },
   );
   const rise = [...incoming.querySelectorAll(".home-news__group, .home-news__title")].map((line, index) => line.animate(
     [{ opacity: 0, translate: `0 ${RISE}px` }, { opacity: 1, translate: "0 0" }],
-    { duration: DUR.hover, easing: EASE.standard, delay: PUSH_TIMING.duration + TITLE_DELAY * index, fill: "backwards", id: FINISH_ON_PAUSE },
+    { duration: DUR.hover, easing: EASE.standard, delay: PUSH_TIMING.duration + TITLE_DELAY * index, fill: "backwards" },
   ));
-  return [animation, pushOut, out, ...rise].filter(Boolean);
+  const all = [animation, pushOut, out, ...rise].filter(Boolean);
+  all.forEach((turn) => { turn.id = FINISH_ON_PAUSE; });
+  return all;
 };
 
 export function mountHomeNews(section, signal) {

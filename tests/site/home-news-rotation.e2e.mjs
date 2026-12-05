@@ -115,9 +115,9 @@ try {
     }
   }
 
-  // A whole-block pause in the middle of a turn (hero pause button, menu, tab hidden, block off screen): the text jumps to its end so
-  // the cell never holds a cover with no text, and resuming never replays a part of the turn that had already finished.
-  for (const [pauseAt, check] of [[500, "text shown while paused"], [1100, "no replay after resume"]]) {
+  // A whole-block pause in the middle of a turn (hero pause button, menu, tab hidden, block off screen): the turn jumps to its end so
+  // the cell never holds a cover with no text or another post's text, and resuming never replays a part that had already finished.
+  for (const [pauseAt, check] of [[150, "whole turn shown while paused early"], [500, "text shown while paused"], [1100, "no replay after resume"]]) {
     const { context, page } = await openPage(browser, VIEWPORTS.desktop);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
@@ -149,6 +149,8 @@ try {
         }).observe(cell, { childList: true });
       }), pauseAt);
       assert.ok(paused.title > 0.99, `${check}: paused at ${pauseAt}ms, title opacity ${paused.title}`);
+      // The cell never pairs one post's cover with another post's text: a pause ends the whole turn on the new post.
+      assert.ok(Math.abs(paused.image) < 1, `${check}: paused at ${pauseAt}ms, the new cover is in place (offset ${paused.image})`);
       if (pauseAt > 900) {
         assert.ok(log.every(({ image }) => Math.abs(image) < 1), `${check}: the cover stays in place: ${JSON.stringify(log.find(({ image }) => Math.abs(image) >= 1))}`);
         assert.ok(log.every(({ title }) => title > 0.99), `${check}: the title stays shown`);
