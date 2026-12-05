@@ -21,7 +21,7 @@
 
 ## Sổ việc trên card
 
-Card tầng 2 và issue Plan tổng của tầng 3. Thân issue: **Mục tiêu** (một dòng), **Spec/Nguồn** (link Git);
+Card tầng 2 và issue Plan tổng của tầng 3. Thân issue: **Mục tiêu**, **Spec/Nguồn** (link Git);
 heading `## Plan` rồi mỗi bước một ô `- [ ]` (tầng 3: mỗi bước khớp một sub-issue của issue này), dòng `Plan đã duyệt: <link tin owner>`;
 Plan tổng thêm gate owner, thứ tự phụ thuộc và việc owner cần làm ở cuối. Owner duyệt plan thì thread viết plan tạo sổ việc ngay trong lượt đó, không chờ PR; mỗi PR merge thì tick bước của mình. `qa:docs` đọc issue và chặn PR thiếu sổ việc ([docs-system R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được));
 `## Quyết định` quyết định owner kèm ngày; `## Ghi chú` số đo, link phụ. Owner giao thêm thì thêm bước trước khi làm;
