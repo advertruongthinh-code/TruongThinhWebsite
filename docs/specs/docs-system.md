@@ -12,6 +12,7 @@ tests:
   - tests/tooling/docs-malformed-link.test.mjs
   - tests/tooling/docs-sync-local.test.mjs
   - tests/tooling/agents-rules.test.mjs
+  - tests/tooling/docs-budget.test.mjs
 ---
 
 # Hệ thống tài liệu gọn, spec sống theo code
@@ -125,8 +126,7 @@ Không có mục lịch sử, delta, correction hay evidence có ngày; Git log 
 ```gherkin
 Given một spec trong docs/specs/
 When owner đọc file
-Then file dài tối đa 300 dòng
-And mọi câu mô tả hành vi khớp source hiện tại hoặc nằm trong "Gate còn mở"
+Then mọi câu mô tả hành vi khớp source hiện tại hoặc nằm trong "Gate còn mở"
 ```
 
 ### R3. Spec được viết lại từ code
@@ -144,7 +144,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | ownership | File Git quản lý trong `src/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
 | card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue repo ops>` hoặc `Card: chờ tạo` ([theo dõi việc](../operations/issue-tracking.md#rule)) |
-| budget | Spec quá 300 dòng, `index.md` quá 80 dòng; file agent nạp theo trigger quá ngân sách byte (R9) |
+| budget | `index.md` quá 80 dòng (spec không giới hạn dòng, owner 2026-12-06); file agent nạp theo trigger quá ngân sách byte (R9) |
 | links | Link Markdown nội bộ hoặc anchor gãy |
 
 ```gherkin
@@ -158,7 +158,7 @@ Then check sync fail và nêu tên spec cần cập nhật
 Spec tham gia ownership và sync qua danh sách glob `source:` trong frontmatter;
 `_template.md` không tham gia. Ownership chỉ quét `src/site/`; source ngoài đó
 (như `src/worker/` của `cms.md`) khai `source:` để sync áp dụng. Sync chạy trong workflow `docs.yml` trên mọi PR,
-kể cả khi chỉ sửa mô tả PR; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
+kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
 đọc bản mới. Chạy ở máy agent (không có `DOCS_BASE`, không có `CI`), sync so với `origin/main` và đọc commit message
 trên branch, nên agent thấy spec nào cần sửa hoặc miễn trước khi push, không phải sau khi PR đỏ; `pnpm qa:suite --changed`
 chạy check này trước ([ci-test-suites R6](ci-test-suites.md#r6-chạy-local-cùng-lệnh-với-ci)). Dòng miễn trong commit
@@ -222,6 +222,8 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | card claim | Có secret `OPS_TOKEN_READ`: issue mở mà thiếu label `status:in-progress`, hoặc thân issue thiếu dòng `Agent:`. Thiếu secret hoặc đọc issue lỗi: chỉ cảnh báo |
 | tier line | PR chạm `src/site`, `src/search`, CMS, task dài, hoặc card có label `tier:` từ 1, mà không có dòng `Kiểm độc lập: tầng N`; hoặc N thấp hơn tầng sàn của diff hay label `tier:` (owner 2026-11-23) |
 | card plan | Tầng từ 2: card thiếu heading `Plan` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
+
+`OWNER_REVIEW` cùng file là danh sách đường dẫn PR cần owner duyệt; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ## Ranh giới
 

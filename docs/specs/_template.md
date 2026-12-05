@@ -10,8 +10,7 @@ updated: YYYY-MM-DD
 
 # <Tên capability>
 
-<!-- Mẫu theo docs/specs/docs-system.md R2. Tối đa 300 dòng; dài hơn thì tách
-capability. Viết từ source và test hiện tại. Không ghi lịch sử, delta hay
+<!-- Mẫu theo docs/specs/docs-system.md R2. Viết từ source và test hiện tại. Không ghi lịch sử, delta hay
 evidence có ngày: Git log và mô tả PR giữ. status: live | planned | dormant. -->
 
 ## Mục đích
