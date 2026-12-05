@@ -6,7 +6,8 @@
 # Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an Actions event policy allows it
 # (static-release R10); without that policy this workflow does not run and no PR gets hold from it.
 name: Owner gate
-run-name: "Owner gate #${{ github.event.pull_request.number }}"
+# Automerge (static-release R10) trusts only a successful run whose run-name names the PR's current base and head.
+run-name: "Owner gate #${{ github.event.pull_request.number }} ${{ github.event.pull_request.base.ref }} ${{ github.event.pull_request.head.sha }}"
 on:
   pull_request_target:
     types: [opened, reopened, synchronize, ready_for_review, edited]
