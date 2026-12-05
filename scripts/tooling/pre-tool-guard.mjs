@@ -20,7 +20,8 @@ export function verdict(payload) {
   // Codex exec_command sends `cmd` as an argv array or a string.
   const cmd = Array.isArray(input.cmd) ? input.cmd.join(' ') : input.cmd;
   const command = String(input.command || input.CommandLine || cmd || '');
-  const paths = [input.file_path, input.path, input.notebook_path, input.relative_path].filter(Boolean).map(String);
+  // Antigravity's file tools name the argument `Path`.
+  const paths = [input.file_path, input.path, input.Path, input.notebook_path, input.relative_path].filter(Boolean).map(String);
   const hit = COMMAND_RULES.find(([re]) => re.test(command));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
   if (paths.some((p) => SECRET_FILE.test(p))) return 'Blocked: secret files are never read by agents. Ask the owner if this is really needed.';
