@@ -1,4 +1,4 @@
-// TOOLING.md "Hook phiên" (owner 2026-11-30, Mức 4): the Stop gate reminds about emoji, long raw logs, long reports and
+// TOOLING.md "Hook phiên" (owner 2026-11-30, Mức 4): the Stop gate reminds about emoji, long reports and
 // source edits without an independent reviewer; for now it only warns and never stops a turn from ending.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -6,27 +6,28 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from "nod
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
-import { LIMITS, longestFence, stopNotes } from "../../scripts/tooling/stop-gate.mjs";
+import { fences, LIMITS, stopNotes } from "../../scripts/tooling/stop-gate.mjs";
 
 // A dingbat check mark, built from its code point so the file itself has no emoji.
 const CHECK = String.fromCodePoint(0x2714);
-const fence = (n) => ["```", ...Array.from({ length: n }, (_, i) => `line ${i}`), "```"].join("\n");
 
 test("a plain short reply passes", () => {
   assert.deepEqual(stopNotes("Đã xong. Bước tiếp theo: merge PR."), []);
   assert.deepEqual(stopNotes(undefined), []);
 });
 
-test("emoji, a long raw block and a long report each get a reminder", () => {
+test("emoji and a long report each get a reminder", () => {
   assert.match(stopNotes("Xong \u{2705}")[0], /emoji/);
-  assert.equal(stopNotes(fence(LIMITS.logLines)).length, 0, "exactly the limit passes");
-  assert.match(stopNotes(fence(LIMITS.logLines + 1))[0], /46 lines/);
   assert.match(stopNotes("x".repeat(LIMITS.reportChars + 1))[0], /3201 characters/);
 });
 
-test("an unclosed fence counts to the end", () => {
-  assert.equal(longestFence(`a\n\`\`\`\n${"x\n".repeat(50)}`), 51);
-  assert.equal(longestFence("~~~\na\n~~~\n```\nb\nc\n```"), 2);
+test("a raw block has no line limit (owner 2026-12-06)", () => {
+  assert.deepEqual(stopNotes(["```", ...Array(200).fill("x"), "```"].join("\n")), []);
+});
+
+test("an unclosed fence runs to the end", () => {
+  assert.deepEqual(fences("a\n```\nx\ny"), [{ start: 1, end: 4 }]);
+  assert.deepEqual(fences("~~~\na\n~~~\n```\nb\nc\n```"), [{ start: 0, end: 2 }, { start: 3, end: 6 }]);
 });
 
 test("unreviewed source edits get one reminder; edits after a review get a new one", () => {
@@ -40,8 +41,8 @@ test("unreviewed source edits get one reminder; edits after a review get a new o
 test("check marks inside quoted output are not emoji; nested fences close on their own marker", () => {
   assert.deepEqual(stopNotes(`Kết quả:\n\`\`\`\n${CHECK} test a\n\`\`\``), []);
   assert.match(stopNotes(`Xong ${CHECK}`)[0], /emoji/, "the same mark in prose still counts");
-  assert.equal(longestFence("````\n```\ninner\n```\nafter\n````"), 4);
-  assert.equal(longestFence("```\n~~~\nx\n```"), 2);
+  assert.deepEqual(fences("````\n```\ninner\n```\nafter\n````"), [{ start: 0, end: 5 }]);
+  assert.deepEqual(fences("```\n~~~\nx\n```"), [{ start: 0, end: 3 }]);
 });
 
 test("the hook warns through systemMessage, logs, and stays silent while a stop hook is continuing", (t) => {
