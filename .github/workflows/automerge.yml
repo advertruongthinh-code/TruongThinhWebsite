@@ -1,10 +1,12 @@
 name: Automerge
 
-# Auto-merge a PR when CI and Docs are both green, no agent needed. On by default; hold a PR back with
-# draft or the `hold` label. Reads metadata only, never checks out PR code.
+# Auto-merge a PR when CI and Docs are both green and Owner gate has run on its head, no agent needed (static-release R10).
+# On by default; hold a PR back with draft or the `hold` label. Reads metadata only, never checks out PR code.
+# Owner gate runs as pull_request_target, so its workflow_run has no pull_requests: the PR number comes from its run-name.
+# A PR from a fork is never merged here.
 on:
   workflow_run:
-    workflows: [CI, Docs]
+    workflows: [CI, Docs, Owner gate]
     types: [completed]
 
 permissions:
@@ -17,7 +19,7 @@ jobs:
   merge:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_target') &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -26,20 +28,51 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const sha = context.payload.workflow_run.head_sha;
+            const run = context.payload.workflow_run;
+            let numbers;
+            if (run.event === 'pull_request_target') {
+              // run-name of owner-gate.yml on main; the PR title is never part of it.
+              const match = /^Owner gate #(\d+)$/.exec(run.display_title ?? '');
+              if (!match) {
+                core.info(`Run "${run.display_title}" names no PR, nothing to do.`);
+                return;
+              }
+              numbers = [Number(match[1])];
+            } else {
+              numbers = run.pull_requests.map((pull) => pull.number);
+            }
             const required = ['static-release', 'qa-docs'];
-            for (const { number } of context.payload.workflow_run.pull_requests) {
+            for (const number of numbers) {
               const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
-              if (pr.state !== 'open' || pr.draft || pr.head.sha !== sha) continue;
+              if (pr.head.repo?.full_name !== `${owner}/${repo}`) {
+                core.info(`PR #${number}: from a fork, never merged automatically.`);
+                continue;
+              }
+              const sha = pr.head.sha;
+              if (pr.state !== 'open' || pr.draft) continue;
+              if (run.event === 'pull_request' && run.head_sha !== sha) continue;
               if (pr.labels.some((label) => label.name === 'hold')) {
                 core.info(`PR #${number}: hold label, leaving it open.`);
                 continue;
               }
               const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: sha });
               const green = required.every((name) =>
-                runs.some((run) => run.name === name && run.conclusion === 'success'));
+                runs.some((check) => check.name === name && check.conclusion === 'success'));
               if (!green) {
                 core.info(`PR #${number}: required checks not green yet (${required.join(', ')}).`);
+                continue;
+              }
+              // Owner gate writes the owner-gate status, but any workflow with statuses: write could write that context too.
+              // Trust only a pull_request_target run of main's owner-gate.yml for this PR on this head; any successful run
+              // counts, since a body edit adds a skipped run on the same head.
+              const gateRuns = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner, repo, workflow_id: 'owner-gate.yml', event: 'pull_request_target', head_sha: sha, per_page: 100,
+              });
+              const gated = gateRuns.some((gate) => gate.event === 'pull_request_target' && gate.head_sha === sha
+                && gate.path === '.github/workflows/owner-gate.yml' && gate.display_title === `Owner gate #${number}`
+                && gate.conclusion === 'success');
+              if (!gated) {
+                core.info(`PR #${number}: no successful Owner gate run on ${sha} yet.`);
                 continue;
               }
               // The ruleset returns 405 "Required status check ... is expected" when a check has just turned green (re-run) but has not
