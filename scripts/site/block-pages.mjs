@@ -144,8 +144,9 @@ const newsCard = (post, variant = "") => {
 };
 
 // Home News strip (news R4, owner 2026-11-11: News only on the home page, like espaciohomedesign.com/en right under the hero):
-// the 3 newest posts in 3 columns of teasers (group, title, "Read more" on hover).
-// Every post of the home set is a link in the HTML, newest first; CSS shows the first 3 until home-news.mjs takes over (news R4).
+// 3 cells of teasers (group, title, "Read more" on hover) over the whole home set.
+// Every post of the home set is a link in the HTML, dealt newest first into 3 cells (post i in cell i % 3). The first post of each cell shows;
+// the others are idle, stacked in the same grid area, so every cell is as tall as the tallest post without JavaScript (news R4).
 export const renderHomeNews = (news) => {
   const posts = homeNewsSet(news);
   if (!posts.length) return "";
@@ -153,7 +154,11 @@ export const renderHomeNews = (news) => {
     '<section class="home-news section-gap" aria-labelledby="home-news-title" data-header-tone="ink">',
     '  <h2 class="sr-only" id="home-news-title" data-en="News">Tin tức</h2>',
     '  <div class="home-news__grid">',
-    ...posts.map((post) => newsTeaser(post)),
+    ...[0, 1, 2].flatMap((cell) => [
+      '  <div class="home-news__cell">',
+      ...posts.filter((_, index) => index % 3 === cell).map((post, round) => newsTeaser(post, { idle: round > 0 })),
+      "  </div>",
+    ]),
     "  </div>",
     "</section>",
   ].join("\n");

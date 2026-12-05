@@ -23,7 +23,7 @@ try {
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
-      const items = await page.$$eval(".home-news__item:not([hidden])", (links) => links.map((link) => {
+      const items = await page.$$eval(".home-news__item:not([data-idle])", (links) => links.map((link) => {
         const box = link.getBoundingClientRect();
         return [Math.round(box.left), Math.round(box.width)];
       }));

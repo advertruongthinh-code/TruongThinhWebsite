@@ -8234,7 +8234,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .home-news__media {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   /* Cover at least 1 : 1.618 (owner 2026-11-22), stretched by a taller text block. aspect-ratio, not a ::before spacer: the loading
      sweep takes the frame's ::before (style.css media-frame) and made the spacer absolute, so the box grew when the image settled. */
   aspect-ratio: 1 / 1.618;
@@ -8296,12 +8296,11 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   transition-duration: var(--dur-hover);
 }
 
-/* Home News rotation (news R4): the build writes the whole home set; without home-news.mjs only the first 3 show. With it, each of the
-   3 cells stacks its shown post and the incoming one in one grid area; the cell clips only while a push runs so the focus ring is not cut
-   when resting, and the incoming post is opaque so the two titles never overlap. Scoped to .home-news: "Tin khác" shares the grid. */
-.home-news > .home-news__grid:not([data-rotator]) > .home-news__item:nth-child(n + 4),
-.home-news .home-news__item[hidden] {
-  display: none;
+/* Home News rotation (news R4, owner 2026-12-01): the build deals the whole home set into 3 cells; in each cell the shown post and the idle
+   ones share one grid area, idle ones hidden but keeping their place, and every row is 1fr, so every cell is as tall as the tallest post
+   of the set at every width from the first frame, with or without home-news.mjs. Scoped to .home-news: "Tin khác" shares the grid. */
+.home-news > .home-news__grid {
+  grid-auto-rows: 1fr;
 }
 
 .home-news__cell {
@@ -8312,12 +8311,18 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   grid-area: 1 / 1;
 }
 
-.home-news__cell.is-pushing {
-  overflow: clip;
+.home-news .home-news__item[data-idle] {
+  visibility: hidden;
 }
 
-.home-news__cell.is-pushing > .home-news__item:last-child {
-  background-color: var(--paper);
+/* A lazy image under visibility: hidden still loads in the viewport; the cover of an idle post loads only when the rotator readies it.
+   Its frame runs no loading sweep either: nobody sees it, and the viewport observer ignores visibility so nothing would stop it. */
+.home-news .home-news__item[data-idle] .home-news__media img {
+  display: none;
+}
+
+.media-gate .home-news .home-news__item[data-idle] .media-frame::before {
+  content: none;
 }
 
 /* A rotated-in cover was decoded before the push; the media gate fade would replay when it is shown. */
