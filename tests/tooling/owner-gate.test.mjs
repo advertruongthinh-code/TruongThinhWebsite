@@ -1,0 +1,110 @@
+// static-release R10: the Owner gate workflow runs scripts/ci/owner-gate.mjs from main. It labels a PR that touches an
+// OWNER_REVIEW path with hold and always writes the owner-gate status. The script runs as a child process against a local
+// mock of the GitHub API; the tests assert the requests made.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const HEAD = "0123456789abcdef0123456789abcdef01234567";
+
+async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200 } = {}) {
+  const seen = [];
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    seen.push({ method: req.method, url: req.url, body: body ? JSON.parse(body) : null });
+    const url = new URL(req.url, "http://x");
+    let route = null;
+    if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7") {
+      route = [200, { number: 7, user: { login: "someone" }, labels: [], head: { sha: HEAD }, ...pr }];
+    } else if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7/files") {
+      route = filesStatus === 200 ? [200, pages[Number(url.searchParams.get("page")) - 1] ?? []] : [filesStatus, { message: "boom" }];
+    } else if (req.method === "POST" && url.pathname === "/repos/o/r/issues/7/labels") {
+      route = [200, [{ name: "hold" }]];
+    } else if (req.method === "POST" && url.pathname === `/repos/o/r/statuses/${HEAD}`) {
+      route = [201, {}];
+    }
+    res.writeHead(route ? route[0] : 404, { "content-type": "application/json" });
+    res.end(JSON.stringify(route ? route[1] : { message: "not mocked" }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../../scripts/ci/owner-gate.mjs", import.meta.url))], {
+    env: { ...process.env, GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", PR_NUMBER: "7" },
+    timeout: 10000,
+  });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.on("data", (d) => { stdout += d; });
+  child.stderr.on("data", (d) => { stderr += d; });
+  const status = await new Promise((resolve) => child.on("close", resolve));
+  // A script that never reached the API (missing file, main-module check failing on Windows) must not pass silently.
+  assert.ok(seen.length, `owner-gate.mjs made no request: ${stderr}`);
+  const labels = seen.filter((r) => r.method === "POST" && r.url === "/repos/o/r/issues/7/labels");
+  const statuses = seen.filter((r) => r.method === "POST" && r.url === `/repos/o/r/statuses/${HEAD}`);
+  return { status, stdout, stderr, seen, labels, statuses };
+}
+
+const file = (filename, extra = {}) => ({ filename, status: "modified", ...extra });
+
+function assertSuccess(statuses) {
+  assert.equal(statuses.length, 1, "one owner-gate status");
+  assert.equal(statuses[0].body.state, "success");
+  assert.equal(statuses[0].body.context, "owner-gate");
+  assert.ok(statuses[0].body.description.length <= 140, "status description fits GitHub's 140 characters");
+}
+
+test("a PR that changes src/ without hold gets hold and a success status", async (t) => {
+  const { status, stdout, labels, statuses } = await runGate(t, { pages: [[file("src/site/a.js")]] });
+  assert.equal(status, 0);
+  assert.equal(labels.length, 1);
+  assert.deepEqual(labels[0].body, { labels: ["hold"] });
+  assertSuccess(statuses);
+  assert.doesNotMatch(stdout, /src\/site\/a\.js/, "the log carries counts, not file names");
+});
+
+test("a PR that only changes a spec gets no label and a success status", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pages: [[file("docs/specs/x.md")]] });
+  assert.equal(status, 0);
+  assert.equal(labels.length, 0);
+  assertSuccess(statuses);
+});
+
+test("a PR that already has hold gets no second label", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "hold" }] }, pages: [[file("src/site/a.js")]] });
+  assert.equal(status, 0);
+  assert.equal(labels.length, 0);
+  assertSuccess(statuses);
+});
+
+test("a Dependabot PR is not read file by file: dependabot.yml gives it hold", async (t) => {
+  const { status, seen, labels, statuses } = await runGate(t, { pr: { user: { login: "dependabot[bot]" } }, pages: [[file("package.json")]] });
+  assert.equal(status, 0);
+  assert.ok(!seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files")), "no /files request");
+  assert.equal(labels.length, 0);
+  assertSuccess(statuses);
+});
+
+test("a rename out of src/ counts its previous path", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pages: [[file("docs/old.js", { status: "renamed", previous_filename: "src/site/old.js" })]] });
+  assert.equal(status, 0);
+  assert.equal(labels.length, 1);
+  assertSuccess(statuses);
+});
+
+test("files on the second page count", async (t) => {
+  const first = Array.from({ length: 100 }, (_, i) => file(`docs/specs/s${i}.md`));
+  const { status, seen, labels, statuses } = await runGate(t, { pages: [first, [file(".github/x.yml")]] });
+  assert.equal(status, 0);
+  assert.ok(seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files") && new URL(r.url, "http://x").searchParams.get("page") === "2"), "page 2 requested");
+  assert.equal(labels.length, 1);
+  assertSuccess(statuses);
+});
+
+test("an API error fails the job and writes no status", async (t) => {
+  const { status, statuses } = await runGate(t, { filesStatus: 500 });
+  assert.notEqual(status, 0);
+  assert.equal(statuses.length, 0);
+});

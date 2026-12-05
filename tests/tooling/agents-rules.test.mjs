@@ -1,7 +1,7 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -240,4 +240,23 @@ test("emoji in the PR description fails, dingbats included", () => {
   const robot = String.fromCodePoint(0x1F916);
   assert.equal(bodyEmojiErrors(`Card: x\n\n${robot} Generated with [Claude Code](https://claude.com/claude-code)`).length, 1);
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
+});
+
+// Owner gate (static-release R10): paths a PR touches that wait for the owner. Reading C of plan Q5 (owner 2026-12-06):
+// app source, build and CMS scripts, workflows, checks, hooks, rules and dependencies; not tests/.
+test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests alone", () => {
+  const match = [
+    "src/site/motion.js", "src/worker/auth.mjs", "design-system/components/Hero/README.md", ".github/workflows/ci.yml",
+    ".github/dependabot.yml", "scripts/docs/agents-rules.mjs", "scripts/docs/check-docs.mjs", "scripts/ci/suites.mjs",
+    "scripts/ci/owner-gate.mjs", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml", ".npmrc", ".pnpmfile.cjs",
+    "patches/playwright-core@1.64.1.patch", "wrangler.toml", "AGENTS.md", "docs/operations/agent-rule-plan-review.md",
+    ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/setup.mjs",
+    "scripts/tooling/cloud-setup.sh", "scripts/site/lib.mjs", "scripts/cms/build-admin.mjs",
+  ];
+  const skip = [
+    "docs/specs/cms.md", "docs/reference/claude-routing-benchmarks.md", "design-system/README.md", "scripts/tooling/qa-shots.mjs",
+    "research/reference-site/x.md", "README.md", "src.md", "docs/.npmrc", "tests/tooling/agents-rules.test.mjs",
+  ];
+  assert.deepEqual(match.filter((f) => !OWNER_REVIEW.test(f)), []);
+  assert.deepEqual(skip.filter((f) => OWNER_REVIEW.test(f)), []);
 });
