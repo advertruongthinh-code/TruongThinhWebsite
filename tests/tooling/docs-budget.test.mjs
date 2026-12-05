@@ -1,0 +1,32 @@
+// docs-system.md R4, R9: specs have no line limit (owner 2026-12-06); docs/index.md keeps its 80 lines and the files an agent
+// loads on trigger keep their byte budgets.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+test("docs gate lets a long spec pass and still fails index.md and byte budgets", (t) => {
+  const temporary = fileURLToPath(new URL("../../.tmp/", import.meta.url));
+  mkdirSync(temporary, { recursive: true });
+  const root = mkdtempSync(join(temporary, "tt-docs-budget-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q", root]);
+  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
+  writeFileSync(join(root, "docs/specs/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
+  writeFileSync(join(root, "docs/index.md"), "line\n".repeat(81));
+  writeFileSync(join(root, "AGENTS.md"), `${"a".repeat(15001)}\n`);
+  execFileSync("git", ["add", "docs", "AGENTS.md"], { cwd: root });
+  writeFileSync(join(root, "design-system/tokens.json"), "{}");
+  writeFileSync(join(root, "src/site/style.css"), ":root {\n\n}\n");
+  writeFileSync(join(root, "src/site/detail.css"), "");
+  for (const script of ["build-design-system.mjs", "build-design-md.mjs"]) writeFileSync(join(root, "scripts/docs", script), "");
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], {
+    cwd: root, encoding: "utf8", env: { ...process.env, DOCS_BASE: "" },
+  });
+  assert.doesNotMatch(result.stderr, /long\.md: \d+ lines/, "a spec has no line limit");
+  assert.match(result.stderr, /docs\/index\.md: 81 lines, over the 80 limit/);
+  assert.match(result.stderr, /AGENTS\.md: 15002 bytes, over the 15000 limit/);
+  assert.equal(result.status, 1);
+});
