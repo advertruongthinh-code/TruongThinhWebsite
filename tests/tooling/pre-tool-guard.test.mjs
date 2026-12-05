@@ -162,6 +162,23 @@ test("every agent host calls the same guard", async (t) => {
   assert.equal(existsSync(join(root, ".tmp")), false, "Codex keeps no session record");
 });
 
+// TOOLING.md "Ownership", the Antigravity probe: the hook starts in `.agents/` and fails open.
+test("Antigravity: the hook command starts from .agents/ and the file tools are guarded", async () => {
+  const { readFileSync } = await import("node:fs");
+  const [entry] = JSON.parse(readFileSync(".agents/hooks.json", "utf8"))["truongthinh-secret-guard"].PreToolUse;
+  const script = entry.hooks[0].command.replace(/^node /, "");
+  for (const name of ["run_command", "read_file", "write_file", "edit_file"]) {
+    assert.match(name, new RegExp(`^(${entry.matcher})$`));
+  }
+  const run = (name, args) => spawnSync(process.execPath, [script], { cwd: ".agents", input: JSON.stringify({ toolCall: { name, args } }), encoding: "utf8" });
+  for (const name of ["read_file", "write_file", "edit_file"]) {
+    const result = run(name, { Path: "C:\\repo\\.env" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).decision, "deny", name);
+  }
+  assert.equal(JSON.parse(run("read_file", { Path: "C:\\repo\\.env.example" }).stdout).decision, "allow");
+});
+
 test("session markers: a review covers the edits made before it", async () => {
   const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const state = {};
