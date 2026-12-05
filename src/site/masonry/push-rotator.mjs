@@ -49,6 +49,9 @@ export function mountPushRotator(root, {
   // IntersectionObserver reports after the frame's layout; measuring rects at mount and on every scroll forces layout in the middle of the open-detail task.
   // Without a first entry yet, treat it as hidden: the clock stops until the next frame.
   let offscreenState = true;
+  // The whole cluster holds still: tab hidden, root hidden or off screen, the hero pause (motion-paused), a dialog or the menu open.
+  const blockPaused = () => document.hidden || root.hidden || offscreenState
+    || document.body.classList.contains("motion-paused") || covered();
   const clear = () => {
     pending.forEach(({ incoming, animations, previousClock }, cell) => {
       animations.forEach(animation => animation.cancel());
@@ -60,9 +63,7 @@ export function mountPushRotator(root, {
     clocks.clear();
   };
   const tick = async (cell) => {
-    if (stopped || isReduced() || document.hidden || root.hidden || cellPaused(cell)
-      || offscreenState || pending.has(cell)
-      || document.body.classList.contains("motion-paused") || covered()) return;
+    if (stopped || isReduced() || blockPaused() || cellPaused(cell) || pending.has(cell)) return;
     const shown = current(cell);
     const step = next(cell);
     if (!step) return;
@@ -74,7 +75,8 @@ export function mountPushRotator(root, {
       return;
     }
     if (pending.get(cell) !== state) return;
-    if (stopped || isReduced() || !cell.isConnected || cellPaused(cell)) {
+    // The block may have paused while the next content decoded: drop this turn, the next poll tries again.
+    if (stopped || isReduced() || !cell.isConnected || cellPaused(cell) || blockPaused()) {
       pending.delete(cell); discard(cell, incoming); return;
     }
     place(cell, incoming, shown);
@@ -104,14 +106,14 @@ export function mountPushRotator(root, {
   }, 200);
   const onVisibility = () => {
     if (isReduced() || preference.matches) { clear(); return; }
-    const hidden = offscreenState;
     const sync = (animation, cell, push = false) => {
       // play() on a finished animation restarts it: a turn keeps animations of different lengths, some done while others still run.
       if (!animation || (push && animation.playState === "finished")) return;
-      if (document.hidden || document.body.classList.contains("motion-paused") || covered()
-        || ((pauseCellPush || !push) && cellPaused(cell)) || hidden) {
-        if (push && animation.id === FINISH_ON_PAUSE) animation.finish(); else animation.pause();
-      } else if (animation.playState === "paused") animation.play();
+      const held = cellPaused(cell);
+      // A FINISH_ON_PAUSE turn ends at once when the block or its own cell holds still (home News: a hovered cell shows one whole post).
+      if (push && animation.id === FINISH_ON_PAUSE && (blockPaused() || held)) animation.finish();
+      else if (blockPaused() || ((pauseCellPush || !push) && held)) animation.pause();
+      else if (animation.playState === "paused") animation.play();
     };
     pending.forEach(({ animations }, cell) => animations.forEach(animation => sync(animation, cell, true)));
     clocks.forEach((animation, cell) => sync(animation, cell));

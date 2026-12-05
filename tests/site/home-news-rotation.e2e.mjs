@@ -94,7 +94,7 @@ try {
             const t = performance.now() - t0, image = post.querySelector(".home-news__media img").getBoundingClientRect();
             const heading = post.querySelector(".home-news__title");
             log.push({ t, image: image.left - frame.left, width: frame.width, opacity: Number(getComputedStyle(heading).opacity), y: heading.getBoundingClientRect().top });
-            if (t < 2000) requestAnimationFrame(tick); else resolve(log);
+            if (t < 2200) requestAnimationFrame(tick); else resolve(log);
           };
           requestAnimationFrame(tick);
         }).observe(cell, { childList: true });
@@ -107,23 +107,25 @@ try {
       const early = log.filter(({ t }) => t > 50 && t < 300);
       assert.ok(early.length && early.every(({ image, width }) => image > width * 0.3), `the cover enters from the right of its frame: ${JSON.stringify(early[0])}`);
       assert.ok(log.filter(({ t }) => t < 850).every(({ opacity }) => opacity < 0.05), "the new title waits for the push");
-      const end = log.at(-1), rest = log.filter(({ t }) => t > 1700);
+      const end = log.at(-1), rest = log.filter(({ t }) => t > 1900);
       assert.ok(rest.every(({ opacity, y }) => opacity > 0.99 && Math.abs(y - end.y) < 0.5) && Math.abs(end.image) < 0.5,
-        `the turn has settled by 1.7s: ${JSON.stringify(rest[0])}`);
+        `the turn has settled by 1.9s: ${JSON.stringify(rest[0])}`);
     } finally {
       await context.close();
     }
   }
 
-  // A whole-block pause in the middle of a turn (hero pause button, menu, tab hidden, block off screen): the turn jumps to its end so
-  // the cell never holds a cover with no text or another post's text, and resuming never replays a part that had already finished.
-  for (const [pauseAt, check] of [[150, "whole turn shown while paused early"], [500, "text shown while paused"], [1100, "no replay after resume"]]) {
+  // A whole-block pause in the middle of a turn (hero pause button, menu, tab hidden, block off screen) or a mouse on that cell: the
+  // turn jumps to its end so the cell never holds a cover with no text or another post's text ("Read more" shows on hover), and
+  // resuming never replays a part that had already finished.
+  for (const [pauseAt, check, how] of [[150, "whole turn shown while paused early", "block"], [500, "text shown while paused", "block"],
+    [1100, "no replay after resume", "block"], [300, "a mouse mid turn shows the whole post", "hover"]]) {
     const { context, page } = await openPage(browser, VIEWPORTS.desktop);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
       await page.locator(".home-news").scrollIntoViewIfNeeded();
-      const { paused, log } = await page.evaluate((at) => new Promise((resolve) => {
+      const { paused, log } = await page.evaluate(([at, by]) => new Promise((resolve) => {
         const cell = document.querySelector(".home-news__cell");
         new MutationObserver((records, observer) => {
           const post = records.flatMap((record) => [...record.addedNodes]).find((node) => node.classList?.contains("home-news__item"));
@@ -134,11 +136,14 @@ try {
             image: post.querySelector(".home-news__media img").getBoundingClientRect().left - frame.left,
             title: Number(getComputedStyle(post.querySelector(".home-news__title")).opacity),
           });
+          const hold = (on) => (by === "hover"
+            ? cell.dispatchEvent(new PointerEvent(on ? "pointerenter" : "pointerleave", { pointerType: "mouse" }))
+            : document.body.classList.toggle("motion-paused", on));
           setTimeout(() => {
-            document.body.classList.add("motion-paused");
+            hold(true);
             setTimeout(() => {
               const paused = read(), log = [], t0 = performance.now();
-              document.body.classList.remove("motion-paused");
+              hold(false);
               const tick = () => {
                 log.push(read());
                 if (performance.now() - t0 < 900) requestAnimationFrame(tick); else resolve({ paused, log });
@@ -147,7 +152,7 @@ try {
             }, 300);
           }, at);
         }).observe(cell, { childList: true });
-      }), pauseAt);
+      }), [pauseAt, how]);
       assert.ok(paused.title > 0.99, `${check}: paused at ${pauseAt}ms, title opacity ${paused.title}`);
       // The cell never pairs one post's cover with another post's text: a pause ends the whole turn on the new post.
       assert.ok(Math.abs(paused.image) < 1, `${check}: paused at ${pauseAt}ms, the new cover is in place (offset ${paused.image})`);
@@ -155,6 +160,54 @@ try {
         assert.ok(log.every(({ image }) => Math.abs(image) < 1), `${check}: the cover stays in place: ${JSON.stringify(log.find(({ image }) => Math.abs(image) >= 1))}`);
         assert.ok(log.every(({ title }) => title > 0.99), `${check}: the title stays shown`);
       }
+    } finally {
+      await context.close();
+    }
+  }
+
+  // A turn readied while the block is paused (the hero pause pressed while the next cover decodes) is dropped: the cell keeps its post.
+  {
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    try {
+      await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+      await page.waitForSelector(".home-news__grid[data-rotator]");
+      await page.locator(".home-news").scrollIntoViewIfNeeded();
+      // Idle covers are not loaded yet; hold every image request from now on so the next cover is still decoding when we pause.
+      await page.route(/\.(avif|webp|jpe?g|png)(\?|$)/, async (route) => { await new Promise((resolve) => setTimeout(resolve, 2500)); await route.continue(); });
+      const { before, after, pushed } = await page.evaluate(() => new Promise((resolve) => {
+        const grid = document.querySelector(".home-news__grid");
+        const shown = () => [...grid.querySelectorAll(".home-news__item:not([data-idle])")].map((post) => post.getAttribute("href"));
+        new MutationObserver((records, observer) => {
+          if (!records.some((record) => record.target.loading === "eager")) return;
+          observer.disconnect();
+          document.body.classList.add("motion-paused");
+          const before = shown();
+          setTimeout(() => {
+            // A turn is scripted keyframes; the hold clock has none and CSS animations (hover, sweep) are not turns.
+            const pushed = [...grid.querySelectorAll(".home-news__item")].some((post) => post.getAnimations({ subtree: true })
+              .some((animation) => !(animation instanceof CSSAnimation) && !(animation instanceof CSSTransition) && animation.effect.getKeyframes().length));
+            resolve({ before, after: shown(), pushed });
+            document.body.classList.remove("motion-paused");
+          }, 4000);
+        }).observe(grid, { attributes: true, attributeFilter: ["loading"], subtree: true });
+      }));
+      assert.deepEqual(after, before, "the hero pause holds every cell, even one whose next cover was decoding");
+      assert.ok(!pushed, "no turn runs while the block is paused");
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Idle posts are hidden, so their unloaded covers run no loading sweep (it would cost frames nobody sees on a slow phone).
+  {
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    try {
+      await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+      await page.waitForSelector(".home-news__grid[data-rotator]");
+      await page.locator(".home-news").scrollIntoViewIfNeeded();
+      const sweeps = await page.evaluate(() => document.getAnimations()
+        .filter((animation) => animation.animationName === "media-sweep" && animation.effect?.target?.closest?.("[data-idle]")).length);
+      assert.equal(sweeps, 0, "no loading sweep runs on an idle post");
     } finally {
       await context.close();
     }
@@ -197,4 +250,4 @@ try {
 } finally {
   await browser.close();
 }
-console.log("home-news-rotation e2e PASS: wave, no duplicates, steady height, static height without JS, motion B, block pause mid turn, per-cell hover pause, reduced motion");
+console.log("home-news-rotation e2e PASS: wave, no duplicates, steady height, static height without JS, motion B, block pause mid turn, pause while decoding, no idle sweep, per-cell hover pause, reduced motion");

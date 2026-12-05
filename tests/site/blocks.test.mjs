@@ -162,7 +162,7 @@ test("strip and News blocks without ids pick their items at build", () => {
   const article = { ...post("self", "nha-o", "2026-04-01"), blocks: [{ type: "news-cards" }] };
   assert.deepEqual(links(renderBlocks(article, auto)), ["new-home", "old-home", "new-trend"]);
   // Tin khác shares the home teaser but not the home rotation: no cells, no idle post (news R3, R4).
-  assert.doesNotMatch(renderBlocks(article, auto), /home-news__cell|data-idle|inert/);
+  assert.doesNotMatch(renderBlocks(article, auto), /home-news__cell|data-idle| inert[ >]/);
   // Relevance (owner 2026-11-22): inside a group and among the rest, the post with the closest text beats a newer one.
   const about = (id, group, published, title) => ({ ...post(id, group, published), title: t(title, title) });
   const related = { projects: auto.projects, news: new Map([

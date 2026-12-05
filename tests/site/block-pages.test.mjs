@@ -113,7 +113,6 @@ test("home News strip: every post of the home set, newest first, each with group
   assert.ok(!html.includes(" hidden"), "the build hides nothing with display: none");
 });
 
-
 test("every page links to News from the hamburger menu only", () => {
   for (const file of ["index.html", "about/index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "404.html"]) {
     const html = readPageSource(file);
