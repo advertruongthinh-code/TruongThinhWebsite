@@ -210,8 +210,8 @@ function assertPersistentNavigationContracts() {
       "about/index.html",
     ].includes(relativePath);
     const scriptOrder = [
-      usesLocalEditorialMotion ? "gsap-3.15.0.min.js" : "gsap@3.13.0",
-      ...(usesLocalEditorialMotion ? ["SplitText-3.15.0.min.js"] : []),
+      usesLocalEditorialMotion ? "gsap-3.15.1.min.js" : "gsap@3.13.0",
+      ...(usesLocalEditorialMotion ? ["SplitText-3.15.1.min.js"] : []),
       'src="/assets/vendor/locomotive-scroll-4.1.4.min.js"',
       barbaUrl,
       'src="/detail.js"',
@@ -242,8 +242,8 @@ function assertPersistentNavigationContracts() {
     if (relativePath === "index.html") {
       assert(
         !source.includes("gsap@3.13.0") &&
-          (source.match(/<script defer src="\/assets\/vendor\/gsap-3\.15\.0\.min\.js"><\/script>/g) || []).length === 1 &&
-          (source.match(/<script defer src="\/assets\/vendor\/SplitText-3\.15\.0\.min\.js"><\/script>/g) || []).length === 1,
+          (source.match(/<script defer src="\/assets\/vendor\/gsap-3\.15\.1\.min\.js"><\/script>/g) || []).length === 1 &&
+          (source.match(/<script defer src="\/assets\/vendor\/SplitText-3\.15\.1\.min\.js"><\/script>/g) || []).length === 1,
         "Home must load one paired local GSAP/SplitText set without the old CDN GSAP",
       );
     }
@@ -5224,7 +5224,7 @@ async function runAdvertisingFreshBarbaReadinessChecks({ expectedCardCount = nul
             return Boolean(
               document.body.classList.contains("is-transitioning") &&
               grid?.querySelector(".masonry-card") &&
-              window.gsap?.version === "3.15.0" &&
+              window.gsap?.version === "3.15.1" &&
               typeof window.SplitText === "function" &&
               window.lazySizes?.loader,
             );
@@ -5286,7 +5286,7 @@ async function runAdvertisingFreshBarbaReadinessChecks({ expectedCardCount = nul
           : null;
         assert(
           state.path === destination && state.transitioning && state.grids === 1 && state.tiles > 0 &&
-            state.lazySizes && state.splitText && state.gsap === "3.15.0" &&
+            state.lazySizes && state.splitText && state.gsap === "3.15.1" &&
             !state.rawNoScript && !state.noscript &&
             (expectedCardCount === null || state.artifactCards === expectedCardCount) &&
             (!expectedRuntime || (
@@ -8895,7 +8895,7 @@ async function runDelayedDetailFallbackChecks() {
           grid?.querySelector(".masonry-card") &&
           window.lazySizes?.loader &&
           typeof window.SplitText === "function" &&
-          window.gsap?.version === "3.15.0",
+          window.gsap?.version === "3.15.1",
         );
       },
       null,

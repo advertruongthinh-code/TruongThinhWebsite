@@ -30,25 +30,25 @@ import { ROUTES } from "../tooling/serve-static-parity.mjs";
 const outputRoot = process.env.TT_SITE_OUT || path.join(projectRoot, ".site-output");
 const vendorAssets = [
   ["node_modules/lazysizes/lazysizes.min.js", "assets/vendor/lazysizes-5.3.2.min.js"],
-  ["node_modules/gsap/dist/gsap.min.js", "assets/vendor/gsap-3.15.0.min.js"],
-  ["node_modules/gsap/dist/SplitText.min.js", "assets/vendor/SplitText-3.15.0.min.js"],
+  ["node_modules/gsap/dist/gsap.min.js", "assets/vendor/gsap-3.15.1.min.js"],
+  ["node_modules/gsap/dist/SplitText.min.js", "assets/vendor/SplitText-3.15.1.min.js"],
   ["node_modules/locomotive-scroll/dist/locomotive-scroll.min.js", "assets/vendor/locomotive-scroll-4.1.4.min.js"],
   ["node_modules/locomotive-scroll/dist/locomotive-scroll.min.css", "assets/vendor/locomotive-scroll-4.1.4.min.css"],
   ["node_modules/@barba/core/dist/barba.umd.js", "assets/vendor/barba-2.10.3.umd.js"],
-  ["node_modules/hls.js/dist/hls.light.min.js", "assets/vendor/hls.light-1.7.3.min.js"],
+  ["node_modules/hls.js/dist/hls.light.min.js", "assets/vendor/hls.light-1.7.4.min.js"],
   ["node_modules/@fontsource-variable/plus-jakarta-sans/LICENSE", "assets/vendor/plus-jakarta-sans-5.3.0/LICENSE"],
   ...["latin", "latin-ext", "vietnamese"].flatMap((subset) => ["normal", "italic"].map((style) => {
     const file = `plus-jakarta-sans-${subset}-wght-${style}.woff2`;
     return [`node_modules/@fontsource-variable/plus-jakarta-sans/files/${file}`, `assets/vendor/plus-jakarta-sans-5.3.0/${file}`];
   })),
-  ["node_modules/swiper/swiper.mjs", "assets/vendor/swiper-14.2.0/swiper.mjs"],
-  ["node_modules/swiper/shared/swiper-core.mjs", "assets/vendor/swiper-14.2.0/shared/swiper-core.mjs"],
-  ["node_modules/swiper/shared/utils.mjs", "assets/vendor/swiper-14.2.0/shared/utils.mjs"],
-  ["node_modules/swiper/shared/classes-to-selector.mjs", "assets/vendor/swiper-14.2.0/shared/classes-to-selector.mjs"],
-  ["node_modules/swiper/shared/create-element-if-not-defined.mjs", "assets/vendor/swiper-14.2.0/shared/create-element-if-not-defined.mjs"],
-  ["node_modules/swiper/modules/mousewheel.mjs", "assets/vendor/swiper-14.2.0/modules/mousewheel.mjs"],
-  ["node_modules/swiper/modules/pagination.mjs", "assets/vendor/swiper-14.2.0/modules/pagination.mjs"],
-  ["node_modules/swiper/modules/a11y.mjs", "assets/vendor/swiper-14.2.0/modules/a11y.mjs"],
+  ["node_modules/swiper/swiper.mjs", "assets/vendor/swiper-14.4.0/swiper.mjs"],
+  ["node_modules/swiper/shared/swiper-core.mjs", "assets/vendor/swiper-14.4.0/shared/swiper-core.mjs"],
+  ["node_modules/swiper/shared/utils.mjs", "assets/vendor/swiper-14.4.0/shared/utils.mjs"],
+  ["node_modules/swiper/shared/classes-to-selector.mjs", "assets/vendor/swiper-14.4.0/shared/classes-to-selector.mjs"],
+  ["node_modules/swiper/shared/create-element-if-not-defined.mjs", "assets/vendor/swiper-14.4.0/shared/create-element-if-not-defined.mjs"],
+  ["node_modules/swiper/modules/mousewheel.mjs", "assets/vendor/swiper-14.4.0/modules/mousewheel.mjs"],
+  ["node_modules/swiper/modules/pagination.mjs", "assets/vendor/swiper-14.4.0/modules/pagination.mjs"],
+  ["node_modules/swiper/modules/a11y.mjs", "assets/vendor/swiper-14.4.0/modules/a11y.mjs"],
 ];
 const swiperStyleSources = [
   "node_modules/swiper/swiper.css",
@@ -81,7 +81,7 @@ await Promise.all(vendorAssets.map(async ([source, destination]) => {
   await mkdir(path.dirname(target), { recursive: true });
   await cp(path.join(projectRoot, source), target);
 }));
-const swiperStyleTarget = path.join(outputRoot, "assets/vendor/swiper-14.2.0/swiper.css");
+const swiperStyleTarget = path.join(outputRoot, "assets/vendor/swiper-14.4.0/swiper.css");
 await mkdir(path.dirname(swiperStyleTarget), { recursive: true });
 // This sheet is injected when scrolling to the carousel: `:root` (theme variables) and `@keyframes` (preloader) cause style
 // recalc across the whole document of 65-146ms on an emulated phone. The site does not use it: the dot color is set in detail.css,
