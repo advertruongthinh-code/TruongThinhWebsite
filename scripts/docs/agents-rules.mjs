@@ -162,7 +162,8 @@ export function secretTextErrors(files, read) {
 // No application code before an owner-approved design (AGENTS.md "Mức 0/Mức 1"): a PR that changes application
 // source names the approved design, or declares the change level 0 with a reason.
 const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
-// Paths a PR touches that wait for the owner (Owner gate, static-release R10); always covers every file a check that Automerge requires runs from the PR's code.
+// Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
+// tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code.
 export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json)$|scripts\/tooling\/(pre-tool-guard\.mjs|stop-gate\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|local-setup\.ps1|bootstrap\.ps1|update-tools\.ps1|doctor\.ps1|global-mcp\.ps1|common\.ps1|serve-static-parity\.mjs)$)/;
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];

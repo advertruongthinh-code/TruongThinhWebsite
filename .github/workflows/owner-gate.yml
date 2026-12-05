@@ -2,11 +2,14 @@
 # and every PR gets the status owner-gate. pull_request_target runs this file and the checkout from main: no `ref`, so the
 # checkout is GITHUB_SHA of main, never the PR's code. No step interpolates the PR title, body or branch name.
 # Not part of docs.yml: its cancel-in-progress would cancel a run that already holds the write token mid-way.
+# edited runs only when the base branch changed: retargeting a PR to main changes its diff without a new push.
+# Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an Actions event policy allows it
+# (static-release R10); without that policy this workflow does not run and no PR gets hold from it.
 name: Owner gate
 run-name: "Owner gate #${{ github.event.pull_request.number }}"
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
 permissions:
   contents: read
   pull-requests: write
@@ -16,6 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   owner-gate:
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -25,7 +29,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
-      - run: if [ -f scripts/ci/owner-gate.mjs ]; then node scripts/ci/owner-gate.mjs; else echo "main has no owner gate yet"; fi
+      - run: node scripts/ci/owner-gate.mjs
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

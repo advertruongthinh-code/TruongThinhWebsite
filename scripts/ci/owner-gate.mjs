@@ -1,30 +1,33 @@
 // Owner gate (static-release R10): a PR that touches an OWNER_REVIEW path gets the hold label, so Automerge waits for the
-// owner. Runs from .github/workflows/owner-gate.yml (pull_request_target, code of main) with PR_NUMBER. Dependabot PRs carry
-// hold from dependabot.yml, so their files are not read. Always ends with a success status `owner-gate` on the head commit;
-// any API error throws first, so a failed run leaves no status. The log carries the PR number and counts only, never PR text.
+// owner. Runs from .github/workflows/owner-gate.yml (pull_request_target, code of main) with PR_NUMBER. Dependabot PRs are
+// read like any PR, so a push after the owner removes hold re-holds them. The files API lists at most 3000 files: a PR whose
+// listed files fall short of changed_files gets hold too. Always ends with a success status `owner-gate` on the head
+// commit; any API error throws first, so a failed run leaves no status. The log carries the PR number and counts only.
 import { pathToFileURL } from "node:url";
 import { OWNER_REVIEW } from "../docs/agents-rules.mjs";
 import { request } from "./nightly-card.mjs";
 
 const PAGE = 100;
+const MAX_PAGES = 30; // GitHub lists at most 3000 files of a PR.
 
 async function ownerGate({ GITHUB_REPOSITORY, GH_TOKEN, PR_NUMBER }) {
   const repo = `/repos/${GITHUB_REPOSITORY}`;
   const pr = await request(`${repo}/pulls/${PR_NUMBER}`, GH_TOKEN);
-  let reason;
-  if (pr.user?.login === "dependabot[bot]") {
-    reason = "dependabot carries hold";
-  } else {
-    let matched = 0;
-    for (let page = 1; ; page += 1) {
-      const files = await request(`${repo}/pulls/${PR_NUMBER}/files?per_page=${PAGE}&page=${page}`, GH_TOKEN);
-      matched += files.filter((f) => [f.filename, f.previous_filename].some((path) => path && OWNER_REVIEW.test(path))).length;
-      if (files.length < PAGE) break;
-    }
-    const held = pr.labels.some((l) => l.name === "hold");
-    if (matched && !held) await request(`${repo}/issues/${PR_NUMBER}/labels`, GH_TOKEN, { method: "POST", body: { labels: ["hold"] } });
-    reason = !matched ? "no owner-review path" : `${matched} owner-review files, ${held ? "hold already set" : "hold added"}`;
+  if (!Number.isInteger(pr.changed_files)) throw new Error("owner-gate: changed_files is not an integer");
+  let listed = 0;
+  let matched = 0;
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const files = await request(`${repo}/pulls/${PR_NUMBER}/files?per_page=${PAGE}&page=${page}`, GH_TOKEN);
+    listed += files.length;
+    matched += files.filter((f) => [f.filename, f.previous_filename].some((path) => path && OWNER_REVIEW.test(path))).length;
+    if (files.length < PAGE) break;
   }
+  const truncated = listed < pr.changed_files;
+  const held = pr.labels.some((l) => l.name === "hold");
+  const needsHold = matched > 0 || truncated;
+  if (needsHold && !held) await request(`${repo}/issues/${PR_NUMBER}/labels`, GH_TOKEN, { method: "POST", body: { labels: ["hold"] } });
+  const found = truncated ? `${listed} of ${pr.changed_files} files listed` : `${matched} owner-review files`;
+  const reason = !needsHold ? "no owner-review path" : `${found}, ${held ? "hold already set" : "hold added"}`;
   await request(`${repo}/statuses/${pr.head.sha}`, GH_TOKEN, {
     method: "POST",
     body: { state: "success", context: "owner-gate", description: reason.slice(0, 140) },

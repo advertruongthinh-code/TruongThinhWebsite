@@ -12,6 +12,7 @@ tests:
   - tests/tooling/docs-malformed-link.test.mjs
   - tests/tooling/docs-sync-local.test.mjs
   - tests/tooling/agents-rules.test.mjs
+  - tests/tooling/docs-budget.test.mjs
 ---
 
 # Hệ thống tài liệu gọn, spec sống theo code
