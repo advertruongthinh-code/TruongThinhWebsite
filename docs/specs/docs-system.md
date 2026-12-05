@@ -125,8 +125,7 @@ Không có mục lịch sử, delta, correction hay evidence có ngày; Git log 
 ```gherkin
 Given một spec trong docs/specs/
 When owner đọc file
-Then file dài tối đa 300 dòng
-And mọi câu mô tả hành vi khớp source hiện tại hoặc nằm trong "Gate còn mở"
+Then mọi câu mô tả hành vi khớp source hiện tại hoặc nằm trong "Gate còn mở"
 ```
 
 ### R3. Spec được viết lại từ code
@@ -144,7 +143,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | ownership | File Git quản lý trong `src/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
 | card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue repo ops>` hoặc `Card: chờ tạo` ([theo dõi việc](../operations/issue-tracking.md#rule)) |
-| budget | Spec quá 300 dòng, `index.md` quá 80 dòng; file agent nạp theo trigger quá ngân sách byte (R9) |
+| budget | `index.md` quá 80 dòng (spec không giới hạn dòng, owner 2026-12-06); file agent nạp theo trigger quá ngân sách byte (R9) |
 | links | Link Markdown nội bộ hoặc anchor gãy |
 
 ```gherkin

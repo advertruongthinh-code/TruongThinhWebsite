@@ -62,16 +62,16 @@ for (const file of files) {
   });
 }
 
-// Line limits (docs/specs/docs-system.md R4, R9).
+// Line limits (docs/specs/docs-system.md R4, R9). Specs have none (owner 2026-12-06).
 const BUDGET = { 'docs/index.md': 80 };
 for (const file of files) {
-  const max = file.startsWith('docs/specs/') ? 300 : BUDGET[file];
+  const max = BUDGET[file];
   // Do not count the empty string after the file's final newline.
   const lines = max && readFileSync(file, 'utf8').replace(/\n$/, '').split('\n').length;
   if (lines > max) errors.push(`${file}: ${lines} lines, over the ${max} limit`);
 }
 
-// Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9): long lines cannot evade the line limit.
+// Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9).
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 15000],
   [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
