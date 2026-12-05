@@ -141,7 +141,7 @@ Trên PR và push, `static-release` chính là kết quả `fast`, nên Deploy d
 Given PR chỉ đổi tài liệu
 When CI xong
 Then static-release xanh dù không bộ browser nào chạy
-And Automerge merge được khi qa-docs cũng xanh
+And Automerge merge được khi qa-docs và owner-gate cũng xanh
 
 Given push vào main và bộ fast xanh
 Then Deploy demo chạy với commit đó

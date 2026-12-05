@@ -1,10 +1,12 @@
 name: Automerge
 
-# Auto-merge a PR when CI and Docs are both green, no agent needed. On by default; hold a PR back with
-# draft or the `hold` label. Reads metadata only, never checks out PR code.
+# Auto-merge a PR when CI and Docs are both green and Owner gate has run on its base and head, no agent needed (static-release R10).
+# On by default; hold a PR back with draft or the `hold` label. Reads metadata only, never checks out PR code.
+# An Owner gate run (pull_request_target) carries the PR head as head_sha, but its pull_requests list is empty once the PR
+# is closed and for forks, so the PR number comes from its run-name. A PR from a fork is never merged here.
 on:
   workflow_run:
-    workflows: [CI, Docs]
+    workflows: [CI, Docs, Owner gate]
     types: [completed]
 
 permissions:
@@ -17,7 +19,7 @@ jobs:
   merge:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_target') &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -26,26 +28,78 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const sha = context.payload.workflow_run.head_sha;
+            const run = context.payload.workflow_run;
+            // run-name of owner-gate.yml on main: PR number, base ref and head sha; the PR title is never part of it.
+            const gateTitle = (number, base, head) => `Owner gate #${number} ${base} ${head}`;
+            let numbers;
+            if (run.event === 'pull_request_target') {
+              // A run with any other title (the run-name before base and head were added) names no PR: fail closed.
+              const match = /^Owner gate #(\d+) \S+ [0-9a-f]{40}$/.exec(run.display_title ?? '');
+              if (!match) {
+                core.info(`Run "${run.display_title}" names no PR, nothing to do.`);
+                return;
+              }
+              numbers = [Number(match[1])];
+            } else {
+              numbers = run.pull_requests.map((pull) => pull.number);
+            }
+            // Why a PR must not be merged now, or '' when it may. `checked` is the head sha and base ref the checks and the
+            // Owner gate run were read for; a later read that differs from them stops the merge.
+            const blocker = (pr, checked) => {
+              if (pr.head.repo?.full_name !== `${owner}/${repo}`) return 'from a fork, never merged automatically';
+              if (pr.state !== 'open') return 'not open';
+              if (pr.draft) return 'draft';
+              if (pr.labels.some((label) => label.name === 'hold')) return 'hold label, leaving it open';
+              if (checked && pr.head.sha !== checked.sha) return `head moved from ${checked.sha}`;
+              if (checked && pr.base.ref !== checked.base) return `base changed from ${checked.base}`;
+              return '';
+            };
             const required = ['static-release', 'qa-docs'];
-            for (const { number } of context.payload.workflow_run.pull_requests) {
+            for (const number of numbers) {
               const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
-              if (pr.state !== 'open' || pr.draft || pr.head.sha !== sha) continue;
-              if (pr.labels.some((label) => label.name === 'hold')) {
-                core.info(`PR #${number}: hold label, leaving it open.`);
+              const early = blocker(pr);
+              if (early) {
+                core.info(`PR #${number}: ${early}.`);
                 continue;
               }
+              const checked = { sha: pr.head.sha, base: pr.base.ref };
+              const { sha } = checked;
+              if (run.event === 'pull_request' && run.head_sha !== sha) continue;
               const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: sha });
               const green = required.every((name) =>
-                runs.some((run) => run.name === name && run.conclusion === 'success'));
+                runs.some((check) => check.name === name && check.conclusion === 'success'));
               if (!green) {
                 core.info(`PR #${number}: required checks not green yet (${required.join(', ')}).`);
+                continue;
+              }
+              // Owner gate writes the owner-gate status, but any workflow with statuses: write could write that context too.
+              // Trust only a pull_request_target run of main's owner-gate.yml whose run-name names this PR, its current base
+              // and head: a run from before a retarget names the old base. Any successful run counts, since a body edit adds
+              // a skipped run with the same run-name.
+              const gateRuns = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner, repo, workflow_id: 'owner-gate.yml', event: 'pull_request_target', head_sha: sha, per_page: 100,
+              });
+              const title = gateTitle(number, checked.base, sha);
+              const gated = gateRuns.some((gate) => gate.event === 'pull_request_target' && gate.head_sha === sha
+                && gate.path === '.github/workflows/owner-gate.yml' && gate.display_title === title
+                && gate.conclusion === 'success');
+              if (!gated) {
+                core.warning(`PR #${number}: no successful Owner gate run "${title}" yet. If none comes, close and reopen the `
+                  + 'PR or push to it so Owner gate runs (static-release R10).');
                 continue;
               }
               // The ruleset returns 405 "Required status check ... is expected" when a check has just turned green (re-run) but has not
               // been recorded yet: retry with backoff 10s, 20s, 40s (70s total, under the job's 5-minute timeout).
               let merged = false;
               for (let attempt = 0; attempt < 4 && !merged; attempt++) {
+                // Read the PR again before every attempt. Owner gate adds hold before its run succeeds, so this read, made
+                // after the gate check, sees that label; hold or draft set meanwhile, a new head or a new base stop here.
+                const { data: latest } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+                const late = blocker(latest, checked);
+                if (late) {
+                  core.info(`PR #${number}: ${late}, not merged.`);
+                  break;
+                }
                 try {
                   await github.rest.pulls.merge({ owner, repo, pull_number: number, sha, merge_method: 'merge' });
                   merged = true;
