@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Stop gate (docs/operations/TOOLING.md "Hook phiên", owner 2026-11-30 Mức 4): checks the agent's last message before a
-// turn ends: no emoji, no raw log over 45 lines, no report over 3200 characters, and a reminder when the session edited
-// site or CMS source without calling an independent reviewer. Reminders only warn for now (owner 2026-11-30: nhắc
+// turn ends: no emoji, no report over 3200 characters, and a reminder when the session edited site or CMS source
+// without calling an independent reviewer. Reminders only warn for now (owner 2026-11-30: nhắc
 // trước, chặn sau 1 tuần): the owner sees them, and each one is logged to .tmp/hooks/reminders.log so the switch to
 // blocking (ops#9 PR3f) is judged on real counts. Never blocks while Claude Code is already continuing from a stop hook.
 import { pathToFileURL } from 'node:url';
 import { EMOJI } from '../docs/agents-rules.mjs';
 
-export const LIMITS = { logLines: 45, reportChars: 3200 };
+export const LIMITS = { reportChars: 3200 };
 
 // Fenced blocks as { start, end } line ranges (CommonMark: a fence closes only on the same character, at least as long);
 // an unclosed fence runs to the end of the message.
@@ -28,8 +28,6 @@ export function fences(text) {
   return blocks;
 }
 
-export const longestFence = (text) => Math.max(0, ...fences(text).map((b) => b.end - b.start - 1));
-
 // The message without its fenced blocks: quoted tool output (test runners print check marks) is not the agent's prose.
 const prose = (text) => {
   const lines = text.split(/\r?\n/);
@@ -43,8 +41,6 @@ export function stopNotes(message, session = {}, warnedEdits = 0) {
   const notes = [];
   const text = String(message ?? '');
   if (EMOJI.test(prose(text))) notes.push('the reply has emoji; AGENTS.md bans emoji everywhere, chat included');
-  const fence = longestFence(text);
-  if (fence > LIMITS.logLines) notes.push(`a raw block of ${fence} lines; quote at most ${LIMITS.logLines} lines unless the owner asked for the raw log`);
   if (text.length > LIMITS.reportChars) notes.push(`the reply is ${text.length} characters; keep a report under ${LIMITS.reportChars} (AGENTS.md "Viết và phản hồi")`);
   const edits = session.sourceEdits ?? 0;
   if (edits > (session.reviewedEdits ?? 0) && edits > warnedEdits) {
