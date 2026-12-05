@@ -18,7 +18,8 @@ async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200 } = {}) {
     const url = new URL(req.url, "http://x");
     let route = null;
     if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7") {
-      route = [200, { number: 7, user: { login: "someone" }, labels: [], head: { sha: HEAD }, ...pr }];
+      const changed = pages.reduce((sum, page) => sum + page.length, 0);
+      route = [200, { number: 7, user: { login: "someone" }, labels: [], head: { sha: HEAD }, changed_files: changed, ...pr }];
     } else if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7/files") {
       route = filesStatus === 200 ? [200, pages[Number(url.searchParams.get("page")) - 1] ?? []] : [filesStatus, { message: "boom" }];
     } else if (req.method === "POST" && url.pathname === "/repos/o/r/issues/7/labels") {
@@ -79,11 +80,13 @@ test("a PR that already has hold gets no second label", async (t) => {
   assertSuccess(statuses);
 });
 
-test("a Dependabot PR is not read file by file: dependabot.yml gives it hold", async (t) => {
+test("a Dependabot PR without hold is read like any PR and gets hold", async (t) => {
+  // dependabot.yml labels new PRs; the gate still reads the files so a push after the owner removes hold re-holds it.
   const { status, seen, labels, statuses } = await runGate(t, { pr: { user: { login: "dependabot[bot]" } }, pages: [[file("package.json")]] });
   assert.equal(status, 0);
-  assert.ok(!seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files")), "no /files request");
-  assert.equal(labels.length, 0);
+  assert.ok(seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files")), "/files requested");
+  assert.equal(labels.length, 1);
+  assert.deepEqual(labels[0].body, { labels: ["hold"] });
   assertSuccess(statuses);
 });
 
@@ -99,6 +102,16 @@ test("files on the second page count", async (t) => {
   const { status, seen, labels, statuses } = await runGate(t, { pages: [first, [file(".github/x.yml")]] });
   assert.equal(status, 0);
   assert.ok(seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files") && new URL(r.url, "http://x").searchParams.get("page") === "2"), "page 2 requested");
+  assert.equal(labels.length, 1);
+  assertSuccess(statuses);
+});
+
+test("a PR with more files than the API lists (3000 max) gets hold without asking past page 30", async (t) => {
+  const pages = Array.from({ length: 30 }, (_, p) => Array.from({ length: 100 }, (_, i) => file(`docs/specs/p${p}-${i}.md`)));
+  const { status, seen, labels, statuses } = await runGate(t, { pr: { changed_files: 3001 }, pages });
+  assert.equal(status, 0);
+  const pagesAsked = seen.filter((r) => r.url.startsWith("/repos/o/r/pulls/7/files")).map((r) => Number(new URL(r.url, "http://x").searchParams.get("page")));
+  assert.equal(Math.max(...pagesAsked), 30, "stops at page 30");
   assert.equal(labels.length, 1);
   assertSuccess(statuses);
 });
