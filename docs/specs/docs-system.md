@@ -158,7 +158,7 @@ Then check sync fail và nêu tên spec cần cập nhật
 Spec tham gia ownership và sync qua danh sách glob `source:` trong frontmatter;
 `_template.md` không tham gia. Ownership chỉ quét `src/site/`; source ngoài đó
 (như `src/worker/` của `cms.md`) khai `source:` để sync áp dụng. Sync chạy trong workflow `docs.yml` trên mọi PR,
-kể cả khi chỉ sửa mô tả PR; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
+kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
 đọc bản mới. Chạy ở máy agent (không có `DOCS_BASE`, không có `CI`), sync so với `origin/main` và đọc commit message
 trên branch, nên agent thấy spec nào cần sửa hoặc miễn trước khi push, không phải sau khi PR đỏ; `pnpm qa:suite --changed`
 chạy check này trước ([ci-test-suites R6](ci-test-suites.md#r6-chạy-local-cùng-lệnh-với-ci)). Dòng miễn trong commit
@@ -222,6 +222,8 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | card claim | Có secret `OPS_TOKEN_READ`: issue mở mà thiếu label `status:in-progress`, hoặc thân issue thiếu dòng `Agent:`. Thiếu secret hoặc đọc issue lỗi: chỉ cảnh báo |
 | tier line | PR chạm `src/site`, `src/search`, CMS, task dài, hoặc card có label `tier:` từ 1, mà không có dòng `Kiểm độc lập: tầng N`; hoặc N thấp hơn tầng sàn của diff hay label `tier:` (owner 2026-11-23) |
 | card plan | Tầng từ 2: card thiếu heading `Plan` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
+
+`OWNER_REVIEW` cùng file là danh sách đường dẫn PR cần owner duyệt; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ## Ranh giới
 

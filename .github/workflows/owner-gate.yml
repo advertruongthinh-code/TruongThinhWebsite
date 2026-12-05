@@ -1,0 +1,31 @@
+# Owner gate (static-release R10): a PR that touches an OWNER_REVIEW path (scripts/docs/agents-rules.mjs) gets the hold label
+# and every PR gets the status owner-gate. pull_request_target runs this file and the checkout from main: no `ref`, so the
+# checkout is GITHUB_SHA of main, never the PR's code. No step interpolates the PR title, body or branch name.
+# Not part of docs.yml: its cancel-in-progress would cancel a run that already holds the write token mid-way.
+name: Owner gate
+run-name: "Owner gate #${{ github.event.pull_request.number }}"
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+concurrency:
+  group: owner-gate-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+jobs:
+  owner-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - run: if [ -f scripts/ci/owner-gate.mjs ]; then node scripts/ci/owner-gate.mjs; else echo "main has no owner gate yet"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}

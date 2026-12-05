@@ -13,6 +13,8 @@ source:
   - wrangler.static.toml
   - .github/workflows/deploy-demo.yml
   - .github/workflows/release.yml
+  - .github/workflows/owner-gate.yml
+  - scripts/ci/owner-gate.mjs
 tests:
   - tests/site/static-locales.test.mjs
   - tests/site/advertising-products-detail-routes.test.mjs
@@ -23,6 +25,7 @@ tests:
   - tests/site/client-logo-assets-contract.cjs
   - tests/site/orphan-selectors.test.mjs
   - tests/site/not-found-routes.e2e.mjs
+  - tests/tooling/owner-gate.test.mjs
 updated: 2026-12-01
 ---
 
@@ -187,12 +190,18 @@ And / vẫn trả Cache-Control max-age=0, must-revalidate
 Workflow `CI` (`.github/workflows/ci.yml`, mọi pull request và push vào `main`) chạy các bộ test theo phần website
 song song rồi gom thành check `static-release`; cách chọn bộ, danh sách bộ và lệnh `pnpm qa:suite` thuộc
 [bộ test CI](ci-test-suites.md).
-CI, Docs, Automerge và Deploy demo chạy trên runner `ubuntu-latest` của GitHub; repo public nên không tốn phút Actions và không phụ thuộc PC owner. Mỗi job runner trắng: CI tải Chromium bằng `playwright install` (system deps chỉ cài khi trình duyệt không mở được, [R11](ci-test-suites.md#r11-timeout)), cache pnpm qua `setup-node`. Mọi action ghim theo commit SHA (comment ghi tag), dependabot đề xuất cập nhật. Workflow không dùng `pull_request_target`, Automerge bỏ qua `workflow_run` từ fork, Deploy demo và Release site chỉ chạy từ `main`, nên PR từ fork không chạm secret Cloudflare; Settings > Actions > General đặt "Require approval for all external contributors". Sau mỗi lần tự merge vào `main`, Automerge dispatch `card-close.yml` với số PR để đóng card trong dòng `Card:` ([theo dõi việc](../operations/issue-tracking.md#rule), rule 5). `pnpm qa:release-regressions` chạy tay ([danh sách](../../tests/README.md#gate-regression-trước-release)). Workflow `Automerge` (`.github/workflows/automerge.yml`) tự merge PR khi `static-release` và `qa-docs` xanh trên head hiện tại, không cần agent; PR draft hoặc nhãn `hold` không merge; gặp 405 "Required status check ... is expected" (check vừa re-run xanh, ruleset chưa ghi nhận) thì thử lại backoff 10s, 20s, 40s; merge xong tự xóa branch của PR (merge bằng `GITHUB_TOKEN` không kích hoạt xóa tự động của repo). Ruleset của repo bắt buộc `static-release` và `qa-docs` xanh trước khi merge vào `main` theo tên check (admin bypass được khi khẩn cấp; đổi tên hoặc thêm check bắt buộc thì sửa ruleset cùng lúc, nếu không PR chờ mãi check cũ); không bật auto-merge gốc của GitHub trên PR, vì Automerge vẫn merge khi thread đã dừng. PR và push chỉ chạy bộ `fast`, đủ bộ chạy mỗi đêm; PR draft có check tên `static-release-draft` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)). Merge bằng `GITHUB_TOKEN` không kích hoạt CI push nên workflow dispatch `ci.yml` trên `main` để job `deploy-demo` của `ci.yml` (chờ bộ `fast`; gọi `deploy-demo.yml` bằng `workflow_call`, không dùng `workflow_run` vì lượt CI dispatch bằng `GITHUB_TOKEN` không kích hoạt nó) chạy tiếp.
+CI, Docs, Automerge và Deploy demo chạy trên runner `ubuntu-latest` của GitHub; repo public nên không tốn phút Actions và không phụ thuộc PC owner. Mỗi job runner trắng: CI tải Chromium bằng `playwright install` (system deps chỉ cài khi trình duyệt không mở được, [R11](ci-test-suites.md#r11-timeout)), cache pnpm qua `setup-node`. Mọi action ghim theo commit SHA (comment ghi tag), dependabot đề xuất cập nhật. Chỉ workflow `Owner gate` dùng `pull_request_target`: nó checkout `main`, không checkout code PR, đọc `OWNER_REVIEW` (`scripts/docs/agents-rules.mjs`), gắn `hold` cho PR chạm danh sách và ghi status `owner-gate`; Automerge bỏ qua `workflow_run` từ fork, Deploy demo và Release site chỉ chạy từ `main`, nên PR từ fork không chạm secret Cloudflare; Settings > Actions > General đặt "Require approval for all external contributors". Sau mỗi lần tự merge vào `main`, Automerge dispatch `card-close.yml` với số PR để đóng card trong dòng `Card:` ([theo dõi việc](../operations/issue-tracking.md#rule), rule 5). `pnpm qa:release-regressions` chạy tay ([danh sách](../../tests/README.md#gate-regression-trước-release)). Workflow `Automerge` (`.github/workflows/automerge.yml`) tự merge PR khi `static-release` và `qa-docs` xanh trên head hiện tại, không cần agent; PR draft hoặc nhãn `hold` không merge; gặp 405 "Required status check ... is expected" (check vừa re-run xanh, ruleset chưa ghi nhận) thì thử lại backoff 10s, 20s, 40s; merge xong tự xóa branch của PR (merge bằng `GITHUB_TOKEN` không kích hoạt xóa tự động của repo). Ruleset của repo bắt buộc `static-release` và `qa-docs` xanh trước khi merge vào `main` theo tên check (admin bypass được khi khẩn cấp; đổi tên hoặc thêm check bắt buộc thì sửa ruleset cùng lúc, nếu không PR chờ mãi check cũ); không bật auto-merge gốc của GitHub trên PR, vì Automerge vẫn merge khi thread đã dừng. PR và push chỉ chạy bộ `fast`, đủ bộ chạy mỗi đêm; PR draft có check tên `static-release-draft` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)). Merge bằng `GITHUB_TOKEN` không kích hoạt CI push nên workflow dispatch `ci.yml` trên `main` để job `deploy-demo` của `ci.yml` (chờ bộ `fast`; gọi `deploy-demo.yml` bằng `workflow_call`, không dùng `workflow_run` vì lượt CI dispatch bằng `GITHUB_TOKEN` không kích hoạt nó) chạy tiếp.
 ```gherkin
 Given pull request đổi src/site/
 When workflow CI chạy
 Then check static-release fail nếu một bộ test được chọn fail
 And không bước nào gọi Wrangler hoặc deploy
+```
+
+```gherkin
+Given PR đổi src/site/
+When Owner gate chạy
+Then PR mang nhãn hold, kể cả khi mô tả PR được sửa ngay sau khi mở
 ```
 
 ### R11. Phát hành demo Cloudflare

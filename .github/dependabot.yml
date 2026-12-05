@@ -1,4 +1,5 @@
-# GitHub Actions and the project npm dependencies (package.json, pnpm-lock.yaml); Automerge merges green PRs.
+# Dependabot PRs carry hold; Automerge merges them after the owner approves and hold is removed.
+# Covers GitHub Actions and the project npm dependencies (package.json, pnpm-lock.yaml).
 # cooldown: only propose releases at least 7 days old (supply-chain delay, same as update-tools.ps1).
 version: 2
 updates:
@@ -6,12 +7,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    labels: ["hold", "dependencies"]
     cooldown:
       default-days: 7
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    labels: ["hold", "dependencies"]
     cooldown:
       default-days: 7
     groups:

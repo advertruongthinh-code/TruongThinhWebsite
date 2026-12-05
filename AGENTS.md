@@ -61,7 +61,7 @@ File `untracked` review riêng trước khi stage; không stage hàng loạt.
   GitHub tự xóa branch sau merge.
 - Trước khi push, đo hoặc dựa vào số liệu: fetch `main` và đọc lại trang Trạng thái.
 - Thread tự review PR (five-axis), gọi [vai kiểm tra](docs/operations/agent-rule-verification-roles.md) theo tầng, sửa finding,
-  resolve review thread, tự merge khi CI xanh; không chờ owner duyệt merge. Workflow `Automerge` tự merge PR khi CI và Docs xanh, kể cả
+  resolve review thread, tự merge khi CI xanh, trừ PR mang `hold` máy gắn. Workflow `Automerge` tự merge PR khi CI và Docs xanh, kể cả
   khi thread không còn chạy; muốn giữ PR chưa merge thì để draft hoặc gắn nhãn `hold`.
 - PR tạo dạng draft thì thread tự bỏ draft khi CI xanh và hết lý do giữ;
   không nhờ owner bấm "Ready for review".
