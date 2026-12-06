@@ -276,3 +276,22 @@ test("round 3 security: a flag after a $( ) argument is still read", () => {
   assert.match(run("gh issue edit 5 --milestone $(echo x) --body bad"), /body-file/);
   assert.equal(run("url=$(gh pr create --title \"fix(ci): x\" --body-file pr.md)"), null);
 });
+
+test("round 4: empty heredocs keep positions, a second gh on the line is read, ; inside $( ) stays inside", () => {
+  assert.match(run("cat > a <<A\nA\ncat > b <<A\nA\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
+  assert.match(run("gh pr edit 3 --add-label x; gh pr edit 5 --body bad"), /body-file/);
+  assert.match(run("gh issue edit 3 --add-label x && gh issue edit 5 --body bad"), /body-file/);
+  assert.match(run("gh pr edit 5 --assignee $(echo a; echo b) --body bad"), /body-file/);
+  assert.equal(run("gh pr edit 3 --add-label x; gh pr edit 5 --add-label y"), null);
+});
+
+test("round 4: CRLF commands keep heredoc and here-string bodies hidden", () => {
+  assert.match(run("cat > pr.md <<'EOF'\r\ndon't\r\nEOF\r\ngh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)|separate command/);
+  assert.match(run("@'\r\ndon't\r\n'@ | Set-Content pr.md\r\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
+});
+
+test("round 4: a closing keyword is refused anywhere in the text", () => {
+  assert.equal(closesErrors(["- Closes advertruongthinh-code/TruongThinhWebsite-ops#67"]).length, 1);
+  assert.equal(closesErrors(["This PR closes #67 when merged"]).length, 1);
+  assert.deepEqual(closesErrors(["Refs advertruongthinh-code/TruongThinhWebsite-ops#67; the word disclosed #3 is no keyword"]), []);
+});
