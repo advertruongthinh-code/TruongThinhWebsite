@@ -28,7 +28,11 @@ test("the snapshot and the deploy marker run only for the staging target", () =>
 // The Cloudflare token reaches only the search index (Workers AI embeddings) and the deploy itself; build and site
 // checks run without it (ops#69 PR-0, docs/specs/static-release.md R11).
 test("only the search index and wrangler deploy steps get the Cloudflare token", () => {
-  const steps = read(".github/workflows/deploy-demo.yml").split(/\n {6}- /).slice(1);
+  const workflow = read(".github/workflows/deploy-demo.yml");
+  assert.doesNotMatch(workflow.split(/\n {4}steps:\n/)[0], /CLOUDFLARE_/, "no job-level Cloudflare env");
+  // The workflow runs the parts of build:demo one by one: change build:demo, change deploy-demo.yml with it.
+  assert.equal(JSON.parse(read("package.json")).scripts["build:demo"], "pnpm prepare:site && pnpm search:index");
+  const steps = workflow.split(/\n {6}- /).slice(1);
   const withToken = steps.filter((s) => /CLOUDFLARE_API_TOKEN/.test(s));
   assert.equal(withToken.length, 2, "two steps get the token");
   assert.ok(withToken.some((s) => /run: pnpm search:index\s*$/.test(s)), "one runs only pnpm search:index");

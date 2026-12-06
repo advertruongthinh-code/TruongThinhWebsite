@@ -80,8 +80,7 @@ jobs:
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
         run: node scripts/cms/fetch-snapshot.mjs
-      # The Cloudflare token reaches only the search index (Workers AI) and the deploy; build and checks run without it
-      # (ops#69 PR-0). Same steps as `pnpm build:demo`, split so the token stays out of prepare:site and the checks.
+      # The Cloudflare token reaches only the search index (Workers AI) and the deploy (ops#69 PR-0).
       - if: steps.snapshot.outputs.skip != 'true'
         env:
           TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
