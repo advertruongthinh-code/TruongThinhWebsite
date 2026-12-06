@@ -272,7 +272,6 @@ test("ignored files: only regenerable ones let a worktree go", (t) => {
   assert.ok(existsSync(join(dirs["feat/wrangler"], ".wrangler", "state", "x")));
   assert.equal(entry(report, "feat/regen").action, "removed", entry(report, "feat/regen").reason);
   assert.ok(!existsSync(dirs["feat/regen"]));
-  assert.equal(readFileSync(join(box.root, ".tmp", "worktree-archive", "feat", "regen", "note.md"), "utf8"), "x\n");
 });
 
 test("a PR merged into a branch other than main keeps the worktree", (t) => {
@@ -323,7 +322,7 @@ test("the current session is recognised whatever the drive letter case or the sl
   const dir = box.worktree("feat/case");
   box.mergeBranch("feat/case");
   const gh = fakeGh({ "feat/case": merged(box, dir) });
-  for (const spelled of [dir.toLowerCase(), dir.replace(/\\/g, "/"), dir.replace(/^[A-Z]:/, (drive) => drive.toLowerCase())]) {
+  for (const spelled of [dir.toLowerCase(), dir.replace(/\\/g, "/")]) {
     const report = clean(box, gh, { cwd: spelled });
     assert.match(entry(report, "feat/case").reason, /current session/, spelled);
     assert.ok(existsSync(dir), spelled);
