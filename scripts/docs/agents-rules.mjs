@@ -1,6 +1,9 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 import { dirname, join, normalize } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
+import { headingSections, taskItems } from './issue-pr-rules.mjs';
+
+export * from './issue-pr-rules.mjs';
 
 const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
 const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
@@ -165,7 +168,7 @@ const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
 // Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
 // tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
 // type configs match at any depth: the lint-types job loads them from the PR's checkout.
-export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json|\.worktreeinclude)$|scripts\/tooling\/((setup|hooks)\/|(pre-tool-guard\.mjs|stop-gate\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|common\.ps1|serve-static-parity\.mjs)$)|(.*\/)?(eslint\.config\.[cm]?js|jsconfig\.json|tsconfig[^/]*\.json)$)/;
+export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json|\.worktreeinclude)$|scripts\/tooling\/((setup|hooks)\/|(pre-tool-guard\.mjs|issue-pr-guard\.mjs|card-tick\.mjs|stop-gate\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|common\.ps1|serve-static-parity\.mjs)$)|(.*\/)?(eslint\.config\.[cm]?js|jsconfig\.json|tsconfig[^/]*\.json)$)/;
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];
   if (/^Design: (https?:\/\/\S+|docs\/specs\/\S+)/m.test(body) || /^Mức 0: (?!<)\S/m.test(body)) return [];
@@ -324,12 +327,8 @@ export function tierLineErrors(floor, body, level = 0) {
 // "Plan đã duyệt: <link to the owner's message>". `markdown` is the issue body; `what` names the issue in the error.
 export function planErrors(markdown, what = 'card') {
   const lines = (markdown ?? '').split(/\r?\n/);
-  const head = lines.findIndex((l) => /^#{1,3} Plan\s*$/.test(l));
-  // The Plan section ends at the next heading; steps under `## Ghi chú` or inside a code fence do not count.
-  const end = head < 0 ? head : lines.findIndex((l, i) => i > head && /^#{1,6} /.test(l));
-  const section = head < 0 ? [] : lines.slice(head + 1, end < 0 ? undefined : end);
-  let fenced = false;
-  const todos = section.filter((l) => { if (/^\s*(```|~~~)/.test(l)) fenced = !fenced; return !fenced && /^\s*[-*] \[[ xX]\] /.test(l); });
+  const plan = headingSections(markdown).find((s) => /^Plan$/.test(s.title));
+  const todos = plan ? taskItems(plan.lines) : [];
   const approved = lines.find((l) => l.startsWith('Plan đã duyệt:'));
   const errors = [];
   if (!todos.length) errors.push(`card plan: the ${what} has no heading "Plan" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);
