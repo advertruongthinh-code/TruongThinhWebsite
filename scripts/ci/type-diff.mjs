@@ -44,8 +44,9 @@ function runTsc(dir, project, roots = [dir]) {
   const run = spawnSync(process.execPath, [tscBin, "--noEmit", "--pretty", "false", "-p", project], { cwd: dir, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
   const prefixes = roots.flatMap((root) => [`${root}${path.sep}`, `${root.split(path.sep).join("/")}/`]);
+  const cut = (text) => prefixes.reduce((rest, prefix) => rest.split(prefix).join(""), text);
   const errors = parseTsc(output).filter((error) => error.code !== NO_INPUTS)
-    .map((error) => ({ ...error, message: prefixes.reduce((text, prefix) => text.split(prefix).join(""), error.message) }));
+    .map((error) => ({ ...error, file: cut(error.file), message: cut(error.message) }));
   // A failed run that printed no diagnostic is a broken tool, never a pass.
   if (run.status !== 0 && !parseTsc(output).length) throw new Error(`tsc failed on ${project} in ${dir}: ${run.error?.message ?? output.trim()}`);
   return errors;
