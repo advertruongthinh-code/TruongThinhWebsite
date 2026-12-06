@@ -35,7 +35,8 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "git -c core.hooksPath=/dev/null commit -m x", "git config core.hooksPath /tmp/x", "git config --global core.hooksPath x",
     "git config --unset core.hooksPath", "bash -c 'git -C x reset --hard'", "git commit --no-verify -m x",
     // A shell flag cluster ending in m is no commit message: the wrapped command is still read (pre-commit review).
-    "bash -cm 'git push --force origin x'", "bash -cm 'git push --force origin x' git", "git commit -nm x",
+    "bash -cm 'git push --force origin x'", "bash -cm 'git push --force origin x' git", "sudo -u git bash -cm 'git push --force origin x'",
+    "git commit -nm x",
   ];
   for (const c of violations) {
     const v = shell(c, onBranch("claude/x"));
