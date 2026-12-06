@@ -5,13 +5,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
+// Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` in a fixture rewrites its config.
+const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+
 function fixture(t, extraEnv = {}) {
   const temporary = fileURLToPath(new URL("../../.tmp/", import.meta.url));
   mkdirSync(temporary, { recursive: true });
   const root = mkdtempSync(join(temporary, "tt-docs-sync-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  // Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` here rewrites its config.
-  const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, env: clean });
   git("init", "-q");
   for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
@@ -132,7 +133,7 @@ async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const { root } = fixture(t);
-  const env = { ...process.env, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x",
+  const env = { ...clean, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x",
     GITHUB_API_URL: `http://127.0.0.1:${server.address().port}` };
   delete env.DOCS_BASE;
   const child = spawn(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, env });
