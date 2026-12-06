@@ -71,9 +71,11 @@ const hook = (file, event) => {
   return { type: "command", command: `f="$CLAUDE_PROJECT_DIR/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout: 10 };
 };
 const guard = hook("pre-tool-guard.mjs", "PreToolUse");
-s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep", hooks: [guard] });
+s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", hooks: [guard] });
 s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [guard] });
 s.hooks.Stop.push({ hooks: [hook("stop-gate.mjs", "Stop")] });
+// Third-party marketplaces default to auto-update off; turn it on for every entry (same as local-setup.ps1).
+for (const m of Object.values(s.extraKnownMarketplaces || {})) m.autoUpdate = true;
 fs.writeFileSync(f, JSON.stringify(s, null, 2) + "\n");' "$CFG/settings.json"; then
   ok "user hooks: $CFG/settings.json"
 else

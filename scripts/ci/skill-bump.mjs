@@ -8,15 +8,20 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const MIN_AGE_DAYS = 7;
-// First run only (no state file yet): the commits main pinned before the self-updating tooling (ops#5).
+// A source the state file does not list yet starts here: the commits main pinned before the self-updating tooling
+// (ops#5), and for the sources added with setup.mjs (ops#54) a default-branch commit at least 7 days old when added.
+// setup.mjs installs the SEED commit of a source that skills-state does not list yet.
 export const SEED = {
   "ayghri/i-have-adhd": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
   "addyosmani/agent-skills": "aeac41d4d005999432bb7312f7ff06383a91d59d",
   "juliusbrussee/caveman": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
   "pbakaus/impeccable": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
   "dietrichgebert/ponytail": "16352ac229eb08a9598dcae48fe9f2b342567d86",
-  "vercel-labs/skills": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
   "google/elephant-goldfish-model": "7d1b721e51448518cc9b0336465041230200dd10",
+  "cloudflare/skills": "140b8daa06273c10a7498b10e26af3b32aed0a20",
+  "GoogleChrome/modern-web-guidance": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
+  "addyosmani/web-quality-skills": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+  "coreyhaines31/marketingskills": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
 };
 const FORWARD = new Set(["ahead", "identical"]);
 const aged = (entry, today) => Date.parse(today) - Date.parse(entry.candidate_seen) >= MIN_AGE_DAYS * 86400e3;
