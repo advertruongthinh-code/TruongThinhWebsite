@@ -1,10 +1,12 @@
-// Type gate (docs/specs/ci-test-suites.md R14): run `tsc --noEmit -p` on jsconfig.json and every tracked tsconfig.json at
-// the merge base and at HEAD, and block only errors HEAD adds. Errors compare by file, code and message, not line, so an
-// old error that moved does not block. Both sides use HEAD's configs and HEAD's tsc, so only the code differs; a project
-// the base lacks (this PR, a new TypeScript project) still runs there.
+// Type gate (docs/specs/ci-test-suites.md R14): run `tsc --noEmit -p` on jsconfig.json and every tsconfig.json of HEAD, in
+// clean checkouts of the merge base and of HEAD, and block only errors HEAD adds. Errors compare by file, code and message,
+// not line, so an old error that moved does not block, and a base error in a file the branch renamed counts under the new
+// name. Both sides use HEAD's configs and HEAD's tsc, so only the code differs; a project the base lacks (this PR, a new
+// TypeScript project) still runs there. Clean checkouts keep untracked and ignored files on disk (test-results/, _temp/)
+// out of the HEAD side, so a local run compares commits as CI does.
 // node scripts/ci/type-diff.mjs [--base <ref>]   (CI: --base HEAD^1; local default origin/main)
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,10 +39,17 @@ export function newErrors(base, head) {
   });
 }
 
+// Old path to new path from `git diff -M --name-status -z --diff-filter=R`: records `R<score>\0old\0new`.
+export function parseRenames(output) {
+  const fields = output.split("\0");
+  const renames = new Map();
+  for (let i = 0; i + 2 < fields.length; i += 3) if (fields[i].startsWith("R")) renames.set(fields[i + 1], fields[i + 2]);
+  return renames;
+}
+
 // roots: folders whose absolute prefix is cut from messages, innermost first. tsc prints a path inside its own folder
-// relative and one outside absolute, so the base checkout in .tmp/ names the main checkout's node_modules absolutely
-// where HEAD names it relatively.
-function runTsc(dir, project, roots = [dir]) {
+// relative and one outside absolute, so a checkout in .tmp/ names the main checkout's node_modules absolutely.
+function runTsc(dir, project, roots) {
   const run = spawnSync(process.execPath, [tscBin, "--noEmit", "--pretty", "false", "-p", project], { cwd: dir, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
   const prefixes = roots.flatMap((root) => [`${root}${path.sep}`, `${root.split(path.sep).join("/")}/`]);
@@ -53,25 +62,35 @@ function runTsc(dir, project, roots = [dir]) {
 }
 
 export function typeDiff({ cwd = process.cwd(), base = "origin/main" } = {}) {
-  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-  const mergeBase = git("merge-base", base, "HEAD");
+  const git = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).trim();
+  const head = git("rev-parse", "HEAD");
+  const mergeBase = git("merge-base", base, head);
+  const tracked = git("ls-tree", "-r", "-z", "--name-only", head).split("\0");
   const projects = [
-    ...(existsSync(path.join(cwd, "jsconfig.json")) ? ["jsconfig.json"] : []),
-    ...git("ls-files", "-z").split("\0").filter((file) => /(^|\/)tsconfig\.json$/.test(file)),
+    ...tracked.filter((file) => file === "jsconfig.json"),
+    ...tracked.filter((file) => /(^|\/)tsconfig\.json$/.test(file)),
   ];
-  const head = new Map(projects.map((project) => [project, runTsc(cwd, project)]));
-  // .tmp/ is outside every project (jsconfig.json excludes it), so the base checkout never feeds the HEAD run.
-  const baseDir = path.join(cwd, ".tmp", `type-diff-base-${process.pid}`);
-  git("worktree", "add", "--quiet", "--detach", "--force", baseDir, mergeBase);
+  const renames = parseRenames(git("diff", "-M", "--name-status", "-z", "--diff-filter=R", mergeBase, head));
+  const checkouts = [];
+  // .tmp/ is outside every project (jsconfig.json excludes it), and node_modules resolves from the main checkout above it.
+  const checkout = (commit, label) => {
+    const dir = path.join(cwd, ".tmp", `type-diff-${label}-${process.pid}`);
+    git("worktree", "add", "--quiet", "--detach", "--force", dir, commit);
+    checkouts.push(dir);
+    return dir;
+  };
   const added = [];
   try {
+    const headDir = checkout(head, "head");
+    const baseDir = checkout(mergeBase, "base");
     for (const project of projects) {
       mkdirSync(path.dirname(path.join(baseDir, project)), { recursive: true });
-      copyFileSync(path.join(cwd, project), path.join(baseDir, project));
-      added.push(...newErrors(runTsc(baseDir, project, [baseDir, cwd]), head.get(project)));
+      copyFileSync(path.join(headDir, project), path.join(baseDir, project));
+      const baseErrors = runTsc(baseDir, project, [baseDir, cwd]).map((error) => ({ ...error, file: renames.get(error.file) ?? error.file }));
+      added.push(...newErrors(baseErrors, runTsc(headDir, project, [headDir, cwd])));
     }
   } finally {
-    git("worktree", "remove", "--force", baseDir);
+    for (const dir of checkouts) git("worktree", "remove", "--force", dir);
   }
   return { projects, added };
 }

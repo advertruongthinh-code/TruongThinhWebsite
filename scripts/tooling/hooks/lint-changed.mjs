@@ -8,11 +8,12 @@ import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 
 // Line numbers each file gains, from `git diff -U0` output: hunk header `+start,count`, count 0 means a pure deletion.
+// git ends the +++ line with a TAB when the file name has a space.
 export function changedLines(diff) {
   const lines = new Map();
   let current = null;
   for (const row of diff.split("\n")) {
-    const file = row.match(/^\+\+\+ (?:b\/(.*)|\/dev\/null)$/);
+    const file = row.match(/^\+\+\+ (?:b\/(.*?)|\/dev\/null)\t?$/);
     if (file) {
       current = file[1] ?? null;
       if (current && !lines.has(current)) lines.set(current, new Set());

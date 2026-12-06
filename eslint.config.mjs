@@ -23,6 +23,8 @@ export default [
   { files: ["**/*.{js,mjs,cjs}"], ...js.configs.recommended },
   // .cjs keeps the commonjs default of ESLint; .js and .mjs parse as modules (src/site is ESM).
   { files: ["**/*.{js,mjs}"], languageOptions: { sourceType: "module" } },
-  { files: ["**/*.{js,mjs,cjs}"], ignores: browserOnly, languageOptions: { globals: globals.node } },
+  // require, module, exports, __dirname and __filename exist only in CommonJS, so ES modules get nodeBuiltin.
+  { files: ["**/*.{js,mjs}"], ignores: browserOnly, languageOptions: { globals: globals.nodeBuiltin } },
+  { files: ["**/*.cjs"], ignores: browserOnly, languageOptions: { globals: globals.node } },
   { files: [...browserOnly, ...browserAndNode], languageOptions: { globals: globals.browser } },
 ];
