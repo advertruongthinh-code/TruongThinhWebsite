@@ -43,7 +43,7 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
   const valid = [
     "git config --get core.hooksPath", "git push --dry-run origin x", "git commit -m \"explain the -n flag\"", "git commit -am x",
     "git reset --soft HEAD~1", "git push -u origin claude/x", "git push origin --delete old", "git log -n 5", "git clean -fdx",
-    "git checkout -- .", "git branch -D x", "git -C ../x status", "git config user.name",
+    "git checkout -- .", "git branch -D x", "git -C ../x status", "git config user.name", "git commit -uno -m x",
   ];
   for (const c of valid) assert.equal(shell(c, onBranch("claude/x")), null, c);
 });
