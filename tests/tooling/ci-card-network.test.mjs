@@ -111,7 +111,7 @@ test("nightly-card without the token still fails a red run", async (t) => {
 // issue-tracking.md rule 5 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
 const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
-  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merge_commit_sha: "abc1234", html_url: PR_URL, body }];
+  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc1234", html_url: PR_URL, body }];
   if (url.startsWith("/repos/o/r/pulls/7/commits")) return [200, commits.map((message) => ({ commit: { message } }))];
   return null;
 };
@@ -144,6 +144,20 @@ test("close-card keeps a card with unticked steps open, and a re-run adds no sec
   const again = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body: "- [ ] b" }, [{ body: `${PR_URL} đã merge` }]), merged(`x\n${CARD}`)));
   assert.equal(again.status, 0);
   assert.ok(!again.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
+});
+
+test("close-card finds its earlier comment past the first 100 comments of a long card", async (t) => {
+  const older = Array.from({ length: 100 }, (_, i) => ({ body: `note ${i}` }));
+  const longCard = (method, url) => {
+    // Comments since the merge hold the earlier close-card comment; the first page of all comments does not.
+    if (method === "GET" && url.startsWith(`${OPS}/issues/5/comments`)) {
+      return [200, url.includes("since=2026-12-01T00%3A00%3A00Z") ? [{ body: `${PR_URL} đã merge` }] : older];
+    }
+    return card({ body: "- [ ] b" })(method, url);
+  };
+  const run = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(longCard, merged(`x\n${CARD}`)));
+  assert.equal(run.status, 0);
+  assert.ok(!run.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
 });
 
 test("close-card finds the card in a commit message and leaves closed cards, chờ tạo, missing cards and unmerged PRs alone", async (t) => {

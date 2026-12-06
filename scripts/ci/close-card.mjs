@@ -32,7 +32,9 @@ export async function closeFor(number, { GITHUB_REPOSITORY, GH_TOKEN, OPS_TOKEN 
   const ops = (path, options) => request(`/repos/${OPS_REPO}/issues/${id}${path}`, OPS_TOKEN, options);
   // A Card: link to a missing issue is the PR's mistake, not a reason to turn main red: warn and go on.
   const card = await ops("").catch((error) => (console.warn(`close-card: PR #${number}: card #${id} unreadable: ${error.message}`), null));
-  const action = card && cardAction(card, pr, card.state === "open" || openSteps(card.body) ? await ops("/comments?per_page=100") : []);
+  // Only comments since the merge can mention it, so a card with hundreds of older comments is still read in one page.
+  const since = `/comments?per_page=100&since=${encodeURIComponent(pr.merged_at)}`;
+  const action = card && cardAction(card, pr, card.state === "open" || openSteps(card.body) ? await ops(since) : []);
   if (!action) return `PR #${number}: card #${id} left as it is`;
   // Close first, then say so: a failed close never leaves a comment claiming it.
   if (action.close) {

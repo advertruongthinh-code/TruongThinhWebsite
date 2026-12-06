@@ -1,5 +1,6 @@
 # Owner gate (static-release R10): a PR that touches an OWNER_REVIEW path (scripts/docs/agents-rules.mjs) gets the hold label
-# and every PR gets the status owner-gate. pull_request_target runs this file and the checkout from main: no `ref`, so the
+# and every PR gets the status owner-gate; a PR with no label starting with type: gets type:task (issue-tracking.md
+# "Label", same rule as issue-label.yml). pull_request_target runs this file and the checkout from main: no `ref`, so the
 # checkout is GITHUB_SHA of main, never the PR's code. No step interpolates the PR title, body or branch name.
 # Not part of docs.yml: its cancel-in-progress would cancel a run that already holds the write token mid-way.
 # edited runs only when the base branch changed: retargeting a PR to main changes its diff without a new push.

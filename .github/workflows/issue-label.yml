@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   type-label:
-    if: ${{ !contains(join(github.event.issue.labels.*.name, ','), 'type:') }}
+    # A label starting with type: (as owner-gate.mjs reads it), not one that only contains it such as prototype:x.
+    if: ${{ !contains(format(',{0}', join(github.event.issue.labels.*.name, ',')), ',type:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
