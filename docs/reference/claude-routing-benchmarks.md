@@ -48,6 +48,14 @@ Fable 5.2 xhigh (tham chiếu): Coding 79.2, Design 85.1, Long Agentic 82.9, Bro
 
 Đổi so với release 20261014: haiku không còn dẫn Browser Use (88.0 xuống 69.5, sonnet 89.3 dẫn); khoảng cách Coding giữa opus và sonnet nới từ 1.6 lên 9.9 điểm. Suy luận giữ nguyên: sonnet chỉ có lợi ở effort high, nơi AA đo nó rẻ hơn opus medium; nếu sonnet high bị chê thì lên opus thay vì tăng effort sonnet. Bản [v1](https://livebench.ai/v1/) (2026-06-25) cho thấy xhigh không kém max (sonnet 78.2 so với 75.8, haiku 72.9 so với 68.4), nên max không phải mặc định.
 
+## Kết luận dùng trong rule
+
+Dời từ [model routing](../operations/agent-rule-model-routing.md#căn-cứ-số-liệu) (plan T26) để module dưới ngân sách byte.
+
+- Mặc định chọn mức nằm trên Pareto của ma trận AA v5.0.2 (điểm cao hơn thì đắt hơn); `sonnet low`, `sonnet medium`, `opus low`, `sonnet xhigh`, `sonnet max` ngoài Pareto. Mức ngoài Pareto vẫn được phép khi brief ghi lý do.
+- Theo Category LiveBench 20261106: opus cho Coding, Long Agentic, Research, Data Analysis; sonnet cho Browser Use (89.3, opus 88.4, haiku 69.5); haiku cho việc ngắn (Reasoning, Design nhỏ). Sonnet chỉ có lợi ở effort high; sonnet high bị chê thì lên opus thay vì tăng effort sonnet. Max không phải mặc định (LiveBench v1: xhigh không kém max).
+- Giá haiku tăng 5 lần khi prompt trên 100K token: haiku chỉ cho context ngắn.
+
 ## Chú thích thuật ngữ
 
 - **Pareto**: không có mức nào điểm cao hơn mà rẻ hơn.

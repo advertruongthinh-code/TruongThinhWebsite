@@ -4,13 +4,11 @@ Owner yêu cầu 2026-10-31. Lifecycle và human gate ở [Skill lifecycle](agen
 
 ## Thiết kế bằng EGM
 
-Owner chọn 2026-11-21, học theo PrintWork: việc Mức 1 (đổi giao diện, hợp đồng, vùng nhạy cảm) có thể thiết kế bằng plugin EGM (nguồn ở `tooling-versions.json`), kết hợp agent-skills theo ba chặng.
+Học theo PrintWork (owner 2026-11-21): việc lớn ([cỡ L](agent-rule-task-types-process.md#cỡ-việc): vượt [ngưỡng task dài](#ngưỡng-task-dài), đổi schema, auth, cấu hình deploy, tính năng mới, revamp) thiết kế bằng EGM theo mặc định (owner chọn trong đại tu ops#38, thay chỉ thị riêng từng việc của 2026-11-22), ba chặng. Skill EGM tắt tự gọi: gặp việc lớn, agent dừng trước code, CTA ghi lệnh `/egm-…` cho owner gõ.
 
-Chỉ chạy EGM khi owner chỉ thị tường minh (owner 2026-11-22): owner tự viết trong thread, hoặc brief trích nguyên tin owner, rằng việc đó dùng EGM. Không có chỉ thị thì không gọi skill `egm-*` nào, kể cả `egm-drift-report`; coordinator, advisor hay reviewer đề xuất không thay được chỉ thị owner. Khi đó việc Mức 1 thiết kế bằng `spec-driven-development`, advisor review như cũ, owner duyệt design.
-
-1. Thiết kế: `egm-brainstorm` (hỏi owner từng câu, reviewer Goldfish phản biện) -> `egm-draft` -> `egm-review`. Skill EGM tắt tự gọi: agent ghi lệnh `/egm-…` vào CTA, owner gõ. Nháp và report ghi vào `.tmp/egm/<slug>/` (ghi dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; chép sang Library và gắn link vào card. Advisor của owner review bản đã qua Goldfish; owner duyệt thì nội dung vào `docs/specs/`, PR ghi `Design: <link>`.
-2. Thi công, test, sửa lỗi: agent-skills tự gọi cùng `ponytail` ultra; việc Mức 0 vào thẳng chặng này. `egm-lite` một lần mỗi đợt sửa nhỏ gom, không cho việc lẻ.
-3. Nghiệm thu: five-axis review như mục dưới; việc đã có chỉ thị EGM thì wrap-up session chạy `egm-drift-report docs/specs/` để đối chiếu spec với code, lệch thì báo owner chọn sửa spec hay code.
+1. Thiết kế: `/egm-bootstrap <cây thư mục> target_filename: EGM.md` (bỏ khi `EGM.md` mới hơn lần đổi code gần nhất), `/egm-brainstorm`, `/egm-draft`, `/egm-review-loop`. Nháp và report ghi vào `.tmp/egm/<slug>/` (dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; gắn link vào card. Owner duyệt thì nội dung vào `docs/specs/`, PR ghi `Design: <link card>` và `EGM: <link card Plan>` (`qa:docs` đòi khi vượt ngưỡng task dài).
+2. Thi công, test, sửa lỗi: agent-skills tự gọi cùng `ponytail` ultra; lệnh trực tiếp của owner vào thẳng chặng này. `egm-lite` một lần mỗi đợt sửa nhỏ gom, không cho việc lẻ.
+3. Nghiệm thu: five-axis review như mục dưới; việc lớn thì CTA ghi `/egm-drift-report docs/specs/`, lệch thì báo owner chọn sửa spec hay code.
 
 Phỏng vấn (`egm-brainstorm`, `interview-me` hay câu hỏi thường): đáp án đoán sẵn chỉ nằm trong phạm vi câu owner đã nói; thêm thiết bị, trang hay tính năng owner chưa nhắc thì hỏi câu riêng, không kèm đáp án đoán (owner 2026-11-22).
 
@@ -50,7 +48,7 @@ Lý do (suy luận): task từ `200 LOC` đã phải ghi estimate trên card; 40
 ### Quy trình
 
 1. Plan ghi trước task có dài không theo bảng trên. Diff vượt ngưỡng giữa chừng thì implementer báo điều phối ngay.
-2. Implementer mở PR dạng draft hoặc gắn nhãn `hold` để `Automerge` không merge trước khi review xong; tự review và chạy `ponytail-review` như thường.
+2. Implementer mở PR mang `hold` (máy gắn theo `OWNER_REVIEW`, hoặc tự gắn) để `Automerge` không gộp trước khi review xong; tự review và chạy `ponytail-review` như thường.
 3. Điều phối mở thread reviewer (model theo [routing](agent-rule-model-routing.md#bảng-mặc-định); chạm CMS thì opus high, trừ khi plan đã được owner duyệt ghi model khác), brief gồm link PR, spec, plan (card) và ngưỡng nào bị chạm. Reviewer không phải thread implementer.
 4. Reviewer chỉ đọc, không push code. Đi đủ các bước:
    - `using-agent-skills` định tuyến, ghi dòng `Skill:` cho từng skill.
@@ -60,7 +58,7 @@ Lý do (suy luận): task từ `200 LOC` đã phải ghi estimate trên card; 40
    - Kiểm lại claim bằng tool (chạy test, Graphify blast radius); finding chưa tái hiện được ghi là nghi vấn.
 5. Kết quả là review trên PR: mỗi finding có mức (chặn merge, nên sửa, nhỏ), `file:dòng`, nguyên nhân, cách sửa; cuối ghi kết luận đạt hoặc cần sửa.
 6. Implementer sửa finding chặn merge và nên sửa, reviewer kiểm lại đúng các finding đó. Sau hai vòng vẫn còn finding chặn merge thì reviewer báo điều phối, không mở vòng ba.
-7. Reviewer kết luận đạt thì implementer bỏ draft hoặc nhãn `hold`; `Automerge` merge khi CI xanh.
+7. Reviewer kết luận đạt thì PR ghi `Review: pass <SHA đã review>`; implementer chỉ gỡ `hold` tự gắn cho review. PR thuộc `OWNER_REVIEW` chờ owner duyệt đúng SHA đầu nhánh.
 
 ## Chú thích thuật ngữ
 

@@ -6,7 +6,7 @@ import { headingSections, taskItems } from './issue-pr-rules.mjs';
 export * from './issue-pr-rules.mjs';
 
 const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
-const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
+export const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
 const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 // Pictographs and dingbats; plain symbols such as arrows or the check mark in box-drawing are not emoji.
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
@@ -162,37 +162,67 @@ export function secretTextErrors(files, read) {
   return errors;
 }
 
-// No application code before an owner-approved design (AGENTS.md "Mức 0/Mức 1"): a PR that changes application
-// source names the approved design, or declares the change level 0 with a reason.
-const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
+// No application code before an owner-approved design (AGENTS.md "Nguyên tắc làm việc"): a PR that changes application
+// source links the approved design card, or the owner's direct order (plan T26, R4-feas-4: both forms need an https link).
+const APP_SOURCE =/^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
 // Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
 // tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
 // type configs match at any depth: the lint-types job loads them from the PR's checkout.
 export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json|\.worktreeinclude)$|scripts\/tooling\/((setup|hooks)\/|(pre-tool-guard\.mjs|issue-pr-guard\.mjs|card-tick\.mjs|stop-gate\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|common\.ps1|serve-static-parity\.mjs)$)|(.*\/)?(eslint\.config\.[cm]?js|jsconfig\.json|tsconfig[^/]*\.json)$)/;
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];
-  if (/^Design: (https?:\/\/\S+|docs\/specs\/\S+)/m.test(body) || /^Mức 0: (?!<)\S/m.test(body)) return [];
-  return ['design line: the PR changes application source but has no line "Design: <link to the approved spec or ops issue>" or "Mức 0: <lý do>" (AGENTS.md)'];
+  if (/^Design: (https:\/\/\S+|lệnh trực tiếp - https:\/\/\S+ - (?!<)\S)/m.test(body)) return [];
+  return ['design line: the PR changes application source but has no line "Design: <https link to the approved card>" or "Design: lệnh trực tiếp - <https link to the owner\'s message> - <tóm tắt>" (AGENTS.md)'];
 }
 
-// Model routing (agent-rule-model-routing.md, owner 2026-11-30): every PR names the route its agent ran on, and Fable needs
-// the owner's own request. The advisor is left to the host's system prompt (owner 2026-11-30, ops#26), so it is not part of
-// the route. Only the declared line is checked, not the model that ran. `sources` is the PR description, then the branch's commit messages newest first: the
-// first source with a Route line is the one checked, so a later commit or the description can replace a wrong line in a
-// pushed commit (no rebase, no force-push).
-const ROUTE = /^Route: (opus|sonnet|haiku|fable|gpt-6\.1-sol|gpt-6-astra) (low|medium|high|xhigh|max)\s*$/i;
-const ROUTE_FORMAT = 'Route: <opus|sonnet|haiku|fable|gpt-6.1-sol|gpt-6-astra> <low|medium|high|xhigh|max>';
-export function routeLineErrors(sources) {
-  const all = [].concat(sources);
-  const lines = all.map((s) => s.split(/\r?\n/).filter((l) => l.startsWith('Route:'))).find((l) => l.length);
-  if (!lines) return [`route line: the PR description or a commit message has no line, alone and unformatted: ${ROUTE_FORMAT} (agent-rule-model-routing.md)`];
-  const asked = all.some((s) => /^Owner yêu cầu route: https?:\/\/\S+/m.test(s));
+// Independent review (agent-rule-verification-roles.md, plan_notes 4 R1-feas-4): a PR with any file outside NOT_LOC,
+// GENERATED and IMAGE (JSON data counts) carries `Review: pass <SHA>`; `Review: findings <n>` always fails. Whether the
+// branch's own code changed after that SHA needs git, so check-docs compares it (only .md may differ).
+const REVIEW_PASS = /^Review: pass ([0-9a-f]{7,40})\b/gm;
+export const reviewedShas = (body) => [...body.matchAll(REVIEW_PASS)].map((m) => m[1]);
+export function reviewLineErrors(changedFiles, body) {
+  if (/^Review: findings\b/m.test(body)) return ['review line: the PR has a line "Review: findings ..."; fix the findings, have the reviewer check them again and write "Review: pass <SHA>" (agent-rule-verification-roles.md)'];
+  const code = changedFiles.some((f) => !NOT_LOC.test(f) && !GENERATED.test(f) && !IMAGE.test(f));
+  if (!code || reviewedShas(body).length) return [];
+  return ['review line: the PR changes code but has no line "Review: pass <SHA of the reviewed commit>" (agent-rule-verification-roles.md)'];
+}
+
+// EGM (plan_notes 4 R4-feas-1): a diff over the long-task thresholds names the Plan card its design ran under.
+export function egmLineErrors(longTask, body) {
+  if (!longTask || /^EGM: https:\/\/\S+/m.test(body)) return [];
+  return [`egm line: the diff is a long task (${LONG_TASK.loc} LOC, ${LONG_TASK.files} source or test files, ${LONG_TASK.hot} hot files or ${LONG_TASK.zones} zones) but the PR has no line "EGM: <https link to the Plan card>" (agent-rule-plan-review.md)`];
+}
+
+// Out-of-scope findings (agent-rule-evidence-qa-handoff.md): every line of the section "Phát hiện còn lại" links the card or
+// issue that now holds it.
+export function remainingFindingsErrors(description) {
+  const section = headingSections(description).find((s) => s.title === 'Phát hiện còn lại');
+  const lines = (section?.lines ?? []).map((l) => l.trim()).filter((l) => l && !/^<!--.*-->$/.test(l));
+  return lines.filter((l) => !/https:\/\/\S/.test(l))
+    .map((l) => `remaining findings: "${l.slice(0, 80)}" under "Phát hiện còn lại" has no https link to the card that holds it (agent-rule-evidence-qa-handoff.md)`);
+}
+
+// The owner's ponytail-review waiver (plan_notes 7): `Ponytail: owner bỏ qua - <link to his message> - <diff id>`, the
+// diff id being a git patch-id (40 hex) or a sha256 (64 hex) of the branch's own diff.
+const PONYTAIL_LINE = /^Ponytail: owner bỏ qua - https:\/\/\S+ - ([0-9a-f]{40}|[0-9a-f]{64})\s*$/;
+export function ponytailLineErrors(body) {
+  return body.split(/\r?\n/).filter((l) => l.startsWith('Ponytail:') && !PONYTAIL_LINE.test(l))
+    .map((l) => `ponytail line: "${l.slice(0, 80)}" is not "Ponytail: owner bỏ qua - <https link to the owner's message> - <diff id>"`);
+}
+
+// Debt markers (agent-rule-workflow-tools.md "Ponytail", plan_notes 4 F1): a comment that starts with the marker word,
+// old style included, written as `<marker> <limit>, <when to come back>`. Only comment lines of code files count.
+const MARKER = /^(?:\/\/|\/\*+|\*|#|<!--)?\s*(shortcut|ponytail):\s*(.*)$/;
+const markers = (file, text) => comments(file, text).map(([line, body]) => [line, body.match(MARKER)]).filter(([, m]) => m);
+export function debtMarkerFiles(files, read) {
+  return files.filter((f) => CODE.test(f) && markers(f, read(f)).length);
+}
+// `added`: Map of file to the Set of line numbers this branch added or changed.
+export function debtMarkerErrors(files, read, added) {
   const errors = [];
-  for (const line of lines) {
-    const model = line.match(ROUTE)?.[1]?.toLowerCase();
-    if (!model) errors.push(`route line: "${line.slice(0, 80)}" is not ${ROUTE_FORMAT}`);
-    else if (!asked && model === 'fable') {
-      errors.push(`route line: "${line}" needs the owner's own request; add the line "Owner yêu cầu route: <link to his message>" (agent-rule-model-routing.md)`);
+  for (const file of files.filter((f) => CODE.test(f) && added.get(f)?.size)) {
+    for (const [line, m] of markers(file, read(file))) {
+      if (added.get(file).has(line) && !/[^,]\s*,\s*\S/.test(m[2])) errors.push(`debt marker: ${file}:${line}: write "${m[1]}: <limit>, <when to come back>" (agent-rule-workflow-tools.md)`);
     }
   }
   return errors;
@@ -221,8 +251,16 @@ export function sameCardErrors(prNumber, body, openPrs) {
 const labels = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l.name));
 
 // The card is claimed before the work: label status:in-progress (or the issue closed once merged) and a line
-// `Agent: <thread>` in the issue body (owner 2026-11-21).
+// `Agent: <thread>` in the issue body (owner 2026-11-21). Every card, open or closed, has exactly one type:* label
+// (plan T33, owner 2026-12-06: every issue and PR is labelled in English).
 export function cardClaimErrors(issue) {
+  const types = labels(issue).filter((l) => l.startsWith('type:'));
+  const typeErrors = types.length === 1 ? []
+    : [`card claim: ops issue #${issue?.number ?? '?'} has ${types.length} type:* labels, needs exactly one; in the ops repository run for example: gh issue edit ${issue?.number ?? '<n>'} --add-label type:task (issue-tracking.md)`];
+  return [...claimErrors(issue), ...typeErrors];
+}
+
+function claimErrors(issue) {
   const statuses = labels(issue).filter((l) => l.startsWith('status:'));
   // Closed as not planned (dropped, merged into another card) is not a claim; work goes under the surviving card.
   const status = issue?.state === 'closed' ? (issue.state_reason === 'completed' || !issue.state_reason ? 'closed' : `closed ${issue.state_reason}`)
@@ -283,6 +321,16 @@ const NOT_LOC = /\.md$|(^|\/)pnpm-lock\.yaml$|^(\.site-output|\.tmp|\.tooling|gr
 // neither LOC nor a zone of their own. Markdown still counts as a zone: specs and rules are Markdown (trust tiers, PR #1123).
 const GENERATED = /^design-system\/components\/(bundle\.(css|js)|[^/]+\/preview\.html)$/;
 export const LONG_TASK = { loc: 400, files: 8, hot: 2, zones: 2 };
+// The long-task thresholds alone (agent-rule-plan-review.md "Ngưỡng task dài"): CMS raises the tier but is not long by itself.
+export function isLongTask(numstat, hotFiles = []) {
+  const files = numstat.map((r) => r.file);
+  const loc = numstat.filter((r) => !NOT_LOC.test(r.file) && !GENERATED.test(r.file)).reduce((n, r) => n + (r.added || 0) + (r.deleted || 0), 0);
+  const sourceTest = files.filter((f) => /^(src|tests)\//.test(f) && !f.endsWith('.md') && !IMAGE.test(f)).length;
+  const hot = files.filter((f) => hotFiles.includes(f)).length;
+  const zoneFiles = files.filter((f) => !GENERATED.test(f));
+  const zones = ZONES.filter((z) => zoneFiles.some((f) => z.test(f))).length;
+  return loc >= LONG_TASK.loc || sourceTest >= LONG_TASK.files || hot >= LONG_TASK.hot || zones >= LONG_TASK.zones;
+}
 // Image files are media, not source: one approved image ships as several size and format variants, so they do not count
 // toward the long-task file threshold. svg stays source (hand-written icons). png-goc.csv covers content masters only.
 const IMAGE = /\.(webp|avif|jxl|png|jpe?g)$/i;
@@ -293,12 +341,7 @@ export const renamedTo = (file) => file.replace(/\{[^}]* => ([^}]*)\}/, '$1').re
 // numstat: [{ file, added, deleted }] from `git diff --numstat` (binary files carry NaN and count as 0 LOC).
 export function tierFloor(numstat, hotFiles = []) {
   const files = numstat.map((r) => r.file);
-  const loc = numstat.filter((r) => !NOT_LOC.test(r.file) && !GENERATED.test(r.file)).reduce((n, r) => n + (r.added || 0) + (r.deleted || 0), 0);
-  const sourceTest = files.filter((f) => /^(src|tests)\//.test(f) && !f.endsWith('.md') && !IMAGE.test(f)).length;
-  const hot = files.filter((f) => hotFiles.includes(f)).length;
-  const zoneFiles = files.filter((f) => !GENERATED.test(f));
-  const zones = ZONES.filter((z) => zoneFiles.some((f) => z.test(f))).length;
-  if (files.some((f) => CMS.test(f)) || loc >= LONG_TASK.loc || sourceTest >= LONG_TASK.files || hot >= LONG_TASK.hot || zones >= LONG_TASK.zones) return 3;
+  if (files.some((f) => CMS.test(f)) || isLongTask(numstat, hotFiles)) return 3;
   return files.some((f) => SITE.test(f)) ? 1 : 0;
 }
 

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, OPS_REPO, cardClaimErrors, cardId, cardLevel, declaredTier, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, declaredTier, egmLineErrors, isLongTask, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 // Raw evidence under source-assets/ and research/ lives on the owner's PC by design (docs/index.md).
@@ -64,7 +64,7 @@ for (const file of files) {
 
 // Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
-  [/^AGENTS\.md$/, 15000],
+  [/^AGENTS\.md$/, 12000],
   [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
   [/^docs\/operations\/agent-rule-model-routing\.md$/, 16000],
   [/^docs\/operations\/agent-rule-/, 8000],
@@ -118,6 +118,20 @@ async function parentIssue(number) {
   return res.json();
 }
 
+// The branch's own code diff at `ref` (from its merge-base with the PR base, Markdown left out) as one git patch-id: a clean
+// merge of main keeps it, a code change after the review does not (plan_notes 4 R1-feas-4).
+const ownCodePatchId = (baseRef, ref) => {
+  const diff = git('diff', git('merge-base', baseRef, ref).trim(), ref, '--', '.', ':(exclude)*.md');
+  return diff ? execFileSync('git', ['patch-id', '--stable'], { input: diff, encoding: 'utf8' }).split(' ')[0] : '';
+};
+function staleReviewErrors(baseRef, shas) {
+  const head = ownCodePatchId(baseRef, 'HEAD');
+  const known = shas.filter((sha) => { try { git('cat-file', '-e', `${sha}^{commit}`); return true; } catch { return false; } });
+  if (!known.length) return [`review line: commit ${shas.join(', ')} of "Review: pass" is not in this repository; give the SHA of a commit on this branch`];
+  if (known.some((sha) => ownCodePatchId(baseRef, sha) === head)) return [];
+  return [`review line: code changed after the reviewed commit ${known.join(', ')} (only Markdown may change after it); review the new head again and write "Review: pass <SHA>"`];
+}
+
 const originMain = () => { try { return git('rev-parse', '--verify', '-q', 'origin/main').trim(); } catch { return ''; } };
 let pngAdded = [];
 let pngBody = '';
@@ -137,20 +151,33 @@ if (docsBase) {
   // messages before the PR exists, and a rewritten description cannot drop them.
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
-  const floor = tierFloor(git('diff', '--numstat', base).split('\n').filter(Boolean)
-    .map((l) => { const [a, d, file] = l.split('\t'); return { file: renamedTo(file), added: Number(a), deleted: Number(d) }; }), HOT_FILES);
+  const numstat = git('diff', '--numstat', base).split('\n').filter(Boolean)
+    .map((l) => { const [a, d, file] = l.split('\t'); return { file: renamedTo(file), added: Number(a), deleted: Number(d) }; });
+  const floor = tierFloor(numstat, HOT_FILES);
   // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card. A local run without PR_NUMBER or PR_BODY skips it.
   if ((PR_NUMBER || process.env.PR_BODY) && !CARD_LINE.test(body)) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${OPS_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
   }
-  // AGENTS.md rules on the branch (R11): new Markdown names, and the Ảnh QA, Design and Route lines on PRs (same PR_NUMBER or PR_BODY condition as the card gate).
+  // AGENTS.md rules on the branch (R11): new Markdown names, and the Ảnh QA and Design lines on PRs (same PR_NUMBER or PR_BODY condition as the card gate).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
-  // The pre-push hook (ponytail-git-hooks.ps1) has no PR body yet and passes this placeholder: the layout check waits for the PR run.
+  // The pre-push hook has no PR body yet and passes this placeholder: the layout check waits for the PR run.
   const layout = !pr && prBody === '(pre-push)' ? [] : prBodyErrors(prBody);
   if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...layout, ...(prTitle === undefined ? [] : prTitleErrors(prTitle)),
     ...closesErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
-  if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody),
-    ...routeLineErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
+  if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody));
+  // Lines only a real PR can carry (plan T26): the review happens after the first push, so the pre-push run skips them.
+  if (PR_NUMBER && !botPr) {
+    errors.push(...reviewLineErrors(changed, body), ...egmLineErrors(isLongTask(numstat, HOT_FILES), body),
+      ...remainingFindingsErrors(prBody), ...ponytailLineErrors(body));
+    const shas = reviewedShas(body);
+    if (shas.length && !reviewLineErrors(changed, body).length) errors.push(...staleReviewErrors(docsBase, shas));
+  }
+  // Debt markers (plan T26): a marker this branch adds or rewrites says when to come back; a touched file with a marker is warned.
+  const codeChanged = changed.filter((f) => CODE.test(f) && existsSync(f));
+  const readCode = (f) => readFileSync(f, 'utf8');
+  const addedLines = new Map(codeChanged.map((f) => [f, new Set(changedLineNumbers(git('diff', '-U0', base, '--', f)).added)]));
+  errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
+  for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
   const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));

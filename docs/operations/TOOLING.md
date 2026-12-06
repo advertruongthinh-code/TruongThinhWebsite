@@ -8,7 +8,7 @@ và Antigravity. Skill theo commit `adopted` của từng nguồn; runtime và C
 ## Ownership
 
 - [Scripts map](agent-rule-scripts.md) là canonical ownership/fallback. Rule chỉ nêu trigger/boundary.
-- Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git `pre-commit`/`pre-push` chạy `claude -p /ponytail-review` mức ultra, read-only trên diff code (bỏ qua `*.md`), chặn khi đề xuất cắt hơn 20 dòng hoặc review lỗi. Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
+- Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git hook của agent chỉ còn `pre-push` ([Git hook](#git-hook)). Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
 - Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; thêm [hook phiên](#hook-phiên) owner 2026-11-30, Mức 4): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng, file đăng nhập (`.credentials.json`, `oauth_creds.json`, `.git-credentials`, `.netrc`, `.pypirc`, `~/.claude.json`, `mcp-oauth*` ở mọi nơi; `.codex/auth.json`, `gh/hosts.yml`, `GitHub CLI/hosts.yml` theo thư mục cha), đường dẫn có NTFS stream (`:` sau ký tự ổ đĩa) hay tên ngắn 8.3 (`~1`), glob của Grep, Glob gọi tên file bí mật, Grep, Glob tìm trong thư mục home, thư mục đăng nhập (`~/.claude`, `~/.codex`, `~/.config/gh`, `GitHub CLI`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.docker`, `~/.kube`, `~/.gnupg`) hay gốc ổ đĩa, kể cả khi tới đó qua `..` hay đường dẫn tương đối, thư mục sao lưu `TruongThinh-Website-backup-*` (trừ bản `20261129` owner còn dùng) và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC, gồm Grep, Glob), `.agents/hooks.json` (Antigravity; tool tìm file của Antigravity chưa probe nên chưa nối), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Mỗi đường dẫn và mỗi từ của lệnh được kiểm cả bản gốc lẫn bản viết thường của Windows (`plainPieces`: mỗi đoạn quanh `:` đọc như một đường dẫn, ổ đĩa giữ nguyên; bỏ dấu chấm, khoảng trắng cuối mỗi đoạn, đoạn `.`, dấu phân cách cuối; gộp `..`), nên `.env.`, `.netrc\.`, `id_rsa::$DATA`, `-Path:.env.`, `$env:USERPROFILE\.netrc.` cũng bị chặn; luật Git (force-push, `reset --hard`, `--no-verify`) đọc các từ của từng lệnh shell sau khi bỏ dấu nháy và nối dòng tiếp (`\`, `` ` `` cuối dòng), lệnh hết ở dòng mới, `;`, `&&`, `|`, dấu ngoặc; nội dung sau `-m` không tính là cờ; mọi regex của guard chạy tuyến tính, có test thời gian với chuỗi bệnh lý. Lệnh cộng đường dẫn dài hơn 65.536 ký tự (đếm trên bản gốc, trước mọi xử lý) thì guard chặn luôn, không kiểm (hook có 10 giây trong `.claude/settings.json`, hook quá giờ thì tool vẫn chạy); nội dung dài ghi ra file bằng tool Write. Giới hạn biết trước, guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy (`'.e''nv'`), tên ngắn 8.3 viết thường hay chữ hoa lẫn thường không đuôi trong lệnh (`env~1`, `Env~1`, cùng dạng revision Git; dạng chữ hoa `ENV~1` và mọi dạng trong đường dẫn thì bị chặn), glob không gọi thẳng tên (`.e*`), Grep trong thư mục khác có file bí mật không bị gitignore. Guard là lớp phụ; check secret của `qa:docs` mới là gate. Antigravity (probe `agy` 1.5.25, 2026-12-05): chạy lệnh hook từ thư mục `.agents/` nên lệnh là `node ../scripts/...`; guard không khởi động được thì tool vẫn chạy; matcher gồm `run_command` và ba tool file `read_file`, `write_file`, `edit_file` (tham số `Path`); `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (ops#39), nên chưa nối MCP đọc được file vào Antigravity khi chưa phủ; mới probe CLI, chưa probe IDE, app. Repo không còn `.codex/` (plan P3): Codex mở repo không có guard. Skill, persona, lệnh do `setup.mjs` cài ([Cài đặt](#cài-đặt)). Không tạo/sửa hook, helper ngoài approved tooling repair.
 
 ## Cài đặt
@@ -75,7 +75,7 @@ PowerShell của Graphify (`common.ps1`) đọc đường dẫn ở `.tooling/cu
 chính (tìm qua `git rev-parse --git-common-dir`). Sau mỗi lần cài Graphify, `patch-graphify-query.ps1` vá lại package,
 bản gốc lưu ở `.tooling/backups/`. uv cài bằng `pip install uv==<bản>`: pip không kiểm hash, chỉ dựa bản ghim; npm cài
 với `--ignore-scripts` (không gói ghim nào cần script cài). `setup.mjs` cũng chạy `pnpm install --frozen-lockfile`, cài Playwright browser
-vào `.tooling/browsers` và cài Git hook hiện có (`graphify-git-hooks.ps1`, `ponytail-git-hooks.ps1`).
+vào `.tooling/browsers` và cài Git hook: Graphify (`graphify-git-hooks.ps1`) và [pre-push](#git-hook).
 Watcher Graphify là monitoring tùy chọn; xem [graphify](graphify.md) và [scripts map](agent-rule-scripts.md). Sau khi chạy
 `setup.mjs` hoặc đổi persona, mở session mới để host nhận skill, MCP. Bản chép `~/.codex/tooling/bin/mcp.ps1` của
 `global-mcp.ps1` cũ là wrapper dùng chung với PrintWork: không xóa khi chưa grep lại `E:PrintWork` (cửa sổ T22).
@@ -166,6 +166,29 @@ chạy trong checkout của repo) đọc tin cuối của agent và bản ghi ph
 3200 ký tự (không tính emoji trong khối code trích), và sửa source sau lần review gần nhất (mỗi đợt sửa nhắc một lần). Cũng chỉ nhắc: owner thấy qua `systemMessage`, mỗi lần ghi
 `reminders.log`; không chạy khi `stop_hook_active` để tránh vòng lặp. Không có luật "báo xong khi chưa review" vì lượt
 thường kết thúc khi reviewer còn chạy nền; gate PR (`Kiểm độc lập`) vẫn là chỗ chặn.
+
+## Git hook
+
+Hook `pre-push` viết bằng node (`scripts/tooling/hooks/pre-push.mjs`, HK7; có từ PR hook ops#58, trước đó là
+`ponytail-git-hooks.ps1` cài cả `pre-commit`), không còn `pre-commit`. `setup.mjs` cài vào thư mục hook của clone, giữ hook
+Graphify; thread cloud dùng `core.hooksPath` global do `cloud-setup.sh` đặt. Các bước là dữ liệu, chạy theo thứ tự:
+
+1. `qa:docs` với `PR_BODY="(pre-push)"`: chưa có PR nên không đòi mục thân PR, dòng `Review:`, `EGM:`.
+2. ESLint chỉ trên dòng đổi (`scripts/tooling/hooks/lint-changed.mjs`, dùng chung với job CI `lint-types`; `recommended`,
+   không luật định dạng). Lỗi cũ ở dòng khác không chặn. Job `lint-types` thêm `tsc --noEmit` so lỗi mới với merge-base
+   (`scripts/ci/type-diff.mjs`).
+3. `claude -p "/ponytail-review ..."` mức ultra, chỉ đọc (`--tools` giới hạn, `--permission-mode dontAsk`), trên diff code
+   (bỏ `*.md`) từ merge-base với `origin/main` tới đầu lần push, nên phần đến từ `main` sau một lần merge không vào review.
+   Chặn khi verdict đọc được và cắt được trên 20 dòng; còn lại in finding, cho qua.
+
+Tổng thời gian 8 phút, `ponytail-review` lấy phần còn lại; quá giờ, `claude` lỗi, hết quota, kết quả không đọc được thì
+xếp "Hỏng": cảnh báo, ghi `.tmp/hooks/ponytail-prepush.log`, cho push qua (CI đỡ `qa:docs`, ESLint, dòng `Review:`).
+Thiếu script, dependency, skill hay lệnh `claude` (nhánh tạo trước PR hook): cảnh báo kèm lệnh sửa (merge `main`,
+`pnpm install`), thoát 0. Agent chạy `git push` với thời gian chờ lệnh 600.000 ms, vì mặc định 2 phút giết hook giữa chừng.
+
+Owner đồng ý bỏ qua một verdict: agent ghi `.tmp/hooks/ponytail-waiver` một dòng
+`Ponytail: owner bỏ qua - <link tin owner> - <mã diff>` (mã diff là `git patch-id --stable` của diff trên, merge `main`
+sạch không đổi mã); hook chỉ nhận khi mã khớp diff đang push. Mô tả PR mang cùng dòng; `qa:docs` kiểm dạng dòng.
 
 ## Git hook trên app desktop
 
