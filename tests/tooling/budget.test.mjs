@@ -2,7 +2,7 @@
 // minutes, forecasts the month and writes the issue that card-report prints; card-report also sums artifact storage.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionsMinutes, artifactLine, budgetLine, budgetTitle, forecast, hostedJobMinutes } from "../../scripts/ci/budget.mjs";
+import { actionsMinutes, artifactLine, budgetLine, budgetTitle, forecast } from "../../scripts/ci/budget.mjs";
 
 const at = (iso) => new Date(iso);
 
@@ -25,40 +25,11 @@ test("a normal month projects used / day x days in month", () => {
   assert.equal(result.red, false);
 });
 
+// The month CI moves to the PC projects at the old rate too (a possible false red; batched deploys are on then anyway).
 test("day 2 is never red; from day 3 a forecast over 1700 is red", () => {
   assert.equal(forecast({ now: at("2026-12-02T12:00:00Z"), used: { TruongThinhWebsite: 500 } }).red, false);
   assert.equal(forecast({ now: at("2026-12-03T12:00:00Z"), used: { TruongThinhWebsite: 200 } }).red, true);
   assert.equal(forecast({ now: at("2026-12-03T12:00:00Z"), used: { TruongThinhWebsite: 150 } }).red, false);
-});
-
-test("transition month: the website part after switchedAt drops the one-time minutes before projecting, then adds them back", () => {
-  const marks = { switchedAt: { at: "2026-12-11T00:00:00Z", used: { TruongThinhWebsite: 300 } } };
-  // 10 days since the mark, 140 used since, 100 of them one-time: rate 4 per day over the 21 days from the mark.
-  const result = forecast({ now: at("2026-12-21T00:00:00Z"), used: { TruongThinhWebsite: 440 }, marks, oneTime: 100 });
-  assert.equal(result.perRepo.TruongThinhWebsite, 300 + 4 * 21 + 100);
-});
-
-test("PrintWork after the move: under 3 days at the new rate uses 332 a month for the days left", () => {
-  const marks = { printworkMovedAt: { at: "2026-12-20T00:00:00Z", used: { PrintWork: 600 } } };
-  const result = forecast({ now: at("2026-12-21T00:00:00Z"), used: { PrintWork: 610 }, marks });
-  assert.equal(Math.round(result.perRepo.PrintWork), Math.round(610 + (332 / 31) * 11));
-  const later = forecast({ now: at("2026-12-25T00:00:00Z"), used: { PrintWork: 650 }, marks });
-  assert.equal(later.perRepo.PrintWork, 650 + (50 / 5) * 7);
-});
-
-test("a mark from an earlier month is ignored", () => {
-  const marks = { switchedAt: { at: "2026-11-20T00:00:00Z", used: { TruongThinhWebsite: 10 } } };
-  assert.equal(forecast({ now: at("2026-12-10T12:00:00Z"), used: { TruongThinhWebsite: 400 }, marks, oneTime: 50 }).perRepo.TruongThinhWebsite, 1240);
-});
-
-test("hosted job minutes round up per job and count only ubuntu-latest jobs", () => {
-  const jobs = [
-    { labels: ["ubuntu-latest"], started_at: "2026-12-08T00:00:00Z", completed_at: "2026-12-08T00:01:01Z" },
-    { labels: ["ubuntu-latest"], started_at: "2026-12-08T00:00:00Z", completed_at: "2026-12-08T00:00:20Z" },
-    { labels: ["self-hosted", "tt-pc"], started_at: "2026-12-08T00:00:00Z", completed_at: "2026-12-08T00:09:00Z" },
-    { labels: ["ubuntu-latest"], started_at: "2026-12-08T00:00:00Z", completed_at: null },
-  ];
-  assert.equal(hostedJobMinutes(jobs), 3);
 });
 
 test("the budget issue title names the month", () => {

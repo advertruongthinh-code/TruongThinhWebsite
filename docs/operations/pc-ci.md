@@ -58,7 +58,6 @@ Luật chỉ chặn sai sót: người sửa được workflow vẫn chạy đư
 Cờ:
 
 - `--dry-run`: bỏ bước 1, gate trong bộ nhớ, không ghi file, label hay status; in "would gate", "would merge".
-- `--mark switchedAt` hoặc `--mark printworkMovedAt`: ghi mốc cho dự báo tháng chuyển.
 - `--self-test`: chỉ nạp module rồi thoát 0.
 
 Biến môi trường: `GH_TOKEN` (token `tt-pc-gate`), `TT_CI_DIR` (mặc định `E:\tt-ci`), `GITHUB_REPOSITORY`, `TT_CI_PIN` (commit đã ghim; mỗi giờ ghi cảnh báo khi file trong closure ghim đổi trên `main`).
@@ -68,7 +67,8 @@ Biến môi trường: `GH_TOKEN` (token `tt-pc-gate`), `TT_CI_DIR` (mặc đị
 Quota 2.000 phút Linux mỗi tháng là của cả tài khoản. Hàm trong `scripts/ci/budget.mjs`:
 
 - `actionsMinutes`: cộng `quantity` của mục `product` Actions, đơn vị phút, quy về phút Linux (SKU Windows nhân 2, macOS nhân 10), theo tên repo.
-- `forecast`: tháng thường là đã dùng chia ngày hiện tại nhân số ngày trong tháng. Mốc trong tháng (`switchedAt` cho website, `printworkMovedAt` cho PrintWork) tách phần trước mốc (tính nguyên) và phần sau mốc (chiếu theo tốc độ kể từ mốc). Website trừ phần một lần (Docs và Dependabot chạy trên GitHub, đếm bằng `hostedJobMinutes`) trước khi chiếu rồi cộng lại. PrintWork chưa đủ 3 ngày ở tốc độ mới thì dùng 332 phút mỗi tháng cho số ngày còn lại.
+- `forecast`: đã dùng chia ngày hiện tại nhân số ngày trong tháng, theo từng repo và tổng.
+- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng hook HK7 (`ponytail-review`) đánh giá phần đó là code cho một tháng duy nhất và chặn push. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
 - Từ ngày 3, dự báo trên 1.700 là đỏ. `merge-gate` ghi issue "Ngân sách Actions <YYYY-MM>" (label `type:task`), đỏ thì thêm `priority:P1`, `needs:owner`.
 
 `card-report` (mỗi đêm) in thêm ba dòng: dung lượng artifact chưa hết hạn so với 500 MB (đỏ trên 400 MB), run đỏ trên `main` trong 24 giờ (một deploy staging đỏ mà merge sau không chạm site thì staging đứng lại, điều phối chạy `gh run rerun <id>`), và dòng dự báo của issue ngân sách, cảnh báo khi issue cũ hơn 48 giờ.

@@ -46,7 +46,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const red = status.red;
   const date = new Date().toISOString().slice(0, 10);
   const line = status.note ? `${date}: ${status.note} - ${runUrl}`
-    : runLine({ date, failed: red ? (failed.length ? failed : ["static-release"]) : [], runUrl });
+    : runLine({ date, failed: red && !failed.length ? ["static-release"] : failed, runUrl });
   if (GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(GITHUB_STEP_SUMMARY, `## Nightly CI\n\n${line}\n`);
   console.log(line);
   if (!OPS_TOKEN) {
