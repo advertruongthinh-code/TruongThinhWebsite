@@ -25,6 +25,23 @@ test("the snapshot and the deploy marker run only for the staging target", () =>
   assert.match(workflow, /- if: inputs\.target == 'staging' && steps\.snapshot\.outputs\.skip != 'true'\n(?:\s+.*\n)+?\s+run: node scripts\/cms\/write-deploy-marker\.mjs/);
 });
 
+// The Cloudflare token reaches only the search index (Workers AI embeddings) and the deploy itself; build and site
+// checks run without it (ops#69 PR-0, docs/specs/static-release.md R11).
+test("only the search index and wrangler deploy steps get the Cloudflare token", () => {
+  const steps = read(".github/workflows/deploy-demo.yml").split(/\n {6}- /).slice(1);
+  const withToken = steps.filter((s) => /CLOUDFLARE_API_TOKEN/.test(s));
+  assert.equal(withToken.length, 2, "two steps get the token");
+  assert.ok(withToken.some((s) => /run: pnpm search:index\n/.test(s)), "one runs only pnpm search:index");
+  const deploy = withToken.find((s) => s.includes("pnpm demo:wrangler deploy"));
+  assert.ok(deploy, "the other runs wrangler deploy");
+  assert.doesNotMatch(deploy, /qa:content|prepare:site|build:demo|search:index|qa:static/, "the deploy step builds and checks nothing");
+  for (const cmd of ["pnpm qa:content", "pnpm prepare:site", "pnpm qa:static"]) {
+    const step = steps.find((s) => s.includes(cmd));
+    assert.ok(step, `${cmd} runs in the deploy job`);
+    assert.doesNotMatch(step, /CLOUDFLARE_(API_TOKEN|ACCOUNT_ID)/, `${cmd} runs without the Cloudflare token`);
+  }
+});
+
 test("the admin Worker runs first only for the API and has one Cron", () => {
   const admin = read("wrangler.toml");
   assert.match(admin, /^run_worker_first = \["\/api\/\*"\]$/m);
