@@ -4,20 +4,21 @@
 
 1. Issues của repo private [`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues) là backlog; mỗi issue là một card. Git `main` của repo site giữ spec sống, `PRODUCT.md`, `design-system/` và evidence (mô tả PR), thắng khi lệch. ADR, bản nháp, trạng thái làm việc và nhật ký triển khai nằm trong issue của repo ops, không vào repo site ([docs-system](../specs/docs-system.md#r1-cấu-trúc-tài-liệu)). Repo site là public: không đưa backlog hay trao đổi với owner vào Issues của repo site.
 2. Mọi việc có card trước khi làm. Điều phối tạo card (hoặc chọn card có sẵn) và ghi link trong brief trước khi giao; việc owner giao thẳng trong thread thì thread tự tạo.
-3. Thread làm tiếp việc cũ: tìm card cũ (`gh issue list -R advertruongthinh-code/TruongThinhWebsite-ops --search "<từ khóa>"`) và cập nhật, không tạo trùng, không để card đứng yên.
-4. Label `tier:0` tới `tier:3` là [tầng rủi ro](agent-rule-verification-roles.md#tầng-rủi-ro-gọi-vai-nào) của việc (owner 2026-11-23: một thang duy nhất). Tầng 0-1: card nhỏ, chỉ tiêu đề, label trạng thái, link PR. Tầng 2: card có sổ việc. Tầng 3: card là sub-issue của một issue Plan tổng có sổ việc; quyết định kiến trúc ghi thành issue có label `adr`. Task từ 200 LOC ghi estimate.
-5. Thread cập nhật ba mốc: nhận việc (label `status:in-progress`, dòng `Agent: <thread>` và `Next action: <việc kế tiếp>` trong thân issue), mở PR (comment link PR), merge (đóng issue kèm comment evidence, hoặc ghi việc còn mở). Merge xong, workflow `Card close` (`scripts/ci/close-card.mjs`, ops#28; chạy khi push lên `main`, Automerge gọi sau mỗi lần merge) tự đóng card trong dòng `Card:`, gỡ nhãn `status:*` và comment link PR; card còn bước chưa tick thì chỉ comment, để mở; `Card: chờ tạo` thì không làm gì. Card con của Plan tổng: thread vẫn tự tick bước tương ứng trên issue cha.
+3. Thread làm tiếp việc cũ: tìm card cũ (`gh issue list -R advertruongthinh-code/TruongThinhWebsite-ops --search "<từ khóa>"`) và cập nhật, không tạo trùng, không để card đứng yên. Card mới tạo bằng `card.mjs create` hoặc [template](#template) ([Board](#board)).
+4. Label `tier:0` tới `tier:3` là [tầng rủi ro](agent-rule-verification-roles.md#tầng-rủi-ro-gọi-vai-nào) của việc (owner 2026-11-23: một thang duy nhất). Tầng 0-1: card nhỏ, chỉ tiêu đề, label trạng thái, link PR. Tầng 2: card có sổ việc. Tầng 3: card là sub-issue của một issue Plan tổng có sổ việc; quyết định kiến trúc ghi thành issue có label `type:adr`. Task từ 200 LOC ghi estimate.
+5. Thread cập nhật ba mốc: nhận việc (label `status:in-progress`, dòng `Agent: <thread>` và `Next action: <việc kế tiếp>` trong thân issue), mở PR (comment link PR), merge (đóng issue kèm comment evidence, hoặc ghi việc còn mở). Merge xong, workflow `Card close` (`scripts/ci/close-card.mjs`, ops#28; chạy khi push lên `main`, Automerge gọi sau mỗi lần merge) tự đóng card trong dòng `Card:`, gỡ nhãn `status:*`, `needs:*` và comment link PR; card còn bước chưa tick thì chỉ comment, để mở; card đã bị đóng khi còn bước chưa tick (không phải đóng kiểu not planned, duplicate) thì comment báo; `Card: chờ tạo` thì không làm gì. Card còn mở sau merge: owner duyệt kết quả thì thread tick ô, chạy `card.mjs move <số> done`. Card con của Plan tổng: thread vẫn tự tick bước tương ứng trên issue cha.
 6. Kẹt chờ owner, thiết bị, PR khác: label `status:blocked`, dòng `Next action` ghi chờ gì và ai gỡ. Issue `status:in-progress` và `status:blocked` luôn có `Agent` và `Next action`.
 7. Mọi PR ghi dòng `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/<số>` trong mô tả hoặc commit message; `qa-docs` fail khi thiếu ([docs-system R4](../specs/docs-system.md#r4-đổi-code-là-đổi-spec)).
 8. Chưa tạo được issue: ghi `Card: chờ tạo` cùng tên, trạng thái, bước kế tiếp trong mô tả PR; gate cho qua, điều phối backfill. Không giả lập update.
-9. Mỗi đêm workflow `card-report` liệt kê PR merge trong 24 giờ thiếu link card, card `status:in-progress` tầng 2-3 chưa có sổ việc (trên issue hoặc issue cha), card đóng trong ngày còn bước chưa tick, và PR có dòng `Owner đổi:` (đổi quyết định owner hoặc xóa assert) để điều phối đối chiếu với lời owner; điều phối đọc mỗi sáng, sửa card lệch và báo owner một dòng nếu có.
+9. Mỗi đêm workflow `card-report` liệt kê PR merge trong 24 giờ thiếu link card, card `status:in-progress` tầng 2-3 chưa có sổ việc (trên issue hoặc issue cha), card đóng trong ngày còn bước chưa tick, card `type:plan` đã tick hết mà còn mở, và PR có dòng `Owner đổi:` (đổi quyết định owner hoặc xóa assert) để điều phối đối chiếu với lời owner; điều phối đọc mỗi sáng, sửa card lệch và báo owner một dòng nếu có.
 10. Tạo card, đổi label, gộp card trùng, đổi tiêu đề không cần hỏi lại; card bị gộp đóng với lý do duplicate và comment "Đã gộp vào #<số>", không xóa.
 11. Card không chép spec, state, evidence hay log; chỉ link.
 12. `LOC` là source/test viết tay thêm, sửa, xóa; trừ generated, vendor, lockfile, formatting-only, Markdown.
 13. Label `status:up-next` cộng thứ tự owner yêu cầu (ghi trong issue Trạng thái website); thứ tự không chứng minh việc xong hay chưa, đối chiếu spec/evidence trước khi làm card cũ.
-14. Lượt CI đêm đỏ (owner 2026-11-22: đỏ từ 2026-11-14 mà không ai thấy): job `nightly-card` (`scripts/ci/nightly-card.mjs`) mở issue "Nightly CI đỏ" (label `nightly-ci`, `status:up-next`) hoặc comment vào issue đang mở một dòng ngày, các bộ đỏ, link run; lượt xanh comment "xanh lại" và đóng issue. Điều phối giao thread sửa khi thấy issue.
+14. Lượt CI đêm đỏ (owner 2026-11-22: đỏ từ 2026-11-14 mà không ai thấy): job `nightly-card` (`scripts/ci/nightly-card.mjs`) mở issue "Nightly CI đỏ" (label `nightly-ci`, `status:up-next`, `type:bug`) hoặc comment vào issue đang mở một dòng ngày, các bộ đỏ, link run; lượt xanh comment "xanh lại" và đóng issue. Điều phối giao thread sửa khi thấy issue.
 15. Trạng thái chung của project (phase, việc đang làm, blocker, demo) nằm trong một issue ghim tên "Trạng thái website"; lệch evidence repo thì evidence thắng, sửa issue.
-16. Mỗi đêm workflow `Card sweep` (`scripts/ci/sweep-cards.mjs`, ops#32; chạy được tay với `pr_days` để backfill) dọn backlog bằng `OPS_TOKEN`: card đã đóng thì gỡ nhãn `status:*`; PR merge trong 14 ngày mà card còn mở thì chạy lại logic của `Card close`; card `status:in-progress` không động tĩnh quá 7 ngày nhận một comment nhắc đổi `status:blocked` hoặc đóng. Việc local theo cùng rule: mỗi card một branch, một PR gộp mọi commit của việc đó.
+16. Mỗi đêm workflow `Card sweep` (`scripts/ci/sweep-cards.mjs`, ops#32; chạy được tay với `pr_days` để backfill) dọn backlog bằng `OPS_TOKEN`: card đã đóng thì gỡ nhãn `status:*`, `needs:owner`; PR merge trong 14 ngày mà card còn mở thì chạy lại logic của `Card close`; card `status:in-progress` không động tĩnh quá 7 ngày, trừ card `needs:owner`, nhận một comment nhắc đổi `status:blocked` hoặc đóng; card mở thiếu `type:*` hoặc có tên label không phải ASCII được liệt kê theo số trong job summary (chỉ báo). Việc local theo cùng rule: mỗi card một branch, một PR gộp mọi commit của việc đó.
+17. Ô tick phản ánh tiến độ (owner 2026-12-06): xong bước nào và đã kiểm thì tick ngay trong lượt đó, trên card và trên issue Plan cha; việc bị revert thì bỏ tick, ghi lý do một dòng. Chỉ dùng ô tick cho bước, không dùng cho lựa chọn.
 
 ## Sổ việc trên card
 
@@ -29,8 +30,41 @@ dòng chưa tick chỉ bỏ khi owner nói bỏ; trước khi báo xong, mở PR
 
 ## Label và quyền
 
-Label: `status:up-next`, `status:in-progress`, `status:blocked` (issue đóng là xong), `tier:0` tới `tier:3`,
-`nightly-ci`, `adr`. Label dùng chung chỉ thêm, không xóa hay đổi tên.
+Mọi tên label, cột board và giá trị trạng thái bằng tiếng Anh; tiêu đề, thân card bằng tiếng Việt (owner 2026-12-06).
+
+| Label | Nghĩa |
+| --- | --- |
+| `type:plan`, `type:task`, `type:bug`, `type:qa`, `type:adr` | Loại; mỗi issue và mỗi PR có đúng một |
+| `status:up-next`, `status:in-progress`, `status:blocked` | Trạng thái card; issue đóng là xong |
+| `needs:owner` | Card chờ owner duyệt, đi cùng `status:in-progress`. Chỉ cho card; PR chờ duyệt dùng `hold` |
+| `tier:0` tới `tier:3` | Tầng rủi ro |
+| `nightly-ci`, `priority:P1` | Card CI đêm |
+
+Agent gắn `type:*` khi tạo (`gh pr create --label type:<loại>`; `card.mjs create` bắt buộc `--type`). Máy đỡ khi quên: workflow `Owner gate` gắn `type:task` cho PR thiếu (kể cả Dependabot), workflow `Issue label` (`.github/workflows/issue-label.yml`, cùng file ở repo ops) gắn `type:task` cho issue mới hoặc mở lại thiếu; thread đổi sang loại đúng khi cần.
+
+Label của repo ops được dọn một lần theo bộ trên: gắn `type:*` trước, xuất danh sách label và issue đang mang ra file, owner xác nhận rồi mới xóa label mặc định của GitHub. Sau đợt dọn, label dùng chung chỉ thêm, không xóa hay đổi tên.
+
+## Board
+
+Board private [TruongThinh Website Roadmap](https://github.com/users/advertruongthinh-code/projects/3), gắn repo site và repo ops. Label là nguồn chuẩn (gate đọc); cột Status trên board là bản hiển thị, đổi cả hai bằng một lệnh `scripts/tooling/card.mjs`. Bảng trạng thái nằm ở `scripts/ci/card-states.mjs`.
+
+| Trạng thái | Label | Cột |
+| --- | --- | --- |
+| `up-next` | `status:up-next` | Up next |
+| `in-progress` | `status:in-progress` | In progress |
+| `needs-owner` | `status:in-progress`, `needs:owner` | Needs owner |
+| `blocked` | `status:blocked` | Blocked |
+| `done` | đóng issue, không còn `status:*`, `needs:*` | Done |
+
+- `node scripts/tooling/card.mjs move <số> <trạng thái>`: đổi label rồi cột; `done` đóng card và cảnh báo nếu còn bước chưa tick.
+- `node scripts/tooling/card.mjs sync <số>...`: đưa card vào đúng cột theo label hiện có (card tạo trên web, hoặc đóng bởi workflow).
+- `node scripts/tooling/card.mjs create --type <loại> --title "<tiêu đề>" --body-file <file> [--label tier:<n>]`: tạo card `status:up-next`, đưa vào board; frontmatter của template tự bỏ.
+- Thread cloud: `gh api` REST đổi được label, không sửa được field board; lệnh in cảnh báo, chạy `sync` trên PC sau.
+- Owner trả lời bằng tin nhắn hoặc comment, không kéo thẻ: kéo thẻ không đổi label.
+
+## Template
+
+Template ở `.github/ISSUE_TEMPLATE/` của repo ops: `plan.md` (`type:plan`), `task.md` (`type:task`), `bug.md` (`type:bug`; phát hiện QA đổi sang `type:qa`). Hai card thường trực: "Sửa nhỏ chờ gom", "Nợ kỹ thuật".
 
 CI của repo site dùng hai fine-grained token, cả hai chỉ cho repo `TruongThinhWebsite-ops`:
 
@@ -50,3 +84,5 @@ Agent dùng `gh` (`gh issue view|create|edit|comment -R advertruongthinh-code/Tr
 - **Sub-issue**: issue con gắn dưới một issue cha trên GitHub.
 - **Sổ việc**: heading `Plan` và danh sách ô tick trong thân issue.
 - **Fine-grained token**: token GitHub giới hạn theo repo và quyền.
+- **Board**: bảng Projects của GitHub, thẻ xếp theo cột.
+- **Template**: khung thân issue có sẵn khi tạo card.

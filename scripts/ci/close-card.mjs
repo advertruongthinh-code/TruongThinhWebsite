@@ -1,17 +1,24 @@
 // Close card on merge (issue-tracking.md rule 5, owner 2026-12-01, ops#28): a merged PR closes the ops card named in its
 // `Card:` line (PR description or a commit message). A card with unticked steps is a plan with work left: it gets a comment
-// and stays open. Runs from .github/workflows/card-close.yml with PR_NUMBER (Automerge dispatch) or MERGE_SHA (a push to
+// and stays open. A card someone closed with unticked steps gets a comment saying so (owner 2026-12-06: ticks show
+// progress). Runs from .github/workflows/card-close.yml with PR_NUMBER (Automerge dispatch) or MERGE_SHA (a push to
 // main: the PRs merged by that commit). A card that already mentions the PR is left alone, so a re-run changes nothing.
 import { pathToFileURL } from "node:url";
 import { OPS_REPO, cardId, openSteps } from "../docs/agents-rules.mjs";
+import { isStateLabel } from "./card-states.mjs";
 import { request } from "./nightly-card.mjs";
 
 // What to do with the card once its PR merged: null (nothing), or the comment and whether to close.
 export function cardAction(card, pr, comments = []) {
   // An issue number that is a pull request of the ops repository is not a card.
-  if (!card || card.pull_request || card.state !== "open" || comments.some((c) => String(c.body).includes(pr.html_url))) return null;
+  if (!card || card.pull_request || comments.some((c) => String(c.body).includes(pr.html_url))) return null;
   const left = openSteps(card.body);
   const merged = `${pr.html_url} đã merge (commit ${String(pr.merge_commit_sha).slice(0, 8)})`;
+  if (card.state !== "open") {
+    // Closed as not planned or duplicate keeps its unticked steps on purpose.
+    if (!left || ["not_planned", "duplicate"].includes(card.state_reason)) return null;
+    return { close: false, closed: true, comment: `${merged}; card đã đóng nhưng còn ${left} bước chưa tick: tick bước đã xong, hoặc mở lại card.` };
+  }
   if (left) return { close: false, comment: `${merged}; card còn ${left} bước chưa tick nên để mở.` };
   return { close: true, comment: `${merged}; card đóng tự động (card-close.yml).` };
 }
@@ -25,17 +32,17 @@ export async function closeFor(number, { GITHUB_REPOSITORY, GH_TOKEN, OPS_TOKEN 
   const ops = (path, options) => request(`/repos/${OPS_REPO}/issues/${id}${path}`, OPS_TOKEN, options);
   // A Card: link to a missing issue is the PR's mistake, not a reason to turn main red: warn and go on.
   const card = await ops("").catch((error) => (console.warn(`close-card: PR #${number}: card #${id} unreadable: ${error.message}`), null));
-  const action = card && cardAction(card, pr, card.state === "open" ? await ops("/comments?per_page=100") : []);
+  const action = card && cardAction(card, pr, card.state === "open" || openSteps(card.body) ? await ops("/comments?per_page=100") : []);
   if (!action) return `PR #${number}: card #${id} left as it is`;
   // Close first, then say so: a failed close never leaves a comment claiming it.
   if (action.close) {
     await ops("", { method: "PATCH", body: { state: "closed", state_reason: "completed" } });
-    for (const { name } of card.labels.filter((l) => l.name.startsWith("status:"))) {
+    for (const { name } of card.labels.filter((l) => isStateLabel(l.name))) {
       await ops(`/labels/${encodeURIComponent(name)}`, { method: "DELETE" });
     }
   }
   await ops("/comments", { method: "POST", body: { body: action.comment } });
-  return `PR #${number}: card #${id} ${action.close ? "closed" : "kept open"}`;
+  return `PR #${number}: card #${id} ${action.close ? "closed" : action.closed ? "closed with unticked steps, reported" : "kept open"}`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

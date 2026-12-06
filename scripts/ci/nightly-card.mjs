@@ -43,7 +43,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (red && !open) {
       const issue = await ops("/issues", {
         method: "POST",
-        body: { title: TITLE, labels: [LABEL, "status:up-next", "priority:P1"], body: `Điều phối giao thread sửa các suite đỏ (link run bên dưới).\n\n${line}` },
+        body: { title: TITLE, labels: [LABEL, "status:up-next", "priority:P1", "type:bug"], body: `Điều phối giao thread sửa các suite đỏ (link run bên dưới).\n\n${line}` },
       });
       console.log(`nightly-card: opened ops#${issue.number}`);
     } else if (!red && open) {
