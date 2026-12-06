@@ -1,0 +1,138 @@
+// Issue and PR writing rules (AGENTS.md "Theo dõi việc", ops#67): the body checks shared by qa:docs and the
+// HK13/HK14 hooks, the hook itself, and the checklist tick tool.
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { PROGRESS_STEPS, issueBodyErrors, prBodyErrors, prTitleErrors } from "../../scripts/docs/agents-rules.mjs";
+import { issuePrVerdict } from "../../scripts/tooling/issue-pr-guard.mjs";
+import { tickBody } from "../../scripts/tooling/card-tick.mjs";
+import { verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
+
+const progress = "## Tiến độ\n" + PROGRESS_STEPS.map((s) => `- [ ] ${s}`).join("\n");
+const heavy = "## Tệp sẽ sửa\nx\n## Rủi ro\nx\n## Cách hoàn tác\nx\n## Cách kiểm\nx";
+const plan = "## Plan\n- [ ] B1";
+const task2 = `Mục tiêu: x\n\n${progress}\n\n${plan}\n\n${heavy}\n`;
+
+test("an issue needs exactly one type label", () => {
+  assert.deepEqual(issueBodyErrors("", { labels: ["type:task", "tier:0"] }), []);
+  assert.equal(issueBodyErrors("", { labels: ["tier:0"] }).length, 1, "no type");
+  assert.equal(issueBodyErrors("", { labels: ["type:task", "type:bug"] }).length, 1, "two types");
+});
+
+test("tier 2 and Plan issues carry Tiến độ in the standard order and a Plan section", () => {
+  assert.deepEqual(issueBodyErrors(task2, { labels: ["type:task", "tier:2"] }), []);
+  assert.deepEqual(issueBodyErrors(task2, { labels: ["type:task", "tier:3"] }), []);
+  assert.equal(issueBodyErrors(`${plan}\n${heavy}`, { labels: ["type:task", "tier:2"] }).length, 1, "no progress section");
+  const swapped = task2.replace("- [ ] Đã rõ yêu cầu\n- [ ] Đã làm xong", "- [ ] Đã làm xong\n- [ ] Đã rõ yêu cầu");
+  assert.equal(issueBodyErrors(swapped, { labels: ["type:task", "tier:2"] }).length, 1, "wrong order");
+  assert.equal(issueBodyErrors(task2.replace(plan, ""), { labels: ["type:task", "tier:2"] }).length, 1, "no plan");
+  // A Plan issue is checked even without a tier label; ticked boxes keep their text.
+  assert.deepEqual(issueBodyErrors(task2.replace("- [ ] Đã rõ", "- [x] Đã rõ"), { labels: ["type:plan"] }), []);
+});
+
+test("tier 2-3 tasks name files, risk, rollback and verification", () => {
+  const light = task2.replace(heavy, "");
+  assert.equal(issueBodyErrors(light, { labels: ["type:task", "tier:2"] }).length, 1);
+  assert.deepEqual(issueBodyErrors(light, { labels: ["type:bug", "tier:2"] }), [], "only tasks");
+});
+
+test("tier 0-1 cards are not asked for the sections", () => {
+  assert.deepEqual(issueBodyErrors("Mục tiêu: sửa nhỏ", { labels: ["type:task", "tier:1"] }), []);
+});
+
+test("an edited body keeps Tiến độ valid when it has one", () => {
+  assert.deepEqual(issueBodyErrors("Mục tiêu: x", { labels: null }), []);
+  assert.equal(issueBodyErrors("## Tiến độ\n- [ ] Đã rõ yêu cầu", { labels: null }).length, 1);
+  assert.deepEqual(issueBodyErrors(task2, { labels: null }), []);
+});
+
+test("PR titles use type(scope): description", () => {
+  for (const t of ["feat(site): add gallery", "fix: close card", "docs(ci)!: drop rule", "chore(deps): bump swiper"]) assert.deepEqual(prTitleErrors(t), [], t);
+  for (const t of ["Đại tu đợt 4", "Feat(site): x", "feat(Site): x", "feat: ", "update things"]) assert.equal(prTitleErrors(t).length, 1, t);
+});
+
+test("PR bodies have Đã làm, Còn mở cần kiểm and Kiểm with content", () => {
+  const ok = "Card: x\n\n## Đã làm\nA\n\n## Còn mở cần kiểm\nKhông có\n\n## Kiểm\nnode --test: xanh\n\n## Review độc lập\nB\n";
+  assert.deepEqual(prBodyErrors(ok), []);
+  assert.equal(prBodyErrors(ok.replace("## Còn mở cần kiểm\nKhông có\n\n", "")).length, 1, "missing section");
+  assert.equal(prBodyErrors(ok.replace("Không có", "")).length, 1, "empty section");
+  assert.equal(prBodyErrors(ok.replace("A\n", "<!-- note -->\n")).length, 1, "comment only");
+  assert.equal(prBodyErrors(ok.replace("## Kiểm", "### Kiểm")).length, 0, "heading level is free");
+});
+
+const dir = mkdtempSync(join(tmpdir(), "ipr-"));
+mkdirSync(join(dir, "w"));
+writeFileSync(join(dir, "w", "good.md"), task2);
+writeFileSync(join(dir, "w", "thin.md"), "Mục tiêu: x\n");
+writeFileSync(join(dir, "w", "pr.md"), "## Đã làm\nA\n## Còn mở cần kiểm\nKhông có\n## Kiểm\nok\n");
+const run = (cmd) => issuePrVerdict(cmd, join(dir, "w"));
+
+test("HK13 blocks a thin issue body and passes a complete one", () => {
+  assert.match(run("gh issue create -R o/r --title x --label type:task --label tier:2 --body-file good.md.missing"), /cannot read body file/);
+  assert.match(run("gh issue create --title x --label type:task --label tier:2 --body-file thin.md"), /Tiến độ/);
+  assert.equal(run("gh issue create --title x --label type:task,tier:2 --body-file good.md"), null);
+  assert.equal(run("gh issue create --title x -l type:task -l tier:2 --body-file good.md"), null);
+  assert.match(run("gh issue create --title x --label tier:2 --body-file good.md"), /type:/);
+});
+
+test("HK13 wants the body file written in a separate command and no inline body", () => {
+  assert.match(run("gh issue create --title x --label type:task --body-file good.md --body hi"), /body-file/);
+  assert.match(run("gh issue create --title x --label type:task --body hi"), /body-file/);
+  assert.match(run("Set-Content good.md 'x'; gh issue create --title x --label type:task --body-file good.md"), /separate command/);
+  assert.match(run("cat > good.md <<'EOF'\nx\nEOF\ngh issue create --title x --label type:task --body-file good.md"), /separate command/);
+});
+
+test("HK13 checks an edit only when it carries a body", () => {
+  assert.equal(run("gh issue edit 5 --add-label status:blocked"), null);
+  assert.equal(run("gh issue edit 5 --body-file good.md"), null);
+  assert.equal(run("gh issue edit 5 --body-file thin.md"), null, "no Tiến độ heading to keep valid");
+  writeFileSync(join(dir, "w", "broken.md"), "## Tiến độ\n- [ ] Đã rõ yêu cầu\n");
+  assert.match(run("gh issue edit 5 --body-file broken.md"), /Tiến độ/);
+});
+
+test("HK14 checks PR title and body", () => {
+  assert.equal(run("gh pr create --title \"feat(ci): x\" --body-file pr.md"), null);
+  assert.match(run("gh pr create --title \"Đại tu\" --body-file pr.md"), /type\(scope\)/);
+  assert.match(run("gh pr create --title \"feat(ci): x\" --body-file thin.md"), /Đã làm/);
+  assert.match(run("gh pr create --title \"feat(ci): x\" --body hi"), /body-file/);
+  assert.equal(run("gh pr edit 3 --add-label hold"), null);
+  assert.equal(run("gh pr edit 3 --title \"fix(ci): y\""), null);
+  assert.match(run("gh pr edit 3 --title \"y\""), /type\(scope\)/);
+});
+
+test("only a gh command at a command position is read", () => {
+  assert.equal(run("git commit -m \"docs: explain gh pr create --body hi\""), null);
+  assert.equal(run("gh pr view 3"), null);
+  assert.equal(run("echo ok && gh pr list"), null);
+  assert.match(run("cd x; gh pr create --title y --body-file pr.md"), /type\(scope\)/);
+});
+
+test("the pre-tool guard calls the issue and PR rules", () => {
+  const payload = { tool_name: "Bash", cwd: join(dir, "w"), tool_input: { command: "gh pr create --title x --body-file pr.md" } };
+  assert.match(verdict(payload), /type\(scope\)/);
+  assert.equal(verdict({ ...payload, tool_input: { command: "gh pr create --title \"fix(ci): x\" --body-file pr.md" } }), null);
+});
+
+test("tickBody ticks one box and refuses ambiguous or missing ones", () => {
+  const body = "## Tiến độ\n- [ ] Đã rõ yêu cầu\n- [x] Đã làm xong\n- [ ] Đã kiểm và review\n\n## Plan\n- [ ] B1 code\n- [ ] B1 docs\n";
+  assert.match(tickBody(body, "Đã rõ yêu cầu").body, /- \[x\] Đã rõ yêu cầu/);
+  assert.match(tickBody(body, "Đã làm xong", true).body, /- \[ \] Đã làm xong/);
+  assert.throws(() => tickBody(body, "B1"), /found 2/);
+  assert.throws(() => tickBody(body, "không có"), /found 0/);
+  assert.throws(() => tickBody(body, "Đã làm xong"), /found 0/, "already ticked");
+  assert.equal(tickBody(body, "B1 code").body.split("\n").filter((l) => l.startsWith("- [x]")).length, 2);
+});
+
+test("the owner acceptance box needs a quote", async () => {
+  const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
+  const body = `${progress}\n`;
+  assert.throws(() => tickPlan(body, "Owner nghiệm thu", { quote: "" }), /--quote/);
+  const r = tickPlan(body, "Owner nghiệm thu", { quote: "ok phát hành", date: "2026-12-06" });
+  assert.match(r.body, /- \[x\] Owner nghiệm thu/);
+  assert.match(r.comment, /ok phát hành/);
+  assert.match(r.comment, /2026-12-06/);
+  assert.equal(tickPlan(body, "Đã làm xong", {}).comment, null);
+  assert.equal(tickPlan(r.body, "Owner nghiệm thu", { undo: true }).comment, null, "unticking needs no quote");
+});
