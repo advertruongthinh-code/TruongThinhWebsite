@@ -1,5 +1,5 @@
 // static-release R10: the Owner gate workflow runs scripts/ci/owner-gate.mjs from main. It labels a PR that touches an
-// OWNER_REVIEW path with hold and always writes the owner-gate status. The script runs as a child process against a local
+// OWNER_REVIEW path with hold, gives a PR without a type:* label type:task, and always writes the owner-gate status. The script runs as a child process against a local
 // mock of the GitHub API; the tests assert the requests made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -9,7 +9,10 @@ import { test } from "node:test";
 
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
-async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200 } = {}) {
+// Mock PRs carry a type:* label unless a case says otherwise, so the other cases see only the hold label.
+const TYPED = [{ name: "type:task" }];
+
+async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200, labelsStatus = 200 } = {}) {
   const seen = [];
   const server = createServer(async (req, res) => {
     let body = "";
@@ -19,11 +22,11 @@ async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200 } = {}) {
     let route = null;
     if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7") {
       const changed = pages.reduce((sum, page) => sum + page.length, 0);
-      route = [200, { number: 7, user: { login: "someone" }, labels: [], head: { sha: HEAD }, changed_files: changed, ...pr }];
+      route = [200, { number: 7, user: { login: "someone" }, labels: TYPED, head: { sha: HEAD }, changed_files: changed, ...pr }];
     } else if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7/files") {
       route = filesStatus === 200 ? [200, pages[Number(url.searchParams.get("page")) - 1] ?? []] : [filesStatus, { message: "boom" }];
     } else if (req.method === "POST" && url.pathname === "/repos/o/r/issues/7/labels") {
-      route = [200, [{ name: "hold" }]];
+      route = labelsStatus === 200 ? [200, [{ name: "hold" }]] : [labelsStatus, { message: "boom" }];
     } else if (req.method === "POST" && url.pathname === `/repos/o/r/statuses/${HEAD}`) {
       route = [201, {}];
     }
@@ -74,7 +77,7 @@ test("a PR that only changes a spec gets no label and a success status", async (
 });
 
 test("a PR that already has hold gets no second label", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "hold" }] }, pages: [[file("src/site/a.js")]] });
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [...TYPED, { name: "hold" }] }, pages: [[file("src/site/a.js")]] });
   assert.equal(status, 0);
   assert.equal(labels.length, 0);
   assertSuccess(statuses);
@@ -118,6 +121,40 @@ test("a PR with more files than the API lists (3000 max) gets hold without askin
 
 test("an API error fails the job and writes no status", async (t) => {
   const { status, statuses } = await runGate(t, { filesStatus: 500 });
+  assert.notEqual(status, 0);
+  assert.equal(statuses.length, 0);
+});
+
+// T33 (owner 2026-12-06): every PR carries an English label. Automerge needs a successful gate run, so every merged PR has one.
+test("a PR without a type:* label gets hold and type:task in one request, before the status", async (t) => {
+  const { status, seen, labels, statuses } = await runGate(t, { pr: { labels: [] }, pages: [[file("src/site/a.js")]] });
+  assert.equal(status, 0);
+  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["hold", "type:task"] }]);
+  assertSuccess(statuses);
+  assert.ok(seen.indexOf(labels[0]) < seen.indexOf(statuses[0]), "labels before the status");
+});
+
+test("a PR outside the owner-review paths still gets type:task, and keeps its other labels", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "dependencies" }] }, pages: [[file("docs/specs/x.md")]] });
+  assert.equal(status, 0);
+  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["type:task"] }]);
+  assertSuccess(statuses);
+});
+
+test("a PR that already has a type:* label gets no second one", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "type:bug" }] }, pages: [[file("src/site/a.js")]] });
+  assert.equal(status, 0);
+  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["hold"] }]);
+  assertSuccess(statuses);
+});
+
+test("a Dependabot PR gets type:task with hold", async (t) => {
+  const { labels } = await runGate(t, { pr: { user: { login: "dependabot[bot]" }, labels: [{ name: "dependencies" }] }, pages: [[file("package.json")]] });
+  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["hold", "type:task"] }]);
+});
+
+test("a failed label request fails the job and writes no status", async (t) => {
+  const { status, statuses } = await runGate(t, { pr: { labels: [] }, pages: [[file("docs/specs/x.md")]], labelsStatus: 500 });
   assert.notEqual(status, 0);
   assert.equal(statuses.length, 0);
 });
