@@ -5,7 +5,7 @@ Design: <link https card đã duyệt>, hoặc `Design: lệnh trực tiếp - <
 EGM: <link https card Plan; bắt buộc khi vượt ngưỡng task dài>
 Spec: <spec đã cập nhật>, hoặc `Spec: không đổi - <lý do>` (chạy `pnpm qa:docs` trước khi push để biết spec nào bị đụng)
 Design System: <README component đã cập nhật>, hoặc `Design System: không đổi - <lý do>` khi đổi file hoặc selector trong dòng `Nguồn:`
-Review: pass <SHA reviewer đã xem>; bắt buộc khi PR có code, code đổi sau SHA đó thì review lại
+Review: pass <SHA reviewer đã xem> <link https comment review>; bắt buộc khi PR có code, code đổi sau SHA đó thì review lại
 Skill: <skill agent-skills đã dùng, mỗi skill một dòng lý do>
 Ảnh QA (UI): <ảnh đủ dải 384, 768, 1024, 1280, 1440, 1920, trước/sau; chuỗi route/mở lại đã test; không đổi UI thì ghi lý do; qa-docs kiểm khi đổi src/site>
 
@@ -27,7 +27,7 @@ Skill: <skill agent-skills đã dùng, mỗi skill một dòng lý do>
 
 ## Phát hiện còn lại
 
-<Finding ngoài phạm vi PR, mỗi dòng một link card hoặc issue giữ nó; không có thì xóa mục này.>
+<Phát hiện ngoài phạm vi PR, mỗi dòng một link card hoặc issue giữ nó; không có thì xóa mục này.>
 
 <!--
 Chú thích thuật ngữ

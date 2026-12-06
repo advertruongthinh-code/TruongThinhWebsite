@@ -9,7 +9,7 @@ Dời từ `AGENTS.md` (plan T26, đại tu ops#38); rule mọi task đều cầ
 - Trước khi push, đo hoặc dựa vào số liệu: fetch `main` và đọc lại trang Trạng thái.
 - Thread tự review PR (five-axis), gọi [vai kiểm tra](agent-rule-verification-roles.md) theo tầng, sửa finding,
   resolve review thread. Agent không tự gộp. PR khớp `OWNER_REVIEW` (`scripts/docs/agents-rules.mjs`) được workflow `Owner gate`
-  gắn `hold`, chờ owner duyệt đúng SHA đầu nhánh rồi agent gỡ; PR khác `Automerge` gộp khi CI, Docs, Owner gate xanh, kể cả
+  gắn `hold`, chờ owner duyệt đúng SHA đầu nhánh; agent ghi duyệt đó (comment trên PR hoặc card trích nguyên văn tin owner, kèm link) rồi mới gỡ; PR khác `Automerge` gộp khi CI, Docs, Owner gate xanh, kể cả
   khi thread không còn chạy. Giữ PR chờ duyệt bằng `hold`, không bằng draft (job ảnh evidence bỏ qua PR draft).
 - PR tạo dạng draft thì thread tự bỏ draft khi CI xanh và hết lý do giữ;
   không nhờ owner bấm "Ready for review".

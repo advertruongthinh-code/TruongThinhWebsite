@@ -49,7 +49,7 @@ Lý do (suy luận): task từ `200 LOC` đã phải ghi estimate trên card; 40
 
 1. Plan ghi trước task có dài không theo bảng trên. Diff vượt ngưỡng giữa chừng thì implementer báo điều phối ngay.
 2. Implementer mở PR mang `hold` (máy gắn theo `OWNER_REVIEW`, hoặc tự gắn) để `Automerge` không gộp trước khi review xong; tự review và chạy `ponytail-review` như thường.
-3. Điều phối mở thread reviewer (model theo [routing](agent-rule-model-routing.md#bảng-mặc-định); chạm CMS thì opus high, trừ khi plan đã được owner duyệt ghi model khác), brief gồm link PR, spec, plan (card) và ngưỡng nào bị chạm. Reviewer không phải thread implementer.
+3. Điều phối mở thread reviewer (model, effort theo vai `code-reviewer` trong `scripts/tooling/routes.json`, độ khó theo [routing](agent-rule-model-routing.md#subagent-theo-vai-và-độ-khó); chạm CMS là K3), brief gồm link PR, spec, plan (card) và ngưỡng nào bị chạm. Reviewer không phải thread implementer.
 4. Reviewer chỉ đọc, không push code. Đi đủ các bước:
    - `using-agent-skills` định tuyến, ghi dòng `Skill:` cho từng skill.
    - `code-review-and-quality` (five-axis) trên toàn diff, đọc cả code liên quan, không chỉ dòng đổi; `ponytail-review` target link PR.
@@ -58,7 +58,7 @@ Lý do (suy luận): task từ `200 LOC` đã phải ghi estimate trên card; 40
    - Kiểm lại claim bằng tool (chạy test, Graphify blast radius); finding chưa tái hiện được ghi là nghi vấn.
 5. Kết quả là review trên PR: mỗi finding có mức (chặn merge, nên sửa, nhỏ), `file:dòng`, nguyên nhân, cách sửa; cuối ghi kết luận đạt hoặc cần sửa.
 6. Implementer sửa finding chặn merge và nên sửa, reviewer kiểm lại đúng các finding đó. Sau hai vòng vẫn còn finding chặn merge thì reviewer báo điều phối, không mở vòng ba.
-7. Reviewer kết luận đạt thì PR ghi `Review: pass <SHA đã review>`; implementer chỉ gỡ `hold` tự gắn cho review. PR thuộc `OWNER_REVIEW` chờ owner duyệt đúng SHA đầu nhánh.
+7. Reviewer kết luận đạt thì PR ghi `Review: pass <SHA đã review> <link comment review>`; implementer chỉ gỡ `hold` tự gắn cho review. PR thuộc `OWNER_REVIEW` chờ owner duyệt đúng SHA đầu nhánh, ghi duyệt kèm link rồi mới gỡ.
 
 ## Chú thích thuật ngữ
 

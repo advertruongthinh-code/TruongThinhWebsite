@@ -1,7 +1,7 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 import { dirname, join, normalize } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
-import { headingSections, taskItems } from './issue-pr-rules.mjs';
+import { headingSections, sectionContent, taskItems } from './issue-pr-rules.mjs';
 
 export * from './issue-pr-rules.mjs';
 
@@ -164,7 +164,7 @@ export function secretTextErrors(files, read) {
 
 // No application code before an owner-approved design (AGENTS.md "Nguyên tắc làm việc"): a PR that changes application
 // source links the approved design card, or the owner's direct order (plan T26, R4-feas-4: both forms need an https link).
-const APP_SOURCE =/^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
+const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
 // Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
 // tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
 // type configs match at any depth: the lint-types job loads them from the PR's checkout.
@@ -176,17 +176,18 @@ export function designLineErrors(changedFiles, body) {
 }
 
 // Independent review (agent-rule-verification-roles.md, plan_notes 4 R1-feas-4): a PR with any file outside NOT_LOC,
-// GENERATED and IMAGE (JSON data counts) carries `Review: pass <SHA>`; `Review: findings <n>` always fails. Whether the
-// branch's own code changed after that SHA needs git, so check-docs compares it (only .md may differ).
-const REVIEW_PASS = /^Review: pass ([0-9a-f]{7,40})\b/gm;
+// GENERATED and IMAGE (JSON data counts) carries `Review: pass <SHA> <https link to the review comment>`. The link makes
+// the claim checkable by a person; CI only checks its form. Whether the branch's own code changed after that SHA needs
+// git, so check-docs compares it (only .md may differ). `Review: findings <n>` in the PR description always fails; a
+// pushed commit message cannot be rewritten, so its findings line does not count.
+export const needsReview = (changedFiles) => changedFiles.some((f) => !NOT_LOC.test(f) && !GENERATED.test(f) && !IMAGE.test(f));
+const REVIEW_PASS = /^Review: pass ([0-9a-f]{7,40}) https:\/\/\S+/gm;
 export const reviewedShas = (body) => [...body.matchAll(REVIEW_PASS)].map((m) => m[1]);
-export function reviewLineErrors(changedFiles, body) {
-  if (/^Review: findings\b/m.test(body)) return ['review line: the PR has a line "Review: findings ..."; fix the findings, have the reviewer check them again and write "Review: pass <SHA>" (agent-rule-verification-roles.md)'];
-  const code = changedFiles.some((f) => !NOT_LOC.test(f) && !GENERATED.test(f) && !IMAGE.test(f));
-  if (!code || reviewedShas(body).length) return [];
-  return ['review line: the PR changes code but has no line "Review: pass <SHA of the reviewed commit>" (agent-rule-verification-roles.md)'];
+export function reviewLineErrors(changedFiles, body, description = body) {
+  if (/^Review: findings\b/m.test(description)) return ['review line: the PR description has a line "Review: findings ..."; fix the findings, have the reviewer check them again and write "Review: pass <SHA> <link>" (agent-rule-verification-roles.md)'];
+  if (!needsReview(changedFiles) || reviewedShas(body).length) return [];
+  return ['review line: the PR changes code but has no line "Review: pass <SHA of the reviewed commit> <https link to the review comment>" (agent-rule-verification-roles.md)'];
 }
-
 // EGM (plan_notes 4 R4-feas-1): a diff over the long-task thresholds names the Plan card its design ran under.
 export function egmLineErrors(longTask, body) {
   if (!longTask || /^EGM: https:\/\/\S+/m.test(body)) return [];
@@ -197,7 +198,7 @@ export function egmLineErrors(longTask, body) {
 // issue that now holds it.
 export function remainingFindingsErrors(description) {
   const section = headingSections(description).find((s) => s.title === 'Phát hiện còn lại');
-  const lines = (section?.lines ?? []).map((l) => l.trim()).filter((l) => l && !/^<!--.*-->$/.test(l));
+  const lines = sectionContent(section?.lines ?? []).split('\n').map((l) => l.trim()).filter(Boolean);
   return lines.filter((l) => !/https:\/\/\S/.test(l))
     .map((l) => `remaining findings: "${l.slice(0, 80)}" under "Phát hiện còn lại" has no https link to the card that holds it (agent-rule-evidence-qa-handoff.md)`);
 }
@@ -213,7 +214,12 @@ export function ponytailLineErrors(body) {
 // Debt markers (agent-rule-workflow-tools.md "Ponytail", plan_notes 4 F1): a comment that starts with the marker word,
 // old style included, written as `<marker> <limit>, <when to come back>`. Only comment lines of code files count.
 const MARKER = /^(?:\/\/|\/\*+|\*|#|<!--)?\s*(shortcut|ponytail):\s*(.*)$/;
-const markers = (file, text) => comments(file, text).map(([line, body]) => [line, body.match(MARKER)]).filter(([, m]) => m);
+const markers = (file, text) => comments(file, text).map(([line, body]) => [line, body.trim().match(MARKER)]).filter(([, m]) => m);
+// Text on both sides of the first comma; indexOf keeps it linear on long lines.
+const hasComeBack = (rest) => {
+  const comma = rest.indexOf(',');
+  return comma > 0 && rest.slice(0, comma).trim() !== '' && rest.slice(comma + 1).trim() !== '';
+};
 export function debtMarkerFiles(files, read) {
   return files.filter((f) => CODE.test(f) && markers(f, read(f)).length);
 }
@@ -222,7 +228,7 @@ export function debtMarkerErrors(files, read, added) {
   const errors = [];
   for (const file of files.filter((f) => CODE.test(f) && added.get(f)?.size)) {
     for (const [line, m] of markers(file, read(file))) {
-      if (added.get(file).has(line) && !/[^,]\s*,\s*\S/.test(m[2])) errors.push(`debt marker: ${file}:${line}: write "${m[1]}: <limit>, <when to come back>" (agent-rule-workflow-tools.md)`);
+      if (added.get(file).has(line) && !hasComeBack(m[2])) errors.push(`debt marker: ${file}:${line}: write "${m[1]}: <limit>, <when to come back>" (agent-rule-workflow-tools.md)`);
     }
   }
   return errors;
@@ -255,8 +261,10 @@ const labels = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string
 // (plan T33, owner 2026-12-06: every issue and PR is labelled in English).
 export function cardClaimErrors(issue) {
   const types = labels(issue).filter((l) => l.startsWith('type:'));
+  const n = issue?.number ?? '<n>';
+  const fix = types.length ? `remove all but one, for example: gh issue edit ${n} --remove-label ${types[1]}` : `for example: gh issue edit ${n} --add-label type:task`;
   const typeErrors = types.length === 1 ? []
-    : [`card claim: ops issue #${issue?.number ?? '?'} has ${types.length} type:* labels, needs exactly one; in the ops repository run for example: gh issue edit ${issue?.number ?? '<n>'} --add-label type:task (issue-tracking.md)`];
+    : [`card claim: ops issue #${issue?.number ?? '?'} has ${types.length} type:* labels, needs exactly one; in the ops repository ${fix} (issue-tracking.md)`];
   return [...claimErrors(issue), ...typeErrors];
 }
 

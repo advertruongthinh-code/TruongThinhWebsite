@@ -1,7 +1,6 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as rules from "../../scripts/docs/agents-rules.mjs";
 import { readFileSync } from "node:fs";
 import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, needsReview, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
@@ -98,11 +97,6 @@ test("application source needs a Design line with an https link", () => {
   assert.equal(designLineErrors(["src/site/a.js"], `Design: lệnh trực tiếp - ${ops}#issuecomment-1 - sửa chữ nút`).length, 0);
   assert.equal(designLineErrors(["src/site/a.js"], "Design: lệnh trực tiếp - owner nói trong chat - sửa chữ").length, 1, "the direct order needs a link");
   assert.equal(designLineErrors(["src/site/a.js"], "Design: <link design đã duyệt>").length, 1, "template placeholder");
-});
-
-// Plan T26: the Route line is no longer required or checked; routing moved to routes.json and hook HK4.
-test("the Route line is no longer a rule", () => {
-  assert.equal(typeof rules.routeLineErrors, "undefined");
 });
 
 // Plan T26 (plan_notes 4 R1-feas-4): a PR with files outside NOT_LOC, GENERATED, IMAGE needs `Review: pass <SHA>`; findings always fail.

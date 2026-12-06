@@ -3,9 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, declaredTier, egmLineErrors, isLongTask, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, declaredTier, egmLineErrors, isLongTask, needsReview, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+// A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
+const MAX_BUFFER = 1 << 30;
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: MAX_BUFFER });
 // Raw evidence under source-assets/ and research/ lives on the owner's PC by design (docs/index.md).
 const LOCAL_EVIDENCE = /^(source-assets|research)\//;
 const files = git('ls-files', '*.md').split('\n').filter(Boolean);
@@ -119,10 +121,11 @@ async function parentIssue(number) {
 }
 
 // The branch's own code diff at `ref` (from its merge-base with the PR base, Markdown left out) as one git patch-id: a clean
-// merge of main keeps it, a code change after the review does not (plan_notes 4 R1-feas-4).
+// merge of main keeps it, a code change after the review does not (plan_notes 4 R1-feas-4). No context lines (-U0), so a line
+// main changed next to the branch's change does not move the id; --verbatim, so a whitespace-only edit does.
 const ownCodePatchId = (baseRef, ref) => {
-  const diff = git('diff', git('merge-base', baseRef, ref).trim(), ref, '--', '.', ':(exclude)*.md');
-  return diff ? execFileSync('git', ['patch-id', '--stable'], { input: diff, encoding: 'utf8' }).split(' ')[0] : '';
+  const diff = git('diff', '-U0', git('merge-base', baseRef, ref).trim(), ref, '--', '.', ':(exclude)*.md');
+  return diff ? execFileSync('git', ['patch-id', '--verbatim'], { input: diff, encoding: 'utf8', maxBuffer: MAX_BUFFER }).split(' ')[0] : '';
 };
 function staleReviewErrors(baseRef, shas) {
   const head = ownCodePatchId(baseRef, 'HEAD');
@@ -144,7 +147,8 @@ if (docsBase) {
   const prBody = pr ? pr.body ?? '' : process.env.PR_BODY ?? '';
   // Title and body layout (issue-tracking.md "Mẫu PR"); a bot PR (Dependabot) writes its own text. PR_TITLE lets a local run check the title too.
   const prTitle = pr ? pr.title : process.env.PR_TITLE;
-  const botPr = String(pr?.user?.login ?? '').endsWith('[bot]');
+  // Only the bots this repository uses write their own PR text; any other login ending in [bot] is checked like a person.
+  const botPr = ['dependabot[bot]', 'github-actions[bot]'].includes(pr?.user?.login);
   const base = `${docsBase}...HEAD`;
   const mergeBase = git('merge-base', docsBase, 'HEAD').trim();
   // Waiver lines count in the PR description or in any commit message on the branch: the local run reads commit
@@ -167,10 +171,11 @@ if (docsBase) {
   if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody));
   // Lines only a real PR can carry (plan T26): the review happens after the first push, so the pre-push run skips them.
   if (PR_NUMBER && !botPr) {
-    errors.push(...reviewLineErrors(changed, body), ...egmLineErrors(isLongTask(numstat, HOT_FILES), body),
-      ...remainingFindingsErrors(prBody), ...ponytailLineErrors(body));
-    const shas = reviewedShas(body);
-    if (shas.length && !reviewLineErrors(changed, body).length) errors.push(...staleReviewErrors(docsBase, shas));
+    // Findings and the Ponytail waiver are read from the PR description only: a pushed commit message cannot be rewritten.
+    const reviewErrors = reviewLineErrors(changed, body, prBody);
+    errors.push(...reviewErrors, ...egmLineErrors(isLongTask(numstat, HOT_FILES), body),
+      ...remainingFindingsErrors(prBody), ...ponytailLineErrors(prBody));
+    if (needsReview(changed) && !reviewErrors.length) errors.push(...staleReviewErrors(docsBase, reviewedShas(body)));
   }
   // Debt markers (plan T26): a marker this branch adds or rewrites says when to come back; a touched file with a marker is warned.
   const codeChanged = changed.filter((f) => CODE.test(f) && existsSync(f));

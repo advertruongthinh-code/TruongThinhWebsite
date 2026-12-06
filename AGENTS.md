@@ -2,7 +2,7 @@
 
 ## Bắt đầu
 
-Ký hiệu: `(HKn)` sau một rule là hook cưỡng chế rule đó; `chưa` là hook đợt 3 chưa chạy, `một phần` là mới chạy một phần; rule vẫn áp dụng. Hook lỗi: HK11 chặn, HK12 chờ owner, hook khác cho qua kèm cảnh báo, log `.tmp/hooks/`. Nguyên văn lời chặn, nơi đăng ký: [hooks](docs/operations/hooks.md). Thêm hoặc đổi hook thì sửa rule ở đây và `hooks.md` trong cùng PR.
+Ký hiệu: `(HKn)` sau một rule là hook cưỡng chế rule đó; `chưa` là hook đợt 3 chưa chạy, `một phần` là mới chạy một phần; rule vẫn áp dụng. Hook lỗi: HK11 chặn, hook khác cho qua kèm cảnh báo, log `.tmp/hooks/`. Nguyên văn lời chặn, nơi đăng ký: [hooks](docs/operations/hooks.md). Thêm hoặc đổi hook thì sửa rule ở đây và `hooks.md` trong cùng PR.
 
 1. Mọi role dùng `ponytail` ultra, `i-have-adhd` (HK6 chưa). Skill do AI tự gọi; caveman chỉ chạy khi user gọi. Không emoji ở mọi nơi: repo, commit, PR, card, issue, chat (HK8 một phần).
 2. Đọc issue ghim Trạng thái website và card của task trong [repo ops](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues). Không đọc được: chỉ làm việc owner giao thẳng (`Card: chờ tạo`).
@@ -10,6 +10,7 @@ Ký hiệu: `(HKn)` sau một rule là hook cưỡng chế rule đó; `chưa` l�
 4. Hình thức, token, số đo, motion, component: đọc [Design System](design-system/README.md) rồi README component trước Graphify, Serena; lệch code thì code thắng, sửa Design System trong cùng PR.
 5. Trước khi sửa source: Graphify rồi Serena (HK5 nhắc; chặn commit, push chưa). Chỉ nạp spec, source, test, một pattern liên quan. Đọc, không đoán.
 6. Không tự dùng Computer Use; chỉ khi cần thao tác Windows UI theo human path và tool chuyên biệt không đủ; nêu lý do trước.
+7. Thread cloud: kiểm canary ([tool](docs/operations/agent-rule-workflow-tools.md#automation)) trước action đầu tiên.
 
 ## Ranh giới
 
@@ -20,7 +21,7 @@ Ký hiệu: `(HKn)` sau một rule là hook cưỡng chế rule đó; `chưa` l�
 
 ## Viết code: DRY và tổng quát hóa
 
-- Mỗi hành vi, giá trị, dữ liệu chỉ định nghĩa ở một chỗ; nơi khác đọc từ đó. Trước khi viết mới, tìm cái đã có để dùng hoặc mở rộng, không chép rồi sửa.
+- Mỗi hành vi, giá trị, dữ liệu chỉ định nghĩa ở một chỗ; nơi khác đọc từ đó. Trước khi viết mới, tìm cái đã có để dùng hoặc mở rộng.
 - Gom theo hành vi: liệt kê mọi nơi đang có hoặc sẽ có hành vi đó, mỗi nơi ghi đã nối, nối trong PR này, hay để sau kèm lý do và link card.
 - Khác nhau là tham số, cấu hình hoặc dữ liệu, không phải bản code thứ hai; nơi mới nhận hành vi bằng khai báo.
 - Chỉ gộp thứ trùng thật, từ hai nơi dùng trở lên; giống hình thức khác nghĩa thì giữ tách. Gộp xong xóa đường cũ trong cùng PR.
@@ -54,14 +55,14 @@ Cây thư mục ở [`README.md`](README.md#cây-thư-mục-và-trạng-thái). 
 ## PR và gộp
 
 - Trước push: `qa:docs`, ESLint dòng đổi, `ponytail-review` ultra (cắt được trên 20 dòng thì sửa, không đồng ý thì hỏi owner); `git push` chờ 600.000 ms (HK7 chưa).
-- Sửa source xong có review độc lập, PR ghi `Review: pass <SHA>` (HK8 một phần).
-- Không tự gộp PR (`gh pr merge`, `gh api`, bật auto-merge), không push `main` (HK3 chưa). PR thuộc `OWNER_REVIEW`: máy gắn `hold`, agent gỡ khi owner duyệt đúng SHA đầu nhánh; còn lại Automerge gộp khi CI xanh.
+- Sửa source xong có review độc lập, PR ghi `Review: pass <SHA> <link comment review>` (HK8 một phần).
+- Không tự gộp PR (`gh pr merge`, `gh api`, bật auto-merge), không push `main` (HK3 chưa). PR thuộc `OWNER_REVIEW`: máy gắn `hold`; owner duyệt đúng SHA đầu nhánh thì agent ghi duyệt đó (comment trên PR hoặc card trích nguyên văn tin owner, kèm link) rồi mới gỡ; còn lại Automerge gộp khi CI xanh.
 - Branch, conflict, draft, tài nguyên chung, SSoT: [nhánh, PR, tài nguyên chung](docs/operations/agent-rule-branch-pr.md).
 
 ## SSoT và living docs
 
 - `main` giữ sản phẩm, contract; Issues repo ops giữ backlog, ADR, nháp, trạng thái, card trỏ về `main`; `.tmp/` là nháp không commit. Memory chỉ giữ thứ repo không chứa ([chi tiết](docs/operations/agent-rule-branch-pr.md#ssot-và-living-docs)).
-- Không đọc file secret (`.env*`, `.dev.vars*`, keytab, khóa riêng, file đăng nhập), không in token GitHub (HK1 một phần); không commit hay gửi ra ngoài credential, database thật, dữ liệu khách thật (`qa:docs`).
+- Không đọc, in, commit hay gửi ra ngoài credential, token, `.env`, keytab, database thật, dữ liệu khách thật. Hook `pre-tool-guard.mjs` và `qa:docs` kiểm. Cả file đăng nhập, khóa riêng; không in token GitHub (HK1 một phần).
 - Living-docs gate: đổi file thuộc `source:` của spec thì sửa spec trong cùng PR hoặc ghi `Spec: không đổi - <lý do>`; đổi `Nguồn:` của README component thì sửa README hoặc ghi `Design System: không đổi - <lý do>`. `pnpm qa:suite --changed` nêu spec cần sửa hay miễn.
 - Evidence nằm trong mô tả PR; không tạo report có ngày. Trang Trạng thái lệch evidence: evidence thắng, sửa trang.
 - Rule owner chốt ghi vào repo, không chỉ ở memory; rule máy kiểm được thì thêm check hoặc hook, ghi mã HK cạnh rule.
@@ -70,8 +71,8 @@ Cây thư mục ở [`README.md`](README.md#cây-thư-mục-và-trạng-thái). 
 
 - Code hoàn toàn tiếng Anh: identifier, chuỗi, tên file, mọi comment. Giữ nguyên text UI, chuỗi i18n, dữ liệu nội dung, slug và URL tiếng Việt, tên file và ID hiện có. Markdown project viết tiếng Việt đủ dấu, giữ English technical term, cuối file có `## Chú thích thuật ngữ`; tên gọi theo [tên gọi chuẩn](docs/terminology.md); tên file là slug mô tả.
 - Memory viết tiếng Anh; trích nguyên văn owner, chuỗi UI, tên repo, tên riêng giữ tiếng Việt đủ dấu trong `"..."`, `` `...` ``, dòng `>` (HK12 chưa).
-- Response: state/next action đầu. Lượt có nạp skill (tool `Skill`, lệnh `/`, đọc `SKILL.md`) thì trả lời có dòng `Skill: <tên>`, subagent cũng vậy (HK9 chưa). Báo cáo dưới 3.200 ký tự (HK8 một phần). Nhiều bước: đánh số, mỗi bước bounded, tối đa 5. Nêu progress, việc đang chờ (không đoán thời gian), lỗi theo location/cause/fix. Xử lý issue hiện tại trước tangent. Cuối nêu một next action dưới hai phút.
-- Mơ hồ thật: hỏi một câu ngắn. Không preamble, recap, closing filler.
+- Response: state/next action đầu. Lượt có nạp skill (tool `Skill`, lệnh `/`, đọc `SKILL.md`) thì trả lời có dòng `Skill: <tên>`, subagent cũng vậy (HK9 chưa). Báo cáo dưới 3.200 ký tự (HK8 một phần). Nhiều bước: đánh số, tối đa 5. Nêu progress, việc đang chờ (không đoán thời gian), lỗi theo location/cause/fix. Cuối nêu một next action dưới hai phút.
+- Mơ hồ thật: hỏi một câu ngắn. Không preamble, recap, filler.
 
 ## Rule module
 
@@ -103,5 +104,5 @@ Automation tự refresh Graphify; không chạy lại mechanics sau edit; fallba
 - **Rule module**: file rule theo chủ đề, đọc khi trigger khớp.
 - **SSoT**: nguồn chuẩn duy nhất.
 - **Evidence**: bằng chứng verify được từ repository, test, tool.
-- **Human path**: chuỗi thao tác UI như người dùng.
+- **Human path**: thao tác UI như người dùng.
 - **Ultracode**: tool `Workflow` điều phối nhiều subagent.

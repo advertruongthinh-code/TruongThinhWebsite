@@ -139,7 +139,7 @@ test("pre-push run does not ask for the Review line", (t) => {
 // docs-system.md R11 card claim and card plan on a real PR run: check-docs reads the PR and the ops issue through the
 // GitHub API (mocked here). A tier 3 card needs a parent plan issue; 404 means no parent, any other error must not pass.
 // `setup` commits on the fixture branch before the run; `prBody` may be a function of what setup returned.
-async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login = "claude", setup }) {
+async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login = "claude", setup = undefined }) {
   const { createServer } = await import("node:http");
   const { spawn } = await import("node:child_process");
   const ops = "/repos/advertruongthinh-code/TruongThinhWebsite-ops/issues/7";
@@ -270,7 +270,10 @@ test("PR run: a docs-only PR with an unknown reviewed SHA passes", async (t) => 
 // Code review M3: a code diff over 1 MB (execFileSync's default buffer) still gets its patch id.
 test("PR run: a large code diff is compared without a buffer error", async (t) => {
   const setup = (ctx) => codeCommit(ctx, "scripts/big.mjs", `${"export const s = 'x';\n".repeat(80000)}`);
-  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
+  // Over 400 LOC is a long task: tier 3 under a parent plan, with the EGM line.
+  const parent = { status: 200, json: { number: 1, body: PLAN } };
+  const prBody = (sha) => `${body(3)}\nReview: pass ${sha} https://github.com/o/r/pull/5#pullrequestreview-1\nEGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38\n`;
+  const { status, stderr } = await prRun(t, { issue: card("tier:3"), parent, prBody, setup });
   assert.equal(status, 0, stderr);
 });
 

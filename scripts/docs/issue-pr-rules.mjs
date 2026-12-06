@@ -67,6 +67,8 @@ export const prTitleErrors = (title) => (PR_TITLE.test(title ?? '') ? []
 
 // A template hint line `<...>`: not an autolink (`://`) and not an HTML tag such as `<details>`.
 const isHint = (line) => /^\s*<[^<>]*>\s*$/.test(line) && !line.includes('://') && !/^\s*<\/?[a-z][a-z0-9-]*[\s/>]/i.test(line);
+// What a section really says: template hint lines, sub-headings and HTML comments (even across lines) dropped.
+export const sectionContent = (lines) => lines.filter((l) => !isHint(l) && !/^#{1,6} /.test(l)).join('\n').replace(/<!--[\s\S]*?-->/g, '');
 
 // Commits name the card with `Refs`: `Card close` closes it once no box is left unticked, `Closes` would skip that gate.
 export const closesErrors = (messages) => messages
@@ -79,7 +81,7 @@ export function prBodyErrors(body) {
   return PR_SECTIONS.flatMap((name) => {
     const section = sections.find((s) => s.title === name);
     // An HTML comment and a template hint line `<...>` are not content.
-    const text = (section?.lines ?? []).filter((l) => !isHint(l) && !/^#{1,6} /.test(l)).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+    const text = sectionContent(section?.lines ?? []).trim();
     if (!section) return [`pr body: no heading "${name}" (pull_request_template.md)`];
     return text ? [] : [`pr body: the section "${name}" is empty; write "Không có" if there is nothing to say`];
   });
