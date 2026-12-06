@@ -1,6 +1,8 @@
 // ESLint gate on changed lines (scripts/tooling/hooks/lint-changed.mjs, ci-test-suites R14): an error on a changed line
 // blocks, an old error on another line does not, files no config block matches (.ts, .tsx) are skipped, a file name with a
 // space is linted, and ESM files get no CommonJS globals.
+// Drops inherited GIT_* variables: inside a Git hook they point at the real repository (tests/tooling/git-fixture.mjs).
+import "./git-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
