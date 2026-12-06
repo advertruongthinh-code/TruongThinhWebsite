@@ -30,6 +30,7 @@ const CHECK_ONLY = ["tests/site/harness.mjs", "tests/site/site.e2e.cjs"];
 test("every file in the import closure of the site build entry points matches a push filter glob", () => {
   const { files } = importClosure(ENTRIES);
   assert.ok(files.length > ENTRIES.length, "closure followed imports");
+  assert.deepEqual(CHECK_ONLY.filter((file) => !files.includes(file)), [], "an exemption that left the closure is removed");
   const missing = files.filter((file) => !siteChanged([file], globs) && !CHECK_ONLY.includes(file));
   assert.deepEqual(missing, [], "add these to on.push.paths of deploy-demo.yml");
 });

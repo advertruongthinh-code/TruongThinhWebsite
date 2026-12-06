@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const PC = `\${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}`;
-const OLD_PATH = /vars\.CI_RUNNER == ''/;
+// Anchored, so an added || true or a weaker condition fails.
+const OLD_PATH = /^(\$\{\{ !cancelled\(\) && )?vars\.CI_RUNNER == '' && |^vars\.CI_RUNNER == ''$/;
 
 // Top-level keys and the two-space job blocks of a workflow file: { on, jobs: { id: { text, runsOn, if, needs } } }.
 function workflow(name) {
@@ -83,7 +84,7 @@ test("deploy-admin.yml: no push trigger; nightly, dispatch, or called by ci.yml 
   assert.match(on, /cron: "0 20 \* \* \*"/);
   assert.match(on, /^ {2}workflow_dispatch:/m);
   assert.match(on, /called:\n\s+type: boolean\n\s+default: true/);
-  assert.match(jobs.deploy.if, /inputs\.called \|\| vars\.CI_RUNNER != ''/);
+  assert.match(jobs.deploy.if, /^inputs\.called \|\| \(vars\.CI_RUNNER != '' && github\.ref == 'refs\/heads\/main'\)$/);
 });
 
 test("deploy-demo.yml: push with paths, weekly and batched schedules; skipped runs never enter the deploy queue", () => {
@@ -94,7 +95,7 @@ test("deploy-demo.yml: push with paths, weekly and batched schedules; skipped ru
   assert.doesNotMatch(text.split(/^jobs:/m)[0], /^concurrency:/m, "concurrency is per job, so a skipped run cancels nothing");
   assert.match(jobs.deploy.text, /^ {4}concurrency:/m);
   assert.match(jobs.deploy.if, /inputs\.target != ''/);
-  assert.match(jobs.deploy.if, /vars\.CI_RUNNER != ''/);
+  assert.match(jobs.deploy.if, /vars\.CI_RUNNER != '' && github\.ref == 'refs\/heads\/main'/);
   assert.match(jobs.deploy.if, /vars\.STAGING_DEPLOY/);
 });
 

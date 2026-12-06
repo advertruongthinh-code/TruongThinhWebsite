@@ -45,7 +45,7 @@ permissions:
 jobs:
   # Batched mode: deploy only when a site file changed since the commit staging runs.
   changed:
-    if: github.event.schedule == '0 */6 * * *' && vars.STAGING_DEPLOY == 'batched' && vars.CI_RUNNER != ''
+    if: github.event.schedule == '0 */6 * * *' && vars.STAGING_DEPLOY == 'batched' && vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -70,11 +70,12 @@ jobs:
 
   deploy:
     needs: changed
-    # A called run always has a target. Own triggers deploy only with CI_RUNNER set: a push unless batched, the weekly run,
-    # a dispatch, and the 6-hourly run when batched and a site file changed.
+    # A called run always has a target. Own triggers deploy only with CI_RUNNER set and only from main (a dispatch with
+    # --ref <branch> must not ship branch code): a push unless batched, the weekly run, a dispatch, and the 6-hourly run when
+    # batched and a site file changed.
     if: >-
       ${{ !cancelled() && (needs.changed.result == 'skipped' || needs.changed.outputs.site == 'true')
-      && (inputs.target != '' || (vars.CI_RUNNER != ''
+      && (inputs.target != '' || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
       && (github.event_name != 'push' || vars.STAGING_DEPLOY != 'batched')
       && (github.event.schedule != '0 */6 * * *' || vars.STAGING_DEPLOY == 'batched'))) }}
     runs-on: ubuntu-latest

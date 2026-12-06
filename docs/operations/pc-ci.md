@@ -26,6 +26,7 @@ Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn ch�
 - `workflow_dispatch`: `gh workflow run deploy-demo.yml` khi cần lên staging ngay.
 - **Chế độ gộp**: biến repo `STAGING_DEPLOY` bằng `batched` thì lượt `push` bỏ qua; lượt mỗi 6 giờ đọc commit trong `build-info.json` của staging (`scripts/ci/staging-commit.sh`), so với `main` bằng `git diff --name-only` trên danh sách `paths`, không có file site đổi thì thoát. Bật: `gh variable set STAGING_DEPLOY --body batched`. Tắt: `gh variable delete STAGING_DEPLOY`.
 - Concurrency đặt ở mức job, nên một lượt có job deploy bị bỏ qua không vào hàng và không hủy lượt deploy đang chờ.
+- Trigger riêng của hai workflow deploy chỉ deploy từ `main` (`github.ref`): repo private trên Free không có luật nhánh của environment, nên `gh workflow run --ref <branch>` không được đưa code của branch lên.
 
 **Admin** (`deploy-admin.yml`, khi `CI_RUNNER` có giá trị): chạy mỗi đêm 20:00 UTC (03:00 giờ Việt Nam) và khi dispatch, không còn theo `push`.
 
@@ -51,9 +52,9 @@ Luật chỉ chặn sai sót: người sửa được workflow vẫn chạy đư
 1. Thoát khi repo không private, `CI_RUNNER` rỗng, hoặc có file `E:\tt-ci\gate\stopped`.
 2. Kiểm chuỗi cha thứ nhất của `main` từ HEAD lùi về `lastVerified` trong `merged.json`. Commit sai thì tạo `stopped`, ghi log, không merge; agent điều tra rồi xóa file. Hàm kiểm `mainChainErrors` nằm ở `scripts/ci/main-chain.mjs` (bước 1); trước khi nó vào `main`, `merge-gate` dùng `mainChainErrorsPendingStep1`, luôn báo lỗi, nên lượt thật không bao giờ merge khi chưa có bước kiểm này.
 3. Vòng đầu sau 07:00 giờ Việt Nam mỗi ngày: đọc mức dùng Actions của tài khoản và cập nhật issue ngân sách (mục [Ngân sách](#ngân-sách)).
-4. Đọc PR mở có base `main` với `If-None-Match` (ETag trong `etag.json`); phản hồi 304 dùng danh sách đã lưu. Check của head đọc với ETag, head đã xanh cả hai check thì không đọc lại.
+4. Đọc PR mở có base `main` với `If-None-Match` (ETag trong `etag.json`); phản hồi 304 dùng danh sách đã lưu. Lỗi API của một PR (merge bị từ chối 405, head đổi 409) chỉ ghi log; PR khác và trạng thái vẫn tiếp tục.
 5. Gate: khóa `<pr>:<base>:<head>` chưa có trong `gated.json` thì liệt kê file (tối đa 3.000), gọi `gate()` của `scripts/ci/owner-gate.mjs` (cùng luật `OWNER_REVIEW` với `owner-gate.yml`): gắn `hold`, `type:task`; ghi `gated.json`; ghi status `owner-gate` chỉ để hiển thị. PR đổi base có khóa mới nên được gate lại.
-6. Merge: khóa có trong `gated.json` từ lượt trước, `static-release` và `qa-docs` (lượt mới nhất) xanh, PR không draft, không `hold`, không từ fork. Đọc lại PR ngay trước khi merge; head hoặc base đổi thì không merge. Merge với `sha` cố định và `merge_method: merge`, ghi `merged.json`, xóa branch.
+6. Merge: khóa có trong `gated.json` từ lượt trước, `static-release` và `qa-docs` (lượt mới nhất do app GitHub Actions tạo, đọc lại mỗi lượt với ETag) xanh, PR không draft, không `hold`, không từ fork. Đọc lại PR ngay trước khi merge; head hoặc base đổi thì không merge. Merge với `sha` cố định và `merge_method: merge`, ghi `merged.json`, xóa branch.
 
 Cờ:
 

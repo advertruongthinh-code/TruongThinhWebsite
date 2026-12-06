@@ -378,5 +378,18 @@ test("secretWorkflowErrors: PR workflows name no secret, inherit only in ci.yml,
   const errors = secretWorkflowErrors(Object.keys(files), (f) => files[f]);
   assert.deepEqual(errors.map((e) => e.match(/\.github\/workflows\/\w+\.yml/)[0]).sort(),
     [".github/workflows/a.yml", ".github/workflows/b.yml", ".github/workflows/c.yml", ".github/workflows/e.yml"]);
-  assert.ok(errors.every((e) => !/CLOUDFLARE_API_TOKEN=|ghp_/.test(e)));
+  assert.ok(errors.some((e) => /a\.yml .*secrets\.CLOUDFLARE_API_TOKEN/.test(e)), "names the secret, not its value");
+});
+
+test("secretWorkflowErrors fails safe on other YAML forms and on whole-object reads", () => {
+  const run = (text, file = ".github/workflows/x.yml") => secretWorkflowErrors([file], () => text);
+  const body = "jobs:\n  a:\n    env:\n      T: ${{ secrets.X }}\n";
+  for (const on of ["on: # triggers\n  pull_request:\n", "on: { pull_request: {}, push: {} }\n", "on:\n  - pull_request\n", "on:\n    pull_request_target:\n"]) {
+    assert.equal(run(on + body).length, 1, on);
+  }
+  assert.equal(run("on: [pull_request]\njobs:\n  a:\n    env:\n      ALL: ${{ toJSON(secrets) }}\n").length, 1, "toJSON(secrets)");
+  assert.equal(run("on: [pull_request]\njobs:\n  a:\n    env:\n      X: ${{ secrets['X'] }}\n").length, 1, "secrets['X']");
+  assert.deepEqual(run("on: [pull_request]\njobs:\n  a:\n    # was ${{ secrets.X }} before\n    runs-on: ubuntu-latest\n"), [], "a comment is not a use");
+  assert.equal(run("on: [pull_request]\njobs:\n  a:\n    secrets: inherit\n", ".github/workflows/docs.yml").length, 1, "docs.yml may not inherit");
+  assert.equal(run("on: [pull_request]\njobs:\n  a:\n    env:\n      T: ${{ secrets.OTHER }}\n", ".github/workflows/docs.yml").length, 1, "docs.yml only OPS_TOKEN_READ");
 });

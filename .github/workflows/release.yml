@@ -22,8 +22,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=static-release&per_page=100" \
-            --jq '[.check_runs[] | select(.conclusion != "skipped")] | sort_by(.id) | last | .conclusion // "none"')
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=static-release&filter=all&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != "skipped")] | sort_by(.id) | last | .conclusion // "none"')
           echo "static-release on $GITHUB_SHA: $latest"
           if [ "$latest" != success ]; then
             echo "::error::CI trên main chưa xanh cho commit này; chờ PC chạy xong rồi chạy lại"

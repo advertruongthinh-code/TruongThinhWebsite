@@ -42,13 +42,13 @@ export function decide({ pr, repo, gated, checks, roundStart }) {
   return { action: 'merge', reason: 'gated in an earlier round, checks green' };
 }
 
-// Latest run per check name (ids grow with each run).
+// Latest run per check name (ids grow with each run). Only runs made by GitHub Actions count; a check run of another app
+// with the same name does not.
 const latestChecks = (runs) => {
   const latest = {};
-  for (const run of [...runs].sort((a, b) => a.id - b.id)) latest[run.name] = run.conclusion;
+  for (const run of runs.filter((c) => c.app?.slug === 'github-actions').sort((a, b) => a.id - b.id)) latest[run.name] = run.conclusion;
   return latest;
 };
-const allGreen = (checks) => REQUIRED.every((name) => checks[name] === 'success');
 const slim = (pr) => ({
   number: pr.number, draft: pr.draft, updated_at: pr.updated_at, labels: pr.labels.map(({ name }) => ({ name })),
   head: { sha: pr.head.sha, ref: pr.head.ref, repo: { full_name: pr.head.repo?.full_name } }, base: { ref: pr.base.ref },
@@ -87,48 +87,54 @@ export async function runRound(ctx) {
   cache.checks = keep(cache.checks, new Set(pulls.map((pr) => pr.head.sha)));
   const said = cache.said ?? {};
   cache.said = {};
-  for (const pr of pulls) {
-    const checks = await readChecks({ api, r, cache, sha: pr.head.sha });
-    let decision = decide({ pr, repo, gated, checks, roundStart: now });
-    if (decision.action === 'gate') {
-      const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
-      const files = await listPrFiles(async (query) => (await must('GET', `${r}/pulls/${pr.number}/files${query}`)).data);
-      const result = gate(details, files);
-      const key = gateKey(pr);
-      if (dryRun) {
-        log(`would gate #${pr.number} ${key}: ${result.reason}${result.needsHold ? ' (hold)' : ''}`);
-        // Nothing persists between dry-run rounds: judge the merge now, as if the gate came from an earlier round.
-        if (result.needsHold) continue;
-        decision = decide({ pr, repo, gated: { [key]: { at: -Infinity } }, checks, roundStart: now });
-      } else {
-        if (result.add.length) await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: result.add } });
-        gated[key] = { at: now, hold: result.needsHold };
-        store.write('gated.json', gated);
-        // Display only: merge trusts gated.json, never this status.
-        await must('POST', `${r}/statuses/${pr.head.sha}`, { body: { state: 'success', context: 'owner-gate', description: result.reason.slice(0, 140) } });
-        log(`gated #${pr.number} ${key}: ${result.reason}`);
-        continue;
+  // One PR's failure (a merge conflict answered 405, a moved head 409) is logged; the other PRs and the state still go on.
+  try {
+    for (const pr of pulls) {
+      await onePr({ ...ctx, must, r, pr, gated, cache, said }).catch((error) => log(`#${pr.number}: ${error.message}`));
+    }
+  } finally {
+    if (!dryRun) {
+      for (const [name, data] of [['gated.json', gated], ['etag.json', cache]]) {
+        if (JSON.stringify(store.read(name, null)) !== JSON.stringify(data)) store.write(name, data);
       }
-    }
-    if (decision.action !== 'merge') {
-      // A waiting PR is logged once per reason, not every minute.
-      cache.said[pr.number] = decision.reason;
-      if (said[pr.number] !== decision.reason) log(`#${pr.number}: ${decision.reason}`);
-      continue;
-    }
-    await merge({ ...ctx, must, r, pr });
-  }
-  if (!dryRun) {
-    for (const [name, data] of [['gated.json', gated], ['etag.json', cache]]) {
-      if (JSON.stringify(store.read(name, null)) !== JSON.stringify(data)) store.write(name, data);
     }
   }
 }
 
-// Check runs of a head with an ETag; a head already green on both required checks is not read again.
+async function onePr(ctx) {
+  const { api, store, now, repo, dryRun = false, log = console.log, must, r, pr, gated, cache, said } = ctx;
+  const checks = await readChecks({ api, r, cache, sha: pr.head.sha });
+  let decision = decide({ pr, repo, gated, checks, roundStart: now });
+  if (decision.action === 'gate') {
+    const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
+    const files = await listPrFiles(async (query) => (await must('GET', `${r}/pulls/${pr.number}/files${query}`)).data);
+    const result = gate(details, files);
+    const key = gateKey(pr);
+    if (dryRun) {
+      log(`would gate #${pr.number} ${key}: ${result.reason}${result.needsHold ? ' (hold)' : ''}`);
+      // Nothing persists between dry-run rounds: judge the merge now, as if the gate came from an earlier round.
+      if (result.needsHold) return;
+      decision = decide({ pr, repo, gated: { [key]: { at: -Infinity } }, checks, roundStart: now });
+    } else {
+      if (result.add.length) await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: result.add } });
+      gated[key] = { at: now };
+      store.write('gated.json', gated);
+      // Display only: merge trusts gated.json, never this status.
+      await must('POST', `${r}/statuses/${pr.head.sha}`, { body: { state: 'success', context: 'owner-gate', description: result.reason.slice(0, 140) } });
+      return log(`gated #${pr.number} ${key}: ${result.reason}`);
+    }
+  }
+  if (decision.action !== 'merge') {
+    // A waiting PR is logged once per reason, not every minute.
+    cache.said[pr.number] = decision.reason;
+    if (said[pr.number] !== decision.reason) log(`#${pr.number}: ${decision.reason}`);
+    return;
+  }
+  await merge(ctx);
+}
+// Check runs of a head, read every round with an ETag (a 304 is free), so a re-run that turns red is seen.
 async function readChecks({ api, r, cache, sha }) {
   const cached = cache.checks[sha];
-  if (cached && allGreen(cached.map)) return cached.map;
   const res = await api('GET', `${r}/commits/${sha}/check-runs?per_page=100`, { etag: cached?.etag });
   if (res.status === 304 && cached) return cached.map;
   if (res.status >= 300) throw new Error(`GET check-runs ${sha}: HTTP ${res.status}`);
@@ -241,14 +247,15 @@ async function driftRound({ store, now, dryRun, log, must, r, pin, closureRoot }
   if (changed.length) log(`warning: ${changed.length} pinned file(s) changed on main since ${pin}; run install-tasks.ps1 -Commit <merge sha>`);
 }
 
-export function fileStore(dir) {
-  mkdirSync(dir, { recursive: true });
+// readOnly (--dry-run) reads the state if it exists and writes nothing, not even the folder.
+export function fileStore(dir, { readOnly = false } = {}) {
+  if (!readOnly) mkdirSync(dir, { recursive: true });
   const path = (name) => join(dir, name);
   return {
     read: (name, fallback) => (existsSync(path(name)) ? JSON.parse(readFileSync(path(name), 'utf8')) : fallback),
-    write: (name, data) => writeFileSync(path(name), `${JSON.stringify(data, null, 2)}\n`),
+    write: (name, data) => readOnly || writeFileSync(path(name), `${JSON.stringify(data, null, 2)}\n`),
     exists: (name) => existsSync(path(name)),
-    touch: (name) => writeFileSync(path(name), ''),
+    touch: (name) => readOnly || writeFileSync(path(name), ''),
   };
 }
 
@@ -273,15 +280,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('merge-gate: self-test ok');
   } else {
     if (!process.env.GH_TOKEN) throw new Error('merge-gate: GH_TOKEN is not set');
+    const dryRun = args.includes('--dry-run');
     const gateDir = join(process.env.TT_CI_DIR ?? 'E:\\tt-ci', 'gate');
-    const store = fileStore(gateDir);
+    const store = fileStore(gateDir, { readOnly: dryRun });
     const log = (line) => {
       const text = `${new Date().toISOString()} ${line}`;
       console.log(text);
-      appendFileSync(join(gateDir, 'gate.log'), `${text}\n`);
+      if (!dryRun) appendFileSync(join(gateDir, 'gate.log'), `${text}\n`);
     };
     const ctx = {
-      api: githubApi(process.env.GH_TOKEN), store, now: Date.now(), log, dryRun: args.includes('--dry-run'),
+      api: githubApi(process.env.GH_TOKEN), store, now: Date.now(), log, dryRun,
       repo: process.env.GITHUB_REPOSITORY ?? 'advertruongthinh-code/TruongThinhWebsite',
       pin: process.env.TT_CI_PIN, closureRoot: resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
     };

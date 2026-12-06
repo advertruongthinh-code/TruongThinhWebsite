@@ -20,7 +20,9 @@ permissions:
 
 jobs:
   deploy:
-    if: inputs.called || vars.CI_RUNNER != ''
+    # Own triggers deploy only from main: a dispatch with --ref <branch> must not ship branch code (no environment branch rule
+    # on private Free).
+    if: inputs.called || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Job level: a skipped nightly or dispatch run never enters the queue.
