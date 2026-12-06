@@ -8,15 +8,15 @@ Owner chọn 2026-11-21, học theo PrintWork: việc Mức 1 (đổi giao diệ
 
 Chỉ chạy EGM khi owner chỉ thị tường minh (owner 2026-11-22): owner tự viết trong thread, hoặc brief trích nguyên tin owner, rằng việc đó dùng EGM. Không có chỉ thị thì không gọi skill `egm-*` nào, kể cả `egm-drift-report`; coordinator, advisor hay reviewer đề xuất không thay được chỉ thị owner. Khi đó việc Mức 1 thiết kế bằng `spec-driven-development`, advisor review như cũ, owner duyệt design.
 
-1. Thiết kế: `egm-brainstorm` (hỏi owner từng câu, reviewer Goldfish phản biện) -> `egm-draft` -> `egm-review`. Skill EGM tắt tự gọi: agent đọc `SKILL.md` của skill rồi làm theo trong cùng thread, owner không phải gõ lệnh. Nháp và report ghi vào `.tmp/egm/<slug>/` (ghi dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; chép sang Library và gắn link vào card. Advisor của owner review bản đã qua Goldfish; owner duyệt thì nội dung vào `docs/specs/`, PR ghi `Design: <link>`.
-2. Thi công, test, sửa lỗi: agent-skills tự gọi cùng `ponytail` ultra; việc Mức 0 vào thẳng chặng này. Không dùng `egm-lite` cho việc nhỏ.
+1. Thiết kế: `egm-brainstorm` (hỏi owner từng câu, reviewer Goldfish phản biện) -> `egm-draft` -> `egm-review`. Skill EGM tắt tự gọi: agent ghi lệnh `/egm-…` vào CTA, owner gõ. Nháp và report ghi vào `.tmp/egm/<slug>/` (ghi dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; chép sang Library và gắn link vào card. Advisor của owner review bản đã qua Goldfish; owner duyệt thì nội dung vào `docs/specs/`, PR ghi `Design: <link>`.
+2. Thi công, test, sửa lỗi: agent-skills tự gọi cùng `ponytail` ultra; việc Mức 0 vào thẳng chặng này. `egm-lite` một lần mỗi đợt sửa nhỏ gom, không cho việc lẻ.
 3. Nghiệm thu: five-axis review như mục dưới; việc đã có chỉ thị EGM thì wrap-up session chạy `egm-drift-report docs/specs/` để đối chiếu spec với code, lệch thì báo owner chọn sửa spec hay code.
 
 Phỏng vấn (`egm-brainstorm`, `interview-me` hay câu hỏi thường): đáp án đoán sẵn chỉ nằm trong phạm vi câu owner đã nói; thêm thiết bị, trang hay tính năng owner chưa nhắc thì hỏi câu riêng, không kèm đáp án đoán (owner 2026-11-22).
 
 Điểm nghẽn trong EGM (finding chặn, mâu thuẫn, thiếu dữ kiện; owner 2026-11-29): không tự chọn, không hỏi mở; đưa 2 tới 4 hướng có lợi, giá và một hướng đề xuất kèm lý do, hỏi owner như phỏng vấn ở trên.
 
-Goldfish cần subagent ngữ cảnh mới: host không có thì dừng, không review trong cùng ngữ cảnh. PC đã cài `egm@egm` qua marketplace thì gỡ (`claude plugin uninstall egm@egm`) trước khi chạy `local-setup.ps1`.
+Goldfish cần subagent ngữ cảnh mới: host không có thì dừng, không review trong cùng ngữ cảnh. PC đã cài `egm@egm` qua marketplace thì gỡ (`claude plugin uninstall egm@egm`); EGM cài ở scope project bằng `setup.mjs`.
 
 ## Spec và plan viết cho implementer yếu hơn
 

@@ -182,22 +182,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # ESLint errors on changed lines and new tsc errors block a PR (spec R14); old errors elsewhere wait for their cleanup card.
+  # PR only: push to main and the nightly run skip it, so it never holds back deploy-demo or deploy-admin.
+  lint-types:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # Full history: both scripts diff against the merge base of HEAD^1 (main) and the PR merge commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/tooling/hooks/lint-changed.mjs --base HEAD^1
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/type-diff.mjs --base HEAD^1
+
   # Automerge and Deploy demo read this check; suites that are not selected (skipped) do not count as red. The draft PR run renames
   # the check so Automerge does not merge on a result that covers only the fast suite. If the whole run is cancelled (new push, PR leaves draft) the job is skipped
   # instead of red; Automerge accepts only success, so skipped cannot merge.
   static-release:
     name: ${{ github.event.pull_request.draft && 'static-release-draft' || 'static-release' }}
-    needs: [select, suite, red-before, evidence]
+    needs: [select, suite, red-before, evidence, lint-types]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - run: |
-          echo "select=${{ needs.select.result }} suites=${{ needs.select.outputs.suites }} result=${{ needs.suite.result }} red-before=${{ needs.red-before.result }} evidence=${{ needs.evidence.result }}"
+          echo "select=${{ needs.select.result }} suites=${{ needs.select.outputs.suites }} result=${{ needs.suite.result }} red-before=${{ needs.red-before.result }} evidence=${{ needs.evidence.result }} lint-types=${{ needs.lint-types.result }}"
           [ "${{ needs.select.result }}" = success ] || exit 1
           case "${{ needs.suite.result }}" in success|skipped) ;; *) exit 1 ;; esac
           case "${{ needs.red-before.result }}" in success|skipped) ;; *) exit 1 ;; esac
           case "${{ needs.evidence.result }}" in success|skipped) ;; *) exit 1 ;; esac
+          case "${{ needs.lint-types.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
   # Nightly dead-Cron check of the CMS admin Worker (cms.md R6, owner 2026-11-23): red when its Cron heartbeat is stale.
   cms-cron:

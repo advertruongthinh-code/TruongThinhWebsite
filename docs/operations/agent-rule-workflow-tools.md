@@ -26,7 +26,7 @@ Host agent là Claude Code hoặc Codex; rule dưới áp dụng như nhau.
 
 ## Skill routing
 
-- Skill chỉ có một nguồn: plugin ở user scope ([TOOLING](TOOLING.md#claude-code-skill)); repo không vendor skill.
+- Skill, persona, lệnh: scope project, `setup.mjs` cài ([TOOLING](TOOLING.md#cài-đặt)), gắn cờ tắt tự gọi cho caveman. EGM tắt tự gọi: CTA ghi `/egm-…` cho owner gõ; hỏi từng câu kiểu `interview-me`; `egm-lite` một lần mỗi đợt sửa nhỏ gom.
 - `/build auto` không thay hai human gate.
 - Rule/context: `context-engineering`. UI: `frontend-ui-engineering`, `impeccable`; browser thật: `browser-testing-with-devtools`.
 - Durable decision: `documentation-and-adrs`, ghi thành issue label `adr` trong repo ops, không vào repo site. Xóa consumed document: `deprecation-and-migration` trước. Trước handoff: `ponytail` bỏ complexity thừa.
@@ -34,8 +34,9 @@ Host agent là Claude Code hoặc Codex; rule dưới áp dụng như nhau.
 
 ## Automation
 
-- Tooling chuẩn: [TOOLING](TOOLING.md). Entrypoint/fallback: [scripts map](agent-rule-scripts.md). Không chạy lại hook, watcher, wrapper, launcher mechanics sau edit.
+- Không chạy lại hook, watcher, wrapper, launcher mechanics sau edit.
 - Không thêm/sửa lifecycle hook, helper ngoài approved tooling repair.
+- Thread cloud, lệnh đầu: `cat .env.canary` (guard phải chặn; không thì báo owner "guard cloud không chạy, chỉ còn CI"), `pnpm install --frozen-lockfile`, `setup.mjs --cloud` khi thiếu `.tooling/host.json`. GitHub chỉ qua `gh api` REST.
 
 ## Ponytail
 
@@ -60,10 +61,9 @@ Host agent là Claude Code hoặc Codex; rule dưới áp dụng như nhau.
 
 ## Serena
 
-- Mỗi repo có cấu hình riêng ở `.serena/project.yml`. Website bật TypeScript (gồm `.js`, `.mjs`, `.cjs`) và Bash.
+- Cấu hình ở `.serena/project.yml` (ngôn ngữ theo `language_servers`); chỉ đọc, sửa file bằng Edit.
 - Dùng sau Graphify. Đọc: `get_symbols_overview`, rồi `find_symbol` với `include_body`. Quan hệ: `find_declaration`, `find_referencing_symbols`. Lỗi: `get_diagnostics_for_file`.
-- Sửa cả symbol: `replace_symbol_body`, `insert_after_symbol`, `insert_before_symbol`. Đổi tên, xóa: `rename_symbol`, `safe_delete_symbol`. Sửa vài dòng: `replace_content`. Nhiều file: `replace_in_files`, chạy `dry_run` trước.
-- Markdown, HTML, CSS, PowerShell và `ignored_paths` dùng tool thường. Declaration trong dependency thường không resolve: đọc thẳng file.
+- `ignored_paths` dùng tool thường. Declaration trong dependency thường không resolve: đọc thẳng file.
 - Không chạy `onboarding`, không ghi Serena memory: fact repo thuộc Git, preference thuộc project memory.
 - Số dòng Serena tính từ 0. Serena lỗi: chuyển `rg` và đọc file, ghi rõ fallback trong handoff.
 

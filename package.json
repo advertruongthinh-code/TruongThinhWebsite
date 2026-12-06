@@ -32,13 +32,18 @@
     "qa:worker": "node --test tests/worker/*.test.mjs",
     "cms:seed": "node scripts/cms/seed.mjs",
     "qa:cross-browser": "playwright test tests/site/cross-browser.smoke.spec.cjs",
-    "tooling:bootstrap": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/bootstrap.ps1",
-    "tooling:doctor": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/doctor.ps1"
+    "setup": "node scripts/tooling/setup.mjs",
+    "setup:check": "node scripts/tooling/setup.mjs --check"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
     "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "globals": "17.14.0",
     "playwright": "1.64.1",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "typescript": "7.0.2"
   },
   "dependencies": {
     "@barba/core": "2.10.3",

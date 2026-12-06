@@ -33,14 +33,13 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 
 | Need | Entrypoint | Boundary |
 | --- | --- | --- |
-| Clone, approved repair | `pnpm tooling:bootstrap` | Cài stack user-global, project browser. |
-| Skill Claude local | `pwsh -NoProfile -File scripts/tooling/local-setup.ps1` | Cài skill `adopted` (nhánh `skills-state`), task update hằng ngày; `-SkillsOnly` chỉ skill; cloud: `cloud-setup.sh`. |
-| Approved repair từng phần | `pwsh -NoProfile -File scripts/tooling/bootstrap.ps1 -Components Skills` | Chọn `Python`, `Node` hoặc `Skills`; không chạy full bootstrap, đổi host agent config hay cài Git hook. |
+| Cài, repair | `node scripts/tooling/setup.mjs` (`--skip-browsers`) | Cài skill, persona, lệnh, `.mcp.json`, runtime vào project (`.claude/`, `.agents/`, `.tooling/`) theo commit `adopted`; chạy ở checkout chính ([TOOLING](TOOLING.md#cài-đặt)). |
+| Thread cloud | `node scripts/tooling/setup.mjs --cloud` | `cloud-setup.sh` gọi; skill thành plugin scope user, ghi `.tooling/host.json`. |
 | Graphify Linux/cloud | `scripts/tooling/invoke-graphify.sh query|path|explain ...` | Tự cài Graphify khi thiếu, refresh AST khi tree đổi. |
 | Token Cloudflare, GitHub | `pnpm token:setup`, `pnpm token:roll <tên>`, `pnpm token:list` | Chỉ chạy trên PC; tạo, đặt và liệt kê hạn token ([runbook](cms-storage-runbook.md#token-tự-động)). Agent chạy được, không đọc giá trị. |
-| Health | `pnpm tooling:doctor`, `pnpm tooling:doctor -- -Mcp` | Diagnose reported setup/MCP issue. |
-| Update tool | `pwsh -File scripts/tooling/update-tools.ps1` | Task hằng ngày tự chạy ([TOOLING](TOOLING.md#doctor-và-update)). |
-| Impeccable Windows | `& "$env:USERPROFILE\.agents\skills\impeccable\scripts\impeccable.cmd" context|doctor|detect` | `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
+| Health | `node scripts/tooling/setup.mjs --check` | Kiểm kết quả cài; FAIL thì exit 1. |
+| Update tool | `node scripts/tooling/setup.mjs --update` | Chạy khi owner bảo; `--check` lỗi thì quay commit cũ. Không lịch máy. |
+| Impeccable | `node .tooling/node/node_modules/impeccable/cli/bin/cli.js context|doctor|detect` | `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
 | Graphify query | `& ".\scripts\tooling\invoke-graphify.ps1" query|path|explain ...`; khi watcher active: thêm `-SkipAstRefresh` trước command | Mặc định refresh fail closed; switch chỉ dùng graph hiện có sau save đã được watcher xử lý. |
 | Graph hook | `pwsh -File scripts/tooling/graphify-git-hooks.ps1 -Action status` | Diagnose/approved repair; hook tự refresh khi active. |
 | Ponytail Git gate | `pwsh -File scripts/tooling/ponytail-git-hooks.ps1 -Action install` | `pre-push` chạy `pnpm qa:docs` trước (khoảng 2 giây, ops#9 PR3e); `pre-commit`/`pre-push` gọi `claude -p /ponytail-review` mức ultra, chặn khi net cắt > 20 dòng hoặc lỗi; install chỉ approved repair, gỡ bằng xóa `.git/hooks/pre-*`. |
@@ -48,8 +47,8 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 
 ## Managed/helper
 
-- MCP launcher: `global-mcp.ps1` (bootstrap chép thành `mcp.ps1`). Host agent launch MCP mỗi session; không chạy như Windows daemon.
-- Internal: `common.ps1`, `graphify-freshness.ps1`, `graphify-semantic-status.py`, `graphify_supplemental.py`, `mcp_probe.py`, patch. Chỉ tool-maintenance task được user approve mới gọi.
+- MCP: `.mcp.json` do `setup.mjs` ghi; Graphify qua `scripts/tooling/setup/graphify-mcp.mjs` (kèm watcher). Host agent launch MCP mỗi session; không chạy như Windows daemon.
+- Internal: `setup/*.mjs` (`backup.mjs` cho cửa sổ xóa và cài lại), `common.ps1`, `graphify-freshness.ps1`, `graphify-semantic-status.py`, `graphify_supplemental.py`, `mcp_probe.py`, patch. Chỉ tool-maintenance task được user approve mới gọi.
 
 ## Chú thích thuật ngữ
 

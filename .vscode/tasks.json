@@ -57,10 +57,10 @@
       "problemMatcher": []
     },
     {
-      "label": "Tooling: Doctor",
+      "label": "Tooling: Check",
       "type": "process",
-      "command": "pwsh",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}\\scripts\\tooling\\doctor.ps1", "-Mcp"],
+      "command": "node",
+      "args": ["${workspaceFolder}/scripts/tooling/setup.mjs", "--check"],
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     }
