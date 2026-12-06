@@ -6,9 +6,9 @@
 # hooks do not. So this script only wires user-level entry points to the scripts inside the clone; the
 # install logic lives in scripts/tooling/setup.mjs --cloud, so a change there needs no new paste.
 #
-# Steps: (1) runtime for Serena and chrome-devtools (uv, Python); (2) user-level PreToolUse and Stop hooks
-# running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>"; when the file is missing the hook passes and prints hook
-# JSON (systemMessage, plus additionalContext for PreToolUse) so the session sees the warning; (3) global
+# Steps: (1) runtime for Serena and chrome-devtools (uv, Python); (2) user-level hooks for every event of
+# .claude/settings.json running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>"; when the file is missing the hook passes
+# and prints hook JSON (systemMessage, plus additionalContext except on Stop events) so the session sees it; (3) global
 # core.hooksPath with a pre-push hook running the repository's scripts/tooling/hooks/pre-push.mjs, which passes
 # when missing; (4) node <clone>/scripts/tooling/setup.mjs --cloud for each clone under /home/user. Without a
 # clone the first command of the cloud thread runs setup.mjs --cloud.
@@ -62,7 +62,13 @@ s.hooks = s.hooks || {};
 const table = [
   ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "MultiEdit|NotebookEdit|Agent|Workflow|mcp__ccd_pr__set_auto_merge|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
+  ["PostToolUse", "Skill|Read|Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "hooks/post-tool.mjs", 10],
+  ["PostToolUseFailure", "Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "hooks/post-tool.mjs", 10],
+  ["UserPromptSubmit", null, "hooks/prompt.mjs", 10],
+  ["SessionStart", null, "hooks/session-start.mjs", 30],
+  ["SubagentStart", null, "hooks/session-start.mjs", 10],
   ["Stop", null, "stop-gate.mjs", 10],
+  ["SubagentStop", null, "stop-gate.mjs", 10],
 ];
 const events = [...new Set(table.map(([event]) => event))];
 // Rerun: drop the entries an earlier run wrote (this version or the old /opt/agent-tools guard copy).

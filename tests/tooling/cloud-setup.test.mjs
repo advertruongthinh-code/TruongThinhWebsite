@@ -45,7 +45,9 @@ const sandbox = (t) => {
   const stubs = dir("stubs");
   for (const name of RECORDED) writeStub(stubs, name, `echo "${name} $*" >> "${slash(calls)}"\nexit 1`);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("XDG_")));
-  for (const key of ["CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) delete env[key];
+  // Inside a Git hook every inherited GIT_* variable points at the real repository: git init in a fixture would write there.
+  for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+  for (const key of ["CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR"]) delete env[key];
   Object.assign(env, {
     HOME: home,
     USERPROFILE: home,
@@ -96,7 +98,7 @@ const repoHooks = () => {
   const { hooks } = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
   return Object.fromEntries(Object.entries(hooks).map(([event, entries]) => [event, entries.map((h) => ({
     matcher: h.matcher,
-    files: h.hooks.map((x) => x.command.match(/scripts\/tooling\/([\w.-]+)/)[1]),
+    files: h.hooks.map((x) => x.command.match(/scripts\/tooling\/([\w./-]+\.mjs)/)[1]),
   }))]));
 };
 
@@ -124,7 +126,7 @@ test("each user hook runs the clone's script and passes its block through", (t) 
   assert.equal(runSetup(box).status, 0);
   for (const [event, [{ files: [file] }]] of Object.entries(repoHooks())) {
     const project = join(box.base, `project-${event}`);
-    mkdirSync(join(project, "scripts", "tooling"), { recursive: true });
+    mkdirSync(join(project, "scripts", "tooling", "hooks"), { recursive: true });
     writeFileSync(join(project, "scripts", "tooling", file),
       'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { process.stderr.write("blocked " + s); process.exit(2); });');
     const blocked = runHook(box, commandOf(box, event), { ...box.env, CLAUDE_PROJECT_DIR: slash(project) }, '{"tool_name":"Read"}');

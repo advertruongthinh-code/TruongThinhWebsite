@@ -6,8 +6,6 @@
 export const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
 // Browser code: a change here needs a modern-web-guidance lookup first (HK10, design 7.4).
 export const WEB = /^(src\/site\/|src\/admin\/|design-system\/components\/).+\.(html|css|m?js|tsx?)$|^tests\/(site|admin)\/.+\.m?js$/i;
-// Files Serena reads, by the languages of .serena/project.yml (typescript covers JS; scss covers CSS).
-export const SERENA_FILE = /\.(m?js|cjs|tsx?|sh|html|s?css|ps1|psm1|py)$/i;
 
 // The evidence table (plan_notes 6, HK10): every changed file matching a row needs each evidence of that row.
 export const EVIDENCE = [

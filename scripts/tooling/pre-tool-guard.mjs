@@ -4,6 +4,8 @@
 // the qa:docs secret checks are the gate. Reads the hook payload on stdin and answers in the caller's format:
 // Claude Code (tool_name/tool_input: exit 2 with the reason on stderr) or Antigravity (toolCall.args: JSON decision).
 import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check and setup/backup.mjs for the
@@ -204,8 +206,8 @@ function gitHit(args, at, branch) {
   if (sub === 'commit') {
     for (const word of rest) {
       if (!/^-[A-Za-z]+$/.test(word)) continue;
-      // Letters after one that takes a value (-m, -F, -C, -c, -t) are that value.
-      const letters = word.slice(1).split(/[mFCct]/)[0];
+      // Letters after one that takes a value (-m, -F, -C, -c, -t, and the glued -u<mode>, -S<key>) are that value.
+      const letters = word.slice(1).split(/[mFCctuS]/)[0];
       if (letters.includes('n')) return 'commitNoVerify';
     }
   }
@@ -254,31 +256,34 @@ function ghHit(args, at) {
 
 // A quoted word that holds whitespace may be a command handed to another shell or runner (bash -c '...', cmd /c "...",
 // ssh host '...'): it is read as a command line of its own, up to WRAP_DEPTH levels, so each character is read at most
-// WRAP_DEPTH + 1 times. Returns a MESSAGES key or null.
+// WRAP_DEPTH + 1 times. Yields the words of every command, wrapped ones first, commit messages left out; the guard
+// rules (HK1-HK3) and the commit gate (HK5) read the same commands.
 const WRAP_DEPTH = 3;
-function commandRuleHit(segments, branch, depth = 0) {
-  for (const words of segments) {
+function* commandArgs(command, depth = 0) {
+  for (const words of commandSegments(String(command ?? ''))) {
     const args = [];
     for (let i = 0; i < words.length; i++) {
       if (MESSAGE_OPTION.has(words[i])) i++;
       else args.push(words[i]);
     }
-    if (depth < WRAP_DEPTH) {
-      for (const arg of args) {
-        const nested = /\s/.test(arg) ? commandRuleHit(commandSegments(arg), branch, depth + 1) : null;
-        if (nested) return nested;
-      }
-    }
+    if (depth < WRAP_DEPTH) for (const arg of args) if (/\s/.test(arg)) yield* commandArgs(arg, depth + 1);
+    yield args;
+  }
+}
+// The first rule a command breaks, as a MESSAGES key, or null.
+function commandRuleHit(command, branch) {
+  for (const args of commandArgs(command)) {
     if (args.includes('--no-verify')) return 'noVerify';
     const git = args.findIndex(isGit);
-    const hit = git !== -1 ? gitHit(args, git, branch) : null;
-    if (hit) return hit;
     const gh = args.findIndex(isGh);
-    const ghRule = gh !== -1 ? ghHit(args, gh) : null;
-    if (ghRule) return ghRule;
+    const hit = (git !== -1 && gitHit(args, git, branch)) || (gh !== -1 && ghHit(args, gh));
+    if (hit) return hit;
   }
   return null;
 }
+// Every git call of a command line as { sub, rest }, for hooks that act on a commit or push.
+export const gitInvocations = (command) => [...commandArgs(command)].filter((args) => args.some(isGit))
+  .map((args) => gitParts(args, args.findIndex(isGit))).map(({ sub, rest }) => ({ sub, rest }));
 const block = (key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
 // Name rules read the command as written and in its plain spellings.
 const NAME_RULES = [
@@ -316,7 +321,7 @@ export function verdict(payload, { branch } = {}) {
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const rule = command ? commandRuleHit(commandSegments(command), branch ?? currentBranch(cwd)) : null;
+  const rule = command ? commandRuleHit(command, branch ?? currentBranch(cwd)) : null;
   if (rule) return block(rule);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return block(hit[1]);
@@ -351,12 +356,42 @@ export async function bodyVerdict(payload) {
 const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
 // serena_repl runs code that can write files (TH-04), so it counts as an edit, never as a lookup.
 const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files|serena_repl))$/;
+export const isEditTool = (name) => EDIT_TOOLS.test(normalizeTool(name));
 export const REVIEW_ROLES = /code-reviewer|test-engineer|security-auditor|web-performance-auditor|ponytail-review/;
 // Tools that change the session record; every other tool (Read, Grep, Bash...) skips the file entirely.
 export const RECORDED = (name) => {
   const tool = normalizeTool(name);
   return EDIT_TOOLS.test(tool) || tool === 'Agent' || /^mcp__(graphify|serena)__/.test(tool);
 };
+
+// Where every hook keeps its session files: .tmp/hooks of the project, or of the payload's working folder when
+// CLAUDE_PROJECT_DIR is empty (user-level hooks on a cloud thread).
+export const stateDir = (payload) => join(process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd(), '.tmp', 'hooks');
+export const sessionId = (payload) => String(payload?.session_id || 'unknown').replace(/[^\w-]/g, '');
+// One line of a .tmp/hooks log; logging never blocks.
+export function logLine(payload, name, line) {
+  try {
+    mkdirSync(stateDir(payload), { recursive: true });
+    appendFileSync(join(stateDir(payload), name), `${new Date().toISOString()}\t${payload?.session_id ?? ''}\t${line}\n`);
+  } catch { /* the hook goes on */ }
+}
+
+// Lookup evidence (HK5, HK10): hooks/post-tool.mjs appends one line { side, ok, error } per finished lookup to
+// <session>.evidence.jsonl, so parallel calls never overwrite each other. Folded into { graphify, serena, web, broken }.
+export const evidenceFile = (payload) => join(stateDir(payload), `${sessionId(payload)}.evidence.jsonl`);
+export function foldEvidence(lines) {
+  const state = {};
+  for (const { side, ok, error } of lines) {
+    if (ok) state[side] = true;
+    else state.broken = { ...state.broken, [side]: error };
+  }
+  return state;
+}
+export function readEvidence(payload) {
+  try {
+    return foldEvidence(readFileSync(evidenceFile(payload), 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } }));
+  } catch { return {}; }
+}
 
 // Repository-relative path with forward slashes, or null when the file is outside the repository. A relative path is
 // resolved against `cwd` (the hook payload's working directory) first. A file inside a worktree of the checkout
@@ -371,9 +406,9 @@ export function repoPath(file, root, cwd = root) {
   return f.slice(r.length + 1).replace(/^\.claude\/worktrees\/[^/]+\//, '');
 }
 
-// Updates the session record and returns a reminder for the agent, or null. `state` is the parsed record;
-// `exists(dir)` tells whether a repository directory exists (Graphify and Serena are exempt where they are not set up).
-export function sessionNote(payload, state, { root, cwd = root, exists, head }) {
+// Updates the session record and returns a reminder for the agent, or null. `state` is the parsed record, `evidence`
+// the folded lookups; `exists(dir)` tells whether a repository directory exists (no Graphify or Serena set up there).
+export function sessionNote(payload, state, { root, cwd = root, exists, head, evidence = {} }) {
   const tool = normalizeTool(payload?.tool_name);
   const input = payload?.tool_input ?? {};
   if (tool.startsWith('mcp__graphify__')) state.graphify = true;
@@ -388,57 +423,47 @@ export function sessionNote(payload, state, { root, cwd = root, exists, head }) 
   if (!file || !SOURCE.test(file)) return null;
   state.sourceEdits = (state.sourceEdits ?? 0) + 1;
   const missing = [
-    !state.graphify && exists('graphify-out') && 'Graphify (blast radius)',
-    !state.serena && exists('.serena') && 'Serena (symbols, references)',
+    !state.graphify && !evidence.graphify && exists('graphify-out') && 'Graphify (blast radius)',
+    !state.serena && !evidence.serena && exists('.serena') && 'Serena (symbols, references)',
   ].filter(Boolean);
   return missing.length ? hookMessage('HK5', `${MESSAGES.sourceLookup}: ${file}`, `Query ${missing.join(' and ')} before editing it; a commit or push without them is blocked`) : null;
 }
 
-async function recordSession(payload) {
+function recordSession(payload) {
   if (!RECORDED(String(payload.tool_name))) return null;
-  const { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, appendFileSync } = await import('node:fs');
-  const { join } = await import('node:path');
   const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
-  const dir = join(root, '.tmp', 'hooks');
-  const file = join(dir, `${String(payload.session_id || 'unknown').replace(/[^\w-]/g, '')}.json`);
+  const file = join(stateDir(payload), `${sessionId(payload)}.json`);
   let state = {};
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'));
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state = parsed;
   } catch { /* first call of the session, or a record cut short */ }
   const before = JSON.stringify(state);
-  const { execFileSync } = await import('node:child_process');
   const head = () => {
     try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', timeout: 3000 }).trim(); } catch { return 'unknown'; }
   };
-  const note = sessionNote(payload, state, { root, cwd: payload.cwd || root, exists: (d) => existsSync(join(root, d)), head });
+  const note = sessionNote(payload, state, { root, cwd: payload.cwd || root, exists: (d) => existsSync(join(root, d)), head, evidence: readEvidence(payload) });
   if (JSON.stringify(state) !== before) {
     // Write a sibling file then rename it, so a parallel call never reads a half-written record.
-    mkdirSync(dir, { recursive: true });
+    mkdirSync(stateDir(payload), { recursive: true });
     const tmp = `${file}.${process.pid}`;
     writeFileSync(tmp, JSON.stringify(state));
     renameSync(tmp, file);
   }
-  if (note) appendFileSync(join(dir, 'reminders.log'), `${new Date().toISOString()}\t${payload.session_id ?? ''}\tsource-lookup\t${note}\n`);
+  if (note) logLine(payload, 'reminders.log', `source-lookup\t${note}`);
   return note;
 }
 
 // A hook that failed: logged to .tmp/hooks/hook-errors.log (HK6 reports it at the next session start) and returned as a
 // reminder; the call goes through (design question 7: HK1-HK4, HK5, HK10, HK12 pass with a warning).
-export async function hookFailed(code, error, payload) {
+export function hookFailed(code, error, payload) {
   const text = hookMessage(code, MESSAGES.hookError, `${code}: ${String(error?.message ?? error).split('\n')[0]}`);
-  try {
-    const { appendFileSync, mkdirSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const dir = join(process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd(), '.tmp', 'hooks');
-    mkdirSync(dir, { recursive: true });
-    appendFileSync(join(dir, 'hook-errors.log'), `${new Date().toISOString()}\t${payload?.session_id ?? ''}\t${code}\t${text}\n`);
-  } catch { /* the reminder still reaches the session */ }
+  logLine(payload, 'hook-errors.log', `${code}\t${text}`);
   return text;
 }
 
-// Session hooks that need more than this file: HK4 (Agent), HK11 (Workflow), HK12 (memory). Loaded on demand from
-// ./hooks/. Returns { block } or { note }.
+// Session hooks that need more than this file: HK4 (Agent), HK11 (Workflow), HK5 and HK10 (git commit, push), HK12
+// (memory). Loaded on demand from ./hooks/. Returns { block } or { note }.
 export async function sessionVerdict(payload) {
   const tool = normalizeTool(payload?.tool_name);
   if (tool === 'Workflow') {
@@ -452,18 +477,27 @@ export async function sessionVerdict(payload) {
   }
   if (tool === 'Agent') {
     try {
-      const [{ ownerMessageIn }, { subagentVerdict }, { readFileSync }] = await Promise.all([import('./hooks/transcript.mjs'), import('./hooks/subagent.mjs'), import('node:fs')]);
+      const [{ ownerMessageIn }, { subagentVerdict }] = await Promise.all([import('./hooks/transcript.mjs'), import('./hooks/subagent.mjs')]);
       const routes = JSON.parse(readFileSync(new URL('./routes.json', import.meta.url), 'utf8'));
       // No transcript only means no "miễn routing": the call is judged on its own words.
       let owner = '';
       try { owner = ownerMessageIn(payload.transcript_path) ?? ''; } catch { /* no transcript */ }
       const reason = subagentVerdict(payload.tool_input ?? {}, { routes, owner });
-      if (!reason && /\bleo:/i.test(String(payload.tool_input?.description ?? ''))) {
-        await logLine(payload, 'routing.log', `leo\t${payload.tool_input.description}`);
-      }
+      if (!reason && /\bleo:/i.test(String(payload.tool_input?.description ?? ''))) logLine(payload, 'routing.log', `leo\t${payload.tool_input.description}`);
       return { block: reason };
     } catch (error) {
-      return { note: await hookFailed('HK4', error, payload) };
+      return { note: hookFailed('HK4', error, payload) };
+    }
+  }
+  if (/^(Bash|PowerShell|mcp__terminal__run_in_terminal)$/.test(tool) && /\bgit\b/.test(String(payload.tool_input?.command ?? ''))) {
+    try {
+      const { commandGate } = await import('./hooks/evidence.mjs');
+      const notes = [];
+      const result = commandGate(payload, { readState: () => readEvidence(payload), log: (note) => notes.push(note) });
+      for (const note of notes) logLine(payload, 'reminders.log', `lookup-exempt\t${note}`);
+      return { block: result?.block ?? null, note: notes.join('\n') || undefined };
+    } catch (error) {
+      return { note: hookFailed('HK5', error, payload) };
     }
   }
   if (/^(Write|Edit|MultiEdit)$/.test(tool)) {
@@ -471,20 +505,10 @@ export async function sessionVerdict(payload) {
       const { memoryVerdict } = await import('./hooks/memory.mjs');
       return { block: memoryVerdict(payload) };
     } catch (error) {
-      return { note: await hookFailed('HK12', error, payload) };
+      return { note: hookFailed('HK12', error, payload) };
     }
   }
   return {};
-}
-
-async function logLine(payload, name, line) {
-  try {
-    const { appendFileSync, mkdirSync } = await import('node:fs');
-    const { join } = await import('node:path');
-    const dir = join(process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd(), '.tmp', 'hooks');
-    mkdirSync(dir, { recursive: true });
-    appendFileSync(join(dir, name), `${new Date().toISOString()}\t${payload?.session_id ?? ''}\t${line}\n`);
-  } catch { /* logging never blocks */ }
 }
 
 // Not a top-level await: the modules of ./hooks/ import this file, so it must finish loading before main() imports them.
@@ -506,7 +530,8 @@ async function main() {
     process.exitCode = 2;
   } else if (payload?.tool_name) {
     // Never let the session record break a tool call: any failure here only drops the reminder.
-    const note = await recordSession(payload).catch(() => null);
+    let note = null;
+    try { note = recordSession(payload); } catch { /* the reminder is dropped */ }
     const context = [session.note, note].filter(Boolean).join('\n');
     // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
     if (context) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: context } }));

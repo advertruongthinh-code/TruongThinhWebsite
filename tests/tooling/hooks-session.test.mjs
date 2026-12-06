@@ -6,7 +6,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { evidenceOf, gateVerdict, recordEvidence } from "../../scripts/tooling/hooks/evidence.mjs";
+import { evidenceLine, evidenceOf, gateVerdict } from "../../scripts/tooling/hooks/evidence.mjs";
+import { foldEvidence, readEvidence } from "../../scripts/tooling/pre-tool-guard.mjs";
 import { commitScope, pushScope } from "../../scripts/tooling/hooks/scope.mjs";
 import { lastTurn, promptReminder, skillReminder, stopBlock } from "../../scripts/tooling/hooks/skill-line.mjs";
 import { MAX_LINES, overviewLines } from "../../scripts/tooling/hooks/overview.mjs";
@@ -95,9 +96,7 @@ test("evidence comes from finished calls: plugin names, the Graphify CLI, modern
   assert.deepEqual(evidenceOf(post("PowerShell", { command: '& ".\\scripts\\tooling\\invoke-graphify.ps1" query "who calls x"' })), { side: "graphify", ok: true });
   assert.deepEqual(evidenceOf(post("Bash", { command: "npx -y modern-web-guidance@latest retrieve dialog" })), { side: "web", ok: true });
   assert.equal(evidenceOf(post("Bash", { command: "npx modern-web-guidance search dialog" })), null, "search alone is not a lookup");
-  const state = {};
-  recordEvidence(state, post("mcp__serena__find_symbol", {}, "PostToolUseFailure"));
-  recordEvidence(state, post("mcp__graphify__query_graph"));
+  const state = foldEvidence([post("mcp__serena__find_symbol", {}, "PostToolUseFailure"), post("mcp__graphify__query_graph"), post("Read")].map(evidenceLine).filter(Boolean));
   assert.equal(state.graphify, true);
   assert.ok(state.broken.serena);
 });
@@ -105,27 +104,31 @@ test("evidence comes from finished calls: plugin names, the Graphify CLI, modern
 test("the guard blocks a commit of source without lookups and passes it after them, in the payload's working folder", (t) => {
   const { dir, run, put } = repo(t);
   writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { graphify: {}, serena: {} } }));
+  put("src/worker/base.mjs", "b\n");
+  run("add", "src/worker/base.mjs");
+  run("commit", "-q", "-m", "base source");
   run("update-ref", "refs/remotes/origin/main", "HEAD");
   run("switch", "-q", "-c", "feature");
   put("src/worker/api.mjs", "x\n");
   run("add", "src/worker/api.mjs");
-  const guard = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], {
-    input: JSON.stringify({ session_id: "e1", cwd: dir, tool_name: "Bash", ...payload }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+  const guard = (payload, env = {}) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], {
+    input: JSON.stringify({ session_id: "e1", cwd: dir, tool_name: "Bash", ...payload }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir, ...env },
   });
   const blocked = guard({ tool_input: { command: "git commit -m x" } });
   assert.equal(blocked.status, 2, blocked.stderr);
   assert.match(blocked.stderr, /^Blocked HK5/);
   assert.equal(guard({ tool_input: { command: "git status" } }).status, 0);
   mkdirSync(join(dir, ".tmp", "hooks"), { recursive: true });
-  writeFileSync(join(dir, ".tmp", "hooks", "e1.evidence.json"), JSON.stringify({ graphify: true, serena: true }));
-  assert.equal(guard({ tool_input: { command: "git commit -m x" } }).status, 0);
+  // git commit -a carries an unstaged change of a file the branch never touched before (pre-commit review finding).
+  run("reset", "-q", "HEAD", "--", "src/worker/api.mjs");
+  put("src/worker/base.mjs", "b2\n");
+  assert.equal(guard({ tool_input: { command: "git commit -m x" } }).status, 0, "nothing staged");
+  assert.equal(guard({ tool_input: { command: "git commit -am x" } }).status, 2, "-a reads the working tree");
+  writeFileSync(join(dir, ".tmp", "hooks", "e1.evidence.jsonl"), [{ side: "graphify", ok: true }, { side: "serena", ok: true }].map((l) => JSON.stringify(l)).join("\n"));
+  assert.equal(guard({ tool_input: { command: "git commit -am x" } }).status, 0);
   // The nested review session never gates.
-  rmSync(join(dir, ".tmp", "hooks", "e1.evidence.json"));
-  const nested = spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], {
-    input: JSON.stringify({ session_id: "e1", cwd: dir, tool_name: "Bash", tool_input: { command: "git commit -m x" } }), encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: dir, TT_NESTED_REVIEW: "1" },
-  });
-  assert.equal(nested.status, 0);
+  rmSync(join(dir, ".tmp", "hooks", "e1.evidence.jsonl"));
+  assert.equal(guard({ tool_input: { command: "git commit -m x" } }, { TT_NESTED_REVIEW: "1" }).status, 0);
 });
 
 test("the PostToolUse hook records evidence the guard reads", (t) => {
@@ -133,7 +136,9 @@ test("the PostToolUse hook records evidence the guard reads", (t) => {
   const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/hooks/post-tool.mjs"], { input: JSON.stringify({ session_id: "p1", cwd: dir, ...payload }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.equal(run({ hook_event_name: "PostToolUse", tool_name: "mcp__plugin_probe-mcp_serena__find_symbol", tool_input: {} }).status, 0);
   assert.equal(run({ hook_event_name: "PostToolUseFailure", tool_name: "mcp__graphify__query_graph", tool_input: {}, error: "timeout" }).status, 0);
-  const state = JSON.parse(readFileSync(join(dir, ".tmp", "hooks", "p1.evidence.json"), "utf8"));
+  process.env.CLAUDE_PROJECT_DIR = dir;
+  const state = readEvidence({ session_id: "p1", cwd: dir });
+  delete process.env.CLAUDE_PROJECT_DIR;
   assert.equal(state.serena, true);
   assert.equal(state.broken.graphify, "timeout");
 });
@@ -169,8 +174,12 @@ test("HK9 blocks a turn that loaded a skill without its Skill: line, and nothing
   assert.match(stopBlock(loaded, { subagent: true }) ?? "", /whole report again/);
 });
 
-test("HK9 reminders: the Skill tool, a /skill prompt, a read of a SKILL.md", () => {
+test("HK9 reminders: the Skill tool, a /skill prompt, a read of a SKILL.md", (t) => {
+  const dir = temp(t, "tt-hooks-remind-");
+  mkdirSync(join(dir, "s", "impeccable"), { recursive: true });
+  writeFileSync(join(dir, "s", "impeccable", "SKILL.md"), "x");
   assert.match(skillReminder({ tool: "Skill", input: { skill: "ponytail:ponytail-review" } }) ?? "", /^Reminder HK9.*Skill: ponytail-review/);
+  assert.match(skillReminder({ tool: "Read", input: { file_path: "s/impeccable/SKILL.md" }, cwd: dir }) ?? "", /impeccable/);
   assert.equal(skillReminder({ tool: "Read", input: { file_path: "docs/x.md" } }), null);
   assert.match(promptReminder("/egm-draft ops#1") ?? "", /egm-draft/);
   assert.equal(promptReminder("/help", () => false), null);
