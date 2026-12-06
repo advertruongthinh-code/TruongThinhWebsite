@@ -179,6 +179,8 @@ test("a commit naming files commits their unstaged change, so the gate reads the
   });
   assert.equal(guard("git commit -m x src/worker/api.mjs").status, 2);
   assert.equal(guard("git commit -m x -- src/worker/api.mjs").status, 2);
+  // A message glued to a flag cluster is not a file name: nothing staged, nothing to gate.
+  assert.equal(guard("git commit -qm x").status, 0);
 });
 
 test("HK9 reminders: the Skill tool, a /skill prompt, a read of a SKILL.md", (t) => {

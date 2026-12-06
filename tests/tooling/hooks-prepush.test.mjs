@@ -31,9 +31,10 @@ function fixture(t) {
   const fake = join(tools, "fake-claude.mjs");
   writeFileSync(fake, [
     'import { appendFileSync, readFileSync } from "node:fs";',
-    'const prompt = process.argv[process.argv.indexOf("-p") + 1];',
+    // The prompt comes on stdin: a multi-line argument does not survive a Windows shell (pre-commit review).
+    'const prompt = readFileSync(0, "utf8");',
     'const patch = /in the file (.+?);/.exec(prompt)[1];',
-    'appendFileSync(process.env.FAKE_CALLS, readFileSync(patch, "utf8") + "\\n=====\\n");',
+    'appendFileSync(process.env.FAKE_CALLS, process.argv.slice(2).join(" ") + "\\n" + readFileSync(patch, "utf8") + "\\n=====\\n");',
     'process.stdout.write(process.env.FAKE_REVIEW ?? "Lean already. Ship.");',
     'process.exit(Number(process.env.FAKE_EXIT ?? 0));',
   ].join("\n"));
@@ -53,6 +54,8 @@ test("a first push reviews the branch from the merge-base; over 20 lines blocks,
   assert.equal(blocked.code, 1);
   assert.match(blocked.out.join("\n"), /^Blocked HK7 pre-push: ponytail-review can cut more than 20 lines/m);
   assert.match(f.called(), /src\/site\/a\.js/);
+  // The nested review keeps its limits: read-only tools, no MCP, no .env, no permission prompts.
+  assert.match(f.called(), /--tools Read,Grep,Glob,Skill --disallowedTools mcp__\* Read\(\*\*\/\.env\*\) --permission-mode dontAsk/);
   assert.equal(f.push(head, ZERO, { FAKE_REVIEW: "net: -20 lines possible." }).code, 0);
   // Steps missing in this repository (no qa:docs script, no lint-changed.mjs) warn and pass.
   assert.match(blocked.out.join("\n"), /Warning HK7 pre-push: a step could not run: qa:docs/);
