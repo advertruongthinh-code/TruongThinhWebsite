@@ -224,6 +224,7 @@ Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lu�
 - Một trình chạy lệnh nằm trong chữ ngoặc của cùng lệnh (`--title "time the env check"`, `-m "add source map"`) làm thân heredoc bị đọc như lệnh, nên có thể chặn nhầm.
 - `cp -at <dir>`, `cp -t<dir>` (cờ `-t` gộp hoặc dính giá trị) không được nhận là đích.
 - `HOME=` xuất hiện như tham số (`grep HOME=x file`) bị chặn nhầm.
+- `<<` sau một comment `#` (`echo hi # <<EOF`) hoặc trong phép tính `$((1<<EOF))` bị đọc như heredoc, nên các dòng sau tới `EOF` không được kiểm (có từ trước PR #1253).
 
 ## Bẫy đã vấp ở PrintWork
 
