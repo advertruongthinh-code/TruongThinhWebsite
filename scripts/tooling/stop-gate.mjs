@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Stop and SubagentStop gate (docs/operations/hooks.md HK8, HK9).
-// HK8 (design 9.2, N15, C8): at the end of a main-thread turn, the reply is checked for emoji, a report over 3200
-// characters, and site or CMS source edited after the last independent review. The owner sees the reminder
+// HK8 (design 9.2, N15, C8): at the end of a main-thread turn, the reply is checked for emoji and a report over 3200
+// characters; no hook asks for an independent review (owner 2026-12-07, ops#73). The owner sees the reminder
 // (systemMessage); the agent gets it at its next turn (hooks/prompt.mjs reads .tmp/hooks/<session>.flag.json). Never
 // blocks.
 // HK9 (owner 2026-12-06 "Chặn cuối lượt"): a turn, or a subagent report, that loaded a skill without a `Skill: <name>`
 // line is blocked once; a second stop in a row (stop_hook_active) passes. A failure of HK9 passes with a warning.
 // Every reminder is logged to .tmp/hooks/reminders.log.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { EMOJI } from '../docs/agents-rules.mjs';
@@ -17,7 +17,6 @@ export const LIMITS = { reportChars: 3200 };
 export const MESSAGES = {
   emoji: 'Reminder HK8 reply: the reply has emoji',
   long: 'Reminder HK8 reply: the reply is longer than a report should be',
-  review: 'Reminder HK8 review: the session edited site or CMS source after its last independent review, or has none',
   hk9Error: 'Reminder HK9 skill: the Skill: line check failed and let the turn end',
 };
 
@@ -47,18 +46,13 @@ const prose = (text) => {
   return lines.join('\n');
 };
 
-// Reminders for the last assistant message and the session record written by pre-tool-guard.mjs. `warnedEdits` is the
-// edit count already reminded about, so one batch of unreviewed edits is reminded once, not on every later turn.
-export function stopNotes(message, session = {}, warnedEdits = 0) {
+// Reminders for the last assistant message.
+export function stopNotes(message) {
   const notes = [];
   const text = String(message ?? '');
   if (EMOJI.test(prose(text))) notes.push(hookMessage('HK8', MESSAGES.emoji, 'AGENTS.md bans emoji everywhere, chat included'));
   if (text.length > LIMITS.reportChars) {
     notes.push(hookMessage('HK8', `${MESSAGES.long} (${text.length} characters, limit ${LIMITS.reportChars})`, 'Keep a report short (AGENTS.md "Viết và phản hồi")'));
-  }
-  const edits = session.sourceEdits ?? 0;
-  if (edits > (session.reviewedEdits ?? 0) && edits > warnedEdits) {
-    notes.push(hookMessage('HK8', MESSAGES.review, 'Call a reviewer role (agent-rule-verification-roles.md) before the PR'));
   }
   return notes;
 }
@@ -77,14 +71,9 @@ async function main() {
     const id = sessionId(payload);
     const log = (kind, lines) => lines.forEach((n) => logLine(payload, 'reminders.log', `${kind}\t${n}`));
     if (!subagent) {
-      const read = (name) => { try { return JSON.parse(readFileSync(join(dir, name), 'utf8')) ?? {}; } catch { return {}; } };
-      const session = read(`${id}.json`);
-      // The Stop gate keeps its own file so it never races the pre-tool guard writing the session record.
-      const stop = read(`${id}.stop.json`);
-      const notes = stopNotes(payload.last_assistant_message, session, stop.warnedEdits ?? 0);
+      const notes = stopNotes(payload.last_assistant_message);
       if (notes.length) {
         mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, `${id}.stop.json`), JSON.stringify({ warnedEdits: session.sourceEdits ?? 0 }));
         // HK8: the agent reads these at its next turn (hooks/prompt.mjs).
         writeFileSync(join(dir, `${id}.flag.json`), JSON.stringify({ notes }));
         log('stop', notes);

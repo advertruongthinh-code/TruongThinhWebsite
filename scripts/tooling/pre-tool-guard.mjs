@@ -574,20 +574,15 @@ export async function bodyVerdict(payload) {
   } catch { return null; }
 }
 
-// Session record (HK5, HK8): the guard counts source edits and the independent reviews of a session in
-// .tmp/hooks/<session>.json. Lookups are recorded once, by hooks/post-tool.mjs in the evidence record (owner 2026-12-07, Q4
+// Session record (HK5): the guard counts the source edits of a session in .tmp/hooks/<session>.json. Lookups are recorded once, by hooks/post-tool.mjs in the evidence record (owner 2026-12-07, Q4
 // on ops#58); an edit of site or CMS source before both lookups gets a reminder, logged to .tmp/hooks/reminders.log.
 // Site and CMS source (HK5); hooks/rules.mjs reads it from here.
 export const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
 // serena_repl runs code that can write files (TH-04), so it counts as an edit, never as a lookup.
 const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files|serena_repl))$/;
 export const isEditTool = (name) => EDIT_TOOLS.test(normalizeTool(name));
-export const REVIEW_ROLES = /code-reviewer|test-engineer|security-auditor|web-performance-auditor|ponytail-review/;
-// Tools that change the session record; every other tool (Read, Grep, Bash...) skips the file entirely.
-export const RECORDED = (name) => {
-  const tool = normalizeTool(name);
-  return EDIT_TOOLS.test(tool) || tool === 'Agent';
-};
+// Tools that change the session record; every other tool (Read, Grep, Bash, Agent...) skips the file entirely.
+export const RECORDED = isEditTool;
 
 // Where every hook keeps its session files: .tmp/hooks of the project (projectRoot).
 export const stateDir = (payload, root = projectRoot(payload)) => join(root, '.tmp', 'hooks');
@@ -632,14 +627,9 @@ export function repoPath(file, root, cwd = root) {
 
 // Updates the session record and returns a reminder for the agent, or null. `state` is the parsed record, `evidence`
 // the folded lookups; `exists(dir)` tells whether a repository directory exists (no Graphify or Serena set up there).
-export function sessionNote(payload, state, { root, cwd = root, exists, head, evidence = /** @type {{ graphify?: boolean, serena?: boolean }} */ ({}) }) {
+export function sessionNote(payload, state, { root, cwd = root, exists, evidence = /** @type {{ graphify?: boolean, serena?: boolean }} */ ({}) }) {
   const tool = normalizeTool(payload?.tool_name);
   const input = payload?.tool_input ?? {};
-  if (tool === 'Agent' && REVIEW_ROLES.test(String(input.subagent_type ?? ''))) {
-    state.reviews = [...new Set([...(state.reviews ?? []), head()])];
-    // Edits up to this review are covered; the Stop gate reminds only about edits made after it.
-    state.reviewedEdits = state.sourceEdits ?? 0;
-  }
   if (!EDIT_TOOLS.test(tool)) return null;
   const file = repoPath(input.file_path ?? input.notebook_path ?? input.relative_path, root, cwd);
   if (!file || !SOURCE.test(file)) return null;
@@ -661,10 +651,7 @@ function recordSession(payload) {
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state = parsed;
   } catch { /* first call of the session, or a record cut short */ }
   const before = JSON.stringify(state);
-  const head = () => {
-    try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', timeout: 3000 }).trim(); } catch { return 'unknown'; }
-  };
-  const note = sessionNote(payload, state, { root, cwd: payload.cwd || root, exists: (d) => existsSync(join(root, d)), head, evidence: readEvidence(payload) });
+  const note = sessionNote(payload, state, { root, cwd: payload.cwd || root, exists: (d) => existsSync(join(root, d)), evidence: readEvidence(payload) });
   if (JSON.stringify(state) !== before) {
     // Write a sibling file then rename it, so a parallel call never reads a half-written record.
     mkdirSync(stateDir(payload), { recursive: true });

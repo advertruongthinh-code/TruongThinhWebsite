@@ -337,16 +337,6 @@ test("session markers: a corrupt record is replaced, and read-only tools never t
   assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { sourceEdits: 1 });
 });
 
-test("session markers: an independent reviewer records the commit it saw", async () => {
-  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
-  const state = {};
-  const ctx = { root: "/r", exists: () => true, head: () => "abc" };
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "agent-skills:code-reviewer" } }, state, ctx);
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore" } }, state, ctx);
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "test-engineer" } }, state, ctx);
-  assert.deepEqual(state.reviews, ["abc"]);
-});
-
 test("session markers: the hook answers with a reminder in JSON and never blocks", async (t) => {
   const { mkdtempSync, mkdirSync, rmSync, readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
@@ -401,15 +391,14 @@ test("Antigravity: the hook command starts from .agents/ and the file tools are 
   assert.equal(JSON.parse(run("read_file", { Path: "C:\\repo\\.env.example" }).stdout).decision, "allow");
 });
 
-test("session markers: a review covers the edits made before it", async () => {
+// Owner 2026-12-07 (ops#73): a reviewer call is not recorded; only source edits are counted.
+test("session markers: a reviewer call leaves the record alone", async () => {
   const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const state = {};
-  const ctx = { root: "/r", exists: () => false, head: () => "abc" };
+  const ctx = { root: "/r", exists: () => false };
   sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
   sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "code-reviewer" } }, state, ctx);
-  sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
-  assert.equal(state.sourceEdits, 2);
-  assert.equal(state.reviewedEdits, 1);
+  assert.deepEqual(state, { sourceEdits: 1 });
 });
 
 // cloud-setup.sh copies the guard alone into the user settings: on its own it must still block secret reads.

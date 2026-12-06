@@ -115,7 +115,7 @@ Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_
 
 Miễn theo mã diff: owner tự ghi một dòng `Ponytail: owner bỏ qua - <link https tin owner> - <mã diff>` vào `.tmp/hooks/ponytail-waiver` của checkout chính (guard chặn agent ghi file này). Mã diff là `git patch-id --stable` của diff đã review (lời chặn in sẵn); merge `main` sạch giữ mã, đổi code thì mã khác. Diff tính từ merge-base với `main` của remote (`git ls-remote`), không đọc được remote thì dùng `origin/main` cục bộ; file diff nằm trong `.tmp/hooks/` của worktree đang push; `claude -p` lồng có thêm `--strict-mcp-config`.
 
-## HK8: hình thức trả lời, quên review
+## HK8: hình thức trả lời
 
 Hook `Stop` của `scripts/tooling/stop-gate.mjs`; không chặn. Owner thấy lời nhắc (`systemMessage`); agent nhận ở lượt kế qua `UserPromptSubmit` (`.tmp/hooks/<phiên>.flag.json`, đọc xong xóa).
 
@@ -123,7 +123,6 @@ Hook `Stop` của `scripts/tooling/stop-gate.mjs`; không chặn. Owner thấy l
 | --- | --- | --- |
 | `Reminder HK8 reply: the reply has emoji` | Có emoji ngoài khối code | Bỏ emoji |
 | `Reminder HK8 reply: the reply is longer than a report should be` | Trả lời quá 3.200 ký tự | Rút gọn |
-| `Reminder HK8 review: the session edited site or CMS source after its last independent review, or has none` | Sửa source sau lần review độc lập cuối | Gọi [vai kiểm tra](agent-rule-verification-roles.md) trước PR |
 
 ## HK9: dòng `Skill:`
 
