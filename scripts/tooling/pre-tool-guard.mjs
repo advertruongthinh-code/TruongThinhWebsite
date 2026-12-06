@@ -262,12 +262,12 @@ const WRAP_DEPTH = 3;
 function* commandArgs(command, depth = 0) {
   for (const words of commandSegments(String(command ?? ''))) {
     const args = [];
-    const gitCall = words.some(isGit);
+    const git = words.findIndex(isGit);
     for (let i = 0; i < words.length; i++) {
       if (MESSAGE_OPTION.has(words[i])) i++;
-      // In a git call, a cluster ending in m or F (-am, -qm) keeps its flags and the next word is the message or its
-      // file. Elsewhere (bash -cm '...') the next word is still read as a command.
-      else if (gitCall && /^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
+      // After git, a cluster ending in m or F (-am, -qm) keeps its flags and the next word is the message or its file.
+      // Anywhere else (bash -cm '...', even with a git word after it) the next word is still read as a command.
+      else if (git !== -1 && git < i && /^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
       else args.push(words[i]);
     }
     if (depth < WRAP_DEPTH) for (const arg of args) if (/\s/.test(arg)) yield* commandArgs(arg, depth + 1);
