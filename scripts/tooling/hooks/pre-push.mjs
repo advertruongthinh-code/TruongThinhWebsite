@@ -122,7 +122,8 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
     return { code: 0, out };
   }
   mkdirSync(logDir, { recursive: true });
-  const patch = join(logDir, 'ponytail-diff.patch');
+  // One file per diff: two worktrees pushing at once never read each other's diff.
+  const patch = join(logDir, `ponytail-diff-${id}.patch`);
   writeFileSync(patch, `${diff}\n`);
   const review = runClaude(patch, { cwd: root, timeout: Math.max(left() - 5000, 1000), env });
   const verdict = review.error ? { result: 'broken', detail: review.error.code === 'ETIMEDOUT' ? 'over the time budget' : review.error.message }

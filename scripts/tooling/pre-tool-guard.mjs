@@ -359,7 +359,8 @@ export async function bodyVerdict(payload) {
 // queried Graphify and Serena or asked an independent reviewer, in .tmp/hooks/<session>.json. An edit of site or CMS
 // source before both lookups gets a reminder. Reminders only warn for now (owner 2026-11-30: nhắc trước, chặn sau 1
 // tuần); every reminder is logged to .tmp/hooks/reminders.log so the switch to blocking can be judged on real counts.
-const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
+// Site and CMS source (HK5); hooks/rules.mjs reads it from here.
+export const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
 // serena_repl runs code that can write files (TH-04), so it counts as an edit, never as a lookup.
 const EDIT_TOOLS = /^(Edit|Write|MultiEdit|NotebookEdit|mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol|replace_content|replace_in_files|serena_repl))$/;
 export const isEditTool = (name) => EDIT_TOOLS.test(normalizeTool(name));

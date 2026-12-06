@@ -7,10 +7,10 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
-import { normalizeTool } from "../../scripts/tooling/hooks/rules.mjs";
+import { normalizeTool, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 import { subagentVerdict } from "../../scripts/tooling/hooks/subagent.mjs";
-import { latestOwnerMessage, ultracodeVerdict } from "../../scripts/tooling/hooks/ultracode.mjs";
+import { ultracodeVerdict } from "../../scripts/tooling/hooks/ultracode.mjs";
+import { latestOwnerMessage } from "../../scripts/tooling/hooks/transcript.mjs";
 import { memoryVerdict } from "../../scripts/tooling/hooks/memory.mjs";
 
 const routes = JSON.parse(readFileSync("scripts/tooling/routes.json", "utf8"));
