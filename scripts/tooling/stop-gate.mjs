@@ -7,6 +7,8 @@
 // HK9 (owner 2026-12-06 "Chặn cuối lượt"): a turn, or a subagent report, that loaded a skill without a `Skill: <name>`
 // line is blocked once; a second stop in a row (stop_hook_active) passes. A failure of HK9 passes with a warning.
 // Every reminder is logged to .tmp/hooks/reminders.log.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { EMOJI } from '../docs/agents-rules.mjs';
 import { hookMessage, logLine, sessionId, stateDir } from './pre-tool-guard.mjs';
@@ -71,8 +73,6 @@ async function main() {
   const out = {};
   const messages = [];
   try {
-    const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
-    const { join } = await import('node:path');
     const dir = stateDir(payload);
     const id = sessionId(payload);
     const log = (kind, lines) => lines.forEach((n) => logLine(payload, 'reminders.log', `${kind}\t${n}`));

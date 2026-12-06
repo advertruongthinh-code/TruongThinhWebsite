@@ -90,7 +90,9 @@ export function commandGate(payload, { readState, log }) {
   const files = new Set();
   for (const { sub, rest } of calls) {
     if (rest.includes('--dry-run') || (sub === 'push' && rest.includes('-n'))) continue;
-    const scope = sub === 'commit' ? commitScope(cwd, { all: rest.some((w) => w === '--all' || /^-[A-Za-z]*a/.test(w)) }) : pushScope(cwd, { remote: upstream(cwd) });
+    // A commit with -a, or naming files (it commits their unstaged change), reads the working tree.
+    const all = rest.some((w) => w === '--all' || w === '--' || /^-[A-Za-z]*a/.test(w) || !w.startsWith('-'));
+    const scope = sub === 'commit' ? commitScope(cwd, { all }) : pushScope(cwd, { remote: upstream(cwd) });
     scope.files.forEach((f) => files.add(f));
   }
   if (!files.size) return null;

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sessionId } from '../pre-tool-guard.mjs';
+import { sessionId, stateDir } from '../pre-tool-guard.mjs';
 import { promptReminder } from './skill-line.mjs';
 
 // A /<name> that is an installed skill: the project's or the user's skills folder, or a plugin skill (plugin:skill).
@@ -15,7 +15,7 @@ export const installedSkill = (projectDir, home = homedir()) => (name) => name.i
 
 export function promptContext(payload, { projectDir = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd(), home } = {}) {
   const parts = [];
-  const flag = join(projectDir, '.tmp', 'hooks', `${sessionId(payload)}.flag.json`);
+  const flag = join(stateDir(payload, projectDir), `${sessionId(payload)}.flag.json`);
   try {
     const { notes } = JSON.parse(readFileSync(flag, 'utf8'));
     if (Array.isArray(notes) && notes.length) parts.push(`Last turn: ${notes.join(' ')}`);

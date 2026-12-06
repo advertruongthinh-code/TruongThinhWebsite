@@ -1,16 +1,14 @@
 // HK7 pre-push Git hook (docs/operations/hooks.md#HK7) and its installer: qa:docs, ESLint on changed lines and
 // ponytail-review on the branch's own diff, blocking past 20 lines; missing or broken steps warn and pass.
+import { gitRepo } from "./git-fixture.mjs";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
 import { classify, prePush } from "../../scripts/tooling/hooks/pre-push.mjs";
 import { installGitHooks, MARKER } from "../../scripts/tooling/hooks/install.mjs";
-
-// Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, git in a fixture writes there.
-for (const name of Object.keys(process.env)) if (name.startsWith("GIT_")) delete process.env[name];
 
 test("the verdict: over 20 lines blocks, 20 passes, Ship passes, anything else is broken", () => {
   assert.equal(classify("**net: -21 lines possible.**", 0).result, "block");
@@ -24,22 +22,8 @@ test("the verdict: over 20 lines blocks, 20 passes, Ship passes, anything else i
 
 // A repository on a feature branch, with the ponytail-review skill and a fake claude that records its prompt.
 function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), "tt-prepush-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const run = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", `core.hooksPath=${join(dir, "no-hooks")}`, ...args], { cwd: dir, encoding: "utf8" }).trim();
-  const put = (file, text) => {
-    mkdirSync(dirname(join(dir, file)), { recursive: true });
-    writeFileSync(join(dir, file), text);
-  };
-  const commit = (file, text, msg = file) => {
-    put(file, text);
-    run("add", "-A");
-    run("commit", "-q", "-m", msg);
-    return run("rev-parse", "HEAD");
-  };
-  run("init", "-q", "-b", "main");
-  writeFileSync(join(dir, ".gitignore"), ".tmp/\n.claude/\n");
-  commit("README.md", "x\n");
+  const { dir, run, put, commit } = gitRepo(t, "tt-prepush-");
+  commit(".gitignore", ".tmp/\n.claude/\n");
   run("update-ref", "refs/remotes/origin/main", "main");
   put(".claude/skills/ponytail-review/SKILL.md", "---\nname: ponytail-review\n---\n");
   const tools = mkdtempSync(join(tmpdir(), "tt-prepush-tools-"));

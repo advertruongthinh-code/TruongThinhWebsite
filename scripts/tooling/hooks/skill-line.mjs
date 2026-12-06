@@ -87,8 +87,10 @@ export function turnSkills(turn, cwd) {
       if (dir) loaded.add(basename(dir.trim().replace(/[\\/]+$/, '')));
     }
   }
-  const declared = [...answer.matchAll(/^[\s>*_-]*Skill:\**\s*(.+)$/gim)].map((m) => m[1].toLowerCase());
-  const missing = [...loaded].filter((n) => !declared.some((line) => line.includes(n.toLowerCase())));
+  // Each comma-separated item of a Skill: line names one skill: its first word, without a plugin prefix.
+  const declared = new Set([...answer.matchAll(/^[\s>*_-]*Skill:\**\s*(.+)$/gim)]
+    .flatMap((m) => m[1].split(',').map((item) => nameOf(item.trim().split(/\s/)[0]).toLowerCase())));
+  const missing = [...loaded].filter((n) => !declared.has(n.toLowerCase()));
   return { loaded: [...loaded], missing };
 }
 

@@ -366,7 +366,7 @@ export const RECORDED = (name) => {
 
 // Where every hook keeps its session files: .tmp/hooks of the project, or of the payload's working folder when
 // CLAUDE_PROJECT_DIR is empty (user-level hooks on a cloud thread).
-export const stateDir = (payload) => join(process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd(), '.tmp', 'hooks');
+export const stateDir = (payload, root = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) => join(root, '.tmp', 'hooks');
 export const sessionId = (payload) => String(payload?.session_id || 'unknown').replace(/[^\w-]/g, '');
 // One line of a .tmp/hooks log; logging never blocks.
 export function logLine(payload, name, line) {

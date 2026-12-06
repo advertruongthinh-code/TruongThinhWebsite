@@ -1,8 +1,9 @@
 // Session hooks that remind or gate at commit, push and turn end (docs/operations/hooks.md HK5, HK6, HK8, HK9, HK10):
 // lookup evidence, the shared diff scope, the session overview, the next-turn reminder and the Skill: line.
+import { gitRepo as repo } from "./git-fixture.mjs";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -14,28 +15,11 @@ import { MAX_LINES, overviewLines } from "../../scripts/tooling/hooks/overview.m
 import { behindNote, gitHookNote, hookErrorNote, ponytailNote, startLines } from "../../scripts/tooling/hooks/session-start.mjs";
 import { promptContext } from "../../scripts/tooling/hooks/prompt.mjs";
 
-// Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, git in a fixture writes there.
-for (const name of Object.keys(process.env)) if (name.startsWith("GIT_")) delete process.env[name];
-
 const temp = (t, prefix) => {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
-// A repository with main and a branch; every git call runs without hooks and with a fixed identity.
-function repo(t) {
-  const dir = temp(t, "tt-hooks-repo-");
-  const run = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", `core.hooksPath=${join(dir, "no-hooks")}`, ...args], { cwd: dir, encoding: "utf8" }).trim();
-  const put = (file, text) => {
-    mkdirSync(join(dir, file, ".."), { recursive: true });
-    writeFileSync(join(dir, file), text);
-  };
-  run("init", "-q", "-b", "main");
-  put("README.md", "x\n");
-  run("add", "-A");
-  run("commit", "-q", "-m", "base");
-  return { dir, run, put };
-}
 
 test("the diff scope keeps the branch's own files: first push from the merge-base, main's files out after a merge", (t) => {
   const { dir, run, put } = repo(t);
@@ -177,7 +161,7 @@ test("HK9 blocks a turn that loaded a skill without its Skill: line, and nothing
 
 test("HK9 matches skill names exactly: ponytail-review does not stand for ponytail", () => {
   const turn = [prompt("x"), use("Skill", { skill: "ponytail" }), use("Skill", { skill: "ponytail:ponytail-review" })];
-  assert.match(stopBlock([...turn, say("Skill: ponytail-review - review")]) ?? "", /^Blocked HK9.*ponytail$/m);
+  assert.match(stopBlock([...turn, say("Skill: ponytail-review - review")]) ?? "", /^Blocked HK9.*line for it: ponytail\./);
   assert.equal(stopBlock([...turn, say("Skill: ponytail (ultra), ponytail:ponytail-review - review")]), null);
 });
 
