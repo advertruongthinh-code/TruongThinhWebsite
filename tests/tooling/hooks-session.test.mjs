@@ -340,3 +340,12 @@ test("a Skill: line may wrap the name in backticks or asterisks and may say Skil
     assert.equal(stopBlock([p, u, say(line)]), null, line);
   }
 });
+
+test("git -C reads the folder from the shell's working folder, not the repository root (pre-push review)", async (t) => {
+  const { verdict } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const { dir } = repo(t);
+  mkdirSync(join(dir, "x", "y"), { recursive: true });
+  // From <repo>/x/y, `..` is <repo>/x, inside the repository on main; from the repository root it would be outside.
+  const v = verdict({ tool_name: "Bash", cwd: join(dir, "x", "y"), tool_input: { command: "git -C .. push" } });
+  assert.match(v ?? "", /^Blocked HK3/);
+});

@@ -56,12 +56,15 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "export GIT_CONFIG_PARAMETERS=\"'core.hookspath'='x'\"", "$env:GIT_CONFIG_PARAMETERS = 'x'", "git config alias.p \"push --force\"",
     "git config include.path x.cfg", "git -c alias.x=y x", "git config push.default matching", "echo x > .git/hooks/pre-push",
     "cp evil .git/hooks/pre-push",
+    // A config option that takes a value does not hide the key; sed writes only in place (pre-push review).
+    "git config --file .git/config core.hooksPath /dev/null", "git config --type path core.hooksPath x", "sed -i s/a/b/ .git/hooks/pre-push",
   ]);
   passes([
     "git config --get core.hooksPath", "git push --dry-run origin x", "git commit -m \"explain the -n flag\"", "git commit -am x",
     "git reset --soft HEAD~1", "git push -u origin claude/x", "git push origin --delete old", "git log -n 5", "git clean -fdx",
     "git checkout -- .", "git branch -D x", "git -C ../x status", "git config user.name", "git commit -uno -m x", "git commit -am 'mention git push --force'",
     "git -c user.email=t commit -m \"git push --force\"", "git config --get-urlmatch core.hookspath x", "cat .git/hooks/pre-push.sample",
+    "sed -n 1,20p .git/hooks/pre-push",
   ]);
 });
 
