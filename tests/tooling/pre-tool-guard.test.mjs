@@ -125,6 +125,43 @@ test("Windows spellings of a secret name are blocked as a path and in a command"
   for (const file of ["docs/key-terms.md", "C:\\repo\\src\\site\\.\\a.js", "/home/u/repo/docs/."]) assert.equal(read(file), null, file);
 });
 
+// PowerShell and environment syntax put a secret path after a ':' in one word (-Path:, $env:USERPROFILE\, \\.\C:\);
+// every ':'-separated piece of a word is read as a path.
+test("a secret path after a ':' inside a command word is blocked", () => {
+  for (const c of ["Get-Content -Path:.env.", "Get-Content -LiteralPath:C:\\x\\.env.", "Get-Content -Path:\"C:\\x\\.env.\"",
+    "Select-String -Path:.env. -Pattern .", "Get-Content $env:USERPROFILE\\.git-credentials.", "gc $env:USERPROFILE\\.claude\\.credentials.json.",
+    "Get-Content \"$env:USERPROFILE\\.netrc.\"", "Get-Content ${env:USERPROFILE}\\.netrc.", "cat \\\\.\\C:\\x\\.env."]) {
+    assert.ok(bash(c), c);
+  }
+  for (const c of ["node a.js:12", "curl https://example.com/a.js", "git show HEAD~1:src/a.js", "git show abc~1:docs/x", "Get-Content -Path:docs\\a.md"]) {
+    assert.equal(bash(c), null, c);
+  }
+});
+
+// The Git rules read the command as written: a later line or a quoted message does not turn into a flag.
+test("force-push, reset --hard and --no-verify are read on the raw command only", () => {
+  for (const c of ["git push origin claude/x\nrm -f tmp", "git commit -m \"--no-verify\"", "git push origin x && rm -f a.txt"]) {
+    assert.equal(bash(c), null, JSON.stringify(c));
+  }
+  for (const c of ["git push -f", "git push --force", "git push origin x --force", "git commit --no-verify -m x", "git reset --hard"]) {
+    assert.ok(bash(c), c);
+  }
+});
+
+// A search root with `..` is read after folding the `..` (and against the working folder when relative).
+test("Grep and Glob: a search root that reaches a credential or root folder through .. is blocked", () => {
+  const grep = (input) => verdict({ tool_name: "Grep", tool_input: input, cwd: "E:\\TruongThinh-Website" });
+  const glob = (input) => verdict({ tool_name: "Glob", tool_input: input, cwd: "E:\\TruongThinh-Website" });
+  for (const path of ["~/.claude/..", "C:\\Users\\x\\.claude\\..", "..\\..\\..\\..\\..\\..\\..", "../../../..", "C:\\Users\\x\\.aws", "~/.kube",
+    "~/.docker", "~/.azure", "~/.gnupg", "C:\\Users\\x\\src\\..\\.ssh"]) {
+    assert.ok(grep({ pattern: "x", path }), path);
+    assert.ok(glob({ pattern: "**/*", path }), path);
+  }
+  for (const pattern of ["~/.claude/../**/*", "C:/Users/x/**/*", "../../../../../**/*"]) assert.ok(glob({ pattern }), pattern);
+  for (const path of ["src/../docs", "src", "docs/..", "E:\\TruongThinh-Website\\src\\..\\docs"]) assert.equal(grep({ pattern: "x", path }), null, path);
+  for (const pattern of ["src/**/*.mjs", "docs/../src/*.js"]) assert.equal(glob({ pattern }), null, pattern);
+});
+
 // Grep and Glob read many files at once: a glob naming a secret, or a search rooted at a home or credential folder,
 // would print what Read refuses.
 test("Grep and Glob: a secret glob or a search over a credential folder is blocked", () => {
@@ -178,8 +215,16 @@ test("every command-running tool passes through the guard", async () => {
   const guards = settings.hooks.PreToolUse.filter((h) => h.hooks.some((x) => x.command.includes("pre-tool-guard.mjs")));
   const matchers = guards.map((h) => new RegExp(`^(${h.matcher})$`));
   // Shell tools of Claude Code on Windows and the desktop app's terminal tool run commands too (PR #1199 review).
-  for (const tool of ["Bash", "PowerShell", "mcp__terminal__run_in_terminal", "Read", "Edit", "Write", "Grep"]) {
+  for (const tool of ["Bash", "PowerShell", "mcp__terminal__run_in_terminal", "Read", "Edit", "Write", "Grep", "Glob"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
+  }
+  // A Glob call goes through the hook the settings name and is refused there.
+  const globHook = guards.find((g) => new RegExp(`^(${g.matcher})$`).test("Glob"));
+  assert.ok(globHook, "a guard hook matches Glob");
+  const script = globHook.hooks[0].command.match(/"\$CLAUDE_PROJECT_DIR\/([^"]+)"/)[1];
+  for (const tool_input of [{ pattern: "**/.env" }, { pattern: "**/*", path: "~/.claude" }]) {
+    const run = spawnSync(process.execPath, [script], { input: JSON.stringify({ tool_name: "Glob", tool_input }), encoding: "utf8" });
+    assert.equal(run.status, 2, JSON.stringify(tool_input));
   }
   // The cloud setup writes the same hooks into ~/.claude/settings.json; the matchers stay identical.
   const cloud = [...readFileSync("scripts/tooling/cloud-setup.sh", "utf8").matchAll(/PreToolUse\.push\(\{ matcher: "([^"]+)"/g)].map((m) => m[1]);
