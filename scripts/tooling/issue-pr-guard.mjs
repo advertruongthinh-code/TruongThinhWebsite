@@ -15,13 +15,23 @@ const MAX_COMMAND_CHARS = 20_000;
 const WRITES = /<<|\b(Set-Content|Add-Content|Out-File|WriteAll(Text|Lines|Bytes)|tee)\b|(^|[^\w>-])>{1,2}[ \t]*[^\s&]/;
 
 // The command with everything inside quotes replaced by `_` (newlines and the quote marks stay), so positions match the original.
-function maskQuotes(text) {
+function maskQuotes(raw) {
+  // A heredoc body is data (it may hold a lone apostrophe), so it is blanked first.
+  const text = raw.replace(/(<<-?[ \t]*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n[ \t]*\3[ \t]*(?=\n|$))/g, (all, head, q, word, body, tail) => head + body.replace(/[^\n]/g, '_') + tail);
   let quote = '';
+  let comment = false;
   let out = '';
-  for (const c of text) {
+  // By UTF-16 index, so the result keeps the length of the original.
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
     if (quote) {
       if (c === quote) { quote = ''; out += c; } else out += c === '\n' ? c : '_';
+    } else if (comment) {
+      if (c === '\n') comment = false;
+      out += c === '\n' ? c : '_';
     } else {
+      // A `#` that starts a word begins a shell comment: it may hold a lone apostrophe.
+      if (c === '#' && (i === 0 || /\s/.test(text[i - 1]))) { comment = true; out += '_'; continue; }
       if (c === '"' || c === "'") quote = c;
       out += c;
     }
@@ -43,7 +53,7 @@ function words(text) {
       else word += c;
     } else if (c === '"' || c === "'") { quote = c; word ??= ''; }
     else if (/\s/.test(c)) flush();
-    else if (c === ';' || c === '|' || (c === '&' && s[i + 1] === '&')) break;
+    else if (c === ';' || c === '|' || c === ')' || (c === '&' && s[i + 1] === '&')) break;
     else word = (word ?? '') + c;
   }
   flush();
@@ -84,8 +94,8 @@ export function issuePrVerdict(original, cwd = process.cwd()) {
   // Quoted text is blanked (same length) before the command is looked for: `git commit -m "... (gh pr create) ..."` is no command.
   const masked = maskQuotes(command);
   for (const m of masked.matchAll(COMMAND)) {
-    // A `cd` earlier in the same command moves the relative --body-file path out of reach: let the command through.
-    if (/(?:^|[\n;&|(])[ \t]*(?:cd|pushd|Set-Location)\b/.test(masked.slice(0, m.index))) continue;
+    // A `cd` earlier in the same command moves a relative --body-file path out of reach: only that read is skipped.
+    const moved = /(?:^|[\n;&|(])[ \t]*(?:cd|chdir|pushd|sl|set-location|push-location)\b/i.test(masked.slice(0, m.index));
     const [, kind = 'issue', verb = 'create'] = m;
     const rest = command.slice(m.index + m[0].length - m[4].length, m.index + m[0].length);
     const create = verb !== 'edit';
@@ -105,7 +115,10 @@ export function issuePrVerdict(original, cwd = process.cwd()) {
     if (needsFile && typeof bodyFile !== 'string') {
       return `Blocked ${label}: the body must come from --body-file written in an earlier, separate command, with the path written out in full; no inline --body (${tag}).`;
     }
-    if (typeof bodyFile === 'string') {
+    if (typeof bodyFile === 'string' && moved && !isAbsolute(bodyFile.replace(/^\/([a-z])\//i, '$1:/'))) {
+      // Not read: the path is relative to a directory this hook cannot see. The labels are still checked.
+      if (create && kind === 'issue') errors.push(...issueBodyErrors('', { labels }).filter((e) => e.startsWith('issue labels')));
+    } else if (typeof bodyFile === 'string') {
       const body = readable(bodyFile, cwd);
       if (body === null) return `Blocked ${label}: cannot read body file '${bodyFile}'. Use the path as written from the session directory (not a variable, stdin or /tmp) (${tag}).`;
       const before = String(command).slice(0, m.index);

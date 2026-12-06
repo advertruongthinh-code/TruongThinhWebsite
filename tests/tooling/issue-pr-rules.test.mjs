@@ -111,7 +111,7 @@ test("only a gh command at a command position is read", () => {
   assert.equal(run("git commit -m \"docs: explain gh pr create --body hi\""), null);
   assert.equal(run("gh pr view 3"), null);
   assert.equal(run("echo ok && gh pr list"), null);
-  assert.equal(run("cd x; gh pr create --title y --body-file pr.md"), null, "a cd moves the relative path: fail open");
+  assert.match(run("cd x; gh pr create --title y --body-file pr.md"), /type\(scope\)/, "a cd skips only the relative file read");
   assert.equal(run("git commit -m \"hook: check (gh pr create) title\""), null, "quoted text is no command");
   assert.equal(run("git commit -m \"x\ngh issue create y\""), null);
   assert.match(run("echo hi && gh pr create --title y --body-file pr.md"), /type\(scope\)/);

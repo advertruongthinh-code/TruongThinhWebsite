@@ -14,7 +14,7 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts
 | `Blocked HK13 issue: issue labels: exactly one label type:` | Số label `type:*` khác một | Thêm đúng một `--label type:plan\|task\|bug\|qa\|adr` |
 | `Blocked HK13 issue: issue body:` | Tier 2-3 hoặc Plan thiếu `Tiến độ` đủ 5 ô đúng thứ tự, thiếu `Plan` có ô tick, task thiếu bốn mục nặng; sửa thân làm hỏng `Tiến độ` | Sửa file thân theo [mẫu](issue-tracking.md#mẫu-issue-và-pr) |
 
-Giới hạn của hook: lệnh có `cd` trước `gh` thì cho qua (đường dẫn tương đối đổi nghĩa); dòng nối bằng `\` hoặc dấu huyền được gộp thành một lệnh; lệnh dài quá 20.000 ký tự cho qua; `--body-file` chỉ đọc file thường trong máy, không quá 1 MB, không đường dẫn mạng (`//host/...`). Chữ trong ngoặc kép không bị coi là lệnh.
+Giới hạn của hook: lệnh có `cd` trước `gh` thì bỏ qua việc đọc `--body-file` tương đối (tiêu đề, nhãn, `--body` vẫn kiểm); `gh` nằm trong chuỗi ngoặc kép như `"$(gh ...)"`, trong thân heredoc hoặc trong comment `#` không được kiểm; dòng nối bằng `\` hoặc dấu huyền được gộp thành một lệnh; lệnh dài quá 20.000 ký tự cho qua; `--body-file` chỉ đọc file thường trong máy, không quá 1 MB, không đường dẫn mạng (`//host/...`). Chữ trong ngoặc kép không bị coi là lệnh.
 
 Tick ô: `node scripts/tooling/card-tick.mjs <số> "<ô>"`. Ô `Owner nghiệm thu` bắt buộc `--quote "<câu của owner>"`; lệnh đăng comment trích lời kèm ngày, bằng tài khoản `gh` của máy. Lệnh chỉ cản việc quên: không kiểm câu trích có thật là của owner, và `gh issue edit`, `gh api` vẫn sửa được thân; việc tick ô này không có lời owner là vi phạm rule, `qa:docs` không bắt.
 

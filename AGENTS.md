@@ -41,7 +41,7 @@
 
 ## Theo dõi việc bằng Issues
 
-Backlog là Issues repo ops. Mọi việc có card trước khi làm (`status:in-progress`, `Agent:`; `qa:docs` kiểm); điều phối tạo card, ghi link trong brief, việc owner giao thẳng thì thread tự tạo; hai thread không sửa cùng file nóng. Card nhỏ (dưới 50 LOC): tiêu đề, `type:*`, link PR; card lớn là plan, không bỏ bước chưa tick khi owner chưa nói bỏ. Issue, PR theo [mẫu](docs/operations/issue-tracking.md#mẫu-issue-và-pr) (HK13, HK14); tick ô bằng `card-tick.mjs`. PR có `Card: <link issue>` (chưa có: `Card: chờ tạo`); commit `Refs`, không `Closes`.
+Backlog là Issues repo ops. Mọi việc có card trước khi làm (`status:in-progress`, `Agent:`; `qa:docs` kiểm); điều phối tạo card, ghi link trong brief, việc owner giao thẳng: thread tự tạo; hai thread không sửa cùng file nóng cùng lúc. Card nhỏ (dưới 50 LOC): tiêu đề, `type:*`, link PR; card lớn là plan, không bỏ bước chưa tick khi owner chưa nói bỏ. Issue, PR theo [mẫu](docs/operations/issue-tracking.md#mẫu-issue-và-pr) (HK13, HK14); tick ô bằng `card-tick.mjs`. PR có `Card: <link issue>` (hoặc `Card: chờ tạo`); commit `Refs`, không `Closes`.
 
 ## Routing theo path
 
