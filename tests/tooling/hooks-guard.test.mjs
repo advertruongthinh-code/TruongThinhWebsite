@@ -64,6 +64,8 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "git config extensions.worktreeConfig true", "echo x >> ~/.gitconfig", "cp evil ~/.config/git/config", "echo x > .git/config.worktree",
     // Spellings of a protected path (security round 2, Low).
     "echo x > .git/./hooks/pre-push", "echo x > .git//config",
+    // mv removes its source; cp -t names the destination first (pre-commit review of the round-2 fix).
+    "mv .git/hooks/pre-push /tmp/x", "cp -t .git/hooks evil", "cp --target-directory=.git/hooks evil",
   ]);
   passes([
     "git config --get core.hooksPath", "git push --dry-run origin x", "git commit -m \"explain the -n flag\"", "git commit -am x",
@@ -73,6 +75,8 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "sed -n 1,20p .git/hooks/pre-push",
     // Only the destination of cp and mv is written (code review round 2).
     "cp .git/hooks/pre-push backup/pre-push.bak", "echo $HOME", "cd $HOME", "git config --get extensions.worktreeConfig",
+    // Naming a variable is no assignment; a runner word inside a heredoc body is text (pre-commit review of the round-2 fix).
+    "grep -rn GIT_CONFIG scripts", "git commit -F - <<'EOF'\nWe now time the git reset --hard rule\nEOF",
   ]);
 });
 
