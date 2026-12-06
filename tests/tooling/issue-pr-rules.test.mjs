@@ -12,7 +12,7 @@ import { tickBody } from "../../scripts/tooling/card-tick.mjs";
 
 const progress = "## Tiến độ\n" + PROGRESS_STEPS.map((s) => `- [ ] ${s}`).join("\n");
 const heavy = "## Tệp sẽ sửa\nx\n## Rủi ro\nx\n## Cách hoàn tác\nx\n## Cách kiểm\nx";
-const plan = "## Plan\n- [ ] B1";
+const plan = "## Việc kỹ thuật\n- [ ] B1";
 const task2 = `Mục tiêu: x\n\n${progress}\n\n${plan}\n\n${heavy}\n`;
 
 test("an issue needs exactly one type label", () => {
@@ -30,6 +30,10 @@ test("tier 2 and Plan issues carry Tiến độ in the standard order and a Plan
   assert.equal(issueBodyErrors(task2.replace(plan, ""), { labels: ["type:task", "tier:2"] }).length, 1, "no plan");
   // A Plan issue is checked even without a tier label; ticked boxes keep their text.
   assert.deepEqual(issueBodyErrors(task2.replace("- [ ] Đã rõ", "- [x] Đã rõ"), { labels: ["type:plan"] }), []);
+});
+
+test("the old Plan heading no longer counts as the technical-task section", () => {
+  assert.equal(issueBodyErrors(task2.replace(plan, "## Plan\n- [ ] B1"), { labels: ["type:task", "tier:2"] }).length, 1);
 });
 
 test("tier 2-3 tasks name files, risk, rollback and verification", () => {
@@ -134,7 +138,7 @@ test("the pre-tool guard script runs HK13 and HK14 and still works without the m
 });
 
 test("tickBody ticks one box and refuses ambiguous or missing ones", () => {
-  const body = "## Tiến độ\n- [ ] Đã rõ yêu cầu\n- [x] Đã làm xong\n- [ ] Đã kiểm và review\n\n## Plan\n- [ ] B1 code\n- [ ] B1 docs\n";
+  const body = "## Tiến độ\n- [ ] Đã rõ yêu cầu\n- [x] Đã làm xong\n- [ ] Đã kiểm và review\n\n## Việc kỹ thuật\n- [ ] B1 code\n- [ ] B1 docs\n";
   assert.match(tickBody(body, "Đã rõ yêu cầu").body, /- \[x\] Đã rõ yêu cầu/);
   assert.match(tickBody(body, "Đã làm xong", true).body, /- \[ \] Đã làm xong/);
   assert.throws(() => tickBody(body, "B1"), /found 2/);
@@ -203,7 +207,7 @@ test("the owner's quote is quoted line by line", async () => {
 test("round 2: sub-headings belong to their section", () => {
   const body = "## Đã làm\n### Site\n- x\n\n## Còn mở cần kiểm\n#### Một\nKhông có\n\n## Kiểm\n### Lệnh\nok\n";
   assert.deepEqual(prBodyErrors(body), []);
-  const issue = `${progress}\n\n## Plan\n### Giai đoạn 1\n- [ ] B1\n`;
+  const issue = `${progress}\n\n## Việc kỹ thuật\n### Giai đoạn 1\n- [ ] B1\n`;
   assert.deepEqual(issueBodyErrors(issue, { labels: ["type:plan"] }), []);
   assert.equal(prBodyErrors("## Đã làm\n### Site\n\n## Còn mở cần kiểm\nx\n## Kiểm\ny\n").length, 1, "an empty parent with an empty child is still empty");
 });
@@ -246,7 +250,7 @@ test("round 2: commits say Refs, not Closes", () => {
 });
 
 test("round 3: sub-sections do not add boxes to Tiến độ", () => {
-  const body = `${progress}\n### Ghi chú\n- [ ] x\n\n## Plan\n- [ ] B1\n`;
+  const body = `${progress}\n### Ghi chú\n- [ ] x\n\n## Việc kỹ thuật\n- [ ] B1\n`;
   assert.deepEqual(issueBodyErrors(body, { labels: ["type:plan"] }), []);
   assert.deepEqual(issueBodyErrors(body, { labels: null }), []);
 });
