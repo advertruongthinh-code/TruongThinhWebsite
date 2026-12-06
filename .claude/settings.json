@@ -6,11 +6,43 @@
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {
-        "matcher": "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*",
+        "matcher": "MultiEdit|NotebookEdit|Agent|Workflow|mcp__ccd_pr__set_auto_merge|mcp__(plugin_[^_]+_)?(graphify|serena)__.*",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill|Read|Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/post-tool.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/post-tool.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/prompt.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/session-start.mjs\"", "timeout": 30 }]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/session-start.mjs\"", "timeout": 10 }]
+      }
+    ],
     "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/stop-gate.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "SubagentStop": [
       {
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/stop-gate.mjs\"", "timeout": 10 }]
       }
