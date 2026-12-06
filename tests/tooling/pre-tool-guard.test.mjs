@@ -148,6 +148,32 @@ test("force-push, reset --hard and --no-verify are read on the raw command only"
   }
 });
 
+// The Git rules read the words of each shell command: quotes removed, line continuations joined, the command ending at a
+// newline, ;, &&, | or a parenthesis. A flag in quotes or glued to a separator is still the flag; a commit message is not.
+test("the Git rules read quote-stripped words of each shell command", () => {
+  const push = ["git", "push"].join(" ");
+  const blocked = [`${push} -f;echo`, `${push} --force&&echo`, `${push} --force|cat`, `(${push} -f)`, `${push} origin x --force;`,
+    `${push} --force-with-lease;ls`, `${push} origin x "--force"`, `${push} "-f"`, `git "push" -f`, "git reset \"--hard\"",
+    "git commit '--no-verify' -m x", `${push} origin x \\\n--force`, `${push} origin x \`\n--force`, `${push} origin x \`\r\n--force`,
+    `${push} --force-with-lease=origin/main`, `${push} -f`, `${push} --force`, "git commit --no-verify -m x", "git reset --hard"];
+  for (const c of blocked) assert.ok(bash(c), JSON.stringify(c));
+  const allowed = [`${push} origin main\nrm -f tmp`, `${push} origin main && rm -f tmp`, `${push} origin main; rm -f tmp`,
+    `${push} origin main | rm -f tmp`, "git commit -m \"--no-verify\"", `${push} origin main\nrm -rf -f build`, "git reset --soft HEAD~1"];
+  for (const c of allowed) assert.equal(bash(c), null, JSON.stringify(c));
+});
+
+// A Glob pattern rooted at a drive or the file system root, or reaching one from its path, is a search from there.
+test("a Glob pattern rooted at a drive or root, or reaching one from its path, is blocked", () => {
+  const glob = (input) => verdict({ tool_name: "Glob", tool_input: input, cwd: "E:\\TruongThinh-Website" });
+  for (const input of [{ pattern: "/**/*.js" }, { pattern: "/*" }, { pattern: "\\**" }, { pattern: "C:*" }, { pattern: "C:/**" },
+    { path: "src", pattern: "../../**/*" }]) {
+    assert.ok(glob(input), JSON.stringify(input));
+  }
+  for (const input of [{ path: "src", pattern: "../docs/*.md" }, { pattern: "**/*.mjs" }, { path: "src", pattern: "**/*.js" }]) {
+    assert.equal(glob(input), null, JSON.stringify(input));
+  }
+});
+
 // A search root with `..` is read after folding the `..` (and against the working folder when relative).
 test("Grep and Glob: a search root that reaches a credential or root folder through .. is blocked", () => {
   const grep = (input) => verdict({ tool_name: "Grep", tool_input: input, cwd: "E:\\TruongThinh-Website" });
