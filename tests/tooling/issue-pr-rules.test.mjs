@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { PROGRESS_STEPS, issueBodyErrors, prBodyErrors, prTitleErrors } from "../../scripts/docs/agents-rules.mjs";
+import { PROGRESS_STEPS, closesErrors, issueBodyErrors, prBodyErrors, prTitleErrors } from "../../scripts/docs/agents-rules.mjs";
 import { issuePrVerdict } from "../../scripts/tooling/issue-pr-guard.mjs";
 import { tickBody } from "../../scripts/tooling/card-tick.mjs";
 
@@ -198,4 +198,49 @@ test("the owner's quote is quoted line by line", async () => {
   const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
   const r = tickPlan(`${progress}\n`, "Owner nghiệm thu", { quote: "dòng một\ndòng hai", date: "2026-12-06" });
   assert.match(r.comment, /> dòng một\n> dòng hai/);
+});
+
+test("round 2: sub-headings belong to their section", () => {
+  const body = "## Đã làm\n### Site\n- x\n\n## Còn mở cần kiểm\n#### Một\nKhông có\n\n## Kiểm\n### Lệnh\nok\n";
+  assert.deepEqual(prBodyErrors(body), []);
+  const issue = `${progress}\n\n## Plan\n### Giai đoạn 1\n- [ ] B1\n`;
+  assert.deepEqual(issueBodyErrors(issue, { labels: ["type:plan"] }), []);
+  assert.equal(prBodyErrors("## Đã làm\n### Site\n\n## Còn mở cần kiểm\nx\n## Kiểm\ny\n").length, 1, "an empty parent with an empty child is still empty");
+});
+
+test("round 2: a cd before gh skips only the relative file read", () => {
+  assert.match(run("cd /x && gh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)/);
+  assert.match(run("Set-Location x; gh pr create --title \"fix(ci): x\" --body hi"), /body-file/);
+  assert.match(run("SL x; gh issue create --title x --label type:task --label tier:2 --body hi"), /body-file/);
+  assert.equal(run("cd x && gh pr create --title \"fix(ci): x\" --body-file pr.md"), null);
+});
+
+test("round 2: gh inside $( ) and a file name before a closing parenthesis", () => {
+  assert.equal(run("url=$(gh pr create --title \"fix(ci): x\" --body-file pr.md)"), null);
+  assert.match(run("url=$(gh pr create --title \"bad\" --body-file pr.md)"), /type\(scope\)/);
+});
+
+test("round 2: an apostrophe in a heredoc does not hide the gh command", () => {
+  assert.match(run("cat > pr.md <<'EOF'\ndon't\nEOF\ngh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)|separate command/);
+  assert.match(run("# don't\ngh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)/);
+});
+
+test("round 2: a character outside the BMP in quotes keeps the file path intact", () => {
+  const emoji = String.fromCodePoint(0x1F600);
+  assert.equal(run(`echo "${emoji}" && gh pr create --title "fix(ci): x" --body-file pr.md`), null);
+  assert.equal(run(`gh pr create --title "fix(ci): ${emoji}" --body-file pr.md`), null);
+});
+
+test("round 2: an autolink or an HTML tag is content, a template hint is not", () => {
+  const body = (kiem) => `## Đã làm\nA\n## Còn mở cần kiểm\nKhông có\n## Kiểm\n${kiem}\n`;
+  assert.deepEqual(prBodyErrors(body("<https://github.com/o/r/actions/runs/1>")), []);
+  assert.deepEqual(prBodyErrors(body("<details>")), []);
+  assert.equal(prBodyErrors(body("<Lệnh và kết quả; test đỏ ở commit test.>")).length, 1);
+});
+
+test("round 2: commits say Refs, not Closes", () => {
+  assert.deepEqual(closesErrors(["feat(x): y\n\nRefs advertruongthinh-code/TruongThinhWebsite-ops#67"]), []);
+  assert.equal(closesErrors(["feat(x): y\n\nCloses #67"]).length, 1);
+  assert.equal(closesErrors(["fix: z\n\nfixes advertruongthinh-code/TruongThinhWebsite-ops#9"]).length, 1);
+  assert.deepEqual(closesErrors(["docs: the word closes in a sentence"]), []);
 });
