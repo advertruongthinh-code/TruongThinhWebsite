@@ -12,14 +12,24 @@ import { pathToFileURL } from 'node:url';
 // readable. mcp-oauth* and the tool backup folder are secret with every path inside them (design 13, plan_notes 12
 // R1-feas-10: in place before the backup of the tool cleanup), except the backup of 2026-11-29, made before this guard,
 // that the owner still restores from.
+// .netrc, _netrc, .pypirc and ~/.claude.json (with its .backup copies) hold registry or account tokens. An NTFS stream
+// suffix (name::$DATA) still names the file.
 export const BACKUP_PREFIX = 'TruongThinh-Website-backup-';
-export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db)|\.credentials\.json|oauth_creds\.json|\.git-credentials|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)$|(^|[\\/])(mcp-oauth[^\\/]*|TruongThinh-Website-backup-(?!20261129([\\/]|$))[^\\/]*)([\\/]|$)/i;
-const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.credentials\.json|oauth_creds\.json|\.git-credentials|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(?=$|[\s"';,|&)<>])|(^|[\s"'=:\\/(])(mcp-oauth[\w.-]*|TruongThinh-Website-backup-(?!20261129(?=$|[\s"';,|&)<>\\/]))[\w.-]*)(?=$|[\s"';,|&)<>\\/])/i;
+export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db)|\.credentials\.json|oauth_creds\.json|\.git-credentials|[._]netrc|\.pypirc|\.claude\.json[^\\/:]*|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(:[^\\/]*)?$|(^|[\\/])(mcp-oauth[^\\/]*|TruongThinh-Website-backup-(?!20261129([\\/]|$))[^\\/]*)([\\/]|$)/i;
+const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.credentials\.json|oauth_creds\.json|\.git-credentials|[._]netrc|\.pypirc|\.claude\.json(\.[\w-]+)*|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(?=$|[\s"';,|&)<>:])|(^|[\s"'=:\\/(])(mcp-oauth[\w.-]*|TruongThinh-Website-backup-(?!20261129(?=$|[\s"';,|&)<>\\/]))[\w.-]*)(?=$|[\s"';,|&)<>\\/:])/i;
+// Windows reaches any file by other spellings that the names above cannot see: an NTFS stream (a ':' after the drive
+// letter) or an 8.3 short name (CREDEN~1.JSO, CODEX~1). A path in either form is refused whatever it names; scripts
+// that read a path list (setup/backup.mjs) refuse it too.
+export const OTHER_SPELLING = /^[A-Za-z]:[^:]*:|^(?![A-Za-z]:)[^:]*:|(^|[\\/])[^\\/]*~\d/;
+// In a command, a short name is a token with ~N before an extension of up to 3 characters or a path separator, so Git
+// revisions (HEAD~1, main~1..main, HEAD~1:path) stay allowed.
+const SHORT_NAME_WORD = /(^|[\s"'=:\\/(])[^\s"'\\/<>|]*~\d+(\.[A-Za-z0-9]{1,3}(?=$|[\s"';,|&)<>:\\/])|[\\/])/;
 const COMMAND_RULES = [
   [/\bgit\s+push\b[^\n]*\s(--force(-with-lease)?|-f)(\s|=|$)/, 'force-push rewrites pushed history'],
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
   [/\s--no-verify\b/, '--no-verify skips the Git hooks'],
   [SECRET_WORD, 'the command names a secret file (.env, .dev.vars, keytab, private key, bootstrap token, login file, tool backup)'],
+  [SHORT_NAME_WORD, 'the command names a file by an 8.3 short name, which can hide a secret file name'],
 ];
 
 export function verdict(payload) {
@@ -32,6 +42,7 @@ export function verdict(payload) {
   const hit = COMMAND_RULES.find(([re]) => re.test(command));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
   if (paths.some((p) => SECRET_FILE.test(p))) return 'Blocked: secret files are never read by agents. Ask the owner if this is really needed.';
+  if (paths.some((p) => OTHER_SPELLING.test(p))) return 'Blocked: an NTFS stream or 8.3 short name can hide a secret file name; use the long path. Ask the owner if this is really needed.';
   return null;
 }
 

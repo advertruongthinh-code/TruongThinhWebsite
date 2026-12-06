@@ -9,7 +9,7 @@ và Antigravity. Skill theo commit `adopted` của từng nguồn; runtime và C
 
 - [Scripts map](agent-rule-scripts.md) là canonical ownership/fallback. Rule chỉ nêu trigger/boundary.
 - Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git `pre-commit`/`pre-push` chạy `claude -p /ponytail-review` mức ultra, read-only trên diff code (bỏ qua `*.md`), chặn khi đề xuất cắt hơn 20 dòng hoặc review lỗi. Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
-- Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; thêm [hook phiên](#hook-phiên) owner 2026-11-30, Mức 4): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng, file đăng nhập (`.credentials.json`, `oauth_creds.json`, `.git-credentials`, `mcp-oauth*` ở mọi nơi; `.codex/auth.json`, `gh/hosts.yml`, `GitHub CLI/hosts.yml` theo thư mục cha), thư mục sao lưu `TruongThinh-Website-backup-*` (trừ bản `20261129` owner còn dùng) và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Guard là lớp phụ; check secret của `qa:docs` mới là gate. Antigravity (probe `agy` 1.5.25, 2026-12-05): chạy lệnh hook từ thư mục `.agents/` nên lệnh là `node ../scripts/...`; guard không khởi động được thì tool vẫn chạy; matcher gồm `run_command` và ba tool file `read_file`, `write_file`, `edit_file` (tham số `Path`); `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (ops#39), nên chưa nối MCP đọc được file vào Antigravity khi chưa phủ; mới probe CLI, chưa probe IDE, app. Repo không còn `.codex/` (plan P3): Codex mở repo không có guard. Skill, persona, lệnh do `setup.mjs` cài ([Cài đặt](#cài-đặt)). Không tạo/sửa hook, helper ngoài approved tooling repair.
+- Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; thêm [hook phiên](#hook-phiên) owner 2026-11-30, Mức 4): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng, file đăng nhập (`.credentials.json`, `oauth_creds.json`, `.git-credentials`, `.netrc`, `.pypirc`, `~/.claude.json`, `mcp-oauth*` ở mọi nơi; `.codex/auth.json`, `gh/hosts.yml`, `GitHub CLI/hosts.yml` theo thư mục cha), đường dẫn có NTFS stream (`:` sau ký tự ổ đĩa) hay tên ngắn 8.3 (`~1`), thư mục sao lưu `TruongThinh-Website-backup-*` (trừ bản `20261129` owner còn dùng) và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Guard là lớp phụ; check secret của `qa:docs` mới là gate. Antigravity (probe `agy` 1.5.25, 2026-12-05): chạy lệnh hook từ thư mục `.agents/` nên lệnh là `node ../scripts/...`; guard không khởi động được thì tool vẫn chạy; matcher gồm `run_command` và ba tool file `read_file`, `write_file`, `edit_file` (tham số `Path`); `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (ops#39), nên chưa nối MCP đọc được file vào Antigravity khi chưa phủ; mới probe CLI, chưa probe IDE, app. Repo không còn `.codex/` (plan P3): Codex mở repo không có guard. Skill, persona, lệnh do `setup.mjs` cài ([Cài đặt](#cài-đặt)). Không tạo/sửa hook, helper ngoài approved tooling repair.
 
 ## Cài đặt
 
@@ -48,8 +48,9 @@ clone có sửa local thì dừng, không ghi đè.
 hay `.agents/` trong persona và tài liệu); `disable-model-invocation: true` cho 22 skill caveman, giữ cờ sẵn có của 8
 skill EGM; `i-have-adhd` tự gọi; `model`, `effort` của persona theo mức K1 trong `scripts/tooling/routes.json`;
 `npx -y modern-web-guidance@latest` thành CLI ghim trong `.tooling/node`; bỏ `hooks`, `mcpServers`, `lspServers`,
-`permissionMode` trong frontmatter (còn sót thì cài fail). Nguồn có link (symlink, junction) trong phần được chép thì cài
-fail, không chép theo link. Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail bắt buộc `ultra`; skill caveman
+`permissionMode` trong frontmatter (còn sót, hay khóa cấp đầu viết kiểu không đọc được như escape `\u`, tag `!!`, khóa
+`? `, anchor, alias, merge, thì cài fail). Nguồn có link (symlink, junction) trong phần được chép thì cài
+fail, không chép theo link; mục chép (kể cả thư mục gốc như `skills/`) phải nằm trong bản clone sau khi giải link. Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail bắt buộc `ultra`; skill caveman
 chỉ chạy khi user gọi; `i-have-adhd` tự gọi. Không cài: skill
 `egm-in-chat` (chỉ Codex), lệnh `/ship` (trùng cổng phát hành của repo). Ngân sách nạp sẵn của Antigravity 20k token
 (byte frontmatter chia 4): vượt thì bớt skill theo `scripts/tooling/setup/budget.mjs`.
@@ -57,8 +58,9 @@ chỉ chạy khi user gọi; `i-have-adhd` tự gọi. Không cài: skill
 `--check` fail khi: skill thiếu hoặc thừa cờ tắt tự gọi; còn định nghĩa hook, MCP, LSP hay `permissionMode`; nguồn chưa
 ghim hoặc bản clone lệch commit ghim; MCP không trả lời `initialize`; đường dẫn tương đối trong skill, persona gãy; CLI
 `modern-web-guidance` lệch `--skill-version` của skill; rule ghi lệnh `/…` không có skill, lệnh nào cài; tên trùng skill
-sẵn có của Claude Code; không liệt kê được skill Claude Code nạp (offline chỉ báo). Chỉ báo: file trong thư mục cài mà
-`setup.mjs` không cài (ví dụ bản chép tay), link tới skill cùng nguồn không cài, skill khai `allowed-tools`; trùng tên ở
+sẵn có của Claude Code; không liệt kê được skill Claude Code nạp (offline không chạy CLI `claude`, chỉ báo). Chỉ báo:
+file trong thư mục cài mà `setup.mjs` không cài (ví dụ bản chép tay), link tới skill cùng nguồn không cài, skill, persona,
+lệnh khai `allowed-tools` (mọi dạng: một dòng, danh sách, khóa có nháy); trùng tên ở
 scope user, plugin hay marketplace còn đăng ký thuộc `setup.retired_marketplaces` (`egm`, `cloudflare`, `googlechrome`;
 plugin `@synced` không tính) (`setup.user_duplicates` là `warn`; đổi `fail` sau khi xóa bộ cài cũ); `autoCompactWindow` khác
 1.000.000, biến `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` (chỉ in tên). Skill, plugin Claude Code
@@ -91,11 +93,16 @@ Không cài, có lý do:
 - Bước per-repo (`graphify claude install`, build graph, `caveman-init`): ghi file vào repo, chạy khi repo cần.
 
 `scripts/tooling/setup/backup.mjs` sao lưu cho cửa sổ xóa và cài lại (`create --paths <file> [--id]`, `verify <id>`,
-`restore <id>`): chép từng đường dẫn kèm cỡ, sha256, không mở file bí mật (mọi tên khớp `SECRET_FILE` của guard, cộng
-tên đăng nhập, token ở mọi độ sâu: `auth.json`, `hosts.yml`, `.npmrc`, `mcp-oauth*`, `*token*`, `*oauth*`), ghi
-`manifest.json` và bản đọc được ở `.tmp/backup/<id>.manifest.json`. Thư mục luôn là `TruongThinh-Website-backup-<id>`
-cạnh checkout chính; chạy từ worktree, `id` có ký tự ngoài chữ, số, `-`, `_`, hoặc thư mục guard không chặn (như
-`20261129`) thì dừng.
+`restore <id>`): chép từng đường dẫn kèm cỡ, sha256, bỏ file bí mật (mọi tên khớp `SECRET_FILE` của guard; tên đăng
+nhập, token, phiên ở mọi độ sâu: `auth.json`, `hosts.yml`, `.npmrc`, `mcp-oauth*`, `*token*`, `*oauth*`, `*credential*`,
+`*secret*`, `*password*`, `*session*`, `*cookie*`; file mà 64 KB đầu trông như chứa token: `bearer`, `api_key`,
+`token=`, `sk-`, `ghp_`, `github_pat_`, `-----BEGIN`), ghi danh sách bỏ vào `excluded`. File bị bỏ không vào sao lưu
+nên cũng không bị xóa theo manifest. Ghi `manifest.json` trong thư mục sao lưu (bản `verify`, `restore` đọc) và bản đọc
+được ở `.tmp/backup/<id>.manifest.json`. Thư mục luôn là `TruongThinh-Website-backup-<id>` cạnh checkout chính; chạy từ
+worktree, `id` có ký tự ngoài chữ, số, `-`, `_`, thư mục guard không chặn (như `20261129`), hay dòng danh sách có NTFS
+stream, tên ngắn 8.3 thì dừng; dừng giữa chừng thì xóa thư mục dở. `restore` kiểm mọi mục trước khi chép: bản sao nằm
+trong thư mục sao lưu và đúng sha256; file, link chỉ trả về trong đường dẫn đã sao lưu, không trả về tên bị bỏ; link chỉ
+trỏ trong các đường dẫn đó. Một mục sai thì không chép gì.
 
 ## Cập nhật
 

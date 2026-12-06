@@ -3,15 +3,17 @@
 // persona model and effort from routes.json, the pinned modern-web-guidance CLI, no hook, MCP or LSP definition and no
 // permissionMode. A link inside a source stops the install: nothing is copied through one.
 // Behaviour guidance inside a skill is never edited; the repository rules override it.
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { CATALOGUE } from './sources.mjs';
 
 const posix = (path) => path.split(sep).join('/');
 
 // ---- frontmatter -------------------------------------------------------------------------------------------------
 
-const FRONT = /^(﻿?---\r?\n)([\s\S]*?)(\r?\n---)/;
+// Lenient on purpose: blank lines before the opening ---, and spaces after either ---, still make a frontmatter, so no
+// spelling of the fences hides one from the strip step.
+const FRONT = /^(﻿?(?:[ \t]*\r?\n)*---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*)(?=\r?\n|$)/;
 export const frontmatterOf = (text) => text.match(FRONT)?.[2] ?? null;
 
 // Set `key: value` in the frontmatter (replace the line or add it first), keeping the file's line endings.
@@ -31,7 +33,8 @@ export function removeKey(text, key) {
   return head[1] + body.replace(/\r?\n$/, '') + head[3] + text.slice(head[0].length);
 }
 
-export const keyValue = (text, key) => frontmatterOf(text)?.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^['"]|['"]$/g, '') ?? null;
+// The value of a top-level key, plain or quoted; '' for a block value (a list on the next lines), null when absent.
+export const keyValue = (text, key) => frontmatterOf(text)?.match(new RegExp(`^["']?${key}["']?[ \\t]*:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^['"]|['"]$/g, '') ?? null;
 
 // ---- hook, MCP and LSP definitions, permission modes ----------------------------------------------------------------
 
@@ -42,10 +45,19 @@ const DENIED_KEY = `["']?(?:${DENIED.join('|')})["']?[ \\t]*:`;
 const DENIED_BLOCK = new RegExp(`^${DENIED_KEY}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, 'gm');
 // Leftover check: a denied key at a line start or inside a flow mapping.
 const DENIED_LEFT = new RegExp(`(?:^|[{,][ \\t]*)${DENIED_KEY}`, 'm');
-// The denied key a frontmatter still defines, or null (setup.mjs --check).
+// YAML can spell a key so the patterns above miss it: escapes in a quoted key ("hooks"), tags (!!str hooks),
+// complex keys (? hooks), anchors, aliases and merge keys, flow collections. A top-level line whose key part holds any
+// of those is refused (fail closed), not parsed. List items and values (a Windows path in a description) are not keys.
+const UNREADABLE_KEY = /^[?:]|^[^:]*[\\!&*<{[]/;
+const unreadableLine = (frontmatter) => frontmatter.split(/\r?\n/).find((line) => /^[^\s#]/.test(line) && !/^-(\s|$)/.test(line) && UNREADABLE_KEY.test(line));
+// What a frontmatter still defines that the install refuses: a denied key, an unreadable key, or null (setup.mjs --check).
 export function deniedKeyOf(text) {
-  const found = frontmatterOf(text)?.match(DENIED_LEFT)?.[0];
-  return found ? DENIED.find((key) => found.includes(key)) : null;
+  const front = frontmatterOf(text);
+  if (front === null) return null;
+  const found = front.match(DENIED_LEFT)?.[0];
+  if (found) return DENIED.find((key) => found.includes(key));
+  const line = unreadableLine(front);
+  return line ? `a key it cannot read (${line.trim()})` : null;
 }
 const DEFINITION_FILES = ['hooks/hooks.json', '.mcp.json', '.lsp.json'];
 
@@ -65,9 +77,9 @@ export function stripDefinitions(root) {
     if (!head) continue;
     const body = (head[2] + '\n').replace(DENIED_BLOCK, '').replace(/\n$/, '');
     if (body !== head[2]) writeFileSync(file, head[1] + body + head[3] + text.slice(head[0].length));
-    if (DENIED_LEFT.test(body)) left.push(file);
+    if (DENIED_LEFT.test(body) || unreadableLine(body)) left.push(file);
   }
-  if (left.length) throw new Error(`Hook, MCP or LSP definition remains, or a permissionMode: ${left.join(', ')}`);
+  if (left.length) throw new Error(`Hook, MCP or LSP definition remains, or a permissionMode or a frontmatter key this setup cannot read: ${left.join(', ')}`);
 }
 
 // ---- EGM paths (trial TH-01) ----------------------------------------------------------------------------------------
@@ -160,11 +172,16 @@ function editItem(item, stage, target, context) {
 
 // ---- install into one target -----------------------------------------------------------------------------------------
 
-// A link in a source could point anywhere on the machine (a home folder, a login file), so a copied item never holds one.
+// A link in a source could point anywhere on the machine (a home folder, a login file), so a copied item never holds one,
+// and the item itself, through every folder above it (the catalogue root such as skills/), resolves inside its checkout.
 function refuseLinks(path) {
   const stat = lstatSync(path);
   if (stat.isSymbolicLink()) throw new Error(`${path} is a link; setup.mjs copies no link out of a skill source`);
   if (stat.isDirectory()) for (const entry of readdirSync(path)) refuseLinks(join(path, entry));
+}
+function refuseOutside(item, checkout) {
+  const rel = relative(realpathSync.native(checkout), realpathSync.native(item.from));
+  if (rel.startsWith('..') || isAbsolute(rel)) throw new Error(`${item.from} resolves outside its source ${checkout} through a link`);
 }
 
 const listFiles = (dir, base = dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []).flatMap((entry) =>
@@ -176,14 +193,17 @@ const listFiles = (dir, base = dir) => (existsSync(dir) ? readdirSync(dir, { wit
 export function installTarget(sources, target, context) {
   rmSync(target.stage, { recursive: true, force: true });
   mkdirSync(target.stage, { recursive: true });
-  const items = sources.flatMap(({ repo, dir }) => planSource(repo, dir, target));
+  const items = sources.flatMap(({ repo, dir }) => planSource(repo, dir, target).map((item) => ({ ...item, checkout: dir })));
   const names = new Map();
   for (const item of items.filter((i) => !['docs', 'resources', 'extra'].includes(i.kind))) {
     const key = `${item.kind}:${item.name}`;
     if (names.has(key)) throw new Error(`${item.kind} ${item.name} comes from both ${names.get(key)} and ${item.repo}`);
     names.set(key, item.repo);
   }
-  items.forEach((item) => refuseLinks(item.from));
+  for (const item of items) {
+    refuseOutside(item, item.checkout);
+    refuseLinks(item.from);
+  }
   for (const item of items) cpSync(item.from, join(target.stage, item.to), { recursive: true });
   for (const item of items) editItem(item, target.stage, target, context);
   stripDefinitions(target.stage);

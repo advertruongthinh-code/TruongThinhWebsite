@@ -147,6 +147,14 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       fails.push(...found.broken);
       warns.push(...found.siblings.map((s) => `${s} (a skill of the same source that is not installed)`));
     };
+    // A key the install refuses fails; allowed-tools (in any form: inline, a list, a quoted key) is reported, not removed:
+    // the skill, persona or command runs those tools without a permission prompt.
+    const frontmatter = (label, text) => {
+      const denied = deniedKeyOf(text);
+      if (denied) fails.push(`${host}: ${label} defines ${denied}`);
+      const allowed = keyValue(text, 'allowed-tools');
+      if (allowed !== null) warns.push(`${host}: ${label} declares allowed-tools: ${allowed || '(a list)'}`);
+    };
     // Flags.
     for (const [name, repo] of Object.entries(target.skills)) {
       const file = join(base, 'skills', name, 'SKILL.md');
@@ -159,10 +167,7 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       const spec = CATALOGUE[repo] ?? {};
       if ((spec.userInvoked || spec.egm) && flag !== 'true') fails.push(`${host}: ${name} lost disable-model-invocation: true (${repo} runs only when the owner invokes it)`);
       if (spec.selfInvoked && flag !== null) fails.push(`${host}: ${name} must self-invoke but has disable-model-invocation`);
-      if (deniedKeyOf(text)) fails.push(`${host}: skill ${name} defines ${deniedKeyOf(text)}`);
-      // Reported, not removed: the skill runs those tools without a permission prompt while it is active.
-      const allowed = keyValue(text, 'allowed-tools');
-      if (allowed) warns.push(`${host}: skill ${name} declares allowed-tools: ${allowed}`);
+      frontmatter(`skill ${name}`, text);
       paths(`${target.base}/skills/${name}/SKILL.md`, text, dirname(file), repo);
     }
     for (const [name, repo] of Object.entries(target.personas)) {
@@ -172,8 +177,12 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
         continue;
       }
       const text = readFileSync(file, 'utf8');
-      if (deniedKeyOf(text)) fails.push(`${host}: persona ${name} defines ${deniedKeyOf(text)}`);
+      frontmatter(`persona ${name}`, text);
       paths(`${target.base}/agents/${name}.md`, text, dirname(file), repo);
+    }
+    for (const name of Object.keys(target.commands ?? {})) {
+      const file = join(base, 'commands', `${name}.md`);
+      if (existsSync(file)) frontmatter(`command ${name}`, readFileSync(file, 'utf8'));
     }
     for (const name of [...Object.keys(target.skills), ...Object.keys(target.commands ?? {})].filter((n) => BUILTIN.includes(n))) {
       fails.push(`${host}: ${name} has the name of a built-in Claude Code skill or command`);
@@ -211,9 +220,11 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   }
 
   // Skills the host actually loads.
-  const listed = listedSkills(root, claudeScript);
-  // Offline (tests, a machine without the CLI signed in) the listing may fail; online it is the proof the install loads.
-  if (listed.error) (offline ? warns : fails).push(`could not list the skills Claude Code loads: ${listed.error}`);
+  // Offline the claude CLI is never started; a stand-in script (SETUP_CLAUDE, tests) still runs. Online a failed listing
+  // fails: it is the proof the install loads.
+  const listed = offline && !claudeScript ? { offline: true } : listedSkills(root, claudeScript);
+  if (listed.offline) warns.push('skills Claude Code loads: not listed (offline)');
+  else if (listed.error) (offline ? warns : fails).push(`could not list the skills Claude Code loads: ${listed.error}`);
   else if (claudeTarget) {
     const absent = Object.keys(claudeTarget.skills).filter((name) => !listed.skills.includes(name));
     if (absent.length) fails.push(`Claude Code does not load: ${absent.join(', ')}`);
