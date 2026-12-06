@@ -10,7 +10,9 @@ function fixture(t, extraEnv = {}) {
   mkdirSync(temporary, { recursive: true });
   const root = mkdtempSync(join(temporary, "tt-docs-sync-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root });
+  // Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` here rewrites its config.
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, env: clean });
   git("init", "-q");
   for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
   writeFileSync(join(root, "design-system/tokens.json"), "{}");
@@ -22,7 +24,7 @@ function fixture(t, extraEnv = {}) {
   git("commit", "-qm", "base");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
 
-  const env = { ...process.env, CI: "", PR_BODY: "", ...extraEnv };
+  const env = { ...clean, CI: "", PR_BODY: "", ...extraEnv };
   delete env.DOCS_BASE;
   delete env.PR_NUMBER;
   const run = () => spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, encoding: "utf8", env });
