@@ -36,23 +36,46 @@ const SHORT_NAME_WORD = /(^|[\s"'=:\\/(])(?:[^\s"'=:\\/(<>|]*(?<!@)~\d+(?:\.[A-Z
 // refused before anything else is read (TOOLING.md).
 export const MAX_INSPECTED = 65536;
 
-// The plain spelling Windows opens for a path or command word: separators as /, the NTFS stream (anything after a ':'
-// past the drive letter) cut off, trailing dots and spaces cut from every segment, `.` and empty segments dropped. One
-// pass with loops and indexOf, no regex on the text.
-export function normalizePath(text) {
+// The plain spelling Windows opens for one path: separators as /, trailing dots and spaces cut from every segment, `.`
+// and empty segments dropped, `..` folded into the segment before it (and dropped at the root of an absolute path). One
+// pass with loops, no regex on the text.
+export function plainPath(text) {
   const slashed = String(text).split('\\').join('/');
   const code = slashed.charCodeAt(0) | 32;
   const drive = slashed[1] === ':' && code >= 97 && code <= 122 ? slashed.slice(0, 2) : '';
-  let rest = slashed.slice(drive.length);
-  const colon = rest.indexOf(':');
-  if (colon !== -1) rest = rest.slice(0, colon);
+  const rest = slashed.slice(drive.length);
+  const absolute = Boolean(drive) || rest.startsWith('/');
   const segments = [];
   for (const part of rest.split('/')) {
     let end = part.length;
     if (part !== '..') while (end > 0 && (part[end - 1] === '.' || part[end - 1] === ' ')) end--;
-    if (end > 0) segments.push(part.slice(0, end));
+    if (end === 0) continue;
+    if (part !== '..') segments.push(part.slice(0, end));
+    else if (segments.length && segments[segments.length - 1] !== '..' && !HOME_MARK.has(segments[segments.length - 1])) segments.pop();
+    else if (!absolute || segments.length) segments.push('..');
   }
   return drive + (rest.startsWith('/') ? '/' : '') + segments.join('/');
+}
+// A `..` never folds a home marker away: ~/.. stays visible to the search-root check.
+const HOME_MARK = new Set(['~', '$HOME', '%USERPROFILE%', '$env:USERPROFILE', '${env:USERPROFILE}']);
+
+// A path or command word may hold more than one path around ':' (PowerShell -Path:x, $env:USERPROFILE\x, \\.\C:\x, an
+// NTFS stream name::$DATA). Every ':'-separated piece is read as its own path; a drive letter stays with the piece after
+// it. Returns the plain spellings, empty ones dropped.
+const DRIVE_END = /(^|[\\/])[A-Za-z]$/;
+export function plainPieces(text) {
+  const parts = String(text).split(':');
+  const pieces = [];
+  for (let i = 0; i < parts.length; i++) {
+    const next = parts[i + 1];
+    if (next !== undefined && (next[0] === '\\' || next[0] === '/') && DRIVE_END.test(parts[i])) {
+      pieces.push(`${parts[i]}:${next}`);
+      i++;
+    } else {
+      pieces.push(parts[i]);
+    }
+  }
+  return pieces.map(plainPath).filter(Boolean);
 }
 
 // The words of a shell command: split on whitespace and shell punctuation, quotes kept together and removed.
@@ -77,18 +100,36 @@ function commandWords(command) {
   if (word) words.push(word);
   return words;
 }
-// The command again with every word in its plain spelling, quoted when it holds a space.
-const normalizeCommand = (command) => commandWords(command).map(normalizePath).filter(Boolean)
+// The command again with every word in its plain spellings, quoted when one holds a space.
+const normalizeCommand = (command) => commandWords(command).flatMap(plainPieces)
   .map((word) => (/\s/.test(word) ? `"${word}"` : word)).join(' ');
 
 // A Grep or Glob search rooted at a home folder, its credential folders, a drive or system root reads files Read refuses.
-const CREDENTIAL_ROOT = /^(?:(?:~|\$HOME|\$env:USERPROFILE|%USERPROFILE%|[a-z]:\/Users\/[^/]+|\/home\/[^/]+|\/Users\/[^/]+|\/root)(?:\/(?:\.claude|\.codex|\.gemini|\.ssh|\.config|\.config\/gh|AppData|AppData\/Roaming|AppData\/Roaming\/GitHub CLI))?|%APPDATA%(?:\/GitHub CLI)?|[a-z]:\/?|\/|[a-z]:\/Users|\/home|\/Users)$/i;
+// A home marker followed by .. (the folder above home) counts too.
+const CREDENTIAL_ROOT = /^(?:(?:~|\$HOME|\$env:USERPROFILE|\$\{env:USERPROFILE\}|%USERPROFILE%|[a-z]:\/Users\/[^/]+|\/home\/[^/]+|\/Users\/[^/]+|\/root)(?:\/(?:\.claude|\.codex|\.gemini|\.ssh|\.aws|\.azure|\.docker|\.kube|\.gnupg|\.config|\.config\/gh|AppData|AppData\/Roaming|AppData\/Roaming\/GitHub CLI)|\/\.\.(?:\/.*)?)?|%APPDATA%(?:\/GitHub CLI)?|[a-z]:\/?|\/|[a-z]:\/Users|\/home|\/Users)$/i;
 const SEARCH_TOOLS = /^(Grep|Glob|grep_search|find_by_name)$/;
-const COMMAND_RULES = [
-  // Each git push is read up to the next one, so many in one command stay linear.
-  [/\bgit\s+push\b(?:(?!\bgit\s+push\b)[^\n])*?\s(?:--force(?:-with-lease)?|-f)(?:\s|=|$)/, 'force-push rewrites pushed history'],
+// A search root as the folder it names: folded through .., and resolved against the working folder when relative.
+const ROOTED = /^(?:[a-z]:|\/|~|\$|%)/i;
+function searchRoot(text, cwd) {
+  const plain = plainPath(text);
+  return ROOTED.test(plain) || !cwd ? plain : plainPath(`${cwd}/${plain}`);
+}
+// The folder a Glob pattern starts from: its segments before the first one with a wildcard.
+function globRoot(pattern) {
+  const segments = plainPath(pattern).split('/');
+  const wild = segments.findIndex((segment) => /[*?[{]/.test(segment));
+  return (wild === -1 ? segments : segments.slice(0, wild)).join('/');
+}
+// Git rules read the command as written: a line break or a quoted message must not become a flag.
+const GIT_RULES = [
+  // Each git push is read up to the next one or the end of its shell command (line, ;, &&, |), so a later command's -f
+  // is not its flag and many pushes in one command stay linear.
+  [/\bgit\s+push\b(?:(?!\bgit\s+push\b)[^\n;&|])*?\s(?:--force(?:-with-lease)?|-f)(?:\s|=|$)/, 'force-push rewrites pushed history'],
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
   [/\s--no-verify\b/, '--no-verify skips the Git hooks'],
+];
+// Name rules read the command as written and in its plain spellings.
+const NAME_RULES = [
   [SECRET_WORD, 'the command names a secret file (.env, .dev.vars, keytab, private key, bootstrap token, login file, tool backup)'],
   [SHORT_NAME_WORD, 'the command names a file by an 8.3 short name, which can hide a secret file name'],
 ];
@@ -108,12 +149,14 @@ export function verdict(payload) {
     return `Blocked: the command or path is longer than ${MAX_INSPECTED} characters, more than the guard checks in time. Put long content in a file (Write tool) and pass its path.`;
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
-  const hit = COMMAND_RULES.find(([re]) => commands.some((text) => re.test(text)));
+  const hit = GIT_RULES.find(([re]) => re.test(command)) ?? NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
-  const spellings = paths.flatMap((p) => [p, normalizePath(p)]);
+  const spellings = paths.flatMap((p) => [p, ...plainPieces(p)]);
   if (spellings.some((p) => SECRET_FILE.test(p))) return 'Blocked: secret files are never read by agents. Ask the owner if this is really needed.';
   if (paths.some((p) => OTHER_SPELLING.test(p))) return 'Blocked: an NTFS stream or 8.3 short name can hide a secret file name; use the long path. Ask the owner if this is really needed.';
-  if (SEARCH_TOOLS.test(tool) && searchRoots.some((p) => CREDENTIAL_ROOT.test(normalizePath(p)))) {
+  const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const roots = [...searchRoots, tool === 'Glob' && input.pattern ? globRoot(String(input.pattern)) : null].filter(Boolean);
+  if (SEARCH_TOOLS.test(tool) && roots.some((p) => CREDENTIAL_ROOT.test(searchRoot(p, cwd)))) {
     return 'Blocked: a search over a home, credential or root folder can print secret files. Search a project folder instead; ask the owner if this is really needed.';
   }
   return null;
