@@ -33,3 +33,15 @@ test("nothing changes when HEAD is the adopted candidate", () => {
   assert.equal(needsCompare(settled, "2026-12-30"), false);
   assert.deepEqual(decide(settled, { head: "a", today: "2026-12-30", status: null }), settled);
 });
+
+test("every skill source in tooling-versions.json has a seed commit, so a first run never throws", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { SEED } = await import("../../scripts/ci/skill-bump.mjs");
+  const urls = JSON.parse(readFileSync(new URL("../../tooling-versions.json", import.meta.url), "utf8")).repository_urls;
+  for (const repo of ["cloudflare/skills", "GoogleChrome/modern-web-guidance", "addyosmani/web-quality-skills", "coreyhaines31/marketingskills"]) {
+    assert.ok(repo in urls, `${repo} missing from repository_urls`);
+  }
+  assert.equal("vercel-labs/skills" in urls, false);
+  for (const repo of Object.keys(urls)) assert.match(SEED[repo] ?? "", /^[0-9a-f]{40}$/, repo);
+  assert.equal("vercel-labs/skills" in SEED, false);
+});

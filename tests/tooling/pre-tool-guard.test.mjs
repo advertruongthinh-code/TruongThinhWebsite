@@ -21,6 +21,28 @@ test("allows ordinary work", () => {
   assert.equal(verdict(null), null);
 });
 
+// Before the tool backup (design 13, plan_notes 12 R1-feas-10): login files, scoped by their parent folder, and the
+// backup folder are secret too.
+test("blocks login files and the tool backup folder, scoped by parent folder", () => {
+  for (const c of ["cat ~/.claude/.credentials.json", "Get-Content C:\\Users\\x\\.codex\\auth.json", "cat ~/.config/gh/hosts.yml",
+    "type %APPDATA%\\GitHub CLI\\gh\\hosts.yml", "ls ~/.claude/mcp-oauth-cache", "cat E:/TruongThinh-Website-backup-20261206/manifest.json",
+    "dir E:\\TruongThinh-Website-backup-20261206"]) {
+    assert.ok(bash(c), c);
+  }
+  for (const file of ["C:/Users/x/.claude/.credentials.json", "C:\\Users\\x\\.codex\\auth.json", "/home/u/.config/gh/hosts.yml",
+    "/home/u/.claude/mcp-oauth-tokens.json", "E:/TruongThinh-Website-backup-20261206/manifest.json",
+    "E:\\TruongThinh-Website-backup-20261206\\home\\.claude\\skills\\a\\SKILL.md"]) {
+    assert.ok(verdict({ tool_name: "Read", tool_input: { file_path: file } }), file);
+  }
+  for (const c of ["cat src/worker/auth.mjs", "cat .claude/settings.json", "cat config/hosts.yml", "cat docs/auth.json",
+    "node scripts/tooling/setup/backup.mjs verify 20261206", "git log --oneline"]) {
+    assert.equal(bash(c), null, c);
+  }
+  for (const file of ["src/worker/auth.mjs", ".claude/settings.json", "config/hosts.yml", "docs/auth.json", ".tmp/backup/20261206.manifest.json"]) {
+    assert.equal(verdict({ tool_name: "Read", tool_input: { file_path: file } }), null, file);
+  }
+});
+
 test("every command-running tool passes through the guard", async () => {
   const { readFileSync } = await import("node:fs");
   const settings = JSON.parse(readFileSync(".claude/settings.json", "utf8"));

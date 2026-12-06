@@ -252,10 +252,14 @@ test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests a
     "patches/playwright-core@1.64.1.patch", "wrangler.toml", "AGENTS.md", "docs/operations/agent-rule-plan-review.md",
     ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/setup.mjs",
     "scripts/tooling/cloud-setup.sh", "scripts/site/lib.mjs", "scripts/cms/build-admin.mjs",
+    // setup.mjs and the hook scripts (PR-1, PR-4) and the lint and type configs the lint-types job loads from the PR (PR-5).
+    "scripts/tooling/setup/x.mjs", "scripts/tooling/hooks/x.mjs", "scripts/tooling/common.ps1", "eslint.config.mjs", "jsconfig.json",
+    "tsconfig.json", "src/admin/tsconfig.app.json", "tests/tsconfig.json",
   ];
   const skip = [
     "docs/specs/cms.md", "docs/reference/claude-routing-benchmarks.md", "design-system/README.md", "scripts/tooling/qa-shots.mjs",
     "research/reference-site/x.md", "README.md", "src.md", "docs/.npmrc", "tests/tooling/agents-rules.test.mjs",
+    "docs/eslint.config.md", "tests/tooling/setup.test.mjs",
   ];
   assert.deepEqual(match.filter((f) => !OWNER_REVIEW.test(f)), []);
   assert.deepEqual(skip.filter((f) => OWNER_REVIEW.test(f)), []);
