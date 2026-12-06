@@ -407,4 +407,7 @@ test("a long run of heredocs is decided within a second and cannot hide a forbid
     assert.ok(ms < 1000, `${JSON.stringify(unit)}: ${Math.round(ms)} ms`);
     assert.match(v, /^Blocked HK2/, JSON.stringify(unit));
   }
+  // A quoted << is no heredoc: the runner between it and its would-be closer still counts (review of the one-pass scan).
+  const push = ["git", "push", "--force", "origin", "main"].join(" ");
+  assert.match(shell(`echo "<<B"\nf() { bash; }\nB\nf <<Y\n${push}\nY`, onBranch("claude/x")) ?? "", /^Blocked HK2/);
 });
