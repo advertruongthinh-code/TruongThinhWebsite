@@ -4,7 +4,7 @@
 // state: closed with unticked steps, or a plan card still open with every step ticked.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
 import { CARD_LINE, OPS_REPO, openSteps, planErrors } from '../docs/agents-rules.mjs';
-import { artifactLine, budgetLine, budgetTitle } from './budget.mjs';
+import { artifactLine, budgetLine, budgetSearch, budgetTitle } from './budget.mjs';
 
 const { GITHUB_API_URL = 'https://api.github.com', GITHUB_REPOSITORY, GH_TOKEN, GITHUB_STEP_SUMMARY, HOURS = '24' } = process.env;
 const since = new Date(Date.now() - Number(HOURS) * 3600e3).toISOString();
@@ -57,7 +57,7 @@ async function actionsReport() {
   const budget = await part(async () => {
     const now = new Date();
     const title = budgetTitle(now);
-    const found = (await api(`/search/issues?q=${encodeURIComponent(`repo:${GITHUB_REPOSITORY} is:issue in:title "${title}"`)}&per_page=5`)).items;
+    const found = (await api(budgetSearch(GITHUB_REPOSITORY, title))).items;
     const line = budgetLine(found.find((issue) => issue.title === title) ?? null, now);
     return { bad: Number(/\(đỏ/.test(line)), text: line };
   });

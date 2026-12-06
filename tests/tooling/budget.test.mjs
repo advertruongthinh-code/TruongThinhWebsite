@@ -17,8 +17,8 @@ test("usage items become Linux minutes per repository: Windows counts twice, mac
   assert.deepEqual(actionsMinutes(items), { TruongThinhWebsite: 100, PrintWork: 30 });
 });
 
-test("a normal month projects used / day x days in month", () => {
-  const result = forecast({ now: at("2026-12-10T12:00:00Z"), used: { TruongThinhWebsite: 400, PrintWork: 100 } });
+test("a normal month projects used / days elapsed x days in month (07:00 Vietnam is 00:00 UTC)", () => {
+  const result = forecast({ now: at("2026-12-11T00:00:00Z"), used: { TruongThinhWebsite: 400, PrintWork: 100 } });
   assert.equal(result.perRepo.TruongThinhWebsite, 1240);
   assert.equal(result.perRepo.PrintWork, 310);
   assert.equal(result.total, 1550);
@@ -28,8 +28,9 @@ test("a normal month projects used / day x days in month", () => {
 // The month CI moves to the PC projects at the old rate too (a possible false red; batched deploys are on then anyway).
 test("day 2 is never red; from day 3 a forecast over 1700 is red", () => {
   assert.equal(forecast({ now: at("2026-12-02T12:00:00Z"), used: { TruongThinhWebsite: 500 } }).red, false);
-  assert.equal(forecast({ now: at("2026-12-03T12:00:00Z"), used: { TruongThinhWebsite: 200 } }).red, true);
-  assert.equal(forecast({ now: at("2026-12-03T12:00:00Z"), used: { TruongThinhWebsite: 150 } }).red, false);
+  // 120 minutes billed in the 2 full days before the day-3 round: 1860 projected.
+  assert.equal(forecast({ now: at("2026-12-03T00:00:00Z"), used: { TruongThinhWebsite: 120 } }).red, true);
+  assert.equal(forecast({ now: at("2026-12-03T00:00:00Z"), used: { TruongThinhWebsite: 100 } }).red, false);
 });
 
 test("the budget issue title names the month", () => {

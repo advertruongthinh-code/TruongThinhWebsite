@@ -21,17 +21,21 @@ export function actionsMinutes(items) {
   return used;
 }
 
-// Forecast of the month in Linux minutes per repository and in total: used / day x days in month. In the month CI moves
+// Forecast of the month in Linux minutes per repository and in total: used / days elapsed x days in month. In the month CI moves
 // to the PC the old rate inflates it; batched staging deploys are on in that window anyway (docs/operations/pc-ci.md).
 export function forecast({ now, used = {} }) {
   const day = now.getUTCDate();
   const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
-  const perRepo = Object.fromEntries(Object.entries(used).map(([repo, minutes]) => [repo, (minutes / day) * daysInMonth]));
+  // Days elapsed, not the calendar day: the 07:00 Vietnam round is 00:00 UTC, when only day - 1 days are billed.
+  const elapsed = Math.max(1 / 24, (now.getTime() - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) / 86400e3);
+  const perRepo = Object.fromEntries(Object.entries(used).map(([repo, minutes]) => [repo, (minutes / elapsed) * daysInMonth]));
   const total = Object.values(perRepo).reduce((a, b) => a + b, 0);
   return { day, daysInMonth, perRepo, total, red: day >= RED_FROM_DAY && total > BUDGET_RED };
 }
 
 export const budgetTitle = (now) => `Ngân sách Actions ${now.toISOString().slice(0, 7)}`;
+// One lookup of the month's issue for merge-gate and card-report, whatever the number of other issues.
+export const budgetSearch = (repo, title) => `/search/issues?q=${encodeURIComponent(`repo:${repo} is:issue in:title "${title}"`)}&per_page=5`;
 
 // Body of the monthly budget issue; card-report reads the line that starts with "Dự báo:".
 export function budgetBody({ now, used, result }) {

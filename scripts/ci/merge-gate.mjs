@@ -12,7 +12,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { actionsMinutes, budgetBody, budgetTitle, forecast } from './budget.mjs';
+import { actionsMinutes, budgetBody, budgetSearch, budgetTitle, forecast } from './budget.mjs';
 import { importClosure } from './import-closure.mjs';
 import { gate, listPrFiles } from './owner-gate.mjs';
 
@@ -148,8 +148,8 @@ async function merge({ store, dryRun, log, must, r, repo, pr }) {
   const merged = store.read('merged.json', { shas: [] });
   store.write('merged.json', { ...merged, shas: [...merged.shas, data.sha].slice(-KEEP_MERGED) });
   log(`merged #${pr.number} at ${pr.head.sha} as ${data.sha}`);
-  const deleted = await must('DELETE', `${r}/git/refs/heads/${encodeURIComponent(pr.head.ref).replaceAll('%2F', '/')}`).catch((error) => error);
-  if (deleted instanceof Error) log(`#${pr.number}: branch not deleted: ${deleted.message}`);
+  await must('DELETE', `${r}/git/refs/heads/${encodeURIComponent(pr.head.ref).replaceAll('%2F', '/')}`)
+    .catch((error) => log(`#${pr.number}: branch not deleted: ${error.message}`));
 }
 
 // Design "Bảo vệ main" 2-3: every commit on main's first-parent chain since lastVerified is a merge this process made or the
@@ -210,7 +210,7 @@ async function usage({ must, repo, now }) {
 }
 
 async function budgetRound(ctx) {
-  const { store, now, log, must, r } = ctx;
+  const { store, now, log, must, r, repo } = ctx;
   const ict = new Date(now + ICT);
   const today = ict.toISOString().slice(0, 10);
   const billing = store.read('billing.json', {});
@@ -218,13 +218,14 @@ async function budgetRound(ctx) {
   const date = new Date(now);
   const used = await usage(ctx);
   const result = forecast({ now: date, used });
-  store.write('billing.json', { lastDay: today, used, total: Math.round(result.total), red: result.red });
   const title = budgetTitle(date);
   const body = budgetBody({ now: date, used, result });
-  const open = (await must('GET', `${r}/issues?state=open&labels=type:task&per_page=100`)).data.find((issue) => issue.title === title && !issue.pull_request);
+  const open = (await must('GET', budgetSearch(repo, title))).data.items.find((issue) => issue.title === title);
   const issue = open ? (await must('PATCH', `${r}/issues/${open.number}`, { body: { body } })).data
     : (await must('POST', `${r}/issues`, { body: { title, body, labels: ['type:task'] } })).data;
   if (result.red) await must('POST', `${r}/issues/${issue.number}/labels`, { body: { labels: ['priority:P1', 'needs:owner'] } });
+  // Written last: a failed issue write retries on the next round.
+  store.write('billing.json', { lastDay: today });
   log(`budget: forecast ${Math.round(result.total)} minutes${result.red ? ' (red)' : ''}, issue #${issue.number}`);
 }
 
