@@ -24,21 +24,28 @@ test("allows ordinary work", () => {
 // Before the tool backup (design 13, plan_notes 12 R1-feas-10): login files, scoped by their parent folder, and the
 // backup folder are secret too.
 test("blocks login files and the tool backup folder, scoped by parent folder", () => {
+  // gh on Windows keeps its login in %APPDATA%\GitHub CLI\hosts.yml; Claude Code and Gemini name theirs .credentials.json
+  // and oauth_creds.json wherever they sit; Git keeps stored passwords in .git-credentials.
   for (const c of ["cat ~/.claude/.credentials.json", "Get-Content C:\\Users\\x\\.codex\\auth.json", "cat ~/.config/gh/hosts.yml",
-    "type %APPDATA%\\GitHub CLI\\gh\\hosts.yml", "ls ~/.claude/mcp-oauth-cache", "cat E:/TruongThinh-Website-backup-20261206/manifest.json",
-    "dir E:\\TruongThinh-Website-backup-20261206"]) {
+    "type %APPDATA%\\GitHub CLI\\hosts.yml", "Get-Content \"$env:APPDATA/GitHub CLI/hosts.yml\"", "ls ~/.claude/mcp-oauth-cache",
+    "cat E:/TruongThinh-Website-backup-20261206/manifest.json", "dir E:\\TruongThinh-Website-backup-20261206", "cat ~/.config/other/.credentials.json",
+    "cat ~/.gemini/oauth_creds.json", "cat ~/.git-credentials", "dir E:\\TruongThinh-Website-backup-20261129b"]) {
     assert.ok(bash(c), c);
   }
   for (const file of ["C:/Users/x/.claude/.credentials.json", "C:\\Users\\x\\.codex\\auth.json", "/home/u/.config/gh/hosts.yml",
-    "/home/u/.claude/mcp-oauth-tokens.json", "E:/TruongThinh-Website-backup-20261206/manifest.json",
-    "E:\\TruongThinh-Website-backup-20261206\\home\\.claude\\skills\\a\\SKILL.md"]) {
+    "C:\\Users\\x\\AppData\\Roaming\\GitHub CLI\\hosts.yml", "/home/u/.claude/mcp-oauth-tokens.json", "E:/TruongThinh-Website-backup-20261206/manifest.json",
+    "E:\\TruongThinh-Website-backup-20261206\\home\\.claude\\skills\\a\\SKILL.md", "C:/Users/x/.local/share/.credentials.json",
+    "/home/u/.gemini/oauth_creds.json", "/home/u/.git-credentials"]) {
     assert.ok(verdict({ tool_name: "Read", tool_input: { file_path: file } }), file);
   }
+  // The backup of 2026-11-29 (before this guard) stays readable: the owner still restores from it.
   for (const c of ["cat src/worker/auth.mjs", "cat .claude/settings.json", "cat config/hosts.yml", "cat docs/auth.json",
-    "node scripts/tooling/setup/backup.mjs verify 20261206", "git log --oneline"]) {
+    "node scripts/tooling/setup/backup.mjs verify 20261206", "git log --oneline", "dir E:\\TruongThinh-Website-backup-20261129",
+    "cat E:/TruongThinh-Website-backup-20261129/home/notes.md"]) {
     assert.equal(bash(c), null, c);
   }
-  for (const file of ["src/worker/auth.mjs", ".claude/settings.json", "config/hosts.yml", "docs/auth.json", ".tmp/backup/20261206.manifest.json"]) {
+  for (const file of ["src/worker/auth.mjs", ".claude/settings.json", "config/hosts.yml", "docs/auth.json", ".tmp/backup/20261206.manifest.json",
+    "E:/TruongThinh-Website-backup-20261129/home/notes.md", "E:\\TruongThinh-Website-backup-20261129"]) {
     assert.equal(verdict({ tool_name: "Read", tool_input: { file_path: file } }), null, file);
   }
 });

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,9 +56,9 @@ const CAVEMAN = {
   "commands/caveman.toml": "description = \"gemini\"\n",
 };
 const AGENT_SKILLS = {
-  "skills/code-review-and-quality/SKILL.md": "---\nname: code-review-and-quality\ndescription: Reviews code.\n---\nSee [the checklist](references/checklist.md).\n",
+  "skills/code-review-and-quality/SKILL.md": "---\nname: code-review-and-quality\ndescription: Reviews code.\nallowed-tools: Bash(git diff:*)\n---\nSee [the checklist](references/checklist.md).\n",
   "skills/code-review-and-quality/references/checklist.md": "items\n",
-  "agents/code-reviewer.md": "---\nname: code-reviewer\ndescription: Senior reviewer.\n---\nbody\n",
+  "agents/code-reviewer.md": "---\nname: code-reviewer\ndescription: Senior reviewer.\npermissionMode: bypassPermissions\n---\nbody\n",
   ".claude/commands/review.md": "Review the diff.\n",
   ".claude/commands/ship.md": "Ship it.\n",
 };
@@ -101,7 +101,7 @@ function isolatedEnv(dir, extra) {
 }
 
 // A project root (a Git clone whose origin has skills-state), its sources, and a user scope directory.
-function fixture({ extraUrls = {} } = {}) {
+function fixture({ extraUrls = {}, setup } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "setup-"));
   const shas = {};
   const urls = {};
@@ -115,7 +115,7 @@ function fixture({ extraUrls = {} } = {}) {
   const root = join(dir, "project");
   mkdirSync(root);
   git(root, "init", "-q", "-b", "main");
-  write(join(root, "tooling-versions.json"), JSON.stringify({ repository_urls: { ...urls, ...extraUrls } }, null, 2));
+  write(join(root, "tooling-versions.json"), JSON.stringify({ repository_urls: { ...urls, ...extraUrls }, ...(setup && { setup }) }, null, 2));
   write(join(root, ".gitignore"), ".tooling/\n.claude/skills/\n.claude/agents/\n.claude/commands/\n.claude/docs/\n.claude/resources/\n.agents/skills/\n.agents/agents/\n.agents/docs/\n.agents/resources/\n.mcp.json\n");
   write(join(root, "AGENTS.md"), "Caveman runs on `/caveman-init` only.\n");
   git(root, "add", "-A");
@@ -139,11 +139,14 @@ function fixture({ extraUrls = {} } = {}) {
   const user = join(dir, "user");
   mkdirSync(user);
   const claude = join(dir, "fake-claude.mjs");
-  // Lists the project skill directories the way `claude -p "/context"` reports them in system/init.
-  write(claude, `import { readdirSync, existsSync } from "node:fs";
+  // Lists the project skill directories the way `claude -p "/context"` reports them in system/init, with the plugins of
+  // plugins.json next to it (each { name, source: "<name>@<marketplace>" }).
+  write(claude, `import { readdirSync, readFileSync, existsSync } from "node:fs";
 const dir = ".claude/skills";
 const skills = existsSync(dir) ? readdirSync(dir) : [];
-console.log(JSON.stringify({ type: "system", subtype: "init", skills }));
+const pluginsFile = new URL("./plugins.json", import.meta.url);
+const plugins = existsSync(pluginsFile) ? JSON.parse(readFileSync(pluginsFile, "utf8")) : [];
+console.log(JSON.stringify({ type: "system", subtype: "init", skills, plugins }));
 console.log(JSON.stringify({ type: "result", subtype: "success", num_turns: 0 }));
 `);
   const env = isolatedEnv(dir, { SETUP_ROOT: root, SETUP_CLAUDE: claude, CLAUDE_CONFIG_DIR: user, HOME: user, USERPROFILE: user });
@@ -220,6 +223,8 @@ test("invocation flags, persona routes, the pinned modern-web-guidance CLI and p
     const route = Object.values(routes().roles).find((r) => r.persona === "code-reviewer").K1;
     assert.match(reviewer, new RegExp(`^model: ${route.model}$`, "m"));
     assert.match(reviewer, new RegExp(`^effort: ${route.effort}$`, "m"));
+    // A persona never brings its own permission mode (the owner's settings decide).
+    assert.doesNotMatch(reviewer, /permissionMode/);
     // The skill calls the CLI pinned in .tooling, never npx @latest, and keeps its --skill-version.
     const mwg = read(join(f.root, ".claude/skills/modern-web-guidance/SKILL.md"));
     assert.doesNotMatch(mwg, /@latest/);
@@ -339,6 +344,82 @@ test("--check reports, without failing, untracked files in the managed folders a
   }
 });
 
+test("--check fails a persona that sets permissionMode, and reports skills that declare allowed-tools", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    const checked = f.run("--check");
+    ok(checked);
+    assert.match(checked.stdout, /code-review-and-quality[^\n]*allowed-tools/);
+    const file = join(f.root, ".claude/agents/code-reviewer.md");
+    write(file, read(file).replace(/^---\n/, "---\npermissionMode: bypassPermissions\n"));
+    failed(f.run("--check"), /code-reviewer[^\n]*permissionMode|permissionMode[^\n]*code-reviewer/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("--check fails online when Claude Code cannot list its skills, and only warns offline", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    write(join(f.root, ".mcp.json"), JSON.stringify({ mcpServers: {} }));
+    const broken = join(f.dir, "broken-claude.mjs");
+    write(broken, "process.exit(3);\n");
+    const check = (offline) => spawnSync(process.execPath, [SETUP, "--check"], {
+      cwd: f.root, encoding: "utf8",
+      env: isolatedEnv(f.dir, { SETUP_ROOT: f.root, SETUP_CLAUDE: broken, CLAUDE_CONFIG_DIR: f.user, HOME: f.user, USERPROFILE: f.user, SETUP_OFFLINE: offline }),
+    });
+    const offline = check("1");
+    ok(offline);
+    assert.match(offline.stdout, /! could not list the skills Claude Code loads/);
+    const online = check("");
+    failed(online);
+    assert.match(online.stdout, /- could not list the skills Claude Code loads/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("--check reports plugins and marketplaces of the retired marketplaces, and fails them once user_duplicates is fail", () => {
+  const setup = { user_duplicates: "warn", retired_marketplaces: ["egm", "cloudflare", "googlechrome"] };
+  const f = fixture({ setup });
+  try {
+    ok(f.run());
+    write(join(f.dir, "plugins.json"), JSON.stringify([{ name: "egm", source: "egm@egm" }, { name: "cloudflare", source: "cloudflare@synced" }]));
+    write(join(f.user, "plugins/known_marketplaces.json"), JSON.stringify({ googlechrome: { source: { source: "github" } }, "claude-plugins-official": {} }));
+    const warned = f.run("--check");
+    ok(warned);
+    assert.match(warned.stdout, /egm@egm/);
+    assert.match(warned.stdout, /googlechrome/);
+    // The account-synced Cloudflare plugin and the official marketplace stay.
+    assert.doesNotMatch(warned.stdout, /cloudflare@synced|claude-plugins-official/);
+    const versions = JSON.parse(read(join(f.root, "tooling-versions.json")));
+    write(join(f.root, "tooling-versions.json"), JSON.stringify({ ...versions, setup: { ...setup, user_duplicates: "fail" } }));
+    failed(f.run("--check"), /- [^\n]*egm@egm/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("--update records rollback-failed when reinstalling the previous commits fails too", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    // A local edit in the EGM checkout stops both the update and the reinstall of the previous commits.
+    write(join(f.root, ".tooling/upstream/egm/local-note.md"), "x\n");
+    const next = commit(f.urls["google/elephant-goldfish-model"], { "resources/execution_instructions.md": "Steps, version 2.\n" });
+    f.state({ ...f.shas, "google/elephant-goldfish-model": next });
+    failed(f.run("--update"));
+    const status = JSON.parse(read(join(f.root, ".tooling/update-status.json")));
+    assert.equal(status.result, "rollback-failed");
+    assert.match(status.rollbackError, /local changes/);
+    assert.ok(status.failures.some((x) => /local changes/.test(x)));
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("--update installs a newly adopted commit, and rolls back when --check fails on it", () => {
   const f = fixture();
   try {
@@ -432,35 +513,111 @@ test("the strip step removes hook, MCP and LSP definitions in every frontmatter 
   }
 });
 
-test("backup copies the listed paths with hashes, leaves credential files out, verifies and restores", async () => {
+test("backup copies the listed paths with hashes, leaves secret and login files out, verifies and restores", async () => {
+  const { SECRET_FILE } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const dir = mkdtempSync(join(tmpdir(), "setup-backup-"));
   try {
     const home = join(dir, "home");
     write(join(home, "tool/skills/a/SKILL.md"), "skill\n");
-    write(join(home, "tool/.credentials.json"), "{}");
-    write(join(home, "tool/api-token.txt"), "x");
-    write(join(home, "tool/mcp-oauth-cache/state.json"), "{}");
-    write(join(home, "tool/oauth-client.json"), "{}");
+    // Every file the guard treats as secret, and the login and token files of the tools, at any depth.
+    const secrets = [".credentials.json", "api-token.txt", "mcp-oauth-cache/state.json", "oauth-client.json", "deep/.env", "deep/.env.local",
+      ".dev.vars", "certs/site.pem", "certs/site.key", ".ssh/id_rsa", ".git-credentials", ".npmrc", "gemini/oauth_creds.json", "gh/hosts.yml",
+      "GitHub CLI/hosts.yml", ".codex/auth.json"];
+    for (const name of secrets) write(join(home, "tool", name), "secret\n");
     const list = join(dir, "paths.txt");
     write(list, `${join(home, "tool")}\n`);
-    const env = isolatedEnv(dir, { SETUP_BACKUP_BASE: join(dir, "backups"), SETUP_ROOT: dir, HOME: home, USERPROFILE: home });
+    // The backup runs only from the main checkout of a Git repository.
+    const repo = join(dir, "repo");
+    source(repo, { "a.txt": "a\n" });
+    const env = isolatedEnv(dir, { SETUP_BACKUP_BASE: join(dir, "backups"), SETUP_ROOT: repo, HOME: home, USERPROFILE: home });
     const backup = (...args) => spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), ...args], { encoding: "utf8", env });
     const created = backup("create", "--paths", list, "--id", "t1");
     ok(created);
-    const manifest = JSON.parse(read(join(dir, ".tmp", "backup", "t1.manifest.json")));
-    const copied = manifest.files.map((x) => x.source.replace(/\\/g, "/"));
+    const manifest = JSON.parse(read(join(repo, ".tmp", "backup", "t1.manifest.json")));
+    const norm = (p) => p.replace(/\\/g, "/");
+    const copied = manifest.files.map((x) => norm(x.source));
     assert.ok(copied.some((p) => p.endsWith("tool/skills/a/SKILL.md")));
     assert.ok(manifest.files.every((x) => /^[0-9a-f]{64}$/.test(x.sha256)));
-    for (const name of [".credentials.json", "api-token.txt", "mcp-oauth-cache", "oauth-client.json"]) {
-      assert.ok(!copied.some((p) => p.includes(name)), name);
-      assert.ok(manifest.excluded.some((p) => p.replace(/\\/g, "/").includes(name)), name);
+    for (const name of secrets) {
+      const path = norm(join(home, "tool", name));
+      assert.ok(!copied.includes(path), name);
+      assert.ok(manifest.excluded.some((p) => path.startsWith(norm(p))), name);
     }
+    // The folder name is fixed, whatever the checkout is called, and the guard covers every copy in it.
+    assert.ok(existsSync(join(dir, "backups", "TruongThinh-Website-backup-t1", "manifest.json")));
+    for (const file of manifest.files) assert.match(file.backup, SECRET_FILE);
+    // 20261129 is the older backup the guard leaves readable; an id that leaves the folder is refused too.
+    failed(backup("create", "--paths", list, "--id", "20261129"), /20261129/);
+    failed(backup("create", "--paths", list, "--id", "../t2"), /id/);
+    git(repo, "worktree", "add", "-q", join(dir, "wt"));
+    const fromWorktree = spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), "create", "--paths", list, "--id", "t3"],
+      { encoding: "utf8", env: { ...env, SETUP_ROOT: join(dir, "wt") } });
+    failed(fromWorktree, /main checkout/);
     ok(backup("verify", "t1"));
     rmSync(join(home, "tool/skills"), { recursive: true });
     ok(backup("restore", "t1"));
     assert.equal(read(join(home, "tool/skills/a/SKILL.md")), "skill\n");
     write(manifest.files[0].backup, "tampered\n");
     failed(backup("verify", "t1"), /sha256/i);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a link inside a copied source item stops the install before anything is written", async () => {
+  const { installTarget } = await import("../../scripts/tooling/setup/skills.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "setup-link-"));
+  try {
+    const src = join(dir, "source");
+    write(join(src, "skills/i-have-adhd/SKILL.md"), "---\nname: i-have-adhd\ndescription: d\n---\nbody\n");
+    write(join(dir, "outside/secret.md"), "outside\n");
+    // A junction on Windows needs no privilege; elsewhere this is a directory symlink.
+    symlinkSync(join(dir, "outside"), join(src, "skills/i-have-adhd/linked"), "junction");
+    const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
+      stage: join(dir, "stage") };
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link/i);
+    assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/linked/secret.md")), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the Graphify launcher finds the main checkout's .tooling from a worktree anywhere", () => {
+  const dir = mkdtempSync(join(tmpdir(), "setup-graphify-"));
+  try {
+    const main = join(dir, "main");
+    source(main, { "a.txt": "a\n" });
+    // Node stands in for the Graphify Python: `-m graphify.serve` makes it exit at once with a usage error.
+    write(join(main, ".tooling/current.json"), JSON.stringify({ graphifyPython: process.execPath, graphifyExe: process.execPath }));
+    const worktree = join(dir, "elsewhere", "wt");
+    git(main, "worktree", "add", "-q", worktree);
+    const result = spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/graphify-mcp.mjs")], { cwd: worktree, encoding: "utf8", input: "" });
+    assert.doesNotMatch(result.stderr, /Graphify is not installed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The real pwsh runs the patch against a fake Graphify module; every user-scope path points into the temp folder.
+const realPwsh = spawnSync(process.platform === "win32" ? "where" : "which", ["pwsh"], { encoding: "utf8" }).stdout?.split(/\r?\n/)[0];
+test("patch-graphify-query.ps1 keeps its backup in the folder it is given, never the old user-scope tooling root", { skip: !realPwsh && "pwsh not installed" }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "setup-patch-"));
+  try {
+    const cli = join(dir, "graphify", "cli.py");
+    write(cli, "def query(stamp):\n        from graphify.paths import write_text_atomic\n        write_text_atomic(stamp, str(time.time()))\n");
+    const python = join(dir, process.platform === "win32" ? "python.cmd" : "python");
+    if (process.platform === "win32") write(python, `@echo off\r\nif "%~1"=="-c" echo ${cli}\r\nexit /b 0\r\n`);
+    else writeFileSync(python, `#!/bin/sh\nif [ "$1" = "-c" ]; then echo "${cli}"; fi\nexit 0\n`, { mode: 0o755 });
+    const globalRoot = join(dir, "global-tooling");
+    const backups = join(dir, "backups");
+    const result = spawnSync(realPwsh, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "scripts/tooling/patch-graphify-query.ps1"),
+      "-Python", python, "-BackupRoot", backups], { encoding: "utf8", env: { ...process.env, CODEX_GLOBAL_TOOLING_ROOT: globalRoot, USERPROFILE: dir, HOME: dir } });
+    ok(result);
+    assert.match(read(cli), /stamp\.write_text/);
+    const saved = readdirSync(backups);
+    assert.equal(saved.length, 1);
+    assert.match(read(join(backups, saved[0], "cli.py")), /write_text_atomic/);
+    assert.equal(existsSync(globalRoot), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
