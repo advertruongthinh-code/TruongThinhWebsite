@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Backup for the tool cleanup window (plan_con_lai T22, design 13, plan_notes 12 R1-feas-10). Copies every listed path
-// into <parent of the project>/<project name>-backup-<id>/, with size and sha256 per file, and never opens a login file:
-// the exclusion list lives here, so no command line names one. Links (junctions) are recorded, not followed. The
-// manifest is also written to .tmp/backup/<id>.manifest.json, because the guard blocks every path inside the backup
-// folder; verify and restore take the id, never the folder.
+// into <parent of the main checkout>/TruongThinh-Website-backup-<id>/, with size and sha256 per file, and never opens a
+// secret or login file: the exclusion is the guard's SECRET_FILE plus the login and token names below, so no command
+// line names one. Links (junctions) are recorded, not followed. Runs only from the main checkout, so the folder never
+// lands next to a worktree. The manifest is also written to .tmp/backup/<id>.manifest.json, because the guard blocks
+// every path inside the backup folder; verify and restore take the id, never the folder.
 //   node scripts/tooling/setup/backup.mjs create --paths <file with one absolute path per line> [--id <id>]
 //   node scripts/tooling/setup/backup.mjs verify <id>     sha256 of every backup copy against the manifest
 //   node scripts/tooling/setup/backup.mjs restore <id>    copy every file back to its source path, recreate links
@@ -12,25 +13,38 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BACKUP_PREFIX, SECRET_FILE } from '../pre-tool-guard.mjs';
+import { mainCheckout } from './mcp.mjs';
 
-// Login and token files: left out by name, at any depth, file or folder.
-export const EXCLUDE = /^(\.credentials\.json|auth\.json|hosts\.yml|mcp-oauth.*|.*token.*|.*oauth.*)$/i;
+// Login and token files the guard does not block everywhere (it would block src/worker/auth.mjs or any hosts.yml), left
+// out of a backup by name at any depth, file or folder. .npmrc can carry a registry token.
+const LOGIN_NAME = /^(auth\.json|hosts\.yml|\.npmrc|mcp-oauth.*|.*token.*|.*oauth.*)$/i;
+export const leftOut = (path) => SECRET_FILE.test(path) || LOGIN_NAME.test(basename(path));
 
 const root = resolve(process.env.SETUP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'));
 const base = resolve(process.env.SETUP_BACKUP_BASE || dirname(root));
-const destOf = (id) => join(base, `${basename(root)}-backup-${id}`);
+const destOf = (id) => join(base, `${BACKUP_PREFIX}${id}`);
 const manifestOf = (id) => join(root, '.tmp', 'backup', `${id}.manifest.json`);
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 // C:\Users\x\.claude -> <dest>/C/Users/x/.claude; /home/u/.claude -> <dest>/home/u/.claude
 const mapped = (dest, source) => join(dest, ...resolve(source).replace(/^([A-Za-z]):/, '$1').split(/[\\/]+/).filter(Boolean));
 
+function checkId(id) {
+  if (!/^[A-Za-z0-9_-]+$/.test(String(id))) throw new Error(`backup id ${id}: use letters, digits, - and _ only`);
+}
+
 function create(listFile, id) {
+  checkId(id);
+  const repo = mainCheckout(root);
+  if (!repo || repo.linked) throw new Error(`run backup.mjs from the main checkout, not ${root}: the backup folder goes next to it`);
   const dest = destOf(id);
+  // The guard must cover the folder (it leaves the 2026-11-29 backup readable), or an agent could read the copies.
+  if (!SECRET_FILE.test(join(dest, 'manifest.json'))) throw new Error(`backup id ${id}: the guard does not cover ${dest}; pick another --id`);
   if (existsSync(dest)) throw new Error(`backup ${id} already exists; pick another --id`);
   const manifest = { id, createdAt: new Date().toISOString(), files: [], links: [], excluded: [],
     restore: `node scripts/tooling/setup/backup.mjs restore ${id}`, verify: `node scripts/tooling/setup/backup.mjs verify ${id}` };
   const visit = (path) => {
-    if (EXCLUDE.test(basename(path))) {
+    if (leftOut(path)) {
       manifest.excluded.push(path);
       return;
     }
@@ -59,7 +73,10 @@ function create(listFile, id) {
   console.log(`Backup ${id}: ${manifest.files.length} files, ${manifest.links.length} links, ${manifest.excluded.length} left out. Manifest: ${manifestOf(id)}`);
 }
 
-const load = (id) => JSON.parse(readFileSync(manifestOf(id), 'utf8'));
+const load = (id) => {
+  checkId(id);
+  return JSON.parse(readFileSync(manifestOf(id), 'utf8'));
+};
 
 function verify(id) {
   const bad = load(id).files.filter((f) => !existsSync(f.backup) || sha256(f.backup) !== f.sha256).map((f) => f.source);

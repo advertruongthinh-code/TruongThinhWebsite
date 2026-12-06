@@ -5,11 +5,11 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gitRoot } from './mcp.mjs';
+import { gitRoot, mainCheckout } from './mcp.mjs';
 
 const root = gitRoot(process.cwd());
-// The main checkout's .tooling holds the runtime; a worktree has none of its own.
-const tooling = [root, gitRoot(join(root, '..'))].map((r) => join(r, '.tooling', 'current.json')).find(existsSync);
+// The main checkout's .tooling holds the runtime; a worktree, wherever it sits, has none of its own (as common.ps1).
+const tooling = [root, mainCheckout(root)?.root].filter(Boolean).map((r) => join(r, '.tooling', 'current.json')).find(existsSync);
 if (!tooling) {
   process.stderr.write('Graphify is not installed: run node scripts/tooling/setup.mjs in the main checkout.\n');
   process.exit(1);

@@ -1,16 +1,18 @@
 // setup.mjs --check (plan_notes 1): checks the result of the install, not only that it ran. Fails: a missing or extra
-// invocation flag, a hook definition left, a source not pinned or not at its pinned commit, an MCP server that does not
-// start, a broken relative path in an installed skill or persona, the pinned modern-web-guidance CLI not matching the
-// skill's --skill-version, a slash command named in a rule with no skill behind it, a name clash. Reports only: files in
-// the managed folders this setup did not install, user-scope duplicates (until the tool cleanup flips
-// setup.user_duplicates to "fail"), autoCompactWindow other than 1,000,000, effort or model override variables.
+// invocation flag, a hook definition or persona permissionMode left, a source not pinned or not at its pinned commit, an
+// MCP server that does not start, Claude Code not listing its skills (online), a broken relative path in an installed
+// skill or persona, the pinned modern-web-guidance CLI not matching the skill's --skill-version, a slash command named in
+// a rule with no skill behind it, a name clash. Reports only: files in the managed folders this setup did not install,
+// skills that declare allowed-tools, user-scope duplicates and plugins or marketplaces of setup.retired_marketplaces
+// (until the tool cleanup flips setup.user_duplicates to "fail"), autoCompactWindow other than 1,000,000, effort or model
+// override variables.
 // Nothing outside this project's tooling is judged (no Codex, no global pip).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
-import { BUILTIN, frontmatterOf, keyValue } from './skills.mjs';
+import { BUILTIN, deniedKeyOf, keyValue } from './skills.mjs';
 import { probeMcp } from './mcp.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
@@ -95,7 +97,8 @@ function trackedFiles(root) {
 const walk = (dir, base = dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []).flatMap((entry) =>
   entry.isDirectory() ? walk(join(dir, entry.name), base) : [join(dir, entry.name).slice(base.length + 1).replace(/\\/g, '/')]);
 
-// Skills the host loads, from `claude -p "/context"` with no tools and no MCP (trial TH-03: no model turn, no cost).
+// Skills and plugins the host loads, from `claude -p "/context"` with no tools and no MCP (trial TH-03: no model turn, no
+// cost). A plugin reads { name, source: "<name>@<marketplace>" }.
 function listedSkills(root, claudeScript) {
   const [command, prefix] = claudeScript ? [process.execPath, [claudeScript]] : ['claude', []];
   const result = spawnSync(command, [...prefix, '-p', '/context', '--model', 'haiku', '--tools', '', '--strict-mcp-config',
@@ -104,7 +107,7 @@ function listedSkills(root, claudeScript) {
   for (const line of result.stdout.split('\n')) {
     try {
       const event = JSON.parse(line);
-      if (event.type === 'system' && event.subtype === 'init') return { skills: event.skills ?? [] };
+      if (event.type === 'system' && event.subtype === 'init') return { skills: event.skills ?? [], plugins: event.plugins ?? [] };
     } catch { /* not JSON */ }
   }
   return { error: 'no system/init event' };
@@ -156,7 +159,10 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       const spec = CATALOGUE[repo] ?? {};
       if ((spec.userInvoked || spec.egm) && flag !== 'true') fails.push(`${host}: ${name} lost disable-model-invocation: true (${repo} runs only when the owner invokes it)`);
       if (spec.selfInvoked && flag !== null) fails.push(`${host}: ${name} must self-invoke but has disable-model-invocation`);
-      if (/^["']?(hooks|mcpServers|lspServers)["']?[ \t]*:/m.test(frontmatterOf(text) ?? '')) fails.push(`${host}: ${name} defines hooks, MCP or LSP servers`);
+      if (deniedKeyOf(text)) fails.push(`${host}: skill ${name} defines ${deniedKeyOf(text)}`);
+      // Reported, not removed: the skill runs those tools without a permission prompt while it is active.
+      const allowed = keyValue(text, 'allowed-tools');
+      if (allowed) warns.push(`${host}: skill ${name} declares allowed-tools: ${allowed}`);
       paths(`${target.base}/skills/${name}/SKILL.md`, text, dirname(file), repo);
     }
     for (const [name, repo] of Object.entries(target.personas)) {
@@ -165,7 +171,9 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
         fails.push(`${host}: persona ${name} is missing`);
         continue;
       }
-      paths(`${target.base}/agents/${name}.md`, readFileSync(file, 'utf8'), dirname(file), repo);
+      const text = readFileSync(file, 'utf8');
+      if (deniedKeyOf(text)) fails.push(`${host}: persona ${name} defines ${deniedKeyOf(text)}`);
+      paths(`${target.base}/agents/${name}.md`, text, dirname(file), repo);
     }
     for (const name of [...Object.keys(target.skills), ...Object.keys(target.commands ?? {})].filter((n) => BUILTIN.includes(n))) {
       fails.push(`${host}: ${name} has the name of a built-in Claude Code skill or command`);
@@ -204,7 +212,8 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
 
   // Skills the host actually loads.
   const listed = listedSkills(root, claudeScript);
-  if (listed.error) warns.push(`could not list the skills Claude Code loads: ${listed.error}`);
+  // Offline (tests, a machine without the CLI signed in) the listing may fail; online it is the proof the install loads.
+  if (listed.error) (offline ? warns : fails).push(`could not list the skills Claude Code loads: ${listed.error}`);
   else if (claudeTarget) {
     const absent = Object.keys(claudeTarget.skills).filter((name) => !listed.skills.includes(name));
     if (absent.length) fails.push(`Claude Code does not load: ${absent.join(', ')}`);
@@ -229,6 +238,16 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   for (const target of Object.values(installed.targets ?? {})) {
     for (const name of Object.keys(target.skills)) if (userNames.skill.has(name)) level.push(`user scope also has skill ${name}: ${userNames.skill.get(name)}`);
     for (const name of Object.keys(target.personas)) if (userNames.agent.has(name)) level.push(`user scope also has persona ${name}: ${userNames.agent.get(name)}`);
+  }
+  // Marketplaces the project install replaces: a plugin Claude Code loads from one, or one still registered without a
+  // loaded plugin (known_marketplaces.json). Account-synced plugins (<name>@synced) are not marketplaces of the user.
+  const retired = versions.setup?.retired_marketplaces ?? [];
+  for (const plugin of listed.plugins ?? []) {
+    const market = String(plugin.source ?? '').split('@')[1];
+    if (retired.includes(market)) level.push(`Claude Code loads plugin ${plugin.source}: claude plugin uninstall ${plugin.source}`);
+  }
+  for (const market of Object.keys(readJson(join(user, 'plugins', 'known_marketplaces.json')) ?? {}).filter((m) => retired.includes(m))) {
+    level.push(`user scope still registers marketplace ${market}: claude plugin marketplace remove ${market}`);
   }
   const settings = readJson(join(user, 'settings.json'));
   if (settings?.autoCompactWindow !== 1000000) warns.push(`autoCompactWindow in ${join(user, 'settings.json')} is ${settings?.autoCompactWindow ?? 'not set'}, expected 1000000`);

@@ -36,6 +36,7 @@ watcher hoặc chưa chắc save gần nhất đã được watcher xử lý.
 Chỉ clone hoặc approved repair:
 
 ```powershell
+corepack enable
 node scripts/tooling/setup.mjs
 ```
 

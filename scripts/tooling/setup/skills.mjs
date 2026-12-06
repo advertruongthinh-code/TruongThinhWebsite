@@ -1,8 +1,9 @@
 // Copies skills, personas, commands and the EGM references from the source checkouts into an install target, then makes
 // only mechanical edits (plan_notes 1 R3-feas-6): EGM paths for the project layout (trial TH-01), invocation flags,
-// persona model and effort from routes.json, the pinned modern-web-guidance CLI, and no hook, MCP or LSP definition.
+// persona model and effort from routes.json, the pinned modern-web-guidance CLI, no hook, MCP or LSP definition and no
+// permissionMode. A link inside a source stops the install: nothing is copied through one.
 // Behaviour guidance inside a skill is never edited; the repository rules override it.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { CATALOGUE } from './sources.mjs';
 
@@ -32,14 +33,20 @@ export function removeKey(text, key) {
 
 export const keyValue = (text, key) => frontmatterOf(text)?.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim().replace(/^['"]|['"]$/g, '') ?? null;
 
-// ---- hook, MCP and LSP definitions ---------------------------------------------------------------------------------
+// ---- hook, MCP and LSP definitions, permission modes ----------------------------------------------------------------
 
-const DENIED = ['hooks', 'mcpServers', 'lspServers'];
+// A persona's permissionMode would override the owner's permission settings for every call of that persona.
+const DENIED = ['hooks', 'mcpServers', 'lspServers', 'permissionMode'];
 const DENIED_KEY = `["']?(?:${DENIED.join('|')})["']?[ \\t]*:`;
 // A denied top-level key with its value: the key line plus every line up to the next top-level key (block or flow style).
 const DENIED_BLOCK = new RegExp(`^${DENIED_KEY}[^\\n]*\\n(?:(?!["']?[\\w-]+["']?[ \\t]*:)[^\\n]*\\n)*`, 'gm');
 // Leftover check: a denied key at a line start or inside a flow mapping.
 const DENIED_LEFT = new RegExp(`(?:^|[{,][ \\t]*)${DENIED_KEY}`, 'm');
+// The denied key a frontmatter still defines, or null (setup.mjs --check).
+export function deniedKeyOf(text) {
+  const found = frontmatterOf(text)?.match(DENIED_LEFT)?.[0];
+  return found ? DENIED.find((key) => found.includes(key)) : null;
+}
 const DEFINITION_FILES = ['hooks/hooks.json', '.mcp.json', '.lsp.json'];
 
 const markdownFiles = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []).flatMap((entry) =>
@@ -60,7 +67,7 @@ export function stripDefinitions(root) {
     if (body !== head[2]) writeFileSync(file, head[1] + body + head[3] + text.slice(head[0].length));
     if (DENIED_LEFT.test(body)) left.push(file);
   }
-  if (left.length) throw new Error(`Hook, MCP or LSP definition remains: ${left.join(', ')}`);
+  if (left.length) throw new Error(`Hook, MCP or LSP definition remains, or a permissionMode: ${left.join(', ')}`);
 }
 
 // ---- EGM paths (trial TH-01) ----------------------------------------------------------------------------------------
@@ -153,6 +160,13 @@ function editItem(item, stage, target, context) {
 
 // ---- install into one target -----------------------------------------------------------------------------------------
 
+// A link in a source could point anywhere on the machine (a home folder, a login file), so a copied item never holds one.
+function refuseLinks(path) {
+  const stat = lstatSync(path);
+  if (stat.isSymbolicLink()) throw new Error(`${path} is a link; setup.mjs copies no link out of a skill source`);
+  if (stat.isDirectory()) for (const entry of readdirSync(path)) refuseLinks(join(path, entry));
+}
+
 const listFiles = (dir, base = dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []).flatMap((entry) =>
   entry.isDirectory() ? listFiles(join(dir, entry.name), base) : [posix(relative(base, join(dir, entry.name)))]);
 
@@ -169,7 +183,8 @@ export function installTarget(sources, target, context) {
     if (names.has(key)) throw new Error(`${item.kind} ${item.name} comes from both ${names.get(key)} and ${item.repo}`);
     names.set(key, item.repo);
   }
-  for (const item of items) cpSync(item.from, join(target.stage, item.to), { recursive: true, dereference: true });
+  items.forEach((item) => refuseLinks(item.from));
+  for (const item of items) cpSync(item.from, join(target.stage, item.to), { recursive: true });
   for (const item of items) editItem(item, target.stage, target, context);
   stripDefinitions(target.stage);
   if (target.trim) target.trim(items, target.stage);

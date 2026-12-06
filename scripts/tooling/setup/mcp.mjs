@@ -97,6 +97,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
   let uv = 'uv';
   if (host === 'claude') {
     // uv itself: a private venv per version, from the system Python (pip only bootstraps uv; uv applies the age cutoff).
+    // pip checks no hash here: uv==<version> is trusted on the version pin alone (TOOLING.md).
     step(`uv ${tools.uv}`, () => {
       const dir = uvDir(root, tools);
       if (!existsSync(venvBin(dir, 'uv'))) {
@@ -112,18 +113,24 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
         run(uv, ['venv', '-q', '--python', tools.python, venv], { env });
         run(uv, ['pip', 'install', '-q', '--python', venvBin(venv, 'python'), `graphifyy[all]==${tools.graphifyy}`], { env });
       }
-      // The query stamp patch edits the installed package, so every install applies it (patch-graphify-query.ps1).
-      if (WIN) run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', 'patch-graphify-query.ps1'), '-Python', venvBin(venv, 'python')]);
+      // The query stamp patch edits the installed package, so every install applies it (patch-graphify-query.ps1); the
+      // copy of the original module stays in .tooling.
+      if (WIN) {
+        run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', 'patch-graphify-query.ps1'), '-Python', venvBin(venv, 'python'),
+          '-BackupRoot', join(toolingDir(root), 'backups')]);
+      }
       writeJson(join(toolingDir(root), 'current.json'), { graphifyPython: venvBin(venv, 'python'), graphifyExe: venvBin(venv, 'graphify') });
     });
   }
   step(`serena-agent ${tools['serena-agent']}`, () => {
     run(uvx, ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', '--version'], { env: { ...env, SERENA_HOME: join(toolingDir(root), 'serena', host) } });
   });
+  // --ignore-scripts: none of the pinned packages needs an install script (chrome-devtools-mcp has only `prepare`, which
+  // npm skips for a registry install; trial 2026-12-06), so no dependency runs code at install time.
   step(`npm ${Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`).join(' ')}`, () => {
     const [command, prefix] = npmCli();
     mkdirSync(nodeToolsDir(root), { recursive: true });
-    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', `--before=${cutoff()}`,
+    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff()}`,
       ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
   });
   if (host === 'claude') {
@@ -194,3 +201,15 @@ export const gitRoot = (cwd) => {
     return cwd;
   }
 };
+
+// The main checkout of the repository at cwd, from the Git directory every worktree shares, and whether cwd is in a
+// linked worktree rather than the main checkout; null outside Git.
+export function mainCheckout(cwd) {
+  try {
+    const [common, own] = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir', '--absolute-git-dir'],
+      { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(/\r?\n/);
+    return { root: dirname(common), linked: common !== own };
+  } catch {
+    return null;
+  }
+}

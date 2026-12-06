@@ -3,12 +3,13 @@
 // bootstrap.ps1, local-setup.ps1, update-tools.ps1, doctor.ps1 and global-mcp.ps1.
 //   node scripts/tooling/setup.mjs            install into this project: .claude/, .agents/, .mcp.json, .tooling/
 //   node scripts/tooling/setup.mjs --check    check the result (scripts/tooling/setup/check.mjs); exit 1 on a failure
-//   node scripts/tooling/setup.mjs --update   install the newly adopted skill commits, --check, roll back on a failure
+//   node scripts/tooling/setup.mjs --update   re-pin every source to its adopted commit (no per-source choice until the
+//                                             CLI version PR), --check, roll back on a failure; .tooling/update-status.json
 //   node scripts/tooling/setup.mjs --cloud    cloud thread: skills as a user-scope plugin, Serena and chrome-devtools in
 //                                             its .mcp.json, then .tooling/host.json; exit 0 when done (cloud-setup.sh)
 // Options: --skip-browsers. Environment for tests and trials: SETUP_ROOT (project root), SETUP_OFFLINE=1 (no runtime
 // download, no MCP start), SETUP_CLAUDE (a script standing in for the claude CLI), CLAUDE_CONFIG_DIR (user scope).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,6 @@ import { installTarget } from './setup/skills.mjs';
 import { budgetEntries, LIMIT, trimToBudget } from './setup/budget.mjs';
 import { installTools, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
 import { runCheck } from './setup/check.mjs';
-import { rmSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -61,7 +61,7 @@ function installSkills(pins, { cloud }) {
       };
     }
     const done = installTarget(sources, target, { root, personaRoutes });
-    record.targets[target.name] = { base: cloud ? target.baseLabel : target.baseLabel, ...done };
+    record.targets[target.name] = { base: target.baseLabel, ...done };
     console.log(`OK   ${target.baseLabel}: ${Object.keys(done.skills).length} skills, ${Object.keys(done.personas).length} personas, ${Object.keys(done.commands).length} commands`);
   }
   if (cloud) {
@@ -126,9 +126,20 @@ async function main() {
       writeJson(join(toolingDir(root), 'update-status.json'), { ...status, result: 'updated' });
       return;
     }
-    if (previous) installSkills(previous, { cloud: false });
-    writeJson(join(toolingDir(root), 'update-status.json'), { ...status, result: previous ? 'rolled-back' : 'failed', failures });
-    console.error(`Update failed, ${previous ? 'rolled back to the previous commits' : 'nothing to roll back to'}:\n  ${failures.join('\n  ')}`);
+    // The reinstall of the previous commits can fail too (a checkout with local changes, no network): record it, never
+    // leave the last status file in place.
+    let rollbackError = null;
+    if (previous) {
+      try {
+        installSkills(previous, { cloud: false });
+      } catch (error) {
+        rollbackError = firstLine(error);
+      }
+    }
+    const result = !previous ? 'failed' : rollbackError ? 'rollback-failed' : 'rolled-back';
+    writeJson(join(toolingDir(root), 'update-status.json'), { ...status, result, failures, ...(rollbackError && { rollbackError }) });
+    const outcome = { failed: 'nothing to roll back to', 'rollback-failed': `the rollback failed too: ${rollbackError}`, 'rolled-back': 'rolled back to the previous commits' };
+    console.error(`Update failed, ${outcome[result]}:\n  ${failures.join('\n  ')}`);
     process.exit(1);
   }
   const pins = pinsOrExit();
@@ -148,10 +159,11 @@ async function main() {
     return;
   }
   if (failed.length) {
-    console.error(`Tool steps failed: ${failed.join(', ')}`);
+    console.error(`Tool steps failed: ${failed.join(', ')}${failed.some((s) => s.startsWith('pnpm')) ? ' (pnpm comes from corepack: run corepack enable)' : ''}`);
     process.exit(1);
   }
   console.log('Installed. Check with: node scripts/tooling/setup.mjs --check');
+  if (mcpConfig(root, versions).mcpServers.cloudflare) console.log('Cloudflare MCP: the owner signs in with OAuth at first use and grants read-only access only.');
 }
 
 await main();

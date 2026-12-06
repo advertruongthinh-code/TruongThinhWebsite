@@ -1,6 +1,8 @@
-# Copied into every new worktree by Claude Code: the agent stack setup.mjs installs, which Git ignores.
-.claude/skills/
-.claude/agents/
+# Copied into every new worktree by Claude Code: the parts of the setup.mjs install, which Git ignores, that a worktree
+# needs in its own folder. Skills and personas are not copied: a worktree Claude Code creates under .claude/worktrees/
+# loads them from the main checkout (trial TH-02, ops#54), so a copy only duplicates them and drifts. Personas and EGM name
+# .claude/resources, docs and references from the working folder, so those stay; commands stay until a trial shows they
+# load from the main checkout too.
 .claude/commands/
 .claude/resources/
 .claude/docs/

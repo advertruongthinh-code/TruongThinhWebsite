@@ -5,12 +5,16 @@
 // Claude Code (tool_name/tool_input: exit 2 with the reason on stderr) or Antigravity (toolCall.args: JSON decision).
 import { pathToFileURL } from 'node:url';
 
-// Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check. Login files count only under
-// their own parent folder (.claude/.credentials.json, .codex/auth.json, gh/hosts.yml), so src/worker/auth.mjs or a
-// hosts.yml elsewhere stay readable; mcp-oauth* and the tool backup folder are secret with every path inside them
-// (design 13, plan_notes 12 R1-feas-10: in place before the backup of the tool cleanup).
-export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db)|\.claude[\\/]\.credentials\.json|\.codex[\\/]auth\.json|gh[\\/]hosts\.yml)$|(^|[\\/])(mcp-oauth|TruongThinh-Website-backup-)[^\\/]*([\\/]|$)/i;
-const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.claude[\\/]\.credentials\.json|\.codex[\\/]auth\.json|gh[\\/]hosts\.yml)(?=$|[\s"';,|&)<>])|(^|[\s"'=:\\/(])(mcp-oauth|TruongThinh-Website-backup-)[\w.-]*(?=$|[\s"';,|&)<>\\/])/i;
+// Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check and setup/backup.mjs for the
+// files a backup leaves out. .credentials.json (Claude Code), oauth_creds.json (Gemini) and .git-credentials are secret
+// wherever they sit; auth.json and hosts.yml only under their own parent folder (.codex/auth.json, gh/hosts.yml, and
+// GitHub CLI/hosts.yml, where gh keeps its login on Windows), so src/worker/auth.mjs or a hosts.yml elsewhere stay
+// readable. mcp-oauth* and the tool backup folder are secret with every path inside them (design 13, plan_notes 12
+// R1-feas-10: in place before the backup of the tool cleanup), except the backup of 2026-11-29, made before this guard,
+// that the owner still restores from.
+export const BACKUP_PREFIX = 'TruongThinh-Website-backup-';
+export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db)|\.credentials\.json|oauth_creds\.json|\.git-credentials|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)$|(^|[\\/])(mcp-oauth[^\\/]*|TruongThinh-Website-backup-(?!20261129([\\/]|$))[^\\/]*)([\\/]|$)/i;
+const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.credentials\.json|oauth_creds\.json|\.git-credentials|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(?=$|[\s"';,|&)<>])|(^|[\s"'=:\\/(])(mcp-oauth[\w.-]*|TruongThinh-Website-backup-(?!20261129(?=$|[\s"';,|&)<>\\/]))[\w.-]*)(?=$|[\s"';,|&)<>\\/])/i;
 const COMMAND_RULES = [
   [/\bgit\s+push\b[^\n]*\s(--force(-with-lease)?|-f)(\s|=|$)/, 'force-push rewrites pushed history'],
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
