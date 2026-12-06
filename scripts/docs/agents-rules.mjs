@@ -162,8 +162,8 @@ export function secretTextErrors(files, read) {
   return errors;
 }
 
-// No application code before an owner-approved design (AGENTS.md "Nguyên tắc làm việc"): a PR that changes application
-// source links the approved design card, or the owner's direct order (plan T26, R4-feas-4: both forms need an https link).
+// No application code before its design passed review (AGENTS.md "Nguyên tắc làm việc"; agents decide design, owner 2026-12-07):
+// a PR that changes application source links that design (EGM review, card) or the owner's direct order (both https).
 const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
 // Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
 // tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
@@ -172,7 +172,7 @@ export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patc
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];
   if (/^Design: (https:\/\/\S+|lệnh trực tiếp - https:\/\/\S+ - (?!<)\S)/m.test(body)) return [];
-  return ['design line: the PR changes application source but has no line "Design: <https link to the approved card>" or "Design: lệnh trực tiếp - <https link to the owner\'s message> - <tóm tắt>" (AGENTS.md)'];
+  return ['design line: the PR changes application source but has no line "Design: <https link to the reviewed design or its card>" or "Design: lệnh trực tiếp - <https link to the owner\'s message> - <tóm tắt>" (AGENTS.md)'];
 }
 
 // Independent review (agent-rule-verification-roles.md, plan_notes 4 R1-feas-4): a PR with any file outside NOT_LOC,
@@ -375,7 +375,7 @@ export function tierLineErrors(floor, body, level = 0) {
 }
 
 // A plan (issue-tracking.md "Sổ việc trên card"): a PLAN_HEADING heading followed by at least one task-list item, and a line
-// "Plan đã duyệt: <link to the owner's message>". `markdown` is the issue body; `what` names the issue in the error.
+// "Plan đã duyệt: <link to the approval>" (the passing plan review; agents decide plans, owner 2026-12-07). `markdown` is the issue body; `what` names the issue in the error.
 export function planErrors(markdown, what = 'card') {
   const lines = (markdown ?? '').split(/\r?\n/);
   const plan = headingSections(markdown).find((s) => s.title === PLAN_HEADING);
@@ -383,7 +383,7 @@ export function planErrors(markdown, what = 'card') {
   const approved = lines.find((l) => l.startsWith('Plan đã duyệt:'));
   const errors = [];
   if (!todos.length) errors.push(`card plan: the ${what} has no heading "${PLAN_HEADING}" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);
-  if (!approved || !/https?:\/\/\S+/.test(approved)) errors.push(`card plan: the ${what} has no line "Plan đã duyệt: <link to the owner's message>"`);
+  if (!approved || !/https?:\/\/\S+/.test(approved)) errors.push(`card plan: the ${what} has no line "Plan đã duyệt: <link to the plan review or approval>"`);
   return errors;
 }
 

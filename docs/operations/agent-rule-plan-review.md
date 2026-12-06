@@ -6,7 +6,7 @@ Owner yêu cầu 2026-10-31. Lifecycle và human gate ở [Skill lifecycle](agen
 
 Học theo PrintWork (owner 2026-11-21): việc lớn ([cỡ L](agent-rule-task-types-process.md#cỡ-việc): vượt [ngưỡng task dài](#ngưỡng-task-dài), đổi schema, auth, cấu hình deploy, tính năng mới, revamp) thiết kế bằng EGM theo mặc định (owner chọn trong đại tu ops#38, thay chỉ thị riêng từng việc của 2026-11-22), ba chặng. Skill EGM tắt tự gọi: gặp việc lớn, agent dừng trước code, CTA ghi lệnh `/egm-…` cho owner gõ.
 
-1. Thiết kế: `/egm-bootstrap <cây thư mục> target_filename: EGM.md` (bỏ khi `EGM.md` mới hơn lần đổi code gần nhất), `/egm-brainstorm`, `/egm-draft`, `/egm-review-loop`. Nháp và report ghi vào `.tmp/egm/<slug>/` (dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; gắn link vào card. Owner duyệt thì nội dung vào `docs/specs/`, PR ghi `Design: <link card>` và `EGM: <link card Plan>` (`qa:docs` đòi khi vượt ngưỡng task dài).
+1. Thiết kế: `/egm-bootstrap <cây thư mục> target_filename: EGM.md` (bỏ khi `EGM.md` mới hơn lần đổi code gần nhất), `/egm-brainstorm`, `/egm-draft`, `/egm-review-loop`. Nháp và report ghi vào `.tmp/egm/<slug>/` (dòng `EGM artifact directory: .tmp/egm/<slug>` trong prompt), không commit; gắn link vào card. Review EGM đạt thì agent tự chốt design (owner 2026-12-07), nội dung vào `docs/specs/`, PR ghi `Design: <link review hoặc card>` và `EGM: <link card Plan>` (`qa:docs` đòi khi vượt ngưỡng task dài).
 2. Thi công, test, sửa lỗi: agent-skills tự gọi cùng `ponytail` ultra; lệnh trực tiếp của owner vào thẳng chặng này. `egm-lite` một lần mỗi đợt sửa nhỏ gom, không cho việc lẻ.
 3. Nghiệm thu: five-axis review như mục dưới; việc lớn thì CTA ghi `/egm-drift-report docs/specs/`, lệch thì báo owner chọn sửa spec hay code.
 
@@ -28,7 +28,7 @@ Thread implementer thường chạy model rẻ hơn với effort không cao (son
 6. Kiểm: command chính xác (`pnpm qa:*`, test cụ thể) và kết quả mong đợi; acceptance criteria đo được, không viết "chạy đúng" hay "đẹp".
 7. Bẫy đã biết: gotcha của module, PR hoặc issue cũ liên quan.
 
-Implementer hỏi điều phối khi plan không trả lời được ([nguyên tắc](../../AGENTS.md#nguyên-tắc-làm-việc)); câu trả lời ghi lại vào plan (card) để thread sau không hỏi lại. Plan thiếu một trong bảy mục trên thì chưa đủ để trình owner duyệt.
+Implementer hỏi điều phối khi plan không trả lời được ([nguyên tắc](../../AGENTS.md#nguyên-tắc-làm-việc)); câu trả lời ghi lại vào plan (card) để thread sau không hỏi lại. Plan thiếu một trong bảy mục trên thì chưa đủ để giao implementer.
 
 ## Thread reviewer riêng cho task dài
 
@@ -58,7 +58,7 @@ Lý do (suy luận): task từ `200 LOC` đã phải ghi estimate trên card; 40
    - Kiểm lại claim bằng tool (chạy test, Graphify blast radius); finding chưa tái hiện được ghi là nghi vấn.
 5. Kết quả là review trên PR: mỗi finding có mức (chặn merge, nên sửa, nhỏ), `file:dòng`, nguyên nhân, cách sửa; cuối ghi kết luận đạt hoặc cần sửa.
 6. Implementer sửa finding chặn merge và nên sửa, reviewer kiểm lại đúng các finding đó. Sau hai vòng vẫn còn finding chặn merge thì reviewer báo điều phối, không mở vòng ba.
-7. Reviewer kết luận đạt thì PR ghi `Review: pass <SHA đã review> <link comment review>`; implementer chỉ gỡ `hold` tự gắn cho review. PR thuộc `OWNER_REVIEW` chờ owner duyệt đúng SHA đầu nhánh, ghi duyệt kèm link rồi mới gỡ.
+7. Reviewer kết luận đạt thì PR ghi `Review: pass <SHA đã review> <link comment review>`; implementer chỉ gỡ `hold` tự gắn cho review. PR thuộc `OWNER_REVIEW`: agent gỡ `hold` khi review tầng 3 pass trên SHA đầu nhánh (owner 2026-12-07).
 
 ## Chú thích thuật ngữ
 

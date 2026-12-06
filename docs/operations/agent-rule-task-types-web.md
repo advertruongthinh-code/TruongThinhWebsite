@@ -9,7 +9,7 @@ Ký hiệu: GS là Graphify rồi Serena; PW là Playwright; DT là MCP `chrome-
 - Skill: MWG, `agent-skills:frontend-ui-engineering`, `agent-skills:incremental-implementation`; `impeccable:audit`, `impeccable:polish` mặc định, `impeccable:critique` khi thêm màn mới; `impeccable:shape`, `impeccable:layout`, `impeccable:typeset`, `impeccable:animate`, `impeccable:adapt` chỉ khi mock được duyệt cần.
 - Tool: GS, PW, DT, [Design System](../../design-system/README.md).
 - Subagent: QA độc lập theo [tầng](agent-rule-verification-roles.md#tầng-rủi-ro-gọi-vai-nào); `impeccable:impeccable-motion-reviewer` khi đổi motion; `impeccable:impeccable-finish-reviewer` khi thêm màn mới; tất cả tra MWG.
-- Trước khi trình: ảnh sáu bề rộng (thêm dọc, ngang khi ops#40 xong); link xem thử khi đã có; PR mang `hold`, owner duyệt; đổi title, meta, heading, route thì thêm `web-quality-skills:seo`.
+- Trước khi trình: ảnh sáu bề rộng (thêm dọc, ngang khi ops#40 xong); link xem thử khi đã có; PR mang `hold` tới khi review tầng 3 đạt, owner xem trang kết quả; đổi title, meta, heading, route thì thêm `web-quality-skills:seo`.
 
 ## Ảnh, media, nội dung
 
@@ -39,7 +39,7 @@ Ký hiệu: GS là Graphify rồi Serena; PW là Playwright; DT là MCP `chrome-
 ## Mockup, design thuần
 
 - Skill: MWG khi mock bằng HTML, CSS; `impeccable:shape`, `impeccable:live` hoặc `impeccable:generate` khi owner muốn chọn biến thể.
-- Tool: Design System, PW. Subagent: không. Cổng: owner duyệt mock.
+- Tool: Design System, PW. Subagent: không. Cổng: agent chọn theo Design System; owner xem trang kết quả (owner 2026-12-07).
 
 ## Extension Chrome, user script
 

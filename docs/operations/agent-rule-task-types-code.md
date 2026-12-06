@@ -28,7 +28,7 @@ Bảng loại việc về code, tooling, CMS, phổ biến đến hiếm (owner 
 
 - Skill: `agent-skills:api-and-interface-design`, `agent-skills:security-and-hardening`, `cloudflare:workers-best-practices`, `cloudflare:wrangler`, `cloudflare:workers-development`, `cloudflare:cloudflare-one` khi đụng Access, `agent-skills:observability-and-instrumentation`; admin UI (`src/admin`) bắt buộc MWG, thêm `impeccable:harden`, `impeccable:clarify`, `impeccable:onboard`.
 - Tool: CF MCP chỉ đọc, `qa:worker`, PW. Subagent: `agent-skills:security-auditor`, `agent-skills:test-engineer`, `agent-skills:code-reviewer`; tra MWG khi review, test admin UI.
-- Trước khi trình: review bảo mật, link xem thử (chưa có thì giữ `hold` chờ), owner duyệt.
+- Trước khi gộp: review bảo mật đạt, link xem thử (chưa có thì giữ `hold`).
 
 ## Refactor, DRY
 
@@ -39,12 +39,12 @@ Bảng loại việc về code, tooling, CMS, phổ biến đến hiếm (owner 
 
 - Skill: chặng 1 EGM (owner gõ theo CTA: `egm-bootstrap` trừ khi `EGM.md` còn mới, `egm-brainstorm`, `egm-draft`, `egm-review-loop`), `agent-skills:planning-and-task-breakdown`, rồi như [UI](agent-rule-task-types-web.md#ui-motion-hành-vi-site) hoặc [CMS](#cms); trang hoặc route mới thêm `web-quality-skills:seo`, `marketingskills:schema`.
 - Tool: GS, PW, MWG. Subagent: bộ EGM; `agent-skills:code-reviewer`, `agent-skills:test-engineer`.
-- Trước khi trình: owner duyệt design, plan, kết quả; `egm-drift-report`.
+- Trước khi gộp: review EGM đạt, `egm-drift-report`; owner xem kết quả cuối (owner 2026-12-07).
 
 ## Nâng dependency
 
 - Skill: `agent-skills:source-driven-development`; bản major thì như [tính năng mới](#tính-năng-mới); MWG khi gói chạy trên trình duyệt (Swiper, GSAP).
-- Tool: `gh`, full suite. Subagent: `agent-skills:code-reviewer` cho bản major. Trước khi trình: PR mang `hold`, owner duyệt mọi bản nâng.
+- Tool: `gh`, full suite. Subagent: `agent-skills:code-reviewer` cho bản major. Trước khi gộp: PR mang `hold` tới khi review tầng 3 đạt.
 
 ## Revamp
 

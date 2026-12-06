@@ -35,7 +35,7 @@ Cỡ chọn quy trình; độ khó K1-K3 chọn model, effort ([routing](agent-r
 
 ## Sửa nhỏ chờ gom
 
-Hoàn tác dưới 5 phút, không đổi giao diện, hợp đồng; không đạt thì issue riêng. Sửa nhỏ ngoài phạm vi card đang làm ghi vào checklist card "Sửa nhỏ chờ gom" (finding của PR đang mở thì sửa trong PR đó). Từ 5 mục thì CTA nhắc owner mở đợt; mỗi đợt `egm-lite` một lần (owner gõ `checklist`, `goldfish`, `exec`, `review` theo CTA; checklist ở `.tmp/egm/<card đợt>/`), `exec` của owner là duyệt design, plan cho cả đợt; từng mục làm như loại việc tương ứng, đụng web vẫn bắt buộc MWG; phản biện diff là review của đợt. Lệnh trực tiếp của owner thì làm ngay, không `egm-lite`, vẫn một subagent review; PR ghi `Design: lệnh trực tiếp - <link tin owner> - <tóm tắt>`.
+Hoàn tác dưới 5 phút, không đổi giao diện, hợp đồng; không đạt thì issue riêng. Sửa nhỏ ngoài phạm vi card đang làm ghi vào checklist card "Sửa nhỏ chờ gom" (finding của PR đang mở thì sửa trong PR đó). Từ 5 mục thì CTA nhắc owner mở đợt; mỗi đợt `egm-lite` một lần (owner gõ `checklist`, `goldfish`, `exec`, `review` theo CTA; checklist ở `.tmp/egm/<card đợt>/`), `exec` chốt checklist cho cả đợt; từng mục làm như loại việc tương ứng, đụng web vẫn bắt buộc MWG; phản biện diff là review của đợt. Lệnh trực tiếp của owner thì làm ngay, không `egm-lite`, vẫn một subagent review; PR ghi `Design: lệnh trực tiếp - <link tin owner> - <tóm tắt>`.
 
 ## Việc hiếm hoặc không ra PR
 

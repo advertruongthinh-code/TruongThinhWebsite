@@ -1,7 +1,7 @@
 <!-- Tiêu đề PR: type(scope): mô tả tiếng Anh. type: feat fix docs chore test refactor ci perf. Ví dụ: feat(cms): add scheduled posting -->
 
 Card: <link issue của việc này trong TruongThinhWebsite-ops; bắt buộc, qa-docs kiểm>
-Design: <link https card đã duyệt>, hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>`
+Design: <link https design đã qua review (EGM) hoặc card>, hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>`
 EGM: <link https card Plan; bắt buộc khi vượt ngưỡng task dài>
 Spec: <spec đã cập nhật>, hoặc `Spec: không đổi - <lý do>` (chạy `pnpm qa:docs` trước khi push để biết spec nào bị đụng)
 Design System: <README component đã cập nhật>, hoặc `Design System: không đổi - <lý do>` khi đổi file hoặc selector trong dòng `Nguồn:`
