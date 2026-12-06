@@ -37,11 +37,13 @@ export function newErrors(base, head) {
   });
 }
 
-function runTsc(dir, project) {
+// roots: folders whose absolute prefix is cut from messages, innermost first. tsc prints a path inside its own folder
+// relative and one outside absolute, so the base checkout in .tmp/ names the main checkout's node_modules absolutely
+// where HEAD names it relatively.
+function runTsc(dir, project, roots = [dir]) {
   const run = spawnSync(process.execPath, [tscBin, "--noEmit", "--pretty", "false", "-p", project], { cwd: dir, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
-  // Absolute paths inside messages differ between the two checkouts.
-  const prefixes = [`${dir}${path.sep}`, `${dir.split(path.sep).join("/")}/`];
+  const prefixes = roots.flatMap((root) => [`${root}${path.sep}`, `${root.split(path.sep).join("/")}/`]);
   const errors = parseTsc(output).filter((error) => error.code !== NO_INPUTS)
     .map((error) => ({ ...error, message: prefixes.reduce((text, prefix) => text.split(prefix).join(""), error.message) }));
   // A failed run that printed no diagnostic is a broken tool, never a pass.
@@ -65,7 +67,7 @@ export function typeDiff({ cwd = process.cwd(), base = "origin/main" } = {}) {
     for (const project of projects) {
       mkdirSync(path.dirname(path.join(baseDir, project)), { recursive: true });
       copyFileSync(path.join(cwd, project), path.join(baseDir, project));
-      added.push(...newErrors(runTsc(baseDir, project), head.get(project)));
+      added.push(...newErrors(runTsc(baseDir, project, [baseDir, cwd]), head.get(project)));
     }
   } finally {
     git("worktree", "remove", "--force", baseDir);
