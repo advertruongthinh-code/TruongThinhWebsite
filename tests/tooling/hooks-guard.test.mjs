@@ -36,7 +36,7 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "git config --unset core.hooksPath", "bash -c 'git -C x reset --hard'", "git commit --no-verify -m x",
     // A shell flag cluster ending in m is no commit message: the wrapped command is still read (pre-commit review).
     "bash -cm 'git push --force origin x'", "bash -cm 'git push --force origin x' git", "sudo -u git bash -cm 'git push --force origin x'",
-    "git commit -nm x",
+    "git commit -nm x", "git push -qm 'git push --force origin x'",
   ];
   for (const c of violations) {
     const v = shell(c, onBranch("claude/x"));
@@ -46,7 +46,7 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
   const valid = [
     "git config --get core.hooksPath", "git push --dry-run origin x", "git commit -m \"explain the -n flag\"", "git commit -am x",
     "git reset --soft HEAD~1", "git push -u origin claude/x", "git push origin --delete old", "git log -n 5", "git clean -fdx",
-    "git checkout -- .", "git branch -D x", "git -C ../x status", "git config user.name", "git commit -uno -m x",
+    "git checkout -- .", "git branch -D x", "git -C ../x status", "git config user.name", "git commit -uno -m x", "git commit -am 'mention git push --force'",
   ];
   for (const c of valid) assert.equal(shell(c, onBranch("claude/x")), null, c);
 });
