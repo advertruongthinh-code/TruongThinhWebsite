@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as rules from "../../scripts/docs/agents-rules.mjs";
-import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { readFileSync } from "node:fs";
+import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, needsReview, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -105,20 +106,30 @@ test("the Route line is no longer a rule", () => {
 });
 
 // Plan T26 (plan_notes 4 R1-feas-4): a PR with files outside NOT_LOC, GENERATED, IMAGE needs `Review: pass <SHA>`; findings always fail.
-test("review line: code needs Review: pass <SHA>, findings fail", () => {
+test("review line: code needs Review: pass <SHA> <link>, findings fail", () => {
   const sha = "0123abcd";
+  const link = "https://github.com/o/r/pull/5#pullrequestreview-1";
   assert.equal(reviewLineErrors(["scripts/a.mjs"], "").length, 1, "code without a review line");
-  assert.deepEqual(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha}`), []);
-  assert.deepEqual(reviewLineErrors(["src/site/content/news.json"], `x\nReview: pass ${"f".repeat(40)}\n`), [], "JSON data counts and a full SHA passes");
+  assert.deepEqual(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} ${link}`), []);
+  assert.deepEqual(reviewLineErrors(["src/site/content/news.json"], `x\nReview: pass ${"f".repeat(40)} ${link}\n`), [], "JSON data counts and a full SHA passes");
   assert.equal(reviewLineErrors(["src/site/content/news.json"], "").length, 1, "JSON data is not exempt");
   assert.deepEqual(reviewLineErrors(["docs/a.md", "pnpm-lock.yaml", "src/site/assets/content/a-480.webp", "design-system/components/bundle.css"], ""), [], "docs, lockfile, images and generated files need no review");
   assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: pass <SHA>").length, 1, "template placeholder");
   assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: pass").length, 1, "the SHA is required");
+  // Security review M3: the line carries the link to the review comment, so a bare self-attested SHA does not pass.
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha}`).length, 1, "the link to the review is required");
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} see thread`).length, 1, "the link is https");
   assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: findings 2").length, 1);
   assert.equal(reviewLineErrors(["docs/a.md"], "Review: findings 2").length, 1, "findings fail even without code");
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha}\nReview: findings 1`).length, 1, "a findings line fails next to a pass line");
-  assert.deepEqual(reviewedShas(`Review: pass ${sha}\nx\nReview: pass ${"a".repeat(40)}`), [sha, "a".repeat(40)]);
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} ${link}\nReview: findings 1`).length, 1, "a findings line fails next to a pass line");
+  // Code review M4: a pushed commit message cannot be rewritten, so only the PR description's findings line counts.
+  assert.deepEqual(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} ${link}\nReview: findings 1`, `Review: pass ${sha} ${link}`), [], "findings in a commit message do not count");
+  assert.deepEqual(reviewedShas(`Review: pass ${sha} ${link}\nx\nReview: pass ${"a".repeat(40)} ${link}`), [sha, "a".repeat(40)]);
   assert.deepEqual(reviewedShas("Review: pass <SHA>"), []);
+  assert.deepEqual(reviewedShas(`Review: pass ${sha}`), [], "no link, no reviewed SHA");
+  // Code review L7: one predicate decides "code that needs review" for the line and the stale check.
+  assert.equal(needsReview(["scripts/a.mjs", "docs/a.md"]), true);
+  assert.equal(needsReview(["docs/a.md", "src/site/assets/content/a.webp"]), false);
 });
 
 // Plan T26 (plan_notes 4 R4-feas-1): a diff over LONG_TASK (CMS alone does not count) names its EGM card.
@@ -142,6 +153,11 @@ test("remaining findings: each line has a link", () => {
   assert.equal(remainingFindingsErrors("## Phát hiện còn lại\n- a https://github.com/x/1\n- b chưa ghi\n## Kiểm\nok\n").length, 1);
   assert.equal(remainingFindingsErrors("### Phát hiện còn lại\r\n- b chưa ghi\r\n").length, 1, "any heading level, CRLF");
   assert.deepEqual(remainingFindingsErrors("## Phát hiện còn lại\n<!-- ghi chú -->\n- a https://x.y/1\n"), [], "an HTML comment is not a finding");
+  // Code review H1: the template's own section (a hint line, then the closing multi-line comment) is not a finding.
+  const template = readFileSync(new URL("../../.github/pull_request_template.md", import.meta.url), "utf8");
+  assert.deepEqual(remainingFindingsErrors(template), [], "the PR template as is");
+  assert.deepEqual(remainingFindingsErrors("## Phát hiện còn lại\n<!--\nghi chú\nnhiều dòng\n-->\n<finding, link card>\n"), [], "multi-line comment and hint");
+  assert.equal(remainingFindingsErrors("## Phát hiện còn lại\n<!--\nx\n-->\n- b chưa ghi\n").length, 1, "a real line after the comment is still checked");
 });
 
 // Plan T26 (plan_notes 4 F1): a new debt marker says when to come back: `<marker>: <limit>, <when>`. Markers are built
@@ -158,6 +174,18 @@ test("debt markers: a new marker needs its come-back condition", () => {
   assert.deepEqual(debtMarkerErrors(Object.keys(files), reader(files), added).map((e) => e.split(": ")[1]), ["src/a.mjs:1", "src/a.mjs:3", "scripts/b.sh:1"]);
   assert.deepEqual(debtMarkerErrors(["src/a.mjs"], reader(files), new Map([["src/a.mjs", new Set([2])]])), [], "an old marker on an unchanged line is not checked");
   assert.deepEqual(debtMarkerFiles(Object.keys(files), reader(files)), ["src/a.mjs", "scripts/b.sh"], "files with a marker in a comment");
+  // Code review L6: a JSDoc body line counts, and both sides of the comma need text.
+  const more = {
+    "src/e.mjs": ["/**", ` * ${mark("shortcut", "x")}`, ` * ${mark("shortcut", "one PUT, split it when videos pass 95 MB")}`, " */"].join("\n"),
+    "src/f.mjs": [`// ${mark("shortcut", ", later")}`, `// ${mark("shortcut", "no retry,")}`, `// ${mark("shortcut", "no retry ,  ")}`].join("\n"),
+  };
+  const all = new Map([["src/e.mjs", new Set([1, 2, 3, 4])], ["src/f.mjs", new Set([1, 2, 3])]]);
+  assert.deepEqual(debtMarkerErrors(Object.keys(more), reader(more), all).map((e) => e.split(": ")[1]), ["src/e.mjs:2", "src/f.mjs:1", "src/f.mjs:2", "src/f.mjs:3"]);
+  // Linear time on a long run of spaces and commas (the old regex was quadratic).
+  const long = { "src/g.mjs": `// ${mark("shortcut", `${" ,".repeat(50000)}x`)}` };
+  const started = Date.now();
+  debtMarkerErrors(["src/g.mjs"], reader(long), new Map([["src/g.mjs", new Set([1])]]));
+  assert.ok(Date.now() - started < 500, "marker check stays linear");
 });
 
 // Plan T26 (plan_notes 7): the owner's ponytail waiver keeps one form: link to his message, then the diff id.
@@ -206,7 +234,10 @@ test("card claim needs status:in-progress (or a closed issue), an Agent line and
   const missing = cardClaimErrors(claimed([]));
   assert.equal(missing.length, 1, "no type label");
   assert.match(missing[0], /gh issue edit 7 --add-label type:task/);
-  assert.equal(cardClaimErrors(claimed(["type:task", "type:bug"])).length, 1, "two type labels");
+  const two = cardClaimErrors(claimed(["type:task", "type:bug"]));
+  assert.equal(two.length, 1, "two type labels");
+  assert.match(two[0], /remove/, "code review L8: two labels means remove one, not add");
+  assert.doesNotMatch(two[0], /--add-label/);
   assert.deepEqual(cardClaimErrors(claimed(["type:plan", "tier:3"])), []);
   assert.equal(cardClaimErrors({ state: "closed", state_reason: "completed", labels: [], body: "Agent: X" }).length, 1, "a closed card also needs its type label");
 });

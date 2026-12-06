@@ -174,6 +174,9 @@ const PLAN = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n\nPlan đã duyệt: https:
 const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }, { name: "type:task" }], body: `Agent: Claude thread X\n\n${PLAN}` });
 const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\n${SECTIONS}`;
 
+// A tier 2 body with the review line at `sha` and the link to the review comment.
+const reviewed = (sha) => `${body(2)}\nReview: pass ${sha} https://github.com/o/r/pull/5#pullrequestreview-1\n`;
+
 // One code commit on the branch; returns its SHA.
 const codeCommit = ({ root, git }, file = "scripts/x.mjs", text = "export const x = 1;\n") => {
   mkdirSync(join(root, file, ".."), { recursive: true });
@@ -199,7 +202,7 @@ test("PR run: Review pass at the head passes, then Markdown after it still passe
     ctx.git("commit", "-qm", "docs only");
     return sha;
   };
-  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: (sha) => `${body(2)}\nReview: pass ${sha}\n`, setup });
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
   assert.equal(status, 0, stderr);
 });
 
@@ -209,9 +212,87 @@ test("PR run: code changed after the reviewed commit fails", async (t) => {
     codeCommit(ctx, "scripts/x.mjs", "export const x = 2;\n");
     return sha;
   };
-  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: (sha) => `${body(2)}\nReview: pass ${sha}\n`, setup });
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
   assert.equal(status, 1);
   assert.match(stderr, /review line: .*after the reviewed commit/);
+});
+
+// Security review M3: a whitespace-only code edit after the review changes the patch id (git patch-id --verbatim).
+test("PR run: a whitespace-only code edit after the review fails", async (t) => {
+  const setup = (ctx) => {
+    const sha = codeCommit(ctx, "scripts/x.mjs", "export const x = 1;\n");
+    codeCommit(ctx, "scripts/x.mjs", "export const x =  1;\n");
+    return sha;
+  };
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
+  assert.equal(status, 1);
+  assert.match(stderr, /review line: .*after the reviewed commit/);
+});
+
+// Code review M2, M5: main merged into the branch after the review, changing a line near the branch's change and another
+// file, is not a change of the branch's own code.
+test("PR run: main merged after the review does not count", async (t) => {
+  const setup = (ctx) => {
+    const { root, git } = ctx;
+    const lines = (first) => `${first}\nconst b = 2;\nconst c = 3;\nconst d = 4;\nconst e = 5;\n`;
+    writeFileSync(join(root, "scripts/x.mjs"), lines("const a = 1;"));
+    git("add", ".");
+    git("commit", "-qm", "base file");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    const sha = codeCommit(ctx, "scripts/x.mjs", lines("const a = 1;").replace("const d = 4;", "const d = 40;"));
+    git("checkout", "-q", "--detach", "refs/remotes/origin/main");
+    writeFileSync(join(root, "scripts/x.mjs"), lines("const a = 10;"));
+    writeFileSync(join(root, "scripts/other.mjs"), "export const o = 1;\n");
+    git("add", ".");
+    git("commit", "-qm", "main moves on");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("checkout", "-q", "-");
+    git("merge", "-q", "--no-edit", "refs/remotes/origin/main");
+    return sha;
+  };
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
+  assert.equal(status, 0, stderr);
+});
+
+test("PR run: a reviewed SHA not in the repository fails when the PR has code", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: () => reviewed("1234567"), setup: codeCommit });
+  assert.equal(status, 1);
+  assert.match(stderr, /review line: commit 1234567/);
+});
+
+// Code review L9: a docs-only PR needs no review, so an unknown SHA on its line is not an error.
+test("PR run: a docs-only PR with an unknown reviewed SHA passes", async (t) => {
+  const setup = (ctx) => codeCommit(ctx, "docs/note.md", "# Note\n");
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: () => reviewed("1234567"), setup });
+  assert.equal(status, 0, stderr);
+});
+
+// Code review M3: a code diff over 1 MB (execFileSync's default buffer) still gets its patch id.
+test("PR run: a large code diff is compared without a buffer error", async (t) => {
+  const setup = (ctx) => codeCommit(ctx, "scripts/big.mjs", `${"export const s = 'x';\n".repeat(80000)}`);
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
+  assert.equal(status, 0, stderr);
+});
+
+// Code review M4: a pushed commit message cannot be rewritten, so its findings or Ponytail line does not fail the PR.
+test("PR run: findings and Ponytail lines count only in the PR description", async (t) => {
+  const setup = (ctx) => {
+    const sha = codeCommit(ctx);
+    ctx.git("commit", "-q", "--allow-empty", "-m", "Old\n\nReview: findings 2\nPonytail: bỏ qua");
+    return sha;
+  };
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: reviewed, setup });
+  assert.equal(status, 0, stderr);
+  const bad = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: `${body(2)}\nPonytail: bỏ qua\n` });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /ponytail line: /);
+});
+
+// Security review L5: only the known bots skip the PR layout checks, not any login ending in [bot].
+test("PR run: an unknown bot is checked like any PR", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:0"), parent: { status: 404 }, prBody: "Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nBumps x.", title: "Bump x from 1 to 2", login: "someone-app[bot]" });
+  assert.equal(status, 1);
+  assert.match(stderr, /pr title: /);
 });
 
 test("PR run: Review findings fails", async (t) => {
@@ -227,10 +308,10 @@ test("PR run: a long task needs an EGM line", async (t) => {
     return codeCommit(ctx);
   };
   const parent = { status: 200, json: { number: 1, body: PLAN } };
-  const red = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nReview: pass ${sha}\n`, setup });
+  const red = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nReview: pass ${sha} https://github.com/o/r/pull/5#pullrequestreview-1\n`, setup });
   assert.equal(red.status, 1);
   assert.match(red.stderr, /egm line: /);
-  const green = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nReview: pass ${sha}\nEGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38\n`, setup });
+  const green = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nReview: pass ${sha} https://github.com/o/r/pull/5#pullrequestreview-1\nEGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38\n`, setup });
   assert.equal(green.status, 0, green.stderr);
 });
 
