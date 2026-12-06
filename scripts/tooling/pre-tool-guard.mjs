@@ -404,24 +404,39 @@ function ghHit(args, at) {
   if (area === 'repo' && action === 'edit' && rest.some((w) => w === '--visibility' || w.startsWith('--visibility='))) return 'visibility';
   if (area === 'alias' && action === 'set' && rest.some((w) => /\b(merge|api)\b/.test(w))) return 'merge';
   if (area === 'api') {
-    if (words.some((w) => /mergePullRequest/.test(w))) return 'merge';
+    if (words.some((w) => /mergePullRequest|mergeBranch/.test(w))) return 'merge';
     if (words.some((w) => /enablePullRequestAutoMerge/.test(w))) return 'autoMerge';
+    // GraphQL mutations that move a branch name it in variables the hook does not follow, so each of them is blocked.
+    if (words.some((w) => /\b(updateRefs?|createRef|createCommitOnBranch)\b/.test(w))) return 'pushMain';
     // A GraphQL query from a file cannot be read here.
     if (words[0] === 'graphql' && words.some((w) => w === '--input' || /^[^=]*=@|^@/.test(w))) return 'merge';
     if (words.some((w, i) => /^allow_auto_merge=(true|1)$/i.test(w) || (w === 'allow_auto_merge' && /^(true|1)$/i.test(words[i + 1] ?? '')))) return 'autoMerge';
-    const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).find(Boolean) ?? '';
+    // gh takes the last method flag.
+    const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).filter(Boolean).at(-1) ?? '';
+    // Fields as key=v: -f key=v, --field=key=v, and a glued -fkey=v that the word split cut at its =.
+    const fields = words.map((w, i) => (/^-[fF][^=]+$/.test(w) ? `${w.slice(2)}=${words[i + 1] ?? ''}` : w.replace(/^(-[fF]|--(raw-)?field=)/, '')));
+    const field = (re) => fields.some((f) => re.test(f));
+    // A body (--input) or a field value (key=@file) from a file cannot be read here.
+    const fromFile = words.some((w) => w.startsWith('--input')) || field(/^[^=]*=@/);
     // An explicit method other than GET writes; without one, fields mean a write.
-    const writes = method ? method.toUpperCase() !== 'GET' : words.some((w) => /^(-[fF]|--field|--raw-field|--input)/.test(w));
+    const writes = method ? method.toUpperCase() !== 'GET' : fromFile || words.some((w) => /^(-[fF]|--field|--raw-field)/.test(w));
     if (!writes) return null;
-    const path = (re) => words.some((w) => re.test(w.split(/[?#]/)[0]));
-    // A field word without its flag: -fkey=v, --field=key=v and -f key=v all give key=v.
-    const field = (re) => words.some((w) => re.test(w.replace(/^(-[fF]|--(raw-)?field=)/, '')));
-    // Merging without a PR, or moving main by its ref (design ops#63, "Bảo vệ main" 4).
-    if (path(/(^|\/)(pulls\/[^/\s]+\/merge|merges)$/)) return 'merge';
-    if (path(/(^|\/)git\/refs\/heads\/main$/) || (path(/(^|\/)git\/refs$/) && field(/^ref=refs\/heads\/main$/))) return 'pushMain';
-    if (path(/^\/?repos\/[^/\s]+\/[^/\s]+$/) && field(/^(visibility|private)=/)) return 'visibility';
-    // A status from a file cannot be read here.
-    if (path(/(^|\/)statuses\/[^/\s]+$/) && (field(/^context=owner-gate$/) || words.some((w) => w.startsWith('--input')))) return 'ownerGate';
+    // Paths as GitHub reads them: no query or fragment, no scheme and host, percent-decoded.
+    const paths = words.map((w) => {
+      const p = w.split(/[?#]/)[0].replace(/^https?:\/\/[^/]+/i, '');
+      try { return decodeURIComponent(p); } catch { return p; }
+    });
+    const path = (re) => paths.some((p) => re.test(p));
+    // Merging without a PR, or moving main or the default branch another way (design ops#63, "Bảo vệ main" 4): main's ref,
+    // a new ref named main, a file written on the default branch, a branch renamed to main, a new default branch.
+    if (path(/(^|\/)(pulls\/[^/]+\/merge|merges)$/)) return 'merge';
+    if (path(/(^|\/)git\/refs\/heads\/main$/) || (path(/(^|\/)git\/refs$/) && (fromFile || field(/^ref=refs\/heads\/main$/)))) return 'pushMain';
+    if (path(/(^|\/)contents\/./) && (fromFile || !field(/^branch=(?!(refs\/heads\/)?main$)./))) return 'pushMain';
+    if (path(/(^|\/)branches\/[^/]+\/rename$/) && (fromFile || field(/^new_name=main$/))) return 'pushMain';
+    const repoRoot = path(/^\/?repos\/[^/]+\/[^/]+\/?$/);
+    if (repoRoot && field(/^default_branch=/)) return 'pushMain';
+    if (repoRoot && (fromFile || field(/^(visibility|private)=/))) return 'visibility';
+    if (path(/(^|\/)statuses\/[^/]+$/) && (fromFile || field(/^context=owner-gate$/))) return 'ownerGate';
   }
   return null;
 }

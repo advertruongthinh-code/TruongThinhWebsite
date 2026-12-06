@@ -8,12 +8,12 @@ export const REQUIRED_CHECKS = ["static-release", "qa-docs"];
 export const MAX_WALK = 200;
 
 // SHAs of the first-parent chain from `head` (a SHA or branch), newest first, up to the first commit `stop(commit)`
-// accepts, which is left out. `commit` is the JSON of GET /commits/{sha}.
+// accepts (sync or async), which is left out. `commit` is the JSON of GET /commits/{sha}.
 export async function firstParentChain(lookup, head, stop) {
   const chain = [];
   for (let ref = head; ref; ) {
     const commit = await lookup(`/commits/${ref}`);
-    if (stop(commit)) return chain;
+    if (await stop(commit)) return chain;
     if (chain.length === MAX_WALK) throw new Error(`main-chain: no stop point within ${MAX_WALK} first-parent commits of ${head}`);
     chain.push(commit.sha);
     ref = commit.parents?.[0]?.sha;
@@ -26,8 +26,10 @@ export async function mainChainErrors(commits, known, lookup) {
   const errors = [];
   for (const sha of commits) {
     if (known.has(sha)) continue;
-    // /commits/{sha}/pulls also lists PRs that only contain the commit; only the PR this commit merged vouches for it.
-    const pr = (await lookup(`/commits/${sha}/pulls`)).find((p) => p.merged_at && p.base?.ref === "main" && p.merge_commit_sha === sha);
+    // /commits/{sha}/pulls also lists PRs that only contain the commit; only the PR this commit merged vouches for it. A PR
+    // whose merge commit is its own head was "merged" by a fast-forward push to main, not by a merge.
+    const pr = (await lookup(`/commits/${sha}/pulls`))
+      .find((p) => p.merged_at && p.base?.ref === "main" && p.merge_commit_sha === sha && p.head?.sha !== sha);
     if (!pr) {
       errors.push({ sha, reason: "not the merge commit of a merged PR into main" });
       continue;

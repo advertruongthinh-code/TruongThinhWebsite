@@ -186,10 +186,9 @@ test("close-card leaves an ops pull request alone, and a missing write token kee
   assert.match(run.stderr, /OPS_TOKEN .* not set/);
 });
 
-// The nightly main audit (design ops#63, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is older
-// than 26 hours gives it nothing to check.
-const quietMain = (routes) => (method, url) =>
-  url === "/repos/o/r/commits/main" ? [200, { sha: "m0", commit: { committer: { date: "2026-01-01T00:00:00Z" } }, parents: [] }] : routes(method, url);
+// The nightly main audit (design ops#63, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is an
+// old valid merge gives it nothing to check.
+const quietMain = (routes) => (method, url) => mainRoutes({ main: at("m0", OLD) }, ...valid("m0"))(method, url) ?? routes(method, url);
 
 test("sweep-cards strips status labels from closed cards, closes merged PR cards and comments on stale ones", async (t) => {
   const old = new Date(Date.now() - 9 * 864e5).toISOString();
@@ -294,10 +293,13 @@ const mainRoutes = (commits, pulls = {}, checks = {}) => (method, url) => {
   return null;
 };
 const at = (sha, date, parent) => ({ sha, commit: { committer: { date } }, parents: parent ? [{ sha: parent }] : [] });
+const OLD = "2026-01-01T00:00:00Z";
+// The pulls and checks of a merge commit whose PR head had both checks green, as mainRoutes takes them.
+const valid = (sha) => [{ [sha]: [{ number: 1, merged_at: OLD, base: { ref: "main" }, merge_commit_sha: sha, head: { sha: `h-${sha}` } }] }, { [`h-${sha}`]: ["static-release", "qa-docs"] }];
 
 test("sweep-cards audits main before the cards, even without OPS_TOKEN: a direct commit makes the run red", async (t) => {
   const { status, stdout, seen } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" },
-    mainRoutes({ main: at("d1aaaaaaaaaaaaaa", recent, "m0"), m0: at("m0", "2026-01-01T00:00:00Z") }));
+    mainRoutes({ main: at("d1aaaaaaaaaaaaaa", recent, "m0"), m0: at("m0", OLD) }, ...valid("m0")));
   assert.equal(status, 1);
   assert.match(stdout, /Main audit: 1 commit/);
   assert.match(stdout, /d1aaaaaaaaaa.*not the merge commit of a merged PR/);
@@ -306,9 +308,9 @@ test("sweep-cards audits main before the cards, even without OPS_TOKEN: a direct
 
 test("sweep-cards catches a direct commit under a valid merge at HEAD and still sweeps the cards", async (t) => {
   const routes = mainRoutes(
-    { main: at("m2", recent, "d1"), d1: at("d1", recent, "m1"), m1: at("m1", "2026-01-01T00:00:00Z") },
-    { m2: [{ number: 2, merged_at: recent, base: { ref: "main" }, merge_commit_sha: "m2", head: { sha: "h2" } }] },
-    { h2: ["static-release", "qa-docs"] });
+    { main: at("m2", recent, "d1"), d1: at("d1", recent, "m1"), m1: at("m1", OLD) },
+    { m2: [{ number: 2, merged_at: recent, base: { ref: "main" }, merge_commit_sha: "m2", head: { sha: "h2" } }], ...valid("m1")[0] },
+    { h2: ["static-release", "qa-docs"], ...valid("m1")[1] });
   const { status, stdout, seen } = await runScript(t, "sweep-cards.mjs", {}, (method, url) =>
     routes(method, url) ?? (url.startsWith("/search/issues") ? [200, { items: [] }] : url.startsWith(`${OPS}/issues?`) ? [200, []] : null));
   assert.equal(status, 1);
@@ -320,11 +322,7 @@ test("sweep-cards catches a direct commit under a valid merge at HEAD and still 
 
 // Tier 3 review: a direct commit with an old committer date must not end the walk; only an old commit that passes does.
 test("sweep-cards catches a backdated direct commit at main's tip", async (t) => {
-  const old = "2026-01-01T00:00:00Z";
-  const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, mainRoutes(
-    { main: at("d1", old, "m0"), m0: at("m0", old) },
-    { m0: [{ number: 1, merged_at: old, base: { ref: "main" }, merge_commit_sha: "m0", head: { sha: "h0" } }] },
-    { h0: ["static-release", "qa-docs"] }));
+  const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, mainRoutes({ main: at("d1", OLD, "m0"), m0: at("m0", OLD) }, ...valid("m0")));
   assert.equal(status, 1);
   assert.match(stdout, /Main audit: 1 commit/);
   assert.match(stdout, /Main audit: d1 /);

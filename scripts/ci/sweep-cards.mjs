@@ -17,11 +17,13 @@ import { request } from "./nightly-card.mjs";
 
 export const AUDIT_HOURS = 26;
 
-// { checked, errors } for main's first-parent commits newer than AUDIT_HOURS (committer date); known is empty here.
+// { checked, errors } for main's first-parent commits back to the first one older than AUDIT_HOURS (committer date) that
+// passes the rule: a direct commit with a backdated date is checked, not taken as the stop point. known is empty here.
 export async function mainAuditErrors({ GITHUB_REPOSITORY, GH_TOKEN }, now = Date.now()) {
   const lookup = (path) => request(`/repos/${GITHUB_REPOSITORY}${path}`, GH_TOKEN);
   const since = now - AUDIT_HOURS * 36e5;
-  const commits = await firstParentChain(lookup, "main", (c) => Date.parse(c.commit.committer.date) < since);
+  const stop = async (c) => Date.parse(c.commit.committer.date) < since && !(await mainChainErrors([c.sha], new Set(), lookup)).length;
+  const commits = await firstParentChain(lookup, "main", stop);
   return { checked: commits.length, errors: await mainChainErrors(commits, new Set(), lookup) };
 }
 
