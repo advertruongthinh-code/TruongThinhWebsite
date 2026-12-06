@@ -172,6 +172,7 @@ export const MESSAGES = {
 // line continuation is still the flag; a later command's flag and a commit message are not. Git and gh are read by
 // subcommand after their global options. Word comparisons, no regex on the whole command.
 const MESSAGE_OPTION = new Set(['-m', '--message', '-F', '--file']);
+const MESSAGE_SUBS = new Set(['commit', 'tag', 'merge', 'notes', 'stash']);
 const named = (...names) => (word) => names.includes(word.split(/[\\/]/).pop().toLowerCase());
 const isGit = named('git', 'git.exe');
 const isGh = named('gh', 'gh.exe');
@@ -262,12 +263,13 @@ const WRAP_DEPTH = 3;
 function* commandArgs(command, depth = 0) {
   for (const words of commandSegments(String(command ?? ''))) {
     const args = [];
+    // After a git subcommand that takes a message, a cluster ending in m or F (-am, -qm) keeps its flags and the next
+    // word is the message or its file. Anywhere else (bash -cm '...', sudo -u git bash -cm '...') it is read as a command.
     const git = words.findIndex(isGit);
+    const sub = git === -1 ? -1 : words.length - gitParts(words, git).rest.length - 1;
     for (let i = 0; i < words.length; i++) {
       if (MESSAGE_OPTION.has(words[i])) i++;
-      // After git, a cluster ending in m or F (-am, -qm) keeps its flags and the next word is the message or its file.
-      // Anywhere else (bash -cm '...', even with a git word after it) the next word is still read as a command.
-      else if (git !== -1 && git < i && /^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
+      else if (MESSAGE_SUBS.has(words[sub]) && i > sub && /^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
       else args.push(words[i]);
     }
     if (depth < WRAP_DEPTH) for (const arg of args) if (/\s/.test(arg)) yield* commandArgs(arg, depth + 1);
