@@ -67,6 +67,20 @@ test("PR docs gate accepts Card: chờ tạo", (t) => {
 // The three sections every PR body carries (issue-tracking.md "Mẫu PR").
 const SECTIONS = "## Đã làm\nA\n\n## Còn mở cần kiểm\nKhông có\n\n## Kiểm\nok\n";
 
+// The pre-push hook has no PR body yet: it passes the placeholder "(pre-push)", so the layout check waits for the PR run
+// and the Card and Route lines are read from the commit messages.
+test("pre-push placeholder body skips the body sections and still needs the Card line", (t) => {
+  const { git, run } = fixture(t, { PR_BODY: "(pre-push)" });
+  git("commit", "-q", "--allow-empty", "-m", "Lines\n\nRoute: sonnet high");
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /card: the PR description or a commit message/);
+  assert.doesNotMatch(red.stderr, /pr body: no heading/);
+  git("commit", "-q", "--allow-empty", "-m", "Card\n\nCard: chờ tạo");
+  const green = run();
+  assert.equal(green.status, 0, green.stderr);
+});
+
 // A PR run reads the title and body layout; a bot PR is exempt.
 test("PR docs gate requires the body sections", (t) => {
   const { run } = fixture(t, { PR_BODY: "Card: chờ tạo\nRoute: sonnet high\n## Đã làm\nA\n" });
