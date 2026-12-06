@@ -14,18 +14,33 @@ function Get-GlobalToolingRoot {
   return [System.IO.Path]::GetFullPath($root)
 }
 
+# Graphify runtime that setup.mjs installed: .tooling/current.json of this checkout, else of the main checkout (a
+# worktree has no .tooling of its own), else the old user-global install.
+function Get-SetupGraphify([string]$Key) {
+  $roots = @(Get-ProjectRoot)
+  $common = git -C (Get-ProjectRoot) rev-parse --path-format=absolute --git-common-dir 2>$null
+  if ($common) { $roots += Split-Path -Parent $common }
+  foreach ($root in $roots) {
+    $current = Join-Path $root ".tooling\current.json"
+    if (Test-Path -LiteralPath $current -PathType Leaf) { return (Get-Content -Raw -LiteralPath $current | ConvertFrom-Json).$Key }
+  }
+  return $null
+}
+
 function Get-ProjectPython {
-  $python = Join-Path (Get-GlobalToolingRoot) "python\Scripts\python.exe"
+  $python = Get-SetupGraphify "graphifyPython"
+  if (-not $python) { $python = Join-Path (Get-GlobalToolingRoot) "python\Scripts\python.exe" }
   if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
-    throw "Global tooling Python is missing: $python. Run pnpm tooling:bootstrap."
+    throw "Graphify Python is missing: $python. Run node scripts/tooling/setup.mjs."
   }
   return $python
 }
 
 function Get-GraphifyExe {
-  $exe = Join-Path (Get-GlobalToolingRoot) "python\Scripts\graphify.exe"
+  $exe = Get-SetupGraphify "graphifyExe"
+  if (-not $exe) { $exe = Join-Path (Get-GlobalToolingRoot) "python\Scripts\graphify.exe" }
   if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-    throw "Global Graphify is missing: $exe. Run pnpm tooling:bootstrap."
+    throw "Graphify is missing: $exe. Run node scripts/tooling/setup.mjs."
   }
   return $exe
 }

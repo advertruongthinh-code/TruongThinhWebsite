@@ -2,8 +2,8 @@ name: Skill bump
 
 # docs/operations/TOOLING.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
 # candidate that has waited 7 days (scripts/ci/skill-bump.mjs). The state file tooling-skills.json lives on the orphan
-# branch skills-state (created on the first run from the seed in skill-bump.mjs); local-setup.ps1 and cloud-setup.sh
-# read it from there and install only adopted commits. No PR: the job pushes that branch directly.
+# branch skills-state (created on the first run from the seed in skill-bump.mjs); setup.mjs reads it from there
+# and installs only adopted commits. No PR: the job pushes that branch directly.
 on:
   schedule:
     - cron: "0 1 * * *"

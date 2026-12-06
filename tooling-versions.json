@@ -1,17 +1,7 @@
 {
-  "schema": 3,
-  "policy": "The agent stack self-updates daily through scripts/tooling/update-tools.ps1 (Windows scheduled task) and Dependabot (npm, GitHub Actions, 7-day cooldown), installing package releases at least 7 days old; skill plugins install the commit adopted in skills_state_url (tooling-skills.json on the skills-state branch, written by skill-bump.yml after a 7-day wait); only the runtimes below stay SHA-256 pinned. repository_urls lists the skill plugin sources read by local-setup.ps1 and skill-bump.mjs; cloud-setup.sh mirrors both fields.",
+  "schema": 4,
+  "policy": "node scripts/tooling/setup.mjs installs the agent stack into the project (.claude/, .agents/, .mcp.json, .tooling/). Skill sources are the repository_urls below, each at the commit adopted in tooling-skills.json on the skills-state branch (skill-bump.yml adopts a default-branch HEAD after 7 days; scripts/ci/skill-bump.mjs SEED covers a source the branch does not list yet). The runtimes and tools below are pinned to releases at least 7 days old; setup.mjs --update applies a newly adopted skill commit and rolls back when --check fails. Nothing updates on a schedule.",
   "scope": {
-    "global": [
-      "graphify",
-      "impeccable",
-      "agent-skills",
-      "i-have-adhd",
-      "caveman",
-      "ponytail",
-      "egm",
-      "jq"
-    ],
     "project": [
       "playwright",
       "browser-engines",
@@ -20,16 +10,45 @@
     ]
   },
   "runtimes": {
-    "jq": {
-      "version": "1.8.2",
-      "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-windows-amd64.exe",
-      "sha256": "a6fc67fedaf9128a3309a1e2ebb8b986aeccf70122ee46d2cb4849e423f0c627"
-    },
     "libjxl": {
       "version": "0.11.1",
       "url": "https://github.com/libjxl/libjxl/releases/download/v0.11.1/jxl-linux-x86_64-static-v0.11.1.tar.gz",
       "sha256": "7ba87d09f220568a7e84c2a62e9fa8be608443930dec10b2799271d4cf032293"
     }
+  },
+  "tools": {
+    "uv": "0.13.10",
+    "python": "3.13",
+    "graphifyy": "0.9.123",
+    "serena-agent": "2.1.0",
+    "npm": {
+      "chrome-devtools-mcp": "1.14.0",
+      "modern-web-guidance": "1.0.2",
+      "impeccable": "4.12.0"
+    }
+  },
+  "mcp": {
+    "graphify": {
+      "enabled": true
+    },
+    "serena": {
+      "enabled": true
+    },
+    "chrome-devtools": {
+      "enabled": true
+    },
+    "cloudflare": {
+      "enabled": true,
+      "url": "https://mcp.cloudflare.com/mcp"
+    }
+  },
+  "setup": {
+    "user_duplicates": "warn",
+    "retired_marketplaces": [
+      "egm",
+      "cloudflare",
+      "googlechrome"
+    ]
   },
   "repository_urls": {
     "ayghri/i-have-adhd": "https://github.com/ayghri/i-have-adhd.git",
@@ -37,18 +56,10 @@
     "juliusbrussee/caveman": "https://github.com/juliusbrussee/caveman.git",
     "pbakaus/impeccable": "https://github.com/pbakaus/impeccable.git",
     "dietrichgebert/ponytail": "https://github.com/dietrichgebert/ponytail.git",
-    "vercel-labs/skills": "https://github.com/vercel-labs/skills.git",
-    "google/elephant-goldfish-model": "https://github.com/google/elephant-goldfish-model.git"
-  },
-  "skills_state_url": "https://raw.githubusercontent.com/advertruongthinh-code/TruongThinhWebsite/skills-state/tooling-skills.json",
-  "marketplace_plugins": [
-    {
-      "marketplace": "GoogleChrome/modern-web-guidance",
-      "plugin": "modern-web-guidance@googlechrome",
-      "agents": [
-        "claude",
-        "codex"
-      ]
-    }
-  ]
+    "google/elephant-goldfish-model": "https://github.com/google/elephant-goldfish-model.git",
+    "cloudflare/skills": "https://github.com/cloudflare/skills.git",
+    "GoogleChrome/modern-web-guidance": "https://github.com/GoogleChrome/modern-web-guidance.git",
+    "addyosmani/web-quality-skills": "https://github.com/addyosmani/web-quality-skills.git",
+    "coreyhaines31/marketingskills": "https://github.com/coreyhaines31/marketingskills.git"
+  }
 }

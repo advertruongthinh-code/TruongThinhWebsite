@@ -12,7 +12,7 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
-# Install Graphify (newest release at least 7 days old) only when missing; cloud-setup.sh upgrades it each session.
+# Install Graphify (newest release at least 7 days old) only when missing.
 if ! uv tool list 2>/dev/null | grep -q '^graphifyy '; then
   uv tool install --quiet --exclude-newer "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" "graphifyy[all]" >&2
 fi

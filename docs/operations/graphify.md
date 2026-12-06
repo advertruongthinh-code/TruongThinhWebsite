@@ -1,7 +1,7 @@
 # Vận hành Graphify
 
-Graphify ở user scope, chỉ dùng bản cài local (package `graphifyy` bản mới nhất cũ ít nhất 7 ngày,
-`update-tools.ps1` cập nhật hằng ngày), không dùng dịch vụ cloud của Graphify Labs. Đây là runbook setup/repair, không
+Graphify cài ở scope project, chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, bản phát
+hành cũ ít nhất 7 ngày; `setup.mjs` cài vào `.tooling/venv-graphify-<bản>`), không dùng dịch vụ cloud của Graphify Labs. Đây là runbook setup/repair, không
 phải checklist mỗi task. Normal task chỉ query wrapper; Git hook, watcher và wrapper sở hữu
 structural freshness. Agent lifecycle hook bị disabled.
 
@@ -14,9 +14,8 @@ structural freshness. Agent lifecycle hook bị disabled.
 ```
 
 Cloud/Linux không có PowerShell: `scripts/tooling/invoke-graphify.sh query "..."` hoặc MCP `graphify`.
-Thread cloud (sandbox) cũng dùng bản local này: `cloud-setup.sh` cài sẵn CLI và MCP,
-wrapper tự cài nếu thiếu và tự build graph trong sandbox; không commit `graphify-out/`,
-không nhờ PC. Không kết nối repo vào dịch vụ hay repo upstream của Graphify Labs.
+Thread cloud (sandbox) không cài sẵn Graphify: wrapper tự cài nếu thiếu và tự build graph trong sandbox; không commit
+`graphify-out/`, không nhờ PC. Không kết nối repo vào dịch vụ hay repo upstream của Graphify Labs.
 
 Wrapper block query khi structural refresh fail, report semantic lag riêng. Rule
 chống stale và thứ tự tool ở [Workflow và tool](agent-rule-workflow-tools.md#graphify).
@@ -37,7 +36,8 @@ watcher hoặc chưa chắc save gần nhất đã được watcher xử lý.
 Chỉ clone hoặc approved repair:
 
 ```powershell
-pnpm tooling:bootstrap
+corepack enable
+node scripts/tooling/setup.mjs
 ```
 
 Inspect/repair official repository hook:
@@ -97,7 +97,7 @@ reproduce được zero-AST case.
 
 ## Khắc phục sự cố
 
-- Thiếu executable global: chạy `pnpm tooling:bootstrap`.
+- Thiếu executable: chạy `node scripts/tooling/setup.mjs` ở checkout chính.
 - Hook status không đầy đủ: chạy lại `-Action install`; wrapper scope
   safe-directory override của Git vào Graphify process.
 - Watcher idle: save supported code file và inspect dedicated terminal; filesystem

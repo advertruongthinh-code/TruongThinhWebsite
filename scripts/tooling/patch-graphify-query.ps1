@@ -1,11 +1,17 @@
 param(
-  [string]$Python
+  [string]$Python,
+  # Folder for the copy of the unpatched module; setup.mjs passes .tooling\backups of the checkout.
+  [string]$BackupRoot
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot "common.ps1")
+
+if (-not $BackupRoot) {
+  $BackupRoot = Join-Path (Get-ProjectRoot) ".tooling\backups"
+}
 
 if (-not $Python) {
   $Python = Join-Path (Get-GlobalToolingRoot) "python\Scripts\python.exe"
@@ -32,16 +38,16 @@ if ([regex]::Matches($source, $importPattern).Count -ne 1 -or [regex]::Matches($
   throw "Graphify query stamp source no longer matches the verified patch target: $modulePath"
 }
 
-$backupRoot = Join-Path (Get-GlobalToolingRoot) ("backups\graphify-query-stamp-" + (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ"))
-New-Item -ItemType Directory -Force -Path $backupRoot | Out-Null
-Copy-Item -LiteralPath $modulePath -Destination (Join-Path $backupRoot "cli.py")
+$backupDir = Join-Path $BackupRoot ("graphify-query-stamp-" + (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ"))
+New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+Copy-Item -LiteralPath $modulePath -Destination (Join-Path $backupDir "cli.py")
 
 $updated = [regex]::Replace($source, $importPattern, "")
 $updated = [regex]::Replace($updated, $callPattern, $directCall)
 [System.IO.File]::WriteAllText($modulePath, $updated, (New-Object System.Text.UTF8Encoding($false)))
 
 & $Python -m py_compile $modulePath
-if ($LASTEXITCODE -ne 0) { throw "Patched graphify.cli failed to compile; backup: $backupRoot" }
+if ($LASTEXITCODE -ne 0) { throw "Patched graphify.cli failed to compile; backup: $backupDir" }
 
 Write-Output "Graphify query stamp patched: $modulePath"
-Write-Output "Backup: $backupRoot"
+Write-Output "Backup: $backupDir"
