@@ -42,7 +42,7 @@
     "eslint": "10.16.0",
     "globals": "17.14.0",
     "playwright": "1.64.1",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "typescript": "7.0.2"
   },
   "dependencies": {
@@ -54,6 +54,6 @@
     "lazysizes": "5.3.2",
     "linkedom": "0.18.15",
     "locomotive-scroll": "4.1.4",
-    "swiper": "14.4.0"
+    "swiper": "14.5.0"
   }
 }
