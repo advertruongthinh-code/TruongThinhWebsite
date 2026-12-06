@@ -98,7 +98,7 @@ async function build(item) {
     await sized(size).avif({ quality: 55, effort: 6 }).toFile(`${name}.avif`);
   }
   const jxl = await buildJxl(sized, stem, width).then(() => true, (error) => {
-    // shortcut: a local run without cjxl skips JXL; an uploading run fails the item instead of publishing an incomplete set.
+    // shortcut: a local run without cjxl skips JXL (an uploading run fails the item instead of publishing an incomplete set), revisit when cjxl ships in the dev setup.
     if (error.code !== "ENOENT" || bucket) throw error;
     console.error("cjxl missing: JXL skipped");
     return false;

@@ -70,7 +70,7 @@
   if (!header || !routeVeil || !dialog || !openButton || !closeButton) return;
   // Small-size mark (brand.md Logo): the header and menu rebuild the 4 strips on the device-pixel grid so the bottom
   // lands on a pixel, and the stripe gap and strip period are whole pixels; the original mark has a 7.48-unit gap.
-  // ponytail: assumes the svg top edge sits on a whole pixel (true at DPR 1); a fractional DPR may be off by under 1 device pixel.
+  // ponytail: assumes the svg top edge sits on a whole pixel (true at DPR 1; a fractional DPR may be off by under 1 device pixel), revisit when a phone screenshot shows a seam in the mark.
   const brandLockups = [...document.querySelectorAll("[data-site-header] .brand-lockup, #site-menu .brand-lockup")];
   const brandMarkDeviceHeight = new WeakMap();
   const snapBrandMark = (svg) => {
