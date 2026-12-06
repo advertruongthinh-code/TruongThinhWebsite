@@ -219,15 +219,16 @@ test("tier line: missing or below the floor or the card's Plan level fails", () 
   assert.equal(cardLevel(null), 0);
 });
 
-test("card plan: needs a Plan heading with task-list steps and an approval line with a link", () => {
-  const good = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n- [x] B2\n\nPlan đã duyệt: https://claude.ai/code/project/x?thread=y\n";
+test("card plan: needs a Việc kỹ thuật heading with task-list steps and an approval line with a link", () => {
+  const good = "Mục tiêu: x\n\n## Việc kỹ thuật\n\n- [ ] B1\n- [x] B2\n\nPlan đã duyệt: https://claude.ai/code/project/x?thread=y\n";
   assert.deepEqual(planErrors(good), []);
-  assert.deepEqual(planErrors("### Plan\r\n* [X] B1\r\nPlan đã duyệt: https://claude.ai/x"), [], "CRLF bodies from the web editor");
-  assert.equal(planErrors("- [ ] B1\n## Plan\nPlan đã duyệt: https://x").length, 1, "step before the heading");
-  assert.equal(planErrors("## Plan\n- [ ] B1\nPlan đã duyệt: chờ").length, 1, "approval without link");
-  assert.equal(planErrors("## Planning\n- [ ] B1\nPlan đã duyệt: https://x").length, 1, "the heading is exactly Plan");
-  assert.equal(planErrors("## Plan\n\n## Ghi chú\n- [ ] note\nPlan đã duyệt: https://x").length, 1, "a step under a later heading is not a plan step");
-  assert.equal(planErrors("## Plan\n```\n- [ ] example\n```\nPlan đã duyệt: https://x").length, 1, "a step inside a code fence is not a plan step");
+  assert.deepEqual(planErrors("### Việc kỹ thuật\r\n* [X] B1\r\nPlan đã duyệt: https://claude.ai/x"), [], "CRLF bodies from the web editor");
+  assert.equal(planErrors("- [ ] B1\n## Việc kỹ thuật\nPlan đã duyệt: https://x").length, 1, "step before the heading");
+  assert.equal(planErrors("## Việc kỹ thuật\n- [ ] B1\nPlan đã duyệt: chờ").length, 1, "approval without link");
+  assert.equal(planErrors("## Việc kỹ thuật phụ\n- [ ] B1\nPlan đã duyệt: https://x").length, 1, "the heading is exactly Việc kỹ thuật");
+  assert.equal(planErrors("## Việc kỹ thuật\n\n## Ghi chú\n- [ ] note\nPlan đã duyệt: https://x").length, 1, "a step under a later heading is not a plan step");
+  assert.equal(planErrors("## Việc kỹ thuật\n```\n- [ ] example\n```\nPlan đã duyệt: https://x").length, 1, "a step inside a code fence is not a plan step");
+  assert.equal(planErrors("## Plan\n- [ ] B1\nPlan đã duyệt: https://x").length, 1, "the old heading name Plan is no longer accepted");
   assert.equal(planErrors("").length, 2);
   assert.equal(planErrors(null).length, 2);
   assert.equal(openSteps(good), 1);

@@ -35,7 +35,7 @@ async function runScript(t, script, env, routes) {
 }
 
 const now = () => new Date().toISOString();
-const PLAN = "## Plan\n- [ ] B1\nPlan đã duyệt: https://claude.ai/x";
+const PLAN = "## Việc kỹ thuật\n- [ ] B1\nPlan đã duyệt: https://claude.ai/x";
 
 test("card-report pages through issues, skips pull requests and issues closed as not planned or duplicate", async (t) => {
   const pulls = Array.from({ length: 99 }, (_, i) => ({ number: 100 + i, pull_request: {}, body: "" }));
