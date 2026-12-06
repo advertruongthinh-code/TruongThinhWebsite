@@ -1,13 +1,14 @@
 // Nightly CI card (ci-test-suites R13, owner 2026-11-22): a red nightly run opens one issue in the ops repository, or
 // comments on the one already open; a green run comments and closes it. The job summary always lists the red suites.
+// Runs from nightly-report.yml with CMS_CRON, the result of its cms-cron job, and reads the scheduled ci.yml run.
 // Without OPS_TOKEN it only writes the summary and exits 1 on red so the run still shows it.
 import { pathToFileURL } from "node:url";
 import { OPS_REPO } from "../docs/agents-rules.mjs";
 
-const { GITHUB_API_URL = "https://api.github.com", GITHUB_REPOSITORY, GITHUB_RUN_ID, GH_TOKEN, OPS_TOKEN, RESULT, GITHUB_STEP_SUMMARY } = process.env;
+const { GITHUB_API_URL = "https://api.github.com", GITHUB_REPOSITORY, GITHUB_RUN_ID, GH_TOKEN, OPS_TOKEN, CMS_CRON, GITHUB_STEP_SUMMARY } = process.env;
 export const TITLE = "Nightly CI đỏ";
 const LABEL = "nightly-ci";
-const NOT_SUITES = new Set(["select", "static-release", "deploy-demo", "nightly-card"]);
+const NOT_SUITES = new Set(["select", "static-release", "deploy-demo", "deploy-admin", "content-deploy", "nightly-card"]);
 
 // GitHub API call shared by the scripts that write ops cards (close-card.mjs).
 export const request = async (path, token, { method = "GET", body } = {}) => {
@@ -27,11 +28,25 @@ export const runLine = ({ date, failed, runUrl }) =>
 
 export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name)).map((job) => job.name).sort();
 
+// The nightly suites run on the PC from ci.yml's schedule (02:00); nightly-report.yml reads that run at 06:00 Vietnam time
+// (docs/operations/pc-ci.md). Green only when the scheduled run of the last 24 hours succeeded and cms-cron is green.
+export function nightlyStatus({ run, cmsCron, now = Date.now() }) {
+  if (!run || now - Date.parse(run.created_at) > 24 * 3600e3) return { red: true, note: "không có lượt nightly trong 24 giờ (PC tắt?)" };
+  if (run.status !== "completed") return { red: true, note: "nightly chưa xong (PC tắt?)" };
+  return { red: run.conclusion !== "success" || cmsCron !== "success", note: "" };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const runUrl = `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
-  const failed = redSuites((await request(`/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100`, GH_TOKEN)).jobs);
-  const red = RESULT !== "success";
-  const line = runLine({ date: new Date().toISOString().slice(0, 10), failed: red && !failed.length ? ["static-release"] : red ? failed : [], runUrl });
+  const repo = `/repos/${GITHUB_REPOSITORY}`;
+  const [run] = (await request(`${repo}/actions/workflows/ci.yml/runs?event=schedule&per_page=1`, GH_TOKEN)).workflow_runs;
+  const status = nightlyStatus({ run, cmsCron: CMS_CRON });
+  const runUrl = status.note ? `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` : run.html_url;
+  const suites = status.note ? [] : redSuites((await request(`${repo}/actions/runs/${run.id}/jobs?per_page=100`, GH_TOKEN)).jobs);
+  const failed = !status.red ? [] : [...suites, ...(CMS_CRON !== "success" ? ["cms-cron"] : [])];
+  const red = status.red;
+  const date = new Date().toISOString().slice(0, 10);
+  const line = status.note ? `${date}: ${status.note} - ${runUrl}`
+    : runLine({ date, failed: red ? (failed.length ? failed : ["static-release"]) : [], runUrl });
   if (GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(GITHUB_STEP_SUMMARY, `## Nightly CI\n\n${line}\n`);
   console.log(line);
   if (!OPS_TOKEN) {

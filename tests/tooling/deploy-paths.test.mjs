@@ -22,10 +22,15 @@ test("the push filter lists the site globs and leaves out package files", () => 
   }
 });
 
+// qa:static runs site.e2e.cjs and its harness in static mode: they check the build, they add no deployed byte, and they
+// change in about 140 commits a month. Left out like the lockfile so the hosted budget holds; the next site merge or the
+// weekly run picks their changes up (docs/operations/pc-ci.md "Deploy").
+const CHECK_ONLY = ["tests/site/harness.mjs", "tests/site/site.e2e.cjs"];
+
 test("every file in the import closure of the site build entry points matches a push filter glob", () => {
   const { files } = importClosure(ENTRIES);
   assert.ok(files.length > ENTRIES.length, "closure followed imports");
-  const missing = files.filter((file) => !siteChanged([file], globs));
+  const missing = files.filter((file) => !siteChanged([file], globs) && !CHECK_ONLY.includes(file));
   assert.deepEqual(missing, [], "add these to on.push.paths of deploy-demo.yml");
 });
 
@@ -48,7 +53,8 @@ test("importClosure follows relative imports, require and re-exports; builtins a
 });
 
 test("merge-gate's closure has only node: modules and relative files, so it can be pinned without node_modules", () => {
-  const { files, packages } = importClosure(["scripts/ci/merge-gate.mjs"]);
+  const { files, packages, unresolved } = importClosure(["scripts/ci/merge-gate.mjs"]);
   assert.deepEqual(packages, []);
+  assert.deepEqual(unresolved, []);
   assert.ok(files.includes("scripts/ci/owner-gate.mjs") && files.includes("scripts/ci/budget.mjs"), files.join(", "));
 });

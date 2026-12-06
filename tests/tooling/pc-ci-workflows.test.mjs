@@ -20,7 +20,8 @@ function workflow(name) {
     jobs[id] = {
       text: block,
       runsOn: block.match(/^ {4}runs-on: (.+)$/m)?.[1],
-      if: block.match(/^ {4}if: (.+)$/m)?.[1] ?? "",
+      // A folded `if: >-` joins its indented lines.
+      if: (block.match(/^ {4}if: >-?\n((?: {6}.*\n)+)/m)?.[1] ?? block.match(/^ {4}if: (.+)$/m)?.[1] ?? "").replace(/\s+/g, " ").trim(),
       needs: block.match(/^ {4}needs: (.+)$/m)?.[1] ?? "",
       uses: block.match(/^ {4}uses: (.+)$/m)?.[1],
     };
@@ -38,7 +39,7 @@ test("ci.yml: a CMS content run skips the suites and deploys staging through con
   const { jobs } = workflow("ci.yml");
   for (const id of ["select", "suite", "red-before", "evidence", "static-release"]) assert.match(jobs[id].if, /inputs\.content != true/, id);
   const content = jobs["content-deploy"];
-  assert.match(content.if, /^\$\{\{ inputs\.content == true \}\}$|^inputs\.content == true$/);
+  assert.match(content.if, /inputs\.content == true && github\.ref == 'refs\/heads\/main'/);
   assert.equal(content.needs, "");
   assert.equal(content.uses, "./.github/workflows/deploy-demo.yml");
   assert.match(content.text, /content: true/);
@@ -70,7 +71,7 @@ test("artifacts: evidence and failure files kept 3 days, timings 7, and a full a
 
 test("nightly-report.yml runs only on its schedule and holds the two nightly jobs", () => {
   const { on, jobs } = workflow("nightly-report.yml");
-  assert.match(on, /^ {2}schedule:\n {4}- cron: "0 23 \* \* \*"\n?$/);
+  assert.equal(on.trim(), 'schedule:\n    - cron: "0 23 * * *"');
   assert.deepEqual(Object.keys(jobs), ["cms-cron", "nightly-card"]);
   assert.equal(jobs["nightly-card"].needs, "cms-cron");
   assert.match(jobs["nightly-card"].if, /always\(\)/);

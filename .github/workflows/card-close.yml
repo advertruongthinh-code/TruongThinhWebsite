@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   close:
+    # Off once CI runs on the PC (repository variable CI_RUNNER set) until the cards move into this repo (design step 13).
+    if: vars.CI_RUNNER == ''
     # The write token lives in the environment `ops`, whose deployment branches are main only (issue-tracking.md "Label và quyền").
     environment: ops
     runs-on: ubuntu-latest

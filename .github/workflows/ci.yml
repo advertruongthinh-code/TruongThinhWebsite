@@ -37,7 +37,8 @@ concurrency:
 # Test suites per website part (docs/specs/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
 jobs:
   select:
-    runs-on: ubuntu-latest
+    if: inputs.content != true
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 5
     outputs:
       suites: ${{ steps.select.outputs.suites }}
@@ -53,9 +54,7 @@ jobs:
       - id: select
         env:
           FULL: ${{ github.event_name == 'schedule' || inputs.full == true }}
-          CONTENT: ${{ inputs.content == true }}
         run: |
-          if [ "$CONTENT" = true ]; then echo "suites=[]" >> "$GITHUB_OUTPUT"; exit 0; fi
           suites=$(node scripts/ci/suites.mjs --select --event "$GITHUB_EVENT_NAME" --base HEAD^1)
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all)
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
@@ -64,9 +63,9 @@ jobs:
 
   suite:
     needs: select
-    if: needs.select.outputs.suites != '[]'
+    if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && needs.select.outputs.suites != '[]' }}
     name: ${{ matrix.suite }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -99,16 +98,18 @@ jobs:
       # Per-command timings (spec R10) to pack jobs and rank flaky tests; upload even when green.
       - name: Upload timing
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: suite-timing-${{ matrix.suite }}
           path: .tmp/suite-timing.json
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7
 
       - name: Upload failure evidence
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: qa-failure-${{ matrix.suite }}
@@ -119,13 +120,13 @@ jobs:
             .tmp/
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
 
   # A ready PR that changes src/site/ and adds or changes browser tests must have one of them red on main's src/site/ (spec R13).
   red-before:
     needs: select
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.suites != '[]'
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.suites != '[]' }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 12
     steps:
       # HEAD^1 of the PR merge commit is main.
@@ -153,8 +154,8 @@ jobs:
   # `evidence-shots` holds the PNGs the agent and the owner look at.
   evidence:
     needs: select
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.site == 'true'
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.site == 'true' }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -172,6 +173,7 @@ jobs:
       - run: node scripts/ci/evidence-shots.mjs .tmp/evidence-shots
       - name: Upload evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: evidence-shots
@@ -180,13 +182,13 @@ jobs:
             static-server.log
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 3
 
   # ESLint errors on changed lines and new tsc errors block a PR (spec R14); old errors elsewhere wait for their cleanup card.
   # PR only: push to main and the nightly run skip it, so it never holds back deploy-demo or deploy-admin.
   lint-types:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 8
     steps:
       # Full history: both scripts diff against the merge base of HEAD^1 (main) and the PR merge commit.
@@ -209,8 +211,8 @@ jobs:
   static-release:
     name: ${{ github.event.pull_request.draft && 'static-release-draft' || 'static-release' }}
     needs: [select, suite, red-before, evidence, lint-types]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && inputs.content != true }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 5
     steps:
       - run: |
@@ -221,60 +223,30 @@ jobs:
           case "${{ needs.evidence.result }}" in success|skipped) ;; *) exit 1 ;; esac
           case "${{ needs.lint-types.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
-  # Nightly dead-Cron check of the CMS admin Worker (cms.md R6, owner 2026-11-23): red when its Cron heartbeat is stale.
-  cms-cron:
-    if: ${{ github.event_name == 'schedule' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 22
-      - run: node scripts/cms/check-cron.mjs
-        env:
-          CMS_ADMIN_ORIGIN: ${{ vars.CMS_ADMIN_ORIGIN }}
-          CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
-          CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
+  # A CMS content build (admin dispatch with content: true) deploys staging on GitHub's runner, whatever CI_RUNNER says:
+  # no suite runs, the deploy rebuilds the commit staging is running (docs/specs/cms-data.md R6, docs/operations/pc-ci.md).
+  content-deploy:
+    if: ${{ inputs.content == true && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/deploy-demo.yml
+    with:
+      content: true
+      target: staging
+    secrets: inherit
 
-  # A red nightly run opens or updates one issue in the ops repository, a green one closes it (spec ci-test-suites R13, owner 2026-11-22).
-  nightly-card:
-    needs: [static-release, cms-cron]
-    if: ${{ always() && github.event_name == 'schedule' }}
-    # The write token lives in the environment `ops`, whose deployment branches are main only: a branch that edits this
-    # workflow cannot read it (issue-tracking.md "Label và quyền").
-    environment: ops
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 22
-      - run: node scripts/ci/nightly-card.mjs
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
-          RESULT: ${{ needs.static-release.result == 'success' && needs.cms-cron.result == 'success' && 'success' || 'failure' }}
-
+  # Old deploy path, used while the repository variable CI_RUNNER is unset (docs/operations/pc-ci.md, phase A). With CI_RUNNER
+  # set, deploy-demo.yml and deploy-admin.yml trigger themselves on GitHub's runners; design step 9 removes these two jobs.
   # Deploy demo runs only on main (push or Automerge dispatch) when static-release, i.e. the fast suite, is green; the nightly run does not deploy.
   # Deploy only when the fast suite ran (code changed) and static-release is green. Without !cancelled() a skipped job anywhere
   # upstream (red-before always skips off a PR) skips the deploy too.
-  # A content run selects no suite but still deploys staging.
   deploy-demo:
     needs: [select, static-release]
-    if: ${{ !cancelled() && needs.static-release.result == 'success' && (needs.select.outputs.suites != '[]' || inputs.content == true) && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule' && inputs.full != true }}
+    if: ${{ !cancelled() && vars.CI_RUNNER == '' && needs.static-release.result == 'success' && needs.select.outputs.suites != '[]' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule' && inputs.full != true }}
     uses: ./.github/workflows/deploy-demo.yml
-    with:
-      content: ${{ inputs.content == true }}
     secrets: inherit
 
   # Admin Worker of the CMS; does not wait for deploy-demo, so a Worker fix still ships when the site deploy fails.
   deploy-admin:
     needs: [select, static-release]
-    if: ${{ !cancelled() && needs.static-release.result == 'success' && needs.select.outputs.suites != '[]' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule' && inputs.full != true && inputs.content != true }}
+    if: ${{ !cancelled() && vars.CI_RUNNER == '' && needs.static-release.result == 'success' && needs.select.outputs.suites != '[]' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'schedule' && inputs.full != true && inputs.content != true }}
     uses: ./.github/workflows/deploy-admin.yml
     secrets: inherit

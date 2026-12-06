@@ -1,7 +1,7 @@
 name: Release site
 
 # Manual production deploy of truongthinhads.vn from main, run only after the owner says "ok phát hành"
-# (docs/specs/static-release.md R11). Staging deploys itself through ci.yml.
+# (docs/specs/static-release.md R11). Staging deploys itself (deploy-demo.yml).
 on:
   workflow_dispatch:
 
@@ -9,7 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  # Once CI runs on the PC the check after a merge can still be running or waiting for the PC: release only a commit whose
+  # latest static-release run on main is green (docs/operations/pc-ci.md). Skipped runs (a CMS content build) do not count.
+  check-main:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      checks: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=static-release&per_page=100" \
+            --jq '[.check_runs[] | select(.conclusion != "skipped")] | sort_by(.id) | last | .conclusion // "none"')
+          echo "static-release on $GITHUB_SHA: $latest"
+          if [ "$latest" != success ]; then
+            echo "::error::CI trên main chưa xanh cho commit này; chờ PC chạy xong rồi chạy lại"
+            exit 1
+          fi
+
   release:
+    needs: check-main
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/deploy-demo.yml
     with:

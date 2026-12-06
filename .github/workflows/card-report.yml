@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  # Artifact storage, red runs on main and the budget issue (docs/operations/pc-ci.md "Ngân sách").
+  actions: read
+  issues: read
 
 jobs:
   card-report:

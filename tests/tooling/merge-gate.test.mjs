@@ -44,7 +44,12 @@ function fakeGitHub(options = {}) {
     }
     if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/pulls\/(\d+)$/))) return { status: 200, data: s.reread(s.pulls.find((pr) => pr.number === Number(m[1]))) };
     if (method === "PUT" && /^\/repos\/o\/r\/pulls\/\d+\/merge$/.test(p)) return { status: 200, data: { merged: true, sha: MERGED } };
-    if (method === "POST" && /^\/repos\/o\/r\/issues\/\d+\/labels$/.test(p)) return { status: 200, data: [] };
+    // Adding labels updates the PR like GitHub does: new labels, new updated_at, so the list ETag changes.
+    if (method === "POST" && (m = p.match(/^\/repos\/o\/r\/issues\/(\d+)\/labels$/))) {
+      s.pulls = s.pulls.map((pr) => (pr.number === Number(m[1]) ? { ...pr, labels: [...pr.labels, ...body.labels.map((name) => ({ name }))] } : pr));
+      s.etag = `"e${calls.length}"`;
+      return { status: 200, data: [] };
+    }
     if (method === "POST" && /^\/repos\/o\/r\/statuses\//.test(p)) return { status: 201, data: {} };
     if (method === "DELETE" && /^\/repos\/o\/r\/git\/refs\/heads\//.test(p)) return { status: 204, data: null };
     return { status: 404, data: { message: `not mocked ${method} ${path}` } };
@@ -107,9 +112,7 @@ test("hold, draft and a PR from a fork are never merged", async () => {
 });
 
 test("head moved between the read and the merge: not merged", async () => {
-  let reads = 0;
-  const reread = (pr) => (++reads > 0 ? { ...pr, head: { ...pr.head, sha: OTHER } } : pr);
-  const { merges } = await twoRounds({ reread });
+  const { merges } = await twoRounds({ reread: (pr) => ({ ...pr, head: { ...pr.head, sha: OTHER } }) });
   assert.equal(merges.length, 0);
 });
 
@@ -212,7 +215,7 @@ test("a 304 on the PR list reads no PR details, and a PR gated in round 1 still 
 
 test("green checks are not read again for the same head", async () => {
   const { gh } = await twoRounds();
-  assert.equal(gh.named("GET", /\/check-runs$/).length, 1);
+  assert.equal(gh.named("GET", /\/check-runs(\?|$)/).length, 1);
 });
 
 test("--dry-run on a public repo with empty CI_RUNNER still decides and writes nothing", async () => {
@@ -238,6 +241,8 @@ test("decide: the pure rule for one PR", () => {
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: {}, checks: green, roundStart: T1 }).action, "gate");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0, hold: false } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T1, hold: false } }, checks: green, roundStart: T1 }).action, "wait");
-  assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0, hold: true } }, checks: green, roundStart: T1 }).action, "wait");
+  // The live label decides: hold removed after review (AGENTS.md) lets a PR gated with hold merge.
+  assert.equal(decide({ pr: pull({ labels: [{ name: "hold" }] }), repo: "o/r", gated: { [key]: { at: T0, hold: false } }, checks: green, roundStart: T1 }).action, "wait");
+  assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0, hold: true } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(gateKey(pull()), `12:main:${HEAD}`);
 });
