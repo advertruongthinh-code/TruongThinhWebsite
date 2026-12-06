@@ -46,7 +46,8 @@ clone có sửa local thì dừng, không ghi đè.
 hay `.agents/` trong persona và tài liệu); `disable-model-invocation: true` cho 22 skill caveman, giữ cờ sẵn có của 8
 skill EGM; `i-have-adhd` tự gọi; `model`, `effort` của persona theo mức K1 trong `scripts/tooling/routes.json`;
 `npx -y modern-web-guidance@latest` thành CLI ghim trong `.tooling/node`; bỏ `hooks`, `mcpServers`, `lspServers` trong
-frontmatter (còn sót thì cài fail). Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Không cài: skill
+frontmatter (còn sót thì cài fail). Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail bắt buộc `ultra`; skill caveman
+chỉ chạy khi user gọi; `i-have-adhd` tự gọi. Không cài: skill
 `egm-in-chat` (chỉ Codex), lệnh `/ship` (trùng cổng phát hành của repo). Ngân sách nạp sẵn của Antigravity 20k token
 (byte frontmatter chia 4): vượt thì bớt skill theo `scripts/tooling/setup/budget.mjs`.
 
@@ -62,6 +63,25 @@ Graphify chạy qua `scripts/tooling/setup/graphify-mcp.mjs`: bật một watche
 PowerShell của Graphify (`common.ps1`) đọc đường dẫn ở `.tooling/current.json`. Sau mỗi lần cài Graphify,
 `patch-graphify-query.ps1` vá lại package. `setup.mjs` cũng chạy `pnpm install --frozen-lockfile`, cài Playwright browser
 vào `.tooling/browsers` và cài Git hook hiện có (`graphify-git-hooks.ps1`, `ponytail-git-hooks.ps1`).
+Watcher Graphify là monitoring tùy chọn; xem [graphify](graphify.md) và [scripts map](agent-rule-scripts.md). Sau khi chạy
+`setup.mjs` hoặc đổi persona, mở session mới để host nhận skill, MCP. Bản chép `~/.codex/tooling/bin/mcp.ps1` của
+`global-mcp.ps1` cũ là wrapper dùng chung với PrintWork: không xóa khi chưa grep lại `E:PrintWork` (cửa sổ T22).
+
+Modern Web Guidance (owner 2026-11-30) của nhóm Chrome: skill tự gọi đầu mọi việc HTML, CSS, JS phía client, tra hướng
+dẫn web hiện đại qua CLI ghim. Baseline target của site: Baseline Widely available (mặc định của skill); dùng tính năng
+mới hơn thì cần fallback và ghi trong spec sở hữu. Owner đặt mục tiêu khác thì ghi ở đây.
+
+Không cài, có lý do:
+
+- Mọi lifecycle hook upstream (mode của caveman, ponytail, i-have-adhd; hook Impeccable; graphify `hook-guard`;
+  agent-skills `sdd-cache`, `simplify-ignore`, `session-start`): rule global cấm.
+- CLI `@caveman-ai/cli` và MCP `caveman`, `caveman-browse`, `cavemem`: owner chốt 2026-10-31 chỉ giữ skill, PC và cloud
+  như nhau; `caveman-learn` vì vậy không chạy được phần `caveman mem`.
+- `caveman enable`/`caveman claude`: đổi `ANTHROPIC_BASE_URL` sang proxy local, làm hỏng session.
+- Statusline caveman/ponytail; `caveman-shrink` (cần upstream MCP cụ thể), `caveman-cloud` (cần login, đóng beta),
+  `caveman-delegate` (opt-in).
+- kie-models, kie-chat-agents đã bỏ khỏi bộ chuẩn (owner 2026-11-21): chỉ dùng kie.ai khi owner nêu tên ảnh.
+- Bước per-repo (`graphify claude install`, build graph, `caveman-init`): ghi file vào repo, chạy khi repo cần.
 
 `scripts/tooling/setup/backup.mjs` sao lưu cho cửa sổ xóa và cài lại (`create --paths <file> [--id]`, `verify <id>`,
 `restore <id>`): chép từng đường dẫn kèm cỡ, sha256, không mở file đăng nhập (`.credentials.json`, `auth.json`,
