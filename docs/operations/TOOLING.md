@@ -162,7 +162,7 @@ agent qua `additionalContext`. Thiếu `graphify-out/` hay `.serena/` thì khôn
 chuyển sang chặn (ops#9 PR3f). Lỗi khi ghi phiên chỉ bỏ lời nhắc, không chặn tool.
 
 Stop gate `scripts/tooling/stop-gate.mjs` (hook `Stop` trong `.claude/settings.json`; cloud dùng chung file này vì phiên
-chạy trong checkout của repo) đọc tin cuối của agent và bản ghi phiên: emoji, báo cáo trên
+chạy trong checkout của repo) đọc tin cuối của agent: emoji, báo cáo trên
 3200 ký tự (không tính emoji trong khối code trích). Cũng chỉ nhắc: owner thấy qua `systemMessage`, mỗi lần ghi
 `reminders.log`; không chạy khi `stop_hook_active` để tránh vòng lặp. Không hook hay check nào cưỡng chế review độc lập (owner 2026-12-07);
 rule chữ ở [vai kiểm tra](agent-rule-verification-roles.md).

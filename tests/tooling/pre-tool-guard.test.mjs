@@ -294,47 +294,28 @@ test("answers each host in its own format", () => {
 test("session markers: a source edit before Graphify and Serena gets a reminder, after both it does not", async () => {
   const { sessionNote, repoPath } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const root = "E:/repo";
-  const ctx = { root, exists: () => true, head: () => "abc" };
+  const ctx = { root, exists: () => true };
   const edit = { tool_name: "Edit", tool_input: { file_path: String.raw`e:\repo\src\site\a.js` } };
-  const state = {};
-  assert.match(sessionNote(edit, state, ctx), /Graphify.*Serena/);
-  assert.match(sessionNote(edit, state, { ...ctx, evidence: { graphify: true } }), /Serena/);
-  assert.doesNotMatch(sessionNote(edit, state, { ...ctx, evidence: { graphify: true } }), /Graphify/);
-  assert.equal(sessionNote(edit, state, { ...ctx, evidence: { graphify: true, serena: true } }), null);
-  assert.equal(state.sourceEdits, 4);
+  assert.match(sessionNote(edit, ctx), /Graphify.*Serena/);
+  assert.match(sessionNote(edit, { ...ctx, evidence: { graphify: true } }), /Serena/);
+  assert.doesNotMatch(sessionNote(edit, { ...ctx, evidence: { graphify: true } }), /Graphify/);
+  assert.equal(sessionNote(edit, { ...ctx, evidence: { graphify: true, serena: true } }), null);
   // A Serena edit tool is an edit, not a lookup.
-  const fresh = {};
-  assert.ok(sessionNote({ tool_name: "mcp__serena__replace_symbol_body", tool_input: { relative_path: "src/admin/b.js" } }, fresh, ctx));
-  assert.equal(fresh.serena, undefined);
+  assert.ok(sessionNote({ tool_name: "mcp__serena__replace_symbol_body", tool_input: { relative_path: "src/admin/b.js" } }, ctx));
   // Docs, tests and files outside the repository are not source.
   for (const file of ["e:/repo/docs/x.md", "e:/repo/tests/site/a.e2e.mjs", "C:/other/src/a.js", "e:/repo/src/site/assets/a.webp"]) {
-    assert.equal(sessionNote({ tool_name: "Write", tool_input: { file_path: file } }, {}, ctx), null, file);
+    assert.equal(sessionNote({ tool_name: "Write", tool_input: { file_path: file } }, ctx), null, file);
   }
   // Without graphify-out/ and .serena/ (cloud, fresh clone) there is nothing to remind.
-  assert.equal(sessionNote(edit, {}, { ...ctx, exists: () => false }), null);
+  assert.equal(sessionNote(edit, { ...ctx, exists: () => false }), null);
   assert.equal(repoPath("./src/a.js", root), "src/a.js");
   // Relative paths resolve against the payload cwd; drive-letter and directory case do not matter.
   assert.equal(repoPath("a.js", root, "E:/repo/src/site"), "src/site/a.js");
-  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/REPO/SRC/site/a.js" } }, {}, ctx));
+  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/REPO/SRC/site/a.js" } }, ctx));
 });
 
 test("Serena paths pass through the secret check", () => {
   assert.ok(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: ".env" } }));
-});
-
-test("session markers: a corrupt record is replaced, and read-only tools never touch it", async (t) => {
-  const { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  const { tmpdir } = await import("node:os");
-  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
-  assert.equal(run({ session_id: "s2", tool_name: "Read", tool_input: { file_path: join(root, "a.txt") } }).status, 0);
-  assert.equal(existsSync(join(root, ".tmp")), false, "Read writes nothing");
-  mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
-  writeFileSync(join(root, ".tmp", "hooks", "s2.json"), "null");
-  run({ session_id: "s2", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
-  assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { sourceEdits: 1 });
 });
 
 test("session markers: the hook answers with a reminder in JSON and never blocks", async (t) => {
@@ -389,16 +370,6 @@ test("Antigravity: the hook command starts from .agents/ and the file tools are 
     assert.equal(JSON.parse(result.stdout).decision, "deny", name);
   }
   assert.equal(JSON.parse(run("read_file", { Path: "C:\\repo\\.env.example" }).stdout).decision, "allow");
-});
-
-// Owner 2026-12-07 (ops#73): a reviewer call is not recorded; only source edits are counted.
-test("session markers: a reviewer call leaves the record alone", async () => {
-  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
-  const state = {};
-  const ctx = { root: "/r", exists: () => false };
-  sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "code-reviewer" } }, state, ctx);
-  assert.deepEqual(state, { sourceEdits: 1 });
 });
 
 // cloud-setup.sh copies the guard alone into the user settings: on its own it must still block secret reads.

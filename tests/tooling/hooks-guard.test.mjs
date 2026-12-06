@@ -134,17 +134,15 @@ test("tool names of MCP servers loaded through a plugin read as the plain server
 // Lookups are recorded in one place, the evidence of PostToolUse (owner 2026-12-07, Q4 on ops#58).
 test("the edit reminder reads the evidence record, counts plugin Serena edits and serena_repl as edits and a worktree file as source", async () => {
   const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
-  const ctx = { root: "E:/repo", exists: () => true, head: () => "abc" };
+  const ctx = { root: "E:/repo", exists: () => true };
   const edit = { tool_name: "Edit", tool_input: { file_path: "E:/repo/src/site/a.js" } };
-  assert.match(sessionNote(edit, {}, ctx) ?? "", /Graphify.*Serena/);
-  assert.equal(sessionNote(edit, {}, { ...ctx, evidence: { graphify: true, serena: true } }), null);
-  assert.equal(sessionNote({ tool_name: "mcp__serena__find_symbol", tool_input: {} }, {}, ctx), null, "a lookup records nothing here");
-  assert.ok(sessionNote({ tool_name: "mcp__plugin_x_serena__replace_content", tool_input: { relative_path: "src/site/a.js" } }, {}, ctx));
-  assert.ok(sessionNote({ tool_name: "mcp__serena__serena_repl", tool_input: { relative_path: "src/site/a.js" } }, {}, ctx));
+  assert.match(sessionNote(edit, ctx) ?? "", /Graphify.*Serena/);
+  assert.equal(sessionNote(edit, { ...ctx, evidence: { graphify: true, serena: true } }), null);
+  assert.equal(sessionNote({ tool_name: "mcp__serena__find_symbol", tool_input: {} }, ctx), null, "a lookup records nothing here");
+  assert.ok(sessionNote({ tool_name: "mcp__plugin_x_serena__replace_content", tool_input: { relative_path: "src/site/a.js" } }, ctx));
+  assert.ok(sessionNote({ tool_name: "mcp__serena__serena_repl", tool_input: { relative_path: "src/site/a.js" } }, ctx));
   // ops#34: an edit inside a worktree of the main checkout is source of that worktree.
-  const wt = {};
-  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/repo/.claude/worktrees/w/src/site/a.js" } }, wt, ctx));
-  assert.equal(wt.sourceEdits, 1);
+  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/repo/.claude/worktrees/w/src/site/a.js" } }, ctx));
 });
 
 /** @param {object} input @param {object} [extra] */

@@ -30,11 +30,6 @@ test("an unclosed fence runs to the end", () => {
   assert.deepEqual(fences("~~~\na\n~~~\n```\nb\nc\n```"), [{ start: 0, end: 2 }, { start: 3, end: 6 }]);
 });
 
-// Owner 2026-12-07 (ops#73): no hook enforces an independent review; the rule stays in writing.
-test("source edits without a review get no reminder", () => {
-  assert.deepEqual(stopNotes("ok", { sourceEdits: 2 }), []);
-});
-
 test("check marks inside quoted output are not emoji; nested fences close on their own marker", () => {
   assert.deepEqual(stopNotes(`Kết quả:\n\`\`\`\n${CHECK} test a\n\`\`\``), []);
   assert.match(stopNotes(`Xong ${CHECK}`)[0], /emoji/, "the same mark in prose still counts");
@@ -46,7 +41,6 @@ test("the hook warns through systemMessage, logs, and stays silent while a stop 
   const root = mkdtempSync(join(tmpdir(), "tt-stop-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
-  writeFileSync(join(root, ".tmp", "hooks", "s1.json"), JSON.stringify({ sourceEdits: 1 }));
   const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/stop-gate.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
   const warned = run({ session_id: "s1", last_assistant_message: "Xong \u{2705}" });
   assert.equal(warned.status, 0);
