@@ -97,7 +97,7 @@ export function heredocAt(text, i) {
 
 // Commands that run the text handed to them: a quoted word after one of these is read as a command line of its own.
 const RUNNERS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'pwsh', 'powershell', 'cmd', 'ssh', 'eval', 'sudo', 'doas', 'su', 'env',
-  'xargs', 'wsl', 'nohup', 'exec', 'command', 'nice', 'timeout', 'time', 'watch', 'start', 'runas']);
+  'xargs', 'wsl', 'nohup', 'exec', 'command', 'nice', 'timeout', 'time', 'watch', 'start', 'runas', 'iex', 'invoke-expression']);
 const baseName = (word) => String(word).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '');
 const isRunner = (word) => RUNNERS.has(baseName(word));
 
@@ -147,7 +147,8 @@ function commandSegments(command) {
     } else if (WORD_BREAK.has(ch)) {
       const body = ch === '<' && !skip ? heredocAt(command, i) : null;
       endWord();
-      if (body && !words.some(isRunner)) skip = body;
+      // A runner before << or later on the opening line (cat <<EOF | bash) takes the body as commands.
+      if (body && !words.some(isRunner) && !command.slice(i, body.start).split(/[\s|;&()]+/).some(isRunner)) skip = body;
     } else {
       add(ch);
     }

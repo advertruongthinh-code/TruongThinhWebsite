@@ -19,7 +19,8 @@ function newText(input) {
 // The text without fenced blocks, quote lines, inline code and double-quoted spans (straight or curly quotes).
 function unquoted(text) {
   const lines = text.split(/\r?\n/);
-  for (const { start, end } of fences(text)) lines.fill('', start, end + 1);
+  // Closed blocks only: an unclosed fence runs to the end and would exempt everything after it.
+  for (const { start, end } of fences(text)) if (end < lines.length) lines.fill('', start, end + 1);
   return lines.filter((line) => !/^\s*>/.test(line)).join('\n')
     .replace(/`[^`\n]*`/g, '').replace(/"[^"\n]*"/g, '').replace(/“[^”\n]*”/g, '');
 }

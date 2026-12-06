@@ -29,7 +29,7 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file t
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 
-Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=value`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`, `--no-veri`) và lệnh lồng trong `bash -c '...'` không che được. Chữ trong ngoặc chỉ được đọc như lệnh khi đứng sau một trình chạy lệnh (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, `ssh`, `eval`, `sudo`, `env`, `xargs`, `wsl` và tương tự); thân heredoc là chữ, trừ khi trình chạy lệnh nhận nó; `push --dry-run`, `push -n` không phải push.
+Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=value`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`, `--no-veri`) và lệnh lồng trong `bash -c '...'` không che được. Chữ trong ngoặc chỉ được đọc như lệnh khi đứng sau một trình chạy lệnh (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, `ssh`, `eval`, `iex`, `Invoke-Expression`, `sudo`, `env`, `xargs`, `wsl` và tương tự); thân heredoc là chữ, trừ khi trình chạy lệnh nhận nó (kể cả qua `| bash` trên dòng mở); `node -e`, `python -c` chưa được đọc; `push --dry-run`, `push -n` không phải push.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |

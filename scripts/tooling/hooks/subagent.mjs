@@ -34,7 +34,7 @@ export function subagentVerdict(input, { routes, owner = '' }) {
   const route = role?.[`K${declared[2]}`];
   if (!route) return block('unknownRole', `${declared[1]} K${declared[2]}`);
   const persona = Object.values(routes.roles).some((r) => r.persona === type);
-  if (persona && role.persona !== type) return block('personaRole', ` is not `);
+  if (persona && role.persona !== type) return block('personaRole', `${type} is not ${declared[1]}`);
   const { model, effort } = input;
   if (!model && !effort && persona) return null;
   if (!model || !effort) return block('missing');
