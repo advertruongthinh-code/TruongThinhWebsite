@@ -1,7 +1,7 @@
 ---
 title: Design System và Impeccable
 status: live
-updated: 2026-11-10
+updated: 2026-12-06
 source:
   - scripts/docs/build-design-system.mjs
   - scripts/docs/capture-design-system.mjs
@@ -61,14 +61,12 @@ component hoặc section khác.
 
 1. Không chứa: hướng dẫn publish, lệnh build, ghi chú file nào sinh từ đâu, bảng số đo theo độ rộng màn hình
    (số đo nằm ở README component). Quy trình nằm trong spec này.
-2. Tối đa 150 dòng.
-3. Section `*.md` khác không lặp nội dung README hoặc lặp nhau; trùng thì giữ một chỗ, chỗ còn lại link.
+2. Section `*.md` khác không lặp nội dung README hoặc lặp nhau; trùng thì giữ một chỗ, chỗ còn lại link.
 
 ```gherkin
 Given owner mở mục Overview trên claude.ai
 When đọc README
 Then không có lệnh, đường dẫn script hay hướng dẫn publish
-And README dài tối đa 150 dòng
 ```
 
 ### R3. Preview component đứng yên, đúng hình
@@ -196,7 +194,7 @@ Then check design-system sync fail và nêu README cần cập nhật
 | R | Cách kiểm |
 | --- | --- |
 | R1 | `pnpm qa:docs` (design-drift, type token, link) |
-| R2 | `wc -l design-system/README.md`; review PR |
+| R2 | Review PR |
 | R3 | `node scripts/docs/build-design-system.mjs --check`; render preview local ở 1440px; owner mở Components |
 | R4 | `node scripts/docs/build-design-md.mjs --check`; `impeccable context`, `impeccable doctor` |
 | R5 | Đọc lại artifact bằng công cụ Artifact sau publish |

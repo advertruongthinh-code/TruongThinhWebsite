@@ -1,4 +1,4 @@
-// Docs gate (docs/specs/docs-system.md R4): links, line budget, spec ownership and code-spec sync.
+// Docs gate (docs/specs/docs-system.md R4): links, byte budget, spec ownership and code-spec sync.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
@@ -62,16 +62,7 @@ for (const file of files) {
   });
 }
 
-// Line limits (docs/specs/docs-system.md R4, R9). Specs have none (owner 2026-12-06).
-const BUDGET = { 'docs/index.md': 80 };
-for (const file of files) {
-  const max = BUDGET[file];
-  // Do not count the empty string after the file's final newline.
-  const lines = max && readFileSync(file, 'utf8').replace(/\n$/, '').split('\n').length;
-  if (lines > max) errors.push(`${file}: ${lines} lines, over the ${max} limit`);
-}
-
-// Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9).
+// Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 15000],
   [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
