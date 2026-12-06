@@ -5,11 +5,15 @@ updated: 2026-12-06
 source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/agents-rules.mjs
+  - scripts/docs/issue-pr-rules.mjs
+  - scripts/tooling/issue-pr-guard.mjs
+  - scripts/tooling/card-tick.mjs
   - .github/pull_request_template.md
   - .github/workflows/docs.yml
 tests:
   - scripts/docs/check-docs.mjs
   - tests/tooling/docs-malformed-link.test.mjs
+  - tests/tooling/issue-pr-rules.test.mjs
   - tests/tooling/docs-sync-local.test.mjs
   - tests/tooling/agents-rules.test.mjs
   - tests/tooling/docs-budget.test.mjs
@@ -202,7 +206,7 @@ nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ):
+các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ); cùng hook gọi `scripts/tooling/issue-pr-guard.mjs` (HK13 cho `gh issue create|edit`, HK14 cho `gh pr create|edit`, [rule hook](../operations/hooks.md)) để bắt thân issue và PR sai trước khi tạo:
 
 | Check | Fail khi |
 | --- | --- |
@@ -221,6 +225,10 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/specs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ không tính), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
 | card claim | Có secret `OPS_TOKEN_READ`: issue mở mà thiếu label `status:in-progress`, hoặc thân issue thiếu dòng `Agent:`. Thiếu secret hoặc đọc issue lỗi: chỉ cảnh báo |
 | tier line | PR chạm `src/site`, `src/search`, CMS, task dài, hoặc card có label `tier:` từ 1, mà không có dòng `Kiểm độc lập: tầng N`; hoặc N thấp hơn tầng sàn của diff hay label `tier:` (owner 2026-11-23) |
+| pr title | Chạy trên PR: tiêu đề không có dạng `type(scope): mô tả` với type thuộc feat, fix, docs, chore, test, refactor, ci, perf (owner 2026-12-06, theo PrintWork); PR của bot (`[bot]`) được miễn |
+| pr body | Chạy trên PR: thân thiếu heading `Đã làm`, `Còn mở cần kiểm` hoặc `Kiểm`, hoặc một mục rỗng (chỉ có chú thích HTML); không có gì để nói thì ghi "Không có"; PR của bot được miễn |
+| closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` ( `Card close` mới đóng card khi hết ô chưa tick) |
+| issue body | Hook HK13 và `qa:docs` dùng cùng hàm trong `scripts/docs/issue-pr-rules.mjs` (`card-tick.mjs` dùng chung danh sách 5 ô): issue tạo với số label `type:*` khác một; từ tier 2 hoặc `type:plan` thiếu mục `Tiến độ` đúng 5 ô theo thứ tự (`Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`) hoặc mục `Plan` có ô tick; task tier 2-3 thiếu `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm` |
 | card plan | Tầng từ 2: card thiếu heading `Plan` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
 
 `OWNER_REVIEW` cùng file là danh sách đường dẫn PR cần owner duyệt; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
@@ -240,7 +248,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | --- | --- |
 | R1, R8 | `pnpm qa:docs` (links) và liệt kê thư mục |
 | R2, R4, R9 | `pnpm qa:docs` (ownership, sync, budget) |
-| R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs` |
+| R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs`, `tests/tooling/issue-pr-rules.test.mjs` |
 | R3 | Agent đối chiếu từng requirement với source và test khi review PR |
 | R5-R7 | Xem [Design System và Impeccable](design-system.md#kiểm-tra) |
 | R10 | Owner xem Issues repo ops |
