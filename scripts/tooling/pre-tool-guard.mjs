@@ -428,11 +428,13 @@ function ghHit(args, at) {
     });
     const path = (re) => paths.some((p) => re.test(p));
     // Merging without a PR, or moving main or the default branch another way (design ops#63, "Bảo vệ main" 4): main's ref,
-    // a new ref named main, a file written on the default branch, a branch renamed to main, a new default branch.
+    // a new ref named main, a file written on the default branch, a branch renamed to or from main, a new default branch.
     if (path(/(^|\/)(pulls\/[^/]+\/merge|merges)$/)) return 'merge';
     if (path(/(^|\/)git\/refs\/heads\/main$/) || (path(/(^|\/)git\/refs$/) && (fromFile || field(/^ref=refs\/heads\/main$/)))) return 'pushMain';
-    if (path(/(^|\/)contents\/./) && (fromFile || !field(/^branch=(?!(refs\/heads\/)?main$)./))) return 'pushMain';
-    if (path(/(^|\/)branches\/[^/]+\/rename$/) && (fromFile || field(/^new_name=main$/))) return 'pushMain';
+    // gh keeps the last value of a repeated field.
+    const branch = fields.filter((f) => f.startsWith('branch=')).at(-1) ?? '';
+    if (path(/(^|\/)contents\/./) && (fromFile || !/^branch=(?!(refs\/heads\/)?main$)./.test(branch))) return 'pushMain';
+    if (path(/(^|\/)branches\/main\/rename$/) || (path(/(^|\/)branches\/[^/]+\/rename$/) && (fromFile || field(/^new_name=main$/)))) return 'pushMain';
     const repoRoot = path(/^\/?repos\/[^/]+\/[^/]+\/?$/);
     if (repoRoot && field(/^default_branch=/)) return 'pushMain';
     if (repoRoot && (fromFile || field(/^(visibility|private)=/))) return 'visibility';
