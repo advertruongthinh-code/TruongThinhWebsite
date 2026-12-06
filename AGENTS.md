@@ -55,7 +55,7 @@ Cây thư mục ở [`README.md`](README.md#cây-thư-mục-và-trạng-thái). 
 ## PR và gộp
 
 - Trước push: `qa:docs`, ESLint dòng đổi, `ponytail-review` ultra (cắt được trên 20 dòng thì sửa, không đồng ý thì hỏi owner); `git push` chờ 600.000 ms (HK7).
-- Việc mức Vừa, Nặng (mọi thay đổi trừ Markdown không phải hợp đồng) xong có review độc lập và kiểm độc lập theo [vai kiểm tra](docs/operations/agent-rule-verification-roles.md), PR ghi `Review: pass <SHA> <link comment review>`; không hook hay check máy nào cưỡng chế (owner 2026-12-07).
+- Việc Vừa, Nặng (trừ Markdown không phải hợp đồng) có review và kiểm độc lập ([vai](docs/operations/agent-rule-verification-roles.md)), PR ghi `Review: pass <SHA> <link>`; không hook cưỡng chế (owner 2026-12-07).
 - Không tự gộp PR (`gh pr merge`, `gh api`, bật auto-merge), không push `main` (HK3). PR thuộc `OWNER_REVIEW`: máy gắn `hold`, agent gỡ khi review tầng 3 độc lập pass trên SHA đầu nhánh (`Review: pass <SHA> <link>`, owner 2026-12-07); Automerge gộp khi CI xanh.
 - Branch, conflict, draft, tài nguyên chung, SSoT: [nhánh, PR, tài nguyên chung](docs/operations/agent-rule-branch-pr.md).
 
