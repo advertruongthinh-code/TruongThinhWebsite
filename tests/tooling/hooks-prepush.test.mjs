@@ -2,10 +2,10 @@
 // ponytail-review on the branch's own diff, blocking past 20 lines; missing or broken steps warn and pass.
 import { gitRepo } from "./git-fixture.mjs";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { classify, prePush } from "../../scripts/tooling/hooks/pre-push.mjs";
 import { installGitHooks, MARKER } from "../../scripts/tooling/hooks/install.mjs";
@@ -34,7 +34,7 @@ function fixture(t) {
     // The prompt comes on stdin: a multi-line argument does not survive a Windows shell (pre-commit review).
     'const prompt = readFileSync(0, "utf8");',
     'const patch = /in the file (.+?);/.exec(prompt)[1];',
-    'appendFileSync(process.env.FAKE_CALLS, process.argv.slice(2).join(" ") + "\\n" + readFileSync(patch, "utf8") + "\\n=====\\n");',
+    'appendFileSync(process.env.FAKE_CALLS, process.argv.slice(2).join(" ") + "\\nPATCH " + patch + "\\n" + readFileSync(patch, "utf8") + "\\n=====\\n");',
     'process.stdout.write(process.env.FAKE_REVIEW ?? "Lean already. Ship.");',
     'process.exit(Number(process.env.FAKE_EXIT ?? 0));',
   ].join("\n"));
@@ -55,7 +55,7 @@ test("a first push reviews the branch from the merge-base; over 20 lines blocks,
   assert.match(blocked.out.join("\n"), /^Blocked HK7 pre-push: ponytail-review can cut more than 20 lines/m);
   assert.match(f.called(), /src\/site\/a\.js/);
   // The nested review keeps its limits: read-only tools, no MCP, no .env, no permission prompts.
-  assert.match(f.called(), /--tools Read,Grep,Glob,Skill --disallowedTools mcp__\* Read\(\*\*\/\.env\*\) --permission-mode dontAsk/);
+  assert.match(f.called(), /--tools Read,Grep,Glob,Skill --disallowedTools mcp__\* Read\(\*\*\/\.env\*\) --permission-mode dontAsk --strict-mcp-config/);
   assert.equal(f.push(head, ZERO, { FAKE_REVIEW: "net: -20 lines possible." }).code, 0);
   // Steps missing in this repository (no qa:docs script, no lint-changed.mjs) warn and pass.
   assert.match(blocked.out.join("\n"), /Warning HK7 pre-push: a step could not run: qa:docs/);
@@ -81,15 +81,15 @@ test("after merging main, main's code is not reviewed; a Markdown-only push call
   assert.deepEqual(prePush({ cwd: f.dir, input: `refs/heads/feature ${ZERO} refs/heads/feature ${head}\n`, env: f.env() }), { code: 0, out: [] }, "a deletion");
 });
 
-test("missing claude or skill, a failing or unreadable review warn and pass, and are logged for HK6", (t) => {
+test("missing claude or skill warn and pass; a failing or unreadable review blocks (security M2); all are logged for HK6", (t) => {
   const f = fixture(t);
   const head = f.commit("src/site/a.js", "a\n");
   const log = () => readFileSync(join(f.dir, ".tmp", "hooks", "ponytail-prepush.log"), "utf8").trim().split("\n").at(-1);
   const broken = f.push(head, ZERO, { FAKE_REVIEW: "no verdict here" });
-  assert.equal(broken.code, 0);
-  assert.match(broken.out.join("\n"), /Warning HK7 pre-push: ponytail-review did not finish/);
+  assert.equal(broken.code, 1);
+  assert.match(broken.out.join("\n"), /Blocked HK7 pre-push: ponytail-review did not finish/);
   assert.match(log(), /\tbroken\t/);
-  assert.equal(f.push(head, ZERO, { FAKE_EXIT: "1" }).code, 0);
+  assert.equal(f.push(head, ZERO, { FAKE_EXIT: "1" }).code, 1);
   const empty = join(f.dir, "empty-path");
   mkdirSync(empty);
   const noClaude = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n`, env: { ...process.env, PREPUSH_CLAUDE: "", PATH: empty, Path: empty } });
@@ -153,4 +153,53 @@ test("the installed hook runs the branch's pre-push.mjs and passes with a warnin
   const ran = spawnSync("sh", [hook, "origin", "url"], { cwd: f.dir, input: "", encoding: "utf8" });
   assert.equal(ran.status, 1);
   assert.match(ran.stderr, /ran origin url/);
+});
+
+// Review of PR #1253 (2026-12-07): the stand-in claude only under node --test, the patch inside the pushing worktree
+// (code review M4), the base from the remote's main (security M2).
+test("the stand-in claude counts only under node --test", (t) => {
+  const f = fixture(t);
+  const head = f.commit("src/site/a.js", "a\n");
+  const empty = join(f.dir, "empty-path");
+  mkdirSync(empty);
+  const result = f.push(head, ZERO, { NODE_TEST_CONTEXT: "", PATH: empty, Path: empty, FAKE_REVIEW: "net: -40 lines possible." });
+  assert.equal(result.code, 0);
+  assert.match(result.out.join("\n"), /claude command is not on PATH/);
+  assert.equal(f.called(), "", "the stand-in did not run");
+});
+
+test("a push from a worktree writes the diff inside that worktree, where the nested review can read it", (t) => {
+  const f = fixture(t);
+  const wt = join(mkdtempSync(join(tmpdir(), "tt-prepush-wt-")), "wt");
+  t.after(() => rmSync(dirname(wt), { recursive: true, force: true }));
+  f.run("worktree", "add", "-q", "-b", "feature2", wt);
+  mkdirSync(join(wt, "src", "site"), { recursive: true });
+  writeFileSync(join(wt, "src", "site", "w.js"), "w\n");
+  const git = (/** @type {string[]} */ ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", `core.hooksPath=${join(wt, "no-hooks")}`, ...args], { cwd: wt, encoding: "utf8" }).trim();
+  git("add", "-A");
+  git("commit", "-q", "-m", "w");
+  const head = git("rev-parse", "HEAD");
+  assert.equal(prePush({ cwd: wt, input: `refs/heads/feature2 ${head} refs/heads/feature2 ${ZERO}\n`, env: f.env() }).code, 0);
+  const patch = /^PATCH (.+)$/m.exec(f.called())?.[1] ?? "";
+  assert.ok(patch.replace(/\\/g, "/").toLowerCase().startsWith(wt.replace(/\\/g, "/").toLowerCase()), patch);
+});
+
+test("the review base is the remote's main, even when the local origin/main is stale", (t) => {
+  const f = fixture(t);
+  const remote = join(mkdtempSync(join(tmpdir(), "tt-prepush-remote-")), "remote.git");
+  t.after(() => rmSync(dirname(remote), { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q", "--bare", remote]);
+  f.run("remote", "add", "origin", remote);
+  f.run("push", "-q", "origin", "main");
+  const stale = f.run("rev-parse", "main");
+  f.run("switch", "-q", "main");
+  f.commit("src/site/from-main.js", "m\n");
+  f.run("push", "-q", "origin", "main");
+  f.run("update-ref", "refs/remotes/origin/main", stale);
+  f.run("switch", "-q", "feature");
+  f.run("merge", "-q", "--no-edit", "main");
+  const head = f.commit("src/site/b.js", "b\n");
+  assert.equal(f.push(head, ZERO).code, 0);
+  assert.match(f.called(), /src\/site\/b\.js/);
+  assert.doesNotMatch(f.called(), /from-main/);
 });

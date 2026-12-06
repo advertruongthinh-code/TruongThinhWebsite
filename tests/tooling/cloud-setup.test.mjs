@@ -165,6 +165,22 @@ test("a user hook outside any repository finds the clone under /home/user", (t) 
   assert.match(blocked.stderr, /blocked/);
 });
 
+// The hooks under scripts/tooling/hooks/ are found the same way (PR #1253 review).
+test("a user hook outside any repository finds a hooks/ script of the clone under /home/user", (t) => {
+  const box = sandbox(t);
+  const clone = fakeClone(box, "site", { setup: false });
+  mkdirSync(join(clone, "scripts", "tooling", "hooks"));
+  writeFileSync(join(clone, "scripts", "tooling", "hooks", "session-start.mjs"), 'process.stderr.write("started"); process.exit(2);');
+  assert.equal(runSetup(box).status, 0);
+  const outside = join(box.base, "outside");
+  mkdirSync(outside);
+  const ran = spawnChecked(box, ["-c", commandOf(box, "SessionStart")], { env: { ...box.env, CLAUDE_PROJECT_DIR: "" }, input: "{}", cwd: outside });
+  assert.equal(ran.status, 2, ran.stdout);
+  assert.match(ran.stderr, /started/);
+  // SessionStart keeps its longer timeout for the GitHub overview.
+  assert.equal(settingsOf(box).hooks.SessionStart[0].hooks[0].timeout, 30);
+});
+
 test("a user hook whose script is missing lets the call through and tells the session on stdout", (t) => {
   const box = sandbox(t);
   assert.equal(runSetup(box).status, 0);
