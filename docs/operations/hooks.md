@@ -220,6 +220,10 @@ Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lu�
 - `scripts/tooling/hooks/pre-push.mjs` của worktree đang push sửa được, nên nhánh có thể tự đổi hook của nó; CI chạy lại `qa:docs`, ESLint.
 - HK11 chỉ nhận phủ định `đừng`, `không`, `chưa`, `chẳng` ngay trước "dùng ultracode"; cách nói phủ định khác vẫn mở cổng.
 - Ký tự thoát của shell (`don\'t`, dấu huyền PowerShell) có thể làm lệch cách tách từ (security L1); để card sau.
+- Biến môi trường đặt bằng PowerShell qua `[Environment]::SetEnvironmentVariable('GIT_CONFIG_...')` hoặc `Set-Item Env:GIT_CONFIG_...` không bị chặn; chỉ `NAME=`, `export` và `$env:NAME =` bị chặn.
+- Một trình chạy lệnh nằm trong chữ ngoặc của cùng lệnh (`--title "time the env check"`, `-m "add source map"`) làm thân heredoc bị đọc như lệnh, nên có thể chặn nhầm.
+- `cp -at <dir>`, `cp -t<dir>` (cờ `-t` gộp hoặc dính giá trị) không được nhận là đích.
+- `HOME=` xuất hiện như tham số (`grep HOME=x file`) bị chặn nhầm.
 
 ## Bẫy đã vấp ở PrintWork
 
