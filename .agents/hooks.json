@@ -2,7 +2,7 @@
   "truongthinh-secret-guard": {
     "PreToolUse": [
       {
-        "matcher": "run_command|read_file|write_file|edit_file",
+        "matcher": "run_command|read_file|write_file|edit_file|call_mcp_tool|mcp_.*|list_resources|read_resource|invoke_subagent|define_subagent|generate_image",
         "hooks": [{ "type": "command", "command": "node ../scripts/tooling/pre-tool-guard.mjs", "timeout": 10 }]
       }
     ]
