@@ -107,9 +107,15 @@ function restoreDrafts(wt, archived) {
 
 const listShort = (entries) => (entries.length > 5 ? `${entries.slice(0, 5).join(', ')} (+${entries.length - 5} more)` : entries.join(', '));
 
-// Decides and (unless dryRun) removes. Returns { results, error }; each result is
-// { path, branch, action: 'removed' | 'would-remove' | 'kept', reason, notes }. `git` and `gh` are injectable for tests.
-export function cleanWorktrees({ cwd = process.cwd(), dryRun = false, gh = realGh, git: run = runGit, now = Date.now(), sessionDirs } = {}) {
+/** @typedef {{ cwd?: string, dryRun?: boolean, gh?: (args: string[], cwd: string, timeout?: number) => string, git?: (cwd: string, args: string[], timeout?: number) => string, now?: number, sessionDirs?: string[] }} CleanOptions */
+
+/**
+ * Decides and (unless dryRun) removes. Returns { results, error }; each result is
+ * { path, branch, action: 'removed' | 'would-remove' | 'kept', reason, notes }. `git` and `gh` are injectable for tests.
+ * @param {CleanOptions} [options]
+ */
+export function cleanWorktrees(options = {}) {
+  const { cwd = process.cwd(), dryRun = false, gh = realGh, git: run = runGit, now = Date.now(), sessionDirs } = options;
   const started = Date.now();
   const found = mainCheckout(cwd);
   if (!found) return { results: [], error: 'not inside a Git repository' };
@@ -209,7 +215,12 @@ export function formatReport({ results, error = '' }, { dryRun = false } = {}) {
   return [...lines.slice(0, MAX_LINES - 1), `worktree-clean: +${lines.length - MAX_LINES + 1} more kept`];
 }
 
-export function main(argv = process.argv.slice(2), { log = console.log, ...options } = {}) {
+/**
+ * @param {string[]} [argv]
+ * @param {CleanOptions & { log?: (line: string) => void }} [mainOptions]
+ */
+export function main(argv = process.argv.slice(2), mainOptions = {}) {
+  const { log = console.log, ...options } = mainOptions;
   const dryRun = argv.includes('--dry-run');
   for (const line of formatReport(cleanWorktrees({ ...options, dryRun }), { dryRun })) log(line);
   return 0;
