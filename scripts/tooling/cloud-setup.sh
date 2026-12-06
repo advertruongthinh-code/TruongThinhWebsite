@@ -74,8 +74,9 @@ const guard = hook("pre-tool-guard.mjs", "PreToolUse");
 s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", hooks: [guard] });
 s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [guard] });
 s.hooks.Stop.push({ hooks: [hook("stop-gate.mjs", "Stop")] });
-// Third-party marketplaces default to auto-update off; turn it on for every entry (same as local-setup.ps1).
-for (const m of Object.values(s.extraKnownMarketplaces || {})) m.autoUpdate = true;
+// Third-party marketplaces default to auto-update off; turn it on for every entry. Only this cloud file writes
+// extraKnownMarketplaces, so setup.mjs has no counterpart.
+for (const m of Object.values(s.extraKnownMarketplaces || {})) if (m && typeof m === "object") m.autoUpdate = true;
 fs.writeFileSync(f, JSON.stringify(s, null, 2) + "\n");' "$CFG/settings.json"; then
   ok "user hooks: $CFG/settings.json"
 else
