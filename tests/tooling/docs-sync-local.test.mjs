@@ -219,10 +219,10 @@ test("PR run: a long task needs an EGM line", async (t) => {
     return codeCommit(ctx);
   };
   const parent = { status: 200, json: { number: 1, body: PLAN } };
-  const red = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\n`, setup });
+  const red = await prRun(t, { issue: card("tier:3"), parent, prBody: `${body(3)}\n`, setup });
   assert.equal(red.status, 1);
   assert.match(red.stderr, /egm line: /);
-  const green = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nEGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38\n`, setup });
+  const green = await prRun(t, { issue: card("tier:3"), parent, prBody: `${body(3)}\nEGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38\n`, setup });
   assert.equal(green.status, 0, green.stderr);
 });
 
