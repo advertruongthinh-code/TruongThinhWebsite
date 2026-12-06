@@ -1,24 +1,32 @@
+<!-- Tiêu đề PR: type(scope): mô tả tiếng Anh. type: feat fix docs chore test refactor ci perf. Ví dụ: feat(cms): add scheduled posting -->
+
 Card: <link issue của việc này trong TruongThinhWebsite-ops; bắt buộc, qa-docs kiểm>
-
-Route: <model> <effort>, ví dụ `Route: sonnet high`; Fable thêm dòng `Owner yêu cầu route: <link>` (agent-rule-model-routing.md)
-
-Before:
-
-After:
-
-How:
-
+Design: <link design đã duyệt> hoặc `Mức 0: <lý do>`
 Spec: <spec đã cập nhật>, hoặc `Spec: không đổi - <lý do>` (chạy `pnpm qa:docs` trước khi push để biết spec nào bị đụng)
-
 Design System: <README component đã cập nhật>, hoặc `Design System: không đổi - <lý do>` khi đổi file hoặc selector trong dòng `Nguồn:`
-
-Kiểm: <command và kết quả>
-
+Route: <model> <effort>, ví dụ `Route: sonnet high`; Fable thêm dòng `Owner yêu cầu route: <link>` (agent-rule-model-routing.md)
+Review: pass <SHA> khi đã có review độc lập sau lần sửa cuối
 Skill: <skill agent-skills đã dùng, mỗi skill một dòng lý do>
-
 Ảnh QA (UI): <ảnh đủ dải 384, 768, 1024, 1280, 1440, 1920, trước/sau; chuỗi route/mở lại đã test; không đổi UI thì ghi lý do; qa-docs kiểm khi đổi src/site>
+
+## Đã làm
+
+<Văn xuôi ngắn, mỗi hành vi một dòng, tối đa 10 dòng. Hành vi đổi: ghi trước và sau trong một câu.>
+
+## Còn mở cần kiểm
+
+<Việc chưa đo hoặc chưa làm được: ai kiểm, bằng cách nào. Không có thì ghi "Không có".>
+
+## Kiểm
+
+<Lệnh và kết quả; test đỏ ở commit test, xanh ở commit sửa.>
+
+## Review độc lập
+
+<Vai, tầng, link; số finding đã xử lý và số còn lại.>
 
 <!--
 Chú thích thuật ngữ
 - Spec: file trong docs/specs/ sở hữu source bị đổi, theo docs/specs/docs-system.md R4.
+- qa-docs: lệnh `pnpm qa:docs`, kiểm dòng đầu thân, ba mục `Đã làm`, `Còn mở cần kiểm`, `Kiểm` và tiêu đề PR.
 -->

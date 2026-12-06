@@ -208,6 +208,19 @@ export function verdict(payload) {
   return null;
 }
 
+// HK13, HK14 (issue-pr-guard.mjs): a bad issue or PR body is caught before the command runs. Loaded on demand because
+// cloud-setup.sh copies this file alone into the user settings; there the module is missing and the check is skipped
+// (qa:docs is the last line). A failure here never blocks a command.
+export async function bodyVerdict(payload) {
+  const input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
+  const command = String(input.command || input.CommandLine || (Array.isArray(input.cmd) ? input.cmd.join(' ') : input.cmd) || '');
+  if (!/\b(gh|card\.mjs)\b/.test(command)) return null;
+  try {
+    const { issuePrVerdict } = await import('./issue-pr-guard.mjs');
+    return issuePrVerdict(command, payload?.cwd || process.cwd());
+  } catch { return null; }
+}
+
 // Session markers (docs/operations/TOOLING.md "Hook phiên", owner 2026-11-30 Mức 4): the guard notes when a session
 // queried Graphify and Serena or asked an independent reviewer, in .tmp/hooks/<session>.json. An edit of site or CMS
 // source before both lookups gets a reminder. Reminders only warn for now (owner 2026-11-30: nhắc trước, chặn sau 1
@@ -286,7 +299,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for await (const chunk of process.stdin) raw += chunk;
   let payload = null;
   try { payload = JSON.parse(raw || 'null'); } catch { /* unreadable payload: allow */ }
-  const reason = verdict(payload);
+  const reason = verdict(payload) ?? await bodyVerdict(payload);
   if (payload?.toolCall) {
     process.stdout.write(JSON.stringify(reason ? { decision: 'deny', reason } : { decision: 'allow' }));
   } else if (reason) {

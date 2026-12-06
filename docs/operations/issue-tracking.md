@@ -28,6 +28,24 @@ Plan tổng thêm gate owner, thứ tự phụ thuộc và việc owner cần l�
 `## Quyết định` quyết định owner kèm ngày; `## Ghi chú` số đo, link phụ. Owner giao thêm thì thêm bước trước khi làm;
 dòng chưa tick chỉ bỏ khi owner nói bỏ; trước khi báo xong, mở PR, merge, resolve: đọc lại issue, nêu từng dòng chưa tick.
 
+## Mẫu issue và PR
+
+Học từ PrintWork (owner 2026-12-06, [ops#67](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/67)). Mẫu issue nằm ở `.github/ISSUE_TEMPLATE/` của repo ops: `plan.md`, `task.md`, `bug.md`, `qa.md`, `adr.md`, `batch.md` (card thường trực như "Sửa nhỏ chờ gom"); mẫu PR ở `.github/pull_request_template.md`. Hook HK13, HK14 và `qa:docs` kiểm cùng một bộ hàm ([hooks](hooks.md), [docs-system R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)).
+
+Thân issue, theo thứ tự:
+
+1. Dòng đầu: `Mục tiêu`, `Thuộc Plan`, `Agent`, `Next action`, `Spec/Nguồn` (bug: `Hiện tượng`, `Mong đợi`, `Ảnh hưởng`, `Mức`, `Bằng chứng`).
+2. `## Tiến độ`: đúng 5 ô, đúng chữ và thứ tự: `Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`. Ô cuối chỉ tick khi owner đồng ý, kèm comment trích lời và ngày (`card-tick.mjs --quote`).
+3. `## Plan`: việc kỹ thuật, mỗi việc một ô; `Plan đã duyệt: <link>`. Việc đã nằm ở `Tiến độ` (review, owner duyệt) không lặp lại ở đây.
+4. Task tier 2-3: `## Tệp sẽ sửa`, `## Rủi ro`, `## Cách hoàn tác`, `## Cách kiểm`.
+5. `## Quyết định` (quyết định owner kèm ngày), `## Ghi chú`.
+
+Tier 0-1 giữ rule ở mục trên: chỉ tiêu đề, label `type:*`, link PR; `Tiến độ` bắt buộc từ tier 2 và với mọi Plan. Tiêu đề issue giữ tiền tố (`Plan:`, `Lỗi:`, `ADR:`).
+
+Tick ô ngay khi tiến độ đổi: `node scripts/tooling/card-tick.mjs <số> "<đoạn chữ của ô>" [--undo] [--quote "<câu owner>"]`; lệnh chỉ đổi đúng một ô và đọc lại `updatedAt` ngay trước khi ghi và dừng nếu card vừa đổi (giảm nguy cơ ghi đè, không loại trừ: GitHub không có ghi có điều kiện cho thân issue).
+
+PR: tiêu đề `type(scope): mô tả` bằng tiếng Anh (type: feat, fix, docs, chore, test, refactor, ci, perf; `scope`: vùng như `site`, `cms`, `hook`, `tooling`, `docs`, `ci`). Thân: các dòng máy kiểm ở đầu (`Card:`, `Design:`, `Spec:`, `Route:`, `Review:`, ...), rồi `## Đã làm`, `## Còn mở cần kiểm` (không có thì "Không có"), `## Kiểm`, `## Review độc lập`. Commit: `type(scope): mô tả`, cuối thông điệp `Refs <link card>`. Không dùng `Closes`, `Fixes`, `Resolves` trong commit và mô tả PR (`qa:docs` kiểm): card nằm ở repo ops và `Card close` mới đóng khi hết ô chưa tick.
+
 ## Label và quyền
 
 Mọi tên label, cột board và giá trị trạng thái bằng tiếng Anh; tiêu đề, thân card bằng tiếng Việt (owner 2026-12-06).

@@ -46,7 +46,7 @@ test("local docs gate checks spec sync against origin/main and reads the waiver 
 
 // docs-system.md R4 card check: a PR run needs a `Card: <ops issue link>` line in the PR body or a commit message.
 test("PR docs gate requires a Card line linking the ops issue", (t) => {
-  const { git, run } = fixture(t, { PR_BODY: "no card here\nRoute: opus medium" });
+  const { git, run } = fixture(t, { PR_BODY: `no card here\nRoute: opus medium\n${SECTIONS}` });
   const red = run();
   assert.equal(red.status, 1);
   assert.match(red.stderr, /card: the PR description or a commit message/);
@@ -59,14 +59,34 @@ test("PR docs gate requires a Card line linking the ops issue", (t) => {
 
 // issue-tracking.md rule 8: when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
 test("PR docs gate accepts Card: chờ tạo", (t) => {
-  const { run } = fixture(t, { PR_BODY: "Card: chờ tạo\nTên: x; Status: In progress\nRoute: sonnet high" });
+  const { run } = fixture(t, { PR_BODY: `Card: chờ tạo\nTên: x; Status: In progress\nRoute: sonnet high\n${SECTIONS}` });
   const result = run();
   assert.equal(result.status, 0, result.stderr);
 });
 
+// The three sections every PR body carries (issue-tracking.md "Mẫu PR").
+const SECTIONS = "## Đã làm\nA\n\n## Còn mở cần kiểm\nKhông có\n\n## Kiểm\nok\n";
+
+// A PR run reads the title and body layout; a bot PR is exempt.
+test("PR docs gate requires the body sections", (t) => {
+  const { run } = fixture(t, { PR_BODY: "Card: chờ tạo\nRoute: sonnet high\n## Đã làm\nA\n" });
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /pr body: no heading "Còn mở cần kiểm"/);
+  assert.match(red.stderr, /pr body: no heading "Kiểm"/);
+});
+
+test("PR run checks the title and skips a bot PR", async (t) => {
+  const bad = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: body(2), title: "Update stuff" });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /pr title: "Update stuff"/);
+  const bot = await prRun(t, { issue: card("tier:0"), parent: { status: 404 }, prBody: "Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nRoute: opus medium\nBumps x.", title: "Bump x from 1 to 2", login: "dependabot[bot]" });
+  assert.equal(bot.status, 0, bot.stderr);
+});
+
 // agent-rule-model-routing.md: a PR run needs a Route line; without one in the description, the newest commit that has one counts.
 test("PR docs gate requires a Route line and lets a newer commit replace a wrong one", (t) => {
-  const { git, run } = fixture(t, { PR_BODY: "Card: chờ tạo" });
+  const { git, run } = fixture(t, { PR_BODY: `Card: chờ tạo\n${SECTIONS}` });
   const red = run();
   assert.equal(red.status, 1);
   assert.match(red.stderr, /route line: the PR description or a commit message has no line/);
@@ -79,7 +99,7 @@ test("PR docs gate requires a Route line and lets a newer commit replace a wrong
 
 // docs-system.md R11 card claim and card plan on a real PR run: check-docs reads the PR and the ops issue through the
 // GitHub API (mocked here). A tier 3 card needs a parent plan issue; 404 means no parent, any other error must not pass.
-async function prRun(t, { issue, parent, prBody }) {
+async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login = "claude" }) {
   const { createServer } = await import("node:http");
   const { spawn } = await import("node:child_process");
   const ops = "/repos/advertruongthinh-code/TruongThinhWebsite-ops/issues/7";
@@ -87,7 +107,7 @@ async function prRun(t, { issue, parent, prBody }) {
   const server = createServer((req, res) => {
     seen.push(req.url);
     const send = (status, json) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(json)); };
-    if (req.url === "/repos/o/r/pulls/5") return send(200, { body: prBody });
+    if (req.url === "/repos/o/r/pulls/5") return send(200, { body: prBody, title, user: { login } });
     if (req.url.startsWith("/repos/o/r/pulls?")) return send(200, []);
     if (req.url === ops) return send(200, issue);
     if (req.url === `${ops}/parent`) return send(parent.status, parent.json ?? { message: "x" });
@@ -110,7 +130,7 @@ async function prRun(t, { issue, parent, prBody }) {
 
 const PLAN = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n\nPlan đã duyệt: https://claude.ai/x\n";
 const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }], body: `Agent: Claude thread X\n\n${PLAN}` });
-const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\nRoute: opus medium\n`;
+const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\nRoute: opus medium\n${SECTIONS}`;
 
 test("PR run: a tier 2 card with its plan passes", async (t) => {
   const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: body(2) });
