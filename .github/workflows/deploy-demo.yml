@@ -80,10 +80,10 @@ jobs:
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
         run: node scripts/cms/fetch-snapshot.mjs
+      # The Cloudflare token reaches only the search index (Workers AI) and the deploy; build and checks run without it
+      # (ops#69 PR-0). Same steps as `pnpm build:demo`, split so the token stays out of prepare:site and the checks.
       - if: steps.snapshot.outputs.skip != 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
           TT_SNAPSHOT_ID: ${{ steps.snapshot.outputs.snapshot_id }}
@@ -92,8 +92,23 @@ jobs:
           set -euo pipefail
           mkdir -p .tmp
           pnpm qa:content
-          pnpm build:demo
-          pnpm qa:static
+          pnpm prepare:site
+      - if: steps.snapshot.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
+        run: pnpm search:index
+      - if: steps.snapshot.outputs.skip != 'true'
+        env:
+          TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
+        run: pnpm qa:static
+      - if: steps.snapshot.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
           if [ "$TARGET" = production ]; then env_flag="--env=production"; else env_flag="--env="; fi
           pnpm demo:wrangler deploy --config wrangler.static.toml "$env_flag" 2>&1 | tee .tmp/deploy.log
       - if: inputs.target == 'staging' && steps.snapshot.outputs.skip != 'true'

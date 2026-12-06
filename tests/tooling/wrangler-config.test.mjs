@@ -31,7 +31,7 @@ test("only the search index and wrangler deploy steps get the Cloudflare token",
   const steps = read(".github/workflows/deploy-demo.yml").split(/\n {6}- /).slice(1);
   const withToken = steps.filter((s) => /CLOUDFLARE_API_TOKEN/.test(s));
   assert.equal(withToken.length, 2, "two steps get the token");
-  assert.ok(withToken.some((s) => /run: pnpm search:index\n/.test(s)), "one runs only pnpm search:index");
+  assert.ok(withToken.some((s) => /run: pnpm search:index\s*$/.test(s)), "one runs only pnpm search:index");
   const deploy = withToken.find((s) => s.includes("pnpm demo:wrangler deploy"));
   assert.ok(deploy, "the other runs wrangler deploy");
   assert.doesNotMatch(deploy, /qa:content|prepare:site|build:demo|search:index|qa:static/, "the deploy step builds and checks nothing");
