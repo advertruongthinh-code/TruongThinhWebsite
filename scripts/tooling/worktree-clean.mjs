@@ -116,7 +116,7 @@ export function cleanWorktrees({ cwd = process.cwd(), dryRun = false, gh = realG
   const { root } = found;
   const results = [];
   const sessions = (sessionDirs ?? [cwd, process.env.CLAUDE_PROJECT_DIR]).filter(Boolean);
-  // Read calls get what is left of the budget (a dry run has no budget); removal calls keep the default so a kill never
+  // Read calls get what is left of the budget (a dry run has no budget); removal runs without a timeout so a kill never
   // lands in the middle of `git worktree remove`.
   const left = () => (dryRun ? DEFAULT_MS : Math.max(1000, BUDGET_MS - (Date.now() - started)));
   // One call per branch for merged and open PRs together keeps a run inside a hook's 20 seconds. --limit 10 is plenty for
@@ -164,7 +164,7 @@ export function cleanWorktrees({ cwd = process.cwd(), dryRun = false, gh = realG
         archived = archiveDrafts(root, wt.path, wt.branch, now);
         result.notes.push(`.tmp drafts moved to ${archived.name}`);
       }
-      run(root, ['worktree', 'remove', wt.path]);
+      run(root, ['worktree', 'remove', wt.path], 0); // 0 = no timeout: never kill git halfway through deleting
     } catch (error) {
       if (archived) result.notes.splice(result.notes.length - 1, 1, restoreDrafts(wt.path, archived));
       return keep(`not removed: ${oneLine(error)}`);
