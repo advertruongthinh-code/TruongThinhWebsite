@@ -89,6 +89,7 @@ export function heredocAt(text, i) {
   HEREDOC.lastIndex = i;
   const h = HEREDOC.exec(text);
   if (!h) return null;
+  // Same rule as closeKey(): spaces or tabs around the delimiter, a carriage return at the end.
   const close = new RegExp(`\n[ \t]*${h[2]}[ \t]*\r?(?=\n|$)`, 'g');
   close.lastIndex = i + h[0].length - 1;
   const t = close.exec(text);
@@ -104,15 +105,24 @@ const isRunner = (word) => RUNNERS.has(baseName(word));
 // (cat <<EOF | bash, ( cat <<EOF ... ) | sh, source /dev/stdin <<EOF, . /dev/stdin <<EOF).
 const hasRunner = (command) => command.split(/[\s|;&(){}]+/).some(isRunner) || /(^|[\n;&|({][ \t]*)\.[ \t]/.test(command);
 
+// A line as a heredoc closer: without a carriage return at the end and without spaces or tabs around (heredocAt's rule).
+function closeKey(line) {
+  let end = line.endsWith('\r') ? line.length - 1 : line.length;
+  let start = 0;
+  while (start < end && (line[start] === ' ' || line[start] === '\t')) start++;
+  while (end > start && (line[end - 1] === ' ' || line[end - 1] === '\t')) end--;
+  return line.slice(start, end);
+}
+
 // Every heredoc of a command line in one pass (security confirm-review of 6995cd86: a search per heredoc grew with the
 // square of the length and let a long command outlast the hook's 10 s): closing lines come from an index of the lines,
-// one heredoc per opening line is read (bash stacks more; their bodies are then read as commands), and the runner check
-// runs once on the command without the bodies. Returns { spans: Map(index of << -> { start, end, after }), runner }.
+// and one heredoc per opening line is read (bash stacks more; their bodies are then read as commands). Quotes are not
+// known here, so commandSegments only uses the spans it meets outside quotes. Map(index of << -> { start, end, after }).
 function heredocSpans(command) {
   const closers = new Map();
   for (let nl = command.indexOf('\n'); nl !== -1; nl = command.indexOf('\n', nl + 1)) {
     const next = command.indexOf('\n', nl + 1);
-    const key = command.slice(nl + 1, next === -1 ? command.length : next).trim();
+    const key = closeKey(command.slice(nl + 1, next === -1 ? command.length : next));
     if (!closers.has(key)) closers.set(key, []);
     closers.get(key).push(nl);
   }
@@ -128,7 +138,6 @@ function heredocSpans(command) {
     return list[lo];
   };
   const spans = new Map();
-  let outside = '';
   let from = 0;
   let i = command.indexOf('<<');
   while (i !== -1) {
@@ -146,12 +155,11 @@ function heredocSpans(command) {
       const next = command.indexOf('\n', nl + 1);
       const after = next === -1 ? command.length : next;
       spans.set(i, { start, end: nl, after });
-      outside += command.slice(from, start);
       from = after;
     }
     i = command.indexOf('<<', Math.max(eol + 1, from));
   }
-  return { spans, runner: hasRunner(outside + command.slice(from)) };
+  return spans;
 }
 
 // The shell commands of a command line, each as its words: quotes kept together and removed, a line continuation (\ or
@@ -160,13 +168,28 @@ function heredocSpans(command) {
 // (-c user.email=x). One pass, no regex on the text.
 const COMMAND_END = new Set(['\n', ';', '|', '&', '(', ')']);
 const WORD_BREAK = new Set([' ', '\t', '\r', '<', '>', ',', '=', '`']);
+// Heredoc bodies the parser meets are skipped as text; then the runner check runs once on the command without those
+// bodies, and a runner anywhere (cat <<EOF | bash, ( ... ) | sh, source) means a second parse that reads every body. A
+// runner word inside a body (a commit message saying "time") does not count. Two passes at most, both linear.
 function commandSegments(command) {
+  const first = parseSegments(command, true);
+  if (!first.skipped.length) return first.segments;
+  let outside = '';
+  let from = 0;
+  for (const body of first.skipped) {
+    outside += command.slice(from, body.start);
+    from = body.after;
+  }
+  return hasRunner(outside + command.slice(from)) ? parseSegments(command, false).segments : first.segments;
+}
+function parseSegments(command, skipBodies) {
   const segments = [];
+  const skipped = [];
   let words = [];
   let word = '';
   let quote = '';
   let skip = null;
-  /** @type {ReturnType<typeof heredocSpans> | null} */
+  /** @type {Map<number, { start: number, end: number, after: number }> | null} */
   let heredocs = null;
   // Whether the word starts with -, kept aside: asking the growing string itself on every character is quadratic.
   let option = false;
@@ -201,12 +224,13 @@ function commandSegments(command) {
       add(ch);
     } else if (WORD_BREAK.has(ch)) {
       endWord();
-      // A runner anywhere outside the bodies (cat <<EOF | bash) takes a body as commands; a runner word inside a body (a
-      // commit message saying "time") does not count.
-      if (ch === '<' && !skip) {
+      if (ch === '<' && !skip && skipBodies) {
         heredocs ??= heredocSpans(command);
-        const body = heredocs.spans.get(i);
-        if (body && !heredocs.runner) skip = body;
+        const body = heredocs.get(i);
+        if (body) {
+          skip = body;
+          skipped.push(body);
+        }
       }
     } else {
       add(ch);
@@ -214,7 +238,7 @@ function commandSegments(command) {
   }
   endWord();
   if (words.length) segments.push(words);
-  return segments;
+  return { segments, skipped };
 }
 const commandWords = (command) => commandSegments(command).flat();
 // The command again with every word in its plain spellings, quoted when one holds a space.
