@@ -12,7 +12,7 @@ tests:
   - tests/tooling/fetch-snapshot.test.mjs
   - tests/tooling/deploy-marker.test.mjs
   - tests/worker/schema.test.mjs
-updated: 2026-11-29
+updated: 2026-12-06
 ---
 
 # Dữ liệu và đường xuất bản của CMS
@@ -23,8 +23,8 @@ Hợp đồng dữ liệu mà plan chi tiết đã chốt cho [CMS](cms.md) và 
 redirect khi đổi slug, preview URL, media và biến thể, đường dựng trong CI, bảng lệnh admin. Quyền, trạng thái và
 luật nội dung vẫn thuộc hai spec kia. Việc còn lại ở mục Gate còn mở.
 
-Không thuộc bản đầu (owner 2026-11-22): tính vector lúc lưu, tìm bản ghi `draft`, hỗ trợ nhập bằng AI, khôi phục phiên
-bản cũ, hẹn giờ đăng.
+Không thuộc bản đầu (owner 2026-11-22): tính vector lúc lưu, tìm bản ghi `draft`, khôi phục phiên
+bản cũ, hẹn giờ đăng; trạng thái hỗ trợ nhập bằng AI ở [CMS](cms.md#bối-cảnh-và-phương-án).
 
 ## Hành vi
 
