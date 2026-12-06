@@ -29,6 +29,8 @@ export const taskItems = (lines) => {
 // Issue and PR writing (AGENTS.md "Theo dõi việc", ops#67, modelled on PrintWork). The five progress steps every card
 // from tier 2 carries, in this order; the last box is ticked only with the owner's own words (card-tick.mjs).
 export const PROGRESS_STEPS = ['Đã rõ yêu cầu', 'Đã làm xong', 'Đã kiểm và review', 'Đã lên main', 'Owner nghiệm thu'];
+// Heading of the technical-task section: one tick box per task (owner 2026-12-06, modelled on PrintWork). Every check reads this name.
+export const PLAN_HEADING = 'Việc kỹ thuật';
 const HEAVY_SECTIONS = ['Tệp sẽ sửa', 'Rủi ro', 'Cách hoàn tác', 'Cách kiểm'];
 
 export function progressErrors(markdown) {
@@ -41,7 +43,7 @@ export function progressErrors(markdown) {
 }
 
 // `labels` is the label list of a card being created, or null for an edit, where only an existing "Tiến độ" is kept valid.
-// Tier 2-3 cards and Plan issues carry Tiến độ and Plan; tier 2-3 tasks also name files, risk, rollback and verification.
+// Tier 2-3 cards and Plan issues carry Tiến độ and the PLAN_HEADING section; tier 2-3 tasks also name files, risk, rollback and verification.
 export function issueBodyErrors(body, { labels }) {
   if (labels === null) return headingSections(body).some((s) => s.title === 'Tiến độ') ? progressErrors(body) : [];
   const types = labels.filter((l) => l.startsWith('type:'));
@@ -49,7 +51,7 @@ export function issueBodyErrors(body, { labels }) {
   const tier = Math.max(0, ...labels.filter((l) => /^tier:\d$/.test(l)).map((l) => Number(l.slice(5))));
   if (tier < 2 && types[0] !== 'type:plan') return [];
   const errors = [...progressErrors(body)];
-  if (!headingSections(body).some((s) => s.title === 'Plan' && taskItems(s.lines).length)) errors.push('issue body: no heading "Plan" followed by task-list steps');
+  if (!headingSections(body).some((s) => s.title === PLAN_HEADING && taskItems(s.lines).length)) errors.push(`issue body: no heading "${PLAN_HEADING}" followed by task-list steps`);
   if (types[0] === 'type:task' && tier >= 2) {
     const have = new Set(headingSections(body).map((s) => s.title));
     const missing = HEAVY_SECTIONS.filter((h) => !have.has(h));

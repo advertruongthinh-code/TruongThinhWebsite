@@ -21,7 +21,7 @@ test("an issue needs exactly one type label", () => {
   assert.equal(issueBodyErrors("", { labels: ["type:task", "type:bug"] }).length, 1, "two types");
 });
 
-test("tier 2 and Plan issues carry Tiến độ in the standard order and a Plan section", () => {
+test("tier 2 and Plan issues carry Tiến độ in the standard order and a Việc kỹ thuật section", () => {
   assert.deepEqual(issueBodyErrors(task2, { labels: ["type:task", "tier:2"] }), []);
   assert.deepEqual(issueBodyErrors(task2, { labels: ["type:task", "tier:3"] }), []);
   assert.equal(issueBodyErrors(`${plan}\n${heavy}`, { labels: ["type:task", "tier:2"] }).length, 1, "no progress section");
