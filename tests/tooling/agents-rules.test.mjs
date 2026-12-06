@@ -1,7 +1,8 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, openSteps, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import * as rules from "../../scripts/docs/agents-rules.mjs";
+import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -84,39 +85,90 @@ test("token-shaped text fails, ordinary words pass", () => {
   assert.ok(!secretTextErrors(["a.mjs"], reader(files))[0].includes("AAAA"));
 });
 
-test("application source needs a Design or Mức 0 line", () => {
+// Plan T26 (R4-feas-4): the Design line links the approved card or the owner's direct order; the old `Mức 0:` form is gone.
+test("application source needs a Design line with an https link", () => {
+  const ops = "https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/3";
   assert.equal(designLineErrors(["docs/specs/seo.md"], "").length, 0);
   assert.equal(designLineErrors(["src/search/index.mjs"], "").length, 1);
-  assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: <lý do>").length, 1);
-  assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: sửa lỗi chính tả").length, 0);
-  assert.equal(designLineErrors(["src/worker/a.mjs"], "Design: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/3").length, 0);
+  assert.equal(designLineErrors(["src/site/a.js"], "Mức 0: sửa lỗi chính tả").length, 1, "Mức 0 is no longer a design line");
+  assert.equal(designLineErrors(["src/site/a.js"], "Design: Mức 0: x").length, 1, "Design: Mức 0 has no link");
+  assert.equal(designLineErrors(["src/site/a.js"], "Design: docs/specs/seo.md").length, 1, "a repository path is not a link");
+  assert.equal(designLineErrors(["src/worker/a.mjs"], `Design: ${ops}`).length, 0);
+  assert.equal(designLineErrors(["src/site/a.js"], `Design: lệnh trực tiếp - ${ops}#issuecomment-1 - sửa chữ nút`).length, 0);
+  assert.equal(designLineErrors(["src/site/a.js"], "Design: lệnh trực tiếp - owner nói trong chat - sửa chữ").length, 1, "the direct order needs a link");
+  assert.equal(designLineErrors(["src/site/a.js"], "Design: <link design đã duyệt>").length, 1, "template placeholder");
 });
 
-test("every PR names its route; Fable needs the owner's request; the advisor is not part of the route", () => {
-  const owner = "Owner yêu cầu route: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/13#issuecomment-1";
-  assert.equal(routeLineErrors("").length, 1, "no Route line");
-  assert.equal(routeLineErrors("Route: <model> <effort>").length, 1, "template placeholder");
-  assert.equal(routeLineErrors("Route: sonnet").length, 1, "effort is required");
-  assert.equal(routeLineErrors("Route: opus ultra").length, 1, "unknown effort");
-  assert.equal(routeLineErrors("Route: claude-opus-4 high").length, 1, "older model families are not routed");
-  for (const ok of ["Route: opus medium", "Route: haiku max", "Route: gpt-6.1-sol high", "Route: gpt-6-astra max"]) {
-    assert.deepEqual(routeLineErrors(ok), [], ok);
-  }
-  assert.equal(routeLineErrors("Route: fable high").length, 1, "Fable without the owner's request");
-  // Owner 2026-11-30 (ops#26): threads follow the host's system prompt for the advisor, so the route names no advisor.
-  assert.equal(routeLineErrors("Route: sonnet high, advisor opus").length, 1, "the advisor is not part of the route");
-  assert.deepEqual(routeLineErrors("Route: Sonnet high\r\n"), [], "casing and CRLF pass");
-  assert.equal(routeLineErrors("- Route: sonnet high").length, 1, "a bulleted line is not the line");
-  assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: ok").length, 1, "the owner's request is a link");
-  assert.equal(routeLineErrors("Route: fable high\nOwner yêu cầu route: <link>").length, 1, "placeholder is not a request");
-  assert.deepEqual(routeLineErrors(`Route: fable high\n${owner}`), []);
-  // The body joins the PR description and every commit message: each Route line must hold, not just the first.
-  assert.equal(routeLineErrors("Route: sonnet high\nRoute: fable max").length, 1, "a later Fable line is still checked");
-  // Sources: PR description, then commits newest first. The first source with a Route line wins, so a pushed typo can be replaced.
-  assert.deepEqual(routeLineErrors(["Route: sonnet high", "Route: sonnet hgih"]), [], "the description replaces an old commit line");
-  assert.deepEqual(routeLineErrors(["", "Route: opus medium", "Route: <model> <effort>"]), [], "the newest commit line replaces an older one");
-  assert.equal(routeLineErrors(["Route: <model> <effort>", "Route: opus medium"]).length, 1, "a template line left in the description fails");
-  assert.deepEqual(routeLineErrors(["Route: fable high", owner]), [], "the owner's request may sit in any source");
+// Plan T26: the Route line is no longer required or checked; routing moved to routes.json and hook HK4.
+test("the Route line is no longer a rule", () => {
+  assert.equal(typeof rules.routeLineErrors, "undefined");
+});
+
+// Plan T26 (plan_notes 4 R1-feas-4): a PR with files outside NOT_LOC, GENERATED, IMAGE needs `Review: pass <SHA>`; findings always fail.
+test("review line: code needs Review: pass <SHA>, findings fail", () => {
+  const sha = "0123abcd";
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], "").length, 1, "code without a review line");
+  assert.deepEqual(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha}`), []);
+  assert.deepEqual(reviewLineErrors(["src/site/content/news.json"], `x\nReview: pass ${"f".repeat(40)}\n`), [], "JSON data counts and a full SHA passes");
+  assert.equal(reviewLineErrors(["src/site/content/news.json"], "").length, 1, "JSON data is not exempt");
+  assert.deepEqual(reviewLineErrors(["docs/a.md", "pnpm-lock.yaml", "src/site/assets/content/a-480.webp", "design-system/components/bundle.css"], ""), [], "docs, lockfile, images and generated files need no review");
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: pass <SHA>").length, 1, "template placeholder");
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: pass").length, 1, "the SHA is required");
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: findings 2").length, 1);
+  assert.equal(reviewLineErrors(["docs/a.md"], "Review: findings 2").length, 1, "findings fail even without code");
+  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha}\nReview: findings 1`).length, 1, "a findings line fails next to a pass line");
+  assert.deepEqual(reviewedShas(`Review: pass ${sha}\nx\nReview: pass ${"a".repeat(40)}`), [sha, "a".repeat(40)]);
+  assert.deepEqual(reviewedShas("Review: pass <SHA>"), []);
+});
+
+// Plan T26 (plan_notes 4 R4-feas-1): a diff over LONG_TASK (CMS alone does not count) names its EGM card.
+test("long task: EGM line with an https link", () => {
+  const row = (file, added = 1) => ({ file, added, deleted: 0 });
+  assert.equal(isLongTask([row("src/worker/a.mjs")]), false, "CMS raises the tier, not the long-task test");
+  assert.equal(isLongTask([row("src/site/a.js", 400)]), true);
+  assert.equal(isLongTask([row("src/site/a.js"), row("scripts/b.mjs")]), true, "two zones");
+  assert.equal(isLongTask([row("docs/a.md", 900)]), false);
+  assert.equal(egmLineErrors(false, "").length, 0);
+  assert.equal(egmLineErrors(true, "").length, 1);
+  assert.equal(egmLineErrors(true, "EGM: <link>").length, 1, "template placeholder");
+  assert.equal(egmLineErrors(true, "EGM: ops#38").length, 1, "the card is a link");
+  assert.deepEqual(egmLineErrors(true, "EGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38"), []);
+});
+
+// Plan T26: every line of the section "Phát hiện còn lại" (out-of-scope findings) carries a link.
+test("remaining findings: each line has a link", () => {
+  assert.deepEqual(remainingFindingsErrors("## Đã làm\nx\n"), [], "no section");
+  assert.deepEqual(remainingFindingsErrors("## Phát hiện còn lại\n\n- a https://github.com/x/1\n- b (https://x.y/2)\n\n## Kiểm\nok"), []);
+  assert.equal(remainingFindingsErrors("## Phát hiện còn lại\n- a https://github.com/x/1\n- b chưa ghi\n## Kiểm\nok\n").length, 1);
+  assert.equal(remainingFindingsErrors("### Phát hiện còn lại\r\n- b chưa ghi\r\n").length, 1, "any heading level, CRLF");
+  assert.deepEqual(remainingFindingsErrors("## Phát hiện còn lại\n<!-- ghi chú -->\n- a https://x.y/1\n"), [], "an HTML comment is not a finding");
+});
+
+// Plan T26 (plan_notes 4 F1): a new debt marker says when to come back: `<marker>: <limit>, <when>`. Markers are built
+// from parts so this file holds none.
+test("debt markers: a new marker needs its come-back condition", () => {
+  const mark = (word, text) => `${word}${":"} ${text}`;
+  const files = {
+    "src/a.mjs": [`// ${mark("shortcut", "x")}`, `const a = 1; // ${mark("shortcut", "one call per page, page it when a media is used by more than 37 cards")}`, `// ${mark("ponytail", "old style without condition")}`].join("\n"),
+    "scripts/b.sh": `# ${mark("shortcut", "no retry")}\n`,
+    "docs/c.md": `${mark("shortcut", "x")}\n`,
+    "src/d.mjs": `const s = "${mark("shortcut", "x")}";\n`,
+  };
+  const added = new Map([["src/a.mjs", new Set([1, 2, 3])], ["scripts/b.sh", new Set([1])], ["docs/c.md", new Set([1])], ["src/d.mjs", new Set([1])]]);
+  assert.deepEqual(debtMarkerErrors(Object.keys(files), reader(files), added).map((e) => e.split(": ")[1]), ["src/a.mjs:1", "src/a.mjs:3", "scripts/b.sh:1"]);
+  assert.deepEqual(debtMarkerErrors(["src/a.mjs"], reader(files), new Map([["src/a.mjs", new Set([2])]])), [], "an old marker on an unchanged line is not checked");
+  assert.deepEqual(debtMarkerFiles(Object.keys(files), reader(files)), ["src/a.mjs", "scripts/b.sh"], "files with a marker in a comment");
+});
+
+// Plan T26 (plan_notes 7): the owner's ponytail waiver keeps one form: link to his message, then the diff id.
+test("ponytail waiver line has the link and the diff id", () => {
+  const id = "9".repeat(40);
+  assert.deepEqual(ponytailLineErrors("Card: x"), []);
+  assert.deepEqual(ponytailLineErrors(`Ponytail: owner bỏ qua - https://github.com/x/y/issues/1#issuecomment-2 - ${id}`), []);
+  assert.deepEqual(ponytailLineErrors(`Ponytail: owner bỏ qua - https://claude.ai/x - ${"a".repeat(64)}`), [], "a sha256 diff id");
+  assert.equal(ponytailLineErrors(`Ponytail: owner bỏ qua - owner nói ok - ${id}`).length, 1, "no link");
+  assert.equal(ponytailLineErrors("Ponytail: owner bỏ qua - https://claude.ai/x - abc").length, 1, "no diff id");
+  assert.equal(ponytailLineErrors("Ponytail: bỏ qua").length, 1);
 });
 
 test("one PR per card: another open PR with the same card fails", () => {
@@ -136,19 +188,27 @@ test("one PR per card: another open PR with the same card fails", () => {
   assert.equal(sameCardErrors(8, "Card: chờ tạo", open).length, 0);
 });
 
-test("card claim needs status:in-progress (or a closed issue) and an Agent line", () => {
-  const issue = (state, label, agent) => ({ state, labels: label ? [{ name: label }] : [], body: agent ? `Mục tiêu: x\nAgent: ${agent}\n` : "Mục tiêu: x" });
+test("card claim needs status:in-progress (or a closed issue), an Agent line and one type label", () => {
+  const issue = (state, label, agent) => ({ state, labels: [...(label ? [{ name: label }] : []), { name: "type:task" }], body: agent ? `Mục tiêu: x\nAgent: ${agent}\n` : "Mục tiêu: x" });
   assert.equal(cardClaimErrors(issue("open", "status:in-progress", "Claude thread X")).length, 0);
   assert.equal(cardClaimErrors(issue("closed", null, "Claude thread X")).length, 0);
   assert.equal(cardClaimErrors(issue("open", "status:up-next", "Claude thread X")).length, 1);
   assert.equal(cardClaimErrors(issue("open", null, "Claude thread X")).length, 1);
   assert.equal(cardClaimErrors(issue("open", "status:in-progress", "")).length, 1);
   assert.equal(cardClaimErrors(issue("open", "status:in-progress", "<thread>")).length, 1, "a template placeholder is not a claim");
-  assert.equal(cardClaimErrors({ state: "closed", state_reason: "completed", labels: [], body: "Agent: X" }).length, 0);
-  assert.equal(cardClaimErrors({ state: "closed", state_reason: "not_planned", labels: [], body: "Agent: X" }).length, 1, "a dropped card is not a claim");
-  assert.equal(cardClaimErrors({ state: "closed", state_reason: "duplicate", labels: [], body: "Agent: X" }).length, 1, "a merged card is not a claim");
-  assert.equal(cardClaimErrors({ state: "open", labels: ["status:in-progress"], body: "Mục tiêu: x\r\nAgent: Claude thread X\r\n" }).length, 0, "CRLF body");
-  assert.equal(cardClaimErrors({ state: "open", labels: ["status:blocked", "status:in-progress"], body: "Agent: X" }).length, 1, "two status labels are not a clean claim");
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "completed", labels: ["type:bug"], body: "Agent: X" }).length, 0);
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "not_planned", labels: ["type:task"], body: "Agent: X" }).length, 1, "a dropped card is not a claim");
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "duplicate", labels: ["type:task"], body: "Agent: X" }).length, 1, "a merged card is not a claim");
+  assert.equal(cardClaimErrors({ state: "open", labels: ["status:in-progress", "type:task"], body: "Mục tiêu: x\r\nAgent: Claude thread X\r\n" }).length, 0, "CRLF body");
+  assert.equal(cardClaimErrors({ state: "open", labels: ["status:blocked", "status:in-progress", "type:task"], body: "Agent: X" }).length, 1, "two status labels are not a clean claim");
+  // Plan T26, T33 (owner 2026-12-06): every card has exactly one type:* label; the message says how to add one.
+  const claimed = (labels) => ({ number: 7, state: "open", labels: ["status:in-progress", ...labels], body: "Agent: X" });
+  const missing = cardClaimErrors(claimed([]));
+  assert.equal(missing.length, 1, "no type label");
+  assert.match(missing[0], /gh issue edit 7 --add-label type:task/);
+  assert.equal(cardClaimErrors(claimed(["type:task", "type:bug"])).length, 1, "two type labels");
+  assert.deepEqual(cardClaimErrors(claimed(["type:plan", "tier:3"])), []);
+  assert.equal(cardClaimErrors({ state: "closed", state_reason: "completed", labels: [], body: "Agent: X" }).length, 1, "a closed card also needs its type label");
 });
 
 test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting an assertion needs the owner's words", () => {

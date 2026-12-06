@@ -101,30 +101,56 @@ test("PR run checks the title and skips a bot PR", async (t) => {
   assert.equal(bot.status, 0, bot.stderr);
 });
 
-// agent-rule-model-routing.md: a PR run needs a Route line; without one in the description, the newest commit that has one counts.
-test("PR docs gate requires a Route line and lets a newer commit replace a wrong one", (t) => {
-  const { git, run } = fixture(t, { PR_BODY: `Card: chờ tạo\n${SECTIONS}` });
+// Plan T26: the Route line is gone; a PR body without it passes.
+test("PR docs gate no longer asks for a Route line", (t) => {
+  const { run } = fixture(t, { PR_BODY: `Card: chờ tạo\n${SECTIONS}` });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+});
+
+// Plan T26 (plan_notes 4 F1): a new debt marker without its come-back condition fails on every run, local too.
+test("docs gate fails a new debt marker without its come-back condition", (t) => {
+  const { root, git, run } = fixture(t);
+  const marker = ["short", "cut: no retry"].join("");
+  writeFileSync(join(root, "scripts/x.mjs"), `// ${marker}\nexport const x = 1;\n`);
+  git("add", ".");
+  git("commit", "-qm", "add marker");
   const red = run();
   assert.equal(red.status, 1);
-  assert.match(red.stderr, /route line: the PR description or a commit message has no line/);
-  git("commit", "-q", "--allow-empty", "-m", "Typo\n\nRoute: sonnet hgih");
-  assert.equal(run().status, 1, "a malformed route fails");
-  git("commit", "-q", "--allow-empty", "-m", "Fix\n\nRoute: sonnet high");
+  assert.match(red.stderr, /debt marker: scripts\/x\.mjs:1/);
+  writeFileSync(join(root, "scripts/x.mjs"), `// ${marker}, add one when the CDN starts failing\nexport const x = 1;\n`);
+  git("commit", "-qam", "condition");
   const green = run();
   assert.equal(green.status, 0, green.stderr);
+  assert.match(green.stderr, /WARN debt marker: scripts\/x\.mjs/, "a PR touching a file with a marker is warned");
+});
+
+// Plan T26: the new PR-line checks (Review, EGM, Phát hiện còn lại, Ponytail) run only on a real PR (PR_NUMBER); the
+// pre-push hook passes PR_BODY="(pre-push)" before any review exists.
+test("pre-push run does not ask for the Review line", (t) => {
+  const { root, git, run } = fixture(t, { PR_BODY: "(pre-push)" });
+  writeFileSync(join(root, "scripts/x.mjs"), "export const x = 1;\n");
+  git("add", ".");
+  git("commit", "-qm", "code\n\nCard: chờ tạo");
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
 });
 
 // docs-system.md R11 card claim and card plan on a real PR run: check-docs reads the PR and the ops issue through the
 // GitHub API (mocked here). A tier 3 card needs a parent plan issue; 404 means no parent, any other error must not pass.
-async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login = "claude" }) {
+// `setup` commits on the fixture branch before the run; `prBody` may be a function of what setup returned.
+async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login = "claude", setup }) {
   const { createServer } = await import("node:http");
   const { spawn } = await import("node:child_process");
   const ops = "/repos/advertruongthinh-code/TruongThinhWebsite-ops/issues/7";
+  const { root, git } = fixture(t);
+  const made = setup?.({ root, git });
+  const text = typeof prBody === "function" ? prBody(made) : prBody;
   const seen = [];
   const server = createServer((req, res) => {
     seen.push(req.url);
     const send = (status, json) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(json)); };
-    if (req.url === "/repos/o/r/pulls/5") return send(200, { body: prBody, title, user: { login } });
+    if (req.url === "/repos/o/r/pulls/5") return send(200, { body: text, title, user: { login } });
     if (req.url.startsWith("/repos/o/r/pulls?")) return send(200, []);
     if (req.url === ops) return send(200, issue);
     if (req.url === `${ops}/parent`) return send(parent.status, parent.json ?? { message: "x" });
@@ -132,7 +158,6 @@ async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login 
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
-  const { root } = fixture(t);
   const env = { ...clean, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x",
     GITHUB_API_URL: `http://127.0.0.1:${server.address().port}` };
   delete env.DOCS_BASE;
@@ -146,8 +171,75 @@ async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login 
 }
 
 const PLAN = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n\nPlan đã duyệt: https://claude.ai/x\n";
-const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }], body: `Agent: Claude thread X\n\n${PLAN}` });
-const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\nRoute: opus medium\n${SECTIONS}`;
+const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }, { name: "type:task" }], body: `Agent: Claude thread X\n\n${PLAN}` });
+const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\n${SECTIONS}`;
+
+// One code commit on the branch; returns its SHA.
+const codeCommit = ({ root, git }, file = "scripts/x.mjs", text = "export const x = 1;\n") => {
+  mkdirSync(join(root, file, ".."), { recursive: true });
+  writeFileSync(join(root, file), text);
+  git("add", ".");
+  git("commit", "-qm", `change ${file}`);
+  return git("rev-parse", "HEAD").toString().trim();
+};
+
+// Plan T26 (plan_notes 4 R1-feas-4): a PR with code needs `Review: pass <SHA>`, and the branch's own diff at that SHA and at
+// HEAD may differ only in Markdown.
+test("PR run: code without a Review line fails", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: body(2), setup: codeCommit });
+  assert.equal(status, 1);
+  assert.match(stderr, /review line: /);
+});
+
+test("PR run: Review pass at the head passes, then Markdown after it still passes", async (t) => {
+  const setup = (ctx) => {
+    const sha = codeCommit(ctx);
+    writeFileSync(join(ctx.root, "docs/note.md"), "# Note\n");
+    ctx.git("add", ".");
+    ctx.git("commit", "-qm", "docs only");
+    return sha;
+  };
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: (sha) => `${body(2)}\nReview: pass ${sha}\n`, setup });
+  assert.equal(status, 0, stderr);
+});
+
+test("PR run: code changed after the reviewed commit fails", async (t) => {
+  const setup = (ctx) => {
+    const sha = codeCommit(ctx);
+    codeCommit(ctx, "scripts/x.mjs", "export const x = 2;\n");
+    return sha;
+  };
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: (sha) => `${body(2)}\nReview: pass ${sha}\n`, setup });
+  assert.equal(status, 1);
+  assert.match(stderr, /review line: .*after the reviewed commit/);
+});
+
+test("PR run: Review findings fails", async (t) => {
+  const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: `${body(2)}\nReview: findings 2\n` });
+  assert.equal(status, 1);
+  assert.match(stderr, /review line: /);
+});
+
+// Plan T26 (plan_notes 4 R4-feas-1): a long task (two zones here) names its EGM card.
+test("PR run: a long task needs an EGM line", async (t) => {
+  const setup = (ctx) => {
+    codeCommit(ctx, "design-system/note.md", "# Note\n");
+    return codeCommit(ctx);
+  };
+  const parent = { status: 200, json: { number: 1, body: PLAN } };
+  const red = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nReview: pass ${sha}\n`, setup });
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /egm line: /);
+  const green = await prRun(t, { issue: card("tier:3"), parent, prBody: (sha) => `${body(3)}\nReview: pass ${sha}\nEGM: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/38\n`, setup });
+  assert.equal(green.status, 0, green.stderr);
+});
+
+test("PR run: a card without a type label fails the claim", async (t) => {
+  const issue = { ...card("tier:2"), labels: [{ name: "status:in-progress" }, { name: "tier:2" }] };
+  const { status, stderr } = await prRun(t, { issue, parent: { status: 404 }, prBody: body(2) });
+  assert.equal(status, 1);
+  assert.match(stderr, /card claim: .*type:/);
+});
 
 test("PR run: a tier 2 card with its plan passes", async (t) => {
   const { status, stderr } = await prRun(t, { issue: card("tier:2"), parent: { status: 404 }, prBody: body(2) });
