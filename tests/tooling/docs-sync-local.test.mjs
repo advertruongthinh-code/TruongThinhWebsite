@@ -145,7 +145,7 @@ async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login 
   return { status, stderr };
 }
 
-const PLAN = "Mục tiêu: x\n\n## Plan\n\n- [ ] B1\n\nPlan đã duyệt: https://claude.ai/x\n";
+const PLAN = "Mục tiêu: x\n\n## Việc kỹ thuật\n\n- [ ] B1\n\nPlan đã duyệt: https://claude.ai/x\n";
 const card = (tier) => ({ number: 7, state: "open", labels: [{ name: "status:in-progress" }, { name: tier }], body: `Agent: Claude thread X\n\n${PLAN}` });
 const body = (tier) => `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7\nKiểm độc lập: tầng ${tier}, vai 1\nRoute: opus medium\n${SECTIONS}`;
 

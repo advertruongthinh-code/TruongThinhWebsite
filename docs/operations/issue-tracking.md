@@ -23,7 +23,7 @@
 ## Sổ việc trên card
 
 Card tầng 2 và issue Plan tổng của tầng 3. Thân issue: **Mục tiêu**, **Spec/Nguồn** (link Git);
-heading `## Plan` rồi mỗi bước một ô `- [ ]` (tầng 3: mỗi bước khớp một sub-issue của issue này), dòng `Plan đã duyệt: <link tin owner>`;
+heading `## Việc kỹ thuật` rồi mỗi bước một ô `- [ ]` (tầng 3: mỗi bước khớp một sub-issue của issue này), dòng `Plan đã duyệt: <link tin owner>`;
 Plan tổng thêm gate owner, thứ tự phụ thuộc và việc owner cần làm ở cuối. Owner duyệt plan thì thread viết plan tạo sổ việc ngay trong lượt đó, không chờ PR; mỗi PR merge thì tick bước của mình. `qa:docs` đọc issue và chặn PR thiếu sổ việc ([docs-system R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được));
 `## Quyết định` quyết định owner kèm ngày; `## Ghi chú` số đo, link phụ. Owner giao thêm thì thêm bước trước khi làm;
 dòng chưa tick chỉ bỏ khi owner nói bỏ; trước khi báo xong, mở PR, merge, resolve: đọc lại issue, nêu từng dòng chưa tick.
@@ -36,7 +36,7 @@ Thân issue, theo thứ tự:
 
 1. Dòng đầu: `Mục tiêu`, `Thuộc Plan`, `Agent`, `Next action`, `Spec/Nguồn` (bug: `Hiện tượng`, `Mong đợi`, `Ảnh hưởng`, `Mức`, `Bằng chứng`).
 2. `## Tiến độ`: đúng 5 ô, đúng chữ và thứ tự: `Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`. Ô cuối chỉ tick khi owner đồng ý, kèm comment trích lời và ngày (`card-tick.mjs --quote`).
-3. `## Plan`: việc kỹ thuật, mỗi việc một ô; `Plan đã duyệt: <link>`. Việc đã nằm ở `Tiến độ` (review, owner duyệt) không lặp lại ở đây.
+3. `## Việc kỹ thuật`: mỗi việc kỹ thuật một ô; `Plan đã duyệt: <link>`. Việc đã nằm ở `Tiến độ` (review, owner duyệt) không lặp lại ở đây.
 4. Task tier 2-3: `## Tệp sẽ sửa`, `## Rủi ro`, `## Cách hoàn tác`, `## Cách kiểm`.
 5. `## Quyết định` (quyết định owner kèm ngày), `## Ghi chú`.
 
@@ -100,7 +100,7 @@ Agent dùng `gh` (`gh issue view|create|edit|comment -R advertruongthinh-code/Tr
 
 - **Card**: một issue trong repo `TruongThinhWebsite-ops`, đại diện một việc.
 - **Sub-issue**: issue con gắn dưới một issue cha trên GitHub.
-- **Sổ việc**: heading `Plan` và danh sách ô tick trong thân issue.
+- **Sổ việc**: heading `Việc kỹ thuật` và danh sách ô tick trong thân issue.
 - **Fine-grained token**: token GitHub giới hạn theo repo và quyền.
 - **Board**: bảng Projects của GitHub, thẻ xếp theo cột.
 - **Template**: khung thân issue có sẵn khi tạo card.
