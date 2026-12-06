@@ -6,9 +6,14 @@ source:
   - tests/ci-suites.json
   - scripts/ci/**
   - tests/site/harness.mjs
+  - eslint.config.mjs
+  - jsconfig.json
+  - scripts/tooling/hooks/lint-changed.mjs
 tests:
   - tests/tooling/ci-suites.test.mjs
-updated: 2026-11-29
+  - tests/tooling/lint-changed.test.mjs
+  - tests/tooling/type-diff.test.mjs
+updated: 2026-12-06
 ---
 
 # Bộ test CI chia theo phần website
@@ -79,7 +84,7 @@ Danh sách file test từng bộ nằm trong manifest, không chép vào đây. 
 `suites.mjs --select` so file đổi với merge base của `main`; `pnpm qa:suite --changed` (R6) dùng kết quả này. Trên CI, PR và push chỉ dùng nó để biết có code hay không (R4):
 
 1. File chỉ là tài liệu (`docs/**`, `research/**`, `*.md` ở root trừ `AGENTS.md`): không bộ nào chạy, kể cả `fast`; Docs workflow kiểm phần này.
-2. File khớp `fastOnly` (`AGENTS.md`, `design-system/**`, `tests/tooling/**`, code CMS, workflow khác CI, `dependabot.yml`): chỉ `fast`.
+2. File khớp `fastOnly` (`AGENTS.md`, cấu hình lint và kiểu của [R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi), `design-system/**`, `tests/tooling/**`, code CMS, workflow khác CI, `dependabot.yml`): chỉ `fast`.
 3. File khớp `shared` (`src/site/motion.js`, `src/site/style.css`, `src/site/assets/brand/**`, `package.json`, `pnpm-lock.yaml`, `playwright.config.cjs`, `tooling-versions.json`, `scripts/site/**`, `scripts/tooling/serve-static-parity.mjs`, `scripts/ci/**`, `tests/ci-suites.json`, `.github/workflows/ci.yml`, helper dùng chung trong `tests/site/`): mọi bộ.
 4. File khớp đường kích hoạt của một bộ: bộ đó.
 5. File code không khớp quy tắc nào (ví dụ file mới trong `src/site/` chưa có spec sở hữu): mọi bộ.
@@ -131,7 +136,7 @@ And check của PR ghi rõ bộ adv-grid đỏ
 
 ### R5. Check tổng giữ tên `static-release`
 
-Job `static-release` chạy sau mọi bộ (`if: !cancelled()`), xanh khi mọi bộ được chọn xanh, đỏ khi có bộ đỏ hoặc bị hủy; nó cũng chờ `red-before` và [`evidence`](ci-evidence-shots.md), hai job này xanh hoặc bỏ qua mới tính xanh. Cả lượt CI bị hủy (push mới, PR rời nháp) thì check skipped, không đỏ; Automerge chỉ nhận `success`. Bộ không được chọn không tính là đỏ. Lượt PR nháp đặt tên check là `static-release-draft`; Automerge vẫn đọc check `static-release` và không merge PR nháp. Workflow `Owner gate` (`scripts/ci/owner-gate.mjs`) không thuộc bộ test nào; nó gắn `hold` và ghi status `owner-gate` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+Job `static-release` chạy sau mọi bộ (`if: !cancelled()`), xanh khi mọi bộ được chọn xanh, đỏ khi có bộ đỏ hoặc bị hủy; nó cũng chờ `red-before`, [`evidence`](ci-evidence-shots.md) và `lint-types` ([R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi)), ba job này xanh hoặc bỏ qua mới tính xanh. Cả lượt CI bị hủy (push mới, PR rời nháp) thì check skipped, không đỏ; Automerge chỉ nhận `success`. Bộ không được chọn không tính là đỏ. Lượt PR nháp đặt tên check là `static-release-draft`; Automerge vẫn đọc check `static-release` và không merge PR nháp. Workflow `Owner gate` (`scripts/ci/owner-gate.mjs`) không thuộc bộ test nào; nó gắn `hold` và ghi status `owner-gate` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 Trên PR và push, `static-release` chính là kết quả `fast`, nên Deploy demo chờ `static-release` tức là chỉ chờ `fast`
 (owner chọn 2026-10-26). Lần dựng nội dung không chọn bộ nào mà vẫn deploy staging (R4). Lượt đêm không deploy. Lượt đêm đỏ: GitHub đánh dấu workflow đỏ và job summary nêu id bộ, lệnh
@@ -252,6 +257,25 @@ When job red-before chạy test đó trên src/site/ của main
 Then advertising-search.e2e.mjs đỏ, job xanh
 ```
 
+### R14. Lint và kiểm kiểu trên phần đổi
+
+Job `lint-types` chạy ở mọi lượt `pull_request` (nháp hay sẵn sàng), checkout đủ lịch sử (`fetch-depth: 0`) để có merge base; push vào `main`, `workflow_dispatch` và lượt đêm bỏ qua nó, nên nó không chặn `deploy-demo`, `deploy-admin`. `static-release` cần job này xanh hoặc skipped (R5). Repo còn khoảng 9.300 lỗi ESLint và 5.700 lỗi `tsc` cũ (đếm ở đợt 0 của đại tu tooling), nên job chỉ chặn phần PR thêm; lỗi cũ dọn ở card riêng.
+
+- ESLint: `eslint.config.mjs` dùng `@eslint/js` `recommended`, không luật định dạng, cho `**/*.{js,mjs,cjs}`; `.js`, `.mjs` đọc là module, `.cjs` là CommonJS. Globals theo thư mục: browser cho `src/site`, `src/admin`, `design-system`; browser và Node cho `tests/site`, `src/cms`, `src/search`; Node cho phần còn lại. Bỏ qua `.wrangler`, `.site-output`, `.tmp`, `.tooling`, `.claude`, `graphify-out`, `research`. `.ts`, `.tsx` chưa khớp khối nào nên ESLint bỏ qua tới khi PR CMS thêm khối `typescript-eslint`. `scripts/tooling/hooks/lint-changed.mjs` lint file PR thêm hoặc sửa so với merge base, chỉ chặn lỗi nằm trên dòng đổi (`git diff -U0`); lỗi parse chặn ở mọi dòng vì nó che các luật khác của file. Git hook pre-push, khi có, dùng lại đúng script này.
+- Kiểu: `jsconfig.json` gốc (`checkJs`, `strict: false`, file `.js`, `.mjs`, `.cjs`, `@types/node`). `scripts/ci/type-diff.mjs` chạy `tsc --noEmit -p` trên `jsconfig.json` và mọi `tsconfig.json` có trong `git ls-files`, ở merge base (checkout tạm trong `.tmp/`) và ở HEAD, cả hai dùng cấu hình và `tsc` của HEAD; lỗi so theo file, mã, nội dung, không theo dòng, nên lỗi cũ dời dòng không chặn, thêm một bản nữa của cùng lỗi thì chặn. Dự án base chưa có (PR thêm `tsconfig.json` mới) vẫn chạy ở base, không có file thì tính 0 lỗi. `tsc` lỗi mà không in chẩn đoán nào thì job đỏ.
+
+Local: `node scripts/tooling/hooks/lint-changed.mjs`, `node scripts/ci/type-diff.mjs` (so với `origin/main`; CI truyền `--base HEAD^1`).
+
+```gherkin
+Given PR sửa một dòng của file có lỗi no-undef cũ ở dòng khác
+When job lint-types chạy
+Then chỉ lỗi trên dòng PR sửa làm job đỏ
+
+Given PR thêm hai dòng phía trên một lỗi tsc cũ và thêm một file có lỗi kiểu
+When job lint-types chạy
+Then chỉ lỗi của file mới làm job đỏ
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -261,6 +285,9 @@ Then advertising-search.e2e.mjs đỏ, job xanh
 | Lệnh | `pnpm qa:suite` | Gọi script trên, dùng chung cho local và CI |
 | Helper | `tests/site/harness.mjs` | `BASE_URL`, `VIEWPORTS`, mở trình duyệt và trang, chờ frame và transition, kéo, vuốt, đo motion cho test ESM (R12) |
 | Script | `scripts/ci/red-before.mjs` | R13: chạy test PR đổi trên `src/site/` của `main`; `plan()` chọn file hoặc lý do bỏ qua |
+| Script | `scripts/tooling/hooks/lint-changed.mjs` | R14: ESLint file đổi, chỉ trả lỗi trên dòng đổi; `changedLines()` đọc `git diff -U0` |
+| Script | `scripts/ci/type-diff.mjs` | R14: `tsc` ở merge base và HEAD, trả lỗi mới; `parseTsc()`, `newErrors()` |
+| Config | `eslint.config.mjs`, `jsconfig.json` | R14: luật ESLint, globals theo thư mục; dự án `tsc` cho file JS |
 | Check | `static-release` | Check tổng mà Automerge đọc; lượt đêm thêm job `nightly-card`: đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 14](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
@@ -276,6 +303,7 @@ Then advertising-search.e2e.mjs đỏ, job xanh
 | R12, R13 | `tests/site/harness-input.test.mjs`: chuột không cuộn hàng tràn thường, vuốt thì cuộn; morph `jump` tối đa 0,5, đổi tức thì 1. `ci-suites.test.mjs`: `plan()` của red-before |
 | R7 | Mỗi bộ xanh trên runner CI tại PR đưa nó vào |
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
+| R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng không chặn, dự án base chưa có vẫn chạy, checkout tạm được dọn |
 
 ## Gate còn mở
 
@@ -296,4 +324,6 @@ Then advertising-search.e2e.mjs đỏ, job xanh
 - **Runner**: máy chạy job GitHub Actions; ở đây là `ubuntu-latest` do GitHub cấp.
 - **Quarantine**: tạm cách ly test đỏ khỏi CI; spec này cấm. **Flaky**: test lúc xanh lúc đỏ dù code không đổi.
 - **Test đã thấy đỏ**: test chạy đỏ khi bỏ thay đổi và xanh khi có; chỉ test như vậy mới chứng minh thay đổi.
+- **Globals**: tên biến có sẵn của môi trường chạy (`document` trên trình duyệt, `process` trên Node) mà ESLint không coi là biến chưa khai.
+- **Lỗi parse**: lỗi cú pháp làm ESLint không đọc được file, nên không luật nào khác chạy trên file đó.
 - **Job summary**: trang tóm tắt của một job GitHub Actions, ghi từ `$GITHUB_STEP_SUMMARY`.

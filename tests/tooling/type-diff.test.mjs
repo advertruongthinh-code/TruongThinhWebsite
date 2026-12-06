@@ -35,7 +35,7 @@ mkdirSync(path.join(root, ".tmp"), { recursive: true });
 const dir = mkdtempSync(path.join(root, ".tmp", "type-diff-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args],
+const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args],
   { cwd: dir, encoding: "utf8" });
 const write = (file, text) => {
   mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
