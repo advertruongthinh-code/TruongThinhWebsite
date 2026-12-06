@@ -17,7 +17,8 @@ test("docs gate has no line limit on documents and still fails byte budgets", (t
   writeFileSync(join(root, "docs/specs/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
   writeFileSync(join(root, "docs/index.md"), "line\n".repeat(400));
   writeFileSync(join(root, "design-system/README.md"), "line\n".repeat(400));
-  writeFileSync(join(root, "AGENTS.md"), `${"a".repeat(15001)}\n`);
+  // Plan T26: AGENTS.md is the only file every task loads; its budget drops from 15000 to 12000 bytes.
+  writeFileSync(join(root, "AGENTS.md"), `${"a".repeat(12000)}\n`);
   execFileSync("git", ["add", "docs", "design-system/README.md", "AGENTS.md"], { cwd: root });
   writeFileSync(join(root, "design-system/tokens.json"), "{}");
   writeFileSync(join(root, "src/site/style.css"), ":root {\n\n}\n");
@@ -27,6 +28,6 @@ test("docs gate has no line limit on documents and still fails byte budgets", (t
     cwd: root, encoding: "utf8", env: { ...process.env, DOCS_BASE: "" },
   });
   assert.doesNotMatch(result.stderr, /\.md: \d+ lines/, "no document has a line limit");
-  assert.match(result.stderr, /AGENTS\.md: 15002 bytes, over the 15000 limit/);
+  assert.match(result.stderr, /AGENTS\.md: 12001 bytes, over the 12000 limit/);
   assert.equal(result.status, 1);
 });

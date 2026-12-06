@@ -109,7 +109,7 @@ function accessTeamOrigin(env) {
   }
 }
 
-// shortcut: keys refresh only when the cache expires, so an Access key rotation can refuse logins for up to an hour.
+// shortcut: keys refresh only when the cache expires (an Access key rotation can refuse logins for up to an hour), refetch on an unknown kid when a rotation locks the owner out.
 async function accessJwk(teamOrigin, kid) {
   if (Date.now() >= accessJwksCache.expiresAt) {
     try {
