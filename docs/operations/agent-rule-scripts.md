@@ -22,9 +22,9 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 | Sinh Design System | `node scripts/docs/build-design-system.mjs` | Sinh lại preview component, `components/bundle.css` và ảnh preview trong `design-system/` sau khi sửa HTML hoặc CSS website; không sửa tay file sinh. |
 | Sinh DESIGN.md cho Impeccable | `node scripts/docs/build-design-md.mjs` | Sinh `DESIGN.md` và `.impeccable/design.json` từ `design-system/tokens.json` và `design-system/README.md` sau khi sửa hai file đó; `qa:docs` fail nếu lệch. Không sửa tay, không chạy `impeccable document` ghi đè; `impeccable init` chỉ ghi `PRODUCT.md` khi owner cho. Đổi token hay state: sửa `design-system/`, sinh lại, cập nhật `.impeccable/surfaces/<slug>.md` liên quan. |
 | Dựng bản publish Design System | `node scripts/docs/stage-design-system.mjs` | Ghi `.tmp/design-system-publish/project/` và in danh sách file cho công cụ Artifact; fail nếu ảnh preview chưa có id upload trong `design-system.json`. Cách publish ở [Design System](../../design-system/README.md#overview). |
-| Chụp Advertising cho Design System | `node scripts/docs/capture-design-system.mjs [baseUrl]` | Cần `pnpm dev`; Playwright chụp DOM runtime Advertising vào `scripts/docs/captures/`, sau đó chạy lệnh sinh ở trên. Chạy lại khi đổi markup runtime Advertising hoặc khi `qa:docs` báo class không còn. `PLAYWRIGHT_EXECUTABLE_PATH` đổi browser. |
-| Related scroll emulator + Android | `pnpm qa:related-scroll [-- --skip-emulator|--skip-device|--cards 16,first|--rotate]` | Preview8792 tự bật nếu tắt; tap thật qua `adb shell input tap` sau một tap calibration. `--rotate` khóa landscape thật qua `settings put system user_rotation 1` rồi trả giá trị cũ khi thoát; agent tự chạy, phiên PC chặn đổi system setting thì kiểm landscape bằng CDP viewport emulation, không nhờ owner xoay máy. Raw ở `.tmp/site-media-card/related-scroll-*`. |
-| Seed D1 của CMS | `pnpm cms:seed --out .tmp/cms/seed.sql [--content <thư mục>] [--force]` | Chỉ in file SQL từ nội dung repo; nạp lên D1 ở task S4 khi owner duyệt gate. `--force` chỉ dùng sau khi liệt kê bản ghi không do seed tạo vào PR hoặc card. |
+| Chụp Advertising cho Design System | `node scripts/docs/capture-design-system.mjs [baseUrl]` | Cần `pnpm dev`; Playwright chụp DOM runtime Advertising vào `scripts/docs/captures/`, sau đó chạy lệnh sinh ở trên. Chạy lại khi đổi markup runtime Advertising hoặc `qa:docs` báo class không còn. `PLAYWRIGHT_EXECUTABLE_PATH` đổi browser. |
+| Related scroll emulator + Android | `pnpm qa:related-scroll [-- --skip-emulator|--skip-device|--cards 16,first|--rotate]` | Tap thật qua `adb shell input tap` sau một tap calibration. `--rotate` khóa landscape thật qua `settings put system user_rotation 1` rồi trả giá trị cũ khi thoát; agent tự chạy; PC chặn đổi system setting thì kiểm landscape bằng CDP viewport emulation, không nhờ owner xoay máy. |
+| Seed D1 của CMS | `pnpm cms:seed --out .tmp/cms/seed.sql [--content <thư mục>] [--force]` | Chỉ in file SQL từ nội dung repo; nạp D1 ở task S4 khi owner duyệt gate. `--force` chỉ dùng sau khi liệt kê bản ghi không do seed tạo vào PR hoặc card. |
 | Admin Worker contract | `pnpm qa:worker` (`pnpm qa:worker:security` chỉ phần xác thực) | Chạy trong Node với D1 giả, không cần Wrangler. |
 | Browser suite | `pnpm qa:site`, `pnpm qa:cross-browser` | Live server cần sẵn. |
 | Direct Playwright | `pwsh -File scripts/tooling/run-playwright.ps1 -Suite <full|smoke>` | Chỉ khi cần runner wrapper. |
@@ -42,8 +42,9 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 | Impeccable | `node .tooling/node/node_modules/impeccable/cli/bin/cli.js context|doctor|detect` | `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
 | Graphify query | `& ".\scripts\tooling\invoke-graphify.ps1" query|path|explain ...`; khi watcher active: thêm `-SkipAstRefresh` trước command | Mặc định refresh fail closed; switch chỉ dùng graph hiện có sau save đã được watcher xử lý. |
 | Graph hook | `pwsh -File scripts/tooling/graphify-git-hooks.ps1 -Action status` | Diagnose/approved repair; hook tự refresh khi active. |
-| Git hook pre-push | `scripts/tooling/hooks/pre-push.mjs` (HK7, PR hook ops#58), `setup.mjs` cài | `qa:docs`, ESLint dòng đổi, `ponytail-review`; chặn khi cắt được trên 20 dòng; `git push` chờ 600.000 ms ([TOOLING](TOOLING.md#git-hook)). |
+| Git hook pre-push | `scripts/tooling/hooks/pre-push.mjs` (HK7), `setup.mjs` cài | `qa:docs`, ESLint dòng đổi, `ponytail-review`; chặn khi cắt được trên 20 dòng; `git push` chờ 600.000 ms ([TOOLING](TOOLING.md#git-hook)). |
 | ESLint dòng đổi | `node scripts/tooling/hooks/lint-changed.mjs [--base <ref>]` | Chỉ lỗi trên dòng branch đổi; CI job `lint-types` thêm `scripts/ci/type-diff.mjs`. |
+| Dọn worktree | `pnpm worktree:clean [--dry-run]` | Xóa worktree của PR đã merge cùng head, sạch, không khóa; `--dry-run` nêu lý do giữ. Ngoài phạm vi: thread cloud. |
 | Graph watcher | `pwsh -File scripts/tooling/watch-graphify.ps1` | Opt-in monitoring, không là bước mỗi task. |
 
 ## Managed/helper
@@ -56,4 +57,3 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 - **Entrypoint**: command/script agent được phép gọi trực tiếp.
 - **Helper**: script phục vụ entrypoint khác, không là public command.
 - **Automation**: hook, watcher, wrapper hoặc launcher tự chạy mechanics.
-- **Notify-only**: chỉ báo thông tin, không tự cài update.

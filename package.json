@@ -33,7 +33,8 @@
     "cms:seed": "node scripts/cms/seed.mjs",
     "qa:cross-browser": "playwright test tests/site/cross-browser.smoke.spec.cjs",
     "setup": "node scripts/tooling/setup.mjs",
-    "setup:check": "node scripts/tooling/setup.mjs --check"
+    "setup:check": "node scripts/tooling/setup.mjs --check",
+    "worktree:clean": "node scripts/tooling/worktree-clean.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

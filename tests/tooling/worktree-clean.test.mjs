@@ -1,5 +1,5 @@
-// HK15 (docs/operations/hooks.md): scripts/tooling/worktree-clean.mjs removes worktrees whose PR is merged. The cleanup
-// must never delete work, so most cases here are "kept" cases. Each fixture is a throwaway repository with a local bare
+// scripts/tooling/worktree-clean.mjs removes worktrees whose PR is merged. The cleanup must never delete work, so
+// most cases here are "kept" cases. Each fixture is a throwaway repository with a local bare
 // origin and a fake `gh` (injected, as in card.test.mjs).
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -20,7 +20,7 @@ const HOUR = 3600e3;
 function fixture(t) {
   const base = realpathSync(mkdtempSync(join(tmpdir(), "tt-wtclean-")));
   t.after(() => rmSync(base, { recursive: true, force: true }));
-  const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args],
+  const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", ...args],
     { cwd, encoding: "utf8" }).trim();
   const origin = join(base, "origin.git");
   mkdirSync(origin);
@@ -48,15 +48,15 @@ function fixture(t) {
   return { base, root, git, worktree, head, branches, mergeBranch };
 }
 
-// A fake `gh pr list`: prs[branch] = { merged: [{ number, headRefOid }], open: [{ number }] }; every call is recorded.
+// A fake `gh pr list --state all`: prs[branch] = { merged: [{ number, headRefOid }], open: [{ number }] }; every call is recorded.
 function fakeGh(prs = {}) {
   const calls = [];
   const gh = (args) => {
     calls.push(args);
     assert.deepEqual(args.slice(0, 2), ["pr", "list"], "only `gh pr list` is allowed");
-    const state = args[args.indexOf("--state") + 1];
-    const branch = args[args.indexOf("--head") + 1];
-    return JSON.stringify(prs[branch]?.[state] ?? []);
+    assert.equal(args[args.indexOf("--state") + 1], "all");
+    const found = prs[args[args.indexOf("--head") + 1]] ?? {};
+    return JSON.stringify([...(found.merged ?? []).map((pr) => ({ ...pr, state: "MERGED" })), ...(found.open ?? []).map((pr) => ({ headRefOid: "", ...pr, state: "OPEN" }))]);
   };
   gh.calls = calls;
   return gh;
