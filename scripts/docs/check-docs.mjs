@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { bodyEmojiErrors, CARD_LINE, OPS_REPO, cardClaimErrors, cardId, cardLevel, declaredTier, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
+import { prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, OPS_REPO, cardClaimErrors, cardId, cardLevel, declaredTier, planErrors, renamedTo, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, routeLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from './agents-rules.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 // Raw evidence under source-assets/ and research/ lives on the owner's PC by design (docs/index.md).
@@ -126,7 +126,11 @@ if (docsBase) {
   const { PR_NUMBER, GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
   const res = PR_NUMBER && await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
   if (res && !res.ok) throw new Error(`sync: cannot read PR body, HTTP ${res.status}`);
-  const prBody = res ? (await res.json()).body ?? '' : process.env.PR_BODY ?? '';
+  const pr = res ? await res.json() : null;
+  const prBody = pr ? pr.body ?? '' : process.env.PR_BODY ?? '';
+  // Title and body layout (issue-tracking.md "Mẫu PR"); a bot PR (Dependabot) writes its own text. PR_TITLE lets a local run check the title too.
+  const prTitle = pr ? pr.title : process.env.PR_TITLE;
+  const botPr = String(pr?.user?.login ?? '').endsWith('[bot]');
   const base = `${docsBase}...HEAD`;
   const mergeBase = git('merge-base', docsBase, 'HEAD').trim();
   // Waiver lines count in the PR description or in any commit message on the branch: the local run reads commit
@@ -141,6 +145,7 @@ if (docsBase) {
   }
   // AGENTS.md rules on the branch (R11): new Markdown names, and the Ảnh QA, Design and Route lines on PRs (same PR_NUMBER or PR_BODY condition as the card gate).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
+  if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...prBodyErrors(prBody), ...(prTitle === undefined ? [] : prTitleErrors(prTitle)));
   if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody),
     ...routeLineErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.

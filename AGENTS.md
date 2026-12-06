@@ -45,6 +45,8 @@ Issues repo ops (private) là backlog; Git `main` giữ contract, card chỉ tr�
 tạo và ghi link trong brief, việc owner giao thẳng thì thread tự tạo. Card nhỏ (dưới 50 LOC, một PR) chỉ tiêu đề, label, link PR;
 card lớn là plan, không bỏ bước chưa tick khi owner chưa nói bỏ. Mọi PR có dòng `Card: <link issue>` (chưa có issue:
 `Card: chờ tạo`), qa-docs kiểm.
+Issue theo [mẫu của repo ops](docs/operations/issue-tracking.md#mẫu-issue-và-pr): đúng một label `type:*`; từ tier 2 (và mọi Plan) có mục `Tiến độ` đủ 5 ô đúng chữ, mục `Plan`; task tier 2-3 thêm `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm`. Tạo hoặc sửa thân bằng `--body-file` viết ở lệnh riêng (HK13). Tick ô ngay khi tiến độ đổi bằng `node scripts/tooling/card-tick.mjs <số> "<ô>"`; ô `Owner nghiệm thu` chỉ tick khi owner đồng ý, kèm `--quote` câu của owner.
+Tiêu đề PR và commit `type(scope): mô tả` bằng tiếng Anh; thân PR theo mẫu (`Đã làm`, `Còn mở cần kiểm`, `Kiểm`) (HK14, `qa:docs` kiểm); commit ghi `Refs <link card>`, không `Closes` vì `Card close` mới đóng card khi hết ô chưa tick.
 
 ## Routing theo path
 
