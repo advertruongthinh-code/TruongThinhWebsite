@@ -6,18 +6,29 @@
 # hooks do not. So this script only wires user-level entry points to the scripts inside the clone; the
 # install logic lives in scripts/tooling/setup.mjs --cloud, so a change there needs no new paste.
 #
-# Steps: (1) runtime for Serena and chrome-devtools (uv, Python); (2) user-level PreToolUse hooks running
-# "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>", which pass with a warning when the file is missing;
-# (3) global core.hooksPath with a pre-push hook running the repository's scripts/tooling/hooks/pre-push.mjs,
-# which passes when missing; (4) node <clone>/scripts/tooling/setup.mjs --cloud for each clone under
-# /home/user. Without a clone the first command of the cloud thread runs setup.mjs --cloud.
+# Steps: (1) runtime for Serena and chrome-devtools (uv, Python); (2) user-level PreToolUse and Stop hooks
+# running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>"; when the file is missing the hook passes and prints hook
+# JSON (systemMessage, plus additionalContext for PreToolUse) so the session sees the warning; (3) global
+# core.hooksPath with a pre-push hook running the repository's scripts/tooling/hooks/pre-push.mjs, which passes
+# when missing; (4) node <clone>/scripts/tooling/setup.mjs --cloud for each clone under /home/user. Without a
+# clone the first command of the cloud thread runs setup.mjs --cloud.
 #
 # Test knobs: CLOUD_SETUP_ROOT prefixes every machine path (/opt, /home/user); CLOUD_SETUP_OFFLINE=1
-# skips network installs. Always exits 0 so a failure does not block the session; per-step results
-# go to /opt/agent-tools/setup.log.
+# skips network installs. Without CLOUD_SETUP_ROOT the script acts only on Linux as root (the cloud VM) and
+# otherwise exits before writing anything. Always exits 0 so a failure does not block the session; per-step
+# results go to /opt/agent-tools/setup.log.
 set -uo pipefail
 
 ROOT="${CLOUD_SETUP_ROOT:-}"
+# Never touch a real machine by accident (an owner PC, a CI runner as a normal user): stop before the first write.
+if [ -z "$ROOT" ]; then
+  os="$(uname -s 2>/dev/null)"; uid="$(id -u 2>/dev/null)"
+  if [ "$os" != Linux ] || [ "$uid" != 0 ]; then
+    echo "cloud-setup: refusing to run outside a cloud VM (uname -s: ${os:-unknown}, id -u: ${uid:-unknown});" \
+      "it runs only on Linux as root, or set CLOUD_SETUP_ROOT for a test run"
+    exit 0
+  fi
+fi
 CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 T="$ROOT/opt/agent-tools"
 mkdir -p "$T/githooks" "$CFG"
@@ -38,23 +49,31 @@ else
   fail "runtime: uv python install 3.13"
 fi
 
-# (2) User-level agent hooks. The single quotes keep $CLAUDE_PROJECT_DIR for the session to expand.
-# A missing hook file passes with a warning (owner choice), so a clone of an older branch still works.
-hook() { # <file under scripts/tooling>
-  printf '%s' 'f="$CLAUDE_PROJECT_DIR/scripts/tooling/'"$1"'"; [ -f "$f" ] && exec node "$f"; echo "cloud-setup: $f missing, hook skipped" >&2; exit 0'
-}
-# The matchers equal the guard entries of .claude/settings.json (tests/tooling/pre-tool-guard.test.mjs).
+# (2) User-level agent hooks, the same events, matchers and scripts as .claude/settings.json
+# (tests/tooling/cloud-setup.test.mjs, pre-tool-guard.test.mjs). $CLAUDE_PROJECT_DIR stays for the session to expand.
+# A missing hook file passes with a warning (owner choice), so a clone of an older branch still works; the warning
+# is hook JSON on stdout because the session does not show a passing hook's stderr.
 if node -e '
-const fs = require("fs"), [f, guard] = process.argv.slice(1);
+const fs = require("fs"), [f] = process.argv.slice(1);
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
 s.hooks = s.hooks || {};
 // Rerun: drop the entries an earlier run wrote (this version or the old /opt/agent-tools guard copy).
 const ours = (h) => /scripts\/tooling\/|pre-tool-guard/.test(JSON.stringify(h));
-s.hooks.PreToolUse = (s.hooks.PreToolUse || []).filter((h) => !ours(h));
-const command = { type: "command", command: guard, timeout: 10 };
-s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep", hooks: [command] });
-s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [command] });
-fs.writeFileSync(f, JSON.stringify(s, null, 2) + "\n");' "$CFG/settings.json" "$(hook pre-tool-guard.mjs)"; then
+for (const event of ["PreToolUse", "Stop"]) s.hooks[event] = (s.hooks[event] || []).filter((h) => !ours(h));
+const hook = (file, event) => {
+  const note = `cloud-setup: scripts/tooling/${file} missing in this clone, ${event} hook skipped`;
+  const out = { systemMessage: note };
+  // Only PreToolUse takes hookSpecificOutput (same shape as pre-tool-guard.mjs); Stop gets systemMessage alone.
+  if (event === "PreToolUse") out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
+  // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
+  const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;
+  return { type: "command", command: `f="$CLAUDE_PROJECT_DIR/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout: 10 };
+};
+const guard = hook("pre-tool-guard.mjs", "PreToolUse");
+s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep", hooks: [guard] });
+s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [guard] });
+s.hooks.Stop.push({ hooks: [hook("stop-gate.mjs", "Stop")] });
+fs.writeFileSync(f, JSON.stringify(s, null, 2) + "\n");' "$CFG/settings.json"; then
   ok "user hooks: $CFG/settings.json"
 else
   fail "user hooks: $CFG/settings.json not written"
