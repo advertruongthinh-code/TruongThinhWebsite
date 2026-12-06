@@ -12,27 +12,44 @@
 import { createHash } from 'node:crypto';
 import { closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, readlinkSync, rmSync, symlinkSync,
   writeFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BACKUP_PREFIX, OTHER_SPELLING, SECRET_FILE } from '../pre-tool-guard.mjs';
 import { mainCheckout } from './mcp.mjs';
+import { inside, realPath } from './paths.mjs';
 
 // Login, token and session files the guard does not block everywhere (it would block src/worker/auth.mjs or any
 // hosts.yml), left out by name at any depth, file or folder. .npmrc can carry a registry token.
 const LOGIN_NAME = /^(auth\.json|hosts\.yml|\.npmrc|mcp-oauth.*|.*(token|oauth|credential|secret|password|session|cookie).*)$/i;
-// Text that looks like a credential: a bearer or API key setting, a token assignment, OpenAI and GitHub token shapes, a
-// PEM block. Over-matching only keeps a file out of the backup (and so out of the cleanup), it never loses one.
-const TOKEN_TEXT = /bearer|api[_-]?key|token["']?\s*[=:]|\bsk-[A-Za-z0-9_-]{20,}|\bghp_[A-Za-z0-9]{20,}|github_pat_|-----BEGIN /i;
+// Text that looks like a credential: a bearer, API key, client secret or token setting, a JSON password or registry
+// auth, a URL with user and password, OpenAI, GitHub, AWS and Slack token shapes, a JWT, a PEM block. Over-matching only
+// keeps a file out of the backup (and so out of the cleanup), it never loses one. Every repeat is bounded, so the scan
+// is linear in the text.
+const TOKEN_TEXT = new RegExp([
+  'bearer', 'api[_-]?key', 'client_secret', 'token["\']?\\s{0,20}[=:]', '"password"\\s{0,20}[:=]', '"auth"\\s{0,20}:',
+  ':\\/\\/[^\\s/:@]{1,200}:[^\\s/@]{1,200}@', '\\bsk-[A-Za-z0-9_-]{20}', '\\bghp_[A-Za-z0-9]{20}', 'github_pat_', '\\bAKIA[0-9A-Z]{16}',
+  '\\bxox[abp]-', 'eyJ[A-Za-z0-9_-]{8,200}\\.eyJ', '-----BEGIN ',
+].join('|'), 'i');
+const SCAN_BYTES = 1024 * 1024;
+const scanBuffer = Buffer.alloc(SCAN_BYTES);
 export const leftOutByName = (path) => SECRET_FILE.test(path) || LOGIN_NAME.test(basename(path)) || OTHER_SPELLING.test(path);
 
-function tokenLike(file) {
+// The first 1 MB as single-byte text, and as UTF-16 in both byte orders when it holds zero bytes (Windows PowerShell
+// writes UTF-16 with a byte order mark).
+export function tokenLike(file) {
   const fd = openSync(file, 'r');
+  let bytes;
   try {
-    const buffer = Buffer.alloc(64 * 1024);
-    return TOKEN_TEXT.test(buffer.toString('latin1', 0, readSync(fd, buffer, 0, buffer.length, 0)));
+    bytes = scanBuffer.subarray(0, readSync(fd, scanBuffer, 0, SCAN_BYTES, 0));
   } finally {
     closeSync(fd);
   }
+  const texts = [bytes.toString('latin1')];
+  if (bytes.includes(0)) {
+    const even = bytes.subarray(0, bytes.length - (bytes.length % 2));
+    texts.push(even.toString('utf16le'), Buffer.from(even).swap16().toString('utf16le'));
+  }
+  return texts.some((text) => TOKEN_TEXT.test(text));
 }
 
 const root = resolve(process.env.SETUP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'));
@@ -42,10 +59,6 @@ const manifestOf = (id) => join(root, '.tmp', 'backup', `${id}.manifest.json`);
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 // C:\Users\x\.claude -> <dest>/C/Users/x/.claude; /home/u/.claude -> <dest>/home/u/.claude
 const mapped = (dest, source) => join(dest, ...resolve(source).replace(/^([A-Za-z]):/, '$1').split(/[\\/]+/).filter(Boolean));
-const inside = (path, dir) => {
-  const rel = relative(resolve(dir), resolve(path));
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-};
 
 function checkId(id) {
   if (!/^[A-Za-z0-9_-]+$/.test(String(id))) throw new Error(`backup id ${id}: use letters, digits, - and _ only`);
@@ -96,13 +109,14 @@ function create(listFile, id) {
     }
     mkdirSync(dest, { recursive: true });
     writeFileSync(join(dest, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+    mkdirSync(dirname(manifestOf(id)), { recursive: true });
+    writeFileSync(manifestOf(id), JSON.stringify(manifest, null, 2) + '\n');
   } catch (error) {
-    // No half backup: the folder did not exist before this run, so the same id can be used again.
+    // No half backup, and none without both manifests: the folder did not exist before this run, so the same id can be
+    // used again.
     rmSync(dest, { recursive: true, force: true });
     throw error;
   }
-  mkdirSync(dirname(manifestOf(id)), { recursive: true });
-  writeFileSync(manifestOf(id), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`Backup ${id}: ${manifest.files.length} files, ${manifest.links.length} links, ${manifest.excluded.length} left out. Manifest: ${manifestOf(id)}`);
 }
 
@@ -124,16 +138,19 @@ function restore(id) {
   const manifest = load(id);
   const dest = destOf(id);
   const roots = manifest.roots ?? [];
-  const allowed = (path) => roots.some((r) => inside(path, r)) && !leftOutByName(path);
+  // Inside a backed-up path as written and once every link on the way is resolved: a folder that became a junction
+  // since the backup does not carry a write elsewhere. `real` resolves the last part too (a file that is now a link).
+  const allowed = (path, real = realPath(path)) => roots.some((r) => inside(path, r) && inside(real, realPath(r))) && !leftOutByName(path);
   const problems = [];
   for (const f of manifest.files) {
-    if (!inside(f.backup, dest)) problems.push(`${f.source}: its copy ${f.backup} is outside ${dest}`);
+    if (!inside(f.backup, dest) || !inside(realPath(f.backup), realPath(dest))) problems.push(`${f.source}: its copy ${f.backup} is outside ${dest}`);
     else if (!existsSync(f.backup) || sha256(f.backup) !== f.sha256) problems.push(`${f.source}: its copy does not match the sha256`);
     if (!allowed(f.source)) problems.push(`${f.source}: outside the backed-up paths or a name the backup leaves out`);
   }
   for (const link of manifest.links) {
     const target = resolve(dirname(link.source), link.target);
-    if (!allowed(link.source) || !allowed(target)) problems.push(`link ${link.source} -> ${link.target} leaves the backed-up paths or names a left-out file`);
+    // The link itself is resolved only up to its folder: an existing link is left as it is.
+    if (!allowed(link.source, join(realPath(dirname(link.source)), basename(link.source))) || !allowed(target)) problems.push(`link ${link.source} -> ${link.target} leaves the backed-up paths or names a left-out file`);
   }
   if (problems.length) throw new Error(`restore refused, nothing copied:\n  ${problems.slice(0, 20).join('\n  ')}`);
   for (const f of manifest.files) {

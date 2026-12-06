@@ -16,16 +16,23 @@ import { pathToFileURL } from 'node:url';
 // suffix (name::$DATA) still names the file.
 export const BACKUP_PREFIX = 'TruongThinh-Website-backup-';
 export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db)|\.credentials\.json|oauth_creds\.json|\.git-credentials|[._]netrc|\.pypirc|\.claude\.json[^\\/:]*|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(:[^\\/]*)?$|(^|[\\/])(mcp-oauth[^\\/]*|TruongThinh-Website-backup-(?!20261129([\\/]|$))[^\\/]*)([\\/]|$)/i;
-const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.credentials\.json|oauth_creds\.json|\.git-credentials|[._]netrc|\.pypirc|\.claude\.json(\.[\w-]+)*|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(?=$|[\s"';,|&)<>:])|(^|[\s"'=:\\/(])(mcp-oauth[\w.-]*|TruongThinh-Website-backup-(?!20261129(?=$|[\s"';,|&)<>\\/]))[\w.-]*)(?=$|[\s"';,|&)<>\\/:])/i;
+const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.credentials\.json|oauth_creds\.json|\.git-credentials|[._]netrc|\.pypirc|\.claude\.json(\.[\w-]+)*|\.codex[\\/]auth\.json|(gh|GitHub CLI)[\\/]hosts\.yml)(?=$|[\s"';,|&)<>:\\/])|(^|[\s"'=:\\/(])(mcp-oauth[\w.-]*|TruongThinh-Website-backup-(?!20261129(?=$|[\s"';,|&)<>\\/]))[\w.-]*)(?=$|[\s"';,|&)<>\\/:])/i;
 // Windows reaches any file by other spellings that the names above cannot see: an NTFS stream (a ':' after the drive
 // letter) or an 8.3 short name (CREDEN~1.JSO, CODEX~1). A path in either form is refused whatever it names; scripts
 // that read a path list (setup/backup.mjs) refuse it too.
 export const OTHER_SPELLING = /^[A-Za-z]:[^:]*:|^(?![A-Za-z]:)[^:]*:|(^|[\\/])[^\\/]*~\d/;
-// In a command, a short name is a token with ~N before an extension of up to 3 characters or a path separator, so Git
-// revisions (HEAD~1, main~1..main, HEAD~1:path) stay allowed.
-const SHORT_NAME_WORD = /(^|[\s"'=:\\/(])[^\s"'\\/<>|]*~\d+(\.[A-Za-z0-9]{1,3}(?=$|[\s"';,|&)<>:\\/])|[\\/])/;
+// In a command, a short name is a token with ~N before an extension of up to 3 characters or a path separator, or an
+// uppercase name of up to 6 characters with ~N (ENV~1 is .env, GIT-CR~1 is .git-credentials). Git revisions stay
+// allowed: HEAD~1 is excepted, branch names and commit ids are lowercase (main~1..main, abc~1:docs/x). A lowercase short
+// name with no extension (env~1) is not caught (TOOLING.md). The token class leaves out every character that can start a
+// token, so the match is linear in the command length.
+const SHORT_NAME_WORD = /(^|[\s"'=:\\/(])(?:[^\s"'=:\\/(<>|]*~\d+(?:\.[A-Za-z0-9]{1,3}(?=$|[\s"';,|&)<>:\\/])|[\\/])|(?!HEAD~)[A-Z0-9_-]{1,6}~\d+(?=$|[\s"';,|&)<>:\\/]))/;
+// The hook has 10 s (.claude/settings.json) and a timed-out hook lets the tool run, so a longer command plus paths is
+// refused instead of checked (TOOLING.md).
+export const MAX_INSPECTED = 65536;
 const COMMAND_RULES = [
-  [/\bgit\s+push\b[^\n]*\s(--force(-with-lease)?|-f)(\s|=|$)/, 'force-push rewrites pushed history'],
+  // Each git push is read up to the next one, so many in one command stay linear.
+  [/\bgit\s+push\b(?:(?!\bgit\s+push\b)[^\n])*?\s(?:--force(?:-with-lease)?|-f)(?:\s|=|$)/, 'force-push rewrites pushed history'],
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
   [/\s--no-verify\b/, '--no-verify skips the Git hooks'],
   [SECRET_WORD, 'the command names a secret file (.env, .dev.vars, keytab, private key, bootstrap token, login file, tool backup)'],
@@ -37,8 +44,11 @@ export function verdict(payload) {
   // Codex exec_command sends `cmd` as an argv array or a string.
   const cmd = Array.isArray(input.cmd) ? input.cmd.join(' ') : input.cmd;
   const command = String(input.command || input.CommandLine || cmd || '');
-  // Antigravity's file tools name the argument `Path`.
-  const paths = [input.file_path, input.path, input.Path, input.notebook_path, input.relative_path].filter(Boolean).map(String);
+  // Antigravity's file tools name the argument `Path`. A trailing separator opens the same file on Windows.
+  const paths = [input.file_path, input.path, input.Path, input.notebook_path, input.relative_path].filter(Boolean).map((p) => String(p).replace(/[\\/]+$/, ''));
+  if (command.length + paths.reduce((sum, p) => sum + p.length, 0) > MAX_INSPECTED) {
+    return `Blocked: the command or path is longer than ${MAX_INSPECTED} characters, more than the guard checks in time. Put long content in a file (Write tool) and pass its path.`;
+  }
   const hit = COMMAND_RULES.find(([re]) => re.test(command));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
   if (paths.some((p) => SECRET_FILE.test(p))) return 'Blocked: secret files are never read by agents. Ask the owner if this is really needed.';

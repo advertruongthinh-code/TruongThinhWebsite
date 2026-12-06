@@ -3,17 +3,19 @@
 // persona model and effort from routes.json, the pinned modern-web-guidance CLI, no hook, MCP or LSP definition and no
 // permissionMode. A link inside a source stops the install: nothing is copied through one.
 // Behaviour guidance inside a skill is never edited; the repository rules override it.
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
+import { inside, realPath } from './paths.mjs';
 import { CATALOGUE } from './sources.mjs';
 
 const posix = (path) => path.split(sep).join('/');
 
 // ---- frontmatter -------------------------------------------------------------------------------------------------
 
-// Lenient on purpose: blank lines before the opening ---, and spaces after either ---, still make a frontmatter, so no
-// spelling of the fences hides one from the strip step.
-const FRONT = /^(﻿?(?:[ \t]*\r?\n)*---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*)(?=\r?\n|$)/;
+// The frontmatter as Claude Code reads it (its parser: /^---\s*\n([\s\S]*?)---\s*\n?/, so the closing --- may sit
+// mid-line or before text), and also after a byte order mark or blank lines, so no spelling of the fences hides one.
+// check.mjs reads frontmatter only through this module.
+const FRONT = /^(﻿?(?:[ \t]*\r?\n)*---\s*\n)([\s\S]*?)(---\s*\n?)/;
 export const frontmatterOf = (text) => text.match(FRONT)?.[2] ?? null;
 
 // Set `key: value` in the frontmatter (replace the line or add it first), keeping the file's line endings.
@@ -30,7 +32,7 @@ export function removeKey(text, key) {
   const head = text.match(FRONT);
   if (!head) return text;
   const body = head[2].replace(new RegExp(`^${key}:.*(\\r?\\n|$)`, 'm'), '');
-  return head[1] + body.replace(/\r?\n$/, '') + head[3] + text.slice(head[0].length);
+  return head[1] + body + head[3] + text.slice(head[0].length);
 }
 
 // The value of a top-level key, plain or quoted; '' for a block value (a list on the next lines), null when absent.
@@ -48,8 +50,14 @@ const DENIED_LEFT = new RegExp(`(?:^|[{,][ \\t]*)${DENIED_KEY}`, 'm');
 // YAML can spell a key so the patterns above miss it: escapes in a quoted key ("hooks"), tags (!!str hooks),
 // complex keys (? hooks), anchors, aliases and merge keys, flow collections. A top-level line whose key part holds any
 // of those is refused (fail closed), not parsed. List items and values (a Windows path in a description) are not keys.
+// A mapping indented as a whole is the same mapping to YAML, so a first key that is indented is refused too.
 const UNREADABLE_KEY = /^[?:]|^[^:]*[\\!&*<{[]/;
-const unreadableLine = (frontmatter) => frontmatter.split(/\r?\n/).find((line) => /^[^\s#]/.test(line) && !/^-(\s|$)/.test(line) && UNREADABLE_KEY.test(line));
+function unreadableLine(frontmatter) {
+  const lines = frontmatter.split(/\r?\n/);
+  const first = lines.find((line) => /\S/.test(line) && !/^\s*#/.test(line));
+  if (first && /^\s/.test(first)) return first;
+  return lines.find((line) => /^[^\s#]/.test(line) && !/^-(\s|$)/.test(line) && UNREADABLE_KEY.test(line));
+}
 // What a frontmatter still defines that the install refuses: a denied key, an unreadable key, or null (setup.mjs --check).
 export function deniedKeyOf(text) {
   const front = frontmatterOf(text);
@@ -75,7 +83,10 @@ export function stripDefinitions(root) {
     const text = readFileSync(file, 'utf8');
     const head = text.match(FRONT);
     if (!head) continue;
-    const body = (head[2] + '\n').replace(DENIED_BLOCK, '').replace(/\n$/, '');
+    // The block pattern needs a line end after every line; the frontmatter's own last line end (none when the closing
+    // --- sits mid-line) is put back after.
+    const end = head[2].match(/\r?\n$/)?.[0] ?? '';
+    const body = (head[2].slice(0, head[2].length - end.length) + '\n').replace(DENIED_BLOCK, '').replace(/\r?\n$/, '') + end;
     if (body !== head[2]) writeFileSync(file, head[1] + body + head[3] + text.slice(head[0].length));
     if (DENIED_LEFT.test(body) || unreadableLine(body)) left.push(file);
   }
@@ -180,8 +191,7 @@ function refuseLinks(path) {
   if (stat.isDirectory()) for (const entry of readdirSync(path)) refuseLinks(join(path, entry));
 }
 function refuseOutside(item, checkout) {
-  const rel = relative(realpathSync.native(checkout), realpathSync.native(item.from));
-  if (rel.startsWith('..') || isAbsolute(rel)) throw new Error(`${item.from} resolves outside its source ${checkout} through a link`);
+  if (!inside(realPath(item.from), realPath(checkout))) throw new Error(`${item.from} resolves outside its source ${checkout} through a link`);
 }
 
 const listFiles = (dir, base = dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []).flatMap((entry) =>
@@ -210,6 +220,10 @@ export function installTarget(sources, target, context) {
   if (target.trim) target.trim(items, target.stage);
   const kept = items.filter((item) => existsSync(join(target.stage, item.to)));
   const files = listFiles(target.stage);
+  // Nothing is written or removed through a link inside the target (.claude/skills pointing at the user scope, say).
+  const base = realPath(target.base);
+  const escaping = [...files, ...(target.previous ?? [])].map((file) => join(target.base, file)).filter((path) => !inside(realPath(path), base));
+  if (escaping.length) throw new Error(`${escaping[0]} leads outside ${target.base} through a link; nothing installed`);
   for (const file of target.previous ?? []) {
     if (!files.includes(file)) rmSync(join(target.base, file), { force: true });
   }
