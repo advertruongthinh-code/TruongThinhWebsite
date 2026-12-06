@@ -244,3 +244,21 @@ test("round 2: commits say Refs, not Closes", () => {
   assert.equal(closesErrors(["fix: z\n\nfixes advertruongthinh-code/TruongThinhWebsite-ops#9"]).length, 1);
   assert.deepEqual(closesErrors(["docs: the word closes in a sentence"]), []);
 });
+
+test("round 3: sub-sections do not add boxes to Tiến độ", () => {
+  const body = `${progress}\n### Ghi chú\n- [ ] x\n\n## Plan\n- [ ] B1\n`;
+  assert.deepEqual(issueBodyErrors(body, { labels: ["type:plan"] }), []);
+  assert.deepEqual(issueBodyErrors(body, { labels: null }), []);
+});
+
+test("round 3: Closes is refused in the PR body and in link form too", () => {
+  assert.equal(closesErrors(["Closes https://github.com/o/r-ops/issues/67"]).length, 1);
+  assert.equal(closesErrors(["Closes advertruongthinh-code/TruongThinhWebsite-ops#67"]).length, 1);
+  assert.deepEqual(closesErrors(["Refs https://github.com/o/r-ops/issues/67"]), []);
+});
+
+test("round 3: a heredoc line ending in a backtick and a PowerShell here-string keep gh visible", () => {
+  const tick = String.fromCharCode(96);
+  assert.match(run(`cat > pr.md <<'EOF'\nit's ${tick}x${tick}\nEOF\ngh pr create --title "bad" --body-file pr.md`), /type\(scope\)|separate command/);
+  assert.match(run("@'\ndon't\n'@ | Set-Content pr.md\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
+});
