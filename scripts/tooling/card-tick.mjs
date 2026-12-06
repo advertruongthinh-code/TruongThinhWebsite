@@ -15,9 +15,10 @@ const ACCEPTANCE = PROGRESS_STEPS.at(-1);
 
 // The body with the one matching box changed. Throws unless exactly one box matches.
 export function tickBody(body, item, undo = false) {
-  const lines = body.split('\n');
+  // NFC on both sides: a box typed with combining marks still matches.
+  const lines = body.normalize('NFC').split('\n');
   const from = undo ? /^\s*[-*] \[[xX]\] / : /^\s*[-*] \[ \] /;
-  const hits = lines.map((l, i) => (from.test(l) && l.includes(item) ? i : -1)).filter((i) => i >= 0);
+  const hits = lines.map((l, i) => (from.test(l) && l.includes(item.normalize('NFC')) ? i : -1)).filter((i) => i >= 0);
   if (hits.length !== 1) throw new Error(`card-tick: expected one ${undo ? 'ticked' : 'unticked'} box containing "${item}", found ${hits.length}`);
   lines[hits[0]] = lines[hits[0]].replace(undo ? /\[[xX]\]/ : /\[ \]/, undo ? '[ ]' : '[x]');
   return { body: lines.join('\n'), line: lines[hits[0]].trim() };
@@ -25,10 +26,11 @@ export function tickBody(body, item, undo = false) {
 
 // tickBody plus the acceptance rule: the result carries the comment to post, or null.
 export function tickPlan(body, item, { undo = false, quote = '', date = new Date().toISOString().slice(0, 10) } = {}) {
-  const acceptance = item.includes(ACCEPTANCE);
-  if (acceptance && !undo && !quote.trim()) throw new Error(`card-tick: the box "${ACCEPTANCE}" needs --quote "<the owner's sentence>"`);
   const result = tickBody(body, item, undo);
-  return { ...result, comment: acceptance && !undo ? `${ACCEPTANCE}: owner đồng ý ngày ${date}.\n\n> ${quote.trim()}` : null };
+  // Judged on the box that matched, not on the words the caller typed: "nghiệm thu" ticks the same box.
+  const acceptance = result.line.includes(ACCEPTANCE);
+  if (acceptance && !undo && !quote.trim()) throw new Error(`card-tick: the box "${ACCEPTANCE}" needs --quote "<the owner's sentence>"`);
+  return { ...result, comment: acceptance && !undo ? `${ACCEPTANCE}: owner đồng ý ngày ${date}.\n\n${quote.trim().split(/\r?\n/).map((l) => `> ${l}`).join('\n')}` : null };
 }
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -40,7 +42,7 @@ function main(argv) {
   const view = () => JSON.parse(gh(['issue', 'view', number, '-R', OPS_REPO, '--json', 'body,updatedAt']));
   const before = view();
   const result = tickPlan(before.body.replace(/\r\n/g, '\n'), item, values);
-  // Another thread may tick a different box meanwhile; refuse to overwrite its edit.
+  // Narrows the window for a lost update, does not close it: GitHub has no conditional write for an issue body.
   if (view().updatedAt !== before.updatedAt) throw new Error(`card-tick: issue ${number} changed while ticking; run again`);
   const dir = mkdtempSync(join(tmpdir(), 'card-tick-'));
   try {

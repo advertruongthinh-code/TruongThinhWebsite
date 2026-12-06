@@ -2,7 +2,7 @@
 // HK13/HK14 hooks, the hook itself, and the checklist tick tool.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -49,7 +49,7 @@ test("an edited body keeps Tiến độ valid when it has one", () => {
 });
 
 test("PR titles use type(scope): description", () => {
-  for (const t of ["feat(site): add gallery", "fix: close card", "docs(ci)!: drop rule", "chore(deps): bump swiper"]) assert.deepEqual(prTitleErrors(t), [], t);
+  for (const t of ["Revert \"feat(site): add gallery\"", "feat(site): add gallery", "fix: close card", "docs(ci)!: drop rule", "chore(deps): bump swiper"]) assert.deepEqual(prTitleErrors(t), [], t);
   for (const t of ["Đại tu đợt 4", "Feat(site): x", "feat(Site): x", "feat: ", "update things"]) assert.equal(prTitleErrors(t).length, 1, t);
 });
 
@@ -60,6 +60,8 @@ test("PR bodies have Đã làm, Còn mở cần kiểm and Kiểm with content",
   assert.equal(prBodyErrors(ok.replace("Không có", "")).length, 1, "empty section");
   assert.equal(prBodyErrors(ok.replace("A\n", "<!-- note -->\n")).length, 1, "comment only");
   assert.equal(prBodyErrors(ok.replace("## Kiểm", "### Kiểm")).length, 0, "heading level is free");
+  assert.equal(prBodyErrors(ok.replace("A\n", "<Văn xuôi ngắn, mỗi hành vi một dòng.>\n")).length, 1, "a template hint line is no content");
+  assert.equal(prBodyErrors(readFileSync(".github/pull_request_template.md", "utf8")).length, 3, "the untouched template fails all three sections");
 });
 
 const dir = mkdtempSync(join(tmpdir(), "ipr-"));
@@ -109,7 +111,10 @@ test("only a gh command at a command position is read", () => {
   assert.equal(run("git commit -m \"docs: explain gh pr create --body hi\""), null);
   assert.equal(run("gh pr view 3"), null);
   assert.equal(run("echo ok && gh pr list"), null);
-  assert.match(run("cd x; gh pr create --title y --body-file pr.md"), /type\(scope\)/);
+  assert.equal(run("cd x; gh pr create --title y --body-file pr.md"), null, "a cd moves the relative path: fail open");
+  assert.equal(run("git commit -m \"hook: check (gh pr create) title\""), null, "quoted text is no command");
+  assert.equal(run("git commit -m \"x\ngh issue create y\""), null);
+  assert.match(run("echo hi && gh pr create --title y --body-file pr.md"), /type\(scope\)/);
 });
 
 test("the pre-tool guard script runs HK13 and HK14 and still works without the module", async (t) => {
@@ -148,4 +153,49 @@ test("the owner acceptance box needs a quote", async () => {
   assert.match(r.comment, /2026-12-06/);
   assert.equal(tickPlan(body, "Đã làm xong", {}).comment, null);
   assert.equal(tickPlan(r.body, "Owner nghiệm thu", { undo: true }).comment, null, "unticking needs no quote");
+});
+
+test("the acceptance box is judged by the box that matched, not by the typed words", async () => {
+  const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
+  assert.throws(() => tickPlan(`${progress}\n`, "nghiệm thu", {}), /--quote/);
+});
+
+test("headings and boxes compare equal in NFC and NFD", () => {
+  const nfd = (s) => s.normalize("NFD");
+  assert.deepEqual(issueBodyErrors(nfd(task2), { labels: ["type:task", "tier:2"] }), []);
+  assert.match(tickBody(nfd("- [ ] Đã rõ yêu cầu\n"), "Đã rõ yêu cầu").body, /\[x\]/);
+});
+
+test("an edit checks Tiến độ by the same parser: fenced or deeper headings", () => {
+  assert.deepEqual(issueBodyErrors("```\n## Tiến độ\n- [ ] x\n```\n", { labels: null }), [], "inside a code fence");
+  assert.equal(issueBodyErrors("#### Tiến độ\n- [ ] Đã rõ yêu cầu\n", { labels: null }).length, 1, "a deeper heading counts");
+});
+
+test("card.mjs create without --type leaves the type label out of the check", () => {
+  assert.match(run("node scripts/tooling/card.mjs create --title x --label tier:2 --body-file good.md"), /type:/);
+  assert.equal(run("node scripts/tooling/card.mjs create --type task --title x --label tier:2 --body-file good.md"), null);
+});
+
+test("a body file is read only when it is a plain local file", () => {
+  assert.match(run("gh issue edit 1 --body-file //evil.host/s/x.md"), /cannot read body file/);
+  assert.match(run(String.raw`gh issue edit 1 --body-file \\evil.host\s\x.md`), /cannot read body file/);
+  assert.match(run("gh issue edit 1 --body-file ."), /cannot read body file/, "a directory is no file");
+});
+
+test("a command continued over lines is one command; a huge command is skipped fast", () => {
+  assert.equal(run("gh pr create \\\n  --title \"fix(ci): x\" \\\n  --body-file pr.md"), null);
+  assert.match(run("gh pr create \\\n  --title \"x\" \\\n  --body-file pr.md"), /type\(scope\)/);
+  assert.match(run("gh issue edit 5 \\\n --body \"y\""), /body-file/);
+  const started = Date.now();
+  assert.equal(run(`gh ${";".repeat(100_000)}`), null);
+  assert.ok(Date.now() - started < 1000, "no quadratic scan");
+  const fenced = Date.now();
+  assert.deepEqual(issueBodyErrors(`# ${"a ".repeat(30_000)}`, { labels: null }), []);
+  assert.ok(Date.now() - fenced < 1000, "a long heading is read in linear time");
+});
+
+test("the owner's quote is quoted line by line", async () => {
+  const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
+  const r = tickPlan(`${progress}\n`, "Owner nghiệm thu", { quote: "dòng một\ndòng hai", date: "2026-12-06" });
+  assert.match(r.comment, /> dòng một\n> dòng hai/);
 });

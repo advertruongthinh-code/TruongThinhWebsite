@@ -9,7 +9,7 @@
 4. Hỏi về hình thức, token, số đo, motion, component: đọc [Design System](design-system/README.md) rồi README component trước Graphify, Serena; dòng `Nguồn:` ở đầu README chỉ file code và spec. Design System mô tả code đang chạy: lệch thì code thắng, sửa Design System trong cùng PR.
 5. Mọi task đọc [Skill, MCP và vận hành tool](docs/operations/agent-rule-workflow-tools.md) trước action chuyên môn đầu tiên.
 6. Sau đó chỉ nạp spec, source, test, một pattern liên quan. Đọc, không đoán.
-7. Không tự dùng Computer Use: chỉ khi task cần thao tác Windows UI như người dùng và tool chuyên biệt không đủ; nêu lý do trước.
+7. Không tự động dùng Computer Use. Chỉ dùng khi task thật sự cần thao tác Windows UI theo human path và tool chuyên biệt không đủ; nêu lý do trước khi dùng.
 
 ## Ranh giới
 
@@ -41,7 +41,7 @@
 
 ## Theo dõi việc bằng Issues
 
-Issues repo ops (private) là backlog; Git `main` giữ contract, card chỉ trỏ tới đó. Mọi việc có card trước khi làm: `status:in-progress`, dòng `Agent:` ghi thread (`qa:docs` kiểm). Điều phối tạo card, ghi link trong brief; việc owner giao thẳng thì thread tự tạo; hai thread không sửa cùng file nóng cùng lúc. Card nhỏ (dưới 50 LOC, một PR): tiêu đề, `type:*`, link PR. Card lớn là plan theo [mẫu](docs/operations/issue-tracking.md#mẫu-issue-và-pr): từ tier 2 có `Tiến độ` 5 ô và `Plan`; thân tạo bằng `--body-file` ở lệnh riêng (HK13); tick ô ngay bằng `card-tick.mjs`; không bỏ bước chưa tick khi owner chưa nói bỏ. PR: `Card: <link issue>` (chưa có: `Card: chờ tạo`), tiêu đề `type(scope): mô tả`, thân theo mẫu, commit `Refs <card>` không `Closes` (HK14, `qa:docs` kiểm).
+Backlog là Issues repo ops. Mọi việc có card trước khi làm (`status:in-progress`, `Agent:`; `qa:docs` kiểm); điều phối tạo card, ghi link trong brief, việc owner giao thẳng thì thread tự tạo; hai thread không sửa cùng file nóng. Card nhỏ (dưới 50 LOC): tiêu đề, `type:*`, link PR; card lớn là plan, không bỏ bước chưa tick khi owner chưa nói bỏ. Issue, PR theo [mẫu](docs/operations/issue-tracking.md#mẫu-issue-và-pr) (HK13, HK14); tick ô bằng `card-tick.mjs`. PR có `Card: <link issue>` (chưa có: `Card: chờ tạo`); commit `Refs`, không `Closes`.
 
 ## Routing theo path
 
@@ -133,16 +133,16 @@ khi tool báo lỗi hoặc blocked.
 
 ## Chú thích thuật ngữ
 
-- **Backlog**: việc chờ làm; ở đây là Issues repo ops.
-- **Điều phối**: agent giao việc cho worker.
+- **Backlog**: danh sách việc chờ làm, sắp theo ưu tiên; ở đây là Issues repo ops.
+- **Điều phối**: agent giao việc cho worker (coordinator của Claude project hoặc main agent).
 - **Rule module**: file rule theo chủ đề, đọc khi trigger khớp.
 - **Scripts map**: bảng entrypoint script đã verify.
-- **Automation**: hook, watcher, launcher tự xử lý mechanics.
-- **SSoT**: nguồn chuẩn duy nhất.
+- **Automation**: hook, watcher hoặc launcher tự xử lý mechanics.
+- **SSoT**: single source of truth, nguồn chuẩn duy nhất.
 - **DRY**: don't repeat yourself, mỗi hành vi chỉ viết một lần.
-- **Tổng quát hóa**: gom trường hợp riêng thành cách chung, khác biệt thành tham số.
-- **Project memory**: bộ nhớ chung của Claude session, ngoài Git.
-- **Evidence**: bằng chứng verify được (repo, test, tool).
-- **Lifecycle**: live, dev, generated, research hoặc cache.
-- **Computer Use**: công cụ thao tác Windows UI.
-- **HKn**: mã hook cưỡng chế rule đứng trước nó; tra [hooks](docs/operations/hooks.md).
+- **Tổng quát hóa**: gom các trường hợp riêng thành một cách làm chung, phần khác nhau thành tham số.
+- **Project memory**: bộ nhớ chung của các Claude session trong Claude project, nằm ngoài Git.
+- **Evidence**: bằng chứng verify được từ repository, test, tool.
+- **Lifecycle**: trạng thái sử dụng như live, dev, generated, research hoặc cache.
+- **Computer Use**: công cụ thao tác Windows UI theo luồng người dùng nhìn thấy.
+- **Human path**: chuỗi thao tác UI giống cách người dùng thực hiện trực tiếp.

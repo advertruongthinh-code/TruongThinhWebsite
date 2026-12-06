@@ -4,7 +4,7 @@ Mỗi hook cưỡng chế một rule trong [AGENTS.md](../../AGENTS.md); mã `HK
 
 ## HK13: tạo hoặc sửa thân issue
 
-Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts/tooling/issue-pr-guard.mjs`. Kiểm lệnh `gh issue create`, `gh issue edit` và `card.mjs create` đi qua tool shell. Không bắt được `gh api`, lệnh lồng trong `bash -c` hoặc `pwsh -Command`; `qa:docs` và `card-tick.mjs` là lớp sau. Chữ `gh issue create` đứng sau xuống dòng, `;`, `&&`, `|` hoặc `(` cũng bị coi là lệnh, kể cả trong heredoc.
+Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts/tooling/issue-pr-guard.mjs`. Kiểm lệnh `gh issue create`, `gh issue edit` và `card.mjs create` đi qua tool shell. Không bắt được `gh api`, lệnh lồng trong `bash -c` hoặc `pwsh -Command`; `qa:docs` ở CI là lớp sau với PR, còn thân issue chỉ được kiểm khi tạo bằng hook này hoặc `card.mjs create` (có từ PR #1242). Chữ `gh issue create` đứng sau xuống dòng, `;`, `&&`, `|` hoặc `(` cũng bị coi là lệnh, kể cả trong heredoc.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -14,7 +14,9 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts
 | `Blocked HK13 issue: issue labels: exactly one label type:` | Số label `type:*` khác một | Thêm đúng một `--label type:plan\|task\|bug\|qa\|adr` |
 | `Blocked HK13 issue: issue body:` | Tier 2-3 hoặc Plan thiếu `Tiến độ` đủ 5 ô đúng thứ tự, thiếu `Plan` có ô tick, task thiếu bốn mục nặng; sửa thân làm hỏng `Tiến độ` | Sửa file thân theo [mẫu](issue-tracking.md#mẫu-issue-và-pr) |
 
-Tick ô: `node scripts/tooling/card-tick.mjs <số> "<ô>"`. Ô `Owner nghiệm thu` bắt buộc `--quote "<câu của owner>"`; lệnh đăng comment trích lời kèm ngày.
+Giới hạn của hook: lệnh có `cd` trước `gh` thì cho qua (đường dẫn tương đối đổi nghĩa); dòng nối bằng `\` hoặc dấu huyền được gộp thành một lệnh; lệnh dài quá 20.000 ký tự cho qua; `--body-file` chỉ đọc file thường trong máy, không quá 1 MB, không đường dẫn mạng (`//host/...`). Chữ trong ngoặc kép không bị coi là lệnh.
+
+Tick ô: `node scripts/tooling/card-tick.mjs <số> "<ô>"`. Ô `Owner nghiệm thu` bắt buộc `--quote "<câu của owner>"`; lệnh đăng comment trích lời kèm ngày, bằng tài khoản `gh` của máy. Lệnh chỉ cản việc quên: không kiểm câu trích có thật là của owner, và `gh issue edit`, `gh api` vẫn sửa được thân; việc tick ô này không có lời owner là vi phạm rule, `qa:docs` không bắt.
 
 ## HK14: tạo hoặc sửa PR
 

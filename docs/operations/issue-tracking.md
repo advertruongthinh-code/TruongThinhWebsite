@@ -41,7 +41,7 @@ Thân issue, theo thứ tự:
 
 Tier 0-1 giữ rule ở mục trên: chỉ tiêu đề, label `type:*`, link PR; `Tiến độ` bắt buộc từ tier 2 và với mọi Plan. Tiêu đề issue giữ tiền tố (`Plan:`, `Lỗi:`, `ADR:`).
 
-Tick ô ngay khi tiến độ đổi: `node scripts/tooling/card-tick.mjs <số> "<đoạn chữ của ô>" [--undo] [--quote "<câu owner>"]`; lệnh chỉ đổi đúng một ô và từ chối ghi nếu card vừa bị thread khác sửa.
+Tick ô ngay khi tiến độ đổi: `node scripts/tooling/card-tick.mjs <số> "<đoạn chữ của ô>" [--undo] [--quote "<câu owner>"]`; lệnh chỉ đổi đúng một ô và đọc lại `updatedAt` ngay trước khi ghi và dừng nếu card vừa đổi (giảm nguy cơ ghi đè, không loại trừ: GitHub không có ghi có điều kiện cho thân issue).
 
 PR: tiêu đề `type(scope): mô tả` bằng tiếng Anh (type: feat, fix, docs, chore, test, refactor, ci, perf; `scope`: vùng như `site`, `cms`, `hook`, `tooling`, `docs`, `ci`). Thân: các dòng máy kiểm ở đầu (`Card:`, `Design:`, `Spec:`, `Route:`, `Review:`, ...), rồi `## Đã làm`, `## Còn mở cần kiểm` (không có thì "Không có"), `## Kiểm`, `## Review độc lập`. Commit: `type(scope): mô tả`, cuối thông điệp `Refs <link card>`. Không dùng `Closes`: card nằm ở repo ops và `Card close` mới đóng khi hết ô chưa tick.
 

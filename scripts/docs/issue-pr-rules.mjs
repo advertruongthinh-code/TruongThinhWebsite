@@ -5,10 +5,12 @@
 export function headingSections(markdown) {
   const out = [];
   let fenced = false;
-  for (const line of (markdown ?? '').split(/\r?\n/)) {
+  for (const raw of (markdown ?? '').split(/\r?\n/)) {
+    // A heading typed with combining marks (NFD) still compares equal to the template's.
+    const line = raw.normalize('NFC');
     if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    const heading = !fenced && line.match(/^#{1,6} (.*?)\s*$/);
-    if (heading) out.push({ title: heading[1], lines: [] });
+    const heading = !fenced && line.match(/^#{1,6} (.*)$/);
+    if (heading) out.push({ title: heading[1].trimEnd(), lines: [] });
     else out.at(-1)?.lines.push(line);
   }
   return out;
@@ -35,7 +37,7 @@ export function progressErrors(markdown) {
 // `labels` is the label list of a card being created, or null for an edit, where only an existing "Tiến độ" is kept valid.
 // Tier 2-3 cards and Plan issues carry Tiến độ and Plan; tier 2-3 tasks also name files, risk, rollback and verification.
 export function issueBodyErrors(body, { labels }) {
-  if (labels === null) return /^#{1,3} Tiến độ\s*$/m.test(body ?? '') ? progressErrors(body) : [];
+  if (labels === null) return headingSections(body).some((s) => s.title === 'Tiến độ') ? progressErrors(body) : [];
   const types = labels.filter((l) => l.startsWith('type:'));
   if (types.length !== 1) return [`issue labels: exactly one label type:plan|task|bug|qa|adr is required, found ${types.length}`];
   const tier = Math.max(0, ...labels.filter((l) => /^tier:\d$/.test(l)).map((l) => Number(l.slice(5))));
@@ -52,7 +54,8 @@ export function issueBodyErrors(body, { labels }) {
 
 // PR title `type(scope): description` (Conventional Commits, modelled on PrintWork) and the body sections that tell the
 // reviewer what changed, what is still open and what was checked.
-export const PR_TITLE = /^(feat|fix|docs|chore|test|refactor|ci|perf)(\([a-z0-9-]+\))?!?: \S/;
+// GitHub's Revert button titles a PR `Revert "<old title>"`; that form passes too.
+export const PR_TITLE = /^((feat|fix|docs|chore|test|refactor|ci|perf)(\([a-z0-9-]+\))?!?: \S|Revert ")/;
 export const prTitleErrors = (title) => (PR_TITLE.test(title ?? '') ? []
   : [`pr title: "${String(title ?? '').slice(0, 60)}" is not type(scope): description with type one of feat, fix, docs, chore, test, refactor, ci, perf`]);
 
@@ -61,8 +64,8 @@ export function prBodyErrors(body) {
   const sections = headingSections(body);
   return PR_SECTIONS.flatMap((name) => {
     const section = sections.find((s) => s.title === name);
-    // An HTML comment (template hint) is not content.
-    const text = (section?.lines ?? []).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+    // An HTML comment and a template hint line `<...>` are not content.
+    const text = (section?.lines ?? []).filter((l) => !/^\s*<[^<>]*>\s*$/.test(l)).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
     if (!section) return [`pr body: no heading "${name}" (pull_request_template.md)`];
     return text ? [] : [`pr body: the section "${name}" is empty; write "Không có" if there is nothing to say`];
   });

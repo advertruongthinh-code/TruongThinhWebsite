@@ -250,7 +250,7 @@ test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests a
     ".github/dependabot.yml", "scripts/docs/agents-rules.mjs", "scripts/docs/check-docs.mjs", "scripts/ci/suites.mjs",
     "scripts/ci/owner-gate.mjs", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml", ".npmrc", ".pnpmfile.cjs",
     "patches/playwright-core@1.64.1.patch", "wrangler.toml", "AGENTS.md", "docs/operations/agent-rule-plan-review.md",
-    ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/setup.mjs",
+    ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/issue-pr-guard.mjs", "scripts/tooling/card-tick.mjs", "scripts/tooling/setup.mjs",
     "scripts/tooling/cloud-setup.sh", "scripts/site/lib.mjs", "scripts/cms/build-admin.mjs",
   ];
   const skip = [

@@ -2,14 +2,32 @@
 // `gh pr create|edit` and `card.mjs create` before the command runs. The body checks are the same functions qa:docs runs
 // in CI (scripts/docs/agents-rules.mjs); this hook only catches a bad body earlier. It reads commands that run through
 // the shell tool; `gh api`, a command nested in `bash -c` or `pwsh -Command` is not seen, and qa:docs is the last line.
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { issueBodyErrors, prBodyErrors, prTitleErrors } from '../docs/issue-pr-rules.mjs';
 
 // A `gh` or `card.mjs` command only counts at a command position, so a commit message that mentions one is not read.
-const COMMAND = /(?:^|[\n;&|(])[ \t]*(?:gh[ \t]+(issue|pr)[ \t]+(create|new|edit)|(?:node[ \t]+)?\S*card\.mjs[ \t]+(create))\b([^\n]*(?:(?:\\|`)\n[^\n]*)*)/g;
+const COMMAND = /(?:^|[\n;&|(])[ \t]*(?:gh[ \t]+(issue|pr)[ \t]+(create|new|edit)|(?:node[ \t]+)?[^\s;&|()]*card\.mjs[ \t]+(create))\b([^\n]*)/g;
+// A body file is read before the owner sees a permission prompt: a network path, a device or a huge file is never opened.
+const MAX_BODY_BYTES = 1_000_000;
+const MAX_COMMAND_CHARS = 20_000;
 // Anything that writes a file in the same command: a heredoc, a redirect, Set-Content and the like.
 const WRITES = /<<|\b(Set-Content|Add-Content|Out-File|WriteAll(Text|Lines|Bytes)|tee)\b|(^|[^\w>-])>{1,2}[ \t]*[^\s&]/;
+
+// The command with everything inside quotes replaced by `_` (newlines and the quote marks stay), so positions match the original.
+function maskQuotes(text) {
+  let quote = '';
+  let out = '';
+  for (const c of text) {
+    if (quote) {
+      if (c === quote) { quote = ''; out += c; } else out += c === '\n' ? c : '_';
+    } else {
+      if (c === '"' || c === "'") quote = c;
+      out += c;
+    }
+  }
+  return out;
+}
 
 // Quote-aware split of the rest of one command line into words; stops at an unquoted `;`, `&&`, `||` or `|`.
 function words(text) {
@@ -49,20 +67,33 @@ function flags(list) {
 }
 
 const readable = (file, cwd) => {
+  if (/^[\\/]{2}/.test(file)) return null;
   const path = file.replace(/^\/([a-z])\//i, '$1:/');
-  try { return readFileSync(isAbsolute(path) ? path : join(cwd, path), 'utf8'); } catch { return null; }
+  const full = isAbsolute(path) ? path : join(cwd, path);
+  try {
+    const stat = statSync(full);
+    return stat.isFile() && stat.size <= MAX_BODY_BYTES ? readFileSync(full, 'utf8') : null;
+  } catch { return null; }
 };
 
 // The reason to block the command, or null.
-export function issuePrVerdict(command, cwd = process.cwd()) {
-  for (const m of String(command).matchAll(COMMAND)) {
-    const [, kind = 'issue', verb = 'create', , rest] = m;
+export function issuePrVerdict(original, cwd = process.cwd()) {
+  // A line continued with `\` or a backtick is one command; a very long command is left to qa:docs.
+  const command = String(original).replace(/[\\`]\r?\n/g, ' ');
+  if (command.length > MAX_COMMAND_CHARS) return null;
+  // Quoted text is blanked (same length) before the command is looked for: `git commit -m "... (gh pr create) ..."` is no command.
+  const masked = maskQuotes(command);
+  for (const m of masked.matchAll(COMMAND)) {
+    // A `cd` earlier in the same command moves the relative --body-file path out of reach: let the command through.
+    if (/(?:^|[\n;&|(])[ \t]*(?:cd|pushd|Set-Location)\b/.test(masked.slice(0, m.index))) continue;
+    const [, kind = 'issue', verb = 'create'] = m;
+    const rest = command.slice(m.index + m[0].length - m[4].length, m.index + m[0].length);
     const create = verb !== 'edit';
     const label = kind === 'pr' ? 'HK14 PR' : 'HK13 issue';
     const f = flags(words(rest));
     const tag = `docs/operations/hooks.md#${kind === 'pr' ? 'HK14' : 'HK13'}`;
     const labels = (f.get('--label') ?? []).filter((v) => typeof v === 'string').flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean);
-    if (m[3]) labels.push(`type:${f.get('--type')?.[0]}`);
+    if (m[3] && typeof f.get('--type')?.[0] === 'string') labels.push(`type:${f.get('--type')[0]}`);
     const title = f.get('--title')?.[0];
     const errors = [];
     if (kind === 'pr' && typeof title === 'string') errors.push(...prTitleErrors(title));
