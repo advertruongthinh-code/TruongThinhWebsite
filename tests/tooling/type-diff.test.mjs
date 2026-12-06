@@ -1,5 +1,6 @@
 // Type gate (scripts/ci/type-diff.mjs, ci-test-suites R14): tsc runs at the merge base and at HEAD with HEAD's configs;
-// only errors HEAD adds (by file, code and message, not line) block. A config the base lacks still runs there.
+// only errors HEAD adds (by file, code and message, not line) block. A config the base lacks still runs there, an old error
+// in a renamed file is not new, and ignored files on disk are not part of HEAD.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -52,10 +53,12 @@ git("init", "-q", "-b", "main");
 write("a.js", "/** @type {number} */\nexport const n = \"old\";\n");
 // An old error whose message names a path in the untracked node_modules: HEAD prints it relative, the base checkout
 // in .tmp/ reaches it outside its own folder.
-write(".gitignore", "node_modules/\n.tmp/\n");
+write(".gitignore", "node_modules/\n.tmp/\ntest-results/\n");
 write("node_modules/fakepkg/package.json", JSON.stringify({ name: "fakepkg", types: "index.d.ts" }));
 write("node_modules/fakepkg/index.d.ts", "export declare const real: number;\n");
 write("dep.js", "import * as fake from \"fakepkg\";\nexport const missing = fake.noSuchExport;\n");
+// An old error in a file the branch renames.
+write("old-name.js", "/** @type {number} */\nexport const r = \"renamed\";\n");
 git("add", ".");
 git("commit", "-q", "-m", "base");
 git("switch", "-q", "-c", "feature");
@@ -66,10 +69,14 @@ write("b.js", "/** @type {string} */\nexport const s = 1;\n");
 // A tracked tsconfig.json the base has no inputs for (a new TypeScript project).
 write("cms/tsconfig.json", config(["*.ts"]));
 write("cms/view.ts", "export const count: number = \"many\";\n");
+git("mv", "old-name.js", "new-name.js");
 git("add", ".");
 git("commit", "-q", "-m", "feature");
+// Output on disk only (gitignored, like test-results/ or _temp/ in the main checkout): not part of HEAD. tsc already skips
+// folders whose name starts with a dot, such as .admin-output/.
+write("test-results/bundle.js", "/** @type {number} */\nexport const built = \"output\";\n");
 
-test("new errors block, a moved old error does not, and a project missing at the base still runs there", () => {
+test("new errors block; a moved old error, a renamed file and ignored files on disk do not; a project missing at the base still runs there", () => {
   const { projects, added } = typeDiff({ cwd: dir, base: "main" });
   assert.deepEqual(projects, ["jsconfig.json", "cms/tsconfig.json"]);
   assert.deepEqual(added.map(({ file, code }) => ({ file, code })), [
@@ -78,7 +85,7 @@ test("new errors block, a moved old error does not, and a project missing at the
   ]);
 });
 
-test("the base checkout is removed after the run", () => {
+test("the temporary checkouts of the base and HEAD are removed after the run", () => {
   typeDiff({ cwd: dir, base: "main" });
   assert.deepEqual(git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 1);
 });
