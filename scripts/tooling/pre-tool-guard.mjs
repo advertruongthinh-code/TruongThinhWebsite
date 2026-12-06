@@ -151,7 +151,8 @@ function commandSegments(command) {
       const body = ch === '<' && !skip ? heredocAt(command, i) : null;
       endWord();
       // A runner before << or later on the opening line (cat <<EOF | bash) takes the body as commands.
-      if (body && !hasRunner(command)) skip = body;
+      // The body itself is text: a runner word inside it (a commit message saying "time") does not count.
+      if (body && !hasRunner(command.slice(0, body.start) + command.slice(body.after))) skip = body;
     } else {
       add(ch);
     }
@@ -335,19 +336,20 @@ function ghHit(args, at) {
 }
 
 // Words that set git config through the environment (GIT_CONFIG_COUNT, _KEY_n, _VALUE_n, GIT_CONFIG_PARAMETERS).
-const CONFIG_ENV = /\bGIT_CONFIG\w*/i;
-// HOME or XDG_CONFIG_HOME set for a command or exported (HOME=x git ..., export HOME=x, $env:HOME = x) moves ~/.gitconfig.
-const HOME_SET = /^(HOME|XDG_CONFIG_HOME)=/i;
-const HOME_ENV = /^\$env:(HOME|XDG_CONFIG_HOME)(=.*)?$/i;
+// A GIT_CONFIG* variable, HOME or XDG_CONFIG_HOME set for a command or exported (HOME=x git ..., export GIT_CONFIG_GLOBAL=x,
+// $env:HOME = x) changes the config git reads. Naming one (grep GIT_CONFIG) is no assignment.
+const HOME_SET = /^(HOME|XDG_CONFIG_HOME|GIT_CONFIG\w*)=/i;
+const HOME_ENV = /^\$env:(HOME|XDG_CONFIG_HOME|GIT_CONFIG\w*)(=.*)?$/i;
 const TOKEN_WORD = /oauth_token|\$\{?(env:)?(GH_TOKEN|GITHUB_TOKEN)\b/i;
 // Commands that write files, for the paths only the owner, Git or Claude Code write.
 const WRITERS = new Set(['cp', 'mv', 'rm', 'ln', 'tee', 'install', 'rsync', 'chmod', 'dd', 'truncate', 'copy-item', 'move-item', 'remove-item',
   'set-content', 'add-content', 'out-file', 'new-item', 'del', 'copy', 'move', 'ren', 'rename-item', 'cpi', 'mi', 'ri', 'sc', 'ac']);
-const COPIERS = new Set(['cp', 'mv', 'ln', 'install', 'rsync', 'copy-item', 'move-item', 'cpi', 'mi', 'copy', 'move', 'ren', 'rename-item']);
+// Commands that leave their source in place (mv and its kin remove it, so every word of theirs counts).
+const COPIERS = new Set(['cp', 'ln', 'install', 'rsync', 'copy-item', 'cpi', 'copy']);
 const slashed = (text) => String(text).split('\\').join('/');
 /** @type {Array<[RegExp, string]>} */
 export const PROTECTED = [
-  [/(^|\/)\.git\/(hooks\/|config(\.worktree)?$)|(^|\/)\.gitconfig$|(^|\/)\.config\/git\/config$/i, 'gitDir'],
+  [/(^|\/)\.git\/(hooks(\/|$)|config(\.worktree)?$)|(^|\/)\.gitconfig$|(^|\/)\.config\/git\/config$/i, 'gitDir'],
   [/(^|\/)\.claude\/projects\/.+\.jsonl$/i, 'transcript'],
   [/(^|\/)\.tmp\/hooks\/ponytail-waiver$/i, 'waiver'],
 ];
@@ -357,7 +359,12 @@ function protectedWrite(command) {
   // sed writes only in place (-i, --in-place).
   const writes = (words) => WRITERS.has(baseName(words[0] ?? '')) || (baseName(words[0] ?? '') === 'sed' && words.some((w) => /^(-[A-Za-z]*i|--in-place)/.test(w)));
   // cp, mv and the like write only their destination, the last word that is no option.
-  const targets = (words) => (COPIERS.has(baseName(words[0])) ? words.slice(1).filter((w) => !w.startsWith('-')).slice(-1) : words);
+  // cp -t <dir> and --target-directory <dir> name the destination before the sources.
+  const targets = (words) => {
+    if (!COPIERS.has(baseName(words[0]))) return words;
+    const t = words.findIndex((w) => w === '-t' || w === '--target-directory');
+    return t !== -1 ? [words[t + 1] ?? ''] : words.slice(1).filter((w) => !w.startsWith('-')).slice(-1);
+  };
   const written = [...redirects, ...commandSegments(command).filter(writes).flatMap(targets)].map((p) => plainPath(slashed(p)));
   return PROTECTED.find(([re]) => written.some((p) => re.test(p)))?.[1] ?? null;
 }
@@ -387,7 +394,7 @@ function* commandArgs(command, depth = 0) {
 function commandRuleHit(command, branch) {
   for (const args of commandArgs(command)) {
     if (args.some((w) => w.length >= 6 && '--no-verify'.startsWith(w))) return 'noVerify';
-    if (args.some((w, i) => CONFIG_ENV.test(w) || HOME_SET.test(w) || (HOME_ENV.test(w) && (w.includes('=') || (args[i + 1] ?? '').startsWith('='))))) return 'configEnv';
+    if (args.some((w, i) => HOME_SET.test(w) || (HOME_ENV.test(w) && (w.includes('=') || (args[i + 1] ?? '').startsWith('='))))) return 'configEnv';
     if (args.some((w) => TOKEN_WORD.test(w)) || (baseName(args[0] ?? '') === 'printenv' && args.some((w) => /^(GH|GITHUB)_TOKEN$/.test(w)))) return 'token';
     const git = args.findIndex(isGit);
     const gh = args.findIndex(isGh);
