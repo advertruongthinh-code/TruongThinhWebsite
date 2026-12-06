@@ -16,8 +16,9 @@ const WRITES = /<<|\b(Set-Content|Add-Content|Out-File|WriteAll(Text|Lines|Bytes
 
 // The command with everything inside quotes replaced by `_` (newlines and the quote marks stay), so positions match the original.
 function maskQuotes(raw) {
-  // A heredoc body is data (it may hold a lone apostrophe), so it is blanked first.
-  const text = raw.replace(/(<<-?[ \t]*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n[ \t]*\3[ \t]*(?=\n|$))/g, (all, head, q, word, body, tail) => head + body.replace(/[^\n]/g, '_') + tail);
+  // A heredoc or PowerShell here-string body is data (it may hold a lone apostrophe), so it is blanked first.
+  const blank = (head, body, tail) => head + body.replace(/[^\n]/g, '_') + tail;
+  const text = raw.replace(/(@(['"])[ \t]*\n)([\s\S]*?)(\n\2@)/g, (all, head, q, body, tail) => blank(head, body, tail)).replace(/(<<-?[ \t]*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n[ \t]*\3[ \t]*(?=\n|$))/g, (all, head, q, word, body, tail) => head + body.replace(/[^\n]/g, '_') + tail);
   let quote = '';
   let comment = false;
   let out = '';
@@ -89,10 +90,12 @@ const readable = (file, cwd) => {
 // The reason to block the command, or null.
 export function issuePrVerdict(original, cwd = process.cwd()) {
   // A line continued with `\` or a backtick is one command; a very long command is left to qa:docs.
-  const command = String(original).replace(/[\\`]\r?\n/g, ' ');
+  // The join keeps every position (spaces of the same length), so the masked text lines up with the original.
+  const joined = (text) => text.replace(/[\\`]\r?\n/g, (m) => ' '.repeat(m.length));
+  const command = joined(String(original));
   if (command.length > MAX_COMMAND_CHARS) return null;
   // Quoted text is blanked (same length) before the command is looked for: `git commit -m "... (gh pr create) ..."` is no command.
-  const masked = maskQuotes(command);
+  const masked = joined(maskQuotes(String(original)));
   for (const m of masked.matchAll(COMMAND)) {
     // A `cd` earlier in the same command moves a relative --body-file path out of reach: only that read is skipped.
     const moved = /(?:^|[\n;&|(])[ \t]*(?:cd|chdir|pushd|sl|set-location|push-location)\b/i.test(masked.slice(0, m.index));

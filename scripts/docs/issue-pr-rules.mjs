@@ -17,7 +17,7 @@ export function headingSections(markdown) {
   return out.map((s, i) => {
     const lines = [...s.lines];
     for (let j = i + 1; j < out.length && out[j].level > s.level; j += 1) lines.push(`${'#'.repeat(out[j].level)} ${out[j].title}`, ...out[j].lines);
-    return { title: s.title, lines };
+    return { title: s.title, lines, ownLines: s.lines };
   });
 }
 export const TASK_ITEM = /^\s*[-*] \[[ xX]\] (.*)$/;
@@ -34,7 +34,8 @@ const HEAVY_SECTIONS = ['Tệp sẽ sửa', 'Rủi ro', 'Cách hoàn tác', 'Cá
 export function progressErrors(markdown) {
   const section = headingSections(markdown).find((s) => s.title === 'Tiến độ');
   if (!section) return ['issue body: no heading "Tiến độ" with the five progress steps (issue-tracking.md "Mẫu issue")'];
-  const items = taskItems(section.lines).map((l) => l.match(TASK_ITEM)[1].trim());
+  // Only the boxes directly under the heading: a sub-section may hold other lists.
+  const items = taskItems(section.ownLines).map((l) => l.match(TASK_ITEM)[1].trim());
   if (items.length === PROGRESS_STEPS.length && PROGRESS_STEPS.every((step, i) => items[i].startsWith(step))) return [];
   return [`issue body: "Tiến độ" must hold exactly these boxes in this order: ${PROGRESS_STEPS.join(', ')}`];
 }
@@ -69,7 +70,7 @@ const isHint = (line) => /^\s*<[^<>]*>\s*$/.test(line) && !line.includes('://') 
 
 // Commits name the card with `Refs`: `Card close` closes it once no box is left unticked, `Closes` would skip that gate.
 export const closesErrors = (messages) => messages
-  .filter((m) => /^(close[sd]?|fix(e[sd])?|resolve[sd]?):? +\S*#\d+/im.test(m))
+  .filter((m) => /^(close[sd]?|fix(e[sd])?|resolve[sd]?):? +(\S*#\d+|https?:\/\/\S+\/issues\/\d+)/im.test(m))
   .map(() => 'commit: a commit message uses Closes, Fixes or Resolves with an issue; write Refs <card link> (issue-tracking.md "Mẫu issue và PR")');
 
 const PR_SECTIONS = ['Đã làm', 'Còn mở cần kiểm', 'Kiểm'];

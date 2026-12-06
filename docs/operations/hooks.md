@@ -4,7 +4,7 @@ Mỗi hook cưỡng chế một rule trong [AGENTS.md](../../AGENTS.md); mã `HK
 
 ## HK13: tạo hoặc sửa thân issue
 
-Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts/tooling/issue-pr-guard.mjs`. Kiểm lệnh `gh issue create`, `gh issue edit` và `card.mjs create` đi qua tool shell. Không bắt được `gh api`, lệnh lồng trong `bash -c` hoặc `pwsh -Command`; `qa:docs` ở CI là lớp sau với PR, còn thân issue chỉ được kiểm khi tạo bằng hook này hoặc `card.mjs create` (có từ PR #1242). Chữ `gh issue create` đứng sau xuống dòng, `;`, `&&`, `|` hoặc `(` cũng bị coi là lệnh, kể cả trong heredoc.
+Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts/tooling/issue-pr-guard.mjs`. Kiểm lệnh `gh issue create`, `gh issue edit` và `card.mjs create` đi qua tool shell. Không bắt được `gh api`, lệnh lồng trong `bash -c` hoặc `pwsh -Command`; `qa:docs` ở CI là lớp sau với PR, còn thân issue chỉ được kiểm khi tạo bằng hook này hoặc `card.mjs create` (có từ PR #1242). Chữ `gh issue create` đứng sau xuống dòng, `;`, `&&`, `|` hoặc `(` cũng bị coi là lệnh.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
