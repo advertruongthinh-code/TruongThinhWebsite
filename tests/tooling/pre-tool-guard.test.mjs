@@ -162,6 +162,20 @@ test("the Git rules read quote-stripped words of each shell command", () => {
   for (const c of allowed) assert.equal(bash(c), null, JSON.stringify(c));
 });
 
+// A command handed to another shell or runner as one quoted word (bash -c '...', cmd /c "...", ssh host '...') is read
+// as a command line of its own, up to three levels deep; a runner in front (env, sudo, xargs) does not hide git either.
+test("the Git rules read a command wrapped in another shell or runner", () => {
+  const push = ["git", "push"].join(" ");
+  const blocked = [`bash -c '${push} --force origin x'`, "sh -c \"git commit --no-verify -m x\"", "sh -c \"git reset --hard\"",
+    `powershell -Command "${push} -f"`, `pwsh -c '${push} -f'`, `cmd /c "${push} -f"`, `zsh -c '${push} --force'`, `ssh h '${push} -f'`,
+    `env FOO=1 ${push} -f`, `sudo ${push} -f`, `xargs ${push} -f`, `bash -c "sh -c '${push} -f'"`];
+  for (const c of blocked) assert.ok(bash(c), JSON.stringify(c));
+  // A commit message is text, not a command, even when it mentions one: allowed.
+  const allowed = [`${push} origin main\nrm -f tmp`, "git commit -m \"--no-verify\"", `git commit -m "mention ${push} -f in msg"`,
+    "bash -c 'git status'", `sh -c "${push} origin main && rm -f tmp"`];
+  for (const c of allowed) assert.equal(bash(c), null, JSON.stringify(c));
+});
+
 // A Glob pattern rooted at a drive or the file system root, or reaching one from its path, is a search from there.
 test("a Glob pattern rooted at a drive or root, or reaching one from its path, is blocked", () => {
   const glob = (input) => verdict({ tool_name: "Glob", tool_input: input, cwd: "E:\\TruongThinh-Website" });
