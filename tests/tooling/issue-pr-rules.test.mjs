@@ -262,3 +262,17 @@ test("round 3: a heredoc line ending in a backtick and a PowerShell here-string 
   assert.match(run(`cat > pr.md <<'EOF'\nit's ${tick}x${tick}\nEOF\ngh pr create --title "bad" --body-file pr.md`), /type\(scope\)|separate command/);
   assert.match(run("@'\ndon't\n'@ | Set-Content pr.md\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
 });
+
+test("round 3 security: heredoc and comment starts are read only outside quotes, a comment may follow ; & | (", () => {
+  assert.match(run("echo \"<<A\"\ngh pr edit 5 --body bad\nA"), /body-file/);
+  assert.match(run("echo '<<A'\ngh pr edit 5 --body bad\nA"), /body-file/);
+  assert.match(run("# <<A\ngh pr edit 5 --body bad\nA"), /body-file/);
+  assert.match(run("true;# don't\ngh pr edit 5 --body bad"), /body-file/);
+  assert.match(run("cat > pr.md <<'EOF'\ndon't\nEOF\ngh pr edit 5 --body bad"), /body-file/);
+});
+
+test("round 3 security: a flag after a $( ) argument is still read", () => {
+  assert.match(run("gh pr edit 5 --title \"fix: a\" --assignee $(echo x) --body bad"), /body-file/);
+  assert.match(run("gh issue edit 5 --milestone $(echo x) --body bad"), /body-file/);
+  assert.equal(run("url=$(gh pr create --title \"fix(ci): x\" --body-file pr.md)"), null);
+});
