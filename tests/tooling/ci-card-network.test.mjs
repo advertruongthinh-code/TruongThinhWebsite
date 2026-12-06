@@ -46,6 +46,7 @@ test("card-report pages through issues, skips pull requests and issues closed as
     if (url.includes("labels=status:in-progress,tier:3")) return [200, [{ number: 8, body: "child" }]];
     if (url === `${OPS}/issues/5/parent`) return [404, { message: "No parent issue found" }];
     if (url === `${OPS}/issues/8/parent`) return [200, { number: 1, body: PLAN }];
+    if (url.includes("state=open&labels=type:plan")) return [200, []];
     if (url.includes("state=closed")) return [200, [
       { number: 6, closed_at: now(), state_reason: "not_planned", body: "- [ ] dropped" },
       { number: 9, closed_at: now(), state_reason: "duplicate", body: "- [ ] merged" },
@@ -85,7 +86,7 @@ test("nightly-card opens one issue when red and none is open", async (t) => {
   });
   const created = seen.find((r) => r.method === "POST" && r.url === `${OPS}/issues`);
   assert.equal(created.body.title, "Nightly CI đỏ");
-  assert.deepEqual(created.body.labels, ["nightly-ci", "status:up-next", "priority:P1"]);
+  assert.deepEqual(created.body.labels, ["nightly-ci", "status:up-next", "priority:P1", "type:bug"]);
   assert.equal(status, 0);
 });
 
@@ -110,7 +111,7 @@ test("nightly-card without the token still fails a red run", async (t) => {
 // issue-tracking.md rule 5 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
 const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
-  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merge_commit_sha: "abc1234", html_url: PR_URL, body }];
+  if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc1234", html_url: PR_URL, body }];
   if (url.startsWith("/repos/o/r/pulls/7/commits")) return [200, commits.map((message) => ({ commit: { message } }))];
   return null;
 };
@@ -143,6 +144,20 @@ test("close-card keeps a card with unticked steps open, and a re-run adds no sec
   const again = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body: "- [ ] b" }, [{ body: `${PR_URL} đã merge` }]), merged(`x\n${CARD}`)));
   assert.equal(again.status, 0);
   assert.ok(!again.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
+});
+
+test("close-card finds its earlier comment past the first 100 comments of a long card", async (t) => {
+  const older = Array.from({ length: 100 }, (_, i) => ({ body: `note ${i}` }));
+  const longCard = (method, url) => {
+    // Comments since the merge hold the earlier close-card comment; the first page of all comments does not.
+    if (method === "GET" && url.startsWith(`${OPS}/issues/5/comments`)) {
+      return [200, url.includes("since=2026-12-01T00%3A00%3A00Z") ? [{ body: `${PR_URL} đã merge` }] : older];
+    }
+    return card({ body: "- [ ] b" })(method, url);
+  };
+  const run = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(longCard, merged(`x\n${CARD}`)));
+  assert.equal(run.status, 0);
+  assert.ok(!run.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
 });
 
 test("close-card finds the card in a commit message and leaves closed cards, chờ tạo, missing cards and unmerged PRs alone", async (t) => {
@@ -178,6 +193,7 @@ test("sweep-cards strips status labels from closed cards, closes merged PR cards
     if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed`)) return [200, []];
     if (method === "DELETE" && url === `${OPS}/issues/4/labels/status%3Ain-progress`) return [200, []];
     if (url.startsWith("/search/issues")) return [200, { items: [{ number: 50 }, { number: 51 }] }];
+    if (method === "GET" && url.startsWith(`${OPS}/issues?state=open&per_page=100`)) return [200, []];
     if (url === "/repos/o/r/pulls/51") return [500, { message: "boom" }];
     if (url === "/repos/o/r/pulls/50") return [200, { merged: true, body: `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7`, html_url: "https://x/pull/50", merge_commit_sha: "abcdef123456" }];
     if (url.startsWith("/repos/o/r/pulls/50/commits")) return [200, []];
@@ -197,4 +213,66 @@ test("sweep-cards strips status labels from closed cards, closes merged PR cards
   assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/7` && r.body.state === "closed"), "merged PR card closed");
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/9/comments`), "stale card commented");
   assert.ok(!seen.some((r) => /\/issues\/1[01]/.test(r.url)), "fresh card and pull request left alone");
+});
+
+// Owner 2026-12-06: card checkboxes reflect progress; the two reports below are the machine check.
+test("card-report lists plan cards with every step ticked that are still open", async (t) => {
+  const { status, stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
+    if (url.startsWith("/search/issues")) return [200, { items: [] }];
+    if (url.includes("state=open&labels=type:plan")) return [200, [
+      { number: 20, body: "- [x] a\n- [X] b" },
+      { number: 21, body: "- [x] a\n- [ ] b" },
+      { number: 22, body: "no steps" },
+      { number: 23, body: null },
+    ]];
+    if (url.startsWith(`${OPS}/issues?`)) return [200, []];
+    return null;
+  });
+  assert.match(stdout, /Đã tick hết mà còn mở: ops#20/);
+  assert.doesNotMatch(stdout, /ops#2[123]/);
+  assert.equal(status, 1);
+});
+
+test("close-card reports a card that was closed with unticked steps, once, and not a dropped one", async (t) => {
+  const closed = { state: "closed", state_reason: "completed", body: "- [x] a\n- [ ] b\n- [ ] c" };
+  const first = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card(closed), merged(`x\n${CARD}`)));
+  assert.equal(first.status, 0);
+  const writes = first.seen.filter((r) => r.method !== "GET");
+  assert.deepEqual(writes.map((r) => `${r.method} ${r.url.replace(OPS, "")}`), ["POST /issues/5/comments"]);
+  assert.match(writes[0].body.body, /đã đóng nhưng còn 2 bước chưa tick/);
+  const again = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card(closed, [{ body: `${PR_URL} đã merge` }]), merged(`x\n${CARD}`)));
+  assert.ok(!again.seen.some((r) => r.method !== "GET"), "the PR is already on the card");
+  const dropped = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ ...closed, state_reason: "not_planned" }), merged(`x\n${CARD}`)));
+  assert.ok(!dropped.seen.some((r) => r.method !== "GET"), "a card closed as not planned keeps its steps on purpose");
+});
+
+test("close-card also drops needs:owner from the card it closes", async (t) => {
+  const { seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(
+    card({ body: "- [x] done", labels: [{ name: "status:in-progress" }, { name: "needs:owner" }, { name: "type:task" }] }), merged(`x\n${CARD}`)));
+  assert.deepEqual(seen.filter((r) => r.method === "DELETE").map((r) => r.url.replace(OPS, "")), ["/issues/5/labels/status%3Ain-progress", "/issues/5/labels/needs%3Aowner"]);
+});
+
+test("sweep-cards clears needs:owner on closed cards, never nudges a card waiting for the owner, and lists bad labels by number", async (t) => {
+  const old = new Date(Date.now() - 9 * 864e5).toISOString();
+  const named = (...names) => names.map((name) => ({ name }));
+  const { seen, status, stdout } = await runScript(t, "sweep-cards.mjs", {}, (method, url) => {
+    if (url.startsWith(`${OPS}/issues?state=closed&labels=needs%3Aowner`)) return [200, [{ number: 4 }]];
+    if (url.startsWith(`${OPS}/issues?state=closed`)) return [200, []];
+    if (method === "DELETE" && url === `${OPS}/issues/4/labels/needs%3Aowner`) return [200, []];
+    if (url.startsWith("/search/issues")) return [200, { items: [] }];
+    if (url.startsWith(`${OPS}/issues?state=open&labels=status:in-progress`)) return [200, [{ number: 9, updated_at: old, labels: named("status:in-progress", "needs:owner", "type:task") }]];
+    if (url.startsWith(`${OPS}/issues?state=open&per_page=100`)) return [200, [
+      { number: 12, labels: named("documentation") },
+      { number: 13, labels: named("type:task", "chờ duyệt") },
+      { number: 14, labels: named("type:plan", "status:blocked") },
+      { number: 15, labels: [], pull_request: {} },
+    ]];
+    return null;
+  });
+  assert.equal(status, 0, "the label list reports, it does not fail the run");
+  assert.ok(seen.some((r) => r.method === "DELETE" && r.url === `${OPS}/issues/4/labels/needs%3Aowner`));
+  assert.ok(!seen.some((r) => r.method === "POST"), "no nudge on a card waiting for the owner");
+  assert.match(stdout, /ops#12: no type:\* label/);
+  assert.match(stdout, /ops#13: label name is not ASCII/);
+  assert.doesNotMatch(stdout, /ops#1[45]|documentation|chờ duyệt/, "numbers only in a public log");
 });

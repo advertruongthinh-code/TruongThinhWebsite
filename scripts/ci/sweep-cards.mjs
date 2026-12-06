@@ -1,16 +1,16 @@
 // Nightly card sweep (issue-tracking.md rule 16, ops#32): keeps the ops backlog tidy without anyone remembering to.
-// 1. A closed card loses its status:* labels (a card closed by hand keeps them; "issue closed is done").
+// 1. A closed card loses its state labels (a card closed by hand keeps them; "issue closed is done").
 // 2. A merged PR whose card is still open gets the Card close treatment again (a merge that predates the workflow or
 //    a dispatch that failed); closeFor is idempotent, so a card already closed or already commented is left alone.
 // 3. An open status:in-progress card untouched for STALE_DAYS gets one comment asking for blocked or done; the comment
-//    itself refreshes the card, so it repeats at most once per STALE_DAYS.
+//    itself refreshes the card, so it repeats at most once per STALE_DAYS. A card waiting for the owner is not nudged.
+// 4. Lists open cards without a type:* label or with a label name that is not ASCII (report only, numbers only).
 // Runs from .github/workflows/card-sweep.yml with the write token of the environment `ops`; logs only issue numbers.
 import { pathToFileURL } from "node:url";
 import { OPS_REPO } from "../docs/agents-rules.mjs";
+import { STATE_LABELS } from "./card-states.mjs";
 import { closeFor } from "./close-card.mjs";
 import { request } from "./nightly-card.mjs";
-
-const STATUS_LABELS = ["status:in-progress", "status:up-next", "status:blocked"];
 
 export const isStale = (issue, days, now = Date.now()) => now - Date.parse(issue.updated_at) > days * 864e5;
 
@@ -54,7 +54,7 @@ export async function sweep(env) {
   const failed = [];
   const attempt = async (what, work) => { try { await work(); } catch { failed.push(what); } };
 
-  for (const label of STATUS_LABELS) {
+  for (const label of STATE_LABELS) {
     for (const issue of await cards(ops, `state=closed&labels=${encodeURIComponent(label)}`)) {
       await attempt(`ops#${issue.number}`, async () => {
         await ops(`/issues/${issue.number}/labels/${encodeURIComponent(label)}`, { method: "DELETE" });
@@ -71,7 +71,7 @@ export async function sweep(env) {
   }
 
   for (const issue of await cards(ops, "state=open&labels=status:in-progress")) {
-    if (!isStale(issue, staleDays)) continue;
+    if (!isStale(issue, staleDays) || issue.labels?.some((l) => l.name === "needs:owner")) continue;
     await attempt(`ops#${issue.number}`, async () => {
       await ops(`/issues/${issue.number}/comments`, {
         method: "POST",
@@ -80,6 +80,13 @@ export async function sweep(env) {
       log.push(`ops#${issue.number}: stale, commented`);
     });
   }
+  await attempt("label list", async () => {
+    for (const issue of await cards(ops, "state=open")) {
+      const names = issue.labels.map((l) => l.name);
+      if (!names.some((name) => name.startsWith("type:"))) log.push(`ops#${issue.number}: no type:* label`);
+      if (names.some((name) => /[^\x20-\x7e]/.test(name))) log.push(`ops#${issue.number}: label name is not ASCII`);
+    }
+  });
   return { log, failed };
 }
 

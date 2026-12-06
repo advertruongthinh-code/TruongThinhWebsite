@@ -1,6 +1,7 @@
 // Nightly card report (docs/operations/issue-tracking.md rule 9): PRs merged in the last 24 hours without a card link,
 // and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words,
-// plus plan cards missing their plan (agent-rule-verification-roles.md trust tiers).
+// plus plan cards missing their plan (agent-rule-verification-roles.md trust tiers) and ticks that disagree with the card's
+// state: closed with unticked steps, or a plan card still open with every step ticked.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
 import { CARD_LINE, OPS_REPO, openSteps, planErrors } from '../docs/agents-rules.mjs';
 
@@ -57,5 +58,8 @@ async function planReport() {
     const left = openSteps(issue.body);
     if (left) lines.push(`- Đóng còn ${left} bước chưa tick: ops#${issue.number}`);
   }
-  return { bad: lines.length, text: `\nPlan trên card (tầng 2-3 đang làm; đóng còn bước chưa tick):\n${lines.join('\n') || 'không'}\n` };
+  for (const issue of await issues('state=open&labels=type:plan')) {
+    if (/^\s*[-*] \[[xX]\] /m.test(issue.body ?? '') && !openSteps(issue.body)) lines.push(`- Đã tick hết mà còn mở: ops#${issue.number}`);
+  }
+  return { bad: lines.length, text: `\nPlan trên card (tầng 2-3 đang làm; đóng còn bước chưa tick; plan tick hết còn mở):\n${lines.join('\n') || 'không'}\n` };
 }

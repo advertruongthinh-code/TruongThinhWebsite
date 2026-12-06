@@ -1,0 +1,23 @@
+name: Issue label
+
+# issue-tracking.md "Label" (owner 2026-12-06: every issue carries an English label): an issue opened without a type:*
+# label gets type:task. The ops repository runs the same file. No checkout and no third-party action; the issue title and
+# body are never read, only its number and label names.
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  issues: write
+
+jobs:
+  type-label:
+    # A label starting with type: (as owner-gate.mjs reads it), not one that only contains it such as prototype:x.
+    if: ${{ !contains(format(',{0}', join(github.event.issue.labels.*.name, ',')), ',type:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" -f "labels[]=type:task"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
