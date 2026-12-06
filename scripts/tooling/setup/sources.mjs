@@ -8,10 +8,13 @@ import { join } from 'node:path';
 import { SEED } from '../../ci/skill-bump.mjs';
 
 // Paths are relative to the source checkout. `exclude` drops skills, personas or commands by name; `include` keeps only
-// the named skills. `hosts` limits a source to some install targets: claude (.claude/) and agents (.agents/, Antigravity).
+// the named skills; `extra` copies more paths of the plugin root to the same place in the target. `hosts` limits a
+// source to some install targets: claude (.claude/) and agents (.agents/, Antigravity).
 export const CATALOGUE = {
   'addyosmani/agent-skills': {
     id: 'agent-skills', skills: 'skills', agents: 'agents', commands: '.claude/commands',
+    // Files the skills and personas reference from the plugin root (../../references/..., ../docs/agents.md).
+    extra: ['references', 'docs/agents.md'],
     // /ship duplicates the repository's own release gate and Claude Code's built-in ship skill.
     exclude: ['ship'],
   },

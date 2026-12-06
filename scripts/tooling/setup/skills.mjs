@@ -106,6 +106,9 @@ export function planSource(repo, dir, target) {
       items.push({ kind: 'command', name: file.replace(/\.md$/, ''), from: join(dir, spec.commands, file), to: `commands/${file}` });
     }
   }
+  for (const path of spec.extra ?? []) {
+    if (existsSync(join(dir, path))) items.push({ kind: 'extra', name: path, from: join(dir, path), to: path });
+  }
   for (const kind of ['docs', 'resources']) {
     if (spec[kind] && existsSync(join(dir, spec[kind]))) items.push({ kind, name: kind, from: join(dir, spec[kind]), to: kind });
   }
@@ -124,7 +127,7 @@ const LATEST_CLI = /(?:npx(?:\.cmd)? -y |pnpx )modern-web-guidance@latest/g;
 function editItem(item, stage, target, context) {
   const spec = CATALOGUE[item.repo];
   const path = join(stage, item.to);
-  const files = item.kind === 'agent' || item.kind === 'command' ? [path] : markdownFiles(path);
+  const files = statSync(path).isFile() ? [path] : markdownFiles(path);
   for (const file of files) {
     let text = readFileSync(file, 'utf8');
     const before = text;
@@ -161,7 +164,7 @@ export function installTarget(sources, target, context) {
   mkdirSync(target.stage, { recursive: true });
   const items = sources.flatMap(({ repo, dir }) => planSource(repo, dir, target));
   const names = new Map();
-  for (const item of items.filter((i) => i.kind !== 'docs' && i.kind !== 'resources')) {
+  for (const item of items.filter((i) => !['docs', 'resources', 'extra'].includes(i.kind))) {
     const key = `${item.kind}:${item.name}`;
     if (names.has(key)) throw new Error(`${item.kind} ${item.name} comes from both ${names.get(key)} and ${item.repo}`);
     names.set(key, item.repo);

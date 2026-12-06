@@ -65,12 +65,8 @@ function installSkills(pins, { cloud }) {
     console.log(`OK   ${target.baseLabel}: ${Object.keys(done.skills).length} skills, ${Object.keys(done.personas).length} personas, ${Object.keys(done.commands).length} commands`);
   }
   if (cloud) {
-    const plugin = join(user, 'skills', 'truongthinh-website');
-    writeJson(join(plugin, '.claude-plugin', 'plugin.json'), { name: 'truongthinh-website', version: '1.0.0',
+    writeJson(join(user, 'skills', 'truongthinh-website', '.claude-plugin', 'plugin.json'), { name: 'truongthinh-website', version: '1.0.0',
       description: 'TruongThinh Website agent stack installed by scripts/tooling/setup.mjs --cloud' });
-    writeJson(join(plugin, '.mcp.json'), mcpConfig(root, versions, { host: 'cloud' }));
-  } else {
-    writeJson(join(root, '.mcp.json'), mcpConfig(root, versions));
   }
   writeJson(installedFile, record);
   return record;
@@ -97,7 +93,13 @@ async function check() {
   return result;
 }
 
-const tools = (cloud) => (offline ? [] : installTools(root, versions, { host: cloud ? 'cloud' : 'claude', skipBrowsers: args.includes('--skip-browsers') }));
+// Runtimes, then .mcp.json, whose paths come from what the runtimes installed (the chrome-devtools entry point).
+function tools(cloud) {
+  const failed = offline ? [] : installTools(root, versions, { host: cloud ? 'cloud' : 'claude', skipBrowsers: args.includes('--skip-browsers') });
+  const file = cloud ? join(user, 'skills', 'truongthinh-website', '.mcp.json') : join(root, '.mcp.json');
+  writeJson(file, mcpConfig(root, versions, { host: cloud ? 'cloud' : 'claude' }));
+  return failed;
+}
 
 async function main() {
   if (args.includes('--check')) {

@@ -118,7 +118,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
     });
   }
   step(`serena-agent ${tools['serena-agent']}`, () => {
-    run(uvx, ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', '--version'], { env });
+    run(uvx, ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', '--version'], { env: { ...env, SERENA_HOME: join(toolingDir(root), 'serena', host) } });
   });
   step(`npm ${Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`).join(' ')}`, () => {
     const [command, prefix] = npmCli();

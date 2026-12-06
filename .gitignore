@@ -24,10 +24,12 @@ graphify-out/
 .claude/commands/
 .claude/resources/
 .claude/docs/
+.claude/references/
 .agents/skills/
 .agents/agents/
 .agents/docs/
 .agents/resources/
+.agents/references/
 .agents/plugins/
 .agents/mcp_config.json
 .mcp.json

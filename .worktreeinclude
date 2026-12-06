@@ -4,4 +4,5 @@
 .claude/commands/
 .claude/resources/
 .claude/docs/
+.claude/references/
 .mcp.json

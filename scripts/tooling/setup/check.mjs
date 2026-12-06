@@ -15,16 +15,23 @@ import { probeMcp } from './mcp.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
 
-// Path-like tokens in a skill or persona (trial TH-01): markdown link targets, and tokens that start like a path.
-const LOOKS_LIKE_PATH = /^(\.{1,2}\/|\.claude\/|\.agents\/|\$\{|(agents|resources|references|assets|scripts)\/)/;
-// Paths that belong to the user's project or that a skill writes at run time.
+// Path-like tokens in a skill or persona (trial TH-01): markdown link targets, and tokens that start like a relative path
+// or with the plugin-root variable. A bare `scripts/x.ts` in prose is often an example, so it is not checked.
+const LOOKS_LIKE_PATH = /^(\.{1,2}\/|\.claude\/|\.agents\/|\$\{CLAUDE_PLUGIN_ROOT\})/;
+// EGM names its plugin files bare (resources/x.md, agents/x.md; trial TH-01), so in EGM files those count too.
+const BARE_PLUGIN_PATH = /^(agents|resources|references|docs)\//;
+// Paths that belong to the user's project, that a skill writes at run time, or that a skill shows as an example.
 const OUTPUT = [
   /(^|\/)docs\/designs(\/|$)/, /^\.\/(concepts_brief|discussion_summary|design_draft)\.md$/, /^\.\/(subdir|sub|child|sibling)(\/|$)/,
-  /^\.\.\/sibling\//, /^\/absolute\//, /^\.\/\.\.\.$/, /^\$\{target_filename\}$/,
+  /^\.\.\/sibling\//, /^\/absolute\//, /^\.\/\.\.\.$/, /^\$\{target_filename\}$/, /^\.(claude|agents)\/product-marketing\.md$/, /^\.\/config\.yaml$/,
 ];
 
+// base: { file (folder of the file), target (.claude/ or .agents/, the copied plugin root), project }. A reference
+// counts as found when it resolves from any of the three. Returns { broken, siblings } where siblings are references to
+// a skill of the same source that this setup does not install (reported, not failed).
 export function brokenPaths(file, text, base) {
   const broken = [];
+  const siblings = [];
   text.split('\n').forEach((line) => {
     if (/^\s*(\$|>)\s/.test(line)) return;
     const clean = line.replace(/https?:\/\/[^\s)`]+/g, ' ');
@@ -32,7 +39,7 @@ export function brokenPaths(file, text, base) {
     for (const m of clean.matchAll(/\]\(([^)\s#]+)[^)]*\)/g)) if (!/^(mailto:|#|\/)/.test(m[1]) && !/^[a-z]+:/i.test(m[1])) found.add(m[1]);
     for (const m of clean.matchAll(/[A-Za-z0-9_.${}<>*/-]+/g)) {
       const token = m[0].replace(/[.,;:]+$/, '');
-      if (LOOKS_LIKE_PATH.test(token) && /\.[a-z]{1,5}$|\/$/i.test(token)) found.add(token);
+      if ((LOOKS_LIKE_PATH.test(token) || (base.bare && BARE_PLUGIN_PATH.test(token))) && /\.[a-z]{1,5}$|\/$/i.test(token)) found.add(token);
     }
     for (const ref of found) {
       if (OUTPUT.some((rule) => rule.test(ref)) || ref.startsWith('[') || ref.includes('*')) continue;
@@ -41,11 +48,13 @@ export function brokenPaths(file, text, base) {
         continue;
       }
       const target = /[<{]/.test(ref) ? ref.slice(0, ref.search(/[<{]/)) : ref;
-      const from = /^\.(claude|agents)\//.test(ref) ? base.project : base.file;
-      if (!existsSync(resolve(from, target))) broken.push(ref);
+      if ([base.file, base.target, base.project].some((from) => existsSync(resolve(from, target)))) continue;
+      const sibling = ref.match(/^\.\.\/([\w-]+)\/SKILL\.md$/)?.[1];
+      if (sibling && base.sourceSkills && existsSync(join(base.sourceSkills, sibling, 'SKILL.md'))) siblings.push(ref);
+      else broken.push(ref);
     }
   });
-  return [...new Set(broken)].map((ref) => `${file}: ${ref}`);
+  return { broken: [...new Set(broken)].map((ref) => `${file}: ${ref}`), siblings: [...new Set(siblings)].map((ref) => `${file}: ${ref}`) };
 }
 
 const readJson = (file) => {
@@ -129,6 +138,12 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   for (const [host, target] of Object.entries(installed.targets ?? {})) {
     const base = resolve(root, target.base);
     const files = new Set(target.files);
+    const paths = (label, text, folder, repo) => {
+      const sourceSkills = CATALOGUE[repo] && join(checkoutDir(root, repo), CATALOGUE[repo].skills);
+      const found = brokenPaths(label, text, { file: folder, target: base, project: root, sourceSkills, bare: Boolean(CATALOGUE[repo]?.egm) });
+      fails.push(...found.broken);
+      warns.push(...found.siblings.map((s) => `${s} (a skill of the same source that is not installed)`));
+    };
     // Flags.
     for (const [name, repo] of Object.entries(target.skills)) {
       const file = join(base, 'skills', name, 'SKILL.md');
@@ -142,15 +157,15 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       if ((spec.userInvoked || spec.egm) && flag !== 'true') fails.push(`${host}: ${name} lost disable-model-invocation: true (${repo} runs only when the owner invokes it)`);
       if (spec.selfInvoked && flag !== null) fails.push(`${host}: ${name} must self-invoke but has disable-model-invocation`);
       if (/^["']?(hooks|mcpServers|lspServers)["']?[ \t]*:/m.test(frontmatterOf(text) ?? '')) fails.push(`${host}: ${name} defines hooks, MCP or LSP servers`);
-      fails.push(...brokenPaths(`${target.base}/skills/${name}/SKILL.md`, text, { file: dirname(file), project: root }));
+      paths(`${target.base}/skills/${name}/SKILL.md`, text, dirname(file), repo);
     }
-    for (const name of Object.keys(target.personas)) {
+    for (const [name, repo] of Object.entries(target.personas)) {
       const file = join(base, 'agents', `${name}.md`);
       if (!existsSync(file)) {
         fails.push(`${host}: persona ${name} is missing`);
         continue;
       }
-      fails.push(...brokenPaths(`${target.base}/agents/${name}.md`, readFileSync(file, 'utf8'), { file: dirname(file), project: root }));
+      paths(`${target.base}/agents/${name}.md`, readFileSync(file, 'utf8'), dirname(file), repo);
     }
     for (const name of [...Object.keys(target.skills), ...Object.keys(target.commands ?? {})].filter((n) => BUILTIN.includes(n))) {
       fails.push(`${host}: ${name} has the name of a built-in Claude Code skill or command`);
@@ -178,7 +193,9 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     const known = new Set([...Object.keys(claudeTarget.skills), ...Object.keys(claudeTarget.commands ?? {}), ...BUILTIN]);
     const ruleFiles = ['AGENTS.md', ...(existsSync(join(root, 'docs', 'operations')) ? readdirSync(join(root, 'docs', 'operations')).filter((f) => f.endsWith('.md')).map((f) => `docs/operations/${f}`) : [])];
     for (const file of ruleFiles.filter((f) => existsSync(join(root, f)))) {
-      for (const m of readFileSync(join(root, file), 'utf8').matchAll(/`\/([a-z][\w-]*)(?::([\w-]+))?(?: [^`]*)?`/g)) {
+      // Code spans are the odd parts of a line split on backticks; a command span starts with /name (arguments may follow).
+      const spans = readFileSync(join(root, file), 'utf8').split('\n').flatMap((line) => line.split('`').filter((_, i) => i % 2));
+      for (const m of spans.map((span) => span.match(/^\/([a-z][\w-]*)(?::([\w-]+))?(?: .*)?$/)).filter(Boolean)) {
         const name = m[2] ?? m[1];
         if (!known.has(name)) fails.push(`${file}: names /${m[2] ? `${m[1]}:${m[2]}` : m[1]}, which no installed skill or command provides`);
       }
