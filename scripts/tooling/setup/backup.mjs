@@ -21,14 +21,16 @@ import { inside, realPath } from './paths.mjs';
 // Login, token and session files the guard does not block everywhere (it would block src/worker/auth.mjs or any
 // hosts.yml), left out by name at any depth, file or folder. .npmrc can carry a registry token.
 const LOGIN_NAME = /^(auth\.json|hosts\.yml|\.npmrc|mcp-oauth.*|.*(token|oauth|credential|secret|password|session|cookie).*)$/i;
-// Text that looks like a credential: a bearer, API key, client secret or token setting, a JSON password or registry
-// auth, a URL with user and password, OpenAI, GitHub, AWS and Slack token shapes, a JWT, a PEM block. Over-matching only
+// Text that looks like a credential: a bearer or Basic authorization, an API key, client secret, AWS secret, token,
+// password or secret setting (JSON, YAML, INI), registry auth, a URL with user and password, OpenAI, Stripe, GitHub,
+// GitLab, npm, Google, AWS and Slack token shapes, a JWT, a PEM block. Over-matching only
 // keeps a file out of the backup (and so out of the cleanup), it never loses one. Every repeat is bounded, so the scan
 // is linear in the text.
 const TOKEN_TEXT = new RegExp([
-  'bearer', 'api[_-]?key', 'client_secret', 'token["\']?\\s{0,20}[=:]', '"password"\\s{0,20}[:=]', '"auth"\\s{0,20}:',
-  ':\\/\\/[^\\s/:@]{1,200}:[^\\s/@]{1,200}@', '\\bsk-[A-Za-z0-9_-]{20}', '\\bghp_[A-Za-z0-9]{20}', 'github_pat_', '\\bAKIA[0-9A-Z]{16}',
-  '\\bxox[abp]-', 'eyJ[A-Za-z0-9_-]{8,200}\\.eyJ', '-----BEGIN ',
+  'bearer', 'authorization:\\s{0,20}basic', 'api[_-]?key', 'client_secret', 'aws_secret_access_key', 'token["\']?\\s{0,20}[=:]',
+  'password["\']?\\s{0,20}[:=]', 'secret["\']?\\s{0,20}[:=]', '"auth"\\s{0,20}:', ':\\/\\/[^\\s/:@]{1,200}:[^\\s/@]{1,200}@',
+  '\\bsk-[A-Za-z0-9_-]{20}', '\\bsk_live_[A-Za-z0-9]{16}', '\\bgh[po]_[A-Za-z0-9]{20}', 'github_pat_', '\\bglpat-[A-Za-z0-9_-]{20}',
+  '\\bnpm_[A-Za-z0-9]{36}', '\\bAIza[0-9A-Za-z_-]{35}', '\\bAKIA[0-9A-Z]{16}', '\\bxox[abp]-', 'eyJ[A-Za-z0-9_-]{8,200}\\.eyJ', '-----BEGIN ',
 ].join('|'), 'i');
 const SCAN_BYTES = 1024 * 1024;
 const scanBuffer = Buffer.alloc(SCAN_BYTES);
