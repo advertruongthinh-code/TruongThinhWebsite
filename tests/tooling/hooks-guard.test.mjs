@@ -58,6 +58,12 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "cp evil .git/hooks/pre-push",
     // A config option that takes a value does not hide the key; sed writes only in place (pre-push review).
     "git config --file .git/config core.hooksPath /dev/null", "git config --type path core.hooksPath x", "sed -i s/a/b/ .git/hooks/pre-push", "sed -Ei s/a/b/ .git/hooks/pre-push",
+    // Swapping the config files git reads (security round 2, N1).
+    "GIT_CONFIG_GLOBAL=/tmp/x git commit -m x", "export GIT_CONFIG_SYSTEM=/tmp/x", "GIT_CONFIG_NOSYSTEM=1 git push origin x",
+    "HOME=/tmp/h git commit -m x", "XDG_CONFIG_HOME=/tmp/c git push origin x", "export HOME=/tmp/h", "$env:HOME = 'C:/tmp'",
+    "git config extensions.worktreeConfig true", "echo x >> ~/.gitconfig", "cp evil ~/.config/git/config", "echo x > .git/config.worktree",
+    // Spellings of a protected path (security round 2, Low).
+    "echo x > .git/./hooks/pre-push", "echo x > .git//config",
   ]);
   passes([
     "git config --get core.hooksPath", "git push --dry-run origin x", "git commit -m \"explain the -n flag\"", "git commit -am x",
@@ -65,6 +71,8 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "git checkout -- .", "git branch -D x", "git -C ../x status", "git config user.name", "git commit -uno -m x", "git commit -am 'mention git push --force'",
     "git -c user.email=t commit -m \"git push --force\"", "git config --get-urlmatch core.hookspath x", "cat .git/hooks/pre-push.sample",
     "sed -n 1,20p .git/hooks/pre-push",
+    // Only the destination of cp and mv is written (code review round 2).
+    "cp .git/hooks/pre-push backup/pre-push.bak", "echo $HOME", "cd $HOME", "git config --get extensions.worktreeConfig",
   ]);
 });
 
@@ -74,7 +82,10 @@ test("quoted prose is no command unless a shell runner takes it, and a heredoc b
     "git push -n origin main"]);
   blocks("HK2", ["cat <<'EOF' > note.md\nx\nEOF\ngit push --force origin x", "eval \"git push --force origin x\"", "wsl git push --force origin x",
     // A heredoc piped into a shell, and PowerShell's eval (pre-commit review of the fix).
-    "cat <<'EOF' | bash\ngit push --force origin x\nEOF", "iex 'git push --force origin x'", "Invoke-Expression 'git push --force origin x'"]);
+    "cat <<'EOF' | bash\ngit push --force origin x\nEOF", "iex 'git push --force origin x'", "Invoke-Expression 'git push --force origin x'",
+    // A heredoc in ( ) or { } piped into a shell, and source or . reading stdin (security round 2, N4).
+    "(cat <<'EOF'\ngit push --force origin x\nEOF\n) | bash", "{ cat <<'EOF'\ngit push --force origin x\nEOF\n} | sh",
+    "source /dev/stdin <<'EOF'\ngit push --force origin x\nEOF", ". /dev/stdin <<'EOF'\ngit push --force origin x\nEOF"]);
 });
 
 test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
@@ -91,12 +102,16 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
     "git push origin :", "gh -R o/r pr merge 1", "gh --repo o/r pr merge 1", "gh api -XPUT repos/o/r/pulls/1/merge",
     "gh api 'repos/o/r/pulls/1/merge?x=1' -X PUT", "gh api graphql -F query=@q.graphql", "gh api graphql --input q.json",
     "gh alias set m \"pr merge\"", "git config remote.origin.push refs/heads/x:refs/heads/main",
+    // gh pr merge whatever its flags (security round 2, N3).
+    "gh pr merge --help", "gh pr merge -h",
   ]);
   // A push without a refspec, or with HEAD or @, pushes the current branch; -C names the folder whose branch counts.
   blocks("HK3", ["git push", "git push -u origin", "git push origin HEAD", "git push origin @"], "main");
   assert.match(shell("git -C other push", { branch: (dir) => (dir === "other" ? "main" : "claude/x") }) ?? "", /^Blocked HK3/);
-  passes(["gh pr merge --help", "gh pr view 1", "gh api repos/o/r/pulls/1/merge", "gh api -X PATCH repos/o/r -f allow_auto_merge=false",
-    "git push origin claude/main-fix", "git push origin maintenance", "git push", "git push origin HEAD", "gh alias list"]);
+  passes(["gh pr view 1", "gh api repos/o/r/pulls/1/merge", "gh api -X PATCH repos/o/r -f allow_auto_merge=false",
+    "git push origin claude/main-fix", "git push origin maintenance", "git push", "git push origin HEAD", "gh alias list",
+    // An explicit GET reads; a branch whose last segment is main is not main (code review round 2).
+    "gh api -X GET repos/o/r/pulls/1/merge -f a=b", "git push origin user/main", "git push origin x:user/main"]);
   /** @param {string} tool_name @param {boolean} [enabled] */
   const mcp = (tool_name, enabled) => verdict({ tool_name, tool_input: { enabled, url: "https://github.com/o/r/pull/1" } });
   assert.match(mcp("mcp__ccd_pr__set_auto_merge", true) ?? "", /^Blocked HK3/);
@@ -347,4 +362,31 @@ test("Claude Code sends every MCP tool that can merge to the guard", () => {
   for (const tool of ["mcp__github__merge_pull_request", "mcp__ccd_pr__set_auto_merge", "mcp__x__enable_auto_merge"]) {
     assert.ok(matchers.some((/** @type {RegExp} */ m) => m.test(tool)), tool);
   }
+});
+
+test("Write and Edit cannot reach the git config files under another spelling (security round 2, N1 and Low)", () => {
+  for (const file_path of ["C:/Users/u/.gitconfig", "/home/u/.config/git/config", "E:/repo/.git/config.worktree", "E:/repo/.git/./hooks/pre-push",
+    "E:/repo/.git//config", "E:\\repo\\.git\\hooks\\pre-push.", "E:/repo/.git/config."]) {
+    assert.match(verdict({ tool_name: "Write", tool_input: { file_path, content: "x" } }) ?? "", /^Blocked HK2/, file_path);
+  }
+  assert.equal(verdict({ tool_name: "Write", tool_input: { file_path: "E:/repo/docs/gitconfig.md", content: "x" } }), null);
+});
+
+// docs/operations/hooks.md "Khi hook lỗi": a guard that fails lets the call through with a reminder and a log line.
+test("a failing guard passes the call with a reminder and a hook-errors.log line, for Claude Code and Antigravity (code review M5)", async (t) => {
+  const { decide } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "tt-hooks-fail-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const before = process.env.CLAUDE_PROJECT_DIR;
+  t.after(() => { if (before === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = before; });
+  process.env.CLAUDE_PROJECT_DIR = dir;
+  const check = () => { throw new Error("boom"); };
+  const claude = await decide({ session_id: "f", tool_name: "Read", tool_input: { file_path: "a.txt" } }, { check });
+  assert.equal(claude.exitCode, 0);
+  assert.match(JSON.parse(claude.stdout).hookSpecificOutput.additionalContext, /^Reminder hook error/);
+  const agy = await decide({ toolCall: { name: "read_file", args: { Path: "a.txt" } } }, { check });
+  assert.equal(JSON.parse(agy.stdout).decision, "allow");
+  const log = readFileSync(join(dir, ".tmp", "hooks", "hook-errors.log"), "utf8").trim().split("\n");
+  assert.equal(log.length, 2);
+  assert.match(log[0], /\tHK1\t.*boom/);
 });

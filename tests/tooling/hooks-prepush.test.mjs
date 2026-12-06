@@ -40,10 +40,11 @@ function fixture(t) {
   ].join("\n"));
   run("switch", "-q", "-c", "feature");
   const calls = join(tools, "calls.log");
-  const env = (extra = {}) => ({ ...process.env, PREPUSH_CLAUDE: fake, FAKE_CALLS: calls, ...extra });
-  const push = (local, remote, extra) => prePush({ cwd: dir, input: `refs/heads/feature ${local} refs/heads/feature ${remote}\n`, env: env(extra) });
+  const env = (extra = {}) => ({ ...process.env, FAKE_CALLS: calls, ...extra });
+  // The stand-in reaches prePush only as a parameter, never through the environment (security round 2, N2).
+  const push = (local, remote, extra) => prePush({ cwd: dir, input: `refs/heads/feature ${local} refs/heads/feature ${remote}\n`, env: env(extra), claude: fake });
   const called = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
-  return { dir, run, put, commit, push, called, env };
+  return { dir, run, put, commit, push, called, env, fake };
 }
 const ZERO = "0".repeat(40);
 
@@ -78,21 +79,22 @@ test("after merging main, main's code is not reviewed; a Markdown-only push call
   const docs = f.commit("docs/x.md", "text\n");
   assert.equal(f.push(docs, head).code, 0);
   assert.equal(f.called(), before, "no model call for Markdown");
-  assert.deepEqual(prePush({ cwd: f.dir, input: `refs/heads/feature ${ZERO} refs/heads/feature ${head}\n`, env: f.env() }), { code: 0, out: [] }, "a deletion");
+  assert.deepEqual(prePush({ cwd: f.dir, input: `refs/heads/feature ${ZERO} refs/heads/feature ${head}\n`, env: f.env(), claude: f.fake }), { code: 0, out: [] }, "a deletion");
 });
 
-test("missing claude or skill warn and pass; a failing or unreadable review blocks (security M2); all are logged for HK6", (t) => {
+test("missing claude or skill and a failing or unreadable review warn and pass; all are logged for HK6", (t) => {
   const f = fixture(t);
   const head = f.commit("src/site/a.js", "a\n");
   const log = () => readFileSync(join(f.dir, ".tmp", "hooks", "ponytail-prepush.log"), "utf8").trim().split("\n").at(-1);
   const broken = f.push(head, ZERO, { FAKE_REVIEW: "no verdict here" });
-  assert.equal(broken.code, 1);
-  assert.match(broken.out.join("\n"), /Blocked HK7 pre-push: ponytail-review did not finish/);
+  // A review that did not finish (quota, login, network) warns and lets the push through (plan_notes 7, code review round 2).
+  assert.equal(broken.code, 0);
+  assert.match(broken.out.join("\n"), /Warning HK7 pre-push: ponytail-review did not finish/);
   assert.match(log(), /\tbroken\t/);
-  assert.equal(f.push(head, ZERO, { FAKE_EXIT: "1" }).code, 1);
+  assert.equal(f.push(head, ZERO, { FAKE_EXIT: "1" }).code, 0);
   const empty = join(f.dir, "empty-path");
   mkdirSync(empty);
-  const noClaude = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n`, env: { ...process.env, PREPUSH_CLAUDE: "", PATH: empty, Path: empty } });
+  const noClaude = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n`, env: { ...process.env, PATH: empty, Path: empty } });
   assert.equal(noClaude.code, 0);
   assert.match(noClaude.out.join("\n"), /claude command is not on PATH/);
   assert.match(log(), /\tmissing\t/);
@@ -157,12 +159,13 @@ test("the installed hook runs the branch's pre-push.mjs and passes with a warnin
 
 // Review of PR #1253 (2026-12-07): the stand-in claude only under node --test, the patch inside the pushing worktree
 // (code review M4), the base from the remote's main (security M2).
-test("the stand-in claude counts only under node --test", (t) => {
+test("a stand-in named in the environment is ignored, also under node --test", (t) => {
   const f = fixture(t);
   const head = f.commit("src/site/a.js", "a\n");
   const empty = join(f.dir, "empty-path");
   mkdirSync(empty);
-  const result = f.push(head, ZERO, { NODE_TEST_CONTEXT: "", PATH: empty, Path: empty, FAKE_REVIEW: "net: -40 lines possible." });
+  const result = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n`,
+    env: { ...f.env({ FAKE_REVIEW: "net: -40 lines possible." }), PREPUSH_CLAUDE: f.fake, PATH: empty, Path: empty } });
   assert.equal(result.code, 0);
   assert.match(result.out.join("\n"), /claude command is not on PATH/);
   assert.equal(f.called(), "", "the stand-in did not run");
@@ -179,7 +182,7 @@ test("a push from a worktree writes the diff inside that worktree, where the nes
   git("add", "-A");
   git("commit", "-q", "-m", "w");
   const head = git("rev-parse", "HEAD");
-  assert.equal(prePush({ cwd: wt, input: `refs/heads/feature2 ${head} refs/heads/feature2 ${ZERO}\n`, env: f.env() }).code, 0);
+  assert.equal(prePush({ cwd: wt, input: `refs/heads/feature2 ${head} refs/heads/feature2 ${ZERO}\n`, env: f.env(), claude: f.fake }).code, 0);
   const patch = /^PATCH (.+)$/m.exec(f.called())?.[1] ?? "";
   assert.ok(patch.replace(/\\/g, "/").toLowerCase().startsWith(wt.replace(/\\/g, "/").toLowerCase()), patch);
 });
