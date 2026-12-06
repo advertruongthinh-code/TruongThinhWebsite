@@ -394,3 +394,17 @@ test("a failing guard passes the call with a reminder and a hook-errors.log line
   assert.equal(log.length, 2);
   assert.match(log[0], /\tHK1\t.*boom/);
 });
+
+// A long run of heredocs must not push the guard past its 10 s limit, where Claude Code lets the call through (security
+// confirm-review of 6995cd86). Below the 65,536-character cap: closed heredocs, unclosed ones, mismatched delimiters,
+// then a force push.
+test("a long run of heredocs is decided within a second and cannot hide a forbidden command", () => {
+  for (const unit of ["x <<A\nb\nA\n", "x <<A\n", "x <<A1\nb\nA2\n"]) {
+    const command = unit.repeat(Math.floor(60000 / unit.length)) + ["git", "push", "--force", "origin", "x"].join(" ");
+    const start = performance.now();
+    const v = shell(command, onBranch("claude/x")) ?? "";
+    const ms = performance.now() - start;
+    assert.ok(ms < 1000, `${JSON.stringify(unit)}: ${Math.round(ms)} ms`);
+    assert.match(v, /^Blocked HK2/, JSON.stringify(unit));
+  }
+});
