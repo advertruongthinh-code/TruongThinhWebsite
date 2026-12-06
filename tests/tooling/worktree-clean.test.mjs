@@ -382,8 +382,10 @@ test("the remaining time budget is passed to git and gh as a timeout; a dry run 
   const dir = box.worktree("feat/timed");
   box.mergeBranch("feat/timed");
   const seen = [];
+  const removeTimeouts = [];
   const git = (cwd, args, timeout) => {
     if (args.includes("status")) seen.push(timeout);
+    if (args[1] === "remove") removeTimeouts.push(timeout);
     return runGit(cwd, args, timeout);
   };
   const gh = fakeGh({ "feat/timed": merged(box, dir) });
@@ -394,6 +396,7 @@ test("the remaining time budget is passed to git and gh as a timeout; a dry run 
   clean(box, gh, { git });
   for (const timeout of [...gh.timeouts, ...seen]) assert.ok(timeout > 0 && timeout <= 17000, String(timeout));
   assert.equal(gh.timeouts.length + seen.length, 2);
+  assert.deepEqual(removeTimeouts, [0], "git worktree remove is never killed halfway");
 });
 
 test("a real run prints at most 10 lines, removals first", () => {
