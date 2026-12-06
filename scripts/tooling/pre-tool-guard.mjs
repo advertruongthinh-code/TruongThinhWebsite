@@ -79,27 +79,44 @@ export function plainPieces(text) {
 }
 
 // The words of a shell command: split on whitespace and shell punctuation, quotes kept together and removed.
-const WORD_BREAK = new Set([' ', '\t', '\n', '\r', ';', '|', '&', '<', '>', '(', ')', ',', '=', '`']);
-function commandWords(command) {
-  const words = [];
+// The shell commands of a command line, each as its words: quotes kept together and removed, a line continuation (\ or
+// ` before a line end) joined, a command ending at a line end, ;, &, |, ( or ). One pass, no regex on the text.
+const COMMAND_END = new Set(['\n', ';', '|', '&', '(', ')']);
+const WORD_BREAK = new Set([' ', '\t', '\r', '<', '>', ',', '=', '`']);
+function commandSegments(command) {
+  const segments = [];
+  let words = [];
   let word = '';
   let quote = '';
-  for (const ch of command) {
+  const endWord = () => {
+    if (word) words.push(word);
+    word = '';
+  };
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i];
     if (quote) {
       if (ch === quote) quote = '';
       else word += ch;
+    } else if ((ch === '\\' || ch === '`') && (command[i + 1] === '\n' || (command[i + 1] === '\r' && command[i + 2] === '\n'))) {
+      endWord();
+      i += command[i + 1] === '\r' ? 2 : 1;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
+    } else if (COMMAND_END.has(ch)) {
+      endWord();
+      if (words.length) segments.push(words);
+      words = [];
     } else if (WORD_BREAK.has(ch)) {
-      if (word) words.push(word);
-      word = '';
+      endWord();
     } else {
       word += ch;
     }
   }
-  if (word) words.push(word);
-  return words;
+  endWord();
+  if (words.length) segments.push(words);
+  return segments;
 }
+const commandWords = (command) => commandSegments(command).flat();
 // The command again with every word in its plain spellings, quoted when one holds a space.
 const normalizeCommand = (command) => commandWords(command).flatMap(plainPieces)
   .map((word) => (/\s/.test(word) ? `"${word}"` : word)).join(' ');
@@ -114,20 +131,35 @@ function searchRoot(text, cwd) {
   const plain = plainPath(text);
   return ROOTED.test(plain) || !cwd ? plain : plainPath(`${cwd}/${plain}`);
 }
-// The folder a Glob pattern starts from: its segments before the first one with a wildcard.
+// The folder a Glob pattern starts from: its segments before the first one with a wildcard, or the drive or file system
+// root when the pattern starts there with a wildcard (/**, C:*).
 function globRoot(pattern) {
-  const segments = plainPath(pattern).split('/');
+  const plain = plainPath(pattern);
+  const segments = plain.split('/');
   const wild = segments.findIndex((segment) => /[*?[{]/.test(segment));
-  return (wild === -1 ? segments : segments.slice(0, wild)).join('/');
+  return (wild === -1 ? segments : segments.slice(0, wild)).join('/') || plain.match(/^(?:[a-z]:)?\/?/i)[0];
 }
-// Git rules read the command as written: a line break or a quoted message must not become a flag.
-const GIT_RULES = [
-  // Each git push is read up to the next one or the end of its shell command (line, ;, &&, |), so a later command's -f
-  // is not its flag and many pushes in one command stay linear.
-  [/\bgit\s+push\b(?:(?!\bgit\s+push\b)[^\n;&|])*?\s(?:--force(?:-with-lease)?|-f)(?:\s|=|$)/, 'force-push rewrites pushed history'],
-  [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
-  [/\s--no-verify\b/, '--no-verify skips the Git hooks'],
-];
+// Git rules read the words of each shell command (commandSegments): a flag in quotes, glued to ;, && or |, or after a
+// line continuation is still the flag; a later command's flag and a commit message are not. Word comparisons, no regex.
+const FORCE = new Set(['-f', '--force', '--force-with-lease']);
+const MESSAGE_OPTION = new Set(['-m', '--message', '-F', '--file']);
+const isGit = (word) => ['git', 'git.exe'].includes(word.split(/[\\/]/).pop().toLowerCase());
+function gitRuleHit(segments) {
+  for (const words of segments) {
+    const args = [];
+    for (let i = 0; i < words.length; i++) {
+      if (MESSAGE_OPTION.has(words[i])) i++;
+      else args.push(words[i]);
+    }
+    if (args.includes('--no-verify')) return '--no-verify skips the Git hooks';
+    const git = args.findIndex(isGit);
+    if (git === -1) continue;
+    const flags = args.slice(git + 2);
+    if (args[git + 1] === 'push' && flags.some((flag) => FORCE.has(flag))) return 'force-push rewrites pushed history';
+    if (args[git + 1] === 'reset' && flags.includes('--hard')) return 'git reset --hard discards work';
+  }
+  return null;
+}
 // Name rules read the command as written and in its plain spellings.
 const NAME_RULES = [
   [SECRET_WORD, 'the command names a secret file (.env, .dev.vars, keytab, private key, bootstrap token, login file, tool backup)'],
@@ -149,14 +181,19 @@ export function verdict(payload) {
     return `Blocked: the command or path is longer than ${MAX_INSPECTED} characters, more than the guard checks in time. Put long content in a file (Write tool) and pass its path.`;
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
-  const hit = GIT_RULES.find(([re]) => re.test(command)) ?? NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
+  const gitHit = command ? gitRuleHit(commandSegments(command)) : null;
+  if (gitHit) return `Blocked: ${gitHit}. Ask the owner if this is really needed.`;
+  const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return `Blocked: ${hit[1]}. Ask the owner if this is really needed.`;
   const spellings = paths.flatMap((p) => [p, ...plainPieces(p)]);
   if (spellings.some((p) => SECRET_FILE.test(p))) return 'Blocked: secret files are never read by agents. Ask the owner if this is really needed.';
   if (paths.some((p) => OTHER_SPELLING.test(p))) return 'Blocked: an NTFS stream or 8.3 short name can hide a secret file name; use the long path. Ask the owner if this is really needed.';
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const roots = [...searchRoots, tool === 'Glob' && input.pattern ? globRoot(String(input.pattern)) : null].filter(Boolean);
-  if (SEARCH_TOOLS.test(tool) && roots.some((p) => CREDENTIAL_ROOT.test(searchRoot(p, cwd)))) {
+  // A relative Glob pattern starts from the Glob path when one is given.
+  const roots = searchRoots.map((p) => searchRoot(p, cwd));
+  const patternRoot = tool === 'Glob' && input.pattern ? globRoot(String(input.pattern)) : '';
+  if (patternRoot) roots.push(searchRoot(patternRoot, roots[0] ?? cwd));
+  if (SEARCH_TOOLS.test(tool) && roots.some((p) => CREDENTIAL_ROOT.test(p))) {
     return 'Blocked: a search over a home, credential or root folder can print secret files. Search a project folder instead; ask the owner if this is really needed.';
   }
   return null;
