@@ -57,7 +57,7 @@ test("HK2 reads Git by subcommand: global options, flag order, clusters and abbr
     "git config include.path x.cfg", "git -c alias.x=y x", "git config push.default matching", "echo x > .git/hooks/pre-push",
     "cp evil .git/hooks/pre-push",
     // A config option that takes a value does not hide the key; sed writes only in place (pre-push review).
-    "git config --file .git/config core.hooksPath /dev/null", "git config --type path core.hooksPath x", "sed -i s/a/b/ .git/hooks/pre-push",
+    "git config --file .git/config core.hooksPath /dev/null", "git config --type path core.hooksPath x", "sed -i s/a/b/ .git/hooks/pre-push", "sed -Ei s/a/b/ .git/hooks/pre-push",
   ]);
   passes([
     "git config --get core.hooksPath", "git push --dry-run origin x", "git commit -m \"explain the -n flag\"", "git commit -am x",
