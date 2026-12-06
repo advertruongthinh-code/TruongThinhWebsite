@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { MESSAGES as GUARD } from '../pre-tool-guard.mjs';
 import { ZERO, git, mainCheckout, patchId, pushScope, scopeDiff } from './scope.mjs';
 
 export const BUDGET_MS = 8 * 60_000;
@@ -24,6 +25,7 @@ export const MESSAGES = {
   missing: 'Warning HK7 pre-push: a step could not run',
   broken: 'Warning HK7 pre-push: ponytail-review did not finish',
   waived: 'Warning HK7 pre-push: the owner waived ponytail-review for this diff',
+  pushMain: GUARD.pushMain,
 };
 const here = dirname(fileURLToPath(import.meta.url));
 const anchor = ' (docs/operations/hooks.md#HK7)';
@@ -84,6 +86,11 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
   const started = now();
   const left = () => BUDGET_MS - (now() - started);
   const out = [];
+  // HK3 without a ruleset (design ops#63, "Bảo vệ main" 5): no push writes main, a deletion included. Read from the raw
+  // lines before git runs, since main() lets a throw through. The owner pushes main with --no-verify.
+  if (String(input).split('\n').some((l) => l.trim().split(/\s+/)[2] === 'refs/heads/main')) {
+    return { code: 1, out: [`${MESSAGES.pushMain}. Push a branch and open a PR`] };
+  }
   const root = git(cwd, ['rev-parse', '--show-toplevel']);
   const logDir = join(mainCheckout(root), '.tmp', 'hooks');
   const log = (result, detail) => {

@@ -51,11 +51,15 @@ Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK3 merge: only the owner and the Automerge workflow merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` PUT `pulls/<n>/merge`, GraphQL `mergePullRequest` | Để Automerge gộp khi CI xanh và không có `hold`; PR mang `hold` chờ owner |
+| `Blocked HK3 merge: only the owner and the Automerge workflow merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` ghi vào `pulls/<n>/merge` hoặc `merges` (gộp nhánh không qua PR), GraphQL `mergePullRequest` | Để Automerge gộp khi CI xanh và không có `hold`; PR mang `hold` chờ owner |
 | `Blocked HK3 merge: auto-merge merges without the owner gate` | GraphQL `enablePullRequestAutoMerge`, `allow_auto_merge=true`, `gh repo edit --enable-auto-merge`, tool `set_auto_merge` khi bật | Không bật; tắt thì được |
-| `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push` | Push nhánh riêng, mở PR |
+| `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push`; `gh api` ghi `git/refs/heads/main` hoặc tạo ref `ref=refs/heads/main`. Git hook `pre-push.mjs` cũng từ chối mọi dòng có remote ref `refs/heads/main` (kể cả xóa), trước mọi bước HK7 | Push nhánh riêng, mở PR. Owner tự push `main` thì dùng `--no-verify` |
+| `Blocked HK3 merge: only the owner changes the repository visibility` | `gh repo edit --visibility`, `gh api` ghi `repos/<o>/<r>` với trường `visibility=` hoặc `private=` | Owner đổi trên GitHub (design ops#63 bước 7.2) |
+| `Blocked HK3 merge: only Owner gate writes the owner-gate status` | `gh api` ghi `statuses/<sha>` với `context=owner-gate`, hoặc từ file (`--input`) | Để Owner gate (sau này `merge-gate`) ghi |
 
-`gh pr merge` bị chặn với mọi cờ, kể cả `--help`. `gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, `-X GET` tường minh là đọc, bỏ `?`, `#` khỏi đường dẫn; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
+Khi repo private trên gói Free, GitHub không còn ruleset cho `main` (design ops#63, mục "Bảo vệ `main` khi không có ruleset"); các luật trên là lớp chặn phía agent, lượt kiểm `main` của `Card sweep` (issue-tracking rule 16) là lớp phát hiện.
+
+`gh pr merge` bị chặn với mọi cờ, kể cả `--help`. `gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, mọi method tường minh khác `GET` là ghi, không method mà có trường (`-f`, `-F`, `--field`, `--raw-field`, `--input`) là ghi, bỏ `?`, `#` khỏi đường dẫn; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
 
 ## HK4: subagent đúng vai, model, effort
 
