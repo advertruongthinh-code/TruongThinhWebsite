@@ -63,7 +63,8 @@ for (const event of ["PreToolUse", "Stop"]) s.hooks[event] = (s.hooks[event] || 
 const hook = (file, event) => {
   const note = `cloud-setup: scripts/tooling/${file} missing in this clone, ${event} hook skipped`;
   const out = { systemMessage: note };
-  // Only PreToolUse takes hookSpecificOutput (same shape as pre-tool-guard.mjs); Stop gets systemMessage alone.
+  // PreToolUse gets the note as context too (same shape as pre-tool-guard.mjs). Stop gets systemMessage alone:
+  // additionalContext on Stop makes the conversation continue, so a missing stop-gate.mjs would never let a turn end.
   if (event === "PreToolUse") out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
   const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;

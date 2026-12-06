@@ -147,10 +147,12 @@ test("a user hook whose script is missing lets the call through and tells the se
   assert.equal(preOut.hookSpecificOutput.hookEventName, "PreToolUse");
   assert.match(preOut.hookSpecificOutput.additionalContext, /pre-tool-guard\.mjs/);
 
-  // Stop has no hookSpecificOutput in Claude Code's hook schema; the warning goes in systemMessage, as stop-gate.mjs does.
+  // On Stop, additionalContext makes the conversation continue; the warning goes in systemMessage only, as stop-gate.mjs does.
   const stop = runHook(box, commandOf(box, "Stop"), env);
   assert.equal(stop.status, 0);
-  assert.match(JSON.parse(stop.stdout).systemMessage, /stop-gate\.mjs/);
+  const stopOut = JSON.parse(stop.stdout);
+  assert.match(stopOut.systemMessage, /stop-gate\.mjs/);
+  assert.equal(stopOut.hookSpecificOutput, undefined);
 });
 
 test("refuses outside a cloud VM: without CLOUD_SETUP_ROOT it acts only on Linux as root", (t) => {
