@@ -113,7 +113,8 @@ test("writes user-level hooks for the same events, matchers and scripts as .clau
       assert.equal(entry.hooks.length, entries[i].files.length, event);
       entry.hooks.forEach((hook, j) => {
         assert.equal(hook.type, "command");
-        assert.ok(hook.command.includes(`$CLAUDE_PROJECT_DIR/scripts/tooling/${entries[i].files[j]}`), hook.command);
+        assert.ok(hook.command.includes(`/scripts/tooling/${entries[i].files[j]}`), hook.command);
+        assert.ok(hook.command.includes("CLAUDE_PROJECT_DIR"), hook.command);
       });
     });
   }
@@ -130,6 +131,21 @@ test("each user hook runs the clone's script and passes its block through", (t) 
     const blocked = runHook(box, commandOf(box, event), { ...box.env, CLAUDE_PROJECT_DIR: slash(project) }, '{"tool_name":"Read"}');
     assert.equal(blocked.status, 2, event);
     assert.match(blocked.stderr, /blocked \{"tool_name":"Read"\}/, event);
+  }
+});
+
+// A Projects cloud thread runs user hooks with CLAUDE_PROJECT_DIR empty (trial 2026-12-06): the hook then finds the
+// clone from the working directory, so the guard still runs.
+test("a user hook finds the clone from the working directory when CLAUDE_PROJECT_DIR is empty", (t) => {
+  const box = sandbox(t);
+  assert.equal(runSetup(box).status, 0);
+  const clone = fakeClone(box, "site", { setup: false });
+  writeFileSync(join(clone, "scripts", "tooling", "pre-tool-guard.mjs"), 'process.stderr.write("blocked"); process.exit(2);');
+  mkdirSync(join(clone, "src"));
+  for (const env of [box.env, { ...box.env, CLAUDE_PROJECT_DIR: "" }]) {
+    const blocked = spawnChecked(box, ["-c", commandOf(box, "PreToolUse")], { env, input: "{}", cwd: join(clone, "src") });
+    assert.equal(blocked.status, 2, blocked.stdout);
+    assert.match(blocked.stderr, /blocked/);
   }
 });
 

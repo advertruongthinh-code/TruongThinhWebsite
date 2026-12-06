@@ -1,7 +1,7 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 import { dirname, join, normalize } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
-import { headingSections, sectionContent, taskItems } from './issue-pr-rules.mjs';
+import { headingSections, PLAN_HEADING, sectionContent, taskItems } from './issue-pr-rules.mjs';
 
 export * from './issue-pr-rules.mjs';
 
@@ -374,15 +374,15 @@ export function tierLineErrors(floor, body, level = 0) {
   return errors;
 }
 
-// A plan (issue-tracking.md "Sổ việc trên card"): a heading "Plan" followed by at least one task-list item, and a line
+// A plan (issue-tracking.md "Sổ việc trên card"): a PLAN_HEADING heading followed by at least one task-list item, and a line
 // "Plan đã duyệt: <link to the owner's message>". `markdown` is the issue body; `what` names the issue in the error.
 export function planErrors(markdown, what = 'card') {
   const lines = (markdown ?? '').split(/\r?\n/);
-  const plan = headingSections(markdown).find((s) => /^Plan$/.test(s.title));
+  const plan = headingSections(markdown).find((s) => s.title === PLAN_HEADING);
   const todos = plan ? taskItems(plan.lines) : [];
   const approved = lines.find((l) => l.startsWith('Plan đã duyệt:'));
   const errors = [];
-  if (!todos.length) errors.push(`card plan: the ${what} has no heading "Plan" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);
+  if (!todos.length) errors.push(`card plan: the ${what} has no heading "${PLAN_HEADING}" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);
   if (!approved || !/https?:\/\/\S+/.test(approved)) errors.push(`card plan: the ${what} has no line "Plan đã duyệt: <link to the owner's message>"`);
   return errors;
 }
