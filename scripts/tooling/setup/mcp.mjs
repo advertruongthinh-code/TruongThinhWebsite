@@ -5,6 +5,7 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { installGitHooks } from '../hooks/install.mjs';
 
 const posix = (path) => path.replace(/\\/g, '/');
 const WIN = process.platform === 'win32';
@@ -139,12 +140,11 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
       step('Playwright browsers in .tooling/browsers', () => run(process.execPath, [join(root, 'node_modules', 'playwright', 'cli.js'), 'install', 'chromium', 'firefox', 'webkit'],
         { cwd: root, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(toolingDir(root), 'browsers') } }));
     }
-    // Git hooks of today (Graphify refresh, ponytail review); PR-4 replaces the ponytail one with the node pre-push hook.
+    // Git hooks: Graphify refresh (Windows), and the HK7 pre-push hook (hooks/install.mjs) everywhere.
     if (WIN && hasCommand('pwsh')) {
-      for (const script of ['graphify-git-hooks.ps1', 'ponytail-git-hooks.ps1']) {
-        step(`${script} install`, () => run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', script), '-Action', 'install'], { cwd: root }));
-      }
+      step('graphify-git-hooks.ps1 install', () => run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', 'graphify-git-hooks.ps1'), '-Action', 'install'], { cwd: root }));
     }
+    step('git pre-push hook', () => installGitHooks(root).forEach((line) => log(line)));
   }
   return failed;
 }

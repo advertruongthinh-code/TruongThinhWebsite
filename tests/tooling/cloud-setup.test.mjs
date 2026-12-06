@@ -45,7 +45,9 @@ const sandbox = (t) => {
   const stubs = dir("stubs");
   for (const name of RECORDED) writeStub(stubs, name, `echo "${name} $*" >> "${slash(calls)}"\nexit 1`);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("XDG_")));
-  for (const key of ["CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"]) delete env[key];
+  // Inside a Git hook every inherited GIT_* variable points at the real repository: git init in a fixture would write there.
+  for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+  for (const key of ["CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR"]) delete env[key];
   Object.assign(env, {
     HOME: home,
     USERPROFILE: home,
@@ -96,7 +98,7 @@ const repoHooks = () => {
   const { hooks } = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
   return Object.fromEntries(Object.entries(hooks).map(([event, entries]) => [event, entries.map((h) => ({
     matcher: h.matcher,
-    files: h.hooks.map((x) => x.command.match(/scripts\/tooling\/([\w.-]+)/)[1]),
+    files: h.hooks.map((x) => x.command.match(/scripts\/tooling\/([\w./-]+\.mjs)/)[1]),
   }))]));
 };
 
@@ -125,7 +127,7 @@ test("each user hook runs the clone's script and passes its block through", (t) 
   assert.equal(runSetup(box).status, 0);
   for (const [event, [{ files: [file] }]] of Object.entries(repoHooks())) {
     const project = join(box.base, `project-${event}`);
-    mkdirSync(join(project, "scripts", "tooling"), { recursive: true });
+    mkdirSync(join(project, "scripts", "tooling", "hooks"), { recursive: true });
     writeFileSync(join(project, "scripts", "tooling", file),
       'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { process.stderr.write("blocked " + s); process.exit(2); });');
     const blocked = runHook(box, commandOf(box, event), { ...box.env, CLAUDE_PROJECT_DIR: slash(project) }, '{"tool_name":"Read"}');
@@ -161,6 +163,22 @@ test("a user hook outside any repository finds the clone under /home/user", (t) 
   const blocked = spawnChecked(box, ["-c", commandOf(box, "PreToolUse")], { env: { ...box.env, CLAUDE_PROJECT_DIR: "" }, input: "{}", cwd: outside });
   assert.equal(blocked.status, 2, blocked.stdout);
   assert.match(blocked.stderr, /blocked/);
+});
+
+// The hooks under scripts/tooling/hooks/ are found the same way (PR #1253 review).
+test("a user hook outside any repository finds a hooks/ script of the clone under /home/user", (t) => {
+  const box = sandbox(t);
+  const clone = fakeClone(box, "site", { setup: false });
+  mkdirSync(join(clone, "scripts", "tooling", "hooks"));
+  writeFileSync(join(clone, "scripts", "tooling", "hooks", "session-start.mjs"), 'process.stderr.write("started"); process.exit(2);');
+  assert.equal(runSetup(box).status, 0);
+  const outside = join(box.base, "outside");
+  mkdirSync(outside);
+  const ran = spawnChecked(box, ["-c", commandOf(box, "SessionStart")], { env: { ...box.env, CLAUDE_PROJECT_DIR: "" }, input: "{}", cwd: outside });
+  assert.equal(ran.status, 2, ran.stdout);
+  assert.match(ran.stderr, /started/);
+  // SessionStart keeps its longer timeout for the GitHub overview.
+  assert.equal(settingsOf(box).hooks.SessionStart[0].hooks[0].timeout, 30);
 });
 
 test("a user hook whose script is missing lets the call through and tells the session on stdout", (t) => {
