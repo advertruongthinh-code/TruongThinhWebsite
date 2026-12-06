@@ -1,5 +1,5 @@
-// TOOLING.md "Hook phiên" (owner 2026-11-30, Mức 4): the Stop gate reminds about emoji, long reports and
-// source edits without an independent reviewer; for now it only warns and never stops a turn from ending.
+// TOOLING.md "Hook phiên" (owner 2026-11-30, Mức 4): the Stop gate reminds about emoji and long reports; it only warns
+// and never stops a turn from ending.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
@@ -30,12 +30,9 @@ test("an unclosed fence runs to the end", () => {
   assert.deepEqual(fences("~~~\na\n~~~\n```\nb\nc\n```"), [{ start: 0, end: 2 }, { start: 3, end: 6 }]);
 });
 
-test("unreviewed source edits get one reminder; edits after a review get a new one", () => {
-  assert.match(stopNotes("ok", { sourceEdits: 2 })[0], /after its last independent review/);
-  assert.deepEqual(stopNotes("ok", { sourceEdits: 2 }, 2), [], "the same batch is reminded once");
-  assert.deepEqual(stopNotes("ok", { sourceEdits: 2, reviewedEdits: 2 }), []);
-  assert.equal(stopNotes("ok", { sourceEdits: 3, reviewedEdits: 2 }, 2).length, 1, "an edit after the review is new");
-  assert.deepEqual(stopNotes("ok", { graphify: true }), []);
+// Owner 2026-12-07 (ops#73): no hook enforces an independent review; the rule stays in writing.
+test("source edits without a review get no reminder", () => {
+  assert.deepEqual(stopNotes("ok", { sourceEdits: 2 }), []);
 });
 
 test("check marks inside quoted output are not emoji; nested fences close on their own marker", () => {
@@ -55,9 +52,10 @@ test("the hook warns through systemMessage, logs, and stays silent while a stop 
   assert.equal(warned.status, 0);
   const out = JSON.parse(warned.stdout);
   assert.equal(out.decision, undefined, "warn mode never blocks");
-  assert.match(out.systemMessage, /emoji.*review/);
+  assert.match(out.systemMessage, /emoji/);
+  assert.doesNotMatch(out.systemMessage, /review/);
   assert.match(readFileSync(join(root, ".tmp", "hooks", "reminders.log"), "utf8"), /\ts1\tstop\t/);
   assert.equal(run({ session_id: "s1", stop_hook_active: true, last_assistant_message: "Xong \u{2705}" }).stdout, "");
-  assert.equal(run({ session_id: "s1", last_assistant_message: "ok" }).stdout, "", "the unreviewed batch is not reminded twice");
+  assert.equal(run({ session_id: "s1", last_assistant_message: "ok" }).stdout, "", "source edits alone give no reminder");
   assert.equal(run({ session_id: "s2", last_assistant_message: "ok" }).stdout, "");
 });
