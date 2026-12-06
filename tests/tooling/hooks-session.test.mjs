@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { evidenceLine, evidenceOf, gateVerdict } from "../../scripts/tooling/hooks/evidence.mjs";
-import { foldEvidence, readEvidence } from "../../scripts/tooling/pre-tool-guard.mjs";
+import { foldEvidence, readEvidence, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 import { commitScope, pushScope } from "../../scripts/tooling/hooks/scope.mjs";
 import { lastTurn, promptReminder, skillReminder, stopBlock } from "../../scripts/tooling/hooks/skill-line.mjs";
 import { MAX_LINES, overviewLines } from "../../scripts/tooling/hooks/overview.mjs";
@@ -341,8 +341,7 @@ test("a Skill: line may wrap the name in backticks or asterisks and may say Skil
   }
 });
 
-test("git -C reads the folder from the shell's working folder, not the repository root (pre-push review)", async (t) => {
-  const { verdict } = await import("../../scripts/tooling/pre-tool-guard.mjs");
+test("git -C reads the folder from the shell's working folder, not the repository root (pre-push review)", (t) => {
   const { dir } = repo(t);
   mkdirSync(join(dir, "x", "y"), { recursive: true });
   // From <repo>/x/y, `..` is <repo>/x, inside the repository on main; from the repository root it would be outside.

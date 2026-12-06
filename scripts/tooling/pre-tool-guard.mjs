@@ -256,8 +256,8 @@ function gitHit(args, at, branch) {
   if (sub === 'config') {
     const words = rest.map((w) => w.toLowerCase());
     // Found by the key itself: options with a value (--file x, --type path) come before it.
-    const k = words.findIndex((w) => configRule(w));
-    const rule = k === -1 ? null : configRule(words[k]);
+    const k = words.findIndex(configRule);
+    const rule = configRule(words[k] ?? '');
     if (rule && !words.some((w) => CONFIG_READ.has(w)) && (words.some((w) => CONFIG_WRITE.has(w)) || k < words.length - 1)) return rule;
   }
   if (sub === 'credential' || sub === 'credential-manager') return 'token';
@@ -347,7 +347,7 @@ export const PROTECTED = [
 function protectedWrite(command) {
   const redirects = [...slashed(command).matchAll(/>{1,2}[ \t]*["']?([^\s"';&|]+)/g)].map((m) => m[1]);
   // sed writes only in place (-i, --in-place).
-  const writes = (words) => WRITERS.has(baseName(words[0] ?? '')) || (baseName(words[0] ?? '') === 'sed' && words.some((w) => /^(-i|--in-place)/.test(w)));
+  const writes = (words) => WRITERS.has(baseName(words[0] ?? '')) || (baseName(words[0] ?? '') === 'sed' && words.some((w) => /^(-[A-Za-z]*i|--in-place)/.test(w)));
   const written = [...redirects, ...commandSegments(command).filter(writes).flat().map(slashed)];
   return PROTECTED.find(([re]) => written.some((p) => re.test(p)))?.[1] ?? null;
 }
