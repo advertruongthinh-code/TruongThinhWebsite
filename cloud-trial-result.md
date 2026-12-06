@@ -198,10 +198,23 @@ Observed in this session's tool and skill lists (both are fixed at session start
 
 ## Step 6. Branch and push
 
-Branch `claude/cloud-setup-trial` was created from `421e45dd68127f5a8cbf2c5c3b2525e5feff9983` with this file as the only change. This file is part of that commit, so it cannot hold the output of its own push. If a hook had blocked the commit or the push, its message would be added here in a second commit; no such note means neither was blocked. The global pre-push hook written by the script (`/opt/agent-tools/githooks/pre-push`, which runs `scripts/tooling/hooks/pre-push.mjs`) is the one in effect for this push.
+Branch `claude/cloud-setup-trial` was created from `421e45dd68127f5a8cbf2c5c3b2525e5feff9983`. The first commit (`e690e88`) holds this file alone; this section was filled in by a second commit after the push, because the file could not hold the output of its own push. No pull request was opened.
+
+Neither the commit nor the push was blocked. The global pre-push hook written by the script ran and printed its "missing" notice:
+
+```
+$ git push -u origin claude/cloud-setup-trial
+cloud-setup: /home/user/TruongThinhWebsite/scripts/tooling/hooks/pre-push.mjs missing, pre-push checks skipped (CI still runs)
+To https://github.com/advertruongthinh-code/TruongThinhWebsite
+ * [new branch]      claude/cloud-setup-trial -> claude/cloud-setup-trial
+push exit 0
+```
+
+`scripts/tooling/hooks/pre-push.mjs` does not exist on `main` at the commit under test: `scripts/tooling/hooks/` holds only `lint-changed.mjs`, and `git ls-files` has no path containing `pre-push`. A comment in `scripts/tooling/setup/mcp.mjs` line 142 says a later PR ("PR-4") adds the node pre-push hook.
 
 ## Failed or unverified
 
+0. The global pre-push hook installed by the script runs no check on `main` today: its target `scripts/tooling/hooks/pre-push.mjs` is not in the repository, so every push from a cloud VM prints the "missing" notice and passes (see step 6).
 1. `setup.mjs --check` exits 1 after a clean `cloud-setup.sh` run: 9 FAIL lines. Eight are `${CLAUDE_PLUGIN_ROOT}/docs/claude.md` links in the `egm-*` skills; one is `.claude/skills/impeccable/scripts/impeccable.cmd` in the `impeccable` skill, a path under the clone's `.claude/skills`, which does not exist in cloud mode.
 2. `setup.mjs --check` warns once per installed skill (`user scope also has skill ...`, 75 lines) although in cloud mode user scope is the only install location.
 3. `setup.mjs --check` warns `autoCompactWindow in /root/.claude/settings.json is not set, expected 1000000`; `cloud-setup.sh` does not set it.
