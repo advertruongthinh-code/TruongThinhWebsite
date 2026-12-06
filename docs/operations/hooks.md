@@ -9,7 +9,7 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`, logic ở `scripts
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
 | `Blocked HK13 issue: the body must come from --body-file` | `--body` ghi thẳng trong lệnh, khi card tier 2-3, Plan, hoặc khi sửa thân | Ghi thân ra file ở một lệnh riêng, rồi `--body-file`; card tier 0-1 tạo mới được dùng `--body` ngắn |
-| `Blocked HK13 issue: cannot read body file` | File thân không đọc được (sai đường dẫn, biến, stdin, `/tmp`) | Viết đường dẫn thẳng, tính từ thư mục phiên |
+| `Blocked HK13 issue: cannot read body file` | File thân không đọc được (sai đường dẫn, biến, stdin, `/tmp/...`) | Viết đường dẫn thẳng, tính từ thư mục phiên |
 | `Blocked HK13 issue: write the body file in a separate command` | Ghi file thân và tạo issue trong cùng một lệnh | Tách hai lệnh |
 | `Blocked HK13 issue: issue labels: exactly one label type:` | Số label `type:*` khác một | Thêm đúng một `--label type:plan\|task\|bug\|qa\|adr` |
 | `Blocked HK13 issue: issue body:` | Tier 2-3 hoặc Plan thiếu `Tiến độ` đủ 5 ô đúng thứ tự, thiếu `Plan` có ô tick, task thiếu bốn mục nặng; sửa thân làm hỏng `Tiến độ` | Sửa file thân theo [mẫu](issue-tracking.md#mẫu-issue-và-pr) |

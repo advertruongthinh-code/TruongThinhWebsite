@@ -5,12 +5,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
+// Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` in a fixture rewrites its config.
+const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+
 function fixture(t, extraEnv = {}) {
   const temporary = fileURLToPath(new URL("../../.tmp/", import.meta.url));
   mkdirSync(temporary, { recursive: true });
   const root = mkdtempSync(join(temporary, "tt-docs-sync-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root });
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, env: clean });
   git("init", "-q");
   for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
   writeFileSync(join(root, "design-system/tokens.json"), "{}");
@@ -22,7 +25,7 @@ function fixture(t, extraEnv = {}) {
   git("commit", "-qm", "base");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
 
-  const env = { ...process.env, CI: "", PR_BODY: "", ...extraEnv };
+  const env = { ...clean, CI: "", PR_BODY: "", ...extraEnv };
   delete env.DOCS_BASE;
   delete env.PR_NUMBER;
   const run = () => spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, encoding: "utf8", env });
@@ -66,6 +69,20 @@ test("PR docs gate accepts Card: chờ tạo", (t) => {
 
 // The three sections every PR body carries (issue-tracking.md "Mẫu PR").
 const SECTIONS = "## Đã làm\nA\n\n## Còn mở cần kiểm\nKhông có\n\n## Kiểm\nok\n";
+
+// The pre-push hook has no PR body yet: it passes the placeholder "(pre-push)", so the layout check waits for the PR run
+// and the Card and Route lines are read from the commit messages.
+test("pre-push placeholder body skips the body sections and still needs the Card line", (t) => {
+  const { git, run } = fixture(t, { PR_BODY: "(pre-push)" });
+  git("commit", "-q", "--allow-empty", "-m", "Lines\n\nRoute: sonnet high");
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /card: the PR description or a commit message/);
+  assert.doesNotMatch(red.stderr, /pr body: no heading/);
+  git("commit", "-q", "--allow-empty", "-m", "Card\n\nCard: chờ tạo");
+  const green = run();
+  assert.equal(green.status, 0, green.stderr);
+});
 
 // A PR run reads the title and body layout; a bot PR is exempt.
 test("PR docs gate requires the body sections", (t) => {
@@ -116,7 +133,7 @@ async function prRun(t, { issue, parent, prBody, title = "feat(docs): x", login 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const { root } = fixture(t);
-  const env = { ...process.env, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x",
+  const env = { ...clean, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x",
     GITHUB_API_URL: `http://127.0.0.1:${server.address().port}` };
   delete env.DOCS_BASE;
   const child = spawn(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, env });
