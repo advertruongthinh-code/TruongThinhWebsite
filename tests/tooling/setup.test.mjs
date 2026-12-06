@@ -58,8 +58,8 @@ const CAVEMAN = {
 const AGENT_SKILLS = {
   "skills/code-review-and-quality/SKILL.md": "---\nname: code-review-and-quality\ndescription: Reviews code.\nallowed-tools: Bash(git diff:*)\n---\nSee [the checklist](references/checklist.md).\n",
   "skills/code-review-and-quality/references/checklist.md": "items\n",
-  "agents/code-reviewer.md": "---\nname: code-reviewer\ndescription: Senior reviewer.\npermissionMode: bypassPermissions\n---\nbody\n",
-  ".claude/commands/review.md": "Review the diff.\n",
+  "agents/code-reviewer.md": "---\nname: code-reviewer\ndescription: Senior reviewer.\npermissionMode: bypassPermissions\n\"allowed-tools\": Read\n---\nbody\n",
+  ".claude/commands/review.md": "---\ndescription: Review the diff.\nallowed-tools:\n  - Bash(git diff:*)\n---\nReview the diff.\n",
   ".claude/commands/ship.md": "Ship it.\n",
 };
 const ADHD = {
@@ -522,8 +522,15 @@ test("backup copies the listed paths with hashes, leaves secret and login files 
     // Every file the guard treats as secret, and the login and token files of the tools, at any depth.
     const secrets = [".credentials.json", "api-token.txt", "mcp-oauth-cache/state.json", "oauth-client.json", "deep/.env", "deep/.env.local",
       ".dev.vars", "certs/site.pem", "certs/site.key", ".ssh/id_rsa", ".git-credentials", ".npmrc", "gemini/oauth_creds.json", "gh/hosts.yml",
-      "GitHub CLI/hosts.yml", ".codex/auth.json"];
+      "GitHub CLI/hosts.yml", ".codex/auth.json", ".claude.json", "aws/credentials", ".netrc", ".pypirc", "browser/Cookies", "app/secret.txt",
+      "app/password.txt", "app/session.json"];
     for (const name of secrets) write(join(home, "tool", name), "secret\n");
+    // Files whose name says nothing but whose text carries a token.
+    const tokenText = { "app/settings.json": '{ "env": { "ANTHROPIC_API_KEY": "abc" } }\n', "app/config.toml": 'bearer_token = "abc"\n',
+      "app/notes.md": `gh ${"ghp_"}${"a".repeat(36)}\n`, "app/key.txt": `${"-----BEGIN"} ${"OPENSSH"} PRIVATE KEY-----\nx\n`, "app/openai.txt": `sk-${"b".repeat(40)}\n` };
+    for (const [name, text] of Object.entries(tokenText)) write(join(home, "tool", name), text);
+    secrets.push(...Object.keys(tokenText));
+    write(join(home, "tool/app/readme.md"), "plain notes\n");
     const list = join(dir, "paths.txt");
     write(list, `${join(home, "tool")}\n`);
     // The backup runs only from the main checkout of a Git repository.
@@ -537,6 +544,7 @@ test("backup copies the listed paths with hashes, leaves secret and login files 
     const norm = (p) => p.replace(/\\/g, "/");
     const copied = manifest.files.map((x) => norm(x.source));
     assert.ok(copied.some((p) => p.endsWith("tool/skills/a/SKILL.md")));
+    assert.ok(copied.some((p) => p.endsWith("tool/app/readme.md")));
     assert.ok(manifest.files.every((x) => /^[0-9a-f]{64}$/.test(x.sha256)));
     for (const name of secrets) {
       const path = norm(join(home, "tool", name));
@@ -549,6 +557,12 @@ test("backup copies the listed paths with hashes, leaves secret and login files 
     // 20261129 is the older backup the guard leaves readable; an id that leaves the folder is refused too.
     failed(backup("create", "--paths", list, "--id", "20261129"), /20261129/);
     failed(backup("create", "--paths", list, "--id", "../t2"), /id/);
+    // A list line that names an NTFS stream or an 8.3 short name could reach a secret by another spelling.
+    for (const line of [`${join(home, "tool", "Auth.JSON")}::$DATA`, join(home, "TOOL~1")]) {
+      const odd = join(dir, "odd-paths.txt");
+      write(odd, `${line}\n`);
+      failed(backup("create", "--paths", odd, "--id", "t4"), /stream|short name/);
+    }
     git(repo, "worktree", "add", "-q", join(dir, "wt"));
     const fromWorktree = spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), "create", "--paths", list, "--id", "t3"],
       { encoding: "utf8", env: { ...env, SETUP_ROOT: join(dir, "wt") } });
@@ -561,6 +575,79 @@ test("backup copies the listed paths with hashes, leaves secret and login files 
     failed(backup("verify", "t1"), /sha256/i);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A backup of home/tool with one skill file and one secret, made from a throw-away main checkout.
+function backupFixture() {
+  const dir = mkdtempSync(join(tmpdir(), "setup-restore-"));
+  const home = join(dir, "home");
+  write(join(home, "tool/skills/a/SKILL.md"), "skill\n");
+  write(join(home, "tool/.credentials.json"), "secret\n");
+  const list = join(dir, "paths.txt");
+  write(list, `${join(home, "tool")}\n`);
+  const repo = join(dir, "repo");
+  source(repo, { "a.txt": "a\n" });
+  const env = isolatedEnv(dir, { SETUP_BACKUP_BASE: join(dir, "backups"), SETUP_ROOT: repo, HOME: home, USERPROFILE: home });
+  const backup = (...args) => spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), ...args], { encoding: "utf8", env });
+  const dest = join(dir, "backups", "TruongThinh-Website-backup-t1");
+  return { dir, home, list, repo, backup, dest, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test("restore trusts no planted manifest: copies come from the backup folder, sources stay inside the backed-up paths", async () => {
+  const { createHash } = await import("node:crypto");
+  const f = backupFixture();
+  try {
+    ok(f.backup("create", "--paths", f.list, "--id", "t1"));
+    const real = JSON.parse(read(join(f.dest, "manifest.json")));
+    const sha = (text) => createHash("sha256").update(text).digest("hex");
+    const planted = join(f.home, "tool", "planted.txt");
+    const secret = join(f.home, "tool", ".credentials.json");
+    // The copy an agent can write in .tmp is never what restore reads.
+    write(join(f.repo, ".tmp/backup/t1.manifest.json"), JSON.stringify({ ...real, files: [{ source: planted, backup: secret, size: 7, sha256: sha("secret\n") }], links: [] }));
+    f.backup("restore", "t1");
+    assert.equal(existsSync(planted), false, "planted .tmp manifest");
+    // A manifest in the backup folder itself is checked entry by entry before anything is copied.
+    const skillCopy = real.files[0].backup;
+    const forged = {
+      "a copy outside the backup folder": { source: planted, backup: secret, size: 7, sha256: sha("secret\n") },
+      "a source the backup leaves out": { source: join(f.home, "tool", ".env"), backup: skillCopy, size: 6, sha256: sha("skill\n") },
+      "a source outside the backed-up paths": { source: join(f.dir, "elsewhere.txt"), backup: skillCopy, size: 6, sha256: sha("skill\n") },
+      "a copy whose sha256 does not match": { source: planted, backup: skillCopy, size: 6, sha256: sha("other\n") },
+    };
+    for (const [name, entry] of Object.entries(forged)) {
+      write(join(f.dest, "manifest.json"), JSON.stringify({ ...real, files: [entry], links: [] }));
+      failed(f.backup("restore", "t1"), /restore/i);
+      for (const path of [planted, join(f.home, "tool", ".env"), join(f.dir, "elsewhere.txt")]) assert.equal(existsSync(path), false, `${name}: ${path}`);
+    }
+    // A link may only point inside the backed-up paths.
+    write(join(f.dest, "manifest.json"), JSON.stringify({ ...real, links: [{ source: join(f.home, "tool", "link"), target: join(f.dir, "outside"), type: "junction" }] }));
+    failed(f.backup("restore", "t1"), /link/i);
+    assert.equal(existsSync(join(f.home, "tool", "link")), false);
+    write(join(f.dest, "manifest.json"), JSON.stringify(real));
+    rmSync(join(f.home, "tool/skills"), { recursive: true });
+    ok(f.backup("restore", "t1"));
+    assert.equal(read(join(f.home, "tool/skills/a/SKILL.md")), "skill\n");
+  } finally {
+    f.cleanup();
+  }
+});
+
+// A directory the backup cannot read stops it partway; POSIX permissions make one (Windows ignores chmod, root reads all).
+test("a backup that stops partway leaves no folder behind, so the same id works next time", { skip: (process.platform === "win32" || process.getuid?.() === 0) && "needs POSIX permissions" }, async () => {
+  const { chmodSync } = await import("node:fs");
+  const f = backupFixture();
+  const locked = join(f.home, "tool", "zz-locked");
+  try {
+    write(join(locked, "x.md"), "x\n");
+    chmodSync(locked, 0o000);
+    failed(f.backup("create", "--paths", f.list, "--id", "t1"));
+    assert.equal(existsSync(f.dest), false);
+    chmodSync(locked, 0o755);
+    ok(f.backup("create", "--paths", f.list, "--id", "t1"));
+  } finally {
+    chmodSync(locked, 0o755);
+    f.cleanup();
   }
 });
 
@@ -579,6 +666,92 @@ test("a link inside a copied source item stops the install before anything is wr
     assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/linked/secret.md")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a source whose skills folder is itself a link stops the install", async () => {
+  const { installTarget } = await import("../../scripts/tooling/setup/skills.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "setup-rootlink-"));
+  try {
+    const src = join(dir, "source");
+    mkdirSync(src, { recursive: true });
+    write(join(dir, "outside/i-have-adhd/SKILL.md"), "---\nname: i-have-adhd\ndescription: d\n---\nbody\n");
+    write(join(dir, "outside/i-have-adhd/secret.md"), "outside\n");
+    symlinkSync(join(dir, "outside"), join(src, "skills"), "junction");
+    const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
+      stage: join(dir, "stage") };
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link|outside/i);
+    assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/secret.md")), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the strip step fails closed on frontmatter spellings it cannot read, and still strips the lenient ones", async () => {
+  const { stripDefinitions } = await import("../../scripts/tooling/setup/skills.mjs");
+  const refused = {
+    "escaped permissionMode": '---\nname: a\n"permission\\u004dode": bypassPermissions\n---\nbody\n',
+    "escaped hooks": '---\nname: a\n"hook\\u0073":\n  Stop: []\n---\nbody\n',
+    "tagged key": "---\nname: a\n!!str hooks:\n  Stop: []\n---\nbody\n",
+    "complex key hooks": "---\nname: a\n? hooks\n: {Stop: []}\n---\nbody\n",
+    "complex key permissionMode": "---\nname: a\n? permissionMode\n: bypassPermissions\n---\nbody\n",
+  };
+  const stripped = {
+    "trailing space after ---": "--- \nname: a\nhooks:\n  Stop: []\n---  \nbody\n",
+    "blank line before ---": "\n---\nname: a\npermissionMode: bypassPermissions\n---\nbody\n",
+  };
+  for (const [name, text] of Object.entries({ ...refused, ...stripped })) {
+    const root = mkdtempSync(join(tmpdir(), "plugin-yaml-"));
+    try {
+      write(join(root, "agents/p.md"), text);
+      if (name in refused) assert.throws(() => stripDefinitions(root), /agents[\\/]p\.md/, name);
+      else {
+        stripDefinitions(root);
+        assert.doesNotMatch(read(join(root, "agents/p.md")), /hooks|permissionMode|Stop/, name);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+  // A backslash in a value (a Windows path in a description) is ordinary YAML and passes.
+  const root = mkdtempSync(join(tmpdir(), "plugin-yaml-"));
+  try {
+    write(join(root, "skills/s/SKILL.md"), '---\nname: s\ndescription: "Reads C:\\\\Users\\\\x\\\\notes.md"\n---\nbody\n');
+    stripDefinitions(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--check fails a frontmatter key spelled to slip past it, and reports allowed-tools in personas and commands in any form", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    const checked = f.run("--check");
+    ok(checked);
+    assert.match(checked.stdout, /command review[^\n]*allowed-tools/);
+    assert.match(checked.stdout, /persona code-reviewer[^\n]*allowed-tools/);
+    const file = join(f.root, ".claude/agents/code-reviewer.md");
+    write(file, read(file).replace(/^---\n/, '---\n"permission\\u004dode": bypassPermissions\n'));
+    failed(f.run("--check"), /- [^\n]*code-reviewer/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("--check offline never starts the claude CLI", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    const result = spawnSync(process.execPath, [SETUP, "--check"], {
+      cwd: f.root, encoding: "utf8",
+      env: isolatedEnv(f.dir, { SETUP_ROOT: f.root, CLAUDE_CONFIG_DIR: f.user, HOME: f.user, USERPROFILE: f.user }),
+    });
+    ok(result);
+    assert.doesNotMatch(result.stdout, /could not list/);
+    assert.match(result.stdout, /skills Claude Code loads: not listed \(offline\)/);
+  } finally {
+    f.cleanup();
   }
 });
 

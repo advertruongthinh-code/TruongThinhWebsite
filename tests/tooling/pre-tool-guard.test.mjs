@@ -50,6 +50,32 @@ test("blocks login files and the tool backup folder, scoped by parent folder", (
   }
 });
 
+// Windows reaches a file by other spellings: an NTFS stream suffix (name::$DATA) or an 8.3 short name (CREDEN~1.JSO).
+test("NTFS stream suffixes and 8.3 short names do not get around the secret names", () => {
+  const read = (file_path) => verdict({ tool_name: "Read", tool_input: { file_path } });
+  for (const file of ["C:\\Users\\x\\.claude\\.credentials.json::$DATA", "C:\\Users\\x\\.codex\\auth.json:hidden", "C:\\Users\\x\\.git-credentials::$DATA",
+    "C:\\Users\\x\\AppData\\Roaming\\GitHub CLI\\hosts.yml::$DATA", "C:\\Users\\x\\.claude\\CREDEN~1.JSO", "C:\\Users\\x\\CODEX~1\\auth.json",
+    "C:\\Users\\x\\.gemini\\OAUTH_~1.JSO", "E:\\repo\\notes.txt:hidden"]) {
+    assert.ok(read(file), file);
+  }
+  for (const c of ["type C:\\Users\\x\\.claude\\.credentials.json::$DATA", "Get-Content 'C:\\Users\\x\\.codex\\auth.json::$DATA'",
+    "type C:\\Users\\x\\.claude\\CREDEN~1.JSO", "type C:\\Users\\x\\CODEX~1\\auth.json", "cat ~/.gemini/oauth_creds.json:x", "type CREDEN~1.JSO"]) {
+    assert.ok(bash(c), c);
+  }
+  // Git revision syntax uses ~N too.
+  for (const c of ["git reset --soft HEAD~1", "git log main~1..main", "git show HEAD~1:src/site/a.js", "git diff origin/main~2", "git log origin/main~1..HEAD"]) {
+    assert.equal(bash(c), null, c);
+  }
+  for (const file of ["C:\\repo\\src\\site\\a.js", "/home/u/repo/docs/a.md", "src/site/a.js"]) assert.equal(read(file), null, file);
+});
+
+// Home-folder files that hold registry or account tokens.
+test("blocks .netrc, .pypirc and ~/.claude.json", () => {
+  for (const c of ["cat ~/.netrc", "type %USERPROFILE%\\_netrc", "cat ~/.pypirc", "cat ~/.claude.json", "Get-Content $HOME\\.claude.json.backup"]) assert.ok(bash(c), c);
+  for (const file of ["/home/u/.netrc", "C:\\Users\\x\\.pypirc", "C:/Users/x/.claude.json"]) assert.ok(verdict({ tool_name: "Read", tool_input: { file_path: file } }), file);
+  assert.equal(bash("cat .claude/settings.json"), null);
+});
+
 test("every command-running tool passes through the guard", async () => {
   const { readFileSync } = await import("node:fs");
   const settings = JSON.parse(readFileSync(".claude/settings.json", "utf8"));

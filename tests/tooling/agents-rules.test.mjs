@@ -255,6 +255,8 @@ test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests a
     // setup.mjs and the hook scripts (PR-1, PR-4) and the lint and type configs the lint-types job loads from the PR (PR-5).
     "scripts/tooling/setup/x.mjs", "scripts/tooling/hooks/x.mjs", "scripts/tooling/common.ps1", "eslint.config.mjs", "jsconfig.json",
     "tsconfig.json", "src/admin/tsconfig.app.json", "tests/tsconfig.json",
+    // What Claude Code copies into every new worktree (a secret listed there would spread).
+    ".worktreeinclude",
   ];
   const skip = [
     "docs/specs/cms.md", "docs/reference/claude-routing-benchmarks.md", "design-system/README.md", "scripts/tooling/qa-shots.mjs",
