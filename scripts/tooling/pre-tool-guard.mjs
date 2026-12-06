@@ -78,7 +78,6 @@ export function plainPieces(text) {
   return pieces.map(plainPath).filter(Boolean);
 }
 
-// The words of a shell command: split on whitespace and shell punctuation, quotes kept together and removed.
 // The shell commands of a command line, each as its words: quotes kept together and removed, a line continuation (\ or
 // ` before a line end) joined, a command ending at a line end, ;, &, |, ( or ). One pass, no regex on the text.
 const COMMAND_END = new Set(['\n', ';', '|', '&', '(', ')']);
@@ -144,12 +143,22 @@ function globRoot(pattern) {
 const FORCE = new Set(['-f', '--force', '--force-with-lease']);
 const MESSAGE_OPTION = new Set(['-m', '--message', '-F', '--file']);
 const isGit = (word) => ['git', 'git.exe'].includes(word.split(/[\\/]/).pop().toLowerCase());
-function gitRuleHit(segments) {
+// A quoted word that holds whitespace may be a command handed to another shell or runner (bash -c '...', cmd /c "...",
+// ssh host '...'): it is read as a command line of its own, up to WRAP_DEPTH levels, so each character is read at most
+// WRAP_DEPTH + 1 times.
+const WRAP_DEPTH = 3;
+function gitRuleHit(segments, depth = 0) {
   for (const words of segments) {
     const args = [];
     for (let i = 0; i < words.length; i++) {
       if (MESSAGE_OPTION.has(words[i])) i++;
       else args.push(words[i]);
+    }
+    if (depth < WRAP_DEPTH) {
+      for (const arg of args) {
+        const nested = /\s/.test(arg) ? gitRuleHit(commandSegments(arg), depth + 1) : null;
+        if (nested) return nested;
+      }
     }
     if (args.includes('--no-verify')) return '--no-verify skips the Git hooks';
     const git = args.findIndex(isGit);
