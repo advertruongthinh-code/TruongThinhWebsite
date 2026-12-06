@@ -5,6 +5,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { issueBodyErrors, prBodyErrors, prTitleErrors } from '../docs/issue-pr-rules.mjs';
+import { heredocAt } from './pre-tool-guard.mjs';
 
 // A `gh` or `card.mjs` command only counts at a command position, so a commit message that mentions one is not read.
 const COMMAND = /(?:^|[\n;&|(])[ \t]*(?:gh[ \t]+(issue|pr)[ \t]+(create|new|edit)|(?:node[ \t]+)?[^\s;&|()]*card\.mjs[ \t]+(create))\b(?=([^\n]*))/g;
@@ -16,7 +17,6 @@ const WRITES = /<<|\b(Set-Content|Add-Content|Out-File|WriteAll(Text|Lines|Bytes
 
 // The command with everything inside quotes, comments, heredocs and here-strings replaced by `_` (newlines and the quote
 // marks stay), so positions match the original. A heredoc or comment start only counts outside quotes and comments.
-const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1[^\n]*\n/y;
 const HERESTRING = /@(['"])[ \t]*\r?\n/y;
 function maskQuotes(text) {
   let quote = '';
@@ -38,10 +38,12 @@ function maskQuotes(text) {
     // A `#` that starts a word (after a space or ; & | ( ) begins a shell comment: it may hold a lone apostrophe.
     if (c === '#' && (i === 0 || /[\s;&|(]/.test(text[i - 1]))) { comment = true; out += '_'; continue; }
     let body = null;
-    if (c === '<' && text[i + 1] === '<' && text[i - 1] !== '<' && text[i + 2] !== '<') {
-      HEREDOC.lastIndex = i;
-      const h = HEREDOC.exec(text);
-      if (h) body = { start: i + h[0].length, end: new RegExp(`\n[ \t]*${h[2]}[ \t]*\r?(?=\n|$)`, 'g') };
+    const heredoc = c === '<' ? heredocAt(text, i) : null;
+    if (heredoc) {
+      const s = Math.min(heredoc.start, heredoc.end);
+      out += text.slice(i, s) + blank(text.slice(s, heredoc.end)) + text.slice(heredoc.end, heredoc.after);
+      i = heredoc.after - 1;
+      continue;
     } else if (c === '@') {
       HERESTRING.lastIndex = i;
       const h = HERESTRING.exec(text);

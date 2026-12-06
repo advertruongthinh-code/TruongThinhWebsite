@@ -6,7 +6,7 @@
 // server whose calls failed, and a hook failure. CI cannot see these lookups, so every exemption is logged.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gitInvocations, isEditTool, normalizeTool } from '../pre-tool-guard.mjs';
+import { COMMIT_VALUE, gitInvocations, isEditTool, normalizeTool, projectRoot, SHELL_TOOLS, workRoot } from '../pre-tool-guard.mjs';
 import { EVIDENCE, message } from './rules.mjs';
 import { commitScope, git, mainCheckout, pushScope } from './scope.mjs';
 
@@ -28,7 +28,7 @@ export function evidenceOf(payload) {
   const ok = payload?.hook_event_name !== 'PostToolUseFailure';
   if (tool.startsWith('mcp__graphify__')) return { side: 'graphify', ok };
   if (tool.startsWith('mcp__serena__') && !isEditTool(tool)) return { side: 'serena', ok };
-  if (/^(Bash|PowerShell|mcp__terminal__run_in_terminal)$/.test(tool)) {
+  if (SHELL_TOOLS.test(tool)) {
     const command = String(payload?.tool_input?.command ?? '');
     if (GRAPHIFY_CLI.test(command)) return { side: 'graphify', ok };
     if (WEB_CLI.test(command)) return { side: 'web', ok };
@@ -44,7 +44,7 @@ export function evidenceLine(payload) {
 
 // The decision for files of a commit or push. `declared(side)` tells whether the session has that server; `cloud` is a
 // cloud thread. Returns { block, notes }.
-export function gateVerdict(files, state, { declared = () => true, cloud = false } = {}) {
+export function gateVerdict(files, state, { declared = /** @type {(side: string) => boolean} */ (() => true), cloud = false } = {}) {
   const needs = new Set();
   for (const { path, needs: wanted } of EVIDENCE) if (files.some((f) => path.test(f))) wanted.forEach((n) => needs.add(n));
   const notes = [];
@@ -71,7 +71,7 @@ export function gateVerdict(files, state, { declared = () => true, cloud = false
 
 // Which MCP servers the session has: .tooling/host.json on a cloud thread, else .mcp.json of the main checkout (a CLI
 // session in a worktree without .mcp.json counts as declared, plan_notes 6).
-export function declaredServers(cwd, { projectDir = process.env.CLAUDE_PROJECT_DIR, cloud = false } = {}) {
+export function declaredServers(cwd, { projectDir = /** @type {string | undefined} */ (undefined), cloud = false } = {}) {
   const read = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
   if (cloud) {
     const host = read(join(projectDir || cwd, '.tooling', 'host.json'));
@@ -86,18 +86,19 @@ export function commandGate(payload, { readState, log }) {
   const command = String(payload?.tool_input?.command ?? '');
   const calls = gitInvocations(command).filter((c) => c.sub === 'commit' || c.sub === 'push');
   if (!calls.length || process.env.TT_NESTED_REVIEW === '1') return null;
-  const cwd = String(payload?.cwd || process.cwd());
+  const cwd = workRoot(payload);
   const files = new Set();
   for (const { sub, rest } of calls) {
     if (rest.includes('--dry-run') || (sub === 'push' && rest.includes('-n'))) continue;
-    // A commit with -a, or naming files (it commits their unstaged change), reads the working tree.
-    const all = rest.some((w) => w === '--all' || w === '--' || /^-[A-Za-z]*a/.test(w) || !w.startsWith('-'));
+    // A commit with -a, or naming files (it commits their unstaged change), reads the working tree; the value of an option
+    // such as --author is no file.
+    const all = rest.some((w, i) => w === '--all' || w === '--' || /^-[A-Za-z]*a/.test(w) || (!w.startsWith('-') && !COMMIT_VALUE.has(rest[i - 1])));
     const scope = sub === 'commit' ? commitScope(cwd, { all }) : pushScope(cwd, { remote: upstream(cwd) });
     scope.files.forEach((f) => files.add(f));
   }
   if (!files.size) return null;
   const cloud = process.env.CLAUDE_CODE_REMOTE === 'true';
-  const servers = declaredServers(cwd, { cloud });
+  const servers = declaredServers(cwd, { projectDir: projectRoot(payload), cloud });
   const result = gateVerdict([...files], readState(), { declared: (side) => servers.has(SERVER[side]), cloud });
   for (const note of result.notes) log(note);
   return result;

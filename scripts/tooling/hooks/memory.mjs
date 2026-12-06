@@ -1,6 +1,7 @@
 // HK12 (Q3 answered (a) 2026-12-06, J2 replaced by "memory tiếng Anh"): Claude project memory under
 // ~/.claude/projects/<project>/memory/ is written in English. New text with Vietnamese letters outside "...", `...` or a
-// `>` quote line is blocked; owner quotes, UI strings and names stay in Vietnamese inside those.
+// `>` quote line or a fenced block is blocked; owner quotes, UI strings and names stay in Vietnamese inside those.
+import { fences } from '../stop-gate.mjs';
 import { message } from './rules.mjs';
 
 export const MEMORY_FILE = /[\\/]\.claude[\\/]projects[\\/][^\\/]+[\\/]memory[\\/]/i;
@@ -15,9 +16,13 @@ function newText(input) {
   return Array.isArray(input?.edits) ? input.edits.map((e) => String(e?.new_string ?? '')).join('\n') : '';
 }
 
-// The text without quote lines, inline code and double-quoted spans (straight or curly quotes).
-const unquoted = (text) => text.split(/\r?\n/).filter((line) => !/^\s*>/.test(line)).join('\n')
-  .replace(/`[^`\n]*`/g, '').replace(/"[^"\n]*"/g, '').replace(/“[^”\n]*”/g, '');
+// The text without fenced blocks, quote lines, inline code and double-quoted spans (straight or curly quotes).
+function unquoted(text) {
+  const lines = text.split(/\r?\n/);
+  for (const { start, end } of fences(text)) lines.fill('', start, end + 1);
+  return lines.filter((line) => !/^\s*>/.test(line)).join('\n')
+    .replace(/`[^`\n]*`/g, '').replace(/"[^"\n]*"/g, '').replace(/“[^”\n]*”/g, '');
+}
 
 export function memoryVerdict(payload) {
   const input = payload?.tool_input ?? {};

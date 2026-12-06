@@ -289,8 +289,8 @@ test("answers each host in its own format", () => {
   assert.equal(JSON.parse(agy.stdout).decision, "deny");
 });
 
-// TOOLING.md "Hook phiên" (owner 2026-11-30, Mức 4): the guard records Graphify, Serena and reviewer calls per session
-// and reminds, without blocking, when site or CMS source is edited before both lookups.
+// The guard reminds, without blocking, when site or CMS source is edited before both lookups. Lookups are recorded once,
+// by the PostToolUse evidence record (owner 2026-12-07, Q4 on ops#58).
 test("session markers: a source edit before Graphify and Serena gets a reminder, after both it does not", async () => {
   const { sessionNote, repoPath } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const root = "E:/repo";
@@ -298,11 +298,9 @@ test("session markers: a source edit before Graphify and Serena gets a reminder,
   const edit = { tool_name: "Edit", tool_input: { file_path: String.raw`e:\repo\src\site\a.js` } };
   const state = {};
   assert.match(sessionNote(edit, state, ctx), /Graphify.*Serena/);
-  sessionNote({ tool_name: "mcp__graphify__query_graph", tool_input: {} }, state, ctx);
-  assert.match(sessionNote(edit, state, ctx), /Serena/);
-  assert.doesNotMatch(sessionNote(edit, state, ctx), /Graphify/);
-  sessionNote({ tool_name: "mcp__serena__find_symbol", tool_input: {} }, state, ctx);
-  assert.equal(sessionNote(edit, state, ctx), null);
+  assert.match(sessionNote(edit, state, { ...ctx, evidence: { graphify: true } }), /Serena/);
+  assert.doesNotMatch(sessionNote(edit, state, { ...ctx, evidence: { graphify: true } }), /Graphify/);
+  assert.equal(sessionNote(edit, state, { ...ctx, evidence: { graphify: true, serena: true } }), null);
   assert.equal(state.sourceEdits, 4);
   // A Serena edit tool is an edit, not a lookup.
   const fresh = {};
@@ -335,8 +333,8 @@ test("session markers: a corrupt record is replaced, and read-only tools never t
   assert.equal(existsSync(join(root, ".tmp")), false, "Read writes nothing");
   mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
   writeFileSync(join(root, ".tmp", "hooks", "s2.json"), "null");
-  run({ session_id: "s2", tool_name: "mcp__graphify__query_graph", tool_input: {} });
-  assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { graphify: true });
+  run({ session_id: "s2", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
+  assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { sourceEdits: 1 });
 });
 
 test("session markers: an independent reviewer records the commit it saw", async () => {
@@ -364,8 +362,8 @@ test("session markers: the hook answers with a reminder in JSON and never blocks
   assert.equal(out.permissionDecision, undefined);
   assert.match(out.additionalContext, /Graphify/);
   assert.match(readFileSync(join(root, ".tmp", "hooks", "reminders.log"), "utf8"), /\ts1\tsource-lookup\t/);
-  run({ session_id: "s1", tool_name: "mcp__graphify__query_graph", tool_input: {} });
-  run({ session_id: "s1", tool_name: "mcp__serena__find_symbol", tool_input: {} });
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(join(root, ".tmp", "hooks", "s1.evidence.jsonl"), '{"side":"graphify","ok":true}\n{"side":"serena","ok":true}\n');
   const again = run({ session_id: "s1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
   assert.equal(again.status, 0);
   assert.equal(again.stdout, "");

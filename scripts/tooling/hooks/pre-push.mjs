@@ -6,9 +6,10 @@
 //   qa:docs with PR_BODY="(pre-push)"; ESLint on changed lines (lint-changed.mjs, PR-5); ponytail-review on the branch's
 //   own code diff (scope.mjs), blocking when it can cut more than 20 lines (owner's threshold, ultra level).
 // A missing step (old branch, no node_modules, no claude, no skill) warns and passes; a broken review (claude fails,
-// quota, timeout, unreadable verdict) warns, is logged and passes (HK6 reports it); CI runs qa:docs and lint again.
-// The owner's waiver for one diff: a line "Ponytail: owner bỏ qua - <https link> - <patch id>" in
-// .tmp/hooks/ponytail-waiver of the main checkout, matching `git patch-id --stable` of the reviewed diff.
+// quota, timeout, unreadable verdict) blocks, as the old ps1 hook did (security review of PR #1253); both are logged for
+// HK6. The owner's waiver for one diff: a line "Ponytail: owner bỏ qua - <https link> - <patch id>" that the owner writes
+// into .tmp/hooks/ponytail-waiver of the main checkout (the guard refuses an agent's write), matching
+// `git patch-id --stable` of the reviewed diff. The diff is reviewed from the merge-base with the remote's main.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -21,7 +22,7 @@ export const MESSAGES = {
   blocked: 'Blocked HK7 pre-push: ponytail-review can cut more than 20 lines',
   failed: 'Blocked HK7 pre-push: a pre-push step failed',
   missing: 'Warning HK7 pre-push: a step could not run',
-  broken: 'Warning HK7 pre-push: ponytail-review did not finish',
+  broken: 'Blocked HK7 pre-push: ponytail-review did not finish',
   waived: 'Warning HK7 pre-push: the owner waived ponytail-review for this diff',
 };
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,8 +33,9 @@ const anchor = ' (docs/operations/hooks.md#HK7)';
 export function classify(output, code) {
   if (code !== 0) return { result: 'broken', detail: `claude exited ${code}` };
   const plain = String(output ?? '').replace(/[*`]/g, '');
-  const net = /^\s*(?:net|lean):\s*-(\d+) lines? possible/im.exec(plain);
-  const ship = /^\s*(?:Looks good|Lean already|Verdict:)\s*\.?\s*Ship\./im.test(plain);
+  // Spaces and tabs only, so no pattern runs across lines.
+  const net = /^[ \t]*(?:net|lean):[ \t]*-(\d+) lines? possible/im.exec(plain);
+  const ship = /^[ \t]*(?:Looks good|Lean already|Verdict:)[ \t]*\.?[ \t]*Ship\./im.test(plain);
   if (net) return { result: Number(net[1]) > THRESHOLD ? 'block' : 'pass', net: Number(net[1]) };
   return ship ? { result: 'pass', net: 0 } : { result: 'broken', detail: 'no verdict in the output' };
 }
@@ -58,13 +60,26 @@ function runClaude(patch, { cwd, timeout, env }) {
   const routes = JSON.parse(readFileSync(join(here, '..', 'routes.json'), 'utf8'));
   const route = routes.roles['ponytail-review-prepush'].K1;
   const args = ['-p', '--model', route.model, '--tools', 'Read,Grep,Glob,Skill', '--disallowedTools', 'mcp__*', 'Read(**/.env*)',
-    '--permission-mode', 'dontAsk', '--no-session-persistence', '--output-format', 'text'];
-  const fake = env.PREPUSH_CLAUDE;
+    '--permission-mode', 'dontAsk', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'text'];
+  const fake = standIn(env);
   const [command, prefix] = fake ? [process.execPath, [fake]] : ['claude', []];
   return spawnSync(command, [...prefix, ...args], {
     cwd, input: PROMPT(patch), encoding: 'utf8', timeout, maxBuffer: 16 * 1024 * 1024,
     env: { ...env, TT_NESTED_REVIEW: '1', CLAUDE_CODE_EFFORT_LEVEL: route.effort },
   });
+}
+
+// The stand-in for claude that the tests use, honoured only under node --test.
+const standIn = (env) => (env.NODE_TEST_CONTEXT ? env.PREPUSH_CLAUDE : '');
+
+// The remote's main as a commit here (fetched when missing), or the local origin/main when the remote cannot be read.
+function remoteMain(root) {
+  try {
+    const sha = git(root, ['ls-remote', 'origin', 'refs/heads/main'], 15000).split(/\s+/)[0];
+    if (!/^[0-9a-f]{40}$/.test(sha)) return 'origin/main';
+    try { git(root, ['cat-file', '-e', `${sha}^{commit}`]); } catch { git(root, ['fetch', '-q', 'origin', 'main'], 60000); }
+    return sha;
+  } catch { return 'origin/main'; }
 }
 
 // One pre-push run. Returns { code, out: [lines] }.
@@ -100,8 +115,9 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
     if (result.status !== 0) return { code: 1, out: [...out, `${MESSAGES.failed}: ESLint on changed lines${anchor}`, `${result.stdout}${result.stderr}`.trim()] };
   }
   // Step 3: ponytail-review on the branch's own code diff of every pushed branch.
+  const base = remoteMain(root);
   const diff = refs.map(([, local, , remote]) => {
-    const scope = pushScope(root, { local, remote });
+    const scope = pushScope(root, { local, remote, base });
     return scopeDiff(root, { base: scope.base, local, files: scope.files });
   }).filter(Boolean).join('\n');
   if (!diff.trim()) return { code: 0, out };
@@ -115,23 +131,24 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
     return { code: 0, out };
   }
   const skill = [root, mainCheckout(root)].some((dir) => existsSync(join(dir, '.claude', 'skills', 'ponytail-review', 'SKILL.md')));
-  if (!skill || (!env.PREPUSH_CLAUDE && !hasCommand('claude', env))) {
+  if (!skill || (!standIn(env) && !hasCommand('claude', env))) {
     const why = !skill ? 'the ponytail-review skill is not installed' : 'the claude command is not on PATH';
     log('missing', why);
     missing('ponytail-review', why, 'Run node scripts/tooling/setup.mjs');
     return { code: 0, out };
   }
-  mkdirSync(logDir, { recursive: true });
-  // One file per diff: two worktrees pushing at once never read each other's diff.
-  const patch = join(logDir, `ponytail-diff-${id}.patch`);
+  // In the pushing worktree, which the nested review can read; one file per diff, so two pushes never mix.
+  const patchDir = join(root, '.tmp', 'hooks');
+  mkdirSync(patchDir, { recursive: true });
+  const patch = join(patchDir, `ponytail-diff-${id}.patch`);
   writeFileSync(patch, `${diff}\n`);
   const review = runClaude(patch, { cwd: root, timeout: Math.max(left() - 5000, 1000), env });
-  const verdict = review.error ? { result: 'broken', detail: review.error.code === 'ETIMEDOUT' ? 'over the time budget' : review.error.message }
+  const verdict = review.error ? { result: 'broken', detail: 'code' in review.error && review.error.code === 'ETIMEDOUT' ? 'over the time budget' : review.error.message }
     : classify(review.stdout, review.status);
   log(verdict.result, verdict.detail ?? `net ${verdict.net} (${id})`);
   if (verdict.result === 'broken') {
-    out.push(`${MESSAGES.broken}: ${verdict.detail}. The push goes on; CI still checks the Review: line${anchor}`);
-    return { code: 0, out };
+    out.push(`${MESSAGES.broken}: ${verdict.detail}. Run the review again, or ask the owner for a waiver of patch id ${id}${anchor}`);
+    return { code: 1, out };
   }
   out.push(String(review.stdout).trim());
   if (verdict.result === 'block') {

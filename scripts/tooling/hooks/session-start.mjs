@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { message } from './rules.mjs';
+import { projectRoot, workRoot } from '../pre-tool-guard.mjs';
 import { git, mainCheckout } from './scope.mjs';
 import { readTail } from './transcript.mjs';
 
@@ -94,8 +95,10 @@ export function calledRole(transcript, agentType) {
   return null;
 }
 
-export function startLines(payload, { root = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd() } = {}) {
-  const cwd = String(payload?.cwd || root);
+export function startLines(payload, { root = projectRoot(payload) } = {}) {
+  const cwd = workRoot(payload);
+  // Tool state and the pre-push log belong to the main checkout, also when the session runs in a worktree.
+  const main = attempt(() => mainCheckout(cwd)) ?? root;
   const lines = [message('HK6', MESSAGES.start, 'Write a Skill: line for every skill a turn loads (HK9)')];
   if (payload?.hook_event_name === 'SubagentStart') {
     const routes = readJson(new URL('../routes.json', import.meta.url));
@@ -105,7 +108,7 @@ export function startLines(payload, { root = process.env.CLAUDE_PROJECT_DIR || p
     if (roles[role]?.web) lines.push(message('HK6', `${MESSAGES.web} (${role})`, 'Run modern-web-guidance search, then retrieve a guide, before changing or judging web code'));
     return lines;
   }
-  for (const check of [() => toolNotes(root), () => gitHookNote(cwd), () => ponytailNote(root), () => hookErrorNote(root), () => behindNote(cwd)]) {
+  for (const check of [() => toolNotes(main), () => gitHookNote(cwd), () => ponytailNote(main), () => hookErrorNote(root), () => behindNote(cwd)]) {
     const result = attempt(check);
     if (result) lines.push(...[result].flat());
   }
@@ -115,11 +118,13 @@ export function startLines(payload, { root = process.env.CLAUDE_PROJECT_DIR || p
 async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
-  let payload = null;
+  let payload;
   try { payload = JSON.parse(raw || 'null'); } catch { return; }
   const lines = startLines(payload);
   if (payload?.hook_event_name === 'SessionStart') {
-    try { lines.push(...(await import('./overview.mjs')).overviewLines({ cwd: payload.cwd })); } catch { /* it prints its own line when GitHub fails */ }
+    const { overviewLines, repoOf } = await import('./overview.mjs');
+    const root = projectRoot(payload);
+    try { lines.push(...overviewLines({ cwd: root, prRepo: repoOf(root) })); } catch { /* it prints its own line when GitHub fails */ }
   }
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: payload?.hook_event_name ?? 'SessionStart', additionalContext: lines.join('\n') } }));
 }

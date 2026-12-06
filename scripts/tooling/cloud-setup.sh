@@ -62,7 +62,7 @@ s.hooks = s.hooks || {};
 // .claude/settings.json.
 const table = [
   ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
-  ["PreToolUse", "MultiEdit|NotebookEdit|Agent|Workflow|mcp__ccd_pr__set_auto_merge|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
+  ["PreToolUse", "MultiEdit|NotebookEdit|Agent|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["PostToolUse", "Skill|Read|Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "hooks/post-tool.mjs", 10],
   ["PostToolUseFailure", "Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "hooks/post-tool.mjs", 10],
   ["UserPromptSubmit", null, "hooks/prompt.mjs", 10],

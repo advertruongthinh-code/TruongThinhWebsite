@@ -6,6 +6,7 @@
 // whole report again.
 import { existsSync } from 'node:fs';
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
+import { SHELL_TOOLS } from '../pre-tool-guard.mjs';
 import { message } from './rules.mjs';
 import { textOf } from './transcript.mjs';
 
@@ -42,21 +43,21 @@ export function skillsOfCall(tool, input, cwd) {
     const file = String(input.file_path);
     return existsSync(isAbsolute(file) || !cwd ? file : resolve(cwd, file)) ? [skillDirName(file)] : [];
   }
-  if (/^(Bash|PowerShell|mcp__terminal__run_in_terminal)$/.test(tool)) return printedSkills(input?.command, cwd);
+  if (SHELL_TOOLS.test(tool)) return printedSkills(input?.command, cwd);
   return [];
 }
 
 const remind = (names) => message('HK9', `${MESSAGES.remind}: ${names.join(', ')}`, `End the answer of this turn with a line "Skill: ${names.join(', ')}"`);
 
 // PostToolUse: the reminder for one finished call, or null.
-export function skillReminder({ tool, input, cwd }) {
+export function skillReminder({ tool, input, cwd = /** @type {string | undefined} */ (undefined) }) {
   const names = skillsOfCall(tool, input, cwd);
   return names.length ? remind(names) : null;
 }
 
 // UserPromptSubmit: a prompt opening with /<skill> (a built-in command such as /help is not a skill: the caller passes
 // `isSkill`).
-export function promptReminder(prompt, isSkill = () => true) {
+export function promptReminder(prompt, isSkill = /** @type {(name: string) => boolean} */ (() => true)) {
   const name = /^\s*\/([\w:.-]+)/.exec(String(prompt ?? ''))?.[1];
   return name && isSkill(nameOf(name)) ? remind([nameOf(name)]) : null;
 }
@@ -87,15 +88,16 @@ export function turnSkills(turn, cwd) {
       if (dir) loaded.add(basename(dir.trim().replace(/[\\/]+$/, '')));
     }
   }
-  // Each comma-separated item of a Skill: line names one skill: its first word, without a plugin prefix.
-  const declared = new Set([...answer.matchAll(/^[\s>*_-]*Skill:\**\s*(.+)$/gim)]
-    .flatMap((m) => m[1].split(',').map((item) => nameOf(item.trim().split(/\s/)[0]).toLowerCase())));
+  // Each comma-separated item of a Skill: or Skills: line names one skill: its first word without backticks, asterisks or a
+  // plugin prefix. Only spaces and tabs before the label, so the pattern cannot run across lines.
+  const declared = new Set([...answer.matchAll(/^[ \t>*_-]*Skills?:[*_]*[ \t]*(.+)$/gim)]
+    .flatMap((m) => m[1].split(',').map((item) => nameOf(item.replace(/[`*_]/g, '').trim().split(/\s/)[0]).toLowerCase())));
   const missing = [...loaded].filter((n) => !declared.has(n.toLowerCase()));
   return { loaded: [...loaded], missing };
 }
 
 // Stop and SubagentStop: the block reason, or null.
-export function stopBlock(records, { subagent = false, cwd } = {}) {
+export function stopBlock(records, { subagent = false, cwd = /** @type {string | undefined} */ (undefined) } = {}) {
   const { missing } = turnSkills(lastTurn(records), cwd);
   if (!missing.length) return null;
   const line = `Skill: ${missing.join(', ')}`;

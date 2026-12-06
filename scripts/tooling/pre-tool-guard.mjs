@@ -5,8 +5,8 @@
 // Claude Code (tool_name/tool_input: exit 2 with the reason on stderr) or Antigravity (toolCall.args: JSON decision).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check and setup/backup.mjs for the
 // files a backup leaves out. .credentials.json (Claude Code), oauth_creds.json (Gemini) and .git-credentials are secret
@@ -81,8 +81,30 @@ export function plainPieces(text) {
   return pieces.map(plainPath).filter(Boolean);
 }
 
+// The body of a heredoc whose `<<` starts at i: { start, end, after } (start: after the opening line, end: the newline
+// before the closing line, after: past the closing line), or null. issue-pr-guard.mjs reads heredocs the same way.
+const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1[^\n]*\n/y;
+export function heredocAt(text, i) {
+  if (text[i] !== '<' || text[i + 1] !== '<' || text[i - 1] === '<' || text[i + 2] === '<') return null;
+  HEREDOC.lastIndex = i;
+  const h = HEREDOC.exec(text);
+  if (!h) return null;
+  const close = new RegExp(`\n[ \t]*${h[2]}[ \t]*\r?(?=\n|$)`, 'g');
+  close.lastIndex = i + h[0].length - 1;
+  const t = close.exec(text);
+  return t ? { start: i + h[0].length, end: t.index, after: t.index + t[0].length } : null;
+}
+
+// Commands that run the text handed to them: a quoted word after one of these is read as a command line of its own.
+const RUNNERS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'pwsh', 'powershell', 'cmd', 'ssh', 'eval', 'sudo', 'doas', 'su', 'env',
+  'xargs', 'wsl', 'nohup', 'exec', 'command', 'nice', 'timeout', 'time', 'watch', 'start', 'runas']);
+const baseName = (word) => String(word).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '');
+const isRunner = (word) => RUNNERS.has(baseName(word));
+
 // The shell commands of a command line, each as its words: quotes kept together and removed, a line continuation (\ or
-// ` before a line end) joined, a command ending at a line end, ;, &, |, ( or ). One pass, no regex on the text.
+// ` before a line end) joined, a command ending at a line end, ;, &, |, ( or ). A heredoc body is text, not commands,
+// unless a shell runner takes it. `=` splits an option from its value (--force-with-lease=x) but not key=value
+// (-c user.email=x). One pass, no regex on the text.
 const COMMAND_END = new Set(['\n', ';', '|', '&', '(', ')']);
 const WORD_BREAK = new Set([' ', '\t', '\r', '<', '>', ',', '=', '`']);
 function commandSegments(command) {
@@ -90,15 +112,27 @@ function commandSegments(command) {
   let words = [];
   let word = '';
   let quote = '';
+  let skip = null;
+  // Whether the word starts with -, kept aside: asking the growing string itself on every character is quadratic.
+  let option = false;
+  const add = (ch) => {
+    if (!word) option = ch === '-';
+    word += ch;
+  };
   const endWord = () => {
     if (word) words.push(word);
     word = '';
   };
   for (let i = 0; i < command.length; i++) {
+    if (skip && i === skip.start) {
+      i = skip.after - 1;
+      skip = null;
+      continue;
+    }
     const ch = command[i];
     if (quote) {
       if (ch === quote) quote = '';
-      else word += ch;
+      else add(ch);
     } else if ((ch === '\\' || ch === '`') && (command[i + 1] === '\n' || (command[i + 1] === '\r' && command[i + 2] === '\n'))) {
       endWord();
       i += command[i + 1] === '\r' ? 2 : 1;
@@ -108,10 +142,14 @@ function commandSegments(command) {
       endWord();
       if (words.length) segments.push(words);
       words = [];
+    } else if (ch === '=' && !option) {
+      add(ch);
     } else if (WORD_BREAK.has(ch)) {
+      const body = ch === '<' && !skip ? heredocAt(command, i) : null;
       endWord();
+      if (body && !words.some(isRunner)) skip = body;
     } else {
-      word += ch;
+      add(ch);
     }
   }
   endWord();
@@ -142,7 +180,7 @@ function globRoot(pattern) {
   return (wild === -1 ? segments : segments.slice(0, wild)).join('/') || plain.match(/^(?:[a-z]:)?\/?/i)[0];
 }
 // Every block or reminder of a hook starts with its code and ends with its row in docs/operations/hooks.md. Defined
-// here because cloud-setup.sh of 2026-12-06 may still run this file alone; hooks/rules.mjs re-exports it.
+// here because this file must run without the modules of ./hooks/; hooks/rules.mjs re-exports it.
 export const hookMessage = (code, prefix, advice) => `${prefix}${advice ? `. ${advice}` : ''} (docs/operations/hooks.md#${code}).`;
 const ASK = 'Ask the owner if this is really needed';
 // The fixed start of every block of this file (tests/tooling/hooks-doc.test.mjs holds each to a row of hooks.md).
@@ -153,16 +191,21 @@ export const MESSAGES = {
   secretFile: 'Blocked HK1 secret: secret files are never read by agents',
   otherSpelling: 'Blocked HK1 secret: an NTFS stream or 8.3 short name can hide a secret file name',
   search: 'Blocked HK1 secret: a search over a home, credential or root folder can print secret files',
-  token: 'Blocked HK1 token: the command prints the GitHub token',
+  token: 'Blocked HK1 token: the command prints the GitHub token or a stored credential',
   noVerify: 'Blocked HK2 git: --no-verify skips the Git hooks',
   commitNoVerify: 'Blocked HK2 git: commit -n skips the Git hooks',
   hooksPath: 'Blocked HK2 git: changing core.hooksPath turns the Git hooks off',
+  configKey: 'Blocked HK2 git: this git config key changes what push, hooks or aliases do',
+  configEnv: 'Blocked HK2 git: GIT_CONFIG_* variables set git config outside the command line',
+  gitDir: 'Blocked HK2 git: writing under .git/hooks or to .git/config changes the Git hooks',
   force: 'Blocked HK2 git: force-push rewrites pushed history',
   mirror: 'Blocked HK2 git: push --mirror overwrites every remote branch',
   resetHard: 'Blocked HK2 git: git reset --hard discards work',
   merge: 'Blocked HK3 merge: only the owner and the Automerge workflow merge PRs',
   autoMerge: 'Blocked HK3 merge: auto-merge merges without the owner gate',
   pushMain: 'Blocked HK3 merge: pushing main skips the PR and the owner gate',
+  waiver: 'Blocked HK7 pre-push: only the owner writes the ponytail waiver',
+  transcript: 'Blocked HK11 transcript: session transcripts are written by Claude Code only',
   hookError: 'Reminder hook error: a session hook failed and let the call through',
   sourceLookup: 'Reminder HK5 lookup: site or CMS source edited before the lookups',
   hk11Error: 'Blocked HK11 ultracode: the hook could not read the owner\'s latest message',
@@ -171,39 +214,51 @@ export const MESSAGES = {
 // Shell rules read the words of each shell command (commandSegments): a flag in quotes, glued to ;, && or |, or after a
 // line continuation is still the flag; a later command's flag and a commit message are not. Git and gh are read by
 // subcommand after their global options. Word comparisons, no regex on the whole command.
+export const SHELL_TOOLS = /^(Bash|PowerShell|mcp__terminal__run_in_terminal)$/;
 const MESSAGE_OPTION = new Set(['-m', '--message', '-F', '--file']);
 const MESSAGE_SUBS = new Set(['commit', 'tag', 'merge', 'notes', 'stash']);
-const named = (...names) => (word) => names.includes(word.split(/[\\/]/).pop().toLowerCase());
-const isGit = named('git', 'git.exe');
-const isGh = named('gh', 'gh.exe');
+const named = (...names) => (word) => names.includes(baseName(word));
+const isGit = named('git');
+const isGh = named('gh');
 // A long option written short: git accepts any unambiguous prefix (--har for --hard, --forc for --force).
 const abbreviates = (word, option, shortest) => word.length >= shortest && option.startsWith(word);
 // Global options of git that take the next word (the = of --git-dir=x splits it off too).
 const GIT_VALUE = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env', '--super-prefix']);
 function gitParts(args, at) {
   const configs = [];
+  let dir;
   let i = at + 1;
   while (i < args.length && args[i].startsWith('-')) {
     if (args[i] === '-c' || args[i] === '--config-env') configs.push(args[i + 1] ?? '');
     else if (/^-c./.test(args[i])) configs.push(args[i].slice(2));
+    if (args[i] === '-C') dir = args[i + 1];
     i += GIT_VALUE.has(args[i]) ? 2 : 1;
   }
-  return { sub: args[i], rest: args.slice(i + 1), configs: configs.map((c) => c.toLowerCase()) };
+  return { sub: args[i], rest: args.slice(i + 1), configs: configs.map((c) => c.toLowerCase().split('=')[0]), dir };
 }
 const HOOKS_PATH = 'core.hookspath';
-const CONFIG_READ = new Set(['--get', '--get-all', '--get-regexp', 'get', '--list', '-l', 'list']);
+// Config keys that move hooks, change what a push sends, or hide a command behind another name.
+const HIDING_KEY = /^(alias\..+|include\.path|includeif\..+\.path|push\.default)$/;
+const PUSH_KEY = /^remote\..+\.push$/;
+const configRule = (key) => (key === HOOKS_PATH ? 'hooksPath' : HIDING_KEY.test(key) ? 'configKey' : PUSH_KEY.test(key) ? 'pushMain' : null);
+const CONFIG_READ = new Set(['--get', '--get-all', '--get-regexp', '--get-urlmatch', '--get-color', '--get-colorbool', 'get', '--list', '-l', 'list']);
 const CONFIG_WRITE = new Set(['--unset', '--unset-all', '--add', '--replace-all', 'set', 'unset', '--edit', '-e']);
 const PUSH_VALUE = new Set(['-o', '--push-option', '--repo', '--receive-pack', '--exec']);
-const isMain = (refspec) => ['main', 'refs/heads/main'].includes(refspec.replace(/^\+/, '').split(':').pop());
+// Commit options whose next word is their value, not a file to commit (evidence.mjs reads the files).
+export const COMMIT_VALUE = new Set(['--author', '--date', '-C', '-c', '--reuse-message', '--reedit-message', '--fixup', '--squash', '-t',
+  '--template', '--trailer', '--cleanup', '--pathspec-from-file']);
 
 function gitHit(args, at, branch) {
-  const { sub, rest, configs } = gitParts(args, at);
-  if (configs.includes(HOOKS_PATH)) return 'hooksPath';
+  const { sub, rest, configs, dir } = gitParts(args, at);
+  const fromConfig = configs.map(configRule).find(Boolean);
+  if (fromConfig) return fromConfig;
   if (sub === 'config') {
     const words = rest.map((w) => w.toLowerCase());
-    const key = words.indexOf(HOOKS_PATH);
-    if (key !== -1 && !words.some((w) => CONFIG_READ.has(w)) && (words.some((w) => CONFIG_WRITE.has(w)) || key < words.length - 1)) return 'hooksPath';
+    const k = words.findIndex((w) => !w.startsWith('-') && !CONFIG_READ.has(w) && !CONFIG_WRITE.has(w));
+    const rule = k === -1 ? null : configRule(words[k]);
+    if (rule && !words.some((w) => CONFIG_READ.has(w)) && (words.some((w) => CONFIG_WRITE.has(w)) || k < words.length - 1)) return rule;
   }
+  if (sub === 'credential' || sub === 'credential-manager') return 'token';
   if (sub === 'commit') {
     for (const word of rest) {
       if (!/^-[A-Za-z]+$/.test(word)) continue;
@@ -213,94 +268,149 @@ function gitHit(args, at, branch) {
     }
   }
   if (sub === 'reset' && rest.some((w) => abbreviates(w, '--hard', 4))) return 'resetHard';
-  if (sub === 'push') {
+  if (sub === 'push' && !rest.some((w) => w === '--dry-run' || w === '-n')) {
     const positional = [];
     let force = false;
     let mirror = false;
+    let every = false;
     for (let j = 0; j < rest.length; j++) {
       const word = rest[j];
       if (PUSH_VALUE.has(word)) j++;
       else if (word.startsWith('--')) {
         force ||= abbreviates(word, '--force', 5) || abbreviates(word, '--force-with-lease', 8);
         mirror ||= abbreviates(word, '--mirror', 5);
+        every ||= word === '--all' || word === '--branches';
       } else if (/^-[A-Za-z]+$/.test(word)) force ||= word.includes('f');
       else positional.push(word);
     }
     const refspecs = positional.slice(1);
     if (force || refspecs.some((r) => r.startsWith('+'))) return 'force';
     if (mirror) return 'mirror';
-    if (refspecs.some(isMain)) return 'pushMain';
-    if (!refspecs.length && !rest.includes('--all') && !rest.includes('--tags') && branch() === 'main') return 'pushMain';
+    // The destination of a refspec: after its colon, HEAD and @ meaning the current branch; main by its last segment.
+    const current = () => branch(dir);
+    const target = (r) => {
+      const dest = r.split(':').pop();
+      return dest === 'HEAD' || dest === '@' ? current() : dest;
+    };
+    if (every || refspecs.some((r) => r === ':' || r.includes('*') || target(r).split('/').pop() === 'main')) return 'pushMain';
+    if (!refspecs.length && !rest.includes('--tags') && current() === 'main') return 'pushMain';
   }
   return null;
 }
 
+// gh <global flags> <area> <action>: -R and --repo take a value.
+function ghParts(args, at) {
+  const skip = (i) => {
+    while (i < args.length && args[i].startsWith('-')) i += args[i] === '-R' || args[i] === '--repo' ? 2 : 1;
+    return i;
+  };
+  const a = skip(at + 1);
+  const b = skip(a + 1);
+  return { area: args[a], action: args[b], rest: args.slice(b + 1), words: args.slice(a + 1) };
+}
 function ghHit(args, at) {
-  const [area, action] = [args[at + 1], args[at + 2]];
-  const rest = args.slice(at + 3);
-  if (area === 'auth' && action === 'token') return 'token';
-  if (area === 'auth' && action === 'status' && rest.some((w) => w === '-t' || abbreviates(w, '--show-token', 7))) return 'token';
+  const { area, action, rest, words } = ghParts(args, at);
+  if (area === 'auth' && (action === 'token' || action === 'git-credential')) return 'token';
+  if (area === 'auth' && action === 'status' && rest.some((w) => /^-[a-z]*t[a-z]*$/i.test(w) || abbreviates(w, '--show-token', 7))) return 'token';
   if (area === 'pr' && action === 'merge' && !rest.some((w) => w === '--help' || w === '-h')) return 'merge';
   if (area === 'repo' && action === 'edit' && rest.includes('--enable-auto-merge')) return 'autoMerge';
+  if (area === 'alias' && action === 'set' && rest.some((w) => /\b(merge|api)\b/.test(w))) return 'merge';
   if (area === 'api') {
-    const words = args.slice(at + 2);
     if (words.some((w) => /mergePullRequest/.test(w))) return 'merge';
     if (words.some((w) => /enablePullRequestAutoMerge/.test(w))) return 'autoMerge';
-    const setting = words.indexOf('allow_auto_merge');
-    if (setting !== -1 && words[setting + 1] === 'true') return 'autoMerge';
-    const method = words[words.findIndex((w) => w === '-X' || w === '--method') + 1] ?? '';
+    // A GraphQL query from a file cannot be read here.
+    if (words[0] === 'graphql' && words.some((w) => w === '--input' || /^[^=]*=@|^@/.test(w))) return 'merge';
+    if (words.some((w, i) => /^allow_auto_merge=(true|1)$/i.test(w) || (w === 'allow_auto_merge' && /^(true|1)$/i.test(words[i + 1] ?? '')))) return 'autoMerge';
+    const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).find(Boolean) ?? '';
     const writes = method.toUpperCase() === 'PUT' || words.some((w) => ['-f', '-F', '--field', '--raw-field', '--input'].includes(w));
-    if (writes && words.some((w) => /(^|\/)pulls\/[^/\s]+\/merge$/.test(w))) return 'merge';
+    if (writes && words.some((w) => /(^|\/)pulls\/[^/\s]+\/merge$/.test(w.split(/[?#]/)[0]))) return 'merge';
   }
   return null;
 }
 
-// A quoted word that holds whitespace may be a command handed to another shell or runner (bash -c '...', cmd /c "...",
-// ssh host '...'): it is read as a command line of its own, up to WRAP_DEPTH levels, so each character is read at most
-// WRAP_DEPTH + 1 times. Yields the words of every command, wrapped ones first, commit messages left out; the guard
-// rules (HK1-HK3) and the commit gate (HK5) read the same commands.
+// Words that set git config through the environment (GIT_CONFIG_COUNT, _KEY_n, _VALUE_n, GIT_CONFIG_PARAMETERS).
+const CONFIG_ENV = /GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)\b/i;
+const TOKEN_WORD = /oauth_token|\$\{?(env:)?(GH_TOKEN|GITHUB_TOKEN)\b/i;
+// Commands that write files, for the paths only the owner, Git or Claude Code write.
+const WRITERS = new Set(['cp', 'mv', 'rm', 'ln', 'tee', 'install', 'rsync', 'chmod', 'sed', 'dd', 'truncate', 'copy-item', 'move-item', 'remove-item',
+  'set-content', 'add-content', 'out-file', 'new-item', 'del', 'copy', 'move', 'ren', 'rename-item', 'cpi', 'mi', 'ri', 'sc', 'ac']);
+const slashed = (text) => String(text).split('\\').join('/');
+/** @type {Array<[RegExp, string]>} */
+export const PROTECTED = [
+  [/(^|\/)\.git\/(hooks\/|config$)/i, 'gitDir'],
+  [/(^|\/)\.claude\/projects\/.+\.jsonl$/i, 'transcript'],
+  [/(^|\/)\.tmp\/hooks\/ponytail-waiver$/i, 'waiver'],
+];
+// The protected path a command writes: through a redirect, or as an argument of a writing command.
+function protectedWrite(command) {
+  const redirects = [...slashed(command).matchAll(/>{1,2}[ \t]*["']?([^\s"';&|]+)/g)].map((m) => m[1]);
+  const written = [...redirects, ...commandSegments(command).filter((words) => WRITERS.has(baseName(words[0] ?? ''))).flat().map(slashed)];
+  return PROTECTED.find(([re]) => written.some((p) => re.test(p)))?.[1] ?? null;
+}
+
+// The words of every command, wrapped ones first (a quoted word with whitespace after a shell runner, up to WRAP_DEPTH
+// levels, so each character is read at most WRAP_DEPTH + 1 times). The message of a git subcommand that takes one
+// (-m, -F, --file, and a cluster ending in m or F such as -am) is left out; the guard rules (HK1-HK3) and the commit
+// gate (HK5) read the same commands.
 const WRAP_DEPTH = 3;
 function* commandArgs(command, depth = 0) {
   for (const words of commandSegments(String(command ?? ''))) {
     const args = [];
-    // After a git subcommand that takes a message, a cluster ending in m or F (-am, -qm) keeps its flags and the next
-    // word is the message or its file. Anywhere else (bash -cm '...', sudo -u git bash -cm '...') it is read as a command.
     const git = words.findIndex(isGit);
     const sub = git === -1 ? -1 : words.length - gitParts(words, git).rest.length - 1;
+    const takesMessage = MESSAGE_SUBS.has(words[sub]);
     for (let i = 0; i < words.length; i++) {
-      if (MESSAGE_OPTION.has(words[i])) i++;
-      else if (MESSAGE_SUBS.has(words[sub]) && i > sub && /^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
+      if (takesMessage && i > sub && MESSAGE_OPTION.has(words[i])) i++;
+      else if (takesMessage && i > sub && /^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
       else args.push(words[i]);
     }
-    if (depth < WRAP_DEPTH) for (const arg of args) if (/\s/.test(arg)) yield* commandArgs(arg, depth + 1);
+    const runner = args.findIndex(isRunner);
+    if (depth < WRAP_DEPTH && runner !== -1) for (const arg of args.slice(runner + 1)) if (/\s/.test(arg)) yield* commandArgs(arg, depth + 1);
     yield args;
   }
 }
 // The first rule a command breaks, as a MESSAGES key, or null.
 function commandRuleHit(command, branch) {
   for (const args of commandArgs(command)) {
-    if (args.includes('--no-verify')) return 'noVerify';
+    if (args.some((w) => w.length >= 6 && '--no-verify'.startsWith(w))) return 'noVerify';
+    if (args.some((w) => CONFIG_ENV.test(w))) return 'configEnv';
+    if (args.some((w) => TOKEN_WORD.test(w)) || (baseName(args[0] ?? '') === 'printenv' && args.some((w) => /^(GH|GITHUB)_TOKEN$/.test(w)))) return 'token';
     const git = args.findIndex(isGit);
     const gh = args.findIndex(isGh);
     const hit = (git !== -1 && gitHit(args, git, branch)) || (gh !== -1 && ghHit(args, gh));
     if (hit) return hit;
   }
-  return null;
+  return protectedWrite(command);
 }
 // Every git call of a command line as { sub, rest }, for hooks that act on a commit or push.
 export const gitInvocations = (command) => [...commandArgs(command)].filter((args) => args.some(isGit))
   .map((args) => gitParts(args, args.findIndex(isGit))).map(({ sub, rest }) => ({ sub, rest }));
 const block = (key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
 // Name rules read the command as written and in its plain spellings.
+/** @type {Array<[RegExp, string]>} */
 const NAME_RULES = [
   [SECRET_WORD, 'secretName'],
   [SHORT_NAME_WORD, 'shortName'],
 ];
 
-// The current branch of the payload's working folder, read only for a push that names no refspec.
-const currentBranch = (cwd) => () => {
+// The repository of a folder, or '' when it is none.
+export function gitTop(dir) {
+  if (!dir) return '';
   try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: dir, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch { return ''; }
+}
+const SCRIPT_CLONE = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+// Where the session's project lives: CLAUDE_PROJECT_DIR, else the repository of the payload's working folder, else the
+// clone this script sits in (a cloud thread runs user hooks with the variable empty and the working folder /home/user).
+export const projectRoot = (payload) => process.env.CLAUDE_PROJECT_DIR || gitTop(payload?.cwd) || SCRIPT_CLONE;
+// Where git commands of the payload run: its own repository (a worktree), else the project.
+export const workRoot = (payload) => gitTop(payload?.cwd) || projectRoot(payload);
+
+// The current branch of a folder (relative to `root`), read only for a push that names no refspec or names HEAD.
+const currentBranch = (root) => (dir) => {
+  try {
+    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir ? resolve(root, dir) : root, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch { return ''; }
 };
 
@@ -311,13 +421,15 @@ export function normalizeTool(name) {
   const m = /^mcp__plugin_([^_]+)_([^_].*?)__(.+)$/.exec(text);
   return m ? `mcp__${m[2]}__${m[3]}` : text;
 }
+const WRITE_TOOLS = /^(Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file)$/;
 
-export function verdict(payload, { branch } = {}) {
+export function verdict(payload, { branch = /** @type {((dir?: string) => string) | undefined} */ (undefined) } = {}) {
   const input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
   const command = String(input.command || input.CommandLine || '');
   // Antigravity's file tools name the argument `Path`. A Grep glob, and a Glob pattern, name files like a path does.
   const tool = normalizeTool(payload?.tool_name ?? payload?.toolCall?.name ?? '');
-  if (tool === 'mcp__ccd_pr__set_auto_merge' && input.enabled === true) return block('autoMerge');
+  // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
+  if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
   const searchRoots = [input.path, input.Path].filter(Boolean).map(String);
   const paths = [input.file_path, ...searchRoots, input.notebook_path, input.relative_path, input.glob, tool === 'Glob' ? input.pattern : null]
     .filter(Boolean).map(String);
@@ -325,9 +437,14 @@ export function verdict(payload, { branch } = {}) {
   if (command.length + paths.reduce((sum, p) => sum + p.length, 0) > MAX_INSPECTED) {
     return block('long', `Over ${MAX_INSPECTED} characters: put long content in a file (Write tool) and pass its path`);
   }
+  if (WRITE_TOOLS.test(tool)) {
+    const file = slashed(input.file_path ?? input.notebook_path ?? input.Path ?? '');
+    const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(payload.transcript_path) ? 'transcript' : null);
+    if (hit) return block(hit);
+  }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const rule = command ? commandRuleHit(command, branch ?? currentBranch(cwd)) : null;
+  const rule = command ? commandRuleHit(command, branch ?? currentBranch(workRoot(payload))) : null;
   if (rule) return block(rule);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return block(hit[1]);
@@ -342,9 +459,8 @@ export function verdict(payload, { branch } = {}) {
   return null;
 }
 
-// HK13, HK14 (issue-pr-guard.mjs): a bad issue or PR body is caught before the command runs. Loaded on demand because
-// cloud-setup.sh of 2026-12-06 may copy this file alone into the user settings; there the module is missing and the
-// check is skipped (qa:docs is the last line). A failure here never blocks a command.
+// HK13, HK14 (issue-pr-guard.mjs): a bad issue or PR body is caught before the command runs. Loaded on demand so this file runs
+// alone; when the module is missing the check is skipped (qa:docs is the last line). A failure here never blocks a command.
 export async function bodyVerdict(payload) {
   const input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
   const command = String(input.command || input.CommandLine || '');
@@ -355,10 +471,9 @@ export async function bodyVerdict(payload) {
   } catch { return null; }
 }
 
-// Session markers (docs/operations/TOOLING.md "Hook phiên", owner 2026-11-30 Mức 4): the guard notes when a session
-// queried Graphify and Serena or asked an independent reviewer, in .tmp/hooks/<session>.json. An edit of site or CMS
-// source before both lookups gets a reminder. Reminders only warn for now (owner 2026-11-30: nhắc trước, chặn sau 1
-// tuần); every reminder is logged to .tmp/hooks/reminders.log so the switch to blocking can be judged on real counts.
+// Session record (HK5, HK8): the guard counts source edits and the independent reviews of a session in
+// .tmp/hooks/<session>.json. Lookups are recorded once, by hooks/post-tool.mjs in the evidence record (owner 2026-12-07, Q4
+// on ops#58); an edit of site or CMS source before both lookups gets a reminder, logged to .tmp/hooks/reminders.log.
 // Site and CMS source (HK5); hooks/rules.mjs reads it from here.
 export const SOURCE = /^src\/.+\.(m?js|cjs|ts|tsx|css|html)$/i;
 // serena_repl runs code that can write files (TH-04), so it counts as an edit, never as a lookup.
@@ -368,12 +483,11 @@ export const REVIEW_ROLES = /code-reviewer|test-engineer|security-auditor|web-pe
 // Tools that change the session record; every other tool (Read, Grep, Bash...) skips the file entirely.
 export const RECORDED = (name) => {
   const tool = normalizeTool(name);
-  return EDIT_TOOLS.test(tool) || tool === 'Agent' || /^mcp__(graphify|serena)__/.test(tool);
+  return EDIT_TOOLS.test(tool) || tool === 'Agent';
 };
 
-// Where every hook keeps its session files: .tmp/hooks of the project, or of the payload's working folder when
-// CLAUDE_PROJECT_DIR is empty (user-level hooks on a cloud thread).
-export const stateDir = (payload, root = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) => join(root, '.tmp', 'hooks');
+// Where every hook keeps its session files: .tmp/hooks of the project (projectRoot).
+export const stateDir = (payload, root = projectRoot(payload)) => join(root, '.tmp', 'hooks');
 export const sessionId = (payload) => String(payload?.session_id || 'unknown').replace(/[^\w-]/g, '');
 // One line of a .tmp/hooks log; logging never blocks.
 export function logLine(payload, name, line) {
@@ -415,12 +529,10 @@ export function repoPath(file, root, cwd = root) {
 
 // Updates the session record and returns a reminder for the agent, or null. `state` is the parsed record, `evidence`
 // the folded lookups; `exists(dir)` tells whether a repository directory exists (no Graphify or Serena set up there).
-export function sessionNote(payload, state, { root, cwd = root, exists, head, evidence = {} }) {
+export function sessionNote(payload, state, { root, cwd = root, exists, head, evidence = /** @type {{ graphify?: boolean, serena?: boolean }} */ ({}) }) {
   const tool = normalizeTool(payload?.tool_name);
   const input = payload?.tool_input ?? {};
-  if (tool.startsWith('mcp__graphify__')) state.graphify = true;
-  else if (tool.startsWith('mcp__serena__') && !EDIT_TOOLS.test(tool)) state.serena = true;
-  else if (tool === 'Agent' && REVIEW_ROLES.test(String(input.subagent_type ?? ''))) {
+  if (tool === 'Agent' && REVIEW_ROLES.test(String(input.subagent_type ?? ''))) {
     state.reviews = [...new Set([...(state.reviews ?? []), head()])];
     // Edits up to this review are covered; the Stop gate reminds only about edits made after it.
     state.reviewedEdits = state.sourceEdits ?? 0;
@@ -430,15 +542,15 @@ export function sessionNote(payload, state, { root, cwd = root, exists, head, ev
   if (!file || !SOURCE.test(file)) return null;
   state.sourceEdits = (state.sourceEdits ?? 0) + 1;
   const missing = [
-    !state.graphify && !evidence.graphify && exists('graphify-out') && 'Graphify (blast radius)',
-    !state.serena && !evidence.serena && exists('.serena') && 'Serena (symbols, references)',
+    !evidence.graphify && exists('graphify-out') && 'Graphify (blast radius)',
+    !evidence.serena && exists('.serena') && 'Serena (symbols, references)',
   ].filter(Boolean);
   return missing.length ? hookMessage('HK5', `${MESSAGES.sourceLookup}: ${file}`, `Query ${missing.join(' and ')} before editing it; a commit or push without them is blocked`) : null;
 }
 
 function recordSession(payload) {
   if (!RECORDED(String(payload.tool_name))) return null;
-  const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
+  const root = projectRoot(payload);
   const file = join(stateDir(payload), `${sessionId(payload)}.json`);
   let state = {};
   try {
@@ -496,9 +608,10 @@ export async function sessionVerdict(payload) {
       return { note: hookFailed('HK4', error, payload) };
     }
   }
-  if (/^(Bash|PowerShell|mcp__terminal__run_in_terminal)$/.test(tool) && /\bgit\b/.test(String(payload.tool_input?.command ?? ''))) {
+  if (SHELL_TOOLS.test(tool) && /\bgit\b/.test(String(payload.tool_input?.command ?? ''))) {
     try {
       const { commandGate } = await import('./hooks/evidence.mjs');
+      /** @type {string[]} */
       const notes = [];
       const result = commandGate(payload, { readState: () => readEvidence(payload), log: (note) => notes.push(note) });
       for (const note of notes) logLine(payload, 'reminders.log', `lookup-exempt\t${note}`);
@@ -524,10 +637,18 @@ async function main() {
   for await (const chunk of process.stdin) raw += chunk;
   let payload = null;
   try { payload = JSON.parse(raw || 'null'); } catch { /* unreadable payload: allow */ }
-  let reason = verdict(payload) ?? await bodyVerdict(payload);
+  /** @type {{ block?: string | null, note?: string }} */
   let session = {};
+  let reason = null;
+  // A guard that fails lets the call through with a reminder (docs/operations/hooks.md, Khi hook lỗi).
+  try {
+    reason = verdict(payload) ?? await bodyVerdict(payload);
+  } catch (error) {
+    session = { note: hookFailed('HK1', error, payload) };
+  }
   if (!reason && payload?.tool_name) {
-    session = await sessionVerdict(payload);
+    const found = await sessionVerdict(payload);
+    session = { block: found.block, note: [session.note, found.note].filter(Boolean).join('\n') || undefined };
     reason = session.block ?? null;
   }
   if (payload?.toolCall) {

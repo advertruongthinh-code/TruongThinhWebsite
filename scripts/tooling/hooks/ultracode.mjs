@@ -3,7 +3,8 @@
 // with his next message. The guard blocks when it cannot decide (pre-tool-guard.mjs, MESSAGES.hk11Error).
 import { message } from './rules.mjs';
 
-export const PHRASE = /dùng ultracode/iu;
+// "đừng dùng ultracode", "không dùng ultracode" say the opposite.
+export const PHRASE = /(?<!(?:đừng|không|chưa|chẳng)\s+)dùng ultracode/iu;
 export const MESSAGES = { missing: 'Blocked HK11 ultracode: the owner\'s latest message does not say "dùng ultracode"' };
 
 export const ultracodeVerdict = (owner) => (PHRASE.test(String(owner ?? '').normalize('NFC')) ? null

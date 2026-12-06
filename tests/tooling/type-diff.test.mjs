@@ -1,6 +1,8 @@
 // Type gate (scripts/ci/type-diff.mjs, ci-test-suites R14): tsc runs at the merge base and at HEAD with HEAD's configs;
 // only errors HEAD adds (by file, code and message, not line) block. A config the base lacks still runs there, an old error
 // in a renamed file is not new, and ignored files on disk are not part of HEAD.
+// Drops inherited GIT_* variables: inside a Git hook they point at the real repository (tests/tooling/git-fixture.mjs).
+import "./git-fixture.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

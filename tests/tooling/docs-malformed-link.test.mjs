@@ -1,3 +1,5 @@
+// Drops inherited GIT_* variables: inside a Git hook they point at the real repository (tests/tooling/git-fixture.mjs).
+import "./git-fixture.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";

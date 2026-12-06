@@ -6,14 +6,14 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sessionId, stateDir } from '../pre-tool-guard.mjs';
+import { projectRoot, sessionId, stateDir } from '../pre-tool-guard.mjs';
 import { promptReminder } from './skill-line.mjs';
 
 // A /<name> that is an installed skill: the project's or the user's skills folder, or a plugin skill (plugin:skill).
 export const installedSkill = (projectDir, home = homedir()) => (name) => name.includes(':')
   || [join(projectDir, '.claude', 'skills', name), join(home, '.claude', 'skills', name)].some((dir) => existsSync(join(dir, 'SKILL.md')));
 
-export function promptContext(payload, { projectDir = process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd(), home } = {}) {
+export function promptContext(payload, { projectDir = projectRoot(payload), home = /** @type {string | undefined} */ (undefined) } = {}) {
   const parts = [];
   const flag = join(stateDir(payload, projectDir), `${sessionId(payload)}.flag.json`);
   try {

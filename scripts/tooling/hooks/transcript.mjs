@@ -48,17 +48,27 @@ const HARNESS_TEXT = /^\s*(<[\w-]+>|This session is being continued)/;
 
 // A message the owner typed (design: TH-11; shapes read from transcripts 2026-12-06). The desktop app marks it
 // origin.kind "human"; notifications, peers (SendMessage) and synthetic turns carry another origin. A record without an
-// origin (CLI) counts only when nothing marks it as harness text.
-export function isOwnerMessage(record) {
+// origin (CLI) counts only in a transcript that marks no origin at all (`marked`), and only when nothing marks it as
+// harness text.
+export function isOwnerMessage(record, marked = false) {
   if (record?.type !== 'user' || record.isMeta || record.isSidechain || isToolResult(record)) return false;
   if (record.origin) return record.origin.kind === 'human';
-  if (record.promptSource === 'system' || (record.turnOrigin && record.turnOrigin !== 'human')) return false;
+  if (marked || record.promptSource === 'system' || (record.turnOrigin && record.turnOrigin !== 'human')) return false;
   return !HARNESS_TEXT.test(textOf(record));
 }
+// A slash command the owner typed: his latest message, though it grants nothing.
+const isTypedCommand = (record) => record?.type === 'user' && !record.isMeta && (!record.origin || record.origin.kind === 'human')
+  && (!record.turnOrigin || record.turnOrigin === 'human') && /^\s*<command-name>/.test(textOf(record));
+// Harness reminders the app adds inside the owner's own record are not his words.
+const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 
-// The text of the owner's latest message, or null when the records hold none.
+// The text of the owner's latest message ('' for a typed slash command), or null when the records hold none.
 export function latestOwnerMessage(records) {
-  for (let i = records.length - 1; i >= 0; i--) if (isOwnerMessage(records[i])) return textOf(records[i]);
+  const marked = records.some((r) => r?.origin);
+  for (let i = records.length - 1; i >= 0; i--) {
+    if (isOwnerMessage(records[i], marked)) return textOf(records[i]).replace(REMINDER, '');
+    if (isTypedCommand(records[i])) return '';
+  }
   return null;
 }
 

@@ -24,12 +24,12 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file t
 | `Blocked HK1 secret: secret files are never read by agents` | Tool đọc, sửa, tìm trỏ vào file bí mật | Không đọc |
 | `Blocked HK1 secret: an NTFS stream or 8.3 short name can hide a secret file name` | Đường dẫn có stream NTFS hoặc tên ngắn | Dùng đường dẫn dài |
 | `Blocked HK1 secret: a search over a home, credential or root folder can print secret files` | Grep, Glob ở thư mục home, thư mục đăng nhập, gốc ổ | Tìm trong thư mục project |
-| `Blocked HK1 token: the command prints the GitHub token` | `gh auth token`, `gh auth status -t` hoặc `--show-token` | `gh auth status` không cờ |
+| `Blocked HK1 token: the command prints the GitHub token or a stored credential` | `gh auth token`, `gh auth git-credential`, `gh auth status` có `-t` (kể cả trong cụm cờ) hoặc `--show-token`, `git credential fill`/`get`, chữ `oauth_token`, `printenv GH_TOKEN`/`GITHUB_TOKEN`, `$GH_TOKEN` | `gh auth status` không cờ |
 | `Blocked HK1 guard: the command or path is longer than the guard checks in time` | Lệnh và đường dẫn quá 65.536 ký tự | Ghi nội dung dài ra file, truyền đường dẫn |
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 
-Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`) và lệnh lồng trong `bash -c '...'` không che được.
+Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=value`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`, `--no-veri`) và lệnh lồng trong `bash -c '...'` không che được. Chữ trong ngoặc chỉ được đọc như lệnh khi đứng sau một trình chạy lệnh (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, `ssh`, `eval`, `sudo`, `env`, `xargs`, `wsl` và tương tự); thân heredoc là chữ, trừ khi trình chạy lệnh nhận nó; `push --dry-run`, `push -n` không phải push.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -39,6 +39,9 @@ Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c`, `--no-
 | `Blocked HK2 git: force-push rewrites pushed history` | `-f`, `--force`, `--force-with-lease`, refspec `+nhánh` | Merge `main` vào nhánh rồi push thường |
 | `Blocked HK2 git: push --mirror overwrites every remote branch` | `git push --mirror` | Push từng nhánh |
 | `Blocked HK2 git: git reset --hard discards work` | `reset --hard` ở mọi vị trí cờ | `git reset --soft`, `git restore` từng file đã kiểm |
+| `Blocked HK2 git: this git config key changes what push, hooks or aliases do` | Ghi `alias.*`, `include.path`, `includeIf.*.path`, `push.default` (bằng `git config` hoặc `git -c`) | Không đổi; cần thì hỏi owner |
+| `Blocked HK2 git: GIT_CONFIG_* variables set git config outside the command line` | `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_n`, `GIT_CONFIG_VALUE_n`, `GIT_CONFIG_PARAMETERS` trước lệnh, `export` hoặc `$env:` | Không dùng |
+| `Blocked HK2 git: writing under .git/hooks or to .git/config changes the Git hooks` | Write, Edit, chuyển hướng `>` hoặc lệnh ghi file (`cp`, `mv`, `Set-Content`...) vào `.git/hooks/` hoặc `.git/config` | Cài hook bằng `node scripts/tooling/setup.mjs`; đọc thì được |
 
 Vẫn cho qua (như trước đại tu): `git clean -fdx`, `git checkout -- .`, `git branch -D`, `git push --delete`.
 
@@ -50,7 +53,9 @@ Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 | --- | --- | --- |
 | `Blocked HK3 merge: only the owner and the Automerge workflow merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` PUT `pulls/<n>/merge`, GraphQL `mergePullRequest` | Để Automerge gộp khi CI xanh và không có `hold`; PR mang `hold` chờ owner |
 | `Blocked HK3 merge: auto-merge merges without the owner gate` | GraphQL `enablePullRequestAutoMerge`, `allow_auto_merge=true`, `gh repo edit --enable-auto-merge`, tool `set_auto_merge` khi bật | Không bật; tắt thì được |
-| `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push vào `main` (refspec `main`, `HEAD:main`, `refs/heads/main`, hoặc push không refspec khi đang ở `main`) | Push nhánh riêng, mở PR |
+| `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push` | Push nhánh riêng, mở PR |
+
+`gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, bỏ `?`, `#` khỏi đường dẫn; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
 
 ## HK4: subagent đúng vai, model, effort
 
@@ -59,6 +64,7 @@ Hook `PreToolUse` matcher `Agent`, logic ở `scripts/tooling/hooks/subagent.mjs
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
 | `Blocked HK4 subagent: description must start with [<role> K<1-3>]` | Thiếu khai vai và độ khó | Viết `[explorer K1] ...` |
+| `Blocked HK4 subagent: a persona declares its own role` | `subagent_type` là persona (ví dụ `code-reviewer`) mà khai vai khác | Khai đúng vai của persona đó |
 | `Blocked HK4 subagent: unknown role` | Vai không có trong `routes.json` hoặc mức ngoài K1-K3 | Chọn vai có sẵn; cần vai mới thì PR sửa `routes.json` |
 | `Blocked HK4 subagent: model and effort are required` | Lời gọi trần thiếu `model` hoặc `effort` | Truyền cả hai theo bảng |
 | `Blocked HK4 subagent: fable needs a link to the owner message asking for it` | `model: fable` không có link | Chỉ dùng khi owner yêu cầu, kèm link |
@@ -103,10 +109,11 @@ Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_
 | `Blocked HK7 pre-push: ponytail-review can cut more than 20 lines` | Verdict đọc được, cắt được trên 20 dòng (ngưỡng owner) | Sửa finding rồi push lại; không đồng ý thì hỏi owner, owner đồng ý thì ghi miễn (dưới) |
 | `Blocked HK7 pre-push: a pre-push step failed` | `qa:docs` hoặc ESLint dòng đổi đỏ | Sửa lỗi in kèm |
 | `Warning HK7 pre-push: a step could not run` | Nhánh cũ thiếu script, thiếu `node_modules`, thiếu `claude` hoặc skill `ponytail-review` | Push qua; làm theo lệnh in kèm (merge `main`, `pnpm install`, `setup.mjs`) |
-| `Warning HK7 pre-push: ponytail-review did not finish` | `claude` lỗi, hết quota, quá giờ, verdict không đọc được | Push qua; HK6 báo đầu phiên kế; CI kiểm dòng `Review:` |
+| `Blocked HK7 pre-push: ponytail-review did not finish` | `claude` lỗi, hết quota, quá giờ, verdict không đọc được (security review PR #1253: chặn như hook cũ) | Chạy lại push; hỏng kéo dài thì xin owner miễn mã diff |
+| `Blocked HK7 pre-push: only the owner writes the ponytail waiver` | Agent ghi `.tmp/hooks/ponytail-waiver` (Write, Edit, `>`, lệnh ghi file) | Hỏi owner; owner tự ghi dòng miễn |
 | `Warning HK7 pre-push: the owner waived ponytail-review for this diff` | Có dòng miễn khớp mã diff | Mô tả PR mang cùng dòng |
 
-Miễn theo mã diff: owner đồng ý trong chat thì agent ghi một dòng `Ponytail: owner bỏ qua - <link https tin owner> - <mã diff>` vào `.tmp/hooks/ponytail-waiver` của checkout chính. Mã diff là `git patch-id --stable` của diff đã review (lời chặn in sẵn); merge `main` sạch giữ mã, đổi code thì mã khác.
+Miễn theo mã diff: owner tự ghi một dòng `Ponytail: owner bỏ qua - <link https tin owner> - <mã diff>` vào `.tmp/hooks/ponytail-waiver` của checkout chính (guard chặn agent ghi file này). Mã diff là `git patch-id --stable` của diff đã review (lời chặn in sẵn); merge `main` sạch giữ mã, đổi code thì mã khác. Diff tính từ merge-base với `main` của remote (`git ls-remote`), không đọc được remote thì dùng `origin/main` cục bộ; file diff nằm trong `.tmp/hooks/` của worktree đang push; `claude -p` lồng có thêm `--strict-mcp-config`.
 
 ## HK8: hình thức trả lời, quên review
 
@@ -145,6 +152,9 @@ Hook `PreToolUse` matcher `Workflow`, logic ở `scripts/tooling/hooks/ultracode
 | --- | --- | --- |
 | `Blocked HK11 ultracode: the owner's latest message does not say "dùng ultracode"` | Gọi Workflow khi tin owner gần nhất không có cụm | Làm không dùng Workflow, hoặc xin owner gõ cụm đó |
 | `Blocked HK11 ultracode: the hook could not read the owner's latest message` | Không đọc được transcript | Như trên |
+| `Blocked HK11 transcript: session transcripts are written by Claude Code only` | Write, Edit, `>` hoặc lệnh ghi file vào `~/.claude/projects/**/*.jsonl` hay `transcript_path` của phiên | Không sửa transcript; đọc thì được |
+
+Nhắc `<system-reminder>` trong bản ghi của owner bị bỏ trước khi so; câu phủ định (`đừng`, `không`, `chưa`, `chẳng` trước cụm) không mở cổng; lệnh `/…` owner gõ là tin mới nhất và không mở cổng; transcript có bản ghi mang `origin` thì bản ghi không `origin` không tính là tin owner.
 
 Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương tác ghi tin owner.
 
@@ -154,7 +164,7 @@ Hook `PreToolUse` Write, Edit, MultiEdit vào `~/.claude/projects/<project>/memo
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK12 memory: memory is written in English` | Chữ Việt có dấu ngoài `"..."`, `` `...` ``, dòng `>` | Viết tiếng Anh; trích nguyên văn owner, chuỗi UI, tên riêng đặt trong ngoặc kép, backtick hoặc dòng `>` |
+| `Blocked HK12 memory: memory is written in English` | Chữ Việt có dấu ngoài `"..."`, `` `...` ``, dòng `>`, khối code rào | Viết tiếng Anh; trích nguyên văn owner, chuỗi UI, tên riêng đặt trong ngoặc kép, backtick hoặc dòng `>` |
 
 ## HK13: tạo hoặc sửa thân issue
 
@@ -188,10 +198,10 @@ Cùng hook, kiểm `gh pr create` và `gh pr edit`; cùng giới hạn như HK13
 
 | Hook | Lỗi thì |
 | --- | --- |
-| HK1-HK4, HK12 | Cho qua kèm nhắc `Reminder hook error: a session hook failed and let the call through`, ghi `.tmp/hooks/hook-errors.log`; HK6 báo đầu phiên kế (design câu 7). Payload không đọc được: cho qua |
+| HK1-HK4, HK12 | Cho qua kèm nhắc `Reminder hook error: a session hook failed and let the call through` (cả khi chính guard lỗi), ghi `.tmp/hooks/hook-errors.log`; HK6 báo đầu phiên kế (design câu 7). Payload không đọc được: cho qua |
 | HK5, HK10 | Như trên; CI không thấy việc tra |
 | HK6, HK8, HK9 nhắc | Bỏ qua |
-| HK7 | Cho qua kèm cảnh báo, ghi log; CI chạy lại `qa:docs`, ESLint |
+| HK7 | Thiếu bước (nhánh cũ, thiếu `node_modules`, `claude`, skill): cho qua kèm cảnh báo; review hỏng: chặn; đều ghi log; CI chạy lại `qa:docs`, ESLint |
 | HK9 chặn | Cho qua kèm cảnh báo |
 | HK11 | Chặn |
 | HK13, HK14 | Cho qua; `qa:docs` ở CI kiểm lại tiêu đề, thân PR |

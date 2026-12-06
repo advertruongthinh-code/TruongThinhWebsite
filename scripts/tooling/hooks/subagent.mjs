@@ -8,6 +8,7 @@ import { message } from './rules.mjs';
 
 export const MESSAGES = {
   role: 'Blocked HK4 subagent: description must start with [<role> K<1-3>]',
+  personaRole: 'Blocked HK4 subagent: a persona declares its own role',
   unknownRole: 'Blocked HK4 subagent: unknown role',
   missing: 'Blocked HK4 subagent: model and effort are required',
   fable: 'Blocked HK4 subagent: fable needs a link to the owner message asking for it',
@@ -21,6 +22,7 @@ const block = (key, detail) => message('HK4', `${MESSAGES[key]}${detail ? ` (${d
 export const WAIVER = /miễn routing/iu;
 const ROLE = /^\s*\[([\w-]+) K(\d+)\]/;
 
+/** @param {any} input @param {{ routes: any, owner?: string }} options */
 export function subagentVerdict(input, { routes, owner = '' }) {
   const type = String(input?.subagent_type ?? 'general-purpose');
   if (type === 'fork') return null;
@@ -32,6 +34,7 @@ export function subagentVerdict(input, { routes, owner = '' }) {
   const route = role?.[`K${declared[2]}`];
   if (!route) return block('unknownRole', `${declared[1]} K${declared[2]}`);
   const persona = Object.values(routes.roles).some((r) => r.persona === type);
+  if (persona && role.persona !== type) return block('personaRole', ` is not `);
   const { model, effort } = input;
   if (!model && !effort && persona) return null;
   if (!model || !effort) return block('missing');
