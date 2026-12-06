@@ -97,9 +97,12 @@ export function heredocAt(text, i) {
 
 // Commands that run the text handed to them: a quoted word after one of these is read as a command line of its own.
 const RUNNERS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'pwsh', 'powershell', 'cmd', 'ssh', 'eval', 'sudo', 'doas', 'su', 'env',
-  'xargs', 'wsl', 'nohup', 'exec', 'command', 'nice', 'timeout', 'time', 'watch', 'start', 'runas', 'iex', 'invoke-expression']);
+  'xargs', 'wsl', 'nohup', 'exec', 'command', 'nice', 'timeout', 'time', 'watch', 'start', 'runas', 'iex', 'invoke-expression', 'source']);
 const baseName = (word) => String(word).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, '');
 const isRunner = (word) => RUNNERS.has(baseName(word));
+// A runner anywhere in the command line: a heredoc body is then read as commands, wherever the pipe or the sourcing sits
+// (cat <<EOF | bash, ( cat <<EOF ... ) | sh, source /dev/stdin <<EOF, . /dev/stdin <<EOF).
+const hasRunner = (command) => command.split(/[\s|;&(){}]+/).some(isRunner) || /(^|[\n;&|({][ \t]*)\.[ \t]/.test(command);
 
 // The shell commands of a command line, each as its words: quotes kept together and removed, a line continuation (\ or
 // ` before a line end) joined, a command ending at a line end, ;, &, |, ( or ). A heredoc body is text, not commands,
@@ -148,7 +151,7 @@ function commandSegments(command) {
       const body = ch === '<' && !skip ? heredocAt(command, i) : null;
       endWord();
       // A runner before << or later on the opening line (cat <<EOF | bash) takes the body as commands.
-      if (body && !words.some(isRunner) && !command.slice(i, body.start).split(/[\s|;&()]+/).some(isRunner)) skip = body;
+      if (body && !hasRunner(command)) skip = body;
     } else {
       add(ch);
     }
@@ -197,8 +200,8 @@ export const MESSAGES = {
   commitNoVerify: 'Blocked HK2 git: commit -n skips the Git hooks',
   hooksPath: 'Blocked HK2 git: changing core.hooksPath turns the Git hooks off',
   configKey: 'Blocked HK2 git: this git config key changes what push, hooks or aliases do',
-  configEnv: 'Blocked HK2 git: GIT_CONFIG_* variables set git config outside the command line',
-  gitDir: 'Blocked HK2 git: writing under .git/hooks or to .git/config changes the Git hooks',
+  configEnv: 'Blocked HK2 git: GIT_CONFIG_*, HOME or XDG_CONFIG_HOME swap the config git reads',
+  gitDir: 'Blocked HK2 git: writing a git config file or under .git/hooks changes the Git hooks',
   force: 'Blocked HK2 git: force-push rewrites pushed history',
   mirror: 'Blocked HK2 git: push --mirror overwrites every remote branch',
   resetHard: 'Blocked HK2 git: git reset --hard discards work',
@@ -239,7 +242,7 @@ function gitParts(args, at) {
 }
 const HOOKS_PATH = 'core.hookspath';
 // Config keys that move hooks, change what a push sends, or hide a command behind another name.
-const HIDING_KEY = /^(alias\..+|include\.path|includeif\..+\.path|push\.default)$/;
+const HIDING_KEY = /^(alias\..+|include\.path|includeif\..+\.path|push\.default|extensions\.worktreeconfig)$/;
 const PUSH_KEY = /^remote\..+\.push$/;
 const configRule = (key) => (key === HOOKS_PATH ? 'hooksPath' : HIDING_KEY.test(key) ? 'configKey' : PUSH_KEY.test(key) ? 'pushMain' : null);
 const CONFIG_READ = new Set(['--get', '--get-all', '--get-regexp', '--get-urlmatch', '--get-color', '--get-colorbool', 'get', '--list', '-l', 'list']);
@@ -294,7 +297,7 @@ function gitHit(args, at, branch) {
       const dest = r.split(':').pop();
       return dest === 'HEAD' || dest === '@' ? current() : dest;
     };
-    if (every || refspecs.some((r) => r === ':' || r.includes('*') || target(r).split('/').pop() === 'main')) return 'pushMain';
+    if (every || refspecs.some((r) => r === ':' || r.includes('*') || /^((refs\/)?heads\/)?main$/.test(target(r)))) return 'pushMain';
     if (!refspecs.length && !rest.includes('--tags') && current() === 'main') return 'pushMain';
   }
   return null;
@@ -314,7 +317,7 @@ function ghHit(args, at) {
   const { area, action, rest, words } = ghParts(args, at);
   if (area === 'auth' && (action === 'token' || action === 'git-credential')) return 'token';
   if (area === 'auth' && action === 'status' && rest.some((w) => /^-[a-z]*t[a-z]*$/i.test(w) || abbreviates(w, '--show-token', 7))) return 'token';
-  if (area === 'pr' && action === 'merge' && !rest.some((w) => w === '--help' || w === '-h')) return 'merge';
+  if (area === 'pr' && action === 'merge') return 'merge';
   if (area === 'repo' && action === 'edit' && rest.includes('--enable-auto-merge')) return 'autoMerge';
   if (area === 'alias' && action === 'set' && rest.some((w) => /\b(merge|api)\b/.test(w))) return 'merge';
   if (area === 'api') {
@@ -324,22 +327,27 @@ function ghHit(args, at) {
     if (words[0] === 'graphql' && words.some((w) => w === '--input' || /^[^=]*=@|^@/.test(w))) return 'merge';
     if (words.some((w, i) => /^allow_auto_merge=(true|1)$/i.test(w) || (w === 'allow_auto_merge' && /^(true|1)$/i.test(words[i + 1] ?? '')))) return 'autoMerge';
     const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).find(Boolean) ?? '';
-    const writes = method.toUpperCase() === 'PUT' || words.some((w) => ['-f', '-F', '--field', '--raw-field', '--input'].includes(w));
+    // An explicit method decides; without one, fields mean a write.
+    const writes = method ? method.toUpperCase() === 'PUT' : words.some((w) => ['-f', '-F', '--field', '--raw-field', '--input'].includes(w));
     if (writes && words.some((w) => /(^|\/)pulls\/[^/\s]+\/merge$/.test(w.split(/[?#]/)[0]))) return 'merge';
   }
   return null;
 }
 
 // Words that set git config through the environment (GIT_CONFIG_COUNT, _KEY_n, _VALUE_n, GIT_CONFIG_PARAMETERS).
-const CONFIG_ENV = /GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)\b/i;
+const CONFIG_ENV = /\bGIT_CONFIG\w*/i;
+// HOME or XDG_CONFIG_HOME set for a command or exported (HOME=x git ..., export HOME=x, $env:HOME = x) moves ~/.gitconfig.
+const HOME_SET = /^(HOME|XDG_CONFIG_HOME)=/i;
+const HOME_ENV = /^\$env:(HOME|XDG_CONFIG_HOME)(=.*)?$/i;
 const TOKEN_WORD = /oauth_token|\$\{?(env:)?(GH_TOKEN|GITHUB_TOKEN)\b/i;
 // Commands that write files, for the paths only the owner, Git or Claude Code write.
 const WRITERS = new Set(['cp', 'mv', 'rm', 'ln', 'tee', 'install', 'rsync', 'chmod', 'dd', 'truncate', 'copy-item', 'move-item', 'remove-item',
   'set-content', 'add-content', 'out-file', 'new-item', 'del', 'copy', 'move', 'ren', 'rename-item', 'cpi', 'mi', 'ri', 'sc', 'ac']);
+const COPIERS = new Set(['cp', 'mv', 'ln', 'install', 'rsync', 'copy-item', 'move-item', 'cpi', 'mi', 'copy', 'move', 'ren', 'rename-item']);
 const slashed = (text) => String(text).split('\\').join('/');
 /** @type {Array<[RegExp, string]>} */
 export const PROTECTED = [
-  [/(^|\/)\.git\/(hooks\/|config$)/i, 'gitDir'],
+  [/(^|\/)\.git\/(hooks\/|config(\.worktree)?$)|(^|\/)\.gitconfig$|(^|\/)\.config\/git\/config$/i, 'gitDir'],
   [/(^|\/)\.claude\/projects\/.+\.jsonl$/i, 'transcript'],
   [/(^|\/)\.tmp\/hooks\/ponytail-waiver$/i, 'waiver'],
 ];
@@ -348,7 +356,9 @@ function protectedWrite(command) {
   const redirects = [...slashed(command).matchAll(/>{1,2}[ \t]*["']?([^\s"';&|]+)/g)].map((m) => m[1]);
   // sed writes only in place (-i, --in-place).
   const writes = (words) => WRITERS.has(baseName(words[0] ?? '')) || (baseName(words[0] ?? '') === 'sed' && words.some((w) => /^(-[A-Za-z]*i|--in-place)/.test(w)));
-  const written = [...redirects, ...commandSegments(command).filter(writes).flat().map(slashed)];
+  // cp, mv and the like write only their destination, the last word that is no option.
+  const targets = (words) => (COPIERS.has(baseName(words[0])) ? words.slice(1).filter((w) => !w.startsWith('-')).slice(-1) : words);
+  const written = [...redirects, ...commandSegments(command).filter(writes).flatMap(targets)].map((p) => plainPath(slashed(p)));
   return PROTECTED.find(([re]) => written.some((p) => re.test(p)))?.[1] ?? null;
 }
 
@@ -377,7 +387,7 @@ function* commandArgs(command, depth = 0) {
 function commandRuleHit(command, branch) {
   for (const args of commandArgs(command)) {
     if (args.some((w) => w.length >= 6 && '--no-verify'.startsWith(w))) return 'noVerify';
-    if (args.some((w) => CONFIG_ENV.test(w))) return 'configEnv';
+    if (args.some((w, i) => CONFIG_ENV.test(w) || HOME_SET.test(w) || (HOME_ENV.test(w) && (w.includes('=') || (args[i + 1] ?? '').startsWith('='))))) return 'configEnv';
     if (args.some((w) => TOKEN_WORD.test(w)) || (baseName(args[0] ?? '') === 'printenv' && args.some((w) => /^(GH|GITHUB)_TOKEN$/.test(w)))) return 'token';
     const git = args.findIndex(isGit);
     const gh = args.findIndex(isGh);
@@ -413,9 +423,11 @@ export const workRoot = (payload) => gitTop(payload?.cwd) || projectRoot(payload
 
 // The current branch of a folder (-C relative to the shell's working folder `cwd`), read only for a push that names no
 // refspec or names HEAD.
-const currentBranch = (root, cwd) => (dir) => {
+const currentBranch = (payload) => (dir) => {
   try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir ? resolve(cwd || root, dir) : root, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // The repository is looked up only when a push needs its branch.
+    const root = workRoot(payload);
+    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir ? resolve(payload?.cwd || root, dir) : root, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch { return ''; }
 };
 
@@ -443,13 +455,13 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
     return block('long', `Over ${MAX_INSPECTED} characters: put long content in a file (Write tool) and pass its path`);
   }
   if (WRITE_TOOLS.test(tool)) {
-    const file = slashed(input.file_path ?? input.notebook_path ?? input.Path ?? '');
+    const file = plainPath(slashed(input.file_path ?? input.notebook_path ?? input.Path ?? ''));
     const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(payload.transcript_path) ? 'transcript' : null);
     if (hit) return block(hit);
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const rule = command ? commandRuleHit(command, branch ?? currentBranch(workRoot(payload), payload?.cwd)) : null;
+  const rule = command ? commandRuleHit(command, branch ?? currentBranch(payload)) : null;
   if (rule) return block(rule);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return block(hit[1]);
@@ -636,18 +648,15 @@ export async function sessionVerdict(payload) {
   return {};
 }
 
-// Not a top-level await: the modules of ./hooks/ import this file, so it must finish loading before main() imports them.
-async function main() {
-  let raw = '';
-  for await (const chunk of process.stdin) raw += chunk;
-  let payload = null;
-  try { payload = JSON.parse(raw || 'null'); } catch { /* unreadable payload: allow */ }
+// The answer for one payload: { stdout, stderr, exitCode } in the caller's format. `check` is the rule set (tests replace
+// it to make it fail).
+export async function decide(payload, { check = verdict } = {}) {
   /** @type {{ block?: string | null, note?: string }} */
   let session = {};
   let reason = null;
   // A guard that fails lets the call through with a reminder (docs/operations/hooks.md, Khi hook lỗi).
   try {
-    reason = verdict(payload) ?? await bodyVerdict(payload);
+    reason = check(payload) ?? await bodyVerdict(payload);
   } catch (error) {
     session = { note: hookFailed('HK1', error, payload) };
   }
@@ -657,17 +666,29 @@ async function main() {
     reason = session.block ?? null;
   }
   if (payload?.toolCall) {
-    process.stdout.write(JSON.stringify(reason ? { decision: 'deny', reason } : { decision: 'allow' }));
-  } else if (reason) {
-    process.stderr.write(reason);
-    process.exitCode = 2;
-  } else if (payload?.tool_name) {
-    // Never let the session record break a tool call: any failure here only drops the reminder.
-    let note = null;
-    try { note = recordSession(payload); } catch { /* the reminder is dropped */ }
-    const context = [session.note, note].filter(Boolean).join('\n');
-    // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
-    if (context) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: context } }));
+    const answer = reason ? { decision: 'deny', reason } : { decision: 'allow', ...(session.note && { reason: session.note }) };
+    return { stdout: JSON.stringify(answer), stderr: '', exitCode: 0 };
   }
+  if (reason) return { stdout: '', stderr: reason, exitCode: 2 };
+  if (!payload?.tool_name) return { stdout: '', stderr: '', exitCode: 0 };
+  // Never let the session record break a tool call: any failure here only drops the reminder.
+  let note = null;
+  try { note = recordSession(payload); } catch { /* the reminder is dropped */ }
+  const context = [session.note, note].filter(Boolean).join('\n');
+  // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
+  const stdout = context ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: context } }) : '';
+  return { stdout, stderr: '', exitCode: 0 };
+}
+
+// Not a top-level await: the modules of ./hooks/ import this file, so it must finish loading before main() imports them.
+async function main() {
+  let raw = '';
+  for await (const chunk of process.stdin) raw += chunk;
+  let payload = null;
+  try { payload = JSON.parse(raw || 'null'); } catch { /* unreadable payload: allow */ }
+  const { stdout, stderr, exitCode } = await decide(payload);
+  if (stdout) process.stdout.write(stdout);
+  if (stderr) process.stderr.write(stderr);
+  process.exitCode = exitCode;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

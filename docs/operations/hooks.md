@@ -29,7 +29,7 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file t
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 
-Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=value`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`, `--no-veri`) và lệnh lồng trong `bash -c '...'` không che được. Chữ trong ngoặc chỉ được đọc như lệnh khi đứng sau một trình chạy lệnh (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, `ssh`, `eval`, `iex`, `Invoke-Expression`, `sudo`, `env`, `xargs`, `wsl` và tương tự); thân heredoc là chữ, trừ khi trình chạy lệnh nhận nó (kể cả qua `| bash` trên dòng mở); `node -e`, `python -c` chưa được đọc; `push --dry-run`, `push -n` không phải push.
+Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=value`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`, `--no-veri`) và lệnh lồng trong `bash -c '...'` không che được. Chữ trong ngoặc chỉ được đọc như lệnh khi đứng sau một trình chạy lệnh (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, `ssh`, `eval`, `iex`, `Invoke-Expression`, `sudo`, `env`, `xargs`, `wsl` và tương tự); thân heredoc là chữ, trừ khi lệnh có một trình chạy lệnh ở bất kỳ đâu (`| bash`, `( ... ) | sh`, `source`, `.`); `push --dry-run`, `push -n` không phải push.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -40,8 +40,8 @@ Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=valu
 | `Blocked HK2 git: push --mirror overwrites every remote branch` | `git push --mirror` | Push từng nhánh |
 | `Blocked HK2 git: git reset --hard discards work` | `reset --hard` ở mọi vị trí cờ | `git reset --soft`, `git restore` từng file đã kiểm |
 | `Blocked HK2 git: this git config key changes what push, hooks or aliases do` | Ghi `alias.*`, `include.path`, `includeIf.*.path`, `push.default` (bằng `git config` hoặc `git -c`) | Không đổi; cần thì hỏi owner |
-| `Blocked HK2 git: GIT_CONFIG_* variables set git config outside the command line` | `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_n`, `GIT_CONFIG_VALUE_n`, `GIT_CONFIG_PARAMETERS` trước lệnh, `export` hoặc `$env:` | Không dùng |
-| `Blocked HK2 git: writing under .git/hooks or to .git/config changes the Git hooks` | Write, Edit, chuyển hướng `>` hoặc lệnh ghi file (`cp`, `mv`, `Set-Content`...) vào `.git/hooks/` hoặc `.git/config` | Cài hook bằng `node scripts/tooling/setup.mjs`; đọc thì được |
+| `Blocked HK2 git: GIT_CONFIG_*, HOME or XDG_CONFIG_HOME swap the config git reads` | Mọi biến `GIT_CONFIG*` (gồm `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_CONFIG_NOSYSTEM`), `HOME=`, `XDG_CONFIG_HOME=` trước lệnh, `export` hoặc `$env:` | Không dùng |
+| `Blocked HK2 git: writing a git config file or under .git/hooks changes the Git hooks` | Write, Edit, chuyển hướng `>` hoặc lệnh ghi file (`cp`, `mv` tính đích; `sed -i`, `Set-Content`...) vào `.git/hooks/`, `.git/config`, `.git/config.worktree`, `~/.gitconfig`, `~/.config/git/config`, ở mọi cách viết đường dẫn (`.git/./hooks`, `//`, dấu chấm cuối); `git config extensions.worktreeConfig` | Cài hook bằng `node scripts/tooling/setup.mjs`; đọc thì được |
 
 Vẫn cho qua (như trước đại tu): `git clean -fdx`, `git checkout -- .`, `git branch -D`, `git push --delete`.
 
@@ -55,7 +55,7 @@ Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 | `Blocked HK3 merge: auto-merge merges without the owner gate` | GraphQL `enablePullRequestAutoMerge`, `allow_auto_merge=true`, `gh repo edit --enable-auto-merge`, tool `set_auto_merge` khi bật | Không bật; tắt thì được |
 | `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push` | Push nhánh riêng, mở PR |
 
-`gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, bỏ `?`, `#` khỏi đường dẫn; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
+`gh pr merge` bị chặn với mọi cờ, kể cả `--help`. `gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, `-X GET` tường minh là đọc, bỏ `?`, `#` khỏi đường dẫn; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
 
 ## HK4: subagent đúng vai, model, effort
 
@@ -109,7 +109,7 @@ Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_
 | `Blocked HK7 pre-push: ponytail-review can cut more than 20 lines` | Verdict đọc được, cắt được trên 20 dòng (ngưỡng owner) | Sửa finding rồi push lại; không đồng ý thì hỏi owner, owner đồng ý thì ghi miễn (dưới) |
 | `Blocked HK7 pre-push: a pre-push step failed` | `qa:docs` hoặc ESLint dòng đổi đỏ | Sửa lỗi in kèm |
 | `Warning HK7 pre-push: a step could not run` | Nhánh cũ thiếu script, thiếu `node_modules`, thiếu `claude` hoặc skill `ponytail-review` | Push qua; làm theo lệnh in kèm (merge `main`, `pnpm install`, `setup.mjs`) |
-| `Blocked HK7 pre-push: ponytail-review did not finish` | `claude` lỗi, hết quota, quá giờ, verdict không đọc được (security review PR #1253: chặn như hook cũ) | Chạy lại push; hỏng kéo dài thì xin owner miễn mã diff |
+| `Warning HK7 pre-push: ponytail-review did not finish` | `claude` lỗi, hết quota, lỗi đăng nhập, mạng, quá giờ, verdict không đọc được | Push qua (`plan_notes` mục 7); chạy `/ponytail-review` trước khi xin review; HK6 báo đầu phiên kế |
 | `Blocked HK7 pre-push: only the owner writes the ponytail waiver` | Agent ghi `.tmp/hooks/ponytail-waiver` (Write, Edit, `>`, lệnh ghi file) | Hỏi owner; owner tự ghi dòng miễn |
 | `Warning HK7 pre-push: the owner waived ponytail-review for this diff` | Có dòng miễn khớp mã diff | Mô tả PR mang cùng dòng |
 
@@ -201,10 +201,25 @@ Cùng hook, kiểm `gh pr create` và `gh pr edit`; cùng giới hạn như HK13
 | HK1-HK4, HK12 | Cho qua kèm nhắc `Reminder hook error: a session hook failed and let the call through` (cả khi chính guard lỗi), ghi `.tmp/hooks/hook-errors.log`; HK6 báo đầu phiên kế (design câu 7). Payload không đọc được: cho qua |
 | HK5, HK10 | Như trên; CI không thấy việc tra |
 | HK6, HK8, HK9 nhắc | Bỏ qua |
-| HK7 | Thiếu bước (nhánh cũ, thiếu `node_modules`, `claude`, skill): cho qua kèm cảnh báo; review hỏng: chặn; đều ghi log; CI chạy lại `qa:docs`, ESLint |
+| HK7 | Thiếu bước (nhánh cũ, thiếu `node_modules`, `claude`, skill) và review hỏng: cho qua kèm cảnh báo, ghi log; cắt được trên 20 dòng vẫn chặn; CI chạy lại `qa:docs`, ESLint |
 | HK9 chặn | Cho qua kèm cảnh báo |
 | HK11 | Chặn |
 | HK13, HK14 | Cho qua; `qa:docs` ở CI kiểm lại tiêu đề, thân PR |
+
+## Giới hạn đã biết
+
+Guard là lưới chống nhầm, không phải hàng rào chống cố ý; luật phía server của `main` là lớp chính (điều phối, vòng review 2 của PR #1253). Những chỗ sau hook không bắt, mỗi chỗ một dòng:
+
+- Code trong `node -e`, `python -c`, `perl -e` không được đọc như lệnh shell.
+- `rg`, `test` hay lệnh khác chỉ nhắc tên biến token (`GH_TOKEN`) không bị chặn; chỉ `printenv`, `$GH_TOKEN`, `oauth_token` bị chặn.
+- Chữ chuyển hướng nằm trong ngoặc (`"> .git/hooks/x"`) được coi là chữ, không phải ghi file.
+- `git credential-store get` và trình giúp credential khác ngoài `git credential`, `gh auth git-credential` không bị chặn.
+- `gh alias import` không bị đọc.
+- Đường dẫn merge REST có dấu `/` ở cuối (`pulls/1/merge/`) không bị nhận.
+- `cloud-setup.sh` lấy clone đầu tiên theo tên dưới `/home/user` khi không tìm thấy repo của thư mục làm việc.
+- `scripts/tooling/hooks/pre-push.mjs` của worktree đang push sửa được, nên nhánh có thể tự đổi hook của nó; CI chạy lại `qa:docs`, ESLint.
+- HK11 chỉ nhận phủ định `đừng`, `không`, `chưa`, `chẳng` ngay trước "dùng ultracode"; cách nói phủ định khác vẫn mở cổng.
+- Ký tự thoát của shell (`don\'t`, dấu huyền PowerShell) có thể làm lệch cách tách từ (security L1); để card sau.
 
 ## Bẫy đã vấp ở PrintWork
 
