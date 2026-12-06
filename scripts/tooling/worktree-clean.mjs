@@ -29,7 +29,7 @@ const oneLine = (error) => String(error?.stderr || error?.message || error).trim
 // `git worktree list --porcelain` as { path, head, branch, locked, detached, prunable }; the first entry is the main checkout.
 export function parseWorktrees(text) {
   return text.split(/\r?\n\r?\n/).filter((block) => block.trim()).map((block) => {
-    const entry = { path: '', head: '', branch: '', locked: false, detached: false, prunable: false, bare: false };
+    const entry = { path: '', head: '', branch: '', locked: false, detached: false, prunable: false };
     for (const line of block.split(/\r?\n/)) {
       const [name, ...rest] = line.split(' ');
       const value = rest.join(' ');
@@ -39,7 +39,6 @@ export function parseWorktrees(text) {
       else if (name === 'locked') entry.locked = true;
       else if (name === 'detached') entry.detached = true;
       else if (name === 'prunable') entry.prunable = true;
-      else if (name === 'bare') entry.bare = true;
     }
     return entry;
   });
@@ -90,7 +89,6 @@ export function cleanWorktrees({ cwd = process.cwd(), dryRun = false, gh = realG
       if (!dryRun && Date.now() - started > BUDGET_MS) throw new Error('time budget used up');
       const result = { path: resolve(wt.path), branch: wt.branch, action: 'kept', reason: '', notes: [] };
       const keep = (reason) => { result.reason = reason; results.push(result); };
-      if (wt.bare || key(wt.path) === key(root)) continue;
       if (sessions.some((dir) => inside(dir, wt.path))) { keep('current session'); continue; }
       if (inside(wt.path, join(root, '.tmp'))) { keep('under .tmp'); continue; }
       if (wt.locked) { keep('locked'); continue; }
