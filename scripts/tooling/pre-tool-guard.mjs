@@ -5,14 +5,17 @@
 // Claude Code (tool_name/tool_input: exit 2 with the reason on stderr) or Antigravity (toolCall.args: JSON decision).
 import { pathToFileURL } from 'node:url';
 
-// Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check.
-export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db))$/i;
-const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin)(?=$|[\s"';,|&)<>])/i;
+// Secret file names; scripts/docs/agents-rules.mjs reuses this for the tracked-file check. Login files count only under
+// their own parent folder (.claude/.credentials.json, .codex/auth.json, gh/hosts.yml), so src/worker/auth.mjs or a
+// hosts.yml elsewhere stay readable; mcp-oauth* and the tool backup folder are secret with every path inside them
+// (design 13, plan_notes 12 R1-feas-10: in place before the backup of the tool cleanup).
+export const SECRET_FILE = /(^|[\\/])(\.env(?!\.example$)[^\\/]*|\.dev\.vars[^\\/]*|id_(rsa|ed25519|ecdsa)[^\\/]*|cf-token-admin|[^\\/]+\.(keytab|pem|key|p12|pfx|sqlite3?|db)|\.claude[\\/]\.credentials\.json|\.codex[\\/]auth\.json|gh[\\/]hosts\.yml)$|(^|[\\/])(mcp-oauth|TruongThinh-Website-backup-)[^\\/]*([\\/]|$)/i;
+const SECRET_WORD = /(^|[\s"'=:\\/(])(\.env(?!\.example\b)(\.[\w-]+)*|\.dev\.vars(\.[\w-]+)*|[\w.-]*\.(keytab|pem|p12|pfx)|id_(rsa|ed25519|ecdsa)\w*|cf-token-admin|\.claude[\\/]\.credentials\.json|\.codex[\\/]auth\.json|gh[\\/]hosts\.yml)(?=$|[\s"';,|&)<>])|(^|[\s"'=:\\/(])(mcp-oauth|TruongThinh-Website-backup-)[\w.-]*(?=$|[\s"';,|&)<>\\/])/i;
 const COMMAND_RULES = [
   [/\bgit\s+push\b[^\n]*\s(--force(-with-lease)?|-f)(\s|=|$)/, 'force-push rewrites pushed history'],
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards work'],
   [/\s--no-verify\b/, '--no-verify skips the Git hooks'],
-  [SECRET_WORD, 'the command names a secret file (.env, .dev.vars, keytab, private key, bootstrap token)'],
+  [SECRET_WORD, 'the command names a secret file (.env, .dev.vars, keytab, private key, bootstrap token, login file, tool backup)'],
 ];
 
 export function verdict(payload) {

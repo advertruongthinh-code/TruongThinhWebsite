@@ -18,6 +18,21 @@ playwright-report/
 graphify-out/
 .impeccable/config.local.json
 .claude/settings.local.json
+# Agent stack installed by scripts/tooling/setup.mjs (copies of pinned skill sources; .tooling/ holds the rest).
+.claude/skills/
+.claude/agents/
+.claude/commands/
+.claude/resources/
+.claude/docs/
+.agents/skills/
+.agents/agents/
+.agents/docs/
+.agents/resources/
+.agents/plugins/
+.agents/mcp_config.json
+.mcp.json
+# Code map written by egm-bootstrap; never committed.
+**/EGM.md
 CLAUDE.local.md
 
 # Secret local, chưa dùng nhưng CMS phase sẽ cần.

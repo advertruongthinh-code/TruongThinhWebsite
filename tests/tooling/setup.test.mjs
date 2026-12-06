@@ -115,6 +115,8 @@ function fixture({ extraUrls = {} } = {}) {
   state(shas);
   const user = join(dir, "user");
   mkdirSync(user);
+  // Isolate every user-scope location an installer could reach: the home, Claude config and Git global config.
+  write(join(dir, "gitconfig"), "");
   const claude = join(dir, "fake-claude.mjs");
   // Lists the project skill directories the way `claude -p "/context"` reports them in system/init.
   write(claude, `import { readdirSync, existsSync } from "node:fs";
@@ -127,6 +129,7 @@ console.log(JSON.stringify({ type: "result", subtype: "success", num_turns: 0 })
     cwd: root,
     encoding: "utf8",
     env: { ...process.env, SETUP_ROOT: root, SETUP_OFFLINE: "1", SETUP_CLAUDE: claude, CLAUDE_CONFIG_DIR: user, HOME: user, USERPROFILE: user,
+      GIT_CONFIG_GLOBAL: join(dir, "gitconfig"), npm_config_prefix: join(dir, "npm-prefix"),
       CLAUDE_CODE_EFFORT_LEVEL: "", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "" },
   });
   return { dir, root, user, shas, urls, run, state, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
@@ -308,7 +311,7 @@ test("--check reports, without failing, untracked files in the managed folders a
     const result = spawnSync(process.execPath, [SETUP, "--check"], {
       cwd: f.root, encoding: "utf8",
       env: { ...process.env, SETUP_ROOT: f.root, SETUP_OFFLINE: "1", SETUP_CLAUDE: join(f.dir, "fake-claude.mjs"), CLAUDE_CONFIG_DIR: f.user,
-        HOME: f.user, USERPROFILE: f.user, CLAUDE_CODE_EFFORT_LEVEL: "high", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "" },
+        HOME: f.user, USERPROFILE: f.user, GIT_CONFIG_GLOBAL: join(f.dir, "gitconfig"), npm_config_prefix: join(f.dir, "npm-prefix"), CLAUDE_CODE_EFFORT_LEVEL: "high", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "" },
     });
     ok(result);
     assert.match(result.stdout, /stray-skill/);

@@ -1,0 +1,7 @@
+# Copied into every new worktree by Claude Code: the agent stack setup.mjs installs, which Git ignores.
+.claude/skills/
+.claude/agents/
+.claude/commands/
+.claude/resources/
+.claude/docs/
+.mcp.json

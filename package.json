@@ -32,8 +32,8 @@
     "qa:worker": "node --test tests/worker/*.test.mjs",
     "cms:seed": "node scripts/cms/seed.mjs",
     "qa:cross-browser": "playwright test tests/site/cross-browser.smoke.spec.cjs",
-    "tooling:bootstrap": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/bootstrap.ps1",
-    "tooling:doctor": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/doctor.ps1"
+    "setup": "node scripts/tooling/setup.mjs",
+    "setup:check": "node scripts/tooling/setup.mjs --check"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

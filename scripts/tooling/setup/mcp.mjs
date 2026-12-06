@@ -1,0 +1,196 @@
+// MCP servers and the pinned runtimes behind them (design 5.3): Graphify, Serena (read only) and chrome-devtools
+// (--headless) as stdio servers, the Cloudflare API as a remote server when tooling-versions.json enables it. Every
+// runtime lives under .tooling/ with absolute paths in .mcp.json; Python packages install side by side in
+// .tooling/venv-<name>-<version>, so a running session keeps the version it started with.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const posix = (path) => path.replace(/\\/g, '/');
+const WIN = process.platform === 'win32';
+export const toolingDir = (root) => join(root, '.tooling');
+// Releases at least 7 days old (tooling-versions.json policy).
+export const cutoff = (now = Date.now()) => new Date(now - 7 * 86400e3).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+function uvEnv(root) {
+  const t = toolingDir(root);
+  return {
+    UV_CACHE_DIR: posix(join(t, 'uv-cache')),
+    UV_TOOL_DIR: posix(join(t, 'uv-tools')),
+    UV_PYTHON_INSTALL_DIR: posix(join(t, 'uv-python')),
+    UV_EXCLUDE_NEWER: cutoff(),
+  };
+}
+
+const venvBin = (venv, name) => join(venv, WIN ? 'Scripts' : 'bin', WIN ? `${name}.exe` : name);
+export const uvDir = (root, tools) => join(toolingDir(root), `uv-${tools.uv}`);
+export const uvxPath = (root, tools) => venvBin(uvDir(root, tools), 'uvx');
+export const graphifyVenv = (root, tools) => join(toolingDir(root), `venv-graphify-${tools.graphifyy}`);
+export const nodeToolsDir = (root) => join(toolingDir(root), 'node');
+
+// .mcp.json for the project. host: 'claude' (PC) or 'cloud' (plugin .mcp.json: no Graphify, Chromium of the VM).
+export function mcpConfig(root, versions, { host = 'claude' } = {}) {
+  const { tools = {}, mcp = {} } = versions;
+  const on = (name) => mcp[name]?.enabled !== false;
+  const servers = {};
+  if (host === 'claude' && on('graphify')) {
+    servers.graphify = { command: posix(process.execPath), args: [posix(join(root, 'scripts', 'tooling', 'setup', 'graphify-mcp.mjs'))] };
+  }
+  if (on('serena') && tools['serena-agent']) {
+    servers.serena = {
+      command: host === 'cloud' ? 'uvx' : posix(uvxPath(root, tools)),
+      args: ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', 'start-mcp-server', '--transport', 'stdio',
+        '--context', 'claude-code', '--project-from-cwd', '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
+      env: { ...uvEnv(root), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
+    };
+  }
+  if (on('chrome-devtools')) {
+    const args = [posix(chromeDevtoolsEntry(root)), '--headless', '--isolated', '--no-usage-statistics', '--no-performance-crux', '--redact-network-headers'];
+    // Cloud VMs have no Chrome; the Playwright Chromium there is untested (T23).
+    if (host === 'cloud' && existsSync('/opt/pw-browsers/chromium')) args.push('--executablePath', '/opt/pw-browsers/chromium', '--chromeArg=--no-sandbox');
+    servers['chrome-devtools'] = { command: posix(process.execPath), args, env: { CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: '1' } };
+  }
+  if (host === 'claude' && on('cloudflare') && mcp.cloudflare?.url) servers.cloudflare = { type: 'http', url: mcp.cloudflare.url };
+  return { mcpServers: servers };
+}
+
+function chromeDevtoolsEntry(root) {
+  const pkg = join(nodeToolsDir(root), 'node_modules', 'chrome-devtools-mcp');
+  try {
+    const { bin } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
+    return join(pkg, typeof bin === 'string' ? bin : Object.values(bin)[0]);
+  } catch {
+    return join(pkg, 'build', 'src', 'bin', 'chrome-devtools-mcp.js');
+  }
+}
+
+// ---- runtimes --------------------------------------------------------------------------------------------------------
+
+const run = (command, args, options = {}) => {
+  const result = spawnSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
+  if (result.error || result.status !== 0) {
+    throw new Error(`${command} ${args.join(' ')}: ${result.error?.message ?? String(result.stderr || result.stdout).trim().split('\n').slice(-3).join(' ')}`);
+  }
+  return result.stdout;
+};
+const npmCli = () => {
+  const bundled = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  return existsSync(bundled) ? [process.execPath, [bundled]] : ['npm', []];
+};
+const hasCommand = (name) => spawnSync(WIN ? 'where' : 'which', [name], { stdio: 'ignore' }).status === 0;
+
+// Each step logs and continues; returns the failed step names. host: 'claude' (PC) or 'cloud'.
+export function installTools(root, versions, { host = 'claude', skipBrowsers = false, log = console.log } = {}) {
+  const { tools } = versions;
+  const failed = [];
+  const step = (name, body) => {
+    try {
+      body();
+      log(`OK   ${name}`);
+    } catch (error) {
+      failed.push(name);
+      log(`FAIL ${name}: ${error.message}`);
+    }
+  };
+  const env = { ...process.env, ...uvEnv(root) };
+  let uvx = 'uvx';
+  let uv = 'uv';
+  if (host === 'claude') {
+    // uv itself: a private venv per version, from the system Python (pip only bootstraps uv; uv applies the age cutoff).
+    step(`uv ${tools.uv}`, () => {
+      const dir = uvDir(root, tools);
+      if (!existsSync(venvBin(dir, 'uv'))) {
+        run(WIN ? 'python' : 'python3', ['-m', 'venv', dir]);
+        run(venvBin(dir, 'python'), ['-m', 'pip', 'install', '--disable-pip-version-check', '-q', `uv==${tools.uv}`]);
+      }
+    });
+    uv = venvBin(uvDir(root, tools), 'uv');
+    uvx = uvxPath(root, tools);
+    step(`graphifyy ${tools.graphifyy}`, () => {
+      const venv = graphifyVenv(root, tools);
+      if (!existsSync(venvBin(venv, 'graphify'))) {
+        run(uv, ['venv', '-q', '--python', tools.python, venv], { env });
+        run(uv, ['pip', 'install', '-q', '--python', venvBin(venv, 'python'), `graphifyy[all]==${tools.graphifyy}`], { env });
+      }
+      // The query stamp patch edits the installed package, so every install applies it (patch-graphify-query.ps1).
+      if (WIN) run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', 'patch-graphify-query.ps1'), '-Python', venvBin(venv, 'python')]);
+      writeJson(join(toolingDir(root), 'current.json'), { graphifyPython: venvBin(venv, 'python'), graphifyExe: venvBin(venv, 'graphify') });
+    });
+  }
+  step(`serena-agent ${tools['serena-agent']}`, () => {
+    run(uvx, ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', '--version'], { env });
+  });
+  step(`npm ${Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`).join(' ')}`, () => {
+    const [command, prefix] = npmCli();
+    mkdirSync(nodeToolsDir(root), { recursive: true });
+    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', `--before=${cutoff()}`,
+      ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
+  });
+  if (host === 'claude') {
+    step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN }));
+    if (!skipBrowsers) {
+      step('Playwright browsers in .tooling/browsers', () => run(process.execPath, [join(root, 'node_modules', 'playwright', 'cli.js'), 'install', 'chromium', 'firefox', 'webkit'],
+        { cwd: root, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(toolingDir(root), 'browsers') } }));
+    }
+    // Git hooks of today (Graphify refresh, ponytail review); PR-4 replaces the ponytail one with the node pre-push hook.
+    if (WIN && hasCommand('pwsh')) {
+      for (const script of ['graphify-git-hooks.ps1', 'ponytail-git-hooks.ps1']) {
+        step(`${script} install`, () => run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', script), '-Action', 'install'], { cwd: root }));
+      }
+    }
+  }
+  return failed;
+}
+
+export function writeJson(file, value) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+// ---- start check -----------------------------------------------------------------------------------------------------
+
+// Start one stdio server and wait for its answer to `initialize`. Resolves { ok, detail }.
+export function probeMcp(server, { timeoutMs = 120000, cwd } = {}) {
+  return new Promise((resolve) => {
+    let child;
+    let out = '';
+    let done = false;
+    const finish = (ok, detail) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { child?.kill(); } catch { /* already gone */ }
+      resolve({ ok, detail });
+    };
+    const timer = setTimeout(() => finish(false, `no answer to initialize within ${timeoutMs} ms`), timeoutMs);
+    try {
+      child = spawn(server.command, server.args ?? [], { cwd, env: { ...process.env, ...(server.env ?? {}) }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    } catch (error) {
+      finish(false, error.message);
+      return;
+    }
+    child.on('error', (error) => finish(false, error.message));
+    child.on('exit', (code) => finish(false, `exited with ${code} before answering initialize`));
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      for (const line of out.split('\n').slice(0, -1)) {
+        try {
+          const message = JSON.parse(line);
+          if (message.id === 1 && message.result) finish(true, message.result.serverInfo?.name ?? 'answered');
+        } catch { /* not a JSON-RPC line */ }
+      }
+      out = out.slice(out.lastIndexOf('\n') + 1);
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'setup-check', version: '1' } } }) + '\n');
+  });
+}
+
+export const gitRoot = (cwd) => {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return cwd;
+  }
+};
