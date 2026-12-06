@@ -7,8 +7,9 @@
 # install logic lives in scripts/tooling/setup.mjs --cloud, so a change there needs no new paste.
 #
 # Steps: (1) runtime for Serena and chrome-devtools (uv, Python); (2) user-level hooks for every event of
-# .claude/settings.json running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>"; when the file is missing the hook passes
-# and prints hook JSON (systemMessage, plus additionalContext except on Stop events) so the session sees it; (3) global
+# .claude/settings.json running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>" (the working directory's repository when
+# that variable is empty, as on a Projects cloud thread); when the file is missing the hook passes and prints hook JSON
+# (systemMessage, plus additionalContext except on Stop events) so the session sees it; (3) global
 # core.hooksPath with a pre-push hook running the repository's scripts/tooling/hooks/pre-push.mjs, which passes
 # when missing; (4) node <clone>/scripts/tooling/setup.mjs --cloud for each clone under /home/user. Without a
 # clone the first command of the cloud thread runs setup.mjs --cloud.
@@ -82,7 +83,9 @@ const hook = (file, event, timeout) => {
   if (!/Stop$/.test(event)) out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
   const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;
-  return { type: "command", command: `f="$CLAUDE_PROJECT_DIR/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
+  // A Projects cloud thread runs user hooks with CLAUDE_PROJECT_DIR empty: fall back to the repository of the working directory.
+  const dir = `d="\${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"`;
+  return { type: "command", command: `${dir}; f="$d/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
 };
 for (const [event, matcher, file, timeout] of table) {
   s.hooks[event].push({ ...(matcher && { matcher }), hooks: [hook(file, event, timeout)] });
