@@ -266,22 +266,17 @@ test("every command-running tool passes through the guard", async () => {
     const run = spawnSync(process.execPath, [script], { input: JSON.stringify({ tool_name: "Glob", tool_input }), encoding: "utf8" });
     assert.equal(run.status, 2, JSON.stringify(tool_input));
   }
-  // The cloud setup writes the same hooks into ~/.claude/settings.json; the matchers stay identical.
-  const cloud = [...readFileSync("scripts/tooling/cloud-setup.sh", "utf8").matchAll(/PreToolUse\.push\(\{ matcher: "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(cloud, guards.map((g) => g.matcher));
-  for (const tool of ["MultiEdit", "Agent", "mcp__graphify__query_graph", "mcp__serena__find_symbol"]) {
+  // The cloud setup writes the same hooks into ~/.claude/settings.json (tests/tooling/cloud-setup.test.mjs).
+  for (const tool of ["MultiEdit", "Agent", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "mcp__ccd_pr__set_auto_merge",
+    "mcp__plugin_probe-mcp_serena__find_symbol", "mcp__plugin_graphify_graphify__query_graph"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
   }
   assert.ok(verdict({ tool_name: "PowerShell", tool_input: { command: "Get-Content .env" } }));
   assert.ok(verdict({ tool_name: "mcp__terminal__run_in_terminal", tool_input: { command: "git push --force" } }));
 });
 
-test("reads the Codex command array", () => {
-  assert.ok(verdict({ tool_name: "exec_command", tool_input: { cmd: ["bash", "-lc", "cat .env"] } }));
-  assert.ok(verdict({ tool_name: "exec_command", tool_input: { cmd: "git reset --hard" } }));
-  assert.ok(verdict({ tool_name: "exec_command", tool_input: { command: "", cmd: ["cat", ".env"] } }), "an empty command field does not hide cmd");
+test("reads a comma-separated PowerShell path list", () => {
   assert.ok(verdict({ tool_name: "PowerShell", tool_input: { command: "Get-Content -Path .env,notes.txt" } }), "a comma-separated path list");
-  assert.equal(verdict({ tool_name: "exec_command", tool_input: { cmd: ["ls", "-a"] } }), null);
 });
 
 test("answers each host in its own format", () => {
@@ -376,25 +371,13 @@ test("session markers: the hook answers with a reminder in JSON and never blocks
   assert.equal(again.stdout, "");
 });
 
-// TOOLING.md: Claude Code and Antigravity call the same guard script. The repository no longer wires Codex (.codex/ removed,
-// plan P3); the --codex mode stays until the hook rework removes it: it blocks on exit 2 and gets no reminder JSON.
-test("every agent host calls the same guard", async (t) => {
-  const { readFileSync, mkdtempSync, mkdirSync, rmSync, existsSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  const { tmpdir } = await import("node:os");
+// TOOLING.md: Claude Code and Antigravity call the same guard script (Codex is no longer wired, plan P3).
+test("every agent host calls the same guard", async () => {
+  const { readFileSync } = await import("node:fs");
   // Every hook `command` string of a config file that runs the guard.
   const walk = (v) => (Array.isArray(v) ? v.flatMap(walk) : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => (k === "command" ? [x] : walk(x))) : []);
   const commands = (file) => walk(JSON.parse(readFileSync(file, "utf8"))).filter((c) => /pre-tool-guard\.mjs/.test(c));
   for (const file of [".claude/settings.json", ".agents/hooks.json"]) assert.ok(commands(file).length, file);
-  const root = mkdtempSync(join(tmpdir(), "tt-codex-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const d of ["graphify-out", ".serena"]) mkdirSync(join(root, d));
-  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs", "--codex"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
-  assert.equal(run({ tool_name: "Bash", tool_input: { command: ["cat", ".env"].join(" ") } }).status, 2);
-  const edit = run({ session_id: "c1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "a.js") } });
-  assert.equal(edit.status, 0);
-  assert.equal(edit.stdout, "");
-  assert.equal(existsSync(join(root, ".tmp")), false, "Codex keeps no session record");
 });
 
 // TOOLING.md "Ownership", the Antigravity probe: the hook starts in `.agents/` and fails open.
