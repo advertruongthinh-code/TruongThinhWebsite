@@ -69,7 +69,9 @@ test("quoted prose is no command unless a shell runner takes it, and a heredoc b
   passes(["gh pr comment 1 --body \"gh pr merge 3 --auto\"", "gh pr create --title t --body \"git push origin main\"", "echo \"git push --force origin x\"",
     "node -e \"git push --force\"", "cat <<'EOF' > note.md\ngit push --force origin x\ngit reset --hard\nEOF", "git push --dry-run origin main",
     "git push -n origin main"]);
-  blocks("HK2", ["cat <<'EOF' > note.md\nx\nEOF\ngit push --force origin x", "eval \"git push --force origin x\"", "wsl git push --force origin x"]);
+  blocks("HK2", ["cat <<'EOF' > note.md\nx\nEOF\ngit push --force origin x", "eval \"git push --force origin x\"", "wsl git push --force origin x",
+    // A heredoc piped into a shell, and PowerShell's eval (pre-commit review of the fix).
+    "cat <<'EOF' | bash\ngit push --force origin x\nEOF", "iex 'git push --force origin x'", "Invoke-Expression 'git push --force origin x'"]);
 });
 
 test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
@@ -153,6 +155,7 @@ test("HK4 blocks a subagent call off its route and passes one on it", () => {
     assert.match(v, /^Blocked HK4/, why);
     assert.match(v, anchor("HK4"), why);
   }
+  assert.match(hk4({ subagent_type: "code-reviewer", description: "[explorer K1] review", prompt: "x" }) ?? "", /code-reviewer is not explorer/);
   /** @type {Array<[object, string]>} */
   const passed = [
     [call({ description: "[explorer K1] find x", model: "haiku", effort: "high" }), "same model, higher effort"],
@@ -266,6 +269,7 @@ test("HK12 blocks memory written in Vietnamese outside quotes and code blocks an
     [write("Owner muốn đo trên máy yếu."), "Vietnamese prose"],
     [{ tool_name: "Edit", tool_input: { file_path: file.replaceAll("/", "\\"), old_string: "x", new_string: "thêm dòng" } }, "Edit, Windows path"],
     [{ tool_name: "MultiEdit", tool_input: { file_path: file, edits: [{ old_string: "a", new_string: "ok" }, { old_string: "b", new_string: "sửa" }] } }, "MultiEdit"],
+    [write("Log:\n```\nnever closed\nOwner muốn đo trên máy yếu."), "an unclosed fence exempts nothing"],
   ];
   for (const [payload, why] of blocked) {
     const v = memoryVerdict(payload) ?? "";
