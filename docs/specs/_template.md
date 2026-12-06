@@ -15,7 +15,7 @@ evidence có ngày: Git log và mô tả PR giữ. status: live | planned | dorm
 
 ## Mục đích
 
-<Tối đa 5 dòng: capability làm gì cho ai, ranh giới với capability khác.>
+<Capability làm gì cho ai, ranh giới với capability khác.>
 
 ## Hành vi
 

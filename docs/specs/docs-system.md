@@ -1,7 +1,7 @@
 ---
 title: Hệ thống tài liệu gọn, spec sống theo code
 status: live
-updated: 2026-11-15
+updated: 2026-12-06
 source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/agents-rules.mjs
@@ -105,7 +105,7 @@ Mỗi spec theo `docs/specs/_template.md` mới:
 
 1. Frontmatter: `title`, `status` (`live`, `planned`, `dormant`),
    `source` (glob file spec sở hữu), `tests` (file test), `updated`.
-2. `## Mục đích`: tối đa 5 dòng.
+2. `## Mục đích`: capability làm gì cho ai, ranh giới với capability khác.
 3. `## Hành vi`: requirement đánh số `R1..Rn`, mỗi requirement có ít nhất một
    scenario Gherkin; câu không chắc ghi `[CẦN LÀM RÕ: ...]`.
 4. `## Giao diện và dữ liệu`: bảng DOM hook, attribute, data file, hàm public.
@@ -144,7 +144,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | ownership | File Git quản lý trong `src/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
 | card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue repo ops>` hoặc `Card: chờ tạo` ([theo dõi việc](../operations/issue-tracking.md#rule)) |
-| budget | `index.md` quá 80 dòng (spec không giới hạn dòng, owner 2026-12-06); file agent nạp theo trigger quá ngân sách byte (R9) |
+| budget | File agent nạp theo trigger quá ngân sách byte (R9); tài liệu không giới hạn số dòng (owner 2026-12-06) |
 | links | Link Markdown nội bộ hoặc anchor gãy |
 
 ```gherkin
@@ -180,7 +180,7 @@ thay đổi mới nằm trong mô tả PR.
 ### R9. Trạng thái, index và rule agent
 
 - Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website trong repo ops, không trong repo site.
-- `docs/index.md` tối đa 80 dòng: bảng "việc cần làm" -> file.
+- `docs/index.md`: bảng "việc cần làm" -> file.
 - `AGENTS.md` và `docs/operations/agent-rule-*.md` cập nhật path mới; living-docs
   gate trỏ tới `pnpm qa:docs` thay vì checklist chữ.
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
