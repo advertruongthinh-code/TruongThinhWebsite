@@ -1,6 +1,9 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 import { dirname, join, normalize } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
+import { headingSections, taskItems } from './issue-pr-rules.mjs';
+
+export * from './issue-pr-rules.mjs';
 
 const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
 const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
@@ -323,12 +326,8 @@ export function tierLineErrors(floor, body, level = 0) {
 // "Plan đã duyệt: <link to the owner's message>". `markdown` is the issue body; `what` names the issue in the error.
 export function planErrors(markdown, what = 'card') {
   const lines = (markdown ?? '').split(/\r?\n/);
-  const head = lines.findIndex((l) => /^#{1,3} Plan\s*$/.test(l));
-  // The Plan section ends at the next heading; steps under `## Ghi chú` or inside a code fence do not count.
-  const end = head < 0 ? head : lines.findIndex((l, i) => i > head && /^#{1,6} /.test(l));
-  const section = head < 0 ? [] : lines.slice(head + 1, end < 0 ? undefined : end);
-  let fenced = false;
-  const todos = section.filter((l) => { if (/^\s*(```|~~~)/.test(l)) fenced = !fenced; return !fenced && /^\s*[-*] \[[ xX]\] /.test(l); });
+  const plan = headingSections(markdown).find((s) => /^Plan$/.test(s.title));
+  const todos = plan ? taskItems(plan.lines) : [];
   const approved = lines.find((l) => l.startsWith('Plan đã duyệt:'));
   const errors = [];
   if (!todos.length) errors.push(`card plan: the ${what} has no heading "Plan" followed by task-list steps (issue-tracking.md "Sổ việc trên card")`);

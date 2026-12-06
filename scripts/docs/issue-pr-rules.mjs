@@ -1,0 +1,70 @@
+// Body checks for issues and PRs (AGENTS.md "Theo dõi việc", ops#67). Pure functions with no imports: qa:docs, the HK13/HK14
+// hooks and the tick tool all read the same rules from here (agents-rules.mjs re-exports them).
+
+// Heading sections of a Markdown text, outside code fences: [{ title, lines }] where lines run to the next heading.
+export function headingSections(markdown) {
+  const out = [];
+  let fenced = false;
+  for (const line of (markdown ?? '').split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const heading = !fenced && line.match(/^#{1,6} (.*?)\s*$/);
+    if (heading) out.push({ title: heading[1], lines: [] });
+    else out.at(-1)?.lines.push(line);
+  }
+  return out;
+}
+export const TASK_ITEM = /^\s*[-*] \[[ xX]\] (.*)$/;
+export const taskItems = (lines) => {
+  let fenced = false;
+  return lines.filter((l) => { if (/^\s*(```|~~~)/.test(l)) fenced = !fenced; return !fenced && TASK_ITEM.test(l); });
+};
+
+// Issue and PR writing (AGENTS.md "Theo dõi việc", ops#67, modelled on PrintWork). The five progress steps every card
+// from tier 2 carries, in this order; the last box is ticked only with the owner's own words (card-tick.mjs).
+export const PROGRESS_STEPS = ['Đã rõ yêu cầu', 'Đã làm xong', 'Đã kiểm và review', 'Đã lên main', 'Owner nghiệm thu'];
+const HEAVY_SECTIONS = ['Tệp sẽ sửa', 'Rủi ro', 'Cách hoàn tác', 'Cách kiểm'];
+
+export function progressErrors(markdown) {
+  const section = headingSections(markdown).find((s) => s.title === 'Tiến độ');
+  if (!section) return ['issue body: no heading "Tiến độ" with the five progress steps (issue-tracking.md "Mẫu issue")'];
+  const items = taskItems(section.lines).map((l) => l.match(TASK_ITEM)[1].trim());
+  if (items.length === PROGRESS_STEPS.length && PROGRESS_STEPS.every((step, i) => items[i].startsWith(step))) return [];
+  return [`issue body: "Tiến độ" must hold exactly these boxes in this order: ${PROGRESS_STEPS.join(', ')}`];
+}
+
+// `labels` is the label list of a card being created, or null for an edit, where only an existing "Tiến độ" is kept valid.
+// Tier 2-3 cards and Plan issues carry Tiến độ and Plan; tier 2-3 tasks also name files, risk, rollback and verification.
+export function issueBodyErrors(body, { labels }) {
+  if (labels === null) return /^#{1,3} Tiến độ\s*$/m.test(body ?? '') ? progressErrors(body) : [];
+  const types = labels.filter((l) => l.startsWith('type:'));
+  if (types.length !== 1) return [`issue labels: exactly one label type:plan|task|bug|qa|adr is required, found ${types.length}`];
+  const tier = Math.max(0, ...labels.filter((l) => /^tier:\d$/.test(l)).map((l) => Number(l.slice(5))));
+  if (tier < 2 && types[0] !== 'type:plan') return [];
+  const errors = [...progressErrors(body)];
+  if (!headingSections(body).some((s) => s.title === 'Plan' && taskItems(s.lines).length)) errors.push('issue body: no heading "Plan" followed by task-list steps');
+  if (types[0] === 'type:task' && tier >= 2) {
+    const have = new Set(headingSections(body).map((s) => s.title));
+    const missing = HEAVY_SECTIONS.filter((h) => !have.has(h));
+    if (missing.length) errors.push(`issue body: a tier ${tier} task needs the headings: ${missing.join(', ')}`);
+  }
+  return errors;
+}
+
+// PR title `type(scope): description` (Conventional Commits, modelled on PrintWork) and the body sections that tell the
+// reviewer what changed, what is still open and what was checked.
+export const PR_TITLE = /^(feat|fix|docs|chore|test|refactor|ci|perf)(\([a-z0-9-]+\))?!?: \S/;
+export const prTitleErrors = (title) => (PR_TITLE.test(title ?? '') ? []
+  : [`pr title: "${String(title ?? '').slice(0, 60)}" is not type(scope): description with type one of feat, fix, docs, chore, test, refactor, ci, perf`]);
+
+const PR_SECTIONS = ['Đã làm', 'Còn mở cần kiểm', 'Kiểm'];
+export function prBodyErrors(body) {
+  const sections = headingSections(body);
+  return PR_SECTIONS.flatMap((name) => {
+    const section = sections.find((s) => s.title === name);
+    // An HTML comment (template hint) is not content.
+    const text = (section?.lines ?? []).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+    if (!section) return [`pr body: no heading "${name}" (pull_request_template.md)`];
+    return text ? [] : [`pr body: the section "${name}" is empty; write "Không có" if there is nothing to say`];
+  });
+}
+

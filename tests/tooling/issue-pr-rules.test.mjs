@@ -1,6 +1,7 @@
 // Issue and PR writing rules (AGENTS.md "Theo dõi việc", ops#67): the body checks shared by qa:docs and the
 // HK13/HK14 hooks, the hook itself, and the checklist tick tool.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +9,6 @@ import { test } from "node:test";
 import { PROGRESS_STEPS, issueBodyErrors, prBodyErrors, prTitleErrors } from "../../scripts/docs/agents-rules.mjs";
 import { issuePrVerdict } from "../../scripts/tooling/issue-pr-guard.mjs";
 import { tickBody } from "../../scripts/tooling/card-tick.mjs";
-import { verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 
 const progress = "## Tiến độ\n" + PROGRESS_STEPS.map((s) => `- [ ] ${s}`).join("\n");
 const heavy = "## Tệp sẽ sửa\nx\n## Rủi ro\nx\n## Cách hoàn tác\nx\n## Cách kiểm\nx";
@@ -78,8 +78,11 @@ test("HK13 blocks a thin issue body and passes a complete one", () => {
 });
 
 test("HK13 wants the body file written in a separate command and no inline body", () => {
-  assert.match(run("gh issue create --title x --label type:task --body-file good.md --body hi"), /body-file/);
-  assert.match(run("gh issue create --title x --label type:task --body hi"), /body-file/);
+  assert.match(run("gh issue create --title x --label type:task --label tier:2 --body hi"), /body-file/);
+  assert.match(run("gh issue create --title x --label type:plan --body hi"), /body-file/);
+  assert.equal(run("gh issue create --title x --label type:task --label tier:0 --body hi"), null, "a small card may carry an inline body");
+  assert.match(run("gh issue create --title x --label tier:0 --body hi"), /type:/);
+  assert.match(run("gh issue edit 5 --body hi"), /body-file/);
   assert.match(run("Set-Content good.md 'x'; gh issue create --title x --label type:task --body-file good.md"), /separate command/);
   assert.match(run("cat > good.md <<'EOF'\nx\nEOF\ngh issue create --title x --label type:task --body-file good.md"), /separate command/);
 });
@@ -109,10 +112,20 @@ test("only a gh command at a command position is read", () => {
   assert.match(run("cd x; gh pr create --title y --body-file pr.md"), /type\(scope\)/);
 });
 
-test("the pre-tool guard calls the issue and PR rules", () => {
-  const payload = { tool_name: "Bash", cwd: join(dir, "w"), tool_input: { command: "gh pr create --title x --body-file pr.md" } };
-  assert.match(verdict(payload), /type\(scope\)/);
-  assert.equal(verdict({ ...payload, tool_input: { command: "gh pr create --title \"fix(ci): x\" --body-file pr.md" } }), null);
+test("the pre-tool guard script runs HK13 and HK14 and still works without the module", async (t) => {
+  const { copyFileSync, rmSync } = await import("node:fs");
+  const guard = (script, command) => spawnSync(process.execPath, [script], { input: JSON.stringify({ tool_name: "Bash", cwd: join(dir, "w"), tool_input: { command } }), encoding: "utf8" });
+  const script = "scripts/tooling/pre-tool-guard.mjs";
+  const bad = guard(script, "gh pr create --title x --body-file pr.md");
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /type\(scope\)/);
+  assert.equal(guard(script, "gh pr create --title \"fix(ci): x\" --body-file pr.md").status, 0);
+  // cloud-setup.sh copies the guard alone: the issue and PR check is skipped, nothing breaks.
+  const alone = join(dir, "alone");
+  mkdirSync(alone);
+  t.after(() => rmSync(alone, { recursive: true, force: true }));
+  copyFileSync(script, join(alone, "pre-tool-guard.mjs"));
+  assert.equal(guard(join(alone, "pre-tool-guard.mjs"), "gh pr create --title x --body-file pr.md").status, 0);
 });
 
 test("tickBody ticks one box and refuses ambiguous or missing ones", () => {
