@@ -69,6 +69,43 @@ test("NTFS stream suffixes and 8.3 short names do not get around the secret name
   for (const file of ["C:\\repo\\src\\site\\a.js", "/home/u/repo/docs/a.md", "src/site/a.js"]) assert.equal(read(file), null, file);
 });
 
+// A short name with no extension (ENV~1 is .env, GIT-CR~1 is .git-credentials) reaches a secret as well; Git revisions
+// keep their ~N.
+test("extensionless 8.3 short names in commands are blocked, Git revisions are not", () => {
+  for (const c of ["cat ENV~1", "type GIT-CR~1", "cat NETRC~1", "cat PYPIRC~1", "type CF-TOK~1", "Get-Content \"ENV~1\"", "cat ./ENV~1",
+    "type C:\\Users\\x\\ENV~1"]) {
+    assert.ok(bash(c), c);
+  }
+  for (const c of ["git reset --soft HEAD~1", "git log main~1..main", "git show HEAD~1:src/a.js", "git show abc~1:docs/x", "git log origin/main~1..HEAD",
+    "git diff HEAD~2 HEAD", "git rebase HEAD~3"]) {
+    assert.equal(bash(c), null, c);
+  }
+});
+
+// A trailing separator still opens the same file on Windows.
+test("a secret path with a trailing separator is still blocked", () => {
+  for (const file of ["C:\\Users\\x\\.claude\\.credentials.json\\", "/home/u/.netrc/", "C:/Users/x/.codex/auth.json/"]) {
+    assert.ok(verdict({ tool_name: "Read", tool_input: { file_path: file } }), file);
+  }
+  for (const c of ["type C:\\Users\\x\\.claude\\.credentials.json\\", "cat ~/.netrc/"]) assert.ok(bash(c), c);
+});
+
+// The hook has 10 s (.claude/settings.json); a timed-out hook lets the command run. Every rule must decide in linear
+// time, and a command past the length cap is refused outright.
+test("a crafted long command is decided within a second: checked below the length cap, blocked above it", () => {
+  for (const unit of ["=", ":", "(", "/", "a=", "=a", "git push ", "~", ".", "\\a"]) {
+    for (const length of [60000, 200000]) {
+      const command = unit.repeat(Math.ceil(length / unit.length)).slice(0, length);
+      const start = performance.now();
+      const result = bash(command);
+      const ms = performance.now() - start;
+      assert.ok(ms < 1000, `${JSON.stringify(unit)} x ${length}: ${Math.round(ms)} ms`);
+      if (length > 65536) assert.match(result ?? "", /longer than/, `${JSON.stringify(unit)} x ${length}`);
+    }
+  }
+  assert.match(verdict({ tool_name: "Read", tool_input: { file_path: "a/".repeat(40000) } }) ?? "", /longer than/);
+});
+
 // Home-folder files that hold registry or account tokens.
 test("blocks .netrc, .pypirc and ~/.claude.json", () => {
   for (const c of ["cat ~/.netrc", "type %USERPROFILE%\\_netrc", "cat ~/.pypirc", "cat ~/.claude.json", "Get-Content $HOME\\.claude.json.backup"]) assert.ok(bash(c), c);

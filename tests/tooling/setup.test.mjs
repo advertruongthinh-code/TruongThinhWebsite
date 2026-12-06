@@ -527,8 +527,16 @@ test("backup copies the listed paths with hashes, leaves secret and login files 
     for (const name of secrets) write(join(home, "tool", name), "secret\n");
     // Files whose name says nothing but whose text carries a token.
     const tokenText = { "app/settings.json": '{ "env": { "ANTHROPIC_API_KEY": "abc" } }\n', "app/config.toml": 'bearer_token = "abc"\n',
-      "app/notes.md": `gh ${"ghp_"}${"a".repeat(36)}\n`, "app/key.txt": `${"-----BEGIN"} ${"OPENSSH"} PRIVATE KEY-----\nx\n`, "app/openai.txt": `sk-${"b".repeat(40)}\n` };
+      "app/notes.md": `gh ${"ghp_"}${"a".repeat(36)}\n`, "app/key.txt": `${"-----BEGIN"} ${"OPENSSH"} PRIVATE KEY-----\nx\n`, "app/openai.txt": `sk-${"b".repeat(40)}\n`,
+      // Built from parts so this file itself carries no token shape.
+      "app/google.json": `{ "client${"_"}secret": "x" }\n`, "app/aws.txt": `${"AK"}IA${"ABCDEFGHIJKLMNOP"}\n`, "app/slack.txt": `${"xo"}xb-${"1".repeat(12)}\n`,
+      "app/jwt.txt": `${"ey"}J${"h".repeat(20)}.${"ey"}J${"p".repeat(20)}.sig\n`, "app/db.json": `{ "pass${"word"}": "x" }\n`,
+      "app/remote.txt": `https://${"me"}:${"pw"}@example.com/repo.git\n`, "app/docker.json": `{ "auths": { "r": { "au${"th"}": "x" } } }\n`,
+      // Past the first 64 KB, and UTF-16 as Windows PowerShell writes it.
+      "app/late.txt": `${"x".repeat(900 * 1024)}\n${"ghp_"}${"c".repeat(36)}\n` };
     for (const [name, text] of Object.entries(tokenText)) write(join(home, "tool", name), text);
+    writeFileSync(join(home, "tool/app/utf16.txt"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`api${"_"}key = abc\r\n`, "utf16le")]));
+    tokenText["app/utf16.txt"] = "";
     secrets.push(...Object.keys(tokenText));
     write(join(home, "tool/app/readme.md"), "plain notes\n");
     const list = join(dir, "paths.txt");
@@ -633,6 +641,66 @@ test("restore trusts no planted manifest: copies come from the backup folder, so
   }
 });
 
+test("the token scan reads 1 MB in linear time", async () => {
+  const { tokenLike } = await import("../../scripts/tooling/setup/backup.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "setup-scan-"));
+  try {
+    for (const unit of ["token", "eyJ", "://a:", "\"password\" ", "bearer"]) {
+      const file = join(dir, "f.txt");
+      writeFileSync(file, unit.repeat(Math.ceil((1024 * 1024) / unit.length)));
+      const start = performance.now();
+      tokenLike(file);
+      assert.ok(performance.now() - start < 1000, unit);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a backup whose manifest cannot be written removes its folder", () => {
+  const f = backupFixture();
+  try {
+    // A folder where the readable manifest copy goes makes that write fail after every file is copied.
+    mkdirSync(join(f.repo, ".tmp/backup/t1.manifest.json"), { recursive: true });
+    failed(f.backup("create", "--paths", f.list, "--id", "t1"));
+    assert.equal(existsSync(f.dest), false);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("restore writes nothing through a link that now leads outside the backed-up paths", () => {
+  const f = backupFixture();
+  try {
+    ok(f.backup("create", "--paths", f.list, "--id", "t1"));
+    rmSync(join(f.home, "tool/skills"), { recursive: true });
+    mkdirSync(join(f.dir, "outside"));
+    symlinkSync(join(f.dir, "outside"), join(f.home, "tool/skills"), "junction");
+    failed(f.backup("restore", "t1"), /restore/i);
+    assert.deepEqual(readdirSync(join(f.dir, "outside")), []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("install writes nothing through a link inside the install target", async () => {
+  const { installTarget } = await import("../../scripts/tooling/setup/skills.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "setup-targetlink-"));
+  try {
+    const src = join(dir, "source");
+    write(join(src, "skills/i-have-adhd/SKILL.md"), "---\nname: i-have-adhd\ndescription: d\n---\nbody\n");
+    mkdirSync(join(dir, "elsewhere"));
+    mkdirSync(join(dir, "project/.claude"), { recursive: true });
+    symlinkSync(join(dir, "elsewhere"), join(dir, "project/.claude/skills"), "junction");
+    const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
+      stage: join(dir, "stage") };
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link|outside/i);
+    assert.deepEqual(readdirSync(join(dir, "elsewhere")), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // A directory the backup cannot read stops it partway; POSIX permissions make one (Windows ignores chmod, root reads all).
 test("a backup that stops partway leaves no folder behind, so the same id works next time", { skip: (process.platform === "win32" || process.getuid?.() === 0) && "needs POSIX permissions" }, async () => {
   const { chmodSync } = await import("node:fs");
@@ -695,10 +763,15 @@ test("the strip step fails closed on frontmatter spellings it cannot read, and s
     "tagged key": "---\nname: a\n!!str hooks:\n  Stop: []\n---\nbody\n",
     "complex key hooks": "---\nname: a\n? hooks\n: {Stop: []}\n---\nbody\n",
     "complex key permissionMode": "---\nname: a\n? permissionMode\n: bypassPermissions\n---\nbody\n",
+    // YAML reads a mapping indented as a whole the same as an unindented one.
+    "indented mapping": "---\n  name: x\n  permissionMode: bypassPermissions\n---\nbody\n",
   };
+  // Claude Code reads a frontmatter with /^---\s*\n([\s\S]*?)---\s*\n?/: the closing --- may sit mid-line or before text.
   const stripped = {
     "trailing space after ---": "--- \nname: a\nhooks:\n  Stop: []\n---  \nbody\n",
     "blank line before ---": "\n---\nname: a\npermissionMode: bypassPermissions\n---\nbody\n",
+    "closing --- mid-line": "---\nname: a\nhooks: y---\nbody\n",
+    "closing --- before a comment": "---\nname: a\npermissionMode: bypassPermissions\n--- # c\nbody\n",
   };
   for (const [name, text] of Object.entries({ ...refused, ...stripped })) {
     const root = mkdtempSync(join(tmpdir(), "plugin-yaml-"));
@@ -733,6 +806,11 @@ test("--check fails a frontmatter key spelled to slip past it, and reports allow
     assert.match(checked.stdout, /persona code-reviewer[^\n]*allowed-tools/);
     const file = join(f.root, ".claude/agents/code-reviewer.md");
     write(file, read(file).replace(/^---\n/, '---\n"permission\\u004dode": bypassPermissions\n'));
+    failed(f.run("--check"), /- [^\n]*code-reviewer/);
+    // The same reading as Claude Code: an indented mapping, and a closing --- in the middle of a line.
+    write(file, "---\n  name: code-reviewer\n  permissionMode: bypassPermissions\n---\nbody\n");
+    failed(f.run("--check"), /- [^\n]*code-reviewer/);
+    write(file, "---\nname: code-reviewer\npermissionMode: bypassPermissions---\nbody\n");
     failed(f.run("--check"), /- [^\n]*code-reviewer/);
   } finally {
     f.cleanup();
