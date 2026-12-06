@@ -55,7 +55,7 @@ const slim = (pr) => ({
 });
 
 export async function runRound(ctx) {
-  const { api, store, now, repo, dryRun = false, log = console.log } = ctx;
+  const { api, store, repo, dryRun = false, log = console.log } = ctx;
   const r = `/repos/${repo}`;
   const must = async (method, path, options) => {
     const res = await api(method, path, options);
