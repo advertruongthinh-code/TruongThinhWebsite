@@ -2,6 +2,9 @@
   "ignore": ["docs/**", "research/**", "*.md"],
   "fastOnly": [
     "AGENTS.md",
+    "eslint.config.mjs",
+    "jsconfig.json",
+    "scripts/tooling/hooks/**",
     "design-system/**",
     "scripts/docs/**",
     "tests/tooling/**",
