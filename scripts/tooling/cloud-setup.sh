@@ -55,7 +55,7 @@ fi
 # A missing hook file passes with a warning (owner choice), so a clone of an older branch still works; the warning
 # is hook JSON on stdout because the session does not show a passing hook's stderr.
 if node -e '
-const fs = require("fs"), [f] = process.argv.slice(1);
+const fs = require("fs"), [f, home] = process.argv.slice(1);
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
 s.hooks = s.hooks || {};
 // [event, matcher (null: every call), script under scripts/tooling/, timeout in seconds], in the order of
@@ -83,9 +83,11 @@ const hook = (file, event, timeout) => {
   if (!/Stop$/.test(event)) out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
   const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;
-  // A Projects cloud thread runs user hooks with CLAUDE_PROJECT_DIR empty: fall back to the repository of the working directory.
+  // A Projects cloud thread runs user hooks with CLAUDE_PROJECT_DIR empty and the working directory at /home/user,
+  // outside the clone: try the variable, then the repository of the working directory, then the first clone there.
   const dir = `d="\${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"`;
-  return { type: "command", command: `${dir}; f="$d/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
+  const clones = `[ -f "$f" ] || for c in "${home}"/*/scripts/tooling/${file}; do f="$c"; break; done`;
+  return { type: "command", command: `${dir}; f="$d/scripts/tooling/${file}"; ${clones}; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
 };
 for (const [event, matcher, file, timeout] of table) {
   s.hooks[event].push({ ...(matcher && { matcher }), hooks: [hook(file, event, timeout)] });
@@ -93,7 +95,7 @@ for (const [event, matcher, file, timeout] of table) {
 // Third-party marketplaces default to auto-update off; turn it on for every entry. Only this cloud file writes
 // extraKnownMarketplaces, so setup.mjs has no counterpart.
 for (const m of Object.values(s.extraKnownMarketplaces || {})) if (m && typeof m === "object") m.autoUpdate = true;
-fs.writeFileSync(f, JSON.stringify(s, null, 2) + "\n");' "$CFG/settings.json"; then
+fs.writeFileSync(f, JSON.stringify(s, null, 2) + "\n");' "$CFG/settings.json" "$ROOT/home/user"; then
   ok "user hooks: $CFG/settings.json"
 else
   fail "user hooks: $CFG/settings.json not written"

@@ -5,7 +5,7 @@ và [OpenAI, Codex](#openai-codex).
 
 ## Claude
 
-Owner duyệt 2026-10-15, cập nhật họ model 2026-11-13, lấy lại số đo, chặn Fable và bỏ chế độ kie.ai riêng 2026-11-30. Điều phối đặt model và effort cho mọi thread, ghi kèm lý do một dòng trong brief. Luôn ghi effort rõ, không dựa mặc định (mặc định khác nhau giữa Claude Code và API). Subagent dùng mặc định Claude Code, không rule riêng.
+Owner duyệt 2026-10-15, cập nhật họ model 2026-11-13, lấy lại số đo, chặn Fable và bỏ chế độ kie.ai riêng 2026-11-30. Điều phối đặt model và effort cho mọi thread, ghi kèm lý do một dòng trong brief. Luôn ghi effort rõ, không dựa mặc định (mặc định khác nhau giữa Claude Code và API). Subagent theo [vai và độ khó](#subagent-theo-vai-và-độ-khó).
 
 ### Được phép
 
@@ -13,7 +13,7 @@ Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) 
 
 Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort lúc nào cũng được; route owner đặt thắng bảng.
 
-Cưỡng chế (owner 2026-11-30, chỉ áp cho AI agent): mỗi PR ghi dòng `Route: <model> <effort>` của thread viết PR, ví dụ `Route: sonnet high`. Route có Fable thì thêm dòng `Owner yêu cầu route: <link lời owner>`. Dòng đứng riêng, không định dạng; `qa:docs` kiểm dòng Route của mô tả PR, không có thì của commit mới nhất có dòng đó ([R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)); chỉ kiểm dòng đã ghi, không kiểm model thực chạy.
+Cưỡng chế: hook HK4 kiểm từng lời gọi subagent theo [vai và độ khó](#subagent-theo-vai-và-độ-khó) (owner duyệt design đại tu 2026-12-06, thay dòng `Route:` của PR).
 
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |
@@ -34,11 +34,7 @@ Owner 2026-11-30 (ops#26): project không có rule, hook hay check riêng cho ad
 
 ### Căn cứ số liệu
 
-Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routing-benchmarks.md). Kết luận dùng trong rule:
-
-- Mặc định chọn mức nằm trên Pareto của ma trận AA v5.0.2 (điểm cao hơn thì đắt hơn); `sonnet low`, `sonnet medium`, `opus low`, `sonnet xhigh`, `sonnet max` ngoài Pareto. Mức ngoài Pareto vẫn được phép khi brief ghi lý do.
-- Theo Category LiveBench 20261106: opus cho Coding, Long Agentic, Research, Data Analysis; sonnet cho Browser Use (89.3, opus 88.4, haiku 69.5); haiku cho việc ngắn (Reasoning, Design nhỏ). Sonnet chỉ có lợi ở effort high; sonnet high bị chê thì lên opus thay vì tăng effort sonnet. Max không phải mặc định (LiveBench v1: xhigh không kém max).
-- Giá haiku tăng 5 lần khi prompt trên 100K token: haiku chỉ cho context ngắn.
+Số đo và kết luận dùng trong rule (Pareto AA, Category LiveBench, giá haiku theo cỡ prompt) ở [Claude routing benchmarks](../reference/claude-routing-benchmarks.md#kết-luận-dùng-trong-rule).
 
 ### Bảng mặc định
 
@@ -62,6 +58,23 @@ Số đo đầy đủ ở [Claude routing benchmarks](../reference/claude-routin
 | Wrap-up deep code-review | Coding | owner đặt | khởi động không kèm tham số |
 
 Haiku chỉ cho việc ngắn; việc nhiều bước nhiều tool dùng sonnet high trở lên. Không đặt override effort cố định cho một thread; chỉ owner đặt lại khi cần. `ponytail-audit` và `ponytail-debt` ngoài wrap-up chạy opus medium, chỉ khi owner gọi.
+
+### Subagent theo vai và độ khó
+
+Owner duyệt 2026-12-06. Nguồn máy đọc duy nhất: `scripts/tooling/routes.json` (mỗi vai: persona, skill bắt buộc, cờ `web`, model và effort cho K1, K2, K3; thang `haiku` < `sonnet` < `opus`, Fable ngoài thang). Bảng dưới chỉ định nghĩa độ khó; số của từng vai đọc ở file đó, không chép sang rule.
+
+| Độ khó | Dấu hiệu (chọn mức cao nhất khớp) |
+| --- | --- |
+| K1 rõ | Plan ghi đủ file và bước; 1-2 file; có test hoặc check xác nhận |
+| K2 thường | Không khớp K1, K3 |
+| K3 khó | 3 file nóng trở lên; CMS, đăng nhập, migration, secret; đã bị owner chê một lần; không check nào xác nhận được kết quả |
+
+1. Lời gọi khai `description` mở đầu `[<vai> K<n>]` (vai là khóa trong `routes.json`), truyền `model`, `effort`; brief ghi một dòng lý do chọn mức. Không để subagent kế thừa model phiên.
+2. Tra: persona có dòng riêng thì lấy làm sàn; áp vai theo độ khó; khớp nhiều vai thì lấy mức cao hơn. `Plan` built-in như vai `plan`; agent trong Workflow, `general-purpose`, `claude` khai vai và độ khó như trên.
+3. Model bằng bảng, effort bằng hoặc cao hơn: qua. Model cao hơn bảng: `description` ghi `[<vai> K<n>] leo: <lý do>`. Thấp hơn bảng thì không gọi.
+4. Fable: `description` kèm link tin owner yêu cầu; không qua bằng `leo:`.
+5. Lời gọi trần (không vai, model, effort) chỉ khi tin gần nhất của owner có cụm "miễn routing" (plan đã duyệt, Q2), dùng cho skill có sẵn tự gọi subagent (`deep-research`, `/code-review`).
+6. Haiku không sửa code sẽ merge.
 
 ### Leo bậc
 

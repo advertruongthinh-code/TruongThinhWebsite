@@ -22,6 +22,8 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 | Gate NOT PASS còn mở | Mục "Gate còn mở" của spec sở hữu |
 | Quyết định | ADR là issue label `adr` trong repo ops; quyết định đã duyệt nằm trong spec sở hữu |
 | Tool, agent, test | [AGENTS](../AGENTS.md), [TOOLING](operations/TOOLING.md), [tests](../tests/README.md), [bộ test CI](specs/ci-test-suites.md), [test không phụ thuộc nội dung](specs/content-independent-tests.md), [Android thật](operations/android-real-device-debugging.md), [vai kiểm tra](operations/agent-rule-verification-roles.md), [rule hook](operations/hooks.md) |
+| Skill, tool, subagent theo loại việc | [web](operations/agent-rule-task-types-web.md), [code](operations/agent-rule-task-types-code.md), [quy trình, cỡ việc](operations/agent-rule-task-types-process.md), [model routing](operations/agent-rule-model-routing.md) |
+| Nhánh, PR, tài nguyên chung, SSoT | [Nhánh, PR và SSoT](operations/agent-rule-branch-pr.md) |
 | Tên gọi | [Tên gọi chuẩn](terminology.md) |
 | Giấy phép bên thứ ba | [Thông báo](third-party-notices.md) |
 | Nguồn ảnh, provenance | Máy owner, ngoài Git (`source-assets/` bị ignore) |
@@ -53,7 +55,7 @@ yêu cầu thiết kế.
 
 ## Duy trì
 
-Gate docs ở [AGENTS.md](../AGENTS.md#ssot-và-living-docs) và `pnpm qa:docs`. Docs tổ chức
+Gate docs ở [AGENTS.md](../AGENTS.md#ssot-và-living-docs), [chi tiết SSoT](operations/agent-rule-branch-pr.md#ssot-và-living-docs) và `pnpm qa:docs`. Docs tổ chức
 theo phần website, không tạo folder theo ngày hoặc task. Link tới `.tmp/`, `research/` và
 `source-assets/` là evidence local trên máy owner, không nằm trong gói website; thiếu raw
 artifact thì dùng kết luận trong spec và PR, không tự tạo lại.
