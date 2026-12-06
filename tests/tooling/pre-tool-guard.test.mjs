@@ -106,6 +106,65 @@ test("a crafted long command is decided within a second: checked below the lengt
   assert.match(verdict({ tool_name: "Read", tool_input: { file_path: "a/".repeat(40000) } }) ?? "", /longer than/);
 });
 
+// Windows opens a file by spellings its name does not show: trailing dots or spaces, `.` segments, a trailing separator,
+// an NTFS stream. Every secret name, in every such spelling, as a path and inside a command.
+test("Windows spellings of a secret name are blocked as a path and in a command", () => {
+  const read = (file_path) => verdict({ tool_name: "Read", tool_input: { file_path } });
+  for (const name of [".env", ".git-credentials", ".netrc", "id_rsa", "a.pem", "ENV~1"]) {
+    for (const tail of ["", ".", "..", " ", ". .", "\\.", "/.", "\\", "/", "::$DATA", ":x", "\\.\\", "/./"]) {
+      const spelled = `${name}${tail}`;
+      for (const file of [`C:\\x\\${spelled}`, `/home/u/${spelled}`, `C:\\x\\.\\${spelled}`]) assert.ok(read(file), JSON.stringify(file));
+      for (const c of [`cat ${spelled}`, `type "${spelled}"`, `Get-Content 'C:\\x\\${spelled}'`, `cat ./${spelled}`]) assert.ok(bash(c), JSON.stringify(c));
+    }
+  }
+  // The plain names and Git and package syntax that look alike stay allowed.
+  for (const c of ["cat .env.example", "cat .env.example.", "cat docs/env.md", "ls .", "cd ..", "git diff HEAD~1 -- .", "git log main~1..main",
+    "pnpm add react@~18.2", "pnpm add -D typescript@~5.3", "npm i lodash@~4.17.21", "git show HEAD~1:src/a.js", "node a.mjs --out=dist/."]) {
+    assert.equal(bash(c), null, c);
+  }
+  for (const file of ["docs/key-terms.md", "C:\\repo\\src\\site\\.\\a.js", "/home/u/repo/docs/."]) assert.equal(read(file), null, file);
+});
+
+// Grep and Glob read many files at once: a glob naming a secret, or a search rooted at a home or credential folder,
+// would print what Read refuses.
+test("Grep and Glob: a secret glob or a search over a credential folder is blocked", () => {
+  const grep = (input) => verdict({ tool_name: "Grep", tool_input: input });
+  for (const input of [{ pattern: ".", glob: ".env" }, { pattern: ".", glob: "*.pem" }, { pattern: ".", glob: "**/.env*" },
+    { pattern: "x", path: "C:\\Users\\x\\.claude" }, { pattern: "x", path: "~/.codex" }, { pattern: "x", path: "/home/u/.config/gh" },
+    { pattern: "x", path: "C:\\Users\\x\\AppData\\Roaming\\GitHub CLI" }, { pattern: "x", path: "C:\\Users\\x" }, { pattern: "x", path: "~" },
+    { pattern: "x", path: "C:\\" }, { pattern: "x", path: "E:\\TruongThinh-Website-backup-20261206" }]) {
+    assert.ok(grep(input), JSON.stringify(input));
+  }
+  assert.ok(verdict({ tool_name: "Glob", tool_input: { pattern: "**/.env" } }));
+  for (const input of [{ pattern: "TODO", path: "src" }, { pattern: "x", glob: "*.mjs" }, { pattern: "x", path: "E:\\TruongThinh-Website\\.claude\\skills" },
+    { pattern: "x", path: ".claude" }, { pattern: "x" }]) {
+    assert.equal(grep(input), null, JSON.stringify(input));
+  }
+  assert.equal(verdict({ tool_name: "Glob", tool_input: { pattern: "**/*.mjs" } }), null);
+});
+
+// One systematic check of every rule against backtracking: runs of the characters the rules care about, alone, mixed,
+// and followed by a secret name, as a path and as a command, below and above the length cap.
+test("pathological input is decided within a second, and a secret after a long run is still blocked", () => {
+  const read = (file_path) => verdict({ tool_name: "Read", tool_input: { file_path } });
+  const units = ["/", "\\", ".", ":", "~", "=", "(", " ", "\t", "'", "\"", "/.", "\\.", ". ", ":~", "=(", "~1", "a/", ".env:", ".pem.", "A~1.", "\\\\?\\", "git push "];
+  for (const unit of units) {
+    for (const length of [30000, 60000, 100000, 200000]) {
+      const run = unit.repeat(Math.ceil(length / unit.length)).slice(0, length);
+      for (const [text, secret] of [[run, false], [`a${run}x`, false], [`${run}/.env`, true], [`.env${run}`, false]]) {
+        for (const [form, decide] of [["path", read], ["command", bash]]) {
+          const start = performance.now();
+          const result = decide(text);
+          const ms = performance.now() - start;
+          const label = `${form} ${JSON.stringify(unit)} x ${length}${secret ? " + /.env" : ""}`;
+          assert.ok(ms < 1000, `${label}: ${Math.round(ms)} ms`);
+          if (secret) assert.ok(result, label);
+        }
+      }
+    }
+  }
+});
+
 // Home-folder files that hold registry or account tokens.
 test("blocks .netrc, .pypirc and ~/.claude.json", () => {
   for (const c of ["cat ~/.netrc", "type %USERPROFILE%\\_netrc", "cat ~/.pypirc", "cat ~/.claude.json", "Get-Content $HOME\\.claude.json.backup"]) assert.ok(bash(c), c);

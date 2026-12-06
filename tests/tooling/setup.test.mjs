@@ -532,6 +532,9 @@ test("backup copies the listed paths with hashes, leaves secret and login files 
       "app/google.json": `{ "client${"_"}secret": "x" }\n`, "app/aws.txt": `${"AK"}IA${"ABCDEFGHIJKLMNOP"}\n`, "app/slack.txt": `${"xo"}xb-${"1".repeat(12)}\n`,
       "app/jwt.txt": `${"ey"}J${"h".repeat(20)}.${"ey"}J${"p".repeat(20)}.sig\n`, "app/db.json": `{ "pass${"word"}": "x" }\n`,
       "app/remote.txt": `https://${"me"}:${"pw"}@example.com/repo.git\n`, "app/docker.json": `{ "auths": { "r": { "au${"th"}": "x" } } }\n`,
+      "app/basic.txt": `Authori${"zation"}: Basic dXNlcjpwYXNz\n`, "app/aws.ini": `aws_secret_${"access_key"} = x\n`, "app/db.ini": `pass${"word"}=hunter2\n`,
+      "app/app.yml": `sec${"ret"}: x\n`, "app/stripe.txt": `sk_${"live"}_${"d".repeat(24)}\n`, "app/gho.txt": `${"gh"}o_${"e".repeat(36)}\n`,
+      "app/gitlab.txt": `${"glpat"}-${"f".repeat(20)}\n`, "app/npm.txt": `${"npm"}_${"g".repeat(36)}\n`, "app/google.txt": `${"AI"}za${"h".repeat(35)}\n`,
       // Past the first 64 KB, and UTF-16 as Windows PowerShell writes it.
       "app/late.txt": `${"x".repeat(900 * 1024)}\n${"ghp_"}${"c".repeat(36)}\n` };
     for (const [name, text] of Object.entries(tokenText)) write(join(home, "tool", name), text);
