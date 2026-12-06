@@ -14,28 +14,46 @@ const MAX_COMMAND_CHARS = 20_000;
 // Anything that writes a file in the same command: a heredoc, a redirect, Set-Content and the like.
 const WRITES = /<<|\b(Set-Content|Add-Content|Out-File|WriteAll(Text|Lines|Bytes)|tee)\b|(^|[^\w>-])>{1,2}[ \t]*[^\s&]/;
 
-// The command with everything inside quotes replaced by `_` (newlines and the quote marks stay), so positions match the original.
-function maskQuotes(raw) {
-  // A heredoc or PowerShell here-string body is data (it may hold a lone apostrophe), so it is blanked first.
-  const blank = (head, body, tail) => head + body.replace(/[^\n]/g, '_') + tail;
-  const text = raw.replace(/(@(['"])[ \t]*\n)([\s\S]*?)(\n\2@)/g, (all, head, q, body, tail) => blank(head, body, tail)).replace(/(<<-?[ \t]*(['"]?)(\w+)\2[^\n]*\n)([\s\S]*?)(\n[ \t]*\3[ \t]*(?=\n|$))/g, (all, head, q, word, body, tail) => head + body.replace(/[^\n]/g, '_') + tail);
+// The command with everything inside quotes, comments, heredocs and here-strings replaced by `_` (newlines and the quote
+// marks stay), so positions match the original. A heredoc or comment start only counts outside quotes and comments.
+const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1[^\n]*\n/y;
+const HERESTRING = /@(['"])[ \t]*\n/y;
+function maskQuotes(text) {
   let quote = '';
   let comment = false;
   let out = '';
+  const blank = (s) => s.replace(/[^\n]/g, '_');
   // By UTF-16 index, so the result keeps the length of the original.
   for (let i = 0; i < text.length; i += 1) {
     const c = text[i];
     if (quote) {
       if (c === quote) { quote = ''; out += c; } else out += c === '\n' ? c : '_';
-    } else if (comment) {
+      continue;
+    }
+    if (comment) {
       if (c === '\n') comment = false;
       out += c === '\n' ? c : '_';
-    } else {
-      // A `#` that starts a word begins a shell comment: it may hold a lone apostrophe.
-      if (c === '#' && (i === 0 || /\s/.test(text[i - 1]))) { comment = true; out += '_'; continue; }
-      if (c === '"' || c === "'") quote = c;
-      out += c;
+      continue;
     }
+    // A `#` that starts a word (after a space or ; & | ( ) begins a shell comment: it may hold a lone apostrophe.
+    if (c === '#' && (i === 0 || /[\s;&|(]/.test(text[i - 1]))) { comment = true; out += '_'; continue; }
+    let body = null;
+    if (c === '<' && text[i + 1] === '<' && text[i - 1] !== '<' && text[i + 2] !== '<') {
+      HEREDOC.lastIndex = i;
+      const h = HEREDOC.exec(text);
+      if (h) body = { start: i + h[0].length, end: new RegExp(`\n[ \t]*${h[2]}[ \t]*(?=\n|$)`, 'g') };
+    } else if (c === '@') {
+      HERESTRING.lastIndex = i;
+      const h = HERESTRING.exec(text);
+      if (h) body = { start: i + h[0].length, end: new RegExp(`\n${h[1]}@`, 'g') };
+    }
+    if (body) {
+      body.end.lastIndex = body.start - 1;
+      const t = body.end.exec(text);
+      if (t) { out += text.slice(i, body.start) + blank(text.slice(body.start, t.index)) + t[0]; i = t.index + t[0].length - 1; continue; }
+    }
+    if (c === '"' || c === "'") quote = c;
+    out += c;
   }
   return out;
 }
@@ -45,6 +63,7 @@ function words(text) {
   const out = [];
   let word = null;
   let quote = '';
+  let depth = 0;
   const flush = () => { if (word !== null) out.push(word); word = null; };
   const s = text.replace(/(?:\\|`)\r?\n/g, ' ');
   for (let i = 0; i < s.length; i += 1) {
@@ -54,8 +73,14 @@ function words(text) {
       else word += c;
     } else if (c === '"' || c === "'") { quote = c; word ??= ''; }
     else if (/\s/.test(c)) flush();
-    else if (c === ';' || c === '|' || c === ')' || (c === '&' && s[i + 1] === '&')) break;
-    else word = (word ?? '') + c;
+    else if (c === ')' && depth === 0) break;
+    else if (c === ';' || c === '|' || (c === '&' && s[i + 1] === '&')) break;
+    else {
+      // A balanced `$( ... )` or `( ... )` argument stays inside its word.
+      if (c === '(') depth += 1;
+      if (c === ')') depth -= 1;
+      word = (word ?? '') + c;
+    }
   }
   flush();
   return out;

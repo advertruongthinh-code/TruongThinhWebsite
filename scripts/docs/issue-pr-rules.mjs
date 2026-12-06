@@ -16,7 +16,7 @@ export function headingSections(markdown) {
   // A section runs to the next heading of the same or a higher level: its sub-sections belong to it.
   return out.map((s, i) => {
     const lines = [...s.lines];
-    for (let j = i + 1; j < out.length && out[j].level > s.level; j += 1) lines.push(`${'#'.repeat(out[j].level)} ${out[j].title}`, ...out[j].lines);
+    for (let j = i + 1; j < out.length && out[j].level > s.level; j += 1) { lines.push(`${'#'.repeat(out[j].level)} ${out[j].title}`); for (const l of out[j].lines) lines.push(l); }
     return { title: s.title, lines, ownLines: s.lines };
   });
 }
