@@ -174,10 +174,11 @@ Script `scripts/tooling/tokens.mjs` chạy trên PC, không dùng AI. Giá trị
 | --- | --- | --- |
 | `d1-export` | `tt-d1-export`, D1 Write | Secret Worker `D1_EXPORT_TOKEN` |
 | `cms-access` | `tt-cms-access`, Access: Apps and Policies Write, Access: Organizations Revoke | Secret Worker `ACCESS_API_TOKEN` |
-| `ci-deploy` | `tt-ci-deploy`, chép quyền của "Edit Cloudflare Workers" | Secret `CLOUDFLARE_API_TOKEN` của environment `cloudflare-deploy`; xóa biến cùng tên trong environment đó. Token "Edit Cloudflare Workers" cũ không tự xóa: owner thu hồi sau khi kiểm token PC không dùng nó |
+| `ci-deploy` | `tt-ci-deploy`, chép quyền của "Edit Cloudflare Workers" | Secret `CLOUDFLARE_API_TOKEN` mức repo và của environment `cloudflare-deploy`, cùng giá trị (repo private trên Free bỏ qua environment secret, [CI trên PC](pc-ci.md#secret)); xóa biến cùng tên trong environment đó. Token "Edit Cloudflare Workers" cũ không tự xóa: owner thu hồi sau khi kiểm token PC không dùng nó |
 | `cms-dispatch` | GitHub fine-grained `tt-cms-dispatch` (GitHub không có API tạo token này) | Owner tạo theo mục trên, dán vào lệnh; secret Worker `GITHUB_ACTIONS_TOKEN` |
 | `ops-read` | GitHub fine-grained `TruongThinhWebsite-ops-read`, repo `TruongThinhWebsite-ops`, Issues chỉ đọc | Secret repo `OPS_TOKEN_READ` ([theo dõi việc](issue-tracking.md#label-và-quyền)) |
 | `ops-write` | GitHub fine-grained `TruongThinhWebsite-ops-token`, repo `TruongThinhWebsite-ops`, Issues đọc và ghi | Secret `OPS_TOKEN` của environment `ops` |
+| `tt-pc-runner`, `tt-pc-gate` | GitHub fine-grained, owner tạo theo bảng Token của [CI trên PC](pc-ci.md#runner-trên-pc) | File DPAPI `$HOME\.truongthinh\<tên>.dpapi` trên PC owner, không lên GitHub hay Worker; `scripts/tooling/pc-ci/store-token.ps1` ghi, `check-token.ps1` kiểm |
 
 Không tự động: service token Access, token R2 (S3), token gốc. Thêm token mới: thêm một dòng vào `TOKENS` trong script.
 

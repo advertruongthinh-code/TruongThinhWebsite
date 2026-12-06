@@ -76,9 +76,32 @@ Quota 2.000 phút Linux mỗi tháng là của cả tài khoản. Hàm trong `sc
 
 Artifact: `evidence-shots` và `qa-failure-*` giữ 3 ngày, `suite-timing-*` giữ 7 ngày; bước upload có `continue-on-error: true`, nên kho artifact đầy không làm đỏ job.
 
+## Runner trên PC
+
+Script trong `scripts/tooling/pc-ci/`. Task Windows chỉ chạy bản ghim ở `E:\tt-ci\bin\<sha>\`, nên push vào `main` không đổi được code đang cầm token. Thư mục `E:\tt-ci\`: `bin\`, `gate\`, `logs\`, `config.json` (`drive`, `slots`, `mode` R hoặc C, `reloadEvery`), cờ `pause`.
+
+| Script | Việc |
+| --- | --- |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh, mô tả có dòng `Review: pass`. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký task "TT CI merge gate", "TT CI slot <n>" (lúc đăng nhập, chạy lại sau 1 phút) và "TT CI image" (Chủ nhật 03:00) |
+| `build-image.ps1 [-Drive D\|E]` | Distro tạm `tt-ci-build`: chạy `provision.sh` qua stdin (không mount ổ), chép `reset.sh`, export `tt-ci.vhdx`, ghi `image.json`; phiên bản Playwright lấy từ lockfile của `origin/main` |
+| `provision.sh <playwright>` | Node 22 (kiểm `SHASUMS256.txt`), user `runner` uid 1001 không sudo, trình duyệt ở `/opt/ms-playwright` chỉ đọc, `actions/runner` (kiểm SHA-256), kiểm `writable.txt`, `wsl.conf` tắt automount và interop, khóa mật khẩu root. Phần cho PrintWork (Rust, PowerShell, Docker CLI) thêm ở bước 8b |
+| `reset.sh` | Chế độ C: xóa mọi chỗ `runner` ghi được, chép lại home mẫu, kiểm không còn file của `runner` ngoài home |
+| `runner-slot.ps1 -Slot <n>` | Vòng của một slot: cờ `pause`, repo phải private, chuẩn bị distro `tt-ci-<n>`, chọn repo bằng `pick-repo.mjs`, xin cấu hình JIT bằng `tt-pc-runner`, chạy `run.sh` bằng user `runner`. Rảnh 10 phút thì `DELETE` runner trước, chỉ dừng khi GitHub trả 204 |
+| `pick-repo.mjs` | Repo có job chờ cũ nhất khớp nhãn runner của repo đó (website `self-hosted`, `tt-pc`; PrintWork thêm `printwork`) |
+| `merge-gate.ps1 [-DryRun] [-Once]` | Mỗi 60 giây chạy `merge-gate.mjs` của bản ghim, token trong env của tiến trình con; mutex chặn hai vòng chạy chồng |
+| `store-token.ps1 -Name <tên>`, `check-token.ps1` | Lưu và kiểm token |
+
+Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`, cùng định dạng với lệnh owner dùng: `Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content`. `Read-PcToken` (`pc-ci.psm1`) đọc lại bằng `ConvertTo-SecureString`, giải mã chỉ trong tiến trình; token không vào WSL, slot chỉ đưa vào distro cấu hình JIT dùng một lần. `pnpm token:roll tt-pc-runner` (hoặc `tt-pc-gate`) cũng ghi qua `store-token.ps1`.
+
+| Token | Quyền | Dùng ở |
+| --- | --- | --- |
+| `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, xóa runner offline, đọc `private` |
+| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
+
+Bump Playwright mà phiên bản trình duyệt lệch ảnh thì job đỏ vì `/opt` chỉ đọc: dựng lại ảnh bằng `build-image.ps1`. Bản đồ script đầy đủ nằm ở bảng trên, không chép sang [scripts map](agent-rule-scripts.md) vì file đó đã chạm giới hạn byte.
 ## Còn mở
 
-- Script trên PC (`scripts/tooling/pc-ci/`) nằm ở PR riêng.
+- Chưa chạy thật script nào trên PC: bước 5 (token), 6 (dựng ảnh, đo, chọn ổ và chế độ) và 7 (đăng ký runner) làm việc đó.
 - `mainChainErrors` của bước 1 chưa vào `main`: thay `mainChainErrorsPendingStep1` bằng import khi PR bước 1 merge, và khớp chữ ký `lookup`.
 - HK16 (chặn Edit, Write workflow vi phạm luật secret) cần sửa `pre-tool-guard.mjs`, file của PR bước 1; làm sau khi PR đó merge. Tới lúc đó qa:docs bắt lỗi lúc commit, push và trên CI.
 
