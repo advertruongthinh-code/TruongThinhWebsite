@@ -46,11 +46,13 @@ function fakeGh({ labels = [], state = "open", body = "", boardError = null, ext
 
 const run = (fake, ...argv) => main(argv, { gh: fake.gh, log: fake.log });
 
-for (const [state, column, added, removed] of [
+/** @type {[string, string, string[], string[]][]} */
+const MOVES = [
   ["in-progress", "In progress", ["status:in-progress"], ["status%3Aup-next"]],
   ["needs-owner", "Needs owner", ["status:in-progress", "needs:owner"], ["status%3Aup-next"]],
   ["blocked", "Blocked", ["status:blocked"], ["status%3Aup-next"]],
-]) {
+];
+for (const [state, column, added, removed] of MOVES) {
   test(`move ${state} swaps the status labels and moves the card to ${column}`, () => {
     const fake = fakeGh({ labels: ["status:up-next", "tier:3", "type:task"] });
     run(fake, "move", "5", state);
@@ -99,13 +101,15 @@ test("a board the token cannot write (cloud thread) still changes the labels and
 });
 
 test("sync puts each card in the column its state and labels say, writing no label", () => {
-  for (const [options, column] of [
+  /** @type {[{ labels: string[], state?: string }, string][]} */
+  const cases = [
     [{ labels: ["status:up-next"] }, "Up next"],
     [{ labels: ["status:in-progress"] }, "In progress"],
     [{ labels: ["status:in-progress", "needs:owner"] }, "Needs owner"],
     [{ labels: ["status:blocked"] }, "Blocked"],
     [{ labels: ["status:in-progress"], state: "closed" }, "Done"],
-  ]) {
+  ];
+  for (const [options, column] of cases) {
     const fake = fakeGh(options);
     run(fake, "sync", "5");
     assert.deepEqual(fake.columns, [column]);

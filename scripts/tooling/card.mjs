@@ -97,7 +97,9 @@ function create(api, args, log) {
   column(api, issue, "up-next", log);
 }
 
-export function main([command, ...args], { gh = runGh, log = console.log } = {}) {
+/** @param {string[]} argv */
+export function main(argv, { gh = runGh, log = console.log } = {}) {
+  const [command, ...args] = argv;
   const run = { move, sync, create }[command];
   if (!run) throw new Error(USAGE);
   run(client(gh), args, log);
