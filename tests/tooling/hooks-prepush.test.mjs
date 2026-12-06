@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { classify, prePush } from "../../scripts/tooling/hooks/pre-push.mjs";
 import { installGitHooks, MARKER } from "../../scripts/tooling/hooks/install.mjs";
 
@@ -205,4 +206,40 @@ test("the review base is the remote's main, even when the local origin/main is s
   assert.equal(f.push(head, ZERO).code, 0);
   assert.match(f.called(), /src\/site\/b\.js/);
   assert.doesNotMatch(f.called(), /from-main/);
+});
+
+// Without a ruleset (design ops#63, "Bảo vệ main" 5): any push whose remote ref is main is refused before anything else,
+// also a deletion, a local ref outside refs/heads/ and a folder git cannot read (the hook fails open on a throw).
+test("a push to main is refused with the HK3 message, whatever the local side", (t) => {
+  const f = fixture(t);
+  const head = f.commit("src/site/a.js", "a\n");
+  for (const line of [`refs/heads/feature ${head} refs/heads/main ${ZERO}`, `(delete) ${ZERO} refs/heads/main ${head}`, `HEAD~1 ${head} refs/heads/main ${head}`]) {
+    const result = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n${line}\n`, env: f.env(), claude: f.fake });
+    assert.equal(result.code, 1, line);
+    assert.match(result.out.join("\n"), /^Blocked HK3 merge: pushing main skips the PR and the owner gate/m);
+  }
+  assert.equal(f.called(), "", "no review runs for a refused push");
+  const outside = mkdtempSync(join(tmpdir(), "tt-prepush-nogit-"));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
+  assert.equal(prePush({ cwd: outside, input: `refs/heads/x ${head} refs/heads/main ${ZERO}\n` }).code, 1, "refused before git is read");
+  assert.equal(f.push(head, ZERO).code, 0, "a feature branch still pushes");
+});
+
+test("git push of main into a scratch remote is refused by the hook", (t) => {
+  if (process.platform === "win32" && spawnSync("sh", ["-c", "exit 0"]).status !== 0) return t.skip("no sh");
+  const f = fixture(t);
+  const scratch = mkdtempSync(join(tmpdir(), "tt-prepush-main-"));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const remote = join(scratch, "remote.git");
+  execFileSync("git", ["init", "-q", "--bare", remote], { cwd: scratch });
+  const hooks = join(scratch, "hooks");
+  mkdirSync(hooks);
+  const script = fileURLToPath(new URL("../../scripts/tooling/hooks/pre-push.mjs", import.meta.url)).replace(/\\/g, "/");
+  writeFileSync(join(hooks, "pre-push"), `#!/bin/sh\nexec node "${script}" "$@"\n`);
+  f.run("remote", "add", "origin", remote);
+  const push = (...refspec) => spawnSync("git", ["-c", `core.hooksPath=${hooks}`, "push", "origin", ...refspec], { cwd: f.dir, encoding: "utf8", env: f.env() });
+  const refused = push("main");
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /Blocked HK3 merge: pushing main/);
+  assert.equal(execFileSync("git", ["ls-remote", remote], { encoding: "utf8" }).trim(), "", "nothing reached the remote");
 });

@@ -124,6 +124,25 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
   assert.match(mcp("mcp__plugin_gh_github__enable_pr_auto_merge", true) ?? "", /^Blocked HK3/);
 });
 
+// Without a ruleset (design ops#63, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
+// owner-gate status are the other ways around the merge gate.
+test("HK3 blocks the merges API, writing main's ref, changing visibility and writing the owner-gate status", () => {
+  blocks("HK3", [
+    "gh api -X POST repos/o/r/merges", "gh api repos/o/r/merges -f base=main -f head=x", "gh api /repos/o/r/merges -XPOST",
+    "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc", "gh api -X DELETE repos/o/r/git/refs/heads/main",
+    "gh api repos/o/r/git/refs -f ref=refs/heads/main -f sha=abc",
+    "gh repo edit --visibility private", "gh repo edit o/r --visibility=public --accept-visibility-change-consequences",
+    "gh api -X PATCH repos/o/r -f visibility=private", "gh api -X PATCH repos/o/r -F private=true",
+    "gh api -X POST repos/o/r/statuses/abc -f context=owner-gate", "gh api repos/o/r/statuses/abc -f state=success -f context=owner-gate",
+    "gh api repos/o/r/statuses/abc --raw-field context=owner-gate", "gh api repos/o/r/statuses/abc --input status.json",
+  ]);
+  passes([
+    "gh api repos/o/r/merges", "gh api -X GET repos/o/r/git/refs/heads/main", "gh api repos/o/r/git/refs/heads/main",
+    "gh api -X PATCH repos/o/r/git/refs/heads/claude/x -f sha=abc", "gh repo view --json visibility", "gh repo edit --description x",
+    "gh api repos/o/r/statuses/abc", "gh api -X POST repos/o/r/statuses/abc -f context=ci/other",
+  ]);
+});
+
 test("tool names of MCP servers loaded through a plugin read as the plain server name", () => {
   assert.equal(normalizeTool("mcp__serena__find_symbol"), "mcp__serena__find_symbol");
   assert.equal(normalizeTool("mcp__plugin_probe-mcp_serena__find_symbol"), "mcp__serena__find_symbol");

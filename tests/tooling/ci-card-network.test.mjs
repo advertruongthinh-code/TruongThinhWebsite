@@ -186,9 +186,14 @@ test("close-card leaves an ops pull request alone, and a missing write token kee
   assert.match(run.stderr, /OPS_TOKEN .* not set/);
 });
 
+// The nightly main audit (design ops#63, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is older
+// than 26 hours gives it nothing to check.
+const quietMain = (routes) => (method, url) =>
+  url === "/repos/o/r/commits/main" ? [200, { sha: "m0", commit: { committer: { date: "2026-01-01T00:00:00Z" } }, parents: [] }] : routes(method, url);
+
 test("sweep-cards strips status labels from closed cards, closes merged PR cards and comments on stale ones", async (t) => {
   const old = new Date(Date.now() - 9 * 864e5).toISOString();
-  const { seen, status, stdout, stderr } = await runScript(t, "sweep-cards.mjs", {}, (method, url) => {
+  const { seen, status, stdout, stderr } = await runScript(t, "sweep-cards.mjs", {}, quietMain((method, url) => {
     if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed&labels=status%3Ain-progress`)) return [200, [{ number: 4 }]];
     if (method === "GET" && url.startsWith(`${OPS}/issues?state=closed`)) return [200, []];
     if (method === "DELETE" && url === `${OPS}/issues/4/labels/status%3Ain-progress`) return [200, []];
@@ -204,7 +209,7 @@ test("sweep-cards strips status labels from closed cards, closes merged PR cards
     if (method === "GET" && url.startsWith(`${OPS}/issues?state=open&labels=status:in-progress`)) return [200, [{ number: 9, updated_at: old }, { number: 10, updated_at: now() }, { number: 11, updated_at: old, pull_request: {} }]];
     if (method === "POST" && url === `${OPS}/issues/9/comments`) return [201, {}];
     return null;
-  });
+  }));
   assert.equal(status, 1, "a failing PR makes the run red but never stops the rest");
   assert.match(stdout, /Failed: PR #51/);
   assert.doesNotMatch(stdout + stderr, /TruongThinhWebsite-ops\/issues\/\d+ HTTP|boom/, "no ops path or API body in public logs");
@@ -255,7 +260,7 @@ test("close-card also drops needs:owner from the card it closes", async (t) => {
 test("sweep-cards clears needs:owner on closed cards, never nudges a card waiting for the owner, and lists bad labels by number", async (t) => {
   const old = new Date(Date.now() - 9 * 864e5).toISOString();
   const named = (...names) => names.map((name) => ({ name }));
-  const { seen, status, stdout } = await runScript(t, "sweep-cards.mjs", {}, (method, url) => {
+  const { seen, status, stdout } = await runScript(t, "sweep-cards.mjs", {}, quietMain((method, url) => {
     if (url.startsWith(`${OPS}/issues?state=closed&labels=needs%3Aowner`)) return [200, [{ number: 4 }]];
     if (url.startsWith(`${OPS}/issues?state=closed`)) return [200, []];
     if (method === "DELETE" && url === `${OPS}/issues/4/labels/needs%3Aowner`) return [200, []];
@@ -268,11 +273,54 @@ test("sweep-cards clears needs:owner on closed cards, never nudges a card waitin
       { number: 15, labels: [], pull_request: {} },
     ]];
     return null;
-  });
+  }));
   assert.equal(status, 0, "the label list reports, it does not fail the run");
   assert.ok(seen.some((r) => r.method === "DELETE" && r.url === `${OPS}/issues/4/labels/needs%3Aowner`));
   assert.ok(!seen.some((r) => r.method === "POST"), "no nudge on a card waiting for the owner");
   assert.match(stdout, /ops#12: no type:\* label/);
   assert.match(stdout, /ops#13: label name is not ASCII/);
   assert.doesNotMatch(stdout, /ops#1[45]|documentation|chờ duyệt/, "numbers only in a public log");
+});
+
+// Commits of a fake main: each with its committer date and first parent; PRs by merge commit; check runs by head.
+const recent = new Date(Date.now() - 3600e3).toISOString();
+const mainRoutes = (commits, pulls = {}, checks = {}) => (method, url) => {
+  let m = /^\/repos\/o\/r\/commits\/([^/?]+)$/.exec(url);
+  if (m && commits[m[1]]) return [200, commits[m[1]]];
+  m = /^\/repos\/o\/r\/commits\/([^/?]+)\/pulls$/.exec(url);
+  if (m) return [200, pulls[m[1]] ?? []];
+  m = /^\/repos\/o\/r\/commits\/([^/?]+)\/check-runs\?check_name=([^&]+)/.exec(url);
+  if (m) return [200, { check_runs: (checks[m[1]] ?? []).includes(m[2]) ? [{ name: m[2], conclusion: "success" }] : [] }];
+  return null;
+};
+const at = (sha, date, parent) => ({ sha, commit: { committer: { date } }, parents: parent ? [{ sha: parent }] : [] });
+
+test("sweep-cards audits main before the cards, even without OPS_TOKEN: a direct commit makes the run red", async (t) => {
+  const { status, stdout, seen } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" },
+    mainRoutes({ main: at("d1aaaaaaaaaaaaaa", recent, "m0"), m0: at("m0", "2026-01-01T00:00:00Z") }));
+  assert.equal(status, 1);
+  assert.match(stdout, /Main audit: 1 commit/);
+  assert.match(stdout, /d1aaaaaaaaaa.*not the merge commit of a merged PR/);
+  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "the audit needs no ops token");
+});
+
+test("sweep-cards catches a direct commit under a valid merge at HEAD and still sweeps the cards", async (t) => {
+  const routes = mainRoutes(
+    { main: at("m2", recent, "d1"), d1: at("d1", recent, "m1"), m1: at("m1", "2026-01-01T00:00:00Z") },
+    { m2: [{ number: 2, merged_at: recent, base: { ref: "main" }, merge_commit_sha: "m2", head: { sha: "h2" } }] },
+    { h2: ["static-release", "qa-docs"] });
+  const { status, stdout, seen } = await runScript(t, "sweep-cards.mjs", {}, (method, url) =>
+    routes(method, url) ?? (url.startsWith("/search/issues") ? [200, { items: [] }] : url.startsWith(`${OPS}/issues?`) ? [200, []] : null));
+  assert.equal(status, 1);
+  assert.match(stdout, /Main audit: 2 commits/);
+  assert.match(stdout, /Main audit: d1 /);
+  assert.doesNotMatch(stdout, /Main audit: m2 /);
+  assert.ok(seen.some((r) => r.url.startsWith(`${OPS}/issues?`)), "the card sweep still ran");
+});
+
+test("sweep-cards goes red when the audit cannot read main, naming the permission card-sweep.yml needs", async (t) => {
+  const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, (method, url) =>
+    url === "/repos/o/r/commits/main" ? [403, { message: "Resource not accessible by integration" }] : null);
+  assert.equal(status, 1);
+  assert.match(stdout, /Main audit could not run.*checks: read/);
 });
