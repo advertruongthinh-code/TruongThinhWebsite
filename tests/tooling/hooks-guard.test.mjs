@@ -145,6 +145,8 @@ test("HK3 blocks the merges API, writing main's ref, changing visibility and wri
     "gh api graphql -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'", "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'",
     "gh api -X PUT repos/o/r/contents/a.txt -f message=x -f content=eA==", "gh api -X PATCH repos/o/r -f default_branch=x",
     "gh api -X POST repos/o/r/branches/x/rename -f new_name=main",
+    // gh keeps the last value of a repeated field; renaming main away removes it (security re-check).
+    "gh api -X PUT repos/o/r/contents/a.txt -F branch=claude/x --raw-field branch=main -f message=x", "gh api -X POST repos/o/r/branches/main/rename -f new_name=old",
   ]);
   passes([
     "gh api -X PUT repos/o/r/contents/a.txt -f branch=claude/x -f message=x -f content=eA==", "gh api repos/o/r/contents/a.txt",
