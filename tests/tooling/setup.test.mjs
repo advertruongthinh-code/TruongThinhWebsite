@@ -77,6 +77,29 @@ const REPOS = {
   "GoogleChrome/modern-web-guidance": MWG,
 };
 
+// Every installer an accidental online path could start resolves first to a stub that fails (exit 97), so a test never
+// installs into the real user scope; the stubs are checked to be the ones PATH resolves.
+const INSTALLERS = ["claude", "npm", "npx", "pnpm", "uv", "uvx", "pip", "python", "python3", "pwsh", "corepack"];
+function isolatedEnv(dir, extra) {
+  const bin = join(dir, "bin");
+  mkdirSync(bin, { recursive: true });
+  for (const name of INSTALLERS) {
+    if (process.platform === "win32") writeFileSync(join(bin, `${name}.cmd`), "@exit /b 97\r\n");
+    else writeFileSync(join(bin, name), "#!/bin/sh\nexit 97\n", { mode: 0o755 });
+  }
+  writeFileSync(join(dir, "gitconfig"), "");
+  const sep = process.platform === "win32" ? ";" : ":";
+  const env = { ...process.env, PATH: `${bin}${sep}${process.env.PATH ?? process.env.Path}`, SETUP_OFFLINE: "1",
+    GIT_CONFIG_GLOBAL: join(dir, "gitconfig"), GIT_CONFIG_NOSYSTEM: "1", npm_config_prefix: join(dir, "npm-prefix"),
+    npm_config_cache: join(dir, "npm-cache"), UV_CACHE_DIR: join(dir, "uv-cache"), CLAUDE_CODE_EFFORT_LEVEL: "", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "", ...extra };
+  delete env.Path;
+  for (const name of ["npm", "uv", "claude", "pwsh"]) {
+    const found = spawnSync(process.platform === "win32" ? "where" : "which", [name], { env, encoding: "utf8" }).stdout.split(/\r?\n/)[0];
+    assert.ok(found.startsWith(bin), `${name} resolves to ${found}, not the stub`);
+  }
+  return env;
+}
+
 // A project root (a Git clone whose origin has skills-state), its sources, and a user scope directory.
 function fixture({ extraUrls = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "setup-"));
@@ -115,8 +138,6 @@ function fixture({ extraUrls = {} } = {}) {
   state(shas);
   const user = join(dir, "user");
   mkdirSync(user);
-  // Isolate every user-scope location an installer could reach: the home, Claude config and Git global config.
-  write(join(dir, "gitconfig"), "");
   const claude = join(dir, "fake-claude.mjs");
   // Lists the project skill directories the way `claude -p "/context"` reports them in system/init.
   write(claude, `import { readdirSync, existsSync } from "node:fs";
@@ -125,13 +146,8 @@ const skills = existsSync(dir) ? readdirSync(dir) : [];
 console.log(JSON.stringify({ type: "system", subtype: "init", skills }));
 console.log(JSON.stringify({ type: "result", subtype: "success", num_turns: 0 }));
 `);
-  const run = (...args) => spawnSync(process.execPath, [SETUP, ...args], {
-    cwd: root,
-    encoding: "utf8",
-    env: { ...process.env, SETUP_ROOT: root, SETUP_OFFLINE: "1", SETUP_CLAUDE: claude, CLAUDE_CONFIG_DIR: user, HOME: user, USERPROFILE: user,
-      GIT_CONFIG_GLOBAL: join(dir, "gitconfig"), npm_config_prefix: join(dir, "npm-prefix"),
-      CLAUDE_CODE_EFFORT_LEVEL: "", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "" },
-  });
+  const env = isolatedEnv(dir, { SETUP_ROOT: root, SETUP_CLAUDE: claude, CLAUDE_CONFIG_DIR: user, HOME: user, USERPROFILE: user });
+  const run = (...args) => spawnSync(process.execPath, [SETUP, ...args], { cwd: root, encoding: "utf8", env });
   return { dir, root, user, shas, urls, run, state, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 const ok = (result) => assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
@@ -310,8 +326,8 @@ test("--check reports, without failing, untracked files in the managed folders a
     write(join(f.user, "settings.json"), JSON.stringify({ autoCompactWindow: 200000 }));
     const result = spawnSync(process.execPath, [SETUP, "--check"], {
       cwd: f.root, encoding: "utf8",
-      env: { ...process.env, SETUP_ROOT: f.root, SETUP_OFFLINE: "1", SETUP_CLAUDE: join(f.dir, "fake-claude.mjs"), CLAUDE_CONFIG_DIR: f.user,
-        HOME: f.user, USERPROFILE: f.user, GIT_CONFIG_GLOBAL: join(f.dir, "gitconfig"), npm_config_prefix: join(f.dir, "npm-prefix"), CLAUDE_CODE_EFFORT_LEVEL: "high", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "" },
+      env: isolatedEnv(f.dir, { SETUP_ROOT: f.root, SETUP_CLAUDE: join(f.dir, "fake-claude.mjs"), CLAUDE_CONFIG_DIR: f.user,
+        HOME: f.user, USERPROFILE: f.user, CLAUDE_CODE_EFFORT_LEVEL: "high" }),
     });
     ok(result);
     assert.match(result.stdout, /stray-skill/);
@@ -427,7 +443,7 @@ test("backup copies the listed paths with hashes, leaves credential files out, v
     write(join(home, "tool/oauth-client.json"), "{}");
     const list = join(dir, "paths.txt");
     write(list, `${join(home, "tool")}\n`);
-    const env = { ...process.env, SETUP_BACKUP_BASE: join(dir, "backups"), SETUP_ROOT: dir };
+    const env = isolatedEnv(dir, { SETUP_BACKUP_BASE: join(dir, "backups"), SETUP_ROOT: dir, HOME: home, USERPROFILE: home });
     const backup = (...args) => spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), ...args], { encoding: "utf8", env });
     const created = backup("create", "--paths", list, "--id", "t1");
     ok(created);
