@@ -104,6 +104,56 @@ const isRunner = (word) => RUNNERS.has(baseName(word));
 // (cat <<EOF | bash, ( cat <<EOF ... ) | sh, source /dev/stdin <<EOF, . /dev/stdin <<EOF).
 const hasRunner = (command) => command.split(/[\s|;&(){}]+/).some(isRunner) || /(^|[\n;&|({][ \t]*)\.[ \t]/.test(command);
 
+// Every heredoc of a command line in one pass (security confirm-review of 6995cd86: a search per heredoc grew with the
+// square of the length and let a long command outlast the hook's 10 s): closing lines come from an index of the lines,
+// one heredoc per opening line is read (bash stacks more; their bodies are then read as commands), and the runner check
+// runs once on the command without the bodies. Returns { spans: Map(index of << -> { start, end, after }), runner }.
+function heredocSpans(command) {
+  const closers = new Map();
+  for (let nl = command.indexOf('\n'); nl !== -1; nl = command.indexOf('\n', nl + 1)) {
+    const next = command.indexOf('\n', nl + 1);
+    const key = command.slice(nl + 1, next === -1 ? command.length : next).trim();
+    if (!closers.has(key)) closers.set(key, []);
+    closers.get(key).push(nl);
+  }
+  // The first newline index in an ascending list that is at least `min`.
+  const firstFrom = (list, min) => {
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid] < min) lo = mid + 1;
+      else hi = mid;
+    }
+    return list[lo];
+  };
+  const spans = new Map();
+  let outside = '';
+  let from = 0;
+  let i = command.indexOf('<<');
+  while (i !== -1) {
+    const eol = command.indexOf('\n', i);
+    if (eol === -1) break;
+    if (command[i - 1] === '<' || command[i + 2] === '<') {
+      i = command.indexOf('<<', i + 1);
+      continue;
+    }
+    HEREDOC.lastIndex = i;
+    const h = HEREDOC.exec(command);
+    const start = h ? i + h[0].length : -1;
+    const nl = h ? firstFrom(closers.get(h[2]) ?? [], start - 1) : undefined;
+    if (nl !== undefined) {
+      const next = command.indexOf('\n', nl + 1);
+      const after = next === -1 ? command.length : next;
+      spans.set(i, { start, end: nl, after });
+      outside += command.slice(from, start);
+      from = after;
+    }
+    i = command.indexOf('<<', Math.max(eol + 1, from));
+  }
+  return { spans, runner: hasRunner(outside + command.slice(from)) };
+}
+
 // The shell commands of a command line, each as its words: quotes kept together and removed, a line continuation (\ or
 // ` before a line end) joined, a command ending at a line end, ;, &, |, ( or ). A heredoc body is text, not commands,
 // unless a shell runner takes it. `=` splits an option from its value (--force-with-lease=x) but not key=value
@@ -116,6 +166,8 @@ function commandSegments(command) {
   let word = '';
   let quote = '';
   let skip = null;
+  /** @type {ReturnType<typeof heredocSpans> | null} */
+  let heredocs = null;
   // Whether the word starts with -, kept aside: asking the growing string itself on every character is quadratic.
   let option = false;
   const add = (ch) => {
@@ -148,11 +200,14 @@ function commandSegments(command) {
     } else if (ch === '=' && !option) {
       add(ch);
     } else if (WORD_BREAK.has(ch)) {
-      const body = ch === '<' && !skip ? heredocAt(command, i) : null;
       endWord();
-      // A runner before << or later on the opening line (cat <<EOF | bash) takes the body as commands.
-      // The body itself is text: a runner word inside it (a commit message saying "time") does not count.
-      if (body && !hasRunner(command.slice(0, body.start) + command.slice(body.after))) skip = body;
+      // A runner anywhere outside the bodies (cat <<EOF | bash) takes a body as commands; a runner word inside a body (a
+      // commit message saying "time") does not count.
+      if (ch === '<' && !skip) {
+        heredocs ??= heredocSpans(command);
+        const body = heredocs.spans.get(i);
+        if (body && !heredocs.runner) skip = body;
+      }
     } else {
       add(ch);
     }
