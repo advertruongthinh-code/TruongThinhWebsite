@@ -47,6 +47,12 @@ test("a PR that only contains the commit, an unmerged PR or a PR into another ba
   assert.deepEqual((await mainChainErrors(["a", "b", "c"], new Set(), lookup)).map((e) => e.sha), ["a", "b", "c"]);
 });
 
+// Tier 3 review: a fast-forward push of a PR head to main marks the PR merged with its head as merge commit.
+test("a PR whose merge commit is its own head (a fast-forward push to main) does not vouch for it", async () => {
+  const { lookup } = api({ pulls: { h1: merged("h1", "h1") }, checks: { h1: green } });
+  assert.deepEqual((await mainChainErrors(["h1"], new Set(), lookup)).map((e) => e.sha), ["h1"]);
+});
+
 test("a merge whose PR head lacks a green static-release or qa-docs is caught, naming the missing check", async () => {
   const { lookup } = api({
     pulls: { m1: merged("m1", "h1"), m2: merged("m2", "h2") },
@@ -72,6 +78,7 @@ test("the first-parent walk stops at the stop point, which is not part of the ch
   assert.ok(!seen.some((p) => p.includes("side-")), "second parents are not walked");
   assert.ok(!seen.includes("/commits/c0"), "nothing below the stop point is read");
   assert.deepEqual(await firstParentChain(lookup, "main", () => false), ["c3", "c2", "c1", "c0"], "the root ends the walk");
+  assert.deepEqual(await firstParentChain(lookup, "main", async (c) => c.sha === "c2"), ["c3"], "the stop test may be async");
 });
 
 test("a walk that never meets its stop point fails instead of reading main's whole history", async () => {

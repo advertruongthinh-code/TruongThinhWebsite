@@ -135,8 +135,20 @@ test("HK3 blocks the merges API, writing main's ref, changing visibility and wri
     "gh api -X PATCH repos/o/r -f visibility=private", "gh api -X PATCH repos/o/r -F private=true",
     "gh api -X POST repos/o/r/statuses/abc -f context=owner-gate", "gh api repos/o/r/statuses/abc -f state=success -f context=owner-gate",
     "gh api repos/o/r/statuses/abc --raw-field context=owner-gate", "gh api repos/o/r/statuses/abc --input status.json",
+    // Spellings from the tier 3 review: gh takes the last -X; a glued -fkey=v; an encoded or full-URL path; fields from a file.
+    "gh api -X GET -X PUT repos/o/r/pulls/5/merge", "gh api -X PATCH repos/o/r -fvisibility=public", "gh api repos/o/r/git/refs -fref=refs/heads/main -f sha=a",
+    "gh api repos/o/r/statuses/a -fcontext=owner-gate", "gh api -X PATCH repos/o/r --input body.json", "gh api -X PATCH repos/o/r/git/refs/heads%2Fmain -f sha=a",
+    "gh api https://api.github.com/repos/o/r -X PATCH -f visibility=public", "gh api repos/o/r/statuses/a -F context=@ctx.txt",
+    "gh api repos/o/r/git/refs --input ref.json",
+    // Other GitHub writes that move main or the default branch.
+    "gh api graphql -f query='mutation { updateRef(input: {}) { clientMutationId } }'", "gh api graphql -f query='mutation { createRef(input: {}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'", "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'",
+    "gh api -X PUT repos/o/r/contents/a.txt -f message=x -f content=eA==", "gh api -X PATCH repos/o/r -f default_branch=x",
+    "gh api -X POST repos/o/r/branches/x/rename -f new_name=main",
   ]);
   passes([
+    "gh api -X PUT repos/o/r/contents/a.txt -f branch=claude/x -f message=x -f content=eA==", "gh api repos/o/r/contents/a.txt",
+    "gh api -X PUT -X GET repos/o/r/pulls/5/merge", "gh api -X POST repos/o/r/branches/x/rename -f new_name=claude/y",
     "gh api repos/o/r/merges", "gh api -X GET repos/o/r/git/refs/heads/main", "gh api repos/o/r/git/refs/heads/main",
     "gh api -X PATCH repos/o/r/git/refs/heads/claude/x -f sha=abc", "gh repo view --json visibility", "gh repo edit --description x",
     "gh api repos/o/r/statuses/abc", "gh api -X POST repos/o/r/statuses/abc -f context=ci/other",

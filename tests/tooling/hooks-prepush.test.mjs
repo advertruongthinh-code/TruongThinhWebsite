@@ -213,7 +213,9 @@ test("the review base is the remote's main, even when the local origin/main is s
 test("a push to main is refused with the HK3 message, whatever the local side", (t) => {
   const f = fixture(t);
   const head = f.commit("src/site/a.js", "a\n");
-  for (const line of [`refs/heads/feature ${head} refs/heads/main ${ZERO}`, `(delete) ${ZERO} refs/heads/main ${head}`, `HEAD~1 ${head} refs/heads/main ${head}`]) {
+  // A local ref with spaces (HEAD@{1 day ago}) shifts the fields from the left, never from the right (tier 3 review).
+  for (const line of [`refs/heads/feature ${head} refs/heads/main ${ZERO}`, `(delete) ${ZERO} refs/heads/main ${head}`, `HEAD~1 ${head} refs/heads/main ${head}`,
+    `HEAD@{1 day ago} ${head} refs/heads/main ${head}`]) {
     const result = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n${line}\n`, env: f.env(), claude: f.fake });
     assert.equal(result.code, 1, line);
     assert.match(result.out.join("\n"), /^Blocked HK3 merge: pushing main skips the PR and the owner gate/m);

@@ -318,6 +318,18 @@ test("sweep-cards catches a direct commit under a valid merge at HEAD and still 
   assert.ok(seen.some((r) => r.url.startsWith(`${OPS}/issues?`)), "the card sweep still ran");
 });
 
+// Tier 3 review: a direct commit with an old committer date must not end the walk; only an old commit that passes does.
+test("sweep-cards catches a backdated direct commit at main's tip", async (t) => {
+  const old = "2026-01-01T00:00:00Z";
+  const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, mainRoutes(
+    { main: at("d1", old, "m0"), m0: at("m0", old) },
+    { m0: [{ number: 1, merged_at: old, base: { ref: "main" }, merge_commit_sha: "m0", head: { sha: "h0" } }] },
+    { h0: ["static-release", "qa-docs"] }));
+  assert.equal(status, 1);
+  assert.match(stdout, /Main audit: 1 commit/);
+  assert.match(stdout, /Main audit: d1 /);
+});
+
 test("sweep-cards goes red when the audit cannot read main, naming the permission card-sweep.yml needs", async (t) => {
   const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, (method, url) =>
     url === "/repos/o/r/commits/main" ? [403, { message: "Resource not accessible by integration" }] : null);
