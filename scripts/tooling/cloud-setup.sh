@@ -7,7 +7,8 @@
 # install logic lives in scripts/tooling/setup.mjs --cloud, so a change there needs no new paste.
 #
 # Steps: (1) runtime for Serena and chrome-devtools (uv, Python); (2) user-level PreToolUse and Stop hooks
-# running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>"; when the file is missing the hook passes and prints hook
+# running "$CLAUDE_PROJECT_DIR/scripts/tooling/<hook>" (the working directory's repository when that variable is
+# empty, as on a Projects cloud thread); when the file is missing the hook passes and prints hook
 # JSON (systemMessage, plus additionalContext for PreToolUse) so the session sees the warning; (3) global
 # core.hooksPath with a pre-push hook running the repository's scripts/tooling/hooks/pre-push.mjs, which passes
 # when missing; (4) node <clone>/scripts/tooling/setup.mjs --cloud for each clone under /home/user. Without a
@@ -68,7 +69,9 @@ const hook = (file, event) => {
   if (event === "PreToolUse") out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
   const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;
-  return { type: "command", command: `f="$CLAUDE_PROJECT_DIR/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout: 10 };
+  // A Projects cloud thread runs user hooks with CLAUDE_PROJECT_DIR empty: fall back to the repository of the working directory.
+  const dir = `d="\${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"`;
+  return { type: "command", command: `${dir}; f="$d/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout: 10 };
 };
 const guard = hook("pre-tool-guard.mjs", "PreToolUse");
 s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", hooks: [guard] });
