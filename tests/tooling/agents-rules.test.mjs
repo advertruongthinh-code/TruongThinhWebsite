@@ -1,8 +1,8 @@
 // docs-system.md R11: AGENTS.md rules checked by qa:docs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
-import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, needsReview, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { readdirSync, readFileSync } from "node:fs";
+import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, needsReview, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -351,4 +351,32 @@ test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests a
   ];
   assert.deepEqual(match.filter((f) => !OWNER_REVIEW.test(f)), []);
   assert.deepEqual(skip.filter((f) => OWNER_REVIEW.test(f)), []);
+});
+
+// Secret rule without environments (docs/operations/pc-ci.md, private repo on Free): a workflow with a pull_request or
+// pull_request_target trigger names no secret (docs.yml may read OPS_TOKEN_READ until the cards move), and only ci.yml of
+// those may pass `secrets: inherit`.
+test("secretWorkflowErrors: the real workflows pass", () => {
+  const dir = ".github/workflows/";
+  const files = readdirSync(dir).filter((f) => f.endsWith(".yml")).map((f) => dir + f);
+  assert.deepEqual(secretWorkflowErrors(files, (f) => readFileSync(f, "utf8")), []);
+});
+
+test("secretWorkflowErrors: PR workflows name no secret, inherit only in ci.yml, trigger read from the on: block", () => {
+  const wf = (on, body) => `name: x\non:\n${on}\njobs:\n  a:\n    runs-on: ubuntu-latest\n${body}\n`;
+  const files = {
+    ".github/workflows/a.yml": wf("  pull_request:\n  push:", "    env:\n      T: ${{ secrets.CLOUDFLARE_API_TOKEN }}"),
+    ".github/workflows/b.yml": wf("  pull_request_target:", "    secrets: inherit"),
+    ".github/workflows/ci.yml": wf("  pull_request:", "    secrets: inherit"),
+    ".github/workflows/docs.yml": wf("  pull_request:", "    env:\n      OPS_TOKEN: ${{ secrets.OPS_TOKEN_READ }}"),
+    ".github/workflows/c.yml": wf("  pull_request:", "    env:\n      OPS_TOKEN: ${{ secrets.OPS_TOKEN_READ }}"),
+    // A comment naming pull_request and a non-PR trigger: secrets are fine.
+    ".github/workflows/d.yml": `# runs after pull_request merges\n${wf("  push:\n  workflow_dispatch:", "    env:\n      T: ${{ secrets.OPS_TOKEN }}\n    secrets: inherit")}`,
+    ".github/workflows/e.yml": `on: [push, pull_request]\njobs:\n  a:\n    env:\n      T: \${{ secrets.X }}\n`,
+    "docs/x.md": "secrets.X",
+  };
+  const errors = secretWorkflowErrors(Object.keys(files), (f) => files[f]);
+  assert.deepEqual(errors.map((e) => e.match(/\.github\/workflows\/\w+\.yml/)[0]).sort(),
+    [".github/workflows/a.yml", ".github/workflows/b.yml", ".github/workflows/c.yml", ".github/workflows/e.yml"]);
+  assert.ok(errors.every((e) => !/CLOUDFLARE_API_TOKEN=|ghp_/.test(e)));
 });
