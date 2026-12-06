@@ -57,23 +57,30 @@ if node -e '
 const fs = require("fs"), [f] = process.argv.slice(1);
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
 s.hooks = s.hooks || {};
+// [event, matcher (null: every call), script under scripts/tooling/, timeout in seconds], in the order of
+// .claude/settings.json.
+const table = [
+  ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
+  ["PreToolUse", "MultiEdit|NotebookEdit|Agent|Workflow|mcp__ccd_pr__set_auto_merge|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
+  ["Stop", null, "stop-gate.mjs", 10],
+];
+const events = [...new Set(table.map(([event]) => event))];
 // Rerun: drop the entries an earlier run wrote (this version or the old /opt/agent-tools guard copy).
 const ours = (h) => /scripts\/tooling\/|pre-tool-guard/.test(JSON.stringify(h));
-for (const event of ["PreToolUse", "Stop"]) s.hooks[event] = (s.hooks[event] || []).filter((h) => !ours(h));
-const hook = (file, event) => {
+for (const event of events) s.hooks[event] = (s.hooks[event] || []).filter((h) => !ours(h));
+const hook = (file, event, timeout) => {
   const note = `cloud-setup: scripts/tooling/${file} missing in this clone, ${event} hook skipped`;
   const out = { systemMessage: note };
-  // PreToolUse gets the note as context too (same shape as pre-tool-guard.mjs). Stop gets systemMessage alone:
-  // additionalContext on Stop makes the conversation continue, so a missing stop-gate.mjs would never let a turn end.
-  if (event === "PreToolUse") out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
+  // Events that take context get the note as context too. Stop and SubagentStop get systemMessage alone:
+  // additionalContext there makes the conversation continue, so a missing script would never let a turn end.
+  if (!/Stop$/.test(event)) out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
   // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
   const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;
-  return { type: "command", command: `f="$CLAUDE_PROJECT_DIR/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout: 10 };
+  return { type: "command", command: `f="$CLAUDE_PROJECT_DIR/scripts/tooling/${file}"; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
 };
-const guard = hook("pre-tool-guard.mjs", "PreToolUse");
-s.hooks.PreToolUse.push({ matcher: "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", hooks: [guard] });
-s.hooks.PreToolUse.push({ matcher: "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*", hooks: [guard] });
-s.hooks.Stop.push({ hooks: [hook("stop-gate.mjs", "Stop")] });
+for (const [event, matcher, file, timeout] of table) {
+  s.hooks[event].push({ ...(matcher && { matcher }), hooks: [hook(file, event, timeout)] });
+}
 // Third-party marketplaces default to auto-update off; turn it on for every entry. Only this cloud file writes
 // extraKnownMarketplaces, so setup.mjs has no counterpart.
 for (const m of Object.values(s.extraKnownMarketplaces || {})) if (m && typeof m === "object") m.autoUpdate = true;

@@ -157,8 +157,8 @@ test("the Git rules read quote-stripped words of each shell command", () => {
     "git commit '--no-verify' -m x", `${push} origin x \\\n--force`, `${push} origin x \`\n--force`, `${push} origin x \`\r\n--force`,
     `${push} --force-with-lease=origin/main`, `${push} -f`, `${push} --force`, "git commit --no-verify -m x", "git reset --hard"];
   for (const c of blocked) assert.ok(bash(c), JSON.stringify(c));
-  const allowed = [`${push} origin main\nrm -f tmp`, `${push} origin main && rm -f tmp`, `${push} origin main; rm -f tmp`,
-    `${push} origin main | rm -f tmp`, "git commit -m \"--no-verify\"", `${push} origin main\nrm -rf -f build`, "git reset --soft HEAD~1"];
+  const allowed = [`${push} origin feature\nrm -f tmp`, `${push} origin feature && rm -f tmp`, `${push} origin feature; rm -f tmp`,
+    `${push} origin feature | rm -f tmp`, "git commit -m \"--no-verify\"", `${push} origin feature\nrm -rf -f build`, "git reset --soft HEAD~1"];
   for (const c of allowed) assert.equal(bash(c), null, JSON.stringify(c));
 });
 
@@ -170,9 +170,9 @@ test("the Git rules read a command wrapped in another shell or runner", () => {
     `powershell -Command "${push} -f"`, `pwsh -c '${push} -f'`, `cmd /c "${push} -f"`, `zsh -c '${push} --force'`, `ssh h '${push} -f'`,
     `env FOO=1 ${push} -f`, `sudo ${push} -f`, `xargs ${push} -f`, `bash -c "sh -c '${push} -f'"`];
   for (const c of blocked) assert.ok(bash(c), JSON.stringify(c));
-  // A commit message is text, not a command, even when it mentions one: allowed.
-  const allowed = [`${push} origin main\nrm -f tmp`, "git commit -m \"--no-verify\"", `git commit -m "mention ${push} -f in msg"`,
-    "bash -c 'git status'", `sh -c "${push} origin main && rm -f tmp"`];
+  // A commit message is text, not a command, even when it mentions one: allowed. Pushing main itself is HK3 (hooks-guard.test.mjs).
+  const allowed = [`${push} origin feature\nrm -f tmp`, "git commit -m \"--no-verify\"", `git commit -m "mention ${push} -f in msg"`,
+    "bash -c 'git status'", `sh -c "${push} origin feature && rm -f tmp"`];
   for (const c of allowed) assert.equal(bash(c), null, JSON.stringify(c));
 });
 
@@ -378,6 +378,12 @@ test("every agent host calls the same guard", async () => {
   const walk = (v) => (Array.isArray(v) ? v.flatMap(walk) : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => (k === "command" ? [x] : walk(x))) : []);
   const commands = (file) => walk(JSON.parse(readFileSync(file, "utf8"))).filter((c) => /pre-tool-guard\.mjs/.test(c));
   for (const file of [".claude/settings.json", ".agents/hooks.json"]) assert.ok(commands(file).length, file);
+  // Each host gets the block in its own format from the same script.
+  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8" });
+  const secret = ["cat", ".env"].join(" ");
+  assert.equal(run({ tool_name: "Bash", tool_input: { command: secret } }).status, 2);
+  assert.equal(JSON.parse(run({ toolCall: { name: "run_command", args: { CommandLine: secret } } }).stdout).decision, "deny");
+  assert.equal(JSON.parse(run({ toolCall: { name: "call_mcp_tool", args: { CommandLine: "ls" } } }).stdout).decision, "allow");
 });
 
 // TOOLING.md "Ownership", the Antigravity probe: the hook starts in `.agents/` and fails open.

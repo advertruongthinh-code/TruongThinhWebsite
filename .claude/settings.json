@@ -6,7 +6,7 @@
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {
-        "matcher": "MultiEdit|NotebookEdit|Agent|mcp__graphify__.*|mcp__serena__.*",
+        "matcher": "MultiEdit|NotebookEdit|Agent|Workflow|mcp__ccd_pr__set_auto_merge|mcp__(plugin_[^_]+_)?(graphify|serena)__.*",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       }
     ],
