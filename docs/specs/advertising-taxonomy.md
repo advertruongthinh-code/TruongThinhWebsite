@@ -8,7 +8,7 @@ tests:
   - tests/site/advertising-random-browse.e2e.mjs
   - tests/site/advertising-pages.test.mjs
   - tests/site/advertising-rail-two-tier.e2e.mjs
-updated: 2026-11-30
+updated: 2026-12-06
 ---
 
 # Phân loại sản phẩm Advertising theo cụm, sản phẩm và tag
@@ -17,7 +17,7 @@ updated: 2026-11-30
 
 Trang Advertising lọc theo sáu cụm khái niệm và các sản phẩm cụ thể trong từng cụm, mỗi cụm và sản phẩm có
 URL riêng để Google index. Phân loại là dữ liệu sửa được, không hard-code trong code render; người
-sửa qua CMS, CMS không gọi AI ([CMS](cms.md#bối-cảnh-và-phương-án)). EmbeddingGemma 2 chấm điểm ảnh để gợi ý gắn loại và xếp related. Dữ liệu và validator R2, filter cụm và sản phẩm
+sửa qua CMS; trạng thái gọi AI ở [CMS](cms.md#bối-cảnh-và-phương-án). EmbeddingGemma 2 chấm điểm ảnh để gợi ý gắn loại và xếp related. Dữ liệu và validator R2, filter cụm và sản phẩm
 ([masonry R2, R3](advertising-masonry.md#r3-filter)), rail hai tầng R3, trang R4, ngưỡng 5 card R5 và related R7 theo tag
 đã chạy; vector R6 chưa có (Gate còn mở).
 
