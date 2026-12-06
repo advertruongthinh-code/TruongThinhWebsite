@@ -255,7 +255,8 @@ function gitHit(args, at, branch) {
   if (fromConfig) return fromConfig;
   if (sub === 'config') {
     const words = rest.map((w) => w.toLowerCase());
-    const k = words.findIndex((w) => !w.startsWith('-') && !CONFIG_READ.has(w) && !CONFIG_WRITE.has(w));
+    // Found by the key itself: options with a value (--file x, --type path) come before it.
+    const k = words.findIndex((w) => configRule(w));
     const rule = k === -1 ? null : configRule(words[k]);
     if (rule && !words.some((w) => CONFIG_READ.has(w)) && (words.some((w) => CONFIG_WRITE.has(w)) || k < words.length - 1)) return rule;
   }
@@ -333,7 +334,7 @@ function ghHit(args, at) {
 const CONFIG_ENV = /GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)\b/i;
 const TOKEN_WORD = /oauth_token|\$\{?(env:)?(GH_TOKEN|GITHUB_TOKEN)\b/i;
 // Commands that write files, for the paths only the owner, Git or Claude Code write.
-const WRITERS = new Set(['cp', 'mv', 'rm', 'ln', 'tee', 'install', 'rsync', 'chmod', 'sed', 'dd', 'truncate', 'copy-item', 'move-item', 'remove-item',
+const WRITERS = new Set(['cp', 'mv', 'rm', 'ln', 'tee', 'install', 'rsync', 'chmod', 'dd', 'truncate', 'copy-item', 'move-item', 'remove-item',
   'set-content', 'add-content', 'out-file', 'new-item', 'del', 'copy', 'move', 'ren', 'rename-item', 'cpi', 'mi', 'ri', 'sc', 'ac']);
 const slashed = (text) => String(text).split('\\').join('/');
 /** @type {Array<[RegExp, string]>} */
@@ -345,7 +346,9 @@ export const PROTECTED = [
 // The protected path a command writes: through a redirect, or as an argument of a writing command.
 function protectedWrite(command) {
   const redirects = [...slashed(command).matchAll(/>{1,2}[ \t]*["']?([^\s"';&|]+)/g)].map((m) => m[1]);
-  const written = [...redirects, ...commandSegments(command).filter((words) => WRITERS.has(baseName(words[0] ?? ''))).flat().map(slashed)];
+  // sed writes only in place (-i, --in-place).
+  const writes = (words) => WRITERS.has(baseName(words[0] ?? '')) || (baseName(words[0] ?? '') === 'sed' && words.some((w) => /^(-i|--in-place)/.test(w)));
+  const written = [...redirects, ...commandSegments(command).filter(writes).flat().map(slashed)];
   return PROTECTED.find(([re]) => written.some((p) => re.test(p)))?.[1] ?? null;
 }
 
@@ -408,10 +411,11 @@ export const projectRoot = (payload) => process.env.CLAUDE_PROJECT_DIR || gitTop
 // Where git commands of the payload run: its own repository (a worktree), else the project.
 export const workRoot = (payload) => gitTop(payload?.cwd) || projectRoot(payload);
 
-// The current branch of a folder (relative to `root`), read only for a push that names no refspec or names HEAD.
-const currentBranch = (root) => (dir) => {
+// The current branch of a folder (-C relative to the shell's working folder `cwd`), read only for a push that names no
+// refspec or names HEAD.
+const currentBranch = (root, cwd) => (dir) => {
   try {
-    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir ? resolve(root, dir) : root, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: dir ? resolve(cwd || root, dir) : root, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch { return ''; }
 };
 
@@ -445,7 +449,7 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
-  const rule = command ? commandRuleHit(command, branch ?? currentBranch(workRoot(payload))) : null;
+  const rule = command ? commandRuleHit(command, branch ?? currentBranch(workRoot(payload), payload?.cwd)) : null;
   if (rule) return block(rule);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return block(hit[1]);
