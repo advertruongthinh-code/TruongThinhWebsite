@@ -50,6 +50,12 @@ const config = (include) => JSON.stringify({
 // The base has code with one old error and no tsc config at all (as main before this PR).
 git("init", "-q", "-b", "main");
 write("a.js", "/** @type {number} */\nexport const n = \"old\";\n");
+// An old error whose message names a path in the untracked node_modules: HEAD prints it relative, the base checkout
+// in .tmp/ reaches it outside its own folder.
+write(".gitignore", "node_modules/\n.tmp/\n");
+write("node_modules/fakepkg/package.json", JSON.stringify({ name: "fakepkg", types: "index.d.ts" }));
+write("node_modules/fakepkg/index.d.ts", "export declare const real: number;\n");
+write("dep.js", "import * as fake from \"fakepkg\";\nexport const missing = fake.noSuchExport;\n");
 git("add", ".");
 git("commit", "-q", "-m", "base");
 git("switch", "-q", "-c", "feature");
