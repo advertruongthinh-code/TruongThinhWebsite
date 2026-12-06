@@ -264,6 +264,8 @@ function* commandArgs(command, depth = 0) {
     const args = [];
     for (let i = 0; i < words.length; i++) {
       if (MESSAGE_OPTION.has(words[i])) i++;
+      // A cluster ending in m or F (-am, -qm) keeps its flags; the next word is the message or its file.
+      else if (/^-[A-Za-z]+[mF]$/.test(words[i])) args.push(words[i++]);
       else args.push(words[i]);
     }
     if (depth < WRAP_DEPTH) for (const arg of args) if (/\s/.test(arg)) yield* commandArgs(arg, depth + 1);

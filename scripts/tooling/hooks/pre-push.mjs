@@ -48,18 +48,21 @@ export const PROMPT = (patch) => [
   'If there are findings, end with: net: -<N> lines possible.',
 ].join('\n');
 
-const hasCommand = (name, env) => spawnSync(name, ['--version'], { env, encoding: 'utf8', shell: process.platform === 'win32', timeout: 15000 }).status === 0;
+// No shell anywhere: a Windows shell splits arguments at spaces and newlines and would drop the tool limits. Node
+// finds claude.exe on PATH by itself; an install that only has a .cmd wrapper counts as missing (warn and pass).
+const hasCommand = (name, env) => spawnSync(name, ['--version'], { env, encoding: 'utf8', timeout: 15000 }).status === 0;
 
-// The nested review: read-only tools, no MCP, no .env, no session record; hooks inside it see TT_NESTED_REVIEW=1.
+// The nested review: read-only tools, no MCP, no .env, no session record; hooks inside it see TT_NESTED_REVIEW=1. The
+// prompt goes on stdin.
 function runClaude(patch, { cwd, timeout, env }) {
   const routes = JSON.parse(readFileSync(join(here, '..', 'routes.json'), 'utf8'));
   const route = routes.roles['ponytail-review-prepush'].K1;
-  const args = ['-p', PROMPT(patch), '--model', route.model, '--tools', 'Read,Grep,Glob,Skill', '--disallowedTools', 'mcp__*', 'Read(**/.env*)',
+  const args = ['-p', '--model', route.model, '--tools', 'Read,Grep,Glob,Skill', '--disallowedTools', 'mcp__*', 'Read(**/.env*)',
     '--permission-mode', 'dontAsk', '--no-session-persistence', '--output-format', 'text'];
   const fake = env.PREPUSH_CLAUDE;
   const [command, prefix] = fake ? [process.execPath, [fake]] : ['claude', []];
   return spawnSync(command, [...prefix, ...args], {
-    cwd, encoding: 'utf8', timeout, shell: !fake && process.platform === 'win32', maxBuffer: 16 * 1024 * 1024,
+    cwd, input: PROMPT(patch), encoding: 'utf8', timeout, maxBuffer: 16 * 1024 * 1024,
     env: { ...env, TT_NESTED_REVIEW: '1', CLAUDE_CODE_EFFORT_LEVEL: route.effort },
   });
 }
