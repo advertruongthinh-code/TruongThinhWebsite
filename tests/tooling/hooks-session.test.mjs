@@ -136,9 +136,10 @@ test("the PostToolUse hook records evidence the guard reads", (t) => {
   const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/hooks/post-tool.mjs"], { input: JSON.stringify({ session_id: "p1", cwd: dir, ...payload }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.equal(run({ hook_event_name: "PostToolUse", tool_name: "mcp__plugin_probe-mcp_serena__find_symbol", tool_input: {} }).status, 0);
   assert.equal(run({ hook_event_name: "PostToolUseFailure", tool_name: "mcp__graphify__query_graph", tool_input: {}, error: "timeout" }).status, 0);
+  const before = process.env.CLAUDE_PROJECT_DIR;
+  t.after(() => { if (before === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = before; });
   process.env.CLAUDE_PROJECT_DIR = dir;
   const state = readEvidence({ session_id: "p1", cwd: dir });
-  delete process.env.CLAUDE_PROJECT_DIR;
   assert.equal(state.serena, true);
   assert.equal(state.broken.graphify, "timeout");
 });
@@ -172,6 +173,28 @@ test("HK9 blocks a turn that loaded a skill without its Skill: line, and nothing
   }
   // A blocked subagent sends its whole report again (trap 2).
   assert.match(stopBlock(loaded, { subagent: true }) ?? "", /whole report again/);
+});
+
+test("HK9 matches skill names exactly: ponytail-review does not stand for ponytail", () => {
+  const turn = [prompt("x"), use("Skill", { skill: "ponytail" }), use("Skill", { skill: "ponytail:ponytail-review" })];
+  assert.match(stopBlock([...turn, say("Skill: ponytail-review - review")]) ?? "", /^Blocked HK9.*ponytail$/m);
+  assert.equal(stopBlock([...turn, say("Skill: ponytail (ultra), ponytail:ponytail-review - review")]), null);
+});
+
+test("a commit naming files commits their unstaged change, so the gate reads the working tree", (t) => {
+  const { dir, run, put } = repo(t);
+  writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { graphify: {}, serena: {} } }));
+  put("src/worker/api.mjs", "a\n");
+  run("add", "-A");
+  run("commit", "-q", "-m", "base");
+  run("update-ref", "refs/remotes/origin/main", "HEAD");
+  run("switch", "-q", "-c", "feature");
+  put("src/worker/api.mjs", "b\n");
+  const guard = (command) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], {
+    input: JSON.stringify({ session_id: "e2", cwd: dir, tool_name: "Bash", tool_input: { command } }), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+  });
+  assert.equal(guard("git commit -m x src/worker/api.mjs").status, 2);
+  assert.equal(guard("git commit -m x -- src/worker/api.mjs").status, 2);
 });
 
 test("HK9 reminders: the Skill tool, a /skill prompt, a read of a SKILL.md", (t) => {
