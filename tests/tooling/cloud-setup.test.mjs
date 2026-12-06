@@ -149,6 +149,20 @@ test("a user hook finds the clone from the working directory when CLAUDE_PROJECT
   }
 });
 
+// The retest on the real cloud thread (2026-12-07) showed the hook's working directory is /home/user, outside the
+// clone, so neither CLAUDE_PROJECT_DIR nor git finds it: the hook then looks for the clone under <root>/home/user.
+test("a user hook outside any repository finds the clone under /home/user", (t) => {
+  const box = sandbox(t);
+  const clone = fakeClone(box, "site", { setup: false });
+  writeFileSync(join(clone, "scripts", "tooling", "pre-tool-guard.mjs"), 'process.stderr.write("blocked"); process.exit(2);');
+  assert.equal(runSetup(box).status, 0);
+  const outside = join(box.base, "outside");
+  mkdirSync(outside);
+  const blocked = spawnChecked(box, ["-c", commandOf(box, "PreToolUse")], { env: { ...box.env, CLAUDE_PROJECT_DIR: "" }, input: "{}", cwd: outside });
+  assert.equal(blocked.status, 2, blocked.stdout);
+  assert.match(blocked.stderr, /blocked/);
+});
+
 test("a user hook whose script is missing lets the call through and tells the session on stdout", (t) => {
   const box = sandbox(t);
   assert.equal(runSetup(box).status, 0);
