@@ -70,8 +70,8 @@ const isHint = (line) => /^\s*<[^<>]*>\s*$/.test(line) && !line.includes('://') 
 
 // Commits name the card with `Refs`: `Card close` closes it once no box is left unticked, `Closes` would skip that gate.
 export const closesErrors = (messages) => messages
-  .filter((m) => /^(close[sd]?|fix(e[sd])?|resolve[sd]?):? +(\S*#\d+|https?:\/\/\S+\/issues\/\d+)/im.test(m))
-  .map(() => 'commit: a commit message uses Closes, Fixes or Resolves with an issue; write Refs <card link> (issue-tracking.md "Mẫu issue và PR")');
+  .filter((m) => /(?:^|\s)(close[sd]?|fix(e[sd])?|resolve[sd]?):? +(\S*#\d+|https?:\/\/\S+\/issues\/\d+)/im.test(m))
+  .map(() => 'closing keyword: the PR description or a commit message uses Closes, Fixes or Resolves with an issue; write Refs <card link> (issue-tracking.md "Mẫu issue và PR")');
 
 const PR_SECTIONS = ['Đã làm', 'Còn mở cần kiểm', 'Kiểm'];
 export function prBodyErrors(body) {

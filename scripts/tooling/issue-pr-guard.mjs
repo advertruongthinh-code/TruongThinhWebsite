@@ -7,7 +7,7 @@ import { isAbsolute, join } from 'node:path';
 import { issueBodyErrors, prBodyErrors, prTitleErrors } from '../docs/issue-pr-rules.mjs';
 
 // A `gh` or `card.mjs` command only counts at a command position, so a commit message that mentions one is not read.
-const COMMAND = /(?:^|[\n;&|(])[ \t]*(?:gh[ \t]+(issue|pr)[ \t]+(create|new|edit)|(?:node[ \t]+)?[^\s;&|()]*card\.mjs[ \t]+(create))\b([^\n]*)/g;
+const COMMAND = /(?:^|[\n;&|(])[ \t]*(?:gh[ \t]+(issue|pr)[ \t]+(create|new|edit)|(?:node[ \t]+)?[^\s;&|()]*card\.mjs[ \t]+(create))\b(?=([^\n]*))/g;
 // A body file is read before the owner sees a permission prompt: a network path, a device or a huge file is never opened.
 const MAX_BODY_BYTES = 1_000_000;
 const MAX_COMMAND_CHARS = 20_000;
@@ -17,7 +17,7 @@ const WRITES = /<<|\b(Set-Content|Add-Content|Out-File|WriteAll(Text|Lines|Bytes
 // The command with everything inside quotes, comments, heredocs and here-strings replaced by `_` (newlines and the quote
 // marks stay), so positions match the original. A heredoc or comment start only counts outside quotes and comments.
 const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1[^\n]*\n/y;
-const HERESTRING = /@(['"])[ \t]*\n/y;
+const HERESTRING = /@(['"])[ \t]*\r?\n/y;
 function maskQuotes(text) {
   let quote = '';
   let comment = false;
@@ -41,7 +41,7 @@ function maskQuotes(text) {
     if (c === '<' && text[i + 1] === '<' && text[i - 1] !== '<' && text[i + 2] !== '<') {
       HEREDOC.lastIndex = i;
       const h = HEREDOC.exec(text);
-      if (h) body = { start: i + h[0].length, end: new RegExp(`\n[ \t]*${h[2]}[ \t]*(?=\n|$)`, 'g') };
+      if (h) body = { start: i + h[0].length, end: new RegExp(`\n[ \t]*${h[2]}[ \t]*\r?(?=\n|$)`, 'g') };
     } else if (c === '@') {
       HERESTRING.lastIndex = i;
       const h = HERESTRING.exec(text);
@@ -50,7 +50,7 @@ function maskQuotes(text) {
     if (body) {
       body.end.lastIndex = body.start - 1;
       const t = body.end.exec(text);
-      if (t) { out += text.slice(i, body.start) + blank(text.slice(body.start, t.index)) + t[0]; i = t.index + t[0].length - 1; continue; }
+      if (t) { out += text.slice(i, Math.min(body.start, t.index)) + blank(text.slice(body.start, t.index)) + t[0]; i = t.index + t[0].length - 1; continue; }
     }
     if (c === '"' || c === "'") quote = c;
     out += c;
@@ -74,7 +74,7 @@ function words(text) {
     } else if (c === '"' || c === "'") { quote = c; word ??= ''; }
     else if (/\s/.test(c)) flush();
     else if (c === ')' && depth === 0) break;
-    else if (c === ';' || c === '|' || (c === '&' && s[i + 1] === '&')) break;
+    else if (depth === 0 && (c === ';' || c === '|' || (c === '&' && s[i + 1] === '&'))) break;
     else {
       // A balanced `$( ... )` or `( ... )` argument stays inside its word.
       if (c === '(') depth += 1;
@@ -125,7 +125,7 @@ export function issuePrVerdict(original, cwd = process.cwd()) {
     // A `cd` earlier in the same command moves a relative --body-file path out of reach: only that read is skipped.
     const moved = /(?:^|[\n;&|(])[ \t]*(?:cd|chdir|pushd|sl|set-location|push-location)\b/i.test(masked.slice(0, m.index));
     const [, kind = 'issue', verb = 'create'] = m;
-    const rest = command.slice(m.index + m[0].length - m[4].length, m.index + m[0].length);
+    const rest = command.slice(m.index + m[0].length, m.index + m[0].length + m[4].length);
     const create = verb !== 'edit';
     const label = kind === 'pr' ? 'HK14 PR' : 'HK13 issue';
     const f = flags(words(rest));
