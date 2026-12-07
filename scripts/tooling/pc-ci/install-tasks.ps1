@@ -80,9 +80,26 @@ foreach ($n in 1..8) {
 }
 $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
 Register-ScheduledTask -Force -TaskName 'TT CI image' -Action (& $action 'build-image.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
-# Register does not restart a running task: restart the loops so they run the new pin now, not at the next logon.
-foreach ($task in @('TT CI merge gate') + @(1..$slots | ForEach-Object { "TT CI slot $_" })) {
-    Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
-    Start-ScheduledTask -TaskName $task
+# Register does not restart a running task: restart the loops so they run the new pin now, not at the next logon. A slot
+# restart would cut its job, so the slots first get the pause flag: they take no new job and delete their idle runner (only
+# after GitHub's 204). The restart waits until no tt-pc runner is online at all, at most 4 hours.
+Stop-ScheduledTask -TaskName 'TT CI merge gate' -ErrorAction SilentlyContinue
+Start-ScheduledTask -TaskName 'TT CI merge gate'
+$pause = Join-Path $root 'pause'
+$ownPause = -not (Test-Path $pause)
+if ($ownPause) { New-Item -ItemType File $pause | Out-Null }
+$runnerToken = Read-PcToken -Name tt-pc-runner
+$deadline = (Get-Date).AddHours(4)
+do {
+    $busy = @(foreach ($repo in $website, 'advertruongthinh-code/PrintWork') {
+        (Invoke-GitHub -Token $runnerToken -Path "/repos/$repo/actions/runners?per_page=100").Body.runners | Where-Object { $_.name -like 'tt-pc-*' -and $_.status -eq 'online' }
+    })
+    if ($busy.Count) { Write-TtCiLog install "waiting for $($busy.Count) online runner(s) to finish before restarting the slots"; Start-Sleep 30 }
+} while ($busy.Count -and (Get-Date) -lt $deadline)
+if ($busy.Count) { throw "Runners still online after 4 hours; the pause flag stays. Restart the slot tasks by hand when none is online." }
+foreach ($n in 1..$slots) {
+    Stop-ScheduledTask -TaskName "TT CI slot $n" -ErrorAction SilentlyContinue
+    Start-ScheduledTask -TaskName "TT CI slot $n"
 }
+if ($ownPause) { Remove-Item $pause }
 Write-TtCiLog install "tasks registered and restarted: merge gate, $slots slot(s), image"

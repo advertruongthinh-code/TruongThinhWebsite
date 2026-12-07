@@ -10,7 +10,9 @@ $checkout = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
 $script = Join-Path $checkout 'scripts\ci\merge-gate.mjs'
 $pin = Split-Path -Leaf $checkout
 $mutex = [System.Threading.Mutex]::new($false, 'Global\tt-ci-merge-gate')
-if (-not $mutex.WaitOne(0)) { Write-TtCiLog gate 'another merge-gate loop is running: exit'; exit 0 }
+# A loop killed by Stop-ScheduledTask leaves the mutex abandoned: that counts as acquired.
+try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
+if (-not $owned) { Write-TtCiLog gate 'another merge-gate loop is running: exit'; exit 0 }
 try {
     while ($true) {
         $env:GH_TOKEN = Read-PcToken -Name tt-pc-gate
