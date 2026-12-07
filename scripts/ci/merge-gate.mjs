@@ -25,9 +25,9 @@ const hasLabel = (pr, name) => pr.labels.some((l) => l.name === name);
 
 // Placeholder until scripts/ci/main-chain.mjs (design step 1, mainChainErrors(commits, known, lookup)) is on main: it fails
 // closed, so a real round never merges without the chain check. Wiring it is one import in place of this function.
-export async function mainChainErrorsPendingStep1() {
-  return ['main-chain.mjs (design step 1) is not on main yet: merge-gate cannot verify main and does not merge'];
-}
+/** @type {(commits: object[], known: Set<string>, lookup: (sha: string) => Promise<object[]>) => Promise<string[]>} */
+export const mainChainErrorsPendingStep1 = async () =>
+  ['main-chain.mjs (design step 1) is not on main yet: merge-gate cannot verify main and does not merge'];
 
 // One PR: gate it, merge it, or wait. `checks` maps a check name to the conclusion of its latest run on the head.
 export function decide({ pr, repo, gated, checks, roundStart }) {
@@ -260,6 +260,7 @@ export function fileStore(dir, { readOnly = false } = {}) {
 }
 
 export function githubApi(token, base = process.env.GITHUB_API_URL ?? 'https://api.github.com') {
+  /** @param {string} method @param {string} path @param {{ body?: unknown, etag?: string | null }} [options] */
   return async (method, path, { body, etag } = {}) => {
     const res = await fetch(base + path, {
       method,
