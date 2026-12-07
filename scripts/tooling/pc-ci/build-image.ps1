@@ -24,6 +24,10 @@ if ((wsl -l -q) -replace "`0", '' -contains $distro) { wsl --unregister $distro 
 wsl --install Ubuntu-24.04 --name $distro --location $build --no-launch
 if ($LASTEXITCODE) { throw "wsl --install failed ($LASTEXITCODE)." }
 try {
+    # Automount and interop off before provision.sh runs downloaded code as root (npx, installdependencies.sh).
+    wsl -d $distro -u root -- sh -c 'printf "[automount]\nenabled=false\nmountFsTab=false\n[interop]\nenabled=false\nappendWindowsPath=false\n" > /etc/wsl.conf'
+    if ($LASTEXITCODE) { throw "Writing wsl.conf failed ($LASTEXITCODE)." }
+    wsl --terminate $distro | Out-Null
     Get-Content -Raw (Join-Path $PSScriptRoot 'provision.sh') | wsl -d $distro -u root -- bash -s -- $playwright
     if ($LASTEXITCODE) { throw "provision.sh failed ($LASTEXITCODE)." }
     Get-Content -Raw (Join-Path $PSScriptRoot 'reset.sh') | wsl -d $distro -u root -- sh -c 'mkdir -p /opt/tt-ci && cat > /opt/tt-ci/reset.sh && chmod 700 /opt/tt-ci/reset.sh'

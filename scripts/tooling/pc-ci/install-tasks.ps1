@@ -24,7 +24,9 @@ foreach ($check in 'static-release', 'qa-docs') {
     $latest = $runs | Where-Object { $_.name -eq $check } | Select-Object -Last 1
     if ($latest.conclusion -ne 'success') { throw "PR #$($pr.number): $check is not green on its head." }
 }
-if ($pr.body -notmatch '(?m)^Review: pass [0-9a-f]{7,40} https://\S+') { throw "PR #$($pr.number) has no 'Review: pass <SHA> <link>' line." }
+# The review must name the head that was merged (the body is the author's text; the link is for a person to check).
+$reviewed = [regex]::Matches($pr.body, '(?m)^Review: pass ([0-9a-f]{7,40}) https://\S+') | ForEach-Object { $_.Groups[1].Value }
+if (-not ($reviewed | Where-Object { $pr.head.sha.StartsWith($_) })) { throw "PR #$($pr.number) has no 'Review: pass <head SHA> <link>' line for its merged head." }
 
 # 2. merge-gate's closure at that commit: node: modules and repo files only.
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) "tt-ci-$Commit"
@@ -78,4 +80,9 @@ foreach ($n in 1..8) {
 }
 $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
 Register-ScheduledTask -Force -TaskName 'TT CI image' -Action (& $action 'build-image.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
-Write-TtCiLog install "tasks registered: merge gate, $slots slot(s), image"
+# Register does not restart a running task: restart the loops so they run the new pin now, not at the next logon.
+foreach ($task in @('TT CI merge gate') + @(1..$slots | ForEach-Object { "TT CI slot $_" })) {
+    Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
+    Start-ScheduledTask -TaskName $task
+}
+Write-TtCiLog install "tasks registered and restarted: merge gate, $slots slot(s), image"

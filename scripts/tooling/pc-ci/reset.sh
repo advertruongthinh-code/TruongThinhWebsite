@@ -4,7 +4,7 @@
 # the runner user is left outside the places writable.txt allows. Any error: the slot reloads the image instead.
 set -euo pipefail
 pkill -KILL -u runner 2>/dev/null || true
-rm -rf /home/runner /tmp/* /tmp/.[!.]* /var/tmp/* /var/tmp/.[!.]* /dev/shm/* 2>/dev/null || true
+rm -rf /home/runner /tmp/* /tmp/.[!.]* /var/tmp/* /var/tmp/.[!.]* /dev/shm/* /var/crash/* 2>/dev/null || true
 cp -a /opt/tt-ci/runner-home /home/runner
 chown -R runner:runner /home/runner
 left=$(find / -xdev -user runner -not -path '/home/runner*' 2>/dev/null || true)

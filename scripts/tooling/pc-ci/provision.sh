@@ -51,8 +51,9 @@ chown -R runner:runner /home/runner
 
 
 # Everything the runner user can write: only its home, the temp folders and the kernel file systems.
-su runner -s /bin/bash -c 'find / -xdev -writable 2>/dev/null' | sort >/opt/tt-ci/writable.txt
-unexpected=$(grep -Ev '^(/home/runner(/.*)?|/tmp(/.*)?|/var/tmp(/.*)?|/proc(/.*)?|/sys(/.*)?|/dev(/.*)?|/run/user/1001(/.*)?|/run/lock|/dev/shm(/.*)?)$' /opt/tt-ci/writable.txt || true)
+# find exits 1 after permission errors; that is expected here. Symlinks (masked units to /dev/null) are not places.
+su runner -s /bin/bash -c 'find / -xdev -writable ! -type l 2>/dev/null; true' | sort >/opt/tt-ci/writable.txt
+unexpected=$(grep -Ev '^(/home/runner(/.*)?|/tmp(/.*)?|/var/tmp(/.*)?|/proc(/.*)?|/sys(/.*)?|/dev(/.*)?|/run/user/1001(/.*)?|/run/lock|/dev/shm(/.*)?|/var/crash)$' /opt/tt-ci/writable.txt || true)
 if [ -n "$unexpected" ]; then echo "runner can write outside its home:" >&2; echo "$unexpected" >&2; exit 1; fi
 
 cat >/etc/wsl.conf <<'CONF'

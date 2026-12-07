@@ -25,10 +25,10 @@ test("a queued job inside an in_progress run counts; jobs not queued do not", ()
   assert.equal(pickRepo({ [W]: [job("2026-12-08T10:00:00Z", undefined, "completed")] }), null);
 });
 
-test("no job: null, and the CLI prints an empty line for it", () => {
+test("no job: null; the CLI then names the website, and prints the JIT labels after a tab", () => {
   assert.equal(pickRepo({}), null);
   const cli = (input) => spawnSync(process.execPath, ["scripts/tooling/pc-ci/pick-repo.mjs"], { input: JSON.stringify(input), encoding: "utf8" });
-  assert.equal(cli({}).stdout, "\n");
-  assert.equal(cli({ [W]: [job("2026-12-08T10:00:00Z")] }).stdout, `${W}\n`);
+  assert.equal(cli({}).stdout, `${W}\t["tt-pc"]\n`);
+  assert.equal(cli({ [P]: [job("2026-12-08T10:00:00Z", ["self-hosted", "tt-pc", "printwork"])] }).stdout, `${P}\t["tt-pc","printwork"]\n`);
   assert.deepEqual(LABELS[P], ["self-hosted", "tt-pc", "printwork"]);
 });

@@ -102,6 +102,12 @@ Bump Playwright mà phiên bản trình duyệt lệch ảnh thì job đỏ vì 
 ## Còn mở
 
 - Chưa chạy thật script nào trên PC: bước 5 (token), 6 (dựng ảnh, đo, chọn ổ và chế độ) và 7 (đăng ký runner) làm việc đó.
+- Review PR script PC để lại cho bước 6 và 7:
+  - Node và `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;
+  - cấu hình JIT nằm trên dòng lệnh `wsl.exe`, tiến trình cùng user Windows đọc được;
+  - `/mnt/wsl` (tmpfs chung mọi distro) và socket interop chưa kiểm với user `runner`;
+  - `install-tasks.ps1` khớp check theo tên và app GitHub Actions, chưa theo đường dẫn workflow.
+- `ci-deploy` ghi cả secret mức repo: workflow nào cũng đọc được, kể cả của branch (rủi ro kẻ A của thiết kế; đóng hẳn bằng gói Pro).
 - `mainChainErrors` của bước 1 chưa vào `main`: thay `mainChainErrorsPendingStep1` bằng import khi PR bước 1 merge, và khớp chữ ký `lookup`.
 - HK16 (chặn Edit, Write workflow vi phạm luật secret) cần sửa `pre-tool-guard.mjs`, file của PR bước 1; làm sau khi PR đó merge. Tới lúc đó qa:docs bắt lỗi lúc commit, push và trên CI.
 
