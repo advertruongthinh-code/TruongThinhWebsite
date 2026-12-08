@@ -1,8 +1,8 @@
 {
   "ayghri/i-have-adhd": {
     "adopted": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
-    "candidate": "cac5dd3efd9edbc241056c5059e0d7cf6da89311",
-    "candidate_seen": "2026-12-06"
+    "candidate": "a4335cffce3664fbbd2731f6f7f376972641a3d8",
+    "candidate_seen": "2026-12-08"
   },
   "addyosmani/agent-skills": {
     "adopted": "aeac41d4d005999432bb7312f7ff06383a91d59d",
@@ -11,13 +11,13 @@
   },
   "juliusbrussee/caveman": {
     "adopted": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
-    "candidate": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
-    "candidate_seen": "2026-12-06"
+    "candidate": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+    "candidate_seen": "2026-12-08"
   },
   "pbakaus/impeccable": {
     "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "d94baf8aebc4a470f0e81cddcb0795d7bf4b76a8",
-    "candidate_seen": "2026-12-07"
+    "candidate": "f28c8037d990fc9231c2bf7d80bd5e2bdad246dd",
+    "candidate_seen": "2026-12-08"
   },
   "dietrichgebert/ponytail": {
     "adopted": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
@@ -31,8 +31,8 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "e295575105a0877cf5773d315001192d2993b775",
-    "candidate_seen": "2026-12-06"
+    "candidate": "91dd99f155635f29bbd2949831006dc01feabdb5",
+    "candidate_seen": "2026-12-08"
   },
   "cloudflare/skills": {
     "adopted": "140b8daa06273c10a7498b10e26af3b32aed0a20",
@@ -41,8 +41,8 @@
   },
   "GoogleChrome/modern-web-guidance": {
     "adopted": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
-    "candidate": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
-    "candidate_seen": "2026-12-06"
+    "candidate": "583b65a74d801452949eee62242c1e432b804b1e",
+    "candidate_seen": "2026-12-08"
   },
   "addyosmani/web-quality-skills": {
     "adopted": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
