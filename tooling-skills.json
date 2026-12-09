@@ -1,8 +1,8 @@
 {
   "ayghri/i-have-adhd": {
     "adopted": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
-    "candidate": "a4335cffce3664fbbd2731f6f7f376972641a3d8",
-    "candidate_seen": "2026-12-08"
+    "candidate": "e32d02007cdb317887b52327ea66da0cc9c7a319",
+    "candidate_seen": "2026-12-09"
   },
   "addyosmani/agent-skills": {
     "adopted": "aeac41d4d005999432bb7312f7ff06383a91d59d",
@@ -16,8 +16,8 @@
   },
   "pbakaus/impeccable": {
     "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "f28c8037d990fc9231c2bf7d80bd5e2bdad246dd",
-    "candidate_seen": "2026-12-08"
+    "candidate": "446a8aa66ce04ca9cfc5290c8b6352507cb57942",
+    "candidate_seen": "2026-12-09"
   },
   "dietrichgebert/ponytail": {
     "adopted": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
@@ -31,13 +31,13 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "91dd99f155635f29bbd2949831006dc01feabdb5",
-    "candidate_seen": "2026-12-08"
+    "candidate": "4b0b3ba3ad539dde881cf311a981bf1716caa2a0",
+    "candidate_seen": "2026-12-09"
   },
   "cloudflare/skills": {
     "adopted": "140b8daa06273c10a7498b10e26af3b32aed0a20",
-    "candidate": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
-    "candidate_seen": "2026-12-06"
+    "candidate": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+    "candidate_seen": "2026-12-09"
   },
   "GoogleChrome/modern-web-guidance": {
     "adopted": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
@@ -51,7 +51,7 @@
   },
   "coreyhaines31/marketingskills": {
     "adopted": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
-    "candidate": "b985a4d730746020a35e0cc5b40b41ce09b296d4",
-    "candidate_seen": "2026-12-07"
+    "candidate": "911ac974ec2f6891e99622f6fa4b5233fde86878",
+    "candidate_seen": "2026-12-09"
   }
 }
