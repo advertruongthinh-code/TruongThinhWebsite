@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, needsReview, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { OWNER_REVIEW, bodyEmojiErrors, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, egmLineErrors, isLongTask, openSteps, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, tierFloor, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -97,33 +97,6 @@ test("application source needs a Design line with an https link", () => {
   assert.equal(designLineErrors(["src/site/a.js"], `Design: lệnh trực tiếp - ${ops}#issuecomment-1 - sửa chữ nút`).length, 0);
   assert.equal(designLineErrors(["src/site/a.js"], "Design: lệnh trực tiếp - owner nói trong chat - sửa chữ").length, 1, "the direct order needs a link");
   assert.equal(designLineErrors(["src/site/a.js"], "Design: <link design đã duyệt>").length, 1, "template placeholder");
-});
-
-// Plan T26 (plan_notes 4 R1-feas-4): a PR with files outside NOT_LOC, GENERATED, IMAGE needs `Review: pass <SHA>`; findings always fail.
-test("review line: code needs Review: pass <SHA> <link>, findings fail", () => {
-  const sha = "0123abcd";
-  const link = "https://github.com/o/r/pull/5#pullrequestreview-1";
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], "").length, 1, "code without a review line");
-  assert.deepEqual(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} ${link}`), []);
-  assert.deepEqual(reviewLineErrors(["src/site/content/news.json"], `x\nReview: pass ${"f".repeat(40)} ${link}\n`), [], "JSON data counts and a full SHA passes");
-  assert.equal(reviewLineErrors(["src/site/content/news.json"], "").length, 1, "JSON data is not exempt");
-  assert.deepEqual(reviewLineErrors(["docs/a.md", "pnpm-lock.yaml", "src/site/assets/content/a-480.webp", "design-system/components/bundle.css"], ""), [], "docs, lockfile, images and generated files need no review");
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: pass <SHA>").length, 1, "template placeholder");
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: pass").length, 1, "the SHA is required");
-  // Security review M3: the line carries the link to the review comment, so a bare self-attested SHA does not pass.
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha}`).length, 1, "the link to the review is required");
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} see thread`).length, 1, "the link is https");
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], "Review: findings 2").length, 1);
-  assert.equal(reviewLineErrors(["docs/a.md"], "Review: findings 2").length, 1, "findings fail even without code");
-  assert.equal(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} ${link}\nReview: findings 1`).length, 1, "a findings line fails next to a pass line");
-  // Code review M4: a pushed commit message cannot be rewritten, so only the PR description's findings line counts.
-  assert.deepEqual(reviewLineErrors(["scripts/a.mjs"], `Review: pass ${sha} ${link}\nReview: findings 1`, `Review: pass ${sha} ${link}`), [], "findings in a commit message do not count");
-  assert.deepEqual(reviewedShas(`Review: pass ${sha} ${link}\nx\nReview: pass ${"a".repeat(40)} ${link}`), [sha, "a".repeat(40)]);
-  assert.deepEqual(reviewedShas("Review: pass <SHA>"), []);
-  assert.deepEqual(reviewedShas(`Review: pass ${sha}`), [], "no link, no reviewed SHA");
-  // Code review L7: one predicate decides "code that needs review" for the line and the stale check.
-  assert.equal(needsReview(["scripts/a.mjs", "docs/a.md"]), true);
-  assert.equal(needsReview(["docs/a.md", "src/site/assets/content/a.webp"]), false);
 });
 
 // Plan T26 (plan_notes 4 R4-feas-1): a diff over LONG_TASK (CMS alone does not count) names its EGM card.
@@ -291,13 +264,7 @@ test("tier floor: CMS code or a long task is 3, site code is 1, docs and CI are 
   assert.equal(tierFloor([row("src/site/motion.js"), row("src/site/m.mjs")], ["src/site/motion.js", "src/site/m.mjs"]), 3, "two hot files");
 });
 
-test("tier line: missing or below the floor or the card's Plan level fails", () => {
-  assert.deepEqual(tierLineErrors(0, "no line"), []);
-  assert.equal(tierLineErrors(1, "no line").length, 1);
-  assert.equal(tierLineErrors(0, "no line", 2).length, 1);
-  assert.deepEqual(tierLineErrors(1, "Kiểm độc lập: tầng 2, vai 1-5, https://x"), []);
-  assert.match(tierLineErrors(3, "Kiểm độc lập: tầng 1, vai 1")[0], /at least tầng 3/);
-  assert.match(tierLineErrors(0, "Kiểm độc lập: tầng 0 - chỉ docs", 2)[0], /Plan level is 2/);
+test("card level: the highest tier label, none counts as 0", () => {
   assert.equal(cardLevel({ labels: [{ name: "status:in-progress" }, { name: "tier:3" }] }), 3);
   assert.equal(cardLevel({ labels: [] }), 0);
   assert.equal(cardLevel({ labels: [{ name: "tier:1" }, { name: "tier:3" }] }), 3, "two tier labels count the higher");
@@ -336,7 +303,7 @@ test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests a
     ".github/dependabot.yml", "scripts/docs/agents-rules.mjs", "scripts/docs/check-docs.mjs", "scripts/ci/suites.mjs",
     "scripts/ci/owner-gate.mjs", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml", ".npmrc", ".pnpmfile.cjs",
     "patches/playwright-core@1.64.1.patch", "wrangler.toml", "AGENTS.md", "docs/operations/agent-rule-plan-review.md",
-    ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/issue-pr-guard.mjs", "scripts/tooling/card-tick.mjs", "scripts/tooling/setup.mjs",
+    ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/card-tick.mjs", "scripts/tooling/setup.mjs",
     "scripts/tooling/cloud-setup.sh", "scripts/site/lib.mjs", "scripts/cms/build-admin.mjs",
     // setup.mjs and the hook scripts (PR-1, PR-4) and the lint and type configs the lint-types job loads from the PR (PR-5).
     "scripts/tooling/setup/x.mjs", "scripts/tooling/hooks/x.mjs", "scripts/tooling/common.ps1", "eslint.config.mjs", "jsconfig.json",

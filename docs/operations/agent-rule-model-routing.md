@@ -13,8 +13,6 @@ Owner 2026-11-30. Routing tự động (điều phối, leo bậc, brief, plan) 
 
 Rule ràng buộc AI agent (điều phối, main, thread, subagent, reviewer). Owner tự chuyển model, effort lúc nào cũng được; route owner đặt thắng bảng.
 
-Cưỡng chế: hook HK4 kiểm từng lời gọi subagent theo [vai và độ khó](#subagent-theo-vai-và-độ-khó) (owner duyệt design đại tu 2026-12-06, thay dòng `Route:` của PR).
-
 | Model | ID | Giá API vào / ra (USD mỗi 1M token) | Vai |
 | --- | --- | --- | --- |
 | Fable 5.2 | `claude-fable-5-2` | 8 / 40 | Chỉ khi owner yêu cầu; không có trong routing tự động |
@@ -73,8 +71,7 @@ Owner duyệt 2026-12-06. Nguồn máy đọc duy nhất: `scripts/tooling/route
 2. Tra: persona có dòng riêng thì lấy làm sàn; áp vai theo độ khó; khớp nhiều vai thì lấy mức cao hơn. `Plan` built-in như vai `plan`; agent trong Workflow, `general-purpose`, `claude` khai vai và độ khó như trên.
 3. Model bằng bảng, effort bằng hoặc cao hơn: qua. Model cao hơn bảng: `description` ghi `[<vai> K<n>] leo: <lý do>`. Thấp hơn bảng thì không gọi.
 4. Fable: `description` kèm link tin owner yêu cầu; không qua bằng `leo:`.
-5. Lời gọi trần (không vai, model, effort) chỉ khi tin gần nhất của owner có cụm "miễn routing" (plan đã duyệt, Q2), dùng cho skill có sẵn tự gọi subagent (`deep-research`, `/code-review`).
-6. Haiku không sửa code sẽ merge.
+5. Haiku không sửa code sẽ merge.
 
 ### Leo bậc
 

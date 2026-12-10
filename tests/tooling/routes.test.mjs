@@ -44,7 +44,7 @@ test("the roles of skill_routing 3.2 the plan names are present, each persona ma
     "test-engineer", "accessibility-auditor", "seo-reviewer", "web-performance-auditor", "qa", "impeccable-finish-reviewer",
     "impeccable-motion-reviewer", "impeccable-manual-edit-applier", "egm-design", "egm-zoom-out", "egm-inventive-catalyst",
     "egm-codebase-details", "egm-comprehension", "egm-implementation-readiness", "egm-structural", "egm-style", "egm-synthesizer",
-    "egm-bootstrap-orchestrator", "goldfish-explorer", "egm-lite-spec-reviewer", "egm-lite-reviewer", "ponytail-review-prepush",
+    "egm-bootstrap-orchestrator", "goldfish-explorer", "egm-lite-spec-reviewer", "egm-lite-reviewer",
     "design-reviewer", "docs-card", "implementer", "fix-finding", "verifier", "audit", "egm-drift-report"]) {
     assert.ok(routes.roles[key], key);
   }

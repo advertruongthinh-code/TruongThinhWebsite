@@ -18,7 +18,7 @@ Khi mâu thuẫn: lệnh owner, rồi `AGENTS.md`, rồi tầng 2 tới 7.
 
 ## Trần skill
 
-- Mỗi bước nạp tối đa 5 skill từ các bộ, không tính `i-have-adhd` và Graphify; `ponytail` và `modern-web-guidance` có tính. Skill bắt buộc giữ chỗ trước.
+- Mỗi bước nạp tối đa 20 skill từ các bộ, không tính `i-have-adhd` và Graphify; `ponytail` và `modern-web-guidance` có tính. Skill bắt buộc giữ chỗ trước.
 - Skill trùng việc thì chọn một. Review: `ponytail-review` cộng tối đa một skill review.
 
 ## Cỡ việc
