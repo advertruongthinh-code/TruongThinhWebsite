@@ -1,9 +1,12 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
-import { dirname, join, normalize } from 'node:path';
+// Repo paths are POSIX on every OS (git output), so a Windows run (PC runner) resolves them the same way.
+import { posix } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
 import { headingSections, PLAN_HEADING, sectionContent, taskItems } from './issue-pr-rules.mjs';
 
 export * from './issue-pr-rules.mjs';
+
+const { dirname, join, normalize } = posix;
 
 const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
 export const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
