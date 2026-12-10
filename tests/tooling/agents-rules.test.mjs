@@ -295,28 +295,18 @@ test("emoji in the PR description fails, dingbats included", () => {
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
 });
 
-// Owner gate (static-release R10): paths a PR touches that wait for the owner. Reading C of plan Q5 (owner 2026-12-06):
-// app source, build and CMS scripts, workflows, checks, hooks, rules and dependencies; not tests/.
-test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests alone", () => {
+// Owner gate (static-release R10, owner 2026-12-10 ops#77): hold only for CMS, workflows and the files that guard secrets or the gate.
+test("OWNER_REVIEW matches CMS, workflows and secret guards and leaves site, docs and tests alone", () => {
   const match = [
-    "src/site/motion.js", "src/worker/auth.mjs", "design-system/components/Hero/README.md", ".github/workflows/ci.yml",
-    ".github/dependabot.yml", "scripts/docs/agents-rules.mjs", "scripts/docs/check-docs.mjs", "scripts/ci/suites.mjs",
-    "scripts/ci/owner-gate.mjs", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml", ".npmrc", ".pnpmfile.cjs",
-    "patches/playwright-core@1.64.1.patch", "wrangler.toml", "AGENTS.md", "docs/operations/agent-rule-plan-review.md",
-    ".claude/settings.json", ".agents/hooks.json", "scripts/tooling/pre-tool-guard.mjs", "scripts/tooling/card-tick.mjs", "scripts/tooling/setup.mjs",
-    "scripts/tooling/cloud-setup.sh", "scripts/site/lib.mjs", "scripts/cms/build-admin.mjs",
-    // setup.mjs and the hook scripts (PR-1, PR-4) and the lint and type configs the lint-types job loads from the PR (PR-5).
-    "scripts/tooling/setup/x.mjs", "scripts/tooling/hooks/x.mjs", "scripts/tooling/common.ps1", "eslint.config.mjs", "jsconfig.json",
-    "tsconfig.json", "src/admin/tsconfig.app.json", "tests/tsconfig.json",
-    // What Claude Code copies into every new worktree (a secret listed there would spread).
-    ".worktreeinclude",
-    // Pinned PC runner and merge-gate scripts that hold the PC tokens (docs/operations/pc-ci.md).
-    "scripts/tooling/pc-ci/runner-slot.ps1", "scripts/tooling/pc-ci/provision.sh",
+    "src/worker/auth.mjs", "src/admin/app.tsx", "src/db/schema.sql", "src/cms/x.mjs", "scripts/cms/build-admin.mjs",
+    ".github/workflows/ci.yml", "wrangler.toml", "wrangler.static.toml", ".claude/settings.json", ".agents/hooks.json",
+    ".codex/config.toml", "scripts/ci/owner-gate.mjs", "scripts/docs/agents-rules.mjs", "scripts/tooling/pre-tool-guard.mjs",
   ];
   const skip = [
-    "docs/specs/cms.md", "docs/reference/claude-routing-benchmarks.md", "design-system/README.md", "scripts/tooling/qa-shots.mjs",
-    "research/reference-site/x.md", "README.md", "src.md", "docs/.npmrc", "tests/tooling/agents-rules.test.mjs",
-    "docs/eslint.config.md", "tests/tooling/setup.test.mjs",
+    "src/site/motion.js", "design-system/components/Hero/README.md", ".github/dependabot.yml", ".github/pull_request_template.md",
+    "scripts/docs/check-docs.mjs", "scripts/ci/suites.mjs", "package.json", "pnpm-lock.yaml", "AGENTS.md",
+    "scripts/tooling/setup.mjs", "scripts/tooling/hooks/x.mjs", "docs/specs/cms.md", "README.md", "src.md",
+    "tests/tooling/agents-rules.test.mjs", "docs/wrangler.toml", "scripts/tooling/pre-tool-guard.mjs.bak",
   ];
   assert.deepEqual(match.filter((f) => !OWNER_REVIEW.test(f)), []);
   assert.deepEqual(skip.filter((f) => OWNER_REVIEW.test(f)), []);

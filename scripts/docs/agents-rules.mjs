@@ -188,10 +188,9 @@ export function secretWorkflowErrors(files, read) {
 // No application code before its design passed review (AGENTS.md "Nguyên tắc làm việc"; agents decide design, owner 2026-12-07):
 // a PR that changes application source links that design (EGM review, card) or the owner's direct order (both https).
 const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
-// Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
-// tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
-// type configs match at any depth: the lint-types job loads them from the PR's checkout.
-export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json|\.worktreeinclude)$|scripts\/tooling\/((setup|hooks|pc-ci)\/|(pre-tool-guard\.mjs|card-tick\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|common\.ps1|serve-static-parity\.mjs)$)|(.*\/)?(eslint\.config\.[cm]?js|jsconfig\.json|tsconfig[^/]*\.json)$)/;
+// Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 ops#77): CMS code, workflows and the
+// files that guard secrets or the gate itself. The agent removes hold itself once the work is done; no review is needed.
+export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/owner-gate\.mjs|scripts\/docs\/agents-rules\.mjs|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];
   if (/^Design: (https:\/\/\S+|lệnh trực tiếp - https:\/\/\S+ - (?!<)\S)/m.test(body)) return [];

@@ -238,7 +238,7 @@ test("--dry-run on a public repo with empty CI_RUNNER still decides and writes n
 });
 
 test("--dry-run reports would gate with hold for an owner-review PR and no would merge", async () => {
-  const gh = fakeGitHub({ files: [{ filename: "src/site/a.js" }] });
+  const gh = fakeGitHub({ files: [{ filename: "src/worker/a.js" }] });
   const log = await round(gh, memStore(VERIFIED), T0, { dryRun: true });
   assert.ok(log.some((line) => /would gate #12 .*hold/.test(line)), log.join("\n"));
   assert.ok(!log.some((line) => /would merge/.test(line)));
