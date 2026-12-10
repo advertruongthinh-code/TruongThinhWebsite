@@ -158,3 +158,15 @@ test("a failed label request fails the job and writes no status", async (t) => {
   assert.notEqual(status, 0);
   assert.equal(statuses.length, 0);
 });
+
+// merge-gate calls the same rule in memory (docs/operations/pc-ci.md): gate(pr, files) decides labels and the reason.
+test("gate(): hold for owner-review paths or a truncated file list, type:task when no type label", async () => {
+  const { gate } = await import("../../scripts/ci/owner-gate.mjs");
+  const pr = (labels, changed = 1) => ({ labels: labels.map((name) => ({ name })), changed_files: changed });
+  assert.deepEqual(gate(pr(["type:task"]), [file(".github/workflows/ci.yml")]).add, ["hold"]);
+  assert.equal(gate(pr(["type:task"]), [file(".github/workflows/ci.yml")]).needsHold, true);
+  assert.deepEqual(gate(pr([]), [file("docs/specs/x.md")]).add, ["type:task"]);
+  assert.deepEqual(gate(pr(["type:bug", "hold"]), [file("src/site/a.js")]).add, []);
+  assert.equal(gate(pr(["type:task"], 3001), [file("docs/specs/x.md")]).needsHold, true);
+  assert.equal(gate(pr(["type:task"]), [file("docs/specs/x.md")]).reason, "no owner-review path");
+});

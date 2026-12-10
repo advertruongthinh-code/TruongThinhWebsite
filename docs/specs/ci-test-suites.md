@@ -13,7 +13,7 @@ tests:
   - tests/tooling/ci-suites.test.mjs
   - tests/tooling/lint-changed.test.mjs
   - tests/tooling/type-diff.test.mjs
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Bộ test CI chia theo phần website
@@ -113,9 +113,9 @@ Owner chọn 2026-10-26 ("Chỉ fast"): đủ bộ tốn khoảng 106 phút job 
 chủ yếu do owner và agent review tìm ra. Vì vậy:
 
 - PR (nháp hay sẵn sàng), push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
-- `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, job `deploy-demo` vẫn chạy với `content: true` (chỉ staging), `deploy-admin` không chạy.
+- `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
-Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`. Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
+Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị ([CI trên PC](../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
 
 Push mới lên cùng PR hủy lượt CI đang chạy của PR đó; trên `main` lượt đang chạy không bị hủy để Deploy demo vẫn chạy khi merge dồn dập (lượt chờ mới nhất thay lượt chờ cũ hơn). Merge queue của GitHub không dùng được: chỉ có ở repo của tổ chức (public, hoặc private gói Enterprise Cloud).
 
@@ -202,7 +202,7 @@ và dòng `Card:` của từng PR vào job summary, đỏ khi PR thiếu link ca
 ### R10. Đo thời gian từng lệnh
 
 Job suite ghi vào job summary bảng bộ, lệnh, số giây, kết quả, và upload artifact `suite-timing-<bộ>` (cả khi xanh,
-giữ 14 ngày). Số đo này dùng để xếp hạng test chậm và flaky; không dựng dashboard riêng.
+giữ 7 ngày; artifact `qa-failure-<bộ>` giữ 3 ngày; bước upload có `continue-on-error: true` nên kho artifact đầy không làm đỏ job). Số đo này dùng để xếp hạng test chậm và flaky; không dựng dashboard riêng.
 
 ### R11. Timeout
 
@@ -288,7 +288,7 @@ Then chỉ lỗi của file mới làm job đỏ
 | Script | `scripts/tooling/hooks/lint-changed.mjs` | R14: ESLint file đổi, chỉ trả lỗi trên dòng đổi; `changedLines()` đọc `git diff -U0` |
 | Script | `scripts/ci/type-diff.mjs` | R14: `tsc` ở merge base và HEAD, trả lỗi mới; `parseTsc()`, `newErrors()`, `parseRenames()` |
 | Config | `eslint.config.mjs`, `jsconfig.json` | R14: luật ESLint, globals theo thư mục; dự án `tsc` cho file JS |
-| Check | `static-release` | Check tổng mà Automerge đọc; lượt đêm thêm job `nightly-card`: đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 14](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
+| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 14](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
 

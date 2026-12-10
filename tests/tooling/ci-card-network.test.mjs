@@ -64,9 +64,12 @@ test("card-report pages through issues, skips pull requests and issues closed as
 });
 
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
+// nightly-report.yml reads the scheduled ci.yml run of the night (docs/operations/pc-ci.md); its jobs carry the suites.
+const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
 
 test("nightly-card comments on the open issue when red and opens none", async (t) => {
-  const { seen, status } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9" }, (method, url) => {
+  const { seen, status } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8" }, (method, url) => {
+    if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return scheduled("failure");
     if (url.startsWith("/repos/o/r/actions/runs/9/jobs")) return jobs("failure");
     if (method === "GET" && url.startsWith(`${OPS}/issues?`)) return [200, [{ number: 3, title: "Nightly CI đỏ" }]];
     if (method === "POST" && url === `${OPS}/issues/3/comments`) return [201, {}];
@@ -78,7 +81,8 @@ test("nightly-card comments on the open issue when red and opens none", async (t
 });
 
 test("nightly-card opens one issue when red and none is open", async (t) => {
-  const { seen, status } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9" }, (method, url) => {
+  const { seen, status } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8" }, (method, url) => {
+    if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return scheduled("failure");
     if (url.startsWith("/repos/o/r/actions/runs/9/jobs")) return jobs("failure");
     if (method === "GET" && url.startsWith(`${OPS}/issues?`)) return [200, []];
     if (method === "POST" && url === `${OPS}/issues`) return [201, { number: 4 }];
@@ -91,7 +95,8 @@ test("nightly-card opens one issue when red and none is open", async (t) => {
 });
 
 test("nightly-card comments and closes the open issue when green", async (t) => {
-  const { seen, status } = await runScript(t, "nightly-card.mjs", { RESULT: "success", GITHUB_RUN_ID: "9" }, (method, url) => {
+  const { seen, status } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8" }, (method, url) => {
+    if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return scheduled("success");
     if (url.startsWith("/repos/o/r/actions/runs/9/jobs")) return jobs("success");
     if (method === "GET" && url.startsWith(`${OPS}/issues?`)) return [200, [{ number: 3, title: "Nightly CI đỏ" }]];
     if (url.startsWith(`${OPS}/issues/3`)) return [200, {}];
@@ -103,8 +108,8 @@ test("nightly-card comments and closes the open issue when green", async (t) => 
 });
 
 test("nightly-card without the token still fails a red run", async (t) => {
-  const { status } = await runScript(t, "nightly-card.mjs", { RESULT: "failure", GITHUB_RUN_ID: "9", OPS_TOKEN: "" }, (method, url) =>
-    url.startsWith("/repos/o/r/actions/runs/9/jobs") ? jobs("failure") : null);
+  const { status } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8", OPS_TOKEN: "" }, (method, url) =>
+    url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs") ? scheduled("failure") : url.startsWith("/repos/o/r/actions/runs/9/jobs") ? jobs("failure") : null);
   assert.equal(status, 1);
 });
 
