@@ -18,6 +18,7 @@ test("build-admin writes .admin-output with only pure lib modules and no service
   // The editor is the root page (base admin/), /admin/ redirects to it.
   assert.match(readFileSync(path.join(ADMIN_OUTPUT, "index.html"), "utf8"), /<base href="\/admin\/" \/>[\s\S]*src="\.\/editor\.js"/);
   assert.equal(existsSync(path.join(ADMIN_OUTPUT, "admin/index.html")), false);
+  assert.equal(existsSync(path.join(ADMIN_OUTPUT, "admin/tsconfig.json")), false, "the type-check config is not an admin asset");
   assert.match(readFileSync(path.join(ADMIN_OUTPUT, "_redirects"), "utf8"), /^\/admin \/ 301\n\/admin\/ \/ 301\n/);
   for (const file of ["admin/editor.js", "admin/preview.html", "admin/overlay.js", "admin/overlay.css", "admin/page-editor.css", "admin/head-inline.js",
     "admin/pages/frames/about.html", "admin/pages/frames/residential.html", "admin/pages/frames/commercial.html", "admin/vendor/dockview/dockview.min.js"]) {

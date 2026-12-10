@@ -1,12 +1,12 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
-import { dirname, join, normalize } from 'node:path';
+import { matchesGlob, posix } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
 import { headingSections, PLAN_HEADING, sectionContent, taskItems } from './issue-pr-rules.mjs';
 
 export * from './issue-pr-rules.mjs';
 
-const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
-export const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
+const TEXT = /\.(m?js|cjs|tsx?|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
+export const CODE = /\.(m?js|cjs|tsx?|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
 const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 // Pictographs and dingbats; plain symbols such as arrows or the check mark in box-drawing are not emoji.
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
@@ -68,13 +68,27 @@ export function commentLanguageErrors(files, read) {
   return errors;
 }
 
-// The static site never loads CMS code: src/site may not import src/worker, src/admin or src/db.
+// Every `source:` glob of a spec names at least one tracked file, so a rename cannot drop a file out of its spec's sync gate
+// (docs-system.md R11). SPEC_SOURCE_PLANNED lists globs for folders a spec plans before they exist.
+const SPEC_SOURCE_PLANNED = ['src/admin/media/**'];
+export function specSourceErrors(specs, tracked) {
+  return specs.flatMap(({ file, globs }) => globs
+    .filter((glob) => !SPEC_SOURCE_PLANNED.includes(glob) && !tracked.some((f) => matchesGlob(f, glob)))
+    .map((glob) => `spec source: ${file} lists source "${glob}" but no tracked file matches it; fix the glob after a rename or move`));
+}
+
+// The static site never loads CMS code: src/site and the site build (scripts/site) may not import src/worker, src/admin or
+// src/db. The shared core src/cms runs in the browser, the Worker and Node, so it imports none of those and no node: module
+// (CMS React design, ops#16).
+const CMS_ONLY = /^src\/(worker|admin|db)\//;
 export function cmsImportErrors(files, read) {
   const errors = [];
-  for (const file of files.filter((f) => f.startsWith('src/site/') && /\.(m?js|cjs|html)$/.test(f))) {
+  for (const file of files.filter((f) => /^(src\/site|scripts\/site|src\/cms)\//.test(f) && /\.(m?js|cjs|tsx?|html)$/.test(f))) {
+    const core = file.startsWith('src/cms/');
     for (const [, spec] of read(file).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bsrc=)["']([^"']+)["']/g)) {
-      const target = spec.startsWith('.') ? normalize(join(dirname(file), spec)) : spec.replace(/^\//, '');
-      if (/^src\/(worker|admin|db)\//.test(target)) errors.push(`cms import: ${file} loads ${spec}; static pages never use CMS code (AGENTS.md)`);
+      const target = spec.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file), spec)) : spec.replace(/^\//, '');
+      if (CMS_ONLY.test(target)) errors.push(`cms import: ${file} loads ${spec}; ${core ? 'the shared core src/cms never uses CMS-only code' : 'static pages never use CMS code'} (AGENTS.md)`);
+      else if (core && spec.startsWith('node:')) errors.push(`cms import: ${file} loads ${spec}; the shared core src/cms also runs in the browser and the Worker, so it never imports node: modules`);
     }
   }
   return errors;
@@ -187,7 +201,7 @@ export function secretWorkflowErrors(files, read) {
 }
 // No application code before its design passed review (AGENTS.md "Nguyên tắc làm việc"; agents decide design, owner 2026-12-07):
 // a PR that changes application source links that design (EGM review, card) or the owner's direct order (both https).
-const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
+const APP_SOURCE = /^src\/(site|search|worker|admin|db|cms)\/(?!.*\.md$)/;
 // Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
 // tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
 // type configs match at any depth: the lint-types job loads them from the PR's checkout.
@@ -319,7 +333,7 @@ export function ownerLockErrors(diffs, body) {
       for (const s of sentences(removed)) {
         if (OWNER_DATE.test(s) && !kept.has(s)) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
       }
-    } else if (/^tests\/.*\.(m?js|cjs|ts)$/.test(file)) {
+    } else if (/^tests\/.*\.(m?js|cjs|tsx?)$/.test(file)) {
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));
       if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}`);
     }
@@ -332,7 +346,7 @@ export function ownerLockErrors(diffs, body) {
 // `Kiểm độc lập: tầng N` and the card's `Plan level`. CI computes the lowest tier the diff allows from what it can see
 // (zones and the long-task thresholds of agent-rule-plan-review.md); the tier decides the plan the card needs. No check asks
 // for the PR line (owner 2026-12-07, ops#73).
-const CMS = /^src\/(worker|admin|db)\//;
+const CMS = /^src\/(worker|admin|db|cms)\//;
 const SITE = /^src\/(site|search)\//;
 const ZONES = [SITE, CMS, /^(scripts\/|\.github\/workflows\/)/, /^design-system\//];
 const NOT_LOC = /\.md$|(^|\/)pnpm-lock\.yaml$|^(\.site-output|\.tmp|\.tooling|graphify-out|\.wrangler|vendor)\//;

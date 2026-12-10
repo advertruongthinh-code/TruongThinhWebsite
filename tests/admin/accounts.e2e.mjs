@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { startLocalWorker } from "./local-worker.mjs";
 
-// Accounts panel (cms-editor-ops R6) on the static preview after `node scripts/cms/build-admin.mjs`, with the account commands
+// Accounts panel (cms-editor-ops R6) on the local admin Worker (local-worker.mjs) after `pnpm cms:build`, with the account commands
 // answered by an in-page fake: add, role change, lock through the dialog, last owner 409, Access 502, accessSynced false; staff see no panel.
-const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";
 const shot = process.env.SHOT; // optional path for a 1440px screenshot of the panel
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
+const localWorker = await startLocalWorker("accounts.e2e");
+const { baseUrl } = localWorker;
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 
@@ -108,4 +110,5 @@ try {
   console.log("accounts e2e ok");
 } finally {
   await browser.close();
+  localWorker.stop();
 }

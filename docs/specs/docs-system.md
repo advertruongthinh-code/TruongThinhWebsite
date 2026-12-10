@@ -211,7 +211,8 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | --- | --- |
 | emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
 | comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
-| cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
+| cms import | File trong `src/site/`, `scripts/site/` hoặc `src/cms/` (`.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.html`) import hoặc nạp `src/worker/`, `src/admin/`, `src/db/`; file trong `src/cms/` import module `node:` (lõi chạy cả trong trình duyệt và Worker) |
+| spec source | Một glob trong `source:` của spec không khớp file nào Git quản lý (đổi tên, dời file làm spec mất gate đồng bộ); ngoại lệ là thư mục spec dự tính chưa có, ghi trong `SPEC_SOURCE_PLANNED` của `agents-rules.mjs`: `src/admin/media/**` |
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
 | qa line | Chạy trên PR, branch đổi `src/site/` mà mô tả PR và commit message không có dòng `Ảnh QA ...:` đã điền (không còn `<...>` của template) |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
@@ -219,7 +220,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
 | secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
 | secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>` (trừ `OPS_TOKEN_READ` trong `docs.yml`), hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../operations/pc-ci.md#secret)) |
-| design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link https design đã qua review hoặc card>` (agent tự quyết design, owner 2026-12-07) hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>` (dạng `Mức 0:` đã bỏ, plan T26) |
+| design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/`, `src/cms/` mà không có dòng `Design: <link https design đã qua review hoặc card>` (agent tự quyết design, owner 2026-12-07) hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>` (dạng `Mức 0:` đã bỏ, plan T26) |
 | egm line | Chạy trên PR: diff vượt ngưỡng task dài (`LONG_TASK`, không tính điều kiện CMS) mà không có dòng `EGM: <link https card Plan>` |
 | remaining findings | Chạy trên PR: mục `Phát hiện còn lại` của mô tả PR có dòng không chứa link `https://` |
 | ponytail line | Chạy trên PR: dòng mô tả PR mở đầu `Ponytail:` không có dạng `Ponytail: owner bỏ qua - <link https> - <mã diff 40 hoặc 64 hex>` |
