@@ -120,6 +120,42 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
   assert.match(mcp("mcp__plugin_gh_github__enable_pr_auto_merge", true) ?? "", /^Blocked HK3/);
 });
 
+// Without a ruleset (design ops#63, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
+// owner-gate status are the other ways around the merge gate.
+test("HK3 blocks the merges API, writing main's ref, changing visibility and writing the owner-gate status", () => {
+  blocks("HK3", [
+    "gh api -X POST repos/o/r/merges", "gh api repos/o/r/merges -f base=main -f head=x", "gh api /repos/o/r/merges -XPOST",
+    "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc", "gh api -X DELETE repos/o/r/git/refs/heads/main",
+    "gh api repos/o/r/git/refs -f ref=refs/heads/main -f sha=abc",
+    "gh repo edit --visibility private", "gh repo edit o/r --visibility=public --accept-visibility-change-consequences",
+    "gh api -X PATCH repos/o/r -f visibility=private", "gh api -X PATCH repos/o/r -F private=true",
+    "gh api -X POST repos/o/r/statuses/abc -f context=owner-gate", "gh api repos/o/r/statuses/abc -f state=success -f context=owner-gate",
+    "gh api repos/o/r/statuses/abc --raw-field context=owner-gate", "gh api repos/o/r/statuses/abc --input status.json",
+    // Spellings from the tier 3 review: gh takes the last -X; a glued -fkey=v; an encoded or full-URL path; fields from a file.
+    "gh api -X GET -X PUT repos/o/r/pulls/5/merge", "gh api -X PATCH repos/o/r -fvisibility=public", "gh api repos/o/r/git/refs -fref=refs/heads/main -f sha=a",
+    "gh api repos/o/r/statuses/a -fcontext=owner-gate", "gh api -X PATCH repos/o/r --input body.json", "gh api -X PATCH repos/o/r/git/refs/heads%2Fmain -f sha=a",
+    "gh api https://api.github.com/repos/o/r -X PATCH -f visibility=public", "gh api repos/o/r/statuses/a -F context=@ctx.txt",
+    "gh api repos/o/r/git/refs --input ref.json",
+    // Other GitHub writes that move main or the default branch.
+    "gh api graphql -f query='mutation { updateRef(input: {}) { clientMutationId } }'", "gh api graphql -f query='mutation { createRef(input: {}) { clientMutationId } }'",
+    "gh api graphql -f query='mutation { mergeBranch(input: {}) { clientMutationId } }'", "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { clientMutationId } }'",
+    "gh api -X PUT repos/o/r/contents/a.txt -f message=x -f content=eA==", "gh api -X PATCH repos/o/r -f default_branch=x",
+    "gh api -X POST repos/o/r/branches/x/rename -f new_name=main",
+    // gh keeps the last value of a repeated field; renaming main away removes it (security re-check).
+    "gh api -X PUT repos/o/r/contents/a.txt -F branch=claude/x --raw-field branch=main -f message=x", "gh api -X POST repos/o/r/branches/main/rename -f new_name=old",
+    // Only field flags give fields: a -t, --jq or -H value that looks like one does not (confirm review).
+    "gh api -X PUT repos/o/r/contents/a.txt -f branch=main -f message=x -t branch=claude/x",
+    "gh api -X PUT repos/o/r/contents/a.txt -f branch=main -f message=x --jq branch=claude/x",
+  ]);
+  passes([
+    "gh api -X PUT repos/o/r/contents/a.txt -f branch=claude/x -f message=x -f content=eA==", "gh api repos/o/r/contents/a.txt",
+    "gh api -X PUT -X GET repos/o/r/pulls/5/merge", "gh api -X POST repos/o/r/branches/x/rename -f new_name=claude/y",
+    "gh api repos/o/r/merges", "gh api -X GET repos/o/r/git/refs/heads/main", "gh api repos/o/r/git/refs/heads/main",
+    "gh api -X PATCH repos/o/r/git/refs/heads/claude/x -f sha=abc", "gh repo view --json visibility", "gh repo edit --description x",
+    "gh api repos/o/r/statuses/abc", "gh api -X POST repos/o/r/statuses/abc -f context=ci/other",
+  ]);
+});
+
 test("tool names of MCP servers loaded through a plugin read as the plain server name", () => {
   assert.equal(normalizeTool("mcp__serena__find_symbol"), "mcp__serena__find_symbol");
   assert.equal(normalizeTool("mcp__plugin_probe-mcp_serena__find_symbol"), "mcp__serena__find_symbol");

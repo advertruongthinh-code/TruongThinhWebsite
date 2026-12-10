@@ -6,11 +6,27 @@
 //    itself refreshes the card, so it repeats at most once per STALE_DAYS. A card waiting for the owner is not nudged.
 // 4. Lists open cards without a type:* label or with a label name that is not ASCII (report only, numbers only).
 // Runs from .github/workflows/card-sweep.yml with the write token of the environment `ops`; logs only issue numbers.
+// Before the cards, and without the ops token: the main audit (design ops#63, "Bảo vệ main" 6) checks main's first-parent
+// commits of the last AUDIT_HOURS with mainChainErrors; a commit that breaks the rule makes the run red.
 import { pathToFileURL } from "node:url";
 import { OPS_REPO } from "../docs/agents-rules.mjs";
 import { STATE_LABELS } from "./card-states.mjs";
 import { closeFor } from "./close-card.mjs";
+import { firstParentChain, mainChainErrors } from "./main-chain.mjs";
 import { request } from "./nightly-card.mjs";
+
+export const AUDIT_HOURS = 26;
+
+// { checked, errors } for main's first-parent commits back to the first one older than AUDIT_HOURS (committer date) that
+// passes the rule: a direct commit with a backdated date is checked, not taken as the stop point. known is empty here.
+/** @param {{ GITHUB_REPOSITORY?: string, GH_TOKEN?: string }} env @param {number} [now] */
+export async function mainAuditErrors({ GITHUB_REPOSITORY, GH_TOKEN }, now = Date.now()) {
+  const lookup = (path) => request(`/repos/${GITHUB_REPOSITORY}${path}`, GH_TOKEN);
+  const since = now - AUDIT_HOURS * 36e5;
+  const stop = async (c) => Date.parse(c.commit.committer.date) < since && !(await mainChainErrors([c.sha], new Set(), lookup)).length;
+  const commits = await firstParentChain(lookup, "main", stop);
+  return { checked: commits.length, errors: await mainChainErrors(commits, new Set(), lookup) };
+}
 
 export const isStale = (issue, days, now = Date.now()) => now - Date.parse(issue.updated_at) > days * 864e5;
 
@@ -91,13 +107,27 @@ export async function sweep(env) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (!process.env.OPS_TOKEN) {
-    console.warn("sweep-cards: secret OPS_TOKEN of the environment ops is not set; nothing swept");
-    process.exit(0);
+  const lines = [];
+  let red;
+  try {
+    const { checked, errors } = await mainAuditErrors(process.env);
+    lines.push(`Main audit: ${checked} commit${checked === 1 ? "" : "s"} of the last ${AUDIT_HOURS} hours checked.`,
+      ...errors.map((e) => `Main audit: ${e.sha.slice(0, 12)} ${e.reason}`));
+    red = errors.length > 0;
+  } catch (error) {
+    // The site repository's API only, so the message may reach the public log.
+    lines.push(`Main audit could not run (card-sweep.yml needs contents, pull-requests and checks: read): ${String(error?.message ?? error).split("\n")[0].slice(0, 200)}`);
+    red = true;
   }
-  const { log, failed } = await sweep(process.env);
-  const text = [...(log.length ? log : ["Nothing to sweep."]), ...(failed.length ? [`Failed: ${failed.join(", ")}`] : [])].join("\n");
-  process.exitCode = failed.length ? 1 : 0;
+  if (!process.env.OPS_TOKEN) {
+    console.warn("sweep-cards: secret OPS_TOKEN of the environment ops is not set; no card swept");
+  } else {
+    const { log, failed } = await sweep(process.env);
+    lines.push(...(log.length ? log : ["Nothing to sweep."]), ...(failed.length ? [`Failed: ${failed.join(", ")}`] : []));
+    red ||= failed.length > 0;
+  }
+  const text = lines.join("\n");
+  process.exitCode = red ? 1 : 0;
   console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Card sweep\n\n${text}\n`);
 }

@@ -8,12 +8,14 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { MESSAGES as GUARD } from '../pre-tool-guard.mjs';
 import { ZERO, git } from './git.mjs';
 
 export const BUDGET_MS = 8 * 60_000;
 export const MESSAGES = {
   failed: 'Blocked HK7 pre-push: a pre-push step failed',
   missing: 'Warning HK7 pre-push: a step could not run',
+  pushMain: GUARD.pushMain,
 };
 const anchor = ' (docs/operations/hooks.md#HK7)';
 
@@ -22,6 +24,12 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
   const started = now();
   const left = () => BUDGET_MS - (now() - started);
   const out = [];
+  // HK3 without a ruleset (design ops#63, "Bảo vệ main" 5): no push writes main, a deletion included. Read from the raw
+  // lines before git runs, since main() lets a throw through; the remote ref is second from the end, as a local ref may
+  // hold spaces (HEAD@{1 day ago}). Every remote counts. The owner pushes main with --no-verify.
+  if (String(input).split('\n').some((l) => l.trim().split(/\s+/).at(-2) === 'refs/heads/main')) {
+    return { code: 1, out: [`${MESSAGES.pushMain}. Push a branch and open a PR`] };
+  }
   const root = git(cwd, ['rev-parse', '--show-toplevel']);
   const refs = String(input).split('\n').map((l) => l.trim().split(/\s+/)).filter((p) => p.length === 4 && !ZERO.test(p[1]) && p[0].startsWith('refs/heads/'));
   if (!refs.length) return { code: 0, out };

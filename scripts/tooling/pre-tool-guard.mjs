@@ -288,6 +288,8 @@ export const MESSAGES = {
   merge: 'Blocked HK3 merge: only the owner and the Automerge workflow merge PRs',
   autoMerge: 'Blocked HK3 merge: auto-merge merges without the owner gate',
   pushMain: 'Blocked HK3 merge: pushing main skips the PR and the owner gate',
+  visibility: 'Blocked HK3 merge: only the owner changes the repository visibility',
+  ownerGate: 'Blocked HK3 merge: only Owner gate writes the owner-gate status',
   transcript: 'Blocked HK11 transcript: session transcripts are written by Claude Code only',
   hookError: 'Reminder hook error: a session hook failed and let the call through',
   hk11Error: 'Blocked HK11 ultracode: the hook could not read the owner\'s latest message',
@@ -393,17 +395,50 @@ function ghHit(args, at) {
   if (area === 'auth' && action === 'status' && rest.some((w) => /^-[a-z]*t[a-z]*$/i.test(w) || abbreviates(w, '--show-token', 7))) return 'token';
   if (area === 'pr' && action === 'merge') return 'merge';
   if (area === 'repo' && action === 'edit' && rest.includes('--enable-auto-merge')) return 'autoMerge';
+  if (area === 'repo' && action === 'edit' && rest.some((w) => w === '--visibility' || w.startsWith('--visibility='))) return 'visibility';
   if (area === 'alias' && action === 'set' && rest.some((w) => /\b(merge|api)\b/.test(w))) return 'merge';
   if (area === 'api') {
-    if (words.some((w) => /mergePullRequest/.test(w))) return 'merge';
+    if (words.some((w) => /mergePullRequest|mergeBranch/.test(w))) return 'merge';
     if (words.some((w) => /enablePullRequestAutoMerge/.test(w))) return 'autoMerge';
+    // GraphQL mutations that move a branch name it in variables the hook does not follow, so each of them is blocked.
+    if (words.some((w) => /\b(updateRefs?|createRef|createCommitOnBranch)\b/.test(w))) return 'pushMain';
     // A GraphQL query from a file cannot be read here.
     if (words[0] === 'graphql' && words.some((w) => w === '--input' || /^[^=]*=@|^@/.test(w))) return 'merge';
     if (words.some((w, i) => /^allow_auto_merge=(true|1)$/i.test(w) || (w === 'allow_auto_merge' && /^(true|1)$/i.test(words[i + 1] ?? '')))) return 'autoMerge';
-    const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).find(Boolean) ?? '';
-    // An explicit method decides; without one, fields mean a write.
-    const writes = method ? method.toUpperCase() === 'PUT' : words.some((w) => ['-f', '-F', '--field', '--raw-field', '--input'].includes(w));
-    if (writes && words.some((w) => /(^|\/)pulls\/[^/\s]+\/merge$/.test(w.split(/[?#]/)[0]))) return 'merge';
+    // gh takes the last method flag.
+    const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).filter(Boolean).at(-1) ?? '';
+    // Fields as key=v, from field flags only (a -t, --jq or -H value is no field): -f key=v, --field key=v, --field=key=v,
+    // and a glued -fkey=v, kept whole or cut at its = by the word split.
+    const fields = words.flatMap((w, i) => {
+      if (/^(-[fF]|--field|--raw-field)$/.test(w)) return [words[i + 1] ?? ''];
+      if (/^-[fF][^=]+$/.test(w)) return [`${w.slice(2)}=${words[i + 1] ?? ''}`];
+      const glued = /^(?:-[fF]|--(?:raw-)?field=)([^=]+=.*)$/.exec(w);
+      return glued ? [glued[1]] : [];
+    });
+    const field = (re) => fields.some((f) => re.test(f));
+    // A body (--input) or a field value (key=@file) from a file cannot be read here.
+    const fromFile = words.some((w) => w.startsWith('--input')) || field(/^[^=]*=@/);
+    // An explicit method other than GET writes; without one, fields mean a write.
+    const writes = method ? method.toUpperCase() !== 'GET' : fromFile || words.some((w) => /^(-[fF]|--field|--raw-field)/.test(w));
+    if (!writes) return null;
+    // Paths as GitHub reads them: no query or fragment, no scheme and host, percent-decoded.
+    const paths = words.map((w) => {
+      const p = w.split(/[?#]/)[0].replace(/^https?:\/\/[^/]+/i, '');
+      try { return decodeURIComponent(p); } catch { return p; }
+    });
+    const path = (re) => paths.some((p) => re.test(p));
+    // Merging without a PR, or moving main or the default branch another way (design ops#63, "Bảo vệ main" 4): main's ref,
+    // a new ref named main, a file written on the default branch, a branch renamed to or from main, a new default branch.
+    if (path(/(^|\/)(pulls\/[^/]+\/merge|merges)$/)) return 'merge';
+    if (path(/(^|\/)git\/refs\/heads\/main$/) || (path(/(^|\/)git\/refs$/) && (fromFile || field(/^ref=refs\/heads\/main$/)))) return 'pushMain';
+    // gh keeps the last value of a repeated field.
+    const branch = fields.filter((f) => f.startsWith('branch=')).at(-1) ?? '';
+    if (path(/(^|\/)contents\/./) && (fromFile || !/^branch=(?!(refs\/heads\/)?main$)./.test(branch))) return 'pushMain';
+    if (path(/(^|\/)branches\/main\/rename$/) || (path(/(^|\/)branches\/[^/]+\/rename$/) && (fromFile || field(/^new_name=main$/)))) return 'pushMain';
+    const repoRoot = path(/^\/?repos\/[^/]+\/[^/]+\/?$/);
+    if (repoRoot && field(/^default_branch=/)) return 'pushMain';
+    if (repoRoot && (fromFile || field(/^(visibility|private)=/))) return 'visibility';
+    if (path(/(^|\/)statuses\/[^/]+$/) && (fromFile || field(/^context=owner-gate$/))) return 'ownerGate';
   }
   return null;
 }
