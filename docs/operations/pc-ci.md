@@ -78,34 +78,54 @@ Artifact: `evidence-shots` và `qa-failure-*` giữ 3 ngày, `suite-timing-*` gi
 
 ## Runner trên PC
 
-Script trong `scripts/tooling/pc-ci/`. Task Windows chỉ chạy bản ghim ở `E:\tt-ci\bin\<sha>\`, nên push vào `main` không đổi được code đang cầm token. Thư mục `E:\tt-ci\`: `bin\`, `gate\`, `logs\`, `config.json` (`drive`, `slots`, `mode` R hoặc C, `reloadEvery`), cờ `pause`.
+Script trong `scripts/tooling/pc-ci/`. Task Windows chỉ chạy bản ghim ở `E:\tt-ci\bin\<sha>\`, nên push vào `main` không đổi được code đang cầm token. Thư mục `E:\tt-ci\`: `bin\`, `gate\`, `logs\`, `runtime\` (runner và trình duyệt, user CI chỉ đọc), `slot<n>\` (của user `tt-ci-<n>`), `config.json` (`slots`), cờ `pause`.
+
+Job chạy thẳng trên Windows, không qua WSL: máy owner không bật được hypervisor nên không có WSL2 (ops#80). Mỗi slot chạy job bằng một user Windows riêng, xem mục [Cô lập](#cô-lập).
 
 | Script | Việc |
 | --- | --- |
-| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh, mô tả có dòng `Review: pass`. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký task "TT CI merge gate", "TT CI slot <n>" (lúc đăng nhập, chạy lại sau 1 phút) và "TT CI image" (Chủ nhật 03:00) |
-| `build-image.ps1 [-Drive D\|E]` | Distro tạm `tt-ci-build`: chạy `provision.sh` qua stdin (không mount ổ), chép `reset.sh`, export `tt-ci.vhdx`, ghi `image.json`; phiên bản Playwright lấy từ lockfile của `origin/main` |
-| `provision.sh <playwright>` | Node 22 (kiểm `SHASUMS256.txt`), user `runner` uid 1001 không sudo, trình duyệt ở `/opt/ms-playwright` chỉ đọc, `actions/runner` (kiểm SHA-256), kiểm `writable.txt`, `wsl.conf` tắt automount và interop, khóa mật khẩu root. Phần cho PrintWork (Rust, PowerShell, Docker CLI) thêm ở bước 8b |
-| `reset.sh` | Chế độ C: xóa mọi chỗ `runner` ghi được, chép lại home mẫu, kiểm không còn file của `runner` ngoài home |
-| `runner-slot.ps1 -Slot <n>` | Vòng của một slot: cờ `pause`, repo phải private, chuẩn bị distro `tt-ci-<n>`, chọn repo bằng `pick-repo.mjs`, xin cấu hình JIT bằng `tt-pc-runner`, chạy `run.sh` bằng user `runner`. Rảnh 10 phút thì `DELETE` runner trước, chỉ dừng khi GitHub trả 204 |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh, mô tả có dòng `Review: pass`. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký task "TT CI merge gate", "TT CI slot <n>" (lúc đăng nhập, chạy lại sau 1 phút, quyền cao nhất để dừng tiến trình của user CI) và "TT CI runtime" (Chủ nhật 03:00). Chạy trong PowerShell quyền admin |
+| `new-ci-user.ps1 [-Slots <n>]` | Owner chạy một lần, quyền admin: tạo user chuẩn `tt-ci-1` tới `tt-ci-<n>` trong nhóm `tt-ci`, ẩn khỏi màn hình đăng nhập, mật khẩu ngẫu nhiên không hiện ra, lưu thành file DPAPI của owner `tt-ci-<n>.dpapi`. Chặn nhóm `tt-ci` trên mọi ổ cứng trừ ổ hệ thống; mở `runtime\` (đọc) và `slot<n>\` (sửa, chỉ user của slot đó) |
+| `build-runtime.ps1` | Tải `actions/runner` bản Windows (kiểm SHA-256 trong release notes) và Chromium, WebKit đúng phiên bản Playwright trong lockfile của `origin/main` vào `runtime\`, đổi chỗ bản cũ, ghi `runtime.json` |
+| `check-isolation.ps1` | Chạy bằng user CI trước mỗi job: không được liệt kê hay ghi thư mục nào trong `-Denied`, phải ghi được slot của mình; vi phạm thì thoát 1 và slot không đăng ký runner |
+| `runner-slot.ps1 -Slot <n>` | Vòng của một slot: cờ `pause`; dọn slot (dừng mọi tiến trình của `tt-ci-<n>`, xóa `slot<n>\`, chép runner mới từ `runtime\`, ghi `.env` và `.path` của runner); chạy `check-isolation.ps1` bằng `tt-ci-<n>`; repo phải private; chọn repo bằng `pick-repo.mjs`; xin cấu hình JIT bằng `tt-pc-runner`; chạy `run.cmd` bằng `tt-ci-<n>`. Rảnh 10 phút thì `DELETE` runner trước, chỉ dừng khi GitHub trả 204 |
 | `pick-repo.mjs` | Repo có job chờ cũ nhất khớp nhãn runner của repo đó (website `self-hosted`, `tt-pc`; PrintWork thêm `printwork`) |
 | `merge-gate.ps1 [-DryRun] [-Once]` | Mỗi 60 giây chạy `merge-gate.mjs` của bản ghim, token trong env của tiến trình con; mutex chặn hai vòng chạy chồng |
 | `store-token.ps1 -Name <tên>`, `check-token.ps1` | Lưu và kiểm token |
 
-Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`, cùng định dạng với lệnh owner dùng: `Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content`. `Read-PcToken` (`pc-ci.psm1`) đọc lại bằng `ConvertTo-SecureString`, giải mã chỉ trong tiến trình; token không vào WSL, slot chỉ đưa vào distro cấu hình JIT dùng một lần. `pnpm token:roll tt-pc-runner` (hoặc `tt-pc-gate`) cũng ghi qua `store-token.ps1`.
+Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`, cùng định dạng với lệnh owner dùng: `Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content`. `Read-PcToken` (`pc-ci.psm1`) đọc lại bằng `ConvertTo-SecureString`, giải mã chỉ trong tiến trình; token không vào job, slot chỉ đưa cho job cấu hình JIT dùng một lần. `pnpm token:roll tt-pc-runner` (hoặc `tt-pc-gate`) cũng ghi qua `store-token.ps1`.
 
 | Token | Quyền | Dùng ở |
 | --- | --- | --- |
 | `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, xóa runner offline, đọc `private` |
 | `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
 
-Bump Playwright mà phiên bản trình duyệt lệch ảnh thì job đỏ vì `/opt` chỉ đọc: dựng lại ảnh bằng `build-image.ps1`. Bản đồ script đầy đủ nằm ở bảng trên, không chép sang [scripts map](agent-rule-scripts.md) vì file đó đã chạm giới hạn byte.
+Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job đỏ, vì `install-browsers.sh` không cài khi có `TT_CI_BROWSERS_READONLY=1`: chạy lại `build-runtime.ps1`. Bản đồ script đầy đủ nằm ở bảng trên, không chép sang [scripts map](agent-rule-scripts.md) vì file đó đã chạm giới hạn byte.
+
+## Cô lập
+
+Không có WSL nên code của PR chạy thẳng trên Windows. Các lớp chặn:
+
+- Mỗi slot một user chuẩn `tt-ci-<n>`, không thuộc Administrators. Hồ sơ của owner (`C:\Users\<owner>`) mặc định chỉ owner, SYSTEM và Administrators đọc được.
+- Ổ `E:\` mặc định cho Authenticated Users quyền Modify, tức user nào cũng đọc được repo, bản backup và `E:\tt-ci\bin`. `new-ci-user.ps1` đặt deny cho nhóm `tt-ci` ở gốc mọi ổ cứng trừ ổ hệ thống; quyền cấp riêng cho `runtime\` và `slot<n>\` thắng deny kế thừa.
+- `.env` của runner trỏ `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` vào `slot<n>\home`, nên cache và file tạm của job bị xóa ở lượt sau. `GIT_CEILING_DIRECTORIES` dừng Git ở slot. `.path` đặt Git Bash lên đầu; `suites.mjs` gọi Git Bash theo đường dẫn, vì `bash` trần có thể là trình khởi chạy WSL.
+- `check-isolation.ps1` chạy bằng user CI trước mỗi job; lỗi thì không đăng ký runner.
+
+Rủi ro còn lại, owner chọn chấp nhận ngày 2026-12-10 thay vì tách repo hay mở public:
+
+- Job đọc được phần ổ hệ thống mà mọi user đọc được (`C:\ProgramData`, `C:\Users\Public`, thư mục cài đặt) và tạo được thư mục ở gốc `C:\`.
+- Job dùng mạng như máy owner và thấy được dịch vụ đang nghe trên máy.
+- Lỗ hổng leo quyền của Windows biến user chuẩn thành admin; WSL2 có thêm lớp máy ảo, chạy thẳng thì không.
+- Dependabot PR chạy script cài đặt của gói bên thứ ba trên máy này.
+
 ## Còn mở
 
-- Chưa chạy thật script nào trên PC: bước 5 (token), 6 (dựng ảnh, đo, chọn ổ và chế độ) và 7 (đăng ký runner) làm việc đó.
+- Chưa chạy thật script nào trên PC: bước 6 (tạo user CI, dựng runtime, chạy thử một slot) và 7 (đăng ký runner) làm việc đó.
+- Test chưa chạy hết được trên Windows: bộ `fast` có lỗi đường dẫn (`URL.pathname` ra `/E:/...`) và `spawnSync` gọi `pnpm`, `sh` không qua shell. Phải sửa trước khi đặt `CI_RUNNER`.
+- PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:
-  - Node và `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;
-  - cấu hình JIT nằm trên dòng lệnh `wsl.exe`, tiến trình cùng user Windows đọc được;
-  - `/mnt/wsl` (tmpfs chung mọi distro) và socket interop chưa kiểm với user `runner`;
+  - `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;
+  - cấu hình JIT nằm trên dòng lệnh `run.cmd`, tiến trình của user CI và admin đọc được; nó chỉ đăng ký một runner cho một job;
   - `install-tasks.ps1` khớp check theo tên và app GitHub Actions, chưa theo đường dẫn workflow.
 - `ci-deploy` ghi cả secret mức repo: workflow nào cũng đọc được, kể cả của branch (rủi ro kẻ A của thiết kế; đóng hẳn bằng gói Pro).
 - `mainChainErrors` của bước 1 chưa vào `main`: thay `mainChainErrorsPendingStep1` bằng import khi PR bước 1 merge, và khớp chữ ký `lookup`.
@@ -113,7 +133,10 @@ Bump Playwright mà phiên bản trình duyệt lệch ảnh thì job đỏ vì 
 
 ## Chú thích thuật ngữ
 
-- **Runner PC**: máy owner đăng ký làm self-hosted runner của GitHub Actions, mỗi job một distro WSL riêng.
+- **Runner PC**: máy owner đăng ký làm self-hosted runner của GitHub Actions; mỗi slot chạy job bằng một user Windows riêng.
+- **User CI**: user Windows chuẩn `tt-ci-<n>`, chỉ dùng để chạy job của slot `n`.
+- **Deny kế thừa**: quyền chặn đặt ở thư mục cha và áp xuống mọi file con; quyền cấp riêng ở thư mục con thắng nó.
+- **Hypervisor**: lớp ảo hóa phần cứng mà WSL2 và Docker cần.
 - **Giai đoạn đầu**: khoảng thời gian cả đường cũ và đường mới cùng có trong repo; biến `CI_RUNNER` chọn đường.
 - **`merge-gate`**: tiến trình Windows gắn `hold`, ghi `gated.json` và merge PR đủ điều kiện.
 - **Closure import**: tập file một file nạp theo chuỗi `import` tĩnh.
