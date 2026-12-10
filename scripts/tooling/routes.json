@@ -76,8 +76,6 @@
       "K1": { "model": "opus", "effort": "medium" }, "K2": { "model": "opus", "effort": "medium" }, "K3": { "model": "opus", "effort": "high" } },
     "egm-drift-report": { "persona": null, "skills": ["egm:egm-drift-report"], "web": false,
       "K1": { "model": "sonnet", "effort": "high" }, "K2": { "model": "opus", "effort": "medium" }, "K3": { "model": "opus", "effort": "high" } },
-    "ponytail-review-prepush": { "persona": null, "skills": ["ponytail:ponytail-review"], "web": false,
-      "K1": { "model": "sonnet", "effort": "high" }, "K2": { "model": "sonnet", "effort": "high" }, "K3": { "model": "sonnet", "effort": "high" } },
     "design-reviewer": { "persona": null, "skills": [], "web": false,
       "K1": { "model": "opus", "effort": "high" }, "K2": { "model": "opus", "effort": "high" }, "K3": { "model": "opus", "effort": "high" } },
     "data-analysis": { "persona": null, "skills": [], "web": false,

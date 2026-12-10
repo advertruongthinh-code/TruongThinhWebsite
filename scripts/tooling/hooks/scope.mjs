@@ -32,13 +32,3 @@ export function commitScope(cwd, { all = false, base = 'origin/main' } = {}) {
 // The main checkout of a working folder: the parent of the shared Git directory.
 export const mainCheckout = (cwd) => dirname(resolve(cwd, git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir'])));
 
-// The diff of `files` from the merge-base to local, Markdown left out: what ponytail-review reads.
-export const scopeDiff = (cwd, { base, local = 'HEAD', files }) => (files.length
-  ? git(cwd, ['diff', base, local, '--', ...files, ':(exclude)*.md'], 30000) : '');
-
-// The id of a diff that survives a clean merge of main (git patch-id --stable): the owner's ponytail waiver names it.
-export function patchId(cwd, diff) {
-  if (!diff.trim()) return '';
-  const out = execFileSync('git', ['patch-id', '--stable'], { cwd, input: `${diff}\n`, encoding: 'utf8', timeout: 10000 }).trim();
-  return out.split(/\s+/)[0] ?? '';
-}
