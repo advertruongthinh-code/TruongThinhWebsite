@@ -35,6 +35,22 @@ function Invoke-GitHub {
     @{ Status = [int]$status; Body = $result }
 }
 
+# Runs a native command with a file's exact bytes on stdin and returns its exit code; its output goes to the console. A
+# PowerShell pipe into a native command adds CRLF after the last byte, which `bash -s` runs as a command "\r" (exit 127).
+function Send-FileInput {
+    param([Parameter(Mandatory)][string]$FilePath, [string[]]$ArgumentList = @(), [Parameter(Mandatory)][string]$InputFile)
+    $start = [System.Diagnostics.ProcessStartInfo]::new($FilePath)
+    foreach ($argument in $ArgumentList) { $start.ArgumentList.Add($argument) }
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $process = [System.Diagnostics.Process]::Start($start)
+    $bytes = [System.IO.File]::ReadAllBytes($InputFile)
+    $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+    $process.StandardInput.Close()
+    $process.WaitForExit()
+    $process.ExitCode
+}
+
 function Write-TtCiLog {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Line)
     $dir = Join-Path (Get-TtCiRoot) 'logs'
@@ -44,4 +60,4 @@ function Write-TtCiLog {
     Write-Host $text
 }
 
-Export-ModuleMember -Function Get-TtCiRoot, Read-TtCiConfig, Read-PcToken, Invoke-GitHub, Write-TtCiLog
+Export-ModuleMember -Function Get-TtCiRoot, Read-TtCiConfig, Read-PcToken, Invoke-GitHub, Send-FileInput, Write-TtCiLog
