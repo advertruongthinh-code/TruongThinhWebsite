@@ -230,7 +230,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 - Hỏi trước: đổi `PRODUCT.md`, đổi hành vi website để
   khớp spec.
 - Không: xóa vĩnh viễn card (gộp thì đóng kèm comment); sửa source website trong
-  đợt đại tu docs; chạy semantic Graphify khi chưa được yêu cầu; sửa sổ việc trên card mà thread khác đang giữ.
+  đợt đại tu docs; chạy semantic Graphify khi chưa được yêu cầu; sửa card mà thread khác đang giữ.
 
 ## Kiểm tra
 

@@ -293,7 +293,7 @@ test("Serena paths pass through the secret check", () => {
   assert.ok(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: ".env" } }));
 });
 
-// TOOLING.md: Claude Code and Antigravity call the same guard script (Codex is no longer wired, plan P3).
+// hooks.md: Claude Code and Antigravity call the same guard script (Codex is no longer wired, plan P3).
 test("every agent host calls the same guard", async () => {
   const { readFileSync } = await import("node:fs");
   // Every hook `command` string of a config file that runs the guard.
@@ -308,7 +308,7 @@ test("every agent host calls the same guard", async () => {
   assert.equal(JSON.parse(run({ toolCall: { name: "call_mcp_tool", args: { CommandLine: "ls" } } }).stdout).decision, "allow");
 });
 
-// TOOLING.md "Ownership", the Antigravity probe: the hook starts in `.agents/` and fails open.
+// hooks.md HK1, the Antigravity probe: the hook starts in `.agents/` and fails open.
 test("Antigravity: the hook command starts from .agents/ and the file tools are guarded", async () => {
   const { readFileSync } = await import("node:fs");
   const [entry] = JSON.parse(readFileSync(".agents/hooks.json", "utf8"))["truongthinh-secret-guard"].PreToolUse;

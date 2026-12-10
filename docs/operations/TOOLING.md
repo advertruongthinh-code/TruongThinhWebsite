@@ -8,7 +8,7 @@ và Antigravity. Skill theo commit `adopted` của từng nguồn; runtime và C
 ## Ownership
 
 - Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git hook của agent chỉ còn `pre-push` ([Git hook](#git-hook)). Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
-- Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; [hook phiên](#hook-phiên)): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng, file đăng nhập (`.credentials.json`, `oauth_creds.json`, `.git-credentials`, `.netrc`, `.pypirc`, `~/.claude.json`, `mcp-oauth*` ở mọi nơi; `.codex/auth.json`, `gh/hosts.yml`, `GitHub CLI/hosts.yml` theo thư mục cha), đường dẫn có NTFS stream (`:` sau ký tự ổ đĩa) hay tên ngắn 8.3 (`~1`), glob của Grep, Glob gọi tên file bí mật, Grep, Glob tìm trong thư mục home, thư mục đăng nhập (`~/.claude`, `~/.codex`, `~/.config/gh`, `GitHub CLI`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.docker`, `~/.kube`, `~/.gnupg`) hay gốc ổ đĩa, kể cả khi tới đó qua `..` hay đường dẫn tương đối, thư mục sao lưu `TruongThinh-Website-backup-*` (trừ bản `20261129` owner còn dùng) và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC, gồm Grep, Glob), `.agents/hooks.json` (Antigravity; tool tìm file của Antigravity chưa probe nên chưa nối), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Mỗi đường dẫn và mỗi từ của lệnh được kiểm cả bản gốc lẫn bản viết thường của Windows (`plainPieces`: mỗi đoạn quanh `:` đọc như một đường dẫn, ổ đĩa giữ nguyên; bỏ dấu chấm, khoảng trắng cuối mỗi đoạn, đoạn `.`, dấu phân cách cuối; gộp `..`), nên `.env.`, `.netrc\.`, `id_rsa::$DATA`, `-Path:.env.`, `$env:USERPROFILE\.netrc.` cũng bị chặn; luật Git (force-push, `reset --hard`, `--no-verify`) đọc các từ của từng lệnh shell sau khi bỏ dấu nháy và nối dòng tiếp (`\`, `` ` `` cuối dòng), lệnh hết ở dòng mới, `;`, `&&`, `|`, dấu ngoặc; nội dung sau `-m` không tính là cờ; mọi regex của guard chạy tuyến tính, có test thời gian với chuỗi bệnh lý. Lệnh cộng đường dẫn dài hơn 65.536 ký tự (đếm trên bản gốc, trước mọi xử lý) thì guard chặn luôn, không kiểm (hook có 10 giây trong `.claude/settings.json`, hook quá giờ thì tool vẫn chạy); nội dung dài ghi ra file bằng tool Write. Giới hạn biết trước, guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy (`'.e''nv'`), tên ngắn 8.3 viết thường hay chữ hoa lẫn thường không đuôi trong lệnh (`env~1`, `Env~1`, cùng dạng revision Git; dạng chữ hoa `ENV~1` và mọi dạng trong đường dẫn thì bị chặn), glob không gọi thẳng tên (`.e*`), Grep trong thư mục khác có file bí mật không bị gitignore. Guard là lớp phụ; check secret của `qa:docs` mới là gate. Antigravity (probe `agy` 1.5.25, 2026-12-05): chạy lệnh hook từ thư mục `.agents/` nên lệnh là `node ../scripts/...`; guard không khởi động được thì tool vẫn chạy; matcher gồm `run_command` và ba tool file `read_file`, `write_file`, `edit_file` (tham số `Path`); `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (ops#39), nên chưa nối MCP đọc được file vào Antigravity khi chưa phủ; mới probe CLI, chưa probe IDE, app. Repo không còn `.codex/` (plan P3): Codex mở repo không có guard. Skill, persona, lệnh do `setup.mjs` cài ([Cài đặt](#cài-đặt)). Không tạo/sửa hook, helper ngoài approved tooling repair.
+- Agent hook là `scripts/tooling/pre-tool-guard.mjs`, nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Chặn gì, giới hạn biết trước: [hooks HK1](hooks.md#hk1-không-đọc-secret-không-in-token). Repo không còn `.codex/`: Codex mở repo không có guard.
 
 ## Cài đặt
 
@@ -96,21 +96,9 @@ Không cài, có lý do:
 - Bước per-repo (`graphify claude install`, build graph, `caveman-init`): ghi file vào repo, chạy khi repo cần.
 
 `scripts/tooling/setup/backup.mjs` sao lưu cho cửa sổ xóa và cài lại (`create --paths <file> [--id]`, `verify <id>`,
-`restore <id>`): chép từng đường dẫn kèm cỡ, sha256, bỏ file bí mật (mọi tên khớp `SECRET_FILE` của guard; tên đăng
-nhập, token, phiên ở mọi độ sâu: `auth.json`, `hosts.yml`, `.npmrc`, `mcp-oauth*`, `*token*`, `*oauth*`, `*credential*`,
-`*secret*`, `*password*`, `*session*`, `*cookie*`; file mà 1 MB đầu, đọc như byte đơn và UTF-16 hai chiều, trông như
-chứa token: `bearer`, `Authorization: Basic`, `api_key`, `client_secret`, `aws_secret_access_key`, `token=`,
-`password=`, `secret:` (JSON, YAML, INI), `"auth":`, URL có `user:pass@`, `sk-`, `sk_live_`, `ghp_`, `gho_`,
-`github_pat_`, `glpat-`, `npm_`, `AIza`, `AKIA`, `xoxb-`, JWT, `-----BEGIN`; mẫu có giới hạn lặp nên quét tuyến tính), ghi danh sách bỏ
-vào `excluded`. File bị bỏ không vào sao lưu
-nên cũng không bị xóa theo manifest. Ghi `manifest.json` trong thư mục sao lưu (bản `verify`, `restore` đọc) và bản đọc
-được ở `.tmp/backup/<id>.manifest.json`. Thư mục luôn là `TruongThinh-Website-backup-<id>` cạnh checkout chính; chạy từ
-worktree, `id` có ký tự ngoài chữ, số, `-`, `_`, thư mục guard không chặn (như `20261129`), hay dòng danh sách có NTFS
-stream, tên ngắn 8.3 thì dừng; dừng giữa chừng hay không ghi được manifest thì xóa thư mục dở. `restore` kiểm mọi mục
-trước khi chép: bản sao nằm trong thư mục sao lưu và đúng sha256; file, link chỉ trả về trong đường dẫn đã sao lưu (cả
-sau khi giải link trên đường, nên thư mục nay là junction ra ngoài thì từ chối), không trả về tên bị bỏ; link chỉ trỏ
-trong các đường dẫn đó. Một mục sai thì không chép gì. Giới hạn: `roots` và sha256 cùng nằm trong manifest của thư mục
-sao lưu, ai ghi được vào thư mục đó thì đổi được cả hai.
+`restore <id>`): chép từng đường dẫn kèm cỡ, sha256 vào `TruongThinh-Website-backup-<id>` cạnh checkout chính, bỏ file
+bí mật (tên khớp `SECRET_FILE` của guard và tên, nội dung trông như token; danh sách đầy đủ trong script), ghi
+`manifest.json`; `restore` kiểm sha256 và đường dẫn của mọi mục trước khi chép, một mục sai thì không chép gì.
 
 ## Cập nhật
 
@@ -129,7 +117,7 @@ thêm).
 khi chưa có bản cũ; `rollback-failed` kèm `rollbackError` khi cài lại bản cũ cũng lỗi). Tới PR đổi bản CLI, `--update`
 ghim lại mọi nguồn cùng lúc theo `adopted`, chưa chọn từng nguồn. Runtime,
 CLI đổi bản qua PR sửa `tooling-versions.json`; dependency của project, GitHub Actions qua Dependabot
-(`.github/dependabot.yml`, `cooldown` 7 ngày, PR mang `hold`).
+(`.github/dependabot.yml`, `cooldown` 7 ngày; PR chạm `.github/workflows/` mang `hold`).
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
 `pnpm release:site` ([phát hành demo](../specs/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`, `pnpm token:*`
