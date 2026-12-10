@@ -5,6 +5,7 @@
     "eslint.config.mjs",
     "jsconfig.json",
     "scripts/tooling/hooks/**",
+    "scripts/tooling/pc-ci/**",
     "design-system/**",
     "scripts/docs/**",
     "tests/tooling/**",

@@ -24,7 +24,8 @@ export const TOKENS = {
   'cms-access': { name: 'tt-cms-access', permissions: ['Access: Apps and Policies Write', 'Access: Organizations Revoke'], days: 365, worker: ['ACCESS_API_TOKEN'] },
   'ci-deploy': {
     name: 'tt-ci-deploy', seedFrom: 'Edit Cloudflare Workers', days: 365,
-    github: [{ secret: 'CLOUDFLARE_API_TOKEN', env: 'cloudflare-deploy' }],
+    // A private repo on GitHub Free ignores environment secrets: both copies, so the repo deploys public or private.
+    github: [{ secret: 'CLOUDFLARE_API_TOKEN' }, { secret: 'CLOUDFLARE_API_TOKEN', env: 'cloudflare-deploy' }],
     dropVariables: [{ name: 'CLOUDFLARE_API_TOKEN', env: 'cloudflare-deploy' }],
   },
   // GitHub has no API that creates fine-grained PATs: the owner makes it, the tool fans it out and records the expiry.
@@ -33,6 +34,9 @@ export const TOKENS = {
   // read and write for the nightly-card job in the main-only environment ops.
   'ops-read': { manual: 'GitHub fine-grained token TruongThinhWebsite-ops-read (Issues read-only)', days: 365, github: [{ secret: 'OPS_TOKEN_READ' }] },
   'ops-write': { manual: 'GitHub fine-grained token TruongThinhWebsite-ops-token (Issues read and write)', days: 365, github: [{ secret: 'OPS_TOKEN', env: 'ops' }] },
+  // PC CI (docs/operations/pc-ci.md "Token"): DPAPI files of this Windows user only, never a GitHub or Worker secret.
+  'tt-pc-runner': { manual: 'GitHub fine-grained token tt-pc-runner (Administration read and write; TruongThinhWebsite, PrintWork)', days: 366, local: 'tt-pc-runner' },
+  'tt-pc-gate': { manual: 'GitHub fine-grained token tt-pc-gate (Contents, Pull requests, Issues, Commit statuses RW; Checks, Actions, Variables R; Plan read)', days: 366, local: 'tt-pc-gate' },
 };
 
 export async function cf(token, path, { method = 'GET', body, fetchImpl = fetch } = {}) {
@@ -85,6 +89,7 @@ export async function pushTargets(entry, value, runImpl = run) {
   for (const { secret, env } of entry.github || []) {
     await runImpl('gh', ['secret', 'set', secret, '--repo', REPO, ...(env ? ['--env', env] : [])], value);
   }
+  if (entry.local) await runImpl('pwsh', ['-NoProfile', '-File', 'scripts/tooling/pc-ci/store-token.ps1', '-Name', entry.local], value);
   for (const { name, env } of entry.dropVariables || []) {
     await runImpl('gh', ['variable', 'delete', name, '--repo', REPO, ...(env ? ['--env', env] : [])], '').catch(() => {});
   }

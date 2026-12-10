@@ -40,15 +40,18 @@ test('a failed push deletes the new token and keeps the old one', async () => {
   assert.deepEqual(cf.calls.slice(-1), ['DELETE /user/tokens/new']);
 });
 
-test('ci-deploy copies the seed token permissions, sets the env secret and never deletes the seed', async () => {
+// Private repo on GitHub Free ignores environment secrets (docs/operations/pc-ci.md): ci-deploy sets both copies.
+test('ci-deploy copies the seed token permissions, sets the repo and env secrets and never deletes the seed', async () => {
   const cf = fakeCloudflare([{ id: 'seed', name: 'Edit Cloudflare Workers' }]);
   const runs = [];
   await roll('ci-deploy', { token: 'ADMIN', accountId: 'acc', fetchImpl: cf.fetchImpl, runImpl: async (c, a, input) => runs.push([c, a.join(' '), input]) });
   assert.deepEqual(runs.map((r) => r.slice(0, 2)), [
+    ['gh', 'secret set CLOUDFLARE_API_TOKEN --repo advertruongthinh-code/TruongThinhWebsite'],
     ['gh', 'secret set CLOUDFLARE_API_TOKEN --repo advertruongthinh-code/TruongThinhWebsite --env cloudflare-deploy'],
     ['gh', 'variable delete CLOUDFLARE_API_TOKEN --repo advertruongthinh-code/TruongThinhWebsite --env cloudflare-deploy'],
   ]);
   assert.equal(runs[0][2], 'SECRET');
+  assert.equal(runs[1][2], 'SECRET');
   assert.ok(!cf.calls.some((c) => c.startsWith('DELETE')));
 });
 
@@ -72,4 +75,18 @@ test('ops tokens are pasted by the owner and land in the right GitHub secret', a
   await roll('ops-write', { runImpl, promptImpl });
   assert.deepEqual(calls[0], ['gh', 'secret', 'set', 'OPS_TOKEN_READ', '--repo', 'advertruongthinh-code/TruongThinhWebsite', 'tok-r']);
   assert.deepEqual(calls[1], ['gh', 'secret', 'set', 'OPS_TOKEN', '--repo', 'advertruongthinh-code/TruongThinhWebsite', '--env', 'ops', 'tok-w']);
+});
+
+test('PC tokens are pasted by the owner and stored on this PC only, through store-token.ps1 on stdin', async () => {
+  const calls = [];
+  const runImpl = async (cmd, args, input) => calls.push([cmd, ...args, input]);
+  const answers = ['tok-runner', '2027-12-08', 'tok-gate', '2027-12-08'];
+  const promptImpl = async () => answers.shift();
+  await roll('tt-pc-runner', { runImpl, promptImpl });
+  await roll('tt-pc-gate', { runImpl, promptImpl });
+  assert.equal(calls.length, 2, 'no GitHub secret, no Worker secret');
+  assert.deepEqual(calls[0].slice(0, 2), ['pwsh', '-NoProfile']);
+  assert.ok(calls[0].join(' ').includes('scripts/tooling/pc-ci/store-token.ps1 -Name tt-pc-runner'));
+  assert.equal(calls[0].at(-1), 'tok-runner');
+  assert.equal(calls[1].at(-1), 'tok-gate');
 });

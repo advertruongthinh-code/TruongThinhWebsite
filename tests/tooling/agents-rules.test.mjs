@@ -310,6 +310,8 @@ test("OWNER_REVIEW matches paths that need the owner and leaves docs and tests a
     "tsconfig.json", "src/admin/tsconfig.app.json", "tests/tsconfig.json",
     // What Claude Code copies into every new worktree (a secret listed there would spread).
     ".worktreeinclude",
+    // Pinned PC runner and merge-gate scripts that hold the PC tokens (docs/operations/pc-ci.md).
+    "scripts/tooling/pc-ci/runner-slot.ps1", "scripts/tooling/pc-ci/provision.sh",
   ];
   const skip = [
     "docs/specs/cms.md", "docs/reference/claude-routing-benchmarks.md", "design-system/README.md", "scripts/tooling/qa-shots.mjs",
