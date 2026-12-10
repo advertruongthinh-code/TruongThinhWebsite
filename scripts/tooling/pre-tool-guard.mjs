@@ -413,8 +413,14 @@ function ghHit(args, at) {
     if (words.some((w, i) => /^allow_auto_merge=(true|1)$/i.test(w) || (w === 'allow_auto_merge' && /^(true|1)$/i.test(words[i + 1] ?? '')))) return 'autoMerge';
     // gh takes the last method flag.
     const method = words.map((w, i) => (w === '-X' || w === '--method' ? words[i + 1] : /^-X(.+)$/.exec(w)?.[1])).filter(Boolean).at(-1) ?? '';
-    // Fields as key=v: -f key=v, --field=key=v, and a glued -fkey=v that the word split cut at its =.
-    const fields = words.map((w, i) => (/^-[fF][^=]+$/.test(w) ? `${w.slice(2)}=${words[i + 1] ?? ''}` : w.replace(/^(-[fF]|--(raw-)?field=)/, '')));
+    // Fields as key=v, from field flags only (a -t, --jq or -H value is no field): -f key=v, --field key=v, --field=key=v,
+    // and a glued -fkey=v, kept whole or cut at its = by the word split.
+    const fields = words.flatMap((w, i) => {
+      if (/^(-[fF]|--field|--raw-field)$/.test(w)) return [words[i + 1] ?? ''];
+      if (/^-[fF][^=]+$/.test(w)) return [`${w.slice(2)}=${words[i + 1] ?? ''}`];
+      const glued = /^(?:-[fF]|--(?:raw-)?field=)([^=]+=.*)$/.exec(w);
+      return glued ? [glued[1]] : [];
+    });
     const field = (re) => fields.some((f) => re.test(f));
     // A body (--input) or a field value (key=@file) from a file cannot be read here.
     const fromFile = words.some((w) => w.startsWith('--input')) || field(/^[^=]*=@/);
