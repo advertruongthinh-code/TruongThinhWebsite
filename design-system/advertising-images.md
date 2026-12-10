@@ -3,7 +3,7 @@
 Hướng ảnh cho sáu nhóm Advertising: sản phẩm, bối cảnh, góc chụp, chữ và cấu
 tạo phải thấy trong ảnh. Khách hàng, dịch vụ và danh mục ở
 [PRODUCT.md](../PRODUCT.md#khách-hàng-dịch-vụ-và-danh-mục); quy trình chấm
-điểm ảnh ở [QA ảnh Advertising](../docs/operations/agent-rule-evidence-qa-handoff.md#chấm-ảnh-advertising);
+điểm ảnh ở [Tạo và chấm media AI](../docs/operations/agent-rule-ad-images.md#chấm-điểm);
 crop và con người ở [Content và media](content.md#crop-và-con-người). Ghi hướng
 ảnh không có nghĩa pool ảnh hiện tại đã đạt.
 

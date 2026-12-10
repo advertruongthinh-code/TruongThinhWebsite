@@ -7,7 +7,6 @@ và Antigravity. Skill theo commit `adopted` của từng nguồn; runtime và C
 
 ## Ownership
 
-- [Scripts map](agent-rule-scripts.md) là canonical ownership/fallback. Rule chỉ nêu trigger/boundary.
 - Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git hook của agent chỉ còn `pre-push` ([Git hook](#git-hook)). Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
 - Agent hook là `scripts/tooling/pre-tool-guard.mjs` (secret guard owner 2026-11-21; [hook phiên](#hook-phiên)): chặn đọc `.env`, `.dev.vars`, keytab, khóa riêng, file đăng nhập (`.credentials.json`, `oauth_creds.json`, `.git-credentials`, `.netrc`, `.pypirc`, `~/.claude.json`, `mcp-oauth*` ở mọi nơi; `.codex/auth.json`, `gh/hosts.yml`, `GitHub CLI/hosts.yml` theo thư mục cha), đường dẫn có NTFS stream (`:` sau ký tự ổ đĩa) hay tên ngắn 8.3 (`~1`), glob của Grep, Glob gọi tên file bí mật, Grep, Glob tìm trong thư mục home, thư mục đăng nhập (`~/.claude`, `~/.codex`, `~/.config/gh`, `GitHub CLI`, `~/.ssh`, `~/.aws`, `~/.azure`, `~/.docker`, `~/.kube`, `~/.gnupg`) hay gốc ổ đĩa, kể cả khi tới đó qua `..` hay đường dẫn tương đối, thư mục sao lưu `TruongThinh-Website-backup-*` (trừ bản `20261129` owner còn dùng) và force-push, `reset --hard`, `--no-verify`. Nối ở `.claude/settings.json` (PC, gồm Grep, Glob), `.agents/hooks.json` (Antigravity; tool tìm file của Antigravity chưa probe nên chưa nối), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Mỗi đường dẫn và mỗi từ của lệnh được kiểm cả bản gốc lẫn bản viết thường của Windows (`plainPieces`: mỗi đoạn quanh `:` đọc như một đường dẫn, ổ đĩa giữ nguyên; bỏ dấu chấm, khoảng trắng cuối mỗi đoạn, đoạn `.`, dấu phân cách cuối; gộp `..`), nên `.env.`, `.netrc\.`, `id_rsa::$DATA`, `-Path:.env.`, `$env:USERPROFILE\.netrc.` cũng bị chặn; luật Git (force-push, `reset --hard`, `--no-verify`) đọc các từ của từng lệnh shell sau khi bỏ dấu nháy và nối dòng tiếp (`\`, `` ` `` cuối dòng), lệnh hết ở dòng mới, `;`, `&&`, `|`, dấu ngoặc; nội dung sau `-m` không tính là cờ; mọi regex của guard chạy tuyến tính, có test thời gian với chuỗi bệnh lý. Lệnh cộng đường dẫn dài hơn 65.536 ký tự (đếm trên bản gốc, trước mọi xử lý) thì guard chặn luôn, không kiểm (hook có 10 giây trong `.claude/settings.json`, hook quá giờ thì tool vẫn chạy); nội dung dài ghi ra file bằng tool Write. Giới hạn biết trước, guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy (`'.e''nv'`), tên ngắn 8.3 viết thường hay chữ hoa lẫn thường không đuôi trong lệnh (`env~1`, `Env~1`, cùng dạng revision Git; dạng chữ hoa `ENV~1` và mọi dạng trong đường dẫn thì bị chặn), glob không gọi thẳng tên (`.e*`), Grep trong thư mục khác có file bí mật không bị gitignore. Guard là lớp phụ; check secret của `qa:docs` mới là gate. Antigravity (probe `agy` 1.5.25, 2026-12-05): chạy lệnh hook từ thư mục `.agents/` nên lệnh là `node ../scripts/...`; guard không khởi động được thì tool vẫn chạy; matcher gồm `run_command` và ba tool file `read_file`, `write_file`, `edit_file` (tham số `Path`); `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (ops#39), nên chưa nối MCP đọc được file vào Antigravity khi chưa phủ; mới probe CLI, chưa probe IDE, app. Repo không còn `.codex/` (plan P3): Codex mở repo không có guard. Skill, persona, lệnh do `setup.mjs` cài ([Cài đặt](#cài-đặt)). Không tạo/sửa hook, helper ngoài approved tooling repair.
 
@@ -76,7 +75,7 @@ chính (tìm qua `git rev-parse --git-common-dir`). Sau mỗi lần cài Graphif
 bản gốc lưu ở `.tooling/backups/`. uv cài bằng `pip install uv==<bản>`: pip không kiểm hash, chỉ dựa bản ghim; npm cài
 với `--ignore-scripts` (không gói ghim nào cần script cài). `setup.mjs` cũng chạy `pnpm install --frozen-lockfile`, cài Playwright browser
 vào `.tooling/browsers` và cài Git hook: Graphify (`graphify-git-hooks.ps1`) và [pre-push](#git-hook).
-Watcher Graphify là monitoring tùy chọn; xem [graphify](graphify.md) và [scripts map](agent-rule-scripts.md). Sau khi chạy
+Watcher Graphify là monitoring tùy chọn; xem [graphify](graphify.md). Sau khi chạy
 `setup.mjs` hoặc đổi persona, mở session mới để host nhận skill, MCP. Bản chép `~/.codex/tooling/bin/mcp.ps1` của
 `global-mcp.ps1` cũ là wrapper dùng chung với PrintWork: không xóa khi chưa grep lại `E:PrintWork` (cửa sổ T22).
 
@@ -148,7 +147,7 @@ qua), đặt `core.hooksPath` global cho Git hook, và gọi `node <clone>/scrip
 `setup.mjs --cloud` cài cùng bộ skill, persona, lệnh thành plugin scope user `~/.claude/skills/truongthinh-website/`
 (đường dẫn EGM giữ `${CLAUDE_PLUGIN_ROOT}`), MCP `serena` và `chrome-devtools` trong `.mcp.json` của plugin đó (không cài
 Graphify trên cloud), rồi ghi `.tooling/host.json` (`host: cloud`, MCP đã cài, có CLI `modern-web-guidance` hay không).
-Lệnh đầu mỗi thread cloud theo [Skill, MCP và vận hành tool](agent-rule-workflow-tools.md#automation). GitHub trên cloud
+GitHub trên cloud
 chỉ `gh api` REST (proxy chặn GraphQL nên `gh pr`, `gh issue` lỗi); repo ops gắn vào Claude project.
 
 ## Hook phiên
@@ -163,7 +162,7 @@ Hook `pre-push` viết bằng node (`scripts/tooling/hooks/pre-push.mjs`, HK7), 
 thư mục hook của clone, giữ hook Graphify; thread cloud dùng `core.hooksPath` global do `cloud-setup.sh` đặt. Các bước
 chạy theo thứ tự:
 
-1. `qa:docs` với `PR_BODY="(pre-push)"`: chưa có PR nên không đòi mục thân PR.
+1. `qa:docs` với `PR_BODY="(pre-push)"`: chưa có PR nên dòng `Card:` đọc từ commit message.
 2. ESLint chỉ trên dòng đổi (`scripts/tooling/hooks/lint-changed.mjs`, dùng chung với job CI `lint-types`; `recommended`,
    không luật định dạng). Lỗi cũ ở dòng khác không chặn. Job `lint-types` thêm `tsc --noEmit` so lỗi mới với merge-base
    (`scripts/ci/type-diff.mjs`).
@@ -192,8 +191,7 @@ PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright LAYOUT_ENGINES=firefox node 
 ## Impeccable
 
 Impeccable CLI cài trong `.tooling/node` (bản ghim, gồm engine binary theo platform qua optional dependency); gọi
-`node .tooling/node/node_modules/impeccable/cli/bin/cli.js` với verb `context`, `doctor`, `detect` (khi nào chạy detect:
-[scripts map](agent-rule-scripts.md#ownership)). pnpm 12 dùng `--no-frozen-lockfile` khi cập nhật dependency; project/CI
+`node .tooling/node/node_modules/impeccable/cli/bin/cli.js` với verb `context`, `doctor`, `detect`. pnpm 12 dùng `--no-frozen-lockfile` khi cập nhật dependency; project/CI
 vẫn frozen.
 
 ## MCP

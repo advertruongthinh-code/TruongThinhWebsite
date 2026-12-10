@@ -1,6 +1,6 @@
 # Nguồn và case mẫu cho Claude routing
 
-Snapshot lấy 2026-11-12, owner duyệt cùng ngày. Rule áp dụng ở [Model routing, mục Leo bậc](../operations/agent-rule-model-routing.md#leo-bậc); bảng mặc định ở đó thắng nếu khác.
+Snapshot lấy 2026-11-12, owner duyệt cùng ngày. Bảng mặc định ở `scripts/tooling/routes.json` thắng nếu khác.
 
 ## Nguồn
 

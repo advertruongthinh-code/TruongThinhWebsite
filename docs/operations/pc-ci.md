@@ -98,7 +98,7 @@ Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`
 | `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, xóa runner offline, đọc `private` |
 | `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
 
-Bump Playwright mà phiên bản trình duyệt lệch ảnh thì job đỏ vì `/opt` chỉ đọc: dựng lại ảnh bằng `build-image.ps1`. Bản đồ script đầy đủ nằm ở bảng trên, không chép sang [scripts map](agent-rule-scripts.md) vì file đó đã chạm giới hạn byte.
+Bump Playwright mà phiên bản trình duyệt lệch ảnh thì job đỏ vì `/opt` chỉ đọc: dựng lại ảnh bằng `build-image.ps1`.
 ## Còn mở
 
 - Chưa chạy thật script nào trên PC: bước 5 (token), 6 (dựng ảnh, đo, chọn ổ và chế độ) và 7 (đăng ký runner) làm việc đó.

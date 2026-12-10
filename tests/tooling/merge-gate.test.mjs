@@ -250,7 +250,7 @@ test("decide: the pure rule for one PR", () => {
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: {}, checks: green, roundStart: T1 }).action, "gate");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T1 } }, checks: green, roundStart: T1 }).action, "wait");
-  // The live label decides: hold removed after review (AGENTS.md) lets a PR gated with hold merge.
+  // The live label decides: hold removed by the agent once the work is done (AGENTS.md) lets a PR gated with hold merge.
   assert.equal(decide({ pr: pull({ labels: [{ name: "hold" }] }), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "wait");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(gateKey(pull()), `12:main:${HEAD}`);
