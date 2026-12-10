@@ -4,6 +4,7 @@
 // state: closed with unticked steps, or a plan card still open with every step ticked.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
 import { CARD_LINE, OPS_REPO, openSteps, planErrors } from '../docs/agents-rules.mjs';
+import { artifactLine, budgetLine, budgetSearch, budgetTitle } from './budget.mjs';
 
 const { GITHUB_API_URL = 'https://api.github.com', GITHUB_REPOSITORY, GH_TOKEN, GITHUB_STEP_SUMMARY, HOURS = '24' } = process.env;
 const since = new Date(Date.now() - Number(HOURS) * 3600e3).toISOString();
@@ -22,9 +23,46 @@ let report = `## Card của PR merge từ ${since}\n\n${rows.length ? table : 'K
 // and cards closed in the last day with unticked steps.
 const plans = await planReport();
 report += plans.text;
+const actions = await actionsReport();
+report += actions.text;
 if (GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(GITHUB_STEP_SUMMARY, report);
 console.log(report);
-process.exitCode = missing.length || plans.bad ? 1 : 0;
+process.exitCode = missing.length || plans.bad || actions.bad ? 1 : 0;
+
+// Hosted Actions on GitHub Free (docs/operations/pc-ci.md "Ngân sách"): artifact storage against 500 MB, red runs on main
+// (a red staging deploy stays red until a rerun), and the forecast line of the budget issue merge-gate writes.
+async function actionsReport() {
+  const api = async (path) => {
+    const res = await fetch(`${GITHUB_API_URL}${path}`, { headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(`card-report: ${path.split('?')[0]} HTTP ${res.status}`);
+    return res.json();
+  };
+  const repo = `/repos/${GITHUB_REPOSITORY}`;
+  // Each part reports its own read error and counts red, so one failing API call never hides the others.
+  const part = (fn) => fn().catch((error) => ({ bad: 1, text: `không đọc được: ${error.message}` }));
+  const storage = await part(async () => {
+    const artifacts = [];
+    for (let page = 1; page <= 20; page++) {
+      const batch = (await api(`${repo}/actions/artifacts?per_page=100&page=${page}`)).artifacts;
+      artifacts.push(...batch);
+      if (batch.length < 100) break;
+    }
+    const line = artifactLine(artifacts);
+    return { bad: Number(line.red), text: line.text };
+  });
+  const red = await part(async () => {
+    const runs = (await api(`${repo}/actions/runs?branch=main&status=failure&created=${encodeURIComponent(`>=${since}`)}&per_page=100`)).workflow_runs;
+    return { bad: runs.length, text: `Run đỏ trên main:\n${runs.map((run) => `- ${run.name} (${run.event}): ${run.html_url}`).join('\n') || 'không'}` };
+  });
+  const budget = await part(async () => {
+    const now = new Date();
+    const title = budgetTitle(now);
+    const found = (await api(budgetSearch(GITHUB_REPOSITORY, title))).items;
+    const line = budgetLine(found.find((issue) => issue.title === title) ?? null, now);
+    return { bad: Number(/\(đỏ/.test(line)), text: line };
+  });
+  return { bad: storage.bad + red.bad + budget.bad, text: `\n${storage.text}\n\n${red.text}\n\n${budget.text}\n` };
+}
 
 async function planReport() {
   const { OPS_TOKEN } = process.env;

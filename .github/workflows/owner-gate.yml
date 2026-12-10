@@ -18,7 +18,8 @@ permissions:
   statuses: write
 jobs:
   owner-gate:
-    if: github.event.action != 'edited' || github.event.changes.base
+    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate gates instead (docs/operations/pc-ci.md).
+    if: vars.CI_RUNNER == '' && (github.event.action != 'edited' || github.event.changes.base)
     # Job level: a skipped run (body edit) never enters the group, so it cannot cancel a pending run.
     concurrency:
       group: owner-gate-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
