@@ -1,8 +1,8 @@
 {
   "ayghri/i-have-adhd": {
     "adopted": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
-    "candidate": "e32d02007cdb317887b52327ea66da0cc9c7a319",
-    "candidate_seen": "2026-12-09"
+    "candidate": "658a9d0ff51e087300d864d8fa3569426337f997",
+    "candidate_seen": "2026-12-10"
   },
   "addyosmani/agent-skills": {
     "adopted": "aeac41d4d005999432bb7312f7ff06383a91d59d",
@@ -16,13 +16,13 @@
   },
   "pbakaus/impeccable": {
     "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "446a8aa66ce04ca9cfc5290c8b6352507cb57942",
-    "candidate_seen": "2026-12-09"
+    "candidate": "ea6c368455ab63a77ae59aabe933fa560691c019",
+    "candidate_seen": "2026-12-10"
   },
   "dietrichgebert/ponytail": {
     "adopted": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
-    "candidate": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
-    "candidate_seen": "2026-11-30"
+    "candidate": "025dd5eee267e68e46ea0ef5cfdfe55b8f8c2f60",
+    "candidate_seen": "2026-12-10"
   },
   "vercel-labs/skills": {
     "adopted": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
@@ -31,8 +31,8 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "4b0b3ba3ad539dde881cf311a981bf1716caa2a0",
-    "candidate_seen": "2026-12-09"
+    "candidate": "449cda076143fca87b6696bab59ca2c65d9f309a",
+    "candidate_seen": "2026-12-10"
   },
   "cloudflare/skills": {
     "adopted": "140b8daa06273c10a7498b10e26af3b32aed0a20",
@@ -51,7 +51,7 @@
   },
   "coreyhaines31/marketingskills": {
     "adopted": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
-    "candidate": "911ac974ec2f6891e99622f6fa4b5233fde86878",
-    "candidate_seen": "2026-12-09"
+    "candidate": "e3c5fbbd53ff1d45fd9e868025a78f23064383e3",
+    "candidate_seen": "2026-12-10"
   }
 }
