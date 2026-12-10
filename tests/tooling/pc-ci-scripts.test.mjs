@@ -3,7 +3,7 @@
 // Windows run never reaches WSL). Pure rules they share are tested in pick-repo.test.mjs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -30,6 +30,23 @@ test("every shell file passes bash -n", { skip: process.platform === "win32" && 
     const run = spawnSync("bash", ["-n", `${DIR}/${name}`], { encoding: "utf8" });
     assert.equal(run.status, 0, `${name}: ${run.stderr}`);
   }
+});
+
+// build-image.ps1 hands provision.sh and reset.sh to `wsl ... bash -s` on stdin. A PowerShell pipe into a native command
+// appends CRLF after the last byte, so bash ran a last command "\r" (exit 127) after the whole provision (step 6 preflight).
+// Send-FileInput (pc-ci.psm1) must deliver the file's exact bytes and return the child's exit code; node stands in for wsl.
+test("Send-FileInput gives a native command the exact file bytes and its exit code", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-stdin-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "script.sh");
+  writeFileSync(file, "set -e\necho 'a b'\n");
+  const child = "let d=[];process.stdin.on('data',c=>d.push(c)).on('end',()=>{process.stdout.write(Buffer.concat(d).toString('base64'));process.exit(7)})";
+  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command",
+    `Import-Module ./${DIR}/pc-ci.psm1; $code = Send-FileInput -FilePath '${process.execPath}' -ArgumentList @('-e', "${child}") -InputFile '${file}'; Write-Output "|$code"`], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  const [sent, code] = run.stdout.trim().split("|");
+  assert.equal(Buffer.from(sent, "base64").toString("utf8"), "set -e\necho 'a b'\n", "no CRLF added after the last byte");
+  assert.equal(code, "7", "the child's exit code comes back");
 });
 
 // The owner stores tokens with ConvertFrom-SecureString (DPAPI, no key): store-token.ps1 writes that format from stdin and
