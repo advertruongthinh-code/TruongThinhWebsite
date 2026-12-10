@@ -1,4 +1,4 @@
-// Nightly card report (docs/operations/issue-tracking.md rule 9): PRs merged in the last 24 hours without a card link,
+// Nightly card report (docs/operations/issue-tracking.md rule 5): PRs merged in the last 24 hours without a card link,
 // and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
 import { CARD_LINE } from '../docs/agents-rules.mjs';

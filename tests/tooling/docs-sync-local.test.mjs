@@ -60,7 +60,7 @@ test("PR docs gate requires a Card line linking the ops issue", (t) => {
   assert.equal(green.status, 0, green.stderr);
 });
 
-// issue-tracking.md rule 8: when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
+// issue-tracking.md rule 3: when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
 test("PR docs gate accepts Card: chờ tạo", (t) => {
   const { run } = fixture(t, { PR_BODY: `Card: chờ tạo\nTên: x; Status: In progress\nRoute: sonnet high\n${SECTIONS}` });
   const result = run();

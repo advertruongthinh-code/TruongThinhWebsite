@@ -1,4 +1,4 @@
-// issue-tracking.md rules 9 and 14: card-report and nightly-card read and write issues of the ops repository through the
+// issue-tracking.md rules 5 and 6: card-report and nightly-card read and write issues of the ops repository through the
 // GitHub API. Each script runs as a child process against a local mock of the API; the tests assert the requests made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -98,7 +98,7 @@ test("nightly-card without the token still fails a red run", async (t) => {
   assert.equal(status, 1);
 });
 
-// issue-tracking.md rule 5 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
+// issue-tracking.md rule 4 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
 const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
   if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc1234", html_url: PR_URL, body }];
