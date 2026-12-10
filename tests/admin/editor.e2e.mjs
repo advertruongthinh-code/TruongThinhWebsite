@@ -134,7 +134,7 @@ try {
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
   assert.deepEqual(await rowNames(page, "projects"), moved);
   // The record opened last opens again, once its record request answers.
-  await page.waitForFunction(() => document.querySelector("#record-name")?.textContent.endsWith("Bếp"));
+  await page.waitForFunction(() => globalThis.document.querySelector("#record-name")?.textContent.endsWith("Bếp"));
   assert.match(await page.textContent("#record-name"), /Bếp$/);
   // A filter turns dragging off.
   await page.locator(".seg", { hasText: "Nháp" }).click();
@@ -455,8 +455,8 @@ try {
   assert.equal(await newsRows.count(), 100);
   // Another group's list can answer later and redraw the panel, which replaces the sentinel: scroll whichever one is current.
   await page.waitForFunction(() => {
-    document.querySelector(".rows__more")?.scrollIntoView({ block: "center" });
-    return document.querySelectorAll('.group[data-group="news"] .row').length === 105;
+    globalThis.document.querySelector(".rows__more")?.scrollIntoView({ block: "center" });
+    return globalThis.document.querySelectorAll('.group[data-group="news"] .row').length === 105;
   }, null, { polling: 200 });
   await page.context().close();
 
