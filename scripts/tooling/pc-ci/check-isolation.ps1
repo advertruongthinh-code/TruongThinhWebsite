@@ -1,0 +1,26 @@
+# Runs as a CI user (tt-ci-<n>) before every job (docs/operations/pc-ci.md "Cô lập"): the job must not list any folder in
+# -Denied (the owner's profile and tokens, every other fixed drive root, E:\tt-ci\bin, gate, logs, the other slots) and
+# must write in -Allowed (its own slot). runner-slot.ps1 copies this file into the slot, since the user cannot read
+# E:\tt-ci\bin, and registers no runner unless it exits 0. Prints one line per breach, never file contents.
+#   pwsh -File check-isolation.ps1 -Allowed E:\tt-ci\slot1 -Denied C:\Users\owner, E:\
+param([Parameter(Mandatory)][string]$Allowed, [Parameter(Mandatory)][string[]]$Denied)
+$breaches = @()
+foreach ($path in $Denied) {
+    try {
+        Get-ChildItem -LiteralPath $path -Force -ErrorAction Stop | Select-Object -First 1 | Out-Null
+        $breaches += "can list $path"
+    } catch {}
+    $probe = Join-Path $path "tt-ci-probe-$PID"
+    try {
+        New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null
+        Remove-Item -LiteralPath $probe -Force
+        $breaches += "can write in $path"
+    } catch {}
+}
+$probe = Join-Path $Allowed "tt-ci-probe-$PID"
+try { New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null; Remove-Item -LiteralPath $probe -Force }
+catch { $breaches += "cannot write in its own slot $Allowed" }
+
+$breaches | ForEach-Object { Write-Output "isolation: $_" }
+if ($breaches) { exit 1 }
+Write-Output "isolation: ok as $env:USERNAME"

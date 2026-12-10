@@ -1,6 +1,7 @@
 # Pins the PC scripts and merge-gate's import closure from a reviewed commit, then registers the Windows tasks
 # (docs/operations/pc-ci.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
-# change the code that holds the PC tokens. Run from a checkout of the repo:
+# change the code that holds the PC tokens. The slot tasks run elevated (they stop the CI users' processes), so run this
+# from an elevated PowerShell in a checkout of the repo:
 #   pwsh -File scripts\tooling\pc-ci\install-tasks.ps1 -Commit <merge sha> [-NoTasks]
 param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit, [switch]$NoTasks)
 $ErrorActionPreference = 'Stop'
@@ -64,22 +65,26 @@ Get-ChildItem (Join-Path $root 'bin') -Directory | Where-Object { $_.Name -match
 Write-TtCiLog install "pinned $Commit (PR #$($pr.number), $($closure.files.Count) closure files)"
 if ($NoTasks) { return }
 
-# 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit.
+# 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit. Slots run with the highest
+#    privileges: Stop-SlotProcesses reads the processes of the CI users.
 $pc = Join-Path $bin 'scripts\tooling\pc-ci'
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
 $logon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$elevated = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest
 $action = { param($file, $arguments) New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -WindowStyle Hidden -File `"$(Join-Path $pc $file)`" $arguments" }
 Register-ScheduledTask -Force -TaskName 'TT CI merge gate' -Action (& $action 'merge-gate.ps1' '') -Trigger $logon -Settings $settings | Out-Null
 $slots = [int](Read-TtCiConfig).slots
 foreach ($n in 1..8) {
     if ($n -le $slots) {
-        Register-ScheduledTask -Force -TaskName "TT CI slot $n" -Action (& $action 'runner-slot.ps1' "-Slot $n") -Trigger $logon -Settings $settings | Out-Null
+        Register-ScheduledTask -Force -TaskName "TT CI slot $n" -Action (& $action 'runner-slot.ps1' "-Slot $n") -Trigger $logon -Principal $elevated -Settings $settings | Out-Null
     } elseif (Get-ScheduledTask -TaskName "TT CI slot $n" -ErrorAction SilentlyContinue) {
         Unregister-ScheduledTask -TaskName "TT CI slot $n" -Confirm:$false
     }
 }
 $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
-Register-ScheduledTask -Force -TaskName 'TT CI image' -Action (& $action 'build-image.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
+Register-ScheduledTask -Force -TaskName 'TT CI runtime' -Action (& $action 'build-runtime.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
+# The WSL design's image task, if an earlier pin registered it.
+if (Get-ScheduledTask -TaskName 'TT CI image' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName 'TT CI image' -Confirm:$false }
 # Register does not restart a running task: restart the loops so they run the new pin now, not at the next logon. A slot
 # restart would cut its job, so the slots first get the pause flag: they take no new job and delete their idle runner (only
 # after GitHub's 204). The restart waits until no tt-pc runner is online at all, at most 4 hours.
@@ -102,4 +107,4 @@ foreach ($n in 1..$slots) {
     Start-ScheduledTask -TaskName "TT CI slot $n"
 }
 if ($ownPause) { Remove-Item $pause }
-Write-TtCiLog install "tasks registered and restarted: merge gate, $slots slot(s), image"
+Write-TtCiLog install "tasks registered and restarted: merge gate, $slots slot(s), runtime"

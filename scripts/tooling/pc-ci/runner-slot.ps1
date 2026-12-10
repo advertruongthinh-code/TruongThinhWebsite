@@ -1,10 +1,13 @@
-# One CI slot on the PC (docs/operations/pc-ci.md "Slot"): a WSL distro tt-ci-<n> that runs one JIT runner, one job, at a
-# time. Task "TT CI slot <n>" (install-tasks.ps1) starts it at logon from the pinned copy. Each loop:
+# One CI slot on the PC (docs/operations/pc-ci.md "Slot"): one JIT runner, one job at a time, run natively on Windows as
+# the local user tt-ci-<n> (new-ci-user.ps1). Task "TT CI slot <n>" (install-tasks.ps1, elevated) starts it at logon from
+# the pinned copy. Each loop:
 #   1. E:\tt-ci\pause present: take no new job;
-#   2. prepare the distro: mode R reloads the image every job, mode C runs reset.sh and reloads every reloadEvery jobs;
-#   3. pick the repo with the oldest matching queued job (pick-repo.mjs, which also names the JIT labels); that repo must
+#   2. reset the slot: kill every process of tt-ci-<n>, delete E:\tt-ci\slot<n>\*, copy a fresh runner from the runtime and
+#      point HOME, TEMP and the app data folders into the slot, so nothing of a job outlives it;
+#   3. check-isolation.ps1 as tt-ci-<n>: any breach and no runner is registered;
+#   4. pick the repo with the oldest matching queued job (pick-repo.mjs, which also names the JIT labels); that repo must
 #      answer private: true, or nothing is registered (a public repo would run fork code here);
-#   4. ask GitHub for a JIT config with tt-pc-runner and run the runner as user runner until its one job ends. Idle 10
+#   5. ask GitHub for a JIT config with tt-pc-runner and start run.cmd as tt-ci-<n> until its one job ends. Idle 10
 #      minutes, or pause set while idle: DELETE the runner, and stop it only after GitHub answered 204, so a job already
 #      given to it is never cut.
 #   pwsh -File runner-slot.ps1 -Slot 1
@@ -13,34 +16,47 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'pc-ci.psm1') -Force
 
 $repos = @('advertruongthinh-code/TruongThinhWebsite', 'advertruongthinh-code/PrintWork')
-$distro = "tt-ci-$Slot"
 $root = Get-TtCiRoot
+$slotDir = Join-Path $root "slot$Slot"
+$runtime = Join-Path $root 'runtime'
 $log = "slot$Slot"
 $pickRepo = Join-Path $PSScriptRoot 'pick-repo.mjs'
-$jobsSinceReload = [int]::MaxValue
 $etags = @{}
 $runsSeen = @{}
 
-function Get-Distros { (wsl -l -q) -replace "`0", '' | Where-Object { $_ } }
-
-function Import-Slot($config) {
-    $dir = "$($config.drive):\tt-ci\slot$Slot"
-    if ((Get-Distros) -contains $distro) { wsl --unregister $distro | Out-Null }
-    New-Item -ItemType Directory -Force $dir | Out-Null
-    Copy-Item -Force "$($config.drive):\tt-ci\image\tt-ci.vhdx" (Join-Path $dir 'ext4.vhdx')
-    wsl --import-in-place $distro (Join-Path $dir 'ext4.vhdx')
-    if ($LASTEXITCODE) { throw "wsl --import-in-place failed ($LASTEXITCODE)." }
-    $script:jobsSinceReload = 0
+# Folders a job must not list or write: the owner's profile and tokens, every other fixed drive root, the pinned code,
+# merge-gate state, logs and the other slots.
+function Get-DeniedPaths {
+    $drives = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object { $_.DeviceID -ne $env:SystemDrive } | ForEach-Object { "$($_.DeviceID)\" }
+    $others = 1..8 | Where-Object { $_ -ne $Slot } | ForEach-Object { Join-Path $root "slot$_" }
+    @($HOME, (Join-Path $HOME '.truongthinh')) + @($drives) + @('bin', 'gate', 'logs' | ForEach-Object { Join-Path $root $_ }) + @($others)
 }
 
-function Initialize-Slot($config) {
-    $mustReload = $config.mode -eq 'R' -or $jobsSinceReload -ge $config.reloadEvery -or -not ((Get-Distros) -contains $distro)
-    if (-not $mustReload) {
-        wsl --terminate $distro | Out-Null
-        wsl -d $distro -u root -- /opt/tt-ci/reset.sh | Out-Null
-        if ($LASTEXITCODE) { $mustReload = $true; Write-TtCiLog $log 'reset.sh failed: reloading the image' }
-    }
-    if ($mustReload) { Import-Slot $config }
+function Initialize-Slot {
+    if (-not (Test-Path (Join-Path $runtime 'runner\run.cmd'))) { throw "No runner in $runtime; run build-runtime.ps1 first." }
+    Stop-SlotProcesses $Slot
+    Get-ChildItem -LiteralPath $slotDir -Force | Remove-Item -Recurse -Force
+    $runner = Join-Path $slotDir 'runner'
+    Copy-Item -Recurse (Join-Path $runtime 'runner') $runner
+    $home_ = Join-Path $slotDir 'home'
+    foreach ($dir in 'AppData\Roaming', 'AppData\Local', 'temp') { New-Item -ItemType Directory -Force (Join-Path $home_ $dir) | Out-Null }
+    # The runner reads .env and .path at start and passes them to every step. Git Bash comes first on PATH, so `bash` is
+    # never the WSL launcher; Git stops looking for a repository at the slot; the browsers are the runtime's, read only.
+    $git = 'C:\Program Files\Git'
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    Set-Content (Join-Path $runner '.path') "$git\bin;$git\usr\bin;$machinePath"
+    Set-Content (Join-Path $runner '.env') @(
+        "HOME=$home_", "USERPROFILE=$home_", "APPDATA=$home_\AppData\Roaming", "LOCALAPPDATA=$home_\AppData\Local",
+        "TEMP=$home_\temp", "TMP=$home_\temp", "GIT_CEILING_DIRECTORIES=$slotDir",
+        "PLAYWRIGHT_BROWSERS_PATH=$runtime\ms-playwright", 'TT_CI_BROWSERS_READONLY=1'
+    )
+    $check = Join-Path $slotDir 'check-isolation.ps1'
+    Copy-Item (Join-Path $PSScriptRoot 'check-isolation.ps1') $check
+    $out = Join-Path $slotDir 'isolation.txt'
+    $arguments = @('-NoProfile', '-NonInteractive', '-File', "`"$check`"", '-Allowed', "`"$slotDir`"", '-Denied') + @((Get-DeniedPaths) | ForEach-Object { "`"$_`"" })
+    $probe = Start-Process -PassThru -Wait -WindowStyle Hidden -Credential (Get-SlotCredential $Slot) -WorkingDirectory $slotDir -FilePath 'pwsh.exe' -ArgumentList $arguments -RedirectStandardOutput $out
+    if ($probe.ExitCode -ne 0) { throw "check-isolation failed ($($probe.ExitCode)): $((Get-Content -Raw $out -ErrorAction SilentlyContinue) -replace '\s+', ' ')" }
+    Remove-Item $check, $out
 }
 
 # Queued jobs of both repos; runs read with an ETag, jobs read only for runs that changed since the last loop.
@@ -98,7 +114,7 @@ function Wait-Runner($process, [string]$Token, [string]$Repo, $RunnerId, [string
             if ($paused -or ((Get-Date) - $idleSince).TotalMinutes -ge 10) {
                 $deleted = Invoke-GitHub -Token $Token -Method DELETE -Path "/repos/$Repo/actions/runners/$RunnerId"
                 if ($deleted.Status -eq 204) {
-                    wsl --terminate $distro | Out-Null
+                    Stop-SlotProcesses $Slot
                     $process.WaitForExit()
                     Write-TtCiLog $log "idle runner $Name removed$(if ($paused) { ' (pause)' })"
                     return
@@ -120,8 +136,7 @@ while ($true) {
         if (-not $cleaned) { Remove-OfflineRunners $token; $cleaned = $true }
         if (Test-Path (Join-Path $root 'pause')) { Write-TtCiLog $log 'pause flag set: no new job'; Start-Sleep 30; continue }
 
-        $config = Read-TtCiConfig
-        $prepared = Measure-Command { Initialize-Slot $config }
+        $prepared = Measure-Command { Initialize-Slot }
         $repo, $labels = ((Get-QueuedJobs $token | ConvertTo-Json -Depth 6 -Compress | node $pickRepo) | Select-Object -First 1) -split "`t"
         $repoInfo = Invoke-GitHub -Token $token -Path "/repos/$repo"
         if ($repoInfo.Status -ne 200 -or $repoInfo.Body.private -ne $true) {
@@ -133,12 +148,13 @@ while ($true) {
         $jit = Invoke-GitHub -Token $token -Method POST -Path "/repos/$repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($labels | ConvertFrom-Json) }
         if ($jit.Status -ne 201) { throw "generate-jitconfig for $repo answered HTTP $($jit.Status)." }
 
-        # The JIT config is the only secret that enters WSL; it registers one runner for one job.
+        # The JIT config is the only secret a job sees; it registers one runner for one job.
         $started = Get-Date
-        $process = Start-Process -PassThru -NoNewWindow -FilePath wsl.exe -ArgumentList @('-d', $distro, '-u', 'runner', '--cd', '/home/runner/actions-runner', '--', './run.sh', '--jitconfig', $jit.Body.encoded_jit_config)
+        $runner = Join-Path $slotDir 'runner'
+        $process = Start-Process -PassThru -WindowStyle Hidden -Credential (Get-SlotCredential $Slot) -WorkingDirectory $runner -FilePath (Join-Path $runner 'run.cmd') -ArgumentList @('--jitconfig', $jit.Body.encoded_jit_config)
         $null = $process.Handle
         Wait-Runner $process $token $repo $jit.Body.runner.id $name
-        $script:jobsSinceReload++
+        Stop-SlotProcesses $Slot
         Write-TtCiLog $log ("repo=$repo runner=$name prepareSec={0:n0} runSec={1:n0} exit={2}" -f $prepared.TotalSeconds, ((Get-Date) - $started).TotalSeconds, $process.ExitCode)
         $failures = 0
     } catch {

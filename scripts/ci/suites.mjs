@@ -72,6 +72,10 @@ export async function withPreview(work) {
   }
 }
 
+// The manifest commands use the POSIX `NAME=value command` form, which cmd.exe cannot run: on Windows (the PC runner,
+// docs/operations/pc-ci.md) they run in Git Bash, found first on PATH.
+const SHELL = process.platform === "win32" ? "bash" : true;
+
 async function run(suiteIds) {
   const timings = [];
   try {
@@ -81,7 +85,7 @@ async function run(suiteIds) {
         for (const cmd of manifest.suites[id].tests) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
-          const { status } = spawnSync(cmd, { shell: true, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl } });
+          const { status } = spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl } });
           const seconds = Math.round((Date.now() - t0) / 1000);
           timings.push({ suite: id, cmd, seconds, status });
           console.log(`[${id}] ${status === 0 ? "PASS" : "FAIL"} ${seconds}s ${cmd}`);

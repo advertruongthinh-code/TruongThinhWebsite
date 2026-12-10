@@ -1,9 +1,9 @@
-// The PC runner scripts (docs/operations/pc-ci.md "Runner trên PC") are only parsed here, never run: they register runners,
-// create WSL distros and read DPAPI tokens. PowerShell files must parse; shell files must pass bash -n (Linux CI only, so a
-// Windows run never reaches WSL). Pure rules they share are tested in pick-repo.test.mjs.
+// The PC runner scripts (docs/operations/pc-ci.md "Runner trên PC") are mostly only parsed here, never run: they register
+// runners, create Windows users and read DPAPI tokens. PowerShell files must parse; check-isolation.ps1 runs as the current
+// user against temporary folders. Pure rules they share are tested in pick-repo.test.mjs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -13,8 +13,8 @@ const files = readdirSync(DIR);
 const has = (cmd) => spawnSync(cmd, ["--version"], { encoding: "utf8" }).status === 0;
 
 test("the runner script set is complete", () => {
-  for (const name of ["install-tasks.ps1", "build-image.ps1", "provision.sh", "reset.sh", "runner-slot.ps1", "merge-gate.ps1",
-    "store-token.ps1", "check-token.ps1", "pc-ci.psm1", "pick-repo.mjs"]) assert.ok(files.includes(name), name);
+  for (const name of ["install-tasks.ps1", "new-ci-user.ps1", "build-runtime.ps1", "check-isolation.ps1", "runner-slot.ps1",
+    "merge-gate.ps1", "store-token.ps1", "check-token.ps1", "pc-ci.psm1", "pick-repo.mjs"]) assert.ok(files.includes(name), name);
 });
 
 test("every PowerShell file parses", { skip: !has("pwsh") && "pwsh not installed" }, () => {
@@ -25,28 +25,25 @@ test("every PowerShell file parses", { skip: !has("pwsh") && "pwsh not installed
   }
 });
 
-test("every shell file passes bash -n", { skip: process.platform === "win32" && "bash on Windows is WSL" }, () => {
-  for (const name of files.filter((f) => f.endsWith(".sh"))) {
-    const run = spawnSync("bash", ["-n", `${DIR}/${name}`], { encoding: "utf8" });
-    assert.equal(run.status, 0, `${name}: ${run.stderr}`);
-  }
-});
-
-// build-image.ps1 hands provision.sh and reset.sh to `wsl ... bash -s` on stdin. A PowerShell pipe into a native command
-// appends CRLF after the last byte, so bash ran a last command "\r" (exit 127) after the whole provision (step 6 preflight).
-// Send-FileInput (pc-ci.psm1) must deliver the file's exact bytes and return the child's exit code; node stands in for wsl.
-test("Send-FileInput gives a native command the exact file bytes and its exit code", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "tt-stdin-"));
+// check-isolation.ps1 is the gate before every job: a folder the job can list or write in -Denied is a breach (exit 1),
+// a missing folder is not, and its own -Allowed slot must take a file.
+test("check-isolation.ps1 reports a readable denied folder and passes when only the slot is reachable", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-iso-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const file = join(dir, "script.sh");
-  writeFileSync(file, "set -e\necho 'a b'\n");
-  const child = "let d=[];process.stdin.on('data',c=>d.push(c)).on('end',()=>{process.stdout.write(Buffer.concat(d).toString('base64'));process.exit(7)})";
-  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command",
-    `Import-Module ./${DIR}/pc-ci.psm1; $code = Send-FileInput -FilePath '${process.execPath}' -ArgumentList @('-e', "${child}") -InputFile '${file}'; Write-Output "|$code"`], { encoding: "utf8" });
-  assert.equal(run.status, 0, run.stderr);
-  const [sent, code] = run.stdout.trim().split("|");
-  assert.equal(Buffer.from(sent, "base64").toString("utf8"), "set -e\necho 'a b'\n", "no CRLF added after the last byte");
-  assert.equal(code, "7", "the child's exit code comes back");
+  const slot = join(dir, "slot1");
+  const open = join(dir, "open");
+  mkdirSync(slot);
+  mkdirSync(open);
+  writeFileSync(join(open, "secret.txt"), "x");
+  const check = (denied) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/check-isolation.ps1`, "-Allowed", slot, "-Denied", ...denied], { encoding: "utf8" });
+  const breach = check([open]);
+  assert.equal(breach.status, 1, breach.stdout + breach.stderr);
+  assert.match(breach.stdout, /can list .*open/);
+  assert.match(breach.stdout, /can write in .*open/);
+  assert.doesNotMatch(breach.stdout, /secret.txt|^x$/m, "never prints file names or contents");
+  const clean = check([join(dir, "missing")]);
+  assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  assert.match(clean.stdout, /isolation: ok/);
 });
 
 // The owner stores tokens with ConvertFrom-SecureString (DPAPI, no key): store-token.ps1 writes that format from stdin and
