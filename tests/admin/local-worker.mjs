@@ -43,7 +43,8 @@ export async function startLocalWorker(name) {
   const stopWorker = () => {
     if (!worker || (process.platform === "win32" && workerExit)) return;
     try {
-      if (process.platform === "win32") worker.kill();
+      // Windows has no process groups: taskkill /T ends the shell, pnpm, wrangler and workerd under it.
+      if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(worker.pid), "/T", "/F"], { stdio: "ignore" });
       else process.kill(-worker.pid);
     } catch (error) {
       if (error.code !== "ESRCH") console.error(`[${name}] could not stop the local Worker: ${error.message}`);

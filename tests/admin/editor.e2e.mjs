@@ -19,6 +19,8 @@ const errors = [];
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
+  // E2E_DELAY=<ms> answers every admin API call after a random wait up to that long, to reproduce slow-CI races locally.
+  if (process.env.E2E_DELAY) await context.route("**/api/admin/**", async (route) => { await new Promise((r) => setTimeout(r, Math.random() * Number(process.env.E2E_DELAY))); return route.fallback(); });
   page.on("pageerror", (error) => errors.push(String(error)));
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
@@ -63,6 +65,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#record-name")?.textContent === "Trang chủ"); // the record loads after the list
   assert.equal(await page.textContent("#record-name"), "Trang chủ");
   assert.equal(await page.textContent("#record-status"), "Đã đăng");
+  await page.locator('.group[data-group="pages"] .row').first().waitFor(); // each group lists on its own request
   assert.deepEqual(await rowNames(page, "pages"), ["Trang chủ", "Nhà ở", "Kinh doanh", "Giới thiệu"]);
   await page.click(".topbar__menu > summary");
   assert.equal(await page.locator("#panel-menu button", { hasText: "Tài khoản" }).count(), 0);
@@ -130,7 +133,8 @@ try {
   await page.reload();
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
   assert.deepEqual(await rowNames(page, "projects"), moved);
-  // The record opened last opens again.
+  // The record opened last opens again, once its record request answers.
+  await page.waitForFunction(() => document.querySelector("#record-name")?.textContent.endsWith("Bếp"));
   assert.match(await page.textContent("#record-name"), /Bếp$/);
   // A filter turns dragging off.
   await page.locator(".seg", { hasText: "Nháp" }).click();
@@ -449,8 +453,11 @@ try {
   const newsRows = page.locator('.group[data-group="news"] .row');
   await newsRows.first().waitFor();
   assert.equal(await newsRows.count(), 100);
-  await page.locator(".rows__more").scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => document.querySelectorAll('.group[data-group="news"] .row').length === 105);
+  // Another group's list can answer later and redraw the panel, which replaces the sentinel: scroll whichever one is current.
+  await page.waitForFunction(() => {
+    document.querySelector(".rows__more")?.scrollIntoView({ block: "center" });
+    return document.querySelectorAll('.group[data-group="news"] .row').length === 105;
+  }, null, { polling: 200 });
   await page.context().close();
 
   // A locked account (403) and an expired Access session (HTML instead of JSON) see one sentence and no panel.
