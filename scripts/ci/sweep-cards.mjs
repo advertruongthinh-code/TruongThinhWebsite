@@ -19,6 +19,7 @@ export const AUDIT_HOURS = 26;
 
 // { checked, errors } for main's first-parent commits back to the first one older than AUDIT_HOURS (committer date) that
 // passes the rule: a direct commit with a backdated date is checked, not taken as the stop point. known is empty here.
+/** @param {{ GITHUB_REPOSITORY?: string, GH_TOKEN?: string }} env @param {number} [now] */
 export async function mainAuditErrors({ GITHUB_REPOSITORY, GH_TOKEN }, now = Date.now()) {
   const lookup = (path) => request(`/repos/${GITHUB_REPOSITORY}${path}`, GH_TOKEN);
   const since = now - AUDIT_HOURS * 36e5;

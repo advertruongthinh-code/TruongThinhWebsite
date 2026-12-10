@@ -237,7 +237,8 @@ test("git push of main into a scratch remote is refused by the hook", (t) => {
   const hooks = join(scratch, "hooks");
   mkdirSync(hooks);
   const script = fileURLToPath(new URL("../../scripts/tooling/hooks/pre-push.mjs", import.meta.url)).replace(/\\/g, "/");
-  writeFileSync(join(hooks, "pre-push"), `#!/bin/sh\nexec node "${script}" "$@"\n`);
+  // Executable, or git on Linux skips the hook and the push goes through.
+  writeFileSync(join(hooks, "pre-push"), `#!/bin/sh\nexec node "${script}" "$@"\n`, { mode: 0o755 });
   f.run("remote", "add", "origin", remote);
   const push = (...refspec) => spawnSync("git", ["-c", `core.hooksPath=${hooks}`, "push", "origin", ...refspec], { cwd: f.dir, encoding: "utf8", env: f.env() });
   const refused = push("main");
