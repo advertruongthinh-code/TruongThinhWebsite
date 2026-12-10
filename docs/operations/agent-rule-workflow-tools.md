@@ -22,7 +22,7 @@ Host agent là Claude Code (PC, thread Claude project) hoặc Antigravity; rule 
 | Declaration, reference, diagnostics | Serena; literal dùng `rg` |
 | QA trình duyệt và evidence | Playwright, CDP script |
 | Debug runtime trình duyệt | Chrome DevTools MCP, chỉ chạy không cửa sổ; không thay QA gate |
-| UI Windows | Computer Use, theo [AGENTS.md](../../AGENTS.md#bắt-đầu) |
+| UI Windows | Computer Use, theo [AGENTS.md](../../AGENTS.md#ranh-giới) |
 
 ## Skill routing
 
@@ -37,7 +37,7 @@ Host agent là Claude Code (PC, thread Claude project) hoặc Antigravity; rule 
 
 ## Ponytail
 
-- Ultra luôn bật khi code. Persona review (tầng 7) chạy `ponytail-review`. Git hook pre-push (PC; cloud do setup script cài) chặn khi cắt được trên 20 dòng, thiếu hoặc hỏng thì cảnh báo; không pre-commit. Owner đồng ý bỏ qua một verdict: dòng `Ponytail: owner bỏ qua - <link> - <mã diff>` ([TOOLING](TOOLING.md#git-hook)). Không dùng `--no-verify`.
+- Ultra luôn bật khi code. Persona review (tầng 7) chạy `ponytail-review`. Git hook pre-push (PC; cloud do setup script cài) chạy `qa:docs`, ESLint dòng đổi; không pre-commit ([TOOLING](TOOLING.md#git-hook)). Không dùng `--no-verify`.
 - Review xét bug, bảo mật, tải, test, độ phức tạp; không thay five-axis review.
 - Shortcut có chủ đích ghi `shortcut: <giới hạn>, <khi nào quay lại>`; `qa:docs` chặn marker mới thiếu phần sau, cảnh báo PR chạm file có marker. Nợ ghi vào card "Nợ kỹ thuật", không tạo file ledger.
 - Audit (`ponytail-audit`, `ponytail-debt` và vai audit theo [loại việc](agent-rule-task-types-process.md#việc-hiếm-hoặc-không-ra-pr)) mở khi marker tăng từ 3, đã gộp 150 PR code kể từ audit trước, hoặc owner gọi.

@@ -267,7 +267,7 @@ test("every command-running tool passes through the guard", async () => {
     assert.equal(run.status, 2, JSON.stringify(tool_input));
   }
   // The cloud setup writes the same hooks into ~/.claude/settings.json (tests/tooling/cloud-setup.test.mjs).
-  for (const tool of ["MultiEdit", "Agent", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "mcp__ccd_pr__set_auto_merge",
+  for (const tool of ["MultiEdit", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "mcp__ccd_pr__set_auto_merge",
     "mcp__plugin_probe-mcp_serena__find_symbol", "mcp__plugin_graphify_graphify__query_graph"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
   }
@@ -289,84 +289,8 @@ test("answers each host in its own format", () => {
   assert.equal(JSON.parse(agy.stdout).decision, "deny");
 });
 
-// The guard reminds, without blocking, when site or CMS source is edited before both lookups. Lookups are recorded once,
-// by the PostToolUse evidence record (owner 2026-12-07, Q4 on ops#58).
-test("session markers: a source edit before Graphify and Serena gets a reminder, after both it does not", async () => {
-  const { sessionNote, repoPath } = await import("../../scripts/tooling/pre-tool-guard.mjs");
-  const root = "E:/repo";
-  const ctx = { root, exists: () => true, head: () => "abc" };
-  const edit = { tool_name: "Edit", tool_input: { file_path: String.raw`e:\repo\src\site\a.js` } };
-  const state = {};
-  assert.match(sessionNote(edit, state, ctx), /Graphify.*Serena/);
-  assert.match(sessionNote(edit, state, { ...ctx, evidence: { graphify: true } }), /Serena/);
-  assert.doesNotMatch(sessionNote(edit, state, { ...ctx, evidence: { graphify: true } }), /Graphify/);
-  assert.equal(sessionNote(edit, state, { ...ctx, evidence: { graphify: true, serena: true } }), null);
-  assert.equal(state.sourceEdits, 4);
-  // A Serena edit tool is an edit, not a lookup.
-  const fresh = {};
-  assert.ok(sessionNote({ tool_name: "mcp__serena__replace_symbol_body", tool_input: { relative_path: "src/admin/b.js" } }, fresh, ctx));
-  assert.equal(fresh.serena, undefined);
-  // Docs, tests and files outside the repository are not source.
-  for (const file of ["e:/repo/docs/x.md", "e:/repo/tests/site/a.e2e.mjs", "C:/other/src/a.js", "e:/repo/src/site/assets/a.webp"]) {
-    assert.equal(sessionNote({ tool_name: "Write", tool_input: { file_path: file } }, {}, ctx), null, file);
-  }
-  // Without graphify-out/ and .serena/ (cloud, fresh clone) there is nothing to remind.
-  assert.equal(sessionNote(edit, {}, { ...ctx, exists: () => false }), null);
-  assert.equal(repoPath("./src/a.js", root), "src/a.js");
-  // Relative paths resolve against the payload cwd; drive-letter and directory case do not matter.
-  assert.equal(repoPath("a.js", root, "E:/repo/src/site"), "src/site/a.js");
-  assert.ok(sessionNote({ tool_name: "Edit", tool_input: { file_path: "E:/REPO/SRC/site/a.js" } }, {}, ctx));
-});
-
 test("Serena paths pass through the secret check", () => {
   assert.ok(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: ".env" } }));
-});
-
-test("session markers: a corrupt record is replaced, and read-only tools never touch it", async (t) => {
-  const { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  const { tmpdir } = await import("node:os");
-  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
-  assert.equal(run({ session_id: "s2", tool_name: "Read", tool_input: { file_path: join(root, "a.txt") } }).status, 0);
-  assert.equal(existsSync(join(root, ".tmp")), false, "Read writes nothing");
-  mkdirSync(join(root, ".tmp", "hooks"), { recursive: true });
-  writeFileSync(join(root, ".tmp", "hooks", "s2.json"), "null");
-  run({ session_id: "s2", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
-  assert.deepEqual(JSON.parse(readFileSync(join(root, ".tmp", "hooks", "s2.json"), "utf8")), { sourceEdits: 1 });
-});
-
-test("session markers: an independent reviewer records the commit it saw", async () => {
-  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
-  const state = {};
-  const ctx = { root: "/r", exists: () => true, head: () => "abc" };
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "agent-skills:code-reviewer" } }, state, ctx);
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "Explore" } }, state, ctx);
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "test-engineer" } }, state, ctx);
-  assert.deepEqual(state.reviews, ["abc"]);
-});
-
-test("session markers: the hook answers with a reminder in JSON and never blocks", async (t) => {
-  const { mkdtempSync, mkdirSync, rmSync, readFileSync } = await import("node:fs");
-  const { join } = await import("node:path");
-  const { tmpdir } = await import("node:os");
-  const root = mkdtempSync(join(tmpdir(), "tt-guard-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const d of ["graphify-out", ".serena"]) mkdirSync(join(root, d));
-  const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root } });
-  const edit = run({ session_id: "s1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
-  assert.equal(edit.status, 0);
-  const out = JSON.parse(edit.stdout).hookSpecificOutput;
-  // "allow" would skip the owner's permission prompt; the reminder only adds context (PR #1207 review).
-  assert.equal(out.permissionDecision, undefined);
-  assert.match(out.additionalContext, /Graphify/);
-  assert.match(readFileSync(join(root, ".tmp", "hooks", "reminders.log"), "utf8"), /\ts1\tsource-lookup\t/);
-  const { writeFileSync } = await import("node:fs");
-  writeFileSync(join(root, ".tmp", "hooks", "s1.evidence.jsonl"), '{"side":"graphify","ok":true}\n{"side":"serena","ok":true}\n');
-  const again = run({ session_id: "s1", tool_name: "Edit", tool_input: { file_path: join(root, "src", "site", "a.js") } });
-  assert.equal(again.status, 0);
-  assert.equal(again.stdout, "");
 });
 
 // TOOLING.md: Claude Code and Antigravity call the same guard script (Codex is no longer wired, plan P3).
@@ -399,17 +323,6 @@ test("Antigravity: the hook command starts from .agents/ and the file tools are 
     assert.equal(JSON.parse(result.stdout).decision, "deny", name);
   }
   assert.equal(JSON.parse(run("read_file", { Path: "C:\\repo\\.env.example" }).stdout).decision, "allow");
-});
-
-test("session markers: a review covers the edits made before it", async () => {
-  const { sessionNote } = await import("../../scripts/tooling/pre-tool-guard.mjs");
-  const state = {};
-  const ctx = { root: "/r", exists: () => false, head: () => "abc" };
-  sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
-  sessionNote({ tool_name: "Agent", tool_input: { subagent_type: "code-reviewer" } }, state, ctx);
-  sessionNote({ tool_name: "Edit", tool_input: { file_path: "/r/src/site/a.js" } }, state, ctx);
-  assert.equal(state.sourceEdits, 2);
-  assert.equal(state.reviewedEdits, 1);
 });
 
 // cloud-setup.sh copies the guard alone into the user settings: on its own it must still block secret reads.

@@ -30,7 +30,7 @@ dòng chưa tick chỉ bỏ khi owner nói bỏ; trước khi báo xong, mở PR
 
 ## Mẫu issue và PR
 
-Học từ PrintWork (owner 2026-12-06, [ops#67](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/67)). Mẫu issue nằm ở `.github/ISSUE_TEMPLATE/` của repo ops: `plan.md`, `task.md`, `bug.md`, `qa.md`, `adr.md`, `batch.md` (card thường trực như "Sửa nhỏ chờ gom"); mẫu PR ở `.github/pull_request_template.md`. Hook HK13, HK14 và `qa:docs` kiểm cùng một bộ hàm ([hooks](hooks.md), [docs-system R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)).
+Học từ PrintWork (owner 2026-12-06, [ops#67](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/67)). Mẫu issue nằm ở `.github/ISSUE_TEMPLATE/` của repo ops: `plan.md`, `task.md`, `bug.md`, `qa.md`, `adr.md`, `batch.md` (card thường trực như "Sửa nhỏ chờ gom"); mẫu PR ở `.github/pull_request_template.md`. `qa:docs` kiểm thân PR ([docs-system R11](../specs/docs-system.md#r11-rule-agentsmd-máy-kiểm-được)).
 
 Thân issue, theo thứ tự:
 

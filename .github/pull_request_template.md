@@ -5,7 +5,7 @@ Design: <link https design đã qua review (EGM) hoặc card>, hoặc `Design: l
 EGM: <link https card Plan; bắt buộc khi vượt ngưỡng task dài>
 Spec: <spec đã cập nhật>, hoặc `Spec: không đổi - <lý do>` (chạy `pnpm qa:docs` trước khi push để biết spec nào bị đụng)
 Design System: <README component đã cập nhật>, hoặc `Design System: không đổi - <lý do>` khi đổi file hoặc selector trong dòng `Nguồn:`
-Review: pass <SHA reviewer đã xem> <link https comment review>; bắt buộc khi PR có code, code đổi sau SHA đó thì review lại
+Review: pass <SHA reviewer đã xem> <link https comment review>; việc mức Vừa, Nặng (rule chữ, không check máy), code đổi sau SHA đó thì review lại
 Skill: <skill agent-skills đã dùng, mỗi skill một dòng lý do>
 Ảnh QA (UI): <ảnh đủ dải 384, 768, 1024, 1280, 1440, 1920, trước/sau; chuỗi route/mở lại đã test; không đổi UI thì ghi lý do; qa-docs kiểm khi đổi src/site>
 
