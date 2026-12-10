@@ -18,7 +18,7 @@ export async function startLocalWorker(name) {
   };
   const port = await new Promise((resolve) => {
     const server = createServer().listen(0, "127.0.0.1", () => {
-      const { port: free } = server.address();
+      const { port: free } = /** @type {import("node:net").AddressInfo} */ (server.address());
       server.close(() => resolve(free));
     });
   });
