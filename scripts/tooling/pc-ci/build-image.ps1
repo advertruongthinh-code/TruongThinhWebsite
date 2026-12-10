@@ -28,10 +28,11 @@ try {
     wsl -d $distro -u root -- sh -c 'printf "[automount]\nenabled=false\nmountFsTab=false\n[interop]\nenabled=false\nappendWindowsPath=false\n" > /etc/wsl.conf'
     if ($LASTEXITCODE) { throw "Writing wsl.conf failed ($LASTEXITCODE)." }
     wsl --terminate $distro | Out-Null
-    Get-Content -Raw (Join-Path $PSScriptRoot 'provision.sh') | wsl -d $distro -u root -- bash -s -- $playwright
-    if ($LASTEXITCODE) { throw "provision.sh failed ($LASTEXITCODE)." }
-    Get-Content -Raw (Join-Path $PSScriptRoot 'reset.sh') | wsl -d $distro -u root -- sh -c 'mkdir -p /opt/tt-ci && cat > /opt/tt-ci/reset.sh && chmod 700 /opt/tt-ci/reset.sh'
-    if ($LASTEXITCODE) { throw "Copying reset.sh failed ($LASTEXITCODE)." }
+    # Send-FileInput, not a PowerShell pipe: the pipe adds CRLF after the last byte, a last bash command "\r".
+    $code = Send-FileInput -FilePath wsl.exe -ArgumentList @('-d', $distro, '-u', 'root', '--', 'bash', '-s', '--', $playwright) -InputFile (Join-Path $PSScriptRoot 'provision.sh')
+    if ($code) { throw "provision.sh failed ($code)." }
+    $code = Send-FileInput -FilePath wsl.exe -ArgumentList @('-d', $distro, '-u', 'root', '--', 'sh', '-c', 'mkdir -p /opt/tt-ci && cat > /opt/tt-ci/reset.sh && chmod 700 /opt/tt-ci/reset.sh') -InputFile (Join-Path $PSScriptRoot 'reset.sh')
+    if ($code) { throw "Copying reset.sh failed ($code)." }
     $versions = wsl -d $distro -u root -- cat /opt/tt-ci/versions.txt
     wsl --terminate $distro | Out-Null
     $new = Join-Path $imageDir 'tt-ci.new.vhdx'
