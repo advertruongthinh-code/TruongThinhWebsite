@@ -1,12 +1,11 @@
 ---
 title: Hệ thống tài liệu gọn, spec sống theo code
 status: live
-updated: 2026-12-06
+updated: 2026-12-10
 source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/agents-rules.mjs
   - scripts/docs/issue-pr-rules.mjs
-  - scripts/tooling/issue-pr-guard.mjs
   - scripts/tooling/card-tick.mjs
   - .github/pull_request_template.md
   - .github/workflows/docs.yml
@@ -206,7 +205,7 @@ nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ); cùng hook gọi `scripts/tooling/issue-pr-guard.mjs` (HK13 cho `gh issue create|edit`, HK14 cho `gh pr create|edit`, [rule hook](../operations/hooks.md)) để bắt thân issue và PR sai trước khi tạo:
+các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../operations/hooks.md)):
 
 | Check | Fail khi |
 | --- | --- |
@@ -230,7 +229,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | pr title | Chạy trên PR: tiêu đề không có dạng `type(scope): mô tả` với type thuộc feat, fix, docs, chore, test, refactor, ci, perf (owner 2026-12-06, theo PrintWork); PR của `dependabot[bot]`, `github-actions[bot]` được miễn, bot khác bị kiểm như người |
 | pr body | Chạy trên PR: thân thiếu heading `Đã làm`, `Còn mở cần kiểm` hoặc `Kiểm`, hoặc một mục rỗng (chỉ có chú thích HTML); không có gì để nói thì ghi "Không có"; PR của hai bot trên được miễn |
 | closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` ( `Card close` mới đóng card khi hết ô chưa tick) |
-| issue body | Hook HK13 và `qa:docs` dùng cùng hàm trong `scripts/docs/issue-pr-rules.mjs` (`card-tick.mjs` dùng chung danh sách 5 ô): issue tạo với số label `type:*` khác một; từ tier 2 hoặc `type:plan` thiếu mục `Tiến độ` đúng 5 ô theo thứ tự (`Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`) hoặc mục `Việc kỹ thuật` có ô tick; task tier 2-3 thiếu `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm` |
+| issue body | `qa:docs` dùng hàm trong `scripts/docs/issue-pr-rules.mjs` (`card-tick.mjs` dùng chung danh sách 5 ô): issue tạo với số label `type:*` khác một; từ tier 2 hoặc `type:plan` thiếu mục `Tiến độ` đúng 5 ô theo thứ tự (`Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`) hoặc mục `Việc kỹ thuật` có ô tick; task tier 2-3 thiếu `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm` |
 | card plan | Tầng từ 2: card thiếu heading `Việc kỹ thuật` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
 
 `OWNER_REVIEW` cùng file là danh sách đường dẫn PR cần owner duyệt; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).

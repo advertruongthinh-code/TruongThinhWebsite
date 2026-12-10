@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ZERO, git } from './scope.mjs';
+import { ZERO, git } from './git.mjs';
 
 export const BUDGET_MS = 8 * 60_000;
 export const MESSAGES = {
