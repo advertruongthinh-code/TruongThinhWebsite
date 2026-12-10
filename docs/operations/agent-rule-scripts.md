@@ -42,8 +42,9 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 | Impeccable | `node .tooling/node/node_modules/impeccable/cli/bin/cli.js context|doctor|detect` | `context` một lần mỗi session, `doctor` cho maintenance; không cài agent lifecycle hook. |
 | Graphify query | `& ".\scripts\tooling\invoke-graphify.ps1" query|path|explain ...`; khi watcher active: thêm `-SkipAstRefresh` trước command | Mặc định refresh fail closed; switch chỉ dùng graph hiện có sau save đã được watcher xử lý. |
 | Graph hook | `pwsh -File scripts/tooling/graphify-git-hooks.ps1 -Action status` | Diagnose/approved repair; hook tự refresh khi active. |
-| Git hook pre-push | `scripts/tooling/hooks/pre-push.mjs` (HK7, PR hook ops#58), `setup.mjs` cài | `qa:docs`, ESLint dòng đổi, `ponytail-review`; chặn khi cắt được trên 20 dòng; `git push` chờ 600.000 ms ([TOOLING](TOOLING.md#git-hook)). |
+| Git hook pre-push | `scripts/tooling/hooks/pre-push.mjs` (HK7), `setup.mjs` cài | `qa:docs`, ESLint dòng đổi, `ponytail-review`; chặn khi cắt được trên 20 dòng; `git push` chờ 600.000 ms ([TOOLING](TOOLING.md#git-hook)). |
 | ESLint dòng đổi | `node scripts/tooling/hooks/lint-changed.mjs [--base <ref>]` | Chỉ lỗi trên dòng branch đổi; CI job `lint-types` thêm `scripts/ci/type-diff.mjs`. |
+| Dọn worktree | `pnpm worktree:clean [--dry-run]` | Xóa worktree PR đã merge. |
 | Graph watcher | `pwsh -File scripts/tooling/watch-graphify.ps1` | Opt-in monitoring, không là bước mỗi task. |
 
 ## Managed/helper
@@ -56,4 +57,3 @@ Path đều relative repository root. Dùng entrypoint này; helper/private laun
 - **Entrypoint**: command/script agent được phép gọi trực tiếp.
 - **Helper**: script phục vụ entrypoint khác, không là public command.
 - **Automation**: hook, watcher, wrapper hoặc launcher tự chạy mechanics.
-- **Notify-only**: chỉ báo thông tin, không tự cài update.
