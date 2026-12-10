@@ -22,7 +22,7 @@ Host agent là Claude Code (PC, thread Claude project) hoặc Antigravity; rule 
 | Declaration, reference, diagnostics | Serena; literal dùng `rg` |
 | QA trình duyệt và evidence | Playwright, CDP script |
 | Debug runtime trình duyệt | Chrome DevTools MCP, chỉ chạy không cửa sổ; không thay QA gate |
-| UI Windows | Computer Use, theo [AGENTS.md](../../AGENTS.md#bắt-đầu) |
+| UI Windows | Computer Use, theo [AGENTS.md](../../AGENTS.md#ranh-giới) |
 
 ## Skill routing
 

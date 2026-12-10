@@ -190,7 +190,7 @@ thay đổi mới nằm trong mô tả PR.
   không nạp cả thư mục. Rule module chia theo trigger, nội dung chỉ một loại task
   (ví dụ rule ảnh AI tách khỏi rule QA chung). File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 12000 (file duy nhất mọi task nạp; plan T26), `agent-rule-ad-images.md` 24000, `agent-rule-model-routing.md` 16000,
+  `AGENTS.md` 5000 (file duy nhất mọi task nạp; ops#77), `agent-rule-ad-images.md` 24000, `agent-rule-model-routing.md` 16000,
   module `agent-rule-*` khác 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI và rule routing (Claude, OpenAI) gom một file với ngân sách riêng ở trên.
