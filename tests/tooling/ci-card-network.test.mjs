@@ -35,31 +35,16 @@ async function runScript(t, script, env, routes) {
 }
 
 const now = () => new Date().toISOString();
-const PLAN = "## Việc kỹ thuật\n- [ ] B1\nPlan đã duyệt: https://claude.ai/x";
-
-test("card-report pages through issues, skips pull requests and issues closed as not planned or duplicate", async (t) => {
-  const pulls = Array.from({ length: 99 }, (_, i) => ({ number: 100 + i, pull_request: {}, body: "" }));
+test("card-report lists merged PRs without a card link and reads no card", async (t) => {
   const { status, stdout, seen } = await runScript(t, "card-report.mjs", {}, (method, url) => {
-    if (url.startsWith("/search/issues")) return [200, { items: [{ number: 1, title: "x", body: `Card: https://github.com${OPS.replace("/repos", "")}/issues/5` }] }];
-    if (url.includes("labels=status:in-progress,tier:2") && url.endsWith("page=1")) return [200, [...pulls, { number: 5, body: "no plan" }]];
-    if (url.includes("labels=status:in-progress,tier:2")) return [200, []];
-    if (url.includes("labels=status:in-progress,tier:3")) return [200, [{ number: 8, body: "child" }]];
-    if (url === `${OPS}/issues/5/parent`) return [404, { message: "No parent issue found" }];
-    if (url === `${OPS}/issues/8/parent`) return [200, { number: 1, body: PLAN }];
-    if (url.includes("state=open&labels=type:plan")) return [200, []];
-    if (url.includes("state=closed")) return [200, [
-      { number: 6, closed_at: now(), state_reason: "not_planned", body: "- [ ] dropped" },
-      { number: 9, closed_at: now(), state_reason: "duplicate", body: "- [ ] merged" },
-      { number: 7, closed_at: now(), state_reason: "completed", body: "- [ ] left\n- [x] done" },
-    ]];
+    if (url.startsWith("/search/issues")) return [200, { items: [
+      { number: 1, title: "x", body: `Card: https://github.com${OPS.replace("/repos", "")}/issues/5` },
+      { number: 2, title: "y", body: "no card" },
+    ] }];
     return null;
   });
-  assert.ok(seen.some((r) => r.url.includes("tier:2") && r.url.endsWith("page=2")), "second page requested");
-  assert.match(stdout, /Thiếu plan: ops#5/);
-  assert.ok(seen.some((r) => r.url === `${OPS}/issues/8/parent`), "the tier 3 child was checked against its parent");
-  assert.doesNotMatch(stdout, /ops#8|ops#1\d\d/, "a child with a planned parent and pull requests are not listed");
-  assert.match(stdout, /Đóng còn 1 bước chưa tick: ops#7/);
-  assert.doesNotMatch(stdout, /ops#6|ops#9/);
+  assert.match(stdout, /Cần backfill: #2\n/);
+  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "plans and ticks on cards are not checked (owner 2026-12-10, ops#77)");
   assert.equal(status, 1);
 });
 
@@ -222,24 +207,6 @@ test("sweep-cards strips status labels from closed cards, closes merged PR cards
   assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/7` && r.body.state === "closed"), "merged PR card closed");
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/9/comments`), "stale card commented");
   assert.ok(!seen.some((r) => /\/issues\/1[01]/.test(r.url)), "fresh card and pull request left alone");
-});
-
-// Owner 2026-12-06: card checkboxes reflect progress; the two reports below are the machine check.
-test("card-report lists plan cards with every step ticked that are still open", async (t) => {
-  const { status, stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
-    if (url.startsWith("/search/issues")) return [200, { items: [] }];
-    if (url.includes("state=open&labels=type:plan")) return [200, [
-      { number: 20, body: "- [x] a\n- [X] b" },
-      { number: 21, body: "- [x] a\n- [ ] b" },
-      { number: 22, body: "no steps" },
-      { number: 23, body: null },
-    ]];
-    if (url.startsWith(`${OPS}/issues?`)) return [200, []];
-    return null;
-  });
-  assert.match(stdout, /Đã tick hết mà còn mở: ops#20/);
-  assert.doesNotMatch(stdout, /ops#2[123]/);
-  assert.equal(status, 1);
 });
 
 test("close-card reports a card that was closed with unticked steps, once, and not a dropped one", async (t) => {

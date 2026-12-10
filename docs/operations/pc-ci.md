@@ -39,7 +39,7 @@ Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn ch�
 
 Repo private trên Free bỏ qua environment secret, nên job đọc secret mức repo. Luật, kiểm bằng `secretWorkflowErrors` trong `scripts/docs/agents-rules.mjs` (qa:docs, mọi workflow mỗi lần chạy):
 
-- Workflow có trigger `pull_request` hoặc `pull_request_target` (đọc từ khóa của khối `on:`) không có `secrets.<TÊN>` nào. Ngoại lệ có hạn: `docs.yml` đọc `OPS_TOKEN_READ` tới khi card về repo website.
+- Workflow có trigger `pull_request` hoặc `pull_request_target` (đọc từ khóa của khối `on:`) không có `secrets.<TÊN>` nào.
 - Trong các workflow đó, chỉ `ci.yml` được `secrets: inherit` (job `content-deploy` và hai job deploy cũ). Workflow không có trigger PR, như `release.yml`, không bị luật này.
 - Vì vậy `cms-cron` và `nightly-card` dời từ `ci.yml` sang `nightly-report.yml`, chỉ chạy theo lịch 23:00 UTC (06:00 giờ Việt Nam). `nightly-card` đọc lượt `ci.yml` sự kiện `schedule` mới nhất: không có lượt trong 24 giờ hoặc lượt chưa xong thì đỏ ("PC tắt?"); xanh khi lượt đó `success` và `cms-cron` xanh.
 

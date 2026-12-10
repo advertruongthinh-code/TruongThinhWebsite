@@ -184,28 +184,27 @@ thay đổi mới nằm trong mô tả PR.
 
 - Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website trong repo ops, không trong repo site.
 - `docs/index.md`: bảng "việc cần làm" -> file.
-- `AGENTS.md` và `docs/operations/agent-rule-*.md` cập nhật path mới; living-docs
-  gate trỏ tới `pnpm qa:docs` thay vì checklist chữ.
+- `AGENTS.md` và `docs/operations/` cập nhật path mới; living-docs
+  gate trỏ tới `pnpm qa:docs` thay vì checklist chữ. `docs/operations/` chỉ giữ kiến thức miền và runbook
+  (ảnh AI, hook, CI trên PC, CMS, tool); quy trình làm việc không có file riêng (owner 2026-12-10, ops#77).
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
-  không nạp cả thư mục. Rule module chia theo trigger, nội dung chỉ một loại task
-  (ví dụ rule ảnh AI tách khỏi rule QA chung). File `docs/reference/` chia theo họ
+  không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 6000 (file duy nhất mọi task nạp; ops#77), `agent-rule-ad-images.md` 24000, `agent-rule-model-routing.md` 16000,
+  `AGENTS.md` 6000 (file duy nhất mọi task nạp; ops#77), `agent-rule-ad-images.md` 24000,
   module `agent-rule-*` khác 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
-  rule media AI và rule routing (Claude, OpenAI) gom một file với ngân sách riêng ở trên.
+  rule media AI gom một file với ngân sách riêng ở trên.
 
 ### R10. Issues repo ops chỉ giữ backlog
 
-Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label trạng thái, thứ tự ưu tiên, link spec, link PR và sổ việc:
-plan và việc owner giao dạng ô tick ([sổ việc](../operations/issue-tracking.md#sổ-việc-trên-card),
-owner 2026-10-25; chuyển sang Issues owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues repo ops là backlog của điều phối và mọi worker; quyền tạo, cập
+Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, ops#77; chuyển sang Issues
+owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues repo ops là backlog của điều phối và mọi worker; quyền tạo, cập
 nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule).
 
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../operations/hooks.md)):
+các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, ops#77). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../operations/hooks.md)):
 
 | Check | Fail khi |
 | --- | --- |
@@ -213,25 +212,14 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
 | cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
-| qa line | Chạy trên PR, branch đổi `src/site/` mà mô tả PR và commit message không có dòng `Ảnh QA ...:` đã điền (không còn `<...>` của template) |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
 | ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue repo ops) |
 | secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
 | secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
-| secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>` (trừ `OPS_TOKEN_READ` trong `docs.yml`), hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../operations/pc-ci.md#secret)) |
-| design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link https design đã qua review hoặc card>` (agent tự quyết design, owner 2026-12-07) hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>` (dạng `Mức 0:` đã bỏ, plan T26) |
-| egm line | Chạy trên PR: diff vượt ngưỡng task dài (`LONG_TASK`, không tính điều kiện CMS) mà không có dòng `EGM: <link https card Plan>` |
-| remaining findings | Chạy trên PR: mục `Phát hiện còn lại` của mô tả PR có dòng không chứa link `https://` |
-| ponytail line | Chạy trên PR: dòng mô tả PR mở đầu `Ponytail:` không có dạng `Ponytail: owner bỏ qua - <link https> - <mã diff 40 hoặc 64 hex>` |
+| secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>`, hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../operations/pc-ci.md#secret)) |
 | debt marker | Comment trong file code (cả dòng thân JSDoc) mà branch thêm hoặc sửa mở đầu `shortcut:` hoặc `ponytail:` mà không có chữ ở cả hai phía dấu phẩy đầu tiên (`<giới hạn>, <khi nào quay lại>`); file đổi có marker thì chỉ cảnh báo |
-| one pr per card | Một PR đang mở khác có cùng card trong dòng `Card:` |
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/specs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ không tính), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
-| card claim | Có secret `OPS_TOKEN_READ`: issue mở mà thiếu label `status:in-progress`, hoặc thân issue thiếu dòng `Agent:`; issue (mở hay đóng) không có đúng một label `type:*`; lời báo ghi lệnh thêm (`gh issue edit <n> --add-label type:task`) hoặc bỏ bớt label. Thiếu secret hoặc đọc issue lỗi: chỉ cảnh báo |
-| pr title | Chạy trên PR: tiêu đề không có dạng `type(scope): mô tả` với type thuộc feat, fix, docs, chore, test, refactor, ci, perf (owner 2026-12-06, theo PrintWork); PR của `dependabot[bot]`, `github-actions[bot]` được miễn, bot khác bị kiểm như người |
-| pr body | Chạy trên PR: thân thiếu heading `Đã làm`, `Còn mở cần kiểm` hoặc `Kiểm`, hoặc một mục rỗng (chỉ có chú thích HTML); không có gì để nói thì ghi "Không có"; PR của hai bot trên được miễn |
-| closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` ( `Card close` mới đóng card khi hết ô chưa tick) |
-| issue body | `qa:docs` dùng hàm trong `scripts/docs/issue-pr-rules.mjs` (`card-tick.mjs` dùng chung danh sách 5 ô): issue tạo với số label `type:*` khác một; từ tier 2 hoặc `type:plan` thiếu mục `Tiến độ` đúng 5 ô theo thứ tự (`Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`) hoặc mục `Việc kỹ thuật` có ô tick; task tier 2-3 thiếu `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm` |
-| card plan | Tầng từ 2: card thiếu heading `Việc kỹ thuật` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
+| closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` (`Card close` đóng card sau khi PR gộp) |
 
 `OWNER_REVIEW` cùng file là danh sách đường dẫn PR mang `hold` (CMS, workflow, file giữ secret); agent gỡ `hold` khi việc xong, không cần review; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
