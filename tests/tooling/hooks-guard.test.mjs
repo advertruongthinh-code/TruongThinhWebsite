@@ -147,6 +147,9 @@ test("HK3 blocks the merges API, writing main's ref, changing visibility and wri
     "gh api -X POST repos/o/r/branches/x/rename -f new_name=main",
     // gh keeps the last value of a repeated field; renaming main away removes it (security re-check).
     "gh api -X PUT repos/o/r/contents/a.txt -F branch=claude/x --raw-field branch=main -f message=x", "gh api -X POST repos/o/r/branches/main/rename -f new_name=old",
+    // Only field flags give fields: a -t, --jq or -H value that looks like one does not (confirm review).
+    "gh api -X PUT repos/o/r/contents/a.txt -f branch=main -f message=x -t branch=claude/x",
+    "gh api -X PUT repos/o/r/contents/a.txt -f branch=main -f message=x --jq branch=claude/x",
   ]);
   passes([
     "gh api -X PUT repos/o/r/contents/a.txt -f branch=claude/x -f message=x -f content=eA==", "gh api repos/o/r/contents/a.txt",
