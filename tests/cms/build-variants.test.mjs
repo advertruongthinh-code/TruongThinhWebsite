@@ -30,8 +30,7 @@ before(async () => {
 });
 after(async () => {
   server.close();
-  // Windows can still hold a file the child just wrote (EBUSY): retry.
-  await rm(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await rm(work, { recursive: true, force: true });
 });
 
 function runScript(items, extraEnv = {}) {
@@ -69,7 +68,8 @@ test("a JPEG stored 800 x 1200 with EXIF orientation 6 measures 1200 x 800 and i
   const key = keyOf(stdout);
   const manifest = await manifestOf(key);
   assert.deepEqual([manifest.sourceWidth, manifest.sourceHeight, manifest.width, manifest.height], [1200, 800, 1200, 800]);
-  const meta = await sharp(path.join(work, ".tmp/variants", key, "phone-01.webp")).metadata();
+  // From a buffer: sharp opened on a path keeps the file open on Windows, and the temp folder cannot be removed (EBUSY).
+  const meta = await sharp(await readFile(path.join(work, ".tmp/variants", key, "phone-01.webp"))).metadata();
   assert.deepEqual([meta.width, meta.height, meta.orientation, meta.exif], [1200, 800, undefined, undefined]);
 });
 
