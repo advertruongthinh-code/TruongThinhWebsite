@@ -46,8 +46,7 @@ test("an old error printed with its union members in another order is not new; a
   assert.deepEqual(newErrors(base, [...reordered, ...added]), added);
   assert.deepEqual(newErrors(base, [...reordered, reordered[0]]), [reordered[0]], "one more copy is still new");
   // Accepted trade-off: fixing one error and adding another with the same file and code keeps the count, so it does not block.
-  const swapped = parseTsc("a.js(3,7): error TS2345: Argument of type 'Y' is not assignable.
-a.js(5,1): error TS2322: Type 'string' is not assignable to type 'number'.");
+  const swapped = parseTsc("a.js(3,7): error TS2345: Argument of type 'Y' is not assignable.\na.js(5,1): error TS2322: Type 'string' is not assignable to type 'number'.");
   assert.deepEqual(newErrors(base, swapped), []);
 });
 
