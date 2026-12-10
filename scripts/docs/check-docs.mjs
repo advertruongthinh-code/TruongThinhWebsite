@@ -166,7 +166,7 @@ if (docsBase) {
   errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
   for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
-  const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
+  const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|tsx?)$/.test(f));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));
   // One PR per card and the card claimed (AGENTS.md SSoT). Both need a real PR; a missing token or an unreadable card warns, never passes silently.
   if (PR_NUMBER) {

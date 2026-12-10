@@ -45,6 +45,10 @@ test("an old error printed with its union members in another order is not new; a
   const added = parseTsc("a.js(8,1): error TS2339: Property 'port' does not exist on type 'string'.\nb.js(3,7): error TS2345: Argument of type 'X' is not assignable.");
   assert.deepEqual(newErrors(base, [...reordered, ...added]), added);
   assert.deepEqual(newErrors(base, [...reordered, reordered[0]]), [reordered[0]], "one more copy is still new");
+  // Accepted trade-off: fixing one error and adding another with the same file and code keeps the count, so it does not block.
+  const swapped = parseTsc("a.js(3,7): error TS2345: Argument of type 'Y' is not assignable.
+a.js(5,1): error TS2322: Type 'string' is not assignable to type 'number'.");
+  assert.deepEqual(newErrors(base, swapped), []);
 });
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
