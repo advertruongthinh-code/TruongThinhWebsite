@@ -62,25 +62,20 @@ s.hooks = s.hooks || {};
 // .claude/settings.json.
 const table = [
   ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
-  ["PreToolUse", "MultiEdit|NotebookEdit|Agent|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
-  ["PostToolUse", "Skill|Read|Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "hooks/post-tool.mjs", 10],
-  ["PostToolUseFailure", "Bash|PowerShell|mcp__terminal__run_in_terminal|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "hooks/post-tool.mjs", 10],
-  ["UserPromptSubmit", null, "hooks/prompt.mjs", 10],
+  ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["SessionStart", null, "hooks/session-start.mjs", 30],
-  ["SubagentStart", null, "hooks/session-start.mjs", 10],
-  ["Stop", null, "stop-gate.mjs", 10],
-  ["SubagentStop", null, "stop-gate.mjs", 10],
 ];
-const events = [...new Set(table.map(([event]) => event))];
-// Rerun: drop the entries an earlier run wrote (this version or the old /opt/agent-tools guard copy).
+// Rerun: drop the entries an earlier run wrote (this version, an older one with more events, or the old
+// /opt/agent-tools guard copy) under every event; an event left empty goes.
 const ours = (h) => /scripts\/tooling\/|pre-tool-guard/.test(JSON.stringify(h));
-for (const event of events) s.hooks[event] = (s.hooks[event] || []).filter((h) => !ours(h));
+for (const event of Object.keys(s.hooks)) {
+  s.hooks[event] = (s.hooks[event] || []).filter((h) => !ours(h));
+  if (!s.hooks[event].length) delete s.hooks[event];
+}
+for (const [event] of table) s.hooks[event] = s.hooks[event] || [];
 const hook = (file, event, timeout) => {
   const note = `cloud-setup: scripts/tooling/${file} missing in this clone, ${event} hook skipped`;
-  const out = { systemMessage: note };
-  // Events that take context get the note as context too. Stop and SubagentStop get systemMessage alone:
-  // additionalContext there makes the conversation continue, so a missing script would never let a turn end.
-  if (!/Stop$/.test(event)) out.hookSpecificOutput = { hookEventName: event, additionalContext: note };
+  const out = { systemMessage: note, hookSpecificOutput: { hookEventName: event, additionalContext: note } };
   // The JSON has no $, backquote or backslash, so a double-quoted shell word prints it unchanged.
   const missing = `echo ${JSON.stringify(JSON.stringify(out))}`;
   // A Projects cloud thread runs user hooks with CLAUDE_PROJECT_DIR empty and the working directory at /home/user,

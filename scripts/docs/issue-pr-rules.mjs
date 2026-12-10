@@ -1,5 +1,5 @@
-// Body checks for issues and PRs (AGENTS.md "Theo dõi việc", ops#67). Pure functions with no imports: qa:docs, the HK13/HK14
-// hooks and the tick tool all read the same rules from here (agents-rules.mjs re-exports them).
+// Body checks for issues and PRs (AGENTS.md "Theo dõi việc", ops#67). Pure functions with no imports: qa:docs and the tick
+// tool read the same rules from here (agents-rules.mjs re-exports them).
 
 // Heading sections of a Markdown text, outside code fences: [{ title, lines }] where lines run to the next heading.
 export function headingSections(markdown) {

@@ -6,7 +6,7 @@
 // thread) Git reads hooks from there, so nothing is written and the caller is told.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { git } from './scope.mjs';
+import { git } from './git.mjs';
 
 export const MARKER = 'scripts/tooling/hooks/install.mjs';
 const OLD = 'ponytail-git-hooks.ps1';
