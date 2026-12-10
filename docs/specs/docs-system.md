@@ -218,6 +218,7 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue repo ops) |
 | secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
 | secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
+| secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>` (trừ `OPS_TOKEN_READ` trong `docs.yml`), hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../operations/pc-ci.md#secret)) |
 | design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link https design đã qua review hoặc card>` (agent tự quyết design, owner 2026-12-07) hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>` (dạng `Mức 0:` đã bỏ, plan T26) |
 | egm line | Chạy trên PR: diff vượt ngưỡng task dài (`LONG_TASK`, không tính điều kiện CMS) mà không có dòng `EGM: <link https card Plan>` |
 | remaining findings | Chạy trên PR: mục `Phát hiện còn lại` của mô tả PR có dòng không chứa link `https://` |

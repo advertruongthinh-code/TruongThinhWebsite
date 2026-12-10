@@ -1,0 +1,107 @@
+// Phase A of the PC runner (docs/operations/pc-ci.md): the repository variable CI_RUNNER picks the path. Unset, every PR job
+// runs on ubuntu-latest and Automerge, Owner gate, Card close and the deploy jobs of ci.yml work as before; set, PR jobs run
+// on the PC and the deploy workflows trigger themselves. These checks read the workflow files' job blocks.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const PC = `\${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}`;
+// Anchored, so an added || true or a weaker condition fails.
+const OLD_PATH = /^(\$\{\{ !cancelled\(\) && )?vars\.CI_RUNNER == '' && |^vars\.CI_RUNNER == ''$/;
+
+// Top-level keys and the two-space job blocks of a workflow file: { on, jobs: { id: { text, runsOn, if, needs } } }.
+function workflow(name) {
+  const text = readFileSync(`.github/workflows/${name}`, "utf8");
+  const on = text.match(/^on:\n((?: {2}.*\n|\s*\n)+)/m)?.[1] ?? "";
+  const body = text.split(/^jobs:\n/m)[1] ?? "";
+  const jobs = {};
+  for (const block of body.split(/^(?= {2}[\w-]+:\s*$)/m)) {
+    const id = block.match(/^ {2}([\w-]+):/)?.[1];
+    if (!id) continue;
+    jobs[id] = {
+      text: block,
+      runsOn: block.match(/^ {4}runs-on: (.+)$/m)?.[1],
+      // A folded `if: >-` joins its indented lines.
+      if: (block.match(/^ {4}if: >-?\n((?: {6}.*\n)+)/m)?.[1] ?? block.match(/^ {4}if: (.+)$/m)?.[1] ?? "").replace(/\s+/g, " ").trim(),
+      needs: block.match(/^ {4}needs: (.+)$/m)?.[1] ?? "",
+      uses: block.match(/^ {4}uses: (.+)$/m)?.[1],
+    };
+  }
+  return { text, on, jobs };
+}
+
+test("ci.yml: every job that runs PR code takes its runner from CI_RUNNER, ubuntu-latest when unset", () => {
+  const { jobs } = workflow("ci.yml");
+  for (const id of ["select", "suite", "red-before", "evidence", "lint-types", "static-release"]) assert.equal(jobs[id]?.runsOn, PC, id);
+  for (const job of Object.values(jobs)) assert.ok(job.runsOn === PC || job.uses, "no other runner in ci.yml");
+});
+
+test("ci.yml: a CMS content run skips the suites and deploys staging through content-deploy only", () => {
+  const { jobs } = workflow("ci.yml");
+  for (const id of ["select", "suite", "red-before", "evidence", "static-release"]) assert.match(jobs[id].if, /inputs\.content != true/, id);
+  const content = jobs["content-deploy"];
+  assert.match(content.if, /inputs\.content == true && github\.ref == 'refs\/heads\/main'/);
+  assert.equal(content.needs, "");
+  assert.equal(content.uses, "./.github/workflows/deploy-demo.yml");
+  assert.match(content.text, /content: true/);
+  assert.match(content.text, /target: staging/);
+  assert.match(jobs["deploy-demo"].if, OLD_PATH);
+  assert.doesNotMatch(jobs["deploy-demo"].if, /inputs\.content == true/);
+  assert.match(jobs["deploy-admin"].if, OLD_PATH);
+  assert.equal(jobs["cms-cron"], undefined);
+  assert.equal(jobs["nightly-card"], undefined);
+});
+
+test("the old merge and card path runs only while CI_RUNNER is unset", () => {
+  for (const name of ["automerge.yml", "owner-gate.yml", "card-close.yml"]) {
+    const { jobs } = workflow(name);
+    for (const [id, job] of Object.entries(jobs)) assert.match(job.if, OLD_PATH, `${name} ${id}`);
+  }
+});
+
+test("artifacts: evidence and failure files kept 3 days, timings 7, and a full artifact store never fails a job", () => {
+  const { text } = workflow("ci.yml");
+  const uploads = text.split(/\n {6}- /).filter((step) => step.includes("actions/upload-artifact"));
+  assert.equal(uploads.length, 3);
+  for (const step of uploads) {
+    assert.match(step, /continue-on-error: true/);
+    const days = Number(step.match(/retention-days: (\d+)/)[1]);
+    assert.equal(days, /suite-timing/.test(step) ? 7 : 3, step);
+  }
+});
+
+test("nightly-report.yml runs only on its schedule and holds the two nightly jobs", () => {
+  const { on, jobs } = workflow("nightly-report.yml");
+  assert.equal(on.trim(), 'schedule:\n    - cron: "0 23 * * *"');
+  assert.deepEqual(Object.keys(jobs), ["cms-cron", "nightly-card"]);
+  assert.equal(jobs["nightly-card"].needs, "cms-cron");
+  assert.match(jobs["nightly-card"].if, /always\(\)/);
+});
+
+test("deploy-admin.yml: no push trigger; nightly, dispatch, or called by ci.yml with called: true", () => {
+  const { on, jobs } = workflow("deploy-admin.yml");
+  assert.doesNotMatch(on, /^ {2}push:/m);
+  assert.match(on, /cron: "0 20 \* \* \*"/);
+  assert.match(on, /^ {2}workflow_dispatch:/m);
+  assert.match(on, /called:\n\s+type: boolean\n\s+default: true/);
+  assert.match(jobs.deploy.if, /^inputs\.called \|\| \(vars\.CI_RUNNER != '' && github\.ref == 'refs\/heads\/main'\)$/);
+});
+
+test("deploy-demo.yml: push with paths, weekly and batched schedules; skipped runs never enter the deploy queue", () => {
+  const { text, on, jobs } = workflow("deploy-demo.yml");
+  assert.match(on, /^ {2}push:\n {4}branches: \[main\]\n {4}paths:/m);
+  assert.match(on, /cron: "0 21 \* \* 0"/);
+  assert.match(on, /cron: "0 \*\/6 \* \* \*"/);
+  assert.doesNotMatch(text.split(/^jobs:/m)[0], /^concurrency:/m, "concurrency is per job, so a skipped run cancels nothing");
+  assert.match(jobs.deploy.text, /^ {4}concurrency:/m);
+  assert.match(jobs.deploy.if, /inputs\.target != ''/);
+  assert.match(jobs.deploy.if, /vars\.CI_RUNNER != '' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(jobs.deploy.if, /vars\.STAGING_DEPLOY/);
+});
+
+test("release.yml: the release waits for check-main, which reads static-release on the commit", () => {
+  const { jobs } = workflow("release.yml");
+  assert.equal(jobs.release.needs, "check-main");
+  assert.match(jobs["check-main"].text, /check-runs\?check_name=static-release/);
+  assert.match(jobs["check-main"].text, /checks: read/);
+});

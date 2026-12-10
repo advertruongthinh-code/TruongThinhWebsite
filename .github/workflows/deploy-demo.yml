@@ -1,10 +1,35 @@
 name: Deploy demo
 
-# Deploy staging when CI is green on main and on CMS content runs (docs/specs/cms-data.md R6), or the live site
-# from release.yml (docs/specs/static-release.md R11). Reading build-info.json, the snapshot and deploy markers are staging only.
-# Called by ci.yml (job deploy-demo) instead of workflow_run: a CI run dispatched by Automerge with GITHUB_TOKEN does not
-# trigger workflow_run.
+# Deploy staging, or the live site from release.yml (docs/specs/static-release.md R11). Reading build-info.json, the snapshot
+# and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (docs/operations/pc-ci.md):
+# - unset: ci.yml calls this workflow (jobs deploy-demo, content-deploy) after CI is green on main; the push, schedule and
+#   dispatch runs below skip their deploy job;
+# - set (CI on the PC): a push to main that changes a site file deploys here on GitHub's runner, a weekly run ships lockfile
+#   and Dependabot bumps, and with STAGING_DEPLOY=batched the push runs skip and a 6-hourly run deploys when a site file
+#   changed since the commit staging runs. ci.yml still calls it for CMS content builds.
 on:
+  # paths below is the only list of files that deploy staging; scripts/ci/deploy-paths.mjs reads it, and
+  # tests/tooling/deploy-paths.test.mjs checks it covers the build's import closure. Package files are left out: the weekly
+  # run covers them.
+  push:
+    branches: [main]
+    paths:
+      - "src/site/**"
+      - "src/search/**"
+      - "src/cms/**"
+      - "scripts/site/**"
+      - "scripts/search/**"
+      - "scripts/ci/content-contract.mjs"
+      - "tests/site/site-static-contract.cjs"
+      - "scripts/tooling/serve-static-parity.mjs"
+      - "wrangler.static.toml"
+      - ".github/workflows/deploy-demo.yml"
+  schedule:
+    # Weekly, Sunday 21:00 UTC (04:00 Monday Vietnam time).
+    - cron: "0 21 * * 0"
+    # Batched mode only (STAGING_DEPLOY=batched).
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
   workflow_call:
     inputs:
       target:
@@ -17,24 +42,60 @@ on:
 permissions:
   contents: read
 
-# One queue per target, so a staging deploy never replaces a pending production release.
-concurrency:
-  group: deploy-${{ inputs.target }}
-  cancel-in-progress: false
-
 jobs:
+  # Batched mode: deploy only when a site file changed since the commit staging runs.
+  changed:
+    if: github.event.schedule == '0 */6 * * *' && vars.STAGING_DEPLOY == 'batched' && vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+      - id: diff
+        env:
+          STAGING_ORIGIN: ${{ vars.STAGING_ORIGIN }}
+          CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
+          CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          staged=$(bash scripts/ci/staging-commit.sh)
+          if [ -z "$staged" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else node scripts/ci/deploy-paths.mjs --since "$staged"; fi
+
   deploy:
+    needs: changed
+    # A called run always has a target. Own triggers deploy only with CI_RUNNER set and only from main (a dispatch with
+    # --ref <branch> must not ship branch code): a push unless batched, the weekly run, a dispatch, and the 6-hourly run when
+    # batched and a site file changed.
+    if: >-
+      ${{ !cancelled() && (needs.changed.result == 'skipped' || needs.changed.outputs.site == 'true')
+      && (inputs.target != '' || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
+      && (github.event_name != 'push' || vars.STAGING_DEPLOY != 'batched')
+      && (github.event.schedule != '0 */6 * * *' || vars.STAGING_DEPLOY == 'batched'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The Cloudflare deploy token lives in this environment, which only runs on main can use (cms-plan S4).
+    # One queue per target, so a staging deploy never replaces a pending production release. Job level: a run whose deploy
+    # job is skipped never enters the queue, so it cannot cancel a pending deploy.
+    concurrency:
+      group: deploy-${{ inputs.target || 'staging' }}
+      cancel-in-progress: false
+    # The Cloudflare deploy token lives in this environment, which only runs on main can use (cms-plan S4); ignored once the
+    # repo is private on GitHub Free, then the repo-level secret of the same name is read (design step 9 removes the line).
     environment: cloudflare-deploy
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ inputs.target }}
+      # A push, schedule or dispatch run has no inputs: staging.
+      TARGET: ${{ inputs.target || 'staging' }}
       STAGING_ORIGIN: ${{ vars.STAGING_ORIGIN }}
-      CMS_SNAPSHOT_URL: ${{ inputs.target == 'staging' && vars.CMS_SNAPSHOT_URL || '' }}
+      CMS_SNAPSHOT_URL: ${{ (inputs.target || 'staging') == 'staging' && vars.CMS_SNAPSHOT_URL || '' }}
       CMS_MEDIA_ORIGIN: ${{ vars.CMS_MEDIA_ORIGIN }}
     steps:
       - env:
@@ -55,15 +116,8 @@ jobs:
           set -euo pipefail
           commit="$GITHUB_SHA"
           if [ "$CONTENT" = true ]; then
-            # Staging sits behind Cloudflare Access: the service token passes its Service Auth policy.
-            code=$(curl -sS -A "tt-cms-ci" -H "CF-Access-Client-Id: $CMS_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CMS_ACCESS_CLIENT_SECRET" -o "$RUNNER_TEMP/build-info.json" -w "%{http_code}" "$STAGING_ORIGIN/build-info.json")
-            if [ "$code" = 200 ]; then
-              commit=$(jq -r '.commit // ""' "$RUNNER_TEMP/build-info.json")
-              [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "build-info.json: bad commit"; exit 1; }
-              git merge-base --is-ancestor "$commit" origin/main || { echo "build-info.json: commit is not on main"; exit 1; }
-            elif [ "$code" != 404 ]; then
-              echo "build-info.json: HTTP $code"; exit 1
-            fi
+            staged=$(bash scripts/ci/staging-commit.sh)
+            commit="${staged:-$GITHUB_SHA}"
           fi
           git checkout --detach "$commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
@@ -80,10 +134,9 @@ jobs:
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
         run: node scripts/cms/fetch-snapshot.mjs
+      # The Cloudflare token reaches only the search index (Workers AI) and the deploy (ops#69 PR-0).
       - if: steps.snapshot.outputs.skip != 'true'
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
           TT_SNAPSHOT_ID: ${{ steps.snapshot.outputs.snapshot_id }}
@@ -92,11 +145,26 @@ jobs:
           set -euo pipefail
           mkdir -p .tmp
           pnpm qa:content
-          pnpm build:demo
-          pnpm qa:static
+          pnpm prepare:site
+      - if: steps.snapshot.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
+        run: pnpm search:index
+      - if: steps.snapshot.outputs.skip != 'true'
+        env:
+          TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}
+        run: pnpm qa:static
+      - if: steps.snapshot.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
           if [ "$TARGET" = production ]; then env_flag="--env=production"; else env_flag="--env="; fi
           pnpm demo:wrangler deploy --config wrangler.static.toml "$env_flag" 2>&1 | tee .tmp/deploy.log
-      - if: inputs.target == 'staging' && steps.snapshot.outputs.skip != 'true'
+      - if: (inputs.target || 'staging') == 'staging' && steps.snapshot.outputs.skip != 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_PUBLIC_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_PUBLIC_SECRET_ACCESS_KEY }}

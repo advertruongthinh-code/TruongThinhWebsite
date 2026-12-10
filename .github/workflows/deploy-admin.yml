@@ -1,21 +1,35 @@
 name: Deploy admin
 
-# Deploys the CMS admin Worker (docs/specs/cms.md R1). Called by ci.yml (job deploy-admin) on main.
+# Deploys the CMS admin Worker (docs/specs/cms.md R1, static-release R12). Two paths, picked by the repository variable
+# CI_RUNNER (docs/operations/pc-ci.md): unset, ci.yml calls it after CI is green on main (input called, default true);
+# set, it runs every night at 03:00 Vietnam time and when a thread dispatches it after merging an admin change the owner
+# needs at once (`gh workflow run deploy-admin.yml`).
 on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
   workflow_call:
+    inputs:
+      # Design step 9 removes this input with the old path.
+      called:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-admin
-  cancel-in-progress: false
-
 jobs:
   deploy:
+    # Own triggers deploy only from main: a dispatch with --ref <branch> must not ship branch code (no environment branch rule
+    # on private Free).
+    if: inputs.called || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The Cloudflare deploy token lives in this environment, which only runs on main can use.
+    # Job level: a skipped nightly or dispatch run never enters the queue.
+    concurrency:
+      group: deploy-admin
+      cancel-in-progress: false
+    # The Cloudflare deploy token lives in this environment, which only runs on main can use while the repo is public.
     environment: cloudflare-deploy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

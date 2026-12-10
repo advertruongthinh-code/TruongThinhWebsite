@@ -162,6 +162,29 @@ export function secretTextErrors(files, read) {
   return errors;
 }
 
+// Secrets without environments (docs/operations/pc-ci.md "Secret"): a private repo on GitHub Free ignores environment
+// secrets, so any job can read every repo secret. A workflow triggered by pull_request or pull_request_target names no
+// secret, except docs.yml reading OPS_TOKEN_READ until the cards move into this repo; of those workflows only ci.yml may
+// pass `secrets: inherit` (its content-deploy job and the old deploy jobs). Fails safe: comments drop out, any form of the
+// `on:` block (map at any indent, flow style, list) with a pull_request word counts as a PR trigger, and any use of
+// `secrets` other than `secrets.NAME`, a `secrets:` key or `secrets: inherit` (toJSON(secrets), secrets['X']) is an error.
+const SECRET_ALLOWED = { '.github/workflows/docs.yml': ['OPS_TOKEN_READ'] };
+const hasPrTrigger = (code) => /\bpull_request(_target)?\b/.test(code.match(/^(?:on|"on"|'on'|true):(.*(?:\n(?:[ \t].*|[ \t]*)$)*)/m)?.[1] ?? '');
+export function secretWorkflowErrors(files, read) {
+  const errors = [];
+  for (const file of files.filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f))) {
+    const code = read(file).replace(/(^|\s)#.*$/gm, '$1');
+    if (!hasPrTrigger(code)) continue;
+    const fail = (what) => errors.push(`secret rule: ${file} runs on pull_request and ${what}; move that job to a workflow without a PR trigger (docs/operations/pc-ci.md)`);
+    const allowed = SECRET_ALLOWED[file] ?? [];
+    for (const name of new Set([...code.matchAll(/\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]))) {
+      if (!allowed.includes(name)) fail(`names secrets.${name}`);
+    }
+    if (/\bsecrets\b(?!\.[A-Za-z_]|:)/.test(code)) fail('reads secrets as a whole or by index');
+    if (file !== '.github/workflows/ci.yml' && /\bsecrets:\s*inherit\b/.test(code)) fail('passes secrets: inherit; only ci.yml may');
+  }
+  return errors;
+}
 // No application code before its design passed review (AGENTS.md "Nguyên tắc làm việc"; agents decide design, owner 2026-12-07):
 // a PR that changes application source links that design (EGM review, card) or the owner's direct order (both https).
 const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;

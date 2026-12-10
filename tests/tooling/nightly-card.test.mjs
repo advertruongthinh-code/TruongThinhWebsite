@@ -20,3 +20,21 @@ test("one line per run", () => {
   assert.equal(runLine({ date: "2026-11-23", failed: ["adv-grid", "header"], runUrl }), `2026-11-23: đỏ 2 suite (adv-grid, header) - ${runUrl}`);
   assert.equal(runLine({ date: "2026-11-23", failed: [], runUrl }), `2026-11-23: xanh lại - ${runUrl}`);
 });
+
+// nightly-report.yml (06:00 Vietnam time) reads the scheduled ci.yml run that the PC ran overnight (docs/operations/pc-ci.md).
+test("nightlyStatus: green only when the scheduled run of the last 24 hours succeeded and cms-cron is green", async () => {
+  const { nightlyStatus } = await import("../../scripts/ci/nightly-card.mjs");
+  const now = Date.parse("2026-12-08T23:00:00Z");
+  const run = (extra) => ({ created_at: "2026-12-08T19:00:00Z", status: "completed", conclusion: "success", ...extra });
+  assert.deepEqual(nightlyStatus({ run: run(), cmsCron: "success", now }), { red: false, note: "" });
+  assert.equal(nightlyStatus({ run: run(), cmsCron: "failure", now }).red, true);
+  assert.equal(nightlyStatus({ run: run({ conclusion: "failure" }), cmsCron: "success", now }).red, true);
+  assert.match(nightlyStatus({ run: run({ status: "queued", conclusion: null }), cmsCron: "success", now }).note, /nightly chưa xong \(PC tắt\?\)/);
+  assert.match(nightlyStatus({ run: run({ created_at: "2026-12-07T19:00:00Z" }), cmsCron: "success", now }).note, /không có lượt nightly/);
+  assert.match(nightlyStatus({ run: undefined, cmsCron: "success", now }).note, /không có lượt nightly/);
+});
+
+test("red suites also skip the deploy and content jobs of ci.yml", () => {
+  const jobs = ["content-deploy", "deploy-admin", "deploy-demo"].map((name) => ({ name, conclusion: "failure" }));
+  assert.deepEqual(redSuites(jobs), []);
+});
