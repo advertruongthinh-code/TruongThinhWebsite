@@ -90,6 +90,8 @@ Job chạy thẳng trên Windows, không qua WSL: máy owner không bật đư�
 | `new-ci-user.ps1 [-Slots <n>]` | Owner chạy một lần, quyền admin: tạo user chuẩn `tt-ci-1` tới `tt-ci-<n>` trong nhóm `tt-ci`, ẩn khỏi màn hình đăng nhập, mật khẩu ngẫu nhiên không hiện ra, lưu thành file DPAPI của owner `tt-ci-<n>.dpapi`. Chặn nhóm `tt-ci` trên mọi ổ cứng trừ ổ hệ thống; mở `runtime\` (đọc) và `slot<n>\` (sửa, chỉ user của slot đó) |
 | `build-runtime.ps1` | Tải `actions/runner` bản Windows (kiểm SHA-256 trong release notes) và Chromium, WebKit đúng phiên bản Playwright trong lockfile của `origin/main` vào `runtime\`, đổi chỗ bản cũ, ghi `runtime.json` |
 | `check-isolation.ps1` | Chạy bằng user CI trước mỗi job: không được liệt kê hay ghi thư mục nào trong `-Denied`, phải ghi được slot của mình; vi phạm thì thoát 1 và slot không đăng ký runner |
+| `runner-slot.ps1 -Slot 1 -CurrentUser` | Chạy thủ công, không nâng quyền, cho job `test-runner` của `pc-ci-local-probe.yml` (push thử hoặc chạy thủ công) trên đúng nhánh và HEAD của repo website private. Nhãn `tt-local-<SHA>-<run_id>-<run_attempt>` riêng cho từng lần chạy. Dùng `gh` đọc hàng đợi và kết quả, `tt-pc-runner` đăng ký JIT. Job có quyền của tài khoản đang đăng nhập, kể cả quyền đọc tệp cá nhân. Không có cách ly tài khoản. Thêm `-CheckOnly` để chỉ thử khởi động, không gọi GitHub. |
+| `runner-slot.ps1 -Slot <n> -CheckOnly` | Thử cục bộ bằng tài khoản CI trong thư mục con mới của slot. Kiểm tra cô lập, quyền chỉ đọc của runtime và chạy `Runner.Listener.exe --version`. Không dừng tiến trình, không dọn slot, không dùng token GitHub hay đăng ký runner. Chỉ dọn thư mục thử vừa tạo sau khi kiểm tra. |
 | `runner-slot.ps1 -Slot <n>` | Vòng của một slot: cờ `pause`; dọn slot (dừng mọi tiến trình của `tt-ci-<n>`, xóa `slot<n>\`, chép runner mới từ `runtime\`, ghi `.env` và `.path` của runner); chạy `check-isolation.ps1` bằng `tt-ci-<n>`; repo phải private; chọn repo bằng `pick-repo.mjs`; xin cấu hình JIT bằng `tt-pc-runner`; chạy `run.cmd` bằng `tt-ci-<n>`. Rảnh 10 phút thì `DELETE` runner trước, chỉ dừng khi GitHub trả 204 |
 | `pick-repo.mjs` | Repo có job chờ cũ nhất khớp nhãn runner của repo đó (website `self-hosted`, `tt-pc`; PrintWork thêm `printwork`) |
 | `merge-gate.ps1 [-DryRun] [-Once]` | Mỗi 60 giây chạy `merge-gate.mjs` của bản ghim, token trong env của tiến trình con; mutex chặn hai vòng chạy chồng |
@@ -122,7 +124,7 @@ Rủi ro còn lại, owner chọn chấp nhận ngày 2026-12-10 thay vì tách 
 
 ## Còn mở
 
-- Chưa chạy thật script nào trên PC: bước 6 (tạo user CI, dựng runtime, chạy thử một slot) và 7 (đăng ký runner) làm việc đó.
+- Riêng chế độ tài khoản tách biệt, trước khi đăng ký runner (bước 7), chạy `new-ci-user.ps1` với quyền quản trị, `build-runtime.ps1` và `runner-slot.ps1 -Slot 1 -CheckOnly` (bước 6). Kết quả thử cục bộ không xác nhận GitHub đã giao job.
 - Test chưa chạy hết được trên Windows: bộ `fast` có lỗi đường dẫn (`URL.pathname` ra `/E:/...`) và `spawnSync` gọi `pnpm`, `sh` không qua shell. Phải sửa trước khi đặt `CI_RUNNER`.
 - PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:

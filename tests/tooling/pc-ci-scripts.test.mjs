@@ -35,15 +35,36 @@ test("check-isolation.ps1 reports a readable denied folder and passes when only 
   mkdirSync(slot);
   mkdirSync(open);
   writeFileSync(join(open, "secret.txt"), "x");
-  const check = (denied) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/check-isolation.ps1`, "-Allowed", slot, "-Denied", ...denied], { encoding: "utf8" });
+  const check = (denied, options = []) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/check-isolation.ps1`, "-Allowed", slot, ...options, "-Denied", ...denied], { encoding: "utf8" });
   const breach = check([join(dir, "missing first"), open, join(dir, "missing last")]);
   assert.equal(breach.status, 1, breach.stdout + breach.stderr);
   assert.match(breach.stdout, /can list .*open/);
   assert.match(breach.stdout, /can write in .*open/);
   assert.doesNotMatch(breach.stdout, /secret.txt|^x$/m, "never prints file names or contents");
+  mkdirSync(join(open, "runner"));
+  const writable = check([join(dir, "missing")], ["-ReadOnly", open]);
+  assert.equal(writable.status, 1);
+  assert.match(writable.stdout, /can write in .*open/);
+  assert.match(writable.stdout, /can write in .*runner/);
+  assert.match(writable.stdout, /cannot list .*ms-playwright/);
+  assert.doesNotMatch(writable.stdout, /can list .*open/);
   const clean = check([join(dir, "missing"), join(dir, "also missing")]);
   assert.equal(clean.status, 0, clean.stdout + clean.stderr);
   assert.match(clean.stdout, /isolation: ok/);
+});
+
+test("CheckOnly stops before credentials or registration when the runtime is missing and preserves the slot", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-slot-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slot = join(dir, "slot1");
+  mkdirSync(slot);
+  writeFileSync(join(slot, "keep"), "existing");
+  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/runner-slot.ps1`, "-Slot", "1", "-CheckOnly"], {
+    encoding: "utf8", timeout: 15000, env: { ...process.env, TT_CI_DIR: dir },
+  });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stderr, /No runner in/);
+  assert.deepEqual(readdirSync(slot), ["keep"]);
 });
 
 // The owner stores tokens with ConvertFrom-SecureString (DPAPI, no key): store-token.ps1 writes that format from stdin and
