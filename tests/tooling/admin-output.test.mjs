@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
@@ -54,4 +54,27 @@ test("the bundle guard refuses files outside the admin set and a second dockview
   assert.deepEqual(bundleInputErrors(["node_modules/.pnpm/sharp@0.35.6/node_modules/sharp/lib/index.js"]),
     ["admin bundle imports node_modules/.pnpm/sharp@0.35.6/node_modules/sharp/lib/index.js: not allowed"]);
   assert.match(bundleInputErrors([core("8.10.0"), core("8.9.0")]).join("\n"), /admin bundle has 2 copies of dockview-core/);
+  // Windows paths, a hoisted package, a scoped package and a site module that is not on the list.
+  assert.deepEqual(bundleInputErrors(["src\\admin\\main.ts", "node_modules\\dockview\\dist\\package\\main.esm.mjs"]), []);
+  assert.deepEqual(bundleInputErrors(["node_modules/react/index.js"]), ["admin bundle imports node_modules/react/index.js: not allowed"]);
+  assert.deepEqual(bundleInputErrors(["node_modules/.pnpm/@scope+pkg@1.0.0/node_modules/@scope/pkg/index.js"]),
+    ["admin bundle imports node_modules/.pnpm/@scope+pkg@1.0.0/node_modules/@scope/pkg/index.js: not allowed"]);
+  assert.deepEqual(bundleInputErrors(["src/site/advertising-products/catalog.mjs"]),
+    ["admin bundle imports src/site/advertising-products/catalog.mjs: not allowed"]);
+});
+
+// Every admin URL the editor code and its page ask for is in the build: a file the browser loads at run time and the build no
+// longer copies would only fail in the browser.
+test("every /admin/ file the admin code and page load exists in .admin-output", { skip: !built && "site not built" }, async () => {
+  const { ADMIN_OUTPUT, buildAdmin } = await import("../../scripts/cms/build-admin.mjs");
+  await buildAdmin();
+  const sources = readdirSync("src/admin", { recursive: true }).filter((file) => /\.(?:js|mjs|ts|html)$/.test(file))
+    .map((file) => readFileSync(path.join("src/admin", file), "utf8"));
+  const wanted = new Set();
+  for (const source of sources) {
+    for (const [, file] of source.matchAll(/["'`]\/admin\/([a-z0-9/._-]+\.(?:js|css|html|json))(?=[?"'`])/gi)) wanted.add(file);
+  }
+  for (const [, file] of readFileSync("src/admin/index.html", "utf8").matchAll(/(?:src|href)="\.\/([^"]+)"/g)) wanted.add(file);
+  assert.ok(wanted.has("app.js") && wanted.has("overlay.js") && wanted.has("preview.html"), [...wanted].join(", "));
+  for (const file of wanted) assert.equal(existsSync(path.join(ADMIN_OUTPUT, "admin", file)), true, `admin/${file}`);
 });

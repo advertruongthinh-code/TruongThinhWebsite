@@ -19,11 +19,14 @@ const admin = path.join(ADMIN_OUTPUT, "admin");
 // Files of src/admin the browser loads as they are: stylesheets, the preview overlay and the two standalone pages.
 const STATIC_FILES = ["editor.css", "page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
 
-// What the bundle may contain: the admin, the shared core, the Advertising taxonomy, the pure page modules of scripts/site
-// (a new one is added here on purpose, never pulled in by accident) and the Dockview packages.
-const ALLOWED_DIRS = ["src/admin/", "src/cms/", "src/site/advertising-products/"];
-const ALLOWED_SITE_MODULES = ["block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements",
-  "lib-pure", "media-src", "page-finish", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`);
+// What the bundle may contain: the admin, the shared core, the pure modules of the site listed here (a new one is added on purpose,
+// never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview packages.
+const ALLOWED_DIRS = ["src/admin/", "src/cms/"];
+const ALLOWED_SITE_MODULES = [
+  ...["taxonomy", "media-contract"].map((name) => `src/site/advertising-products/${name}.mjs`),
+  ...["block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements", "lib-pure", "media-src",
+    "page-finish", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`),
+];
 const ALLOWED_PACKAGES = ["dockview", "dockview-core"];
 
 // Package name of an esbuild input path, from its last node_modules/ segment (pnpm keeps packages under
@@ -35,12 +38,12 @@ function packageOf(input) {
   return scope.startsWith("@") ? `${scope}/${name}` : scope;
 }
 
-// Errors for a bundle's metafile inputs (paths relative to the repo, `/` separators): a file outside the allowed set, or more than
-// one copy of dockview-core (two copies would give two sets of classes that do not see each other's panels).
+// Errors for a bundle's metafile inputs (paths relative to the repo; a Windows backslash counts as `/`): a file outside the allowed
+// set, or more than one copy of dockview-core (two copies would give two sets of classes that do not see each other's panels).
 export function bundleInputErrors(inputs) {
   const errors = [];
   const cores = new Set();
-  for (const input of inputs) {
+  for (const input of inputs.map((file) => file.replaceAll("\\", "/"))) {
     const pkg = packageOf(input);
     if (pkg) {
       if (!ALLOWED_PACKAGES.includes(pkg)) errors.push(`admin bundle imports ${input}: not allowed`);
@@ -70,7 +73,7 @@ async function bundleAdmin() {
     metafile: true,
     logLevel: "silent",
   });
-  const inputs = Object.keys(result.metafile.inputs).map((input) => input.split(path.sep).join("/")).sort();
+  const inputs = Object.keys(result.metafile.inputs).map((input) => input.replaceAll("\\", "/")).sort();
   const errors = bundleInputErrors(inputs);
   if (errors.length) throw new Error(errors.join("\n"));
   return inputs;
