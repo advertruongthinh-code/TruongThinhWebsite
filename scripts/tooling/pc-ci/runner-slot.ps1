@@ -53,7 +53,7 @@ function Initialize-Slot {
     $check = Join-Path $slotDir 'check-isolation.ps1'
     Copy-Item (Join-Path $PSScriptRoot 'check-isolation.ps1') $check
     $out = Join-Path $slotDir 'isolation.txt'
-    $arguments = @('-NoProfile', '-NonInteractive', '-File', "`"$check`"", '-Allowed', "`"$slotDir`"", '-Denied') + @((Get-DeniedPaths) | ForEach-Object { "`"$_`"" })
+    $arguments = @('-NoProfile', '-NonInteractive', '-File', "`"$check`"", '-Allowed', "`"$slotDir`"", '-Denied') + @((Get-DeniedPaths) | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } })
     $probe = Start-Process -PassThru -Wait -WindowStyle Hidden -Credential (Get-SlotCredential $Slot) -WorkingDirectory $slotDir -FilePath 'pwsh.exe' -ArgumentList $arguments -RedirectStandardOutput $out
     if ($probe.ExitCode -ne 0) { throw "check-isolation failed ($($probe.ExitCode)): $((Get-Content -Raw $out -ErrorAction SilentlyContinue) -replace '\s+', ' ')" }
     Remove-Item $check, $out

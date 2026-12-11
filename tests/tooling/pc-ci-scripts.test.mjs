@@ -36,12 +36,12 @@ test("check-isolation.ps1 reports a readable denied folder and passes when only 
   mkdirSync(open);
   writeFileSync(join(open, "secret.txt"), "x");
   const check = (denied) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/check-isolation.ps1`, "-Allowed", slot, "-Denied", ...denied], { encoding: "utf8" });
-  const breach = check([open]);
+  const breach = check([join(dir, "missing first"), open, join(dir, "missing last")]);
   assert.equal(breach.status, 1, breach.stdout + breach.stderr);
   assert.match(breach.stdout, /can list .*open/);
   assert.match(breach.stdout, /can write in .*open/);
   assert.doesNotMatch(breach.stdout, /secret.txt|^x$/m, "never prints file names or contents");
-  const clean = check([join(dir, "missing")]);
+  const clean = check([join(dir, "missing"), join(dir, "also missing")]);
   assert.equal(clean.status, 0, clean.stdout + clean.stderr);
   assert.match(clean.stdout, /isolation: ok/);
 });

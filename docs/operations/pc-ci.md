@@ -80,6 +80,8 @@ Artifact: `evidence-shots` và `qa-failure-*` giữ 3 ngày, `suite-timing-*` gi
 
 Script trong `scripts/tooling/pc-ci/`. Task Windows chỉ chạy bản ghim ở `E:\tt-ci\bin\<sha>\`, nên push vào `main` không đổi được code đang cầm token. Thư mục `E:\tt-ci\`: `bin\`, `gate\`, `logs\`, `runtime\` (runner và trình duyệt, user CI chỉ đọc), `slot<n>\` (của user `tt-ci-<n>`), `config.json` (`slots`), cờ `pause`.
 
+Cần cài PowerShell 7 cho mọi tài khoản và thêm thư mục chứa `pwsh.exe` vào `PATH` hệ thống. Kiểm tra cả quyền chạy `pwsh.exe` của `tt-ci-<n>` trước khi thử slot. Bản cài riêng cho owner có thể khiến bước kiểm tra cô lập không khởi động được.
+
 Job chạy thẳng trên Windows, không qua WSL: máy owner không bật được hypervisor nên không có WSL2 (ops#80). Mỗi slot chạy job bằng một user Windows riêng, xem mục [Cô lập](#cô-lập).
 
 | Script | Việc |

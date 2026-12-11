@@ -2,8 +2,11 @@
 # -Denied (the owner's profile and tokens, every other fixed drive root, E:\tt-ci\bin, gate, logs, the other slots) and
 # must write in -Allowed (its own slot). runner-slot.ps1 copies this file into the slot, since the user cannot read
 # E:\tt-ci\bin, and registers no runner unless it exits 0. Prints one line per breach, never file contents.
-#   pwsh -File check-isolation.ps1 -Allowed E:\tt-ci\slot1 -Denied C:\Users\owner, E:\
-param([Parameter(Mandatory)][string]$Allowed, [Parameter(Mandatory)][string[]]$Denied)
+#   pwsh -File check-isolation.ps1 -Allowed E:\tt-ci\slot1 -Denied C:\Users\owner E:\
+param([Parameter(Mandatory)][string]$Allowed, [Parameter(Mandatory)][string[]]$Denied,
+    [Parameter(ValueFromRemainingArguments)][string[]]$AdditionalPaths)
+# pwsh -File binds only the first path to the named array parameter.
+if ($AdditionalPaths) { $Denied += $AdditionalPaths }
 $breaches = @()
 foreach ($path in $Denied) {
     try {
