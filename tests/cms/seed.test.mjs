@@ -97,7 +97,8 @@ test("the site built from the seeded D1 snapshot equals the site built from the 
     for (const [name, value] of Object.entries(files)) writeFileSync(path.join(content, name), JSON.stringify(value, null, 2));
     // Both builds go to their own dirs so a parallel suite never sees the shared .site-output half written.
     // prepare:site only writes to a direct child of the repo root, so the dirs live there.
-    const build = (out, env) => execFileSync("pnpm", ["-s", "prepare:site"], { cwd: ROOT, env: { ...process.env, TT_CONTENT_DIR: "", TT_SITE_OUT: out, ...env }, stdio: "pipe" });
+    // node runs the prepare:site script directly: Windows has only pnpm.cmd, which execFileSync cannot start.
+    const build = (out, env) => execFileSync(process.execPath, ["scripts/site/prepare-static-assets.mjs"], { cwd: ROOT, env: { ...process.env, TT_CONTENT_DIR: "", TT_SITE_OUT: out, ...env }, stdio: "pipe" });
     before = mkdtempSync(path.join(ROOT, ".site-output-seed-"));
     after = mkdtempSync(path.join(ROOT, ".site-output-seed-"));
     build(before, {});

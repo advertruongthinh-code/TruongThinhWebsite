@@ -22,7 +22,8 @@ function run(log) {
   return { ...result, started, args: read("args").trim().split(" "), body: read("body") };
 }
 
-test("a deploy log with a version id writes deploys/<reverse ms>-<run id>.json with no-store", () => {
+// The fake aws is a #!/bin/sh file on PATH, which Windows cannot start as a command.
+test("a deploy log with a version id writes deploys/<reverse ms>-<run id>.json with no-store", { skip: process.platform === "win32" && "sh shim on PATH needs a POSIX system" }, () => {
   const { status, started, args, body } = run(`Uploaded truong-thinh-staging\nCurrent Version ID: ${VERSION}\n`);
   assert.equal(status, 0);
   const key = /^s3:\/\/pub\/deploys\/(\d{13})-42\.json$/.exec(args[3]);
