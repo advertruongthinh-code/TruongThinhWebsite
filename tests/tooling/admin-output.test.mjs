@@ -68,7 +68,7 @@ test("the bundle guard refuses files outside the admin set and a second dockview
 test("every /admin/ file the admin code and page load exists in .admin-output", { skip: !built && "site not built" }, async () => {
   const { ADMIN_OUTPUT, buildAdmin } = await import("../../scripts/cms/build-admin.mjs");
   await buildAdmin();
-  const sources = readdirSync("src/admin", { recursive: true }).filter((file) => /\.(?:js|mjs|ts|html)$/.test(file))
+  const sources = readdirSync("src/admin", { recursive: true }).map(String).filter((file) => /\.(?:js|mjs|ts|html)$/.test(file))
     .map((file) => readFileSync(path.join("src/admin", file), "utf8"));
   const wanted = new Set();
   for (const source of sources) {
