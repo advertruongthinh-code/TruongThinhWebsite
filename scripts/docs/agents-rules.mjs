@@ -1,8 +1,11 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
-import { dirname, join, normalize } from 'node:path';
+// Repo paths are POSIX on every OS (git output), so a Windows run (PC runner) resolves them the same way.
+import { posix } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
 
 export * from './issue-pr-rules.mjs';
+
+const { dirname, join, normalize } = posix;
 
 const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
 export const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
@@ -173,7 +176,7 @@ export function secretWorkflowErrors(files, read) {
 }
 // Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 ops#77): CMS code, workflows and the
 // files that guard secrets or the gate itself. The agent removes hold itself once the work is done; no review is needed.
-export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/owner-gate\.mjs|scripts\/docs\/agents-rules\.mjs|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
+export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/(owner-gate|merge-gate)\.mjs|scripts\/docs\/(agents-rules|check-docs)\.mjs|scripts\/tooling\/pc-ci\/[^/]+\.(psm?1|mjs)|\.worktreeinclude|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
 // Debt markers (docs-system.md R11): a comment that starts with the marker word,
 // old style included, written as `<marker> <limit>, <when to come back>`. Only comment lines of code files count.
 const MARKER = /^(?:\/\/|\/\*+|\*|#|<!--)?\s*(shortcut|ponytail):\s*(.*)$/;

@@ -82,7 +82,7 @@ Script trong `scripts/tooling/pc-ci/`. Task Windows chỉ chạy bản ghim ở 
 
 | Script | Việc |
 | --- | --- |
-| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh, mô tả có dòng `Review: pass`. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký task "TT CI merge gate", "TT CI slot <n>" (lúc đăng nhập, chạy lại sau 1 phút) và "TT CI image" (Chủ nhật 03:00) |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký task "TT CI merge gate", "TT CI slot <n>" (lúc đăng nhập, chạy lại sau 1 phút) và "TT CI image" (Chủ nhật 03:00) |
 | `build-image.ps1 [-Drive D\|E]` | Distro tạm `tt-ci-build`: chạy `provision.sh` qua stdin (không mount ổ), chép `reset.sh`, export `tt-ci.vhdx`, ghi `image.json`; phiên bản Playwright lấy từ lockfile của `origin/main` |
 | `provision.sh <playwright>` | Node 22 (kiểm `SHASUMS256.txt`), user `runner` uid 1001 không sudo, trình duyệt ở `/opt/ms-playwright` chỉ đọc, `actions/runner` (kiểm SHA-256), kiểm `writable.txt`, `wsl.conf` tắt automount và interop, khóa mật khẩu root. Phần cho PrintWork (Rust, PowerShell, Docker CLI) thêm ở bước 8b |
 | `reset.sh` | Chế độ C: xóa mọi chỗ `runner` ghi được, chép lại home mẫu, kiểm không còn file của `runner` ngoài home |
