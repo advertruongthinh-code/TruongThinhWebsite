@@ -13,7 +13,7 @@ tests:
   - tests/cms/draft-session.test.mjs
   - tests/cms/errors-vi.test.mjs
   - tests/tooling/admin-output.test.mjs
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # CMS editor
@@ -32,7 +32,7 @@ Trang tạm (2026-11-23, owner cần CRUD trước editor E12): `/admin/records.
 
 ### R1. Khung làm việc
 
-`/admin/` là một trang tiếng Việt, `noindex`, chỉ mở trên máy tính (owner 2026-11-28, thay quyết định "máy tính và tablet" cùng ngày): máy có con trỏ chính là cảm ứng (`pointer: coarse`: điện thoại, tablet, iPad kể cả khi gắn bàn phím) hoặc cửa sổ rộng dưới 600px thấy "CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC." thay cho editor. Laptop màn cảm ứng vẫn mở được vì con trỏ chính là chuột hoặc trackpad; máy 2 trong 1 ở chế độ tablet (tháo hoặc gập bàn phím) bị chặn, Android ở chế độ desktop (DeX) có chuột thì mở được (theo cách trình duyệt báo con trỏ chính); màn hình máy tính độ phân giải thấp không bị chặn. Cửa sổ PC hẹp mở mép trái, phải ở dạng thu theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép). Hai trang tạm `records.html` và `status.html` chưa chặn, hết khi editor thay. Thân trang là một dock của [Dockview](https://dockview.dev) (`dockview` 8.9.1, theme `themeLight` hoặc `themeDark` theo [R10](#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); owner chọn 2026-10-31): theo triết lý IDE của VS Code (owner 2026-11-28): workspace ở giữa chỉ chứa panel chính (tab trang đang sửa và Cài đặt), panel phụ nằm ở nhóm mép trái, phải, dưới và không đóng được, không còn menu "Bảng" ([tài khoản CMS](cms-account.md), owner 2026-11-29); workspace, nhóm mép, tab bản ghi, toolbar xem trước, ghim tab, lịch sử bố cục theo [dock](cms-dock.md).
+`/admin/` là một trang tiếng Việt, `noindex`, chỉ mở trên máy tính (owner 2026-11-28, thay quyết định "máy tính và tablet" cùng ngày): máy có con trỏ chính là cảm ứng (`pointer: coarse`: điện thoại, tablet, iPad kể cả khi gắn bàn phím) hoặc cửa sổ rộng dưới 600px thấy "CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC." thay cho editor. Laptop màn cảm ứng vẫn mở được vì con trỏ chính là chuột hoặc trackpad; máy 2 trong 1 ở chế độ tablet (tháo hoặc gập bàn phím) bị chặn, Android ở chế độ desktop (DeX) có chuột thì mở được (theo cách trình duyệt báo con trỏ chính); màn hình máy tính độ phân giải thấp không bị chặn. Cửa sổ PC hẹp mở mép trái, phải ở dạng thu theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép). Hai trang tạm `records.html` và `status.html` chưa chặn, hết khi editor thay. Thân trang là một dock của [Dockview](https://dockview.dev) (`dockview` 8.10.0, theme `themeLight` hoặc `themeDark` theo [R10](#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); owner chọn 2026-10-31): theo triết lý IDE của VS Code (owner 2026-11-28): workspace ở giữa chỉ chứa panel chính (tab trang đang sửa và Cài đặt), panel phụ nằm ở nhóm mép trái, phải, dưới và không đóng được, không còn menu "Bảng" ([tài khoản CMS](cms-account.md), owner 2026-11-29); workspace, nhóm mép, tab bản ghi, toolbar xem trước, ghim tab, lịch sử bố cục theo [dock](cms-dock.md).
 
 | Panel | Nội dung | Ai thấy |
 | --- | --- | --- |
@@ -221,12 +221,12 @@ Then bài lên version 6 với nội dung của nhân viên, nhật ký có đ�
 
 ### R9. Dựng admin, chạy local và CI
 
-`scripts/cms/build-admin.mjs` ghi thư mục `.admin-output/` cho Worker admin (`wrangler.toml` `[assets]`): bản chép đủ `.site-output` trừ `sw.js` (để preview tải CSS, JS, ảnh của site ở đúng URL gốc), cộng `admin/` gồm file của `src/admin/`, Dockview (`admin/vendor/dockview/`), các module thuần dùng chung dưới `admin/lib/` giữ đường dẫn tương đối (danh sách tính bằng cách đi theo `import` tĩnh từ `src/cms/*.mjs` và các module dựng trang; gặp import không tương đối thì build dừng), trang vỏ rỗng `admin/preview.html` cho iframe và `admin/repo-files.json` (file nội dung có trong repo). Trang editor thay trang chủ của bản chép thành `index.html` ở gốc, có `<base href="/admin/">` để đường dẫn tương đối vẫn trỏ vào `admin/`; `_redirects` chuyển `/admin` và `/admin/` về `/`. Route public không đổi và không có file admin. `pnpm cms:dev` dựng site, dựng admin rồi chạy Worker admin local với D1 local đã seed, mở `http://127.0.0.1:8788/`. Bộ `fast` chạy test đơn vị của các module thuần và e2e của editor trên Worker local. Lệnh có tên: `pnpm cms:build` (dựng site rồi dựng admin), `pnpm qa:admin` (e2e editor và e2e Tài khoản, mỗi e2e tự chạy một Worker local với D1 riêng đã seed qua `tests/admin/local-worker.mjs`), `pnpm cms:typecheck` (kiểu của code CMS, [ci-test-suites R14](ci-test-suites.md#r14-lint-và-kiểm-kiểu-trên-phần-đổi)). `tsconfig.json` của `src/admin` không được chép vào `.admin-output`.
+`scripts/cms/build-admin.mjs` ghi thư mục `.admin-output/` cho Worker admin (`wrangler.toml` `[assets]`): bản chép đủ `.site-output` trừ `sw.js` (để preview tải CSS, JS, ảnh của site ở đúng URL gốc), cộng `admin/` gồm bundle `admin/app.js` (kèm `app.js.map`) do esbuild gom từ `src/admin/main.ts` và mọi module nó import (ESM, minify; Dockview import từ gói `dockview`, không qua biến global), file tĩnh của admin (`editor.css`, `page-editor.css`, `overlay.js`, `overlay.css`, `records.*`, `status.*`), stylesheet Dockview (`admin/vendor/dockview/dockview.css`), trang vỏ rỗng `admin/preview.html` cho iframe và `admin/repo-files.json` (file nội dung có trong repo). Guard metafile chặn build khi bundle có file ngoài `src/admin/`, `src/cms/`, danh sách module thuần của `src/site/advertising-products/` và của `scripts/site/` ghi trong `build-admin.mjs`, gói `dockview`, `dockview-core` (lời báo `admin bundle imports <file>: not allowed`), hoặc có hơn một bản `dockview-core`. Trang editor thay trang chủ của bản chép thành `index.html` ở gốc, có `<base href="/admin/">` để đường dẫn tương đối vẫn trỏ vào `admin/`; `_redirects` chuyển `/admin` và `/admin/` về `/`. Route public không đổi và không có file admin. `pnpm cms:dev` dựng site, dựng admin rồi chạy Worker admin local với D1 local đã seed, mở `http://127.0.0.1:8788/`. Bộ `fast` chạy test đơn vị của các module thuần, dựng admin rồi `pnpm qa:admin` (e2e editor và e2e Tài khoản trên Worker local). Lệnh có tên: `pnpm cms:build` (dựng site rồi dựng admin), `pnpm qa:admin` (e2e editor và e2e Tài khoản, mỗi e2e tự chạy một Worker local với D1 riêng đã seed qua `tests/admin/local-worker.mjs`), `pnpm cms:typecheck` (kiểu của code CMS, [ci-test-suites R14](ci-test-suites.md#r14-lint-và-kiểm-kiểu-trên-phần-đổi)). Nguồn `src/admin/` (cả `tsconfig.json`) không được chép vào `.admin-output`, chỉ file tĩnh kể trên.
 
 ```gherkin
 Given pnpm cms:dev đang chạy
-When GET / và một file module trong /admin/
-Then 200 với editor; GET /admin/ là 301 về /; site public không chứa file nào của admin
+When GET / và /admin/app.js
+Then 200 với editor và bundle; GET /admin/ là 301 về /; site public không chứa file nào của admin
 ```
 
 ### R10. Giao diện sáng, tối hoặc theo hệ thống
@@ -245,13 +245,13 @@ Then admin vẫn sáng, nút "Giao diện sáng" đang chọn
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/index.html`, `editor.js`, `editor.css`, `page-editor.css`, `theme.mjs`, `dock-tools.js`, `drafts.js`, `site-context.js`, `overlay.js`, `overlay.css`, `panels/*.js` | Khung, panel, overlay (R1 tới R8), giao diện sáng tối (R10) |
+| File | `src/admin/index.html`, `main.ts` (entry bundle), `editor.js`, `editor.css`, `page-editor.css`, `theme.mjs`, `dock-tools.js`, `drafts.js`, `site-context.js`, `overlay.js`, `overlay.css`, `panels/*.js` | Khung, panel, overlay (R1 tới R8), giao diện sáng tối (R10) |
 | Module thuần | `src/cms/page-model.mjs`, `draft-session.mjs`, `preview-data.mjs`, `errors-vi.mjs` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8) |
 | Hàm | `renderBlockPage`, `fillSlots`, `inlineMarks`, `assignMedia`, `shapeErrors`, `fullErrors` | Module thuần dùng chung với build và Worker (R3 tới R6) |
 | DOM hook | `data-slot` trên bốn trang chuẩn; iframe `data-cms-preview` | Khóa slot (R6); khung preview |
 | Lệnh | `list`, `get`, `context`, `media-list`, `create`, `save`, `reorder`, `media-file`; `whoami`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Storage | `localStorage` `tt-cms-draft:<kiểu>:<id>`, `tt-cms-layout`, `tt-cms-open`, `tt-cms-theme` | Nháp (R8), bố cục, bản ghi mở lần cuối (R1), giao diện (R10); theo [tài khoản CMS](cms-account.md) khóa nháp thêm tiền tố `accountKey`, bố cục và giao diện lên server, `tt-cms-layout` và `tt-cms-open` bỏ, `tt-cms-theme` là bộ đệm |
-| Thư viện | `dockview` 8.9.1 | Dock (R1) |
+| Thư viện | `dockview` 8.10.0 (gói ESM, gom vào bundle) | Dock (R1) |
 
 ## UI
 
@@ -268,7 +268,7 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 | R6, R7 | cần: đơn vị `fillSlots`; test mọi `data-slot` duy nhất trong trang; e2e luật 6 mục menu và ảnh hero cuối |
 | R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, menu Bảng theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px; `tests/admin/slug.test.mjs` |
 | R10 | `tests/admin/theme.test.mjs` (chọn, lưu, theo hệ thống, lưu trữ lỗi); `tests/admin/editor.e2e.mjs` (nhãn nút, màu và dock đổi, giữ sau tải lại) |
-| R9 | `tests/tooling/admin-output.test.mjs` (output public không có admin; editor ở gốc, `/admin/` chuyển về `/`; `admin/lib` chỉ có module thuần; không `sw.js`); `tests/admin/editor.e2e.mjs` (301 của `/admin/` trên Worker local) |
+| R9 | `tests/tooling/admin-output.test.mjs` (output public không có admin; editor ở gốc, `/admin/` chuyển về `/`; chỉ nạp bundle `admin/app.js`, không còn `admin/lib`, nguồn `src/admin` hay `dockview.min.js`; guard metafile; không `sw.js`); `tests/admin/editor.e2e.mjs` (301 của `/admin/` trên Worker local) |
 
 ## Gate còn mở
 
