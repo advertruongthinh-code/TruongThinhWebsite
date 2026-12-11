@@ -21,6 +21,8 @@ $root = Get-TtCiRoot
 $slotDir = Join-Path $root "slot$Slot"
 $runtime = Join-Path $root 'runtime'
 $log = "slot$Slot"
+$git = 'C:\Program Files\Git'
+$runnerPath = "$git\bin;$git\usr\bin;$PSHOME;$([Environment]::GetEnvironmentVariable('Path', 'Machine'))"
 $pickRepo = Join-Path $PSScriptRoot 'pick-repo.mjs'
 $etags = @{}
 $runsSeen = @{}
@@ -58,7 +60,7 @@ function Start-SlotProcess([string]$File, [string[]]$Arguments, [switch]$Capture
     $info.Environment['LOCALAPPDATA'] = Join-Path $slotDir 'home\AppData\Local'
     $info.Environment['USERNAME'] = if ($CurrentUser) { $env:USERNAME } else { $info.UserName }
     $info.Environment['USERDOMAIN'] = if ($CurrentUser) { $env:USERDOMAIN } else { $info.Domain }
-    $info.Environment['PATH'] = "$PSHOME;$($info.Environment['PATH'])"
+    $info.Environment['PATH'] = $runnerPath
     $info.Environment['TEMP'] = $info.Environment['TMP'] = Join-Path $slotDir 'home\temp'
     $info.Environment['USERPROFILE'] = $info.Environment['HOME'] = Join-Path $slotDir 'home'
     foreach ($arg in $Arguments) { $info.ArgumentList.Add($arg) }
@@ -77,9 +79,7 @@ function Initialize-Slot {
     foreach ($dir in 'AppData\Roaming', 'AppData\Local', 'temp') { New-Item -ItemType Directory -Force (Join-Path $home_ $dir) | Out-Null }
     # The runner reads .env and .path at start and passes them to every step. Git Bash comes first on PATH, so `bash` is
     # never the WSL launcher; Git stops looking for a repository at the slot; the browsers are the runtime's, read only.
-    $git = 'C:\Program Files\Git'
-    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
-    Set-Content (Join-Path $runner '.path') "$git\bin;$git\usr\bin;$machinePath"
+    Set-Content (Join-Path $runner '.path') $runnerPath
     Set-Content (Join-Path $runner '.env') @(
         "HOME=$home_", "USERPROFILE=$home_", "APPDATA=$home_\AppData\Roaming", "LOCALAPPDATA=$home_\AppData\Local",
         "TEMP=$home_\temp", "TMP=$home_\temp", "GIT_CEILING_DIRECTORIES=$slotDir",
