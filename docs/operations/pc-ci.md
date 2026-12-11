@@ -11,7 +11,7 @@ Biến repo `CI_RUNNER` chọn đường. Giá trị là JSON nhãn runner, đ�
 | Rỗng (hiện nay) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
 | `["self-hosted","tt-pc"]` | Runner PC | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
-Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
+Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
 Quay lại đường cũ: `gh variable delete CI_RUNNER`. Đặt `CI_RUNNER` bằng `"ubuntu-latest"` thì job PR chạy trên GitHub mà `merge-gate` vẫn merge; cách này tốn khoảng 250 tới 400 phút mỗi ngày, chỉ dùng vài giờ.
 
