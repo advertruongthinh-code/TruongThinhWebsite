@@ -4,10 +4,10 @@ import { h } from "../dom.js";
 import { session } from "../drafts.js";
 import { loadContact, loadContext, loadFrame, loadHeadInline, loadRepoFiles, validationContext } from "../site-context.js";
 import { selectBlock, state } from "../state.js";
-import { shapeErrors } from "../lib/src/cms/contract.mjs";
-import { kindOf } from "../lib/src/cms/page-model.mjs";
-import { previewContext, previewPath, renderPreview, unsafeFields, viewData } from "../lib/src/cms/preview-data.mjs";
-import { KINDS } from "../lib/scripts/site/block-pages.mjs";
+import { shapeErrors } from "../../cms/contract.mjs";
+import { kindOf } from "../../cms/page-model.mjs";
+import { previewContext, previewPath, renderPreview, unsafeFields, viewData } from "../../cms/preview-data.mjs";
+import { KINDS } from "../../../scripts/site/block-pages.mjs";
 
 const WIDTHS = [384, 768, 1024, 1280, 1440, 1920];
 const STAGING = "https://staging.truongthinhads.vn";

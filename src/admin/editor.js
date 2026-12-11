@@ -1,5 +1,6 @@
 // CMS editor start (cms-editor R1, CMS plan E12): who is signed in, the dock and its panels, the top bar, then the record
 // opened last. Panels live in their own modules; the dock tools (pin, workspace and edges, layout history) live in dock-tools.js.
+import { createDockview, themeDark, themeLight } from "dockview";
 import { call, MESSAGES, SESSION_EVENT } from "./api.js";
 import { dockOptions, EDGE_SIZE, edgeOf, icon, setupDockTools } from "./dock-tools.js";
 import { draftKey, session } from "./drafts.js";
@@ -13,7 +14,6 @@ import { refreshContext } from "./site-context.js";
 import { hasDraft, lastOpen, selectBlock, setOpen, state } from "./state.js";
 import { initTheme } from "./theme.mjs";
 
-const { createDockview, themeLight, themeDark } = window.dockview;
 const LAYOUT_KEY = "tt-cms-layout";
 const PANELS = {
   content: "Nội dung", preview: "Xem trước", props: "Thuộc tính", media: "Media", drafts: "Nháp",
