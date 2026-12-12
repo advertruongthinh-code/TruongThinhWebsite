@@ -1,4 +1,4 @@
-// Acceptance measurement for adaptive video (docs/specs/video-delivery.md R6): the fixed 480 build (--base) against the HLS build (--candidate)
+// Acceptance measurement for adaptive video (docs/designs/site/video-delivery.md R6): the fixed 480 build (--base) against the HLS build (--candidate)
 // on the same machine, A04s viewport, masonry scrolled in 16 steps of 400 px waiting 1.5 s each, cache off; runs interleaved, totals printed. The
 // `switch` run only covers the HLS build: 300 kbps (the lightest 480 rung is 277 kbps so hls.js does not climb to 480; at 1.6 Mbps the card stays at 480) until
 // a card in the lower half of the screen plays below the 480 rung, then the limit is removed and scrolling makes another card load segments (R4).

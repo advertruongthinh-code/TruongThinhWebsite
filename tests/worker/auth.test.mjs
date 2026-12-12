@@ -192,7 +192,7 @@ test("dev login works only on a loopback host", async () => {
   assert.equal((await call(env, "build-status")).status, 403);
 });
 
-// Session kick (docs/specs/cms-account.md R2): account_session.signed_out_before against the JWT iat.
+// Session kick (docs/designs/cms/cms-account.md R2): account_session.signed_out_before against the JWT iat.
 test("a JWT issued before the kick is 401 signed-out without an audit row; same second passes; no iat fails once kicked", async () => {
   const env = setup({ accounts: [["staff@example.test", "staff", "active"]] });
   const cutoff = Math.floor(Date.now() / 1000) - 10;

@@ -1,6 +1,6 @@
 # Kính
 
-Nguồn: `src/site/masonry/glass-surface.mjs`; CSS `.glass-surface`; spec [Kính](../../../docs/specs/glass-surface.md).
+Nguồn: `src/site/masonry/glass-surface.mjs`; CSS `.glass-surface`; spec [Kính](../../../docs/designs/site/glass-surface.md).
 
 Một component cho mọi bề mặt glass của trang Advertising. Runtime
 `masonry/glass-surface.mjs` dựng `div.glass-surface` gồm các lớp bậc nhòe, một lớp
@@ -61,7 +61,7 @@ lượt lộ hàng loạt trên PC owner. Ảnh card và primary lộ qua kính 
 
 Thời gian ở [Motion](../../motion.md#ảnh-trong-card).
 
-Spec: [Kính dùng chung](../../../docs/specs/glass-surface.md).
+Spec: [Kính dùng chung](../../../docs/designs/site/glass-surface.md).
 
 ## Chú thích thuật ngữ
 

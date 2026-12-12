@@ -1,7 +1,7 @@
 name: Release site
 
 # Manual production deploy of truongthinhads.vn from main, run only after the owner says "ok phát hành"
-# (docs/specs/static-release.md R11). Staging deploys itself (deploy-demo.yml).
+# (docs/designs/shared/static-release.md R11). Staging deploys itself (deploy-demo.yml).
 on:
   workflow_dispatch:
 

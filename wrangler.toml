@@ -1,11 +1,11 @@
-# Admin Worker of the CMS (docs/specs/cms.md R1). The deploy-admin job in ci.yml deploys it from main.
+# Admin Worker of the CMS (docs/designs/cms/cms.md R1). The deploy-admin job in ci.yml deploys it from main.
 name = "truong-thinh-admin"
 main = "src/worker/index.js"
 compatibility_date = "2026-07-31"
 workers_dev = false
 preview_urls = false
 
-# The only admin URL: the user and machine Access apps cover this hostname (docs/specs/cms-data.md R4).
+# The only admin URL: the user and machine Access apps cover this hostname (docs/designs/cms/cms-data.md R4).
 [[routes]]
 pattern = "cms.truongthinhads.vn"
 custom_domain = true

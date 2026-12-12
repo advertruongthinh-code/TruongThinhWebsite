@@ -1,4 +1,4 @@
-// Wheel-scroll smoothness probe for docs/specs/scroll-feel.md R2.
+// Wheel-scroll smoothness probe for docs/designs/site/scroll-feel.md R2.
 // Usage: node tests/site/scroll-trace.mjs [--headed] [--trace]
 // Env: BASE_URL (default http://127.0.0.1:8787), PLAYWRIGHT_EXECUTABLE_PATH or CHROME_CHANNEL=chrome on PC.
 import { mkdirSync, writeFileSync } from "node:fs";

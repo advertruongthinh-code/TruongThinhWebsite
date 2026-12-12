@@ -1,6 +1,6 @@
 # Floating CTA
 
-Nguồn: CSS `.floating-cta`, icon `src/site/partials/zalo-icon.svg`; spec [Shell](../../../docs/specs/site-shell.md).
+Nguồn: CSS `.floating-cta`, icon `src/site/partials/zalo-icon.svg`; spec [Shell](../../../docs/designs/site/site-shell.md).
 
 Nút liên hệ Zalo nổi ở góc phải dưới mọi trang. Markup `a.floating-cta`; lớp
 `show` do `motion.js` gắn.

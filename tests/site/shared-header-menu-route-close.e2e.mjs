@@ -1,5 +1,5 @@
 // Tapping a link in the full menu on phone: the menu closes as soon as the veil fully covers and the menu text finishes reversing, without waiting for the shutter
-// and page scale (docs/specs/site-shell.md R4). Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/shared-header-menu-route-close.e2e.mjs
+// and page scale (docs/designs/site/site-shell.md R4). Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/shared-header-menu-route-close.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";

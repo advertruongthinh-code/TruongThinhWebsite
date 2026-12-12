@@ -1,6 +1,6 @@
 # Runbook kho dữ liệu CMS
 
-Ghi lại cách dựng D1, R2, Access và Worker admin `truong-thinh-admin` của CMS ([cms.md](../specs/cms.md) R1, R2; plan task S4). Mọi lệnh chạy ở gốc repo trên PC của owner, có `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong môi trường; không in hai biến đó. File này không ghi email, AUD, id ứng dụng, id chính sách, id tài khoản hay `database_id` (id database chỉ nằm trong `wrangler.toml`).
+Ghi lại cách dựng D1, R2, Access và Worker admin `truong-thinh-admin` của CMS ([cms.md](../designs/cms/cms.md) R1, R2; plan task S4). Mọi lệnh chạy ở gốc repo trên PC của owner, có `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong môi trường; không in hai biến đó. File này không ghi email, AUD, id ứng dụng, id chính sách, id tài khoản hay `database_id` (id database chỉ nằm trong `wrangler.toml`).
 
 ## Dựng lần đầu (S4)
 
@@ -45,7 +45,7 @@ Không bật được Access trên `workers.dev`: dừng, chạy lệnh gỡ Wor
 
 ## Sao lưu và khôi phục (S5)
 
-Ba lớp, từ gần tới xa ([cms.md](../specs/cms.md) R6):
+Ba lớp, từ gần tới xa ([cms.md](../designs/cms/cms.md) R6):
 
 | Lớp | Chạy | Giữ | Nơi |
 | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ Owner nhập một lần; agent không đọc giá trị. Admin Worker dùng tok
 
 Panel "Tài khoản" của editor (menu Bảng, chỉ owner) thêm người, đổi vai trò, khóa và mở lại; Worker tự sửa danh sách email trong chính sách Access của app admin. Owner nhập một secret một lần; agent không đọc giá trị.
 
-1. Cloudflare, My Profile, API Tokens, Create Token, Custom token: tên `tt-cms-access`; Permissions: Account, Access: Apps and Policies, Edit và Account, Access: Organizations, Revoke (đá phiên, [tài khoản CMS R2](../specs/cms-account.md#r2-đá-phiên)); Account Resources: tài khoản của site; TTL 1 năm. Chép token.
+1. Cloudflare, My Profile, API Tokens, Create Token, Custom token: tên `tt-cms-access`; Permissions: Account, Access: Apps and Policies, Edit và Account, Access: Organizations, Revoke (đá phiên, [tài khoản CMS R2](../designs/cms/cms-account.md#r2-đá-phiên)); Account Resources: tài khoản của site; TTL 1 năm. Chép token.
 2. Zero Trust, Access controls, Policies, Reusable policies, policy "CMS admin owner" (gắn vào app `cms.truongthinhads.vn`): id policy nằm trong URL trang sửa policy, ghi ở `ACCESS_POLICY_ID` trong `[vars]` của `wrangler.toml` (không bí mật). Worker sửa policy này qua API reusable policy, nên mọi app gắn policy này đều đổi theo.
 3. Cloudflare, Workers & Pages, `truong-thinh-admin`, Settings, Variables and Secrets: secret `ACCESS_API_TOKEN`: trên PC owner gõ `pnpm token:roll cms-access` (tạo token và đặt secret, không ai dán tay).
 4. Kiểm: thêm một email thử ở panel Tài khoản, thấy email đó trong policy; khóa nó, email biến khỏi policy. Ghi ngày hết hạn token vào bảng dưới.

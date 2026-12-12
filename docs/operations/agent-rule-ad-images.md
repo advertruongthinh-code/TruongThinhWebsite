@@ -41,7 +41,7 @@ sửa khi owner chấm ảnh thật.
 - Mặc định Sunburst cho ảnh lên site: viết đúng chữ nhỏ hoặc dày hơn Flare, ít vân da giả.
   Flare (nhanh hơn 15 đến 40%) chỉ cho ảnh không chữ cần thử bố cục nhanh, hoặc khi Sunburst lỗi.
 - Phân giải: 1K 6 credit, 2K 10, 4K 16; tối đa 3840x2160, cạnh chia hết cho 16, tỷ lệ 1:3 tới
-  3:1; 27:16, 16:27, 9:8, 8:9 chỉ ở 1K. Chọn theo slot ([tải ảnh](../specs/media-delivery.md)):
+  3:1; 27:16, 16:27, 9:8, 8:9 chỉ ở 1K. Chọn theo slot ([tải ảnh](../designs/site/media-delivery.md)):
   2K mặc định; 4K cho hero trang chủ; 1K chỉ thử prompt, không lên site.
 
 ## Media chung
@@ -88,7 +88,7 @@ sửa khi owner chấm ảnh thật.
    (loại sản phẩm, ngành, bối cảnh, cảm giác), không tả chi tiết hình khối, chữ hay
    bố cục. Model được tự sáng tạo trong khuôn khổ rule, đúng sản phẩm Trường Thịnh
    làm và dựng được thật (owner chốt 2026-10-17). Bối cảnh nằm trong vùng địa lý đã
-   khảo sát ([SEO R2](../specs/seo.md)). Không tên thương hiệu, logo hay nhãn hàng
+   khảo sát ([SEO R2](../designs/site/seo.md)). Không tên thương hiệu, logo hay nhãn hàng
    thật; tên, chữ, xưng hô và khung treo theo [Media chung](#media-chung).
    Brief nào cũng phải:
    - nêu cách che mặt của từng người bằng hình học khả thi với tư thế và góc
