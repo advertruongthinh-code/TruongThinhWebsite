@@ -78,10 +78,37 @@ test("never blocks: bad input, other events and other tools print nothing and ex
   }
 });
 
-test("Claude Code wires the hook on PostToolUse Skill|Agent|Task and UserPromptExpansion, with a short timeout", () => {
+test("fail-open: a read error, no stdin or torn JSON exits 0 with nothing on stdout", (t) => {
+  const dir = temp(t);
+  // The subagent transcript path is a folder: readFileSync throws inside the hook.
+  mkdirSync(join(dir, "s", "subagents", "agent-a1.jsonl"), { recursive: true });
+  const broken = { hook_event_name: "PostToolUse", tool_name: "Agent", transcript_path: join(dir, "s.jsonl"), tool_response: { agentId: "a1", agentType: "nobody" } };
+  for (const input of [JSON.stringify(broken), "", '{"hook_event_name":"PostToolUse","tool_name":"Sk']) {
+    const result = run(input);
+    assert.equal(result.status, 0, input);
+    assert.equal(result.stdout, "", input);
+  }
+  // stdin closed with no data at all (no input option).
+  const closed = spawnSync(process.execPath, [SCRIPT], { stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", timeout: 5000 });
+  assert.equal(closed.status, 0);
+  assert.equal(closed.stdout, "");
+});
+
+test("never blocks: no output carries a decision, and the script has no block path", () => {
+  const outputs = [skillCall, { hook_event_name: "UserPromptExpansion", expansion_type: "slash_command", command_name: "x" }]
+    .map((p) => JSON.parse(run(JSON.stringify(p)).stdout));
+  for (const out of outputs) assert.deepEqual(Object.keys(out), ["systemMessage"]);
+  const source = readFileSync(SCRIPT, "utf8");
+  assert.doesNotMatch(source, /decision|"block"|'block'|process\.exit\((?!0\))|exitCode/);
+});
+
+test("Claude Code and the cloud setup wire the hook on PostToolUse Skill|Agent|Task and UserPromptExpansion, timeout 5 s", () => {
   const { hooks } = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
   const wired = Object.entries(hooks).flatMap(([event, entries]) => entries
     .filter((e) => e.hooks.some((h) => h.command.includes("hooks/skill-announce.mjs")))
     .map((e) => [event, e.matcher ?? null, Math.max(...e.hooks.map((h) => h.timeout))]));
   assert.deepEqual(wired, [["PostToolUse", "Skill|Agent|Task", 5], ["UserPromptExpansion", null, 5]]);
+  const cloud = readFileSync("scripts/tooling/cloud-setup.sh", "utf8");
+  assert.match(cloud, /\["PostToolUse", "Skill\|Agent\|Task", "hooks\/skill-announce\.mjs", 5\]/);
+  assert.match(cloud, /\["UserPromptExpansion", null, "hooks\/skill-announce\.mjs", 5\]/);
 });
