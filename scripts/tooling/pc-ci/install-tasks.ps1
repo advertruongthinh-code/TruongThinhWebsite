@@ -62,21 +62,30 @@ Write-TtCiLog install "pinned $Commit (PR #$($pr.number), $($closure.files.Count
 if ($NoTasks) { return }
 
 # 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit, never elevated: the merge gate
-#    and the serve loop of slot 1 (runner-slot.ps1 -CurrentUser -Serve), which takes only the owner's ci.yml and docs.yml jobs.
+#    and one serve loop per slot of config.json (runner-slot.ps1 -Slot <n> -CurrentUser -Serve), which take only the owner's
+#    ci.yml and docs.yml jobs, in parallel.
 $pc = Join-Path $bin 'scripts\tooling\pc-ci'
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
 $logon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $action = { param($file, $arguments) New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -WindowStyle Hidden -File `"$(Join-Path $pc $file)`" $arguments" }
 Register-ScheduledTask -Force -TaskName 'TT CI merge gate' -Action (& $action 'merge-gate.ps1' '') -Trigger $logon -Settings $settings | Out-Null
-New-Item -ItemType Directory -Force (Join-Path $root 'slot1') | Out-Null
-Register-ScheduledTask -Force -TaskName 'TT CI runner' -Action (& $action 'runner-slot.ps1' '-Slot 1 -CurrentUser -Serve') -Trigger $logon -Settings $settings | Out-Null
+$slots = [int](Read-TtCiConfig).slots
+$runners = foreach ($n in 1..$slots) {
+    New-Item -ItemType Directory -Force (Join-Path $root "slot$n") | Out-Null
+    Register-ScheduledTask -Force -TaskName "TT CI runner $n" -Action (& $action 'runner-slot.ps1' "-Slot $n -CurrentUser -Serve") -Trigger $logon -Settings $settings | Out-Null
+    "TT CI runner $n"
+}
+# The single-slot task of the first PC pin, and slots above the configured count.
+foreach ($task in @(Get-ScheduledTask -TaskName 'TT CI runner*' -ErrorAction SilentlyContinue)) {
+    if ($task.TaskName -notin $runners) { Stop-ScheduledTask -TaskName $task.TaskName -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $task.TaskName -Confirm:$false }
+}
 $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
 Register-ScheduledTask -Force -TaskName 'TT CI runtime' -Action (& $action 'build-runtime.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
 # The WSL design's image task, if an earlier pin registered it.
 if (Get-ScheduledTask -TaskName 'TT CI image' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName 'TT CI image' -Confirm:$false }
 # Restart both on the new pin. A job running in the old loop is cut off; GitHub marks it failed and a re-run picks it up.
-foreach ($task in 'TT CI merge gate', 'TT CI runner') {
+foreach ($task in @('TT CI merge gate') + @($runners)) {
     Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
     Start-ScheduledTask -TaskName $task
 }
-Write-TtCiLog install "merge gate and runner restarted, weekly runtime registered"
+Write-TtCiLog install "merge gate and $slots runner slot(s) restarted, weekly runtime registered"
