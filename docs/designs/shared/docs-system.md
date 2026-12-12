@@ -163,15 +163,12 @@ When agent chạy pnpm qa:docs ở máy mình, hoặc CI chạy trên PR
 Then check sync fail và nêu tên spec cần cập nhật
 ```
 
-Spec tham gia ownership và sync qua danh sách glob `source:` trong frontmatter;
-`_template.md` và `SITEMAP.md` không tham gia. Ownership chỉ quét `src/site/`; source ngoài đó
-(như `src/worker/` của `cms.md`) khai `source:` để sync áp dụng. Sync chạy trong workflow `docs.yml` trên mọi PR,
+Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership chỉ quét
+`src/site/`. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
+--changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
+và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
-đọc bản mới. Chạy ở máy agent (không có `DOCS_BASE`, không có `CI`), sync so với `origin/main` và đọc commit message
-trên branch, nên agent thấy spec nào cần sửa hoặc miễn trước khi push, không phải sau khi PR đỏ; `pnpm qa:suite --changed`
-chạy check này trước ([ci-test-suites R6](ci-test-suites.md#r6-chạy-local-cùng-lệnh-với-ci)). Dòng miễn trong commit
-message có hiệu lực cho cả PR và không mất khi mô tả PR bị viết lại. PR của Dependabot (chỉ nâng version action và npm) bỏ qua
-sync. PR template có mục "Spec" để agent ghi spec đã cập nhật hoặc lý do không đổi. `docs.yml` chạy trên cùng runner với job PR của CI: `ubuntu-latest`, hoặc runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy do owner tạo ([R10 static-release](static-release.md#r10-gate-ci), [CI trên PC](../../operations/pc-ci.md)).
+đọc bản mới.
 
 ### R5-R7. Design System, Impeccable và publish
 
@@ -215,15 +212,15 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | Check | Fail khi |
 | --- | --- |
 | emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
-| comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
+| comment language | Comment trong code là câu tiếng Việt (ngưỡng trong `isVietnameseProse`); trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
 | cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
-| markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
+| markdown name | File Markdown mới không phải slug chữ thường, mở đầu bằng mã (F1, R4) hoặc có ngày |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
 | ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue) |
-| secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
-| secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
-| secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>`, hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../../operations/pc-ci.md#secret)) |
-| debt marker | Comment trong file code (cả dòng thân JSDoc) mà branch thêm hoặc sửa mở đầu `shortcut:` hoặc `ponytail:` mà không có chữ ở cả hai phía dấu phẩy đầu tiên (`<giới hạn>, <khi nào quay lại>`); file đổi có marker thì chỉ cảnh báo |
+| secret file | Git track file bí mật (`SECRET_FILE` của `pre-tool-guard.mjs`: env, keytab, khóa riêng, database) |
+| secret text | File text có chuỗi dạng token (`SECRET_TEXT`); báo vị trí, không in giá trị |
+| secret rule | Workflow có trigger PR đọc `secrets.<TÊN>`, hoặc `secrets: inherit` ngoài `ci.yml` ([CI trên PC](../../operations/pc-ci.md#secret)) |
+| debt marker | Comment `shortcut:` hoặc `ponytail:` branch thêm mà thiếu dạng `<giới hạn>, <khi nào quay lại>`; file đổi có marker thì chỉ cảnh báo |
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/designs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ hoặc chỉ đổi đích link không tính, file spec dời thư mục so với đường dẫn cũ), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
 | closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` (`Card close` đóng card sau khi PR gộp) |
 
