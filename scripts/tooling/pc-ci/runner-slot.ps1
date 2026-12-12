@@ -64,11 +64,13 @@ function Initialize-Slot {
     $home_ = Join-Path $slotDir 'home'
     foreach ($dir in 'AppData\Roaming', 'AppData\Local', 'temp') { New-Item -ItemType Directory -Force (Join-Path $home_ $dir) | Out-Null }
     # The runner reads .env and .path at start and passes them to every step. Git Bash comes first on PATH, so `bash` is
-    # never the WSL launcher; Git stops looking for a repository at the slot; the browsers are the runtime's, read only.
+    # never the WSL launcher; Git stops looking for a repository at the slot and accepts paths over 260 characters (the job
+    # folder is deep and type-diff.mjs checks out the base in a worktree below it); the browsers are the runtime's, read only.
     Set-Content (Join-Path $runner '.path') $runnerPath
     Set-Content (Join-Path $runner '.env') @(
         "HOME=$home_", "USERPROFILE=$home_", "APPDATA=$home_\AppData\Roaming", "LOCALAPPDATA=$home_\AppData\Local",
         "TEMP=$home_\temp", "TMP=$home_\temp", "GIT_CEILING_DIRECTORIES=$slotDir",
+        'GIT_CONFIG_COUNT=1', 'GIT_CONFIG_KEY_0=core.longpaths', 'GIT_CONFIG_VALUE_0=true',
         "PLAYWRIGHT_BROWSERS_PATH=$runtime\ms-playwright", 'TT_CI_BROWSERS_READONLY=1'
     )
     if ($CurrentUser) { return }
