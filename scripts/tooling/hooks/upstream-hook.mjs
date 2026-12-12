@@ -24,6 +24,7 @@ export function roots(payload) {
 }
 
 // Runs one upstream hook command; returns the text to print (may be empty). `note` is appended to a deny reason.
+/** @param {{ command: string, args: string[], cwd?: string, env?: NodeJS.ProcessEnv, input?: string, note?: string, timeout?: number }} run */
 export function runUpstream({ command, args, cwd, env, input, note, timeout = 8000 }) {
   const run = spawnSync(command, args, { cwd, env, input, encoding: 'utf8', timeout, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
   const out = (run.status === 0 && run.stdout ? run.stdout : '').trim();
