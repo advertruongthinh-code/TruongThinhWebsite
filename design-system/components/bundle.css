@@ -8211,8 +8211,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 /* News teasers (home strip news R4, "Other news" news R3) following espaciohomedesign.com (layout-bloque-noticias, measured 2026-11-11 and
    2026-11-14 from 384 to 1920): content capped at 1500px and centred; 3 columns 70px apart, 50px from 1200px, 2 columns from 960px, 30px from
-   750px, 1 column from 578px; each item a cover column (golden ratio 1fr : 1.618fr) and text 20px apart; the cover keeps at least 1 : 1.618 and stretches when
-   the text is taller. Group 16px bold capitals 15px from the top, title 19.2px regular with 19.2px above and below, "Read more" 12.8px
+   750px, 1 column from 578px; each item a cover column and text 20px apart, 1fr : 1.5fr (1fr : 2fr up to 960px); the cover is as tall as
+   the text block, so its ratio follows the text (owner 2026-12-13, remeasured on Espacio at 1760: cover 173x162). Group 16px bold capitals 15px from the top, title 19.2px regular with 19.2px above and below, "Read more" 12.8px
    semibold. Hover: cover zooms 1.2 in 0.6s, the group gets the 3px underline, "Read more" fades in (0.6s in, 0.3s out). */
 .home-news__grid {
   display: grid;
@@ -8225,9 +8225,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .home-news__item {
   display: grid;
-  /* Golden ratio (owner 2026-11-22): cover : text = 1 : 1.618 and the cover is 1 : 1.618 portrait. */
-  /* minmax(0, ...): the cover's ratio must not set a minimum width for its track, or the three items outgrow the grid. */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+  /* minmax(0, ...): the cover must not set a minimum width for its track, or the three items outgrow the grid. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   column-gap: 20px;
   color: #222;
   text-decoration: none;
@@ -8236,11 +8235,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .home-news__media {
   position: relative;
   overflow: clip;
-  /* Cover at least 1 : 1.618 (owner 2026-11-22), stretched by a taller text block. aspect-ratio, not a ::before spacer: the loading
-     sweep takes the frame's ::before (style.css media-frame) and made the spacer absolute, so the box grew when the image settled. */
-  aspect-ratio: 1 / 1.618;
+  /* The image is absolute, so the frame takes the row height the text block sets; the image's focal point picks the crop. */
   align-self: stretch;
-  /* A definite width keeps the cover in its column: with an auto width the stretched height fed the ratio and widened the cover. */
   width: 100%;
 }
 
@@ -8343,7 +8339,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 
   .home-news__item {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 }
 

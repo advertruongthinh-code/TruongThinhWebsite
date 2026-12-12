@@ -20,7 +20,11 @@
       "width": 1536,
       "height": 1024,
       "altVi": "Tủ bếp gỗ công nghiệp chữ L, tủ trên trắng, tủ dưới vân gỗ",
-      "altEn": "L-shaped laminated kitchen with white upper cabinets and wood-grain base units"
+      "altEn": "L-shaped laminated kitchen with white upper cabinets and wood-grain base units",
+      "focal": {
+        "x": 45,
+        "y": 50
+      }
     },
     "blocks": [
       {
@@ -137,7 +141,11 @@
       "width": 1536,
       "height": 1024,
       "altVi": "Mặt tiền quán cà phê nhà phố, bảng hiệu gỗ và cửa gỗ",
-      "altEn": "Townhouse cafe frontage with a wooden sign, warm lights and open wooden doors"
+      "altEn": "Townhouse cafe frontage with a wooden sign, warm lights and open wooden doors",
+      "focal": {
+        "x": 72,
+        "y": 40
+      }
     },
     "blocks": [
       {
@@ -254,7 +262,11 @@
       "width": 1536,
       "height": 1024,
       "altVi": "Phòng khách nhà phố sofa gỗ tối, kệ tivi và giếng trời",
-      "altEn": "Townhouse living room with a dark wood sofa, TV unit and planted lightwell"
+      "altEn": "Townhouse living room with a dark wood sofa, TV unit and planted lightwell",
+      "focal": {
+        "x": 25,
+        "y": 55
+      }
     },
     "blocks": [
       {
@@ -488,7 +500,11 @@
       "width": 1536,
       "height": 1024,
       "altVi": "Phòng ngủ có tủ áo âm tường kịch trần cánh phẳng màu kem",
-      "altEn": "Bedroom with a floor-to-ceiling cream built-in wardrobe and rounded end shelves"
+      "altEn": "Bedroom with a floor-to-ceiling cream built-in wardrobe and rounded end shelves",
+      "focal": {
+        "x": 55,
+        "y": 50
+      }
     },
     "blocks": [
       {
@@ -605,7 +621,11 @@
       "width": 1536,
       "height": 1024,
       "altVi": "Cửa hàng mỹ phẩm nhỏ với kệ gỗ hai bên và lối đi thông",
-      "altEn": "Small cosmetics store with wooden shelving on both sides of a clear aisle"
+      "altEn": "Small cosmetics store with wooden shelving on both sides of a clear aisle",
+      "focal": {
+        "x": 55,
+        "y": 50
+      }
     },
     "blocks": [
       {
@@ -839,7 +859,11 @@
       "width": 1536,
       "height": 1024,
       "altVi": "Phòng khách Japandi với sofa, kệ sách và tủ tivi gỗ bo góc mềm",
-      "altEn": "Japandi living room with rounded wooden sofa, shelving and TV cabinet"
+      "altEn": "Japandi living room with rounded wooden sofa, shelving and TV cabinet",
+      "focal": {
+        "x": 45,
+        "y": 55
+      }
     },
     "blocks": [
       {

@@ -179,8 +179,8 @@ nhất hai lần ở chỗ đó; rộng khung đo trên 48 trang công trình v�
 CMS coi một crop là đúng tỷ lệ khi lệch không quá 1% (hằng `RATIO_TOLERANCE`); ảnh có trước CMS giữ khung cũ tới khi
 người soạn đổi crop.
 
-Khối phủ (`hero-project`, thẻ `project-slider`, `news-cards`, `banner-links`) đổi tỷ lệ theo thiết bị nên chỉ chọn điểm
-giữ. Card masonry: người soạn chọn khung card trước trong 8 tỷ lệ 3:2, 2:3, 1:1, 4:3, 3:4, 4:5, 16:9, 2:1 (owner
+Khối phủ (`hero-project`, thẻ `project-slider`, `news-cards`, `banner-links`, ảnh bìa News) đổi tỷ lệ theo thiết bị nên chỉ chọn điểm
+giữ: ảnh lưu `focal` {x, y} phần trăm (thiếu là 50, 50), build ghi `object-position` nên khung tỷ lệ nào cũng phủ kín quanh điểm đó. Card masonry: người soạn chọn khung card trước trong 8 tỷ lệ 3:2, 2:3, 1:1, 4:3, 3:4, 4:5, 16:9, 2:1 (owner
 2026-11-15; [media-card R1](media-card.md)), mọi media của card khớp khung đó theo cùng cách kéo, phóng.
 
 Vùng an toàn (owner 2026-11-15): khung crop đánh dấu phần có thể bị cắt trên site. Khối phủ tô mờ phần nằm ngoài khung
