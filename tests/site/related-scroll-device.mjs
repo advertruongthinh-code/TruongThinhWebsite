@@ -50,68 +50,70 @@ async function runDevice() {
   const browser = await chromium.connectOverCDP(cdp);
   const page = browser.contexts()[0]?.pages()[0] || await browser.contexts()[0].newPage();
   log(`device ${model} (${serial}); screen stays awake only while unlocked`);
-  for (const orientation of ORIENTATIONS) {
-    lockOrientation(orientation, { exec: (rest) => adbRun(serial, ...rest) });
-    await waitForOrientation(page, orientation);
+  for (const orientation of ORIENTATIONS) await runOrientation(serial, model, page, orientation);
+}
 
-    // Map CSS px to touchscreen px with one calibration tap on a temporary full-viewport overlay.
-    const [screenW, screenH] = adbRun(serial, "shell", "wm", "size").match(/(\d+)x(\d+)/).slice(1).map(Number);
-    const [touchW, touchH] = orientation === "landscape" ? [Math.max(screenW, screenH), Math.min(screenW, screenH)] : [Math.min(screenW, screenH), Math.max(screenW, screenH)];
-    await page.goto(`http://localhost:${port}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
-    await page.evaluate(() => {
-      const overlay = Object.assign(document.createElement("div"), { id: "tt-calibrate" });
-      overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:transparent;touch-action:none";
-      overlay.addEventListener("pointerdown", (event) => { event.preventDefault(); window.__ttCalibrate = { x: event.clientX, y: event.clientY }; });
-      document.body.append(overlay);
-    });
-    const probe = [Math.round(touchW / 2), Math.round(touchH / 2)];
-    adbRun(serial, "shell", "input", "tap", String(probe[0]), String(probe[1]));
-    await page.waitForFunction(() => window.__ttCalibrate, null, { timeout: 10_000 });
-    const { x, y, dpr } = await page.evaluate(() => ({ ...window.__ttCalibrate, dpr: devicePixelRatio }));
-    await page.evaluate(() => document.getElementById("tt-calibrate").remove());
-    const toTouch = (cssX, cssY) => [Math.round(probe[0] + (cssX - x) * dpr), Math.round(probe[1] + (cssY - y) * dpr)];
+async function runOrientation(serial, model, page, orientation) {
+  lockOrientation(orientation, { exec: (rest) => adbRun(serial, ...rest) });
+  await waitForOrientation(page, orientation);
 
-    for (const locale of ["vi", "en"]) for (const card of cards) {
-      await page.goto(`http://localhost:${port}${locale === "en" ? "/en" : ""}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => document.querySelector("[data-masonry-related-card]"), null, { timeout: 60_000 });
-      await sleep(1200);
-      const target = await page.evaluate(async (wanted) => {
-        const motion = window.TruongThinhMotion;
-        const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const find = () => wanted === "first" ? document.querySelector("[data-masonry-related-card]") : document.querySelector(`[data-masonry-related-card="signage-raised-letters-${wanted}"]`);
-        const max = document.documentElement.scrollHeight - innerHeight;
-        for (let y = 0; !find() && y <= max; y += innerHeight / 2) { motion.setLogicalScroll(y); await frame(); }
-        const node = find();
-        if (!node) return null;
-        const header = document.querySelector("header").getBoundingClientRect().bottom;
-        motion.setLogicalScroll(motion.getLogicalScroll() + node.getBoundingClientRect().top - header - 20);
-        await frame();
-        const rect = node.querySelector("a").getBoundingClientRect();
-        const start = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
-        const rec = window.__ttRelated = { start, frames: [], taps: [] };
-        document.addEventListener("pointerdown", (event) => rec.taps.push({ type: event.pointerType, trusted: event.isTrusted }), true);
-        const sample = () => {
-          const photo = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
-          if (photo !== start) rec.frames.push({ photo, y: motion.getLogicalScroll(), nativeY: scrollY });
-          if (rec.frames.length < 60) requestAnimationFrame(sample);
-        };
-        requestAnimationFrame(sample);
-        return { id: node.dataset.masonryRelatedCard, x: rect.left + 20, y: Math.max(rect.top + 20, header + 20), fromY: scrollY };
-      }, card);
-      const row = { target: `device ${model}`, profile: orientation, locale, card: target?.id.slice(-2) || card };
-      if (!target) { rows.push({ ...row, status: "SKIP", detail: "card not in related list" }); continue; }
-      adbRun(serial, "shell", "input", "tap", ...toTouch(target.x, target.y).map(String));
-      try {
-        await page.waitForFunction(() => window.__ttRelated.frames.length >= 60, null, { timeout: 15_000 });
-      } catch {
-        rows.push({ ...row, status: "FAIL", detail: "no navigation after tap" });
-        continue;
-      }
-      const rec = await page.evaluate(() => window.__ttRelated);
-      const worst = Math.max(...rec.frames.map((frame) => Math.max(Math.abs(frame.y), Math.abs(frame.nativeY))));
-      const touch = rec.taps.every((tap) => tap.type === "touch" && tap.trusted);
-      rows.push({ ...row, status: worst <= 1 && touch ? "PASS" : "FAIL", detail: `maxY=${worst} frames=${rec.frames.length} touch=${touch}` });
+  // Map CSS px to touchscreen px with one calibration tap on a temporary full-viewport overlay.
+  const [screenW, screenH] = adbRun(serial, "shell", "wm", "size").match(/(\d+)x(\d+)/).slice(1).map(Number);
+  const [touchW, touchH] = orientation === "landscape" ? [Math.max(screenW, screenH), Math.min(screenW, screenH)] : [Math.min(screenW, screenH), Math.max(screenW, screenH)];
+  await page.goto(`http://localhost:${port}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    const overlay = Object.assign(document.createElement("div"), { id: "tt-calibrate" });
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:transparent;touch-action:none";
+    overlay.addEventListener("pointerdown", (event) => { event.preventDefault(); window.__ttCalibrate = { x: event.clientX, y: event.clientY }; });
+    document.body.append(overlay);
+  });
+  const probe = [Math.round(touchW / 2), Math.round(touchH / 2)];
+  adbRun(serial, "shell", "input", "tap", String(probe[0]), String(probe[1]));
+  await page.waitForFunction(() => window.__ttCalibrate, null, { timeout: 10_000 });
+  const { x, y, dpr } = await page.evaluate(() => ({ ...window.__ttCalibrate, dpr: devicePixelRatio }));
+  await page.evaluate(() => document.getElementById("tt-calibrate").remove());
+  const toTouch = (cssX, cssY) => [Math.round(probe[0] + (cssX - x) * dpr), Math.round(probe[1] + (cssY - y) * dpr)];
+
+  for (const locale of ["vi", "en"]) for (const card of cards) {
+    await page.goto(`http://localhost:${port}${locale === "en" ? "/en" : ""}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.querySelector("[data-masonry-related-card]"), null, { timeout: 60_000 });
+    await sleep(1200);
+    const target = await page.evaluate(async (wanted) => {
+      const motion = window.TruongThinhMotion;
+      const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const find = () => wanted === "first" ? document.querySelector("[data-masonry-related-card]") : document.querySelector(`[data-masonry-related-card="signage-raised-letters-${wanted}"]`);
+      const max = document.documentElement.scrollHeight - innerHeight;
+      for (let y = 0; !find() && y <= max; y += innerHeight / 2) { motion.setLogicalScroll(y); await frame(); }
+      const node = find();
+      if (!node) return null;
+      const header = document.querySelector("header").getBoundingClientRect().bottom;
+      motion.setLogicalScroll(motion.getLogicalScroll() + node.getBoundingClientRect().top - header - 20);
+      await frame();
+      const rect = node.querySelector("a").getBoundingClientRect();
+      const start = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
+      const rec = window.__ttRelated = { start, frames: [], taps: [] };
+      document.addEventListener("pointerdown", (event) => rec.taps.push({ type: event.pointerType, trusted: event.isTrusted }), true);
+      const sample = () => {
+        const photo = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
+        if (photo !== start) rec.frames.push({ photo, y: motion.getLogicalScroll(), nativeY: scrollY });
+        if (rec.frames.length < 60) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+      return { id: node.dataset.masonryRelatedCard, x: rect.left + 20, y: Math.max(rect.top + 20, header + 20), fromY: scrollY };
+    }, card);
+    const row = { target: `device ${model}`, profile: orientation, locale, card: target?.id.slice(-2) || card };
+    if (!target) { rows.push({ ...row, status: "SKIP", detail: "card not in related list" }); continue; }
+    adbRun(serial, "shell", "input", "tap", ...toTouch(target.x, target.y).map(String));
+    try {
+      await page.waitForFunction(() => window.__ttRelated.frames.length >= 60, null, { timeout: 15_000 });
+    } catch {
+      rows.push({ ...row, status: "FAIL", detail: "no navigation after tap" });
+      continue;
     }
+    const rec = await page.evaluate(() => window.__ttRelated);
+    const worst = Math.max(...rec.frames.map((frame) => Math.max(Math.abs(frame.y), Math.abs(frame.nativeY))));
+    const touch = rec.taps.every((tap) => tap.type === "touch" && tap.trusted);
+    rows.push({ ...row, status: worst <= 1 && touch ? "PASS" : "FAIL", detail: `maxY=${worst} frames=${rec.frames.length} touch=${touch}` });
   }
 }
 

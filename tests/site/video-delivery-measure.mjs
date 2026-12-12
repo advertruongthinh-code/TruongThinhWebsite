@@ -258,11 +258,10 @@ const summary = Object.fromEntries(["base", "candidate"].map((version) => [versi
 }]));
 summary.fast = results.filter((row) => row.scenario === "fast").map(({ version, latencyP50, latencyMax }) => ({ version, latencyP50, latencyMax }));
 summary.switch = switched;
-summary.orientation = orientation;
 const folder = path.join(output, new Date().toISOString().replace(/[:.]/g, "-"));
 await fs.mkdir(folder, { recursive: true });
 await fs.writeFile(path.join(folder, "runs.json"), JSON.stringify(results, null, 2));
-await fs.writeFile(path.join(folder, "summary.json"), JSON.stringify(summary, null, 2));
+await fs.writeFile(path.join(folder, "summary.json"), JSON.stringify({ orientation, ...summary }, null, 2));
 console.log(JSON.stringify(summary, null, 2));
 // browser.close() over CDP hangs on the real device (A04s 2026-10-26): the result is already written so exit directly.
 if (device) process.exit(0);

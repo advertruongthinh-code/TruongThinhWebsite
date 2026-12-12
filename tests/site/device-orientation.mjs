@@ -50,14 +50,15 @@ export async function waitForOrientation(target, orientation, { timeout = 15_000
 
 const rerun = (orientation) => new Promise((resolve) => {
   const child = spawn(process.execPath, process.argv.slice(1), { env: { ...process.env, DEVICE_ORIENTATION: orientation }, stdio: ["inherit", "pipe", "pipe"] });
-  for (const [from, to] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
-    readline.createInterface({ input: from }).on("line", (line) => to.write(`[${orientation}] ${line}\n`));
-  }
+  const prefix = (from, to) => readline.createInterface({ input: from }).on("line", (line) => to.write(`[${orientation}] ${line}\n`));
+  prefix(child.stdout, process.stdout);
+  prefix(child.stderr, process.stderr);
   child.on("close", (code) => resolve(code ?? 1));
 });
 
 // Without DEVICE_CDP: returns null (emulated run). In a re-run: returns its orientation. Otherwise runs the script once per
 // orientation and exits with the first failing code, so the code after this call only runs in a re-run.
+/** @param {{ exec?: (args: string[]) => string, run?: (orientation: string) => Promise<number>, exit?: (code: number) => unknown }} [options] */
 export async function orientationPass({ exec = adb, run = rerun, exit = process.exit } = {}) {
   if (!process.env.DEVICE_CDP) return null;
   if (process.env.DEVICE_ORIENTATION) return process.env.DEVICE_ORIENTATION;
