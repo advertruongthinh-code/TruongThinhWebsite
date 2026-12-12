@@ -116,7 +116,7 @@ Job chạy bằng quyền tài khoản Windows của owner: đọc được file
 
 ## Còn mở
 
-- Test chưa chạy hết được trên Windows: bộ `fast` có thể còn lỗi đường dẫn (`URL.pathname` ra `/E:/...`) và `spawnSync` gọi `pnpm`, `sh` không qua shell. Lượt PC đầu tiên (dựng lần đầu) cho biết còn lỗi nào.
+- Bộ `fast` xanh trên PC từ lượt 2026-12-12 (#1271). Job đặt `core.longpaths` cho Git (thư mục job sâu, `type-diff.mjs` checkout base bên dưới) và gọi PowerShell 7 bản Store qua thư mục alias `%LOCALAPPDATA%\Microsoft\WindowsApps` cuối PATH. Còn bỏ qua trên PC: 8 test cần `ffmpeg` (máy chưa cài), 2 test cần POSIX; trên `ubuntu-latest` chúng chạy.
 - Deploy vẫn dùng phút GitHub: khi hết phút (tới 2027-01-01) bản demo và admin không tự deploy.
 - PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:
