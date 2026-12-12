@@ -12,7 +12,6 @@ import { fileURLToPath } from "node:url";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SETUP = join(repoRoot, "scripts", "tooling", "setup.mjs");
 // Read when a case needs it, so a missing table fails that case and not the whole file.
-const routes = () => JSON.parse(readFileSync(join(repoRoot, "scripts", "tooling", "routes.json"), "utf8"));
 const SKILL_VERSION = "2026_11_16-268fb9ea";
 
 const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8" }).trim();
@@ -218,11 +217,9 @@ test("invocation flags, persona routes, the pinned modern-web-guidance CLI and p
     const adhd = read(join(f.root, ".claude/skills/i-have-adhd/SKILL.md"));
     assert.doesNotMatch(adhd, /disable-model-invocation/);
     assert.doesNotMatch(adhd, /Invoke with \/i-have-adhd;/);
-    // Persona model and effort come from routes.json (the role's K1 row).
+    // No routing table (owner 2026-12-11, ops#81): setup writes no model or effort, a persona keeps its own or the session's.
     const reviewer = frontmatter(read(join(f.root, ".claude/agents/code-reviewer.md")));
-    const route = Object.values(routes().roles).find((r) => r.persona === "code-reviewer").K1;
-    assert.match(reviewer, new RegExp(`^model: ${route.model}$`, "m"));
-    assert.match(reviewer, new RegExp(`^effort: ${route.effort}$`, "m"));
+    assert.doesNotMatch(reviewer, /^(model|effort):/m);
     // A persona never brings its own permission mode (the owner's settings decide).
     assert.doesNotMatch(reviewer, /permissionMode/);
     // The skill calls the CLI pinned in .tooling, never npx @latest, and keeps its --skill-version.
@@ -697,7 +694,7 @@ test("install writes nothing through a link inside the install target", async ()
     symlinkSync(join(dir, "elsewhere"), join(dir, "project/.claude/skills"), "junction");
     const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
       stage: join(dir, "stage") };
-    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link|outside/i);
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project") }), /link|outside/i);
     assert.deepEqual(readdirSync(join(dir, "elsewhere")), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -733,7 +730,7 @@ test("a link inside a copied source item stops the install before anything is wr
     symlinkSync(join(dir, "outside"), join(src, "skills/i-have-adhd/linked"), "junction");
     const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
       stage: join(dir, "stage") };
-    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link/i);
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project") }), /link/i);
     assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/linked/secret.md")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -751,7 +748,7 @@ test("a source whose skills folder is itself a link stops the install", async ()
     symlinkSync(join(dir, "outside"), join(src, "skills"), "junction");
     const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
       stage: join(dir, "stage") };
-    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link|outside/i);
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project") }), /link|outside/i);
     assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/secret.md")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
