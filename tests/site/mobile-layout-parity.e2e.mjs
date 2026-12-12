@@ -8,7 +8,7 @@ import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES } from "../../src/site/advert
 import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
 import streamedOriginal from "./streamed-original.cjs";
 
-process.env.PLAYWRIGHT_BROWSERS_PATH ||= "E:/TruongThinh-Website/.tooling/browsers";
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const engines = await import("playwright");
 const option = (name, fallback) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback;
 const phase = option("--phase", "final"), scope = option("--scope", "all");
@@ -31,7 +31,7 @@ const servedFiles = (await fs.readdir("src/site", { recursive: true })).map(f =>
   .filter(f => /\.(css|js|mjs)$/.test(f) && existsSync(`.site-output/${f}`)).concat("advertising-products/catalog-artifact.mjs");
 for (const file of servedFiles) {
   const response = await fetch(`${base}/${file}`);
-  assets[file] = { source: hash(await fs.readFile(`${file.endsWith('catalog-artifact.mjs')?'.site-output':'src/site'}/${file}`)), served: hash(Buffer.from(await response.arrayBuffer())), status: response.status };
+  assets[file] = { source: hash(await fs.readFile(`.site-output/${file}`)), served: hash(Buffer.from(await response.arrayBuffer())), status: response.status };
   assert.equal(response.status, 200); assert.equal(assets[file].source, assets[file].served, file);
 }
 const sourceHTML={};
@@ -576,7 +576,7 @@ for (const engine of (process.env.LAYOUT_ENGINES || "chromium,firefox,webkit").s
 const provenanceFaults=[];
 for(const [file,expected] of Object.entries(assets)) {
   const response=await fetch(`${base}/${file}`);
-  if(hash(await fs.readFile(`${file.endsWith('catalog-artifact.mjs')?'.site-output':'src/site'}/${file}`))!==expected.source||response.status!==200||hash(Buffer.from(await response.arrayBuffer()))!==expected.served)provenanceFaults.push(`source/served changed during run: ${file}`);
+  if(hash(await fs.readFile(`.site-output/${file}`))!==expected.source||response.status!==200||hash(Buffer.from(await response.arrayBuffer()))!==expected.served)provenanceFaults.push(`source/served changed during run: ${file}`);
 }
 if(hash(await fs.readFile("src/site/advertising-products/catalog.mjs"))!==sourceCatalogSha256)provenanceFaults.push('catalog source changed during run');
 if(hash(await fs.readFile(new URL(import.meta.url)))!==runnerSha256)provenanceFaults.push('runner changed during run');

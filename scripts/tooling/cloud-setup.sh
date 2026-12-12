@@ -65,7 +65,6 @@ const table = [
   ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "Read|Glob|Bash|Grep", "hooks/graphify-guard.mjs", 10],
   ["PreToolUse", "Read|Grep|Bash|mcp__(plugin_[^_]+_)?serena__.*", "hooks/serena-remind.mjs", 10],
-  ["SessionStart", null, "hooks/session-start.mjs", 30],
   ["SessionStart", "startup|resume|clear|compact", "hooks/ponytail-ultra.mjs", 10],
   ["SessionStart", "compact", "hooks/graphify-guard.mjs", 10],
   ["SubagentStart", null, "hooks/ponytail-ultra.mjs", 10],
