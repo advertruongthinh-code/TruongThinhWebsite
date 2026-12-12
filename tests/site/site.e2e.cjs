@@ -13023,7 +13023,7 @@ async function runP13NavbarChecks() {
         // Wheel in small steps until the page has moved `distance`, then let the smooth scroll settle. A fixed number of turns
         // lands in different places per platform: Locomotive's wheel step is 2.5 times longer on Windows (virtual-scroll
         // mouseMultiplier 1 there, 0.4 elsewhere), so the Windows runner scrolled 1725px down for 650 and stayed mid-page.
-        const logical = () => page.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
+        const logical = () => page.evaluate(() => Reflect.get(window, "TruongThinhMotion").getLogicalScroll());
         const sign = direction === "down" ? 1 : -1;
         const start = await logical();
         for (let index = 0; index < 80; index += 1) {
