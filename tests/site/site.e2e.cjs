@@ -13020,11 +13020,24 @@ async function runP13NavbarChecks() {
         await touchSwipe(fromY, toY);
       } else {
         await page.mouse.move(5, 700);
-        // Locomotive moves 43px per wheel turn regardless of delta (scroll-feel R1).
-        const repetitions = Math.ceil(distance / 43);
-        for (let index = 0; index < repetitions; index += 1) {
-          await page.mouse.wheel(0, direction === "down" ? distance : -distance);
+        // Wheel in small steps until the page has moved `distance`, then let the smooth scroll settle. A fixed number of turns
+        // lands in different places per platform: Locomotive's wheel step is 2.5 times longer on Windows (virtual-scroll
+        // mouseMultiplier 1 there, 0.4 elsewhere), so the Windows runner scrolled 1725px down for 650 and stayed mid-page.
+        const logical = () => page.evaluate(() => Reflect.get(window, "TruongThinhMotion").getLogicalScroll());
+        const sign = direction === "down" ? 1 : -1;
+        const start = await logical();
+        for (let index = 0; index < 80; index += 1) {
+          const now = await logical();
+          if (sign * (now - start) >= distance || (sign < 0 && now <= 0)) break;
+          await page.mouse.wheel(0, sign * 40);
           await page.waitForTimeout(50);
+        }
+        let last = await logical();
+        for (let index = 0; index < 30; index += 1) {
+          await page.waitForTimeout(100);
+          const now = await logical();
+          if (Math.abs(now - last) < 0.5) break;
+          last = now;
         }
       }
     };
@@ -13043,7 +13056,8 @@ async function runP13NavbarChecks() {
       { timeout: 4_000 },
     );
     const down = await snapshot();
-    await physicalScroll("up", 220);
+    // Back up to the top zone (under 0.5 x viewport), where shell R3 shows the header again; scrolling up mid-page does not.
+    await physicalScroll("up", 300);
     // Advertising detail with a mouse: the header scrolls away with the page and scrolling up mid-page does not show it
     // (site-shell R3, owner 2026-11-23); touch keeps the shared behaviour.
     const scrollAway = alwaysCollapsed && !touch;

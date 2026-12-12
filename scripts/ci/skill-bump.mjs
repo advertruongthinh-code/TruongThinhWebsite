@@ -14,7 +14,6 @@ export const MIN_AGE_DAYS = 7;
 export const SEED = {
   "ayghri/i-have-adhd": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
   "addyosmani/agent-skills": "aeac41d4d005999432bb7312f7ff06383a91d59d",
-  "juliusbrussee/caveman": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
   "pbakaus/impeccable": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
   "dietrichgebert/ponytail": "16352ac229eb08a9598dcae48fe9f2b342567d86",
   "google/elephant-goldfish-model": "7d1b721e51448518cc9b0336465041230200dd10",

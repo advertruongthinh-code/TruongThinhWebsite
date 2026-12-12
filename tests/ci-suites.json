@@ -57,6 +57,7 @@
       "specs": ["static-release", "cms", "cms-editor"],
       "tests": [
         "pnpm qa:static",
+        "node scripts/ci/audit.mjs",
         "node --test tests/tooling/*.test.mjs",
         "node --test tests/search/*.test.mjs",
         "node scripts/site/build-image-variants.mjs --check",
@@ -82,8 +83,14 @@
         "node tests/site/shared-header-locale.e2e.mjs",
         "node tests/site/shared-header-menu-p7.e2e.mjs",
         "node tests/site/shared-header-single-line.e2e.mjs",
-        "node tests/site/menu-reference-parity.e2e.mjs",
-        "node tests/site/layout-sweep.e2e.mjs"
+        "node tests/site/menu-reference-parity.e2e.mjs"
+      ]
+    },
+    "pages": {
+      "specs": ["site-shell", "page-home", "detail-pages", "layout-library", "projects", "news", "advertising-detail"],
+      "tests": [
+        "node tests/site/page-invariants.e2e.mjs",
+        "PAGE_SWEEP_SHARD=auto node tests/site/page-invariants.e2e.mjs"
       ]
     },
     "route": {

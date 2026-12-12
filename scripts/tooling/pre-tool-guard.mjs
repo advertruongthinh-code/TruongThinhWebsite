@@ -285,7 +285,7 @@ export const MESSAGES = {
   force: 'Blocked HK2 git: force-push rewrites pushed history',
   mirror: 'Blocked HK2 git: push --mirror overwrites every remote branch',
   resetHard: 'Blocked HK2 git: git reset --hard discards work',
-  merge: 'Blocked HK3 merge: only the owner and the Automerge workflow merge PRs',
+  merge: 'Blocked HK3 merge: only the owner and merge-gate merge PRs',
   autoMerge: 'Blocked HK3 merge: auto-merge merges without the owner gate',
   pushMain: 'Blocked HK3 merge: pushing main skips the PR and the owner gate',
   visibility: 'Blocked HK3 merge: only the owner changes the repository visibility',

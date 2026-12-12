@@ -54,7 +54,7 @@ test("PR docs gate requires a Card line linking the ops issue", (t) => {
   assert.match(red.stderr, /card: the PR description or a commit message/);
   git("commit", "-q", "--allow-empty", "-m", "Other repo\n\nCard: https://github.com/someone/else/issues/7");
   assert.equal(run().status, 1, "an issue outside the ops repository is not a card");
-  git("commit", "-q", "--allow-empty", "-m", "Card\n\nCard: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7");
+  git("commit", "-q", "--allow-empty", "-m", "Card\n\nCard: https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/7");
   const green = run();
   assert.equal(green.status, 0, green.stderr);
 });

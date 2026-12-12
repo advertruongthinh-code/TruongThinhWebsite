@@ -1,6 +1,6 @@
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu. Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu. Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
 
 ## Nơi đăng ký
 
@@ -51,19 +51,19 @@ Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK3 merge: only the owner and the Automerge workflow merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` ghi vào `pulls/<n>/merge` hoặc `merges` (gộp nhánh không qua PR), GraphQL `mergePullRequest`, `mergeBranch` | Để Automerge gộp khi CI xanh và không có `hold`; agent gỡ `hold` khi việc xong |
+| `Blocked HK3 merge: only the owner and merge-gate merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` ghi vào `pulls/<n>/merge` hoặc `merges` (gộp nhánh không qua PR), GraphQL `mergePullRequest`, `mergeBranch` | Để `merge-gate` gộp khi CI xanh và không có `hold`; agent gỡ `hold` khi việc xong |
 | `Blocked HK3 merge: auto-merge merges without the owner gate` | GraphQL `enablePullRequestAutoMerge`, `allow_auto_merge=true`, `gh repo edit --enable-auto-merge`, tool `set_auto_merge` khi bật | Không bật; tắt thì được |
 | `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push`; `gh api` ghi `git/refs/heads/main`, tạo ref `ref=refs/heads/main`, ghi `contents/<file>` không kèm `branch=` nhánh khác `main`, đổi tên nhánh thành `main` hoặc đổi tên `main`, đổi `default_branch=`; GraphQL `updateRef`, `updateRefs`, `createRef`, `createCommitOnBranch`. Git hook `pre-push.mjs` cũng từ chối mọi dòng có remote ref `refs/heads/main` (kể cả xóa), trước mọi bước HK7 | Push nhánh riêng, mở PR. Owner tự push `main` thì dùng `--no-verify` |
 | `Blocked HK3 merge: only the owner changes the repository visibility` | `gh repo edit --visibility`, `gh api` ghi `repos/<o>/<r>` với trường `visibility=`, `private=` hoặc thân từ file | Owner đổi trên GitHub (design ops#63 bước 7.2) |
-| `Blocked HK3 merge: only Owner gate writes the owner-gate status` | `gh api` ghi `statuses/<sha>` với `context=owner-gate`, hoặc từ file (`--input`, `key=@file`) | Để Owner gate (sau này `merge-gate`) ghi |
+| `Blocked HK3 merge: only Owner gate writes the owner-gate status` | `gh api` ghi `statuses/<sha>` với `context=owner-gate`, hoặc từ file (`--input`, `key=@file`) | Để `merge-gate` ghi |
 
-Khi repo private trên gói Free, GitHub không còn ruleset cho `main` (design ops#63, mục "Bảo vệ `main` khi không có ruleset"); các luật trên là lớp chặn phía agent, lượt kiểm `main` của `Card sweep` (issue-tracking rule 8) là lớp phát hiện. Giới hạn đã biết: lượt kiểm chạy code của `main`, nên một lần push vào `main` có thể tắt nó (`merge-gate` chạy bản ghim thì không); check run được nhận theo tên như Automerge, không lọc theo app hay workflow; PR gộp bằng rebase trên UI làm lượt kiểm đỏ (an toàn, không lọt).
+Repo private trên gói Free nên GitHub không có ruleset cho `main` (design ops#63, mục "Bảo vệ `main` khi không có ruleset"); các luật trên là lớp chặn phía agent, lượt kiểm `main` của `Card sweep` (issue-tracking rule 8) là lớp phát hiện. Giới hạn đã biết: lượt kiểm chạy code của `main`, nên một lần push vào `main` có thể tắt nó (`merge-gate` chạy bản ghim thì không); check run được nhận theo tên, không lọc theo workflow; PR gộp bằng rebase trên UI làm lượt kiểm đỏ (an toàn, không lọt).
 
 `gh pr merge` bị chặn với mọi cờ, kể cả `--help`. `gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, lấy cờ method cuối như `gh`, mọi method tường minh khác `GET` là ghi, không method mà có trường (`-f`, `-F`, `--field`, `--raw-field`, `--input`, cả dạng dính `-fkey=v`) là ghi; đường dẫn bỏ `?`, `#`, bỏ `https://<host>`, giải mã `%2F`; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
 
 ## HK6: tổng quan đầu phiên
 
-Hook `SessionStart` của `scripts/tooling/hooks/session-start.mjs`; không chặn. In tổng quan từ GitHub (`scripts/tooling/hooks/overview.mjs`, tối đa 20 dòng, 2 lệnh `gh`, repo issue là `OPS_REPO` trong `scripts/docs/agents-rules.mjs`): card đang làm, card chờ owner, Plan đang chạy, PR mở có `hold` hoặc draft.
+Hook `SessionStart` của `scripts/tooling/hooks/session-start.mjs`; không chặn. In tổng quan từ GitHub (`scripts/tooling/hooks/overview.mjs`, tối đa 20 dòng, 2 lệnh `gh`, repo issue là `CARD_REPO` trong `scripts/docs/agents-rules.mjs`): card đang làm, card chờ owner, Plan đang chạy, PR mở có `hold` hoặc draft.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương t
 
 ## Giới hạn đã biết
 
-Guard là lưới chống nhầm, không phải hàng rào chống cố ý; luật phía server của `main` là lớp chính (điều phối, vòng review 2 của PR #1253). Những chỗ sau hook không bắt, mỗi chỗ một dòng:
+Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lớp chính là `merge-gate` (chỉ nó merge; mỗi phút kiểm chuỗi cha của `main`), vì repo private trên Free không có ruleset. Những chỗ sau hook không bắt, mỗi chỗ một dòng:
 
 - Code trong `node -e`, `python -c`, `perl -e` không được đọc như lệnh shell.
 - `rg`, `test` hay lệnh khác chỉ nhắc tên biến token (`GH_TOKEN`) không bị chặn; chỉ `printenv`, `$GH_TOKEN`, `oauth_token` bị chặn.

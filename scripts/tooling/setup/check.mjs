@@ -165,7 +165,7 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       const text = readFileSync(file, 'utf8');
       const flag = keyValue(text, 'disable-model-invocation');
       const spec = CATALOGUE[repo] ?? {};
-      if ((spec.userInvoked || spec.egm) && flag !== 'true') fails.push(`${host}: ${name} lost disable-model-invocation: true (${repo} runs only when the owner invokes it)`);
+      if (spec.egm && flag !== 'true') fails.push(`${host}: ${name} lost disable-model-invocation: true (${repo} runs only when the owner invokes it)`);
       if (spec.selfInvoked && flag !== null) fails.push(`${host}: ${name} must self-invoke but has disable-model-invocation`);
       frontmatter(`skill ${name}`, text);
       paths(`${target.base}/skills/${name}/SKILL.md`, text, dirname(file), repo);

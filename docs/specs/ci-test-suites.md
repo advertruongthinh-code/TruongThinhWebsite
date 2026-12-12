@@ -13,6 +13,10 @@ tests:
   - tests/tooling/ci-suites.test.mjs
   - tests/tooling/lint-changed.test.mjs
   - tests/tooling/type-diff.test.mjs
+  - tests/tooling/test-pattern-lint.test.mjs
+  - tests/site/harness-input.test.mjs
+  - tests/site/page-invariants.e2e.mjs
+  - tests/tooling/audit.test.mjs
 updated: 2026-12-12
 ---
 
@@ -51,8 +55,9 @@ And test fail nếu một mode mới của site.e2e.cjs chưa nằm ở đâu
 
 | Bộ | Spec | Nội dung chính |
 | --- | --- | --- |
-| `fast` | static-release, cms, cms-editor | `qa:static`, unit `*.test.mjs`, test `tests/tooling/`, biến thể ảnh, kiểm nội dung (`qa:content`, [test không phụ thuộc nội dung](content-independent-tests.md#r2-bộ-kiểm-nội-dung)), worker security, `qa:client-assets`, preview self-test, smoke Chromium năm route, editor CMS (`tests/admin/`, [cms-editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)); chạy với mọi PR có code |
-| `shell` | site-shell, phone-header-scroll | header, menu, đổi ngôn ngữ, header màn cảm ứng; mọi loại trang VI và EN ở đủ dải `SWEEP_WIDTHS` không có phần tử lòi ra mép màn (`layout-sweep.e2e.mjs`) |
+| `fast` | static-release, cms, cms-editor | `qa:static`, kiểm lỗ hổng dependency ([R16](#r16-kiểm-lỗ-hổng-dependency)), unit `*.test.mjs`, test `tests/tooling/`, biến thể ảnh, kiểm nội dung (`qa:content`, [test không phụ thuộc nội dung](content-independent-tests.md#r2-bộ-kiểm-nội-dung)), worker security, `qa:client-assets`, preview self-test, smoke Chromium năm route, editor CMS (`tests/admin/`, [cms-editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)); chạy với mọi PR có code |
+| `shell` | site-shell, phone-header-scroll | header, menu, đổi ngôn ngữ, header màn cảm ứng |
+| `pages` | site-shell, page-home, detail-pages, layout-library, projects, news, advertising-detail | bất biến mọi trang ([R18](#r18-bất-biến-mọi-trang)): mọi loại trang VI và EN trên đủ `DEVICES`, và mỗi đêm một phần bảy số trang trên điện thoại dọc, ngang |
 | `route` | site-shell, logo-route-crossfade, static-release | chuyển trang: veil, logo đổi màu, mark lật màu, 404, reduced motion, route mềm ngay sau khi tải |
 | `header` | site-shell, phone-header-scroll | hình học header ở các cỡ màn hình, navbar, history, chế độ ngôn ngữ |
 | `brand` | site-shell, logo-route-crossfade | logo: màu, bbox, co giãn khi đổi cỡ màn hình |
@@ -94,7 +99,7 @@ Push vào `main` và `workflow_dispatch` so với commit `main` trước đó: c
 ```gherkin
 Given PR chỉ đổi src/site/residential/index.html
 When job select chạy
-Then chỉ fast, detail-pages, footer và media được chọn
+Then chỉ fast, pages, footer, detail-pages, entry và media được chọn
 
 Given PR đổi src/site/style.css
 When job select chạy
@@ -115,7 +120,7 @@ chủ yếu do owner và agent review tìm ra. Vì vậy:
 - PR (nháp hay sẵn sàng), push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
-Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy do tài khoản owner tạo (PR cũng do owner mở); PR của Dependabot vẫn chạy trên `ubuntu-latest` ([CI trên PC](../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
+Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy là lượt đêm theo lịch hoặc do tài khoản owner tạo (PR cũng do owner mở); PR của Dependabot vẫn chạy trên `ubuntu-latest` ([CI trên PC](../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
 
 Push mới lên cùng PR hủy lượt CI đang chạy của PR đó; trên `main` lượt đang chạy không bị hủy để Deploy demo vẫn chạy khi merge dồn dập (lượt chờ mới nhất thay lượt chờ cũ hơn). Merge queue của GitHub không dùng được: chỉ có ở repo của tổ chức (public, hoặc private gói Enterprise Cloud).
 
@@ -166,7 +171,7 @@ Lệnh trong manifest viết theo dạng POSIX (`TÊN=giá trị lệnh`): trên
 ```gherkin
 Given agent vừa sửa src/site/about/index.html
 When chạy pnpm qa:suite --changed
-Then chạy fast, detail-pages, footer và media giống CI
+Then chạy fast, pages, footer, detail-pages, entry và media giống CI
 ```
 
 ### R7. Đưa test chạy tay vào bộ
@@ -207,7 +212,7 @@ giữ 7 ngày; artifact `qa-failure-<bộ>` giữ 3 ngày; bước upload có `c
 
 ### R11. Timeout
 
-Job suite có `timeout-minutes: 12`. Bước cài trình duyệt chỉ chạy `playwright install` (tải từ CDN, không apt); runner
+Job suite có `timeout-minutes: 20`: trên runner PC bốn slot chạy cùng lúc, `fast` mất 9 tới hơn 12 phút (2026-12-12, job bị hủy ở 12 phút dù mọi bước đạt). Bước cài trình duyệt chỉ chạy `playwright install` (tải từ CDN, không apt); runner
 `ubuntu-latest` đã có hầu hết thư viện hệ thống. Chỉ khi trình duyệt không mở được mới chạy `playwright install-deps` bằng
 `sudo timeout -k 10 240`, để timeout (root) kill được apt. Không dùng `--with-deps`: `apt-get update` từ mirror Azure treo
 11 phút làm job `fast` bị hủy hai lần ở PR 581 (2026-10-26), và `timeout` chạy bằng user thường không kill được apt chạy bằng sudo.
@@ -223,11 +228,17 @@ Export đúng các tên sau:
 | --- | --- |
 | `BASE_URL` | `process.env.BASE_URL`, mặc định `http://127.0.0.1:8787` (cổng `pnpm dev`); CI luôn đặt `BASE_URL` theo cổng preview của job |
 | `VIEWPORTS` | Ba cỡ chuẩn, đóng băng: `desktop` 1440x900, `phone` 390x844 (cảm ứng), `a04s` 384x724 dpr 1.875 (máy đo Galaxy A04s) |
+| `DEVICES` | Ma trận thiết bị của [R18](#r18-bất-biến-mọi-trang), đóng băng, mỗi mục có `name`: điện thoại 360x800, 390x844 (`rotate`), A04s, điện thoại ngang 844x390, 740x360, tablet cảm ứng 768x1024, 1024x768, máy bàn 1280x800, 1440x900, 1920x1080 |
 | `SWEEP_WIDTHS`, `viewportAt(width, height = 900)` | Dải bề rộng bắt buộc cho việc giao diện web, đóng băng: 384, 768, 1024, 1280, 1440, 1920; viewport cho một bề rộng, dưới 600 là điện thoại cảm ứng |
-| `launchBrowser(options)` | Đặt `PLAYWRIGHT_BROWSERS_PATH` (mặc định `.tooling/browsers`) trước khi nạp `playwright`, rồi mở Chromium headless; `PLAYWRIGHT_EXECUTABLE_PATH` đổi binary |
-| `openPage(browser, viewport, contextOptions)` | Tách `width`, `height` khỏi option thiết bị của viewport, mở context và trang; trả `{ context, page }` |
+| `launchBrowser({ engine, ...options })` | Đặt `PLAYWRIGHT_BROWSERS_PATH` (mặc định `.tooling/browsers`) trước khi nạp `playwright`, rồi mở `engine` headless (`chromium` mặc định, `webkit`, `firefox`); `PLAYWRIGHT_EXECUTABLE_PATH` đổi binary Chromium |
+| `openPage(browser, viewport, contextOptions)` | Tách `width`, `height` khỏi option thiết bị của viewport, mở context và trang; trả `{ context, page }`. Với `TT_CPU_THROTTLE=<hệ số>`, mọi trang Chromium của context chạy chậm theo hệ số đó (R15) |
+| `cpuThrottle()` | Hệ số đọc từ `TT_CPU_THROTTLE`, mặc định 1 |
+| `throttleRate(page)` | Hệ số đã áp cho trang (1 khi không có): test kiểm cài đặt mà không đo giờ máy |
 | `frames(page, count = 2)` | Chờ `count` lần `requestAnimationFrame` |
 | `settleTransitions(page)` | Chờ hai frame rồi chờ tới khi không còn CSS transition đang chạy |
+| `untilSettled(page, selector = null, timeout = 10000)` | Chờ tới khi trong `selector` (cả trang khi bỏ trống) không còn animation hay transition hữu hạn đang chạy; animation lặp vô hạn (marquee) không tính |
+| `scrollByDistance(page, dy, { step = 40 })` | Lăn chuột thật từng bước tới khi vị trí cuộn logic (Locomotive, hoặc `scrollY`) đi đủ `dy` (âm là lên), dừng ở đầu hoặc cuối trang, rồi chờ cuộn mượt đứng yên; trả quãng đã đi |
+| `quietFor(page, ms)` | Chờ cố định duy nhất được phép: test khẳng định một việc *không* xảy ra trong khoảng `ms` (không replay, không nhảy) |
 | `holdCardSlideshow(context)` | Giữ slideshow card ([media-card R4](media-card.md), owner 2026-11-13) đứng yên cho test đổi media bằng tay; slideshow có test riêng (`site-media-card-slideshow.e2e.mjs`) |
 | `mouseDrag(page, from, to, steps = 12)` | Kéo chuột thật (`page.mouse`) giữa hai điểm viewport `{ x, y }` |
 | `touchSwipe(page, from, to, steps = 12)` | Vuốt bằng touch event CDP; context cần `hasTouch` |
@@ -278,6 +289,73 @@ When job lint-types chạy
 Then chỉ lỗi của file mới làm job đỏ
 ```
 
+### R15. Mẫu test bị cấm
+
+Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12-12 owner đồng ý bộ đề xuất của card ops#91 ("đồng ý cả B1-B4"): đỏ lượt đêm phần lớn do test bám tốc độ máy hay nền tảng (lăn chuột cố định trên Windows ở #1282, mốc giờ trên runner 2 core ở #1272). `eslint.config.mjs` (`TEST_PATTERN_BANS`, rule `no-restricted-syntax`) chặn trong `tests/site/**`, trừ `harness.mjs`:
+
+| Mẫu | Thay bằng |
+| --- | --- |
+| `page.waitForTimeout(...)`, `new Promise((r) => setTimeout(r, ...))`, `sleep(<số>)`, `pause(<số>)`, `delay(<số>)` | `page.waitForFunction` theo trạng thái, `settleTransitions`, `untilSettled`; khẳng định "không xảy ra" trong một khoảng thì `quietFor` |
+| `page.mouse.wheel(...)` | `scrollByDistance(page, dy)` |
+| `chromium.launch`, `webkit.launch`, `firefox.launch` | `launchBrowser({ engine })` |
+
+Lint chạy trên dòng đổi ([R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi)): test cũ không đỏ, dòng nào PR sửa phải theo mẫu mới. Trường hợp thật sự cần chờ cứng ghi `// eslint-disable-next-line no-restricted-syntax -- <lý do>`.
+
+`TT_CPU_THROTTLE=4 node tests/site/<file>` chạy một test như trên runner tải nặng (chỉ trang mở qua `openPage`, chỉ Chromium).
+
+```gherkin
+Given PR thêm dòng await page.waitForTimeout(800) vào tests/site/advertising-search.e2e.mjs
+When job lint-types chạy
+Then job đỏ với lời "Fixed sleep: wait for the state instead"
+
+Given dòng đó nằm trong tests/site/harness.mjs
+Then không đỏ
+```
+
+### R16. Kiểm lỗ hổng dependency
+
+Bộ `fast` chạy `node scripts/ci/audit.mjs`: `pnpm audit --prod` trên dependency mà bản build dùng. Mọi advisory ghi vào log và job summary (mức, package, đường phụ thuộc, link). Chỉ mức `critical` làm bộ đỏ, để một advisory `moderate` mới công bố không làm mọi PR đỏ dù code không đổi. pnpm không trả JSON (mất mạng, registry lỗi) thì bỏ qua lượt đó và báo cảnh báo. Advisory mức `high` thì điều phối giao sửa khi đọc job summary; Dependabot vẫn đề xuất bản vá hằng tuần.
+
+```gherkin
+Given lockfile có css-what 8.0.0 (advisory moderate GHSA-4x64-245j-54h4)
+When bộ fast chạy
+Then job summary liệt kê advisory đó và bộ vẫn xanh
+
+Given một dependency có advisory critical
+Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies"
+```
+
+### R18. Bất biến mọi trang
+
+`tests/site/page-invariants.e2e.mjs` (bộ `pages`) kiểm điều đúng dù thiết kế đổi (owner 2026-12-12: "trên các thiết bị di động còn test cả màn ngang và dọc, test mọi trang trên public site"). Danh sách trang là các `<loc>` trong sitemap của bản build (`sitemap-*.xml`), nên trang và loại trang mới tự vào test; trang chuyển hướng, `noindex` không có trong sitemap. Mỗi trang phải:
+
+- trả HTTP 200 (đường dẫn không có trả 404 và vẫn dựng trang 404);
+- không có lỗi script (`pageerror`);
+- không có phần tử lòi ra mép trái, phải (thành phần tự cắt tràn như track, carousel, marquee và lớp `fixed` tự lo mép của mình);
+- không có chữ bị cắt: dòng chữ nằm trong hộp ẩn tràn dọc gần nhất mà lòi ra quá 1px (cộng `overflow-clip-margin`) nhưng dưới 40% chiều cao dòng, kiểu dấu tiếng Việt bị xén. Dòng lòi ra xa hơn là nội dung hộp đó cuộn hoặc mờ dần có chủ ý. Line clamp, hộp cuộn (`overflow: auto`, `scroll`), mask mờ dần, chữ chỉ cho trình đọc màn hình không tính;
+- trên điện thoại 390x844 (`rotate`): xoay ngang rồi dọc lại trên cùng trang, sau mỗi lần xoay vẫn đạt các điều trên, đọc khi bố cục đứng yên (hai lần đọc cách 10 frame giống nhau, tối đa 3 giây).
+
+Hai lệnh:
+
+| Lệnh | Trang | Thiết bị |
+| --- | --- | --- |
+| `node tests/site/page-invariants.e2e.mjs` | Mỗi loại trang VI, EN: trang tiêu đề ngắn nhất, dài nhất và trang đầu; cộng trang 404. Loại trang là đường dẫn với slug thay bằng `*`; đoạn một hai chữ như `/p/` giữ nguyên | Đủ `DEVICES` |
+| `PAGE_SWEEP_SHARD=auto node ...` (`k/n` chọn phần cố định) | Mọi trang trong sitemap, phần thứ (thứ trong tuần UTC + 1) của 7, nên một tuần phủ hết | Điện thoại dọc (có xoay) và ngang |
+
+Chạy với `reducedMotion: reduce` để đọc trạng thái cuối của motion. `layout-sweep.e2e.mjs` (chỉ 8 loại trang, 6 bề rộng cao 900, chỉ kiểm tràn ngang) bỏ, phần đó nằm trong test này.
+
+```gherkin
+Given một trang mới /projects/ten-moi/ vào sitemap-pages.xml
+When bộ pages chạy
+Then trang đó thuộc loại projects/* và được chọn nếu tiêu đề ngắn nhất hoặc dài nhất, và chạy trong lượt quét tuần
+
+Given h1 của trang 404 có overflow: hidden và line-height 0.85
+Then page-invariants đỏ với "clipped text: h1 in h1"
+
+Given footer rộng 130vw
+Then page-invariants đỏ với "past the screen edge: footer.site-footer"
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -290,7 +368,7 @@ Then chỉ lỗi của file mới làm job đỏ
 | Script | `scripts/tooling/hooks/lint-changed.mjs` | R14: ESLint file đổi, chỉ trả lỗi trên dòng đổi; `changedLines()` đọc `git diff -U0` |
 | Script | `scripts/ci/type-diff.mjs` | R14: `tsc` ở merge base và HEAD, trả lỗi mới; `parseTsc()`, `newErrors()`, `parseRenames()` |
 | Config | `eslint.config.mjs`, `jsconfig.json` | R14: luật ESLint, globals theo thư mục; dự án `tsc` cho file JS |
-| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
+| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment một card, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
 
@@ -305,6 +383,9 @@ Then chỉ lỗi của file mới làm job đỏ
 | R12, R13 | `tests/site/harness-input.test.mjs`: chuột không cuộn hàng tràn thường, vuốt thì cuộn; morph `jump` tối đa 0,5, đổi tức thì 1. `ci-suites.test.mjs`: `plan()` của red-before |
 | R7 | Mỗi bộ xanh trên runner CI tại PR đưa nó vào |
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
+| R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` áp hệ số cho trang `openPage` trả về và cho trang mở sau trong cùng context, trước khi trang được dùng (kiểm bằng `throttleRate`, không so mili giây). `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
+| R16 | `tests/tooling/audit.test.mjs`: moderate, high được liệt kê, không chặn; critical chặn; báo cáo sạch không có dòng bảng |
+| R18 | Bộ `pages` trên runner CI. Đỏ trước: thêm `h1 { overflow: hidden; line-height: 0.85 }` hoặc `footer { width: 130vw }` vào `style.css` thì test đỏ đúng lời |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 
 ## Gate còn mở
@@ -326,6 +407,9 @@ Then chỉ lỗi của file mới làm job đỏ
 - **Runner**: máy chạy job GitHub Actions; ở đây là `ubuntu-latest` do GitHub cấp.
 - **Quarantine**: tạm cách ly test đỏ khỏi CI; spec này cấm. **Flaky**: test lúc xanh lúc đỏ dù code không đổi.
 - **Test đã thấy đỏ**: test chạy đỏ khi bỏ thay đổi và xanh khi có; chỉ test như vậy mới chứng minh thay đổi.
+- **Chờ cứng**: chờ một số mili giây cố định thay vì chờ trạng thái; xanh trên máy nhanh, đỏ trên máy chậm.
+- **CPU throttle**: làm chậm CPU giả lập (CDP) để chạy test như trên máy yếu.
+- **Advisory**: thông báo công khai về lỗ hổng của một phiên bản package.
 - **Globals**: tên biến có sẵn của môi trường chạy (`document` trên trình duyệt, `process` trên Node) mà ESLint không coi là biến chưa khai.
 - **Lỗi parse**: lỗi cú pháp làm ESLint không đọc được file, nên không luật nào khác chạy trên file đó.
 - **Job summary**: trang tóm tắt của một job GitHub Actions, ghi từ `$GITHUB_STEP_SUMMARY`.

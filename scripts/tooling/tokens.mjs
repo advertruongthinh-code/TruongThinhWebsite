@@ -30,10 +30,6 @@ export const TOKENS = {
   },
   // GitHub has no API that creates fine-grained PATs: the owner makes it, the tool fans it out and records the expiry.
   'cms-dispatch': { manual: 'GitHub fine-grained token tt-cms-dispatch', days: 365, worker: ['GITHUB_ACTIONS_TOKEN'] },
-  // Issues of the private ops repository (docs/operations/issue-tracking.md): read-only for qa-docs and card-report,
-  // read and write for the nightly-card job in the main-only environment ops.
-  'ops-read': { manual: 'GitHub fine-grained token tt-ops (Issues read is enough)', days: 365, github: [{ secret: 'OPS_TOKEN_READ' }] },
-  'ops-write': { manual: 'GitHub fine-grained token tt-ops (Issues read and write)', days: 365, github: [{ secret: 'OPS_TOKEN', env: 'ops' }] },
   // PC CI (docs/operations/pc-ci.md "Token"): DPAPI files of this Windows user only, never a GitHub or Worker secret.
   'tt-pc-runner': { manual: 'GitHub fine-grained token tt-pc-runner (Administration read and write; TruongThinhWebsite, PrintWork)', days: 366, local: 'tt-pc-runner' },
   'tt-pc-gate': { manual: 'GitHub fine-grained token tt-pc-gate (Contents, Pull requests, Issues, Commit statuses RW; Checks, Actions, Variables R; Plan read)', days: 366, local: 'tt-pc-gate' },

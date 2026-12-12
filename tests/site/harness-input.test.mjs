@@ -2,7 +2,7 @@
 // overflow row while a touch swipe does, and trackMotion scores a snap as 1 and a CSS transition well below it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { launchBrowser, mouseDrag, openPage, touchSwipe, trackMotion, VIEWPORTS } from "./harness.mjs";
+import { launchBrowser, mouseDrag, openPage, scrollByDistance, throttleRate, touchSwipe, trackMotion, untilSettled, VIEWPORTS } from "./harness.mjs";
 
 const ROW = `<div id="row" style="display:flex;gap:8px;width:300px;overflow-x:auto;white-space:nowrap">
   ${Array.from({ length: 20 }, (_, i) => `<button style="flex:none;width:80px;height:40px">${i}</button>`).join("")}</div>
@@ -36,5 +36,62 @@ test("trackMotion: a snap scores 1, a transition stays at most 0.5", async () =>
     await context.close();
   } finally {
     await browser.close();
+  }
+});
+
+const TALL = `<div id="tall" style="height:6000px;background:linear-gradient(#fff,#000)"></div>
+  <div id="spin" style="width:10px;height:10px;animation:spin 1s linear infinite"></div>
+  <style>@keyframes spin { to { transform: rotate(1turn); } }</style>`;
+
+test("scrollByDistance: moves the asked distance with wheel input, either way, and stops at the top", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    await page.setContent(TALL);
+    const down = await scrollByDistance(page, 1000);
+    assert.ok(down >= 1000 && down < 1200, `down ${down}`);
+    const up = await scrollByDistance(page, -400);
+    assert.ok(up <= -400 && up > -600, `up ${up}`);
+    await scrollByDistance(page, -5000);
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("untilSettled: waits out a finite transition and ignores an infinite animation", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    await page.setContent(`${TALL}${ROW}`);
+    await page.$eval("#box", (box) => { box.style.width = "400px"; });
+    await untilSettled(page);
+    assert.equal(await page.$eval("#box", (box) => box.getBoundingClientRect().width), 400);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+// The setting, not wall-clock time: a timing comparison flips on a loaded runner (ci-test-suites R15).
+test("TT_CPU_THROTTLE applies to every Chromium page of an openPage context before it is used", async () => {
+  const previous = process.env.TT_CPU_THROTTLE;
+  const browser = await launchBrowser();
+  try {
+    delete process.env.TT_CPU_THROTTLE;
+    const plain = await openPage(browser, VIEWPORTS.desktop);
+    assert.equal(await throttleRate(plain.page), 1);
+    await plain.context.close();
+    process.env.TT_CPU_THROTTLE = "6";
+    const slow = await openPage(browser, VIEWPORTS.desktop);
+    assert.equal(await throttleRate(slow.page), 6, "the page openPage returns is throttled");
+    const popup = await slow.context.newPage();
+    assert.equal(await throttleRate(popup), 6, "a later page of the same context is throttled too");
+    await slow.context.close();
+  } finally {
+    await browser.close();
+    if (previous === undefined) delete process.env.TT_CPU_THROTTLE;
+    else process.env.TT_CPU_THROTTLE = previous;
   }
 });

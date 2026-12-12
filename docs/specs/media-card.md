@@ -256,7 +256,7 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. Fixture card nhiề
 
 ## Gate còn mở
 
-Gate thiết bị theo card kiểm thiết bị trong repo ops.
+Gate thiết bị theo card kiểm thiết bị trong Issues.
 
 - Không chặn phát hành. Card là một loại sản phẩm ([media-seo](media-seo.md#mục-đích)). Gộp card theo R7 từng đợt; đợt sau và các nhóm vướng ngưỡng card chờ owner chọn. Chưa có
   clip thật, chất lượng hay ngân sách byte. Owner.
