@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { actionsMinutes, budgetBody, budgetSearch, budgetTitle, forecast } from './budget.mjs';
 import { importClosure } from './import-closure.mjs';
-import { mainChainErrors } from './main-chain.mjs';
+import { jobsOfRuns, mainChainErrors, runsPath } from './main-chain.mjs';
 import { gate, listPrFiles } from './owner-gate.mjs';
 
 export const REQUIRED = ['static-release', 'qa-docs'];
@@ -44,13 +44,8 @@ export function decide({ pr, repo, gated, checks, roundStart }) {
   return { action: 'merge', reason: 'gated in an earlier round, checks green' };
 }
 
-// Latest run per check name (ids grow with each run). Only runs made by GitHub Actions count; a check run of another app
-// with the same name does not.
-const latestChecks = (runs) => {
-  const latest = {};
-  for (const run of runs.filter((c) => c.app?.slug === 'github-actions').sort((a, b) => a.id - b.id)) latest[run.name] = run.conclusion;
-  return latest;
-};
+// Latest job per check name (job ids grow with each run); the Actions API lists only GitHub Actions jobs (main-chain.mjs).
+const latestChecks = (jobs) => Object.fromEntries(jobs.map((job) => [job.name, job.conclusion]));
 const slim = (pr) => ({
   number: pr.number, draft: pr.draft, updated_at: pr.updated_at, labels: pr.labels.map(({ name }) => ({ name })),
   head: { sha: pr.head.sha, ref: pr.head.ref, repo: { full_name: pr.head.repo?.full_name } }, base: { ref: pr.base.ref },
@@ -134,13 +129,19 @@ async function onePr(ctx) {
   }
   await merge(ctx);
 }
-// Check runs of a head, read every round with an ETag (a 304 is free), so a re-run that turns red is seen.
+// Check results of a head: its workflow runs, read every round with an ETag (a 304 is free, and a re-run changes the list),
+// then the jobs of each run when the list changed.
 async function readChecks({ api, r, cache, sha }) {
   const cached = cache.checks[sha];
-  const res = await api('GET', `${r}/commits/${sha}/check-runs?per_page=100`, { etag: cached?.etag });
+  const res = await api('GET', `${r}${runsPath(sha)}`, { etag: cached?.etag });
   if (res.status === 304 && cached) return cached.map;
-  if (res.status >= 300) throw new Error(`GET check-runs ${sha}: HTTP ${res.status}`);
-  const map = latestChecks(res.data.check_runs);
+  if (res.status >= 300) throw new Error(`GET actions runs ${sha}: HTTP ${res.status}`);
+  const get = async (path) => {
+    const jobs = await api('GET', `${r}${path}`);
+    if (jobs.status >= 300) throw new Error(`GET ${path}: HTTP ${jobs.status}`);
+    return jobs.data;
+  };
+  const map = latestChecks(await jobsOfRuns(res.data.workflow_runs, get));
   cache.checks[sha] = { etag: res.etag, map };
   return map;
 }

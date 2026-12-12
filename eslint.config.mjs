@@ -8,6 +8,30 @@ const browserOnly = ["src/site/**", "src/admin/**", "design-system/**"];
 // Run in both: tests/site drives pages from Node; src/cms and src/search are shared by the browser, the Worker and Node scripts.
 const browserAndNode = ["tests/site/**", "src/cms/**", "src/search/**"];
 
+// Test patterns that make browser tests depend on machine speed or platform (ci-test-suites R15). Exported for its test.
+export const TEST_PATTERN_BANS = [
+  {
+    selector: "CallExpression[callee.property.name='waitForTimeout']",
+    message: "Fixed sleep: wait for the state instead (page.waitForFunction, settleTransitions or untilSettled from harness.mjs); to assert that nothing happens during a window, use quietFor(page, ms).",
+  },
+  {
+    selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout']",
+    message: "Fixed sleep: wait for the state instead (page.waitForFunction, untilSettled from harness.mjs).",
+  },
+  {
+    selector: "CallExpression[callee.name=/^(sleep|pause|delay)$/][arguments.0.type='Literal']",
+    message: "Fixed sleep: wait for the state instead (page.waitForFunction, untilSettled from harness.mjs).",
+  },
+  {
+    selector: "CallExpression[callee.property.name='wheel'][callee.object.property.name='mouse']",
+    message: "Wheel turns scroll a different distance per platform (Locomotive mouseMultiplier 1 on Windows, 0.4 elsewhere): use scrollByDistance(page, dy) from harness.mjs.",
+  },
+  {
+    selector: "CallExpression[callee.property.name='launch'][callee.object.name=/^(chromium|webkit|firefox)$/]",
+    message: "Open browsers through launchBrowser({ engine }) from harness.mjs, so browser path and CPU throttle stay in one place.",
+  },
+];
+
 export default [
   {
     ignores: [
@@ -27,4 +51,13 @@ export default [
   { files: ["**/*.{js,mjs}"], ignores: browserOnly, languageOptions: { globals: globals.nodeBuiltin } },
   { files: ["**/*.cjs"], ignores: browserOnly, languageOptions: { globals: globals.node } },
   { files: [...browserOnly, ...browserAndNode], languageOptions: { globals: globals.browser } },
+  // Browser tests wait for state, not for time (ci-test-suites R15): fixed sleeps and wheel turns pass on one machine and
+  // fail on a loaded or Windows runner. The harness owns the few primitives that must touch time or the wheel.
+  {
+    files: ["tests/site/**/*.{js,mjs,cjs}"],
+    ignores: ["tests/site/harness.mjs"],
+    rules: {
+      "no-restricted-syntax": ["error", ...TEST_PATTERN_BANS],
+    },
+  },
 ];

@@ -24,6 +24,12 @@ test("a queued job of an owner's run with its own label is taken", () => {
   assert.deepEqual(pickJob({ ...ctx, runs: [run()] }), { job: { run_id: 100, job_id: 1, name: "select", label: "tt-pc-100-1" }, refused: [] });
 });
 
+test("a job another slot claimed is skipped, so two slots never start runners for the same job", () => {
+  const later = run({ id: 101, jobs: [{ id: 2, name: "fast", status: "queued", labels: ["tt-pc-101-1"], created_at: "2026-12-12T01:05:00Z" }] });
+  assert.equal(pickJob({ ...ctx, runs: [run(), later], claimed: [1] }).job.job_id, 2);
+  assert.equal(pickJob({ ...ctx, runs: [run(), later], claimed: ["1", "2"] }).job, null);
+});
+
 test("the oldest waiting job wins across runs", () => {
   const later = run({ id: 101, jobs: [{ id: 2, name: "fast", status: "queued", labels: ["tt-pc-101-1"], created_at: "2026-12-12T00:59:00Z" }] });
   assert.equal(pickJob({ ...ctx, runs: [run(), later] }).job.job_id, 2);

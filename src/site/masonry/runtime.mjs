@@ -2327,12 +2327,19 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const order = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter((card) => card && !seen.has(card.id) && seen.add(card.id));
     return { key: `search:${fnv1a32(order.map((card) => card.id).join(","))}`, order };
   };
-  if (heldResults) {
-    search = searchFor(heldResults);
+  const takeHeldResults = () => {
+    const held = heldResults;
+    heldResults = null;
+    if (!held) return false;
+    search = searchFor(held);
     // Held results open inside the page's filter when it has any (search-bar R8).
-    if (search.order.some((card) => matchesFilter(card, filter))) searchFilter = filter;
-  }
-  heldResults = null;
+    searchFilter = search.order.some((card) => matchesFilter(card, filter)) ? filter : "all";
+    return true;
+  };
+  takeHeldResults();
+  // A setResults call during the first pack (the API is up, activeInstance is not) is held too: apply it before the first build,
+  // with the rail, which the mount synced before the pack (empty entries, result counts, R6).
+  const takeLateResults = () => takeHeldResults() && syncRail();
   // Phone first grid (masonry-live-layout R3, owner 2026-11-16): the page's 2:15 packs of its own filter for a fixed set of seeds.
   // Read only on the 2-column band; a stamp that does not match these cards (page and artifact from different builds) packs live.
   const firstBand = bandFor(document.documentElement.clientWidth);
@@ -6353,12 +6360,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   if (!browseHistory.current.photo) {
     geometryPending = true;
     await layoutPending(gridKey());
+    takeLateResults();
     // Replay the layout (into the geometry cache) before the build; setup and the first build are separate tasks (R7, 50ms gate on the A04s).
     if (!controller.signal.aborted && document.documentElement.clientWidth) geometryFor(gridKey());
     await nextTask();
     geometryPending = false;
     if (controller.signal.aborted) return cleanup;
   }
+  takeLateResults();
   // Browse mode takes the CTA cluster out of the flow: set it in the task that gives the grid its height, otherwise a painted frame
   // between them moves the footer and CTA into view and back (layout shift).
   document.body.classList.add("is-masonry-browse");

@@ -8,8 +8,8 @@ Biến repo `CI_RUNNER` chọn đường: rỗng là đường cũ, có giá tr�
 
 | Biến | Job PR của `ci.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
-| Rỗng (hiện nay) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
+| Rỗng | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
+| Có giá trị (hiện nay, từ 2026-12-12) | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
 Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
@@ -69,7 +69,7 @@ Quota 2.000 phút Linux mỗi tháng là của cả tài khoản. Hàm trong `sc
 
 - `actionsMinutes`: cộng `quantity` của mục `product` Actions, đơn vị phút, quy về phút Linux (SKU Windows nhân 2, macOS nhân 10), theo tên repo.
 - `forecast`: đã dùng chia ngày hiện tại nhân số ngày trong tháng, theo từng repo và tổng.
-- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng hook HK7 (`ponytail-review`) đánh giá phần đó là code cho một tháng duy nhất và chặn push. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
+- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng lượt review lúc đó (hook HK7 cũ, đã bỏ ở ops#77) đánh giá phần đó là code cho một tháng duy nhất. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
 - Từ ngày 3, dự báo trên 1.700 là đỏ. `merge-gate` ghi issue "Ngân sách Actions <YYYY-MM>" (label `type:task`), đỏ thì thêm `priority:P1`, `needs:owner`.
 
 `card-report` (mỗi đêm) in thêm ba dòng: dung lượng artifact chưa hết hạn so với 500 MB (đỏ trên 400 MB), run đỏ trên `main` trong 24 giờ (một deploy staging đỏ mà merge sau không chạm site thì staging đứng lại, điều phối chạy `gh run rerun <id>`), và dòng dự báo của issue ngân sách, cảnh báo khi issue cũ hơn 48 giờ.
@@ -80,7 +80,7 @@ Artifact: `evidence-shots` và `qa-failure-*` giữ 3 ngày, `suite-timing-*` gi
 
 Runner chạy trên Windows bằng tài khoản của owner, không cần WSL hay quyền quản trị (owner 2026-12-12: chạy thường trực, không tài khoản Windows riêng). Dùng PowerShell 7, Git Bash, Node 22 và GitHub CLI đã đăng nhập. Các script nằm trong `scripts/tooling/pc-ci/`. Không tạo tài khoản Windows hay thay đổi quyền ổ đĩa. Lệnh chỉ có `-Slot` sẽ dừng trước khi dọn dữ liệu.
 
-**Vòng phục vụ** (`runner-slot.ps1 -Slot 1 -CurrentUser -Serve`): mỗi 20 giây đọc lượt `queued` và `in_progress` của repo bằng `gh` (`tt-pc-runner` không đọc được Actions), đưa `pick-job.mjs` chọn job `queued` cũ nhất có đúng một nhãn là nhãn của chính lượt đó, chỉ khi lượt thuộc `ci.yml` hoặc `docs.yml`, sự kiện `pull_request`, `push`, `schedule` hoặc `workflow_dispatch`, head ở chính repo, owner tạo lượt và (với PR) mở PR. Job được chọn chạy trên runner JIT chỉ mang nhãn đó, trong thư mục mới `slot1\job-<guid>`, xóa khi xong; runner rảnh 3 phút thì bị gỡ. Lượt bị từ chối ghi log một lần kèm lý do. Mỗi lần chạy một job, một vòng cho mỗi slot (mutex). File `E:\tt-ci\pause` giữ vòng lại mà không thoát; xóa file thì chạy tiếp. Repo không private thì không nhận job.
+**Vòng phục vụ** (`runner-slot.ps1 -Slot 1 -CurrentUser -Serve`): mỗi 20 giây đọc lượt `queued` và `in_progress` của repo bằng `gh` (`tt-pc-runner` không đọc được Actions), đưa `pick-job.mjs` chọn job `queued` cũ nhất có đúng một nhãn là nhãn của chính lượt đó, chỉ khi lượt thuộc `ci.yml` hoặc `docs.yml`, sự kiện `pull_request`, `push`, `schedule` hoặc `workflow_dispatch`, head ở chính repo, owner tạo lượt và (với PR) mở PR. Job được chọn chạy trên runner JIT chỉ mang nhãn đó, trong thư mục mới `slot1\job-<guid>`, xóa khi xong; runner rảnh 3 phút thì bị gỡ. Lượt bị từ chối ghi log một lần kèm lý do. Mỗi vòng chạy một job một lúc, một vòng cho mỗi slot (mutex); `config.json` (`slots`, hiện 4) cho số vòng chạy song song. Giữa lúc chọn job và lúc runner nhận, job vẫn hiện `queued`, nên vòng giữ chỗ bằng file `E:\tt-ci\claims\<job id>` chỉ một vòng tạo được; các vòng khác bỏ qua job đã giữ (`pick-job.mjs`). File giữ chỗ bị xóa khi job xong, quá 90 phút (vòng bị tắt giữa chừng) thì bỏ. Thư mục làm việc của runner (`work_folder`) là `slot<n>\work`, giữ lại giữa các job của slot đó: `actions/checkout` chỉ tải phần đổi thay vì clone khoảng 1,5 GB mỗi job (bốn slot clone cùng lúc từng làm checkout mất 14 phút), rồi reset và dọn cây trước mỗi job. Job song song không đụng nhau: mỗi job một thư mục runner và `HOME`, `TEMP` riêng, mỗi slot một thư mục làm việc, preview và `wrangler dev` mở cổng trống, trình duyệt Playwright dùng chung ở `runtime\` chỉ đọc. File `E:\tt-ci\pause` giữ vòng lại mà không thoát; xóa file thì chạy tiếp. Repo không private thì không nhận job.
 
 **Dựng lần đầu** (PR thêm vòng phục vụ không có check xanh nào khi phút hosted đã hết):
 
@@ -88,14 +88,14 @@ Runner chạy trên Windows bằng tài khoản của owner, không cần WSL ha
 2. Owner đặt biến: `gh variable set CI_RUNNER --body pc`. Từ lúc này Automerge, Owner gate và Card close dừng.
 3. Từ checkout sạch của nhánh PR (đã đọc diff): `pwsh -NoProfile -File scripts\tooling\pc-ci\runner-slot.ps1 -Slot 1 -CurrentUser -Serve`. Đẩy lại PR (hoặc chạy lại lượt) để `ci.yml`, `docs.yml` hỏi nhãn PC.
 4. Check xanh thì owner merge tay PR đó (một lần; `merge-gate` chưa chạy). Dừng vòng tay bằng Ctrl+C.
-5. `install-tasks.ps1 -Commit <merge sha>`: ghim code, đăng ký tác vụ `TT CI merge gate` và `TT CI runner` (vòng phục vụ, lúc đăng nhập, không nâng quyền).
+5. `install-tasks.ps1 -Commit <merge sha>`: ghim code, đăng ký tác vụ `TT CI merge gate` và `TT CI runner <n>` cho mỗi slot (vòng phục vụ, lúc đăng nhập, không nâng quyền).
 
 | Script | Hành vi |
 | --- | --- |
-| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký tác vụ merge gate, vòng phục vụ slot 1 và cập nhật runtime hằng tuần, đều không nâng quyền. |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký tác vụ merge gate, mỗi slot của `config.json` một tác vụ `TT CI runner <n>` và cập nhật runtime hằng tuần, đều không nâng quyền; gỡ tác vụ `TT CI runner` một slot cũ. |
 | `build-runtime.ps1` | Tải `actions/runner` bản Windows (kiểm SHA-256 trong release notes) và Chromium, WebKit đúng phiên bản Playwright trong lockfile của `origin/main` vào `runtime\`, đổi chỗ bản cũ, ghi `runtime.json` |
 | `check-isolation.ps1` | Chỉ áp dụng khi kiểm tra tài khoản tách biệt bằng `-CheckOnly` không kèm `-CurrentUser`. không được liệt kê hay ghi thư mục nào trong `-Denied`, phải ghi được slot của mình; vi phạm thì thoát 1 và slot không đăng ký runner |
-| `runner-slot.ps1 -Slot 1 -CurrentUser -Serve` | Vòng phục vụ ở trên. Tác vụ `TT CI runner` chạy nó từ bản ghim. |
+| `runner-slot.ps1 -Slot <n> -CurrentUser -Serve` | Vòng phục vụ ở trên. Tác vụ `TT CI runner <n>` chạy nó từ bản ghim. |
 | `runner-slot.ps1 -Slot 1 -CurrentUser` | Chạy thủ công, không nâng quyền, cho job `test-runner` của `pc-ci-local-probe.yml` (push thử hoặc chạy thủ công) trên đúng nhánh và HEAD của repo website private. Nhãn `tt-local-<SHA>-<run_id>-<run_attempt>` riêng cho từng lần chạy. Dùng `gh` đọc hàng đợi và kết quả, `tt-pc-runner` đăng ký JIT. Job có quyền của tài khoản đang đăng nhập, kể cả quyền đọc tệp cá nhân. Không có cách ly tài khoản. Thêm `-CheckOnly` để chỉ thử khởi động, không gọi GitHub. |
 | `runner-slot.ps1 -Slot <n> -CheckOnly` | Thử cục bộ bằng tài khoản CI trong thư mục con mới của slot. Kiểm tra cô lập, quyền chỉ đọc của runtime và chạy `Runner.Listener.exe --version`. Không dừng tiến trình, không dọn slot, không dùng token GitHub hay đăng ký runner. Chỉ dọn thư mục thử vừa tạo sau khi kiểm tra. |
 | `merge-gate.ps1 [-DryRun] [-Once]` | Mỗi 60 giây chạy `merge-gate.mjs` của bản ghim, token trong env của tiến trình con; mutex chặn hai vòng chạy chồng |
@@ -106,7 +106,7 @@ Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`
 | Token | Quyền | Dùng ở |
 | --- | --- | --- |
 | `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, dọn runner thử của lần chạy hiện tại, đọc `private` |
-| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
+| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Actions, Variables: R; tài khoản "Plan: read". Token fine-grained không có quyền Checks, nên kết quả `static-release`, `qa-docs` đọc qua job của Actions (`scripts/ci/main-chain.mjs`) | `merge-gate`, `install-tasks.ps1` |
 
 Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job đỏ, vì `install-browsers.sh` không cài khi có `TT_CI_BROWSERS_READONLY=1`: chạy lại `build-runtime.ps1`.
 
@@ -117,14 +117,14 @@ Job chạy bằng quyền tài khoản Windows của owner: đọc được file
 ## Còn mở
 
 - Bộ `fast` xanh trên PC từ lượt 2026-12-12 (#1271). Job đặt `core.longpaths` cho Git (thư mục job sâu, `type-diff.mjs` checkout base bên dưới) và gọi PowerShell 7 bản Store qua thư mục alias `%LOCALAPPDATA%\Microsoft\WindowsApps` cuối PATH. Còn bỏ qua trên PC: 8 test cần `ffmpeg` (máy chưa cài), 2 test cần POSIX; trên `ubuntu-latest` chúng chạy.
-- Deploy vẫn dùng phút GitHub: khi hết phút (tới 2027-01-01) bản demo và admin không tự deploy.
+- Workflow chạy trên runner GitHub không khởi động từ 2026-12-11 (thanh toán Actions lỗi): deploy staging, admin, `card-report`, `card-sweep`, `nightly-report`, `skill-bump` đều đỏ hoặc bỏ qua, nên bản demo, admin không tự deploy, báo cáo đêm và dọn card không chạy, `skills-state` không tiến. Tới khi owner sửa thanh toán (hoặc tới 2027-01-01 khi hết phút), thread tự đóng card và chạy deploy bằng tay khi cần.
 - PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:
   - `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;
   - cấu hình JIT nằm trên dòng lệnh `Runner.Listener.exe`, tiến trình cùng tài khoản và admin đọc được; nó chỉ đăng ký một runner cho một job;
   - `install-tasks.ps1` khớp check theo tên và app GitHub Actions, chưa theo đường dẫn workflow.
 - `ci-deploy` ghi cả secret mức repo: workflow nào cũng đọc được, kể cả của branch (rủi ro kẻ A của thiết kế; đóng hẳn bằng gói Pro).
-- HK16 (chặn Edit, Write workflow vi phạm luật secret) cần sửa `pre-tool-guard.mjs`, file của PR bước 1; làm sau khi PR đó merge. Tới lúc đó qa:docs bắt lỗi lúc commit, push và trên CI.
+- Luật secret của workflow không có hook (ops#77 chỉ giữ hook bảo vệ): `qa:docs` bắt lỗi lúc push (HK7) và trên CI.
 
 ## Chú thích thuật ngữ
 
