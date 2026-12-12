@@ -75,7 +75,7 @@ node tests/site/site.e2e.cjs
 `pnpm dev` phục vụ cổng 8787, cũng là default trong code (`BASE_URL` của
 [`tests/site/harness.mjs`](site/harness.mjs), nơi test ESM mới lấy cả cỡ màn hình chuẩn); đặt `BASE_URL` khi
 server chạy cổng khác. Test admin Worker chạy không cần Wrangler, D1, R2 (D1 giả trên `node:sqlite`):
-`pnpm qa:worker`; riêng phần xác thực: `pnpm qa:worker:security`.
+`pnpm qa:worker`; riêng phần xác thực: `node --test tests/worker/auth.test.mjs`.
 
 ## Gate regression trước release
 

@@ -18,10 +18,12 @@ git -C $repoDir merge-base --is-ancestor $Commit origin/main
 if ($LASTEXITCODE) { throw "$Commit is not on origin/main." }
 $pr = @((Invoke-GitHub -Token $token -Path "/repos/$website/commits/$Commit/pulls").Body | Where-Object { $_.merge_commit_sha -eq $Commit -and $_.merged_at }) | Select-Object -First 1
 if (-not $pr) { throw "$Commit is not the merge commit of a merged PR." }
-$runs = (Invoke-GitHub -Token $token -Path "/repos/$website/commits/$($pr.head.sha)/check-runs?filter=all&per_page=100").Body.check_runs |
-    Where-Object { $_.app.slug -eq 'github-actions' } | Sort-Object id
+# Read through the Actions API like merge-gate (scripts/ci/main-chain.mjs): the fine-grained token has no Checks permission,
+# and a job's name is the check it reports.
+$runs = (Invoke-GitHub -Token $token -Path "/repos/$website/actions/runs?head_sha=$($pr.head.sha)&per_page=100").Body.workflow_runs
+$jobs = @(foreach ($run in $runs) { (Invoke-GitHub -Token $token -Path "/repos/$website/actions/runs/$($run.id)/jobs?per_page=100").Body.jobs }) | Sort-Object id
 foreach ($check in 'static-release', 'qa-docs') {
-    $latest = $runs | Where-Object { $_.name -eq $check } | Select-Object -Last 1
+    $latest = $jobs | Where-Object { $_.name -eq $check } | Select-Object -Last 1
     if ($latest.conclusion -ne 'success') { throw "PR #$($pr.number): $check is not green on its head." }
 }
 

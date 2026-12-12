@@ -40,9 +40,15 @@ function fakeGitHub(options = {}) {
     if (method === "GET" && p === "/repos/o/r/pulls") {
       return etag === s.etag ? { status: 304, data: null, etag } : { status: 200, data: s.pulls, etag: s.etag };
     }
-    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/commits\/(\w+)\/check-runs$/))) {
-      const tag = `"c${m[1]}-${JSON.stringify(s.checks[m[1]] ?? []).length}"`;
-      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { check_runs: s.checks[m[1]] ?? [] }, etag: tag };
+    // One workflow run per head (its id is the SHA); its jobs are the checks of that head. The Actions API lists only
+    // GitHub Actions jobs, so a check of another app never appears there.
+    if (method === "GET" && p === "/repos/o/r/actions/runs") {
+      const sha = new URL(path, "http://x").searchParams.get("head_sha") ?? "";
+      const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}"`;
+      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? [{ id: sha }] : [] }, etag: tag };
+    }
+    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)\/jobs$/))) {
+      return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions") } };
     }
     if (method === "GET" && /^\/repos\/o\/r\/pulls\/\d+\/files$/.test(p)) {
       const page = Number(new URL(path, "http://x").searchParams.get("page") ?? 1);
@@ -239,7 +245,7 @@ test("a 304 on the PR list reads no PR details, and a PR gated in round 1 still 
 
 test("checks are read every round with the ETag of the last answer, so a re-run turning red is seen", async () => {
   const { gh } = await twoRounds();
-  const reads = gh.named("GET", /\/check-runs(\?|$)/);
+  const reads = gh.named("GET", /\/actions\/runs\?head_sha=/);
   assert.equal(reads.length, 2);
   assert.ok(reads[1].etag, "second read sends If-None-Match");
 });

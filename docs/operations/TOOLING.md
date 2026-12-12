@@ -202,7 +202,7 @@ Patch cũng mặc định `serviceWorkers: "block"`: Service Worker chặn `page
 ## Stack AI và media
 
 Owner chốt 2026-10-18. Công cụ tạo ảnh, video, nhạc và rule dùng nằm ở
-[Tạo và chấm media AI](agent-rule-ad-images.md#công-cụ). AI agent theo thứ tự fallback (CMS không có AI agent, [CMS](../specs/cms.md) mục "Bối cảnh và phương án"): Claude chính chủ, ChatGPT chính chủ, Claude
+[Tạo và chấm media AI](agent-rule-ad-images.md#công-cụ). AI agent của thread theo thứ tự fallback (CMS hiện chưa gọi AI, owner 2026-12-05 cho phép về sau, chờ design ops#50; [CMS](../specs/cms.md) mục "Bối cảnh và phương án"): Claude chính chủ, ChatGPT chính chủ, Claude
 trên kie.ai, ChatGPT trên kie.ai. Không ghi API key vào file trong repo, log, prompt hay
 Library; chỗ lưu key theo [API key](#api-key).
 

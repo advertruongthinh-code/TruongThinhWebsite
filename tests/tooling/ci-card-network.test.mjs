@@ -253,15 +253,17 @@ test("sweep-cards clears needs:owner on closed cards, never nudges a card waitin
   assert.doesNotMatch(stdout, /ops#1[45]|documentation|chờ duyệt/, "numbers only in a public log");
 });
 
-// Commits of a fake main: each with its committer date and first parent; PRs by merge commit; check runs by head.
+// Commits of a fake main: each with its committer date and first parent; PRs by merge commit; green jobs by head (one workflow run per head, its id is the SHA).
 const recent = new Date(Date.now() - 3600e3).toISOString();
 const mainRoutes = (commits, pulls = {}, checks = {}) => (method, url) => {
   let m = /^\/repos\/o\/r\/commits\/([^/?]+)$/.exec(url);
   if (m && commits[m[1]]) return [200, commits[m[1]]];
   m = /^\/repos\/o\/r\/commits\/([^/?]+)\/pulls$/.exec(url);
   if (m) return [200, pulls[m[1]] ?? []];
-  m = /^\/repos\/o\/r\/commits\/([^/?]+)\/check-runs\?check_name=([^&]+)/.exec(url);
-  if (m) return [200, { check_runs: (checks[m[1]] ?? []).includes(m[2]) ? [{ name: m[2], conclusion: "success" }] : [] }];
+  m = /^\/repos\/o\/r\/actions\/runs\?head_sha=([^&]+)/.exec(url);
+  if (m) return [200, { workflow_runs: [{ id: m[1] }] }];
+  m = /^\/repos\/o\/r\/actions\/runs\/([^/?]+)\/jobs/.exec(url);
+  if (m) return [200, { jobs: (checks[m[1]] ?? []).map((name, i) => ({ id: i + 1, name, conclusion: "success" })) }];
   return null;
 };
 const at = (sha, date, parent) => ({ sha, commit: { committer: { date } }, parents: parent ? [{ sha: parent }] : [] });
@@ -304,5 +306,5 @@ test("sweep-cards goes red when the audit cannot read main, naming the permissio
   const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, (method, url) =>
     url === "/repos/o/r/commits/main" ? [403, { message: "Resource not accessible by integration" }] : null);
   assert.equal(status, 1);
-  assert.match(stdout, /Main audit could not run.*checks: read/);
+  assert.match(stdout, /Main audit could not run.*actions: read/);
 });

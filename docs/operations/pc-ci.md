@@ -8,8 +8,8 @@ Biến repo `CI_RUNNER` chọn đường: rỗng là đường cũ, có giá tr�
 
 | Biến | Job PR của `ci.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
-| Rỗng (hiện nay) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner PC (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
+| Rỗng | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
+| Có giá trị (hiện nay, từ 2026-12-12) | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner PC (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
 Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
@@ -69,7 +69,7 @@ Quota 2.000 phút Linux mỗi tháng là của cả tài khoản. Hàm trong `sc
 
 - `actionsMinutes`: cộng `quantity` của mục `product` Actions, đơn vị phút, quy về phút Linux (SKU Windows nhân 2, macOS nhân 10), theo tên repo.
 - `forecast`: đã dùng chia ngày hiện tại nhân số ngày trong tháng, theo từng repo và tổng.
-- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng hook HK7 (`ponytail-review`) đánh giá phần đó là code cho một tháng duy nhất và chặn push. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
+- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng lượt review lúc đó (hook HK7 cũ, đã bỏ ở ops#77) đánh giá phần đó là code cho một tháng duy nhất. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
 - Từ ngày 3, dự báo trên 1.700 là đỏ. `merge-gate` ghi issue "Ngân sách Actions <YYYY-MM>" (label `type:task`), đỏ thì thêm `priority:P1`, `needs:owner`.
 
 `card-report` (mỗi đêm) in thêm ba dòng: dung lượng artifact chưa hết hạn so với 500 MB (đỏ trên 400 MB), run đỏ trên `main` trong 24 giờ (một deploy staging đỏ mà merge sau không chạm site thì staging đứng lại, điều phối chạy `gh run rerun <id>`), và dòng dự báo của issue ngân sách, cảnh báo khi issue cũ hơn 48 giờ.
@@ -106,7 +106,7 @@ Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`
 | Token | Quyền | Dùng ở |
 | --- | --- | --- |
 | `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, dọn runner thử của lần chạy hiện tại, đọc `private` |
-| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
+| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Actions, Variables: R; tài khoản "Plan: read". Token fine-grained không có quyền Checks, nên kết quả `static-release`, `qa-docs` đọc qua job của Actions (`scripts/ci/main-chain.mjs`) | `merge-gate`, `install-tasks.ps1` |
 
 Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job đỏ, vì `install-browsers.sh` không cài khi có `TT_CI_BROWSERS_READONLY=1`: chạy lại `build-runtime.ps1`.
 
@@ -124,7 +124,7 @@ Job chạy bằng quyền tài khoản Windows của owner: đọc được file
   - cấu hình JIT nằm trên dòng lệnh `Runner.Listener.exe`, tiến trình cùng tài khoản và admin đọc được; nó chỉ đăng ký một runner cho một job;
   - `install-tasks.ps1` khớp check theo tên và app GitHub Actions, chưa theo đường dẫn workflow.
 - `ci-deploy` ghi cả secret mức repo: workflow nào cũng đọc được, kể cả của branch (rủi ro kẻ A của thiết kế; đóng hẳn bằng gói Pro).
-- HK16 (chặn Edit, Write workflow vi phạm luật secret) cần sửa `pre-tool-guard.mjs`, file của PR bước 1; làm sau khi PR đó merge. Tới lúc đó qa:docs bắt lỗi lúc commit, push và trên CI.
+- Luật secret của workflow không có hook (ops#77 chỉ giữ hook bảo vệ): `qa:docs` bắt lỗi lúc push (HK7) và trên CI.
 
 ## Chú thích thuật ngữ
 
