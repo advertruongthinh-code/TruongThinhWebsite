@@ -61,6 +61,9 @@ thì dùng bản của repo. Skill ghi dạng lệnh slash để `setup.mjs --ch
 Điểm nghẽn hoặc câu hỏi do EGM sinh ra (finding của `/egm-review`, cổng chọn của `/egm-resolve`) phải kèm các phương án
 và một phương án đề xuất; agent theo phương án đề xuất, chỉ hỏi owner khi đó là việc chỉ owner làm được.
 
+Skill EGM đặt `disable-model-invocation`: agent không gọi được qua tool Skill. Owner gõ lệnh; khi owner không gõ, agent đọc
+`SKILL.md` của skill đó trong `.claude/skills/` và làm theo từng bước.
+
 ## Thread cloud
 
 Owner dán `scripts/tooling/cloud-setup.sh` vào ô **Setup script** của cloud environment; script ghi hook scope user, đặt
