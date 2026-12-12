@@ -63,9 +63,14 @@ s.hooks = s.hooks || {};
 const table = [
   ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
+  ["PreToolUse", "Read|Glob|Bash|Grep", "hooks/graphify-guard.mjs", 10],
+  ["PreToolUse", "Read|Grep|Bash|mcp__(plugin_[^_]+_)?serena__.*", "hooks/serena-remind.mjs", 10],
   ["SessionStart", null, "hooks/session-start.mjs", 30],
+  ["SessionStart", "compact", "hooks/graphify-guard.mjs", 10],
   ["PostToolUse", "Skill|Agent|Task", "hooks/skill-announce.mjs", 5],
+  ["PostToolUse", "mcp__(plugin_[^_]+_)?graphify__.*", "hooks/graphify-guard.mjs", 10],
   ["UserPromptExpansion", null, "hooks/skill-announce.mjs", 5],
+  ["SessionEnd", null, "hooks/serena-remind.mjs", 10],
 ];
 // Rerun: drop the entries an earlier run wrote (this version, an older one with more events, or the old
 // /opt/agent-tools guard copy) under every event; an event left empty goes.

@@ -1,14 +1,14 @@
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6 và HK15 chỉ báo, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6 và HK15 chỉ báo, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Rule về hình thức, quy trình không có hook; ngoại lệ HK17, HK18 (owner 2026-12-13) bắt Graphify, Serena chạy tất định. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
 
 ## Nơi đăng ký
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`), `PostToolUse` và `UserPromptExpansion` (`hooks/skill-announce.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15, HK17, HK18 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/session-start.mjs`; `compact`: `hooks/graphify-guard.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`; `mcp__graphify__*`: `hooks/graphify-guard.mjs`), `UserPromptExpansion` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
 | Git trên PC | HK7 | `pre-push` trong thư mục hook chung của clone, do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`); chạy `scripts/tooling/hooks/pre-push.mjs` của chính nhánh đang push; nhánh chưa có file thì in `pre-push: ... is not in this branch yet` và cho qua |
-| Antigravity | HK1-HK3 | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
+| Antigravity | HK1-HK3, HK17 | `.agents/hooks.json`: HK17 nhóm `truongthinh-graphify-guard` trên `read_file`; HK1-HK3 trên `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi cùng bảng hook vào `~/.claude/settings.json` mức user và gỡ hook cũ của repo ở mọi event; clone thiếu script thì in `cloud-setup: scripts/tooling/<file> missing in this clone` và cho qua. Đổi bảng hook thì owner dán lại script vào environment |
 
 ## HK1: không đọc secret, không in token
@@ -108,6 +108,28 @@ Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
 - Antigravity: theo tài liệu hook (đọc 2026-12-12), `PostToolUse` chỉ trả `{}`, `PreToolUse` với `allow` không có trường hiện cho người dùng, không có sự kiện hay tool riêng khi nạp skill (agent đọc `SKILL.md`); `injectSteps.errorMessage` của `PostInvocation` hiện cho người dùng nhưng đánh dấu lượt là lỗi. Nên chưa có hook báo skill cho Antigravity.
 - Codex tự báo skill đã dùng, không cần hook.
 
+## HK17: Graphify trước khi đọc hoặc tìm thô
+
+Hook chính chủ của Graphify (`graphify hook-guard`, bản `graphify install --project --strict` ghi) ở chế độ strict, chạy qua `scripts/tooling/hooks/graphify-guard.mjs` và `graphify_hook.py` với bản `graphifyy` ghim (owner 2026-12-13). `PreToolUse` `Read|Glob|Bash|Grep`: mỗi phiên, lần `Read` đầu tiên một file graph có (code, Markdown) hoặc lần `Grep` đầu tiên trong project bị chặn một lần; các lần sau chỉ nhận vài dòng gợi ý. Không chặn khi graph cũ (`graphify-out/needs_update`), khi có query trong 30 phút qua (CLI, wrapper hoặc MCP `graphify`: hook `PostToolUse` ghi dấu query), với file graph không có (JSON, YAML, HTML) hay ngoài project; `Bash` và `Glob` chỉ gợi ý. `SessionStart` `compact`: trả lại lượt chặn và nhắc graph sau khi nén ngữ cảnh. Graph là của checkout đang làm, worktree chưa có thì dùng của checkout chính. Upstream thiếu `.mjs` trong danh sách file (Graphify-Labs/graphify#6034), `graphify_hook.py` thêm `.mjs`, `.mts`, `.cts`.
+
+| Đoạn chặn | Chặn gì | Làm đúng |
+| --- | --- | --- |
+| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Query MCP `graphify` (`query_graph`, `get_node`, `shortest_path`) hoặc `scripts/tooling/invoke-graphify.ps1 query "..."`, rồi gọi lại; lời chặn ghi sẵn file nên query |
+
+Antigravity: `hook-guard gemini` trên `read_file` trả `allow` kèm một dòng nhắc graph; chưa thử Antigravity có đưa dòng đó cho model không. Codex: upstream chỉ có `hook-check` không làm gì, repo không có `.codex/`. Thread cloud: không cài Graphify nên hook không in gì.
+
+## HK18: Serena khi tìm, đọc code liên tiếp
+
+Hook chính chủ của Serena (`serena-hooks`, tài liệu "Optional Hooks" của oraios/serena), chạy qua `scripts/tooling/hooks/serena-remind.mjs` và `serena_hook.py` bằng lệnh `uvx` và môi trường của MCP `serena` trong `.mcp.json` (bộ đếm ở `.tooling/serena/`, không ở `~/.serena`). `PreToolUse` `Read|Grep|Bash|mcp__serena__*` (`remind`): 3 lần `Grep`, 3 lần đọc file code hoặc 4 lần xen kẽ liên tiếp mà không gọi tool symbol của Serena thì lần gọi đó bị chặn; gọi lại là qua, tối đa một lần chặn mỗi 2 phút, tool symbol của Serena đặt lại bộ đếm. `SessionEnd` (`cleanup`) xóa bộ đếm của phiên. Không dùng `activate` (bảo gọi `activate_project`, `--project-from-cwd` không có tool đó) và `auto-approve` (bỏ qua hỏi quyền của owner). `serena_hook.py` thêm `.mjs`, `.cjs`, `.mts`, `.cts` vào danh sách file code của Serena.
+
+| Đoạn chặn | Chặn gì | Làm đúng |
+| --- | --- | --- |
+| `Too many consecutive grep calls without using symbolic tools.` | `Grep` (hoặc `grep`, `rg` trong `Bash`) thứ 3 liên tiếp | Dùng `find_symbol`, `get_symbols_overview`, `find_referencing_symbols` của MCP `serena`; cần grep thì gọi lại |
+| `Too many consecutive read calls of files without using symbolic tools.` | Lần đọc file code thứ 3 liên tiếp (`Read`, `cat`, `head` trong `Bash`) | Như trên |
+| `Too many consecutive non-symbolic tool calls (mixed grep and read).` | Lần thứ 4 xen kẽ grep và đọc code | Như trên |
+
+Antigravity, Codex, thread cloud: không đăng ký (Serena chỉ ghi hook cho Claude Code, Codex; repo không có `.codex/`).
+
 ## Khi hook lỗi hoặc vắng
 
 | Hook | Lỗi thì |
@@ -117,6 +139,7 @@ Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
 | HK7 | Thiếu bước: cho qua kèm cảnh báo; CI chạy lại `qa:docs`, ESLint |
 | HK11 | Chặn |
 | HK15 | Không in gì, tool vẫn chạy |
+| HK17, HK18 | Chưa cài, hết 8 giây hoặc lỗi: không in gì, tool vẫn chạy (Antigravity: `allow`) |
 
 ## Giới hạn đã biết
 

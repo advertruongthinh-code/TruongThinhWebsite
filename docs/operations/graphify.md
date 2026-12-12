@@ -3,7 +3,7 @@
 Graphify cài ở scope project, chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, bản phát
 hành cũ ít nhất 7 ngày; `setup.mjs` cài vào `.tooling/venv-graphify-<bản>`), không dùng dịch vụ cloud của Graphify Labs. Đây là runbook setup/repair, không
 phải checklist mỗi task. Normal task chỉ query wrapper; Git hook, watcher và wrapper sở hữu
-structural freshness. Agent lifecycle hook bị disabled.
+structural freshness. Agent hook strict của Graphify: [HK17](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
 
 ## Normal task
 
@@ -68,7 +68,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/watch-graphify.ps1
 ```
 
 Giữ task terminal mở và nhấn `Ctrl+C` để dừng. Watcher và Git hook build lại
-structural AST graph cho code change mà không cần LLM.
+structural AST graph cho code và Markdown đổi mà không cần LLM.
 
 Agent không dừng watcher để query. Sau khi watcher xử lý save, agent dùng
 `-SkipAstRefresh` theo mục Normal task.
@@ -81,18 +81,16 @@ image, video, audio, font, generated output, runtime state và vendor tree. Raw
 reference archive bị loại qua `.gitignore`: Graphify đọc `.gitignore` trừ khi chạy
 `--no-gitignore`.
 
-Upstream watcher và Git hook của Graphify cố ý ignore semantic document change.
-Khi `graphify-out/needs_update` tồn tại hoặc wrapper báo semantic file pending,
-hãy report chúng. Chỉ chạy incremental semantic pipeline của skill `graphify` sau
-khi user explicit request semantic build/update. Không tự động spawn semantic
-worker, merge chunk hoặc ghi semantic cache/manifest state. `graphify update .`
-thường chỉ update code.
+Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook
+và watcher (`scripts/tooling/hooks/graphify_hook.py watch`) build lại mỗi khi Markdown đổi, không ghi
+`graphify-out/needs_update` (owner 2026-12-13). HTML, `.txt` không có extractor cấu trúc nên nằm trong
+`.graphifyignore`; repo không chạy semantic pipeline (cần API key trả phí hoặc token agent mỗi lần đổi).
 
 Graphify (đo ở bản 0.9.74, lúc lập allowlist) detect ba project JSON file như code nhưng không emit AST node
 cho chúng. `scripts/tooling/graphify-supplemental-files.txt` là minimal allowlist đã
 verify. Shared query boundary restore semantic cache fresh của chúng sau
 upstream update. Cache stale chỉ tạo semantic warning; AST query vẫn chạy và
-không ghi cache/manifest. Chờ user authorize semantic extraction. Không mở rộng allowlist nếu chưa
+không ghi cache/manifest. Không mở rộng allowlist nếu chưa
 reproduce được zero-AST case.
 
 ## Khắc phục sự cố
@@ -104,11 +102,10 @@ reproduce được zero-AST case.
   event có debounce.
 - Query đụng refresh lock khi watcher active: đợi watcher xử lý save, rồi gọi
   wrapper với `-SkipAstRefresh` trước command.
-- Document pending: report chúng; chờ user explicit request trước khi chạy
-  Graphify semantic pipeline.
+- `needs_update` còn: watcher cũ (trước HK17) đang chạy; dừng PID ở `graphify-out/.watch.pid` để launcher MCP bật
+  watcher mới.
 - Supplemental restore bị block: report ba path trong
-  `scripts/tooling/graphify-supplemental-files.txt`; chỉ refresh semantic sau
-  user approval, rồi chạy lại wrapper.
+  `scripts/tooling/graphify-supplemental-files.txt`, rồi chạy lại wrapper.
 - Git-hook log: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 
 Nếu command vẫn fail, kiểm tra changelog của bản `graphifyy` đang cài trên PyPI

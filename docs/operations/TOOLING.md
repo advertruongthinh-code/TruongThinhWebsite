@@ -75,7 +75,7 @@ chính (tìm qua `git rev-parse --git-common-dir`). Sau mỗi lần cài Graphif
 bản gốc lưu ở `.tooling/backups/`. uv cài bằng `pip install uv==<bản>`: pip không kiểm hash, chỉ dựa bản ghim; npm cài
 với `--ignore-scripts` (không gói ghim nào cần script cài). `setup.mjs` cũng chạy `pnpm install --frozen-lockfile`, cài Playwright browser
 vào `.tooling/browsers` và cài Git hook: Graphify (`graphify-git-hooks.ps1`) và [pre-push](#git-hook).
-Watcher Graphify là monitoring tùy chọn; xem [graphify](graphify.md). Sau khi chạy
+Watcher Graphify build lại graph khi code hoặc Markdown đổi; xem [graphify](graphify.md). Sau khi chạy
 `setup.mjs` hoặc đổi persona, mở session mới để host nhận skill, MCP. Bản chép `~/.codex/tooling/bin/mcp.ps1` của
 `global-mcp.ps1` cũ là wrapper dùng chung với PrintWork: không xóa khi chưa grep lại `E:PrintWork` (cửa sổ T22).
 
@@ -85,8 +85,9 @@ mới hơn thì cần fallback và ghi trong spec sở hữu. Owner đặt mục
 
 Không cài, có lý do:
 
-- Mọi lifecycle hook upstream (mode của ponytail, i-have-adhd; hook Impeccable; graphify `hook-guard`;
-  agent-skills `sdd-cache`, `simplify-ignore`, `session-start`): rule global cấm.
+- Lifecycle hook upstream (mode của ponytail, i-have-adhd; hook Impeccable; agent-skills `sdd-cache`,
+  `simplify-ignore`, `session-start`): rule global cấm. Ngoại lệ owner 2026-12-13: graphify `hook-guard` và
+  `serena-hooks` chạy qua [HK17, HK18](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
 - Nguồn `juliusbrussee/caveman` (22 skill chỉ chạy khi owner gọi, 3 persona `cavecrew-*`, một lệnh init, CLI,
   MCP): bỏ hẳn 2026-12-12 (owner "cắt tiếp", ops#88), thay quyết định 2026-10-31 giữ phần skill; không file nào trong
   repo dùng. Lần chạy `setup.mjs` kế tiếp xóa các file đã cài của nguồn này.
