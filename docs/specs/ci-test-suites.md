@@ -15,6 +15,7 @@ tests:
   - tests/tooling/type-diff.test.mjs
   - tests/tooling/test-pattern-lint.test.mjs
   - tests/site/harness-input.test.mjs
+  - tests/tooling/audit.test.mjs
 updated: 2026-12-12
 ---
 
@@ -53,7 +54,7 @@ And test fail nếu một mode mới của site.e2e.cjs chưa nằm ở đâu
 
 | Bộ | Spec | Nội dung chính |
 | --- | --- | --- |
-| `fast` | static-release, cms, cms-editor | `qa:static`, unit `*.test.mjs`, test `tests/tooling/`, biến thể ảnh, kiểm nội dung (`qa:content`, [test không phụ thuộc nội dung](content-independent-tests.md#r2-bộ-kiểm-nội-dung)), worker security, `qa:client-assets`, preview self-test, smoke Chromium năm route, editor CMS (`tests/admin/`, [cms-editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)); chạy với mọi PR có code |
+| `fast` | static-release, cms, cms-editor | `qa:static`, kiểm lỗ hổng dependency ([R16](#r16-kiểm-lỗ-hổng-dependency)), unit `*.test.mjs`, test `tests/tooling/`, biến thể ảnh, kiểm nội dung (`qa:content`, [test không phụ thuộc nội dung](content-independent-tests.md#r2-bộ-kiểm-nội-dung)), worker security, `qa:client-assets`, preview self-test, smoke Chromium năm route, editor CMS (`tests/admin/`, [cms-editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)); chạy với mọi PR có code |
 | `shell` | site-shell, phone-header-scroll | header, menu, đổi ngôn ngữ, header màn cảm ứng; mọi loại trang VI và EN ở đủ dải `SWEEP_WIDTHS` không có phần tử lòi ra mép màn (`layout-sweep.e2e.mjs`) |
 | `route` | site-shell, logo-route-crossfade, static-release | chuyển trang: veil, logo đổi màu, mark lật màu, 404, reduced motion, route mềm ngay sau khi tải |
 | `header` | site-shell, phone-header-scroll | hình học header ở các cỡ màn hình, navbar, history, chế độ ngôn ngữ |
@@ -307,6 +308,19 @@ Given dòng đó nằm trong tests/site/harness.mjs
 Then không đỏ
 ```
 
+### R16. Kiểm lỗ hổng dependency
+
+Bộ `fast` chạy `node scripts/ci/audit.mjs`: `pnpm audit --prod` trên dependency mà bản build dùng. Mọi advisory ghi vào log và job summary (mức, package, đường phụ thuộc, link). Chỉ mức `critical` làm bộ đỏ, để một advisory `moderate` mới công bố không làm mọi PR đỏ dù code không đổi. pnpm không trả JSON (mất mạng, registry lỗi) thì bỏ qua lượt đó và báo cảnh báo. Advisory mức `high` thì điều phối giao sửa khi đọc job summary; Dependabot vẫn đề xuất bản vá hằng tuần.
+
+```gherkin
+Given lockfile có css-what 8.0.0 (advisory moderate GHSA-4x64-245j-54h4)
+When bộ fast chạy
+Then job summary liệt kê advisory đó và bộ vẫn xanh
+
+Given một dependency có advisory critical
+Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies"
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -335,6 +349,7 @@ Then không đỏ
 | R7 | Mỗi bộ xanh trên runner CI tại PR đưa nó vào |
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
 | R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` làm trang chậm hơn hai lần trở lên. `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
+| R16 | `tests/tooling/audit.test.mjs`: moderate, high được liệt kê, không chặn; critical chặn; báo cáo sạch không có dòng bảng |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 
 ## Gate còn mở
@@ -358,6 +373,7 @@ Then không đỏ
 - **Test đã thấy đỏ**: test chạy đỏ khi bỏ thay đổi và xanh khi có; chỉ test như vậy mới chứng minh thay đổi.
 - **Chờ cứng**: chờ một số mili giây cố định thay vì chờ trạng thái; xanh trên máy nhanh, đỏ trên máy chậm.
 - **CPU throttle**: làm chậm CPU giả lập (CDP) để chạy test như trên máy yếu.
+- **Advisory**: thông báo công khai về lỗ hổng của một phiên bản package.
 - **Globals**: tên biến có sẵn của môi trường chạy (`document` trên trình duyệt, `process` trên Node) mà ESLint không coi là biến chưa khai.
 - **Lỗi parse**: lỗi cú pháp làm ESLint không đọc được file, nên không luật nào khác chạy trên file đó.
 - **Job summary**: trang tóm tắt của một job GitHub Actions, ghi từ `$GITHUB_STEP_SUMMARY`.
