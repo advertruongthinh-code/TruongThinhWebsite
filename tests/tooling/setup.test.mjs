@@ -898,3 +898,13 @@ test("patch-graphify-query.ps1 keeps its backup in the folder it is given, never
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// A link to a skill of the same source that setup does not install keeps its text and loses the path, so --check has
+// nothing dangling to warn about; links to installed skills and web links stay.
+test("unlinkSkills drops the path of a sibling skill that is not installed", async () => {
+  const { unlinkSkills } = await import("../../scripts/tooling/setup/skills.mjs");
+  const text = "| Next.js | [nextjs-on-cloudflare skill](../nextjs-on-cloudflare/SKILL.md); [docs](https://x.dev) |\nsee ../gateway-workers/SKILL.md, [web-perf](../web-perf/SKILL.md)";
+  assert.equal(unlinkSkills(text, ["nextjs-on-cloudflare", "gateway-workers"]),
+    "| Next.js | nextjs-on-cloudflare skill; [docs](https://x.dev) |\nsee gateway-workers, [web-perf](../web-perf/SKILL.md)");
+  assert.equal(unlinkSkills(text, []), text);
+});
