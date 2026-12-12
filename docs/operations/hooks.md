@@ -1,12 +1,12 @@
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu. Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6 và HK12 chỉ báo, không chặn. Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
 
 ## Nơi đăng ký
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK12 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`), `PostToolUse` và `UserPromptExpansion` (`hooks/skill-announce.mjs`) |
 | Git trên PC | HK7 | `pre-push` trong thư mục hook chung của clone, do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`); chạy `scripts/tooling/hooks/pre-push.mjs` của chính nhánh đang push; nhánh chưa có file thì in `pre-push: ... is not in this branch yet` và cho qua |
 | Antigravity | HK1-HK3 | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi cùng bảng hook vào `~/.claude/settings.json` mức user và gỡ hook cũ của repo ở mọi event; clone thiếu script thì in `cloud-setup: scripts/tooling/<file> missing in this clone` và cho qua. Đổi bảng hook thì owner dán lại script vào environment |
@@ -92,6 +92,22 @@ Nhắc `<system-reminder>` trong bản ghi của owner bị bỏ trước khi so
 
 Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương tác ghi tin owner.
 
+## HK12: báo skill vừa nạp
+
+Hook `PostToolUse` matcher `Skill|Agent|Task` và `UserPromptExpansion` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn, không gọi mạng, chỉ dùng module có sẵn của Node; payload lạ hoặc lỗi thì không in gì. Dòng báo là `systemMessage`: Claude Code hiện cho owner, không gửi cho model, nên model không phải tự viết dòng `Skill:`.
+
+| Đoạn | Khi nào | Làm đúng |
+| --- | --- | --- |
+| `Skill vừa nạp:` | Phiên gọi tool `Skill` (thêm `(subagent <loại>)` khi gọi trong subagent); owner gõ `/skill` (`UserPromptExpansion`, `expansion_type` `slash_command`); subagent xong (`Agent`): skill nó gọi, đọc từ `<transcript>/subagents/agent-<id>.jsonl`, cộng skill nạp sẵn qua `skills:` trong frontmatter của `.claude/agents/*.md` hoặc `~/.claude/agents/*.md` | Không cần làm gì |
+
+Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
+
+- Dòng báo của skill gọi trong subagent chỉ nằm trong transcript của subagent; phiên chính thấy skill đó khi subagent xong (dòng `Agent`). Subagent chạy nền: lúc `Agent` trả về, subagent chưa nạp gì, nên chỉ báo skill nạp sẵn. `SubagentStart` nhận `systemMessage` nhưng dòng cũng chỉ nằm trong transcript của subagent, nên không đăng ký.
+- Agent của plugin nạp sẵn skill không được đọc; chỉ agent của project và của user.
+- App desktop: phiên trong worktree nạp `.claude/` (skill, hook) của bản checkout chính `E:\TruongThinh-Website`, không phải của worktree (skill nạp từ `E:\TruongThinh-Website\.claude\skills`; hook mới chỉ có trong worktree không chạy). Hook chạy trong app khi bản checkout chính có commit thêm hook.
+- Antigravity: theo tài liệu hook (đọc 2026-12-12), `PostToolUse` chỉ trả `{}`, `PreToolUse` với `allow` không có trường hiện cho người dùng, không có sự kiện hay tool riêng khi nạp skill (agent đọc `SKILL.md`); `injectSteps.errorMessage` của `PostInvocation` hiện cho người dùng nhưng đánh dấu lượt là lỗi. Nên chưa có hook báo skill cho Antigravity.
+- Codex tự báo skill đã dùng, không cần hook.
+
 ## Khi hook lỗi hoặc vắng
 
 | Hook | Lỗi thì |
@@ -100,6 +116,7 @@ Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương t
 | HK6 | Bỏ qua |
 | HK7 | Thiếu bước: cho qua kèm cảnh báo; CI chạy lại `qa:docs`, ESLint |
 | HK11 | Chặn |
+| HK12 | Không in gì, tool vẫn chạy |
 
 ## Giới hạn đã biết
 
@@ -125,6 +142,9 @@ Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lớ
 
 - **Hook**: script tự chạy trước lệnh của agent hoặc đầu phiên để chặn hoặc báo.
 - **PreToolUse, SessionStart**: hook chạy trước một tool, đầu phiên.
+- **PostToolUse, UserPromptExpansion**: hook chạy sau một tool, khi lệnh `/...` owner gõ được mở thành prompt.
+- **systemMessage**: trường JSON hook trả về, Claude Code hiện cho người dùng, không gửi cho model.
+- **Subagent**: agent con do phiên chính gọi qua tool `Agent`, có transcript riêng.
 - **Git hook, pre-push**: lệnh Git tự chạy; pre-push chạy trước khi push.
 - **HKn**: mã hook.
 - **Heredoc**: cú pháp shell ghi nhiều dòng vào một lệnh (`<<`).

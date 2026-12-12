@@ -1,0 +1,87 @@
+// HK12 (docs/operations/hooks.md): the skill-load line. Payloads are trimmed copies of what Claude Code 2.1.345 sent
+// to the hook on 2026-12-12 (main session Skill call, subagent Skill call, Agent result, typed /skill).
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { announcement, frontmatterSkills, MESSAGES } from "../../scripts/tooling/hooks/skill-announce.mjs";
+
+const SCRIPT = "scripts/tooling/hooks/skill-announce.mjs";
+const run = (input) => spawnSync(process.execPath, [SCRIPT], { input, encoding: "utf8", timeout: 5000 });
+const temp = (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-skill-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+};
+
+const skillCall = {
+  session_id: "225ff519", transcript_path: "C:\\x\\225ff519.jsonl", cwd: "E:\\repo", permission_mode: "bypassPermissions",
+  hook_event_name: "PostToolUse", tool_name: "Skill", tool_input: { skill: "ponytail-help" },
+  tool_response: { success: true, commandName: "ponytail-help" }, tool_use_id: "toolu_01", duration_ms: 144,
+};
+
+test("a Skill call prints one systemMessage with the skill name and exits 0", () => {
+  const result = run(JSON.stringify(skillCall));
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { systemMessage: `${MESSAGES.loaded} ponytail-help` });
+});
+
+test("a Skill call inside a subagent names the subagent", () => {
+  const line = announcement({ ...skillCall, agent_id: "aec89a92a4bd915be", agent_type: "general-purpose" }, { dirs: [] });
+  assert.equal(line, "Skill vừa nạp: ponytail-help (subagent general-purpose)");
+});
+
+test("a typed /skill (UserPromptExpansion) is announced; an MCP prompt is not", () => {
+  const typed = { hook_event_name: "UserPromptExpansion", expansion_type: "slash_command", command_name: "ponytail-help", command_args: "" };
+  assert.equal(announcement(typed, { dirs: [] }), "Skill vừa nạp: ponytail-help");
+  assert.equal(announcement({ ...typed, expansion_type: "mcp_prompt" }, { dirs: [] }), null);
+});
+
+test("an Agent result announces the skills the subagent called and the ones its frontmatter preloads", (t) => {
+  const dir = temp(t);
+  const transcript = join(dir, "0abb994f.jsonl");
+  mkdirSync(join(dir, "0abb994f", "subagents"), { recursive: true });
+  const toolUse = (skill) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: "t", name: "Skill", input: { skill } }] } });
+  writeFileSync(join(dir, "0abb994f", "subagents", "agent-a82d4e37c4733770a.jsonl"),
+    [toolUse("ponytail-help"), '{"torn', JSON.stringify({ type: "user", message: { content: "Skill" } }), toolUse("ponytail-help")].join("\n"));
+  const agents = join(dir, "agents");
+  mkdirSync(agents);
+  writeFileSync(join(agents, "reviewer.md"), "---\nname: code-reviewer\ndescription: x\nskills:\n  - code-review-and-quality\n  - 'ponytail-help'\n---\n# body\n");
+  const payload = {
+    hook_event_name: "PostToolUse", tool_name: "Agent", transcript_path: transcript, tool_input: { subagent_type: "code-reviewer" },
+    tool_response: { status: "completed", agentId: "a82d4e37c4733770a", agentType: "code-reviewer", toolsUsed: ["Skill"] },
+  };
+  assert.equal(announcement(payload, { dirs: [agents] }), "Skill vừa nạp: code-review-and-quality, ponytail-help (subagent code-reviewer)");
+  const plain = { ...payload, tool_input: { subagent_type: "general-purpose" }, tool_response: { ...payload.tool_response, agentType: "general-purpose" } };
+  assert.equal(announcement(plain, { dirs: [agents] }), "Skill vừa nạp: ponytail-help (subagent general-purpose)");
+  // No skill called, none preloaded: silent. A path-like agent id is not followed.
+  assert.equal(announcement({ ...plain, tool_response: { agentId: "zzz" } }, { dirs: [agents] }), null);
+  assert.equal(announcement({ ...plain, tool_response: { agentId: "../../x" } }, { dirs: [agents] }), null);
+});
+
+test("frontmatter skills: inline list, comma list, block list, none", () => {
+  assert.deepEqual(frontmatterSkills("---\nname: a\nskills: [x, \"y\"]\n---\n"), ["x", "y"]);
+  assert.deepEqual(frontmatterSkills("---\nskills: x, y\n---\n"), ["x", "y"]);
+  assert.deepEqual(frontmatterSkills("---\r\nskills:\r\n  - x\r\n  - y\r\ntools: Read\r\n---\r\n"), ["x", "y"]);
+  assert.deepEqual(frontmatterSkills("---\nname: a\n---\nskills: [x]\n"), []);
+  assert.deepEqual(frontmatterSkills("no frontmatter"), []);
+});
+
+test("never blocks: bad input, other events and other tools print nothing and exit 0", () => {
+  for (const input of ["", "not json", "null", "[]", JSON.stringify({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "ls" } }),
+    JSON.stringify({ hook_event_name: "PostToolUse", tool_name: "Skill", tool_input: {} }), JSON.stringify({ hook_event_name: "Stop" })]) {
+    const result = run(input);
+    assert.equal(result.status, 0, input);
+    assert.equal(result.stdout, "", input);
+  }
+});
+
+test("Claude Code wires the hook on PostToolUse Skill|Agent|Task and UserPromptExpansion, with a short timeout", () => {
+  const { hooks } = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
+  const wired = Object.entries(hooks).flatMap(([event, entries]) => entries
+    .filter((e) => e.hooks.some((h) => h.command.includes("hooks/skill-announce.mjs")))
+    .map((e) => [event, e.matcher ?? null, Math.max(...e.hooks.map((h) => h.timeout))]));
+  assert.deepEqual(wired, [["PostToolUse", "Skill|Agent|Task", 5], ["UserPromptExpansion", null, 5]]);
+});
