@@ -65,7 +65,7 @@ export const untilSettled = async (page, selector = null, timeout = 10_000) => {
 };
 
 // The logical scroll position: Locomotive's when the site runs it, the window's otherwise.
-const logicalScroll = (page) => page.evaluate(() => window.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY);
+const logicalScroll = (page) => page.evaluate(() => Reflect.get(window, "TruongThinhMotion")?.getLogicalScroll?.() ?? window.scrollY);
 
 // Scrolls with real wheel input until the page has moved `dy` pixels (negative scrolls up), then waits until the smooth
 // scroll stops. A fixed number of wheel turns lands somewhere else per platform: Locomotive multiplies the wheel delta by
