@@ -1,7 +1,7 @@
 name: Card close
 
 # A merged PR closes the ops card in its `Card:` line, or comments when the card still has unticked steps
-# (issue-tracking.md rule 5, ops#28). A merge by hand pushes to main; a merge by Automerge's GITHUB_TOKEN raises no
+# (issue-tracking.md rule 4, ops#28). A merge by hand pushes to main; a merge by Automerge's GITHUB_TOKEN raises no
 # event, so Automerge dispatches this workflow with the PR number. No pull_request_target (static-release.md): the job
 # only ever runs main's code.
 on:

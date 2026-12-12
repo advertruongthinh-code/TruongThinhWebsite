@@ -1,4 +1,4 @@
-// Screenshot QA (evidence-qa-handoff step 5): one command shoots routes at every SWEEP_WIDTHS width and reports sideways overflow.
+// Screenshot QA (ci-evidence-shots spec): one command shoots routes at every SWEEP_WIDTHS width and reports sideways overflow.
 // node scripts/tooling/qa-shots.mjs <route...> [--widths 384,1440] [--out dir] [--full] [--label before]
 // Needs a running site (pnpm dev, or BASE_URL). Files: <out>/<label>-<route slug>-<width>.png, default out .tmp/qa-shots.
 import { mkdirSync } from "node:fs";

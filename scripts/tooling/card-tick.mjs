@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Ticks (or unticks with --undo) exactly one checklist box of an ops card, so the owner follows progress as it happens
-// (AGENTS.md "Theo dõi việc"; modelled on PrintWork issue-check.ps1). The box "Owner nghiệm thu" is ticked only with the
-// owner's own words: --quote "<his sentence>" posts a comment with the quote and the date.
+// (one checklist, `## Tiến độ`, owner 2026-12-10, ops#81). --quote "<owner sentence>" also posts it as a dated comment.
 //   node scripts/tooling/card-tick.mjs <issue number> "<text of the box>" [--undo] [--quote "<owner sentence>"]
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,9 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { OPS_REPO, PROGRESS_STEPS } from '../docs/agents-rules.mjs';
-
-const ACCEPTANCE = PROGRESS_STEPS.at(-1);
+import { OPS_REPO } from '../docs/agents-rules.mjs';
 
 // The body with the one matching box changed. Throws unless exactly one box matches.
 export function tickBody(body, item, undo = false) {
@@ -24,13 +21,10 @@ export function tickBody(body, item, undo = false) {
   return { body: lines.join('\n'), line: lines[hits[0]].trim() };
 }
 
-// tickBody plus the acceptance rule: the result carries the comment to post, or null.
+// tickBody plus the optional owner quote: the result carries the comment to post, or null.
 export function tickPlan(body, item, { undo = false, quote = '', date = new Date().toISOString().slice(0, 10) } = {}) {
   const result = tickBody(body, item, undo);
-  // Judged on the box that matched, not on the words the caller typed: "nghiệm thu" ticks the same box.
-  const acceptance = result.line.includes(ACCEPTANCE);
-  if (acceptance && !undo && !quote.trim()) throw new Error(`card-tick: the box "${ACCEPTANCE}" needs --quote "<the owner's sentence>"`);
-  return { ...result, comment: acceptance && !undo ? `${ACCEPTANCE}: owner đồng ý ngày ${date}.\n\n${quote.trim().split(/\r?\n/).map((l) => `> ${l}`).join('\n')}` : null };
+  return { ...result, comment: quote.trim() && !undo ? `${result.line}: owner ngày ${date}.\n\n${quote.trim().split(/\r?\n/).map((l) => `> ${l}`).join('\n')}` : null };
 }
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });

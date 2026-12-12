@@ -1,6 +1,6 @@
 name: Card report
 
-# issue-tracking.md rule 9: each night list PRs merged in the last 24 hours without a card link, and plan cards missing their plan; red means the coordinator fixes them.
+# issue-tracking.md rule 5: each night list PRs merged in the last 24 hours without a card link; red means the coordinator fixes them.
 on:
   schedule:
     - cron: "0 19 * * *"
@@ -25,4 +25,3 @@ jobs:
       - run: node scripts/ci/card-report.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          OPS_TOKEN: ${{ secrets.OPS_TOKEN_READ }}

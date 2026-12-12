@@ -84,7 +84,7 @@ Không đặt `CI_RUNNER` cho cả repo khi mới có workflow thử. Không t�
 
 | Script | Hành vi |
 | --- | --- |
-| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh, mô tả có dòng `Review: pass`. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký tác vụ merge gate và cập nhật runtime hằng tuần. Không đăng ký slot nền. |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký tác vụ merge gate và cập nhật runtime hằng tuần. Không đăng ký slot nền. |
 | `build-runtime.ps1` | Tải `actions/runner` bản Windows (kiểm SHA-256 trong release notes) và Chromium, WebKit đúng phiên bản Playwright trong lockfile của `origin/main` vào `runtime\`, đổi chỗ bản cũ, ghi `runtime.json` |
 | `check-isolation.ps1` | Chỉ áp dụng khi kiểm tra tài khoản tách biệt bằng `-CheckOnly` không kèm `-CurrentUser`. không được liệt kê hay ghi thư mục nào trong `-Denied`, phải ghi được slot của mình; vi phạm thì thoát 1 và slot không đăng ký runner |
 | `runner-slot.ps1 -Slot 1 -CurrentUser` | Chạy thủ công, không nâng quyền, cho job `test-runner` của `pc-ci-local-probe.yml` (push thử hoặc chạy thủ công) trên đúng nhánh và HEAD của repo website private. Nhãn `tt-local-<SHA>-<run_id>-<run_attempt>` riêng cho từng lần chạy. Dùng `gh` đọc hàng đợi và kết quả, `tt-pc-runner` đăng ký JIT. Job có quyền của tài khoản đang đăng nhập, kể cả quyền đọc tệp cá nhân. Không có cách ly tài khoản. Thêm `-CheckOnly` để chỉ thử khởi động, không gọi GitHub. |
@@ -99,7 +99,7 @@ Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`
 | `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, dọn runner thử của lần chạy hiện tại, đọc `private` |
 | `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
 
-Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job đỏ, vì `install-browsers.sh` không cài khi có `TT_CI_BROWSERS_READONLY=1`: chạy lại `build-runtime.ps1`. Bản đồ script đầy đủ nằm ở bảng trên, không chép sang [scripts map](agent-rule-scripts.md) vì file đó đã chạm giới hạn byte.
+Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job đỏ, vì `install-browsers.sh` không cài khi có `TT_CI_BROWSERS_READONLY=1`: chạy lại `build-runtime.ps1`.
 
 ## Cô lập
 

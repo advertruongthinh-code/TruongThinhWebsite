@@ -1,9 +1,10 @@
-// Owner gate (static-release R10): a PR that touches an OWNER_REVIEW path gets the hold label, so Automerge waits for the
-// owner. A PR with no label starting with type: gets type:task in the same request (owner 2026-12-06: every PR carries a
-// label). Runs from .github/workflows/owner-gate.yml (pull_request_target, code of main) with PR_NUMBER. Dependabot PRs are
-// read like any PR, so a push after the owner removes hold re-holds them. The files API lists at most 3000 files: a PR whose
-// listed files fall short of changed_files gets hold too. Always ends with a success status `owner-gate` on the head
-// commit; any API error throws first, so a failed run leaves no status. The log carries the PR number and counts only.
+// Owner gate (static-release R10): a PR that touches an OWNER_REVIEW path (CMS, workflows, secret guards) gets the hold
+// label, so Automerge waits until the agent removes it once the work is done (owner 2026-12-10, ops#77). A PR with no
+// label starting with type: gets type:task in the same request (owner 2026-12-06: every PR carries a label). Runs from
+// .github/workflows/owner-gate.yml (pull_request_target, code of main) with PR_NUMBER. Dependabot PRs are read like any
+// PR, so a push after hold is removed re-holds them. The files API lists at most 3000 files: a PR whose listed files fall
+// short of changed_files gets hold too. Always ends with a success status `owner-gate` on the head commit; any API error
+// throws first, so a failed run leaves no status. The log carries the PR number and counts only.
 // gate() is the rule itself; merge-gate (docs/operations/pc-ci.md) calls it once CI runs on the PC.
 import { pathToFileURL } from "node:url";
 import { OWNER_REVIEW } from "../docs/agents-rules.mjs";

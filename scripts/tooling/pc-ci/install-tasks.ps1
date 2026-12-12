@@ -11,8 +11,8 @@ $repoDir = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
 $root = Get-TtCiRoot
 $token = Read-PcToken -Name tt-pc-gate
 
-# 1. The commit is reviewed work on main: an ancestor of origin/main, the merge commit of a merged PR whose head had
-#    static-release and qa-docs green and whose description carries "Review: pass <SHA> <link>".
+# 1. The commit is merged work on main: an ancestor of origin/main, the merge commit of a merged PR whose head had
+#    static-release and qa-docs green (no review line since ops#81).
 git -C $repoDir fetch origin main | Out-Null
 git -C $repoDir merge-base --is-ancestor $Commit origin/main
 if ($LASTEXITCODE) { throw "$Commit is not on origin/main." }
@@ -24,9 +24,6 @@ foreach ($check in 'static-release', 'qa-docs') {
     $latest = $runs | Where-Object { $_.name -eq $check } | Select-Object -Last 1
     if ($latest.conclusion -ne 'success') { throw "PR #$($pr.number): $check is not green on its head." }
 }
-# The review must name the head that was merged (the body is the author's text; the link is for a person to check).
-$reviewed = [regex]::Matches($pr.body, '(?m)^Review: pass ([0-9a-f]{7,40}) https://\S+') | ForEach-Object { $_.Groups[1].Value }
-if (-not ($reviewed | Where-Object { $pr.head.sha.StartsWith($_) })) { throw "PR #$($pr.number) has no 'Review: pass <head SHA> <link>' line for its merged head." }
 
 # 2. merge-gate's closure at that commit: node: modules and repo files only.
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) "tt-ci-$Commit"
