@@ -22,7 +22,7 @@ updated: 2026-11-13
 
 Batch skeleton nối tiếp [masonry](advertising-masonry.md) từ đáy card thật tới footer, mặt là Flow WebGL với 12
 preset, làm nền cho CTA cuối trang. Spec sở hữu hình học batch, preset, assignment, vòng đời và WebGL context. Card
-PC chờ ảnh bằng khung Flow trong 4 màu của ảnh, điện thoại bằng lớp màu ([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Vị trí chữ CTA ở
+PC, iPhone và iPad chờ ảnh bằng khung Flow trong 4 màu của ảnh, điện thoại khác bằng lớp màu ([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Vị trí chữ CTA ở
 [CTA giữa viewport](advertising-cta-center-parallax.md), kính ở [Kính](glass-surface.md).
 
 ## Hành vi
@@ -95,9 +95,9 @@ Media không có bốn màu (video không poster, ảnh mới chưa build) dùng
 Contract dữ liệu: `MEDIA_COLORS[tên file WebP không đuôi] = [màu chủ đạo card, 4 màu Flow, độ chói vùng pill 0-100]` (phần tử thứ sáu cho tông pill của card, [media-card R2](media-card.md#r2-canvas-và-hàng-pill-trong-media)), chỉ build ghi; runtime đọc 4 màu Flow qua `flowColors`.
 Màu chủ đạo là tâm bin đông nhất của histogram RGB 16x16x16 trên điểm ảnh **cỡ gốc** của WebP (không phải bản 64px; `sharp` `stats()` bỏ qua `resize`); bốn màu Flow lấy từ bản thu 64px (`resize(64)`).
 Hai bước nằm trong `image-palette.mjs`, không phụ thuộc `sharp` hay API Node: `dominant(pixels, channels)` khớp `stats().dominant` từng bin và từng ca hòa
-(test so với `sharp`), `palette(pixels)` cho bốn màu, `mediaColors({ full, thumb, channels })` gộp thành năm màu hex. Build gọi `mediaColors` với điểm ảnh từ `sharp`;
-CMS gọi cùng hàm trên WebP đã lưu (không dùng PNG hay JXL), điểm ảnh từ `canvas` (`channels: 4`). Số của CMS chỉ khớp build đến mức bản 64px do `canvas` thu giống `sharp` (Lanczos3);
-màu chủ đạo phải lấy từ điểm ảnh cỡ gốc mới khớp. Thêm ảnh: chép
+(test so với `sharp`), `palette(pixels)` cho bốn màu, `mediaColors({ full, thumb, channels })` gộp thành màu chủ đạo, bốn màu Flow (hex) và độ chói vùng pill. Build gọi `mediaColors` với điểm ảnh từ `sharp`;
+Job biến thể CMS (`scripts/cms/build-variants.mjs`) gọi cùng hàm với điểm ảnh `sharp` của ảnh đã cắt (`channels: 3`); `channels: 4` dành cho điểm ảnh từ `canvas`.
+Màu chủ đạo phải lấy từ điểm ảnh cỡ gốc mới khớp. Thêm ảnh: chép
 WebP vào thư mục Advertising rồi chạy build. Thay ảnh cùng tên: xóa variant cũ của ảnh đó (`-240` tới `-2048`, `.avif`,
 `.jxl`) rồi chạy build; build tính lại màu mỗi khi dựng lại variant của ảnh.
 
@@ -134,7 +134,7 @@ Mỗi vùng vẽ mọi khung của nó bằng một canvas WebGL chung (một co
 khung chờ ảnh của card PC trong `[data-project-grid]` và `[data-detail-related-grid]`, khung chờ ảnh của primary PC trong `.detail-view__hero-frame`
 (`sharedFlowContainer`, `sharedSkeletonFlows` theo vùng, tối đa 4 context). Batch giữ vùng riêng vì trong detail batch nằm ngoài lưới related; vùng card giữ canvas là con cuối dù masonry gắn card sau nó
 (runtime gắn lại canvas mỗi lần mount khung). 7-8 context riêng làm GPU phone quá tải, một context ở nửa độ phân giải đạt gate.
-Trên PC, lớp của lưới chính được tạo ngay lúc mount (kèm một lần vẽ khởi động để GPU biên dịch shader), không đợi card đầu tiên chờ ảnh: tạo lúc đó làm rớt khung trong 3 giây đầu (PC owner 2026-11-12, 1% low 42 so với 83 của main). Nơi có `KHR_parallel_shader_compile`, lớp chỉ đọc `LINK_STATUS` khi driver báo link xong, ở một frame sau; tới lúc đó canvas trong suốt và khung giữ ảnh tĩnh (đọc ngay sau `linkProgram` chặn luồng chính 27ms trên PC owner, lượt đo 2 của 3b.2). Khung trên canvas chung không có trần số khung: mọi khung đang thấy đều vẽ (bỏ `SKELETON_SHARED_BUDGET` 24, owner 2026-11-12); không có WebGL thì
+Trên PC, lớp của lưới chính được tạo ngay lúc mount (kèm một lần vẽ khởi động để GPU biên dịch shader), không đợi card đầu tiên chờ ảnh: tạo lúc đó làm rớt khung trong 3 giây đầu (PC owner 2026-11-12, 1% low 42 so với 83 của main). Nơi có `KHR_parallel_shader_compile`, lớp chỉ đọc `LINK_STATUS` khi driver báo link xong, ở một frame sau; tới lúc đó canvas trong suốt và khung giữ ảnh tĩnh. Khung trên canvas chung không có trần số khung: mọi khung đang thấy đều vẽ (bỏ `SKELETON_SHARED_BUDGET` 24, owner 2026-11-12); không có WebGL thì
 khung card giữ frame tĩnh, không mở context riêng cho từng card. Canvas cao gấp đôi viewport, cuộn cùng
 nội dung và chỉ dời khi viewport ra khỏi nó; độ phân giải bằng nửa CSS px trên mọi máy. Mỗi frame canvas xóa trong
 suốt rồi vẽ từng khung đang chạy bằng viewport và scissor tại vị trí của khung, với preset, pha và chiều riêng; khung
@@ -213,12 +213,12 @@ Then mọi khung hiện ngay ở opacity cuối, không khung nào có is-loopin
 
 Desktop 1569×912: khi mọi khung giao viewport và mọi renderer đang chạy, đo 5s sau warm-up, mỗi renderer đạt ít nhất
 30fps, vòng lặp không có long task trên 50ms. Điện thoại: gate [phone Android trên 60fps](scroll-feel.md#r7-trên-60fps-trên-phone-android)
-(trên 60fps), mọi khung trong viewport đều chạy. Batch đạt gate nhờ một canvas chung nửa độ phân giải (R5); điện thoại không có khung chờ ảnh (lớp màu,
+(trên 60fps), mọi khung trong viewport đều chạy. Batch đạt gate nhờ một canvas chung nửa độ phân giải (R5); điện thoại khác iPhone, iPad không có khung chờ ảnh (lớp màu,
 [tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Không hạ preset, noise hay số khung chạy để đạt gate.
 Mọi renderer trong một thread dùng chung một noise texture. Ảnh tĩnh render CPU tối đa `8ms` mỗi task; khung còn lại nhận
 assignment ở task sau và chưa vào entry trước đó. Đồng bộ chạy trong rAF (chung task với frame cuộn và layout
 masonry) không render ảnh tĩnh nào mà chuyển hết sang task sau. Task sau chạy trong idle sau frame, ngân sách là phần
-rảnh còn lại (tối đa `8ms`, luôn ít nhất một khung mỗi lượt). Khung card trên PC chỉ nhận ảnh tĩnh trong lượt idle đó, tới lúc ấy card giữ màu chủ đạo của ảnh: vẽ chúng trong task hoãn của batch CTA làm task đó dài gấp đôi (19ms so với 10ms) và rớt khung lúc lộ ảnh hàng loạt trên PC owner (3b.2 lượt 4).
+rảnh còn lại (tối đa `8ms`, luôn ít nhất một khung mỗi lượt). Khung card trên PC chỉ nhận ảnh tĩnh trong lượt idle đó, tới lúc ấy card giữ màu chủ đạo của ảnh: vẽ chúng trong task hoãn của batch CTA làm task đó dài gấp đôi (19ms so với 10ms) và rớt khung lúc lộ ảnh hàng loạt trên PC owner.
 
 ```gherkin
 Given Chrome có GPU, cửa sổ 1569×912, batch đầy viewport

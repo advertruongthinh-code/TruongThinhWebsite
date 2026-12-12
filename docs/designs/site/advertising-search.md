@@ -102,10 +102,10 @@ Then phản hồi có 3 input, mỗi input đủ mọi card dạng [id, sText, s
 Worker không ghi câu tìm, ảnh hay IP vào log, KV, D1 hay R2 (trừ R10); không `console.*` dữ liệu request; gọi `env.AI.run`
 không kèm `gateway`, không dùng batch API bất đồng bộ; `wrangler.static.toml` ghi `[observability] enabled = false`. Ảnh
 chỉ nằm trong bộ nhớ lúc xử lý. Vector của câu chữ được giữ trong bộ nhớ isolate 5 phút (tối đa 500 câu), khóa là SHA-256
-của câu, không giữ chữ, để câu lặp lại ra cùng kết quả (owner chọn 2026-11-18); ảnh không giữ. Ba binding rate limit, khóa là IP, đếm theo cửa sổ 60 giây, không chứa nội dung: chữ 30,
-có ảnh 10, link chia sẻ 5 lần mỗi phút. IP chung của mạng di động có thể gây 429 giả; khi đó R6 vẫn cho kết quả từ khóa.
-Trình duyệt giải mã ảnh bằng `createImageBitmap(blob, { imageOrientation: "from-image" })`, không xoay tay, vẽ lên canvas
-nền trắng rồi xuất JPEG chất lượng 0,85, nên EXIF và GPS không rời máy khách.
+của câu, không giữ chữ, để câu lặp lại ra cùng kết quả (owner chọn 2026-11-18); ảnh không giữ. Hai binding rate limit (`SEARCH_TEXT_LIMIT`, `SEARCH_IMAGE_LIMIT`), khóa là IP, đếm theo cửa sổ 60 giây, không chứa nội dung: chữ 30,
+có ảnh 10 lần mỗi phút; link chia sẻ 5 lần mỗi phút khi làm phần ảnh của R10. IP chung của mạng di động có thể gây 429 giả; khi đó R6 vẫn cho kết quả từ khóa.
+Trình duyệt giải mã ảnh bằng `createImageBitmap(file, { imageOrientation: "from-image" })`, không xoay tay, vẽ lên canvas
+nền trắng rồi xuất JPEG chất lượng 0,85 (hạ 0,75 rồi 0,65 nếu quá 300 KB), nên EXIF và GPS không rời máy khách.
 
 ```gherkin
 Given khách tìm "biển văn phòng" kèm một ảnh có GPS
@@ -154,8 +154,7 @@ Máy chủ lỗi (lỗi, 429, chỉ mục `unavailable`, mất mạng, owner 202
 vì không có kết quả lúc này là do máy chủ, không phải chữ khách gõ. Không hiện lỗi kỹ thuật. Sửa chữ, thêm hoặc bỏ ảnh khi
 đang tìm thì huỷ request cũ (`AbortController`), lần mới nhất thắng; bỏ bớt ảnh sau khi có kết quả thì tự tìm lại sau 0,4
 giây. Bấm tìm khi chưa có chữ và ảnh thì chỉ đưa con trỏ vào ô chữ.
-Tìm lại đúng câu chữ vừa có kết quả (không ảnh) thì dùng lại điểm lần trước, không gọi Worker, để bấm tìm nhiều lần không tiêu giới hạn 30 lần/phút
-(2026-11-28: bấm lặp từng ra "Lỗi tìm kiếm"); lần lỗi không giữ lại nên "Thử lại" luôn hỏi lại máy chủ.
+Tìm lại đúng câu chữ vừa có kết quả (không ảnh) thì dùng lại điểm lần trước, không gọi Worker, để bấm tìm nhiều lần không tiêu giới hạn 30 lần/phút; lần lỗi không giữ lại nên "Thử lại" luôn hỏi lại máy chủ.
 
 ```gherkin
 Given Worker trả sau 2 giây
@@ -251,7 +250,7 @@ Then báo cáo nêu tỉ lệ top 5 theo từng loại câu và mọi loại t�
 | Endpoint | `POST /api/search/share`, `GET /api/search/share/<mã>/<n>` | R10 |
 | DOM hook | `[data-search-dock]` | Khe dưới tiêu đề CTA, thread masonry thêm |
 | Hàm lưới | `setResults`, `setPending`, `clearResults`, `offerResults`; sự kiện `masonry:search-left` | [Masonry R6](masonry-live-layout.md#r6-chế-độ-tìm-kiếm) |
-| Cấu hình | `wrangler.static.toml`: `main`, `run_worker_first = ["/api/*"]`, `AI`, `ASSETS`, 3 rate limit, R2 `SEARCH_SHARE`, observability tắt | R3, R10 |
+| Cấu hình | `wrangler.static.toml`: `main`, `run_worker_first = ["/api/*"]`, `AI`, `ASSETS`, 2 rate limit (chữ, ảnh), observability tắt; R2 `SEARCH_SHARE` và rate limit chia sẻ khi làm R10 (ảnh) | R3, R10 |
 
 ## UI
 
@@ -261,11 +260,11 @@ Thanh và CTA theo mock owner duyệt 2026-11-22 (link ở R7), audit theo [Than
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | chưa có test (`tests/search/index.test.mjs`, Workers AI giả) |
+| R1 | `node --test tests/search/index.test.mjs` (Workers AI giả) |
 | R2 | `node --test tests/search/keywords.test.mjs` |
 | R3, R4 | `node --test tests/search/worker.test.mjs` (dạng phản hồi, số lần gọi model, 400, 413, 429, 503, không log); CPU p99 xem Metrics trên Cloudflare sau deploy |
 | R5, R6 | R5: `node --test tests/search/rank.test.mjs`; R6: `node tests/site/advertising-search.e2e.mjs` (Worker giả qua route Playwright) |
-| R7, R9, R10 (chữ) | `node tests/site/advertising-search.e2e.mjs`: khe đầu trang, nổi, khe CTA (vị trí, chữ 16px) ở 1440 và 384px, cùng một khối ở ba chỗ, bề rộng 560 và 760px, hàng chip lọc trong kết quả, khoảng trống CTA bằng nhau, link CTA dưới thanh, chữ gợi ý đổi, phím di con trỏ không cuộn trang, không cuộn ngang ở 6 bề rộng, dòng "Chưa thấy mẫu phù hợp", `#q=` và `#tim=`, đổi ngôn ngữ, Esc, rail lọc trong kết quả, chuyển trang mềm |
+| R7, R9, R10 (chữ) | `node tests/site/advertising-search.e2e.mjs`: khe đầu trang, nổi, khe CTA (vị trí, chữ 16px) ở 1440 và 384px, cùng một khối ở ba chỗ, bề rộng 560 và 760px, hàng chip lọc trong kết quả, khoảng trống CTA bằng nhau, link CTA dưới thanh, chữ gợi ý đổi, phím di con trỏ không cuộn trang, không cuộn ngang ở 6 bề rộng, dòng "Chưa thấy mẫu nào", `#q=` và `#tim=`, đổi ngôn ngữ, Esc, rail lọc trong kết quả, chuyển trang mềm |
 | R8, R4 (ảnh ở trình duyệt), R6 (ảnh chậm, máy chủ lỗi) | `node tests/site/advertising-search.e2e.mjs`: 1 ảnh (ảnh mới thay ảnh cũ, thumbnail ở chỗ nút ảnh, thanh không cao thêm), không còn khối EXIF trong body, SVG và video bị từ chối, dán ảnh, bỏ ảnh thì tìm lại, chờ 3 giây rồi Thử lại, ảnh về muộn sau khi cuộn thì thành nút gợi ý; máy chủ lỗi: kết quả K kèm "Lỗi tìm kiếm" và Thử lại, không K thì đứng yên, ảnh thì "Lỗi tìm ảnh", chữ vừa thanh ở 384px |
 | R10 (ảnh) | chưa có test (P8) |
 | R11 | `node --test tests/search/calibrate.test.mjs`; `pnpm search:calibrate` trên máy có token. `expect`: id sản phẩm hoặc card; bộ trộn có đích riêng mỗi input, đạt khi mọi input vào top 5; thêm loại `image` (crop mỗi sản phẩm) |

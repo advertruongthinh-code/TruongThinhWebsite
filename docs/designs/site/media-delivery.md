@@ -56,14 +56,12 @@ nhận `auto, 100vw` (trình duyệt dùng bề rộng đã layout), ảnh khác
 selector nhắm ảnh viết thêm `X > picture > img`.
 
 `sizes` tĩnh chỉ biết bề rộng khung, nên khung `object-fit: cover` hẹp hơn tỷ lệ ảnh (gallery dọc, portal, card dự án)
-nhận bản nhỏ hơn phần thật sự hiển thị: đo 2026-10-07 ở 1440px DPR 1, gallery Residential khung 461×720 cần 1080px
-nhưng tải bản 480 (đủ 44%), portal 410×600 cần 900px nhận 480; ở 390px DPR 3 card dự án cần 1728px nhận 960. Vì vậy
+nhận bản nhỏ hơn phần thật sự hiển thị. Vì vậy
 runtime ghi lại `sizes` theo phần hiển thị sau crop: bề rộng hiển thị là `max(rộng khung, cao khung × width/height)`
 đo bằng `getBoundingClientRect()` (gồm cả `scale` tĩnh như hero About), làm tròn lên px, ghi lên `<img>` và
 `<source>` cùng `<picture>`. Việc ghi do một `ResizeObserver` trong script đầu trang làm, gắn qua `MutationObserver`
 cho ảnh lazy và slide hero hoãn (`data-srcset`), kể cả ảnh Barba chèn sau. `ResizeObserver` báo sau layout nhưng trước
-khi lazy load bắt đầu tải, nên `sizes` đã đúng trước request đầu tiên; ghi từ `motion.js` thì muộn, vì lúc đó ảnh trong
-vùng lazy đã đang tải (`currentSrc` vẫn rỗng) và trình duyệt hủy request để tải lại. Ảnh eager có `src` (hero đầu) và ảnh đầu hero trang
+khi lazy load bắt đầu tải, nên `sizes` đã đúng trước request đầu tiên. Ảnh eager có `src` (hero đầu) và ảnh đầu hero trang
 chủ (đã preload, R4) để nguyên. Khung đổi cỡ (resize, xoay máy) thì observer chạy lại: chỉ ghi khi file đang hiện
 nhỏ hơn nhu cầu mới, nên trình duyệt chỉ nâng lên bản lớn hơn, không đổi sang bản nhỏ; ảnh đang hiện bản gốc thì thôi.
 Ảnh `contain` hoặc không crop giữ bề rộng khung. Nhu cầu chặn ở variant 2048px; bản gốc chỉ tới qua [R10](progressive-loading.md#r10-lên-bản-gốc-sau-khi-hiện) (2026-10-31).
@@ -86,7 +84,7 @@ And trình duyệt đọc được JXL tải đúng một file cho ảnh đó, k
 
 `media-lib/responsive-image.mjs` trỏ JXL, trình duyệt không giải mã được JXL thì WebP; phone luôn WebP, bản gốc rộng hơn 960 đổi thành cỡ 960 ([progressive-loading R1](progressive-loading.md#r1-định-dạng-và-biến-thể));
 `masonry/runtime.mjs` chờ `imageFormatReady` trước lần dựng đầu. `responsiveSrcset(src, width)` chỉ nhận WebP dưới `/assets/content/`
-có `width`, trả các cỡ 240, 480, 960 (JXL thêm 1600, 2048) nhỏ hơn `width` cộng bản gốc; `responsiveSource(src, width, needed)` trả cỡ nhỏ nhất không dưới `needed` pixel, không có
+(hoặc biến thể R2 trên media origin, tên cỡ theo cùng quy ước) có `width`, trả các cỡ 240, 480, 960 (JXL thêm 1600, 2048) nhỏ hơn `width` cộng bản gốc; `responsiveSource(src, width, needed)` trả cỡ nhỏ nhất không dưới `needed` pixel, không có
 `needed` thì bản gốc. Module không kiểm file tồn tại, dựa vào `--check` của R1. HTML Advertising mang `data-masonry-*` nên build không bọc (R2).
 
 | Nơi | Cách tải |
@@ -152,8 +150,8 @@ Then khung ảnh đúng tỷ lệ trước khi tải, build bọc <picture> có 
 
 Thay vòng xoay SVG cũ bằng vệt sáng owner duyệt 2026-10-07 ([Vệt sáng](../../../design-system/components/LoadSweep/README.md), [motion](../../../design-system/motion.md#ảnh-trong-card)).
 
-Khung là cha của `img[src^="/assets/content/"]` (hoặc của `picture` chứa nó); script `<head>` gắn `.media-frame` khi ảnh vào DOM, không dùng `:has()` toàn trang (làm style chậm thêm khoảng 1/4). Không áp trong `[data-project-grid]`,
-`[data-detail-view]` ([loading glass R5](loading-glass-and-page-entry.md#r5-skeleton-thay-vòng-xoay)),
+Khung là cha của `img[src^="/assets/content/"]` hoặc ảnh R2 trên media origin (hoặc của `picture` chứa nó); script `<head>` gắn `.media-frame` khi ảnh vào DOM, không dùng `:has()` toàn trang (làm style chậm thêm khoảng 1/4). Không áp trong `[data-project-grid]`,
+`[data-detail-view]`, `[data-detail-dialog]` ([loading glass R5](loading-glass-and-page-entry.md#r5-skeleton-thay-vòng-xoay)),
 `.client-logo-marquee`. Thumbnail dãy media primary và viewer dùng cùng dải sáng trên ảnh nhỏ của nó, chờ file lớn của media ([media card R6](media-card.md#r6-media-trong-primary)). Khung mới chỉ cần thuộc tính HTML `data-media-frame` (khung gần nhất của ảnh; bất kể `src`, không áp danh sách loại trừ trên, không cần CSS riêng). Khung chưa `.is-media-settled`:
 
 - Nền `media-loading-surface` `#2b2c2b`, kể cả khung vốn nền sáng; ảnh trong khung `opacity: 0`.
@@ -168,7 +166,7 @@ Khung là cha của `img[src^="/assets/content/"]` (hoặc của `picture` chứ
 hero Espacio; [trang con R5](detail-pages.md#r5-hero-và-vào-trang)). Ảnh đã load xong lúc container Barba gắn vào trang (event `load` không tới
 `document`) được settle ngay khi gắn. Không khung nào lộ ảnh tải dở (vỡ khối theo dòng hoặc mờ dần). Ảnh lỗi:
 `.is-media-settled` ngay và vẽ dấu báo lỗi ([R8](#r8-dấu-báo-lỗi-tải-media)), khung giữ tỷ lệ theo `width`, `height`. Ảnh `data-src` chưa có `src`
-nên chưa có vệt. Ảnh nền hero, CTA, portal, closer dùng cùng cổng này: CSS đọc `.is-media-settled` trên khung ([trang chủ R10](page-home.md#r10-ảnh-dưới-chữ-trắng)); lỗi thì vẫn ẩn lớp phủ như trước, cộng dấu báo lỗi của R8. Không script trang nào tự chờ ảnh lần hai.
+nên chưa có vệt. Ảnh nền hero, CTA, portal, closer dùng cùng cổng này: CSS đọc `.is-media-settled` trên khung ([trang chủ R10](page-home.md#r10-ảnh-dưới-chữ-trắng)); lỗi thì vẫn ẩn lớp phủ, cộng dấu báo lỗi của R8. Không script trang nào tự chờ ảnh lần hai.
 
 Nghe `load`, `error` ở capture phase trong script inline đầu `<head>` (nguồn duy nhất `src/site/head-inline.js`, build thay `<!-- head-inline -->`
 của mọi trang), đăng ký trước khi trình duyệt parse ảnh nên không sót event, kể cả ảnh Barba chèn sau. Script thêm class lên `<html>`;
@@ -237,14 +235,14 @@ tự quyết `.is-media-error` theo media đang chọn ([media-card R5](media-ca
 | Command | `node scripts/site/build-image-variants.mjs [--originals map.json] [--force] [--check]` | Sinh, kiểm biến thể (R1) |
 | File | `<tên>.avif`, `<tên>-240.avif\|webp`, `<tên>-480.avif\|webp`, `<tên>-960.avif\|webp` cạnh `<tên>.webp` | R1 ghi; build, runtime đọc theo tên |
 | Hàm public | `responsiveSource(src)`, `responsiveSrcset(src, width)` (`media-lib/responsive-image.mjs`) | `masonry/runtime.mjs`, `masonry/detail-viewer.mjs` import (R3) |
-| Hàm build | `responsivePictures(html)` (`prepare-static-assets.mjs`) | Bọc `<picture>`, thêm `srcset`, `sizes` (R2) |
+| Hàm build | `responsivePictures(html, variantExists)` (`page-finish.mjs`) | Bọc `<picture>`, thêm `srcset`, `sizes` (R2) |
 | Attribute | `data-srcset` trên `<source>`, `<img>` slide hero | Build ghi, `motion.js` chép khi hydrate (R2) |
 | Attribute | `sizes` dạng px trên ảnh lazy và slide hero | Script đầu trang ghi theo phần hiển thị sau crop (R2) |
 | Class, attribute | `data-media-frame` (markup ghi), `.media-frame`, `.is-media-settled`, `.is-media-offscreen`, `.is-media-error` | Script inline `<head>` ghi class; vệt (R6), nút suggestion, dấu báo lỗi (R8) đọc |
 | Data | `nonPublicSourceAssets` (`non-public-source-assets.mjs`) | Path bỏ qua khi sinh biến thể (R1) |
 | Command | `node tests/site/image-delivery-measure.mjs --base --runs --warm --only --detail --out` | Đo (R7); output `.tmp/image-delivery/` |
 
-Code tải ảnh nằm trong file của spec khác: `prepare-static-assets.mjs` ([phát hành tĩnh](../shared/static-release.md)), `style.css`,
+Code tải ảnh nằm trong file của spec khác: `prepare-static-assets.mjs`, `page-finish.mjs` ([phát hành tĩnh](../shared/static-release.md)), `style.css`,
 `motion.js` ([shell](site-shell.md)), `masonry/runtime.mjs` ([masonry](advertising-masonry.md)), `masonry/detail-viewer.mjs`
 ([viewer chạm](advertising-viewer-touch-zoom.md)), `masonry/suggestion-slideshow.mjs` ([detail](advertising-detail.md)); sửa hành vi
 tải ảnh ở đó thì cập nhật cả spec này.
@@ -290,7 +288,6 @@ Gate thiết bị theo card kiểm thiết bị trong Issues.
 
 - **Biến thể**: bản cùng nội dung của một ảnh ở định dạng hoặc bề rộng khác, sinh từ một nguồn.
 - **AVIF**: định dạng ảnh nén tốt hơn WebP; nay chỉ là bản lưu và nguồn đo, site không trỏ tới.
-- **Probe**: phép thử nhỏ lúc chạy để biết trình duyệt giải mã được JXL hay không.
 - **`srcset`, `sizes`**: danh sách biến thể theo bề rộng và bề rộng hiển thị dự kiến để trình duyệt chọn file.
 - **SMIL**: cú pháp animation khai báo trong SVG; vẫn vẽ lại khi bị ảnh che.
 - **Cold, warm**: lượt tải không dùng và có dùng cache trình duyệt.

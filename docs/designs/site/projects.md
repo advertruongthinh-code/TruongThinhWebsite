@@ -31,8 +31,7 @@ trang chi tiết trong [khảo sát](https://claude.ai/artifact/RFPAHbDHRa4tXa7p
 
 Trang Nhà ở và Kinh doanh đang có thêm cuối trang một dải công trình (`project-slider`) và một dòng chữ có mũi tên
 (`cta-arrow`) như Espacio `/en/interior-design` và `/en/kitchens` (owner chọn 2026-11-07, xem ảnh chụp trong thread): PC là
-hàng ảnh dọc so le cao thấp, tên công trình dưới ảnh; phone là dải trượt ngang. Nhà ở theo hình 1 (chữ đậm), Kinh doanh
-theo hình 2 (chữ mảnh). Phần còn lại của hai trang giữ layout hiện tại. Dải tự lấy tất cả công trình cùng mảng, theo thứ tự
+hàng ảnh dọc so le cao thấp, tên công trình dưới ảnh; phone là dải trượt ngang. Phần còn lại của hai trang giữ layout hiện tại. Dải tự lấy tất cả công trình cùng mảng, theo thứ tự
 trong dữ liệu (owner 2026-11-08); bấm ảnh mở trang chi tiết (R3). Dòng mũi tên "Xem các công trình nhà ở" (hoặc kinh doanh) dẫn tới trang lọc cùng mảng (R2). Dải và dòng mũi tên đứng ngay trước CTA `.detail-cta#tu-van`, CTA là khối cuối trang (owner 2026-11-22).
 Nội dung nằm sẵn trong khối dữ liệu CMS sửa được ([layout-library](layout-library.md)); media thiếu tạo bằng ChatGPT qua Codex CLI (owner 2026-11-07)
 theo [Tạo ảnh](../../../design-system/ai-media.md#tạo-ảnh) (owner 2026-10-26).
@@ -95,7 +94,7 @@ tiêu đề kể chuyện, đoạn giới thiệu,
 carousel, ô thông số (`facts-grid` 4 ô: Khu vực, Diện tích, Hạng mục, Vật liệu chính), các khối
 ảnh và chữ theo bảng R4, đoạn kể về xưởng và câu kết, khối liên hệ Zalo và đặt lịch khảo sát, dải công trình khác (tiêu đề nghiêng canh giữa "Công trình khác", EN "Other projects") và dòng "Xem toàn bộ công trình" tới `/<locale>/projects/`. Dải là khối `project-slider` không ghi `projectIds`: build tự lấy các công trình khác cùng mảng theo thứ tự trong dữ liệu, nên công trình mới tự vào dải mọi trang cùng mảng. Tên chủ nhà
 hay doanh nghiệp chỉ hiện khi owner xác nhận khách đồng ý. Dữ liệu cấu trúc `Article` và `BreadcrumbList` (Trường Thịnh, Công trình, tên công trình; SEO audit 2026-11-15). Trang lọc có `CollectionPage` + `ItemList` các công trình và ảnh share là ảnh bìa công trình đầu. JSON-LD mỗi trang có hai bản, VI và EN (owner 2026-11-29, plan song ngữ QĐ4): trang EN chỉ giữ bản EN với tên, mô tả, breadcrumb và URL `/en/...` bằng tiếng Anh; trang VI chỉ giữ bản VI.
-Mỗi công trình là một mục trong `src/site/content/projects.json` (`id`, `sector`, `type`, `slugVi`, `slugEn`, tên, `seoTitle`, mô tả, ảnh bìa,
+Mỗi công trình là một mục trong `src/site/content/projects.json` (`id`, `layout`, `sector`, `type`, `slugVi`, `slugEn`, tên, `seoTitle`, mô tả, ảnh bìa, `card`,
 chuỗi khối); `seoTitle` (vi và en, tùy chọn) là title tìm kiếm: từ khóa loại đứng đầu cộng nét riêng, ví dụ "Thiết kế nội thất nhà phố Indochine hiện đại"; `h1` giữ tên hiển thị, thiếu `seoTitle` thì title lấy tên (owner duyệt bảng từ khóa 2026-11-14); `scripts/site/block-pages.mjs` dựng trang từ khung trang cùng mảng (header, menu, footer), namespace `project`; navbar và menu đánh dấu (`aria-current`) mục Công trình, không phải mảng của khung (owner 2026-11-11); như detail sản phẩm quảng cáo, gạch chân ẩn trừ khi hover, focus (body `is-project-detail` dùng chung luật `is-detail` trong `detail.css`, owner 2026-11-13),
 route `/projects/<slugVi>/` và `/en/projects/<slugEn>/` cùng một file nguồn. Chữ kể chuyện như giới thiệu công trình, không đọc như AI; công
 trình mẫu được ghi khu vực và diện tích ước lượng, không ghi tên khách, không ghi nhãn "công trình mẫu" (owner 2026-11-14, thay
@@ -149,9 +148,9 @@ Sáu trang có trước CMS mà chuỗi khác bảng (`can-ho-go-soi`, `nha-gien
 `homestay-nha-go-ven-song`, `nha-pho-japandi-san-truoc`) giữ chuỗi riêng dạng `legacy`.
 
 18 trang mẫu (owner chọn "Dàn lại thân bài + motion" 2026-11-14) xếp theo bảng trên, thêm `image-text` (ảnh dọc cạnh đoạn văn
-như Espacio `-layout-parrafo -layout-right`). Trang 6 ảnh xen kẽ theo thứ tự chữ cái: trang chẵn `gallery-carousel`, `facts-grid`,
-`image-text`, `paragraph`, `image-single` rộng; trang lẻ `facts-grid`, `image-text`, `paragraph`, `image-single` 2/3 trái,
-`gallery-carousel` cuối. Hai nhà phố thêm `image-pair` và hai `image-single`; Japandi dùng 10 ảnh thật (owner duyệt), ảnh tủ giày dọc thành `image-text`, chữ khớp ảnh (tường vuông, chỉ đồ gỗ bo). Homestay nhà gỗ ven sông dùng 8 ảnh thật 16:9 bộ E (owner 2026-11-15, chưa phóng to): hero cắt giữa thành 3:2, card dùng 16:9 nguyên khung, thêm một cặp `paragraph`, `image-pair` (bàn ăn, bếp) so với hàng 6-7. Tiệm bánh ngọt dùng 7 ảnh thật (owner duyệt bộ v11 2026-11-15, 3 ngang 4 dọc): hero ngang, `gallery-carousel` 3 ảnh dọc, `image-text` ảnh dọc, hai cặp `paragraph`, `image-single` (rộng, 2/3 trái); card và cover dùng ảnh dọc. Bốn trang
+như Espacio `-layout-parrafo -layout-right`). Trang 6 ảnh xen kẽ theo thứ tự chữ cái: trang chẵn `media-carousel`, `facts-grid`,
+`media-text`, `paragraph`, `media-single` rộng; trang lẻ `facts-grid`, `media-text`, `paragraph`, `media-single` 2/3 trái,
+`media-carousel` cuối. Hai nhà phố thêm `image-pair` và hai `image-single`; Japandi dùng 10 ảnh thật (owner duyệt), ảnh tủ giày dọc thành `image-text`, chữ khớp ảnh (tường vuông, chỉ đồ gỗ bo). Homestay nhà gỗ ven sông dùng 8 ảnh thật 16:9 bộ E (owner 2026-11-15, chưa phóng to): hero cắt giữa thành 3:2, card dùng 16:9 nguyên khung, thêm một cặp `paragraph`, `image-pair` (bàn ăn, bếp) so với hàng 6-7. Tiệm bánh ngọt dùng 7 ảnh thật (owner duyệt bộ v11 2026-11-15, 3 ngang 4 dọc): hero ngang, `gallery-carousel` 3 ảnh dọc, `image-text` ảnh dọc, hai cặp `paragraph`, `image-single` (rộng, 2/3 trái); card và cover dùng ảnh dọc. Bốn trang
 có ảnh riêng giữ chuỗi riêng theo ảnh. Mọi trang kết thúc bằng đoạn xưởng, câu kết, `project-slider`, `cta-arrow`, `contact-quick`: khối CTA Zalo luôn cuối, ngay trên footer (owner 2026-11-22), `content-contract` chặn dữ liệu sai thứ tự.
 
 ```gherkin

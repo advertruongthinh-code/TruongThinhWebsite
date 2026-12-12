@@ -36,14 +36,14 @@ Slug nhóm bản VI là `nha-o`, `kinh-doanh`, `quang-cao`, `xu-huong`; bản EN
 
 ```gherkin
 Given một bài chưa chọn nhóm
-When bấm Kiểm SEO hoặc xuất bản
-Then báo lỗi Chặn "Chưa chọn nhóm News"
+When xuất bản
+Then báo lỗi Chặn "Chưa chọn nhóm."
 ```
 
 ### R2. Trang danh sách News
 
-Dữ liệu: mỗi bài một mục trong `src/site/content/news.json` (`id`, `group` là một trong `nha-o`, `kinh-doanh`, `xu-huong`,
-`quang-cao`, `published` dạng YYYY-MM-DD, slug VI, EN, tên, mô tả, ảnh bìa, chuỗi khối). `scripts/site/block-pages.mjs` dựng bài
+Dữ liệu: mỗi bài một mục trong `src/site/content/news.json` (`id`, `layout`, `group` là một trong `nha-o`, `kinh-doanh`, `xu-huong`,
+`quang-cao`, `published` dạng YYYY-MM-DD, `homeNews`, slug VI, EN, tên, mô tả, ảnh bìa, chuỗi khối). `scripts/site/block-pages.mjs` dựng bài
 và danh sách từ khung trang Giới thiệu, namespace `news`; trang nhóm `/<locale>/news/<group>/` chỉ có khi nhóm có bài. Bản 1
 bắt buộc đủ VI và EN; bài một ngôn ngữ (R5) làm khi có CMS. Mục "Tin tức" nằm trong nhóm Về chúng tôi của hamburger menu.
 
@@ -72,7 +72,7 @@ thêm. Giảm chuyển động thì hiện ngay trạng thái cuối.
 Given có 30 bài tiếng Việt
 When mở trang News tiếng Việt
 Then thấy 12 bài mới nhất, bài đầu là thẻ lớn, có link tới trang 2 trong HTML
-And hàng lọc chỉ có "Tất cả" và các năm, trang năm có noindex
+And hàng lọc chỉ có "Tất cả" và các nhóm có bài, nhóm dưới 5 bài có noindex
 ```
 
 ### R3. Trang bài
@@ -90,7 +90,7 @@ Bài có ngày đăng và ngày cập nhật hiển thị khớp dữ liệu c�
 
 Số ảnh và bố cục (owner 2026-11-15, CMS khóa theo bảng): rút từ 26 bài `/en/news/` của Espacio tải ngày 2026-11-15 (ảnh
 thân bài, không tính ảnh banner dẫn link; ít nhất 2, trung vị 10). Mỗi khối ảnh đứng sau một đoạn văn; mọi chuỗi kết thúc
-bằng `news-cards`, `cta-arrow`.
+bằng `contact-quick`, `news-cards`, `cta-arrow`.
 
 Mỗi dòng là một layout khóa của CMS ([nội dung CMS R5](../cms/cms-content.md#r5-layout-khóa-theo-số-media), owner duyệt cùng plan
 CMS). Số trong ngoặc vuông là số media khối nhận; khối nhận 0 media thì bỏ cùng đoạn văn ngay trước nó; `quote` có
@@ -114,7 +114,7 @@ Then cuối bài có 3 bài khác, cùng nhóm trước, bài có nội dung g�
 ### R4. News trên các trang khác
 
 Khối News chỉ có ở trang chủ (owner 2026-11-11), theo trang chủ espaciohomedesign.com/en: ngay dưới hero, luôn hiện 3 bài
-thành 3 cột (tablet 2 cột rồi 1, phone 3 bài xếp dọc), mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề và chữ "Đọc tiếp" chỉ hiện khi rê
+thành 3 cột (tablet 2 cột rồi 1, phone 3 bài xếp dọc), mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề luôn hiện, chữ "Đọc tiếp" chỉ hiện khi rê
 chuột hoặc focus, ảnh phóng 1.2 trong 0.6s; nhóm chữ hoa nét 600, cột ảnh : chữ = 1 : 1.5 (tới 960px là 1 : 2), ảnh bìa cao bằng khối chữ nên tỷ lệ khung theo chữ như Espacio (owner 2026-12-13, đo ở 1760px: ảnh 173 × 162); ảnh bìa có `focal` {x, y} phần trăm thì build ghi `object-position` để mọi tỷ lệ khung cắt quanh chủ thể, `object-fit: cover` nên không có dải trống (điểm giữ của [layout-library](layout-library.md)), phone cách hero
 và khối dưới 30px như Espacio; lề và cột như Espacio ở mọi cỡ: khung tối đa 1500px canh giữa, gap 70px (50px từ 1200px, 30px từ 750px),
 2 cột từ 960px, 1 cột từ 578px (đo lại 384 tới 1920 ngày 2026-11-14); cả bài là một link (`newsTeaser` trong `scripts/site/blocks.mjs`, `renderHomeNews` trong `scripts/site/block-pages.mjs`, chỗ đặt `<!-- home-news -->` trong
@@ -165,7 +165,7 @@ Then chuyển 301 sang đường dẫn mới
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | bài News: nhóm, slug, ngôn ngữ, khối, SEO, ngày đăng, ngày sửa, tác giả | R1 đến R5 |
-| Route | `/<locale>/news/`, `/<locale>/news/page/<n>/`, `/<locale>/news/<năm>/`, `/<locale>/news/<năm>/page/<n>/`, `/<locale>/news/<nhóm theo locale>/`, `/<locale>/news/<nhóm theo locale>/page/<n>/`, `/<locale>/news/<slug>/` | R2, R3, R5 |
+| Route | `/<locale>/news/`, `/<locale>/news/page/<n>/`, `/<locale>/news/<nhóm theo locale>/`, `/<locale>/news/<nhóm theo locale>/page/<n>/`, `/<locale>/news/<slug>/` | R2, R3, R5 |
 | Khối | `news-list`, `news-cards`, `cta-arrow` | [layout-library](layout-library.md) |
 
 ## UI

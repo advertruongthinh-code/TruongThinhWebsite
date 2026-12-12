@@ -56,8 +56,7 @@ Biên kính là một cung tròn, tâm ở giữa theo chiều ngang và nằm d
 lúc cuộn hay dừng máy dùng cùng số lớp, không thay bằng ảnh nhòe dựng sẵn.
 
 - **PC** (owner 2026-11-01): chín bậc nhòe tăng dần đi từ mép ngoài dải (cách cung `2.5` chiều cao cụm CTA; owner 2026-11-07 thấy chuyển gắt, trước `1.75`), qua biên cung, lấn
-  vào trong cung một đoạn bằng `1/3` bề rộng dải (owner 2026-11-01 chọn lấn sâu để vùng lõi 100px nhỏ lại, trước là `1/9`). Mức tăng theo cấp số nhân từ `4.5px` tới trần `100px`: `4.5`, `6.63`, `9.77`,
-  `14.4`, `21.21`, `31.26`, `46.06`, `67.87`, `100px` (`4.5 × (100 / 4.5)^(i / 8)`). Quãng từ mép ngoài tới cuối đoạn lấn
+  vào trong cung một đoạn bằng `1/3` bề rộng dải (owner 2026-11-01 chọn lấn sâu để vùng lõi 100px nhỏ lại, trước là `1/9`). Mức tăng theo cấp số nhân từ `4.5px` tới trần `100px`, `4.5 × (100 / 4.5)^(i / 8)` (`ARC_DESKTOP_LEVELS`, `masonry/glass-surface.mjs`). Quãng từ mép ngoài tới cuối đoạn lấn
   chia chín phần bằng nhau, bậc `i` đạt mức của nó ở cuối phần `i`; bậc kề chồng mép `0.3` phần để mắt không thấy ranh giới hay
   bóng ma hai lớp. Từ cuối đoạn lấn vào trong, cả vùng trong cung (lõi, gồm vùng trắng tuyệt đối R3) nhòe đều `100px`.
 - **Phone** (`pointer: coarse` hoặc có touch) 2 lớp: lõi `100px` và một bậc band `100px`, đỉnh cung và dải `2.5` như PC, để chữ CTA
@@ -149,8 +148,7 @@ hai lần thành gờ đậm dọc cung; tint của nó theo R3.
 Không bề mặt nào hiện rồi tan Kính (owner 2026-11-12): ảnh card và primary lộ qua kính mờ vẽ trên canvas Flow
 ([Skeleton chờ ảnh R2](loading-glass-and-page-entry.md#r2-lộ-ảnh-khi-tải-xong)), khung batch skeleton vào viewport chỉ mờ dần
 ([skeleton R4](advertising-skeleton.md#r4-vào-viewport-và-vòng-lặp)). Lý do: Skia biên dịch shader của Kính lần đầu dùng, một khung GPU
-40 đến 106ms giữa lượt lộ hàng loạt trên PC owner (3b.2 lượt 5 đến 7). Bản Kính hiện/tan cũ cũng làm Chrome bỏ blur các bậc của cung
-khi nằm trong DOM cùng lúc cung giao viewport. Kính chỉ còn là bề mặt đứng yên (R1).
+40 đến 106ms giữa lượt lộ hàng loạt trên PC owner (3b.2 lượt 5 đến 7). Kính là bề mặt đứng yên (R1).
 
 ```gherkin
 Given trang Advertising, ảnh tải chậm
@@ -163,7 +161,7 @@ Then không phần tử nào mang data-glass-reveal
 Gate điện thoại của [Skeleton chờ ảnh](loading-glass-and-page-entry.md) R9
 trên phone Android khi cuộn tới kính dạng cung:
 gate [phone Android trên 60fps](scroll-feel.md#r7-trên-60fps-trên-phone-android) (trên `60fps`). Nếu số bậc làm rơi gate,
-báo owner kèm số đo trước khi đổi số bậc (năm bậc rơi gate trên phone, owner chọn ba bậc cho dạng cung phone). Số lớp theo loại máy (R2).
+báo owner kèm số đo trước khi đổi số bậc. Số lớp theo loại máy (R2).
 Kính phone `100px` (owner 2026-11-23, A04s máy mát, layer `ChromeChildSurface`): đứng yên ở CTA `60fps` như kính `28px` cũ; vuốt qua batch
 `56fps` so với `66fps`, owner chấp nhận để chữ CTA không nhiễu. Trần
 `100px` của ảnh nền primary chưa đo trên phone Android. Card chờ ảnh không đặt Kính thường trực (A04s kéo trang chỉ 9 đến 11 FPS),

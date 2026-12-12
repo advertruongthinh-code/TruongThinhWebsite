@@ -21,7 +21,7 @@ audit trang thật với mock (R6).
 ### R1. Một khối ở ba chỗ
 
 **Một khối ở ba chỗ.** Thanh là một khối liền: nền `paper`, viền 1px `ink`, góc vuông. Ba chỗ dùng cùng khối đó; đổi chỗ chỉ đổi vị trí, bề rộng và bóng,
-không đổi dáng (bỏ đường kẻ ở khe CTA). Ngoại lệ có chủ ý so với mock: chữ ô 16px (mock 15px) và nhịp morph theo masonry, 400ms `ease` (mock 0,6s; owner 2026-11-23, thay 1s của 2026-11-18). Đầu trang: khe `[data-search-dock-top]` như nay (thế chỗ hàng nhóm dưới tiêu đề hero; trang có lưới masonry bỏ "Cuộn xuống").
+không đổi dáng. Ngoại lệ có chủ ý so với mock: chữ ô 16px (mock 15px) và nhịp morph theo masonry, 400ms `ease` (mock 0,6s; owner 2026-11-23, thay 1s của 2026-11-18). Đầu trang: khe `[data-search-dock-top]` như nay (thế chỗ hàng nhóm dưới tiêu đề hero; trang có lưới masonry bỏ "Cuộn xuống").
 Giữa trang: nổi trong lớp cố định ở đáy, ngang giữa. Cuối lưới: khe `[data-search-dock]` dưới tiêu đề CTA. Thanh vào và rời khe dứt khoát theo vị trí cuộn ([R7](#r7-vào-khe-dứt-khoát)); trang card không có thanh, trang nhóm và trang sản phẩm có thanh và tìm trong nhóm ([R8](#r8-thanh-khi-đang-lọc-tìm-trong-nhóm)).
 
 | | PC (chuột), màn từ 751px | Máy cảm ứng (phone, tablet, mọi chiều); PC dưới 751px |
@@ -32,8 +32,7 @@ Giữa trang: nổi trong lớp cố định ở đáy, ngang giữa. Cuối lư
 
 **Hàng chữ.** cao 48px ở mọi chỗ: ô chữ 16px (16px để iOS không phóng to khi gõ), đệm trái 18px; bên phải: nút xoá chữ (chỉ hiện khi đã gõ), vạch 1px cao 22px
 (màu `ink` 14%, cách hai bên 4px), nút ảnh, nút kính lúp, mỗi nút ô 40px, icon 20px nét 1.8, đệm phải 4px. Nút xoá chữ đứng trước vạch. Ô chữ đang focus: viền khối
-dày thêm 1px vào trong (bóng `inset 0 0 0 1px ink`), không outline; nút, chip và link focus bằng bàn phím: outline 2px `ink` cách 2px. Bỏ đường kẻ
-3px `.search-bar__rule`, nút `.search-bar__talk`, chữ `placeholderDocked` và quy tắc ẩn `legacy-link`.
+dày thêm 1px vào trong (bóng `inset 0 0 0 1px ink`), không outline; nút, chip và link focus bằng bàn phím: outline 2px `ink` cách 2px.
 
 ### R2. Hàng chip khi nổi
 
@@ -58,10 +57,10 @@ Danh sách (VI / EN): "Tìm hộp đèn, chữ nổi" / "Search lightboxes…"; 
 `placeholder` tĩnh cho trình đọc màn hình.
 
 **Ảnh: một tấm.** Ảnh vào bằng nút ảnh, kéo thả (lớp phủ "Thả ảnh vào đây để tìm") hoặc dán. Thumbnail 30px nằm đúng chỗ nút ảnh, góc trên phải có nút bỏ 14px nền `ink`
-chữ trắng (vùng bấm 32px); thanh không cao thêm, không còn khay ảnh. Bấm thumbnail thì mở chọn ảnh để thay. Đưa ảnh mới (một hay nhiều file) thì ảnh đầu thay ảnh
+chữ trắng (vùng bấm 32px); thanh không cao thêm, không có khay ảnh. Bấm thumbnail thì mở chọn ảnh để thay. Đưa ảnh mới (một hay nhiều file) thì ảnh đầu thay ảnh
 cũ ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)). Bỏ ảnh thì focus về nút ảnh. Phần tìm (1 ảnh gửi API) thuộc thread rà soát tìm kiếm ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)).
 
-**Thông báo.** ("Chưa thấy mẫu nào", thông báo về ảnh của R8, đang chậm, lỗi tìm): không còn khay, nên thông báo là một lớp chữ đè lên ô chữ (chữ khách gõ
+**Thông báo.** ("Chưa thấy mẫu nào", thông báo về ảnh của R8, đang chậm, lỗi tìm): không có khay, nên thông báo là một lớp chữ đè lên ô chữ (chữ khách gõ
 tạm trong suốt), trượt vào và ra như chữ gợi ý, chữ `orange` đậm 600 để khác chữ gợi ý và chữ khách gõ (owner 2026-11-30, không dùng màu đen); lớp này cách mép trên, dưới ô chữ 2px để nền không đè viền 1px của thanh (owner 2026-11-28); 4 giây rồi chữ khách gõ hiện lại. Khách gõ hoặc bấm vào ô thì thông báo tắt
 ngay. Đang chậm và lỗi tìm ([Tìm kiếm R6](advertising-search.md#r6-chờ-dự-phòng-và-lỗi)): thông báo ở lại tới khi khách làm gì đó, cuối ô chữ có nút icon vòng xoay 40px như nút ảnh, nhãn `aria-label`/`title` "Thử lại" / "Try again" (owner 2026-11-23, thay nút chữ). Câu ngắn
 như chữ gợi ý: vừa nguyên ô chữ phone 360px (khoảng 157px), câu có nút thử lại vừa phần còn lại (khoảng 107px): "Tìm ảnh chậm" / "Image is slow", "Lỗi tìm kiếm" /
@@ -70,11 +69,11 @@ như chữ gợi ý: vừa nguyên ô chữ phone 360px (khoảng 157px), câu c
 
 ### R4. Khe CTA
 
-**Khe CTA.** Thanh không còn nút "Trao đổi ý tưởng". Link "Trao đổi ý tưởng" của CTA luôn hiện, nằm dưới khe, giống trang Công trình (chữ hoa đậm, rê chuột thì
+**Khe CTA.** Thanh không có nút "Trao đổi ý tưởng". Link "Trao đổi ý tưởng" của CTA luôn hiện, nằm dưới khe, giống trang Công trình (chữ hoa đậm, rê chuột thì
 gạch chân 3px chạy ra, `--ease-underline`). Khoảng trống trên và dưới thanh bằng nhau theo nét chữ: chân chữ dòng cuối tiêu đề tới đỉnh thanh bằng đáy thanh tới
 đỉnh chữ hoa của link (mock: 48px PC, 23px phone). Khi trang cuộn tới tận cuối, tâm cụm tiêu đề và thanh nằm ở tâm thị giác của vùng nhìn thấy: giữa đáy header và
 đỉnh footer, nhích lên 5% chiều cao vùng đó; cuối trang header luôn hiện (PC ngoài vùng giữa của Shell R3, màn cảm ứng [luôn hiện](phone-header-scroll.md#r2-header-luôn-hiện), owner 2026-11-29) nên vùng tính từ đáy header (thay quy tắc cũ "đường chân chữ dòng cuối ở giữa viewport"). Link không tính vào cụm. Cửa sổ thấp quá thì giữ quy tắc
-dự phòng cũ: link cách đáy khối ít nhất `--masonry-gap`.
+dự phòng: link cách đáy khối ít nhất `--masonry-gap`.
 
 ### R5. Phone và chuyển động
 

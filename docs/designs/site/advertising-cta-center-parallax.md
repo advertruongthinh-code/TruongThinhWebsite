@@ -59,8 +59,8 @@ CTA `--masonry-cta-tail-height` bằng số lớn nhất trong ba số: `0.25` b
 một khoảng giữa, và đoạn từ đáy masonry thật tới đáy batch ít nhất bằng viewport trừ footer. Khung cuối mỗi cột kéo tới
 đáy batch theo [skeleton R1](advertising-skeleton.md#r1-batch-nối-tiếp-masonry).
 
-Khi duyệt masonry, footer không có khoảng phía trên (`body.is-masonry-browse:not(.is-detail)` đặt
-`--footer-top-gap: 0px`) vì batch đã lấp chỗ đó; detail không có batch và giữ khoảng trên footer của site.
+Khi duyệt masonry và ở detail, footer không có khoảng phía trên (`body.is-masonry-browse .site-footer` đặt
+`--footer-top-gap: 0px`) vì batch đã lấp chỗ đó.
 
 ```gherkin
 Given masonry kết thúc ở bất kỳ độ cao nào
@@ -102,8 +102,7 @@ Hotline, Văn phòng, mạng xã hội. Footer gọn (`@media (max-width: 750px)
 - Dọc: địa chỉ rồi hai số ở cột trái, chữ 18px. Cao khoảng 223px ở 390×844, 211px ở 320×568 (37.1%).
 - Cửa sổ cao `≤640px` nằm ngang (cả màn rộng hơn 750px): icon 24px cách 8px, đệm dọc 14px. Dưới 750px địa chỉ hàng
   trên, hai số cạnh nhau hàng dưới. Cao 115px ở 568×320 (35.8%), 89px ở 844×390 (22.9%).
-- Laptop rộng hơn 750px, cao 641-799px: đệm dọc 24px, cao 118px ở 1366px, để tiêu đề CTA giữ cỡ CSS (footer cao
-  245px từng làm tiêu đề 1366×657 thu về 20.8px).
+- Laptop rộng hơn 750px, cao 641-799px: đệm dọc 24px, cao 118px ở 1366px, để tiêu đề CTA giữ cỡ CSS.
 - Floating CTA không hiện ở cuối trang (đã có nút Zalo của trang) và ẩn khi footer lọt vào viewport (404), nên footer
   không chừa làn nút.
 - Icon thay nhãn chữ; nhãn ẩn bằng mắt cho trình đọc màn hình; footer có viền trên.
@@ -169,7 +168,7 @@ cỡ, và khi font tải xong.
 
 Batch và cỡ tiêu đề theo chiều cao layout viewport (`svh` từ 980px trở xuống), nên thanh địa chỉ ẩn, hiện không dựng lại
 skeleton. Vị trí chân chữ đặt bằng CSS theo `50dvh`, nên đúng sau khi thanh địa chỉ đứng yên; mọi `resize` vẫn tính
-lại parallax R6 theo `innerHeight` mới, nếu không cụm chữ giữ độ lệch cũ (A05s cũ 11/10: cao hơn đường giữa 5.5px). Sau lần đo đầu, runtime gắn
+lại parallax R6 theo `innerHeight` mới, nếu không cụm chữ giữ độ lệch cũ. Sau lần đo đầu, runtime gắn
 `data-masonry-cta-settled` ở khung hình kế; từ đó khoảng dưới cụm chữ đổi bằng transition `margin-bottom` thay vì nhảy,
 trừ khi giảm chuyển động.
 
@@ -189,7 +188,7 @@ detail (`renderPhoto`) runtime dọn batch grid rồi chuyển cả ba sang canv
 tiếp các cột related, cột chỉ có primary bắt đầu một khoảng giữa dưới primary, cột trống (cột 4 khi related rỗng ở
 `split`) bắt đầu từ đầu cột. R1-R8 áp dụng nguyên: `--masonry-cta-top` ghi lên canvas, canvas cao bằng đáy CTA
 (`--detail-canvas-height`), related grid giữ chiều cao của related. Footer không có khoảng phía trên ở cả hai
-chế độ (`body.is-masonry-browse .site-footer`), `.detail-view` không đệm dưới. CTA trong info primary
+chế độ (R2), `.detail-view` không đệm dưới. CTA trong info primary
 vẫn giữ (owner 2026-10-31); related rỗng thì CTA nằm một khoảng giữa dưới primary. Lúc mở detail CTA dựng ở task ngay sau task gắn related
 (pha cuối của [detail R7](advertising-detail.md#r7-related); chung task thì 111ms trên A04s); các pha trước, kể cả resize, không dựng batch,
 nên card related giữ chỗ trước rồi batch nối sau như masonry (owner 2026-11-01). Sau đó batch dựng lại mỗi lần related xếp lại; xếp lại có chuyển động thì khung batch,
@@ -238,7 +237,7 @@ Then ở mọi frame trong 0.4s hộp của card không giao hộp primary, card
 | CSS | `body.is-masonry-browse .site-footer` (`detail.css`) | `--footer-top-gap: 0px` (R2, R9) |
 | Module | `createCtaBatch` (`masonry/cta-batch.mjs`): `attach`, `placed`, `rearmOnPlace`, `arcInView`, `clear`; ghi `data-masonry-cta-host` | Ba node CTA là một bộ; truy vấn, observer cung, motion vào view tính từ gốc batch ở mọi sân (R9) |
 | Module | `planAroundPinned`, `planDetourPath`, `segmentCrossesBox` (`masonry/detour-path.mjs`) | Đường đi quanh item ghim (primary, suggestion ghim) cho card related và khung batch, một luật (R10) |
-| CSS | `.site-footer` trong `@media (max-width: 750px), (max-height: 640px)` và `(max-width: 750px) and (orientation: portrait)` (`style.css`) | Footer gọn (R4) |
+| CSS | `.site-footer` trong các `@media` theo `max-width: 750px`, `max-height: 640px`, `min-width: 751px` kèm `max-height: 799px`, và hướng màn (`style.css`) | Footer gọn (R4) |
 
 Spec không sở hữu file: code nằm trong `masonry/runtime.mjs` ([masonry](advertising-masonry.md)), `detail.css`
 ([trang con](detail-pages.md)), `style.css` ([shell](site-shell.md)), dùng `createSkeletonFlowFrameLayout`

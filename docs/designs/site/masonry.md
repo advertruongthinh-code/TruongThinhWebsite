@@ -38,7 +38,7 @@ duy nhất: khe thanh tìm kiếm `[data-search-dock]` bị bỏ lúc build, vì
 Mọi thứ nằm trong lưới là một item: `[data-masonry-item]` (id card; card gợi ý là `suggestion`) và `[data-masonry-kind]`
 (`photo`, `video`, `multi`, `suggestion`) ([detail, bảng hook](advertising-detail.md#giao-diện-và-dữ-liệu)). Mã cần "mọi
 card masonry" chọn theo hai attribute này, không liệt kê từng loại card: chặn 4K (`head-inline.js`,
-[progressive-loading R8](progressive-loading.md)), CMS overlay (`src/admin/overlay.js`).
+[progressive-loading R10](progressive-loading.md#r10-lên-bản-gốc-sau-khi-hiện)).
 
 ### R3. Một bộ xếp
 
@@ -54,7 +54,7 @@ lưới ở cả ba nơi. Related đặt primary và gợi ý là item ghim
 
 Mỗi lưới là một instance của `createMasonryHost(root, { create, attach, detach, waitColors, masonry })` (`masonry/host.mjs`):
 card đang dựng, tọa độ, media đang hiện của card nhiều media, card tạm, ngân sách dựng, hàng chờ LRU theo RAM máy
-(`masonry/mount-budget.mjs`); motion là Web Animations trên tọa độ đã tính, không còn thư viện Masonry
+(`masonry/mount-budget.mjs`); motion là Web Animations trên tọa độ đã tính
 ([xếp trực tiếp R7](masonry-live-layout.md#r7-trượt-tới-tọa-độ-đã-tính)). Một lượt dựng là `mount(placements, { allowed, render })`, gỡ là
 `release(keep, { queue })` (không gỡ card đang giữ focus), dựng lẻ là `ensure`; motion layout `layoutMotion(instant)`,
 hủy `stopMotion()`. Thứ tự chọn card dựng (`pickMounts`): card bắt buộc, rồi card trong hàng chờ, rồi gần giữa màn hình,

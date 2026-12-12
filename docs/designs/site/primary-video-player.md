@@ -13,7 +13,7 @@ updated: 2026-11-12
 
 ## Mục đích
 
-Player video primary ([media-card R6](media-card.md#r6-media-trong-primary)) trên PC nay là một hàng (R7). Spec này thêm bố cục player riêng cho màn hình cảm ứng, cùng ngôn ngữ thiết kế
+Player video primary ([media-card R6](media-card.md#r6-media-trong-primary)) trên PC là một hàng (R7). Spec này thêm bố cục player riêng cho màn hình cảm ứng, cùng ngôn ngữ thiết kế
 với demo nhưng che ít video hơn, cho khung đổi theo tay khi kéo tua, thêm bóng đen cho chữ nút trong "Có thể bạn thích" và
 UI player, và cho khung primary trên PC cao theo media ngang. Card trên masonry giữ nguyên. Đoạn player trong
 media-card R6 trỏ tới đây; [advertising-detail R2](advertising-detail.md#r2-hình-học-primary) theo R6 ở đây. Bản thiết kế:
@@ -89,18 +89,16 @@ Một bóng chung hai lớp, không lệch: vành `0 0 2px` đen `0.5` dưới q
 `0.4`, dùng cho player và cho nút gợi ý.
 
 - Chữ trắng trên nút trong "Có thể bạn thích": `text-shadow` hai lớp; nút đang chọn (chữ `ink` trên nền giấy) không có bóng.
-  Lớp tối của nút đen `0.5` phẳng, luôn hiện: nút "Ý tưởng bạn có thể thích" của Pinterest đo được `0.4`, hover `0.6`; ở đây
-  chốt `0.5` và không đổi khi hover.
+  Lớp tối của nút đen `0.5` phẳng, luôn hiện, không đổi khi hover.
 - Player PC và cảm ứng: icon trên thanh dùng `drop-shadow` hai lớp (thay `0 0 8px` đen `0.1` của demo), mỗi nút icon là
   lớp riêng (`will-change: transform`) để bóng chỉ vẽ một lần, không vẽ lại khi thanh tua hay giờ đổi; mũi tên card và icon
   phát trên thumbnail video cũng vậy: `drop-shadow` hai lớp như icon thanh, mỗi nút là lớp riêng (A04s hết rơi frame; owner 2026-11-01 đổi từ một lớp); thanh tua dùng
   `box-shadow` hai lớp ở đường tua và núm, không filter (`drop-shadow` tính lại
-  mỗi lần thanh nhích, A04s viewer video rơi 8 frame mỗi 8 s, bỏ bóng 0). Số chỉnh để nhìn như `drop-shadow` cũ: đường tua `0 0 4px` đen `0.12`, `0 0 24px` đen `0.22`, dưới gradient trắng thêm
-  lớp đen `0.19` phần đã phát, `0.08` phần chưa phát (bóng cũ lộ qua đường tua trong mờ); núm `0 0 4px` đen `0.5`,
-  `0 0 28px` đen `0.45`. Giờ dùng `text-shadow` hai lớp. Bỏ dải gradient đáy, video lộ hết. Đổi lại chữ trắng trên nền
+  mỗi lần thanh nhích nên làm viewer video rơi frame trên A04s). Số của đường tua và núm chỉnh để nhìn như bóng hai lớp
+  (`.video-player__progress` trong `detail.css`). Giờ dùng `text-shadow` hai lớp. Bỏ dải gradient đáy, video lộ hết. Đổi lại chữ trắng trên nền
   sáng còn tương phản khoảng `2,8:1` thay vì `3,6:1` khi có dải (đo trên ảnh chụp canvas bản 33); owner đã xem số này.
 
-Design System ghi "không có text-shadow"; đây là ngoại lệ có chủ đích, ghi vào `design-system/` khi owner "ok" trong thread.
+Ngoại lệ text-shadow này đã ghi trong [Design System](../../../design-system/README.md).
 
 ```gherkin
 Given detail có mục "Có thể bạn thích"
@@ -168,7 +166,7 @@ và đúng trạng thái phát, dừng, tiếng; có thanh player (PC theo R7 v�
 hai vẫn trượt cùng dải, media mới vào kề làn ngoài cùng theo chiều bấm, làn ra khỏi khung bị bỏ khi dải đổi đích (DRY 4.2). Video không phóng to: không nút phóng to, thu nhỏ,
 không con lăn, không pinch; ảnh vẫn theo
 [viewer R5](advertising-viewer-touch-zoom.md#r5-nút-con-lăn-phím-và-trạng-thái-dùng-chung-một-tỷ-lệ). Đóng viewer
-thì primary đứng ở media vừa xem, video ở đúng giây. Player không còn nút toàn màn hình; Fullscreen API không dùng nữa.
+thì primary đứng ở media vừa xem, video ở đúng giây. Player không có nút toàn màn hình, không dùng Fullscreen API.
 
 PC: bấm video thì phát hoặc dừng. Cảm ứng: chạm video trong viewer phát hoặc dừng như R1; vuốt đóng không bắt đầu
 trên video, đóng bằng chạm nền hoặc nút back. Thanh tua trong viewer PC chạy tới lề phải `16px` vì không có nút mở lớn. Dãy
@@ -247,12 +245,11 @@ Code nằm trong `masonry/runtime.mjs`, `masonry/detail-viewer.mjs`, `detail.css
 
 ## UI
 
-[Primary](../../../design-system/components/Primary/README.md), canvas player ở mục đích. Thêm bố cục cảm ứng và ngoại lệ
-bóng chữ vào `design-system/` chỉ khi owner "ok".
+[Primary](../../../design-system/components/Primary/README.md), canvas player ở mục đích.
 
 ## Kiểm tra
 
-Dev: `pnpm dev`; E2E: `BASE_URL=http://localhost:4173 node tests/site/site-media-card-m02a.e2e.mjs`; unit:
+Dev: `pnpm dev`; E2E: `BASE_URL=http://127.0.0.1:8787 node tests/site/site-media-card-m02a.e2e.mjs`; unit:
 `node --test tests/site/*.test.mjs`; docs: `pnpm qa:docs`; UI: `impeccable detect` trên `detail.css`.
 
 | R | Test hoặc command |
