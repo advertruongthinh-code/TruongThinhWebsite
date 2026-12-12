@@ -159,7 +159,7 @@ test("unified diff with -U0 splits into removed and added lines", () => {
   assert.deepEqual(diffLines(diff), { removed: ["old line"], added: ["new line", "-- not a header"] });
 });
 
-// AGENTS.md bans emoji everywhere; Claude Code's default PR attribution line carries one (owner 2026-11-30, ops#27).
+// AGENTS.md bans emoji everywhere; Claude Code's default PR attribution line carries one (owner 2026-11-30, #1315).
 test("emoji in the PR description fails, dingbats included", () => {
   assert.equal(bodyEmojiErrors(`CI ${String.fromCodePoint(0x2713)} green`).length, 1, "check marks are emoji under AGENTS.md");
   const robot = String.fromCodePoint(0x1F916);
@@ -167,7 +167,7 @@ test("emoji in the PR description fails, dingbats included", () => {
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
 });
 
-// Owner gate (static-release R10, owner 2026-12-10 ops#77): hold only for CMS, workflows and the files that guard secrets or the gate.
+// Owner gate (static-release R10, owner 2026-12-10 #1365): hold only for CMS, workflows and the files that guard secrets or the gate.
 test("OWNER_REVIEW matches CMS, workflows and secret guards and leaves site, docs and tests alone", () => {
   const match = [
     "src/worker/auth.mjs", "src/admin/app.tsx", "src/db/schema.sql", "src/cms/x.mjs", "scripts/cms/build-admin.mjs",
@@ -187,7 +187,7 @@ test("OWNER_REVIEW matches CMS, workflows and secret guards and leaves site, doc
 });
 
 // Secret rule without environments (docs/operations/pc-ci.md, private repo on Free): a workflow with a pull_request or
-// pull_request_target trigger names no secret (docs.yml no longer reads OPS_TOKEN_READ, ops#77), and only ci.yml of
+// pull_request_target trigger names no secret (docs.yml no longer reads OPS_TOKEN_READ, #1365), and only ci.yml of
 // those may pass `secrets: inherit`.
 test("secretWorkflowErrors: the real workflows pass", () => {
   const dir = ".github/workflows/";

@@ -190,7 +190,7 @@ thay đổi mới nằm trong mô tả PR.
 - `docs/index.md`: bảng "việc cần làm" -> file.
 - `AGENTS.md` và `docs/operations/` cập nhật path mới; living-docs
   gate trỏ tới `pnpm qa:docs` thay vì checklist chữ. `docs/operations/` chỉ giữ kiến thức miền và runbook
-  (ảnh AI, hook, CI trên PC, CMS, tool); quy trình làm việc không có file riêng (owner 2026-12-10, ops#77).
+  (ảnh AI, hook, CI trên PC, CMS, tool); quy trình làm việc không có file riêng (owner 2026-12-10, #1365).
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
@@ -201,7 +201,7 @@ thay đổi mới nằm trong mô tả PR.
 
 ### R10. Issues chỉ giữ backlog
 
-Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, ops#77; chuyển sang Issues
+Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, #1365; chuyển sang Issues
 owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues là backlog của điều phối và mọi worker; quyền tạo, cập
 nhật, đóng card theo [theo dõi việc](../../operations/issue-tracking.md#rule). Từ 2026-12-12 card là issue của chính repo này: owner cho
 chuyển hết card của repo ops về đây rồi xóa repo đó ("Chuyển rồi xóa"); số cũ tra ở `docs/operations/ops-card-map.json`.
@@ -209,7 +209,7 @@ chuyển hết card của repo ops về đây rồi xóa repo đó ("Chuyển r�
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, ops#77). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
+các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
 
 | Check | Fail khi |
 | --- | --- |

@@ -291,7 +291,7 @@ Then chỉ lỗi của file mới làm job đỏ
 
 ### R15. Mẫu test bị cấm
 
-Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12-12 owner đồng ý bộ đề xuất của card ops#91 ("đồng ý cả B1-B4"): đỏ lượt đêm phần lớn do test bám tốc độ máy hay nền tảng (lăn chuột cố định trên Windows ở #1282, mốc giờ trên runner 2 core ở #1272). `eslint.config.mjs` (`TEST_PATTERN_BANS`, rule `no-restricted-syntax`) chặn trong `tests/site/**`, trừ `harness.mjs`:
+Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12-12 owner đồng ý bộ đề xuất của card #1379 ("đồng ý cả B1-B4"): đỏ lượt đêm phần lớn do test bám tốc độ máy hay nền tảng (lăn chuột cố định trên Windows ở #1282, mốc giờ trên runner 2 core ở #1272). `eslint.config.mjs` (`TEST_PATTERN_BANS`, rule `no-restricted-syntax`) chặn trong `tests/site/**`, trừ `harness.mjs`:
 
 | Mẫu | Thay bằng |
 | --- | --- |

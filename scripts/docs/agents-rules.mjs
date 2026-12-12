@@ -15,7 +15,7 @@ const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
-// The PR description counts too: Claude Code's default PR attribution line carries an emoji (ops#27). Commit messages are
+// The PR description counts too: Claude Code's default PR attribution line carries an emoji (#1315). Commit messages are
 // left out: a pushed message cannot be fixed without a rebase, which AGENTS.md forbids, so the PR would stay red.
 export const bodyEmojiErrors = (body) => (EMOJI.test(body)
   ? ['emoji: the PR description has emoji; edit it: AGENTS.md bans emoji, drop the default "Generated with Claude Code" icon too']
@@ -175,7 +175,7 @@ export function secretWorkflowErrors(files, read) {
   }
   return errors;
 }
-// Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 ops#77): CMS code, workflows and the
+// Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 #1365): CMS code, workflows and the
 // files that guard secrets or the gate itself. The agent removes hold itself once the work is done; no review is needed.
 export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/(owner-gate|merge-gate)\.mjs|scripts\/docs\/(agents-rules|check-docs)\.mjs|scripts\/tooling\/pc-ci\/[^/]+\.(psm?1|mjs)|\.worktreeinclude|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
 // Debt markers (docs-system.md R11): a comment that starts with the marker word,

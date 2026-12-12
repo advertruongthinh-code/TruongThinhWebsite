@@ -19,7 +19,7 @@ test("docs gate has no line limit on documents and still fails byte budgets", (t
   writeFileSync(join(root, "docs/designs/site/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
   writeFileSync(join(root, "docs/index.md"), "line\n".repeat(400));
   writeFileSync(join(root, "design-system/README.md"), "line\n".repeat(400));
-  // AGENTS.md is the only file every task loads; ops#77 keeps it under 6000 bytes.
+  // AGENTS.md is the only file every task loads; #1365 keeps it under 6000 bytes.
   writeFileSync(join(root, "AGENTS.md"), `${"a".repeat(6000)}\n`);
   execFileSync("git", ["add", "docs", "design-system/README.md", "AGENTS.md"], { cwd: root });
   writeFileSync(join(root, "design-system/tokens.json"), "{}");

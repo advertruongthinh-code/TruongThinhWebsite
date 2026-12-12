@@ -95,7 +95,7 @@ const logicalScroll = (page) => page.evaluate(() => Reflect.get(window, "TruongT
 
 // Scrolls with real wheel input until the page has moved `dy` pixels (negative scrolls up), then waits until the smooth
 // scroll stops. A fixed number of wheel turns lands somewhere else per platform: Locomotive multiplies the wheel delta by
-// 1 on Windows and 0.4 elsewhere (header P1.3, ops#87). Stops early at the top or the end of the page.
+// 1 on Windows and 0.4 elsewhere (header P1.3, #1375). Stops early at the top or the end of the page.
 export async function scrollByDistance(page, dy, { step = 40, maxTurns = 400 } = {}) {
   const sign = Math.sign(dy);
   const start = await logicalScroll(page);

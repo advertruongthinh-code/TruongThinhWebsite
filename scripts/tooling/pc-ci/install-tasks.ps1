@@ -12,7 +12,7 @@ $root = Get-TtCiRoot
 $token = Read-PcToken -Name tt-pc-gate
 
 # 1. The commit is merged work on main: an ancestor of origin/main, the merge commit of a merged PR whose head had
-#    static-release and qa-docs green (no review line since ops#81).
+#    static-release and qa-docs green (no review line since #1369).
 git -C $repoDir fetch origin main | Out-Null
 git -C $repoDir merge-base --is-ancestor $Commit origin/main
 if ($LASTEXITCODE) { throw "$Commit is not on origin/main." }

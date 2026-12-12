@@ -86,7 +86,7 @@ test("PR docs gate accepts Card: chờ tạo", (t) => {
 });
 
 
-// A PR body; the PR form itself is not checked (owner 2026-12-10, ops#77).
+// A PR body; the PR form itself is not checked (owner 2026-12-10, #1365).
 const SECTIONS = "## Đã làm\nA\n";
 
 // The pre-push hook has no PR body yet: it passes the placeholder "(pre-push)" and the Card line is read from the commit messages.
@@ -100,7 +100,7 @@ test("pre-push placeholder body still needs the Card line", (t) => {
   assert.equal(green.status, 0, green.stderr);
 });
 
-// Owner 2026-12-10 (ops#77): no title format, body sections, Design, Ảnh QA, EGM, Ponytail or card plan checks.
+// Owner 2026-12-10 (#1365): no title format, body sections, Design, Ảnh QA, EGM, Ponytail or card plan checks.
 test("PR docs gate does not check the PR form", (t) => {
   const { root, git, run } = fixture(t, { PR_BODY: "Card: chờ tạo\nfree text, no sections" });
   writeFileSync(join(root, "src/site/detail.css"), "a {}\n");

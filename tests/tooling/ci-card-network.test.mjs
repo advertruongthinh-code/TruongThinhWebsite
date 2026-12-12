@@ -46,7 +46,7 @@ test("card-report lists merged PRs without a card link and reads no card", async
     return null;
   });
   assert.match(stdout, /Cần backfill: #2\n/);
-  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "plans and ticks on cards are not checked (owner 2026-12-10, ops#77)");
+  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "plans and ticks on cards are not checked (owner 2026-12-10, #1365)");
   assert.equal(status, 1);
 });
 
@@ -101,7 +101,7 @@ test("nightly-card writes the card with the workflow's own token, no second secr
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues`), "an empty OPS_TOKEN no longer skips the card");
 });
 
-// issue-tracking.md rule 4 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
+// issue-tracking.md rule 4 (owner 2026-12-01, #1316): a merged PR closes its card, unless the card still has unticked steps.
 const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
   if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc1234", html_url: PR_URL, body }];
@@ -190,7 +190,7 @@ test("close-card closes the moved card of an old ops Card: link, never the issue
   assert.ok(!seen.some((r) => r.url.startsWith(`${OPS}/issues/${old}/`) || r.url === `${OPS}/issues/${old}`), "the old number is never read");
 });
 
-// The nightly main audit (design ops#63, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is an
+// The nightly main audit (design #1351, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is an
 // old valid merge gives it nothing to check.
 const quietMain = (routes) => (method, url) => mainRoutes({ main: at("m0", OLD) }, ...valid("m0"))(method, url) ?? routes(method, url);
 

@@ -120,7 +120,7 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
   assert.match(mcp("mcp__plugin_gh_github__enable_pr_auto_merge", true) ?? "", /^Blocked HK3/);
 });
 
-// Without a ruleset (design ops#63, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
+// Without a ruleset (design #1351, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
 // owner-gate status are the other ways around the merge gate.
 test("HK3 blocks the merges API, writing main's ref, changing visibility and writing the owner-gate status", () => {
   blocks("HK3", [

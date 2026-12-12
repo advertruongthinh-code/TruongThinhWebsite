@@ -427,7 +427,7 @@ function ghHit(args, at) {
       try { return decodeURIComponent(p); } catch { return p; }
     });
     const path = (re) => paths.some((p) => re.test(p));
-    // Merging without a PR, or moving main or the default branch another way (design ops#63, "Bảo vệ main" 4): main's ref,
+    // Merging without a PR, or moving main or the default branch another way (design #1351, "Bảo vệ main" 4): main's ref,
     // a new ref named main, a file written on the default branch, a branch renamed to or from main, a new default branch.
     if (path(/(^|\/)(pulls\/[^/]+\/merge|merges)$/)) return 'merge';
     if (path(/(^|\/)git\/refs\/heads\/main$/) || (path(/(^|\/)git\/refs$/) && (fromFile || field(/^ref=refs\/heads\/main$/)))) return 'pushMain';

@@ -116,7 +116,7 @@ if (docsBase) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${CARD_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
   }
   // New Markdown names on the branch (R11); on PRs no closing keyword and no emoji in the description. The PR form itself
-  // is not checked (owner 2026-12-10, ops#77).
+  // is not checked (owner 2026-12-10, #1365).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
   if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...closesErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
   if (PR_NUMBER || process.env.PR_BODY) errors.push(...bodyEmojiErrors(prBody));

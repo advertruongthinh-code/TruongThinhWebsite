@@ -1,4 +1,4 @@
-// Main guard without a ruleset (design ops#63, "Bảo vệ main" 2): every commit on main's first-parent chain must be one the
+// Main guard without a ruleset (design #1351, "Bảo vệ main" 2): every commit on main's first-parent chain must be one the
 // merge gate merged, or the merge commit of a merged PR into main whose head had static-release and qa-docs green (the
 // Automerge rule). Shared by merge-gate.mjs (stop point: the last verified SHA) and the nightly audit in sweep-cards.mjs
 // (stop point: 26 hours back). node: modules only, so it stays inside merge-gate's pinned import closure; the caller

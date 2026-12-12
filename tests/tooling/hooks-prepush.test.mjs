@@ -74,7 +74,7 @@ test("the installed hook runs the branch's pre-push.mjs and passes with a warnin
   assert.equal(ran.status, 1);
   assert.match(ran.stderr, /ran origin url/);
 });
-// Without a ruleset (design ops#63, "Bảo vệ main" 5): any push whose remote ref is main is refused before anything else,
+// Without a ruleset (design #1351, "Bảo vệ main" 5): any push whose remote ref is main is refused before anything else,
 // also a deletion, a local ref outside refs/heads/ and a folder git cannot read (the hook fails open on a throw).
 test("a push to main is refused with the HK3 message, whatever the local side", (t) => {
   const f = fixture(t);

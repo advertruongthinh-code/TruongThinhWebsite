@@ -28,7 +28,7 @@ test("the snapshot and the deploy marker run only for the staging target", () =>
 });
 
 // The Cloudflare token reaches only the search index (Workers AI embeddings) and the deploy itself; build and site
-// checks run without it (ops#69 PR-0, docs/designs/shared/static-release.md R11).
+// checks run without it (#1357 PR-0, docs/designs/shared/static-release.md R11).
 test("only the search index and wrangler deploy steps get the Cloudflare token", () => {
   const workflow = read(".github/workflows/deploy-demo.yml");
   const deployJob = workflow.split(/\n {2}deploy:\n/)[1] ?? "";
