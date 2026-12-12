@@ -193,8 +193,8 @@ try {
     assert.deepEqual(back, { faces: white.map((color, index) => [color, cmyk[index]]), rates: [-1] }, `${label}: CMYK to white plays the same flip backwards`);
     // Reversing mid-flip (owner 2026-11-09): rewind immediately from where it stopped, same flip layer, no new sequence built.
     await page.evaluate(() => { window.__flipRoot = document.querySelector("#header-logo .brand-lockup__mark-flip"); });
-    // Turn back once the flip to white is under way (it runs backward from 246ms at 0.6 tempo).
-    await page.waitForFunction(() => Number(document.querySelector("#header-logo .brand-lockup__mark-flip > span > span")?.getAnimations()[0]?.currentTime) <= 200);
+    // Turn back once the flip to white is under way (it runs backward from 410ms).
+    await page.waitForFunction(() => Number(document.querySelector("#header-logo .brand-lockup__mark-flip > span > span")?.getAnimations()[0]?.currentTime) <= 360);
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
     await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-brand-color"));
     await page.waitForTimeout(30);
@@ -241,14 +241,14 @@ try {
       fills: [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].map((item) => getComputedStyle(item).fill),
     }));
     assert.deepEqual(cancelled, { flips: flipsBefore + 1, fills: white }, `${label}: turning back right after collapsing rewinds the one flip home`);
-    // Returning to white, black flips first: opening flips at 0.6 tempo (30ms offset, 78ms per face, 246ms); 45ms into the reverse run (mark 246 - 45),
+    // Returning to white, black flips first with the same timing as the way in: 90ms into the reverse run (mark 410 - 90),
     // black and yellow have left the CMYK face, magenta and cyan have not.
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
     await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
     await page.waitForFunction(() => !document.querySelector(".brand-lockup__mark-flip"), null, { timeout: 2000 });
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
     await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
-    const leaving = await page.evaluate(readFlip, 201);
+    const leaving = await page.evaluate(readFlip, 320);
     assert.deepEqual(leaving.backTurned, [true, true, false, false], `${label}: black leaves CMYK first on the way to white ${JSON.stringify(leaving)}`);
     // Logo click from mid-page on PC (owner 2026-11-29; Locomotive jumps to the top, phones glide natively): the header opens once, no one-frame collapse back from a stale scroll event,
     // and the mark flips to white exactly once, when the white background turns off.
