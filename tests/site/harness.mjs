@@ -18,18 +18,85 @@ export const viewportAt = (width, height = 900) => (width < 600
   : { width, height });
 
 // The browsers path must be set before the dynamic import: Playwright reads it once, when the module loads.
-export async function launchBrowser(options) {
+// `engine` is chromium (default), webkit or firefox; PLAYWRIGHT_EXECUTABLE_PATH replaces only the Chromium binary.
+export async function launchBrowser({ engine = "chromium", ...options } = {}) {
   process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
-  const { chromium } = await import("playwright");
-  return chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, ...options });
+  const engines = await import("playwright");
+  const executablePath = engine === "chromium" ? process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined : undefined;
+  return engines[engine].launch({ headless: true, executablePath, ...options });
 }
+
+// TT_CPU_THROTTLE=<rate> slows every Chromium page opened here by that factor (CDP Emulation.setCPUThrottlingRate), so a
+// test can be run the way a loaded CI runner or a cheap phone runs it (ci-test-suites R15). Other engines ignore it.
+export const cpuThrottle = () => Number(process.env.TT_CPU_THROTTLE) || 1;
 
 // A viewport entry carries the size plus the device options (isMobile, hasTouch, deviceScaleFactor) for the context.
 export async function openPage(browser, viewport, contextOptions) {
   const { width, height, ...device } = viewport;
   const context = await browser.newContext({ viewport: { width, height }, ...device, ...contextOptions });
-  return { context, page: await context.newPage() };
+  if (cpuThrottle() > 1 && browser.browserType().name() === "chromium") {
+    context.on("page", (page) => throttle(page).catch(() => {}));
+  }
+  const page = await context.newPage();
+  if (cpuThrottle() > 1 && browser.browserType().name() === "chromium") await throttle(page);
+  return { context, page };
 }
+
+const throttled = new WeakSet();
+async function throttle(page) {
+  if (throttled.has(page)) return;
+  throttled.add(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle() });
+}
+
+// Waits until no finite animation or transition runs inside `selector` (whole document when omitted): CSS transitions,
+// CSS animations and Web Animations alike. Infinite ones (marquee, spinners) never finish, so they do not count.
+export const untilSettled = async (page, selector = null, timeout = 10_000) => {
+  await frames(page, 2);
+  await page.waitForFunction((sel) => {
+    const root = sel ? document.querySelector(sel) : document;
+    if (!root) return true;
+    return !root.getAnimations({ subtree: true }).some((animation) => {
+      const iterations = animation.effect?.getComputedTiming?.().iterations;
+      return iterations !== Infinity && ["running", "pending"].includes(animation.playState);
+    });
+  }, selector, { timeout });
+};
+
+// The logical scroll position: Locomotive's when the site runs it, the window's otherwise.
+const logicalScroll = (page) => page.evaluate(() => window.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY);
+
+// Scrolls with real wheel input until the page has moved `dy` pixels (negative scrolls up), then waits until the smooth
+// scroll stops. A fixed number of wheel turns lands somewhere else per platform: Locomotive multiplies the wheel delta by
+// 1 on Windows and 0.4 elsewhere (header P1.3, ops#87). Stops early at the top or the end of the page.
+export async function scrollByDistance(page, dy, { step = 40, maxTurns = 400 } = {}) {
+  const sign = Math.sign(dy);
+  const start = await logicalScroll(page);
+  let last = start;
+  let stuck = 0;
+  for (let turn = 0; turn < maxTurns && sign; turn += 1) {
+    const now = await logicalScroll(page);
+    if (sign * (now - start) >= Math.abs(dy)) break;
+    stuck = Math.abs(now - last) < 0.5 ? stuck + 1 : 0;
+    if (stuck > 20) break;
+    last = now;
+    await page.mouse.wheel(0, sign * step);
+    await frames(page, 1);
+  }
+  // Smooth scroll settles when the position holds for 5 frames in a row.
+  for (let still = 0, count = 0, previous = await logicalScroll(page); still < 5 && count < 600; count += 1) {
+    await frames(page, 1);
+    const now = await logicalScroll(page);
+    still = Math.abs(now - previous) < 0.5 ? still + 1 : 0;
+    previous = now;
+  }
+  return (await logicalScroll(page)) - start;
+}
+
+// The one allowed fixed wait: a test that asserts something does NOT happen during a window (no replay, no jump) watches
+// for `ms`. Waiting for something that should happen uses page.waitForFunction or untilSettled instead.
+export const quietFor = (page, ms) => page.waitForTimeout(ms);
 
 // Cases that drive card media by hand hold the card slideshow (media-card R4, owner 2026-11-13), which would otherwise step a card on
 // its own after 2-6s; the slideshow itself is covered by site-media-card-slideshow.e2e.mjs. The schedule skips a card without

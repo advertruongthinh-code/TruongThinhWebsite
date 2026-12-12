@@ -13,6 +13,8 @@ tests:
   - tests/tooling/ci-suites.test.mjs
   - tests/tooling/lint-changed.test.mjs
   - tests/tooling/type-diff.test.mjs
+  - tests/tooling/test-pattern-lint.test.mjs
+  - tests/site/harness-input.test.mjs
 updated: 2026-12-12
 ---
 
@@ -224,10 +226,14 @@ Export đúng các tên sau:
 | `BASE_URL` | `process.env.BASE_URL`, mặc định `http://127.0.0.1:8787` (cổng `pnpm dev`); CI luôn đặt `BASE_URL` theo cổng preview của job |
 | `VIEWPORTS` | Ba cỡ chuẩn, đóng băng: `desktop` 1440x900, `phone` 390x844 (cảm ứng), `a04s` 384x724 dpr 1.875 (máy đo Galaxy A04s) |
 | `SWEEP_WIDTHS`, `viewportAt(width, height = 900)` | Dải bề rộng bắt buộc cho việc giao diện web, đóng băng: 384, 768, 1024, 1280, 1440, 1920; viewport cho một bề rộng, dưới 600 là điện thoại cảm ứng |
-| `launchBrowser(options)` | Đặt `PLAYWRIGHT_BROWSERS_PATH` (mặc định `.tooling/browsers`) trước khi nạp `playwright`, rồi mở Chromium headless; `PLAYWRIGHT_EXECUTABLE_PATH` đổi binary |
-| `openPage(browser, viewport, contextOptions)` | Tách `width`, `height` khỏi option thiết bị của viewport, mở context và trang; trả `{ context, page }` |
+| `launchBrowser({ engine, ...options })` | Đặt `PLAYWRIGHT_BROWSERS_PATH` (mặc định `.tooling/browsers`) trước khi nạp `playwright`, rồi mở `engine` headless (`chromium` mặc định, `webkit`, `firefox`); `PLAYWRIGHT_EXECUTABLE_PATH` đổi binary Chromium |
+| `openPage(browser, viewport, contextOptions)` | Tách `width`, `height` khỏi option thiết bị của viewport, mở context và trang; trả `{ context, page }`. Với `TT_CPU_THROTTLE=<hệ số>`, mọi trang Chromium của context chạy chậm theo hệ số đó (R15) |
+| `cpuThrottle()` | Hệ số đọc từ `TT_CPU_THROTTLE`, mặc định 1 |
 | `frames(page, count = 2)` | Chờ `count` lần `requestAnimationFrame` |
 | `settleTransitions(page)` | Chờ hai frame rồi chờ tới khi không còn CSS transition đang chạy |
+| `untilSettled(page, selector = null, timeout = 10000)` | Chờ tới khi trong `selector` (cả trang khi bỏ trống) không còn animation hay transition hữu hạn đang chạy; animation lặp vô hạn (marquee) không tính |
+| `scrollByDistance(page, dy, { step = 40 })` | Lăn chuột thật từng bước tới khi vị trí cuộn logic (Locomotive, hoặc `scrollY`) đi đủ `dy` (âm là lên), dừng ở đầu hoặc cuối trang, rồi chờ cuộn mượt đứng yên; trả quãng đã đi |
+| `quietFor(page, ms)` | Chờ cố định duy nhất được phép: test khẳng định một việc *không* xảy ra trong khoảng `ms` (không replay, không nhảy) |
 | `holdCardSlideshow(context)` | Giữ slideshow card ([media-card R4](media-card.md), owner 2026-11-13) đứng yên cho test đổi media bằng tay; slideshow có test riêng (`site-media-card-slideshow.e2e.mjs`) |
 | `mouseDrag(page, from, to, steps = 12)` | Kéo chuột thật (`page.mouse`) giữa hai điểm viewport `{ x, y }` |
 | `touchSwipe(page, from, to, steps = 12)` | Vuốt bằng touch event CDP; context cần `hasTouch` |
@@ -278,6 +284,29 @@ When job lint-types chạy
 Then chỉ lỗi của file mới làm job đỏ
 ```
 
+### R15. Mẫu test bị cấm
+
+Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12-12 owner đồng ý bộ đề xuất của card ops#91 ("đồng ý cả B1-B4"): đỏ lượt đêm phần lớn do test bám tốc độ máy hay nền tảng (lăn chuột cố định trên Windows ở #1282, mốc giờ trên runner 2 core ở #1272). `eslint.config.mjs` (`TEST_PATTERN_BANS`, rule `no-restricted-syntax`) chặn trong `tests/site/**`, trừ `harness.mjs`:
+
+| Mẫu | Thay bằng |
+| --- | --- |
+| `page.waitForTimeout(...)`, `new Promise((r) => setTimeout(r, ...))`, `sleep(<số>)`, `pause(<số>)`, `delay(<số>)` | `page.waitForFunction` theo trạng thái, `settleTransitions`, `untilSettled`; khẳng định "không xảy ra" trong một khoảng thì `quietFor` |
+| `page.mouse.wheel(...)` | `scrollByDistance(page, dy)` |
+| `chromium.launch`, `webkit.launch`, `firefox.launch` | `launchBrowser({ engine })` |
+
+Lint chạy trên dòng đổi ([R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi)): test cũ không đỏ, dòng nào PR sửa phải theo mẫu mới. Trường hợp thật sự cần chờ cứng ghi `// eslint-disable-next-line no-restricted-syntax -- <lý do>`.
+
+`TT_CPU_THROTTLE=4 node tests/site/<file>` chạy một test như trên runner tải nặng (chỉ trang mở qua `openPage`, chỉ Chromium).
+
+```gherkin
+Given PR thêm dòng await page.waitForTimeout(800) vào tests/site/advertising-search.e2e.mjs
+When job lint-types chạy
+Then job đỏ với lời "Fixed sleep: wait for the state instead"
+
+Given dòng đó nằm trong tests/site/harness.mjs
+Then không đỏ
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -305,6 +334,7 @@ Then chỉ lỗi của file mới làm job đỏ
 | R12, R13 | `tests/site/harness-input.test.mjs`: chuột không cuộn hàng tràn thường, vuốt thì cuộn; morph `jump` tối đa 0,5, đổi tức thì 1. `ci-suites.test.mjs`: `plan()` của red-before |
 | R7 | Mỗi bộ xanh trên runner CI tại PR đưa nó vào |
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
+| R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` làm trang chậm hơn hai lần trở lên. `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 
 ## Gate còn mở
@@ -326,6 +356,8 @@ Then chỉ lỗi của file mới làm job đỏ
 - **Runner**: máy chạy job GitHub Actions; ở đây là `ubuntu-latest` do GitHub cấp.
 - **Quarantine**: tạm cách ly test đỏ khỏi CI; spec này cấm. **Flaky**: test lúc xanh lúc đỏ dù code không đổi.
 - **Test đã thấy đỏ**: test chạy đỏ khi bỏ thay đổi và xanh khi có; chỉ test như vậy mới chứng minh thay đổi.
+- **Chờ cứng**: chờ một số mili giây cố định thay vì chờ trạng thái; xanh trên máy nhanh, đỏ trên máy chậm.
+- **CPU throttle**: làm chậm CPU giả lập (CDP) để chạy test như trên máy yếu.
 - **Globals**: tên biến có sẵn của môi trường chạy (`document` trên trình duyệt, `process` trên Node) mà ESLint không coi là biến chưa khai.
 - **Lỗi parse**: lỗi cú pháp làm ESLint không đọc được file, nên không luật nào khác chạy trên file đó.
 - **Job summary**: trang tóm tắt của một job GitHub Actions, ghi từ `$GITHUB_STEP_SUMMARY`.
