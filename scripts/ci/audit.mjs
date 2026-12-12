@@ -29,7 +29,7 @@ export const table = ({ rows, counts }) => [
 ].join("\n");
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  let output = "";
+  let output;
   try {
     output = execSync("pnpm audit --prod --json", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
   } catch (error) {
