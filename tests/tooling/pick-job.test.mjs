@@ -43,6 +43,7 @@ test("jobs that are not queued, carry other labels or another run's label are ne
 });
 
 test("untrusted runs are refused with a reason and never picked", () => {
+  /** @type {[object, RegExp][]} */
   const cases = [
     [{ path: ".github/workflows/deploy-demo.yml" }, /not served/],
     [{ event: "pull_request_target" }, /event pull_request_target/],
