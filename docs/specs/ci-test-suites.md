@@ -159,6 +159,7 @@ Then workflow đỏ, job summary nêu adv-viewer và Deploy demo không chạy
 
 `pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed` chạy các bộ mà R3 chọn cho thay đổi hiện tại so với
 `origin/main`. CI gọi đúng lệnh này nên agent và runner chạy cùng một thứ. Lệnh tự build, tự mở preview và tự dọn.
+Lệnh trong manifest viết theo dạng POSIX (`TÊN=giá trị lệnh`): trên Windows (máy agent, runner PC) `suites.mjs` chạy chúng bằng Git Bash gọi theo đường dẫn, không qua `cmd.exe`.
 `--changed` chạy `pnpm qa:docs` trước tiên, nên thiếu dòng `Spec: không đổi` hiện ở máy agent trước khi push
 ([docs-system R4](docs-system.md#r4-đổi-code-là-đổi-spec)).
 
@@ -211,6 +212,7 @@ Job suite có `timeout-minutes: 12`. Bước cài trình duyệt chỉ chạy `p
 `sudo timeout -k 10 240`, để timeout (root) kill được apt. Không dùng `--with-deps`: `apt-get update` từ mirror Azure treo
 11 phút làm job `fast` bị hủy hai lần ở PR 581 (2026-10-26), và `timeout` chạy bằng user thường không kill được apt chạy bằng sudo.
 Trước đó apt treo cũng đã làm một job `media-card` mất 20 phút mà chưa chạy test nào (PR 567).
+Runner PC (Windows, [CI trên PC](../operations/pc-ci.md)) có sẵn trình duyệt ở thư mục chỉ đọc và đặt `TT_CI_BROWSERS_READONLY=1`: bước cài chỉ thử mở trình duyệt, không cài, không apt.
 
 ### R12. Harness test trình duyệt
 

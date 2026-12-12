@@ -14,9 +14,16 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
+# The run blocks are bash, as in ci.yml: on the PC runner (Windows, docs/operations/pc-ci.md) a run block defaults to PowerShell.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   qa-docs:
-    runs-on: ubuntu-latest
+    # Same runner as the PR jobs of ci.yml (CI_RUNNER, docs/operations/pc-ci.md): merge-gate and install-tasks.ps1 need
+    # qa-docs green, so it cannot wait on hosted minutes once CI runs on the PC.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
