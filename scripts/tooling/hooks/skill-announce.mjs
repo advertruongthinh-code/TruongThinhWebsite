@@ -20,7 +20,7 @@ const unique = (list) => [...new Set(list.map(clean).filter(Boolean))];
 
 // The names listed by a `skills:` frontmatter field: inline `[a, b]`, a comma list, or a YAML block list.
 export function frontmatterSkills(text) {
-  const head = String(text ?? '').replace(/^﻿/, '').match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const head = String(text ?? '').replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!head) return [];
   const lines = head[1].split(/\r?\n/);
   const i = lines.findIndex((l) => /^skills\s*:/.test(l));
@@ -41,10 +41,10 @@ export function frontmatterSkills(text) {
 // The skills preloaded by the agent definition whose frontmatter `name` is agentType, project agents first.
 export function preloadedSkills(agentType, dirs) {
   for (const dir of dirs) {
-    let files = [];
+    let files;
     try { files = readdirSync(dir).filter((f) => f.endsWith('.md')); } catch { continue; }
     for (const file of files) {
-      let text = '';
+      let text;
       try { text = readFileSync(join(dir, file), 'utf8'); } catch { continue; }
       const name = text.match(/^---\r?\n[\s\S]*?^name\s*:\s*['"]?([^'"\r\n]+?)['"]?\s*$/m)?.[1];
       if (name === agentType) return frontmatterSkills(text);
@@ -57,7 +57,7 @@ export function preloadedSkills(agentType, dirs) {
 export function calledSkills(transcriptPath, agentId) {
   if (!transcriptPath || !/^[\w-]+$/.test(String(agentId ?? ''))) return [];
   const file = join(dirname(transcriptPath), basename(transcriptPath, '.jsonl'), 'subagents', `agent-${agentId}.jsonl`);
-  let text = '';
+  let text;
   try { text = readFileSync(file, 'utf8'); } catch { return []; }
   const names = [];
   for (const line of text.split('\n')) {
