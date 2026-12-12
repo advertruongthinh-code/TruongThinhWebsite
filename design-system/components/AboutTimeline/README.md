@@ -12,7 +12,7 @@ Chín mốc của Trường Thịnh (Những năm 2000 tới Hôm nay, có 2021 
   khỏi vùng của nó (rãnh cánh tủ Hôm nay chạm biên tủ theo đường bo, không lố ra ngoài); vật trước che vật sau đúng thứ tự. Máy in, CNC, máy dán cạnh có chi tiết như ảnh mẫu
   của owner nhưng giữ nét và bảng màu này: máy in không nút, không màn hình, dây mực giấu dưới nắp che; đầu CNC là khối hộp, khối trụ và một nét đậm. Ba máy đủ chi tiết như
   file vector owner gửi 2026-11-28, mọi khối dựng từ toạ độ ba trục nên cạnh cùng trục song song và che khuất đúng; nét nhỏ cùng loại gộp một
-  `path`; đinh xích, con lăn tô `__ln--dy` (vàng hổ phách, không viền). Không
+  `path`; đinh xích và con lăn dùng màu mực của bản vẽ. Không
   ghi mã máy hay khổ ván lên hình.
 - Mỗi mốc vẽ máy hoặc sản phẩm, không cả hai; không biểu tượng tôn giáo. Mốc 2020 là tấm ván nesting phôi tủ (bản vẽ kỹ thuật, không
   vân gỗ, không ghi khổ ván).
@@ -20,14 +20,14 @@ Chín mốc của Trường Thịnh (Những năm 2000 tới Hôm nay, có 2021 
 
 ## Bố cục
 
-- Từ 981px: mỗi mốc có bản vẽ đủ của nó ở cột trái, ngang năm và trôi cùng chữ (không sticky, owner 2026-11-30); cột phải chín `article` mốc, mốc đang đọc đậm, mốc khác `ink` 20%. Thanh tiến độ nằm
-  ở khe giữa hai cột, chạy từ nút đầu qua Hôm nay rồi mờ dần (tương lai); mỗi nút ngang tâm năm của mốc mình và trôi cùng chữ; phần cam chạy tới nút mốc hiện tại.
+- Từ 981px: mỗi mốc có bản vẽ đủ của nó ở cột trái, ngang năm và trôi cùng chữ (không sticky, owner 2026-11-30); cột phải chín `article` mốc, năm và mô tả hiện dần theo cuộn. Thanh tiến độ nằm
+  ở khe giữa hai cột, chạy từ nút đầu qua Hôm nay rồi mờ dần (tương lai); mỗi nút ngang tâm năm của mốc mình và trôi cùng chữ; phần cam bám vạch 55% chiều cao màn hình và dừng ở nút cuối.
 - Tới 980px: một cột, mỗi mốc có bản vẽ đủ của nó ở trên chữ, không thanh tiến độ. Sân khấu vẫn render trong ô 1px trong suốt
   (không `display: none`), vì ảnh nhỏ dùng lại bản vẽ của nó.
 
 ## Chuyển động
 
-- Không hoạt ảnh vẽ (owner 2026-11-30, trang lag): mọi bản vẽ luôn đủ. JavaScript chỉ đổi mốc đang đọc, nút và thanh tiến độ.
+- Mỗi hình có ba màu mực trên giấy trắng. Đen giữ nét và bóng nhẹ, hai màu nhấn đặt ở chi tiết chính. Các mốc đầu, 2005 và 2012 dùng cyan và magenta, mốc 2006 dùng magenta và vàng, các mốc còn lại dùng cyan và vàng. Nét viền luôn nằm trên mảng halftone của từng hình khối. C, M, Y, K lần lượt là xanh cyan, hồng magenta, vàng và đen, dùng sắc độ phù hợp trên màn hình (vàng đậm ánh hổ phách) qua bốn biến `--print-*` trong `detail.css`. Ở mốc 2015, tấm vật liệu đang cắt dùng halftone vàng, đường cắt và cụm đầu CNC dùng mực K, tủ điều khiển màu cyan. Ở mốc 2021, băng con lăn và khay trái chỉ dùng mực đen. Hộp điều khiển và trụ đỡ dùng cyan, tấm ở giữa và sọc trên thân máy dùng vàng đậm. Hạt tròn và hạt bầu dục xoay theo màu mực. “Hôm nay” giữ bàn, gương vòm, sách và bình cành. Trong gương, đường bay từ chữ AI dẫn tới máy bay giấy xanh cyan và vàng. Hai chân tủ bo vào trong, nối liền thanh đáy. Trang tải trước WebP 2× trong phạm vi hai màn hình cho tám hình, giữ SVG dự phòng và dùng SVG trực tiếp cho tấm ván 2020 dựng đứng, rộng bằng nửa chiều cao, căn giữa trong cột ảnh. Khung ván cao tối đa 80vh (44rem) trên máy tính và 74vh (36rem) trên điện thoại. Từ 981px, hai cột rộng bằng nhau, tâm đường tiến độ và các nút trùng với trục giữa màn hình. Sau khi đổi nét, chấm hoặc màu, chạy `node scripts/site/render-journey-prints.mjs`. Lớp phủ ảnh đầu trang được tách riêng khi cuộn. Mặt nạ tạm giới hạn cạnh dài 768 px. Khi đỉnh hình đi từ 96% đến 32% chiều cao màn hình, 59% đầu hành trình vẽ nét, 32% tiếp in từng khối màu, 9% cuối làm tan mặt nạ. Đường cam bám vạch 55% màn hình. Chữ đi lên 60px và hiện dần như News trang chủ, năm trước rồi đến mô tả, lệch 100ms trên nhịp 700ms quy đổi theo vị trí cuộn. Cuộn ngược thì tua ngược. Sau khi lăn chuột hoặc vuốt, trang tự căn vào mốc gần nhất. Cuộn ngắn từ một mốc đã căn sẽ chuyển sang mốc liền kề theo hướng cuộn. Mốc cao hơn vùng hiển thị cho phép đọc tự do. Có thể cuộn ra khỏi hai đầu hành trình. Chế độ giảm chuyển động bỏ qua bước tự căn. Khi giảm chuyển động hoặc tắt JavaScript, hình hiện đủ ngay.
 - Màu chỉ đến từ hạt halftone, hạt mang màu của vùng; không nền màu đặc. Một nguồn sáng trên trái: mặt trên sáng, mặt trước vừa, mặt hông tối.
 
 ## Chú thích thuật ngữ
