@@ -36,7 +36,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 | Bảng | Khóa chính | Cột |
 | --- | --- | --- |
 | `accounts` | `email` (chữ thường) | `role` (`owner`, `staff`), `status` (`active`, `locked`), `created_at`, `created_by`, `updated_at`, `updated_by` |
-| `records` | `type`, `id` | `status` (`draft`, `published`, `trashed`), `prev_status`, `version`, `live_version`, `pending`, `position`, `name`, `slug_vi`, `slug_en`, `data` (JSON), `write_id`, `created_at`, `created_by`, `updated_at`, `updated_by`, `trashed_at`, `en_missing` (không còn đọc, ghi từ 2026-11-29; chờ gỡ ở PR riêng sau khi Worker mới live) |
+| `records` | `type`, `id` | `status` (`draft`, `published`, `trashed`), `prev_status`, `version`, `live_version`, `pending`, `position`, `name`, `slug_vi`, `slug_en`, `data` (JSON), `write_id`, `created_at`, `created_by`, `updated_at`, `updated_by`, `trashed_at`, `en_missing` (không còn đọc hay ghi; chờ gỡ ở PR riêng) |
 | `versions` | `type`, `id`, `version` | `status`, `data`, `saved_at`, `saved_by` |
 | `variants` | `key` (32 ký tự hex) | `media_id`, `crop` (`x,y,w,h`), `status` (`pending`, `ready`, `error`), `error` (lý do: `timeout`, `size`), `run_id`, `created_at`, `settled_at` |
 | `record_media` | `type`, `id`, `media_id`, `variant_key` | Media và biến thể mà phiên bản mới nhất của bản ghi dùng |
@@ -45,13 +45,12 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 | `account_session` | `email` | `signed_out_before` (mốc đá phiên), `revoke_pending` (0, 1: Cloudflare chưa thu hồi), `active_client` (UUID nơi đang giữ), `active_at` |
 | `account_prefs` | `email` | `theme` (`light`, `dark`, `system`), `workspace` (JSON bố cục đang dùng, tối đa 48.000 ký tự), `layouts` (mảng JSON bố cục có tên, tối đa 40.000 ký tự) |
 | `drafts` | `email`, `type`, `id` | `base_version`, `rev` (từ 1), `changes`, `body` (JSON nháp, Worker không parse), `updated_at`; tối đa 100 dòng mỗi email |
-| `settings` | `key` | `value`; khóa `publish_paused`, `dispatch_error`, `build_wanted`, `build_sent` (Cron gọi dựng khi hai giá trị khác nhau, [CMS R6](cms.md#r6-xuất-bản-và-rollback)), `cron_at` (nhịp tim Cron), `access_drift`, `orphan_cursor`, `cms_live` |
+| `settings` | `key` | `value`; khóa `publish_paused`, `dispatch_error:<tên workflow>`, `build_wanted`, `build_sent` (Cron gọi dựng khi hai giá trị khác nhau, [CMS R6](cms.md#r6-xuất-bản-và-rollback)), `content_rev` (tăng trong mọi batch ghi `records` hoặc `slug_history`), `last_save_at` (lần `reorder` cuối), `cron_at` (nhịp tim Cron), `access_drift`, `cms_live` |
 
 `records.type` là một trong `media`, `news`, `project`, `advertising-card`, `hero-slide`, `client-logo`,
 `home-projects`, `menu`, `contact`, `page-copy`; kiểu đơn có đúng một dòng `id = 'main'`, không tạo, không xóa.
 `page-copy` có bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, không tạo thêm, không xóa
-([editor R6](cms-editor.md#r6-trang-chuẩn)). Phần 1 mở `media`, `news`, `project`, `advertising-card`, `hero-slide`,
-`home-projects`, `menu`; ba kiểu còn lại mở ở phần 2: `page-copy` ở task E6, `contact` ở task E7, `client-logo` ở task E8 (lệnh upload SVG ở PR Worker của E8).
+([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.mjs`); riêng `client-logo` chưa có lệnh upload SVG (xem R5).
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
 ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
 các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409. `save` ghi bằng một câu
@@ -74,7 +73,7 @@ Bản chụp là `{ schema: 1, takenAt, records: { <kiểu>: [data, ...] }, redi
 của bản ghi `published`, xếp theo `position` rồi `id`; bản ghi còn `pending` dùng `data` của `live_version`, chưa có
 `live_version` thì vào `held`. Kiểu `media` không vào bản chụp. Worker trả theo trang để mỗi lần gọi dưới 10 ms CPU của
 Workers Free (S4 đo cả bản 1,26 MB: 17 tới 38 ms): `GET /api/admin/snapshot` trả mục lục `{ schema, takenAt, stamp,
-pageSize, types: { <kiểu>: số bản ghi }, redirects, held }`, `?type=<kiểu>&page=<n>` trả `{ stamp, type, page, records }`
+pageSize, types: { <kiểu>: số bản ghi }, redirects, held, cronAt }`, `?type=<kiểu>&page=<n>` trả `{ stamp, type, page, records }`
 với 40 bản ghi mỗi trang. `stamp` ghép `settings.content_rev`, số bản ghi và `updated_at` mới nhất; mọi batch ghi `records`
 hoặc `slug_history` (lệnh, Cron) tăng `content_rev` trong cùng batch. Hàm thuần `collectSnapshot`
 (`src/cms/collect-snapshot.mjs`) đọc mục lục, đọc mọi trang, đọc lại mục lục, và đọc lại từ đầu khi `stamp` khác (tối đa
@@ -84,9 +83,13 @@ ba lần), kiểm số bản ghi từng kiểu bằng mục lục. Đang tạm d
 | Kiểu | File | Cách chiếu |
 | --- | --- | --- |
 | `news`, `project` | `news.json`, `projects.json` | Mảng nguyên |
-| `advertising-card` | `advertising-cards.json` | Mảng nguyên; build đọc file này từ phần 2 |
+| `advertising-card` | `advertising-cards.json` | Mảng, thêm `sourceOrder` theo `position` trong từng `category` |
 | `hero-slide` | `hero-slides.json` | Nhóm theo trường `page` |
-| `home-projects`, `menu` | `home-projects.json`, `menu.json` | Bản ghi `main`, bỏ id công trình không còn `published`; thiếu bản ghi thì lỗi |
+| `home-projects` | `home-projects.json` | Bản ghi `main`, bỏ id công trình không còn `published`; thiếu bản ghi thì lỗi |
+| `menu` | `menu.json` | Bản ghi `main`, bỏ mục liên kết `page:project/<id>` của công trình không còn `published`; thiếu bản ghi thì lỗi |
+| `page-copy` | `page-copy.json` | Đối tượng `{ <id trang>: data }` |
+| `contact` | `contact.json` | Bản ghi `main`, thiếu bản ghi thì lỗi |
+| `client-logo` | `client-logos.json` | Mảng, thêm `order` theo thứ tự |
 | `redirects` | `redirects.json` | Mảng nguyên (R3) |
 
 `snapshotToFiles` ghép origin của bucket public vào `src` dạng `/v/...`; D1 không lưu origin. `snapshotId` là SHA-256
@@ -132,8 +135,8 @@ Then không trả 200
 
 Media có hai nguồn: `repo` (file `.webp` trong `src/site/assets/content/`, trường `path`) và `r2` (bản gốc ở bucket
 private, key `originals/<mediaId>/<writeId>.<ext>`, ghi ở `data.originalKey`; mỗi lần upload một key nên hai upload chạy đua không ghi đè nhau). Bản gốc giữ nguyên byte, không bao giờ phát ra ngoài; ảnh upload
-là JPEG, PNG, WebP, AVIF, tối đa 25 MB. Logo SVG (tối đa 200 KB, qua bộ kiểm an toàn) không cắt, không sinh biến thể:
-file ghi thẳng `v/<key>/<mediaId>.svg` ở bucket public kèm manifest, kích thước lấy từ `viewBox` làm tròn. Kích thước media là kích thước sau khi xoay theo EXIF; job
+là JPEG, PNG, WebP, AVIF, tối đa 25 MB. Logo SVG (tối đa 200 KB, qua bộ kiểm an toàn `isSafeSvg`) không cắt, không sinh biến thể; `upload-media` chưa nhận SVG (trả 415), logo hiện là media `repo`.
+Phần 2 ghi file thẳng `v/<key>/<mediaId>.svg` ở bucket public kèm manifest, kích thước lấy từ `viewBox` làm tròn. Kích thước media là kích thước sau khi xoay theo EXIF; job
 biến thể xoay trước khi cắt. Chỗ đặt media trong nội dung là `{ mediaId, crop: [x, y, w, h] }`; Worker tự ghi `src`,
 `width`, `height`, `altVi`, `altEn`, không tin giá trị client gửi. Chỗ đặt có `legacySrc` (chỉ dữ liệu seed, ví dụ file
 cắt riêng của card công trình) giữ nguyên `src` và alt cho tới khi người soạn đặt lại crop: chỗ đặt gửi lên có cả
@@ -144,7 +147,7 @@ nguyên khung dùng thẳng `path`; còn lại dùng object `v/<key>/<mediaId>[-
 cỡ và chất lượng với [tải ảnh R1](../site/media-delivery.md#r1-biến-thể-ảnh-nội-dung), không có EXIF. `v/<key>/manifest.json` ghi
 sau cùng (kích thước, danh sách file, màu, ngưỡng JXL); có manifest nghĩa là biến thể đủ. Workflow `cms-variants.yml`
 sinh biến thể; admin Worker có một Cron Trigger mỗi phút (việc hằng ngày chạy theo giờ UTC trong cùng trigger), thấy
-manifest thì đặt `ready`, và khi bản ghi `published` hết `pending` thì đặt `live_version` rồi gọi lần dựng. Biến thể `pending` quá 30 phút, hoặc manifest ghi kích thước gốc khác
+manifest thì đặt `ready`, và khi bản ghi `published` hết `pending` thì đặt `live_version` rồi gọi lần dựng. Biến thể `pending` quá 45 phút (video: 90 phút), hoặc manifest ghi kích thước gốc khác
 bản ghi media, thành `error` kèm lý do; lần lưu kế tiếp dùng key đó gọi lại job. Job upload từng biến thể ngay khi
 sinh xong, mỗi lần gọi tối đa 8 biến thể.
 
@@ -179,8 +182,7 @@ lần deploy staging, job ghi dấu `deploys/<khóa>.json` (version id, commit, 
 của CI nằm trong environment GitHub `cloudflare-deploy` chỉ nhánh `main` dùng được, không có quyền D1; migration áp
 bằng tay ở gate. Cron của admin Worker gọi dispatch dựng mỗi phút khi có lần lưu cần dựng; lần dispatch lỗi thì Cron gọi lại mỗi 5 phút.
 
-Phát hành (phần 2): lệnh `release` gọi `release.yml` với input `commit`, `snapshot_id`. Workflow checkout `commit`, lấy bản chụp, tính `snapshotId`; khác input thì dừng trước khi build với dòng `snapshot changed`; bằng thì chạy cùng bước kiểm và build như staging, deploy đích `production`, ghi dấu `releases/<khóa>.json` cùng dạng dấu deployment. `rollback` đích `production` chỉ nhận id trong 10 dấu phát hành gần nhất và không đặt cờ tạm dừng. Phần 2 mở thêm kiểu `client-logo`, `contact` và `page-copy` (bốn bản ghi cố định `home`, `residential`, `commercial`, `about`).
-
+Phát hành (phần 2): lệnh `release` gọi `release.yml` với input `commit`, `snapshot_id`. Workflow checkout `commit`, lấy bản chụp, tính `snapshotId`; khác input thì dừng trước khi build với dòng `snapshot changed`; bằng thì chạy cùng bước kiểm và build như staging, deploy đích `production`, ghi dấu `releases/<khóa>.json` cùng dạng dấu deployment. `rollback` đích `production` chỉ nhận id trong 10 dấu phát hành gần nhất và không đặt cờ tạm dừng.
 ```gherkin
 Given staging đang chạy commit X và main đã có commit Y chưa deploy xong
 When một lần lưu nội dung gọi lần dựng
@@ -211,7 +213,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `reorder` | `{ type, ids }`: mọi id chưa vào thùng rác của kiểu, theo thứ tự mới; card Advertising thêm `scope` (id sản phẩm chính), chỉ xếp card của sản phẩm đó | 200; 409 khi tập id khác hiện tại |
 | `retry-variant` | `{ key }` của một biến thể `error` | 202, biến thể về `pending` |
 | `resume-publish`, `rebuild` | `{}` | 200, 202 |
-| `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending` và `drafts` (số nháp của dòng); `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp); `build-status` kèm `held`, `releases` (10 dấu phát hành), `releaseRuns` |
+| `list`, `get`, `media-list`, `account-list`, `audit-log`, `build-status`, `draft-list` | query | 200; `draft-list` trả `[{ type, id, name, changes, updatedAt }]` nháp của người gọi; `account-list` kèm `revokePending` và `drafts` (số nháp của dòng); `get` kèm `draft` (`{ baseVersion, rev, body, updatedAt }` của người gọi hoặc `null`), `variants` (`key`, `status`, `error` của từng biến thể bản ghi đang dùng) và `media` (bản ghi media mà bản ghi đang đặt, khóa theo `id`, để editor kiểm và dựng preview bản nháp); `build-status` trả `paused`, `dispatchError`, `lastSaveAt`, `stagingBehind`, `held`, `cronAt`, `cronStale`, `deployments` (10 dấu staging), `runs`, `rollbackRuns`, `tokenExpiresAt`, `backupAt`, và `accessDrift` (chỉ owner) |
 | `whoami`, `context`, `release-changes` | không | 200: `{ email, role, stagingOrigin, accountKey, prefs, firstUse, active }` của người gọi (`stagingOrigin` từ biến `STAGING_ORIGIN_PUBLIC`, cho link "Mở trên staging"; bốn trường sau theo [tài khoản CMS](cms-account.md)); `data` của mọi News và công trình `published` cho preview; thay đổi kể từ lần phát hành trước |
 | `media-file` | `?id=` | Byte bản gốc cho người đã đăng nhập, dùng cho xem trước; kèm `nosniff` và CSP `sandbox` |
 | `snapshot`, `media-original` | chỉ service token | R2; byte bản gốc kèm `X-Hash` |
@@ -233,8 +235,8 @@ chưa được dựng); card Advertising giữ đúng các `position` mà card c
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| Hàm | `shapeErrors`, `fullErrors`, `materialize`, `variantKey`, `snapshotToFiles`, `filesToRecords`, `assignMedia` (`src/cms/`) | Module thuần, Worker, build và editor gọi chung |
-| Data | `redirects.json`, `advertising-cards.json` trong thư mục nội dung của bản chụp | File chiếu mới, không commit vào repo |
+| Hàm | module thuần của `src/cms/` ([README](../../../src/cms/README.md)) | Worker, build và editor gọi chung |
+| Data | `redirects.json`, `page-copy.json` trong thư mục nội dung của bản chụp | File chiếu chỉ sinh khi dựng, không commit vào repo |
 | Code | `src/cms/layouts.mjs`, `src/cms/legacy-layouts.mjs` | Bảng layout khóa; chuỗi khối đóng băng của trang có trước CMS |
 | Biến môi trường | `TT_CONTENT_DIR` | Thư mục nội dung build đọc, mặc định `src/site/content` |
 | Biến và secret CI | `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN`, `SITE_ORIGIN`, `CMS_ADMIN_ORIGIN`, `R2_PUBLIC_BUCKET`; service token, token R2 chỉ ghi bucket public | R6 |
@@ -249,19 +251,17 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `node --test tests/worker/schema.test.mjs` (đủ bảng của mọi migration); seed: `node --test tests/cms/seed.test.mjs`; còn cần `tests/worker/records.test.mjs` (P1) |
-| R2, R3 | chưa có; cần test khứ hồi `tests/cms/projection.test.mjs`, test redirect trong `tests/site/` |
+| R1 | `node --test tests/worker/schema.test.mjs` (đủ bảng của mọi migration); seed: `node --test tests/cms/seed.test.mjs`; `tests/worker/records.test.mjs` (lệnh ghi) |
+| R2, R3 | `node --test tests/cms/projection.test.mjs` (khứ hồi, `snapshotId`), `tests/worker/snapshot.test.mjs`; redirect: `tests/worker/records.test.mjs` (lịch sử slug) |
 | R4 | `node --test tests/tooling/wrangler-config.test.mjs` |
-| R5 | chưa có; cần `tests/cms/build-variants.test.mjs`, `tests/worker/variants.test.mjs` |
+| R5 | `node --test tests/cms/build-variants.test.mjs tests/worker/variants.test.mjs tests/worker/media.test.mjs` |
 | R6 | `tests/tooling/fetch-snapshot.test.mjs` (bản chụp chia trang, 423, 500, bỏ qua bản trùng), `tests/tooling/deploy-marker.test.mjs` (khóa dấu deployment), `tests/tooling/wrangler-config.test.mjs` (bước chỉ cho staging); còn một lần đo thật trên CI |
-| R7 | chưa có; cần `pnpm qa:worker`; lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
+| R7 | `pnpm qa:worker` (`node --test tests/worker/*.test.mjs`); lệnh của [tài khoản CMS](cms-account.md) theo bảng Kiểm tra của spec đó |
 
 ## Gate còn mở
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
-biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Phần 2 có plan riêng sau khi viết lại
-[spec editor](cms-editor.md): build đọc ảnh R2 và card Advertising từ file chiếu, logo khách hàng,
-`contact`, `page-copy`, kiểm tỷ lệ khung crop, editor; task cuối của phần 2 seed lại D1, đặt `cms_live` và bật hẳn.
+biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.
 
 ## Chú thích thuật ngữ

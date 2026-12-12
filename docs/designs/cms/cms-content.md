@@ -32,9 +32,9 @@ là bộ file này, qua cùng validator với build (một module dùng chung, k
 | `home-projects` | `content/home-projects.json` | `validateHomeProjects` (`scripts/site/home-projects.mjs`) |
 | `menu` | `content/menu.json` (mở rộng theo R7) | `menuErrors` |
 | `client-logo` | `content/client-logos.json` | `shapeErrors` (`src/cms/contract.mjs`): media phải là SVG, không crop; SVG kiểm bằng `isSafeSvg` (`src/cms/svg.mjs`); `name` là alt VI, `nameEn` là alt EN, thiếu `nameEn` thì chỉ lưu nháp (tên EN chính thức của đối tác, không có thì dịch loại hình giữ tên, ví dụ "Minh Đức Hospital"; owner 2026-11-29) |
-| `advertising-card` | `content/advertising-cards.json` (mới) | luật card hiện ở `catalog.mjs` và `media-contract.mjs`, tách ra file dữ liệu |
-| `page-copy` | `content/page-copy.json` (mới) | chưa có; plan viết, chữ và media theo slot trang chuẩn (R6) |
-| `contact` | `content/contact.json` (mới) | chưa có; plan viết, cách liên hệ và nút CTA (R7) |
+| `advertising-card` | `content/advertising-cards.json` | `shapeErrors`, `fullErrors` (`src/cms/contract.mjs`), `validateAdvertisingCardMedia` (`src/site/advertising-products/media-contract.mjs`) |
+| `page-copy` | `content/page-copy.json` (chỉ có trong bản chụp, không commit) | `pageCopyErrors` (`src/cms/contract.mjs`), `scripts/site/slots.mjs`: chữ và media theo slot trang chuẩn (R6) |
+| `contact` | `content/contact.json` | `contactErrors` (`src/cms/contract.mjs`): cách liên hệ và nút CTA (R7) |
 
 Định danh: `id` khớp `^[a-z0-9][a-z0-9-]{0,79}$`, không đổi sau khi tạo. `slugVi`, `slugEn` kebab-case theo
 [SEO media](../site/media-seo.md); đổi slug sau khi đăng thì bản dựng thêm redirect 301 từ slug cũ. Khóa slot của `page-copy` đặt lại bằng `data-slot` cố định, và `page-copy` có bốn bản ghi cố định, mỗi trang chuẩn một bản ghi ([editor R6](cms-editor.md#r6-trang-chuẩn)).
@@ -87,7 +87,7 @@ trang công trình và News nhận cả ảnh lẫn video, nên gọi chung là 
   bản gốc. Job biến thể ghi vào bucket public bằng token R2 chỉ ghi bucket đó.
 - Xóa media (lệnh `trash`, `purge`) đang được nội dung dùng trả 409 kèm danh sách chỗ dùng. Bản gốc không còn bản ghi nào
   trỏ tới (orphan) được dọn sau 30 ngày; biến thể public theo [CMS R6](cms.md#r6-xuất-bản-và-rollback).
-- Job biến thể: lệnh upload hay lưu crop gọi `workflow_dispatch` của workflow biến thể mới (cùng token GitHub), job đọc
+- Job biến thể: lệnh upload hay lưu crop gọi `workflow_dispatch` của `cms-variants.yml` (cùng token GitHub), job đọc
   bản gốc qua endpoint chỉ đọc sau service token như `snapshot`; media hiện "đang xử lý" tới khi xong, job lỗi thì hiện
   "lỗi" kèm nút thử lại. Bản chụp bỏ qua bản ghi có media chưa sẵn sàng (giữ phiên bản `published` trước của bản ghi
   đó nếu có), nên upload dở hay job lỗi không chặn lần dựng của người khác; admin Worker thấy biến thể đủ thì gọi lần
@@ -128,7 +128,7 @@ lần dựng tạo lại mọi trang lưới cùng dữ liệu card trong cùng 
 
 Card công trình lưu tham chiếu tới media của trang cộng vùng crop theo khung card, không chép file. Gỡ một media khỏi
 trang khi card đang dùng nó trả 400 `card-foreign`; card dưới 2 media là thiếu (`card-min`). Dữ liệu hiện tại (`card.media` là
-file cắt riêng như `can-ho-hero-card-wide.webp`) giữ nguyên dưới dạng chỗ đặt `legacySrc` và đổi sang tham chiếu ở phần 2,
+file cắt riêng trong `projects.json`) giữ nguyên dưới dạng chỗ đặt `legacySrc` và đổi sang tham chiếu ở phần 2,
 khi có giao diện crop ([dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể)).
 
 ```gherkin
@@ -156,7 +156,7 @@ chuỗi khác bảng mang `layout: "legacy"`, giữ chuỗi cũ, không tạo m�
 chứa của dòng phải đủ mức cao nhất của dòng; dòng cuối (News 17 tới 30, công trình 13 tới 23) dồn media dư vào
 `media-carousel` cuối, tối đa 12 media một carousel. Bài chọn dòng có mức cao nhất nhỏ hơn số media thì admin báo và bài giữ `draft` tới khi bỏ bớt media hoặc chọn
 dòng lớn hơn. Dưới mức thấp nhất (News dưới 2, công trình dưới 4 media) bài lưu thành `draft`;
-bài đã `published` mà lưu xuống dưới mức thì trả 400 ([CMS R5](cms.md#r5-lệnh-admin-có-kiểu)). Người soạn chọn layout đã mở rồi điền chữ và media; không thêm, bớt hay đổi thứ tự khối. Thêm layout hay khối mới là việc code qua PR. Field `template` cũ bỏ. Motion cố định theo layout và khối, CMS không có trường chỉnh
+bài đã `published` mà lưu xuống dưới mức thì trả 400 ([CMS R5](cms.md#r5-lệnh-admin-có-kiểu)). Người soạn chọn layout đã mở rồi điền chữ và media; không thêm, bớt hay đổi thứ tự khối. Thêm layout hay khối mới là việc code qua PR. Motion cố định theo layout và khối, CMS không có trường chỉnh
 motion (owner 2026-11-15).
 
 ```gherkin
@@ -254,7 +254,7 @@ Then card tìm được trên site theo từ khóa và theo vector, lần lưu k
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | `src/site/content/*.json` | File chiếu R1 |
-| Hàm | validator dùng chung (`blocks.mjs`, `block-pages.mjs`, `content-contract.mjs`, `media-contract.mjs`) | R1 tới R5; Worker và build gọi cùng module |
+| Hàm | validator ở bảng R1 và `src/cms/contract.mjs` | R1 tới R5; Worker và build gọi cùng module |
 
 ## UI
 
@@ -266,9 +266,11 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 | --- | --- |
 | R1, R2, R5 | validator dùng chung trên fixture và bản chụp ([test không phụ thuộc nội dung](../shared/content-independent-tests.md)); cần thêm: layout khóa theo số media |
 | R2 | `tests/worker/records.test.mjs` (bản đã đăng xóa EN trả 400, nháp thiếu EN giữ `draft` rồi đăng khi đủ, slot `page-copy` trống EN trả 400); `tests/site/slots.test.mjs` (slot trống EN dừng lần dựng); `tests/cms/errors-vi.test.mjs` (chip) |
-| R3 | `node --test tests/worker/auth.test.mjs` (WebP, SVG an toàn); cần thêm: loại, cỡ, poster, alt trùng, orphan, crop |
-| R4 | `media-contract.mjs` hiện tại; cần thêm: card công trình từ 2 media, media thuộc trang |
-| R6, R7, R8 | chưa có; cần: placeholder slot, 6 mục menu, CTA đọc một nguồn, bộ kiểm chữ |
+| R3 | `node --test tests/worker/media.test.mjs` (loại, cỡ, byte đầu, poster, video, `media-file`), `tests/cms/svg.test.mjs` (`isSafeSvg`), `tests/cms/ratios.test.mjs` (crop), `tests/cms/rules.test.mjs` (alt trùng); cần thêm: orphan |
+| R4 | `tests/cms/card-ref.test.mjs` (card dưới 2 media, media ngoài trang), `tests/cms/advertising-card.test.mjs` |
+| R6 | `tests/site/slots.test.mjs` (slot trống hiện chữ mẫu theo khung) |
+| R7 | `tests/site/contact-menu.test.mjs`, `tests/cms/links.test.mjs` |
+| R8 | `tests/cms/inline-marks.test.mjs` (dấu, bộ kiểm chữ) |
 | R9 | test thuộc [tìm kiếm Advertising](../site/advertising-search.md); CMS cần: lưu không gọi Workers AI, bản ghi `draft` không vào chỉ mục |
 
 ## Gate còn mở
