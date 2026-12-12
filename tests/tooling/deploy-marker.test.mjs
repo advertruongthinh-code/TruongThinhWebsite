@@ -35,12 +35,13 @@ async function run(log, status = 200) {
     req.on("data", (chunk) => { body += chunk; });
     req.on("end", () => { requests.push({ method: req.method, url: req.url, headers: req.headers, body }); res.writeHead(status).end(status === 200 ? "" : "<Error>denied</Error>"); });
   });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise((resolve) => { server.listen(0, "127.0.0.1", () => resolve(undefined)); });
+  const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
   const dir = mkdtempSync(path.join(tmpdir(), "deploy-marker-test-"));
   writeFileSync(path.join(dir, "deploy.log"), log);
   const env = {
     ...process.env, GITHUB_RUN_ID: "42", TT_BUILD_COMMIT: "c".repeat(40), TT_SNAPSHOT_ID: "", R2_PUBLIC_BUCKET: "pub",
-    R2_ENDPOINT: `http://127.0.0.1:${server.address().port}`, AWS_ACCESS_KEY_ID: "AKIDTEST", AWS_SECRET_ACCESS_KEY: "secret", AWS_DEFAULT_REGION: "auto",
+    R2_ENDPOINT: `http://127.0.0.1:${port}`, AWS_ACCESS_KEY_ID: "AKIDTEST", AWS_SECRET_ACCESS_KEY: "secret", AWS_DEFAULT_REGION: "auto",
   };
   const started = Date.now();
   const child = spawn(process.execPath, [SCRIPT, path.join(dir, "deploy.log")], { env });
