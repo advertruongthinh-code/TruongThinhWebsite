@@ -225,3 +225,12 @@ test("9: a pull_request run for an older head than the PR's current head does no
   const { merges } = await run({}, { headSha: OLD_HEAD });
   assert.equal(merges.length, 0);
 });
+
+// A PR green before hold is removed or the draft ends has no CI or Docs run left to finish. Owner gate runs again on
+// unlabeled and ready_for_review, and its completion is a workflow_run Automerge listens to (case 6 merges from such a run).
+test("9: removing a label or leaving draft reruns Owner gate, whose completion wakes Automerge", () => {
+  const read = (name) => readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8");
+  const types = /pull_request_target:\s*\n\s*types: \[([^\]]*)\]/.exec(read("owner-gate.yml"))?.[1].split(/,\s*/) ?? [];
+  for (const type of ["unlabeled", "ready_for_review"]) assert.ok(types.includes(type), `owner-gate.yml runs on ${type}`);
+  assert.match(read("automerge.yml"), /workflow_run:\s*\n\s*workflows: \[[^\]]*Owner gate[^\]]*\]\s*\n\s*types: \[completed\]/);
+});

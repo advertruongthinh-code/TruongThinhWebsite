@@ -226,7 +226,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/designs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ hoặc chỉ đổi đích link không tính, file spec dời thư mục so với đường dẫn cũ), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
 | closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` (`Card close` đóng card sau khi PR gộp) |
 
-`OWNER_REVIEW` cùng file là danh sách đường dẫn PR mang `hold` (CMS, workflow, file giữ secret); agent gỡ `hold` khi việc xong, không cần review; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+`hold` chỉ do owner gắn, hoặc agent gắn khi owner yêu cầu cụ thể cho một PR (owner 2026-12-13); không script nào tự gắn, PR có `hold` không tự gộp ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ## Ranh giới
 

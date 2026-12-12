@@ -175,9 +175,7 @@ export function secretWorkflowErrors(files, read) {
   }
   return errors;
 }
-// Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 ops#77): CMS code, workflows and the
-// files that guard secrets or the gate itself. The agent removes hold itself once the work is done; no review is needed.
-export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/(owner-gate|merge-gate)\.mjs|scripts\/docs\/(agents-rules|check-docs)\.mjs|scripts\/tooling\/pc-ci\/[^/]+\.(psm?1|mjs)|\.worktreeinclude|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
+
 // Debt markers (docs-system.md R11): a comment that starts with the marker word,
 // old style included, written as `<marker> <limit>, <when to come back>`. Only comment lines of code files count.
 const MARKER = /^(?:\/\/|\/\*+|\*|#|<!--)?\s*(shortcut|ponytail):\s*(.*)$/;

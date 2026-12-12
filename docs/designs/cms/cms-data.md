@@ -60,7 +60,7 @@ các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khô
 `ready`. `record_media` có một dòng cho mỗi cặp media và biến thể, dù bản ghi dùng cặp đó nhiều lần. File seed chỉ
 xóa `records`, `versions`, `record_media`, `slug_history`; nó từ chối chạy khi `settings.cms_live = '1'`, và khi D1 có
 bản ghi không do seed tạo trừ khi người chạy ép. Bảng không đặt `CHECK` cho `type`; migration sau `0001` chỉ được thêm
-(bảng, cột, index) và PR của nó mở kèm nhãn `hold` tới khi đã áp bằng tay.
+(bảng, cột, index) và PR của nó để draft tới khi đã áp bằng tay.
 
 ```gherkin
 Given bài news A đang published với slug_vi "a" và bài B trong thùng rác cũng có slug_vi "a"

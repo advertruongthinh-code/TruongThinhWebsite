@@ -49,11 +49,11 @@ Luật chỉ chặn sai sót: người sửa được workflow vẫn chạy đư
 
 `scripts/ci/merge-gate.mjs` chỉ import module `node:` và file tương đối, để bản sao ghim không cần `node_modules`. Mỗi lượt (một phút một lần):
 
-1. Thoát khi repo không private, `CI_RUNNER` rỗng, hoặc có file `E:\tt-ci\gate\stopped`.
+1. Thoát khi repo private mà `CI_RUNNER` rỗng, hoặc có file `E:\tt-ci\gate\stopped`. Repo public thì vẫn chạy cạnh Automerge: Automerge gộp bằng `GITHUB_TOKEN`, mà GitHub từ chối gộp PR sửa `.github/workflows/` (403, token không có quyền `workflows`); `tt-pc-gate` gộp được (đã gộp #1384 sửa `ci.yml`). PR cả hai cùng thử gộp chỉ gộp một lần, lần kia bị từ chối và ghi log.
 2. Kiểm chuỗi cha thứ nhất của `main` từ HEAD lùi về `lastVerified` trong `merged.json`. Commit sai thì tạo `stopped`, ghi log, không merge; agent điều tra rồi xóa file. Hàm kiểm là `mainChainErrors` của `scripts/ci/main-chain.mjs` (bước 1, cùng hàm với lượt kiểm đêm của `sweep-cards.mjs`): commit hợp lệ là commit `merge-gate` đã merge hoặc merge commit của PR vào `main` có head xanh `static-release` và `qa-docs`.
 3. Vòng đầu sau 07:00 giờ Việt Nam mỗi ngày: đọc mức dùng Actions của tài khoản và cập nhật issue ngân sách (mục [Ngân sách](#ngân-sách)).
 4. Đọc PR mở có base `main` với `If-None-Match` (ETag trong `etag.json`); phản hồi 304 dùng danh sách đã lưu. Lỗi API của một PR (merge bị từ chối 405, head đổi 409) chỉ ghi log; PR khác và trạng thái vẫn tiếp tục.
-5. Gate: khóa `<pr>:<base>:<head>` chưa có trong `gated.json` thì liệt kê file (tối đa 3.000), gọi `gate()` của `scripts/ci/owner-gate.mjs` (cùng luật `OWNER_REVIEW` với `owner-gate.yml`): gắn `hold`, `type:task`; ghi `gated.json`; ghi status `owner-gate` chỉ để hiển thị. PR đổi base có khóa mới nên được gate lại.
+5. Gate: khóa `<pr>:<base>:<head>` chưa có trong `gated.json` thì gọi `gate()` của `scripts/ci/owner-gate.mjs` (cùng luật với `owner-gate.yml`): gắn `type:task`, không bao giờ gắn `hold` (owner 2026-12-13); ghi `gated.json`; ghi status `owner-gate` chỉ để hiển thị. PR đổi base có khóa mới nên được gate lại.
 6. Merge: khóa có trong `gated.json` từ lượt trước, `static-release` và `qa-docs` (lượt mới nhất do app GitHub Actions tạo, đọc lại mỗi lượt với ETag) xanh, PR không draft, không `hold`, không từ fork. Đọc lại PR ngay trước khi merge; head hoặc base đổi thì không merge. Merge với `sha` cố định và `merge_method: merge`, ghi `merged.json`, xóa branch.
 
 Cờ:
@@ -149,7 +149,7 @@ Job chạy bằng quyền tài khoản Windows của owner: đọc được file
 - **Runner JIT**: runner GitHub đăng ký cho đúng một job rồi tự hủy.
 - **Hypervisor**: lớp ảo hóa phần cứng mà WSL2 và Docker cần.
 - **Giai đoạn đầu**: khoảng thời gian cả đường cũ và đường mới cùng có trong repo; biến `CI_RUNNER` chọn đường.
-- **`merge-gate`**: tiến trình Windows gắn `hold`, ghi `gated.json` và merge PR đủ điều kiện.
+- **`merge-gate`**: tiến trình Windows gắn `type:task`, ghi `gated.json` và merge PR đủ điều kiện.
 - **Closure import**: tập file một file nạp theo chuỗi `import` tĩnh.
 - **ETag**: mã phiên bản phản hồi của API; gửi lại trong `If-None-Match` thì nhận 304 khi không đổi.
 - **Chế độ gộp**: deploy staging theo lịch 6 giờ thay vì mỗi lần merge, để tiết kiệm phút.
