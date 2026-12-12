@@ -70,6 +70,21 @@ test("sync gate covers operations docs and rejects a source glob that matches no
   assert.match(dead.stderr, /source: docs\/operations\/hooks\.md lists scripts\/tooling\/guard\.mjs, which matches no tracked file/);
 });
 
+// docs-system.md R4 stale table: commits to a doc's source after the doc's own last commit, reset when the doc changes.
+test("stale table counts source commits since the doc last changed", async (t) => {
+  const { staleDocs } = await import("../../scripts/docs/stale-docs.mjs");
+  const { root, git } = fixture(t);
+  for (const text of ["a {}\n", "b {}\n"]) {
+    writeFileSync(join(root, "src/site/detail.css"), text);
+    git("commit", "-qam", "change detail.css");
+  }
+  assert.deepEqual(staleDocs({ cwd: root, env: clean }), [{ file: "docs/designs/site/shell.md", commits: 2 }]);
+  assert.deepEqual(staleDocs({ cwd: root, env: clean, min: 3 }), []);
+  writeFileSync(join(root, "docs/designs/site/shell.md"), "---\nsource:\n  - src/site/**\n---\n\n# Shell\n\nUpdated.\n");
+  git("commit", "-qam", "update the spec");
+  assert.deepEqual(staleDocs({ cwd: root, env: clean }), []);
+});
+
 // docs-system.md R11 owner lock: a spec moved to another area folder is diffed against its old path, so the move alone
 // drops no owner sentence; rewriting that sentence in the moved file still fails.
 test("owner lock follows a moved spec", (t) => {

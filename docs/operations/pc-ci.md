@@ -1,8 +1,6 @@
 ---
 source:
   - scripts/tooling/pc-ci/**
-  - .github/workflows/automerge.yml
-  - .github/workflows/owner-gate.yml
 ---
 
 # CI trên PC
