@@ -6,7 +6,7 @@ source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/agents-rules.mjs
   - scripts/docs/issue-pr-rules.mjs
-  - scripts/tooling/card-tick.mjs
+  - scripts/tooling/card.mjs
   - .github/pull_request_template.md
   - .github/workflows/docs.yml
 tests:
