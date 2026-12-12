@@ -1,15 +1,25 @@
-# Explicit local mode: one trusted website job for the checked-out SHA, never a background loop.
-param([Parameter(Mandatory)][ValidateRange(1, 8)][int]$Slot, [switch]$CheckOnly, [switch]$CurrentUser)
+# Explicit modes, all as the current user (docs/operations/pc-ci.md "Runner trên PC"):
+#   -CheckOnly            start the runner once in a fresh folder, no GitHub call;
+#   -CurrentUser          one probe job of pc-ci-local-probe.yml for the checked-out SHA;
+#   -CurrentUser -Serve   the serve loop: every 20 seconds take the oldest queued job that pick-job.mjs accepts (ci.yml or
+#                         docs.yml, started by the owner, label tt-pc-<run>-<attempt>) with a JIT runner for that one label.
+param([Parameter(Mandatory)][ValidateRange(1, 8)][int]$Slot, [switch]$CheckOnly, [switch]$CurrentUser, [switch]$Serve)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'pc-ci.psm1') -Force
 
 if (-not ($CurrentUser -or $CheckOnly)) { throw 'Specify -CurrentUser or -CheckOnly.' }
+if ($Serve -and ($CheckOnly -or -not $CurrentUser)) { throw 'Serve runs jobs as the current user: use -CurrentUser -Serve.' }
 $root = Get-TtCiRoot
-$slotDir = Join-Path $root "slot$Slot"
+$slotRoot = Join-Path $root "slot$Slot"
+# Every run works in a fresh child folder of the slot (New-SlotRun); the functions below read $slotDir from their caller.
+$slotDir = $slotRoot
 $runtime = Join-Path $root 'runtime'
 $log = "slot$Slot"
 $git = 'C:\Program Files\Git'
-$runnerPath = "$git\bin;$git\usr\bin;$PSHOME;$([Environment]::GetEnvironmentVariable('Path', 'Machine'))"
+# PowerShell 7 from the Store starts only through the user's app execution alias, not from $PSHOME (WindowsApps); the alias
+# folder goes last, so its bash.exe (WSL) and python.exe stub never win over Git Bash and the machine's Python.
+$aliases = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\WindowsApps'
+$runnerPath = "$git\bin;$git\usr\bin;$([Environment]::GetEnvironmentVariable('Path', 'Machine'));$aliases"
 # Folders a job must not list or write: the owner's profile and tokens, every other fixed drive root, the pinned code,
 # merge-gate state, logs and the other slots.
 function Get-DeniedPaths {
@@ -57,11 +67,13 @@ function Initialize-Slot {
     $home_ = Join-Path $slotDir 'home'
     foreach ($dir in 'AppData\Roaming', 'AppData\Local', 'temp') { New-Item -ItemType Directory -Force (Join-Path $home_ $dir) | Out-Null }
     # The runner reads .env and .path at start and passes them to every step. Git Bash comes first on PATH, so `bash` is
-    # never the WSL launcher; Git stops looking for a repository at the slot; the browsers are the runtime's, read only.
+    # never the WSL launcher; Git stops looking for a repository at the slot and accepts paths over 260 characters (the job
+    # folder is deep and type-diff.mjs checks out the base in a worktree below it); the browsers are the runtime's, read only.
     Set-Content (Join-Path $runner '.path') $runnerPath
     Set-Content (Join-Path $runner '.env') @(
         "HOME=$home_", "USERPROFILE=$home_", "APPDATA=$home_\AppData\Roaming", "LOCALAPPDATA=$home_\AppData\Local",
         "TEMP=$home_\temp", "TMP=$home_\temp", "GIT_CEILING_DIRECTORIES=$slotDir",
+        'GIT_CONFIG_COUNT=1', 'GIT_CONFIG_KEY_0=core.longpaths', 'GIT_CONFIG_VALUE_0=true',
         "PLAYWRIGHT_BROWSERS_PATH=$runtime\ms-playwright", 'TT_CI_BROWSERS_READONLY=1'
     )
     if ($CurrentUser) { return }
@@ -80,7 +92,7 @@ function Initialize-Slot {
 
 # Waits for the runner's one job. Errors while polling never leave the loop: only the runner's exit, or a DELETE that
 # GitHub confirmed with 204, ends the wait.
-function Wait-Runner($process, [string]$Token, [string]$Repo, $RunnerId, [string]$Name) {
+function Wait-Runner($process, [string]$Token, [string]$Repo, $RunnerId, [string]$Name, [int]$IdleMinutes = 10) {
     $idleSince = Get-Date
     while (-not $process.HasExited) {
         Start-Sleep 30
@@ -88,7 +100,7 @@ function Wait-Runner($process, [string]$Token, [string]$Repo, $RunnerId, [string
             $busy = (Invoke-GitHub -Token $Token -Path "/repos/$Repo/actions/runners/$RunnerId").Body.busy
             if ($busy) { $idleSince = Get-Date; continue }
             $paused = Test-Path (Join-Path $root 'pause')
-            if ($paused -or ((Get-Date) - $idleSince).TotalMinutes -ge 10) {
+            if ($paused -or ((Get-Date) - $idleSince).TotalMinutes -ge $IdleMinutes) {
                 $deleted = Invoke-GitHub -Token $Token -Method DELETE -Path "/repos/$Repo/actions/runners/$RunnerId"
                 if ($deleted.Status -eq 204) {
                     $process.Kill($true)
@@ -151,17 +163,142 @@ function Invoke-CurrentJob {
     }
 }
 
+# A fresh folder under the slot for one check or one job, and its removal. Only a direct child named check-<guid> or
+# job-<guid> of a slot that is not a link is ever removed.
+function New-SlotRun([string]$Prefix) {
+    if (-not (Test-Path -LiteralPath $slotRoot -PathType Container)) { throw 'Create the slot first.' }
+    $parent = Get-Item -LiteralPath $slotRoot
+    if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Refusing a linked slot.' }
+    (New-Item -ItemType Directory -Path (Join-Path $parent.FullName "$Prefix-$([guid]::NewGuid())")).FullName
+}
+
+function Remove-SlotRun([string]$Dir) {
+    $item = Get-Item -LiteralPath $Dir
+    $parent = Get-Item -LiteralPath $slotRoot
+    if ($item.Parent.FullName -ne $parent.FullName -or $item.Name -notmatch '^(check|job)-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' -or
+        ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Refusing unexpected probe cleanup path.'
+    }
+    Remove-Item -LiteralPath $item.FullName -Recurse -Force
+}
+
+# The serve loop's view of the queue for pick-job.mjs: runs that are queued or in progress with a queued job, their jobs
+# (current attempt) and, for a PR run, who opened the PR. Read with the owner's gh login: tt-pc-runner cannot read Actions.
+function Get-ServeQueue([string]$Repo) {
+    $all = foreach ($status in 'queued', 'in_progress') {
+        $page = gh api "repos/$Repo/actions/runs?status=$status&per_page=50" | ConvertFrom-Json
+        if ($LASTEXITCODE) { throw "Cannot read $status runs." }
+        $page.workflow_runs
+    }
+    $runs = foreach ($run in @($all | Sort-Object id -Unique)) {
+        $jobs = gh api "repos/$Repo/actions/runs/$($run.id)/attempts/$($run.run_attempt)/jobs?per_page=100" | ConvertFrom-Json
+        if ($LASTEXITCODE) { throw "Cannot read the jobs of run $($run.id)." }
+        $queued = @($jobs.jobs | Where-Object { $_.status -eq 'queued' })
+        if (-not $queued.Count) { continue }
+        $author = $null
+        if ($run.event -eq 'pull_request' -and @($run.pull_requests).Count -eq 1) {
+            $pull = gh api "repos/$Repo/pulls/$($run.pull_requests[0].number)" | ConvertFrom-Json
+            if ($LASTEXITCODE) { throw "Cannot read PR #$($run.pull_requests[0].number)." }
+            $author = $pull.user.login
+        }
+        [ordered]@{
+            id = $run.id; run_attempt = $run.run_attempt; path = $run.path; event = $run.event; pr_author = $author
+            repository = @{ full_name = $run.repository.full_name }; head_repository = @{ full_name = $run.head_repository.full_name }
+            actor = @{ login = $run.actor.login }; triggering_actor = @{ login = $run.triggering_actor.login }
+            jobs = @($queued | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; status = $_.status; labels = @($_.labels); created_at = $_.created_at } })
+        }
+    }
+    ConvertTo-Json -Depth 8 -Compress -InputObject ([ordered]@{ repo = $Repo; owner = $Repo.Split('/')[0]; runs = @($runs) })
+}
+
+# One accepted job: a JIT runner whose only label is the job's run label, in a fresh folder, removed when it is done.
+function Invoke-ServeJob([string]$Token, [string]$Repo, $Job) {
+    $slotDir = New-SlotRun 'job'
+    try {
+        Initialize-Slot
+        $name = "tt-pc-$([guid]::NewGuid())"
+        $jit = Invoke-GitHub -Token $Token -Method POST -Path "/repos/$Repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($Job.label) }
+        if ($jit.Status -ne 201) { throw "JIT request failed (HTTP $($jit.Status))." }
+        $id = $jit.Body.runner.id
+        Write-TtCiLog $log "run $($Job.run_id): $($Job.name) starts on $name"
+        try {
+            $listener = Join-Path $slotDir 'runner\bin\Runner.Listener.exe'
+            $worker = Start-SlotProcess -File $listener -Arguments @('run', '--jitconfig', $jit.Body.encoded_jit_config)
+            Wait-Runner $worker $Token $Repo $id $name -IdleMinutes 3
+            $result = gh api "repos/$Repo/actions/jobs/$($Job.job_id)" | ConvertFrom-Json
+            Write-TtCiLog $log "run $($Job.run_id): $($Job.name) on $($result.runner_name) ended $($result.status) $($result.conclusion), runner exit $($worker.ExitCode)"
+        } finally {
+            $remaining = Invoke-GitHub -Token $Token -Path "/repos/$Repo/actions/runners/$id"
+            if ($remaining.Status -eq 200 -and $remaining.Body.busy -eq $false) {
+                $null = Invoke-GitHub -Token $Token -Method DELETE -Path "/repos/$Repo/actions/runners/$id"
+            }
+        }
+    } finally {
+        # The runner may hold a file for a moment after it exits; a folder left behind never blocks the next job.
+        try { Start-Sleep 2; Remove-SlotRun $slotDir } catch { Write-TtCiLog $log "job folder kept: $slotDir ($($_.Exception.Message))" }
+    }
+}
+
+# The serve loop. One loop per slot (a named mutex); a pause file holds it without exiting, so deleting the file resumes.
+# A refused run is logged once per reason; errors are logged and the loop goes on.
+function Invoke-Serve {
+    $repo = 'advertruongthinh-code/TruongThinhWebsite'
+    $token = Read-PcToken -Name tt-pc-runner
+    $pick = Join-Path $PSScriptRoot 'pick-job.mjs'
+    $mutex = [Threading.Mutex]::new($false, "Local\tt-ci-serve-slot$Slot")
+    if (-not $mutex.WaitOne(0)) { throw "A serve loop already runs on slot $Slot." }
+    $said = @{}
+    $state = ''
+    try {
+        Write-TtCiLog $log "serve loop started on slot $Slot"
+        while ($true) {
+            try {
+                if (Test-Path (Join-Path $root 'pause')) {
+                    if ($state -ne 'paused') { Write-TtCiLog $log 'paused: delete the pause file to resume' }
+                    $state = 'paused'
+                } else {
+                    $meta = Invoke-GitHub -Token $token -Path "/repos/$repo"
+                    if ($meta.Status -ne 200 -or $meta.Body.private -ne $true) {
+                        if ($state -ne 'public') { Write-TtCiLog $log 'repository is not private (or unreadable): no job is served' }
+                        $state = 'public'
+                    } else {
+                        $state = ''
+                        $answer = Get-ServeQueue $repo | node $pick
+                        if ($LASTEXITCODE) { throw 'pick-job.mjs failed.' }
+                        $choice = $answer | ConvertFrom-Json
+                        foreach ($refused in @($choice.refused)) {
+                            if ($said["$($refused.run_id)"] -ne $refused.reason) { Write-TtCiLog $log "run $($refused.run_id) refused: $($refused.reason)" }
+                            $said["$($refused.run_id)"] = $refused.reason
+                        }
+                        if ($choice.job) {
+                            Invoke-ServeJob $token $repo $choice.job
+                            continue
+                        }
+                    }
+                }
+            } catch {
+                Write-TtCiLog $log "serve error: $($_.Exception.Message)"
+            }
+            Start-Sleep 20
+        }
+    } finally {
+        $mutex.ReleaseMutex()
+        $mutex.Dispose()
+    }
+}
+
 if ($CheckOnly -or $CurrentUser) {
     if ($CurrentUser) {
         $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
         if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run without elevation.' }
-        if (Test-Path (Join-Path $root 'pause')) { throw 'Runner paused.' }
+        if (-not $Serve -and (Test-Path (Join-Path $root 'pause'))) { throw 'Runner paused.' }
     }
-    if (-not (Test-Path -LiteralPath $slotDir -PathType Container)) { throw 'Create the slot first.' }
-    $parent = Get-Item -LiteralPath $slotDir
-    if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Refusing a linked slot.' }
-    $name = "check-$([guid]::NewGuid())"
-    $slotDir = (New-Item -ItemType Directory -Path (Join-Path $parent.FullName $name)).FullName
+    if ($Serve) {
+        if (-not (Test-Path -LiteralPath $slotRoot -PathType Container)) { throw 'Create the slot first.' }
+        Invoke-Serve
+        return
+    }
+    $slotDir = New-SlotRun 'check'
     try {
         Initialize-Slot
         $listener = Join-Path $slotDir 'runner\bin\Runner.Listener.exe'
@@ -172,11 +309,7 @@ if ($CheckOnly -or $CurrentUser) {
         if ($version.ExitCode -ne 0) { throw "Runner version check failed ($($version.ExitCode))." }
         if ($CurrentUser -and -not $CheckOnly) { Invoke-CurrentJob }
     } finally {
-        $probeDir = Get-Item -LiteralPath $slotDir
-        if ($probeDir.Parent.FullName -ne $parent.FullName -or $probeDir.Name -ne $name -or ($probeDir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw 'Refusing unexpected probe cleanup path.'
-        }
-        Remove-Item -LiteralPath $probeDir.FullName -Recurse -Force
+        Remove-SlotRun $slotDir
     }
     if ($CheckOnly) { Write-Host "Slot $Slot passed startup. No registration." }
     return

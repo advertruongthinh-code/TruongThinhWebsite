@@ -1,0 +1,75 @@
+// runner-slot.ps1 -Serve asks pick-job.mjs which queued job the PC takes next (docs/operations/pc-ci.md "Runner trên PC"):
+// only jobs labelled with their own run's tt-pc label, only runs of ci.yml or docs.yml in this repository that the owner's
+// account started, and for a PR only one the owner opened.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+import { pickJob, refusal, runLabel } from "../../scripts/tooling/pc-ci/pick-job.mjs";
+
+const REPO = "advertruongthinh-code/TruongThinhWebsite";
+const OWNER = "advertruongthinh-code";
+const ctx = { repo: REPO, owner: OWNER };
+const run = (extra = {}) => ({
+  id: 100, run_attempt: 1, path: ".github/workflows/ci.yml", event: "pull_request", pr_author: OWNER,
+  repository: { full_name: REPO }, head_repository: { full_name: REPO }, actor: { login: OWNER }, triggering_actor: { login: OWNER },
+  jobs: [{ id: 1, name: "select", status: "queued", labels: ["tt-pc-100-1"], created_at: "2026-12-12T01:00:00Z" }],
+  ...extra,
+});
+
+test("the label carries the run id and attempt", () => {
+  assert.equal(runLabel({ id: 42, run_attempt: 3 }), "tt-pc-42-3");
+});
+
+test("a queued job of an owner's run with its own label is taken", () => {
+  assert.deepEqual(pickJob({ ...ctx, runs: [run()] }), { job: { run_id: 100, job_id: 1, name: "select", label: "tt-pc-100-1" }, refused: [] });
+});
+
+test("the oldest waiting job wins across runs", () => {
+  const later = run({ id: 101, jobs: [{ id: 2, name: "fast", status: "queued", labels: ["tt-pc-101-1"], created_at: "2026-12-12T00:59:00Z" }] });
+  assert.equal(pickJob({ ...ctx, runs: [run(), later] }).job.job_id, 2);
+});
+
+test("jobs that are not queued, carry other labels or another run's label are never taken", () => {
+  for (const job of [
+    { status: "in_progress", labels: ["tt-pc-100-1"] },
+    { status: "queued", labels: ["ubuntu-latest"] },
+    { status: "queued", labels: ["self-hosted", "tt-pc-100-1"] },
+    { status: "queued", labels: ["tt-pc-100-2"] },
+    { status: "queued", labels: ["tt-pc-999-1"] },
+  ]) {
+    const result = pickJob({ ...ctx, runs: [run({ jobs: [{ id: 1, name: "x", created_at: "2026-12-12T01:00:00Z", ...job }] })] });
+    assert.deepEqual(result, { job: null, refused: [] }, JSON.stringify(job));
+  }
+});
+
+test("untrusted runs are refused with a reason and never picked", () => {
+  /** @type {[object, RegExp][]} */
+  const cases = [
+    [{ path: ".github/workflows/deploy-demo.yml" }, /not served/],
+    [{ event: "pull_request_target" }, /event pull_request_target/],
+    [{ head_repository: { full_name: "someone/fork" } }, /not this repository/],
+    [{ actor: { login: "dependabot[bot]" }, triggering_actor: { login: "dependabot[bot]" } }, /dependabot\[bot\], not the owner/],
+    [{ triggering_actor: { login: "github-actions[bot]" } }, /github-actions\[bot\]/],
+    [{ pr_author: "dependabot[bot]" }, /PR opened by dependabot/],
+    [{ pr_author: undefined }, /PR opened by unknown/],
+  ];
+  for (const [extra, reason] of cases) {
+    const result = pickJob({ ...ctx, runs: [run(extra)] });
+    assert.equal(result.job, null, JSON.stringify(extra));
+    assert.equal(result.refused.length, 1);
+    assert.match(result.refused[0].reason, reason);
+  }
+});
+
+test("a push, schedule or dispatch by the owner needs no PR author; names compare without case", () => {
+  for (const event of ["push", "schedule", "workflow_dispatch"]) assert.equal(refusal(run({ event, pr_author: undefined }), ctx), "");
+  assert.equal(refusal(run({ actor: { login: "AdverTruongThinh-Code" } }), { repo: REPO.toLowerCase(), owner: OWNER }), "");
+  assert.equal(refusal(run({ path: ".github/workflows/docs.yml" }), ctx), "");
+});
+
+test("the CLI reads the queue on stdin and prints one JSON line", () => {
+  const cli = (input) => spawnSync(process.execPath, ["scripts/tooling/pc-ci/pick-job.mjs"], { input, encoding: "utf8" });
+  assert.deepEqual(JSON.parse(cli(JSON.stringify({ ...ctx, runs: [run()] })).stdout).job.label, "tt-pc-100-1");
+  assert.deepEqual(JSON.parse(cli("").stdout), { job: null, refused: [] });
+  assert.deepEqual(JSON.parse(cli(JSON.stringify({ ...ctx, runs: [null] })).stdout), { job: null, refused: [] });
+});
