@@ -17,7 +17,8 @@ const assets = {};
 const runnerSha256 = createHash("sha256").update(await fs.readFile(new URL(import.meta.url))).digest("hex");
 const routes = ["vi", "en"].flatMap(locale => ["", "residential/", "commercial/", "advertising-products/", "about/", ...ADVERTISING_CLUSTERS.map(cluster => `advertising-products/${locale === "vi" ? cluster.slugVi : cluster.slugEn}/`)].map(route => `${locale === "en" ? "/en" : ""}/${route}`));
 for (const file of ["motion.js", "style.css", "detail.css", "masonry/runtime.mjs", "masonry/detail-viewer.mjs"]) {
-  const source = await fs.readFile(`src/site/${file}`);
+  // The build minifies motion.js and detail.js, so the server must serve this checkout's build, not the raw source.
+  const source = await fs.readFile(`.site-output/${file}`);
   const response = await fetch(`${base}/${file}`);
   const served = Buffer.from(await response.arrayBuffer());
   const hash = value => createHash("sha256").update(value).digest("hex");

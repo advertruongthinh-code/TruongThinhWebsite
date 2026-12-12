@@ -276,7 +276,8 @@ async function snapshot(page) {
     const deepestFrameBottom = Math.max(ctaRect.top, ...frameRects.map((rect) => rect.bottom));
     return {
       copy: [...new Set([...cta.querySelectorAll("[data-motion-line-source]")]
-        .map((node) => node.dataset[document.documentElement.lang] || node.textContent.trim()))],
+        // The copy keeps short words with the next one through no-break spaces (orphan-words); compare the words, not the space kind.
+        .map((node) => (node.dataset[document.documentElement.lang] || node.textContent).replace(/\s+/g, " ").trim()))],
       ctaBottom: ctaRect.bottom - gridRect.top,
       ctaHeight: ctaRect.height,
       copyBottom: copyRect.bottom - ctaRect.top,
