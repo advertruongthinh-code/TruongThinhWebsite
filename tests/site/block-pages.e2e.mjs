@@ -17,6 +17,7 @@ const viewports = [{ viewport: { width: 1440, height: 900 } }, { viewport: { wid
 
 // One sample per page type: the first page in the data; the link to try clicking is the link to the first detail page.
 const otherLocale = (locale) => (locale === "vi" ? "en" : "vi");
+/** @type {{ route: string, locale: string, link?: string, switched?: string, empty?: boolean, captions?: boolean }[]} */
 const cases = ["vi", "en"].flatMap((locale) => [
   // switched: a detail page has different slugs in the two languages; clicking to switch language must land on the other slug.
   { route: pageHref("projects", locale, projects[0]), locale, switched: pageHref("projects", otherLocale(locale), projects[0]) },
