@@ -1,5 +1,5 @@
 # Top level = staging (preview): auto-deployed by CI after each merge to main, behind Cloudflare Access, noindex header.
-# [env.production] = the live site, deployed only by the manual "Release site" workflow (docs/specs/static-release.md R11).
+# [env.production] = the live site, deployed only by the manual "Release site" workflow (docs/designs/shared/static-release.md R11).
 name = "truong-thinh-staging"
 main = "src/search/worker.mjs"
 compatibility_date = "2026-07-31"
@@ -33,7 +33,7 @@ simple = { limit = 10, period = 60 }
 enabled = false
 
 # The live Worker was renamed from "truong-thinh-demo"; the apex custom domain was moved to it once,
-# in the dashboard (docs/specs/static-release.md R11). Rate-limit counters are keyed by namespace_id,
+# in the dashboard (docs/designs/shared/static-release.md R11). Rate-limit counters are keyed by namespace_id,
 # so they survive the rename. Bindings are not inherited by environments.
 [env.production]
 name = "truong-thinh-site"

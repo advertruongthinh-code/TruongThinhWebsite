@@ -1,6 +1,6 @@
 # Hero
 
-Nguồn: CSS `.hero`, `.motion-toggle`, `.scroll-cue`; dữ liệu slide `src/site/content/hero-slides.json`; spec [Chữ hero](../../../docs/specs/hero-typography.md).
+Nguồn: CSS `.hero`, `.motion-toggle`, `.scroll-cue`; dữ liệu slide `src/site/content/hero-slides.json`; spec [Chữ hero](../../../docs/designs/site/hero-typography.md).
 
 Khối mở đầu mỗi trang, dựng như một title card: vài chữ rất lớn chiếm màn
 hình ([nguồn cảm hứng](../../README.md#nguồn-tham-khảo)). Markup
@@ -34,11 +34,11 @@ hình ([nguồn cảm hứng](../../README.md#nguồn-tham-khảo)). Markup
 
 Hero ảnh cao `100svh`; Advertising cao `100svh - 50px`. Ảnh đầu tải ngay với
 `fetchpriority="high"`; trang chủ, Residential, Commercial chọn ảnh đầu ngẫu nhiên mỗi lần tải và preload nó
-([trang chủ R3](../../../docs/specs/page-home.md#r3-hero-slideshow-và-nút-dừng)). Danh sách slide, vùng cắt màn dọc (`--hero-focal-x`, `--hero-focal-y` trên `figure.hero-slide`) và kiểu chuyển động phone (`data-hero-move`, và `data-hero-pan-dir` cho slide lia) do build sinh từ `hero-slides.json`.
+([trang chủ R3](../../../docs/designs/site/page-home.md#r3-hero-slideshow-và-nút-dừng)). Danh sách slide, vùng cắt màn dọc (`--hero-focal-x`, `--hero-focal-y` trên `figure.hero-slide`) và kiểu chuyển động phone (`data-hero-move`, và `data-hero-pan-dir` cho slide lia) do build sinh từ `hero-slides.json`.
 
 ## Theo width
 
-Quy tắc đầy đủ ở [hero-typography R2](../../../docs/specs/hero-typography.md#r2-bày-chữ-hero-kiểu-espacio).
+Quy tắc đầy đủ ở [hero-typography R2](../../../docs/designs/site/hero-typography.md#r2-bày-chữ-hero-kiểu-espacio).
 
 - **Trên 750px:** khung chữ `min(80%, 62.5rem)` (trang chủ `min(90%, 75rem)`, lớn hơn một bậc), mọi hero chung một cỡ
   `min(7rem, bề rộng khung / 12,5)`. Dòng 1 canh trái, dòng 2 canh phải, kéo lên
@@ -60,7 +60,7 @@ Quy tắc đầy đủ ở [hero-typography R2](../../../docs/specs/hero-typogra
 
 - **Nút dừng slideshow** `button.motion-toggle` (trang chủ, Residential, Commercial): tròn `44 × 44`, nền đen alpha
   0.4, viền 1px trắng alpha 0.58, icon `16 × 16` đổi giữa pause và play; góc phải dưới, cách đáy 98px ở 1440,
-  96px ở 390 ([trang chủ R3](../../../docs/specs/page-home.md#r3-hero-slideshow-và-nút-dừng)).
+  96px ở 390 ([trang chủ R3](../../../docs/designs/site/page-home.md#r3-hero-slideshow-và-nút-dừng)).
 - **Scroll cue** `button.scroll-cue`: nhãn "CUỘN XUỐNG" `label` 12.8px 700 trắng, khung `128 × 33.9`, giữa đáy hero
   (cách đáy 45px ở 1440, 24px ở 390); bấm thì cuộn tới section kế. Có cả trên About; trang có lưới masonry (Sản phẩm quảng
   cáo, Công trình) không có (owner 2026-11-18).

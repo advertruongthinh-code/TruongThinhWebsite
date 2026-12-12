@@ -1,4 +1,4 @@
-// Content checks (docs/specs/content-independent-tests.md R2): each rule has one broken fixture that fails exactly that rule.
+// Content checks (docs/designs/shared/content-independent-tests.md R2): each rule has one broken fixture that fails exactly that rule.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-// Kính contract (docs/specs/glass-surface.md R1-R6): CSS steps, arc geometry and reveal curve, no browser needed.
+// Kính contract (docs/designs/site/glass-surface.md R1-R6): CSS steps, arc geometry and reveal curve, no browser needed.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 

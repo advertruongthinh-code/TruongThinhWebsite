@@ -30,7 +30,7 @@ Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn ch�
 
 **Admin** (`deploy-admin.yml`, khi `CI_RUNNER` có giá trị): chạy mỗi đêm 20:00 UTC (03:00 giờ Việt Nam) và khi dispatch, không còn theo `push`.
 
-- Luật dispatch: PR đổi `src/worker/**`, `src/admin/**`, `src/db/**`, `src/cms/**`, `scripts/cms/**` hoặc `wrangler.toml` mà owner cần dùng ngay thì sau merge, thread chạy `gh workflow run deploy-admin.yml`. Merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../specs/static-release.md#r11-phát-hành-demo-cloudflare)).
+- Luật dispatch: PR đổi `src/worker/**`, `src/admin/**`, `src/db/**`, `src/cms/**`, `scripts/cms/**` hoặc `wrangler.toml` mà owner cần dùng ngay thì sau merge, thread chạy `gh workflow run deploy-admin.yml`. Merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)).
 - Không gấp thì chờ lượt đêm.
 
 **Release** (`release.yml`): job `check-main` đọc lượt `static-release` mới nhất của commit (bỏ lượt `skipped` của lần dựng nội dung). Không phải `success` thì đỏ: chờ PC chạy xong rồi chạy lại. Rollback (`rollback.yml`) không đổi.

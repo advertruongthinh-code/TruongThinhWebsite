@@ -57,14 +57,14 @@ GitHub là source of truth. Pull request chạy static và browser smoke gate.
 Bản tĩnh chạy trên Cloudflare Workers static assets: workflow `Deploy demo`
 tự chạy `pnpm deploy:demo` lên bản thử `staging.truongthinhads.vn` khi CI xanh trên `main`;
 `truongthinhads.vn` chỉ cập nhật khi owner chạy workflow `Release site`, theo
-[các bước phát hành](docs/specs/static-release.md#r11-phát-hành-demo-cloudflare).
+[các bước phát hành](docs/designs/shared/static-release.md#r11-phát-hành-demo-cloudflare).
 Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues); lịch sử thay đổi
-đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/specs/cms.md#gate-còn-mở).
+đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/designs/cms/cms.md#gate-còn-mở).
 
 ## Cây thư mục và trạng thái
 
 Tài liệu theo công việc: [architecture](docs/architecture.md),
-[spec từng phần](docs/specs/docs-system.md#r2-capability-map-và-spec-sống), [CMS](docs/specs/cms.md),
+[spec từng phần](docs/designs/shared/docs-system.md#r2-capability-map-và-spec-sống), [CMS](docs/designs/cms/cms.md),
 [Design System](design-system/README.md) (kèm [nguồn tham khảo](design-system/README.md#nguồn-tham-khảo)).
 [Docs index](docs/index.md) dẫn tới nguồn chuẩn theo việc cần làm.
 
@@ -102,7 +102,7 @@ untracked và commit ở [`AGENTS.md`](AGENTS.md#routing-theo-path).
 CMS đang chạy: admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Cloudflare Access
 (Google, mã PIN qua email dự phòng), D1 `truong-thinh-cms`, R2 cho media gốc và media public, Cron gọi `ci.yml`
 dựng lại staging sau khi đăng. CMS lỗi không được làm mất site public. Xem
-[`docs/specs/cms.md`](docs/specs/cms.md).
+[`docs/designs/cms/cms.md`](docs/designs/cms/cms.md).
 
 ### Chạy CMS local
 
@@ -125,7 +125,7 @@ pnpm cms:dev
 4. Dừng bằng `Ctrl+C`. Nội dung đã lưu còn trong `.wrangler/` cho lần chạy sau; xóa thư mục đó là về bản gốc.
 
 Đổi cổng: `$env:CMS_PORT=8790; pnpm cms:dev` (PowerShell). Chỉ dựng D1 local, không chạy server:
-`node scripts/cms/dev-local.mjs --setup-only`. Cách dùng editor: [`docs/specs/cms-editor.md`](docs/specs/cms-editor.md).
+`node scripts/cms/dev-local.mjs --setup-only`. Cách dùng editor: [`docs/designs/cms/cms-editor.md`](docs/designs/cms/cms-editor.md).
 
 ## Agent instruction
 

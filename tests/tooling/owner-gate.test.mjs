@@ -70,7 +70,7 @@ test("a PR that changes src/worker/ without hold gets hold and a success status"
 });
 
 test("a PR that only changes a spec gets no label and a success status", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pages: [[file("docs/specs/x.md")]] });
+  const { status, labels, statuses } = await runGate(t, { pages: [[file("docs/designs/site/x.md")]] });
   assert.equal(status, 0);
   assert.equal(labels.length, 0);
   assertSuccess(statuses);
@@ -101,7 +101,7 @@ test("a rename out of src/worker/ counts its previous path", async (t) => {
 });
 
 test("files on the second page count", async (t) => {
-  const first = Array.from({ length: 100 }, (_, i) => file(`docs/specs/s${i}.md`));
+  const first = Array.from({ length: 100 }, (_, i) => file(`docs/designs/site/s${i}.md`));
   const { status, seen, labels, statuses } = await runGate(t, { pages: [first, [file(".github/workflows/x.yml")]] });
   assert.equal(status, 0);
   assert.ok(seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files") && new URL(r.url, "http://x").searchParams.get("page") === "2"), "page 2 requested");
@@ -110,7 +110,7 @@ test("files on the second page count", async (t) => {
 });
 
 test("a PR with more files than the API lists (3000 max) gets hold without asking past page 30", async (t) => {
-  const pages = Array.from({ length: 30 }, (_, p) => Array.from({ length: 100 }, (_, i) => file(`docs/specs/p${p}-${i}.md`)));
+  const pages = Array.from({ length: 30 }, (_, p) => Array.from({ length: 100 }, (_, i) => file(`docs/designs/site/p${p}-${i}.md`)));
   const { status, seen, labels, statuses } = await runGate(t, { pr: { changed_files: 3001 }, pages });
   assert.equal(status, 0);
   const pagesAsked = seen.filter((r) => r.url.startsWith("/repos/o/r/pulls/7/files")).map((r) => Number(new URL(r.url, "http://x").searchParams.get("page")));
@@ -135,7 +135,7 @@ test("a PR without a type:* label gets hold and type:task in one request, before
 });
 
 test("a PR outside the owner-review paths still gets type:task, and keeps its other labels", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "dependencies" }] }, pages: [[file("docs/specs/x.md")]] });
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "dependencies" }] }, pages: [[file("docs/designs/site/x.md")]] });
   assert.equal(status, 0);
   assert.deepEqual(labels.map((r) => r.body), [{ labels: ["type:task"] }]);
   assertSuccess(statuses);
@@ -154,7 +154,7 @@ test("a Dependabot PR gets type:task with hold", async (t) => {
 });
 
 test("a failed label request fails the job and writes no status", async (t) => {
-  const { status, statuses } = await runGate(t, { pr: { labels: [] }, pages: [[file("docs/specs/x.md")]], labelsStatus: 500 });
+  const { status, statuses } = await runGate(t, { pr: { labels: [] }, pages: [[file("docs/designs/site/x.md")]], labelsStatus: 500 });
   assert.notEqual(status, 0);
   assert.equal(statuses.length, 0);
 });
@@ -165,8 +165,8 @@ test("gate(): hold for owner-review paths or a truncated file list, type:task wh
   const pr = (labels, changed = 1) => ({ labels: labels.map((name) => ({ name })), changed_files: changed });
   assert.deepEqual(gate(pr(["type:task"]), [file(".github/workflows/ci.yml")]).add, ["hold"]);
   assert.equal(gate(pr(["type:task"]), [file(".github/workflows/ci.yml")]).needsHold, true);
-  assert.deepEqual(gate(pr([]), [file("docs/specs/x.md")]).add, ["type:task"]);
+  assert.deepEqual(gate(pr([]), [file("docs/designs/site/x.md")]).add, ["type:task"]);
   assert.deepEqual(gate(pr(["type:bug", "hold"]), [file("src/worker/a.js")]).add, []);
-  assert.equal(gate(pr(["type:task"], 3001), [file("docs/specs/x.md")]).needsHold, true);
-  assert.equal(gate(pr(["type:task"]), [file("docs/specs/x.md")]).reason, "no owner-review path");
+  assert.equal(gate(pr(["type:task"], 3001), [file("docs/designs/site/x.md")]).needsHold, true);
+  assert.equal(gate(pr(["type:task"]), [file("docs/designs/site/x.md")]).reason, "no owner-review path");
 });

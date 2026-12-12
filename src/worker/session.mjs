@@ -1,4 +1,4 @@
-// One editing place per account and the session kick retry (docs/specs/cms-account.md R2, R3).
+// One editing place per account and the session kick retry (docs/designs/cms/cms-account.md R2, R3).
 import { revokeUser } from "./access.mjs";
 import { auditStatement } from "./http.mjs";
 

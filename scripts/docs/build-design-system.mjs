@@ -1,4 +1,4 @@
-// Builds design-system/components/bundle.css and the component previews from the live site source (docs/specs/design-system.md R3).
+// Builds design-system/components/bundle.css and the component previews from the live site source (docs/designs/shared/design-system.md R3).
 // Usage: node scripts/docs/build-design-system.mjs [--check]
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';

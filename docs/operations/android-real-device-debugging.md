@@ -152,7 +152,7 @@ warning phát sinh. Native screenshot ghi page content, không gồm toolbar/sta
 bar của Chrome/Android. Logs viewport giữ tác động toolbar cho việc đối chiếu.
 
 Quan sát skeleton 27/09 (timeline, raw hash nằm trong Git history) đã vào
-[gate skeleton](../specs/advertising-skeleton.md#gate-còn-mở). Đã ghi nhận frame thay khi visual
+[gate skeleton](../designs/site/advertising-skeleton.md#gate-còn-mở). Đã ghi nhận frame thay khi visual
 height đổi trong cùng batch; không gộp canvas-only virtualization hoặc abort
 lúc chuyển trang vào số lần skeleton reset. Recorder đã exit; mappings giữ
 để tiếp tục debug local khi có yêu cầu.
@@ -178,7 +178,7 @@ có thiết bị hoặc phương pháp được verify riêng.
 
 ## Preview correction scrollbar27/09
 
-Verification scrollbar (gộp vào [shell website](../specs/site-shell.md#r9-scrollbar)) dùng
+Verification scrollbar (gộp vào [shell website](../designs/site/site-shell.md#r9-scrollbar)) dùng
 preview8792 của managed checkout `codex/mobile-ui-contract`; source/build/served
 hash được đối chiếu riêng. Chỉ thêm `reverse --no-rebind tcp:8792 tcp:8792`.
 Mapping8790 và forward9223 giữ cho phiên debug đang dùng; recovery QA vẫn paused.
