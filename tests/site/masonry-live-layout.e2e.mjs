@@ -479,6 +479,10 @@ try {
     }, ranked);
     await early.goto(`${base}${ADVERTISING}`, { waitUntil: "domcontentloaded" });
     await searchMatches(early, ranked, "results set before mount");
+    const railOf = (target) => target.evaluate(() => [...document.querySelectorAll("[data-search-empty]")]
+      .map((node) => node.getAttribute("data-masonry-filter") || node.getAttribute("data-masonry-product") || node.getAttribute("data-masonry-chips") || node.textContent.trim()).sort());
+    const earlyRail = await railOf(early);
+    assert.ok(earlyRail.length > 0, "results set before mount hide rail entries with no result");
     await early.close();
     // A call while the first pack still runs (the API exists, the grid has not mounted yet) waits for the mount too: it used to
     // land in the held slot after the mount had read it, and the browse grid showed (nightly 2026-12-06, 2026-12-09).
@@ -494,6 +498,7 @@ try {
     }, ranked);
     await midPack.goto(`${base}${ADVERTISING}`, { waitUntil: "domcontentloaded" });
     await searchMatches(midPack, ranked, "results set while the first pack runs");
+    assert.deepEqual(await railOf(midPack), earlyRail, "results set while the first pack runs: the rail is in search too");
     await midPack.close();
     console.log("PASS search mode");
   }
@@ -598,8 +603,9 @@ try {
     // some seeds and nothing slid (nightly 2026-12-06, 2026-12-09). Try the chips with the most shown cards first; a chip where
     // nothing moved goes back to All and the next one is tried.
     const shownIds = new Set((await snapshot(page)).items.map((item) => item.id));
+    // led-displays and office-signs are the two taps of a later step, which needs neither to be current.
     const chipIds = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-masonry-filter]")]
-      .map((node) => node.getAttribute("data-masonry-filter")))].filter((value) => value !== "all"));
+      .map((node) => node.getAttribute("data-masonry-filter")))].filter((value) => !["all", "led-displays", "office-signs"].includes(value)));
     const shownIn = (value) => ADVERTISING_CATALOG_ARTIFACT.cards.filter((card) => shownIds.has(card.id) && matchesFilter(card, value)).length;
     const tried = [];
     let chip;
