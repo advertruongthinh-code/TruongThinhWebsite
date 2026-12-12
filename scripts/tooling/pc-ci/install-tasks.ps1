@@ -23,7 +23,8 @@ if (-not $pr) { throw "$Commit is not the merge commit of a merged PR." }
 $runs = (Invoke-GitHub -Token $token -Path "/repos/$website/actions/runs?head_sha=$($pr.head.sha)&per_page=100").Body.workflow_runs
 $jobs = @(foreach ($run in $runs) { (Invoke-GitHub -Token $token -Path "/repos/$website/actions/runs/$($run.id)/jobs?per_page=100").Body.jobs }) | Sort-Object id
 foreach ($check in 'static-release', 'qa-docs') {
-    $latest = $jobs | Where-Object { $_.name -eq $check } | Select-Object -Last 1
+    # A run cancelled or skipped after the merge (a later event on the closed PR) is no verdict; the last real one counts.
+    $latest = $jobs | Where-Object { $_.name -eq $check -and $_.conclusion -notin 'cancelled', 'skipped' } | Select-Object -Last 1
     if ($latest.conclusion -ne 'success') { throw "PR #$($pr.number): $check is not green on its head." }
 }
 
