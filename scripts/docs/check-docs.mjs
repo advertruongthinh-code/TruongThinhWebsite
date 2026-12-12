@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, declaredTier, egmLineErrors, isLongTask, needsReview, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, reviewLineErrors, reviewedShas, tierFloor, tierLineErrors, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, declaredTier, egmLineErrors, isLongTask, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, tierFloor, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -66,7 +66,7 @@ for (const file of files) {
 
 // Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
-  [/^AGENTS\.md$/, 12000],
+  [/^AGENTS\.md$/, 6000],
   [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
   [/^docs\/operations\/agent-rule-model-routing\.md$/, 16000],
   [/^docs\/operations\/agent-rule-/, 8000],
@@ -120,21 +120,6 @@ async function parentIssue(number) {
   return res.json();
 }
 
-// The branch's own code diff at `ref` (from its merge-base with the PR base, Markdown left out) as one git patch-id: a clean
-// merge of main keeps it, a code change after the review does not (plan_notes 4 R1-feas-4). No context lines (-U0), so a line
-// main changed next to the branch's change does not move the id; --verbatim, so a whitespace-only edit does.
-const ownCodePatchId = (baseRef, ref) => {
-  const diff = git('diff', '-U0', git('merge-base', baseRef, ref).trim(), ref, '--', '.', ':(exclude)*.md');
-  return diff ? execFileSync('git', ['patch-id', '--verbatim'], { input: diff, encoding: 'utf8', maxBuffer: MAX_BUFFER }).split(' ')[0] : '';
-};
-function staleReviewErrors(baseRef, shas) {
-  const head = ownCodePatchId(baseRef, 'HEAD');
-  const known = shas.filter((sha) => { try { git('cat-file', '-e', `${sha}^{commit}`); return true; } catch { return false; } });
-  if (!known.length) return [`review line: commit ${shas.join(', ')} of "Review: pass" is not in this repository; give the SHA of a commit on this branch`];
-  if (known.some((sha) => ownCodePatchId(baseRef, sha) === head)) return [];
-  return [`review line: code changed after the reviewed commit ${known.join(', ')} (only Markdown may change after it); review the new head again and write "Review: pass <SHA>"`];
-}
-
 const originMain = () => { try { return git('rev-parse', '--verify', '-q', 'origin/main').trim(); } catch { return ''; } };
 let pngAdded = [];
 let pngBody = '';
@@ -169,13 +154,10 @@ if (docsBase) {
   if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...layout, ...(prTitle === undefined ? [] : prTitleErrors(prTitle)),
     ...closesErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
   if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody));
-  // Lines only a real PR can carry (plan T26): the review happens after the first push, so the pre-push run skips them.
+  // Lines only a real PR can carry (plan T26), so the pre-push run skips them. No check asks for an independent review
+  // (owner 2026-12-07, ops#73): the rule stays in writing. The Ponytail waiver is read from the PR description only.
   if (PR_NUMBER && !botPr) {
-    // Findings and the Ponytail waiver are read from the PR description only: a pushed commit message cannot be rewritten.
-    const reviewErrors = reviewLineErrors(changed, body, prBody);
-    errors.push(...reviewErrors, ...egmLineErrors(isLongTask(numstat, HOT_FILES), body),
-      ...remainingFindingsErrors(prBody), ...ponytailLineErrors(prBody));
-    if (needsReview(changed) && !reviewErrors.length) errors.push(...staleReviewErrors(docsBase, reviewedShas(body)));
+    errors.push(...egmLineErrors(isLongTask(numstat, HOT_FILES), body), ...remainingFindingsErrors(prBody), ...ponytailLineErrors(prBody));
   }
   // Debt markers (plan T26): a marker this branch adds or rewrites says when to come back; a touched file with a marker is warned.
   const codeChanged = changed.filter((f) => CODE.test(f) && existsSync(f));
@@ -203,7 +185,6 @@ if (docsBase) {
     } else if (id) console.warn('WARN card claim: secret OPS_TOKEN_READ is not set; card status not checked');
     // Trust tiers (agent-rule-verification-roles.md): from tầng 2 the card carries an approved plan, from tầng 3 a parent
     // plan card (Plan tổng). There an unreadable card or `Card: chờ tạo` fails instead of warning (owner 2026-11-23).
-    errors.push(...tierLineErrors(floor, body, cardLevel(card)));
     const tier = Math.max(floor, declaredTier(body) ?? 0, cardLevel(card));
     if (tier >= 2 && !card) errors.push(`card plan: tầng ${tier} needs a readable card (secret OPS_TOKEN_READ set, a real Card: link); it was not read`);
     else if (tier === 2) errors.push(...planErrors(card.body, 'card'));
@@ -212,7 +193,7 @@ if (docsBase) {
       if (!parent) errors.push('card plan: tầng 3 needs the card as a sub-issue of a Plan tổng issue with the plan and its owner approval');
       else errors.push(...planErrors(parent.body, 'parent card (Plan tổng)'));
     }
-  } else if (process.env.PR_BODY) errors.push(...tierLineErrors(floor, body));
+  }
   pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
   pngBody = body;
   const waived = /^Spec: không đổi - (?!<)\S/m.test(body);

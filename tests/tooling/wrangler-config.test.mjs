@@ -31,7 +31,9 @@ test("the snapshot and the deploy marker run only for the staging target", () =>
 // checks run without it (ops#69 PR-0, docs/specs/static-release.md R11).
 test("only the search index and wrangler deploy steps get the Cloudflare token", () => {
   const workflow = read(".github/workflows/deploy-demo.yml");
-  assert.doesNotMatch(workflow.split(/\n {4}steps:\n/)[0], /CLOUDFLARE_/, "no job-level Cloudflare env");
+  const deployJob = workflow.split(/\n {2}deploy:\n/)[1] ?? "";
+  assert.ok(deployJob, "deploy-demo.yml has a deploy job");
+  assert.doesNotMatch(deployJob.split(/\n {4}steps:\n/)[0], /CLOUDFLARE_/, "no job-level Cloudflare env on the deploy job");
   // The workflow runs the parts of build:demo one by one: change build:demo, change deploy-demo.yml with it.
   assert.equal(JSON.parse(read("package.json")).scripts["build:demo"], "pnpm prepare:site && pnpm search:index");
   const steps = workflow.split(/\n {6}- /).slice(1);

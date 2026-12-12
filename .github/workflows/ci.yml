@@ -27,6 +27,12 @@ on:
 permissions:
   contents: read
 
+# The run blocks are bash. On the PC runner (Windows, docs/operations/pc-ci.md) a run block defaults to PowerShell, so
+# name bash: the runner puts Git Bash first on PATH and sets PLAYWRIGHT_BROWSERS_PATH to its read-only browsers.
+defaults:
+  run:
+    shell: bash
+
 # A new push cancels the older run of the same PR; on main nothing is cancelled so a run in progress still reaches Deploy demo when merges pile up.
 # Content runs queue in their own group, so a save never waits behind or replaces a code run (cms-plan Q8).
 concurrency:
@@ -85,7 +91,7 @@ jobs:
 
       # E2E scripts set the browser path to .tooling/browsers themselves when the env is empty; point every step at the playwright install cache.
       # GitHub-hosted runners are blank per job, so install Chromium with system deps.
-      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" >> "$GITHUB_ENV"
       # The adv-browse suite also runs WebKit (random-browse); the other suites run Chromium only.
       - name: Install browsers
         env:
@@ -139,7 +145,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" >> "$GITHUB_ENV"
       - name: Install browsers
         env:
           BROWSERS: chromium
@@ -165,7 +171,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" >> "$GITHUB_ENV"
       - name: Install browsers
         env:
           BROWSERS: chromium

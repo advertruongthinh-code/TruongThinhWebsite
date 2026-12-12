@@ -1,13 +1,8 @@
-// Issue and PR writing rules (AGENTS.md "Theo dõi việc", ops#67): the body checks shared by qa:docs and the
-// HK13/HK14 hooks, the hook itself, and the checklist tick tool.
+// Issue and PR writing rules (ops#67): the body checks of qa:docs and the checklist tick tool.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PROGRESS_STEPS, closesErrors, issueBodyErrors, prBodyErrors, prTitleErrors } from "../../scripts/docs/agents-rules.mjs";
-import { issuePrVerdict } from "../../scripts/tooling/issue-pr-guard.mjs";
 import { tickBody } from "../../scripts/tooling/card-tick.mjs";
 
 const progress = "## Tiến độ\n" + PROGRESS_STEPS.map((s) => `- [ ] ${s}`).join("\n");
@@ -68,74 +63,6 @@ test("PR bodies have Đã làm, Còn mở cần kiểm and Kiểm with content",
   assert.equal(prBodyErrors(readFileSync(".github/pull_request_template.md", "utf8")).length, 3, "the untouched template fails all three sections");
 });
 
-const dir = mkdtempSync(join(tmpdir(), "ipr-"));
-mkdirSync(join(dir, "w"));
-writeFileSync(join(dir, "w", "good.md"), task2);
-writeFileSync(join(dir, "w", "thin.md"), "Mục tiêu: x\n");
-writeFileSync(join(dir, "w", "pr.md"), "## Đã làm\nA\n## Còn mở cần kiểm\nKhông có\n## Kiểm\nok\n");
-const run = (cmd) => issuePrVerdict(cmd, join(dir, "w"));
-
-test("HK13 blocks a thin issue body and passes a complete one", () => {
-  assert.match(run("gh issue create -R o/r --title x --label type:task --label tier:2 --body-file good.md.missing"), /cannot read body file/);
-  assert.match(run("gh issue create --title x --label type:task --label tier:2 --body-file thin.md"), /Tiến độ/);
-  assert.equal(run("gh issue create --title x --label type:task,tier:2 --body-file good.md"), null);
-  assert.equal(run("gh issue create --title x -l type:task -l tier:2 --body-file good.md"), null);
-  assert.match(run("gh issue create --title x --label tier:2 --body-file good.md"), /type:/);
-});
-
-test("HK13 wants the body file written in a separate command and no inline body", () => {
-  assert.match(run("gh issue create --title x --label type:task --label tier:2 --body hi"), /body-file/);
-  assert.match(run("gh issue create --title x --label type:plan --body hi"), /body-file/);
-  assert.equal(run("gh issue create --title x --label type:task --label tier:0 --body hi"), null, "a small card may carry an inline body");
-  assert.match(run("gh issue create --title x --label tier:0 --body hi"), /type:/);
-  assert.match(run("gh issue edit 5 --body hi"), /body-file/);
-  assert.match(run("Set-Content good.md 'x'; gh issue create --title x --label type:task --body-file good.md"), /separate command/);
-  assert.match(run("cat > good.md <<'EOF'\nx\nEOF\ngh issue create --title x --label type:task --body-file good.md"), /separate command/);
-});
-
-test("HK13 checks an edit only when it carries a body", () => {
-  assert.equal(run("gh issue edit 5 --add-label status:blocked"), null);
-  assert.equal(run("gh issue edit 5 --body-file good.md"), null);
-  assert.equal(run("gh issue edit 5 --body-file thin.md"), null, "no Tiến độ heading to keep valid");
-  writeFileSync(join(dir, "w", "broken.md"), "## Tiến độ\n- [ ] Đã rõ yêu cầu\n");
-  assert.match(run("gh issue edit 5 --body-file broken.md"), /Tiến độ/);
-});
-
-test("HK14 checks PR title and body", () => {
-  assert.equal(run("gh pr create --title \"feat(ci): x\" --body-file pr.md"), null);
-  assert.match(run("gh pr create --title \"Đại tu\" --body-file pr.md"), /type\(scope\)/);
-  assert.match(run("gh pr create --title \"feat(ci): x\" --body-file thin.md"), /Đã làm/);
-  assert.match(run("gh pr create --title \"feat(ci): x\" --body hi"), /body-file/);
-  assert.equal(run("gh pr edit 3 --add-label hold"), null);
-  assert.equal(run("gh pr edit 3 --title \"fix(ci): y\""), null);
-  assert.match(run("gh pr edit 3 --title \"y\""), /type\(scope\)/);
-});
-
-test("only a gh command at a command position is read", () => {
-  assert.equal(run("git commit -m \"docs: explain gh pr create --body hi\""), null);
-  assert.equal(run("gh pr view 3"), null);
-  assert.equal(run("echo ok && gh pr list"), null);
-  assert.match(run("cd x; gh pr create --title y --body-file pr.md"), /type\(scope\)/, "a cd skips only the relative file read");
-  assert.equal(run("git commit -m \"hook: check (gh pr create) title\""), null, "quoted text is no command");
-  assert.equal(run("git commit -m \"x\ngh issue create y\""), null);
-  assert.match(run("echo hi && gh pr create --title y --body-file pr.md"), /type\(scope\)/);
-});
-
-test("the pre-tool guard script runs HK13 and HK14 and still works without the module", async (t) => {
-  const { copyFileSync, rmSync } = await import("node:fs");
-  const guard = (script, command) => spawnSync(process.execPath, [script], { input: JSON.stringify({ tool_name: "Bash", cwd: join(dir, "w"), tool_input: { command } }), encoding: "utf8" });
-  const script = "scripts/tooling/pre-tool-guard.mjs";
-  const bad = guard(script, "gh pr create --title x --body-file pr.md");
-  assert.equal(bad.status, 2);
-  assert.match(bad.stderr, /type\(scope\)/);
-  assert.equal(guard(script, "gh pr create --title \"fix(ci): x\" --body-file pr.md").status, 0);
-  // cloud-setup.sh copies the guard alone: the issue and PR check is skipped, nothing breaks.
-  const alone = join(dir, "alone");
-  mkdirSync(alone);
-  t.after(() => rmSync(alone, { recursive: true, force: true }));
-  copyFileSync(script, join(alone, "pre-tool-guard.mjs"));
-  assert.equal(guard(join(alone, "pre-tool-guard.mjs"), "gh pr create --title x --body-file pr.md").status, 0);
-});
 
 test("tickBody ticks one box and refuses ambiguous or missing ones", () => {
   const body = "## Tiến độ\n- [ ] Đã rõ yêu cầu\n- [x] Đã làm xong\n- [ ] Đã kiểm và review\n\n## Việc kỹ thuật\n- [ ] B1 code\n- [ ] B1 docs\n";
@@ -175,29 +102,6 @@ test("an edit checks Tiến độ by the same parser: fenced or deeper headings"
   assert.equal(issueBodyErrors("#### Tiến độ\n- [ ] Đã rõ yêu cầu\n", { labels: null }).length, 1, "a deeper heading counts");
 });
 
-test("card.mjs create without --type leaves the type label out of the check", () => {
-  assert.match(run("node scripts/tooling/card.mjs create --title x --label tier:2 --body-file good.md"), /type:/);
-  assert.equal(run("node scripts/tooling/card.mjs create --type task --title x --label tier:2 --body-file good.md"), null);
-});
-
-test("a body file is read only when it is a plain local file", () => {
-  assert.match(run("gh issue edit 1 --body-file //evil.host/s/x.md"), /cannot read body file/);
-  assert.match(run(String.raw`gh issue edit 1 --body-file \\evil.host\s\x.md`), /cannot read body file/);
-  assert.match(run("gh issue edit 1 --body-file ."), /cannot read body file/, "a directory is no file");
-});
-
-test("a command continued over lines is one command; a huge command is skipped fast", () => {
-  assert.equal(run("gh pr create \\\n  --title \"fix(ci): x\" \\\n  --body-file pr.md"), null);
-  assert.match(run("gh pr create \\\n  --title \"x\" \\\n  --body-file pr.md"), /type\(scope\)/);
-  assert.match(run("gh issue edit 5 \\\n --body \"y\""), /body-file/);
-  const started = Date.now();
-  assert.equal(run(`gh ${";".repeat(100_000)}`), null);
-  assert.ok(Date.now() - started < 1000, "no quadratic scan");
-  const fenced = Date.now();
-  assert.deepEqual(issueBodyErrors(`# ${"a ".repeat(30_000)}`, { labels: null }), []);
-  assert.ok(Date.now() - fenced < 1000, "a long heading is read in linear time");
-});
-
 test("the owner's quote is quoted line by line", async () => {
   const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
   const r = tickPlan(`${progress}\n`, "Owner nghiệm thu", { quote: "dòng một\ndòng hai", date: "2026-12-06" });
@@ -210,29 +114,6 @@ test("round 2: sub-headings belong to their section", () => {
   const issue = `${progress}\n\n## Việc kỹ thuật\n### Giai đoạn 1\n- [ ] B1\n`;
   assert.deepEqual(issueBodyErrors(issue, { labels: ["type:plan"] }), []);
   assert.equal(prBodyErrors("## Đã làm\n### Site\n\n## Còn mở cần kiểm\nx\n## Kiểm\ny\n").length, 1, "an empty parent with an empty child is still empty");
-});
-
-test("round 2: a cd before gh skips only the relative file read", () => {
-  assert.match(run("cd /x && gh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)/);
-  assert.match(run("Set-Location x; gh pr create --title \"fix(ci): x\" --body hi"), /body-file/);
-  assert.match(run("SL x; gh issue create --title x --label type:task --label tier:2 --body hi"), /body-file/);
-  assert.equal(run("cd x && gh pr create --title \"fix(ci): x\" --body-file pr.md"), null);
-});
-
-test("round 2: gh inside $( ) and a file name before a closing parenthesis", () => {
-  assert.equal(run("url=$(gh pr create --title \"fix(ci): x\" --body-file pr.md)"), null);
-  assert.match(run("url=$(gh pr create --title \"bad\" --body-file pr.md)"), /type\(scope\)/);
-});
-
-test("round 2: an apostrophe in a heredoc does not hide the gh command", () => {
-  assert.match(run("cat > pr.md <<'EOF'\ndon't\nEOF\ngh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)|separate command/);
-  assert.match(run("# don't\ngh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)/);
-});
-
-test("round 2: a character outside the BMP in quotes keeps the file path intact", () => {
-  const emoji = String.fromCodePoint(0x1F600);
-  assert.equal(run(`echo "${emoji}" && gh pr create --title "fix(ci): x" --body-file pr.md`), null);
-  assert.equal(run(`gh pr create --title "fix(ci): ${emoji}" --body-file pr.md`), null);
 });
 
 test("round 2: an autolink or an HTML tag is content, a template hint is not", () => {
@@ -259,39 +140,6 @@ test("round 3: Closes is refused in the PR body and in link form too", () => {
   assert.equal(closesErrors(["Closes https://github.com/o/r-ops/issues/67"]).length, 1);
   assert.equal(closesErrors(["Closes advertruongthinh-code/TruongThinhWebsite-ops#67"]).length, 1);
   assert.deepEqual(closesErrors(["Refs https://github.com/o/r-ops/issues/67"]), []);
-});
-
-test("round 3: a heredoc line ending in a backtick and a PowerShell here-string keep gh visible", () => {
-  const tick = String.fromCharCode(96);
-  assert.match(run(`cat > pr.md <<'EOF'\nit's ${tick}x${tick}\nEOF\ngh pr create --title "bad" --body-file pr.md`), /type\(scope\)|separate command/);
-  assert.match(run("@'\ndon't\n'@ | Set-Content pr.md\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
-});
-
-test("round 3 security: heredoc and comment starts are read only outside quotes, a comment may follow ; & | (", () => {
-  assert.match(run("echo \"<<A\"\ngh pr edit 5 --body bad\nA"), /body-file/);
-  assert.match(run("echo '<<A'\ngh pr edit 5 --body bad\nA"), /body-file/);
-  assert.match(run("# <<A\ngh pr edit 5 --body bad\nA"), /body-file/);
-  assert.match(run("true;# don't\ngh pr edit 5 --body bad"), /body-file/);
-  assert.match(run("cat > pr.md <<'EOF'\ndon't\nEOF\ngh pr edit 5 --body bad"), /body-file/);
-});
-
-test("round 3 security: a flag after a $( ) argument is still read", () => {
-  assert.match(run("gh pr edit 5 --title \"fix: a\" --assignee $(echo x) --body bad"), /body-file/);
-  assert.match(run("gh issue edit 5 --milestone $(echo x) --body bad"), /body-file/);
-  assert.equal(run("url=$(gh pr create --title \"fix(ci): x\" --body-file pr.md)"), null);
-});
-
-test("round 4: empty heredocs keep positions, a second gh on the line is read, ; inside $( ) stays inside", () => {
-  assert.match(run("cat > a <<A\nA\ncat > b <<A\nA\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
-  assert.match(run("gh pr edit 3 --add-label x; gh pr edit 5 --body bad"), /body-file/);
-  assert.match(run("gh issue edit 3 --add-label x && gh issue edit 5 --body bad"), /body-file/);
-  assert.match(run("gh pr edit 5 --assignee $(echo a; echo b) --body bad"), /body-file/);
-  assert.equal(run("gh pr edit 3 --add-label x; gh pr edit 5 --add-label y"), null);
-});
-
-test("round 4: CRLF commands keep heredoc and here-string bodies hidden", () => {
-  assert.match(run("cat > pr.md <<'EOF'\r\ndon't\r\nEOF\r\ngh pr create --title \"bad\" --body-file pr.md"), /type\(scope\)|separate command/);
-  assert.match(run("@'\r\ndon't\r\n'@ | Set-Content pr.md\r\ngh pr create --title bad --body-file pr.md"), /type\(scope\)|separate command/);
 });
 
 test("round 4: a closing keyword is refused anywhere in the text", () => {

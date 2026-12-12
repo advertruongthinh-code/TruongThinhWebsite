@@ -1,5 +1,5 @@
-// Reading the session transcript (payload transcript_path, JSON lines) for the hooks that depend on what the owner wrote
-// (HK4 "miễn routing", HK11 "dùng ultracode") or on what a turn did (HK9). Transcripts run to tens of MB and a hook has
+// Reading the session transcript (payload transcript_path, JSON lines) for HK11, which depends on what the owner wrote
+// ("dùng ultracode"). Transcripts run to tens of MB and a hook has
 // 10 s, so only the tail is read: first 2 MB, then 16 MB when the tail holds no answer.
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 

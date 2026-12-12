@@ -5,8 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { test } from "node:test";
 
-const scripts = ["pre-tool-guard.mjs", "stop-gate.mjs", "hooks/subagent.mjs", "hooks/ultracode.mjs", "hooks/memory.mjs", "hooks/evidence.mjs",
-  "hooks/skill-line.mjs", "hooks/session-start.mjs", "hooks/overview.mjs", "hooks/pre-push.mjs"];
+const scripts = ["pre-tool-guard.mjs", "hooks/ultracode.mjs", "hooks/overview.mjs", "hooks/pre-push.mjs"];
 const tables = Object.fromEntries(await Promise.all(scripts.map(async (f) => [f, (await import(`../../scripts/tooling/${f}`)).MESSAGES])));
 const doc = readFileSync("docs/operations/hooks.md", "utf8");
 
@@ -21,7 +20,7 @@ test("every fixed block or reminder start of a hook script has its row in hooks.
 
 test("every hook code a message names has a section in hooks.md", () => {
   const codes = new Set(Object.values(tables).flatMap((m) => Object.values(m)).flatMap((text) => text.match(/HK\d+/g) ?? []));
-  assert.ok(codes.size >= 12, [...codes].join(","));
+  assert.deepEqual([...codes].sort(), ["HK1", "HK11", "HK2", "HK3", "HK6", "HK7"]);
   for (const code of codes) assert.match(doc, new RegExp(`^## ${code}:`, "m"), code);
 });
 

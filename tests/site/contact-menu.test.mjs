@@ -5,13 +5,14 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { renderBlocks } from "../../scripts/site/blocks.mjs";
 import { CTA_KEYS, fillContact } from "../../scripts/site/slots.mjs";
 import { SHELL_PAGES } from "../../scripts/site/shell.mjs";
 import { renderDesktopList, renderMenuNav } from "../../scripts/site/sync-site-menu.mjs";
 import { fullErrors, shapeErrors } from "../../src/cms/contract.mjs";
 
-const root = path.resolve(new URL("../../", import.meta.url).pathname);
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const contact = JSON.parse(readFileSync(path.join(root, "src/site/content/contact.json"), "utf8"));
 const menu = JSON.parse(readFileSync(path.join(root, "src/site/content/menu.json"), "utf8"));
 const walk = (dir, skip = []) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

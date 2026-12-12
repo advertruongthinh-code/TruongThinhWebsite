@@ -45,7 +45,8 @@ const startWorker = () => {
 const stopWorker = () => {
   if (!worker || (process.platform === "win32" && workerExit)) return;
   try {
-    if (process.platform === "win32") worker.kill();
+    // Windows: kill() stops only the shell, and wrangler and workerd keep running and holding the persist folder; end the tree.
+    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(worker.pid), "/T", "/F"], { stdio: "ignore" });
     else process.kill(-worker.pid);
   } catch (error) {
     if (error.code !== "ESRCH") console.error(`[editor.e2e] could not stop the local Worker: ${error.message}`);
@@ -576,5 +577,6 @@ try {
   await browser.close();
   if (workerExit) console.error(`[editor.e2e] the local Worker ended during the run (${workerExit}); failures above may come from that`);
   stopWorker();
-  rmSync(persist, { recursive: true, force: true });
+  // workerd can release its files a moment after the kill on Windows (EPERM): retry.
+  rmSync(persist, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }

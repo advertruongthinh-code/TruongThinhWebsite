@@ -1,12 +1,11 @@
 ---
 title: Hệ thống tài liệu gọn, spec sống theo code
 status: live
-updated: 2026-12-06
+updated: 2026-12-10
 source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/agents-rules.mjs
   - scripts/docs/issue-pr-rules.mjs
-  - scripts/tooling/issue-pr-guard.mjs
   - scripts/tooling/card-tick.mjs
   - .github/pull_request_template.md
   - .github/workflows/docs.yml
@@ -167,7 +166,7 @@ kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft,
 trên branch, nên agent thấy spec nào cần sửa hoặc miễn trước khi push, không phải sau khi PR đỏ; `pnpm qa:suite --changed`
 chạy check này trước ([ci-test-suites R6](ci-test-suites.md#r6-chạy-local-cùng-lệnh-với-ci)). Dòng miễn trong commit
 message có hiệu lực cho cả PR và không mất khi mô tả PR bị viết lại. PR của Dependabot (chỉ nâng version action và npm) bỏ qua
-sync. PR template có mục "Spec" để agent ghi spec đã cập nhật hoặc lý do không đổi. `docs.yml` chạy trên `ubuntu-latest` như CI ([R10 static-release](static-release.md#r10-gate-ci)).
+sync. PR template có mục "Spec" để agent ghi spec đã cập nhật hoặc lý do không đổi. `docs.yml` chạy trên cùng runner với job PR của CI: `ubuntu-latest`, hoặc runner PC khi biến repo `CI_RUNNER` có giá trị ([R10 static-release](static-release.md#r10-gate-ci), [CI trên PC](../operations/pc-ci.md)).
 
 ### R5-R7. Design System, Impeccable và publish
 
@@ -191,7 +190,7 @@ thay đổi mới nằm trong mô tả PR.
   không nạp cả thư mục. Rule module chia theo trigger, nội dung chỉ một loại task
   (ví dụ rule ảnh AI tách khỏi rule QA chung). File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 12000 (file duy nhất mọi task nạp; plan T26), `agent-rule-ad-images.md` 24000, `agent-rule-model-routing.md` 16000,
+  `AGENTS.md` 6000 (file duy nhất mọi task nạp; ops#77), `agent-rule-ad-images.md` 24000, `agent-rule-model-routing.md` 16000,
   module `agent-rule-*` khác 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI và rule routing (Claude, OpenAI) gom một file với ngân sách riêng ở trên.
@@ -206,7 +205,7 @@ nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ); cùng hook gọi `scripts/tooling/issue-pr-guard.mjs` (HK13 cho `gh issue create|edit`, HK14 cho `gh pr create|edit`, [rule hook](../operations/hooks.md)) để bắt thân issue và PR sai trước khi tạo:
+các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở khác chỉ cảnh báo. Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../operations/hooks.md)):
 
 | Check | Fail khi |
 | --- | --- |
@@ -221,7 +220,6 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
 | secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>` (trừ `OPS_TOKEN_READ` trong `docs.yml`), hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../operations/pc-ci.md#secret)) |
 | design line | PR đổi `src/site/`, `src/search/`, `src/worker/`, `src/admin/`, `src/db/` mà không có dòng `Design: <link https design đã qua review hoặc card>` (agent tự quyết design, owner 2026-12-07) hoặc `Design: lệnh trực tiếp - <link https tin owner> - <tóm tắt>` (dạng `Mức 0:` đã bỏ, plan T26) |
-| review line | Chạy trên PR (`PR_NUMBER`; lượt pre-push với `PR_BODY` bỏ qua): diff có file ngoài Markdown, lockfile, thư mục sinh, file Design System sinh, ảnh mà mô tả PR và commit message không có dòng `Review: pass <SHA> <link https comment review>` (chỉ kiểm dạng link); hoặc diff code riêng của nhánh (từ merge-base, bỏ `*.md`, không dòng ngữ cảnh, so bằng `git patch-id --verbatim` nên sửa khoảng trắng cũng tính) ở SHA đó khác ở đầu nhánh; hoặc mô tả PR có dòng `Review: findings` (commit message không tính vì không sửa lại được) |
 | egm line | Chạy trên PR: diff vượt ngưỡng task dài (`LONG_TASK`, không tính điều kiện CMS) mà không có dòng `EGM: <link https card Plan>` |
 | remaining findings | Chạy trên PR: mục `Phát hiện còn lại` của mô tả PR có dòng không chứa link `https://` |
 | ponytail line | Chạy trên PR: dòng mô tả PR mở đầu `Ponytail:` không có dạng `Ponytail: owner bỏ qua - <link https> - <mã diff 40 hoặc 64 hex>` |
@@ -229,11 +227,10 @@ các check trong `scripts/docs/agents-rules.mjs`; file nóng chung với PR mở
 | one pr per card | Một PR đang mở khác có cùng card trong dòng `Card:` |
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/specs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ không tính), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
 | card claim | Có secret `OPS_TOKEN_READ`: issue mở mà thiếu label `status:in-progress`, hoặc thân issue thiếu dòng `Agent:`; issue (mở hay đóng) không có đúng một label `type:*`; lời báo ghi lệnh thêm (`gh issue edit <n> --add-label type:task`) hoặc bỏ bớt label. Thiếu secret hoặc đọc issue lỗi: chỉ cảnh báo |
-| tier line | PR chạm `src/site`, `src/search`, CMS, task dài, hoặc card có label `tier:` từ 1, mà không có dòng `Kiểm độc lập: tầng N`; hoặc N thấp hơn tầng sàn của diff hay label `tier:` (owner 2026-11-23) |
 | pr title | Chạy trên PR: tiêu đề không có dạng `type(scope): mô tả` với type thuộc feat, fix, docs, chore, test, refactor, ci, perf (owner 2026-12-06, theo PrintWork); PR của `dependabot[bot]`, `github-actions[bot]` được miễn, bot khác bị kiểm như người |
 | pr body | Chạy trên PR: thân thiếu heading `Đã làm`, `Còn mở cần kiểm` hoặc `Kiểm`, hoặc một mục rỗng (chỉ có chú thích HTML); không có gì để nói thì ghi "Không có"; PR của hai bot trên được miễn |
 | closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` ( `Card close` mới đóng card khi hết ô chưa tick) |
-| issue body | Hook HK13 và `qa:docs` dùng cùng hàm trong `scripts/docs/issue-pr-rules.mjs` (`card-tick.mjs` dùng chung danh sách 5 ô): issue tạo với số label `type:*` khác một; từ tier 2 hoặc `type:plan` thiếu mục `Tiến độ` đúng 5 ô theo thứ tự (`Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`) hoặc mục `Việc kỹ thuật` có ô tick; task tier 2-3 thiếu `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm` |
+| issue body | `qa:docs` dùng hàm trong `scripts/docs/issue-pr-rules.mjs` (`card-tick.mjs` dùng chung danh sách 5 ô): issue tạo với số label `type:*` khác một; từ tier 2 hoặc `type:plan` thiếu mục `Tiến độ` đúng 5 ô theo thứ tự (`Đã rõ yêu cầu`, `Đã làm xong`, `Đã kiểm và review`, `Đã lên main`, `Owner nghiệm thu`) hoặc mục `Việc kỹ thuật` có ô tick; task tier 2-3 thiếu `Tệp sẽ sửa`, `Rủi ro`, `Cách hoàn tác`, `Cách kiểm` |
 | card plan | Tầng từ 2: card thiếu heading `Việc kỹ thuật` kèm ô tick hoặc dòng `Plan đã duyệt:` có link; tầng 3: card không là sub-issue của issue Plan tổng hoặc issue cha thiếu hai thứ đó. Thiếu secret, đọc issue lỗi, `Card: chờ tạo` đều fail |
 
 `OWNER_REVIEW` cùng file là danh sách đường dẫn PR cần owner duyệt; workflow `Owner gate` đọc nó từ `main` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).

@@ -1,0 +1,27 @@
+name: PC CI local probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/pc-ci-native]
+    paths:
+      - .github/workflows/pc-ci-local-probe.yml
+      - scripts/tooling/pc-ci/**
+      - tests/tooling/pc-ci*.test.mjs
+permissions:
+  contents: read
+jobs:
+  test-runner:
+    runs-on: tt-local-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            scripts/tooling/pc-ci
+            tests/tooling
+      - shell: bash
+        run: |
+          pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          node --test tests/tooling/pick-repo.test.mjs tests/tooling/pc-ci-scripts.test.mjs tests/tooling/pc-ci-workflows.test.mjs

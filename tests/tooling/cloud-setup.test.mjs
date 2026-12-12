@@ -194,13 +194,6 @@ test("a user hook whose script is missing lets the call through and tells the se
   assert.match(preOut.systemMessage, /pre-tool-guard\.mjs/);
   assert.equal(preOut.hookSpecificOutput.hookEventName, "PreToolUse");
   assert.match(preOut.hookSpecificOutput.additionalContext, /pre-tool-guard\.mjs/);
-
-  // On Stop, additionalContext makes the conversation continue; the warning goes in systemMessage only, as stop-gate.mjs does.
-  const stop = runHook(box, commandOf(box, "Stop"), env);
-  assert.equal(stop.status, 0);
-  const stopOut = JSON.parse(stop.stdout);
-  assert.match(stopOut.systemMessage, /stop-gate\.mjs/);
-  assert.equal(stopOut.hookSpecificOutput, undefined);
 });
 
 test("refuses outside a cloud VM: without CLOUD_SETUP_ROOT it acts only on Linux as root", (t) => {
@@ -260,13 +253,17 @@ test("a second run keeps other settings and does not duplicate its hooks", (t) =
   mkdirSync(join(box.home, ".claude"), { recursive: true });
   const other = { matcher: "Write", hooks: [{ type: "command", command: "echo other" }] };
   const otherStop = { hooks: [{ type: "command", command: "echo other-stop" }] };
-  writeFileSync(join(box.home, ".claude", "settings.json"), JSON.stringify({ model: "opus", hooks: { PreToolUse: [other], Stop: [otherStop] } }));
+  // An older cloud-setup wrote a Stop hook of the clone; a rerun drops it and keeps the user's own.
+  const oldStop = { hooks: [{ type: "command", command: "node scripts/tooling/stop-gate.mjs" }] };
+  const oldPrompt = { hooks: [{ type: "command", command: "node scripts/tooling/hooks/prompt.mjs" }] };
+  writeFileSync(join(box.home, ".claude", "settings.json"), JSON.stringify({ model: "opus",
+    hooks: { PreToolUse: [other], Stop: [otherStop, oldStop], UserPromptSubmit: [oldPrompt] } }));
   assert.equal(runSetup(box).status, 0);
   assert.equal(runSetup(box).status, 0);
   const settings = settingsOf(box);
   const repo = repoHooks();
   assert.equal(settings.model, "opus");
   assert.deepEqual(settings.hooks.PreToolUse.map((h) => h.matcher), ["Write", ...repo.PreToolUse.map((h) => h.matcher)]);
-  assert.deepEqual(settings.hooks.Stop[0], otherStop);
-  assert.equal(settings.hooks.Stop.length, 1 + repo.Stop.length);
+  assert.deepEqual(settings.hooks.Stop, [otherStop]);
+  assert.equal(settings.hooks.UserPromptSubmit, undefined);
 });

@@ -1,9 +1,12 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
-import { dirname, join, normalize } from 'node:path';
+// Repo paths are POSIX on every OS (git output), so a Windows run (PC runner) resolves them the same way.
+import { posix } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
 import { headingSections, PLAN_HEADING, sectionContent, taskItems } from './issue-pr-rules.mjs';
 
 export * from './issue-pr-rules.mjs';
+
+const { dirname, join, normalize } = posix;
 
 const TEXT = /\.(m?js|cjs|ts|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
 export const CODE = /\.(m?js|cjs|ts|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
@@ -191,26 +194,13 @@ const APP_SOURCE = /^src\/(site|search|worker|admin|db)\/(?!.*\.md$)/;
 // Paths a PR touches that wait for the owner (Owner gate, static-release R10), reading C of ops#38 Q5. It does not cover
 // tests/: a PR that changes only tests/ gets no hold, and the required checks still run its test code. The lint and
 // type configs match at any depth: the lint-types job loads them from the PR's checkout.
-export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json|\.worktreeinclude)$|scripts\/tooling\/((setup|hooks)\/|(pre-tool-guard\.mjs|issue-pr-guard\.mjs|card-tick\.mjs|stop-gate\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|common\.ps1|serve-static-parity\.mjs)$)|(.*\/)?(eslint\.config\.[cm]?js|jsconfig\.json|tsconfig[^/]*\.json)$)/;
+export const OWNER_REVIEW = /^(src\/|design-system\/components\/|\.github\/|patches\/|scripts\/(docs|ci|site|search|cms)\/|\.codex\/|docs\/operations\/agent-rule-[^/]+\.md$|(wrangler(\.static)?\.toml|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc|\.pnpmfile\.cjs|tooling-versions\.json|playwright\.config\.cjs|tests\/ci-suites\.json|AGENTS\.md|\.claude\/settings\.json|\.agents\/hooks\.json|\.worktreeinclude)$|scripts\/tooling\/((setup|hooks|pc-ci)\/|(pre-tool-guard\.mjs|card-tick\.mjs|setup\.mjs|routes\.json|check-workflow\.mjs|cloud-setup\.sh|[^/]*git-hooks\.ps1|common\.ps1|serve-static-parity\.mjs)$)|(.*\/)?(eslint\.config\.[cm]?js|jsconfig\.json|tsconfig[^/]*\.json)$)/;
 export function designLineErrors(changedFiles, body) {
   if (!changedFiles.some((f) => APP_SOURCE.test(f))) return [];
   if (/^Design: (https:\/\/\S+|lệnh trực tiếp - https:\/\/\S+ - (?!<)\S)/m.test(body)) return [];
   return ['design line: the PR changes application source but has no line "Design: <https link to the reviewed design or its card>" or "Design: lệnh trực tiếp - <https link to the owner\'s message> - <tóm tắt>" (AGENTS.md)'];
 }
 
-// Independent review (agent-rule-verification-roles.md, plan_notes 4 R1-feas-4): a PR with any file outside NOT_LOC,
-// GENERATED and IMAGE (JSON data counts) carries `Review: pass <SHA> <https link to the review comment>`. The link makes
-// the claim checkable by a person; CI only checks its form. Whether the branch's own code changed after that SHA needs
-// git, so check-docs compares it (only .md may differ). `Review: findings <n>` in the PR description always fails; a
-// pushed commit message cannot be rewritten, so its findings line does not count.
-export const needsReview = (changedFiles) => changedFiles.some((f) => !NOT_LOC.test(f) && !GENERATED.test(f) && !IMAGE.test(f));
-const REVIEW_PASS = /^Review: pass ([0-9a-f]{7,40}) https:\/\/\S+/gm;
-export const reviewedShas = (body) => [...body.matchAll(REVIEW_PASS)].map((m) => m[1]);
-export function reviewLineErrors(changedFiles, body, description = body) {
-  if (/^Review: findings\b/m.test(description)) return ['review line: the PR description has a line "Review: findings ..."; fix the findings, have the reviewer check them again and write "Review: pass <SHA> <link>" (agent-rule-verification-roles.md)'];
-  if (!needsReview(changedFiles) || reviewedShas(body).length) return [];
-  return ['review line: the PR changes code but has no line "Review: pass <SHA of the reviewed commit> <https link to the review comment>" (agent-rule-verification-roles.md)'];
-}
 // EGM (plan_notes 4 R4-feas-1): a diff over the long-task thresholds names the Plan card its design ran under.
 export function egmLineErrors(longTask, body) {
   if (!longTask || /^EGM: https:\/\/\S+/m.test(body)) return [];
@@ -341,9 +331,10 @@ export function ownerLockErrors(diffs, body) {
   return errors.map((e) => e + ask);
 }
 
-// Trust tiers (agent-rule-verification-roles.md, owner 2026-11-23): one scale 0-3 shared by the PR line
+// Trust tiers (agent-rule-verification-roles.md, owner 2026-11-23): one scale 0-3 shared by the optional PR line
 // `Kiểm độc lập: tầng N` and the card's `Plan level`. CI computes the lowest tier the diff allows from what it can see
-// (zones and the long-task thresholds of agent-rule-plan-review.md); interaction and motion stay declared.
+// (zones and the long-task thresholds of agent-rule-plan-review.md); the tier decides the plan the card needs. No check asks
+// for the PR line (owner 2026-12-07, ops#73).
 const CMS = /^src\/(worker|admin|db)\//;
 const SITE = /^src\/(site|search)\//;
 const ZONES = [SITE, CMS, /^(scripts\/|\.github\/workflows\/)/, /^design-system\//];
@@ -384,17 +375,6 @@ export function declaredTier(body) {
 // The card's tier is its label tier:0 .. tier:3; no label counts as 0, and a card left with two tier labels counts the higher.
 export function cardLevel(issue) {
   return Math.max(0, ...labels(issue).map((l) => l.match(/^tier:([0-3])$/)?.[1]).filter(Boolean).map(Number));
-}
-
-// The PR declares a tier no lower than the diff's floor or the card's Plan level. Returns the tier the PR runs at.
-export function tierLineErrors(floor, body, level = 0) {
-  const tier = declaredTier(body);
-  if (tier === null) return floor > 0 || level > 0
-    ? [`tier line: the PR needs a line "Kiểm độc lập: tầng <N>, ..." with N at least ${Math.max(floor, level)} (agent-rule-verification-roles.md)`] : [];
-  const errors = [];
-  if (tier < floor) errors.push(`tier line: the PR declares tầng ${tier} but the diff is at least tầng ${floor} (CMS code or a long task means 3, src/site or src/search means 1)`);
-  if (tier < level) errors.push(`tier line: the PR declares tầng ${tier} but the card's Plan level is ${level}; raise the PR line or ask the owner before lowering the card`);
-  return errors;
 }
 
 // A plan (issue-tracking.md "Sổ việc trên card"): a PLAN_HEADING heading followed by at least one task-list item, and a line
