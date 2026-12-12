@@ -3,7 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/pc-ci-native]
-    paths: [.github/workflows/pc-ci-local-probe.yml]
+    paths:
+      - .github/workflows/pc-ci-local-probe.yml
+      - scripts/tooling/pc-ci/**
+      - tests/tooling/pc-ci*.test.mjs
 permissions:
   contents: read
 jobs:

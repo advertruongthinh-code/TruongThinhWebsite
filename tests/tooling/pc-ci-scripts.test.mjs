@@ -67,6 +67,27 @@ test("CheckOnly stops before credentials or registration when the runtime is mis
   assert.deepEqual(readdirSync(slot), ["keep"]);
 });
 
+test("slots require an explicit mode and the installer never schedules an elevated listener", () => {
+  const installer = readFileSync(join(DIR, "install-tasks.ps1"), "utf8");
+  assert.doesNotMatch(installer, /RunLevel Highest|Register-ScheduledTask .*TT CI slot/i);
+  const script = readFileSync(join(DIR, "runner-slot.ps1"), "utf8");
+  assert.doesNotMatch(script, /Stop-SlotProcesses|Get-QueuedJobs|Remove-OfflineRunners/);
+});
+
+test("a bare slot invocation stops before touching existing files", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-no-mode-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slot = join(dir, "slot1");
+  mkdirSync(slot);
+  writeFileSync(join(slot, "keep"), "existing");
+  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/runner-slot.ps1`, "-Slot", "1"], {
+    encoding: "utf8", timeout: 10000, env: { ...process.env, TT_CI_DIR: dir },
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /Specify -CurrentUser or -CheckOnly/);
+  assert.deepEqual(readdirSync(slot), ["keep"]);
+});
+
 // The owner stores tokens with ConvertFrom-SecureString (DPAPI, no key): store-token.ps1 writes that format from stdin and
 // Read-PcToken (pc-ci.psm1) reads it back. Windows only (DPAPI); a fake value in a temporary folder.
 test("store-token.ps1 and Read-PcToken round-trip a DPAPI SecureString blob", { skip: process.platform !== "win32" && "DPAPI is Windows only" }, (t) => {

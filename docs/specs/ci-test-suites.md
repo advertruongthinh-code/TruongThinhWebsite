@@ -159,7 +159,7 @@ Then workflow đỏ, job summary nêu adv-viewer và Deploy demo không chạy
 
 `pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed` chạy các bộ mà R3 chọn cho thay đổi hiện tại so với
 `origin/main`. CI gọi đúng lệnh này nên agent và runner chạy cùng một thứ. Lệnh tự build, tự mở preview và tự dọn.
-Lệnh trong manifest viết theo dạng POSIX (`TÊN=giá trị lệnh`): trên Windows (máy agent, runner PC) `suites.mjs` chạy chúng bằng Git Bash gọi theo đường dẫn, không qua `cmd.exe`, và `ci.yml` đặt `shell: bash` cho mọi bước `run`.
+Lệnh trong manifest viết theo dạng POSIX (`TÊN=giá trị lệnh`): trên Windows (máy agent, runner PC) `suites.mjs` chạy chúng bằng Git Bash gọi theo đường dẫn, không qua `cmd.exe`.
 `--changed` chạy `pnpm qa:docs` trước tiên, nên thiếu dòng `Spec: không đổi` hiện ở máy agent trước khi push
 ([docs-system R4](docs-system.md#r4-đổi-code-là-đổi-spec)).
 
