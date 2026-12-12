@@ -3,7 +3,7 @@
 ## Rule
 
 1. Issues của repo private [`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues) là backlog; mỗi issue là một card. Git `main` của repo site giữ spec sống, `PRODUCT.md`, `design-system/` và evidence (mô tả PR), thắng khi lệch. ADR, trạng thái làm việc nằm trong issue của repo ops, không vào repo site ([docs-system](../specs/docs-system.md#r1-cấu-trúc-tài-liệu)).
-2. Card gồm tiêu đề, label, link PR và một mục duy nhất `## Tiến độ` chứa các bước kỹ thuật dạng ô tick; tick bằng `card-tick.mjs` khi bước xong (owner 2026-12-10, ops#77, ops#81). Không chép spec, evidence hay log vào card; chỉ link. Tìm card cũ trước khi tạo (`gh issue list -R advertruongthinh-code/TruongThinhWebsite-ops --search "<từ khóa>"`).
+2. Card gồm tiêu đề, label, link PR và một mục duy nhất `## Tiến độ` chứa các bước kỹ thuật dạng ô tick; tick bằng `card.mjs tick` khi bước xong (owner 2026-12-10, ops#77, ops#81). Không chép spec, evidence hay log vào card; chỉ link. Tìm card cũ trước khi tạo (`gh issue list -R advertruongthinh-code/TruongThinhWebsite-ops --search "<từ khóa>"`).
 3. Mỗi việc một card, một branch, một PR. PR ghi dòng `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/<số>` trong mô tả hoặc commit message; `qa-docs` fail khi thiếu ([docs-system R4](../specs/docs-system.md#r4-đổi-code-là-đổi-spec)). Chưa tạo được issue: ghi `Card: chờ tạo`, điều phối backfill.
 4. Commit ghi `Refs <link card>`, không `Closes`, `Fixes`, `Resolves` (`qa-docs` kiểm). Merge xong, workflow `Card close` (`scripts/ci/close-card.mjs`, ops#28; chạy khi push lên `main`, Automerge gọi sau mỗi lần merge) đóng card trong dòng `Card:`, gỡ nhãn `status:*`, `needs:*` và comment link PR; card còn ô chưa tick thì chỉ comment, để mở.
 5. Mỗi đêm workflow `card-report` liệt kê PR merge trong 24 giờ thiếu link card và PR có dòng `Owner đổi:`; điều phối đọc mỗi sáng.
@@ -41,6 +41,8 @@ Board private [TruongThinh Website Roadmap](https://github.com/users/advertruong
 - `node scripts/tooling/card.mjs move <số> <trạng thái>`: đổi label rồi cột; `done` đóng card và cảnh báo nếu còn ô chưa tick.
 - `node scripts/tooling/card.mjs sync <số>...`: đưa card vào đúng cột theo label hiện có.
 - `node scripts/tooling/card.mjs create --type <loại> --title "<tiêu đề>" --body-file <file>`: tạo card `status:up-next`, đưa vào board.
+- `node scripts/tooling/card.mjs create --type plan --from-plan <file>`: card từ plan của Claude Code (plan mode lưu ở `~/.claude/plans/*.md`, không vào backlog): tiêu đề `# ` đầu tiên (`--title` thay được), đoạn sau đó thành dòng `Mục tiêu:`, mỗi bước đánh số cấp ngoài cùng (dòng list hoặc heading) thành một ô của `## Tiến độ`; phần còn lại của plan không chép vào card.
+- `node scripts/tooling/card.mjs tick <số> "<chữ trong ô>" [--undo] [--quote "<câu owner>"]`: tick (hoặc bỏ tick) đúng một ô; `--quote` đăng câu owner kèm ngày thành comment.
 - Thread cloud: `gh api` REST đổi được label, không sửa được field board; lệnh in cảnh báo, chạy `sync` trên PC sau.
 
 Agent dùng `gh` (`gh issue view|create|edit|comment -R advertruongthinh-code/TruongThinhWebsite-ops`).
