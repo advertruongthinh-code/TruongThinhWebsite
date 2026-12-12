@@ -10,6 +10,7 @@ source:
   - scripts/docs/captures/**
   - src/site/masonry/motion-tokens.mjs
 tests:
+  - tests/tooling/stage-design-system.test.mjs
   - scripts/docs/check-docs.mjs
   - tests/site/motion-tokens.test.mjs
 ---
@@ -145,7 +146,8 @@ claude.ai; có sửa thì đưa ngược vào Git qua PR. CI không publish đư
 agent:
 
 1. `node scripts/docs/stage-design-system.mjs` dựng `.tmp/design-system-publish/project/`: file nhị phân chép
-   nguyên byte, link ra ngoài `design-system/` trỏ GitHub, in danh sách `files`.
+   nguyên byte, link ra ngoài `design-system/` trỏ GitHub, in danh sách `files`. Rule tạo ảnh AI của agent
+   (`ai-media.md`, `image-series.md`, `UNPUBLISHED` trong script) không publish; link tới chúng trỏ GitHub.
 2. Đọc index live (`project/design-system.json`), giữ mọi key, chỉ đổi `lastChange`.
 3. File live không còn trong danh sách stage được gỡ bằng `null` trong cùng lần publish.
 4. Đọc lại artifact sau publish; ghi `lastChange` vào `design-system/design-system.json` qua một PR nhỏ.
@@ -197,7 +199,7 @@ Then check design-system sync fail và nêu README cần cập nhật
 | R2 | Review PR |
 | R3 | `node scripts/docs/build-design-system.mjs --check`; render preview local ở 1440px; owner mở Components |
 | R4 | `node scripts/docs/build-design-md.mjs --check`; `impeccable context`, `impeccable doctor` |
-| R5 | Đọc lại artifact bằng công cụ Artifact sau publish |
+| R5 | Đọc lại artifact bằng công cụ Artifact sau publish; `tests/tooling/stage-design-system.test.mjs` (rule ảnh AI không vào bản stage) |
 | R6 | `pnpm qa:docs` trên PR (design-system sync) |
 
 ## Gate còn mở
