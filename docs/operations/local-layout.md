@@ -10,7 +10,7 @@ những thứ không thuộc repo nằm trong `.local\`, Git và Graphify bỏ q
 | `E:\TruongThinh-Website\.local\backups` | Backup của `scripts/tooling/setup/backup.mjs` và backup tay. Tên thư mục giữ tiền tố `TruongThinh-Website-backup-` để hook guard chặn đọc. |
 | `E:\TruongThinh-Website\.local\scratch` | Nháp, log thử nghiệm ngoài repo, giữ lại để tra. |
 | `E:\TruongThinh-Website\.local\stale` | Bản copy cũ, worktree mồ côi, vỏ thư mục rỗng: chờ owner duyệt xóa. |
-| `E:\tt-ci` | Ngoại lệ: runtime CI trên PC ([CI trên PC](pc-ci.md)), task lịch chạy cố định ở đây và user CI bị cô lập theo đường dẫn này. |
+| `E:\tt-ci` | Ngoại lệ: runtime CI trên PC ([CI trên PC](pc-ci.md)). Task lịch ghim `E:\tt-ci\bin\<sha>`, mỗi `slot<n>\work` giữ một clone repo khoảng 1,5 GB (đặt trong cây repo thì Graphify, app, `git status` quét cả các clone đó), đường dẫn job đã sâu. Dời thì dừng task, đặt `TT_CI_DIR`, chạy lại `install-tasks.ps1` rồi mới move. |
 
 ## Quy tắc
 
