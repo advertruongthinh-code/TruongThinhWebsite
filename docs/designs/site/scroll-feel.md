@@ -79,8 +79,7 @@ And không lúc nào lộ mép ảnh
 | Hero Advertising (mọi nhóm) | Đơn màu | Không |
 | CTA cuối Advertising | Skeleton, Kính | Parallax riêng, ngoại lệ owner duyệt |
 | CTA footer "Có mặt bằng?" | Đơn màu | Không |
-| Rail dự án trang chủ (trượt ngang) | Không phải chữ trên nền | `4` ngang |
-| Dải công trình Residential, Commercial, trang công trình (`.blk-projects__track`, như Espacio `layout-slider-proyectos`, đo 2026-11-14) | Không phải chữ trên nền | `4` ngang |
+| Dải công trình trang chủ, Residential, Commercial, trang công trình (`.blk-projects__track`, như Espacio `layout-slider-proyectos`, đo 2026-11-14) | Không phải chữ trên nền | `4` ngang |
 | Card portal, montage "Kinh nghiệm và sáng tạo" | Ảnh trong card, ngoài hero | Không |
 
 Danh sách lấy từ khảo sát DOM cả 11 trang ở 1440×900: mọi chữ từ 40px và phần tử ảnh, video, canvas hoặc
@@ -99,7 +98,7 @@ into design" của Espacio (`layout-banner-cta`), ở mọi cỡ cửa sổ và 
 | 579 tới 750px | 400px | 15px | 60px |
 | Tới 578px | 400px | 15px | 30px |
 
-- Ảnh phủ kín khối (`object-fit: cover`, giữa), lớp đen phủ opacity `0.2`. Không parallax (R3).
+- Ảnh phủ kín khối (`object-fit: cover`, giữa), lớp đen phủ opacity `0.5`. Không parallax (R3).
 - Vùng chữ rộng 85% khối, cao hết khối, dùng chung bố cục CTA trang con (grid `1fr auto 1fr`):
   hộp tiêu đề ở tâm khối, link ở hàng dưới. Tiêu đề theo rule CTA chung
   ([trang con R10](detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng)): chữ thường, căn giữa, weight 600,

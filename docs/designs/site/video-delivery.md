@@ -21,7 +21,7 @@ nhanh, để phone trên 4G yếu bớt video không kịp chạy và bớt đ�
 được tải lại ở bậc cao và thay vào, nên phát bằng hls.js; HLS gốc của trình duyệt chỉ là dự phòng.
 Spec này sở hữu file video (thang chất lượng, playlist) và cách runtime chọn nguồn; lịch phát, player và handoff giữa card
 và detail vẫn thuộc [media-card](media-card.md) và [player primary](primary-video-player.md). Upload video của CMS nằm
-ngoài spec này (xem Gate còn mở).
+ngoài spec này ([dữ liệu CMS R5](../cms/cms-data.md#r5-media-crop-và-biến-thể)).
 
 ## Hành vi
 
@@ -34,7 +34,7 @@ cùng số khung hình mỗi giây với bản gốc, keyframe tối đa mỗi 0
 dài 6 tới 15 s, segment 6 s như Apple khuyên thì trình duyệt không kịp đổi bậc trong một clip.
 
 Mỗi bậc là một file fMP4 `<bậc>.mp4`; playlist của bậc trỏ từng segment bằng `EXT-X-BYTERANGE`, nên mỗi bậc chỉ có hai
-file. Bậc bằng chiều rộng bản gốc copy luồng hình (không mã hóa lại) khi bản gốc đã đúng chuẩn trên. Video có tiếng thì
+file. Bậc bằng chiều rộng bản gốc copy luồng hình (không mã hóa lại) khi bản gốc đã đúng chuẩn trên, không xoay, và keyframe nằm đúng mọi bội của 0,5 s. Video có tiếng thì
 mọi bậc mang cùng một luồng AAC 48 kbps (mã hóa một lần, chép vào từng bậc); video không tiếng thì không có luồng tiếng.
 
 | Bậc | Dùng cho | Nén |
@@ -45,7 +45,7 @@ mọi bậc mang cùng một luồng AAC 48 kbps (mã hóa một lần, chép v�
 | 1920 | detail trên màn hình lớn, chỉ khi bản gốc đủ rộng | CRF 28 |
 
 Mọi bậc mã hóa lại có thêm trần bitrate: luồng hình tối đa 90% của (bitrate cả file gốc trừ 48 kbps tiếng nếu có), buffer
-0,5 s, nên không bậc nào nặng hơn file gốc; bậc copy bản gốc chỉ thêm vài trăm byte vỏ fMP4, file không ghi bitrate (luồng `.h264` trần) giữ CRF. Chỉ CRF thì bậc 1920 của một clip điện thoại 85,8 MB ra 130 MB (9,7 so với 6 Mbps).
+0,5 s, nên không bậc nào nặng hơn file gốc; bậc copy bản gốc chỉ thêm vài trăm byte vỏ fMP4, file không ghi bitrate (luồng `.h264` trần) giữ CRF.
 
 ```gherkin
 Given video gốc 960x640 có tiếng
@@ -69,7 +69,7 @@ Mỗi dòng `EXT-X-STREAM-INF` có `BANDWIDTH` (bitrate segment lớn nhất), `
 `CODECS`, `RESOLUTION`, `FRAME-RATE` theo
 [chuẩn HLS của Apple](https://developer.apple.com/library/tvos/documentation/General/Reference/HLSAuthoringSpec/index.html)
 9.1, 9.2, 9.13 tới 9.15. Script tính hai số bitrate từ byte thật của segment, vì ffmpeg chỉ ghi bitrate tiếng khi mã hóa
-theo CRF (đo thử: `BANDWIDTH=52800` cho cả ba bậc).
+theo CRF.
 
 ```gherkin
 Given video có bậc 240, 480, 960
@@ -88,13 +88,12 @@ lưu thêm bản riêng. hls.js lỗi không phục hồi được thì video v�
 
 Card đang dừng (chưa vào màn hoặc đã cuộn qua) tải xong một segment thì runtime dừng tải và giữ phần đã có; card phát
 thì tải tiếp từ vị trí phát. Ở 4G chậm card ngoài màn tải hết clip giành băng thông nên segment đầu của card vừa hiện
-mất 3,8 s (đo cloud). Primary và viewer không áp luật này.
+đến chậm. Primary và viewer không áp luật này.
 
 hls.js bản `1.7.4` (Apache-2.0), dùng bản light (bỏ phụ đề, track tiếng riêng, DRM, quảng cáo chèn): 119 KB gzip, 386 KB
 chưa nén (đo từ gói npm). Ghim đúng version trong `package.json` như các vendor khác, `prepare-static-assets.mjs` chép
 `dist/hls.light.min.js` sang `assets/vendor/`; runtime catalog nạp khi artifact có `hlsSrc`, không chặn render: đợi tới
-card video đầu thì ở 4G chậm card đầu đã hiện mà thư viện chưa về (đo cloud qua HTTP/2: tải khi cần 2/64
-video không kịp chạy, tải sớm 2/127, tải sớm cùng luật card đang dừng 0/127). Không có Media Source thì không tải. Không
+card video đầu thì ở 4G chậm card đầu đã hiện mà thư viện chưa về (tải sớm cùng luật card đang dừng cho ít video không kịp chạy nhất). Không có Media Source thì không tải. Không
 dùng tag `latest` hay canary: gói từng có hai bản canary 1.7.0 chứa mã độc ([OSV
 MAL-2026-3019](https://osv.dev/vulnerability/MAL-2026-3019)), bản 1.7.3 phát hành 2026-09-11. Giây video truyền giữa
 card và detail như media-card R4, R6; poster, lỗi video và lịch phát không đổi.
@@ -112,9 +111,8 @@ Then card phát file 480.mp4, primary phát file 960.mp4 và không có request 
 
 ### R4. Mạng nhanh lên thì thay phần bậc thấp đã tải
 
-Áp dụng khi video phát bằng hls.js (R3). Chọn cách thay phía trước sau khi đo trên cloud: clip ngắn
-tải hết sau khoảng 5 s rồi hls.js ngừng tải nên tự nó không thấy mạng nhanh lên, còn `hls.nextLevel = -1` xóa luôn giây
-0 tới 1 phía sau nên vòng lặp kế khựng 373 rồi 783 ms ở 1,5 Mbps.
+Áp dụng khi video phát bằng hls.js (R3). Clip ngắn tải hết sau khoảng 5 s rồi hls.js ngừng tải nên tự nó không thấy
+mạng nhanh lên; runtime tự thay phần phía trước.
 
 - Số đo chung: mỗi lần một video tải xong segment, số đo băng thông của nó (`hls.bandwidthEstimate`) gán cho mọi video
   khác đang có số đo thấp hơn, rồi runtime chạy luật phía trước cho mọi video.
@@ -125,7 +123,7 @@ tải hết sau khoảng 5 s rồi hls.js ngừng tải nên tự nó không th�
   nên không đứng hình. Video đang dừng không thay.
 - Tải hết clip thì runtime dừng tải (`hls.stopLoad()`) để hls.js không chạy vòng lặp 100 ms cho video đã đủ dữ liệu;
   luật phía trước xóa xong (`BUFFER_FLUSHED`) thì bật lại (`hls.startLoad`). Sự kiện `playing` chỉ bật lại card do luật
-  card đang dừng (R3) dừng: bật thêm lúc luật phía trước chờ xóa thì hls.js tải trùng và video khựng (e2e R4 đỏ 3/3).
+  card đang dừng (R3) dừng: bật thêm lúc luật phía trước chờ xóa thì hls.js tải trùng và video khựng.
 - Vòng lặp và tua: tắt [`loopBackBufferFlush`](https://github.com/video-dev/hls.js/blob/v1.7.3/docs/API.md#loopbackbufferflush);
   mỗi lần video tua, kể cả lặp về giây 0, runtime chạy lại luật phía trước. Tua về đoạn bậc thấp còn trong buffer thì
   phát ngay bằng phần có sẵn rồi phần từ keyframe kịp tải nét lên; lặp về 0 thì phần đầu clip
@@ -182,9 +180,8 @@ Then card vẫn phát cardSrc, primary vẫn phát src như hiện tại và tra
 
 Kịch bản: viewport A04s (384x724, DPR 1,875), cuộn masonry 16 nấc 400 px, mỗi nấc chờ 1,5 s; mạng 4G chậm 1,6 Mbps, RTT
 150 ms (mức Lighthouse dùng cho mobile), tắt cache; mỗi bản 9 lượt xen kẽ; server local đặt sau proxy HTTP/2 nén brotli
-như Cloudflare (server tĩnh local HTTP/1.1 không nén làm card đầu hiện sau 11,6 s thay vì 2,8 s). So với bản 480 cố định
-(98f3963, đo cloud bằng bản AV1 cùng tỷ lệ dung lượng: 0 video không kịp chạy, 0,54 tới 1,2 lần đứng hình
-mỗi video tùy đợt), bản HLS phải có số lần đứng hình mỗi video không quá 0,6 và số video không kịp chạy không nhiều hơn.
+như Cloudflare (server tĩnh local HTTP/1.1 không nén làm card đầu hiện chậm hơn nhiều). So với bản 480 cố định
+(98f3963), bản HLS phải có số lần đứng hình mỗi video không quá 0,6 và số video không kịp chạy không nhiều hơn.
 Mạng nhanh và PC không kém đi: video chạy trong 50 ms sau khi hiện quá 1/2; frame trên 33 ms và main thread bận trên PC
 không tăng so với 98f3963 (gồm cả việc của hls.js). Thay phần bậc thấp (R4): mạng 300 kbps (bậc 480 nhẹ nhất 277 kbps
 nên card ở bậc 240) tới khi một card ở nửa dưới màn hình phát bậc 240, rồi bỏ giới hạn và cuộn để card khác tải segment;
@@ -236,7 +233,7 @@ Không đổi giao diện; card video và player giữ component hiện có
 - iPhone từ iOS 17.1 chạy hls.js qua Managed Media Source, chưa kiểm; owner chưa có iPhone. Cũng chưa kiểm
   Safari phát thẳng file fMP4 của bậc (nhánh không Media Source); Chromium đã đọc đúng thời lượng và tua được.
 - Giới hạn [Cloudflare static assets](https://developers.cloudflare.com/workers/platform/limits): 25 MiB mỗi file,
-  20.000 file (Free). Thang 240, 480, 960 thêm 5 file mỗi video (site hiện khoảng 5.200
+  20.000 file (Free). Thang 240, 480, 960 thêm 5 file mỗi video (`src/site/` hiện có khoảng 8.900
   file).
 
 ## Chú thích thuật ngữ

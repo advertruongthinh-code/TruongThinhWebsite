@@ -24,21 +24,6 @@ Mọi ảnh trên site dùng JPEG XL (JXL) progressive và chỉ hiện khi đã
 media có một thứ tự ưu tiên chung. Spec này thay phần định dạng và lúc hiện ảnh của [tải ảnh](media-delivery.md) và
 [skeleton chờ ảnh](loading-glass-and-page-entry.md), thêm lớp trên [veil của shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache) và [mở trực tiếp](first-load-parity.md).
 
-## Hiện trạng đã đo
-
-- 307 trên 497 ảnh nội dung rộng khoảng 3072px. Thang biến thể là 240, 480, 960 rồi bản gốc, ở AVIF và WebP.
-- AVIF trung bình trên 24 ảnh lớn: cỡ 960 là 58 KB, 1600 là 120 KB, 2048 là 176 KB, gốc là 325 KB.
-- Ảnh primary và viewer Advertising luôn tải bản gốc, cả trên điện thoại (`masonry/runtime.mjs`, `masonry/detail-viewer.mjs`).
-- Veil mở khi `mountPage` xong; trên Advertising gồm vendor, runtime, artifact và lần dựng catalog. Veil không chờ ảnh, font.
-- `sharp` 0.35.5 của repo không encode được JXL. `cjxl`, `djxl` v0.11.1 (libjxl chính thức) chạy được trên cloud.
-- Cùng SSIM với AVIF quality 55, JXL nặng hơn khoảng 50% (8 ảnh 1600px). Cùng dung lượng với AVIF, JXL progressive có SSIM so
-  với ảnh gốc 0,93 đến 0,95, AVIF 0,95 đến 0,97 (3 ảnh). SSIM có thể thiên về AVIF.
-- Bản cắt dở của JXL progressive (`djxl --allow_partial_files`): dưới 30 đến 50% số byte chưa ra hình; SSIM 0,9 so với bản
-  đủ đạt ở khoảng 50 đến 70% số byte (3 ảnh).
-- Chromium 153 bật cờ JXL, mạng 100 KB/s, ảnh 3072px 1,1 MB: thấy bản mờ lúc 4,2s, xong lúc 11,4s.
-- A04s thật (Chrome 156, Android 14): JXL tĩnh, `<picture>` chọn JXL, JXL động 8 khung đều chạy. `ImageDecoder` với JXL động
-  làm crash tab trên điện thoại và Chrome PC. Progressive qua Service Worker đếm byte (100 KB/s, file 240 KB, ngưỡng 180 KB): tin ngưỡng lúc 1,9s, `load` 2,7s, `decode()` xong 3,1 đến 3,6s; thấy bản mờ trước `load`, một request mỗi lần tải.
-
 ## Hành vi
 
 ### R1. Định dạng và biến thể
@@ -51,14 +36,14 @@ duyệt đọc được JXL chỉ tải JXL (owner chọn 2026-10-31). Logo khá
 - Encode: `cjxl -p --group_order=1` (vùng giữa ảnh tới trước), effort 7. Mỗi file chọn `distance` sao cho dung lượng không
   vượt AVIF quality 55 cùng cỡ (owner chọn giữ dung lượng).
 - Nguồn: PNG gốc khi có (`--originals`), không thì WebP hiện tại; ảnh từ WebP chịu thêm một lần mất chất lượng.
-- `build-image-variants.mjs` thêm bước JXL, ghim `cjxl`, `djxl` trong `tooling-versions.json` (env `CJXL`, `DJXL` hoặc PATH),
+- `build-image-variants.mjs` thêm bước JXL, ghim `cjxl`, `djxl` trong `tooling-versions.json` (env `CJXL`, `DJXL` hoặc PATH; `sharp` không encode được JXL),
   `--check` kiểm đủ file và ngưỡng (R2). `--jobs N` chạy N ảnh song song; ngưỡng ghi sau mỗi ảnh nên lần chạy dài bị ngắt
   chạy lại tiếp được. Cỡ 1600, 2048 chưa có AVIF trong repo: AVIF quality 55 encode tạm trong bộ nhớ làm đích dung lượng.
 - Mọi trình duyệt phải tải được ảnh (owner 2026-10-31, thay quyết định chỉ JXL ngày 2026-10-27): runtime Advertising dò
   ảnh JXL 1x1 trước lần dựng đầu; không giải mã được (Firefox, Chrome dưới 155) thì dùng WebP 240, 480, 960 và bản gốc.
 - Phone (`(hover: none) and (pointer: coarse)`) chỉ dùng WebP, trần cỡ 960, không tải bản gốc; PC dùng JXL, WebP khi trình duyệt không đọc được JXL (owner 2026-11-07). A04s giải mã 480 JXL 47ms, WebP 17ms; 960 là 87 so với 28ms. AVIF, WebP giữ trong repo làm nguồn encode và bản lưu (owner 2026-10-27); og:image, JSON-LD, sitemap ảnh giữ WebP.
 
-Trung tâm vùng ưu tiên dùng giữa ảnh. Đặt tâm theo model Google Attention Center là việc sau, cần TensorFlow Lite.
+Trung tâm vùng ưu tiên dùng giữa ảnh. Không dùng `ImageDecoder` với JXL động: nó làm crash tab trên điện thoại và Chrome PC.
 
 ```gherkin
 Given ảnh 3072×2048 có AVIF quality 55 cỡ 1600 là 109 KB
@@ -74,7 +59,7 @@ nào có file): số byte đầu nhỏ nhất mà bản gốc tải dở, thu v�
 chính file cỡ đó (độ chói, cửa sổ 8×8). Từ ngưỡng đó bản dở đã nét bằng hoặc hơn bản đang hiện, nên đổi sang không làm ảnh mờ đi
 (owner duyệt plan 2026-11-12). Script dò bằng `djxl --allow_partial_files`, ghi `assets/content/jxl-thresholds.json`
 (`{ "<path gốc>.jxl": { "960": bytes, "1600": bytes, "2048": bytes } }`), tính lại khi một biến thể của ảnh được build lại;
-`--check` báo ảnh thiếu ngưỡng. Đo 2026-11-13 trên 596 ảnh: trung vị 62% cỡ file, 80% số ngưỡng nằm trong 54-70%.
+`--check` báo ảnh thiếu ngưỡng.
 
 ```gherkin
 Given <tên>.jxl rộng 3072 có <tên>-1600.jxl
@@ -146,8 +131,7 @@ Then veil bắt đầu mở khi font về, chữ hero không đổi font sau khi
 | 6 | Ảnh ngoài viewport, slide hero sau, video, Swiper, `catalog-detail` | Lazy, `data-src`, import khi cần |
 | 7 | Bản gốc cho viewer | Chỉ khi mở viewer |
 
-Không preload ảnh ngoài ngoại lệ hero trang chủ đã có. Không đẩy ảnh trong viewport lên trước JavaScript tầng 1: lần thử
-khởi động runtime sớm (card "Tăng tốc hiện 8 card đầu") làm 8 card đủ ảnh chậm hơn vì tranh băng thông với vendor JS.
+Không preload ảnh ngoài ngoại lệ hero trang chủ đã có. Không đẩy ảnh trong viewport lên trước JavaScript tầng 1 vì tranh băng thông với vendor JS.
 
 ```gherkin
 Given /advertising-products/ mở với cache trống, Slow 4G
@@ -170,7 +154,7 @@ Then slide 2 chỉ tải khi tới lượt hydrate, không tải trước
 
 ### R7. Dùng lại code, không phân mảnh
 
-- Không có module nâng nấc riêng (`image-tier.js` không dùng lại vì mỗi ảnh chỉ tải một file).
+- Không có module nâng nấc riêng (mỗi ảnh chỉ tải một file).
 - Hiện ảnh đi qua đường settle sẵn có: `settle()` của script `<head>` cho trang tĩnh, `revealCard`, `playPrimaryReveal` cho
   Advertising; không viết đường hiện ảnh thứ hai.
 - Một điều kiện mở veil trong `mountPage`, dùng cho mở trực tiếp và route mềm.
@@ -189,8 +173,7 @@ Then chỉ có các hàm settle sẵn có, được gọi từ load và decode
 Đo trên demo theo [tải ảnh R7](media-delivery.md#r7-đo-tốc-độ-và-ngân-sách), so với bản `main` trước thay đổi, cùng cohort,
 5 lượt, `390×844` DPR 3 và `1440×900`, trên Chrome có JXL; thêm A04s thật qua máy PC:
 
-- Lúc ảnh đầu trong viewport hiện ở route có khung lớn không chậm hơn quá 5% so với AVIF trước đây (mục tiêu nhanh hơn
-  30% dựa trên hiện từ ngưỡng, bỏ cùng R3 ngày 2026-10-31).
+- Lúc ảnh đầu trong viewport hiện ở route có khung lớn không chậm hơn quá 5% so với AVIF trước đây.
 - Lúc file ảnh về đủ không chậm hơn quá 5%; byte ảnh trước lúc nâng bản gốc (R10) không tăng (cùng dung lượng với AVIF).
 - Veil tan theo gate [mở trực tiếp R3](first-load-parity.md#r3-phần-nhẹ-hiện-trước-phần-nặng-không-chặn) (dưới 1s).
 - CLS tối đa 0,1; 0 request ảnh trùng URL; không frame nào thấy ảnh tải dở của card (R9: ảnh ẩn dưới khung Flow hoặc lớp màu).
@@ -204,13 +187,13 @@ Then summary.json đạt mọi ngân sách ở trên, kể cả lượt --warm
 
 ### R9. Card chờ ảnh bằng Flow hoặc lớp màu
 
-PC (owner 2026-11-12, đo ở DRY 3b.1): card masonry chính và related vào viewport khi ảnh chưa tải xong thì ảnh ẩn dưới một khung [skeleton](advertising-skeleton.md) Flow (`[data-masonry-loading-skeleton]` trong `.card-media`) mang 4 màu của chính ảnh (`MEDIA_COLORS[1..4]`; thiếu thì màu preset), vẽ trên canvas Flow chung của lưới ([skeleton R5](advertising-skeleton.md#r5-webgl-context)). Khung tô màu chủ đạo của ảnh (`MEDIA_COLORS`, `dominant` trong `image-palette.mjs`, khớp `sharp` `stats().dominant`) nằm dưới khung Flow nên ảnh chưa có byte không thành ô trắng (A04s 400 kbit/s: ô trắng 2 đến 4s; owner chọn 2026-10-31 11:09). Tải và `decode()` xong (R3) thì lộ ảnh như primary: canvas Flow hóa kính mờ của chính ảnh rồi tan ra ảnh nét trong `0.6s`, rồi gỡ khung, không Kính ([skeleton chờ ảnh R1, R2](loading-glass-and-page-entry.md#r1-card-đang-tải-chờ-dưới-flow)). Owner chọn kiểu 10 "Kính mờ rẻ" (2026-11-12) sau khi đo: Kính lộ ảnh làm Skia biên dịch shader lần đầu dùng, một khung GPU 47 đến 106ms giữa lượt lộ hàng loạt trên PC owner kể cả khi chỉ 2 Kính cùng lúc; crossfade không Kính thì khớp main (3b.2 lượt 5 đến 7). Không còn ảnh mờ hay thở trên card.
+PC (owner 2026-11-12, đo ở DRY 3b.1): card masonry chính và related vào viewport khi ảnh chưa tải xong thì ảnh ẩn dưới một khung [skeleton](advertising-skeleton.md) Flow (`[data-masonry-loading-skeleton]` trong `.card-media`) mang 4 màu của chính ảnh (`MEDIA_COLORS[1..4]`; thiếu thì màu preset), vẽ trên canvas Flow chung của lưới ([skeleton R5](advertising-skeleton.md#r5-webgl-context)). Khung tô màu chủ đạo của ảnh (`MEDIA_COLORS`, `dominant` trong `image-palette.mjs`, khớp `sharp` `stats().dominant`) nằm dưới khung Flow nên ảnh chưa có byte không thành ô trắng (A04s 400 kbit/s: ô trắng 2 đến 4s; owner chọn 2026-10-31 11:09). Tải và `decode()` xong (R3) thì lộ ảnh như primary: canvas Flow hóa kính mờ của chính ảnh rồi tan ra ảnh nét trong `0.6s`, rồi gỡ khung, không Kính ([skeleton chờ ảnh R1, R2](loading-glass-and-page-entry.md#r1-card-đang-tải-chờ-dưới-flow)). Owner chọn kiểu 10 "Kính mờ rẻ" (2026-11-12) sau khi đo: Kính lộ ảnh làm Skia biên dịch shader lần đầu dùng, một khung GPU 47 đến 106ms giữa lượt lộ hàng loạt trên PC owner kể cả khi chỉ 2 Kính cùng lúc; crossfade không Kính thì khớp main (3b.2 lượt 5 đến 7).
 
-Lịch sử số đo: bản đầu đặt Kính ba bậc (`backdrop-filter`) thường trực trên 15 đến 18 card đang chờ; owner kéo thanh cuộn cực đoan (tắt cache, 3G) thấy FPS không hơn Flow (2026-10-31 09:59). Trace 1920px: Kính thường trực 14 đến 15 FPS, blur 41; A04s 400 kbit/s: Kính 8,6 đến 10,6, blur 74 đến 82. Owner chọn blur trên ảnh (2026-10-31). PC owner (RTX 3090, 1920x1080, 3G, tắt cache, trung vị 3 lượt, 2026-11-12): kéo thanh cuộn blur 83,3 FPS (1% low 80,0), Flow rồi crossfade 83,4 (80,6), Flow rồi Kính 83,7 (80,0), không long task; cả ba chạm trần nhịp khung và Kính chỉ chạy 3 đến 5 lần mỗi lượt, nên chưa tách được chi phí GPU và chưa đo máy yếu hơn. Gate PC (áp cho bản kính mờ): cùng kịch bản kéo thanh cuộn không dưới 81,3 FPS, 1% low không dưới 78, không long task trên 50ms; lượt lộ hàng loạt (Fast 4G, tắt cache, 3 giây đầu) không thấp hơn bản blur quá 2 FPS.
+Lịch sử số đo: bản đầu đặt Kính ba bậc (`backdrop-filter`) thường trực trên 15 đến 18 card đang chờ; owner kéo thanh cuộn cực đoan (tắt cache, 3G) thấy FPS không hơn Flow (2026-10-31 09:59). Owner chọn blur trên ảnh (2026-10-31). Gate PC (áp cho bản kính mờ): cùng kịch bản kéo thanh cuộn không dưới 81,3 FPS, 1% low không dưới 78, không long task trên 50ms; lượt lộ hàng loạt (Fast 4G, tắt cache, 3 giây đầu) không thấp hơn bản blur quá 2 FPS.
 - iPhone và iPad (`appleTouch` trong `runtime.mjs`: UA iPhone/iPad/iPod, hoặc Mac có cảm ứng của iPadOS; owner 2026-11-29: hiệu ứng PC trên iPhone, iPad đời mới, không Android) chờ và lộ ảnh y như PC: khung Flow, kính mờ, khung làn; vẫn theo lịch điện thoại (`skeletonPhone`), canvas Flow của lưới tạo lười ở lần mount khung đầu, tối đa 4 context riêng (`PHONE_SKELETON_CONTEXT_BUDGET`), chỉ tải trước bản 240 của hai làn kề. Lớp màu dưới đây chỉ còn cho điện thoại khác (`colorWait`). A04s 2026-11-29: Flow trong làn trên Android làm vuốt dải có 9-18 frame chậm mỗi lượt (main 0-2).
 - Điện thoại (`skeletonPhone`, owner 2026-11-12) không Flow, không Kính: card chờ ảnh (chính, related, card tạm) và primary chờ bằng lớp màu phẳng đổi qua 4 màu chủ đạo (`MEDIA_COLORS[1..4]`,
   `2s` mỗi màu, chu kỳ `8s`; lớp trên chỉ đổi opacity, lớp dưới đổi màu từng bước lúc bị phủ; `[data-media-wait="colors"]` trong `detail.css`); ảnh ẩn tới khi `decode()` xong rồi crossfade `0.6s` `cubic-bezier(0.65, 0, 0.35, 1)` trên lớp màu, xong gỡ lớp; card đang trên màn hình mà ảnh tải xong không qua lượt lộ riêng (lớp màu giữ sẵn, khung chờ đã gỡ) cũng crossfade như vậy (owner 2026-11-22: trước đó ảnh hiện một nhát).
-  Lúc trang đang cuộn mọi lớp màu đứng yên ở đúng màu đang hiện (`:root[data-colors-still]`, `holdColorsWhileScrolling` trong `mount-budget.mjs`), ngừng cuộn thì chu kỳ chạy tiếp từ chính thời điểm đó, nên lúc bắt đầu và lúc dừng không đổi màu (owner 2026-11-22: khoảng 40 lớp cùng chạy opacity trên compositor làm A04s rasterize không kịp, nền trang lộ thành vệt trắng, 29 đến 32 lần mỗi lượt cuộn mẫu so với 4 đến 5 khi lớp đứng yên). Thiếu đủ 5 màu thì lớp đứng yên ở màu chủ đạo. Giữ luật chờ ngừng cuộn `120ms` (`PHONE_REVEAL_SCROLL_IDLE_MS`). A04s 400 kbit/s (2026-11-12, trung vị 3 lượt, SurfaceFlinger `ChromeChildSurface`, so với blur trước #864): fling lưới 71,3 so với 70,9 FPS, related 71,8 so với 71,1, detail lạnh 76,0 so với 75,9; 1% low 32 đến 37 so với 30 đến 33. rAF trong trang 40 đến 50 và 1% low khoảng 30 ở cả hai bản là nợ có từ trước.
+  Lúc trang đang cuộn mọi lớp màu đứng yên ở đúng màu đang hiện (`:root[data-colors-still]`, `holdColorsWhileScrolling` trong `mount-budget.mjs`), ngừng cuộn thì chu kỳ chạy tiếp từ chính thời điểm đó, nên lúc bắt đầu và lúc dừng không đổi màu (owner 2026-11-22: khoảng 40 lớp cùng chạy opacity trên compositor làm A04s rasterize không kịp, nền trang lộ thành vệt trắng, 29 đến 32 lần mỗi lượt cuộn mẫu so với 4 đến 5 khi lớp đứng yên). Thiếu đủ 5 màu thì lớp đứng yên ở màu chủ đạo. Giữ luật chờ ngừng cuộn `120ms` (`PHONE_REVEAL_SCROLL_IDLE_MS`).
 - Ảnh có sẵn ([skeleton chờ ảnh R3](loading-glass-and-page-entry.md#r3-ảnh-có-sẵn)) không có khung Flow. Card ra khỏi viewport khi chưa lộ thì gỡ khung; vào lại khi ảnh đã tải xong thì hiện thẳng.
 - Primary trên PC giữ [skeleton chờ ảnh R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ); trên điện thoại chờ bằng lớp màu như trên.
 
@@ -252,17 +235,16 @@ And lúc trang đang cuộn không ảnh nào đổi sang bản gốc
 | File | `/sw.js` | Chỉ tự gỡ Service Worker cũ (R3); `_headers` đặt `Cache-Control: no-cache` |
 | Tool | `cjxl`, `djxl` v0.11.1 ghim trong `tooling-versions.json` | Encode, tính ngưỡng |
 
-Code nằm trong file của spec khác: `motion.js` ([shell](site-shell.md)), `prepare-static-assets.mjs`, `_headers`
+Code nằm trong file của spec khác: `motion.js` ([shell](site-shell.md)), `page-finish.mjs`, `prepare-static-assets.mjs`, `_headers`
 ([phát hành tĩnh](../shared/static-release.md)), `build-image-variants.mjs`, `media-lib/responsive-image.mjs` ([tải ảnh](media-delivery.md)),
 `masonry/runtime.mjs`, `masonry/detail-viewer.mjs` ([masonry](advertising-masonry.md), [viewer](advertising-viewer-touch-zoom.md)).
-Khi cài, sửa các spec sở hữu trong cùng PR và chuyển spec này sang `live`.
 
 ## UI
 
 [Vệt sáng](../../../design-system/components/LoadSweep/README.md),
 [Skeleton](../../../design-system/components/Skeleton/README.md),
-[Kính](../../../design-system/components/Glass/README.md). Card PC chờ ảnh đổi từ blur
-sang khung Flow rồi kính mờ lúc lộ (R9, 2026-11-12); README Kính, MediaCard, Primary, Skeleton và Motion ghi lại cùng PR.
+[Kính](../../../design-system/components/Glass/README.md). Card PC chờ ảnh bằng
+khung Flow rồi kính mờ lúc lộ (R9).
 
 ## Kiểm tra
 

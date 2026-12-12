@@ -107,7 +107,6 @@ dòng thuộc [hero-typography](hero-typography.md).
 
 - **Chuyển mềm**: chuyển trang trong site bằng Barba, không tải lại toàn trang.
 - **Veil**: lớp phủ trắng che màn hình lúc chuyển trang hoặc lúc mở trang.
-- **Claim**: lúc `motion.js` nhận quyền điều khiển motion, thay script dự phòng trong head.
 - **LCP**: thời điểm phần tử lớn nhất trong khung nhìn đầu được vẽ.
 - **CLS**: mức bố cục bị nhảy trong lúc tải.
 - **Long task**: đoạn JavaScript chạy liền trên 50 ms, làm khựng motion.

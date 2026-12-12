@@ -57,7 +57,7 @@ FLIP scale của Shell R2 không chạy. Tablet và desktop giữ hai kích thư
 ```gherkin
 Given trang ở scrollY 0 trên điện thoại 412×915 hoặc 915×412
 When cuộn quá 100px
-Then header và logo giữ nguyên chiều cao (412×915: header 71px, logo 50px), chỉ nền và màu đổi
+Then header và logo giữ nguyên chiều cao (412×915: header 91px, 915×412: header 71px, logo 50px ở cả hai), chỉ nền và màu đổi
 ```
 
 ## Kiểm tra
@@ -70,4 +70,3 @@ Then header và logo giữ nguyên chiều cao (412×915: header 71px, logo 50px
 
 - **Header**: thanh trên cùng có logo và nút menu.
 - **Cuộn quán tính**: trang còn trôi sau khi thả tay vuốt nhanh.
-- **Route mềm**: đổi trang bằng Barba, giữ document và phần tử shell.

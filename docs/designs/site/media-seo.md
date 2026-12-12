@@ -22,7 +22,7 @@ pin. Phạm vi chỉ card Advertising; SEO toàn site, từ khóa, khu vực, bo
 
 ### R1. Mỗi card có trang riêng
 
-Build sinh trang tĩnh `/<locale>/advertising-products/p/<card-id>/` cho mọi card, VI và EN (285 card thành 570 trang, tính từ catalog).
+Build sinh trang tĩnh `/<locale>/advertising-products/p/<card-id>/` cho mọi card, VI và EN (mỗi card hai trang, số trang tính từ catalog).
 Trang có `title` là tên card, `meta description` là mô tả card, `canonical` tuyệt đối, `hreflang` vi, en, x-default.
 Detail đổi URL sang path này: bấm card masonry hoặc related ghi path bằng `pushState` thay cho `?photo=<id>`; URL cũ
 `?photo=<id>` vào thẳng thì runtime `replaceState` sang path. Mở thẳng path thì runtime mở detail của card như vào
@@ -83,12 +83,12 @@ Then mục Image metadata hợp lệ, không có lỗi nghiêm trọng
 
 Build sinh `sitemap-advertising.xml`: mỗi trang R1 (VI và EN) một `<url>`, trong đó mỗi media một `<image:image>` với
 `<image:loc>` tuyệt đối, video dùng poster. Chỉ dùng thẻ `loc`; các thẻ caption, title của image sitemap Google đã bỏ.
-`sitemap.xml` của bản tĩnh là sitemap index gồm file này và `sitemap-pages.xml` ([static-release R9](../shared/static-release.md#r9-cache-header)). Bản dựng do CMS xuất bản giữ sitemap index này ([CMS R6](../cms/cms.md#r6-xuất-bản-và-rollback)).
+`sitemap.xml` của bản tĩnh là sitemap index gồm file này và `sitemap-pages.xml` ([static-release R9](../shared/static-release.md#r12-ranh-giới-với-cms)). Bản dựng do CMS xuất bản giữ sitemap index này ([CMS R6](../cms/cms.md#r6-xuất-bản-và-rollback)).
 
 ```gherkin
-Given catalog 285 card, 285 media
+Given catalog có N card
 When chạy pnpm prepare:site
-Then sitemap-advertising.xml có 570 url và mỗi url có số image:loc bằng số media của card
+Then sitemap-advertising.xml có 2N url và mỗi url có số image:loc bằng số media của card
 ```
 
 ### R6. URL tuyệt đối theo truongthinhads.vn

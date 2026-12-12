@@ -30,21 +30,20 @@ liệu, kiểu dáng (Inox, Mica, đơn sắc, full color...), gắn trên từn
 tag xuất hiện trong chữ trang sản phẩm và alt. Một media gắn được nhiều sản phẩm và nhiều tag. Thứ tự sản phẩm là
 thứ hạng: hạng 1 là sản phẩm chính, quyết định `category`, alt và related; các hạng sau xếp theo độ nổi bật trong
 ảnh (owner chốt 2026-10-17). Card thuộc mọi sản phẩm và mọi cụm có sản phẩm gắn trên media; trong một filter, card
-xếp theo hạng của sản phẩm đầu tiên khớp filter, cùng hạng thì ngẫu nhiên. Điểm R6 chỉ gợi ý thứ hạng. 79 sản phẩm cũ (`<slug>-product-NN`) thành tag,
+xếp theo hạng của sản phẩm đầu tiên khớp filter, cùng hạng thì ngẫu nhiên. Điểm R6 chỉ gợi ý thứ hạng. Các sản phẩm cũ (`<slug>-product-NN`) thành tag,
 mỗi tag map về một sản phẩm mới.
 
 Cây chọn theo nghiên cứu SEO 2026-10-12 (Keyword Planner miền Tây và cả nước, SERP, gợi ý Google/Bing, 12 đối
-thủ; báo cáo ở `advertising-taxonomy/seo/` trong Library project). Số ảnh đếm ngày 2026-10-18, gồm cả ảnh gắn sản phẩm phụ và R8; sản phẩm tách mới đếm lại
-trong plan, dưới ngưỡng R5 thì gộp về sản phẩm cũ.
+thủ; báo cáo ở `advertising-taxonomy/seo/` trong Library project). Số card mỗi sản phẩm tính lúc build từ catalog (R5); sản phẩm dưới ngưỡng R5 thì gộp về sản phẩm cũ.
 
-| Cụm, nhãn rail và h1 (slug VI / EN) | Sản phẩm (số ảnh) |
+| Cụm, nhãn rail và h1 (slug VI / EN) | Sản phẩm |
 | --- | --- |
-| Bảng hiệu, chữ nổi & hộp đèn (`bang-hieu-quang-cao` / `signage`) | Bảng hiệu alu & mặt dựng (14); Chữ nổi (31); Hộp đèn (28); Biển vẫy, bảng vẫy (20) |
-| Standee, backdrop, kệ trưng bày & gian hàng (`standee-ke-trung-bay` / `displays-booths`) | Standee & POSM (17, slug `standee-posm`); Backdrop (9, tách 2026-10-18); Kệ, tủ trưng bày (33); Gian hàng hội chợ, triển lãm (10); Kiosk bán hàng (9); Booth sampling & quầy lễ tân (15) |
-| In ấn, decal & menu (`in-an-decal` / `printing-decals`) | Decal, in bạt & tranh canvas (13); In ấn văn phòng (11); Menu (10); Bao bì, hộp giấy, ly giấy (9, slug `bao-bi-hop-giay`) |
-| LED neon, màn hình & bảng LED (`man-hinh-bang-led` / `led-displays`) | LED neon & LED trang trí (29, slug `led-neon-trang-tri`); Màn hình LED (13); Bảng LED chạy chữ (9); Bảng hiệu LED (32) |
-| Biển văn phòng, bảng tên & kỷ niệm chương (`bien-van-phong` / `office-signs`) | Biển số nhà & bảng tên công ty (9); Biển chỉ dẫn & sơ đồ tòa nhà (24); Biển phòng ban (10); Bảng chức danh để bàn (10); Kỷ niệm chương (9) |
-| Xe bán hàng lưu động (`xe-ban-hang-luu-dong` / `mobile-retail`) | Xe bán hàng lưu động (30; gộp Quầy bán hàng di động 2026-11-14 theo Keyword Planner: 1K-10K so với 100-1K) |
+| Bảng hiệu, chữ nổi & hộp đèn (`bang-hieu-quang-cao` / `signage`) | Bảng hiệu alu & mặt dựng; Chữ nổi; Hộp đèn; Biển vẫy, bảng vẫy |
+| Standee, backdrop, kệ trưng bày & gian hàng (`standee-ke-trung-bay` / `displays-booths`) | Standee & POSM (slug `standee-posm`); Backdrop; Kệ, tủ trưng bày; Gian hàng hội chợ, triển lãm; Kiosk bán hàng; Booth sampling & quầy lễ tân |
+| In ấn, decal & menu (`in-an-decal` / `printing-decals`) | Decal, in bạt & tranh canvas; In ấn văn phòng; Menu; Bao bì, hộp giấy, ly giấy (slug `bao-bi-hop-giay`) |
+| LED neon, màn hình & bảng LED (`man-hinh-bang-led` / `led-displays`) | LED neon & LED trang trí (slug `led-neon-trang-tri`); Màn hình LED; Bảng LED chạy chữ; Bảng hiệu LED |
+| Biển văn phòng, bảng tên & kỷ niệm chương (`bien-van-phong` / `office-signs`) | Biển số nhà & bảng tên công ty; Biển chỉ dẫn & sơ đồ tòa nhà; Biển phòng ban; Bảng chức danh để bàn; Kỷ niệm chương |
+| Xe bán hàng lưu động (`xe-ban-hang-luu-dong` / `mobile-retail`) | Xe bán hàng lưu động (gộp Quầy bán hàng di động 2026-11-14 theo Keyword Planner: 1K-10K so với 100-1K) |
 
 Nhãn, slug VI và title đổi theo Keyword Planner cả nước 2026-11-13 (owner "ok quảng cáo"; bảng từ khóa trong tài liệu SEO từ khóa của thread SEO): biển vẫy (1K-10K) hơn bảng vẫy, gian hàng hội chợ hơn gian hàng triển lãm, "LED decor" không có lượt tìm nên thành LED neon, in hộp giấy, túi giấy (10K-100K) thay thẻ, vé. Slug cũ chưa live trên domain chính nên không cần chuyển hướng.
 
