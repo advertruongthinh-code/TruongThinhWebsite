@@ -6,6 +6,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 - Việc, trạng thái: [Issues của repo này](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website, card của task; `ops#<số>` cũ tra `docs/operations/ops-card-map.json`). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
 - Code: README cạnh code, lối vào [site](src/site/README.md) và [CMS](src/worker/README.md). Spec, runbook, Design System, hook: [bản đồ tài liệu](docs/designs/shared/SITEMAP.md). Design System lệch code thì code thắng, sửa Design System cùng PR.
+- Skill: chọn theo [bảng routing](docs/operations/TOOLING.md#chọn-skill-theo-việc); owner gọi skill trực tiếp thì theo owner.
 
 | Việc | Lệnh |
 | --- | --- |
