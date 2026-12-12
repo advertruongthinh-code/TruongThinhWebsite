@@ -277,6 +277,17 @@ for (const width of [320, 390, 768]) {
     const { context, page } = await openPage(browser, viewportAt(width, 844));
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      // Before the rise, a translated span extends its year's scrollHeight by 60px.
+      // Check each milestone in its actual reading position, after both text layers settle.
+      await page.waitForSelector(".about-journey__year[style*='--rise-offset']");
+      for (let n = 1; n <= 9; n++) {
+        await logicalScroll(page, await yearAt(page, n, 0.32));
+        await page.waitForFunction((index) => {
+          const item = document.querySelectorAll(".about-journey__item")[index];
+          return [...item.querySelectorAll(".about-journey__year > span, .about-journey__copy")]
+            .every((node) => getComputedStyle(node).opacity === "1");
+        }, n - 1, { timeout: 5000 });
+      }
       const state = await page.evaluate(() => {
         const journey = document.querySelector(".about-journey");
         const thumbs = [...journey.querySelectorAll(".about-journey__item > .about-journey__thumb")]
