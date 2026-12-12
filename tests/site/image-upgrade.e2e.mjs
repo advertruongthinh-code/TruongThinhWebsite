@@ -30,7 +30,7 @@ try {
     const hero = ".detail-hero .hero-slide.is-active img";
     // Read the source in the frame the hero settles (rAF polling): on an idle machine the upgrade can land before a separate read.
     const settledSource = async () => (await page.waitForFunction((selector) => {
-      const image = document.querySelector(selector);
+      const image = /** @type {HTMLImageElement | null} */ (document.querySelector(selector));
       return image?.closest(".is-media-settled") && image.currentSrc ? new URL(image.currentSrc).pathname : null;
     }, hero)).jsonValue();
     // The hero slide is random. A photo with no variant as wide as the 1440px frame (homestay-tran-go-ban-an-dai is 1536px, widest
@@ -78,7 +78,7 @@ try {
     assert.ok(idle.every((ms) => ms >= 200), `an image upgraded while the page scrolled ${JSON.stringify(idle)}`);
     // Back to the top through the smooth scroll: a native scrollTo leaves Locomotive's logical scroll where the wheel took it, and on Windows
     // (wheel step 2.5 times longer) that is past the hero, so the hero never came back on screen to upgrade.
-    await page.evaluate(() => window.TruongThinhMotion?.setLogicalScroll?.(0) || scrollTo(0, 0));
+    await page.evaluate(() => Reflect.get(window, "TruongThinhMotion")?.setLogicalScroll?.(0) || scrollTo(0, 0));
     await page.waitForFunction((selector) => {
       const image = document.querySelector(selector);
       // A streamed original ends as a whole copy in a blob (R10).
