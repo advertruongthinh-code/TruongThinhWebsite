@@ -226,7 +226,7 @@ try {
       check(label, !end.ctaEarly, `CTA shown while the button is still below the viewport ${end.ctaEarly}`);
       check(label, end.ctaShown, "CTA not shown on entering view");
       check(label, !errors.length, `runtime errors after F5 ${JSON.stringify(errors)}`);
-      console.log(`${label}: coverage at rest ${settled.map((value) => value.toFixed(2)).join("/")}, swipe ${flingRan ? `worst ${Math.min(...fling).toFixed(2)} (${fling.length} frames)` : `skipped, grid only ${((span + viewport) / viewport).toFixed(1)} viewport`}, farthest ${Math.round(farthest)}px, Glass overlapping arc ${Math.round(end.arcOverlap)}ms`);
+      console.log(`${label}: coverage at rest ${settled.map((value) => value.toFixed(2)).join("/")}, swipe ${flingRan ? `worst ${Math.min(...fling).toFixed(2)} (${fling.length} frames)` : `skipped, grid only ${((span + viewport) / viewport).toFixed(1)} viewport`}, farthest ${Math.round(farthest)}px`);
       await context.close();
     }
   }
