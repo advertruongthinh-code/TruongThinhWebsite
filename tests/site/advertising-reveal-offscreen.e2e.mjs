@@ -1,5 +1,5 @@
 // Regression: a card that leaves the viewport while waiting on decode() must show its image, not stay stuck at opacity 0 as an empty hole
-// (docs/specs/loading-glass-and-page-entry.md R6).
+// (docs/designs/site/loading-glass-and-page-entry.md R6).
 import assert from "node:assert/strict";
 import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");

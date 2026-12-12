@@ -1,4 +1,4 @@
-// CI test suites per website part (docs/specs/ci-test-suites.md).
+// CI test suites per website part (docs/designs/shared/ci-test-suites.md).
 // node scripts/ci/suites.mjs --select [--event <event name>] [--base <ref>]  -> JSON of suite ids for the matrix
 // node scripts/ci/suites.mjs <id>        -> build, open preview on a free port, run the suite's commands
 // node scripts/ci/suites.mjs --changed   -> run the suites that --select picks against origin/main
@@ -10,14 +10,16 @@ import { appendFileSync, mkdirSync, openSync, readFileSync, writeFileSync } from
 import { createServer } from "node:net";
 import { matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sourceGlobs, specPath } from "../docs/design-docs.mjs";
 
 export const manifest = JSON.parse(readFileSync(new URL("../../tests/ci-suites.json", import.meta.url), "utf8"));
 const ids = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length);
 
-// `source:` globs in spec frontmatter, read the same way as scripts/docs/check-docs.mjs.
+// `source:` globs in spec frontmatter, read through the same module as scripts/docs/check-docs.mjs.
 const specSources = (spec) => {
-  const block = readFileSync(`docs/specs/${spec}.md`, "utf8").match(/^source:\n((?:\s+- .+\n)+)/m);
-  return block ? block[1].split("\n").filter(Boolean).map((line) => line.replace(/^\s+- /, "").trim()) : [];
+  const path = specPath(spec);
+  if (!path) throw new Error(`tests/ci-suites.json names spec ${spec}, not found under docs/designs/`);
+  return sourceGlobs(path);
 };
 const testFiles = (cmd) => cmd.match(/tests\/site\/[\w.*-]+/g) ?? [];
 const any = (file, globs) => globs.some((glob) => matchesGlob(file, glob));

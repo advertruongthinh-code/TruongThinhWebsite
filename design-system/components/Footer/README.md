@@ -1,6 +1,6 @@
 # Footer
 
-Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/specs/site-shell.md).
+Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/designs/site/site-shell.md).
 
 Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ thêm
 lời mời liên hệ và câu tuyên bố display `div.site-invitation` ngay trên footer;
@@ -64,7 +64,7 @@ Footer không cao quá 38.2% viewport:
 - Floating CTA không hiện ở cuối trang vì lời mời và `.detail-cta` đã có nút
   Zalo, và ẩn khi footer lọt vào viewport (404).
 
-Spec: [CTA giữa viewport](../../../docs/specs/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).
+Spec: [CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).
 
 ## Chú thích thuật ngữ
 

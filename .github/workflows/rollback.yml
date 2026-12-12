@@ -1,4 +1,4 @@
-# Rollback of staging by the admin Worker (docs/specs/cms.md R6, CMS plan P6); the Worker dispatches it, the token stays here.
+# Rollback of staging by the admin Worker (docs/designs/cms/cms.md R6, CMS plan P6); the Worker dispatches it, the token stays here.
 name: Rollback staging
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 # Same group as a staging deploy: a rollback never runs at the same time as a deploy. Staging only;
-# the live site is rolled back with the command in docs/specs/static-release.md R11 until part 2.
+# the live site is rolled back with the command in docs/designs/shared/static-release.md R11 until part 2.
 # cancel-in-progress: a rollback cancels the deploy that is running and takes its place, instead of waiting
 # in the single pending slot where the next deploy would silently replace it.
 concurrency:

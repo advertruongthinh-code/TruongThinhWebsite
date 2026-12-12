@@ -162,7 +162,7 @@ test("two owners demoting each other at once leave one active owner", async () =
   assert.equal(t.rows().filter((row) => row.endsWith("owner active")).length, 1);
 });
 
-// Session kick (docs/specs/cms-account.md R2).
+// Session kick (docs/designs/cms/cms-account.md R2).
 const session = (t, email) => {
   const row = t.env.DB.sqlite.prepare("SELECT signed_out_before, revoke_pending, active_client FROM account_session WHERE email = ?").get(email);
   return row && { ...row };
@@ -233,7 +233,7 @@ test("the CMS has exactly one owner: adding or promoting an owner is 409 one-own
   assert.equal((await t.call("account-update", { email: "a@example.com", role: "owner" })).status, 200);
 });
 
-// Account delete (docs/specs/cms-account.md R7).
+// Account delete (docs/designs/cms/cms-account.md R7).
 test("account-delete removes a staff account from Access and D1 with its session, settings and drafts; history keeps the email", async () => {
   const t = setup({ accounts: [["a@example.com", "owner", "active"], ["s@example.com", "staff", "active"], ["l@example.com", "staff", "locked"]] });
   const sql = (text, ...args) => t.env.DB.sqlite.prepare(text).run(...args);

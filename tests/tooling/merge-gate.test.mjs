@@ -23,7 +23,7 @@ const pull = (extra = {}) => ({
 function fakeGitHub(options = {}) {
   const s = {
     private: true, runner: '["self-hosted","tt-pc"]', head: MAIN, etag: '"e1"', pulls: [pull()],
-    checks: { [HEAD]: GREEN }, files: [{ filename: "docs/specs/x.md" }], reread: (pr) => pr,
+    checks: { [HEAD]: GREEN }, files: [{ filename: "docs/designs/site/x.md" }], reread: (pr) => pr,
     commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ...options,
   };
   const calls = [];
