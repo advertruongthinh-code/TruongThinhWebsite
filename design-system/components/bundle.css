@@ -56,6 +56,8 @@
   --brand-menu-height: var(--brand-header-height);
   --header-row-height: 67.515625px;
   --header-collapsed-row-height: 60.390625px;
+  /* Collapsed header padding at top and bottom; motion.js and the masonry runtime read it for the header height. */
+  --header-collapsed-pad: 10px;
   --site-layout-viewport-height: 100vh;
 }
 
@@ -281,8 +283,8 @@ html.route-enter .site-header {
 }
 
 .site-header.is-collapsed {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--header-collapsed-pad);
+  padding-bottom: var(--header-collapsed-pad);
   grid-template-rows: var(--header-collapsed-row-height);
   border-bottom-width: 1px;
 }
@@ -2665,20 +2667,18 @@ em {
     --footer-top-gap: 48px;
     --header-row-height: 57.59375px;
     --header-collapsed-row-height: 49.640625px;
+    /* The logo sits as far from the top as from the 20px side (owner 2026-12-13). */
+    --header-collapsed-pad: 20px;
   }
 
   /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30); the logo sits as far from the top as from the left,
      expanded and collapsed (owner 2026-12-13). */
   .site-header {
     width: calc(100% - 40px);
-    padding: 20px 20px 0;
+    padding: var(--header-collapsed-pad) 20px 0;
     grid-template-columns: var(--brand-header-track-width) minmax(0, 1fr) 65px;
     grid-template-rows: var(--header-row-height);
     column-gap: 15px;
-  }
-
-  .site-header.is-collapsed {
-    padding-block: 20px;
   }
 
   /* Below 340px the logo and menu button need the old 15px sides to not touch. */
@@ -2704,17 +2704,10 @@ em {
 @media (hover: none) and (pointer: coarse) and (max-width: 750px),
   (hover: none) and (pointer: coarse) and (max-height: 750px) {
   .site-header {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: var(--header-collapsed-pad);
+    padding-bottom: var(--header-collapsed-pad);
     grid-template-rows: var(--header-collapsed-row-height);
     border-bottom: 1px solid transparent;
-  }
-
-  /* Phone portrait: logo as far from the top as from the 20px side (owner 2026-12-13). */
-  @media (max-width: 750px) {
-    .site-header {
-      padding-block: 20px;
-    }
   }
 
   .site-header .brand-lockup {

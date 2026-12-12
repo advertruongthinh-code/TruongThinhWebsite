@@ -52,6 +52,12 @@ import {
 // that fit, each widened to share the leftover (owner 2026-11-12). Every thumbnail keeps its media's ratio (owner 2026-11-14; media of one
 // card share one ratio), so the value is the thumbnail width. `base` is CSS --thumb-base, a share of the screen height (owner 2026-11-24).
 const detailThumbSize = (width, ratio, base) => (width + 8) / Math.max(1, Math.floor((width + 8) / (base * ratio + 8))) - 8;
+// Collapsed header: row height, padding at both ends and the 1px border (style.css --header-collapsed-pad).
+const collapsedHeaderHeight = () => {
+  const root = getComputedStyle(document.documentElement);
+  return (Number.parseFloat(root.getPropertyValue("--header-collapsed-row-height")) || 0)
+    + 2 * (Number.parseFloat(root.getPropertyValue("--header-collapsed-pad")) || 10) + 1;
+};
 const thumbBase = (node) => parseFloat(getComputedStyle(node).getPropertyValue("--thumb-base")) || 60;
 // Width over height of a card's media (its cover), the ratio of its thumbnails.
 const coverItem = (card) => card?.mediaItems?.find((item) => item.id === card.coverMediaId) ?? card?.media;
@@ -2451,8 +2457,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // between header and footer, 5% of that room above its middle; otherwise the viewport's middle.
   // At the scroll limit the header is collapsed: 10px padding top and bottom, its row, a 1px border (style.css .site-header.is-collapsed).
   // Touch screens keep the header shown too (owner 2026-11-29, site-shell R3).
-  const ctaHeaderHeight = () => (ctaSlot()
-    ? 21 + (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-row-height")) || 0) : 0);
+  const ctaHeaderHeight = () => (ctaSlot() ? collapsedHeaderHeight() : 0);
   const ctaAnchorGap = (viewportHeight, footerHeight, headerHeight) => (ctaSlot()
     ? 0.55 * (viewportHeight - headerHeight - footerHeight) : viewportHeight / 2 - footerHeight);
   // Shrink the heading just enough that the space below the last baseline is sufficient, no smaller than 1.3rem.
@@ -4546,8 +4551,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const gridWidth = viewportWidth - (2 * outer);
     const suggestionWidth = (gridWidth - interCardGap * (columns - 1)) / columns;
     photoView.style.setProperty("--gutter", `${outer}px`);
-    // The header on detail is always collapsed: 10px top and bottom padding and a 1px border (advertising-detail R10).
-    const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-row-height")) + 21;
+    // The header on detail is always collapsed (advertising-detail R10).
+    const headerHeight = collapsedHeaderHeight();
     const viewStyle = getComputedStyle(photoView);
     photoView.dataset.detailLayout = detailLayoutMode(columns, viewportWidth, viewportHeight);
     let suggestionHeight = 0;

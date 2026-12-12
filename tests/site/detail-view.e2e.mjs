@@ -61,8 +61,9 @@ function expectedPhotoGeometry(evidence) {
   const gridWidth = evidence.clientWidth - 2 * outer;
   const columns = evidence.relatedColumns;
   const cardWidth = (gridWidth - gap * (columns - 1)) / columns;
-  // Detail spec R10: the header is always collapsed, as tall as the collapsed row plus 10px padding at both ends and a 1px border.
-  const headerHeight = evidence.headerCollapsedRowHeight + 21;
+  // Detail spec R10: the header is always collapsed, as tall as the collapsed row plus padding at both ends (10px, 20px at <= 750 so the logo
+  // sits as far from the top as from the side, owner 2026-12-13) and a 1px border.
+  const headerHeight = evidence.headerCollapsedRowHeight + (evidence.clientWidth <= 750 ? 41 : 21);
   const top = headerHeight + outer + evidence.safeTop;
   const ratio = evidence.image.naturalWidth / evidence.image.naturalHeight;
   const span = Math.min(3, columns);
