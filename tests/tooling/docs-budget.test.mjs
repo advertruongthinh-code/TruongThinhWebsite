@@ -15,8 +15,8 @@ test("docs gate has no line limit on documents and still fails byte budgets", (t
   const root = mkdtempSync(join(temporary, "tt-docs-budget-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q", root]);
-  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
-  writeFileSync(join(root, "docs/specs/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
+  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/designs/site"]) mkdirSync(join(root, directory), { recursive: true });
+  writeFileSync(join(root, "docs/designs/site/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
   writeFileSync(join(root, "docs/index.md"), "line\n".repeat(400));
   writeFileSync(join(root, "design-system/README.md"), "line\n".repeat(400));
   // AGENTS.md is the only file every task loads; ops#77 keeps it under 6000 bytes.

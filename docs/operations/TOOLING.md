@@ -119,7 +119,7 @@ CLI đổi bản qua PR sửa `tooling-versions.json`; dependency của project,
 (`.github/dependabot.yml`, `cooldown` 7 ngày; PR chạm `.github/workflows/` mang `hold`).
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
-`pnpm release:site` ([phát hành demo](../specs/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`, `pnpm token:*`
+`pnpm release:site` ([phát hành demo](../designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`, `pnpm token:*`
 và job `deploy-admin` (admin Worker CMS từ `wrangler.toml`). `cjxl`, `djxl` libjxl 0.11.1 Linux x86_64
 (`scripts/tooling/install-jxl.sh` cài vào `.tooling/libjxl/`, kiểm SHA-256 ghim) chỉ cần khi sinh JXL.
 
@@ -196,12 +196,12 @@ QA browser vẫn chạy bằng Playwright và CDP script; Chrome không được
 Chromium của Playwright 1.64.1 (bản 153) chỉ giải mã JPEG XL khi bật cờ `JXLImageFormat`; `patches/playwright-core@1.64.1.patch`
 (pnpm `patchedDependencies`) thêm cờ vào switch mặc định. Nâng Playwright thì bỏ phần cờ nếu Chromium mới đã bật JXL sẵn.
 Patch cũng mặc định `serviceWorkers: "block"`: Service Worker chặn `page.route` và CDP Fetch; site không còn đăng ký
-([tải theo nấc R3](../specs/progressive-loading.md#r3-ảnh-chỉ-hiện-khi-tải-xong)) nhưng phần này giữ khi nâng Playwright.
+([tải theo nấc R3](../designs/site/progressive-loading.md#r3-ảnh-chỉ-hiện-khi-tải-xong)) nhưng phần này giữ khi nâng Playwright.
 
 ## Stack AI và media
 
 Owner chốt 2026-10-18. Công cụ tạo ảnh, video, nhạc và rule dùng nằm ở
-[Tạo và chấm media AI](agent-rule-ad-images.md#công-cụ). AI agent của thread theo thứ tự fallback (CMS hiện chưa gọi AI, owner 2026-12-05 cho phép về sau, chờ design ops#50; [CMS](../specs/cms.md) mục "Bối cảnh và phương án"): Claude chính chủ, ChatGPT chính chủ, Claude
+[Tạo và chấm media AI](agent-rule-ad-images.md#công-cụ). AI agent của thread theo thứ tự fallback (CMS hiện chưa gọi AI, owner 2026-12-05 cho phép về sau, chờ design ops#50; [CMS](../designs/cms/cms.md) mục "Bối cảnh và phương án"): Claude chính chủ, ChatGPT chính chủ, Claude
 trên kie.ai, ChatGPT trên kie.ai. Không ghi API key vào file trong repo, log, prompt hay
 Library; chỗ lưu key theo [API key](#api-key).
 

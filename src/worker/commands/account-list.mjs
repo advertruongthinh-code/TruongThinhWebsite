@@ -1,5 +1,5 @@
 // GET /api/admin/account-list (CMS plan P7; cms-editor-ops.md R6): owner only; me marks the caller's own row; revokePending marks a
-// kick whose Cloudflare revoke has not gone through yet (docs/specs/cms-account.md R2); drafts counts the row's server drafts for the
+// kick whose Cloudflare revoke has not gone through yet (docs/designs/cms/cms-account.md R2); drafts counts the row's server drafts for the
 // delete dialog (R7).
 import { json } from "../http.mjs";
 

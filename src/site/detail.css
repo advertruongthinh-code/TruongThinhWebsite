@@ -1757,7 +1757,7 @@ body.is-masonry-browse .masonry-grid {
   --masonry-cta-frame-opacity: 1;
 }
 
-/* PC media being loaded waits under a Flow frame (docs/specs/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
+/* PC media being loaded waits under a Flow frame (docs/designs/site/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
 .card-media > .masonry-grid__cta-frame {
   z-index: 1;
   inset: 0;
@@ -2040,7 +2040,7 @@ body.is-masonry-browse .masonry-grid {
   contain: strict;
 }
 
-/* Kính (docs/specs/glass-surface.md): one component for every glass surface. Backdrop
+/* Kính (docs/designs/site/glass-surface.md): one component for every glass surface. Backdrop
    blur stacks cumulatively, so step n adds sqrt(L(n)^2 - L(n-1)^2) toward levels 16.07, 57.14 and a ceiling of
    100px (the one band step of the arc on phone: 100px, nth-last-child rule below; the nine steps of the arc on PC are set inline by masonry/glass-surface.mjs
    through --glass-step-blur, winning over these rules); saturate() and brightness() multiply, so each step

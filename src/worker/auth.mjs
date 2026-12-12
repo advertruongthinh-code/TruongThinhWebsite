@@ -1,4 +1,4 @@
-// Access JWT check and actor lookup of the admin Worker (docs/specs/cms.md R2, CMS plan Q7).
+// Access JWT check and actor lookup of the admin Worker (docs/designs/cms/cms.md R2, CMS plan Q7).
 import { isPlainObject } from "./http.mjs";
 import { readSession } from "./session.mjs";
 
@@ -11,7 +11,7 @@ const SERVICE_PATHS = new Set(["/api/admin/snapshot", "/api/admin/media-original
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 // Returns { email, role, session } for a person, { signedOut: true } for a JWT issued before the account's kick (401,
-// docs/specs/cms-account.md R2), { service: true } for the build, or null (403). session = { activeClient, activeAt } (R3).
+// docs/designs/cms/cms-account.md R2), { service: true } for the build, or null (403). session = { activeClient, activeAt } (R3).
 export async function requireActor(request, env, url) {
   const local = localDevAdmin(request, env);
   // The dev login has no JWT, so no kick check, but it still reads the holding place so R3 runs under pnpm cms:dev.

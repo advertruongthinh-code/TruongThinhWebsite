@@ -1,4 +1,4 @@
-// POST /api/admin/prefs-set { theme?, workspace?, layouts? } (docs/specs/cms-account.md R4): each key present replaces its value.
+// POST /api/admin/prefs-set { theme?, workspace?, layouts? } (docs/designs/cms/cms-account.md R4): each key present replaces its value.
 // Named layouts are edited by the client on the whole array; one editing place per account (R3) means no cross overwrite.
 import { HttpError, isPlainObject, json, readJson } from "../http.mjs";
 

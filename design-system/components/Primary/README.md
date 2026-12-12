@@ -1,6 +1,6 @@
 # Primary ảnh Advertising
 
-Nguồn: `src/site/masonry/detour-path.mjs`; CSS `.detail-view__primary`; spec [Detail](../../../docs/specs/advertising-detail.md).
+Nguồn: `src/site/masonry/detour-path.mjs`; CSS `.detail-view__primary`; spec [Detail](../../../docs/designs/site/advertising-detail.md).
 
 Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, mô tả và CTA trao
 đổi. [Suggestion](../Suggestion/README.md) là card ghim đầu related, không nằm trong primary. Markup khung tĩnh trong `advertising-products/index.html`
@@ -67,7 +67,7 @@ không có hàng này. Catalog hiện chưa có card nào như vậy, nên previ
   không blur. Nút tiếng và thanh âm lượng ẩn khi item ghi không có tiếng, nút
   `Xem lớn hơn` ẩn khi item là video.
 
-Rule đầy đủ: [detail](../../../docs/specs/advertising-detail.md).
+Rule đầy đủ: [detail](../../../docs/designs/site/advertising-detail.md).
 
 Đổi ảnh diễn ra tại chính khung ảnh: ảnh đang tải mang
 [skeleton](../Skeleton/README.md), ảnh có sẵn crossfade từ ảnh đang xem

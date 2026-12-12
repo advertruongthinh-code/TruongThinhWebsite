@@ -1,4 +1,4 @@
-// CI test suite manifest (docs/specs/ci-test-suites.md R1, R3).
+// CI test suite manifest (docs/designs/shared/ci-test-suites.md R1, R3).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
@@ -48,7 +48,7 @@ test("the job summary timing table has one row per command", () => {
 
 test("red-before (R13) applies to a PR with src/site/ and test changes, unless the PR says why not", () => {
   const tests = ["tests/site/advertising-search.e2e.mjs", "tests/site/harness-input.test.mjs"];
-  assert.deepEqual(plan(["src/site/search/index.mjs", ...tests, "tests/site/harness.mjs", "docs/specs/search-bar.md"]), { tests });
+  assert.deepEqual(plan(["src/site/search/index.mjs", ...tests, "tests/site/harness.mjs", "docs/designs/site/search-bar.md"]), { tests });
   assert.ok(plan(["src/site/search/index.mjs"]).skip);
   assert.ok(plan(["src/site/a.mjs", "tests/site/advertising-continuation.e2e.mjs"]).skip, "a manual test is run by hand");
   assert.ok(plan(["tests/site/advertising-search.e2e.mjs", "scripts/ci/suites.mjs"]).skip);

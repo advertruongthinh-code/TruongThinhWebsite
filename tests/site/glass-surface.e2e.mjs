@@ -1,4 +1,4 @@
-// Kính in Chromium (docs/specs/glass-surface.md R1-R4, R8): the arc at the end of masonry, even Kính around primary.
+// Kính in Chromium (docs/designs/site/glass-surface.md R1-R4, R8): the arc at the end of masonry, even Kính around primary.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";

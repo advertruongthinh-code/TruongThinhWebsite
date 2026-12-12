@@ -36,8 +36,8 @@ test("every file in the import closure of the site build entry points matches a 
 });
 
 test("siteChanged: a site file counts, a docs file does not", () => {
-  assert.equal(siteChanged(["docs/specs/x.md", "src/site/a.js"], globs), true);
-  assert.equal(siteChanged(["docs/specs/x.md"], globs), false);
+  assert.equal(siteChanged(["docs/designs/site/x.md", "src/site/a.js"], globs), true);
+  assert.equal(siteChanged(["docs/designs/site/x.md"], globs), false);
 });
 
 test("importClosure follows relative imports, require and re-exports; builtins are dropped and packages reported", (t) => {
