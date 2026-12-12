@@ -18,16 +18,6 @@ const posix = (path) => path.split(sep).join('/');
 const FRONT = /^(﻿?(?:[ \t]*\r?\n)*---\s*\n)([\s\S]*?)(---\s*\n?)/;
 export const frontmatterOf = (text) => text.match(FRONT)?.[2] ?? null;
 
-// Set `key: value` in the frontmatter (replace the line or add it first), keeping the file's line endings.
-export function setKey(text, key, value) {
-  const head = text.match(FRONT);
-  if (!head) return text;
-  const eol = head[1].endsWith('\r\n') ? '\r\n' : '\n';
-  const line = new RegExp(`^${key}:.*$`, 'm');
-  const body = line.test(head[2]) ? head[2].replace(line, `${key}: ${value}`) : `${key}: ${value}${eol}${head[2]}`;
-  return head[1] + body + head[3] + text.slice(head[0].length);
-}
-
 export function removeKey(text, key) {
   const head = text.match(FRONT);
   if (!head) return text;
@@ -119,7 +109,7 @@ const mdFiles = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: tr
 // Every item one source contributes to one target: { kind, name, from, to } with `to` relative to the target base.
 export function planSource(repo, dir, target) {
   const spec = CATALOGUE[repo];
-  if (!spec || (spec.hosts && !spec.hosts.includes(target.host))) return [];
+  if (!spec) return [];
   const keep = (name) => !(spec.exclude ?? []).includes(name.replace(/\.md$/, ''));
   const items = [];
   for (const name of skillDirs(join(dir, spec.skills)).filter(keep).filter((n) => !spec.include || spec.include.includes(n))) {
@@ -169,7 +159,6 @@ function editItem(item, stage, target, context) {
       else if (item.kind === 'docs' || item.kind === 'resources') text = rewriteEgm(text, target.prefix, { bareRefs: false });
     }
     if (spec.pinnedCli) text = text.replace(LATEST_CLI, `node "${mwgCliPath(context.root)}"`);
-    if (isSkillFile && spec.userInvoked) text = setKey(text, 'disable-model-invocation', 'true');
     if (isSkillFile && spec.selfInvoked) {
       text = removeKey(text, 'disable-model-invocation').replace('Invoke with /i-have-adhd;', 'Use for every response to the owner, or on /i-have-adhd;');
     }

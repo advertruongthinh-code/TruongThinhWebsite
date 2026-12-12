@@ -1,8 +1,9 @@
 # Agent tooling
 
 Repository chứa policy, wrapper, test, watcher và lệnh cài; không commit bản cài skill. Một lệnh
-`node scripts/tooling/setup.mjs` cài bộ tool của agent vào thư mục project (scope project), dùng chung cho Claude Code
-và Antigravity. Skill theo commit `adopted` của từng nguồn; runtime và CLI ghim bản phát hành cũ ít nhất 7 ngày trong
+`node scripts/tooling/setup.mjs` cài bộ tool của agent vào thư mục project (scope project). Mỗi host một thư mục skill:
+Claude Code đọc `.claude/skills/`; Antigravity và Codex đọc `.agents/skills/` (Codex quét `.agents/skills` từ thư mục làm
+việc lên gốc repo). Hai thư mục cùng bộ skill, khác đường dẫn EGM và lệnh nên không gộp bằng link (setup chặn link). Skill theo commit `adopted` của từng nguồn; runtime và CLI ghim bản phát hành cũ ít nhất 7 ngày trong
 `tooling-versions.json`; không có lịch tự cập nhật trên máy (design 5.2, plan đã duyệt 2026-12-06).
 
 ## Ownership
@@ -25,7 +26,7 @@ node scripts/tooling/setup.mjs --check
 | Nơi | Nội dung |
 | --- | --- |
 | `.claude/skills/`, `.claude/agents/`, `.claude/commands/`, `.claude/docs/`, `.claude/resources/`, `.claude/references/` | Skill, persona, lệnh và file tham chiếu của plugin, chép từ nguồn (Claude Code) |
-| `.agents/skills/`, `.agents/agents/`, `.agents/docs/`, `.agents/resources/`, `.agents/references/` | Như trên cho Antigravity, trừ caveman và lệnh |
+| `.agents/skills/`, `.agents/agents/`, `.agents/docs/`, `.agents/resources/`, `.agents/references/` | Như trên cho Antigravity và Codex, trừ lệnh |
 | `.mcp.json` | MCP `graphify`, `serena`, `chrome-devtools`, Cloudflare API (bật, tắt từng cái ở khối `mcp` của `tooling-versions.json`) |
 | `.tooling/upstream/<nguồn>` | Bản clone từng nguồn skill ở commit ghim |
 | `.tooling/uv-<bản>`, `.tooling/venv-graphify-<bản>`, `.tooling/uv-*`, `.tooling/serena/`, `.tooling/node/`, `.tooling/browsers/` | uv, Graphify, Serena, chrome-devtools-mcp, CLI `modern-web-guidance`, Impeccable CLI, Playwright browser |
@@ -44,7 +45,7 @@ private); nguồn nhánh đó chưa có thì dùng `SEED` của `scripts/ci/skil
 clone có sửa local thì dừng, không ghi đè.
 
 `setup.mjs` chỉ sửa phần cơ học của file chép: đường dẫn EGM theo bố cục project (`../../` trong `SKILL.md`, `.claude/`
-hay `.agents/` trong persona và tài liệu); `disable-model-invocation: true` cho 22 skill caveman, giữ cờ sẵn có của 8
+hay `.agents/` trong persona và tài liệu); giữ cờ `disable-model-invocation: true` sẵn có của 8
 skill EGM; `i-have-adhd` tự gọi; persona giữ model của chính nó hoặc của phiên (không còn bảng routing, ops#81);
 `npx -y modern-web-guidance@latest` thành CLI ghim trong `.tooling/node`; bỏ `hooks`, `mcpServers`, `lspServers`,
 `permissionMode` trong frontmatter (còn sót, hay khóa cấp đầu viết kiểu không đọc được như escape `\u`, tag `!!`, khóa
@@ -53,8 +54,7 @@ skill EGM; `i-have-adhd` tự gọi; persona giữ model của chính nó hoặc
 đọc qua cùng hàm. Nguồn có link (symlink, junction) trong phần được chép thì cài fail, không chép theo link; mục chép (kể
 cả thư mục gốc như `skills/`) phải nằm trong bản clone sau khi giải link; đường ghi, xóa trong `.claude/`, `.agents/`
 đi qua link ra ngoài thư mục đó thì cài fail, không ghi gì. Giới hạn: chính bản clone hay `.claude/` là junction thì
-theo junction đó. Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail bắt buộc `ultra`; skill caveman
-chỉ chạy khi user gọi; `i-have-adhd` tự gọi. Không cài: skill
+theo junction đó. Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail bắt buộc `ultra`; `i-have-adhd` tự gọi. Không cài: skill
 `egm-in-chat` (chỉ Codex), lệnh `/ship` (trùng cổng phát hành của repo). Ngân sách nạp sẵn của Antigravity 20k token
 (byte frontmatter chia 4): vượt thì bớt skill theo `scripts/tooling/setup/budget.mjs`.
 
@@ -85,15 +85,14 @@ mới hơn thì cần fallback và ghi trong spec sở hữu. Owner đặt mục
 
 Không cài, có lý do:
 
-- Mọi lifecycle hook upstream (mode của caveman, ponytail, i-have-adhd; hook Impeccable; graphify `hook-guard`;
+- Mọi lifecycle hook upstream (mode của ponytail, i-have-adhd; hook Impeccable; graphify `hook-guard`;
   agent-skills `sdd-cache`, `simplify-ignore`, `session-start`): rule global cấm.
-- CLI `@caveman-ai/cli` và MCP `caveman`, `caveman-browse`, `cavemem`: owner chốt 2026-10-31 chỉ giữ skill, PC và cloud
-  như nhau; `caveman-learn` vì vậy không chạy được phần `caveman mem`.
-- `caveman enable`/`caveman claude`: đổi `ANTHROPIC_BASE_URL` sang proxy local, làm hỏng session.
-- Statusline caveman/ponytail; `caveman-shrink` (cần upstream MCP cụ thể), `caveman-cloud` (cần login, đóng beta),
-  `caveman-delegate` (opt-in).
+- Nguồn `juliusbrussee/caveman` (22 skill chỉ chạy khi owner gọi, 3 persona `cavecrew-*`, lệnh `/caveman-init`, CLI,
+  MCP): bỏ hẳn 2026-12-12 (owner "cắt tiếp", ops#88), thay quyết định 2026-10-31 giữ phần skill; không file nào trong
+  repo dùng. Lần chạy `setup.mjs` kế tiếp xóa các file đã cài của nguồn này.
+- Statusline ponytail.
 - kie-models, kie-chat-agents đã bỏ khỏi bộ chuẩn (owner 2026-11-21): chỉ dùng kie.ai khi owner nêu tên ảnh.
-- Bước per-repo (`graphify claude install`, build graph, `caveman-init`): ghi file vào repo, chạy khi repo cần.
+- Bước per-repo (`graphify claude install`, build graph): ghi file vào repo, chạy khi repo cần.
 
 `scripts/tooling/setup/backup.mjs` sao lưu cho cửa sổ xóa và cài lại (`create --paths <file> [--id]`, `verify <id>`,
 `restore <id>`): chép từng đường dẫn kèm cỡ, sha256 vào `TruongThinh-Website-backup-<id>` cạnh checkout chính, bỏ file
@@ -227,7 +226,7 @@ Quy ước owner chốt 2026-10-18:
 - **Pin**: version, commit hoặc hash bị khóa để tái lập.
 - **`--check`**: lệnh kiểm kết quả cài của `setup.mjs`.
 - **Automation**: hook, watcher, wrapper hoặc launcher tự chạy mechanics.
-- **Host agent**: Claude Code hoặc Antigravity.
+- **Host agent**: Claude Code, Antigravity hoặc Codex.
 - **Setup script**: Bash script của cloud environment, chạy trước khi Claude Code khởi động.
 - **Skills-directory plugin**: thư mục plugin trong `~/.claude/skills/`, tự nạp mọi session.
 - **Adopted**: commit nguồn skill đã chờ đủ 7 ngày, được phép cài.
