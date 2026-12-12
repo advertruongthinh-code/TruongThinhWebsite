@@ -36,6 +36,7 @@ function fakeGitHub(options = {}) {
     if (method === "GET" && p === "/repos/o/r/actions/variables/CI_RUNNER") return s.runner ? { status: 200, data: { value: s.runner } } : { status: 404, data: {} };
     if (method === "GET" && p === "/repos/o/r/commits/main") return { status: 200, data: { sha: s.head } };
     if (method === "GET" && p === "/repos/o/r/commits") return { status: 200, data: s.commits ?? [] };
+    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/commits\/(\w+)\/pulls$/))) return { status: 200, data: s.pullsOf?.[m[1]] ?? [] };
     if (method === "GET" && p === "/repos/o/r/pulls") {
       return etag === s.etag ? { status: 304, data: null, etag } : { status: 200, data: s.pulls, etag: s.etag };
     }
@@ -203,12 +204,28 @@ test("a clean main chain moves lastVerified to HEAD", async () => {
   assert.ok(!("stopped" in store.files));
 });
 
-test("without the step 1 chain check the default fails closed: stopped, no merge", async () => {
-  const gh = fakeGitHub({ head: MERGED, commits: [{ sha: MERGED, parents: [{ sha: MAIN }] }, { sha: MAIN, parents: [] }] });
+// The default chain check is main-chain.mjs (design step 1) over the same API: the merge commit of a merged PR into main whose
+// head had static-release and qa-docs green passes; a commit no PR merged stops the gate.
+test("default chain check: a merge of a green PR moves lastVerified", async () => {
+  const PR_HEAD = "3333333333333333333333333333333333333333";
+  const gh = fakeGitHub({
+    head: MERGED, commits: [{ sha: MERGED, parents: [{ sha: MAIN }] }, { sha: MAIN, parents: [] }],
+    pullsOf: { [MERGED]: [{ number: 7, merged_at: "2026-12-12T00:00:00Z", base: { ref: "main" }, merge_commit_sha: MERGED, head: { sha: PR_HEAD } }] },
+    checks: { [HEAD]: GREEN, [PR_HEAD]: GREEN },
+  });
   const store = memStore(VERIFIED);
   await round(gh, store, T0, { chainErrors: undefined });
+  assert.equal(store.files["merged.json"].lastVerified, MERGED);
+  assert.ok(!("stopped" in store.files));
+});
+
+test("default chain check: a commit no PR merged creates stopped and nothing merges", async () => {
+  const gh = fakeGitHub({ head: MERGED, commits: [{ sha: MERGED, parents: [{ sha: MAIN }] }, { sha: MAIN, parents: [] }] });
+  const store = memStore(VERIFIED);
+  const first = await round(gh, store, T0, { chainErrors: undefined });
   await round(gh, store, T1, { chainErrors: undefined });
   assert.ok("stopped" in store.files);
+  assert.ok(first.some((line) => line.includes(`${MERGED.slice(0, 12)}: not the merge commit of a merged PR into main`)), first.join("\n"));
   assert.equal(gh.named("PUT", /\/merge$/).length, 0);
 });
 

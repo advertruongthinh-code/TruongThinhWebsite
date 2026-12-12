@@ -4,16 +4,16 @@ Trang này mô tả đường CI khi repo website chuyển sang private trên g�
 
 ## Hai giai đoạn theo `CI_RUNNER`
 
-Biến repo `CI_RUNNER` chọn đường. Giá trị là JSON nhãn runner, đọc bằng `fromJSON(vars.CI_RUNNER || '"ubuntu-latest"')`.
+Biến repo `CI_RUNNER` chọn đường: rỗng là đường cũ, có giá trị (bất kỳ, ví dụ `pc`) là đường PC. Ở đường PC, job của `ci.yml` và `docs.yml` hỏi nhãn riêng `tt-pc-<run_id>-<run_attempt>` khi lượt chạy do tài khoản owner tạo (`github.actor` và `github.triggering_actor` là owner) và, với PR, PR do owner mở; lượt khác (Dependabot) vẫn chạy trên `ubuntu-latest`. Chỉ vòng phục vụ trên PC ([Runner trên PC](#runner-trên-pc)) trả lời nhãn đó.
 
 | Biến | Job PR của `ci.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
 | Rỗng (hiện nay) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| `["self-hosted","tt-pc"]` | Runner PC | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
+| Có giá trị | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
 Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
-Quay lại đường cũ: `gh variable delete CI_RUNNER`. Đặt `CI_RUNNER` bằng `"ubuntu-latest"` thì job PR chạy trên GitHub mà `merge-gate` vẫn merge; cách này tốn khoảng 250 tới 400 phút mỗi ngày, chỉ dùng vài giờ.
+Quay lại đường cũ: `gh variable delete CI_RUNNER`.
 
 Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn chỉ chạy job `content-deploy` trên runner GitHub, gọi `deploy-demo.yml` với `content: true`, `target: staging`, bất kể biến. Các job PR bỏ qua (`inputs.content != true`).
 
@@ -50,7 +50,7 @@ Luật chỉ chặn sai sót: người sửa được workflow vẫn chạy đư
 `scripts/ci/merge-gate.mjs` chỉ import module `node:` và file tương đối, để bản sao ghim không cần `node_modules`. Mỗi lượt (một phút một lần):
 
 1. Thoát khi repo không private, `CI_RUNNER` rỗng, hoặc có file `E:\tt-ci\gate\stopped`.
-2. Kiểm chuỗi cha thứ nhất của `main` từ HEAD lùi về `lastVerified` trong `merged.json`. Commit sai thì tạo `stopped`, ghi log, không merge; agent điều tra rồi xóa file. Hàm kiểm `mainChainErrors` nằm ở `scripts/ci/main-chain.mjs` (bước 1); trước khi nó vào `main`, `merge-gate` dùng `mainChainErrorsPendingStep1`, luôn báo lỗi, nên lượt thật không bao giờ merge khi chưa có bước kiểm này.
+2. Kiểm chuỗi cha thứ nhất của `main` từ HEAD lùi về `lastVerified` trong `merged.json`. Commit sai thì tạo `stopped`, ghi log, không merge; agent điều tra rồi xóa file. Hàm kiểm là `mainChainErrors` của `scripts/ci/main-chain.mjs` (bước 1, cùng hàm với lượt kiểm đêm của `sweep-cards.mjs`): commit hợp lệ là commit `merge-gate` đã merge hoặc merge commit của PR vào `main` có head xanh `static-release` và `qa-docs`.
 3. Vòng đầu sau 07:00 giờ Việt Nam mỗi ngày: đọc mức dùng Actions của tài khoản và cập nhật issue ngân sách (mục [Ngân sách](#ngân-sách)).
 4. Đọc PR mở có base `main` với `If-None-Match` (ETag trong `etag.json`); phản hồi 304 dùng danh sách đã lưu. Lỗi API của một PR (merge bị từ chối 405, head đổi 409) chỉ ghi log; PR khác và trạng thái vẫn tiếp tục.
 5. Gate: khóa `<pr>:<base>:<head>` chưa có trong `gated.json` thì liệt kê file (tối đa 3.000), gọi `gate()` của `scripts/ci/owner-gate.mjs` (cùng luật `OWNER_REVIEW` với `owner-gate.yml`): gắn `hold`, `type:task`; ghi `gated.json`; ghi status `owner-gate` chỉ để hiển thị. PR đổi base có khóa mới nên được gate lại.
@@ -78,15 +78,24 @@ Artifact: `evidence-shots` và `qa-failure-*` giữ 3 ngày, `suite-timing-*` gi
 
 ## Runner trên PC
 
-Runner chạy thủ công trên Windows, không cần WSL hay quyền quản trị. Dùng PowerShell 7, Git Bash và GitHub CLI đã đăng nhập. Chạy `build-runtime.ps1`, tạo thư mục trống `E:\tt-ci\slot1` nếu chưa có, rồi thử `runner-slot.ps1 -Slot 1 -CurrentUser -CheckOnly`. Các script nằm trong `scripts/tooling/pc-ci/`.
+Runner chạy trên Windows bằng tài khoản của owner, không cần WSL hay quyền quản trị (owner 2026-12-12: chạy thường trực, không tài khoản Windows riêng). Dùng PowerShell 7, Git Bash, Node 22 và GitHub CLI đã đăng nhập. Các script nằm trong `scripts/tooling/pc-ci/`. Không tạo tài khoản Windows hay thay đổi quyền ổ đĩa. Lệnh chỉ có `-Slot` sẽ dừng trước khi dọn dữ liệu.
 
-Không đặt `CI_RUNNER` cho cả repo khi mới có workflow thử. Không tạo tài khoản Windows hay thay đổi quyền ổ đĩa. Lệnh chỉ có `-Slot` sẽ dừng trước khi dọn dữ liệu.
+**Vòng phục vụ** (`runner-slot.ps1 -Slot 1 -CurrentUser -Serve`): mỗi 20 giây đọc lượt `queued` và `in_progress` của repo bằng `gh` (`tt-pc-runner` không đọc được Actions), đưa `pick-job.mjs` chọn job `queued` cũ nhất có đúng một nhãn là nhãn của chính lượt đó, chỉ khi lượt thuộc `ci.yml` hoặc `docs.yml`, sự kiện `pull_request`, `push`, `schedule` hoặc `workflow_dispatch`, head ở chính repo, owner tạo lượt và (với PR) mở PR. Job được chọn chạy trên runner JIT chỉ mang nhãn đó, trong thư mục mới `slot1\job-<guid>`, xóa khi xong; runner rảnh 3 phút thì bị gỡ. Lượt bị từ chối ghi log một lần kèm lý do. Mỗi lần chạy một job, một vòng cho mỗi slot (mutex). File `E:\tt-ci\pause` giữ vòng lại mà không thoát; xóa file thì chạy tiếp. Repo không private thì không nhận job.
+
+**Dựng lần đầu** (PR thêm vòng phục vụ không có check xanh nào khi phút hosted đã hết):
+
+1. `build-runtime.ps1`, rồi `runner-slot.ps1 -Slot 1 -CurrentUser -CheckOnly`.
+2. Owner đặt biến: `gh variable set CI_RUNNER --body pc`. Từ lúc này Automerge, Owner gate và Card close dừng.
+3. Từ checkout sạch của nhánh PR (đã đọc diff): `pwsh -NoProfile -File scripts\tooling\pc-ci\runner-slot.ps1 -Slot 1 -CurrentUser -Serve`. Đẩy lại PR (hoặc chạy lại lượt) để `ci.yml`, `docs.yml` hỏi nhãn PC.
+4. Check xanh thì owner merge tay PR đó (một lần; `merge-gate` chưa chạy). Dừng vòng tay bằng Ctrl+C.
+5. `install-tasks.ps1 -Commit <merge sha>`: ghim code, đăng ký tác vụ `TT CI merge gate` và `TT CI runner` (vòng phục vụ, lúc đăng nhập, không nâng quyền).
 
 | Script | Hành vi |
 | --- | --- |
-| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký tác vụ merge gate và cập nhật runtime hằng tuần. Không đăng ký slot nền. |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Đăng ký tác vụ merge gate, vòng phục vụ slot 1 và cập nhật runtime hằng tuần, đều không nâng quyền. |
 | `build-runtime.ps1` | Tải `actions/runner` bản Windows (kiểm SHA-256 trong release notes) và Chromium, WebKit đúng phiên bản Playwright trong lockfile của `origin/main` vào `runtime\`, đổi chỗ bản cũ, ghi `runtime.json` |
 | `check-isolation.ps1` | Chỉ áp dụng khi kiểm tra tài khoản tách biệt bằng `-CheckOnly` không kèm `-CurrentUser`. không được liệt kê hay ghi thư mục nào trong `-Denied`, phải ghi được slot của mình; vi phạm thì thoát 1 và slot không đăng ký runner |
+| `runner-slot.ps1 -Slot 1 -CurrentUser -Serve` | Vòng phục vụ ở trên. Tác vụ `TT CI runner` chạy nó từ bản ghim. |
 | `runner-slot.ps1 -Slot 1 -CurrentUser` | Chạy thủ công, không nâng quyền, cho job `test-runner` của `pc-ci-local-probe.yml` (push thử hoặc chạy thủ công) trên đúng nhánh và HEAD của repo website private. Nhãn `tt-local-<SHA>-<run_id>-<run_attempt>` riêng cho từng lần chạy. Dùng `gh` đọc hàng đợi và kết quả, `tt-pc-runner` đăng ký JIT. Job có quyền của tài khoản đang đăng nhập, kể cả quyền đọc tệp cá nhân. Không có cách ly tài khoản. Thêm `-CheckOnly` để chỉ thử khởi động, không gọi GitHub. |
 | `runner-slot.ps1 -Slot <n> -CheckOnly` | Thử cục bộ bằng tài khoản CI trong thư mục con mới của slot. Kiểm tra cô lập, quyền chỉ đọc của runtime và chạy `Runner.Listener.exe --version`. Không dừng tiến trình, không dọn slot, không dùng token GitHub hay đăng ký runner. Chỉ dọn thư mục thử vừa tạo sau khi kiểm tra. |
 | `merge-gate.ps1 [-DryRun] [-Once]` | Mỗi 60 giây chạy `merge-gate.mjs` của bản ghim, token trong env của tiến trình con; mutex chặn hai vòng chạy chồng |
@@ -103,25 +112,25 @@ Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job
 
 ## Cô lập
 
-Chế độ `-CurrentUser` chạy đúng một job thử, không tự nhận PR hoặc chạy job từ PrintWork. Chỉ chạy sau khi kiểm tra mã nguồn tại HEAD. Runner tạo thư mục con riêng, dùng Git Bash và dọn thư mục thử khi kết thúc. Thay đổi biến môi trường không ngăn job đọc dữ liệu mà tài khoản Windows có quyền truy cập. Không chạy mã không tin cậy.
+Job chạy bằng quyền tài khoản Windows của owner: đọc được file của owner và giải được token DPAPI trong `$HOME\.truongthinh`. Owner chấp nhận rủi ro này ngày 2026-12-12 thay cho tài khoản riêng. Rào chắn còn lại: chỉ lượt do owner tạo trên PR do owner mở mới hỏi nhãn PC, `pick-job.mjs` kiểm lại điều đó trên PC trước khi đăng ký runner, head phải ở chính repo, repo phải private, và Dependabot cùng các workflow khác vẫn chạy trên GitHub. Deploy (`deploy-demo.yml`, `deploy-admin.yml`) vẫn chạy trên GitHub nên secret Cloudflare không về PC. Mỗi job dùng thư mục mới và bị xóa khi xong; biến môi trường không ngăn job đọc dữ liệu của tài khoản. Không merge PR có code lạ khi chưa đọc diff, vì job chạy code của nhánh.
 
 ## Còn mở
 
-- Test chưa chạy hết được trên Windows: bộ `fast` có lỗi đường dẫn (`URL.pathname` ra `/E:/...`) và `spawnSync` gọi `pnpm`, `sh` không qua shell. Phải sửa trước khi đặt `CI_RUNNER`.
+- Test chưa chạy hết được trên Windows: bộ `fast` có thể còn lỗi đường dẫn (`URL.pathname` ra `/E:/...`) và `spawnSync` gọi `pnpm`, `sh` không qua shell. Lượt PC đầu tiên (dựng lần đầu) cho biết còn lỗi nào.
+- Deploy vẫn dùng phút GitHub: khi hết phút (tới 2027-01-01) bản demo và admin không tự deploy.
 - PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:
   - `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;
   - cấu hình JIT nằm trên dòng lệnh `Runner.Listener.exe`, tiến trình cùng tài khoản và admin đọc được; nó chỉ đăng ký một runner cho một job;
   - `install-tasks.ps1` khớp check theo tên và app GitHub Actions, chưa theo đường dẫn workflow.
 - `ci-deploy` ghi cả secret mức repo: workflow nào cũng đọc được, kể cả của branch (rủi ro kẻ A của thiết kế; đóng hẳn bằng gói Pro).
-- `mainChainErrors` của bước 1 chưa vào `main`: thay `mainChainErrorsPendingStep1` bằng import khi PR bước 1 merge, và khớp chữ ký `lookup`.
 - HK16 (chặn Edit, Write workflow vi phạm luật secret) cần sửa `pre-tool-guard.mjs`, file của PR bước 1; làm sau khi PR đó merge. Tới lúc đó qa:docs bắt lỗi lúc commit, push và trên CI.
 
 ## Chú thích thuật ngữ
 
 - **Runner PC**: máy owner đăng ký làm self-hosted runner của GitHub Actions; mỗi lần chạy chỉ nhận một job.
-- **User CI**: user Windows chuẩn `tt-ci-<n>`, chỉ dùng để chạy job của slot `n`.
-- **Deny kế thừa**: quyền chặn đặt ở thư mục cha và áp xuống mọi file con; quyền cấp riêng ở thư mục con thắng nó.
+- **Vòng phục vụ**: tiến trình trên PC đọc hàng đợi của repo và tạo runner JIT cho từng job hợp lệ.
+- **Runner JIT**: runner GitHub đăng ký cho đúng một job rồi tự hủy.
 - **Hypervisor**: lớp ảo hóa phần cứng mà WSL2 và Docker cần.
 - **Giai đoạn đầu**: khoảng thời gian cả đường cũ và đường mới cùng có trong repo; biến `CI_RUNNER` chọn đường.
 - **`merge-gate`**: tiến trình Windows gắn `hold`, ghi `gated.json` và merge PR đủ điều kiện.
