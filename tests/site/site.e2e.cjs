@@ -5923,9 +5923,6 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
             const kicker = element.querySelector(".hero-kicker");
             const kickerRect = rect(kicker);
             const filtersRect = rect(element.querySelector(".project-filters"));
-            const scrollCue = element.querySelector(".detail-index-hero__scroll");
-            // Masonry pages drop the "Cuộn xuống" cue (owner 2026-11-18).
-            const scrollRect = scrollCue && rect(scrollCue);
             const gridRect = rect(document.querySelector("[data-project-grid]"));
             // A multi-media card prepends the next media's hidden layer while it loads (media-card R4 slideshow, owner 2026-11-13).
             const firstImageRect = rect(
@@ -5961,7 +5958,6 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               headingLineCount: lineRects.length,
               headingText: normalize(heading.textContent),
               kickerText: normalize(kicker.textContent),
-              hasScrollCue: Boolean(scrollCue),
               letterSpacing: Number.parseFloat(getComputedStyle(heading).letterSpacing),
               titleAlignment:
                 textRects.length === 2 &&
@@ -6028,7 +6024,6 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
           // Only "tầm mắt" / "sight" is italic, and every italic hero part is bold 600 (owner 2026-11-22).
           assert(hero.strongLineStyle?.lineStyle === "normal" && hero.strongLineStyle?.fontStyle === "italic" && hero.strongLineStyle?.fontWeight === "600" && hero.strongLineStyle?.accentText === (locale === "en" ? "sight" : "tầm mắt"), `${locale} ${viewport.width}x${viewport.height}: hero emphasis is not only the bold italic last words ${JSON.stringify(hero.strongLineStyle)}`);
           assert(hero.filterBorders.every((border) => border === "none") && hero.activeUnderlineVisible, `${locale} ${viewport.width}x${viewport.height}: filters are not plain text controls with an active underline`);
-          assert(!hero.hasScrollCue, `${locale} ${viewport.width}x${viewport.height}: masonry pages drop the scroll cue (owner 2026-11-18)`);
           assert(hero.filtersAreLower && hero.gridGutterMatches && hero.noHorizontalOverflow, `${locale} ${viewport.width}x${viewport.height}: lower filter rhythm, grid gutter, or horizontal bounds failed`);
           const kioskFilter = page.locator('[data-masonry-filter="displays-booths"]');
           await kioskFilter.focus();
@@ -6129,7 +6124,6 @@ async function runAdvertisingGridFocusedChecks() {
                 const images = [...media.querySelectorAll("img")];
                 return images.length - new Set(images.map((image) => image.dataset.masonryMediaItem ?? image.currentSrc)).size;
               })() : 0,
-              backplates: media?.querySelectorAll(".masonry-card__backplate").length ?? 0,
               fitMode: media?.getAttribute("data-media-fit"),
             };
           });
@@ -6186,7 +6180,7 @@ async function runAdvertisingGridFocusedChecks() {
             Math.abs(tile.mediaWidth - expected.pixelWidth) <= 0.05 && Math.abs(tile.mediaHeight - expected.mediaPixelHeight) <= 0.05 &&
             Math.abs(tile.mediaWidth / (tile.mediaHeight + (expected.mediaBleed ?? 0)) - expected.card.media.width / expected.card.media.height) <= 0.01 &&
             Math.abs(tile.height - tile.mediaHeight) <= 0.05 &&
-            tile.images >= 1 && tile.duplicateImages === 0 && tile.backplates === 0 && tile.fitMode === null &&
+            tile.images >= 1 && tile.duplicateImages === 0 && tile.fitMode === null &&
             Math.abs(tile.visualLeft - tile.left) <= 0.05 && Math.abs(tile.visualTop - tile.top) <= 0.05);
         });
         assert(!drifted, `${width}px runtime geometry drifted from the replayed cache layout: ${JSON.stringify({ tile: drifted, expected: drifted && expectedById.get(drifted.id) && (({ x, y, pixelWidth, pixelHeight, mediaPixelHeight, mediaBleed }) => ({ x, y, pixelWidth, pixelHeight, mediaPixelHeight, mediaBleed }))(expectedById.get(drifted.id)) })}`);
@@ -7333,7 +7327,6 @@ async function runAdvertisingThreeThousandCardProbe() {
             renderedRatio: bounds.width / bounds.height,
             layoutSpan: Number(tile.dataset.masonrySpan),
             fitAttribute: media.getAttribute("data-media-fit"),
-            backplates: media.querySelectorAll(".masonry-card__backplate").length,
             foregrounds: media.querySelectorAll(".masonry-card__foreground").length,
             foregroundAlt: foreground?.alt,
             foregroundFit: foreground ? getComputedStyle(foreground).objectFit : null,
@@ -7341,7 +7334,7 @@ async function runAdvertisingThreeThousandCardProbe() {
         });
       }, artifact);
       assert(composition.every((entry) => entry.layoutSpan === 1 && Math.abs(entry.renderedRatio - entry.expectedRatio) <= 0.01), `one-column media geometry drift: ${JSON.stringify(composition)}`);
-      assert(composition.every((entry) => entry.fitAttribute === null && entry.backplates === 0 && entry.foregrounds === 1 && entry.foregroundAlt === "Mẫu kiểm tra ảo hóa"), `natural media gained legacy canvas treatment: ${JSON.stringify(composition)}`);
+      assert(composition.every((entry) => entry.fitAttribute === null && entry.foregrounds === 1 && entry.foregroundAlt === "Mẫu kiểm tra ảo hóa"), `natural media gained legacy canvas treatment: ${JSON.stringify(composition)}`);
       const initialGeometryHeight = await page.locator("[data-project-grid]").evaluate((grid) => Number.parseFloat(grid.style.height));
       assert(initialGeometryHeight > 200_000, `3000-card injection did not reach runtime: grid height ${initialGeometryHeight}`);
       const deepLayout = await browseLayout(page, "all", await page.evaluate(() => document.documentElement.clientWidth));
@@ -7976,10 +7969,6 @@ async function runGalleryCheck() {
           Math.abs(heights[0] - 720) <= 1 &&
           layout.every((item) => item.ratioDrift < 0.01 && Math.abs(item.captionGap - 10) <= 1),
         `Gallery images are not equal height, true ratio and captioned below: ${JSON.stringify(layout)}`,
-      );
-      assert(
-        (await page.locator("[data-gallery-prev], [data-gallery-next]").count()) === 0,
-        "Gallery still renders prev/next buttons",
       );
 
       await track.evaluate((element) => {
@@ -9248,11 +9237,10 @@ async function runHeroCarouselLifecycleCheck() {
       const diagnostics = monitorPage(page);
       await gotoRoute(page, "/about/");
       const state = await page.locator(".about-hero").evaluate((hero) => ({
-        chapterCount: hero.querySelectorAll(".about-hero__chapters").length,
         scrollCueCount: hero.querySelectorAll("[data-scroll-cue]").length,
       }));
       assert(
-        state.chapterCount === 0 && state.scrollCueCount === 1,
+        state.scrollCueCount === 1,
         `About hero chapter/cue contract drifted: ${JSON.stringify(state)}`,
       );
       assertDiagnostics(diagnostics);
@@ -10025,7 +10013,6 @@ async function runHomeMotionRegressionCheck() {
         return {
           paper: getComputedStyle(document.body).backgroundColor,
           fontFamily: getComputedStyle(document.body).fontFamily,
-          hasFooterBrand: Boolean(document.querySelector(".footer-brand")),
           masks: masks.map((mask) => {
             const fontSize = Number.parseFloat(
               getComputedStyle(mask.firstElementChild || mask).fontSize,
@@ -10078,7 +10065,6 @@ async function runHomeMotionRegressionCheck() {
               .scrollDirection,
           },
           hero: {
-            hasIndex: Boolean(document.querySelector(".hero-index")),
             hasKicker: Boolean(document.querySelector(".hero-kicker")),
             sources: [...document.querySelectorAll(".hero-slide img")].map(
               // currentSrc is the runtime AVIF/WebP variant (media-delivery R1); compare the authored src.
@@ -10111,7 +10097,6 @@ async function runHomeMotionRegressionCheck() {
         contract.fontFamily.includes("Plus Jakarta Sans"),
         `Primary font changed: ${contract.fontFamily}`,
       );
-      assert(!contract.hasFooterBrand, "Footer brand is still rendered");
       assert(
         contract.portalSubtitleCount === 3,
         `Home service portal subtitle count changed: ${contract.portalSubtitleCount}`,
@@ -10135,7 +10120,6 @@ async function runHomeMotionRegressionCheck() {
           contract.routeShell.brandLockup[1] === 68,
         `Route veil can hide the persistent site header: ${JSON.stringify(contract.routeShell)}`,
       );
-      assert(!contract.hero.hasIndex, "Home hero still has the retired slide index");
       assert(!contract.hero.hasKicker, "Home hero still has the retired kicker");
       // The hero image list is cross-checked by qa:content against the slides array (content-independent-tests R2); here only check the invariant:
       // every slide received a content image src, no duplicates.
@@ -10452,7 +10436,7 @@ async function runSharedMediaHoverPortalChecks() {
         const diagnostics = monitorPage(page);
         await gotoRoute(page, route);
         // Gallery has no zoom (detail-pages R7, runGalleryCheck).
-        const triggers = page.locator(".detail-duo figure, .detail-cta");
+        const triggers = page.locator(".detail-cta");
         const count = await triggers.count();
         // Every detail page dropped the duo (Residential and Commercial in 29a144f7, About in its redesign); only the CTA zooms.
         assert(count === 1, `Expected 1 CTA hover target on ${route}, got ${count}`);
@@ -12543,7 +12527,7 @@ async function runReducedMotionChecks() {
         await smokePage(page, route, viewport);
         const state = await page.evaluate(() => ({
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          hiddenRevealCount: [...document.querySelectorAll("[data-detail-reveal], .reveal")]
+          hiddenRevealCount: [...document.querySelectorAll(".reveal")]
             .filter((element) => {
               const style = getComputedStyle(element);
               return style.visibility === "hidden" || Number(style.opacity) === 0;

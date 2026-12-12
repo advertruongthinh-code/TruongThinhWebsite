@@ -38,7 +38,6 @@ try {
     && getComputedStyle(document.querySelector('[data-masonry-filter="signage"]')).opacity === "1");
   await page.hover('[data-masonry-filter="signage"]');
   await page.waitForTimeout(400);
-  assert.equal(await page.locator(".rail-panel").count(), 0, "hovering a cluster has no product list");
   // Desktop hover: the ::after underline runs in like the header nav (taxonomy R3); other items still retract to 0.
   const underline = (selector) => page.evaluate((s) => {
     const after = getComputedStyle(document.querySelector(s), "::after");

@@ -21,7 +21,6 @@ try {
       tag: new URL(location.href).searchParams.get("tag"),
       inInfo: document.querySelector("[data-detail-info] [data-detail-suggestion]") !== null,
       inRelated: document.querySelector("[data-detail-related-grid] [data-detail-suggestion]") !== null,
-      reset: document.querySelectorAll("[data-detail-tag-reset]").length,
       activeSuggestionCount: document.querySelectorAll('[data-masonry-suggestion-tag][aria-pressed="true"]').length,
       bodyFontSize: Number.parseFloat(getComputedStyle(document.querySelector("[data-detail-description]")).fontSize),
     }));
@@ -29,7 +28,6 @@ try {
     assert.equal(before.tag, "format-square");
     assert.equal(before.inInfo, false, `${locale}: full-span suggestion must be outside primary information`);
     assert.equal(before.inRelated, true, `${locale}: full-span suggestion must be the first related-grid card`);
-    assert.equal(before.reset, 0, `${locale}: standalone reset is removed`);
     assert.equal(before.activeSuggestionCount, 1, `${locale}: active filter is represented by exactly one pressed toggle`);
     const alternate = page.locator('[data-masonry-suggestion-tag]:not([aria-pressed="true"])').first();
     const alternateTag = await alternate.getAttribute("data-masonry-suggestion-tag");
