@@ -161,7 +161,7 @@ test("OWNER_REVIEW matches CMS, workflows and secret guards and leaves site, doc
     "src/worker/auth.mjs", "src/admin/app.tsx", "src/db/schema.sql", "src/cms/x.mjs", "scripts/cms/build-admin.mjs",
     ".github/workflows/ci.yml", "wrangler.toml", "wrangler.static.toml", ".claude/settings.json", ".agents/hooks.json",
     "scripts/docs/check-docs.mjs", "scripts/ci/merge-gate.mjs", "scripts/tooling/pc-ci/pc-ci.psm1",
-    "scripts/tooling/pc-ci/install-tasks.ps1", "scripts/tooling/pc-ci/runner-slot.ps1",
+    "scripts/tooling/pc-ci/install-tasks.ps1", "scripts/tooling/pc-ci/runner-slot.ps1", "scripts/tooling/pc-ci/new-ci-user.ps1", ".worktreeinclude",
     ".codex/config.toml", "scripts/ci/owner-gate.mjs", "scripts/docs/agents-rules.mjs", "scripts/tooling/pre-tool-guard.mjs",
   ];
   const skip = [
