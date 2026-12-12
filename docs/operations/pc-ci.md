@@ -8,8 +8,8 @@ Biến repo `CI_RUNNER` chọn đường: rỗng là đường cũ, có giá tr�
 
 | Biến | Job PR của `ci.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
-| Rỗng (hiện nay) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
+| Rỗng | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
+| Có giá trị (hiện nay, từ 2026-12-12) | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
 Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
@@ -69,7 +69,7 @@ Quota 2.000 phút Linux mỗi tháng là của cả tài khoản. Hàm trong `sc
 
 - `actionsMinutes`: cộng `quantity` của mục `product` Actions, đơn vị phút, quy về phút Linux (SKU Windows nhân 2, macOS nhân 10), theo tên repo.
 - `forecast`: đã dùng chia ngày hiện tại nhân số ngày trong tháng, theo từng repo và tổng.
-- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng hook HK7 (`ponytail-review`) đánh giá phần đó là code cho một tháng duy nhất và chặn push. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
+- Tháng chuyển (repo sang private, PrintWork lên PC) không có công thức riêng: thiết kế có dự báo từng phần theo mốc, nhưng lượt review lúc đó (hook HK7 cũ, đã bỏ ở ops#77) đánh giá phần đó là code cho một tháng duy nhất. Tháng đó dự báo theo tốc độ cũ nên có thể đỏ giả; chế độ gộp deploy staging vốn đã bật trong khoảng đó, nên báo đỏ không đổi việc phải làm. Đọc bảng theo repo trong issue để biết phần nào tăng.
 - Từ ngày 3, dự báo trên 1.700 là đỏ. `merge-gate` ghi issue "Ngân sách Actions <YYYY-MM>" (label `type:task`), đỏ thì thêm `priority:P1`, `needs:owner`.
 
 `card-report` (mỗi đêm) in thêm ba dòng: dung lượng artifact chưa hết hạn so với 500 MB (đỏ trên 400 MB), run đỏ trên `main` trong 24 giờ (một deploy staging đỏ mà merge sau không chạm site thì staging đứng lại, điều phối chạy `gh run rerun <id>`), và dòng dự báo của issue ngân sách, cảnh báo khi issue cũ hơn 48 giờ.
@@ -117,14 +117,14 @@ Job chạy bằng quyền tài khoản Windows của owner: đọc được file
 ## Còn mở
 
 - Bộ `fast` xanh trên PC từ lượt 2026-12-12 (#1271). Job đặt `core.longpaths` cho Git (thư mục job sâu, `type-diff.mjs` checkout base bên dưới) và gọi PowerShell 7 bản Store qua thư mục alias `%LOCALAPPDATA%\Microsoft\WindowsApps` cuối PATH. Còn bỏ qua trên PC: 8 test cần `ffmpeg` (máy chưa cài), 2 test cần POSIX; trên `ubuntu-latest` chúng chạy.
-- Deploy vẫn dùng phút GitHub: khi hết phút (tới 2027-01-01) bản demo và admin không tự deploy.
+- Workflow chạy trên runner GitHub không khởi động từ 2026-12-11 (thanh toán Actions lỗi): deploy staging, admin, `card-report`, `card-sweep`, `nightly-report`, `skill-bump` đều đỏ hoặc bỏ qua, nên bản demo, admin không tự deploy, báo cáo đêm và dọn card không chạy, `skills-state` không tiến. Tới khi owner sửa thanh toán (hoặc tới 2027-01-01 khi hết phút), thread tự đóng card và chạy deploy bằng tay khi cần.
 - PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:
   - `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;
   - cấu hình JIT nằm trên dòng lệnh `Runner.Listener.exe`, tiến trình cùng tài khoản và admin đọc được; nó chỉ đăng ký một runner cho một job;
   - `install-tasks.ps1` khớp check theo tên và app GitHub Actions, chưa theo đường dẫn workflow.
 - `ci-deploy` ghi cả secret mức repo: workflow nào cũng đọc được, kể cả của branch (rủi ro kẻ A của thiết kế; đóng hẳn bằng gói Pro).
-- HK16 (chặn Edit, Write workflow vi phạm luật secret) cần sửa `pre-tool-guard.mjs`, file của PR bước 1; làm sau khi PR đó merge. Tới lúc đó qa:docs bắt lỗi lúc commit, push và trên CI.
+- Luật secret của workflow không có hook (ops#77 chỉ giữ hook bảo vệ): `qa:docs` bắt lỗi lúc push (HK7) và trên CI.
 
 ## Chú thích thuật ngữ
 

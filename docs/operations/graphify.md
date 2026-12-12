@@ -88,7 +88,7 @@ khi user explicit request semantic build/update. Không tự động spawn seman
 worker, merge chunk hoặc ghi semantic cache/manifest state. `graphify update .`
 thường chỉ update code.
 
-Graphify 0.9.74 detect ba project JSON file như code nhưng không emit AST node
+Graphify (đo ở bản 0.9.74, lúc lập allowlist) detect ba project JSON file như code nhưng không emit AST node
 cho chúng. `scripts/tooling/graphify-supplemental-files.txt` là minimal allowlist đã
 verify. Shared query boundary restore semantic cache fresh của chúng sau
 upstream update. Cache stale chỉ tạo semantic warning; AST query vẫn chạy và
