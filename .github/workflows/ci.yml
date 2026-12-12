@@ -50,8 +50,13 @@ jobs:
     if: inputs.content != true
     runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
+    # Reads the scheduled runs of ci.yml to find the stable suites a ready PR runs (stable-suites.mjs).
+    permissions:
+      contents: read
+      actions: read
     outputs:
       suites: ${{ steps.select.outputs.suites }}
+      stable: ${{ steps.select.outputs.stable }}
       site: ${{ steps.select.outputs.site }}
     steps:
       # The PR checkout is a merge commit: HEAD^1 is main, so the diff HEAD^1...HEAD is exactly what the PR changed.
@@ -61,14 +66,23 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
+      # Nightly and full dispatch: every suite. Ready PR: fast plus the stable suites R3 picks, or one smoke job when a shared
+      # file picks them all; draft PR, push and plain dispatch: fast only (spec R4, owner 2026-12-12).
       - id: select
         env:
           FULL: ${{ github.event_name == 'schedule' || inputs.full == true }}
+          DRAFT: ${{ github.event.pull_request.draft == true }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           suites=$(node scripts/ci/suites.mjs --select --event "$GITHUB_EVENT_NAME" --base HEAD^1)
+          stable='[]'
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all)
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            stable=$(node scripts/ci/stable-suites.mjs)
+            suites=$(node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 $([ "$DRAFT" = true ] && echo --draft))
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          echo "stable=$stable" >> "$GITHUB_OUTPUT"
           git diff --quiet HEAD^1 HEAD -- src/site || echo "site=true" >> "$GITHUB_OUTPUT"
 
   suite:
@@ -104,7 +118,10 @@ jobs:
         run: scripts/ci/install-browsers.sh
 
       # The script builds itself, opens a preview on its own free port and cleans up the server.
+      # The smoke job runs the first command of each stable suite (SMOKE_SUITES); other suites ignore it.
       - run: pnpm qa:suite ${{ matrix.suite }}
+        env:
+          SMOKE_SUITES: ${{ needs.select.outputs.stable }}
 
       # Per-command timings (spec R10) to pack jobs and rank flaky tests; upload even when green.
       - name: Upload timing

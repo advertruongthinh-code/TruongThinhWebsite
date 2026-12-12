@@ -3,6 +3,8 @@
 // node scripts/ci/suites.mjs <id>        -> build, open preview on a free port, run the suite's commands
 // node scripts/ci/suites.mjs --changed   -> run the suites that --select picks against origin/main
 // node scripts/ci/suites.mjs --all       -> JSON of every suite for the nightly run
+// node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
+// node scripts/ci/suites.mjs smoke       -> the first command of each suite in SMOKE_SUITES (JSON; every suite when unset)
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -38,6 +40,22 @@ export function select(files, event = "pull_request") {
   }
   return ids.filter((id) => picked.has(id));
 }
+
+// Suites a pull request runs (R4, owner 2026-12-12): a draft runs fast only; a ready PR adds the suites R3 picks that are
+// stable (green each of the last nights, stable-suites.mjs). A change to a shared file picks every suite, so it runs one
+// smoke job instead: the first command of each stable suite on one preview.
+export function prSuites(selected, stable, { draft = false } = {}) {
+  if (!selected.length) return [];
+  if (draft) return ["fast"];
+  const browser = stable.filter((id) => id !== "fast" && ids.includes(id));
+  if (selected.length === ids.length) return browser.length ? ["fast", "smoke"] : ["fast"];
+  return ["fast", ...selected.filter((id) => id !== "fast" && browser.includes(id))];
+}
+
+// Commands of a run: a suite's own list, or for smoke the first command of each listed suite.
+export const commandsOf = (id, smokeSuites = ids.filter((suite) => suite !== "fast")) => id === "smoke"
+  ? smokeSuites.filter((suite) => ids.includes(suite)).map((suite) => ({ suite, cmd: manifest.suites[suite].tests[0] }))
+  : manifest.suites[id].tests.map((cmd) => ({ suite: id, cmd }));
 
 const freePort = () => new Promise((resolve) => {
   const server = createServer().listen(0, "127.0.0.1", () => {
@@ -81,8 +99,9 @@ async function run(suiteIds) {
   try {
     await withPreview(async (baseUrl) => {
       const failed = [];
+      const smoke = process.env.SMOKE_SUITES ? JSON.parse(process.env.SMOKE_SUITES) : undefined;
       for (const id of suiteIds) {
-        for (const cmd of manifest.suites[id].tests) {
+        for (const { cmd } of commandsOf(id, smoke)) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
           const { status } = spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl } });
@@ -108,13 +127,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const changed = (base) => execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
   if (args[0] === "--all") {
     console.log(JSON.stringify(ids));
+  } else if (args[0] === "--pr") {
+    const stable = JSON.parse(flag("--stable", "[]"));
+    console.log(JSON.stringify(prSuites(select(changed(flag("--base", "origin/main")), "pull_request"), stable, { draft: args.includes("--draft") })));
   } else if (args[0] === "--select") {
     console.log(JSON.stringify(select(changed(flag("--base", "origin/main")), flag("--event", "pull_request"))));
   } else {
     // Docs gate first (docs-system.md R4): the local run checks spec sync against origin/main, so a missing Spec line shows before the push.
     if (args[0] === "--changed" && spawnSync(process.execPath, ["scripts/docs/check-docs.mjs"], { stdio: "inherit" }).status !== 0) process.exit(1);
     const suiteIds = args[0] === "--changed" ? select(changed("origin/main")) : args;
-    const unknown = suiteIds.filter((id) => !ids.includes(id));
+    const unknown = suiteIds.filter((id) => id !== "smoke" && !ids.includes(id));
     if (!suiteIds.length) {
       console.log(args[0] === "--changed" ? "no suite selected for these changes" : `usage: suites.mjs <${ids.join("|")}> | --changed | --select`);
       process.exit(0);

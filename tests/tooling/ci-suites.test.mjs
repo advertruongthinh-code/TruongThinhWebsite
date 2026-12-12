@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { manifest, select, timingTable } from "../../scripts/ci/suites.mjs";
+import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
 import { plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length);
@@ -76,4 +76,23 @@ test("ci.yml: a job downstream of a job that can skip runs its `if` through !can
     assert.match(job.cond ?? "", /!cancelled\(\)|always\(\)/, `${id} needs a job that can skip`);
   }
   assert.ok(jobs["deploy-demo"] && jobs["static-release"], "parsed the jobs");
+});
+
+test("R4: a draft runs fast; a ready PR adds only the stable suites R3 picks; a shared file runs one smoke job", () => {
+  const stable = ["footer", "detail-pages", "shell"];
+  const residential = select(["src/site/residential/index.html"]);
+  assert.deepEqual(prSuites(residential, stable, { draft: true }), ["fast"]);
+  // entry and media are picked too but not stable: they wait for the nightly run.
+  assert.deepEqual(prSuites(residential, stable), ["fast", "footer", "detail-pages"]);
+  assert.deepEqual(prSuites(select(["src/site/style.css"]), stable), ["fast", "smoke"]);
+  assert.deepEqual(prSuites(select(["src/site/style.css"]), []), ["fast"]);
+  assert.deepEqual(prSuites(select(["docs/index.md"]), stable), []);
+  assert.deepEqual(prSuites(select(["AGENTS.md"]), stable), ["fast"]);
+});
+
+test("R4: smoke runs the first command of each listed suite, unknown ids dropped", () => {
+  assert.deepEqual(commandsOf("smoke", ["footer", "nope", "shell"]).map(({ suite }) => suite), ["footer", "shell"]);
+  assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.tests[0]);
+  assert.equal(commandsOf("smoke").length, all.length - 1);
+  assert.deepEqual(commandsOf("route").map(({ cmd }) => cmd), manifest.suites.route.tests);
 });
