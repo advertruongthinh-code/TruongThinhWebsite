@@ -5743,7 +5743,7 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               const kickerMatrix = matrix(kicker);
               const wrapperMatrix = matrix(wrapper);
               const elapsed = performance.now() - startedAt;
-              trace.samples.push({
+              const latest = {
                 elapsed,
                 filterOpacities: filters.map((filter) =>
                   Number.parseFloat(getComputedStyle(filter).opacity),
@@ -5761,11 +5761,11 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
                   Number.parseFloat(getComputedStyle(word).opacity),
                 ),
                 wrapperScale: wrapperMatrix?.a || 1,
-              });
+              };
+              trace.samples.push(latest);
               // Sample until the entrance has settled, not for a fixed 3.2s from DOMContentLoaded: a loaded 2-core runner starts
               // the timeline a few hundred ms later and the fixed window cut the last filter short of opacity 1. The 10s cap
               // keeps an entrance that never finishes red.
-              const latest = trace.samples.at(-1);
               const settled = latest.motionReady && latest.filterOpacities.length === 7
                 && [...latest.filterOpacities, ...latest.wordOpacities].every((opacity) => opacity >= 0.999)
                 && latest.filterTransforms.every((offset) => Math.abs(offset) <= 0.05)
