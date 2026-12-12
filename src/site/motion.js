@@ -584,7 +584,7 @@
         y: 0,
         scaleX: 1,
         scaleY: 1,
-        duration: 0.3,
+        duration: headerBeatNow,
         ease: "expo.out",
         overwrite: "auto",
         clearProps: "transform",
@@ -600,7 +600,7 @@
     before.forEach(([el, top]) => {
       const dy = top - el.getBoundingClientRect().top;
       if (Math.abs(dy) < 0.5) return;
-      gsap.fromTo(el, { y: dy }, { y: 0, duration: 0.3, ease: "expo.out", overwrite: "auto", clearProps: "y" });
+      gsap.fromTo(el, { y: dy }, { y: 0, duration: headerBeatNow, ease: "expo.out", overwrite: "auto", clearProps: "y" });
     });
   }
 
@@ -631,7 +631,7 @@
       { "--header-surface-shift": `${from}px` },
       {
         "--header-surface-shift": `${to}px`,
-        duration: headerBeat,
+        duration: headerBeatNow,
         ease: "expo.out",
         onComplete: () => {
           header.style.removeProperty("--header-surface-shift");
@@ -670,6 +670,21 @@
   // 0.1s is also the nav stagger beat during the intro.
   const headerBeat = 0.3;
   const headerSettle = 0.1;
+  // The collapse and open beat follows scroll speed (owner 2026-12-13): a slow drag runs it long, a flick or a jump short; an ordinary wheel step stays near 0.3s.
+  // Speed is px/ms, smoothed over the last frames; the first frame after idle counts as one frame so a resting page does not read as a crawl.
+  let headerBeatNow = headerBeat;
+  let scrollSample;
+  const sampleScrollSpeed = (scrollY) => {
+    const now = performance.now();
+    // Several updates in one frame (scroll event and a direct call) share the frame's sample.
+    if (scrollSample && now - scrollSample.at < 8) return scrollSample.speed;
+    const dt = scrollSample ? Math.min(now - scrollSample.at, 34) : 16;
+    const speed = scrollSample ? Math.abs(scrollY - scrollSample.y) / Math.max(dt, 1) : 0;
+    const smoothed = scrollSample && now - scrollSample.at < 100 ? (scrollSample.speed + speed) / 2 : speed;
+    scrollSample = { at: now, y: scrollY, speed: smoothed };
+    return smoothed;
+  };
+  const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
   // Header collapsing or opening: the mark flips immediately (updateHeader sets 0).
   let headerMarkLeadFor = headerSettle;
   // Opening: white background, border, ink text held until the 0.3s beat ends (playHeaderSurfaceMotion releases).
@@ -711,6 +726,8 @@
     const ink = (routeTransitionActive && (routeMarkHeld ? routeVeilInk : !routeDestinationReady)) || pageHeaderInk;
     const collapsedChanged =
       lastHeaderCollapsed !== undefined && lastHeaderCollapsed !== collapsed;
+    const scrollSpeed = sampleScrollSpeed(scrollY);
+    if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed);
     const logoBeforeRect =
       collapsedChanged && headerLogo instanceof HTMLElement
         ? headerLogo.getBoundingClientRect()
@@ -926,17 +943,20 @@
     headerMark.style.visibility = "hidden";
     const flip = { root, bands, front, back, dest: target, gen: 0, animations: [] };
     headerMarkFlip = flip;
-    // Axis parallel to the triangle's left edge (up at 60 degrees). DOM: black, yellow, magenta, cyan; cyan flips first, each strip offset by 80ms.
+    // Axis parallel to the triangle's left edge (up at 60 degrees). DOM: black, yellow, magenta, cyan; cyan flips first, each strip offset by `stagger`.
     // All faces end at the pass's final mark (endDelay), so whether running backward from the end or rewinding midway the strips
-    // keep exactly the 80ms offset, in reverse order.
-    const total = (bands.length - 1) * 80 + 440;
+    // keep exactly the same offset, in reverse order. Tempo (owner 2026-12-13): the mark lagged the text by ~0.3s and took ~1s, now 0.41s.
+    const stagger = 50;
+    const half = 130;
+    const total = (bands.length - 1) * stagger + 2 * half;
     const turn = (angle) => `rotate3d(0.5, -0.866, 0, ${angle}deg)`;
     const shade = (layer, keyframes, timing) => flip.animations.push(layer.lastElementChild.animate(keyframes, timing));
     bands.forEach(({ front, back }, index) => {
-      const delay = (bands.length - 1 - index) * 80;
-      // The back face uses exactly the mirrored curve of the front face, same 220ms: running backward looks like running forward, no stall at the start of the pass.
-      const frontTiming = { delay, duration: 220, endDelay: total - delay - 220, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "both" };
-      const backTiming = { delay: delay + 220, duration: 220, endDelay: total - delay - 440, easing: "cubic-bezier(0.25, 1, 0.5, 1)", fill: "both" };
+      const delay = (bands.length - 1 - index) * stagger;
+      // The back face uses exactly the mirrored curve of the front face, same duration: running backward looks like running forward, no stall at the start of the pass.
+      // A cubic ease-in moves from the first frames; the old quartic-like curve sat still for about half the face.
+      const frontTiming = { delay, duration: half, endDelay: total - delay - half, easing: "cubic-bezier(0.32, 0, 0.67, 0)", fill: "both" };
+      const backTiming = { delay: delay + half, duration: half, endDelay: total - delay - 2 * half, easing: "cubic-bezier(0.33, 1, 0.68, 1)", fill: "both" };
       shade(front, [{ opacity: 0 }, { opacity: headerFlipShadeMax }], frontTiming);
       shade(back, [{ opacity: headerFlipShadeMax }, { opacity: 0 }], backTiming);
       flip.animations.push(front.animate(

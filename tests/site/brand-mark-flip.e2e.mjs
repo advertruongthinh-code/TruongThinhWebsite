@@ -130,6 +130,9 @@ try {
     assert.deepEqual([lead.background, lead.border, lead.text], ["rgb(255, 255, 255)", "rgb(211, 211, 211)", "rgb(47, 47, 47)"], `${label}: surface and text switch as the header beat starts`);
     assert.ok(lead.shift > 0, `${label}: background shrinks with the logo and navbar ${JSON.stringify(lead)}`);
     const collapseLead = await page.evaluate(flipLead);
+    // The beat follows scroll speed (owner 2026-12-13): a 400px jump in one frame is a flick, so the logo FLIP runs the shortest beat.
+    const beat = await page.evaluate(() => /** @type {any} */ (window).gsap.getTweensOf(document.querySelector("#header-logo"))[0]?.duration());
+    assert.equal(beat, 0.24, `${label}: a jump runs the shortest header beat`);
     assert.ok(collapseLead >= -1 && collapseLead < 20, `${label}: flip starts with the collapse (${collapseLead.toFixed(0)}ms)`);
     assert.deepEqual(await page.evaluate(() => window.__phases.surface.at(-1)), { background: "rgb(255, 255, 255)", border: "rgb(211, 211, 211)", text: "rgb(47, 47, 47)" }, `${label}: background, border and text switch at once with the flip`);
     const axes = await page.evaluate(readAxes);
@@ -148,11 +151,11 @@ try {
       .map((layer) => layer.getAnimations()[0]?.effect.getKeyframes().map((frame) => frame.opacity)));
     assert.deepEqual(shades, Array.from({ length: 4 }, () => [["0", "0.5"], ["0.5", "0"]]).flat(), `${label}: every face darkens as it turns edge-on`);
     assert.deepEqual([...new Set(start.props)].sort(), ["opacity", "transform"], `${label}: only compositor properties animate`);
-    // Cyan flips at 0ms, magenta 80ms, yellow 160ms, black 240ms.
-    const early = await page.evaluate(readFlip, 150);
+    // Cyan flips at 0ms, magenta 50ms, yellow 100ms, black 150ms.
+    const early = await page.evaluate(readFlip, 90);
     assert.deepEqual(early.frontTurned, [false, false, true, true], `${label}: cyan and magenta turn first ${JSON.stringify(early)}`);
-    const done = await page.evaluate(readFlip, 700);
-    assert.deepEqual(done.backShown, [true, true, true, true], `${label}: every CMYK face shows by 0.7s`);
+    const done = await page.evaluate(readFlip, 420);
+    assert.deepEqual(done.backShown, [true, true, true, true], `${label}: every CMYK face shows by 0.42s`);
     await page.evaluate(() => document.querySelectorAll("#header-logo .brand-lockup__mark-flip span")
       .forEach((face) => face.getAnimations().forEach((animation) => animation.finish())));
     await page.waitForFunction(() => !document.querySelector(".brand-lockup__mark-flip"));
@@ -237,13 +240,13 @@ try {
       fills: [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].map((item) => getComputedStyle(item).fill),
     }));
     assert.deepEqual(cancelled, { flips: flipsBefore + 1, fills: white }, `${label}: turning back right after collapsing rewinds the one flip home`);
-    // Returning to white, black flips first: 150ms after the reverse run (mark 680 - 150), black and yellow have left the CMYK face, cyan has not.
+    // Returning to white, black flips first: 90ms after the reverse run (mark 410 - 90), black and yellow have left the CMYK face, cyan has not.
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
     await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
     await page.waitForFunction(() => !document.querySelector(".brand-lockup__mark-flip"), null, { timeout: 2000 });
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
     await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
-    const leaving = await page.evaluate(readFlip, 530);
+    const leaving = await page.evaluate(readFlip, 320);
     assert.deepEqual(leaving.backTurned, [true, true, false, false], `${label}: black leaves CMYK first on the way to white ${JSON.stringify(leaving)}`);
     // Logo click from mid-page on PC (owner 2026-11-29; Locomotive jumps to the top, phones glide natively): the header opens once, no one-frame collapse back from a stale scroll event,
     // and the mark flips to white exactly once, when the white background turns off.

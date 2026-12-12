@@ -571,7 +571,7 @@ function assertPersistentNavigationContracts() {
         styleSource,
       ) &&
       // brand.md Motion: each strip flips around its own axis parallel to the left edge, only transform and opacity.
-      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* 80;/.test(
+      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(
         motionSource,
       ) &&
       !/clipPath/.test(motionSource) &&
@@ -668,7 +668,7 @@ function assertPersistentNavigationContracts() {
       ) &&
       /header\.querySelectorAll\("\.menu-button line"\)/.test(motionSource) &&
       // brand.md Motion: each strip flips around its own axis parallel to the left edge, only transform and opacity.
-      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* 80;/.test(
+      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(
         motionSource,
       ) &&
       !/clipPath/.test(motionSource) &&
@@ -10613,7 +10613,7 @@ function assertBrandShellSourceContracts() {
     "Header brand bbox and independent Espacio row-height matrices drifted",
   );
   assert(
-    /const delay = \(bands\.length - 1 - index\) \* 80;/.test(motionSource) &&
+    /const stagger = 50;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(motionSource) &&
       !/\.brand-lockup__mark path\s*\{[\s\S]*?transition:\s*fill|is-brand-color-reset/.test(
         styleSource,
       ) &&
@@ -10634,14 +10634,14 @@ function assertBrandShellSourceContracts() {
       /classList\.toggle\(\s*"is-logo-ink"\s*,\s*collapsed\s*\)/.test(
         motionSource,
       ) &&
-      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*0\.3,[\s\S]*?ease:\s*"expo\.out"/.test(
+      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*headerBeatNow,[\s\S]*?ease:\s*"expo\.out"/.test(
         motionSource,
       ) &&
       /if \(collapsedChanged\)[\s\S]*?playHeaderLockupScaleMotion\(logoBeforeRect\)/.test(
         motionSource,
       ) &&
       !/killTweensOf\(logoTarget\)/.test(motionSource),
-    "Header/menu mark color must use the selected band flip sequence without dead variants while preserving 0.3s lockup scale",
+    "Header/menu mark color must use the selected band flip sequence without dead variants while the lockup scale runs on the scroll-speed header beat",
   );
 }
 
