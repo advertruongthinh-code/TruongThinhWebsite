@@ -49,7 +49,7 @@ Luật chỉ chặn sai sót: người sửa được workflow vẫn chạy đư
 
 `scripts/ci/merge-gate.mjs` chỉ import module `node:` và file tương đối, để bản sao ghim không cần `node_modules`. Mỗi lượt (một phút một lần):
 
-1. Thoát khi repo không private, `CI_RUNNER` rỗng, hoặc có file `E:\tt-ci\gate\stopped`.
+1. Thoát khi repo private mà `CI_RUNNER` rỗng, hoặc có file `E:\tt-ci\gate\stopped`. Repo public thì vẫn chạy cạnh Automerge: Automerge gộp bằng `GITHUB_TOKEN`, mà GitHub từ chối gộp PR sửa `.github/workflows/` (403, token không có quyền `workflows`); `tt-pc-gate` gộp được (đã gộp #1384 sửa `ci.yml`). PR cả hai cùng thử gộp chỉ gộp một lần, lần kia bị từ chối và ghi log.
 2. Kiểm chuỗi cha thứ nhất của `main` từ HEAD lùi về `lastVerified` trong `merged.json`. Commit sai thì tạo `stopped`, ghi log, không merge; agent điều tra rồi xóa file. Hàm kiểm là `mainChainErrors` của `scripts/ci/main-chain.mjs` (bước 1, cùng hàm với lượt kiểm đêm của `sweep-cards.mjs`): commit hợp lệ là commit `merge-gate` đã merge hoặc merge commit của PR vào `main` có head xanh `static-release` và `qa-docs`.
 3. Vòng đầu sau 07:00 giờ Việt Nam mỗi ngày: đọc mức dùng Actions của tài khoản và cập nhật issue ngân sách (mục [Ngân sách](#ngân-sách)).
 4. Đọc PR mở có base `main` với `If-None-Match` (ETag trong `etag.json`); phản hồi 304 dùng danh sách đã lưu. Lỗi API của một PR (merge bị từ chối 405, head đổi 409) chỉ ghi log; PR khác và trạng thái vẫn tiếp tục.

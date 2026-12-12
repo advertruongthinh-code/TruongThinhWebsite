@@ -177,14 +177,23 @@ test("the owner-gate status is written for display only", async () => {
   assert.equal(status[0].body.context, "owner-gate");
 });
 
-test("public repo, empty CI_RUNNER or the stopped file: nothing is gated or merged", async () => {
-  for (const [options, files] of [[{ private: false }, VERIFIED], [{ runner: "" }, VERIFIED], [{}, { ...VERIFIED, stopped: "" }]]) {
+test("private repo with empty CI_RUNNER, or the stopped file: nothing is gated or merged", async () => {
+  for (const [options, files] of [[{ runner: "" }, VERIFIED], [{}, { ...VERIFIED, stopped: "" }]]) {
     const gh = fakeGitHub(options);
     const store = memStore(files);
     await round(gh, store, T0);
     await round(gh, store, T1);
     assert.equal(gh.calls.filter((c) => c.method !== "GET").length, 0, JSON.stringify(options));
     assert.equal(store.files["gated.json"], undefined);
+  }
+});
+
+// Automerge merges with GITHUB_TOKEN, which GitHub refuses for a PR that changes .github/workflows/ (403, no workflows
+// permission): on a public repo merge-gate still gates and merges, CI_RUNNER set or not.
+test("public repo: a green PR touching a workflow is gated, then merged, with or without CI_RUNNER", async () => {
+  for (const runner of ['["self-hosted","tt-pc"]', ""]) {
+    const { merges } = await twoRounds({ private: false, runner, files: [{ filename: ".github/workflows/ci.yml" }] });
+    assert.equal(merges.length, 1, `runner ${JSON.stringify(runner)}`);
   }
 });
 

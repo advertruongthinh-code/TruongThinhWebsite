@@ -1,7 +1,9 @@
 // merge-gate (docs/operations/pc-ci.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
-// CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml. merge-gate.ps1 runs one round a minute from a
+// CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml; on a public repo it runs beside them. merge-gate.ps1 runs one round a minute from a
 // pinned copy (E:\tt-ci\bin\<sha>\, install-tasks.ps1) with the token tt-pc-gate in GH_TOKEN. A round:
-//   1. stops when the repo is not private, CI_RUNNER is empty or E:\tt-ci\gate\stopped exists;
+//   1. stops when the repo is private and CI_RUNNER is empty, or E:\tt-ci\gate\stopped exists. A public repo keeps it
+//      running: Automerge merges with GITHUB_TOKEN, which can never merge a PR that changes .github/workflows/ (403,
+//      no workflows permission), while tt-pc-gate can (it merged #1384, a ci.yml change);
 //   2. checks the first-parent chain of main since the last verified commit; a foreign commit creates `stopped`;
 //   3. once a day after 07:00 Vietnam time reads the account's billing usage and updates the issue "Ngân sách Actions";
 //   4. reads open PRs with an ETag; gates a new <pr>:<base>:<head> (type:task, display status owner-gate; never hold) into
@@ -61,9 +63,12 @@ export async function runRound(ctx) {
   };
   if (!dryRun) {
     if (store.exists('stopped')) return log('stopped: the file gate\\stopped exists; investigate main, then delete it');
-    if (!(await must('GET', r)).data.private) return log('repo is not private: Automerge merges');
-    const runner = await api('GET', `${r}/actions/variables/CI_RUNNER`);
-    if (runner.status !== 200 || !runner.data?.value) return log('CI_RUNNER is empty: Automerge merges');
+    // Public: Automerge cannot merge workflow changes, so this process gates and merges too; a PR both try to merge
+    // is merged once, and the other attempt is refused and logged.
+    if ((await must('GET', r)).data.private) {
+      const runner = await api('GET', `${r}/actions/variables/CI_RUNNER`);
+      if (runner.status !== 200 || !runner.data?.value) return log('CI_RUNNER is empty: Automerge merges');
+    }
   }
   if (!(await checkMain({ ...ctx, must, r }))) return;
   if (!dryRun) await budgetRound({ ...ctx, must, r }).catch((error) => log(`budget: ${error.message}`));
