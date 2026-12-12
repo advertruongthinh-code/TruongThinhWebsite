@@ -4,6 +4,7 @@ status: live
 updated: 2026-12-13
 source:
   - scripts/docs/check-docs.mjs
+  - scripts/docs/stale-docs.mjs
   - scripts/docs/agents-rules.mjs
   - scripts/docs/design-docs.mjs
   - scripts/docs/issue-pr-rules.mjs
@@ -122,7 +123,12 @@ Then check sync fail và nêu tên spec cần cập nhật
 
 Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership chỉ quét
 `src/site/`. File trong `docs/operations/` và `docs/architecture.md` có `source:` cũng vào cổng sync (không vào
-ownership). Glob `source:` không khớp file nào thì `qa:docs` đỏ, trừ spec `planned`. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
+ownership). Glob `source:` không khớp file nào thì `qa:docs` đỏ, trừ spec `planned`.
+
+Dòng miễn không chứng minh doc còn đúng. `node scripts/docs/stale-docs.mjs --min 5` in các doc có từ 5 commit vào source kể
+từ lần doc đổi gần nhất (chỉ đọc Git, không phải gate); workflow `card-report.yml` ghi bảng này vào tóm tắt
+lượt chạy đêm. Doc có tên trong bảng thì chạy skill `egm-drift-report` trên doc đó và sửa trong một PR. Spec con (`source: []`) không có dòng
+riêng trong bảng vì code của nó nằm trong file của spec sở hữu; kiểm spec con cùng lượt với spec sở hữu. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
 --changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
 và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng

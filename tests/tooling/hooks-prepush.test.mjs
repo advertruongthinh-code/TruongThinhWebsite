@@ -84,7 +84,7 @@ test("a push to main is refused with the HK3 message, whatever the local side", 
     `HEAD@{1 day ago} ${head} refs/heads/main ${head}`]) {
     const result = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n${line}\n` });
     assert.equal(result.code, 1, line);
-    assert.match(result.out.join("\n"), /^Blocked HK3 merge: pushing main skips the PR and the owner gate/m);
+    assert.match(result.out.join("\n"), /^Blocked HK3 merge: pushing main skips the PR and merge-gate/m);
   }
   const outside = mkdtempSync(join(tmpdir(), "tt-prepush-nogit-"));
   t.after(() => rmSync(outside, { recursive: true, force: true }));
