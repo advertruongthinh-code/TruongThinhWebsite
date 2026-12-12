@@ -4783,6 +4783,41 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     border-color: var(--about-journey-faint);
     background: var(--paper);
   }
+
+  /* Pinned journey (detail.js adds is-pinned when every milestone fits): the section is the scroll track, the list stays
+     on screen and the milestones share one cell. Locomotive pins the list through data-sticky-column; native scroll uses sticky. */
+  .about-journey.is-pinned {
+    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
+    height: var(--about-journey-track);
+    align-items: start;
+  }
+
+  .about-journey.is-pinned .about-journey__list {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    height: 100vh;
+    padding: var(--about-journey-top) 0 4vh;
+    gap: 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .about-journey.is-pinned .about-journey__item {
+    grid-area: 1 / 1;
+    min-height: 0;
+  }
+
+  .about-journey.is-pinned .about-journey__item.is-gone,
+  .about-journey.is-pinned .about-journey__item:not(.is-current) .about-journey__node {
+    visibility: hidden;
+  }
+
+  .about-journey.is-pinned .about-journey__thumb {
+    top: 50%;
+    height: min(var(--journey-art-height), var(--about-journey-stage));
+    translate: 0 -50%;
+  }
 }
 
 @media (max-width: 980px) {
