@@ -486,9 +486,10 @@ try {
     await slowPacks(midPack, 1500);
     await midPack.addInitScript((ids) => {
       const timer = setInterval(() => {
-        if (!window.TruongThinhMasonry) return;
+        const masonry = Reflect.get(window, "TruongThinhMasonry");
+        if (!masonry) return;
         clearInterval(timer);
-        setTimeout(() => window.TruongThinhMasonry.setResults(ids), 300);
+        setTimeout(() => masonry.setResults(ids), 300);
       });
     }, ranked);
     await midPack.goto(`${base}${ADVERTISING}`, { waitUntil: "domcontentloaded" });
@@ -598,7 +599,7 @@ try {
     // nothing moved goes back to All and the next one is tried.
     const shownIds = new Set((await snapshot(page)).items.map((item) => item.id));
     const chipIds = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-masonry-filter]")]
-      .map((node) => node.dataset.masonryFilter))].filter((value) => value !== "all"));
+      .map((node) => node.getAttribute("data-masonry-filter")))].filter((value) => value !== "all"));
     const shownIn = (value) => ADVERTISING_CATALOG_ARTIFACT.cards.filter((card) => shownIds.has(card.id) && matchesFilter(card, value)).length;
     const tried = [];
     let chip;
