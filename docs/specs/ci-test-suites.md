@@ -210,7 +210,7 @@ giữ 7 ngày; artifact `qa-failure-<bộ>` giữ 3 ngày; bước upload có `c
 
 ### R11. Timeout
 
-Job suite có `timeout-minutes: 12`. Bước cài trình duyệt chỉ chạy `playwright install` (tải từ CDN, không apt); runner
+Job suite có `timeout-minutes: 20`: trên runner PC bốn slot chạy cùng lúc, `fast` mất 9 tới hơn 12 phút (2026-12-12, job bị hủy ở 12 phút dù mọi bước đạt). Bước cài trình duyệt chỉ chạy `playwright install` (tải từ CDN, không apt); runner
 `ubuntu-latest` đã có hầu hết thư viện hệ thống. Chỉ khi trình duyệt không mở được mới chạy `playwright install-deps` bằng
 `sudo timeout -k 10 240`, để timeout (root) kill được apt. Không dùng `--with-deps`: `apt-get update` từ mirror Azure treo
 11 phút làm job `fast` bị hủy hai lần ở PR 581 (2026-10-26), và `timeout` chạy bằng user thường không kill được apt chạy bằng sudo.
