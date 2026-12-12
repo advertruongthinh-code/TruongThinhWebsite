@@ -1,8 +1,8 @@
 # Debug Android thật qua USB
 
-Máy đo chuẩn: **Galaxy A04s `SM-A047F`** (Android 14, viewport 384x724 CSS px, DPR 1,875), nối adb qua PC owner. Mọi số
-đo, PR, reply ghi đúng tên này. Emulation trên desktop không thay phép đo trên máy thật; Android đạt không chứng minh
-iPhone đạt.
+Máy đo chuẩn: **Galaxy A05s `SM-A057F`** (Android 15, viewport dọc 411x782, ngang 838x331 CSS px, DPR 2,625; đọc qua
+adb 2026-12-13), nối adb qua PC owner. Số đo cũ ghi A04s `SM-A047F` là máy trước. Mọi số đo, PR, reply ghi đúng tên máy
+đã đo. Emulation trên desktop không thay phép đo trên máy thật; Android đạt không chứng minh iPhone đạt.
 
 ## Kết nối
 
