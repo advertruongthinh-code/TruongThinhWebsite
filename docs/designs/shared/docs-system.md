@@ -170,7 +170,8 @@ ownership). Glob `source:` không khớp file nào thì `qa:docs` đỏ, trừ s
 
 Dòng miễn không chứng minh doc còn đúng. `node scripts/docs/stale-docs.mjs --min 5` in các doc có từ 5 commit vào source kể
 từ lần doc đổi gần nhất (chỉ đọc Git, không phải gate); workflow `card-report.yml` ghi bảng này vào tóm tắt
-lượt chạy đêm. Doc có tên trong bảng thì chạy skill `egm-drift-report` trên doc đó và sửa trong một PR. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
+lượt chạy đêm. Doc có tên trong bảng thì chạy skill `egm-drift-report` trên doc đó và sửa trong một PR. Spec con (`source: []`) không có dòng
+riêng trong bảng vì code của nó nằm trong file của spec sở hữu; kiểm spec con cùng lượt với spec sở hữu. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
 --changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
 và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
