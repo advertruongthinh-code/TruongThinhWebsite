@@ -38,7 +38,7 @@ Runner, Automerge và Deploy demo nằm ở [phát hành tĩnh R10](static-relea
 mà bộ bảo vệ) và `tests` (lệnh chạy, mỗi lệnh một file test hoặc một mode của `site.e2e.cjs`). Đường kích hoạt của bộ là
 hợp các glob `source:` trong frontmatter của các spec đó cộng chính các file test của bộ, nên spec đổi `source:` thì
 bộ tự theo. Hai bộ được cùng bảo vệ một spec (ví dụ `media` kiểm khung ảnh của trang chủ). Mục `ignore` là tài liệu,
-`fastOnly` là file chỉ cần `fast`, `shared` là file dùng chung cả website, `manual` là test không vào CI kèm lý do,
+`fastOnly` là file chỉ cần `fast`, `smoke` của một bộ (tùy chọn) là lệnh nhanh chạy một file test của bộ đó cho job smoke ([R4](#r4-chạy-song-song-và-độc-lập)), `shared` là file dùng chung cả website, `manual` là test không vào CI kèm lý do,
 `pending` là script chưa chuyển vào bộ (rỗng khi xong việc). Mỗi file `tests/site/*.e2e.*` nằm ở đúng một chỗ trong
 bộ, `manual` hoặc `pending`; riêng `site.e2e.cjs` chia theo mode: mỗi mode `TT_E2E_*_ONLY` trong source nằm đúng một
 lần ở lệnh của bộ, `manual` hoặc `pending` (mục pending dạng `tests/site/site.e2e.cjs TT_E2E_X_ONLY`).
@@ -117,7 +117,7 @@ Owner chọn 2026-10-26 ("Chỉ fast"): đủ bộ tốn khoảng 106 phút job 
 chủ yếu do owner và agent review tìm ra. Vì vậy:
 
 - PR nháp, push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
-- PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card ops#91: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh đầu tiên của mỗi bộ ổn định trên một preview (`SMOKE_SUITES`). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
+- PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card ops#91: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Sáu shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
 Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy là lượt đêm theo lịch hoặc do tài khoản owner tạo (PR cũng do owner mở); PR của Dependabot vẫn chạy trên `ubuntu-latest` ([CI trên PC](../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
@@ -134,7 +134,7 @@ When CI chạy
 Then fast, footer và detail-pages chạy; entry và media chờ lượt đêm
 
 Given PR sẵn sàng sửa `style.css`
-Then fast và một job smoke chạy, smoke chạy lệnh đầu tiên của mỗi bộ ổn định
+Then fast và một job smoke chạy, smoke chạy lệnh smoke của mỗi bộ ổn định
 
 Given lượt schedule đêm trên main
 When CI chạy
@@ -395,7 +395,7 @@ Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies
 - **CPU throttle**: làm chậm CPU giả lập (CDP) để chạy test như trên máy yếu.
 - **Advisory**: thông báo công khai về lỗ hổng của một phiên bản package.
 - **Bộ ổn định**: bộ test xanh ở cả 7 lượt đêm gần nhất; chỉ bộ này chặn PR sẵn sàng.
-- **Smoke**: lượt chạy nhanh lệnh đầu tiên của mỗi bộ, thay cho chạy đủ.
+- **Smoke**: lượt chạy một lệnh nhanh của mỗi bộ, thay cho chạy đủ.
 - **Globals**: tên biến có sẵn của môi trường chạy (`document` trên trình duyệt, `process` trên Node) mà ESLint không coi là biến chưa khai.
 - **Lỗi parse**: lỗi cú pháp làm ESLint không đọc được file, nên không luật nào khác chạy trên file đó.
 - **Job summary**: trang tóm tắt của một job GitHub Actions, ghi từ `$GITHUB_STEP_SUMMARY`.

@@ -90,11 +90,21 @@ test("R4: a draft runs fast; a ready PR adds only the stable suites R3 picks; a 
   assert.deepEqual(prSuites(select(["AGENTS.md"]), stable), ["fast"]);
 });
 
-test("R4: smoke runs the first command of each listed suite, unknown ids dropped", () => {
+test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped", () => {
   assert.deepEqual(commandsOf("smoke", ["footer", "nope", "shell"]).map(({ suite }) => suite), ["footer", "shell"]);
-  assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.tests[0]);
-  assert.equal(commandsOf("smoke").length, all.length - 1);
+  assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.smoke);
+  // The detail-view shards share one quick command.
+  assert.equal(commandsOf("smoke", ["adv-view-1", "adv-view-2", "adv-view-6"]).length, 1);
+  // A suite without a smoke command uses its first one.
+  assert.equal(commandsOf("smoke", ["masonry-hosts"])[0].cmd, manifest.suites["masonry-hosts"].tests[0]);
   assert.deepEqual(commandsOf("route").map(({ cmd }) => cmd), manifest.suites.route.tests);
+});
+
+test("R1: a smoke command runs a test file of its own suite", () => {
+  for (const [id, suite] of Object.entries(manifest.suites).filter(([, entry]) => entry.smoke)) {
+    const file = suite.smoke.match(/tests\/site\/[\w.-]+/)?.[0];
+    assert.ok(file && suite.tests.some((cmd) => cmd.includes(file)), `${id}: smoke ${suite.smoke}`);
+  }
 });
 
 test("R9: a red command green on its rerun reads FLAKY and still counts as red", async () => {
