@@ -15,7 +15,6 @@ tests:
   - tests/site/site-media-card-autoplay.e2e.mjs
   - tests/site/site-media-card-wait.e2e.mjs
   - tests/site/site-media-card-slideshow.e2e.mjs
-  - tests/site/site-media-card-playback.e2e.mjs
   - tests/site/strip-swipe-audit.test.mjs
 updated: 2026-11-24
 ---
@@ -252,7 +251,6 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. Fixture card nhiề
 | R5 | `site-media-card-m01b.e2e.mjs` (chuỗi fallback, lỗi cũ, mọi asset lỗi); `media-card-stuck-wait.e2e.mjs` và `media-queue.test.mjs` (file treo nhả chỗ sau 10s, media sau vẫn tải; media lỗi lúc mạng cắt tự hiện khi mạng có lại, không cần F5); `frost-upscale.test.mjs` (kính mờ của làn phóng B-spline tròn, màu phẳng giữ phẳng, dưới 4ms) |
 | R6 | `site-media-card-autoplay.e2e.mjs` (media và giây video qua card, detail, Back); `site-media-card-m02a.e2e.mjs` (cover khi vào thẳng, media active, thumbnail, tiếng, player: phát/dừng, dải hiện khi hover hoặc dừng, tua, thời gian, âm lượng dọc, cảm ứng, unmount, dải media giữ khung và related, mũi tên, phím, thumbnail trượt thẳng, không chấm, nền blur realtime theo dải và video (mỗi frame video một lượt vẽ, đứng yên dưới viewer), nền không vignette, video đứng yên trong dải và tiếng fade lúc phát, dừng, người xem thắng fade, mở lớn video trong viewer; bấm tới ba lần rồi lùi cách 60ms ở primary và viewer: dải không dựng lại từ đầu, làn liền, không nhảy quá 15% khung mỗi frame, vẫn chạy tới sau lần bấm cùng chiều, primary tối đa ba làn và tiếng không bật lại, vệt ghi ở `.tmp/strip-rapid-step/`); `site-media-card-wait.e2e.mjs` (primary và viewer trượt ngay vào media đang tải dưới lớp chờ, lớp chờ crossfade trước khi dải gỡ, Flow lần tải đầu đi theo làn, Flow làn viewer đủ sáng và đang chạy khi vào màn hình, thumbnail có vệt sáng tới khi file lớn tải rồi mờ ra) |
 | R7 | `site-media-card-contract.test.mjs` (item sau chỉ từ card đã gộp); `advertising-products-media.test.mjs` (203 card) |
-| Họ card | `site-media-card-playback.e2e.mjs`: baseline theo họ card (cần `SITE_MEDIA_OUTPUT_DIR`, `SITE_MEDIA_EXPECTED_HEAD`) |
 
 ## Gate còn mở
 
@@ -285,7 +283,7 @@ Gate thiết bị theo card kiểm thiết bị trong Issues.
   dùng lại đúng dấu này ở thread riêng.
 - Clip fixture của `m01b`, `m02a`, `r6` là AV1 + Opus trong MP4 vì Chromium của Playwright (CI, cloud) không giải mã
   H.264/AAC; WebKit chỉ phát AV1 trên phần cứng mới nên chạy tay WebKit có thể đỏ ca video. Nhánh H.264 của video
-  thật chưa có test trên trình duyệt có H.264; `site-media-card-playback.e2e.mjs` chưa có kết quả trong tree. Máy PC.
+  thật chưa có test trên trình duyệt có H.264. Máy PC.
 - Android thật, iPhone Safari, owner xem trên demo, full suite chưa chạy cho card nhiều media. Owner, máy PC.
 
 ## Chú thích thuật ngữ
