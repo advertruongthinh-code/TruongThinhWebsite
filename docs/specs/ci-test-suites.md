@@ -160,6 +160,7 @@ Then workflow đỏ, job summary nêu adv-viewer và Deploy demo không chạy
 
 `pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed` chạy các bộ mà R3 chọn cho thay đổi hiện tại so với
 `origin/main`. CI gọi đúng lệnh này nên agent và runner chạy cùng một thứ. Lệnh tự build, tự mở preview và tự dọn.
+Lệnh trong manifest viết theo dạng POSIX (`TÊN=giá trị lệnh`): trên Windows (máy agent, runner PC) `suites.mjs` chạy chúng bằng Git Bash gọi theo đường dẫn, không qua `cmd.exe`.
 `--changed` chạy `pnpm qa:docs` trước tiên, nên thiếu dòng `Spec: không đổi` hiện ở máy agent trước khi push
 ([docs-system R4](docs-system.md#r4-đổi-code-là-đổi-spec)).
 
@@ -198,7 +199,7 @@ cho lượt đêm. Lượt đêm đỏ là đỏ; người xem lượt đêm có
 
 Workflow `card-report.yml` chạy cùng giờ lượt đêm, ngoài bộ test: `scripts/ci/card-report.mjs` liệt kê PR merge trong 24 giờ
 và dòng `Card:` của từng PR vào job summary, đỏ khi PR thiếu link card hoặc còn `Card: chờ tạo`
-([theo dõi việc](../operations/issue-tracking.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc issue; điều phối đối chiếu card khi xem lượt đêm.
+([theo dõi việc](../operations/issue-tracking.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` gắn `hold` theo `OWNER_REVIEW` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ### R10. Đo thời gian từng lệnh
 
@@ -212,6 +213,7 @@ Job suite có `timeout-minutes: 12`. Bước cài trình duyệt chỉ chạy `p
 `sudo timeout -k 10 240`, để timeout (root) kill được apt. Không dùng `--with-deps`: `apt-get update` từ mirror Azure treo
 11 phút làm job `fast` bị hủy hai lần ở PR 581 (2026-10-26), và `timeout` chạy bằng user thường không kill được apt chạy bằng sudo.
 Trước đó apt treo cũng đã làm một job `media-card` mất 20 phút mà chưa chạy test nào (PR 567).
+Runner PC (Windows, [CI trên PC](../operations/pc-ci.md)) có sẵn trình duyệt ở thư mục chỉ đọc và đặt `TT_CI_BROWSERS_READONLY=1`: bước cài chỉ thử mở trình duyệt, không cài, không apt.
 
 ### R12. Harness test trình duyệt
 
@@ -232,7 +234,7 @@ Export đúng các tên sau:
 | `touchSwipe(page, from, to, steps = 12)` | Vuốt bằng touch event CDP; context cần `hasTouch` |
 | `trackMotion(page, selector, act, ms = 1500)` | Đo hình hộp phần tử mỗi frame trong lúc `act` chạy; trả `jump`: bước lớn nhất giữa hai frame chia cho toàn biên độ (đổi tức thì là 1, morph nhỏ hơn nhiều) |
 
-Test thao tác và motion dùng ba helper cuối ([vai kiểm tra](../operations/agent-rule-verification-roles.md#vai) 2, 3), không dùng `locator.click()` hay đặt `scrollLeft` thay cho kéo, vuốt.
+Test thao tác và motion dùng ba helper cuối, không dùng `locator.click()` hay đặt `scrollLeft` thay cho kéo, vuốt.
 Test mới dùng harness thay cho tự mở trình duyệt, tự đọc `BASE_URL`, tự khai ba cỡ trên, dải quét hay ngưỡng điện thoại. Cỡ khác ba cỡ trên, hoặc cỡ
 trùng kích thước nhưng khác cờ thiết bị, giữ literal tại chỗ. Test cũ chuyển sang harness khi một task đụng tới chính file đó,
 không chuyển hàng loạt. `site.e2e.cjs` là CommonJS và giữ `launchBrowser` riêng.
@@ -249,7 +251,7 @@ Then mọi bộ được chọn vì harness nằm trong shared
 
 ### R13. Test đã thấy đỏ
 
-PR sẵn sàng (không nháp) có code, đổi `src/site/` và thêm hoặc sửa file `tests/site/*.e2e.mjs`, `*.test.mjs`: job `red-before` dựng lại `src/site/` của `main` (giữ test của PR), build, mở preview rồi chạy từng file test đó, dừng ở file đỏ đầu tiên (owner 2026-11-23: một file đỏ là đủ; chạy hết thì `detail-view` đẩy job quá 12 phút ở PR 1098); mỗi file tối đa 4 phút, quá giờ thì ghi `timeout`, không tính đỏ, chạy file kế: `detail-view` một mình chạy hơn 11 phút ở PR 1130). Xanh khi ít nhất một file đỏ; mọi file xanh thì job đỏ, vì test chưa từng đỏ chưa chứng minh thay đổi ([kim tự tháp niềm tin](../operations/agent-rule-verification-roles.md#kim-tự-tháp-niềm-tin) tầng 2). PR chỉ dời code hoặc chỉ sửa test cũ ghi dòng `Test đỏ trước: không áp dụng - <lý do>` (không tính dòng còn `<`). `static-release` cần job này xanh hoặc skipped.
+PR sẵn sàng (không nháp) có code, đổi `src/site/` và thêm hoặc sửa file `tests/site/*.e2e.mjs`, `*.test.mjs`: job `red-before` dựng lại `src/site/` của `main` (giữ test của PR), build, mở preview rồi chạy từng file test đó, dừng ở file đỏ đầu tiên (owner 2026-11-23: một file đỏ là đủ; chạy hết thì `detail-view` đẩy job quá 12 phút ở PR 1098); mỗi file tối đa 4 phút, quá giờ thì ghi `timeout`, không tính đỏ, chạy file kế: `detail-view` một mình chạy hơn 11 phút ở PR 1130). Xanh khi ít nhất một file đỏ; mọi file xanh thì job đỏ, vì test chưa từng đỏ chưa chứng minh thay đổi. PR chỉ dời code hoặc chỉ sửa test cũ ghi dòng `Test đỏ trước: không áp dụng - <lý do>` (không tính dòng còn `<`). `static-release` cần job này xanh hoặc skipped.
 Job giữ cả `src/site/content/` của PR: đó là dữ liệu script build của PR đọc, không phải code được kiểm (PR 1169). Test chạy tay (`manual`, `pending`) không tính. Local: `node scripts/ci/red-before.mjs` (so với `origin/main`; `src/site/` phải sạch, script trả lại bản của branch khi xong).
 
 ```gherkin
@@ -290,7 +292,7 @@ Then chỉ lỗi của file mới làm job đỏ
 | Script | `scripts/tooling/hooks/lint-changed.mjs` | R14: ESLint file đổi, chỉ trả lỗi trên dòng đổi; `changedLines()` đọc `git diff -U0` |
 | Script | `scripts/ci/type-diff.mjs` | R14: `tsc` ở merge base và HEAD, trả lỗi mới; `parseTsc()`, `newErrors()`, `parseRenames()` |
 | Config | `eslint.config.mjs`, `jsconfig.json`, `tsconfig.base.json` | R14: luật ESLint, globals theo thư mục; dự án `tsc` cho file JS; cấu hình `tsc` chung của code CMS |
-| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 14](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
+| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
 

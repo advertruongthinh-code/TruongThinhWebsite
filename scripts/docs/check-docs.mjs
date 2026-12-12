@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { closesErrors, prBodyErrors, prTitleErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, cardClaimErrors, cardId, cardLevel, debtMarkerErrors, debtMarkerFiles, declaredTier, egmLineErrors, isLongTask, planErrors, ponytailLineErrors, remainingFindingsErrors, renamedTo, tierFloor, cmsImportErrors, commentLanguageErrors, designLineErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, qaLineErrors, secretFileErrors, sameCardErrors, secretTextErrors, secretWorkflowErrors, specSourceErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CODE, OPS_REPO, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, specSourceErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -68,7 +68,6 @@ for (const file of files) {
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 6000],
   [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
-  [/^docs\/operations\/agent-rule-model-routing\.md$/, 16000],
   [/^docs\/operations\/agent-rule-/, 8000],
   [/^docs\/reference\//, 24000],
 ];
@@ -97,29 +96,6 @@ if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/site/
 // A local run without DOCS_BASE checks against origin/main, so the gap shows before the push, not as a red PR.
 // The PR description is read through the API at run time, not from the event: a re-run after editing the description reads the new text.
 // A local run without PR_NUMBER reads PR_BODY.
-// Hot files (AGENTS.md: no two agents on the same sensitive area): a warning only, since a shared file is not always a clash.
-const HOT_FILES = ['src/site/advertising-products/catalog.mjs', 'src/site/motion.js', 'src/site/masonry/skeleton-flow.mjs', 'scripts/site/build-image-variants.mjs', '.github/workflows/ci.yml', 'AGENTS.md'];
-async function hotFileWarnings(api, prNumber, changed, openPrs) {
-  const mine = changed.filter((f) => HOT_FILES.includes(f));
-  if (!mine.length) return;
-  for (const pr of openPrs.filter((p) => p.number !== Number(prNumber))) {
-    const res = await api(`/pulls/${pr.number}/files?per_page=100`);
-    const shared = res.ok ? (await res.json()).map((f) => f.filename).filter((f) => mine.includes(f)) : [];
-    if (shared.length) console.warn(`WARN hot files: #${pr.number} also changes ${shared.join(', ')}; agree the merge order first`);
-  }
-}
-
-// Cards are issues of the private ops repository, read with the secret OPS_TOKEN (issue-tracking.md).
-const ops = (path) => fetch(`${process.env.GITHUB_API_URL ?? 'https://api.github.com'}/repos/${OPS_REPO}${path}`,
-  { headers: { authorization: `Bearer ${process.env.OPS_TOKEN}`, accept: 'application/vnd.github+json' } }).catch(() => null);
-// The parent issue of a sub-issue, or null; any answer other than 404 that is not ok throws so the check never passes on missing data.
-async function parentIssue(number) {
-  const res = await ops(`/issues/${number}/parent`);
-  if (res?.status === 404) return null;
-  if (!res?.ok) throw new Error(`card plan: cannot read the parent of ops issue ${number}, HTTP ${res?.status ?? 'no response'}`);
-  return res.json();
-}
-
 const originMain = () => { try { return git('rev-parse', '--verify', '-q', 'origin/main').trim(); } catch { return ''; } };
 let pngAdded = [];
 let pngBody = '';
@@ -130,8 +106,6 @@ if (docsBase) {
   if (res && !res.ok) throw new Error(`sync: cannot read PR body, HTTP ${res.status}`);
   const pr = res ? await res.json() : null;
   const prBody = pr ? pr.body ?? '' : process.env.PR_BODY ?? '';
-  // Title and body layout (issue-tracking.md "Mẫu PR"); a bot PR (Dependabot) writes its own text. PR_TITLE lets a local run check the title too.
-  const prTitle = pr ? pr.title : process.env.PR_TITLE;
   // Only the bots this repository uses write their own PR text; any other login ending in [bot] is checked like a person.
   const botPr = ['dependabot[bot]', 'github-actions[bot]'].includes(pr?.user?.login);
   const base = `${docsBase}...HEAD`;
@@ -140,25 +114,15 @@ if (docsBase) {
   // messages before the PR exists, and a rewritten description cannot drop them.
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
-  const numstat = git('diff', '--numstat', base).split('\n').filter(Boolean)
-    .map((l) => { const [a, d, file] = l.split('\t'); return { file: renamedTo(file), added: Number(a), deleted: Number(d) }; });
-  const floor = tierFloor(numstat, HOT_FILES);
   // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card. A local run without PR_NUMBER or PR_BODY skips it.
   if ((PR_NUMBER || process.env.PR_BODY) && !CARD_LINE.test(body)) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${OPS_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
   }
-  // AGENTS.md rules on the branch (R11): new Markdown names, and the Ảnh QA and Design lines on PRs (same PR_NUMBER or PR_BODY condition as the card gate).
+  // New Markdown names on the branch (R11); on PRs no closing keyword and no emoji in the description. The PR form itself
+  // is not checked (owner 2026-12-10, ops#77).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
-  // The pre-push hook has no PR body yet and passes this placeholder: the layout check waits for the PR run.
-  const layout = !pr && prBody === '(pre-push)' ? [] : prBodyErrors(prBody);
-  if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...layout, ...(prTitle === undefined ? [] : prTitleErrors(prTitle)),
-    ...closesErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
-  if (PR_NUMBER || process.env.PR_BODY) errors.push(...qaLineErrors(changed, body), ...designLineErrors(changed, body), ...bodyEmojiErrors(prBody));
-  // Lines only a real PR can carry (plan T26), so the pre-push run skips them. No check asks for an independent review
-  // (owner 2026-12-07, ops#73): the rule stays in writing. The Ponytail waiver is read from the PR description only.
-  if (PR_NUMBER && !botPr) {
-    errors.push(...egmLineErrors(isLongTask(numstat, HOT_FILES), body), ...remainingFindingsErrors(prBody), ...ponytailLineErrors(prBody));
-  }
+  if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...closesErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
+  if (PR_NUMBER || process.env.PR_BODY) errors.push(...bodyEmojiErrors(prBody));
   // Debt markers (plan T26): a marker this branch adds or rewrites says when to come back; a touched file with a marker is warned.
   const codeChanged = changed.filter((f) => CODE.test(f) && existsSync(f));
   const readCode = (f) => readFileSync(f, 'utf8');
@@ -168,32 +132,6 @@ if (docsBase) {
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
   const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|tsx?)$/.test(f));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));
-  // One PR per card and the card claimed (AGENTS.md SSoT). Both need a real PR; a missing token or an unreadable card warns, never passes silently.
-  if (PR_NUMBER) {
-    const api = (path) => fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
-    const open = await api('/pulls?state=open&per_page=100');
-    if (!open.ok) throw new Error(`one pr per card: cannot list open PRs, HTTP ${open.status}`);
-    const openPrs = await open.json();
-    errors.push(...sameCardErrors(PR_NUMBER, body, openPrs));
-    await hotFileWarnings(api, PR_NUMBER, changed, openPrs);
-    const id = cardId(body);
-    let card = null;
-    if (id && process.env.OPS_TOKEN) {
-      const issue = await ops(`/issues/${id}`);
-      if (issue?.ok) errors.push(...cardClaimErrors(card = await issue.json()));
-      else console.warn(`WARN card claim: GitHub answered ${issue?.status ?? 'no response'} for ops issue ${id}; card status not checked`);
-    } else if (id) console.warn('WARN card claim: secret OPS_TOKEN_READ is not set; card status not checked');
-    // Trust tiers (agent-rule-verification-roles.md): from tầng 2 the card carries an approved plan, from tầng 3 a parent
-    // plan card (Plan tổng). There an unreadable card or `Card: chờ tạo` fails instead of warning (owner 2026-11-23).
-    const tier = Math.max(floor, declaredTier(body) ?? 0, cardLevel(card));
-    if (tier >= 2 && !card) errors.push(`card plan: tầng ${tier} needs a readable card (secret OPS_TOKEN_READ set, a real Card: link); it was not read`);
-    else if (tier === 2) errors.push(...planErrors(card.body, 'card'));
-    else if (tier === 3) {
-      const parent = await parentIssue(id);
-      if (!parent) errors.push('card plan: tầng 3 needs the card as a sub-issue of a Plan tổng issue with the plan and its owner approval');
-      else errors.push(...planErrors(parent.body, 'parent card (Plan tổng)'));
-    }
-  }
   pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
   pngBody = body;
   const waived = /^Spec: không đổi - (?!<)\S/m.test(body);

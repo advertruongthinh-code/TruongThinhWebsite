@@ -1,16 +1,16 @@
-# Shared helpers of the PC runner scripts (docs/operations/pc-ci.md "Runner trên PC"). Tokens are DPAPI blobs written by
-# ConvertFrom-SecureString without a key (store-token.ps1, or the owner's own command); they are decrypted only inside the
-# calling process and never passed to WSL.
+# Shared helpers of the PC runner scripts (docs/operations/pc-ci.md "Runner trên PC"). Tokens and the passwords of the CI
+# users are DPAPI blobs written by ConvertFrom-SecureString without a key (store-token.ps1, new-ci-user.ps1, or the owner's
+# own command); they are decrypted only inside the calling process and never reach a job.
 Set-StrictMode -Version Latest
 
 $script:TokenDir = Join-Path $HOME '.truongthinh'
 
 function Get-TtCiRoot { if ($env:TT_CI_DIR) { $env:TT_CI_DIR } else { 'E:\tt-ci' } }
 
-# E:\tt-ci\config.json: { "drive": "E", "slots": 1, "mode": "C", "reloadEvery": 20 } (design step 6 picks the values).
+# E:\tt-ci\config.json: { "slots": 1 }. Slot n runs its jobs as the local user tt-ci-<n> (new-ci-user.ps1).
 function Read-TtCiConfig {
     $file = Join-Path (Get-TtCiRoot) 'config.json'
-    $config = [ordered]@{ drive = 'E'; slots = 1; mode = 'C'; reloadEvery = 20 }
+    $config = [ordered]@{ slots = 1 }
     if (Test-Path $file) {
         (Get-Content -Raw $file | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $config[$_.Name] = $_.Value }
     }
@@ -35,6 +35,20 @@ function Invoke-GitHub {
     @{ Status = [int]$status; Body = $result }
 }
 
+# The CI user of a slot (new-ci-user.ps1): a standard local account in the group tt-ci, password from its DPAPI file.
+function Get-SlotCredential([int]$Slot) {
+    $file = Join-Path $script:TokenDir "tt-ci-$Slot.dpapi"
+    if (-not (Test-Path $file)) { throw "No password file for tt-ci-$Slot; the owner runs new-ci-user.ps1 (docs/operations/pc-ci.md)." }
+    [pscredential]::new("$env:COMPUTERNAME\tt-ci-$Slot", ((Get-Content -Raw $file).Trim() | ConvertTo-SecureString))
+}
+
+# Kills every process of a slot's CI user: the job's leftovers, or the runner after GitHub confirmed its removal.
+# Reading other users' processes needs the elevated task (install-tasks.ps1).
+function Stop-SlotProcesses([int]$Slot) {
+    $owner = "$env:COMPUTERNAME\tt-ci-$Slot"
+    Get-Process -IncludeUserName -ErrorAction SilentlyContinue | Where-Object { $_.UserName -eq $owner } | Stop-Process -Force -ErrorAction SilentlyContinue
+}
+
 function Write-TtCiLog {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Line)
     $dir = Join-Path (Get-TtCiRoot) 'logs'
@@ -44,4 +58,4 @@ function Write-TtCiLog {
     Write-Host $text
 }
 
-Export-ModuleMember -Function Get-TtCiRoot, Read-TtCiConfig, Read-PcToken, Invoke-GitHub, Write-TtCiLog
+Export-ModuleMember -Function Get-TtCiRoot, Read-TtCiConfig, Read-PcToken, Invoke-GitHub, Get-SlotCredential, Stop-SlotProcesses, Write-TtCiLog

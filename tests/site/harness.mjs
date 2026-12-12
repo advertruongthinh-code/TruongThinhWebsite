@@ -9,7 +9,7 @@ export const VIEWPORTS = Object.freeze({
   a04s: Object.freeze({ width: 384, height: 724, deviceScaleFactor: 1.875, isMobile: true, hasTouch: true }),
 });
 
-// Width band every web UI task must check (AGENTS.md principles, evidence-qa-handoff step 5): phone, tablet, laptop, wide PC.
+// Width band every web UI task must check (ci-evidence-shots spec): phone, tablet, laptop, wide PC.
 export const SWEEP_WIDTHS = Object.freeze([384, 768, 1024, 1280, 1440, 1920]);
 
 // Viewport for any width: under 600px it is a touch phone (overlay scrollbar, takes no width), like a real device.

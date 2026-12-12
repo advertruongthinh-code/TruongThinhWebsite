@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { readHeroSources } from "../../scripts/site/content-files.mjs";
 import { expandHero } from "../../scripts/site/hero-slides.mjs";
 
@@ -19,7 +20,7 @@ test("home, residential and commercial source pages hold markers, not hand-writt
 });
 
 test("the three expanded pages embed the same order script right after .hero-slides", async () => {
-  const { data, orderScript } = readHeroSources(new URL("../../src/site", import.meta.url).pathname);
+  const { data, orderScript } = readHeroSources(fileURLToPath(new URL("../../src/site", import.meta.url)));
   for (const [page] of pages) {
     const html = expandHero(await readFile(new URL(`../../src/site/${page}`, import.meta.url), "utf8"), data, orderScript);
     assert.ok(html.includes(`</div>\n          <script type="module">\n${orderScript}</script>`), page);

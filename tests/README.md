@@ -148,10 +148,8 @@ version trong lockfile và `.tooling/browsers`. Smoke artifact ghi vào
 ## Release evidence
 
 Playwright là regression layer lặp lại được. UI change và website release còn
-cần Playwright live interaction và inspect cùng route theo
-[evidence rule](../docs/operations/agent-rule-evidence-qa-handoff.md). Computer
-Use chỉ dùng khi trigger AGENTS.md (Bắt đầu, bước 6) khớp (cần Windows UI theo human path
-mà tool chuyên biệt không đủ). Ghi route, viewport, kết quả, console/network,
+cần Playwright live interaction và inspect cùng route. Computer
+Use chỉ dùng khi tool chuyên biệt không làm được (AGENTS.md). Ghi route, viewport, kết quả, console/network,
 accessibility tree, screenshot trong mô tả PR. Layer bắt
 buộc không chạy được thì release blocked, không pass.
 

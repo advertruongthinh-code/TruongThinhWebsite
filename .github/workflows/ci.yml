@@ -27,6 +27,12 @@ on:
 permissions:
   contents: read
 
+# The run blocks are bash. On the PC runner (Windows, docs/operations/pc-ci.md) a run block defaults to PowerShell, so
+# name bash: the runner puts Git Bash first on PATH and sets PLAYWRIGHT_BROWSERS_PATH to its read-only browsers.
+defaults:
+  run:
+    shell: bash
+
 # A new push cancels the older run of the same PR; on main nothing is cancelled so a run in progress still reaches Deploy demo when merges pile up.
 # Content runs queue in their own group, so a save never waits behind or replaces a code run (cms-plan Q8).
 concurrency:
@@ -48,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - id: select
@@ -76,7 +82,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
@@ -85,7 +91,7 @@ jobs:
 
       # E2E scripts set the browser path to .tooling/browsers themselves when the env is empty; point every step at the playwright install cache.
       # GitHub-hosted runners are blank per job, so install Chromium with system deps.
-      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" >> "$GITHUB_ENV"
       # The adv-browse suite also runs WebKit (random-browse); the other suites run Chromium only.
       - name: Install browsers
         env:
@@ -134,12 +140,12 @@ jobs:
         with:
           fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" >> "$GITHUB_ENV"
       - name: Install browsers
         env:
           BROWSERS: chromium
@@ -149,7 +155,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/ci/red-before.mjs --base HEAD^1
 
-  # Tier 3 evidence made by CI (agent-rule-verification-roles.md, ops#9 PR3g): a ready PR that changes src/site/ gets
+  # UI evidence made by CI (ops#9 PR3g): a ready PR that changes src/site/ gets
   # screenshots of the main routes at every sweep width from its own build; sideways overflow fails. Artifact
   # `evidence-shots` holds the PNGs the agent and the owner look at.
   evidence:
@@ -160,12 +166,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+      - run: echo "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}" >> "$GITHUB_ENV"
       - name: Install browsers
         env:
           BROWSERS: chromium
@@ -196,7 +202,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm

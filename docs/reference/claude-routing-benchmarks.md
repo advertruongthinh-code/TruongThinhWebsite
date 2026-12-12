@@ -1,6 +1,6 @@
 # Claude routing benchmarks
 
-Số đo làm căn cứ cho [Model routing, Claude](../operations/agent-rule-model-routing.md#căn-cứ-số-liệu); rule ở đó thắng nếu khác.
+Số đo làm căn cứ cho bảng model, effort ở `scripts/tooling/routes.json`; bảng đó thắng nếu khác.
 
 Lấy lại 2026-11-30 trên họ model 5.5 (Opus, Sonnet, Haiku) và Fable 5.2. AA đổi thang sang Intelligence Index v5.0.2 (9 bài test mới), nên điểm không so được với bảng v4.3.2 lấy 2026-10-19; chỉ so thứ tự giữa các mức trong cùng bảng.
 
@@ -50,7 +50,7 @@ Fable 5.2 xhigh (tham chiếu): Coding 79.2, Design 85.1, Long Agentic 82.9, Bro
 
 ## Kết luận dùng trong rule
 
-Dời từ [model routing](../operations/agent-rule-model-routing.md#căn-cứ-số-liệu) (plan T26) để module dưới ngân sách byte.
+Dời từ file model routing cũ (plan T26); file đó đã bỏ (ops#77).
 
 - Mặc định chọn mức nằm trên Pareto của ma trận AA v5.0.2 (điểm cao hơn thì đắt hơn); `sonnet low`, `sonnet medium`, `opus low`, `sonnet xhigh`, `sonnet max` ngoài Pareto. Mức ngoài Pareto vẫn được phép khi brief ghi lý do.
 - Theo Category LiveBench 20261106: opus cho Coding, Long Agentic, Research, Data Analysis; sonnet cho Browser Use (89.3, opus 88.4, haiku 69.5); haiku cho việc ngắn (Reasoning, Design nhỏ). Sonnet chỉ có lợi ở effort high; sonnet high bị chê thì lên opus thay vì tăng effort sonnet. Max không phải mặc định (LiveBench v1: xhigh không kém max).

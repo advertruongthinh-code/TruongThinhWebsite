@@ -31,12 +31,12 @@ export const OTHER_SPELLING = /^[A-Za-z]:[^:]*:|^(?![A-Za-z]:)[^:]*:|(^|[\\/])[^
 // In a command, a short name is a token with ~N before an extension of up to 3 characters or a path separator, or an
 // uppercase name of up to 6 characters with ~N (ENV~1 is .env, GIT-CR~1 is .git-credentials). Git revisions stay
 // allowed: HEAD~1 is excepted, branch names and commit ids are lowercase (main~1..main, abc~1:docs/x). A lowercase short
-// name with no extension (env~1) is not caught (TOOLING.md). The token class leaves out every character that can start a
+// name with no extension (env~1) is not caught (hooks.md HK1). The token class leaves out every character that can start a
 // token, so the match is linear in the command length.
 // A package range (react@~18.2) is not a short name: the ~ follows @.
 const SHORT_NAME_WORD = /(^|[\s"'=:\\/(])(?:[^\s"'=:\\/(<>|]*(?<!@)~\d+(?:\.[A-Za-z0-9]{1,3}(?=$|[\s"';,|&)<>:\\/])|[\\/])|(?!HEAD~)[A-Z0-9_-]{1,6}~\d+(?=$|[\s"';,|&)<>:\\/]))/;
 // The hook has 10 s (.claude/settings.json) and a timed-out hook lets the tool run, so a longer command plus paths is
-// refused before anything else is read (TOOLING.md).
+// refused before anything else is read (hooks.md HK1).
 export const MAX_INSPECTED = 65536;
 
 // The plain spelling Windows opens for one path: separators as /, trailing dots and spaces cut from every segment, `.`
