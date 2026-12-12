@@ -684,9 +684,6 @@
     scrollSample = { at: now, y: scrollY, speed: smoothed };
     return smoothed;
   };
-  // Opening runs the held white background and then the flip back to white one after the other; collapsing runs scale and flip together.
-  // Opening runs half the beat; the flip keeps the same timing both ways (owner 2026-12-13).
-  const expandBeatShare = 0.5;
   const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
   // Header collapsing or opening: the mark flips immediately (updateHeader sets 0).
   let headerMarkLeadFor = headerSettle;
@@ -730,7 +727,8 @@
     const collapsedChanged =
       lastHeaderCollapsed !== undefined && lastHeaderCollapsed !== collapsed;
     const scrollSpeed = sampleScrollSpeed(scrollY);
-    if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed) * (collapsed ? 1 : expandBeatShare);
+    // Opening and collapsing run the same beat and the same flip (owner 2026-12-13).
+    if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed);
     const logoBeforeRect =
       collapsedChanged && headerLogo instanceof HTMLElement
         ? headerLogo.getBoundingClientRect()

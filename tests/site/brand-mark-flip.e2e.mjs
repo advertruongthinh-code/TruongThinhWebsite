@@ -37,14 +37,14 @@ const watchPhases = () => {
       shift: Number.parseFloat(getComputedStyle(header).getPropertyValue("--header-surface-shift")) || 0,
       fills: [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].map((item) => getComputedStyle(item).fill),
     }), 40);
-    // Near the end of the beat (a jump runs 0.24s collapsing, 0.12s opening): gap above the logo and below the logo to the bottom of the background (including the 1px border).
+    // Near the end of the beat (a jump runs 0.24s both ways): gap above the logo and below the logo to the bottom of the background (including the 1px border).
     setTimeout(() => {
       const box = header.getBoundingClientRect();
       const logoBox = logo.getBoundingClientRect();
       const before = getComputedStyle(header, "::before");
       const bottom = box.bottom - Number.parseFloat(before.bottom) + new DOMMatrixReadOnly(before.transform).m42;
       phases.late.push({ ...readSurface(), gaps: [logoBox.top - box.top, bottom - logoBox.bottom] });
-    }, 90);
+    }, 180);
   }).observe(header, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver((records) => {
     if (records.some((record) => [...record.addedNodes].some((node) => node.classList?.contains("brand-lockup__mark-flip")))) {
