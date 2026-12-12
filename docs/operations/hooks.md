@@ -1,6 +1,6 @@
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6, HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6, HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
 
 ## Nơi đăng ký
 
@@ -26,11 +26,11 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file t
 | `Blocked HK1 token: the command prints the GitHub token or a stored credential` | `gh auth token`, `gh auth git-credential`, `gh auth status` có `-t` (kể cả trong cụm cờ) hoặc `--show-token`, `git credential fill`/`get`, chữ `oauth_token`, `printenv GH_TOKEN`/`GITHUB_TOKEN`, `$GH_TOKEN` | `gh auth status` không cờ |
 | `Blocked HK1 guard: the command or path is longer than the guard checks in time` | Lệnh và đường dẫn quá 65.536 ký tự | Ghi nội dung dài ra file, truyền đường dẫn |
 
-Giới hạn biết trước, guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`, `.e*`), chuỗi ghép từ nháy (`'.e''nv'`), tên ngắn 8.3 viết thường không đuôi trong lệnh (`env~1`), Grep trong thư mục khác có file bí mật không bị gitignore. Guard là lớp phụ; check secret của `qa:docs` mới là gate. Hook có 10 giây; hook quá giờ thì tool vẫn chạy, nên lệnh dài bị chặn luôn. Antigravity chạy lệnh hook từ thư mục `.agents/` (lệnh `node ../scripts/...`); guard không khởi động được thì tool vẫn chạy; `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (ops#39).
+Guard là lớp phụ; check secret của `qa:docs` mới là gate. Guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy, Grep trong thư mục khác có file bí mật không bị gitignore. Hook có 10 giây, quá giờ thì tool vẫn chạy. Antigravity: guard không khởi động được thì tool vẫn chạy; `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (#1327).
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 
-Cùng hook. Đọc `git` theo subcommand sau các cờ chung (`-C`, `-c key=value`, `--no-pager`), nên thứ tự cờ, cụm cờ (`-uf`), cờ viết tắt (`--har`, `--forc`, `--no-veri`) và lệnh lồng trong `bash -c '...'` không che được. Chữ trong ngoặc chỉ được đọc như lệnh khi đứng sau một trình chạy lệnh (`bash`, `sh`, `zsh`, `pwsh`, `powershell`, `cmd`, `ssh`, `eval`, `iex`, `Invoke-Expression`, `sudo`, `env`, `xargs`, `wsl` và tương tự); thân heredoc là chữ, trừ khi lệnh có một trình chạy lệnh ở bất kỳ đâu (`| bash`, `( ... ) | sh`, `source`, `.`); `push --dry-run`, `push -n` không phải push.
+Cùng hook.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -55,12 +55,10 @@ Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 | `Blocked HK3 merge: only the owner and merge-gate merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` ghi vào `pulls/<n>/merge` hoặc `merges` (gộp nhánh không qua PR), GraphQL `mergePullRequest`, `mergeBranch` | Để `merge-gate` gộp khi CI xanh và không có `hold`; `hold` chỉ khi owner yêu cầu |
 | `Blocked HK3 merge: auto-merge merges without the owner gate` | GraphQL `enablePullRequestAutoMerge`, `allow_auto_merge=true`, `gh repo edit --enable-auto-merge`, tool `set_auto_merge` khi bật | Không bật; tắt thì được |
 | `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push`; `gh api` ghi `git/refs/heads/main`, tạo ref `ref=refs/heads/main`, ghi `contents/<file>` không kèm `branch=` nhánh khác `main`, đổi tên nhánh thành `main` hoặc đổi tên `main`, đổi `default_branch=`; GraphQL `updateRef`, `updateRefs`, `createRef`, `createCommitOnBranch`. Git hook `pre-push.mjs` cũng từ chối mọi dòng có remote ref `refs/heads/main` (kể cả xóa), trước mọi bước HK7 | Push nhánh riêng, mở PR. Owner tự push `main` thì dùng `--no-verify` |
-| `Blocked HK3 merge: only the owner changes the repository visibility` | `gh repo edit --visibility`, `gh api` ghi `repos/<o>/<r>` với trường `visibility=`, `private=` hoặc thân từ file | Owner đổi trên GitHub (design ops#63 bước 7.2) |
+| `Blocked HK3 merge: only the owner changes the repository visibility` | `gh repo edit --visibility`, `gh api` ghi `repos/<o>/<r>` với trường `visibility=`, `private=` hoặc thân từ file | Owner đổi trên GitHub (#1351) |
 | `Blocked HK3 merge: only Owner gate writes the owner-gate status` | `gh api` ghi `statuses/<sha>` với `context=owner-gate`, hoặc từ file (`--input`, `key=@file`) | Để `merge-gate` ghi |
 
-Repo private trên gói Free nên GitHub không có ruleset cho `main` (design ops#63, mục "Bảo vệ `main` khi không có ruleset"); các luật trên là lớp chặn phía agent, lượt kiểm `main` của `Card sweep` (issue-tracking rule 8) là lớp phát hiện. Giới hạn đã biết: lượt kiểm chạy code của `main`, nên một lần push vào `main` có thể tắt nó (`merge-gate` chạy bản ghim thì không); check run được nhận theo tên, không lọc theo workflow; PR gộp bằng rebase trên UI làm lượt kiểm đỏ (an toàn, không lọt).
-
-`gh pr merge` bị chặn với mọi cờ, kể cả `--help`. `gh` được đọc theo area, action sau cờ chung (`-R`, `--repo`); `gh api` đọc cả `-XPUT`, lấy cờ method cuối như `gh`, mọi method tường minh khác `GET` là ghi, không method mà có trường (`-f`, `-F`, `--field`, `--raw-field`, `--input`, cả dạng dính `-fkey=v`) là ghi; đường dẫn bỏ `?`, `#`, bỏ `https://<host>`, giải mã `%2F`; GraphQL từ file (`@file`, `--input`) và `gh alias set` có `merge`, `api` bị chặn vì hook không đọc được. Mọi tool MCP có chữ `merge` trong tên bị chặn; tool bật, tắt auto-merge chỉ được khi tắt.
+Các luật trên là lớp chặn phía agent; `merge-gate` (chỉ nó merge) và lượt kiểm `main` của `Card sweep` là lớp phát hiện. `gh pr merge` bị chặn với mọi cờ, kể cả `--help`; mọi tool MCP có chữ `merge` trong tên bị chặn, tool bật, tắt auto-merge chỉ được khi tắt.
 
 ## HK6: tổng quan đầu phiên
 
@@ -81,7 +79,7 @@ Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_
 
 ## HK11: ultracode chỉ khi owner yêu cầu
 
-Hook `PreToolUse` matcher `Workflow`, logic ở `scripts/tooling/hooks/ultracode.mjs`, đọc transcript bằng `transcript.mjs`. Qua khi tin gần nhất của owner có cụm `dùng ultracode` ở bất kỳ đâu, không phân biệt hoa thường; chữ `ultracode` đơn lẻ không tính; quyền hết ở tin owner kế. Tin owner là bản ghi `user` của transcript có `origin.kind` `human` (CLI: không có `origin`, không phải chữ của harness); thông báo tác vụ nền, tin `SendMessage` (peer), tóm tắt compaction, sự kiện CI, nhắc của harness, kết quả tool không tính. Hook lỗi thì chặn (CI không thấy Workflow).
+Hook `PreToolUse` matcher `Workflow` (`scripts/tooling/hooks/ultracode.mjs`). Qua khi tin gần nhất của owner có cụm `dùng ultracode` (không phân biệt hoa thường, không sau `đừng`, `không`, `chưa`, `chẳng`); quyền hết ở tin owner kế. Tin của harness, tác vụ nền, peer không tính. Hook lỗi thì chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -89,42 +87,25 @@ Hook `PreToolUse` matcher `Workflow`, logic ở `scripts/tooling/hooks/ultracode
 | `Blocked HK11 ultracode: the hook could not read the owner's latest message` | Không đọc được transcript | Như trên |
 | `Blocked HK11 transcript: session transcripts are written by Claude Code only` | Write, Edit, `>` hoặc lệnh ghi file vào `~/.claude/projects/**/*.jsonl` hay `transcript_path` của phiên | Không sửa transcript; đọc thì được |
 
-Nhắc `<system-reminder>` trong bản ghi của owner bị bỏ trước khi so; câu phủ định (`đừng`, `không`, `chưa`, `chẳng` trước cụm) không mở cổng; lệnh `/…` owner gõ là tin mới nhất và không mở cổng; transcript có bản ghi mang `origin` thì bản ghi không `origin` không tính là tin owner.
-
-Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương tác ghi tin owner.
-
 ## HK15: báo skill vừa nạp
 
-Hook `PostToolUse` matcher `Skill|Agent|Task`, `UserPromptExpansion` và `MessageDisplay` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn, không gọi mạng, chỉ dùng module có sẵn của Node; payload lạ hoặc lỗi thì không in gì. Dòng báo đi hai đường, model không nhận đường nào nên không phải tự viết dòng `Skill:`:
-
-- `systemMessage`: CLI in trong terminal. App desktop không hiện (owner thử ở chế độ focus, 2026-12-13; transcript phiên đó có `hook_system_message` `Skill vừa nạp: ponytail-help`, nên hook đã chạy).
-- `MessageDisplay`: dòng của prompt hiện tại được giữ ở `.tmp/hooks/skills-<session>.json` (một prompt mỗi phiên, prompt mới thì làm lại) và thêm dưới chữ của mỗi câu trả lời trong prompt đó qua `displayContent`. Chỉ đổi phần hiển thị: transcript và model giữ bản gốc. Mỗi câu trả lời nhận đủ mọi dòng của prompt, vì chế độ focus chỉ hiện câu cuối; ngoài focus, các dòng lặp lại dưới từng câu trả lời của prompt đó. Đã thử với Claude Code 2.1.345: luồng `stream-json` (đường app desktop đọc) và terminal đều có dòng cuối câu trả lời.
-
-Mỗi lần chạy ghi một dòng vào `.tmp/hooks/skill-announce.log` (thời gian, phiên, event, đã in gì), để phân biệt hook không chạy với app không hiện.
+Hook `PostToolUse` matcher `Skill|Agent|Task`, `UserPromptExpansion` và `MessageDisplay` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn; dòng báo hiện cho owner (`systemMessage` trong CLI, `MessageDisplay` dưới câu trả lời trong app desktop), model không nhận. Payload lạ hoặc lỗi thì không in gì; mỗi lần chạy ghi một dòng vào `.tmp/hooks/skill-announce.log`.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
 | `Skill vừa nạp:` | Phiên gọi tool `Skill` (thêm `(subagent <loại>)` khi gọi trong subagent); owner gõ `/skill` (`UserPromptExpansion`, `expansion_type` `slash_command`); subagent xong (`Agent`): skill nó gọi, đọc từ `<transcript>/subagents/agent-<id>.jsonl`, cộng skill nạp sẵn qua `skills:` trong frontmatter của `.claude/agents/*.md` hoặc `~/.claude/agents/*.md` | Không cần làm gì |
 
-Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
-
-- Dòng báo của skill gọi trong subagent chỉ nằm trong transcript của subagent; phiên chính thấy skill đó khi subagent xong (dòng `Agent`). Subagent chạy nền: lúc `Agent` trả về, subagent chưa nạp gì, nên chỉ báo skill nạp sẵn. `SubagentStart` nhận `systemMessage` nhưng dòng cũng chỉ nằm trong transcript của subagent, nên không đăng ký.
-- Agent của plugin nạp sẵn skill không được đọc; chỉ agent của project và của user.
-- App desktop: phiên trong worktree nạp `.claude/` (skill, hook) của bản checkout chính `E:\TruongThinh-Website`, không phải của worktree (skill nạp từ `E:\TruongThinh-Website\.claude\skills`; hook mới chỉ có trong worktree không chạy). Hook chạy trong app khi bản checkout chính có commit thêm hook.
-- Antigravity: theo tài liệu hook (đọc 2026-12-12), `PostToolUse` chỉ trả `{}`, `PreToolUse` với `allow` không có trường hiện cho người dùng, không có sự kiện hay tool riêng khi nạp skill (agent đọc `SKILL.md`); `injectSteps.errorMessage` của `PostInvocation` hiện cho người dùng nhưng đánh dấu lượt là lỗi. Nên chưa có hook báo skill cho Antigravity.
-- Codex tự báo skill đã dùng, không cần hook.
+Giới hạn (2026-12-12): skill của subagent chạy nền chỉ hiện khi subagent xong; app desktop chạy hook của bản checkout chính, không của worktree; Antigravity chưa có hook báo skill, Codex tự báo.
 
 ## HK16: ponytail luôn ở ultra
 
-Owner 2026-12-13: "trong project này luôn bật ponytail ultra". Hook `SessionStart` (matcher `startup|resume|clear|compact`) và `SubagentStart` của `scripts/tooling/hooks/ponytail-ultra.mjs` đưa vào context (`hookSpecificOutput.additionalContext`) bộ rule ponytail mở đầu bằng `PONYTAIL MODE ACTIVE — level: ultra`. Nội dung là `SKILL.md` của ponytail do `setup.mjs` cài (`.claude/skills/`, rồi `.agents/skills/`, rồi plugin cloud), bỏ frontmatter, chỉ giữ dòng bảng level và ví dụ của `ultra`, cách lọc như upstream (`filterSkillBodyForMode`). Không có tracker đổi mode. Không đọc được `SKILL.md` thì dùng đoạn dự phòng ngắn, vẫn `ultra`; lỗi khác thì không in gì; không chặn.
+Owner 2026-12-13: "trong project này luôn bật ponytail ultra". Hook `SessionStart` và `SubagentStart` của `scripts/tooling/hooks/ponytail-ultra.mjs` thêm vào context bộ rule ponytail mức `ultra` (lọc từ `SKILL.md` đã cài; test `tests/tooling/ponytail-ultra.test.mjs`); không chặn.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
 | `PONYTAIL MODE ACTIVE — level:` | Đầu phiên, sau `/clear`, sau compact, đầu mỗi subagent | Làm theo rule ponytail ultra |
 
-- Codex: cùng script qua `.codex/hooks.json` (`SessionStart`). Codex chỉ chạy hook đã được trust: `codex exec` trong repo (đã trust project) bỏ qua hook mới, không báo (thử 2026-12-13). Owner trust hook một lần trong Codex TUI; đổi hook thì Codex hỏi lại. Không dùng `--dangerously-bypass-hook-trust`.
-- Antigravity: không có hook thêm context đầu phiên, nên `setup.mjs` sinh rule luôn bật `.agents/rules/ponytail.md` từ cùng `SKILL.md`, cùng cách lọc; rule tính trọn byte vào ngân sách nạp sẵn 20k token.
-- Upstream bật mode bằng hook của plugin; repo không chạy lifecycle hook upstream (TOOLING.md, mục "Không cài"), nên hook này là bản riêng của project.
+Codex chạy cùng script qua `.codex/hooks.json` sau khi owner trust hook một lần trong Codex TUI; Antigravity dùng rule `.agents/rules/ponytail.md` do `setup.mjs` sinh.
 
 ## Khi hook lỗi hoặc vắng
 
@@ -139,22 +120,9 @@ Owner 2026-12-13: "trong project này luôn bật ponytail ultra". Hook `Session
 
 ## Giới hạn đã biết
 
-Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lớp chính là `merge-gate` (chỉ nó merge; mỗi phút kiểm chuỗi cha của `main`), vì repo private trên Free không có ruleset. Những chỗ sau hook không bắt, mỗi chỗ một dòng:
+Guard là lưới chống nhầm, không phải hàng rào chống cố ý. Hai chỗ đáng biết:
 
 - Code trong `node -e`, `python -c`, `perl -e` không được đọc như lệnh shell.
-- `rg`, `test` hay lệnh khác chỉ nhắc tên biến token (`GH_TOKEN`) không bị chặn; chỉ `printenv`, `$GH_TOKEN`, `oauth_token` bị chặn.
-- Chữ chuyển hướng nằm trong ngoặc (`"> .git/hooks/x"`) được coi là chữ, không phải ghi file.
-- `git credential-store get` và trình giúp credential khác ngoài `git credential`, `gh auth git-credential` không bị chặn.
-- `gh alias import` không bị đọc.
-- Đường dẫn merge REST có dấu `/` ở cuối (`pulls/1/merge/`) không bị nhận.
-- `cloud-setup.sh` lấy clone đầu tiên theo tên dưới `/home/user` khi không tìm thấy repo của thư mục làm việc.
-- HK11 chỉ nhận phủ định `đừng`, `không`, `chưa`, `chẳng` ngay trước "dùng ultracode"; cách nói phủ định khác vẫn mở cổng.
-- Ký tự thoát của shell (`don\'t`, dấu huyền PowerShell) có thể làm lệch cách tách từ (security L1); để card sau.
-- Biến môi trường đặt bằng PowerShell qua `[Environment]::SetEnvironmentVariable('GIT_CONFIG_...')` hoặc `Set-Item Env:GIT_CONFIG_...` không bị chặn; chỉ `NAME=`, `export` và `$env:NAME =` bị chặn.
-- Một trình chạy lệnh nằm trong chữ ngoặc của cùng lệnh (`--title "time the env check"`, `-m "add source map"`) làm thân heredoc bị đọc như lệnh, nên có thể chặn nhầm.
-- `cp -at <dir>`, `cp -t<dir>` (cờ `-t` gộp hoặc dính giá trị) không được nhận là đích.
-- `HOME=` xuất hiện như tham số (`grep HOME=x file`) bị chặn nhầm.
-- `<<` sau một comment `#` (`echo hi # <<EOF`) hoặc trong phép tính `$((1<<EOF))` bị đọc như heredoc, nên các dòng sau tới `EOF` không được kiểm (có từ trước PR #1253).
 - `scripts/tooling/hooks/pre-push.mjs` của worktree đang push sửa được, nên nhánh có thể tự đổi hook của nó; CI chạy lại `qa:docs`, ESLint.
 
 ## Chú thích thuật ngữ

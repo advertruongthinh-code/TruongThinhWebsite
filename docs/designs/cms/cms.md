@@ -42,7 +42,7 @@ Quyết định owner trước đây vẫn giữ:
 | Access đăng nhập bằng Google, mã PIN gửi qua email dự phòng | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
 | 404 tĩnh cho bài trong thùng rác | 410 (quyết định cũ) | Route trang không cần Worker |
 
-Ngoài phạm vi bản đầu: khôi phục phiên bản cũ, hẹn giờ đăng (owner 2026-11-15; owner 2026-12-06: thêm vào kế hoạch, chờ design riêng, ops#50), tìm kiếm bản ghi `draft` trong CMS, hỗ trợ nhập bằng AI (owner 2026-12-05: sẽ làm, chờ design riêng, ops#50), sửa bảng đồng nghĩa
+Ngoài phạm vi bản đầu: khôi phục phiên bản cũ, hẹn giờ đăng (owner 2026-11-15; owner 2026-12-06: thêm vào kế hoạch, chờ design riêng, ops#50), tìm kiếm bản ghi `draft` trong CMS, hỗ trợ nhập bằng AI (owner 2026-12-05: sẽ làm, chờ design riêng, #1338), sửa bảng đồng nghĩa
 trong CMS, page builder đa dụng. Rủi ro chính và chỗ xử lý: GitHub hay token hỏng (R6), Access lệch D1 (R2), mất nội
 dung (R3, sao lưu R6), bản chụp lỗi chặn deploy (R6), test CI không liên quan
 chậm hay chập chờn làm chậm lần lưu (R6).

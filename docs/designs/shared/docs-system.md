@@ -62,6 +62,7 @@ docs/designs/cms/<capability>.md  spec sống của CMS
 docs/designs/shared/<capability>.md spec dùng chung (docs, Design System, CI, phát hành)
 docs/designs/*/SITEMAP.md         chỉ mục spec của từng thư mục (chuẩn EGM)
 docs/operations/*.md              runbook: tooling, release, thiết bị, theo dõi việc
+src/**/README.md                  README Peanuts, Hay cạnh code (R12)
 ```
 
 ```gherkin
@@ -194,8 +195,8 @@ thay đổi mới nằm trong mô tả PR.
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 6000 (file duy nhất mọi task nạp; ops#77), `agent-rule-ad-images.md` 24000,
-  module `agent-rule-*` khác 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
+  `AGENTS.md` 6000 (file duy nhất mọi task nạp; #1365), rule media AI `design-system/ai-media.md` 24000,
+  chuỗi ảnh `design-system/image-series.md` 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI gom một file với ngân sách riêng ở trên.
 
@@ -228,6 +229,27 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 
 `hold` chỉ do owner gắn, hoặc agent gắn khi owner yêu cầu cụ thể cho một PR (owner 2026-12-13); không script nào tự gắn, PR có `hold` không tự gộp ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
+### R12. README cạnh code
+
+Mỗi thư mục code dưới `src/` có `README.md` theo chuẩn EGM, viết bằng skill `egm-bootstrap`: Peanuts (thư mục có file
+code: Overview, Interface, Invariants, Side Effects, Verification) và Hay (thư mục gom: tổng quan hệ thống và link tới
+README con). Hai Hay là lối vào: [CMS](../../../src/worker/README.md) (`src/worker`, `src/admin`, `src/db`, `src/cms`) và
+[site](../../../src/site/README.md) (`src/site`, `src/search`). README link spec sở hữu trong `docs/designs/`, không chép
+hành vi của spec; được commit như mọi file khác.
+
+`pnpm qa:docs` (cùng lượt với sync R4) fail khi branch đổi file `.js`, `.mjs`, `.cjs`, `.ts`, `.sql` dưới `src/` mà không
+đổi README gần nhất (thư mục của file, không có thì thư mục cha gần nhất tới `src/`), và cả mô tả PR lẫn commit message
+không có dòng `README: không đổi - <lý do>`. README không thuộc spec nào (ownership bỏ qua), không vào bản dựng site hay
+admin (`prepare-static-assets.mjs`, `build-admin.mjs` lọc tên `README.md`). PR chỉ đổi README không kích bộ test (`ignore` của `tests/ci-suites.json`) và không đòi dòng `Spec:`.
+
+```gherkin
+Given PR sửa src/site/masonry/layout.mjs
+And không sửa src/site/masonry/README.md
+And mô tả PR và commit message không có dòng "README: không đổi - ..."
+When pnpm qa:docs chạy
+Then check readme drift fail và nêu README cần cập nhật
+```
+
 ## Ranh giới
 
 - Luôn: viết tiếng Việt, giữ English technical term; dùng
@@ -243,6 +265,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | --- | --- |
 | R1, R8 | `pnpm qa:docs` (links) và liệt kê thư mục |
 | R2, R4, R9 | `pnpm qa:docs` (ownership, sync, budget) |
+| R12 | `pnpm qa:docs`; `tests/tooling/docs-sync-local.test.mjs` (README gate), `tests/tooling/admin-output.test.mjs` (README không vào bản dựng) |
 | R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs`, `tests/tooling/issue-pr-rules.test.mjs`, `tests/tooling/docs-sync-local.test.mjs` (lượt PR giả lập) |
 | R3 | Agent đối chiếu từng requirement với source và test khi review PR |
 | R5-R7 | Xem [Design System và Impeccable](design-system.md#kiểm-tra) |

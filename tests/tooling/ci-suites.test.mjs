@@ -38,6 +38,8 @@ test("select suites by the files a PR changes", () => {
   assert.deepEqual(select(["src/site/new-page/index.html"]), all);
   // Main: a merge with only docs runs no suite; a merge with code runs them all.
   assert.deepEqual(select(["docs/index.md"], "push"), []);
+  // A directory README next to the code is documentation (docs-system R12): it runs no suite.
+  assert.deepEqual(select(["src/site/masonry/README.md", "src/search/README.md"]), []);
   assert.deepEqual(select(["docs/index.md", "AGENTS.md"], "workflow_dispatch"), all);
 });
 

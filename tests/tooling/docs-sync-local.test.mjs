@@ -65,6 +65,34 @@ test("owner lock follows a moved spec", (t) => {
   assert.match(red.stderr, /owner lock: docs\/designs\/(site|shared)\/shell\.md drops or rewrites an owner decision/);
 });
 
+// docs-system.md R12: a source change under a folder with a directory README needs that README, or a waiver line.
+test("README gate asks for the nearest directory README", (t) => {
+  const { root, git, run } = fixture(t);
+  mkdirSync(join(root, "src/site/masonry"), { recursive: true });
+  writeFileSync(join(root, "src/site/README.md"), "# Site\n");
+  writeFileSync(join(root, "src/site/masonry/README.md"), "# Masonry\n");
+  writeFileSync(join(root, "src/site/masonry/layout.mjs"), "export const a = 1;\n");
+  writeFileSync(join(root, "src/site/motion.js"), "export const b = 1;\n");
+  git("add", ".");
+  git("commit", "-qm", "readmes");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  writeFileSync(join(root, "src/site/masonry/layout.mjs"), "export const a = 2;\n");
+  writeFileSync(join(root, "src/site/motion.js"), "export const b = 2;\n");
+  git("commit", "-qam", "change code\n\nSpec: không đổi - fixture");
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /readme drift: src\/site\/masonry\/layout\.mjs changed but src\/site\/masonry\/README\.md did not/);
+  assert.match(red.stderr, /readme drift: src\/site\/motion\.js changed but src\/site\/README\.md did not/);
+  writeFileSync(join(root, "src/site/masonry/README.md"), "# Masonry\n\nlayout a = 2\n");
+  git("commit", "-qam", "readme");
+  const half = run();
+  assert.equal(half.status, 1);
+  assert.doesNotMatch(half.stderr, /masonry\/README/);
+  git("commit", "-q", "--allow-empty", "-m", "Waive\n\nREADME: không đổi - chỉ đổi hằng số nội bộ");
+  const green = run();
+  assert.equal(green.status, 0, green.stderr);
+});
+
 // docs-system.md R4 card check: a PR run needs a `Card: <ops issue link>` line in the PR body or a commit message.
 test("PR docs gate requires a Card line linking the ops issue", (t) => {
   const { git, run } = fixture(t, { PR_BODY: `no card here\nRoute: opus medium\n${SECTIONS}` });
@@ -86,7 +114,7 @@ test("PR docs gate accepts Card: chờ tạo", (t) => {
 });
 
 
-// A PR body; the PR form itself is not checked (owner 2026-12-10, ops#77).
+// A PR body; the PR form itself is not checked (owner 2026-12-10, #1365).
 const SECTIONS = "## Đã làm\nA\n";
 
 // The pre-push hook has no PR body yet: it passes the placeholder "(pre-push)" and the Card line is read from the commit messages.
@@ -100,7 +128,7 @@ test("pre-push placeholder body still needs the Card line", (t) => {
   assert.equal(green.status, 0, green.stderr);
 });
 
-// Owner 2026-12-10 (ops#77): no title format, body sections, Design, Ảnh QA, EGM, Ponytail or card plan checks.
+// Owner 2026-12-10 (#1365): no title format, body sections, Design, Ảnh QA, EGM, Ponytail or card plan checks.
 test("PR docs gate does not check the PR form", (t) => {
   const { root, git, run } = fixture(t, { PR_BODY: "Card: chờ tạo\nfree text, no sections" });
   writeFileSync(join(root, "src/site/detail.css"), "a {}\n");

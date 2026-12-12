@@ -2,7 +2,7 @@
 // each fixed message start exported by a hook script has a row there, each hook code a section, and every rule file an
 // agent loads stays under the size Antigravity reads whole.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 const scripts = ["pre-tool-guard.mjs", "hooks/ultracode.mjs", "hooks/overview.mjs", "hooks/pre-push.mjs", "hooks/skill-announce.mjs", "hooks/ponytail-ultra.mjs"];
@@ -25,7 +25,7 @@ test("every hook code a message names has a section in hooks.md", () => {
 });
 
 // PrintWork trap 5: Antigravity cuts a rule file past 24,000 bytes. AGENTS.md has its own lower ceiling in qa:docs.
-test("AGENTS.md and every agent-rule module stay under 24,000 bytes", () => {
-  const files = ["AGENTS.md", ...readdirSync("docs/operations").filter((f) => /^agent-rule-.*\.md$/.test(f)).map((f) => `docs/operations/${f}`)];
+test("AGENTS.md and the AI media rule files stay under 24,000 bytes", () => {
+  const files = ["AGENTS.md", "design-system/ai-media.md", "design-system/image-series.md"];
   for (const file of files) assert.ok(statSync(file).size < 24000, `${file}: ${statSync(file).size} bytes`);
 });

@@ -135,7 +135,7 @@ export function tickPlan(body, item, { undo = false, quote = "", date = new Date
   return { ...result, comment: quote.trim() && !undo ? `${result.line}: owner ngày ${date}.\n\n${quote.trim().split(/\r?\n/).map((l) => `> ${l}`).join("\n")}` : null };
 }
 
-// One box of `## Tiến độ` ticked as the step is done, so the owner follows progress (owner 2026-12-10, ops#81).
+// One box of `## Tiến độ` ticked as the step is done, so the owner follows progress (owner 2026-12-10, #1369).
 function tick(api, args, log) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { undo: { type: "boolean" }, quote: { type: "string" } } });
   const [number, item] = positionals;

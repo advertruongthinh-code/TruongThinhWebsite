@@ -1,4 +1,4 @@
-// Main guard without a ruleset (design ops#63, "Bảo vệ main"): every commit on main's first-parent chain is a commit the
+// Main guard without a ruleset (design #1351, "Bảo vệ main"): every commit on main's first-parent chain is a commit the
 // merge gate merged, or the merge commit of a merged PR whose head had static-release and qa-docs green. merge-gate.mjs
 // and the nightly audit in sweep-cards.mjs share these two functions.
 import assert from "node:assert/strict";

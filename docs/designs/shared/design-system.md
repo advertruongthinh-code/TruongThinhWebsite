@@ -29,7 +29,7 @@ hai file này trỏ về `design-system/`, không chép lại. Hành vi từng p
 1. `design-system/` theo cấu trúc `project/` của loại artifact Design System trên claude.ai: `README.md`,
    `tokens.json`, `components/<Tên>/README.md` và `preview.html`, `components/bundle.css`, `components/bundle.js`,
    ảnh preview ở `preview-media/`, các section `*.md` khác (`brand.md`, `motion.md`, `content.md`,
-   `advertising-images.md`), `design-system.json`. Không có `assets/`: ảnh nội dung thuộc website, sau này là CMS.
+   `advertising-images.md`, `ai-media.md`, `image-series.md`), `design-system.json`. Không có `assets/`: ảnh nội dung thuộc website, sau này là CMS.
 2. Giá trị token lấy đúng từ CSS đang chạy (`src/site/style.css`, `detail.css`); không chế giá trị. Check
    design-drift so khối `:root` đầu `style.css` với token cùng tên: thiếu token hoặc khác giá trị thì fail. Biến
    motion không có family token, khai trong `tokens.json` `meta.cssOnly` kèm lý do. Literal rải trong selector không
