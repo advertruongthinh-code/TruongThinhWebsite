@@ -25,10 +25,16 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
+      # Full commit history without file contents: the stale table counts commits per path.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
+      # Docs whose source changed five or more times since the doc did (docs-system.md R4): a table in the run summary, never red.
+      - run: node scripts/docs/stale-docs.mjs --min 5 >> "$GITHUB_STEP_SUMMARY"
       - run: node scripts/ci/card-report.mjs
         env:
           GH_TOKEN: ${{ github.token }}

@@ -63,7 +63,7 @@ thì dùng bản của repo. Skill ghi dạng lệnh slash để `setup.mjs --ch
 | Refactor | `/code-simplification`; bỏ hệ cũ: `/deprecation-and-migration` | Graphify (impact), Serena (references) | không |
 | Code review | `/ponytail-review` cùng `/code-review-and-quality`; PR lớn thêm lệnh review có sẵn của Claude Code; code nhạy cảm thêm `/security-and-hardening` | Graphify | `code-reviewer`, `security-auditor` |
 | QA | `/test-driven-development`, `/accessibility-engineering` | `pnpm qa:suite --changed`, Playwright | `test-engineer` |
-| Docs | viết: `/egm-draft`, `/egm-bootstrap` (README cạnh code); tìm chỗ lệch code: `/egm-drift-report` | `pnpm qa:docs` | persona EGM |
+| Docs | viết: `/egm-draft`, `/egm-bootstrap` (README cạnh code); tìm chỗ lệch code: `/egm-drift-report` | `pnpm qa:docs`, `node scripts/docs/stale-docs.mjs --min 5` (doc nghi stale) | persona EGM |
 | SEO | `/seo`, `/schema`, `/ai-seo` | không | không |
 
 Điểm nghẽn hoặc câu hỏi do EGM sinh ra (finding của `/egm-review`, cổng chọn của `/egm-resolve`) phải kèm các phương án
