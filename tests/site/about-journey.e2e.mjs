@@ -37,37 +37,47 @@ const milestone = (page, n) => page.evaluate((index) => {
     yearLeft: year.left, yearTop: year.top };
 }, n);
 
-// Per milestone: vertical distance from its node's centre to its year's centre, and the year's top in the viewport.
-const nodes = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__item")].map((item) => {
-  const year = item.querySelector(".about-journey__year").getBoundingClientRect();
-  const node = item.querySelector(".about-journey__node")?.getBoundingClientRect();
-  return { gap: node ? Math.abs(node.top + node.height / 2 - (year.top + year.height / 2)) : Infinity, top: year.top };
-}));
+// Waits until milestone n (1-based) is current and the page rests on its settled point (step 0.85).
+const settledOn = async (page, n) => {
+  const y = await stepAt(page, n, 0.85);
+  await page.waitForFunction(([index, target]) => {
+    const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll();
+    return Math.abs(now - target) < 3 && document.querySelectorAll(".about-journey__item")[index].classList.contains("is-current");
+  }, [n - 1, y], { timeout: 5000 });
+};
 
-test("1440: wheel input through the pinned journey keeps the list on screen and never glides to a milestone", async () => {
+test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to its milestone, the ends scroll on", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 3, 0.9));
+    await logicalScroll(page, await stepAt(page, 3, 0.85));
     await settleTransitions(page);
-    await page.mouse.move(720, 500);
-    const seen = new Set();
-    for (let turn = 0; turn < 8; turn++) {
-      await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
-      const state = await page.evaluate(() => ({
-        list: document.querySelector(".about-journey__list").getBoundingClientRect().top,
-        current: [...document.querySelectorAll(".about-journey__item")].findIndex((item) => item.classList.contains("is-current")),
-      }));
-      assert(Math.abs(state.list) <= 1, `the list stays pinned: ${state.list}`);
-      seen.add(state.current);
-    }
-    assert(seen.size >= 2, `scrolling changes the milestone in place: ${[...seen]}`);
-    const before = await page.evaluate(() => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll());
-    await quietFor(page, 800);
-    const after = await page.evaluate(() => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll());
-    assert(Math.abs(after - before) < 20, `no snap after the gesture: ${before} -> ${after}`);
+    await page.mouse.move(900, 500);
+    await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
+    await settledOn(page, 4);
+    // The logical scroll lands at once; the glide (650ms) swallows wheel input until it ends.
+    await quietFor(page, 700);
+    // A long burst (wheel inertia) still moves one milestone.
+    await scrollByDistance(page, 5000, { step: 120, maxTurns: 12 });
+    await settledOn(page, 5);
+    await quietFor(page, 700);
+    await scrollByDistance(page, -120, { step: 120, maxTurns: 1 });
+    await settledOn(page, 4);
+    const list = await page.evaluate(() => document.querySelector(".about-journey__list").getBoundingClientRect().top);
+    assert(Math.abs(list) <= 1, `the list stays pinned: ${list}`);
+    await quietFor(page, 700);
+    await page.locator(".about-journey__stop").nth(7).click();
+    await settledOn(page, 8);
+    assert.equal(await page.locator(".about-journey__stop[aria-current]").textContent(), "2021");
+    await quietFor(page, 700);
+    await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
+    await settledOn(page, 9);
+    await quietFor(page, 700);
+    const end = await stepAt(page, 9, 0.85);
+    await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
+    await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() > y + 30, end);
   } finally {
     await context.close();
     await browser.close();
@@ -88,7 +98,7 @@ for (const locale of ["", "en/"]) {
           abf: /\bABF\b/.test(document.body.innerHTML), model: /FN-?353/i.test(document.body.innerHTML),
           years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()),
           kickers: document.querySelectorAll("main .detail-eyebrow, main [class*='kicker'], #tu-van .detail-cta__copy > p").length,
-          sheetSize: /1220|2440/.test(document.querySelector(".about-journey").textContent) };
+          sheetSize: /1220|2440/.test([...document.querySelectorAll(".about-journey [data-journey-art], .about-journey__item")].map((el) => el.textContent).join(" ")) };
       });
       assert.match(order.last, /\bdetail-cta\b/);
       assert.match(order.before, /\bclient-logo-marquee\b/);
@@ -107,7 +117,7 @@ for (const locale of ["", "en/"]) {
   });
 }
 
-test("1440: the pinned stage shows one milestone at a time, its drawing beside its year and its node on the rail", async () => {
+test("1440: the pinned stage shows one milestone at a time, its drawing beside its year and nine year marks on the rail", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {
@@ -120,18 +130,23 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
     assert(first.thumbHeight > 200 && first.thumbRight < first.yearLeft, "the drawing sits in the left column beside its year");
     const rail = await page.evaluate(() => {
       const track = document.querySelector(".about-journey__rail");
-      const distances = [track, ...document.querySelectorAll(".about-journey__node")].map((el) => {
-        const rect = el.getBoundingClientRect();
-        return Math.abs(rect.left + rect.width / 2 - document.documentElement.clientWidth / 2);
-      });
-      const shown = [...document.querySelectorAll(".about-journey__node")].filter((node) => getComputedStyle(node).visibility === "visible");
-      return { offset: Math.max(...distances), shown: shown.length, height: track.getBoundingClientRect().height };
+      const middle = document.documentElement.clientWidth / 2;
+      const box = track.getBoundingClientRect();
+      const stops = [...document.querySelectorAll(".about-journey__stop")];
+      // Each mark is the button's last 12px, centred on the rail.
+      const offsets = [box.left + box.width / 2, ...stops.map((stop) => stop.getBoundingClientRect().right - 6)].map((x) => Math.abs(x - middle));
+      const tops = stops.map((stop) => stop.getBoundingClientRect().top + stop.getBoundingClientRect().height / 2);
+      return { offset: Math.max(...offsets), count: stops.length, current: document.querySelector(".about-journey__stop[aria-current]")?.textContent,
+        nodes: [...document.querySelectorAll(".about-journey__node")].filter((node) => getComputedStyle(node).display !== "none").length,
+        span: [tops[0] - box.top, box.bottom - tops.at(-1)], labels: stops.map((stop) => stop.textContent),
+        years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()) };
     });
-    assert(rail.offset <= 1, `rail and nodes stay on the viewport centerline: ${rail.offset}`);
-    assert.equal(rail.shown, 1, "only the current milestone's node shows");
-    assert(rail.height > 400, `the rail spans the stage: ${rail.height}`);
-    const gaps = await nodes(page);
-    assert(gaps[1].gap <= 1, "the current node sits beside its year");
+    assert(rail.offset <= 1, `rail and marks stay on the viewport centerline: ${rail.offset}`);
+    assert.equal(rail.count, 9);
+    assert.deepEqual(rail.labels, rail.years, "each mark is labelled with its milestone's heading");
+    assert.equal(rail.current, "2005", "the current milestone's mark is marked");
+    assert.equal(rail.nodes, 0, "the year marks replace the per-milestone nodes");
+    assert(rail.span.every((gap) => Math.abs(gap) <= 1), `the marks run from the rail's top to its bottom: ${rail.span}`);
     await logicalScroll(page, await stepAt(page, 4, 0.9));
     await settleTransitions(page);
     const later = await milestone(page, 4);

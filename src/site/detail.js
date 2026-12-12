@@ -354,13 +354,14 @@
 
   const journeyWindow = /** @type {typeof window & {
    *   TruongThinhEnv: { reducedMotion: MediaQueryList },
-   *   TruongThinhMotion?: { getLogicalScroll(): number }
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number): void, getLogicalScroll(): number }
    * }} */ (window);
 
   // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
   // feel like scrolling; the drawings and text appear as the user scrolls). The section grows to a scroll track and each
-  // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. Otherwise each
-  // milestone rises and prints in from its own position in the flow.
+  // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
+  // gesture glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on the rail jump to theirs.
+  // Otherwise each milestone rises and prints in from its own position in the flow.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
@@ -381,6 +382,9 @@
     const STEP = 0.8;
     const LEAD = 0.5;
     const FADE = 0.15;
+    // A milestone is settled once its print and text are complete.
+    const SETTLE = FADE + 0.7;
+    const GLIDE = 650;
     let pinned = false;
     let start = 0;
     let marks = [];
@@ -435,8 +439,12 @@
           // A milestone starts once the previous one has faded, so two never overlap.
           show(i, still ? 1 : clamp((t - FADE) / 0.45), draws ? clamp((t - FADE) / 0.7) : 1, out);
         });
-        fill.style.transform = `scaleY(${clamp(steps / prints.length)})`;
+        fill.style.transform = `scaleY(${clamp((steps - SETTLE) / (prints.length - 1))})`;
         setCurrent(current);
+        stops.forEach((stop, i) => {
+          stop.toggleAttribute("aria-current", i === current);
+          stop.classList.toggle("is-on", i < current);
+        });
         return;
       }
       const line = y + height * 0.55;
@@ -484,13 +492,76 @@
       prints = next;
       target = -2;
       journey.classList.toggle("is-armed", desktop.matches);
-      rail.style.setProperty("--about-journey-rail-top", `${(pinned ? railStart : centers[0]).toFixed(1)}px`);
-      rail.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
-      rail.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-top", `${(pinned ? railStart : centers[0]).toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
     };
 
     const { signal } = state.abort;
+    const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
+    let busyUntil = 0;
+    const go = (i, duration = GLIDE) => {
+      busyUntil = performance.now() + duration;
+      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration);
+    };
+    // The year marks on the rail: built from the headings so each locale keeps its own words.
+    const index = document.createElement("ol");
+    index.className = "about-journey__index";
+    const stops = years.map((year, i) => {
+      const entry = document.createElement("li");
+      entry.style.setProperty("--i", String(i / (years.length - 1)));
+      const stop = document.createElement("button");
+      stop.type = "button";
+      stop.className = "about-journey__stop";
+      stop.textContent = year.textContent.trim();
+      stop.addEventListener("click", () => {
+        const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
+        go(i, Math.min(1400, GLIDE + 90 * Math.abs(i - from)));
+      }, { signal });
+      entry.append(stop);
+      index.append(entry);
+      return stop;
+    });
+    list.append(index);
+    // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
+    // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
+    let gestureUntil = 0;
+    const step = (down) => {
+      const y = pageY();
+      const height = window.innerHeight;
+      const top = start + LEAD * height;
+      if (down ? y >= settleY(items.length - 1) - 2 || y < top - height * 0.25
+        : y <= settleY(0) + 2 || y > start + STEP * items.length * height + height * 0.25) return false;
+      const at = (y - start) / (height * STEP) - SETTLE;
+      // Near a settled point (or the tail of a glide into it) count from that milestone; between two, go to the next one.
+      const near = Math.round(at);
+      const next = Math.abs(at - near) < 0.25 ? near + (down ? 1 : -1) : down ? Math.ceil(at) : Math.floor(at);
+      go(Math.max(0, Math.min(items.length - 1, next)));
+      return true;
+    };
+    const claim = (event, down) => {
+      if (!pinned) return;
+      const now = performance.now();
+      const busy = now < Math.max(busyUntil, gestureUntil);
+      if (busy || step(down)) {
+        gestureUntil = now + 220;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
+      claim(event, event.deltaY > 0);
+    }, { capture: true, passive: false, signal });
+    let finger;
+    window.addEventListener("touchstart", (event) => { finger = event.touches.length === 1 ? event.touches[0].clientY : undefined; }, { passive: true, signal });
+    window.addEventListener("touchmove", (event) => {
+      if (finger === undefined) return;
+      const dy = finger - event.touches[0].clientY;
+      if (Math.abs(dy) < 12) return;
+      claim(event, dy > 0);
+    }, { capture: true, passive: false, signal });
     reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);
     pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -504,6 +575,7 @@
     state.observers.push(observer);
     signal.addEventListener("abort", () => {
       prints.forEach((print) => print.mask?.remove());
+      index.remove();
       journey.classList.remove("is-armed", "is-pinned");
     }, { once: true });
   };
