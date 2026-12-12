@@ -5762,7 +5762,15 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
                 ),
                 wrapperScale: wrapperMatrix?.a || 1,
               });
-              if (elapsed < 3_200) requestAnimationFrame(sample);
+              // Sample until the entrance has settled, not for a fixed 3.2s from DOMContentLoaded: a loaded 2-core runner starts
+              // the timeline a few hundred ms later and the fixed window cut the last filter short of opacity 1. The 10s cap
+              // keeps an entrance that never finishes red.
+              const latest = trace.samples.at(-1);
+              const settled = latest.motionReady && latest.filterOpacities.length === 7
+                && [...latest.filterOpacities, ...latest.wordOpacities].every((opacity) => opacity >= 0.999)
+                && latest.filterTransforms.every((offset) => Math.abs(offset) <= 0.05)
+                && Math.abs(latest.kickerX) <= 0.05 && latest.wrapperScale <= 1.001;
+              if (elapsed < 3_200 || (!settled && elapsed < 10_000)) requestAnimationFrame(sample);
               else trace.done = true;
             };
             requestAnimationFrame(sample);
@@ -5774,7 +5782,7 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
       await page.waitForFunction(
         () => Reflect.get(window, "__ttAdvertisingHeroTextTrace")?.done,
         null,
-        { timeout: 8_000 },
+        { timeout: 15_000 },
       );
       const trace = await page.evaluate(
         () => Reflect.get(window, "__ttAdvertisingHeroTextTrace").samples,
@@ -7111,14 +7119,22 @@ async function runAdvertisingMediaFocusedChecks() {
         const slide = (animation) => animation.transitionProperty
           ? ["color", "background-color"].includes(animation.transitionProperty) && Boolean(animation.effect?.target?.closest?.(".card-media__pill"))
           : animation.effect?.getKeyframes().every((frame) => Object.keys(frame).every((key) => keyframeKeys.has(key)));
+        // A card that replaces a temp card of a fast or far scroll (loading-glass R10) fades its loaded media in over 0.6s: the R3
+        // exception, not an entrance replay. A loaded 2-core runner gets there on this jump back to the top; a fast machine mounts directly.
+        // 600ms is GHOST_FADE_MS (masonry/mount-budget.mjs).
+        const ghostFade = (animation) => Boolean(current?.masonryGhost?.isConnected) && image && animation.effect?.target === image
+          && animation.effect.getTiming().duration === 600 && animation.effect.getTiming().delay === 0
+          && JSON.stringify(animation.effect.getKeyframes().map(({ opacity }) => opacity)) === JSON.stringify(["0", "1"]);
         const running = current?.getAnimations({ subtree: true })
           .filter((animation) => animation.playState === "running" && !slide(animation));
+        const ghostFades = running?.filter(ghostFade) ?? [];
         return {
+          ghostFades: ghostFades.length,
           oldConnected: window.__ttAdvertisingOneShotNode?.isConnected,
           sameNode: current === window.__ttAdvertisingOneShotNode,
           ready: image?.classList.contains("is-masonry-media-ready"),
           opacity: image ? Number.parseFloat(getComputedStyle(image).opacity) : -1,
-          runningAnimations: running?.length ?? -1,
+          runningAnimations: running ? running.length - ghostFades.length : -1,
           animations: running
             ?.map((animation) => `${animation.animationName || animation.transitionProperty}:${animation.effect?.target?.className}`),
         };
@@ -7126,7 +7142,7 @@ async function runAdvertisingMediaFocusedChecks() {
       // loading-glass R3, masonry R8: a card whose image already loaded shows the image immediately on re-attach, without rerunning the entrance effect.
       assert(
         !replay.oldConnected && !replay.sameNode && replay.ready &&
-          replay.opacity >= 0.999 && replay.runningAnimations === 0,
+          (replay.ghostFades > 0 || replay.opacity >= 0.999) && replay.runningAnimations === 0,
         `Virtual remount replayed its media entrance instead of showing it at once: ${JSON.stringify(replay)}`,
       );
       await page.waitForFunction(

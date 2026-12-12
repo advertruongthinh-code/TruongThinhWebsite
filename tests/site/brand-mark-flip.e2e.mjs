@@ -194,9 +194,11 @@ try {
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
     await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-brand-color"));
     await page.waitForTimeout(30);
-    const rewinding = await page.evaluate(() => {
+    const rewinding = await page.evaluate(async () => {
       const root = document.querySelector("#header-logo .brand-lockup__mark-flip");
       const animations = [...(root?.querySelectorAll("span") || [])].flatMap((face) => face.getAnimations());
+      // Same as the CMYK to white read above: reverse() on a pending animation sets playbackRate only once it is ready (CI 2026-12-10 read -1).
+      await Promise.all(animations.map((animation) => animation.ready));
       return {
         same: root === window.__flipRoot,
         paused: animations.some((animation) => animation.playState === "paused"),
