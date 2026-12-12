@@ -9,12 +9,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { OPS_REPO, openSteps } from "../docs/agents-rules.mjs";
+import { CARD_REPO, openSteps } from "../docs/agents-rules.mjs";
 import { STATES, isStateLabel, stateOf } from "../ci/card-states.mjs";
 
 export const BOARD_ID = "PVT_kwHOECx7Fc4Buxzb";
 export const TYPES = ["plan", "task", "bug", "qa", "adr"];
-const REPO = `repos/${OPS_REPO}`;
+const REPO = `repos/${CARD_REPO}`;
 const USAGE = "usage: card.mjs move <number> <state> | sync <number>... | create --type <type> (--title <title> --body-file <file> | --from-plan <file>) [--label <name>]... | tick <number> <box text> [--undo] [--quote <owner sentence>]";
 
 const runGh = (args, input) => execFileSync("gh", args, { input, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
@@ -33,7 +33,7 @@ const cardNumber = (value) => {
 
 function readCard({ rest }, number) {
   const issue = rest("GET", `${REPO}/issues/${number}`);
-  if (issue.pull_request) throw new Error(`card: ops#${number} is a pull request, not a card`);
+  if (issue.pull_request) throw new Error(`card: #${number} is a pull request, not a card`);
   return issue;
 }
 
@@ -51,9 +51,9 @@ function column(api, issue, state, log) {
   const name = STATES[state].column;
   try {
     setColumn(api, issue, name);
-    log(`ops#${issue.number}: column ${name}`);
+    log(`#${issue.number}: column ${name}`);
   } catch (error) {
-    log(`WARN ops#${issue.number}: board not updated (${String(error.stderr || error.message).trim().split("\n")[0]}); expected on a cloud thread, run "card.mjs sync ${issue.number}" on the PC`);
+    log(`WARN #${issue.number}: board not updated (${String(error.stderr || error.message).trim().split("\n")[0]}); expected on a cloud thread, run "card.mjs sync ${issue.number}" on the PC`);
   }
 }
 
@@ -70,8 +70,8 @@ function move(api, [number, state], log) {
   if (add.length) api.rest("POST", `${path}/labels`, { labels: add });
   for (const name of has.filter((n) => isStateLabel(n) && !want.includes(n))) api.rest("DELETE", `${path}/labels/${encodeURIComponent(name)}`);
   const left = state === "done" ? openSteps(issue.body) : 0;
-  if (left) log(`WARN ops#${number}: closed with ${left} unticked steps; tick what is done or move it back`);
-  log(`ops#${number}: labels set for ${state}`);
+  if (left) log(`WARN #${number}: closed with ${left} unticked steps; tick what is done or move it back`);
+  log(`#${number}: labels set for ${state}`);
   column(api, issue, state, log);
 }
 
@@ -81,7 +81,7 @@ function sync(api, numbers, log) {
     const issue = readCard(api, number);
     const state = stateOf(issue);
     if (state) column(api, issue, state, log);
-    else log(`ops#${number}: open with no status label, left off the board`);
+    else log(`#${number}: open with no status label, left off the board`);
   }
 }
 
@@ -114,7 +114,7 @@ function create(api, args, log) {
   // An issue template can be passed as is: its frontmatter is for the web form only.
   const body = plan ? plan.body : readFileSync(values["body-file"], "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n\s*/, "");
   const issue = api.rest("POST", `${REPO}/issues`, { title, body, labels: [`type:${type}`, ...STATES["up-next"].labels, ...extra] });
-  log(`ops#${issue.number}: created ${issue.html_url}`);
+  log(`#${issue.number}: created ${issue.html_url}`);
   column(api, issue, "up-next", log);
 }
 
@@ -144,10 +144,10 @@ function tick(api, args, log) {
   const before = readCard(api, number);
   const result = tickPlan((before.body ?? "").replace(/\r\n/g, "\n"), item, values);
   // Narrows the window for a lost update, does not close it: GitHub has no conditional write for an issue body.
-  if (readCard(api, number).updated_at !== before.updated_at) throw new Error(`card: ops#${number} changed while ticking; run again`);
+  if (readCard(api, number).updated_at !== before.updated_at) throw new Error(`card: #${number} changed while ticking; run again`);
   api.rest("PATCH", `${REPO}/issues/${number}`, { body: result.body });
   if (result.comment) api.rest("POST", `${REPO}/issues/${number}/comments`, { body: result.comment });
-  log(`ops#${number}: ${result.line}`);
+  log(`#${number}: ${result.line}`);
 }
 
 /** @param {string[]} argv */

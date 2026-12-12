@@ -119,7 +119,7 @@ chủ yếu do owner và agent review tìm ra. Vì vậy:
 - PR (nháp hay sẵn sàng), push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
-Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy do tài khoản owner tạo (PR cũng do owner mở); PR của Dependabot vẫn chạy trên `ubuntu-latest` ([CI trên PC](../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
+Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy là lượt đêm theo lịch hoặc do tài khoản owner tạo (PR cũng do owner mở); PR của Dependabot vẫn chạy trên `ubuntu-latest` ([CI trên PC](../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
 
 Push mới lên cùng PR hủy lượt CI đang chạy của PR đó; trên `main` lượt đang chạy không bị hủy để Deploy demo vẫn chạy khi merge dồn dập (lượt chờ mới nhất thay lượt chờ cũ hơn). Merge queue của GitHub không dùng được: chỉ có ở repo của tổ chức (public, hoặc private gói Enterprise Cloud).
 
@@ -231,6 +231,7 @@ Export đúng các tên sau:
 | `launchBrowser({ engine, ...options })` | Đặt `PLAYWRIGHT_BROWSERS_PATH` (mặc định `.tooling/browsers`) trước khi nạp `playwright`, rồi mở `engine` headless (`chromium` mặc định, `webkit`, `firefox`); `PLAYWRIGHT_EXECUTABLE_PATH` đổi binary Chromium |
 | `openPage(browser, viewport, contextOptions)` | Tách `width`, `height` khỏi option thiết bị của viewport, mở context và trang; trả `{ context, page }`. Với `TT_CPU_THROTTLE=<hệ số>`, mọi trang Chromium của context chạy chậm theo hệ số đó (R15) |
 | `cpuThrottle()` | Hệ số đọc từ `TT_CPU_THROTTLE`, mặc định 1 |
+| `throttleRate(page)` | Hệ số đã áp cho trang (1 khi không có): test kiểm cài đặt mà không đo giờ máy |
 | `frames(page, count = 2)` | Chờ `count` lần `requestAnimationFrame` |
 | `settleTransitions(page)` | Chờ hai frame rồi chờ tới khi không còn CSS transition đang chạy |
 | `untilSettled(page, selector = null, timeout = 10000)` | Chờ tới khi trong `selector` (cả trang khi bỏ trống) không còn animation hay transition hữu hạn đang chạy; animation lặp vô hạn (marquee) không tính |
@@ -335,7 +336,7 @@ Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies
 | Script | `scripts/tooling/hooks/lint-changed.mjs` | R14: ESLint file đổi, chỉ trả lỗi trên dòng đổi; `changedLines()` đọc `git diff -U0` |
 | Script | `scripts/ci/type-diff.mjs` | R14: `tsc` ở merge base và HEAD, trả lỗi mới; `parseTsc()`, `newErrors()`, `parseRenames()` |
 | Config | `eslint.config.mjs`, `jsconfig.json`, `tsconfig.base.json` | R14: luật ESLint, globals theo thư mục; dự án `tsc` cho file JS; cấu hình `tsc` chung của code CMS |
-| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
+| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment một card, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
 
@@ -350,7 +351,7 @@ Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies
 | R12, R13 | `tests/site/harness-input.test.mjs`: chuột không cuộn hàng tràn thường, vuốt thì cuộn; morph `jump` tối đa 0,5, đổi tức thì 1. `ci-suites.test.mjs`: `plan()` của red-before |
 | R7 | Mỗi bộ xanh trên runner CI tại PR đưa nó vào |
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
-| R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` làm trang chậm hơn hai lần trở lên. `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
+| R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` áp hệ số cho trang `openPage` trả về và cho trang mở sau trong cùng context, trước khi trang được dùng (kiểm bằng `throttleRate`, không so mili giây). `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
 | R16 | `tests/tooling/audit.test.mjs`: moderate, high được liệt kê, không chặn; critical chặn; báo cáo sạch không có dòng bảng |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 

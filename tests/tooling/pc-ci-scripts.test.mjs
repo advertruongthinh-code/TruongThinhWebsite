@@ -108,7 +108,7 @@ test("a bare slot invocation stops before touching existing files", { skip: !has
     encoding: "utf8", timeout: 10000, env: { ...process.env, TT_CI_DIR: dir },
   });
   assert.equal(run.status, 1);
-  assert.match(run.stderr, /Specify -CurrentUser or -CheckOnly/);
+  assert.match(run.stderr, /Specify -CheckOnly or -CurrentUser -Serve/);
   assert.deepEqual(readdirSync(slot), ["keep"]);
 });
 

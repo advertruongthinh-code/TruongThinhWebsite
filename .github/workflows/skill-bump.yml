@@ -15,11 +15,18 @@ permissions:
 concurrency:
   group: skill-bump
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   bump:
     # Only main's copy of this workflow may write skills-state; a dispatch from another branch does nothing.
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

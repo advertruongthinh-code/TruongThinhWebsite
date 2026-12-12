@@ -2,11 +2,11 @@
 // HK6 session overview (owner 2026-12-06 "có"): at most MAX_LINES lines from GitHub, written to nobody's file: cards in
 // progress (number, title, Agent:), cards waiting for the owner (their Next action:), the Next action of each Plan card in
 // progress, and open PRs with hold or draft. Two gh calls; without GitHub (no network, rate limit, no login) one line
-// says so and the session goes on. The issue repository is OPS_REPO (scripts/docs/agents-rules.mjs), the one setting to
+// says so and the session goes on. The issue repository is CARD_REPO (scripts/docs/agents-rules.mjs), the one setting to
 // change when the backlog moves.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { OPS_REPO } from '../../docs/agents-rules.mjs';
+import { CARD_REPO } from '../../docs/agents-rules.mjs';
 
 export const MAX_LINES = 20;
 export const MESSAGES = { unreadable: 'Overview HK6: GitHub is not readable' };
@@ -26,7 +26,7 @@ export function repoOf(root) {
 }
 
 /** @param {{ gh?: (args: string[], cwd: string) => string, repo?: string, prRepo?: string, cwd?: string }} [options] */
-export function overviewLines({ gh = runGh, repo = OPS_REPO, prRepo = '', cwd = process.cwd() } = {}) {
+export function overviewLines({ gh = runGh, repo = CARD_REPO, prRepo = '', cwd = process.cwd() } = {}) {
   let issues;
   let prs;
   try {

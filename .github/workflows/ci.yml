@@ -40,14 +40,15 @@ concurrency:
   # A content run is never cancelled: a branch dispatch with content true must not cancel the main content deploy before its marker.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && inputs.content != true }}
 
-# Runner of every job that runs PR code: with the repository variable CI_RUNNER set, a run that the owner's account started
-# (and, for a PR, a PR the owner opened) asks for the label tt-pc-<run_id>-<attempt>, which only the PC serve loop answers
-# (runner-slot.ps1 -Serve, docs/operations/pc-ci.md); Dependabot and every other actor stay on ubuntu-latest.
+# Runner of every job that runs PR code: with the repository variable CI_RUNNER set, the nightly schedule (main's code) and a
+# run that the owner's account started (and, for a PR, a PR the owner opened) ask for the label tt-pc-<run_id>-<attempt>,
+# which only the PC serve loop answers (runner-slot.ps1 -Serve, docs/operations/pc-ci.md); Dependabot and every other actor
+# stay on ubuntu-latest.
 # Test suites per website part (docs/specs/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
 jobs:
   select:
     if: inputs.content != true
-    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       suites: ${{ steps.select.outputs.suites }}
@@ -71,10 +72,11 @@ jobs:
           git diff --quiet HEAD^1 HEAD -- src/site || echo "site=true" >> "$GITHUB_OUTPUT"
 
   suite:
+    # A browser suite other than fast asks for the -heavy label: the PC runs at most config.json `heavy` of them at once.
     needs: select
     if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && needs.select.outputs.suites != '[]' }}
     name: ${{ matrix.suite }}
-    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}{2}', github.run_id, github.run_attempt, matrix.suite != 'fast' && '-heavy' || '') || 'ubuntu-latest' }}
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -135,7 +137,7 @@ jobs:
   red-before:
     needs: select
     if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.suites != '[]' }}
-    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 12
     steps:
       # HEAD^1 of the PR merge commit is main.
@@ -164,7 +166,7 @@ jobs:
   evidence:
     needs: select
     if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.select.outputs.site == 'true' }}
-    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -197,7 +199,7 @@ jobs:
   # PR only: push to main and the nightly run skip it, so it never holds back deploy-demo or deploy-admin.
   lint-types:
     if: github.event_name == 'pull_request'
-    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 8
     steps:
       # Full history: both scripts diff against the merge base of HEAD^1 (main) and the PR merge commit.
@@ -221,7 +223,7 @@ jobs:
     name: ${{ github.event.pull_request.draft && 'static-release-draft' || 'static-release' }}
     needs: [select, suite, red-before, evidence, lint-types]
     if: ${{ !cancelled() && inputs.content != true }}
-    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - run: |

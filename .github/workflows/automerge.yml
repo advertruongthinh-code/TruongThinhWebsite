@@ -125,7 +125,7 @@ jobs:
                   .catch((error) => core.warning(`PR #${number}: could not delete branch: ${error.message}`));
               }
               // A merge by GITHUB_TOKEN raises no push event: close the PR's card here (ops#28), before the CI dispatch below
-              // so a failed CI dispatch never skips it. Card close needs main (ops environment).
+              // so a failed CI dispatch never skips it. Card close runs main's code.
               if (pr.base.ref === context.payload.repository.default_branch) {
                 await github.rest.actions.createWorkflowDispatch({
                   owner, repo, workflow_id: 'card-close.yml', ref: pr.base.ref, inputs: { pr: String(number) },
