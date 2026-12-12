@@ -211,7 +211,8 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | --- | --- |
 | emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
 | comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
-| cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
+| cms import | File trong `src/site/`, `scripts/site/` hoặc `src/cms/` (`.js`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.html`) import hoặc nạp `src/worker/`, `src/admin/`, `src/db/`; file trong `src/cms/` import module `node:` (lõi chạy cả trong trình duyệt và Worker) |
+| spec source | Một glob trong `source:` của spec không khớp file nào Git quản lý (đổi tên, dời file làm spec mất gate đồng bộ); ngoại lệ là thư mục spec dự tính chưa có, ghi trong `SPEC_SOURCE_PLANNED` của `agents-rules.mjs`: `src/admin/media/**` |
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
 | ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue) |

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, specSourceErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -130,7 +130,7 @@ if (docsBase) {
   errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
   for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
-  const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
+  const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|tsx?)$/.test(f));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));
   pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
   pngBody = body;
@@ -174,6 +174,7 @@ if (docsBase) {
 const tracked = git('ls-files').split('\n').filter((f) => f && existsSync(f));
 const readText = (f) => readFileSync(f, 'utf8');
 errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
+errors.push(...specSourceErrors(specs, tracked));
 // SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live in the ops repository's issues.
 errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText), ...ssotPathErrors(tracked));
 // PR workflows read no secret once the repo is private (docs/operations/pc-ci.md "Secret").

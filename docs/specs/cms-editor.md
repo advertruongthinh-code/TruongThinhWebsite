@@ -13,7 +13,7 @@ tests:
   - tests/cms/draft-session.test.mjs
   - tests/cms/errors-vi.test.mjs
   - tests/tooling/admin-output.test.mjs
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 # CMS editor
@@ -221,7 +221,7 @@ Then bài lên version 6 với nội dung của nhân viên, nhật ký có đ�
 
 ### R9. Dựng admin, chạy local và CI
 
-`scripts/cms/build-admin.mjs` ghi thư mục `.admin-output/` cho Worker admin (`wrangler.toml` `[assets]`): bản chép đủ `.site-output` trừ `sw.js` (để preview tải CSS, JS, ảnh của site ở đúng URL gốc), cộng `admin/` gồm file của `src/admin/`, Dockview (`admin/vendor/dockview/`), các module thuần dùng chung dưới `admin/lib/` giữ đường dẫn tương đối (danh sách tính bằng cách đi theo `import` tĩnh từ `src/cms/*.mjs` và các module dựng trang; gặp import không tương đối thì build dừng), trang vỏ rỗng `admin/preview.html` cho iframe và `admin/repo-files.json` (file nội dung có trong repo). Trang editor thay trang chủ của bản chép thành `index.html` ở gốc, có `<base href="/admin/">` để đường dẫn tương đối vẫn trỏ vào `admin/`; `_redirects` chuyển `/admin` và `/admin/` về `/`. Route public không đổi và không có file admin. `pnpm cms:dev` dựng site, dựng admin rồi chạy Worker admin local với D1 local đã seed, mở `http://127.0.0.1:8788/`. Bộ `fast` chạy test đơn vị của các module thuần và e2e của editor trên Worker local.
+`scripts/cms/build-admin.mjs` ghi thư mục `.admin-output/` cho Worker admin (`wrangler.toml` `[assets]`): bản chép đủ `.site-output` trừ `sw.js` (để preview tải CSS, JS, ảnh của site ở đúng URL gốc), cộng `admin/` gồm file của `src/admin/`, Dockview (`admin/vendor/dockview/`), các module thuần dùng chung dưới `admin/lib/` giữ đường dẫn tương đối (danh sách tính bằng cách đi theo `import` tĩnh từ `src/cms/*.mjs` và các module dựng trang; gặp import không tương đối thì build dừng), trang vỏ rỗng `admin/preview.html` cho iframe và `admin/repo-files.json` (file nội dung có trong repo). Trang editor thay trang chủ của bản chép thành `index.html` ở gốc, có `<base href="/admin/">` để đường dẫn tương đối vẫn trỏ vào `admin/`; `_redirects` chuyển `/admin` và `/admin/` về `/`. Route public không đổi và không có file admin. `pnpm cms:dev` dựng site, dựng admin rồi chạy Worker admin local với D1 local đã seed, mở `http://127.0.0.1:8788/`. Bộ `fast` chạy test đơn vị của các module thuần và e2e của editor trên Worker local. Lệnh có tên: `pnpm cms:build` (dựng site rồi dựng admin), `pnpm qa:admin` (e2e editor và e2e Tài khoản, mỗi e2e tự chạy một Worker local với D1 riêng đã seed qua `tests/admin/local-worker.mjs`), `pnpm cms:typecheck` (kiểu của code CMS, [ci-test-suites R14](ci-test-suites.md#r14-lint-và-kiểm-kiểu-trên-phần-đổi)). `tsconfig.json` của `src/admin` không được chép vào `.admin-output`.
 
 ```gherkin
 Given pnpm cms:dev đang chạy

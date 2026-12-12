@@ -59,7 +59,8 @@ export async function buildAdmin() {
   await rm(ADMIN_OUTPUT, { recursive: true, force: true });
   // The site's service worker would cache admin responses: the copy leaves it out.
   await cp(site, ADMIN_OUTPUT, { recursive: true, filter: (source) => source !== path.join(site, "sw.js") });
-  await cp(path.join(root, "src/admin"), admin, { recursive: true });
+  // tsconfig.json only drives `pnpm cms:typecheck`; the browser never loads it.
+  await cp(path.join(root, "src/admin"), admin, { recursive: true, filter: (source) => path.basename(source) !== "tsconfig.json" });
   // The editor opens at the cms root (owner 2026-11-28): its page replaces the site copy's home (the preview reads frames from
   // admin/pages, never the copy's home), <base> keeps its relative URLs under admin/, and old /admin/ links redirect to /.
   const editor = await readFile(path.join(admin, "index.html"), "utf8");

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, OWNER_REVIEW, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, OWNER_REVIEW, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, specSourceErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -37,6 +37,27 @@ test("src/site importing CMS code fails", () => {
     "src/worker/c.mjs": "import x from '../site/a.mjs';\n",
   };
   assert.equal(cmsImportErrors(Object.keys(files), reader(files)).length, 2);
+});
+
+test("the site build and the shared core never import CMS-only code, the core never imports node:", () => {
+  const files = {
+    "scripts/site/ok.mjs": 'import { resolveLink } from "../../src/cms/links.mjs";\n',
+    "scripts/site/bad.mjs": 'import { h } from "../../src/admin/dom.js";\n',
+    "src/site/d.tsx": 'import x from "../db/schema.ts";\n',
+    "src/cms/ok.ts": 'import { ID } from "./contract.mjs";\nimport { LIST } from "../../scripts/site/blocks.mjs";\n',
+    "src/cms/a.ts": 'import type { Env } from "../worker/env.ts";\n',
+    "src/cms/b.mjs": 'import { readFileSync } from "node:fs";\nconst p = await import("node:path");\n',
+    "src/admin/ok.tsx": 'import { ID } from "../cms/contract.ts";\nimport { readFileSync } from "node:fs";\n',
+  };
+  const errors = cmsImportErrors(Object.keys(files), reader(files));
+  assert.deepEqual(errors.map((e) => e.split(" ")[2]), ["scripts/site/bad.mjs", "src/site/d.tsx", "src/cms/a.ts", "src/cms/b.mjs", "src/cms/b.mjs"]);
+});
+
+test(".tsx files get the emoji, comment language and owner lock checks", () => {
+  const files = { "src/admin/a.tsx": "// Đây là thành phần chính của trang quản trị.\nconst b = '\u{1F680}';\n" };
+  assert.equal(emojiErrors(Object.keys(files), reader(files)).length, 1);
+  assert.equal(commentLanguageErrors(Object.keys(files), reader(files)).length, 1);
+  assert.equal(ownerLockErrors([{ file: "tests/admin/a.test.tsx", removed: ["  assert.equal(a, 1);"], added: [] }], "").length, 1);
 });
 
 test("new Markdown files need a descriptive lowercase slug", () => {
@@ -220,4 +241,14 @@ test("secretWorkflowErrors fails safe on other YAML forms and on whole-object re
   assert.deepEqual(run("on: [pull_request]\njobs:\n  a:\n    # was ${{ secrets.X }} before\n    runs-on: ubuntu-latest\n"), [], "a comment is not a use");
   assert.equal(run("on: [pull_request]\njobs:\n  a:\n    secrets: inherit\n", ".github/workflows/docs.yml").length, 1, "docs.yml may not inherit");
   assert.equal(run("on: [pull_request]\njobs:\n  a:\n    env:\n      T: ${{ secrets.OTHER }}\n", ".github/workflows/docs.yml").length, 1, "docs.yml names no secret");
+});
+
+test("every source glob of a spec matches a tracked file, except the planned list", () => {
+  const tracked = ["src/admin/editor.js", "src/cms/contract.mjs"];
+  const specs = [
+    { file: "docs/specs/cms-editor.md", globs: ["src/admin/**", "src/cms/contract.mjs"] },
+    { file: "docs/specs/cms-dock.md", globs: ["src/admin/dock-tools.js"] },
+    { file: "docs/specs/cms-editor-media.md", globs: ["src/admin/media/**"] },
+  ];
+  assert.deepEqual(specSourceErrors(specs, tracked).map((e) => e.split(" ").slice(2, 3).join()), ["docs/specs/cms-dock.md"]);
 });
