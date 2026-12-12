@@ -4,7 +4,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Bắt đầu
 
-- Việc, trạng thái: Issues của [repo ops](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues) (issue ghim Trạng thái website, card của task). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
+- Việc, trạng thái: [Issues của repo này](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website, card của task; `ops#<số>` cũ tra [bảng chuyển](docs/operations/ops-card-map.json)). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
 - Spec, rule theo chủ đề: [docs index](docs/index.md). Hình thức, token, component: [Design System](design-system/README.md); lệch thì code thắng, sửa Design System cùng PR.
 - Hook đang chạy, nguyên văn lời chặn: [hooks](docs/operations/hooks.md).
 
@@ -41,7 +41,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## SSoT và living docs
 
-- `main` giữ sản phẩm, contract; Issues repo ops giữ backlog, ADR, trạng thái; `.tmp/` là nháp không commit. Evidence nằm trong mô tả PR.
+- `main` giữ sản phẩm, contract; Issues giữ backlog, ADR, trạng thái; `.tmp/` là nháp không commit. Evidence nằm trong mô tả PR.
 - Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; `pnpm qa:suite --changed` nêu spec cần sửa.
 - `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu, cuối file có `## Chú thích thuật ngữ`.
 

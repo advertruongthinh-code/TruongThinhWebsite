@@ -1,7 +1,7 @@
 name: Card sweep
 
-# Nightly tidy of the ops backlog (issue-tracking.md rule 8, ops#32): strips status labels from closed cards, closes cards whose
-# PR merged, nudges cards that sat in progress for a week. Runs main's code only; the write token lives in the environment `ops`.
+# Nightly tidy of the backlog (issue-tracking.md rule 8, ops#32): strips status labels from closed cards, closes cards whose
+# PR merged, nudges cards that sat in progress for a week. Runs main's code only; the cards are issues of this repository.
 on:
   schedule:
     - cron: "30 19 * * *"
@@ -15,6 +15,7 @@ permissions:
   contents: read
   pull-requests: read
   actions: read
+  issues: write
 
 concurrency:
   group: card-sweep
@@ -28,7 +29,6 @@ defaults:
 
 jobs:
   sweep:
-    environment: ops
     runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
@@ -41,5 +41,4 @@ jobs:
       - run: node scripts/ci/sweep-cards.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
           PR_DAYS: ${{ github.event.inputs.pr_days || '14' }}

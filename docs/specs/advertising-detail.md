@@ -278,7 +278,7 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. `CASE=<tên>` chạ
 
 ## Gate còn mở
 
-Gate thiết bị theo card kiểm thiết bị trong repo ops.
+Gate thiết bị theo card kiểm thiết bị trong Issues.
 
 - Landscape VI `Y=2` trên emulator FAIL, phone thật `Y=0`, owner giữ FAIL kèm ghi chú; 17 ca ép viewport desktop 1010 đến 1569px lên phone FAIL, chưa
   kết luận, cần đối chiếu Chromium PC, cùng [shell](site-shell.md#gate-còn-mở). Máy PC.

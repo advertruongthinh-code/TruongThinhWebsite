@@ -176,15 +176,13 @@ Script `scripts/tooling/tokens.mjs` chạy trên PC, không dùng AI. Giá trị
 | `cms-access` | `tt-cms-access`, Access: Apps and Policies Write, Access: Organizations Revoke | Secret Worker `ACCESS_API_TOKEN` |
 | `ci-deploy` | `tt-ci-deploy`, chép quyền của "Edit Cloudflare Workers" | Secret `CLOUDFLARE_API_TOKEN` mức repo và của environment `cloudflare-deploy`, cùng giá trị (repo private trên Free bỏ qua environment secret, [CI trên PC](pc-ci.md#secret)); xóa biến cùng tên trong environment đó. Token "Edit Cloudflare Workers" cũ không tự xóa: owner thu hồi sau khi kiểm token PC không dùng nó |
 | `cms-dispatch` | GitHub fine-grained `tt-cms-dispatch` (GitHub không có API tạo token này) | Owner tạo theo mục trên, dán vào lệnh; secret Worker `GITHUB_ACTIONS_TOKEN` |
-| `ops-read` | GitHub fine-grained `tt-ops` (cùng token với `ops-write`), repo `TruongThinhWebsite-ops`, Issues đọc | Secret repo `OPS_TOKEN_READ`; không workflow PR nào còn đọc từ ops#81, có thể thu hồi |
-| `ops-write` | GitHub fine-grained `tt-ops`, repo `TruongThinhWebsite-ops`, Issues đọc và ghi | Secret `OPS_TOKEN` của environment `ops` |
 | `tt-pc-runner`, `tt-pc-gate` | GitHub fine-grained, owner tạo theo bảng Token của [CI trên PC](pc-ci.md#runner-trên-pc) | File DPAPI `$HOME\.truongthinh\<tên>.dpapi` trên PC owner, không lên GitHub hay Worker; `scripts/tooling/pc-ci/store-token.ps1` ghi, `check-token.ps1` kiểm |
 
 Không tự động: service token Access, token R2 (S3), token gốc. Thêm token mới: thêm một dòng vào `TOKENS` trong script.
 
 ## Hạn dùng credential
 
-Không ghi giá trị. Hạn thật của token Cloudflare và token nhập tay: `pnpm token:list`. Thread tạo credential điền dòng của nó; card trong repo ops nhắc gia hạn 30 ngày trước hạn sớm nhất. Service token hết hạn thì mọi lần dựng từ bản chụp dừng.
+Không ghi giá trị. Hạn thật của token Cloudflare và token nhập tay: `pnpm token:list`. Thread tạo credential điền dòng của nó; một card nhắc gia hạn 30 ngày trước hạn sớm nhất. Service token hết hạn thì mọi lần dựng từ bản chụp dừng.
 
 | Credential | Tạo ở | Hết hạn | Gia hạn ở |
 | --- | --- | --- | --- |
@@ -196,4 +194,3 @@ Không ghi giá trị. Hạn thật của token Cloudflare và token nhập tay:
 | Token R2 chỉ đọc bucket private (rclone `r2cms` trên PC) | S5 | | R2, Manage API tokens |
 | Token GitHub fine-grained (`tt-cms-dispatch`, secret Worker `GITHUB_ACTIONS_TOKEN`) | 2026-12-10 | Không hết hạn (owner 2026-12-10) | GitHub, Developer settings, Fine-grained tokens |
 | Token Access API (`tt-cms-access`, secret Worker `ACCESS_API_TOKEN`) | P7 | 1 năm sau ngày tạo (ghi ngày khi tạo) | Cloudflare, API Tokens |
-| Token GitHub repo ops (`tt-ops`) | 2026-11-30 | Không hết hạn (owner 2026-12-10) | `pnpm token:roll ops-read`, `pnpm token:roll ops-write` |
