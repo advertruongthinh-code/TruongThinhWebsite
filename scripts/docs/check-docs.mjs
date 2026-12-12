@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { isSpec, sourceGlobs } from './design-docs.mjs';
+import { isSpec, readmeDriftErrors, sourceGlobs } from './design-docs.mjs';
 import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
@@ -86,7 +86,8 @@ const owners = (path) => specs.filter((s) => s.globs.some((g) => matchesGlob(pat
 
 // Every non-media file in src/site/ belongs to a spec.
 const MEDIA = /\.(avif|jxl|webp|jpe?g|png|gif|svg|mp4|webm|woff2?|ico)$/i;
-const unowned = git('ls-files', 'src/site').split('\n').filter((f) => f && !MEDIA.test(f) && !owners(f).length);
+// Directory READMEs document the code (R12) and belong to no spec.
+const unowned = git('ls-files', 'src/site').split('\n').filter((f) => f && !MEDIA.test(f) && !f.endsWith('/README.md') && !owners(f).length);
 if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/site/ not owned by any spec: ${unowned.join(', ')}`);
 
 // Sync runs on pull requests: CI sets DOCS_BASE to the base commit and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
@@ -145,6 +146,9 @@ if (docsBase) {
       errors.push(`sync: ${touched.join(', ')} changed but ${spec.file} did not; update the spec or add this line, alone and unformatted, to a commit message on this branch or the PR body: Spec: không đổi - <lý do>`);
     }
   }
+  // README gate (docs-system R12): source changed under a folder with a README needs that README or a waiver line.
+  const readmes = new Set(git('ls-files', 'src').split('\n').filter((f) => f.endsWith('/README.md')));
+  errors.push(...readmeDriftErrors(changed, readmes, body));
   // Component gate (design-system.md R6): the first `Nguồn:` line of a component README lists files and CSS selectors; a PR that changes
   // them without editing that README needs a `Design System: không đổi - <lý do>` line in the PR description or a commit message.
   // The selector of the rule enclosing each changed CSS line, both added lines (new file) and removed lines (base file): removing or renaming a rule
