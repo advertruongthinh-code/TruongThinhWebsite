@@ -16,7 +16,7 @@ on:
       full:
         type: boolean
         default: false
-      # CMS content build (docs/specs/cms-data.md R6): no code suites, deploys staging only.
+      # CMS content build (docs/designs/cms/cms-data.md R6): no code suites, deploys staging only.
       content:
         type: boolean
         default: false
@@ -44,7 +44,7 @@ concurrency:
 # run that the owner's account started (and, for a PR, a PR the owner opened) ask for the label tt-pc-<run_id>-<attempt>,
 # which only the PC serve loop answers (runner-slot.ps1 -Serve, docs/operations/pc-ci.md); Dependabot and every other actor
 # stay on ubuntu-latest.
-# Test suites per website part (docs/specs/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
+# Test suites per website part (docs/designs/shared/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
 jobs:
   select:
     if: inputs.content != true
@@ -235,7 +235,7 @@ jobs:
           case "${{ needs.lint-types.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
   # A CMS content build (admin dispatch with content: true) deploys staging on GitHub's runner, whatever CI_RUNNER says:
-  # no suite runs, the deploy rebuilds the commit staging is running (docs/specs/cms-data.md R6, docs/operations/pc-ci.md).
+  # no suite runs, the deploy rebuilds the commit staging is running (docs/designs/cms/cms-data.md R6, docs/operations/pc-ci.md).
   content-deploy:
     if: ${{ inputs.content == true && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/deploy-demo.yml

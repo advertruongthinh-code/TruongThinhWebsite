@@ -58,7 +58,7 @@ Cỡ chữ theo từng độ rộng màn hình ở README component (ví dụ [H
 tracking display cho đoạn đọc dài. Chữ không được clip dấu tiếng Việt (`Á`, `Ả`, `Ắ`); không dùng
 `overflow: hidden` để giả chiều cao dòng. Chữ display nhiều dòng giữ line-height đủ để dấu dòng dưới không chạm
 chữ dòng trên. Không chữ mồ côi: `body` đặt `text-wrap: pretty`, build nối hai chữ cuối bằng dấu cách không ngắt. Tiêu đề xuống dòng chốt
-không để `,` `.` `;` cuối dòng ([hero-typography R7](../docs/specs/hero-typography.md#r7-không-chữ-mồ-côi-không-dấu-cuối-dòng-chốt)).
+không để `,` `.` `;` cuối dòng ([hero-typography R7](../docs/designs/site/hero-typography.md#r7-không-chữ-mồ-côi-không-dấu-cuối-dòng-chốt)).
 
 ## Layout
 
@@ -72,9 +72,9 @@ không để `,` `.` `;` cuối dòng ([hero-typography R7](../docs/specs/hero-t
 - **Footer:** Hotline trên số Văn phòng, trụ sở, mạng xã hội; icon thay nhãn chữ, không logo. Lời mời và CTA nằm
   trước footer ([Footer](components/Footer/README.md)).
 - **Scrollbar:** desktop dùng track overlay mảnh, không chiếm chỗ; mobile và reduced motion dùng scrollbar native
-  ([shell spec](../docs/specs/site-shell.md#r9-scrollbar)).
+  ([shell spec](../docs/designs/site/site-shell.md#r9-scrollbar)).
 - **Mobile:** chữ tăng 200% vẫn không đè header, title dài xuống dòng
-  ([shell spec](../docs/specs/site-shell.md#r12-layout-mobile-toàn-site)).
+  ([shell spec](../docs/designs/site/site-shell.md#r12-layout-mobile-toàn-site)).
 
 **Quy tắc lưới tiêu điểm.** Layout mở chỗ cho ảnh, statement và khoảng thở; không thêm wrapper hay card grid để
 lấp chỗ trống.

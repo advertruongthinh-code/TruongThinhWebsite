@@ -2230,7 +2230,7 @@ em {
 }
 
 /* A strip 400% of the frame wide slides -75% to 0 so the streak enters from beyond the left edge and exits fully past the right edge; animate transform only.
-   The white strip with 20% center is as wide as the original, 17 raised-cosine color stops so the edge fades out, no break (docs/specs/media-delivery.md R6).
+   The white strip with 20% center is as wide as the original, 17 raised-cosine color stops so the edge fades out, no break (docs/designs/site/media-delivery.md R6).
    A media thumbnail of the primary or viewer strip runs the same streak over its own picture until that media's large file has loaded, then the
    streak crossfades out over the picture (owner 2026-11-14). */
 .media-gate .media-frame:not(.is-media-settled)::before,
@@ -3289,7 +3289,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   visibility: visible;
 }
 
-/* "Giữ nghề" block: Espacio banner CTA breakpoints (docs/specs/scroll-feel.md R5). */
+/* "Giữ nghề" block: Espacio banner CTA breakpoints (docs/designs/site/scroll-feel.md R5). */
 @media (max-width: 960px) {
   .legacy-closer {
     min-height: 400px;
@@ -5092,7 +5092,7 @@ body.is-masonry-browse .masonry-grid {
   --masonry-cta-frame-opacity: 1;
 }
 
-/* PC media being loaded waits under a Flow frame (docs/specs/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
+/* PC media being loaded waits under a Flow frame (docs/designs/site/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
 .card-media > .masonry-grid__cta-frame {
   z-index: 1;
   inset: 0;
@@ -5375,7 +5375,7 @@ body.is-masonry-browse .masonry-grid {
   contain: strict;
 }
 
-/* Kính (docs/specs/glass-surface.md): one component for every glass surface. Backdrop
+/* Kính (docs/designs/site/glass-surface.md): one component for every glass surface. Backdrop
    blur stacks cumulatively, so step n adds sqrt(L(n)^2 - L(n-1)^2) toward levels 16.07, 57.14 and a ceiling of
    100px (the one band step of the arc on phone: 100px, nth-last-child rule below; the nine steps of the arc on PC are set inline by masonry/glass-surface.mjs
    through --glass-step-blur, winning over these rules); saturate() and brightness() multiply, so each step

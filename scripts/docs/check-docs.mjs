@@ -1,8 +1,9 @@
-// Docs gate (docs/specs/docs-system.md R4): links, byte budget, spec ownership and code-spec sync.
+// Docs gate (docs/designs/shared/docs-system.md R4): links, byte budget, spec ownership and code-spec sync.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
+import { isSpec, sourceGlobs } from './design-docs.mjs';
 import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
@@ -64,7 +65,7 @@ for (const file of files) {
   });
 }
 
-// Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
+// Byte budget for files an agent loads on trigger (docs/designs/shared/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 6000],
   [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
@@ -79,11 +80,8 @@ for (const file of files) {
 
 // A spec owns source files through the `source:` globs in its frontmatter.
 const specs = files
-  .filter((f) => f.startsWith('docs/specs/') && !f.endsWith('_template.md'))
-  .map((file) => {
-    const block = readFileSync(file, 'utf8').match(/^source:\n((?:\s+- .+\n)+)/m);
-    return { file, globs: block ? block[1].split('\n').filter(Boolean).map((l) => l.replace(/^\s+- /, '').trim()) : [] };
-  })
+  .filter(isSpec)
+  .map((file) => ({ file, globs: sourceGlobs(file) }))
   .filter((s) => s.globs.length);
 const owners = (path) => specs.filter((s) => s.globs.some((g) => matchesGlob(path, g)));
 
@@ -130,8 +128,13 @@ if (docsBase) {
   errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
   for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
-  const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
-  errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));
+  // A moved spec or test is diffed against its old path, so a move alone drops no sentence or assertion.
+  const renamed = new Map(git('diff', '--name-status', '-M', '--diff-filter=R', base).split('\n').filter(Boolean)
+    .map((line) => line.split('\t')).map(([, from, to]) => [to, from]));
+  const movedAway = new Set(renamed.values());
+  const locked = changed.filter((f) => !movedAway.has(f) && /^docs\/designs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
+  const lockDiff = (file) => (renamed.has(file) ? git('diff', '-U0', '-M', base, '--', renamed.get(file), file) : git('diff', '-U0', base, '--', file));
+  errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(lockDiff(file)) })), body));
   pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
   pngBody = body;
   const waived = /^Spec: không đổi - (?!<)\S/m.test(body);

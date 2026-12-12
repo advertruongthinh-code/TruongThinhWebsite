@@ -1,4 +1,4 @@
-// Deployment marker after a staging deploy (docs/specs/cms-data.md R6, cms-plan Q6, Q8): reads the Worker version id from the
+// Deployment marker after a staging deploy (docs/designs/cms/cms-data.md R6, cms-plan Q6, Q8): reads the Worker version id from the
 // wrangler deploy log and writes deploys/<key>.json to the public bucket. The key sorts newest first. The upload is a signed
 // S3 PUT in node (s3-put.mjs), so the PC runner needs no AWS CLI.
 // Usage: node scripts/cms/write-deploy-marker.mjs <deploy log>

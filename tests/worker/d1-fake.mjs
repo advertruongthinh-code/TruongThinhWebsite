@@ -1,4 +1,4 @@
-// In-memory D1 stand-in for Worker tests (docs/specs/cms-data.md R1); runs on node:sqlite, no Wrangler needed.
+// In-memory D1 stand-in for Worker tests (docs/designs/cms/cms-data.md R1); runs on node:sqlite, no Wrangler needed.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

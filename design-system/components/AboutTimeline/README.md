@@ -1,6 +1,6 @@
 # Dòng thời gian About
 
-Nguồn: CSS `.about-journey`; trạng thái mốc `detail.js` (`mountAboutJourney`); spec [ba trang con R9](../../../docs/specs/detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ).
+Nguồn: CSS `.about-journey`; trạng thái mốc `detail.js` (`mountAboutJourney`); spec [ba trang con R9](../../../docs/designs/site/detail-pages.md#r9-about-dòng-thời-gian-chín-bản-vẽ).
 
 Chín mốc của Trường Thịnh (Những năm 2000 tới Hôm nay, có 2021 máy dán cạnh), mỗi mốc một bản vẽ nét. Preview là các bản vẽ đã vẽ xong.
 

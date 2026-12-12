@@ -1,6 +1,6 @@
 name: Deploy demo
 
-# Deploy staging, or the live site from release.yml (docs/specs/static-release.md R11). Reading build-info.json, the snapshot
+# Deploy staging, or the live site from release.yml (docs/designs/shared/static-release.md R11). Reading build-info.json, the snapshot
 # and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (docs/operations/pc-ci.md):
 # - unset: ci.yml calls this workflow (jobs deploy-demo, content-deploy) after CI is green on main; the push, schedule and
 #   dispatch runs below skip their deploy job;
