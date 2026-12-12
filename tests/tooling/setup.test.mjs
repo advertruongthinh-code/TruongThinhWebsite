@@ -215,7 +215,7 @@ test("invocation flags, persona routes, the pinned modern-web-guidance CLI and p
     const adhd = read(join(f.root, ".claude/skills/i-have-adhd/SKILL.md"));
     assert.doesNotMatch(adhd, /disable-model-invocation/);
     assert.doesNotMatch(adhd, /Invoke with \/i-have-adhd;/);
-    // No routing table (owner 2026-12-11, ops#81): setup writes no model or effort, a persona keeps its own or the session's.
+    // No routing table (owner 2026-12-11, #1369): setup writes no model or effort, a persona keeps its own or the session's.
     const reviewer = frontmatter(read(join(f.root, ".claude/agents/code-reviewer.md")));
     assert.doesNotMatch(reviewer, /^(model|effort):/m);
     // A persona never brings its own permission mode (the owner's settings decide).

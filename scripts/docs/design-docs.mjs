@@ -15,3 +15,27 @@ export const sourceGlobs = (file) => {
   const block = readFileSync(file, 'utf8').match(/^source:\n((?:\s+- .+\n)+)/m);
   return block ? block[1].split('\n').filter(Boolean).map((line) => line.replace(/^\s+- /, '').trim()) : [];
 };
+
+// Directory READMEs (EGM Peanuts and Hay) next to the code under src/ (docs-system R12). A change to a source file needs
+// its nearest README (own folder, else the closest parent up to src/) in the same branch, or a waiver line.
+export const README_SOURCE = /^src\/.+\.(m?js|cjs|ts|sql)$/;
+export const README_WAIVER = /^README: không đổi - (?!<)\S/m;
+
+export function nearestReadme(file, readmes) {
+  const parts = file.split('/').slice(0, -1);
+  for (let depth = parts.length; depth > 1; depth -= 1) {
+    const readme = `${parts.slice(0, depth).join('/')}/README.md`;
+    if (readmes.has(readme)) return readme;
+  }
+  return null;
+}
+
+export function readmeDriftErrors(changed, readmes, body) {
+  if (README_WAIVER.test(body)) return [];
+  const stale = new Map();
+  for (const file of changed.filter((f) => README_SOURCE.test(f))) {
+    const readme = nearestReadme(file, readmes);
+    if (readme && !changed.includes(readme)) stale.set(readme, [...(stale.get(readme) ?? []), file]);
+  }
+  return [...stale].map(([readme, files]) => `readme drift: ${files.join(', ')} changed but ${readme} did not; update the README (Interface, Invariants, Side Effects) or add this line, alone and unformatted, to a commit message on this branch or the PR body: README: không đổi - <lý do>`);
+}

@@ -1,7 +1,7 @@
 # Benchmark dùng cho OpenAI routing
 
 Snapshot kiểm tra 2026-10-21; chỉ khảo sát `gpt-6.1-sol` và `gpt-6-astra`.
-File model routing cũ đã bỏ (ops#77); bảng này chỉ là số đo tham khảo.
+File model routing cũ đã bỏ (#1365); bảng này chỉ là số đo tham khảo.
 Đây là số đo của benchmark cùng harness của họ, chưa phải số đo Codex trong repo.
 
 ## Artificial Analysis: effort và cost/task

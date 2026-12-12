@@ -1,7 +1,7 @@
 # Chuỗi ảnh một không gian
 
 Cho chuỗi ảnh của một không gian (công trình mẫu trang Công trình, series nhà ở, kinh
-doanh); mâu thuẫn với [Tạo ảnh](agent-rule-ad-images.md#tạo-ảnh) thì file này thắng.
+doanh); mâu thuẫn với [Tạo ảnh](ai-media.md#tạo-ảnh) thì file này thắng.
 
 ## Bản vẽ trước, ảnh sau
 
@@ -63,7 +63,7 @@ doanh); mâu thuẫn với [Tạo ảnh](agent-rule-ad-images.md#tạo-ảnh) th
 
 ## Người và xe
 
-Áp cho mọi công trình mẫu; thắng cách che mặt ở [Tạo ảnh](agent-rule-ad-images.md#tạo-ảnh) (owner 2026-11-14).
+Áp cho mọi công trình mẫu; thắng cách che mặt ở [Tạo ảnh](ai-media.md#tạo-ảnh) (owner 2026-11-14).
 
 - Ảnh thấy đường phố: xe máy đậu trên vỉa hè, có thể có ô tô đậu dưới đường; không xe đang chạy, không người ngoài đường.
 - Trong cửa hàng: vài người, có nhân viên, tư thế tự nhiên, không nhìn vào máy (đọc sách, lướt điện thoại). Thấy mặt

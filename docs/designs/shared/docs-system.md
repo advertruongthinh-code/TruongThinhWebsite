@@ -62,6 +62,7 @@ docs/designs/cms/<capability>.md  spec sống của CMS
 docs/designs/shared/<capability>.md spec dùng chung (docs, Design System, CI, phát hành)
 docs/designs/*/SITEMAP.md         chỉ mục spec của từng thư mục (chuẩn EGM)
 docs/operations/*.md              runbook: tooling, release, thiết bị, theo dõi việc
+src/**/README.md                  README Peanuts, Hay cạnh code (R12)
 ```
 
 ```gherkin
@@ -162,15 +163,12 @@ When agent chạy pnpm qa:docs ở máy mình, hoặc CI chạy trên PR
 Then check sync fail và nêu tên spec cần cập nhật
 ```
 
-Spec tham gia ownership và sync qua danh sách glob `source:` trong frontmatter;
-`_template.md` và `SITEMAP.md` không tham gia. Ownership chỉ quét `src/site/`; source ngoài đó
-(như `src/worker/` của `cms.md`) khai `source:` để sync áp dụng. Sync chạy trong workflow `docs.yml` trên mọi PR,
+Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership chỉ quét
+`src/site/`. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
+--changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
+và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
-đọc bản mới. Chạy ở máy agent (không có `DOCS_BASE`, không có `CI`), sync so với `origin/main` và đọc commit message
-trên branch, nên agent thấy spec nào cần sửa hoặc miễn trước khi push, không phải sau khi PR đỏ; `pnpm qa:suite --changed`
-chạy check này trước ([ci-test-suites R6](ci-test-suites.md#r6-chạy-local-cùng-lệnh-với-ci)). Dòng miễn trong commit
-message có hiệu lực cho cả PR và không mất khi mô tả PR bị viết lại. PR của Dependabot (chỉ nâng version action và npm) bỏ qua
-sync. PR template có mục "Spec" để agent ghi spec đã cập nhật hoặc lý do không đổi. `docs.yml` chạy trên cùng runner với job PR của CI: `ubuntu-latest`, hoặc runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy do owner tạo ([R10 static-release](static-release.md#r10-gate-ci), [CI trên PC](../../operations/pc-ci.md)).
+đọc bản mới.
 
 ### R5-R7. Design System, Impeccable và publish
 
@@ -190,18 +188,18 @@ thay đổi mới nằm trong mô tả PR.
 - `docs/index.md`: bảng "việc cần làm" -> file.
 - `AGENTS.md` và `docs/operations/` cập nhật path mới; living-docs
   gate trỏ tới `pnpm qa:docs` thay vì checklist chữ. `docs/operations/` chỉ giữ kiến thức miền và runbook
-  (ảnh AI, hook, CI trên PC, CMS, tool); quy trình làm việc không có file riêng (owner 2026-12-10, ops#77).
+  (ảnh AI, hook, CI trên PC, CMS, tool); quy trình làm việc không có file riêng (owner 2026-12-10, #1365).
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 6000 (file duy nhất mọi task nạp; ops#77), `agent-rule-ad-images.md` 24000,
-  module `agent-rule-*` khác 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
+  `AGENTS.md` 6000 (file duy nhất mọi task nạp; #1365), rule media AI `design-system/ai-media.md` 24000,
+  chuỗi ảnh `design-system/image-series.md` 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI gom một file với ngân sách riêng ở trên.
 
 ### R10. Issues chỉ giữ backlog
 
-Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, ops#77; chuyển sang Issues
+Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, #1365; chuyển sang Issues
 owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues là backlog của điều phối và mọi worker; quyền tạo, cập
 nhật, đóng card theo [theo dõi việc](../../operations/issue-tracking.md#rule). Từ 2026-12-12 card là issue của chính repo này: owner cho
 chuyển hết card của repo ops về đây rồi xóa repo đó ("Chuyển rồi xóa"); số cũ tra ở `docs/operations/ops-card-map.json`.
@@ -209,24 +207,45 @@ chuyển hết card của repo ops về đây rồi xóa repo đó ("Chuyển r�
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, ops#77). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
+các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
 
 | Check | Fail khi |
 | --- | --- |
 | emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
-| comment language | Comment trong code (trừ `design-system/` sinh ra) là câu tiếng Việt: từ 3 từ và 30% số từ có dấu tiếng Việt, sau khi bỏ phần trong ngoặc kép; trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
+| comment language | Comment trong code là câu tiếng Việt (ngưỡng trong `isVietnameseProse`); trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
 | cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
-| markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
+| markdown name | File Markdown mới không phải slug chữ thường, mở đầu bằng mã (F1, R4) hoặc có ngày |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
 | ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue) |
-| secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
-| secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
-| secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>`, hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../../operations/pc-ci.md#secret)) |
-| debt marker | Comment trong file code (cả dòng thân JSDoc) mà branch thêm hoặc sửa mở đầu `shortcut:` hoặc `ponytail:` mà không có chữ ở cả hai phía dấu phẩy đầu tiên (`<giới hạn>, <khi nào quay lại>`); file đổi có marker thì chỉ cảnh báo |
+| secret file | Git track file bí mật (`SECRET_FILE` của `pre-tool-guard.mjs`: env, keytab, khóa riêng, database) |
+| secret text | File text có chuỗi dạng token (`SECRET_TEXT`); báo vị trí, không in giá trị |
+| secret rule | Workflow có trigger PR đọc `secrets.<TÊN>`, hoặc `secrets: inherit` ngoài `ci.yml` ([CI trên PC](../../operations/pc-ci.md#secret)) |
+| debt marker | Comment `shortcut:` hoặc `ponytail:` branch thêm mà thiếu dạng `<giới hạn>, <khi nào quay lại>`; file đổi có marker thì chỉ cảnh báo |
 | owner lock | Branch bỏ hoặc sửa một câu trong `docs/designs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ hoặc chỉ đổi đích link không tính, file spec dời thư mục so với đường dẫn cũ), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
 | closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` (`Card close` đóng card sau khi PR gộp) |
 
 `hold` chỉ do owner gắn, hoặc agent gắn khi owner yêu cầu cụ thể cho một PR (owner 2026-12-13); không script nào tự gắn, PR có `hold` không tự gộp ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+
+### R12. README cạnh code
+
+Mỗi thư mục code dưới `src/` có `README.md` theo chuẩn EGM, viết bằng skill `egm-bootstrap`: Peanuts (thư mục có file
+code: Overview, Interface, Invariants, Side Effects, Verification) và Hay (thư mục gom: tổng quan hệ thống và link tới
+README con). Hai Hay là lối vào: [CMS](../../../src/worker/README.md) (`src/worker`, `src/admin`, `src/db`, `src/cms`) và
+[site](../../../src/site/README.md) (`src/site`, `src/search`). README link spec sở hữu trong `docs/designs/`, không chép
+hành vi của spec; được commit như mọi file khác.
+
+`pnpm qa:docs` (cùng lượt với sync R4) fail khi branch đổi file `.js`, `.mjs`, `.cjs`, `.ts`, `.sql` dưới `src/` mà không
+đổi README gần nhất (thư mục của file, không có thì thư mục cha gần nhất tới `src/`), và cả mô tả PR lẫn commit message
+không có dòng `README: không đổi - <lý do>`. README không thuộc spec nào (ownership bỏ qua), không vào bản dựng site hay
+admin (`prepare-static-assets.mjs`, `build-admin.mjs` lọc tên `README.md`). PR chỉ đổi README không kích bộ test (`ignore` của `tests/ci-suites.json`) và không đòi dòng `Spec:`.
+
+```gherkin
+Given PR sửa src/site/masonry/layout.mjs
+And không sửa src/site/masonry/README.md
+And mô tả PR và commit message không có dòng "README: không đổi - ..."
+When pnpm qa:docs chạy
+Then check readme drift fail và nêu README cần cập nhật
+```
 
 ## Ranh giới
 
@@ -243,6 +262,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | --- | --- |
 | R1, R8 | `pnpm qa:docs` (links) và liệt kê thư mục |
 | R2, R4, R9 | `pnpm qa:docs` (ownership, sync, budget) |
+| R12 | `pnpm qa:docs`; `tests/tooling/docs-sync-local.test.mjs` (README gate), `tests/tooling/admin-output.test.mjs` (README không vào bản dựng) |
 | R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs`, `tests/tooling/issue-pr-rules.test.mjs`, `tests/tooling/docs-sync-local.test.mjs` (lượt PR giả lập) |
 | R3 | Agent đối chiếu từng requirement với source và test khi review PR |
 | R5-R7 | Xem [Design System và Impeccable](design-system.md#kiểm-tra) |

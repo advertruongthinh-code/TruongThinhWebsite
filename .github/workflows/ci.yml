@@ -179,7 +179,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/ci/red-before.mjs --base HEAD^1
 
-  # UI evidence made by CI (ops#9 PR3g): a ready PR that changes src/site/ gets
+  # UI evidence made by CI (#1296 PR3g): a ready PR that changes src/site/ gets
   # screenshots of the main routes at every sweep width from its own build; sideways overflow fails. Artifact
   # `evidence-shots` holds the PNGs the agent and the owner look at.
   evidence:
