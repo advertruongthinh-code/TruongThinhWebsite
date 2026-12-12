@@ -5,7 +5,7 @@
     "candidate_seen": "2026-12-10"
   },
   "addyosmani/agent-skills": {
-    "adopted": "aeac41d4d005999432bb7312f7ff06383a91d59d",
+    "adopted": "57d90c8b288b6d87787e6451f24af6e095ef4488",
     "candidate": "57d90c8b288b6d87787e6451f24af6e095ef4488",
     "candidate_seen": "2026-12-04"
   },
@@ -16,13 +16,13 @@
   },
   "pbakaus/impeccable": {
     "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "ea6c368455ab63a77ae59aabe933fa560691c019",
-    "candidate_seen": "2026-12-10"
+    "candidate": "d5d8b7526ed8818e8715ae446ed60dc3d949c900",
+    "candidate_seen": "2026-12-12"
   },
   "dietrichgebert/ponytail": {
     "adopted": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
-    "candidate": "025dd5eee267e68e46ea0ef5cfdfe55b8f8c2f60",
-    "candidate_seen": "2026-12-10"
+    "candidate": "4b36f09c2754e7663f93afe1ee8b79b684e59356",
+    "candidate_seen": "2026-12-12"
   },
   "vercel-labs/skills": {
     "adopted": "92a9a34ac3bf88e695e468b90c7bf32f163d32c8",
@@ -31,8 +31,8 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "449cda076143fca87b6696bab59ca2c65d9f309a",
-    "candidate_seen": "2026-12-10"
+    "candidate": "0ea9ff6db731676878ede3385cf99a2e4fdf0c16",
+    "candidate_seen": "2026-12-12"
   },
   "cloudflare/skills": {
     "adopted": "140b8daa06273c10a7498b10e26af3b32aed0a20",
@@ -51,7 +51,7 @@
   },
   "coreyhaines31/marketingskills": {
     "adopted": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
-    "candidate": "e3c5fbbd53ff1d45fd9e868025a78f23064383e3",
-    "candidate_seen": "2026-12-10"
+    "candidate": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+    "candidate_seen": "2026-12-12"
   }
 }
