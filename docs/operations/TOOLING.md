@@ -135,7 +135,7 @@ qua), đặt `core.hooksPath` global cho Git hook, và gọi `node <clone>/scrip
 (đường dẫn EGM giữ `${CLAUDE_PLUGIN_ROOT}`), MCP `serena` và `chrome-devtools` trong `.mcp.json` của plugin đó (không cài
 Graphify trên cloud), rồi ghi `.tooling/host.json` (`host: cloud`, MCP đã cài, có CLI `modern-web-guidance` hay không).
 GitHub trên cloud
-chỉ `gh api` REST (proxy chặn GraphQL nên `gh pr`, `gh issue` lỗi); repo ops gắn vào Claude project.
+chỉ `gh api` REST (proxy chặn GraphQL nên `gh pr`, `gh issue` lỗi); repo site gắn vào Claude project.
 
 ## Hook phiên
 

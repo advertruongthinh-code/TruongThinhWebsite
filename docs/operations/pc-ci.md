@@ -1,6 +1,6 @@
 # CI trên PC
 
-Trang này mô tả đường CI khi repo website chuyển sang private trên gói GitHub Free: job chạy code của PR chạy trên PC owner, job cầm secret và deploy chạy trên runner của GitHub, việc gate và merge PR do tiến trình Windows `merge-gate` làm. Thiết kế đã review: [ops#63](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/63#issuecomment-7466517791). Trang này giữ phần đã có trong repo; trạng thái từng bước nằm ở card.
+Trang này mô tả đường CI khi repo website chuyển sang private trên gói GitHub Free: job chạy code của PR chạy trên PC owner, job cầm secret và deploy chạy trên runner của GitHub, việc gate và merge PR do tiến trình Windows `merge-gate` làm. Thiết kế đã review: [ops#63, nay #1351](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1351#issuecomment-7647327602). Trang này giữ phần đã có trong repo; trạng thái từng bước nằm ở card.
 
 ## Hai giai đoạn theo `CI_RUNNER`
 
@@ -11,7 +11,7 @@ Biến repo `CI_RUNNER` chọn đường: rỗng là đường cũ, có giá tr�
 | Rỗng | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
 | Có giá trị (hiện nay, từ 2026-12-12) | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
-Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
+Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này không đọc secret nào (mục [Secret](#secret)). `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
 Quay lại đường cũ: `gh variable delete CI_RUNNER`.
 
@@ -39,7 +39,7 @@ Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn ch�
 
 Repo private trên Free bỏ qua environment secret, nên job đọc secret mức repo. Luật, kiểm bằng `secretWorkflowErrors` trong `scripts/docs/agents-rules.mjs` (qa:docs, mọi workflow mỗi lần chạy):
 
-- Workflow có trigger `pull_request` hoặc `pull_request_target` (đọc từ khóa của khối `on:`) không có `secrets.<TÊN>` nào. Ngoại lệ có hạn: `docs.yml` đọc `OPS_TOKEN_READ` tới khi card về repo website.
+- Workflow có trigger `pull_request` hoặc `pull_request_target` (đọc từ khóa của khối `on:`) không có `secrets.<TÊN>` nào. Card đã về repo website (2026-12-12) nên không còn ngoại lệ.
 - Trong các workflow đó, chỉ `ci.yml` được `secrets: inherit` (job `content-deploy` và hai job deploy cũ). Workflow không có trigger PR, như `release.yml`, không bị luật này.
 - Vì vậy `cms-cron` và `nightly-card` dời từ `ci.yml` sang `nightly-report.yml`, chỉ chạy theo lịch 23:00 UTC (06:00 giờ Việt Nam). `nightly-card` đọc lượt `ci.yml` sự kiện `schedule` mới nhất: không có lượt trong 24 giờ hoặc lượt chưa xong thì đỏ ("PC tắt?"); xanh khi lượt đó `success` và `cms-cron` xanh.
 

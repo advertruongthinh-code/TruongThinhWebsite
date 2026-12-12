@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { main, planCard } from "../../scripts/tooling/card.mjs";
 
-const REPO = "repos/advertruongthinh-code/TruongThinhWebsite-ops";
+const REPO = "repos/advertruongthinh-code/TruongThinhWebsite";
 const COLUMNS = ["Up next", "In progress", "Needs owner", "Blocked", "Done"];
 
 function fakeGh({ labels = [], state = "open", body = "", boardError = null, extra = {} } = {}) {
@@ -152,7 +152,7 @@ test("create refuses a missing or unknown type and a second status or type label
   }
 });
 
-test("an unknown state, a missing number and an ops pull request write nothing", () => {
+test("an unknown state, a missing number and a pull request write nothing", () => {
   for (const argv of [["move", "5", "doing"], ["move", "x", "blocked"], ["sync"], ["drop", "5"]]) {
     const fake = fakeGh();
     assert.throws(() => run(fake, ...argv));
@@ -171,7 +171,7 @@ test("tick writes the body once and posts the owner quote as a comment", () => {
   assert.match(fake.writes[0][1].body, /- \[x\] Sửa link/);
   assert.equal(fake.writes[0][0], "PATCH /issues/5");
   assert.equal(fake.writes[1][0], "POST /issues/5/comments");
-  assert.deepEqual(fake.out, ["ops#5: - [x] Sửa link"]);
+  assert.deepEqual(fake.out, ["#5: - [x] Sửa link"]);
   assert.throws(() => run(fakeGh({ body: progress }), "tick", "5"), /text of a box/);
 });
 

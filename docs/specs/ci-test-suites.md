@@ -290,7 +290,7 @@ Then chỉ lỗi của file mới làm job đỏ
 | Script | `scripts/tooling/hooks/lint-changed.mjs` | R14: ESLint file đổi, chỉ trả lỗi trên dòng đổi; `changedLines()` đọc `git diff -U0` |
 | Script | `scripts/ci/type-diff.mjs` | R14: `tsc` ở merge base và HEAD, trả lỗi mới; `parseTsc()`, `newErrors()`, `parseRenames()` |
 | Config | `eslint.config.mjs`, `jsconfig.json` | R14: luật ESLint, globals theo thư mục; dự án `tsc` cho file JS |
-| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment issue trong repo ops, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
+| Check | `static-release` | Check tổng mà Automerge (hoặc `merge-gate` khi `CI_RUNNER` có giá trị) đọc; `nightly-report.yml` lúc 23:00 UTC chạy `cms-cron` rồi `nightly-card`, đọc lượt `schedule` mới nhất của `ci.yml` (chưa xong hoặc không có trong 24 giờ thì đỏ): đỏ thì mở hoặc comment một card, xanh thì đóng ([theo dõi việc rule 6](../operations/issue-tracking.md#rule), `tests/tooling/nightly-card.test.mjs`) |
 
 ## Kiểm tra
 

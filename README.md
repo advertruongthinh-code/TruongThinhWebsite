@@ -58,7 +58,7 @@ Bản tĩnh chạy trên Cloudflare Workers static assets: workflow `Deploy demo
 tự chạy `pnpm deploy:demo` lên bản thử `staging.truongthinhads.vn` khi CI xanh trên `main`;
 `truongthinhads.vn` chỉ cập nhật khi owner chạy workflow `Release site`, theo
 [các bước phát hành](docs/specs/static-release.md#r11-phát-hành-demo-cloudflare).
-Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)); lịch sử thay đổi
+Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues); lịch sử thay đổi
 đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/specs/cms.md#gate-còn-mở).
 
 ## Cây thư mục và trạng thái

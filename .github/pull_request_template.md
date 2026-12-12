@@ -1,6 +1,6 @@
 <!-- Tiêu đề PR: type(scope): mô tả tiếng Anh. Ví dụ: feat(cms): add scheduled posting -->
 
-Card: <link issue của việc này trong TruongThinhWebsite-ops; bắt buộc, qa-docs kiểm>
+Card: <link issue của việc này trong repo này; bắt buộc, qa-docs kiểm>
 Spec: <spec đã cập nhật>, hoặc `Spec: không đổi - <lý do>` (chạy `pnpm qa:docs` trước khi push để biết spec nào bị đụng)
 Design System: <README component đã cập nhật>, hoặc `Design System: không đổi - <lý do>` khi đổi file hoặc selector trong dòng `Nguồn:`
 

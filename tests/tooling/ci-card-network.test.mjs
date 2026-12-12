@@ -1,12 +1,14 @@
-// issue-tracking.md rules 5 and 6: card-report and nightly-card read and write issues of the ops repository through the
-// GitHub API. Each script runs as a child process against a local mock of the API; the tests assert the requests made.
+// issue-tracking.md rules 5 and 6: card-report and nightly-card read and write the cards (issues of this repository) through
+// the GitHub API. Each script runs as a child process against a local mock of the API; the tests assert the requests made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { OPS_CARD_MAP } from "../../scripts/docs/agents-rules.mjs";
 
-const OPS = "/repos/advertruongthinh-code/TruongThinhWebsite-ops";
+// Cards are issues of the site repository since the move from the ops repository (owner 2026-12-12).
+const OPS = "/repos/advertruongthinh-code/TruongThinhWebsite";
 
 async function runScript(t, script, env, routes) {
   const seen = [];
@@ -21,7 +23,7 @@ async function runScript(t, script, env, routes) {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const child = spawn(process.execPath, [fileURLToPath(new URL(`../../scripts/ci/${script}`, import.meta.url))], {
-    env: { ...process.env, GITHUB_STEP_SUMMARY: "", GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", OPS_TOKEN: "x", HOURS: "24", ...env },
+    env: { ...process.env, GITHUB_STEP_SUMMARY: "", GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x", HOURS: "24", ...env },
     timeout: 10000,
   });
   let stdout = "";
@@ -92,10 +94,11 @@ test("nightly-card comments and closes the open issue when green", async (t) => 
   assert.equal(status, 0);
 });
 
-test("nightly-card without the token still fails a red run", async (t) => {
-  const { status } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8", OPS_TOKEN: "" }, (method, url) =>
-    url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs") ? scheduled("failure") : url.startsWith("/repos/o/r/actions/runs/9/jobs") ? jobs("failure") : null);
-  assert.equal(status, 1);
+test("nightly-card writes the card with the workflow's own token, no second secret", async (t) => {
+  const { seen } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8", OPS_TOKEN: "" }, (method, url) =>
+    url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs") ? scheduled("failure") : url.startsWith("/repos/o/r/actions/runs/9/jobs") ? jobs("failure")
+      : url.startsWith(`${OPS}/issues?`) ? [200, []] : url === `${OPS}/issues` ? [201, { number: 4 }] : null);
+  assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues`), "an empty OPS_TOKEN no longer skips the card");
 });
 
 // issue-tracking.md rule 4 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
@@ -166,14 +169,25 @@ test("close-card finds the card in a commit message and leaves closed cards, ch�
   assert.ok(!open.seen.some((r) => r.url.startsWith(OPS)), "an unmerged PR closes nothing");
 });
 
-test("close-card leaves an ops pull request alone, and a missing write token keeps the run green", async (t) => {
+test("close-card leaves a pull request alone: issues and PRs share their numbers in this repository", async (t) => {
   const pr = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ pull_request: {} }), merged(`x\n${CARD}`)));
   assert.equal(pr.status, 0);
-  assert.ok(!pr.seen.some((r) => r.method !== "GET"), "a Card: link to an ops PR closes nothing");
-  const { spawnSync } = await import("node:child_process");
-  const run = spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/ci/close-card.mjs", import.meta.url))], { env: { ...process.env, OPS_TOKEN: "", PR_NUMBER: "7" }, encoding: "utf8" });
-  assert.equal(run.status, 0);
-  assert.match(run.stderr, /OPS_TOKEN .* not set/);
+  assert.ok(!pr.seen.some((r) => r.method !== "GET"), "a Card: link to a PR closes nothing");
+});
+
+test("close-card closes the moved card of an old ops Card: link, never the issue with the old number", async (t) => {
+  const [[old, moved]] = Object.entries(OPS_CARD_MAP);
+  const opsLink = `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/${old}`;
+  const movedCard = (method, url) => {
+    if (method === "GET" && url === `${OPS}/issues/${moved}`) return [200, { number: moved, state: "open", body: "- [x] done", labels: [] }];
+    if (method === "GET" && url.startsWith(`${OPS}/issues/${moved}/comments`)) return [200, []];
+    if (method !== "GET" && url.startsWith(`${OPS}/issues/${moved}`)) return [200, {}];
+    return null;
+  };
+  const { status, seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(movedCard, merged(`x\n${opsLink}`)));
+  assert.equal(status, 0);
+  assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/${moved}`), "the moved card is closed");
+  assert.ok(!seen.some((r) => r.url.startsWith(`${OPS}/issues/${old}/`) || r.url === `${OPS}/issues/${old}`), "the old number is never read");
 });
 
 // The nightly main audit (design ops#63, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is an
@@ -189,7 +203,7 @@ test("sweep-cards strips status labels from closed cards, closes merged PR cards
     if (url.startsWith("/search/issues")) return [200, { items: [{ number: 50 }, { number: 51 }] }];
     if (method === "GET" && url.startsWith(`${OPS}/issues?state=open&per_page=100`)) return [200, []];
     if (url === "/repos/o/r/pulls/51") return [500, { message: "boom" }];
-    if (url === "/repos/o/r/pulls/50") return [200, { merged: true, body: `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues/7`, html_url: "https://x/pull/50", merge_commit_sha: "abcdef123456" }];
+    if (url === "/repos/o/r/pulls/50") return [200, { merged: true, body: `Card: https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/7`, html_url: "https://x/pull/50", merge_commit_sha: "abcdef123456" }];
     if (url.startsWith("/repos/o/r/pulls/50/commits")) return [200, []];
     if (url === `${OPS}/issues/7`) return [200, { number: 7, state: "open", body: "done", labels: [{ name: "status:in-progress" }] }];
     if (url.startsWith(`${OPS}/issues/7/comments`)) return method === "POST" ? [201, {}] : [200, []];
@@ -201,12 +215,12 @@ test("sweep-cards strips status labels from closed cards, closes merged PR cards
   }));
   assert.equal(status, 1, "a failing PR makes the run red but never stops the rest");
   assert.match(stdout, /Failed: PR #51/);
-  assert.doesNotMatch(stdout + stderr, /TruongThinhWebsite-ops\/issues\/\d+ HTTP|boom/, "no ops path or API body in public logs");
+  assert.doesNotMatch(stdout + stderr, /TruongThinhWebsite\/issues\/\d+ HTTP|boom/, "no card path or API body in the log");
   assert.ok(seen.some((r) => r.url.includes("merged%3A%3E%3D") ), "search carries the merged window");
   assert.ok(seen.some((r) => r.method === "DELETE" && r.url === `${OPS}/issues/4/labels/status%3Ain-progress`), "closed card loses its label");
   assert.ok(seen.some((r) => r.method === "PATCH" && r.url === `${OPS}/issues/7` && r.body.state === "closed"), "merged PR card closed");
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues/9/comments`), "stale card commented");
-  assert.ok(!seen.some((r) => /\/issues\/1[01]/.test(r.url)), "fresh card and pull request left alone");
+  assert.ok(!seen.some((r) => /\/issues\/1[01]\b/.test(r.url)), "fresh card and pull request left alone");
 });
 
 test("close-card reports a card that was closed with unticked steps, once, and not a dropped one", async (t) => {
@@ -248,9 +262,9 @@ test("sweep-cards clears needs:owner on closed cards, never nudges a card waitin
   assert.equal(status, 0, "the label list reports, it does not fail the run");
   assert.ok(seen.some((r) => r.method === "DELETE" && r.url === `${OPS}/issues/4/labels/needs%3Aowner`));
   assert.ok(!seen.some((r) => r.method === "POST"), "no nudge on a card waiting for the owner");
-  assert.match(stdout, /ops#12: no type:\* label/);
-  assert.match(stdout, /ops#13: label name is not ASCII/);
-  assert.doesNotMatch(stdout, /ops#1[45]|documentation|chờ duyệt/, "numbers only in a public log");
+  assert.match(stdout, /#12: no type:\* label/);
+  assert.match(stdout, /#13: label name is not ASCII/);
+  assert.doesNotMatch(stdout, /#1[45]|ops#|documentation|chờ duyệt/, "numbers only in the log");
 });
 
 // Commits of a fake main: each with its committer date and first parent; PRs by merge commit; green jobs by head (one workflow run per head, its id is the SHA).
@@ -271,13 +285,16 @@ const OLD = "2026-01-01T00:00:00Z";
 // The pulls and checks of a merge commit whose PR head had both checks green, as mainRoutes takes them.
 const valid = (sha) => [{ [sha]: [{ number: 1, merged_at: OLD, base: { ref: "main" }, merge_commit_sha: sha, head: { sha: `h-${sha}` } }] }, { [`h-${sha}`]: ["static-release", "qa-docs"] }];
 
-test("sweep-cards audits main before the cards, even without OPS_TOKEN: a direct commit makes the run red", async (t) => {
-  const { status, stdout, seen } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" },
-    mainRoutes({ main: at("d1aaaaaaaaaaaaaa", recent, "m0"), m0: at("m0", OLD) }, ...valid("m0")));
+// No card to sweep: every card list is empty and no PR merged in the window.
+const noCards = (method, url) => (url.startsWith("/search/issues") ? [200, { items: [] }] : url.startsWith(`${OPS}/issues?`) ? [200, []] : null);
+
+test("sweep-cards audits main before the cards: a direct commit makes the run red", async (t) => {
+  const { status, stdout, seen } = await runScript(t, "sweep-cards.mjs", {},
+    both(mainRoutes({ main: at("d1aaaaaaaaaaaaaa", recent, "m0"), m0: at("m0", OLD) }, ...valid("m0")), noCards));
   assert.equal(status, 1);
   assert.match(stdout, /Main audit: 1 commit/);
   assert.match(stdout, /d1aaaaaaaaaa.*not the merge commit of a merged PR/);
-  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "the audit needs no ops token");
+  assert.ok(seen.findIndex((r) => r.url.startsWith(`${OPS}/issues`)) > seen.findIndex((r) => r.url === "/repos/o/r/commits/main"), "the audit comes first");
 });
 
 test("sweep-cards catches a direct commit under a valid merge at HEAD and still sweeps the cards", async (t) => {
@@ -296,15 +313,15 @@ test("sweep-cards catches a direct commit under a valid merge at HEAD and still 
 
 // Tier 3 review: a direct commit with an old committer date must not end the walk; only an old commit that passes does.
 test("sweep-cards catches a backdated direct commit at main's tip", async (t) => {
-  const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, mainRoutes({ main: at("d1", OLD, "m0"), m0: at("m0", OLD) }, ...valid("m0")));
+  const { status, stdout } = await runScript(t, "sweep-cards.mjs", {}, both(mainRoutes({ main: at("d1", OLD, "m0"), m0: at("m0", OLD) }, ...valid("m0")), noCards));
   assert.equal(status, 1);
   assert.match(stdout, /Main audit: 1 commit/);
   assert.match(stdout, /Main audit: d1 /);
 });
 
 test("sweep-cards goes red when the audit cannot read main, naming the permission card-sweep.yml needs", async (t) => {
-  const { status, stdout } = await runScript(t, "sweep-cards.mjs", { OPS_TOKEN: "" }, (method, url) =>
-    url === "/repos/o/r/commits/main" ? [403, { message: "Resource not accessible by integration" }] : null);
+  const { status, stdout } = await runScript(t, "sweep-cards.mjs", {}, both((method, url) =>
+    url === "/repos/o/r/commits/main" ? [403, { message: "Resource not accessible by integration" }] : null, noCards));
   assert.equal(status, 1);
   assert.match(stdout, /Main audit could not run.*actions: read/);
 });

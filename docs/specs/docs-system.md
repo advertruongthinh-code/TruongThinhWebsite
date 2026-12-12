@@ -29,7 +29,7 @@ nằm trong một Design System dùng chung cho website, Impeccable và claude.a
 
 ## Chuẩn áp dụng
 
-Giữ agent-skills (đã cài, lifecycle trong `AGENTS.md`; ADR là issue label `adr` trong repo ops); không cài spec-kit.
+Giữ agent-skills (đã cài, lifecycle trong `AGENTS.md`; ADR là issue label `type:adr`); không cài spec-kit.
 
 | Tiêu chí | agent-skills | spec-kit |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ của OpenSpec: spec mô tả sự thật hiện tại; thay đổi đang làm l
 
 ### R1. Cấu trúc tài liệu
 
-Cây đích (mọi path khác dưới `docs/` bị xóa hoặc gộp). ADR và bản nháp nằm trong issue của repo ops; repo site chỉ giữ tài liệu sống đã duyệt, nên không có `docs/decisions/`:
+Cây đích (mọi path khác dưới `docs/` bị xóa hoặc gộp). ADR và bản nháp nằm trong issue; file của repo chỉ giữ tài liệu sống đã duyệt, nên không có `docs/decisions/`:
 
 ```text
 AGENTS.md, README.md             rule agent, lối vào
@@ -146,7 +146,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | --- | --- |
 | ownership | File Git quản lý trong `src/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
-| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue repo ops>` hoặc `Card: chờ tạo` ([theo dõi việc](../operations/issue-tracking.md#rule)) |
+| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../operations/issue-tracking.md#rule)) |
 | budget | File agent nạp theo trigger quá ngân sách byte (R9); tài liệu không giới hạn số dòng (owner 2026-12-06) |
 | links | Link Markdown nội bộ hoặc anchor gãy |
 
@@ -182,7 +182,7 @@ thay đổi mới nằm trong mô tả PR.
 
 ### R9. Trạng thái, index và rule agent
 
-- Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website trong repo ops, không trong repo site.
+- Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website, không trong file của repo.
 - `docs/index.md`: bảng "việc cần làm" -> file.
 - `AGENTS.md` và `docs/operations/` cập nhật path mới; living-docs
   gate trỏ tới `pnpm qa:docs` thay vì checklist chữ. `docs/operations/` chỉ giữ kiến thức miền và runbook
@@ -195,11 +195,12 @@ thay đổi mới nằm trong mô tả PR.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI gom một file với ngân sách riêng ở trên.
 
-### R10. Issues repo ops chỉ giữ backlog
+### R10. Issues chỉ giữ backlog
 
 Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, ops#77; chuyển sang Issues
-owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues repo ops là backlog của điều phối và mọi worker; quyền tạo, cập
-nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule).
+owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues là backlog của điều phối và mọi worker; quyền tạo, cập
+nhật, đóng card theo [theo dõi việc](../operations/issue-tracking.md#rule). Từ 2026-12-12 card là issue của chính repo này: owner cho
+chuyển hết card của repo ops về đây rồi xóa repo đó ("Chuyển rồi xóa"); số cũ tra ở `docs/operations/ops-card-map.json`.
 
 ### R11. Rule AGENTS.md máy kiểm được
 
@@ -213,7 +214,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
 | markdown name | File Markdown mới trên branch không phải slug chữ thường nối gạch, hoặc mở đầu bằng mã (F1, R4, P13), hoặc có năm/ngày |
 | png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
-| ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue repo ops) |
+| ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue) |
 | secret file | Git track `.env*` (trừ `.env.example`), `.dev.vars*`, keytab, khóa riêng, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.sqlite`, `*.db` |
 | secret text | File text có chuỗi dạng token (OpenAI, AWS, GitHub, Cloudflare, Slack, khối `PRIVATE KEY`); báo vị trí, không in giá trị |
 | secret rule | Workflow có trigger `pull_request` hoặc `pull_request_target` (khóa của khối `on:`) có `secrets.<TÊN>`, hoặc có `secrets: inherit` mà không phải `ci.yml` ([CI trên PC](../operations/pc-ci.md#secret)) |
@@ -241,7 +242,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 | R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs`, `tests/tooling/issue-pr-rules.test.mjs`, `tests/tooling/docs-sync-local.test.mjs` (lượt PR giả lập) |
 | R3 | Agent đối chiếu từng requirement với source và test khi review PR |
 | R5-R7 | Xem [Design System và Impeccable](design-system.md#kiểm-tra) |
-| R10 | Owner xem Issues repo ops |
+| R10 | Owner xem Issues |
 | Gate link | `tests/tooling/docs-malformed-link.test.mjs`: link mã hóa phần trăm hỏng thì gate báo rõ, không crash |
 
 ## Chú thích thuật ngữ
@@ -251,5 +252,5 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 - **Gherkin**: mẫu kịch bản Given/When/Then dùng làm tiêu chí kiểm.
 - **Design System**: loại artifact claude.ai gồm README, token, component, asset.
 - **Design drift**: giá trị trong CSS lệch với token đã ghi.
-- **ADR**: bản ghi quyết định kiến trúc, lưu thành issue label `adr` trong repo ops.
+- **ADR**: bản ghi quyết định kiến trúc, lưu thành issue label `type:adr`.
 - **OpenSpec**: chuẩn spec tách spec hiện hành và thay đổi đang đề xuất.

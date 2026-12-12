@@ -26,19 +26,17 @@ jobs:
           CMS_ACCESS_CLIENT_ID: ${{ secrets.CMS_ACCESS_CLIENT_ID }}
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
 
-  # A red nightly opens or updates one issue in the ops repository, a green one closes it (spec ci-test-suites R13,
+  # A red nightly opens or updates one card (an issue of this repository), a green one closes it (spec ci-test-suites R13,
   # owner 2026-11-22). It reads the scheduled ci.yml run of the last 24 hours; a run not finished is red (PC off?).
   nightly-card:
     needs: cms-cron
     if: ${{ always() }}
-    # The write token lives in the environment `ops`, whose deployment branches are main only while the repo is public
-    # (issue-tracking.md "Label và quyền").
-    environment: ops
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
       contents: read
       actions: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -47,5 +45,4 @@ jobs:
       - run: node scripts/ci/nightly-card.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
           CMS_CRON: ${{ needs.cms-cron.result }}

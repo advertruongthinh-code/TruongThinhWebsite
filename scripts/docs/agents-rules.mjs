@@ -1,5 +1,6 @@
 // AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 // Repo paths are POSIX on every OS (git output), so a Windows run (PC runner) resolves them the same way.
+import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
 
@@ -200,16 +201,26 @@ export function debtMarkerErrors(files, read, added) {
   return errors;
 }
 
-// Cards are issues of the private ops repository (docs/operations/issue-tracking.md). A PR names its card with a line
+// Cards are issues of this repository (docs/operations/issue-tracking.md). A PR names its card with a line
 // `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
-export const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
-export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${OPS_REPO}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
+export const CARD_REPO = 'advertruongthinh-code/TruongThinhWebsite';
+// Until 2026-12-12 cards lived in a separate ops repository (owner: "Chuyển rồi xóa"); every card moved here with a new
+// number. OPS_CARD_MAP maps each old number to the new one, so an `ops#<n>` note or an old `Card:` link still resolves.
+export const OPS_CARD_MAP = JSON.parse(readFileSync(new URL('../../docs/operations/ops-card-map.json', import.meta.url), 'utf8'));
+const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
+const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
+export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 
-// The issue number of the PR's `Card:` line (close-card.mjs), or null for `Card: chờ tạo`.
+// The issue number of the PR's `Card:` line (close-card.mjs), or null for `Card: chờ tạo`. An old ops link gives the moved
+// card's number, never this repository's issue that happens to carry the old number.
 // A real link anywhere wins over an earlier `Card: chờ tạo` (the PR body may lag behind a backfilled commit message).
-const CARD_LINKS = new RegExp(String.raw`^Card: https://github\.com/${OPS_REPO}/issues/(\d+)\b`, 'gm');
+const CARD_LINKS = new RegExp(String.raw`^Card: https://github\.com/${REPOS}/issues/(\d+)\b`, 'gm');
 export function cardId(body) {
-  return [...body.matchAll(CARD_LINKS)][0]?.[1] ?? null;
+  for (const [, repo, number] of body.matchAll(CARD_LINKS)) {
+    const id = repo === CARD_REPO ? number : OPS_CARD_MAP[number];
+    if (id) return String(id);
+  }
+  return null;
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
