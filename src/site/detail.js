@@ -9,7 +9,7 @@
   if (Object.prototype.hasOwnProperty.call(nativeState || {}, "ttAdvertisingHistoryFallback")) {
     const cleanedState = { ...nativeState };
     delete cleanedState.ttAdvertisingHistoryFallback;
-    try { window.history.replaceState(cleanedState, "", window.location.href); } catch {}
+    try { window.history.replaceState(cleanedState, "", window.location.href); } catch { /* History cleanup is optional. */ }
   }
   if (["advertising-products", "projects"].includes(directContainer?.dataset.barbaNamespace)
     && (navigationType === "back_forward" || historyFallback)) {
@@ -123,7 +123,7 @@
         worker.addEventListener("error", () => { worker.failed = true; }, { once: true });
         return worker;
       });
-    } catch {}
+    } catch { /* The grid can pack on the main thread. */ }
   };
   const loadAdvertisingCatalog = () => (startGridWorker(), Promise.all([
     ensureAdvertisingDependencies(),
@@ -264,12 +264,167 @@
     activePage = undefined;
   };
 
-  // About R9 journey, from 981px: each milestone's drawing sits beside its text and scrolls with it, still (owner 2026-11-30:
-  // no drawing motion, the animated stage lagged). When a year passes 55% of the viewport its milestone becomes current (text
-  // ink, node and rail fill). Scrolling only compares cached year positions. Below 981px the CSS shows each milestone plainly.
+  // Decode dense plates ahead of the viewport. Keep the SVG as a fallback
+  // and as the geometry source for the moving mask.
+  const prepareJourneyPrints = (journey, state) => {
+    const plates = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        plates.unobserve(target);
+        const image = new Image();
+        image.alt = "";
+        image.src = target.querySelector("use").dataset.print;
+        image.decode().then(() => {
+          if (!state.abort.signal.aborted) target.prepend(image);
+        }).catch(() => { /* The vector remains visible if decoding fails. */ });
+      }
+    }, { rootMargin: "200% 0px" });
+    journey.querySelectorAll("use[data-print]").forEach((use) => plates.observe(use.closest(".about-journey__thumb")));
+    state.observers.push(plates);
+  };
+
+  // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
+  const printJourneyArt = (thumb, box) => {
+    const svg = thumb.querySelector("svg");
+    const source = svg.querySelector("use")?.href.baseVal;
+    const drawing = source ? document.getElementById(source.slice(1)) : svg;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !drawing) return;
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    // Only the temporary mask is resolution-limited. The ink stays at full resolution.
+    const density = Math.min(devicePixelRatio, 2, 768 / Math.max(box.width, box.height));
+    canvas.width = Math.round(box.width * density);
+    canvas.height = Math.round(box.height * density);
+    const scale = Math.min(canvas.width / width, canvas.height / height);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(source ? 0 : (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-x, -y);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.lineWidth = source ? 4.6 : 10;
+    const paths = new Map();
+    let total = 0;
+    const blocks = [];
+    for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
+      const d = node.getAttribute("d");
+      if (!d || paths.has(d)) continue;
+      const path = new Path2D(d);
+      const length = node.getTotalLength();
+      const weight = Math.min(length, width * 2);
+      paths.set(d, { path, length, start: total, weight });
+      total += weight;
+      if (/[zZ]/.test(d)) blocks.push(path);
+    }
+    const lines = [...paths.values()];
+    let line = 0;
+    let block = 0;
+    let previous = -1;
+    thumb.append(canvas);
+    const seek = (progress) => {
+      if (progress < previous) {
+        ctx.save();
+        ctx.resetTransform();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        line = block = 0;
+      }
+      previous = progress;
+      const distance = total * progress / 0.59;
+      while (line < lines.length) {
+        const { path, length, start, weight } = lines[line];
+        if (distance < start + weight) {
+          ctx.setLineDash([length * (distance - start) / weight, length]);
+          ctx.stroke(path);
+          ctx.setLineDash([]);
+          break;
+        }
+        ctx.stroke(path);
+        line++;
+      }
+      const count = Math.min(blocks.length, Math.floor(blocks.length * (progress - 0.59) / 0.32));
+      while (block < count) ctx.fill(blocks[block++], "evenodd");
+      canvas.style.opacity = String(Math.min(1, (1 - progress) / 0.09));
+    };
+    return { seek, remove: () => canvas.remove() };
+  };
+
+  // Only settle user gestures. Programmatic seeks and keyboard focus stay independent.
+  const journeySnap = (signal, pageY, reduced) => {
+    let stops = [];
+    let from;
+    let timer;
+    let finger;
+    const cancel = () => {
+      clearTimeout(timer);
+      from = undefined;
+    };
+    const settle = () => {
+      const y = pageY();
+      const distance = y - from;
+      const origin = from;
+      cancel();
+      if (!stops.length || Math.abs(distance) < 5 || reduced.matches || document.body.classList.contains("motion-paused")) return;
+      const down = distance > 0;
+      const first = stops[0].start;
+      const last = stops.at(-1).end;
+      if (y < first - innerHeight * 0.4 || y > last + innerHeight * 0.4) return;
+      if ((y < first && !down) || (y > last && down)) return;
+      let destination;
+      for (const { start, end } of stops) {
+        if (y >= start && y <= end) return;
+        const edge = y < start ? start : end;
+        // A short wheel gesture from a settled milestone advances past that milestone.
+        if (Math.abs(origin - edge) < 5 && (down ? y > edge : y < edge)) continue;
+        if (destination === undefined || Math.abs(edge - y) < Math.abs(destination - y)) destination = edge;
+      }
+      if (destination !== undefined && Math.abs(destination - y) > 2) window.TruongThinhMotion?.glideTo(destination, 460);
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(settle, 160);
+    };
+    const options = { passive: true, signal };
+    window.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      from ??= pageY();
+      schedule();
+    }, options);
+    window.addEventListener("touchstart", (event) => {
+      cancel();
+      finger = event.touches.length === 1 ? pageY() : undefined;
+    }, options);
+    window.addEventListener("touchend", () => {
+      if (finger === undefined || Math.abs(pageY() - finger) < 5) return;
+      from = finger;
+      schedule();
+    }, options);
+    window.addEventListener("scroll", () => {
+      if (from !== undefined) schedule();
+    }, options);
+    for (const type of ["keydown", "pointerdown", "touchcancel"]) window.addEventListener(type, cancel, options);
+    signal.addEventListener("abort", cancel, { once: true });
+    return (items, y) => {
+      stops = items.map((item) => {
+        const rect = item.getBoundingClientRect();
+        const inset = Math.min(innerHeight * 0.28, Math.max(80, (innerHeight - rect.height) / 2));
+        const start = rect.top + y - inset;
+        return { start, end: Math.max(start, rect.bottom + y + 24 - innerHeight) };
+      });
+    };
+  };
+
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
-    if (!journey || !window.matchMedia("(min-width: 981px)").matches) return;
+    if (!journey) return;
+    if ("IntersectionObserver" in window) prepareJourneyPrints(journey, state);
+    const desktop = window.matchMedia("(min-width: 981px)");
+    const reduced = window.TruongThinhEnv.reducedMotion;
+    const thumbs = [...journey.querySelectorAll(".about-journey__thumb")];
+    const copies = [...journey.querySelectorAll(".about-journey__copy")];
     const items = [...journey.querySelectorAll(".about-journey__item")];
     const years = items.map((item) => item.querySelector(".about-journey__year"));
     const nodes = [...journey.querySelectorAll(".about-journey__node")];
@@ -277,45 +432,89 @@
     const fill = rail.querySelector(".about-journey__rail-fill");
     const list = journey.querySelector(".about-journey__list");
     const pageY = () => window.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
+    const measureSnap = journeySnap(state.abort.signal, pageY, reduced);
+    const clamp = (n) => Math.max(0, Math.min(1, n));
     let marks = [];
-    let centers = [];
-    let target = -1;
+    let prints = [];
+    let target = -2;
+    let railStart = 0;
+    let railEnd = 0;
+    let length = 0;
     const update = () => {
-      const line = pageY() + window.innerHeight * 0.55;
+      if (!prints.length) return;
+      const y = pageY();
+      const height = window.innerHeight;
+      const line = y + height * 0.55;
+      const still = reduced.matches || document.body.classList.contains("motion-paused");
+      prints.forEach((print, i) => {
+        const text = still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42));
+        if (text !== print.text) {
+          print.text = text;
+          const delay = `${-700 * text}ms`;
+          years[i].style.setProperty("--rise-offset", delay);
+          copies[i].style.setProperty("--rise-offset", delay);
+        }
+        const progress = still || !window.Path2D ? 1 : clamp((y + height * 0.96 - print.top) / (height * 0.64));
+        if (progress === print.progress) return;
+        print.progress = progress;
+        thumbs[i].classList.toggle("is-queued", progress === 0);
+        if (progress === 0 || progress === 1) {
+          print.mask?.remove();
+          print.mask = null;
+        } else {
+          print.mask ??= printJourneyArt(thumbs[i], print.box);
+          print.mask?.seek(progress);
+        }
+      });
+      if (!desktop.matches) return;
+      const progress = clamp((Math.min(line, railEnd) - railStart) / length);
+      fill.style.transform = `scaleY(${progress})`;
       const next = marks.filter((mark) => mark < line).length - 1;
       if (next === target) return;
       target = next;
       items.forEach((item, index) => item.classList.toggle("is-current", index === Math.max(target, 0)));
       nodes.forEach((node, index) => node.classList.toggle("is-on", index <= target));
-      paintRail();
-    };
-    // The rail starts at the first year's centre and runs on past today to the end of the list, fading out as the future
-    // (owner 2026-11-28); the fill ends at the current year's node.
-    let length = 0;
-    const paintRail = () => {
-      fill.style.setProperty("--about-journey-progress", (length > 0 ? (centers[Math.max(target, 0)] - centers[0]) / length : 0).toFixed(5));
     };
     const measure = () => {
       const y = pageY();
       const box = list.getBoundingClientRect();
+      measureSnap(items, y);
       const boxes = years.map((year) => year.getBoundingClientRect());
       marks = boxes.map((b) => b.top + y);
-      centers = boxes.map((b) => b.top + b.height / 2 - box.top);
-      length = box.height - centers[0];
+      const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
+      railStart = centers[0] + box.top + y;
+      railEnd = centers.at(-1) + box.top + y;
+      length = Math.max(1, box.height - centers[0]);
+      const next = thumbs.map((thumb) => {
+        const rect = thumb.getBoundingClientRect();
+        return { box: rect, top: rect.top + y };
+      });
+      prints.forEach((print) => print.mask?.remove());
+      prints = next;
+      target = -2;
+      journey.classList.toggle("is-armed", desktop.matches);
       rail.style.setProperty("--about-journey-rail-top", `${centers[0].toFixed(1)}px`);
       rail.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
       rail.style.setProperty("--about-journey-rail-tail", `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
-      paintRail();
       update();
     };
-    journey.classList.add("is-armed");
+
     const { signal } = state.abort;
+    reduced.addEventListener("change", update, { signal });
+    const pauseObserver = new MutationObserver(update);
+    pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    state.observers.push(pauseObserver);
+    desktop.addEventListener("change", measure, { signal });
+    window.addEventListener("resize", measure, { signal });
     window.addEventListener("site:scroll", update, { signal });
     window.addEventListener("scroll", update, { passive: true, signal });
     const observer = new ResizeObserver(measure);
     observer.observe(journey);
     state.observers.push(observer);
-    signal.addEventListener("abort", () => journey.classList.remove("is-armed"), { once: true });
+    signal.addEventListener("abort", () => {
+      prints.forEach((print) => print.mask?.remove());
+      journey.classList.remove("is-armed");
+    }, { once: true });
   };
 
   const mount = (
