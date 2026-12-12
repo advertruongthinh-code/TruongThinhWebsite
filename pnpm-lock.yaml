@@ -176,8 +176,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       dockview:
-        specifier: 8.11.0
-        version: 8.11.0
+        specifier: 8.11.1
+        version: 8.11.1
       gsap:
         specifier: 3.15.1
         version: 3.15.1
@@ -826,11 +826,11 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  dockview-core@8.11.0:
-    resolution: {integrity: sha512-vBmaVcSHOvZedJxY8I8xS8ADZQ0t7XPfhBOef0dmBy2emYPa3YhTWhqCnI5JKjs5bA6cRv08U+VTaJCDD9sKzg==}
+  dockview-core@8.11.1:
+    resolution: {integrity: sha512-i/SeMMke/i08MdFO9DvQNR06dZNGBIzP/V3oKw8lhxaZDltjUkv97ch6RKSmMbIb54X4Dr3Edotcc+p+nUwfZw==}
 
-  dockview@8.11.0:
-    resolution: {integrity: sha512-p4fF6a55voItpo7q3tNO2ucmkt16Dl+c8m+YpOG6AqtZRezJko2i1Bf+vrQ0wTgjxT/MJWvQlPe2VgXr3zoJbQ==}
+  dockview@8.11.1:
+    resolution: {integrity: sha512-a5taS1AWXiyuqMzrzwouwW3nn6GIxUjnfNGKm2YLhQ+t+3k6Zb0S1lnEngwfWYX2wwctI5z0FT77/YxyuCArGA==}
 
   dom-serializer@2.0.0:
     resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
@@ -1564,11 +1564,11 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  dockview-core@8.11.0: {}
+  dockview-core@8.11.1: {}
 
-  dockview@8.11.0:
+  dockview@8.11.1:
     dependencies:
-      dockview-core: 8.11.0
+      dockview-core: 8.11.1
 
   dom-serializer@2.0.0:
     dependencies:
