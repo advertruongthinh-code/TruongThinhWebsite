@@ -187,7 +187,8 @@ language_servers:
 - html
 - scss
 - powershell
-- python
+# No python: its server needs uv on PATH, which the MCP process does not have, and one server failing to start turns
+# off every symbol tool (HK18 points agents at them). Python here is a handful of tooling scripts.
 
 included_apis: []
 

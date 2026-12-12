@@ -1,4 +1,7 @@
-"""Report pending non-code semantic inputs from Graphify's own manifest."""
+"""Report pending non-code semantic inputs from Graphify's own manifest.
+
+A file Graphify reads structurally (Markdown) is not pending: every rebuild re-extracts it with no LLM.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ import sys
 from pathlib import Path
 
 from graphify.detect import detect_incremental
+from graphify.extract import _get_extractor
 
 
 SEMANTIC_TYPES = ("document", "paper", "image", "video")
@@ -25,6 +29,8 @@ def main() -> int:
         files = []
         for raw_path in result.get("new_files", {}).get(category, []):
             path = Path(raw_path)
+            if _get_extractor(path) is not None:
+                continue
             try:
                 display = path.resolve().relative_to(root).as_posix()
             except ValueError:

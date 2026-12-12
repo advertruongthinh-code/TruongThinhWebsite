@@ -30,7 +30,8 @@ Runtime, CLI đổi bản qua PR sửa `tooling-versions.json`; dependency và G
 Wrangler không là dependency: `pnpm demo:wrangler` gọi bản ghim qua `pnpm dlx`. `cjxl`, `djxl` (libjxl, cài bằng
 `scripts/tooling/install-jxl.sh`) chỉ cần khi sinh JXL.
 
-Không cài: lifecycle hook của upstream (rule global cấm; ponytail luôn ở `ultra` qua hook riêng HK16), statusline ponytail, bước per-repo `graphify claude install`.
+Không cài: lifecycle hook của upstream (rule global cấm; ponytail luôn ở `ultra` qua hook riêng HK16; ngoại lệ owner
+2026-12-13: graphify `hook-guard`, `serena-hooks` qua [HK17, HK18](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô)), statusline ponytail, bước per-repo `graphify claude install`.
 
 ## Hook
 

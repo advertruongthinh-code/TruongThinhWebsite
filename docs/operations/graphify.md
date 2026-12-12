@@ -20,8 +20,10 @@ thêm `-SkipAstRefresh` trước lệnh để không tranh refresh lock; chưa c
 
 ## Semantic
 
-Watcher và Git hook chỉ build lại structural AST, cố ý bỏ qua thay đổi tài liệu. Khi `graphify-out/needs_update` tồn tại
-hoặc wrapper báo semantic file pending: báo lại, chỉ chạy semantic pipeline của skill `graphify` khi user yêu cầu rõ.
+Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
+watcher (`scripts/tooling/hooks/graphify_hook.py watch`) build lại mỗi khi Markdown đổi, không ghi `needs_update`
+(owner 2026-12-13). HTML, `.txt` không có extractor cấu trúc nên nằm trong `.graphifyignore`; repo không chạy semantic
+pipeline (cần API key trả phí hoặc token agent mỗi lần đổi). Agent hook strict: [HK17](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
 `scripts/tooling/graphify-supplemental-files.txt` là allowlist ba file JSON Graphify nhận là code mà không sinh AST node;
 không mở rộng khi chưa tái hiện được ca zero-AST.
 
@@ -30,7 +32,8 @@ không mở rộng khi chưa tái hiện được ca zero-AST.
 - Thiếu executable: `node scripts/tooling/setup.mjs` ở checkout chính.
 - Hook: `pwsh -NoProfile -File scripts/tooling/graphify-git-hooks.ps1 -Action status` phải có `post-commit: installed`,
   `post-checkout: installed`, `merge driver: registered`; thiếu thì `-Action install`. Không sửa tay `.git/hooks/`.
-- Watcher: PID ở `graphify-out/.watch.pid`; chạy tay `scripts/tooling/watch-graphify.ps1`. Log Git hook:
+- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17`); `needs_update` còn thì watcher cũ đang chạy, dừng
+  PID đó để launcher MCP bật watcher mới; chạy tay `scripts/tooling/watch-graphify.ps1`. Log Git hook:
   `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.
 
