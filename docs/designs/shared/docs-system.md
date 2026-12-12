@@ -196,7 +196,7 @@ thay đổi mới nằm trong mô tả PR.
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
   `AGENTS.md` 6000 (file duy nhất mọi task nạp; #1365), rule media AI `design-system/ai-media.md` 24000,
-  mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
+  chuỗi ảnh `design-system/image-series.md` 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
   Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
   rule media AI gom một file với ngân sách riêng ở trên.
 
@@ -240,7 +240,7 @@ hành vi của spec; được commit như mọi file khác.
 `pnpm qa:docs` (cùng lượt với sync R4) fail khi branch đổi file `.js`, `.mjs`, `.cjs`, `.ts`, `.sql` dưới `src/` mà không
 đổi README gần nhất (thư mục của file, không có thì thư mục cha gần nhất tới `src/`), và cả mô tả PR lẫn commit message
 không có dòng `README: không đổi - <lý do>`. README không thuộc spec nào (ownership bỏ qua), không vào bản dựng site hay
-admin (`prepare-static-assets.mjs`, `build-admin.mjs` lọc tên `README.md`).
+admin (`prepare-static-assets.mjs`, `build-admin.mjs` lọc tên `README.md`). PR chỉ đổi README không kích bộ test (`ignore` của `tests/ci-suites.json`) và không đòi dòng `Spec:`.
 
 ```gherkin
 Given PR sửa src/site/masonry/layout.mjs

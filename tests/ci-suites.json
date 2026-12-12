@@ -1,5 +1,5 @@
 {
-  "ignore": ["docs/**", "research/**", "*.md"],
+  "ignore": ["docs/**", "research/**", "*.md", "src/**/README.md"],
   "fastOnly": [
     "AGENTS.md",
     "eslint.config.mjs",

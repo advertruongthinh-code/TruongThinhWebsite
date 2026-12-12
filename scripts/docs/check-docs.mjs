@@ -69,6 +69,7 @@ for (const file of files) {
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 6000],
   [/^design-system\/ai-media\.md$/, 24000],
+  [/^design-system\/image-series\.md$/, 8000],
   [/^docs\/reference\//, 24000],
 ];
 for (const file of files) {
@@ -141,7 +142,8 @@ if (docsBase) {
   // Owners once per file: a PR renaming thousands of image variants otherwise runs owners() per spec per file (minutes).
   const changedOwners = new Map(changed.map((f) => [f, owners(f)]));
   for (const spec of specs) {
-    const touched = changed.filter((f) => f !== spec.file && changedOwners.get(f).includes(spec));
+    // A directory README under src/ follows its own gate (R12), not the spec sync.
+    const touched = changed.filter((f) => f !== spec.file && !/^src\/.*README\.md$/.test(f) && changedOwners.get(f).includes(spec));
     if (touched.length && !changed.includes(spec.file) && !waived) {
       errors.push(`sync: ${touched.join(', ')} changed but ${spec.file} did not; update the spec or add this line, alone and unformatted, to a commit message on this branch or the PR body: Spec: không đổi - <lý do>`);
     }
