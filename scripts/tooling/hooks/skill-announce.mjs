@@ -21,6 +21,8 @@ import { pathToFileURL } from 'node:url';
 export const MESSAGES = { loaded: 'Skill vừa nạp:' };
 
 const clean = (v) => (typeof v === 'string' ? v.trim().replace(/^\//, '') : '');
+// Names render as inline code, like command and file names elsewhere in replies (owner 2026-12-13).
+const code = (name) => `\`${name}\``;
 const unique = (list) => [...new Set(list.map(clean).filter(Boolean))];
 
 // The names listed by a `skills:` frontmatter field: inline `[a, b]`, a comma list, or a YAML block list.
@@ -97,7 +99,7 @@ export function announcement(payload, { dirs = agentDirs(payload) } = {}) {
   }
   names = unique(names);
   if (!names.length) return null;
-  return `${MESSAGES.loaded} ${names.join(', ')}${who ? ` (subagent ${who})` : ''}`;
+  return `${MESSAGES.loaded} ${names.map(code).join(', ')}${who ? ` (subagent ${code(who)})` : ''}`;
 }
 
 // .tmp/hooks of the project; the session id only names a file when it is a plain id.
