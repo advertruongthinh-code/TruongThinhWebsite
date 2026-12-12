@@ -4,7 +4,7 @@
 // node scripts/ci/suites.mjs --changed   -> run the suites that --select picks against origin/main
 // node scripts/ci/suites.mjs --all       -> JSON of every suite for the nightly run
 // node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
-// node scripts/ci/suites.mjs smoke       -> the first command of each suite in SMOKE_SUITES (JSON; every suite when unset)
+// node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -43,7 +43,7 @@ export function select(files, event = "pull_request") {
 
 // Suites a pull request runs (R4, owner 2026-12-12): a draft runs fast only; a ready PR adds the suites R3 picks that are
 // stable (green each of the last nights, stable-suites.mjs). A change to a shared file picks every suite, so it runs one
-// smoke job instead: the first command of each stable suite on one preview.
+// smoke job instead: the quick `smoke` command of each stable suite on one preview.
 export function prSuites(selected, stable, { draft = false } = {}) {
   if (!selected.length) return [];
   if (draft) return ["fast"];
@@ -52,10 +52,14 @@ export function prSuites(selected, stable, { draft = false } = {}) {
   return ["fast", ...selected.filter((id) => id !== "fast" && browser.includes(id))];
 }
 
-// Commands of a run: a suite's own list, or for smoke the first command of each listed suite.
-export const commandsOf = (id, smokeSuites = ids.filter((suite) => suite !== "fast")) => id === "smoke"
-  ? smokeSuites.filter((suite) => ids.includes(suite)).map((suite) => ({ suite, cmd: manifest.suites[suite].tests[0] }))
-  : manifest.suites[id].tests.map((cmd) => ({ suite: id, cmd }));
+// Commands of a run: a suite's own list, or for smoke the `smoke` command of each listed suite (its quickest check; the first
+// command when it has none), each distinct command once: the six detail-view shards share one quick run.
+export const commandsOf = (id, smokeSuites = ids.filter((suite) => suite !== "fast")) => {
+  if (id !== "smoke") return manifest.suites[id].tests.map((cmd) => ({ suite: id, cmd }));
+  const picked = smokeSuites.filter((suite) => ids.includes(suite))
+    .map((suite) => ({ suite, cmd: manifest.suites[suite].smoke ?? manifest.suites[suite].tests[0] }));
+  return picked.filter((entry, index) => picked.findIndex((other) => other.cmd === entry.cmd) === index);
+};
 
 const freePort = () => new Promise((resolve) => {
   const server = createServer().listen(0, "127.0.0.1", () => {
