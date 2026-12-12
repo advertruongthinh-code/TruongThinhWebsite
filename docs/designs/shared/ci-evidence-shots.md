@@ -20,7 +20,7 @@ agent: CI tự chụp ảnh site của chính PR (merge commit của PR với `m
 
 ### R1. Chụp route chính ở sáu bề rộng
 
-Owner 2026-11-30 (#1296 PR3g): PR sẵn sàng (không nháp) đổi `src/site/` thì job `evidence` của `ci.yml` dựng site của
+Owner 2026-11-30 (ops#9 PR3g): PR sẵn sàng (không nháp) đổi `src/site/` thì job `evidence` của `ci.yml` dựng site của
 PR, mở preview (`withPreview` của `scripts/ci/suites.mjs`) và chụp mọi route trong `ROUTES` ở đủ sáu bề rộng của
 harness bằng `qa:shots`. Ảnh (cùng `static-server.log`) lên artifact `evidence-shots`, giữ 3 ngày (quota artifact 500 MB của repo private, [CI trên PC](../../operations/pc-ci.md#ngân-sách)). Trang tràn ngang thì job đỏ, như `qa:shots`.
 `static-release` chờ job này: xanh hoặc bỏ qua mới cho merge. Agent nhìn ảnh trong artifact đó khi tự kiểm.
