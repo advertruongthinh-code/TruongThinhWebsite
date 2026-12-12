@@ -11,8 +11,13 @@ export const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (characte
 // A bad src returns only that error, the alt checks run only on a good src.
 export function imageFieldErrors(image, where, isSrc = (src) => IMAGE_SRC.test(src)) {
   if (!image || !isSrc(image.src ?? "")) return [`${where}: src must be /assets/content/<kebab-case>.webp`];
-  return ["altVi", "altEn"].filter((field) => typeof image[field] !== "string" || !image[field].trim()).map((field) => `${where}: missing ${field}`);
+  const errors = ["altVi", "altEn"].filter((field) => typeof image[field] !== "string" || !image[field].trim()).map((field) => `${where}: missing ${field}`);
+  if (image.focal !== undefined && !isFocal(image.focal)) errors.push(`${where}: focal x and y must be 0-100`);
+  return errors;
 }
+// Optional focal point of an image, percent of its width and height: the build writes it as object-position, so every frame ratio crops
+// around it and object-fit: cover never shows an empty band (no stored rectangle that a different frame ratio would not fit).
+const isFocal = (point) => [point?.x, point?.y].every((value) => Number.isFinite(value) && value >= 0 && value <= 100);
 
 // English slugs of the group pages (News groups, project sectors and types), keyed by the Vietnamese slug that stays the key and the VI path.
 // An EN path is visible text and cannot change once Google indexed it (bilingual-required R3); old EN paths 301 to these.
