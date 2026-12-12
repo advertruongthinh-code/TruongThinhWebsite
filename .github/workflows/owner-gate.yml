@@ -4,6 +4,8 @@
 # checkout is GITHUB_SHA of main, never the PR's code. No step interpolates the PR title, body or branch name.
 # Not part of docs.yml: its cancel-in-progress would cancel a run that already holds the write token mid-way.
 # edited runs only when the base branch changed: retargeting a PR to main changes its diff without a new push.
+# unlabeled and ready_for_review run it again so its completion wakes Automerge: a PR already green when hold is removed
+# or the draft ends has no other workflow run left to finish, and would stay open.
 # Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an Actions event policy allows it
 # (static-release R10); without that policy this workflow does not run and Automerge merges nothing.
 name: Owner gate
@@ -11,7 +13,7 @@ name: Owner gate
 run-name: "Owner gate #${{ github.event.pull_request.number }} ${{ github.event.pull_request.base.ref }} ${{ github.event.pull_request.head.sha }}"
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, edited]
+    types: [opened, reopened, synchronize, ready_for_review, edited, unlabeled]
 permissions:
   contents: read
   pull-requests: write
