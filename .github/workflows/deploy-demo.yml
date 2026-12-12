@@ -42,11 +42,18 @@ on:
 permissions:
   contents: read
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Batched mode: deploy only when a site file changed since the commit staging runs.
   changed:
     if: github.event.schedule == '0 */6 * * *' && vars.STAGING_DEPLOY == 'batched' && vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       site: ${{ steps.diff.outputs.changed }}
@@ -78,7 +85,7 @@ jobs:
       && (inputs.target != '' || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
       && (github.event_name != 'push' || vars.STAGING_DEPLOY != 'batched')
       && (github.event.schedule != '0 */6 * * *' || vars.STAGING_DEPLOY == 'batched'))) }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 15
     # One queue per target, so a staging deploy never replaces a pending production release. Job level: a run whose deploy
     # job is skipped never enters the queue, so it cannot cancel a pending deploy.
