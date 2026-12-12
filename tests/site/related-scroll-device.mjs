@@ -1,10 +1,12 @@
 // Check the scroll history of the related card: a PC emulator case plus real Android touch through adb input.
+// The device part runs once in portrait and once in landscape (device-orientation.mjs).
 // Usage: node tests/site/related-scroll-device.mjs [--skip-emulator] [--skip-device]
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { lockOrientation, ORIENTATIONS, waitForOrientation } from "./device-orientation.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= "E:/TruongThinh-Website/.tooling/browsers";
@@ -47,18 +49,13 @@ async function runDevice() {
   if (!adbRun(serial, "reverse", "--list").includes(`tcp:${port} tcp:${port}`)) adbRun(serial, "reverse", `tcp:${port}`, `tcp:${port}`);
   const browser = await chromium.connectOverCDP(cdp);
   const page = browser.contexts()[0]?.pages()[0] || await browser.contexts()[0].newPage();
-  if (args.includes("--rotate")) {
-    // Lock real landscape, restore the saved rotation setting on exit.
-    const setting = (name, value) => adbRun(serial, "shell", "settings", value === undefined ? "get" : "put", "system", name, ...(value === undefined ? [] : [value]));
-    const saved = ["accelerometer_rotation", "user_rotation"].map((name) => [name, setting(name)]);
-    process.on("exit", () => saved.forEach(([name, value]) => setting(name, value)));
-    process.on("SIGINT", () => process.exit(130));
-    setting("accelerometer_rotation", "0");
-    setting("user_rotation", "1");
-    while (!(await page.evaluate(() => innerWidth > innerHeight))) await sleep(250);
-  }
-  const orientation = await page.evaluate(() => (innerWidth > innerHeight ? "landscape" : "portrait"));
-  log(`device ${model} (${serial}) ${orientation}; screen stays awake only while unlocked`);
+  log(`device ${model} (${serial}); screen stays awake only while unlocked`);
+  for (const orientation of ORIENTATIONS) await runOrientation(serial, model, page, orientation);
+}
+
+async function runOrientation(serial, model, page, orientation) {
+  lockOrientation(orientation, { exec: (rest) => adbRun(serial, ...rest) });
+  await waitForOrientation(page, orientation);
 
   // Map CSS px to touchscreen px with one calibration tap on a temporary full-viewport overlay.
   const [screenW, screenH] = adbRun(serial, "shell", "wm", "size").match(/(\d+)x(\d+)/).slice(1).map(Number);
