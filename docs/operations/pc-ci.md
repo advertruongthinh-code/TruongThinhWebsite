@@ -9,13 +9,13 @@ Biến repo `CI_RUNNER` chọn đường: rỗng là đường cũ, có giá tr�
 | Biến | Job PR của `ci.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
 | Rỗng (hiện nay) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner GitHub (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
+| Có giá trị | Runner PC (lượt do owner tạo), `ubuntu-latest` (Dependabot) | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy trên runner PC (mục [Deploy](#deploy)) | Thread tự đóng card tới khi card về repo website |
 
 Job PR của `ci.yml` là `select`, `suite`, `red-before`, `evidence`, `lint-types`, `static-release`. Job `qa-docs` của `docs.yml` theo cùng biến, vì `merge-gate` và `install-tasks.ps1` cần nó xanh; job này đọc `OPS_TOKEN_READ` (mục [Secret](#secret)), nên token chỉ đọc đó có mặt trên PC. `Automerge`, `Owner gate`, `Card close` và hai job deploy cũ của `ci.yml` có điều kiện `vars.CI_RUNNER == ''`, nên chỉ chạy ở giai đoạn đầu. Hai đường cùng có trong repo là ngoại lệ có hạn với rule "gộp xong xóa đường cũ": cần để chuyển trong một phiên và quay lại bằng một biến. Bước 9 của thiết kế xóa đường cũ.
 
 Quay lại đường cũ: `gh variable delete CI_RUNNER`.
 
-Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn chỉ chạy job `content-deploy` trên runner GitHub, gọi `deploy-demo.yml` với `content: true`, `target: staging`, bất kể biến. Các job PR bỏ qua (`inputs.content != true`).
+Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn chỉ chạy job `content-deploy`, trên runner PC khi tài khoản owner chạy nó trên `main`, không thì trên runner GitHub; job gọi `deploy-demo.yml` với `content: true`, `target: staging`, bất kể biến. Các job PR bỏ qua (`inputs.content != true`).
 
 ## Deploy
 
@@ -112,12 +112,12 @@ Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job
 
 ## Cô lập
 
-Job chạy bằng quyền tài khoản Windows của owner: đọc được file của owner và giải được token DPAPI trong `$HOME\.truongthinh`. Owner chấp nhận rủi ro này ngày 2026-12-12 thay cho tài khoản riêng. Rào chắn còn lại: chỉ lượt do owner tạo trên PR do owner mở mới hỏi nhãn PC, `pick-job.mjs` kiểm lại điều đó trên PC trước khi đăng ký runner, head phải ở chính repo, repo phải private, và Dependabot cùng các workflow khác vẫn chạy trên GitHub. Deploy (`deploy-demo.yml`, `deploy-admin.yml`) vẫn chạy trên GitHub nên secret Cloudflare không về PC. Mỗi job dùng thư mục mới và bị xóa khi xong; biến môi trường không ngăn job đọc dữ liệu của tài khoản. Không merge PR có code lạ khi chưa đọc diff, vì job chạy code của nhánh.
+Job chạy bằng quyền tài khoản Windows của owner: đọc được file của owner và giải được token DPAPI trong `$HOME\.truongthinh`. Owner chấp nhận rủi ro này ngày 2026-12-12 thay cho tài khoản riêng. Rào chắn còn lại: chỉ lượt do owner tạo trên PR do owner mở mới hỏi nhãn PC, `pick-job.mjs` kiểm lại điều đó trên PC trước khi đăng ký runner, head phải ở chính repo, repo phải private, và Dependabot vẫn chạy trên GitHub. Từ 2026-12-12 (owner: "chuyển hết về local PC") các workflow giữ secret cũng chạy trên PC: deploy (`deploy-demo.yml`, `deploy-admin.yml`, `release.yml`, `rollback.yml`), CMS (`cms-check.yml`, `cms-parity.yml`, `cms-pull.yml`) và việc định kỳ (`card-report.yml`, `card-sweep.yml`, `skill-bump.yml`, `nightly-report.yml`, `issue-label.yml`). `pick-job.mjs` (`POLICY`) chỉ nhận chúng từ code của `main`: `push` lên `main`, lịch, sự kiện issue, hay dispatch trên `main` do tài khoản owner chạy; chúng được phục vụ trước job PR, job PR trước lượt đêm. Secret Cloudflare, CMS và ops vì vậy có mặt trên PC trong lúc job chạy, cùng tài khoản với job PR chạy song song; token Cloudflare vốn đã nằm trong biến môi trường của owner. `cms-variants.yml` vẫn chạy trên GitHub vì cần `apt-get`, `ffmpeg` và AWS CLI của Ubuntu; `automerge.yml`, `owner-gate.yml`, `card-close.yml` bỏ qua job khi `CI_RUNNER` có giá trị nên không tốn phút. Mỗi job dùng thư mục mới và bị xóa khi xong; biến môi trường không ngăn job đọc dữ liệu của tài khoản. Không merge PR có code lạ khi chưa đọc diff, vì job chạy code của nhánh.
 
 ## Còn mở
 
 - Bộ `fast` xanh trên PC từ lượt 2026-12-12 (#1271). Job đặt `core.longpaths` cho Git (thư mục job sâu, `type-diff.mjs` checkout base bên dưới) và gọi PowerShell 7 bản Store qua thư mục alias `%LOCALAPPDATA%\Microsoft\WindowsApps` cuối PATH. Còn bỏ qua trên PC: 8 test cần `ffmpeg` (máy chưa cài), 2 test cần POSIX; trên `ubuntu-latest` chúng chạy.
-- Deploy vẫn dùng phút GitHub: khi hết phút (tới 2027-01-01) bản demo và admin không tự deploy.
+- `cms-variants.yml` còn trên GitHub, tốn phút khi dispatch; PR của Dependabot chạy CI trên `ubuntu-latest`.
 - PrintWork (bước 8b) cần Docker, mà Docker trên Windows cũng cần hypervisor.
 - Review PR script PC để lại cho bước 6 và 7:
   - `actions/runner` chỉ kiểm hash do chính máy chủ đó công bố, chưa ghim phiên bản;

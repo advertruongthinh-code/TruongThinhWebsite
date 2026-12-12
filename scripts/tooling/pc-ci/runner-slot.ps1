@@ -202,7 +202,7 @@ function Get-ServeQueue([string]$Repo, [string[]]$Claimed) {
             $author = $pull.user.login
         }
         [ordered]@{
-            id = $run.id; run_attempt = $run.run_attempt; path = $run.path; event = $run.event; pr_author = $author
+            id = $run.id; run_attempt = $run.run_attempt; path = $run.path; event = $run.event; head_branch = $run.head_branch; pr_author = $author
             repository = @{ full_name = $run.repository.full_name }; head_repository = @{ full_name = $run.head_repository.full_name }
             actor = @{ login = $run.actor.login }; triggering_actor = @{ login = $run.triggering_actor.login }
             jobs = @($queued | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; status = $_.status; labels = @($_.labels); created_at = $_.created_at } })
