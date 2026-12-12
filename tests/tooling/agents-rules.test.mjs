@@ -138,6 +138,11 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   // A sentence that only moved, or an untagged sentence that changed, passes.
   const moved = { file: "docs/designs/site/a.md", removed: ["Một câu (owner 2026-11-13) giữ nguyên.", "Câu cũ."], added: ["Câu mới.", "Một câu (owner 2026-11-13) giữ nguyên."] };
   assert.deepEqual(ownerLockErrors([moved], ""), []);
+  // A link that only points somewhere else (the linked file moved) keeps the owner's words; new words still fail.
+  const relinked = { file: "docs/designs/site/b.md", removed: ["theo [Tạo ảnh](../operations/a.md#x) (owner 2026-10-26)."], added: ["theo [Tạo ảnh](../../operations/a.md#x) (owner 2026-10-26)."] };
+  assert.deepEqual(ownerLockErrors([relinked], ""), []);
+  const reworded = { file: "docs/designs/site/b.md", removed: relinked.removed, added: ["theo [Tạo video](../../operations/a.md#x) (owner 2026-10-26)."] };
+  assert.equal(ownerLockErrors([reworded], "").length, 1);
   // Tests: an assertion deleted with none added in the same file fails; rewritten assertions pass.
   const dropped = { file: "tests/site/back-to-top.e2e.mjs", removed: ['    assert(!result.shown, "PC never shows it");'], added: ["    // removed"] };
   assert.equal(ownerLockErrors([dropped], "").length, 1);
