@@ -208,10 +208,18 @@ mà mode trong bộ đã gọi (`HEADER`, `LOCALE`, `M2`...) cũng nằm ở `ma
 không chạy hai lần. Phần độ phủ phụ thuộc
 [phân loại Advertising](../site/advertising-taxonomy.md) chưa làm ở đây.
 
-### R9. Không tự chạy lại lệnh đỏ
+### R9. Lượt đêm chạy lại lệnh đỏ để phân loại
 
-CI không tự chạy lại lệnh hay job đỏ. Owner bỏ quy tắc chạy lại một lần ngày 2026-10-26 vì sau R4 nó chỉ còn tác dụng
-cho lượt đêm. Lượt đêm đỏ là đỏ; người xem lượt đêm có thể re-run tay một lần trước khi giao sửa.
+Lượt đêm chạy lại một lần mỗi lệnh đỏ để phân loại (owner 2026-12-12, đề xuất B2 của card #1379): đỏ rồi xanh là **chập chờn**, đỏ cả hai lần là **đỏ thật**. Lệnh chập chờn vẫn tính đỏ, job và workflow vẫn đỏ như cũ; chỉ khác là báo cáo nói rõ lệnh nào chập chờn. PR, push và dispatch không chạy lại.
+
+- `ci.yml` đặt `TT_RERUN_RED=1` cho bước chạy bộ ở lượt `schedule`; `suites.mjs` chạy lại lệnh đỏ, bảng thời gian ghi `FLAKY` thay cho `FAIL`, và in annotation `flaky: <bộ>: <lệnh>` (`flakyAnnotation`).
+- `nightly-card.mjs` đọc annotation của các job bộ đỏ (quyền `checks: read` trong `nightly-report.yml`) và thêm vào dòng của card "chập chờn (đỏ rồi xanh khi chạy lại): ...".
+
+```gherkin
+Given lượt đêm có lệnh masonry-live-layout của bộ adv-grid đỏ rồi xanh khi chạy lại, và bộ media đỏ cả hai lần
+Then job adv-grid và media đều đỏ
+And dòng card là "đỏ 2 suite (adv-grid, media); chập chờn (đỏ rồi xanh khi chạy lại): adv-grid: node tests/site/masonry-live-layout.e2e.mjs"
+```
 
 Workflow `card-report.yml` chạy cùng giờ lượt đêm, ngoài bộ test: `scripts/ci/card-report.mjs` liệt kê PR merge trong 24 giờ
 và dòng `Card:` của từng PR vào job summary, đỏ khi PR thiếu link card hoặc còn `Card: chờ tạo`
@@ -408,6 +416,7 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | R | Test hoặc command |
 | --- | --- |
 | R1, R3 | `tests/tooling/ci-suites.test.mjs`: mọi e2e thuộc đúng một bộ, bảng chọn bộ theo file mẫu |
+| R9 | `tests/tooling/ci-suites.test.mjs` (`resultOf`, `flakyAnnotation`, bảng `FLAKY`), `tests/tooling/nightly-card.test.mjs` (`flakyFrom`, dòng card) |
 | R10 | Job summary và artifact `suite-timing` của một run CI thật |
 | R11 | `timeout-minutes` trong `ci.yml` |
 | R4 | `tests/tooling/ci-suites.test.mjs` (`prSuites`, `commandsOf`), `tests/tooling/stable-suites.test.mjs` (đủ 7 đêm xanh, đêm không chạy không tính) |
@@ -440,7 +449,7 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 - **Merge base**: commit chung gần nhất giữa nhánh PR và `main`.
 - **Check tổng**: job gom kết quả mọi bộ thành một check duy nhất.
 - **Runner**: máy chạy job GitHub Actions; ở đây là `ubuntu-latest` do GitHub cấp.
-- **Quarantine**: tạm cách ly test đỏ khỏi CI; spec này cấm. **Flaky**: test lúc xanh lúc đỏ dù code không đổi.
+- **Quarantine**: tạm cách ly test đỏ khỏi CI; spec này cấm. **Flaky** (chập chờn): test lúc xanh lúc đỏ dù code không đổi.
 - **Test đã thấy đỏ**: test chạy đỏ khi bỏ thay đổi và xanh khi có; chỉ test như vậy mới chứng minh thay đổi.
 - **Chờ cứng**: chờ một số mili giây cố định thay vì chờ trạng thái; xanh trên máy nhanh, đỏ trên máy chậm.
 - **CPU throttle**: làm chậm CPU giả lập (CDP) để chạy test như trên máy yếu.

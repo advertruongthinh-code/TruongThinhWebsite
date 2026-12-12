@@ -21,9 +21,15 @@ export const request = async (path, token, { method = "GET", body } = {}) => {
 };
 const issues = (path, options) => request(`/repos/${CARD_REPO}${path}`, GH_TOKEN, options);
 
-// One line per run: date, red suites, run link.
-export const runLine = ({ date, failed, runUrl }) =>
-  failed.length ? `${date}: đỏ ${failed.length} suite (${failed.join(", ")}) - ${runUrl}` : `${date}: xanh lại - ${runUrl}`;
+// One line per run: date, red suites, the commands among them that went green on their rerun (flaky), run link.
+export const runLine = ({ date, failed, flaky = [], runUrl }) => {
+  if (!failed.length) return `${date}: xanh lại - ${runUrl}`;
+  const note = flaky.length ? `; chập chờn (đỏ rồi xanh khi chạy lại): ${flaky.join(", ")}` : "";
+  return `${date}: đỏ ${failed.length} suite (${failed.join(", ")})${note} - ${runUrl}`;
+};
+
+// Flaky commands of a job, from the annotations suites.mjs writes (flakyAnnotation): "flaky: <suite>: <command>".
+export const flakyFrom = (annotations) => annotations.map((note) => note.message?.match(/^flaky: (.+)$/)?.[1]).filter(Boolean);
 
 export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name)).map((job) => job.name).sort();
 
@@ -40,12 +46,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [run] = (await request(`${repo}/actions/workflows/ci.yml/runs?event=schedule&per_page=1`, GH_TOKEN)).workflow_runs;
   const status = nightlyStatus({ run, cmsCron: CMS_CRON });
   const runUrl = status.note ? `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` : run.html_url;
-  const suites = status.note ? [] : redSuites((await request(`${repo}/actions/runs/${run.id}/jobs?per_page=100`, GH_TOKEN)).jobs);
+  const jobs = status.note ? [] : (await request(`${repo}/actions/runs/${run.id}/jobs?per_page=100`, GH_TOKEN)).jobs;
+  const suites = redSuites(jobs);
+  const flaky = [];
+  for (const job of jobs.filter((entry) => suites.includes(entry.name))) {
+    flaky.push(...flakyFrom(await request(`${repo}/check-runs/${job.id}/annotations`, GH_TOKEN).catch(() => [])));
+  }
   const failed = !status.red ? [] : [...suites, ...(CMS_CRON !== "success" ? ["cms-cron"] : [])];
   const red = status.red;
   const date = new Date().toISOString().slice(0, 10);
   const line = status.note ? `${date}: ${status.note} - ${runUrl}`
-    : runLine({ date, failed: red && !failed.length ? ["static-release"] : failed, runUrl });
+    : runLine({ date, failed: red && !failed.length ? ["static-release"] : failed, flaky, runUrl });
   if (GITHUB_STEP_SUMMARY) (await import("node:fs")).appendFileSync(GITHUB_STEP_SUMMARY, `## Nightly CI\n\n${line}\n`);
   console.log(line);
   const open = (await issues(`/issues?state=open&labels=${LABEL}&per_page=10`)).find((issue) => issue.title === TITLE && !issue.pull_request);

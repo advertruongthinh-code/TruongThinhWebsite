@@ -119,9 +119,11 @@ jobs:
 
       # The script builds itself, opens a preview on its own free port and cleans up the server.
       # The smoke job runs the first command of each stable suite (SMOKE_SUITES); other suites ignore it.
+      # The nightly run reruns a red command once to tell flaky from broken (spec R9); the job stays red either way.
       - run: pnpm qa:suite ${{ matrix.suite }}
         env:
           SMOKE_SUITES: ${{ needs.select.outputs.stable }}
+          TT_RERUN_RED: ${{ github.event_name == 'schedule' && '1' || '' }}
 
       # Per-command timings (spec R10) to pack jobs and rank flaky tests; upload even when green.
       - name: Upload timing

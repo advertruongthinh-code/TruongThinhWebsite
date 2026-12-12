@@ -106,3 +106,13 @@ test("R1: a smoke command runs a test file of its own suite", () => {
     assert.ok(file && suite.tests.some((cmd) => cmd.includes(file)), `${id}: smoke ${suite.smoke}`);
   }
 });
+
+test("R9: a red command green on its rerun reads FLAKY and still counts as red", async () => {
+  const { resultOf, flakyAnnotation } = await import("../../scripts/ci/suites.mjs");
+  assert.equal(resultOf({ status: 0 }), "PASS");
+  assert.equal(resultOf({ status: 1 }), "FAIL");
+  assert.equal(resultOf({ status: 1, rerunStatus: 1 }), "FAIL");
+  assert.equal(resultOf({ status: 1, rerunStatus: 0 }), "FLAKY");
+  assert.match(timingTable([{ suite: "adv-grid", cmd: "node x", seconds: 3, status: 1, rerunStatus: 0 }]), /\| adv-grid \| 3 \| FLAKY \| `node x` \|/);
+  assert.equal(flakyAnnotation("adv-grid", "node x"), "::warning title=flaky::flaky: adv-grid: node x");
+});
