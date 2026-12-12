@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { main } from "../../scripts/tooling/card.mjs";
+import { main, planCard, tickBody, tickPlan } from "../../scripts/tooling/card.mjs";
 
 const REPO = "repos/advertruongthinh-code/TruongThinhWebsite-ops";
 const COLUMNS = ["Up next", "In progress", "Needs owner", "Blocked", "Done"];
@@ -161,4 +161,76 @@ test("an unknown state, a missing number and an ops pull request write nothing",
   const pull = fakeGh({ extra: { pull_request: {} } });
   assert.throws(() => run(pull, "move", "5", "blocked"), /pull request/);
   assert.deepEqual(pull.writes, []);
+});
+
+// Owner 2026-12-10 (ops#81): a card has one checklist, `## Tiến độ`, with the technical steps.
+const progress = "## Tiến độ\n- [ ] Dời spec\n- [ ] Sửa link\n";
+
+test("tickBody ticks one box and refuses ambiguous or missing ones", () => {
+  const body = "## Tiến độ\n- [ ] Đã rõ yêu cầu\n- [x] Đã làm xong\n- [ ] Đã kiểm và review\n- [ ] B1 code\n- [ ] B1 docs\n";
+  assert.match(tickBody(body, "Đã rõ yêu cầu").body, /- \[x\] Đã rõ yêu cầu/);
+  assert.match(tickBody(body, "Đã làm xong", true).body, /- \[ \] Đã làm xong/);
+  assert.throws(() => tickBody(body, "B1"), /found 2/);
+  assert.throws(() => tickBody(body, "không có"), /found 0/);
+  assert.throws(() => tickBody(body, "Đã làm xong"), /found 0/, "already ticked");
+  assert.equal(tickBody(body, "B1 code").body.split("\n").filter((l) => l.startsWith("- [x]")).length, 2);
+});
+
+test("a box ticks without a quote; a quote, when given, becomes a dated comment", () => {
+    assert.equal(tickPlan(progress, "Dời spec", {}).comment, null);
+  const r = tickPlan(progress, "Sửa link", { quote: "ok phát hành", date: "2026-12-06" });
+  assert.match(r.body, /- \[x\] Sửa link/);
+  assert.match(r.comment, /ok phát hành/);
+  assert.match(r.comment, /2026-12-06/);
+});
+
+test("boxes compare equal in NFC and NFD", () => {
+  const nfd = (s) => s.normalize("NFD");
+  assert.match(tickBody(nfd("- [ ] Đã rõ yêu cầu\n"),"Đã rõ yêu cầu").body, /\[x\]/);
+});
+
+test("the owner's quote is quoted line by line", () => {
+    const r = tickPlan(progress, "Dời spec", { quote: "dòng một\ndòng hai", date: "2026-12-06" });
+  assert.match(r.comment, /> dòng một\n> dòng hai/);
+});
+
+test("tick writes the body once and posts the owner quote as a comment", () => {
+  const fake = fakeGh({ body: progress, extra: { updated_at: "t1" } });
+  run(fake, "tick", "5", "Sửa link", "--quote", "ok");
+  assert.match(fake.writes[0][1].body, /- \[x\] Sửa link/);
+  assert.equal(fake.writes[0][0], "PATCH /issues/5");
+  assert.equal(fake.writes[1][0], "POST /issues/5/comments");
+  assert.deepEqual(fake.out, ["ops#5: - [x] Sửa link"]);
+  assert.throws(() => run(fakeGh({ body: progress }), "tick", "5"), /text of a box/);
+});
+
+const PLAN = `# Gộp card-tick vào card.mjs
+
+Một công cụ card thay hai.
+
+## Các bước
+
+1. Chép **tickBody** sang \`card.mjs\`
+   - chi tiết không thành ô
+2. Sửa caller
+### 3. Xóa file cũ
+`;
+
+test("a Claude Code plan becomes a title, a goal and one box per top-level numbered step", () => {
+  assert.deepEqual(planCard(PLAN), {
+    title: "Gộp card-tick vào card.mjs",
+    body: "Mục tiêu: Một công cụ card thay hai.\n\n## Tiến độ\n- [ ] Chép tickBody sang `card.mjs`\n- [ ] Sửa caller\n- [ ] Xóa file cũ\n",
+  });
+  assert.throws(() => planCard("# T\n\nchỉ có chữ\n"), /numbered step/);
+});
+
+test("create --from-plan files the plan card; --title wins and a body file cannot be given too", () => {
+  const plan = bodyFile(PLAN);
+  const fake = fakeGh();
+  run(fake, "create", "--type", "plan", "--from-plan", plan, "--title", "Tên khác");
+  assert.equal(fake.writes[0][1].title, "Tên khác");
+  assert.match(fake.writes[0][1].body, /^Mục tiêu: .*\n\n## Tiến độ\n- \[ \] Chép/);
+  const both = fakeGh();
+  assert.throws(() => run(both, "create", "--type", "plan", "--from-plan", plan, "--body-file", plan), /one of/);
+  assert.deepEqual(both.calls, []);
 });
