@@ -584,7 +584,7 @@
         y: 0,
         scaleX: 1,
         scaleY: 1,
-        duration: 0.3,
+        duration: headerBeatNow,
         ease: "expo.out",
         overwrite: "auto",
         clearProps: "transform",
@@ -600,7 +600,7 @@
     before.forEach(([el, top]) => {
       const dy = top - el.getBoundingClientRect().top;
       if (Math.abs(dy) < 0.5) return;
-      gsap.fromTo(el, { y: dy }, { y: 0, duration: 0.3, ease: "expo.out", overwrite: "auto", clearProps: "y" });
+      gsap.fromTo(el, { y: dy }, { y: 0, duration: headerBeatNow, ease: "expo.out", overwrite: "auto", clearProps: "y" });
     });
   }
 
@@ -631,7 +631,7 @@
       { "--header-surface-shift": `${from}px` },
       {
         "--header-surface-shift": `${to}px`,
-        duration: headerBeat,
+        duration: headerBeatNow,
         ease: "expo.out",
         onComplete: () => {
           header.style.removeProperty("--header-surface-shift");
@@ -670,6 +670,21 @@
   // 0.1s is also the nav stagger beat during the intro.
   const headerBeat = 0.3;
   const headerSettle = 0.1;
+  // The collapse and open beat follows scroll speed (owner 2026-12-13): a slow drag runs it long, a flick or a jump short; an ordinary wheel step stays near 0.3s.
+  // Speed is px/ms, smoothed over the last frames; the first frame after idle counts as one frame so a resting page does not read as a crawl.
+  let headerBeatNow = headerBeat;
+  let scrollSample;
+  const sampleScrollSpeed = (scrollY) => {
+    const now = performance.now();
+    // Several updates in one frame (scroll event and a direct call) share the frame's sample.
+    if (scrollSample && now - scrollSample.at < 8) return scrollSample.speed;
+    const dt = scrollSample ? Math.min(now - scrollSample.at, 34) : 16;
+    const speed = scrollSample ? Math.abs(scrollY - scrollSample.y) / Math.max(dt, 1) : 0;
+    const smoothed = scrollSample && now - scrollSample.at < 100 ? (scrollSample.speed + speed) / 2 : speed;
+    scrollSample = { at: now, y: scrollY, speed: smoothed };
+    return smoothed;
+  };
+  const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
   // Header collapsing or opening: the mark flips immediately (updateHeader sets 0).
   let headerMarkLeadFor = headerSettle;
   // Opening: white background, border, ink text held until the 0.3s beat ends (playHeaderSurfaceMotion releases).
@@ -711,6 +726,8 @@
     const ink = (routeTransitionActive && (routeMarkHeld ? routeVeilInk : !routeDestinationReady)) || pageHeaderInk;
     const collapsedChanged =
       lastHeaderCollapsed !== undefined && lastHeaderCollapsed !== collapsed;
+    const scrollSpeed = sampleScrollSpeed(scrollY);
+    if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed);
     const logoBeforeRect =
       collapsedChanged && headerLogo instanceof HTMLElement
         ? headerLogo.getBoundingClientRect()

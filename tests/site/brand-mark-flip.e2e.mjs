@@ -130,6 +130,9 @@ try {
     assert.deepEqual([lead.background, lead.border, lead.text], ["rgb(255, 255, 255)", "rgb(211, 211, 211)", "rgb(47, 47, 47)"], `${label}: surface and text switch as the header beat starts`);
     assert.ok(lead.shift > 0, `${label}: background shrinks with the logo and navbar ${JSON.stringify(lead)}`);
     const collapseLead = await page.evaluate(flipLead);
+    // The beat follows scroll speed (owner 2026-12-13): a 400px jump in one frame is a flick, so the logo FLIP runs the shortest beat.
+    const beat = await page.evaluate(() => window.gsap.getTweensOf(document.querySelector("#header-logo"))[0]?.duration());
+    assert.equal(beat, 0.24, `${label}: a jump runs the shortest header beat`);
     assert.ok(collapseLead >= -1 && collapseLead < 20, `${label}: flip starts with the collapse (${collapseLead.toFixed(0)}ms)`);
     assert.deepEqual(await page.evaluate(() => window.__phases.surface.at(-1)), { background: "rgb(255, 255, 255)", border: "rgb(211, 211, 211)", text: "rgb(47, 47, 47)" }, `${label}: background, border and text switch at once with the flip`);
     const axes = await page.evaluate(readAxes);
