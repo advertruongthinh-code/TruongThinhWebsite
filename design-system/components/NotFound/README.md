@@ -1,6 +1,6 @@
 # Trang 404
 
-Nguồn: `src/site/404.html` (CSS riêng trong `<style>` của trang); spec [Shell R10](../../../docs/specs/site-shell.md#r10-floating-cta-và-footer).
+Nguồn: `src/site/404.html` (CSS riêng trong `<style>` của trang); spec [Shell R10](../../../docs/designs/site/site-shell.md#r10-floating-cta-và-footer).
 
 Trang không tìm thấy theo mẫu 404 của Espacio: số lớn và một câu, canh giữa, vừa đúng một màn hình, không cuộn
 (owner 2026-10-12).

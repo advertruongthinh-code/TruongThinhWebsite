@@ -10,7 +10,7 @@ const WIDE_MIN_COLUMNS = 3;
 // Large hole: a two-column item must drop to the higher bottom of the column pair, leaving a gap under it in the lower column. A gap over half
 // a column width (158px at 1440px) keeps the item one column. Half a column is the bridge threshold of the old kernel and the geometry oracle,
 // equal to the height of a 2:1 card at one column (the widest catalog photo), so a hole is never taller than the shortest card and does not
-// read as a missing card. Used by spanSlots for skeleton batch frames (docs/specs/advertising-masonry.md R5).
+// read as a missing card. Used by spanSlots for skeleton batch frames (docs/designs/site/advertising-masonry.md R5).
 const WIDE_MAX_HOLE_RATIO = 0.5;
 
 // Landscape cover with w/h at or above the golden ratio 1.618. Compared by multiplication (w x 1000 >= h x 1618) instead of division, so integer

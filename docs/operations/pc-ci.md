@@ -30,7 +30,7 @@ Lần dựng nội dung CMS (`ci.yml` dispatch với `content: true`) luôn ch�
 
 **Admin** (`deploy-admin.yml`, khi `CI_RUNNER` có giá trị): chạy mỗi đêm 20:00 UTC (03:00 giờ Việt Nam) và khi dispatch, không còn theo `push`.
 
-- Luật dispatch: PR đổi `src/worker/**`, `src/admin/**`, `src/db/**`, `src/cms/**`, `scripts/cms/**` hoặc `wrangler.toml` mà owner cần dùng ngay thì sau merge, thread chạy `gh workflow run deploy-admin.yml`. Merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../specs/static-release.md#r11-phát-hành-demo-cloudflare)).
+- Luật dispatch: PR đổi `src/worker/**`, `src/admin/**`, `src/db/**`, `src/cms/**`, `scripts/cms/**` hoặc `wrangler.toml` mà owner cần dùng ngay thì sau merge, thread chạy `gh workflow run deploy-admin.yml`. Merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)).
 - Không gấp thì chờ lượt đêm.
 
 **Release** (`release.yml`): job `check-main` đọc lượt `static-release` mới nhất của commit (bỏ lượt `skipped` của lần dựng nội dung). Không phải `success` thì đỏ: chờ PC chạy xong rồi chạy lại. Rollback (`rollback.yml`) không đổi.
@@ -92,7 +92,7 @@ Runner chạy trên Windows bằng tài khoản của owner, không cần WSL (o
 
 | Script | Hành vi |
 | --- | --- |
-| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci` và closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`), chạy `--self-test`, giữ ba bản gần nhất. Chạy `register-tasks.ps1` của bản ghim với quyền quản trị, rồi dừng mọi vòng cũ ở mọi session và chạy lại tác vụ. Job đang chạy bị cắt: trước khi cài, tạo `E:\tt-ci\pause` và chờ `E:\tt-ci\claims` trống. |
+| `install-tasks.ps1 -Commit <sha> [-NoTasks]` | Kiểm commit: nằm trên `origin/main`, là merge commit của PR đã merge, head có `static-release` và `qa-docs` xanh. Ghim `scripts/tooling/pc-ci`, closure của `merge-gate.mjs` (`import-closure.mjs --no-packages`) và file dữ liệu mà closure đọc cạnh mình bằng `new URL('<đường dẫn tương đối>', import.meta.url)` (`data`, như `docs/operations/ops-card-map.json`), chạy `--self-test`, giữ ba bản gần nhất. Chạy `register-tasks.ps1` của bản ghim với quyền quản trị, rồi dừng mọi vòng cũ ở mọi session và chạy lại tác vụ. Job đang chạy bị cắt: trước khi cài, tạo `E:\tt-ci\pause` và chờ `E:\tt-ci\claims` trống. |
 | `register-tasks.ps1 -Pwsh <exe> -Slots <n> -User <máy\user>` | Đăng ký tác vụ merge gate, mỗi slot của `config.json` một tác vụ `TT CI runner <n>` và cập nhật runtime hằng tuần, kiểu đăng nhập S4U, mỗi tác vụ chạy script qua `start-limited.ps1`; gỡ tác vụ `TT CI runner` của slot thừa. Ghi lỗi vào `logs\install.log`. |
 | `start-limited.ps1 -Script <file> [-Arguments <chuỗi>]` | Hạ token đầy đủ của tác vụ S4U về mức Safer "Normal User" (Administrators chỉ để từ chối, integrity medium), chạy script cùng thư mục bằng token đó, chờ và trả mã thoát |
 | `build-runtime.ps1` | Tải `actions/runner` bản Windows (kiểm SHA-256 trong release notes) và Chromium, WebKit đúng phiên bản Playwright trong lockfile của `origin/main` vào `runtime\`, đổi chỗ bản cũ, ghi `runtime.json` |

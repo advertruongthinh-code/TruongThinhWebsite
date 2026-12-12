@@ -1,6 +1,6 @@
 # Quy trình
 
-Nguồn: CSS `.editorial-strip`, `.editorial-item`; spec [ba trang con R8](../../../docs/specs/detail-pages.md#r8-dải-quy-trình-portal-loại-hình).
+Nguồn: CSS `.editorial-strip`, `.editorial-item`; spec [ba trang con R8](../../../docs/designs/site/detail-pages.md#r8-dải-quy-trình-portal-loại-hình).
 
 Năm bước Khảo sát, Tư vấn, Sản xuất, Lắp đặt, Hậu mãi, một dải ảnh dùng chung cho Residential, Commercial, About.
 

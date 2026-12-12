@@ -1,4 +1,4 @@
-// AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
+// AGENTS.md rules a machine can check (docs/designs/shared/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 // Repo paths are POSIX on every OS (git output), so a Windows run (PC runner) resolves them the same way.
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
@@ -84,7 +84,7 @@ export function cmsImportErrors(files, read) {
 }
 
 // New Markdown files carry a descriptive slug: lowercase words joined by hyphens, no code prefix (F1, R4, P13) and no date.
-const UPPER_NAMES = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md', 'SKILL.md', 'STATE.md', 'DESIGN.md', 'PRODUCT.md', 'TOOLING.md', 'CHANGELOG.md']);
+const UPPER_NAMES = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md', 'SKILL.md', 'STATE.md', 'DESIGN.md', 'PRODUCT.md', 'TOOLING.md', 'CHANGELOG.md', 'SITEMAP.md']);
 export function markdownNameErrors(addedFiles) {
   const errors = [];
   for (const file of addedFiles.filter((f) => f.endsWith('.md'))) {
@@ -229,6 +229,8 @@ export function cardId(body) {
 const OWNER_DATE = /owner[^)\n]{0,40}?20\d\d-\d\d-\d\d/i;
 const ASSERTION = /\b(assert(\.\w+)?|expect)\s*\(/;
 const sentences = (lines) => new Set(lines.flatMap((l) => l.split(/(?<=[.;:])\s+/)).map((s) => s.trim()).filter(Boolean));
+// Link targets are paths, not the owner's words: a sentence whose only change is where a link points (a moved file) is kept.
+const unlinked = (sentence) => sentence.replace(/\]\([^)\s]*\)/g, '](...)');
 
 export function diffLines(diff) {
   const removed = [];
@@ -247,10 +249,10 @@ export function ownerLockErrors(diffs, body) {
   if (/^Owner đổi: https?:\/\/\S+/m.test(body)) return [];
   const errors = [];
   for (const { file, removed, added } of diffs) {
-    if (/^docs\/specs\/.*\.md$/.test(file)) {
-      const kept = sentences(added);
+    if (/^docs\/designs\/.*\.md$/.test(file)) {
+      const kept = new Set([...sentences(added)].map(unlinked));
       for (const s of sentences(removed)) {
-        if (OWNER_DATE.test(s) && !kept.has(s)) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
+        if (OWNER_DATE.test(s) && !kept.has(unlinked(s))) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
       }
     } else if (/^tests\/.*\.(m?js|cjs|ts)$/.test(file)) {
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));

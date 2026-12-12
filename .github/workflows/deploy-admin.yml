@@ -1,6 +1,6 @@
 name: Deploy admin
 
-# Deploys the CMS admin Worker (docs/specs/cms.md R1, static-release R12). Two paths, picked by the repository variable
+# Deploys the CMS admin Worker (docs/designs/cms/cms.md R1, static-release R12). Two paths, picked by the repository variable
 # CI_RUNNER (docs/operations/pc-ci.md): unset, ci.yml calls it after CI is green on main (input called, default true);
 # set, it runs every night at 03:00 Vietnam time and when a thread dispatches it after merging an admin change the owner
 # needs at once (`gh workflow run deploy-admin.yml`).
