@@ -8,7 +8,7 @@ export const repo = path.resolve(import.meta.dirname, "../..");
 // Names vendor libraries create at run time: Locomotive Scroll (c-scrollbar*), Swiper (swiper-*).
 export const VENDOR = /^(c-scrollbar|swiper-)/;
 
-export const read = (dir, filter) => readdirSync(path.join(repo, dir), { recursive: true })
+export const read = (dir, filter) => readdirSync(path.join(repo, dir), { recursive: true, encoding: "utf8" })
   .filter((file) => filter.test(file) && !file.startsWith("assets"))
   .map((file) => ({ file: path.join(dir, file).split(path.sep).join("/"), text: readFileSync(path.join(repo, dir, file), "utf8") }));
 
