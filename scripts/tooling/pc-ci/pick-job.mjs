@@ -2,7 +2,7 @@
 // docs.yml ask for the label tt-pc-<run_id>-<run_attempt> only when the owner's account started the run (and opened the PR),
 // so a JIT runner registered with that one label can only take a job of that run. This module checks the same rule again on
 // the PC before a runner is registered, because the workflow file at a PR head can say anything.
-// runner-slot.ps1 -Serve pipes { repo, owner, runs: [run + { pr_author, jobs }] } as JSON on stdin (runs from
+// runner-slot.ps1 -Serve pipes { repo, owner, claimed: [job id], runs: [run + { pr_author, jobs }] } as JSON on stdin (runs from
 // GET /actions/runs, jobs from GET /actions/runs/{id}/jobs, pr_author from GET /pulls/{n}) and reads one JSON line:
 // { job: { run_id, job_id, name, label } | null, refused: [{ run_id, reason }] }.
 // Pinned with the PC scripts, so node: only.
@@ -28,13 +28,16 @@ export function refusal(run, { repo, owner }) {
 }
 
 // Only a queued job whose one label is its own run's PC label counts; the oldest such job of a trusted run wins.
-export function pickJob({ repo, owner, runs }) {
+// `claimed`: job ids another slot's serve loop is already starting a runner for (runner-slot.ps1 claims), never picked twice.
+export function pickJob({ repo, owner, runs, claimed = [] }) {
+  const taken = new Set((claimed ?? []).filter((id) => id != null).map(String));
   const refused = [];
   let best = null;
   // PowerShell can serialise an empty list as [null]: skip empty entries.
   for (const run of (runs ?? []).filter(Boolean)) {
     const label = runLabel(run);
-    const waiting = (run.jobs ?? []).filter((job) => job?.status === 'queued' && job.labels?.length === 1 && same(job.labels[0], label));
+    const waiting = (run.jobs ?? []).filter((job) => job?.status === 'queued' && job.labels?.length === 1 && same(job.labels[0], label)
+      && !taken.has(String(job.id)));
     if (!waiting.length) continue;
     const reason = refusal(run, { repo, owner });
     if (reason) {

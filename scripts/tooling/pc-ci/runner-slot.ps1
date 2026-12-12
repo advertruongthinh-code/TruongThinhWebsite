@@ -184,7 +184,7 @@ function Remove-SlotRun([string]$Dir) {
 
 # The serve loop's view of the queue for pick-job.mjs: runs that are queued or in progress with a queued job, their jobs
 # (current attempt) and, for a PR run, who opened the PR. Read with the owner's gh login: tt-pc-runner cannot read Actions.
-function Get-ServeQueue([string]$Repo) {
+function Get-ServeQueue([string]$Repo, [string[]]$Claimed) {
     $all = foreach ($status in 'queued', 'in_progress') {
         $page = gh api "repos/$Repo/actions/runs?status=$status&per_page=50" | ConvertFrom-Json
         if ($LASTEXITCODE) { throw "Cannot read $status runs." }
@@ -208,7 +208,22 @@ function Get-ServeQueue([string]$Repo) {
             jobs = @($queued | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; status = $_.status; labels = @($_.labels); created_at = $_.created_at } })
         }
     }
-    ConvertTo-Json -Depth 8 -Compress -InputObject ([ordered]@{ repo = $Repo; owner = $Repo.Split('/')[0]; runs = @($runs) })
+    ConvertTo-Json -Depth 8 -Compress -InputObject ([ordered]@{ repo = $Repo; owner = $Repo.Split('/')[0]; claimed = @($Claimed); runs = @($runs) })
+}
+
+# Slots serve in parallel, one loop each. Between picking a job and its runner taking it, the job still shows as queued, so a
+# loop claims it with a file in claims\ that only one loop can create; the other loops skip claimed jobs. A claim is removed
+# when its job ends, and one older than 90 minutes (a loop that was killed) is dropped.
+$claims = Join-Path $root 'claims'
+function Get-Claims {
+    New-Item -ItemType Directory -Force $claims | Out-Null
+    foreach ($file in Get-ChildItem -LiteralPath $claims -File) {
+        if ($file.LastWriteTime -lt (Get-Date).AddMinutes(-90)) { Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue }
+        elseif ($file.Name -match '^\d+$') { $file.Name }
+    }
+}
+function New-Claim($JobId) {
+    try { ([IO.File]::Open((Join-Path $claims "$JobId"), [IO.FileMode]::CreateNew)).Dispose(); $true } catch [IO.IOException] { $false }
 }
 
 # One accepted job: a JIT runner whose only label is the job's run label, in a fresh folder, removed when it is done.
@@ -217,7 +232,10 @@ function Invoke-ServeJob([string]$Token, [string]$Repo, $Job) {
     try {
         Initialize-Slot
         $name = "tt-pc-$([guid]::NewGuid())"
-        $jit = Invoke-GitHub -Token $Token -Method POST -Path "/repos/$Repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($Job.label) }
+        # The work folder stays in the slot between jobs (slot<n>\work, relative to the runner in slot<n>\job-<guid>\runner):
+        # actions/checkout then fetches only what changed instead of cloning about 1.5 GB per job, which took up to 14
+        # minutes with four slots cloning at once. Checkout resets and cleans the tree (clean: true) before each job.
+        $jit = Invoke-GitHub -Token $Token -Method POST -Path "/repos/$Repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($Job.label); work_folder = '..\..\work' }
         if ($jit.Status -ne 201) { throw "JIT request failed (HTTP $($jit.Status))." }
         $id = $jit.Body.runner.id
         Write-TtCiLog $log "run $($Job.run_id): $($Job.name) starts on $name"
@@ -263,15 +281,16 @@ function Invoke-Serve {
                         $state = 'public'
                     } else {
                         $state = ''
-                        $answer = Get-ServeQueue $repo | node $pick
+                        $answer = Get-ServeQueue $repo @(Get-Claims) | node $pick
                         if ($LASTEXITCODE) { throw 'pick-job.mjs failed.' }
                         $choice = $answer | ConvertFrom-Json
                         foreach ($refused in @($choice.refused)) {
                             if ($said["$($refused.run_id)"] -ne $refused.reason) { Write-TtCiLog $log "run $($refused.run_id) refused: $($refused.reason)" }
                             $said["$($refused.run_id)"] = $refused.reason
                         }
-                        if ($choice.job) {
-                            Invoke-ServeJob $token $repo $choice.job
+                        if ($choice.job -and (New-Claim $choice.job.job_id)) {
+                            try { Invoke-ServeJob $token $repo $choice.job }
+                            finally { Remove-Item -LiteralPath (Join-Path $claims "$($choice.job.job_id)") -Force -ErrorAction SilentlyContinue }
                             continue
                         }
                     }

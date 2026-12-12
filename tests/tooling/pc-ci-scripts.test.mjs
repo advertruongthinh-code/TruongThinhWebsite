@@ -72,11 +72,17 @@ test("CheckOnly stops before credentials or registration when the runtime is mis
 test("slots require an explicit mode and the installer schedules only the non-elevated serve loop", () => {
   const installer = readFileSync(join(DIR, "install-tasks.ps1"), "utf8");
   assert.doesNotMatch(installer, /RunLevel Highest|Register-ScheduledTask .*TT CI slot/i);
-  assert.match(installer, /Register-ScheduledTask -Force -TaskName 'TT CI runner' -Action \(& \$action 'runner-slot\.ps1' '-Slot 1 -CurrentUser -Serve'\)/);
+  assert.match(installer, /Register-ScheduledTask -Force -TaskName "TT CI runner \$n" -Action \(& \$action 'runner-slot\.ps1' "-Slot \$n -CurrentUser -Serve"\)/);
+  assert.match(installer, /foreach \(\$n in 1\.\.\$slots\)/);
+  // No visible window: the tasks start pwsh through a headless console host.
+  assert.match(installer, /-Execute \$conhost -Argument "--headless/);
   const script = readFileSync(join(DIR, "runner-slot.ps1"), "utf8");
   assert.doesNotMatch(script, /Stop-SlotProcesses|Remove-OfflineRunners/);
   assert.match(script, /if \(\$Serve -and \(\$CheckOnly -or -not \$CurrentUser\)\) \{ throw/);
   assert.match(script, /\| node \$pick/);
+  // Parallel slots: a job is claimed with a file only one loop can create, and the claimed ids go to pick-job.mjs.
+  assert.match(script, /\[IO\.FileMode\]::CreateNew/);
+  assert.match(script, /Get-ServeQueue \$repo @\(Get-Claims\)/);
   assert.match(script, /labels = @\(\$Job\.label\)/);
 });
 
