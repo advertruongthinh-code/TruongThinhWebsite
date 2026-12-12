@@ -232,7 +232,10 @@ function Invoke-ServeJob([string]$Token, [string]$Repo, $Job) {
     try {
         Initialize-Slot
         $name = "tt-pc-$([guid]::NewGuid())"
-        $jit = Invoke-GitHub -Token $Token -Method POST -Path "/repos/$Repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($Job.label) }
+        # The work folder stays in the slot between jobs (slot<n>\work, relative to the runner in slot<n>\job-<guid>\runner):
+        # actions/checkout then fetches only what changed instead of cloning about 1.5 GB per job, which took up to 14
+        # minutes with four slots cloning at once. Checkout resets and cleans the tree (clean: true) before each job.
+        $jit = Invoke-GitHub -Token $Token -Method POST -Path "/repos/$Repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($Job.label); work_folder = '..\..\work' }
         if ($jit.Status -ne 201) { throw "JIT request failed (HTTP $($jit.Status))." }
         $id = $jit.Body.runner.id
         Write-TtCiLog $log "run $($Job.run_id): $($Job.name) starts on $name"
