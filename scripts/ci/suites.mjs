@@ -68,8 +68,15 @@ const freePort = () => new Promise((resolve) => {
 export const timingTable = (timings) => [
   "| Suite | Seconds | Result | Command |",
   "| --- | --- | --- | --- |",
-  ...timings.map((t) => `| ${t.suite} | ${t.seconds} | ${t.status === 0 ? "PASS" : "FAIL"} | \`${t.cmd}\` |`),
+  ...timings.map((t) => `| ${t.suite} | ${t.seconds} | ${resultOf(t)} | \`${t.cmd}\` |`),
 ].join("\n");
+
+// PASS, FAIL, or FLAKY: red, then green when run again (R9: the nightly run reruns a red command once to tell the two apart;
+// a flaky command still counts as red).
+export const resultOf = (t) => (t.status === 0 ? "PASS" : t.rerunStatus === 0 ? "FLAKY" : "FAIL");
+
+// GitHub annotation of a command that was red, then green on its rerun; nightly-card.mjs reads it back from the job.
+export const flakyAnnotation = (suite, cmd) => `::warning title=flaky::flaky: ${suite}: ${cmd}`;
 
 // Builds the site, serves it on a free port and runs `work(baseUrl)`; the preview log goes to a file so CI can attach it.
 export async function withPreview(work) {
@@ -104,11 +111,18 @@ async function run(suiteIds) {
         for (const { cmd } of commandsOf(id, smoke)) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
-          const { status } = spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl } });
-          const seconds = Math.round((Date.now() - t0) / 1000);
-          timings.push({ suite: id, cmd, seconds, status });
-          console.log(`[${id}] ${status === 0 ? "PASS" : "FAIL"} ${seconds}s ${cmd}`);
-          if (status !== 0) failed.push(`${id}: ${cmd}`);
+          const exec = () => spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl } }).status;
+          const timing = { suite: id, cmd, status: exec() };
+          // The nightly run reruns a red command once (TT_RERUN_RED=1): green the second time marks it flaky, still red.
+          if (timing.status !== 0 && process.env.TT_RERUN_RED === "1") {
+            console.log(`[${id}] rerun once to tell flaky from broken: ${cmd}`);
+            timing.rerunStatus = exec();
+            if (timing.rerunStatus === 0) console.log(flakyAnnotation(id, cmd));
+          }
+          timing.seconds = Math.round((Date.now() - t0) / 1000);
+          timings.push(timing);
+          console.log(`[${id}] ${resultOf(timing)} ${timing.seconds}s ${cmd}`);
+          if (timing.status !== 0) failed.push(`${id}: ${cmd}`);
         }
       }
       if (failed.length) throw new Error(`failed:\n${failed.join("\n")}`);

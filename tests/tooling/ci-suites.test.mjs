@@ -96,3 +96,13 @@ test("R4: smoke runs the first command of each listed suite, unknown ids dropped
   assert.equal(commandsOf("smoke").length, all.length - 1);
   assert.deepEqual(commandsOf("route").map(({ cmd }) => cmd), manifest.suites.route.tests);
 });
+
+test("R9: a red command green on its rerun reads FLAKY and still counts as red", async () => {
+  const { resultOf, flakyAnnotation } = await import("../../scripts/ci/suites.mjs");
+  assert.equal(resultOf({ status: 0 }), "PASS");
+  assert.equal(resultOf({ status: 1 }), "FAIL");
+  assert.equal(resultOf({ status: 1, rerunStatus: 1 }), "FAIL");
+  assert.equal(resultOf({ status: 1, rerunStatus: 0 }), "FLAKY");
+  assert.match(timingTable([{ suite: "adv-grid", cmd: "node x", seconds: 3, status: 1, rerunStatus: 0 }]), /\| adv-grid \| 3 \| FLAKY \| `node x` \|/);
+  assert.equal(flakyAnnotation("adv-grid", "node x"), "::warning title=flaky::flaky: adv-grid: node x");
+});
