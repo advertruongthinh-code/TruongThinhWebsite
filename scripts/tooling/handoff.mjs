@@ -33,7 +33,7 @@ export function handoff(cwd, action, args = {}) {
   try {
     db.exec('PRAGMA busy_timeout=3000; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS history(branch TEXT, rev INTEGER, data TEXT, PRIMARY KEY(branch,rev))');
     const row = db.prepare('SELECT data FROM history WHERE branch=? ORDER BY rev DESC LIMIT 1').get(branch);
-    const old = row ? JSON.parse(row.data) : { branch, status: 'empty', rev: 0, files: {} };
+    const old = row ? JSON.parse(String(row.data)) : { branch, status: 'empty', rev: 0, files: {} };
     if (action === 'events') return db.prepare("SELECT rev,json_extract(data,'$.agent') agent,json_extract(data,'$.status') status,json_extract(data,'$.at') at FROM history WHERE branch=? ORDER BY rev DESC LIMIT 25").all(branch);
     const { agent, session, status = 'ready', task, checks, decisions = '', next } = args;
     const stop = action === 'stop';
@@ -85,12 +85,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         console.log('{}');
       }
     } else {
-      const options = Object.fromEntries('agent rev status session task checks decisions next'.split(' ').map(k => [k,{ type:'string' }]));
+      const options = Object.fromEntries('agent rev status session task checks decisions next'.split(' ').map(k => [k,{ type: /** @type {const} */ ('string') }]));
       const index = args.indexOf('--files');
       const { values } = parseArgs({ args: index < 0 ? args : args.slice(0,index), options });
-      if (index >= 0) values.files = args.slice(index+1);
+      const files = index < 0 ? undefined : args.slice(index+1);
       if (action === 'stop') throw Error('Use save');
-      console.log(JSON.stringify(handoff(process.cwd(), action, values), null, 2));
+      console.log(JSON.stringify(handoff(process.cwd(), action, { ...values, files }), null, 2));
     }
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
