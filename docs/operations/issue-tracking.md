@@ -1,3 +1,10 @@
+---
+source:
+  - scripts/tooling/card.mjs
+  - .github/workflows/card-*.yml
+  - .github/ISSUE_TEMPLATE/**
+---
+
 # Theo dõi việc bằng GitHub Issues
 
 ## Rule

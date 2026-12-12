@@ -1,3 +1,9 @@
+---
+source:
+  - scripts/tooling/*graphify*
+  - scripts/tooling/hooks/graphify*
+---
+
 # Vận hành Graphify
 
 Graphify chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, `setup.mjs` cài vào
