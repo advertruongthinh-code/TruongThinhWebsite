@@ -272,7 +272,7 @@ E2E cần `pnpm dev`, `BASE_URL=http://127.0.0.1:8787`.
 
 ## Gate còn mở
 
-Gate thiết bị theo card kiểm thiết bị trong repo ops.
+Gate thiết bị theo card kiểm thiết bị trong Issues.
 
 - Cache hit: ảnh từ cache vẫn qua `decode()` rồi fade `0.45s`, nên có thể lóe nền tối một nhịp khi chuyển trang Barba
   (suy luận, cùng gate ở [trang chủ](page-home.md#gate-còn-mở)). Main đo; owner xem trên demo.

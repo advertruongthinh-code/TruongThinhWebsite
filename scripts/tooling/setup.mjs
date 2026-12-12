@@ -26,11 +26,7 @@ const offline = process.env.SETUP_OFFLINE === '1';
 const user = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const versions = readJson(join(root, 'tooling-versions.json'));
-const routes = readJson(join(here, 'routes.json'));
 const installedFile = join(toolingDir(root), 'installed.json');
-
-// Persona name -> its route at K1 (routes.json), written into the persona frontmatter.
-const personaRoutes = Object.fromEntries(Object.values(routes.roles).filter((r) => r.persona).map((r) => [r.persona, r.K1]));
 
 function targets(cloud, previous) {
   const stage = (name) => join(toolingDir(root), 'stage', name);
@@ -60,7 +56,7 @@ function installSkills(pins, { cloud }) {
         record.budget = { ...result, limit: LIMIT };
       };
     }
-    const done = installTarget(sources, target, { root, personaRoutes });
+    const done = installTarget(sources, target, { root });
     record.targets[target.name] = { base: target.baseLabel, ...done };
     console.log(`OK   ${target.baseLabel}: ${Object.keys(done.skills).length} skills, ${Object.keys(done.personas).length} personas, ${Object.keys(done.commands).length} commands`);
   }

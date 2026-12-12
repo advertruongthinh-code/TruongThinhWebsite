@@ -266,7 +266,7 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 | --- | --- |
 | R1, R2, R5 | validator dùng chung trên fixture và bản chụp ([test không phụ thuộc nội dung](content-independent-tests.md)); cần thêm: layout khóa theo số media |
 | R2 | `tests/worker/records.test.mjs` (bản đã đăng xóa EN trả 400, nháp thiếu EN giữ `draft` rồi đăng khi đủ, slot `page-copy` trống EN trả 400); `tests/site/slots.test.mjs` (slot trống EN dừng lần dựng); `tests/cms/errors-vi.test.mjs` (chip) |
-| R3 | `pnpm qa:worker:security` (WebP, SVG an toàn); cần thêm: loại, cỡ, poster, alt trùng, orphan, crop |
+| R3 | `node --test tests/worker/auth.test.mjs` (WebP, SVG an toàn); cần thêm: loại, cỡ, poster, alt trùng, orphan, crop |
 | R4 | `media-contract.mjs` hiện tại; cần thêm: card công trình từ 2 media, media thuộc trang |
 | R6, R7, R8 | chưa có; cần: placeholder slot, 6 mục menu, CTA đọc một nguồn, bộ kiểm chữ |
 | R9 | test thuộc [tìm kiếm Advertising](advertising-search.md); CMS cần: lưu không gọi Workers AI, bản ghi `draft` không vào chỉ mục |

@@ -1,8 +1,8 @@
-// Card and commit rules (ops#67): the closing-keyword check of qa:docs and the checklist tick tool.
+// Card and commit rules (ops#67): the closing-keyword check of qa:docs and the checklist tick of card.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closesErrors } from "../../scripts/docs/agents-rules.mjs";
-import { tickBody } from "../../scripts/tooling/card-tick.mjs";
+import { tickBody } from "../../scripts/tooling/card.mjs";
 
 // Owner 2026-12-10 (ops#81): a card has one checklist, `## Tiến độ`, with the technical steps.
 const progress = "## Tiến độ\n- [ ] Dời spec\n- [ ] Sửa link\n";
@@ -18,7 +18,7 @@ test("tickBody ticks one box and refuses ambiguous or missing ones", () => {
 });
 
 test("a box ticks without a quote; a quote, when given, becomes a dated comment", async () => {
-  const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
+  const { tickPlan } = await import("../../scripts/tooling/card.mjs");
   assert.equal(tickPlan(progress, "Dời spec", {}).comment, null);
   const r = tickPlan(progress, "Sửa link", { quote: "ok phát hành", date: "2026-12-06" });
   assert.match(r.body, /- \[x\] Sửa link/);
@@ -32,7 +32,7 @@ test("boxes compare equal in NFC and NFD", () => {
 });
 
 test("the owner's quote is quoted line by line", async () => {
-  const { tickPlan } = await import("../../scripts/tooling/card-tick.mjs");
+  const { tickPlan } = await import("../../scripts/tooling/card.mjs");
   const r = tickPlan(progress, "Dời spec", { quote: "dòng một\ndòng hai", date: "2026-12-06" });
   assert.match(r.comment, /> dòng một\n> dòng hai/);
 });

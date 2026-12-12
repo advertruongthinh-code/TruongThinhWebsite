@@ -7,10 +7,11 @@ $script:TokenDir = Join-Path $HOME '.truongthinh'
 
 function Get-TtCiRoot { if ($env:TT_CI_DIR) { $env:TT_CI_DIR } else { 'E:\tt-ci' } }
 
-# E:\tt-ci\config.json: { "slots": 1 }. Slot n runs its jobs as the local user tt-ci-<n> (new-ci-user.ps1).
+# E:\tt-ci\config.json: { "slots": <n>, "heavy": <n> }: how many serve loops run jobs in parallel (install-tasks.ps1), default
+# 1, and how many of them may run a heavy browser suite at once (runner-slot.ps1, pick-job.mjs), default 1.
 function Read-TtCiConfig {
     $file = Join-Path (Get-TtCiRoot) 'config.json'
-    $config = [ordered]@{ slots = 1 }
+    $config = [ordered]@{ slots = 1; heavy = 1 }
     if (Test-Path $file) {
         (Get-Content -Raw $file | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $config[$_.Name] = $_.Value }
     }

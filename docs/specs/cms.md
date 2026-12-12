@@ -173,7 +173,7 @@ Then trả 415, không phiên bản nào được tạo
 
 ### R6. Xuất bản và rollback
 
-Lần lưu `published` không tự gọi GitHub: nó đánh dấu cần dựng trong cùng batch ghi, và Cron mỗi phút của admin Worker gọi `workflow_dispatch` của `ci.yml` trên `main` nhiều nhất một lần khi có dấu mới (`ci.yml` gọi `Deploy demo`, workflow này chỉ có `workflow_call`), nên nhiều lần lưu trong một phút thành một lần dựng và staging chậm thêm tối đa khoảng một phút (owner 2026-11-23: "Giữ Free, tối ưu lệnh lưu", "CMS không cần cập nhật ngay nội dung trên site"; để CPU lệnh lưu dưới hạn Workers Free). Cron chết (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"): mỗi phút Cron ghi `cron_at`; quá 5 phút thì lần lưu `published` và lần mở trang trạng thái tự gọi dựng, trang trạng thái cảnh báo, và lượt CI đêm đỏ (job `cms-cron`) nên có issue trong repo ops.
+Lần lưu `published` không tự gọi GitHub: nó đánh dấu cần dựng trong cùng batch ghi, và Cron mỗi phút của admin Worker gọi `workflow_dispatch` của `ci.yml` trên `main` nhiều nhất một lần khi có dấu mới (`ci.yml` gọi `Deploy demo`, workflow này chỉ có `workflow_call`), nên nhiều lần lưu trong một phút thành một lần dựng và staging chậm thêm tối đa khoảng một phút (owner 2026-11-23: "Giữ Free, tối ưu lệnh lưu", "CMS không cần cập nhật ngay nội dung trên site"; để CPU lệnh lưu dưới hạn Workers Free). Cron chết (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"): mỗi phút Cron ghi `cron_at`; quá 5 phút thì lần lưu `published` và lần mở trang trạng thái tự gọi dựng, trang trạng thái cảnh báo, và lượt CI đêm đỏ (job `cms-cron`) nên có card trong Issues.
 Gọi lỗi thì thử lại 3 lần rồi gọi lại mỗi 5 phút, trong lúc đó admin hiện "site chậm hơn lần lưu cuối" (so thời điểm deploy cuối với lần lưu cuối) kèm nút "dựng lại". Không
 có hàng đợi riêng: nhóm `concurrency` của `ci.yml` và `Deploy demo` giữ một run chạy và một run chờ, run chờ mới thay run
 chờ cũ, và job deploy lấy bản chụp lúc bắt đầu, nên lưu dồn dập được gom (hành vi dự kiến, kiểm ở slice Publishing).
@@ -253,7 +253,7 @@ Admin là [editor](cms-editor.md), không thuộc Design System, không đưa to
 | R | Test hoặc command |
 | --- | --- |
 | R1 | chưa có; cần: route trang không chạy Worker, trang mở được khi admin tắt |
-| R2, R5 | `pnpm qa:worker:security` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; cần thêm: ma trận quyền, xóa thẳng chỉ owner |
+| R2, R5 | `node --test tests/worker/auth.test.mjs` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; cần thêm: ma trận quyền, xóa thẳng chỉ owner |
 | R3, R4, R6 | chưa có; cần integration lưu, thùng rác, version lệch, dựng lỗi giữ bản cũ, rollback chặn dựng |
 | R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../operations/cms-storage-runbook.md#diễn-tập-khôi-phục) |
 | R7 | chưa có; cần HTML preview bằng HTML build trên fixture mọi khối, slot trang chuẩn và card |

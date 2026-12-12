@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { OWNER_REVIEW, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, OWNER_REVIEW, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -105,13 +105,20 @@ test("debt markers: a new marker needs its come-back condition", () => {
   assert.ok(Date.now() - started < 500, "marker check stays linear");
 });
 
-test("cardId reads the ops issue of the Card line; openSteps counts unticked boxes", () => {
+test("cardId reads the card of the Card line; old ops links resolve through the move map; openSteps counts unticked boxes", () => {
+  const cards = "https://github.com/advertruongthinh-code/TruongThinhWebsite/issues";
   const ops = "https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues";
-  assert.equal(cardId(`x\nCard: ${ops}/41#issuecomment-1\n`), "41");
+  assert.equal(cardId(`x\nCard: ${cards}/41#issuecomment-1\n`), "41");
   assert.equal(cardId("Card: chờ tạo"), null);
-  assert.equal(cardId("Card: https://github.com/someone/else/issues/41"), null, "only issues of the ops repository are cards");
-  assert.equal(cardId(`Card: ${ops}/411`), "411", "41 is not a prefix of 411");
-  assert.equal(cardId(`Card: chờ tạo\nx\nCard: ${ops}/7`), "7", "a real link wins over an earlier chờ tạo");
+  assert.equal(cardId("Card: https://github.com/someone/else/issues/41"), null, "only issues of this repository are cards");
+  assert.equal(cardId(`Card: ${cards}/411`), "411", "41 is not a prefix of 411");
+  assert.equal(cardId(`Card: chờ tạo\nx\nCard: ${cards}/7`), "7", "a real link wins over an earlier chờ tạo");
+  // A branch opened before the move (owner 2026-12-12) still names its ops card: the old number never reaches this
+  // repository's issue of the same number.
+  const [[old, moved]] = Object.entries(OPS_CARD_MAP);
+  assert.equal(cardId(`Card: ${ops}/${old}`), String(moved), "an old ops link names the moved card");
+  assert.equal(cardId(`Card: ${ops}/99999`), null, "an ops number missing from the map is no card");
+  assert.ok(CARD_LINE.test(`Card: ${ops}/${old}`) && CARD_LINE.test(`Card: ${cards}/5`), "both link forms pass qa-docs");
   assert.equal(openSteps("## Việc\n\n- [ ] B1\n- [x] B2\n"), 1);
   assert.equal(openSteps(null), 0);
 });

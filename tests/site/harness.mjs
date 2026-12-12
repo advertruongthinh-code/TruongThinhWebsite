@@ -12,6 +12,21 @@ export const VIEWPORTS = Object.freeze({
 // Width band every web UI task must check (ci-evidence-shots spec): phone, tablet, laptop, wide PC.
 export const SWEEP_WIDTHS = Object.freeze([384, 768, 1024, 1280, 1440, 1920]);
 
+// Device matrix of the page invariants (ci-test-suites R18): phones upright and sideways, touch tablets both ways, PCs.
+// `name` labels a failure; `rotate` marks the phone page-invariants also turns sideways and back on the same page.
+export const DEVICES = Object.freeze(Object.fromEntries(Object.entries({
+  phoneSmall: { width: 360, height: 800, isMobile: true, hasTouch: true },
+  phoneUpright: { width: 390, height: 844, isMobile: true, hasTouch: true, rotate: true },
+  a04s: { width: 384, height: 724, deviceScaleFactor: 1.875, isMobile: true, hasTouch: true },
+  phoneSideways: { width: 844, height: 390, isMobile: true, hasTouch: true },
+  phoneSmallSideways: { width: 740, height: 360, isMobile: true, hasTouch: true },
+  tabletUpright: { width: 768, height: 1024, isMobile: true, hasTouch: true },
+  tabletSideways: { width: 1024, height: 768, isMobile: true, hasTouch: true },
+  laptop: { width: 1280, height: 800 },
+  desktop: { width: 1440, height: 900 },
+  wide: { width: 1920, height: 1080 },
+}).map(([name, device]) => [name, Object.freeze({ name, ...device })])));
+
 // Viewport for any width: under 600px it is a touch phone (overlay scrollbar, takes no width), like a real device.
 export const viewportAt = (width, height = 900) => (width < 600
   ? { width, height, isMobile: true, hasTouch: true }
@@ -34,21 +49,32 @@ export const cpuThrottle = () => Number(process.env.TT_CPU_THROTTLE) || 1;
 export async function openPage(browser, viewport, contextOptions) {
   const { width, height, ...device } = viewport;
   const context = await browser.newContext({ viewport: { width, height }, ...device, ...contextOptions });
-  if (cpuThrottle() > 1 && browser.browserType().name() === "chromium") {
-    context.on("page", (page) => throttle(page).catch(() => {}));
-  }
+  const chromium = browser.browserType().name() === "chromium";
+  if (cpuThrottle() > 1 && chromium) context.on("page", (page) => throttle(page).catch(() => {}));
   const page = await context.newPage();
-  if (cpuThrottle() > 1 && browser.browserType().name() === "chromium") await throttle(page);
+  if (cpuThrottle() > 1 && chromium) await throttle(page);
   return { context, page };
 }
 
-const throttled = new WeakSet();
-async function throttle(page) {
-  if (throttled.has(page)) return;
-  throttled.add(page);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle() });
+// One CDP call per page, shared: the context "page" event and openPage both wait for the same call, so the page openPage
+// returns is already slowed.
+const throttling = new WeakMap();
+const applied = new WeakMap();
+function throttle(page) {
+  if (!throttling.has(page)) {
+    const rate = cpuThrottle();
+    throttling.set(page, page.context().newCDPSession(page)
+      .then((cdp) => cdp.send("Emulation.setCPUThrottlingRate", { rate }))
+      .then(() => applied.set(page, rate)));
+  }
+  return throttling.get(page);
 }
+
+// The CPU slowdown applied to a page opened through openPage (1 when none): lets a test check the setting without timing.
+export const throttleRate = async (page) => {
+  await throttling.get(page);
+  return applied.get(page) ?? 1;
+};
 
 // Waits until no finite animation or transition runs inside `selector` (whole document when omitted): CSS transitions,
 // CSS animations and Web Animations alike. Infinite ones (marquee, spinners) never finish, so they do not count.

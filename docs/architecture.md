@@ -131,7 +131,7 @@ viewport, console/network và accessibility theo [tests README](../tests/README.
 - Trang chủ: [page-home](specs/page-home.md).
 - CMS và việc còn mở: [spec CMS](specs/cms.md).
 - Từng phần website: [capability map](specs/docs-system.md#r2-capability-map-và-spec-sống).
-- Project-wide phase/blocker: issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)).
+- Project-wide phase/blocker: issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues).
 
 ## Chú thích thuật ngữ
 

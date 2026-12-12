@@ -4,7 +4,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Bắt đầu
 
-- Việc, trạng thái: Issues của [repo ops](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues) (issue ghim Trạng thái website, card của task). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
+- Việc, trạng thái: [Issues của repo này](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website, card của task; `ops#<số>` cũ tra [bảng chuyển](docs/operations/ops-card-map.json)). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
 - Spec, rule theo chủ đề: [docs index](docs/index.md). Hình thức, token, component: [Design System](design-system/README.md); lệch thì code thắng, sửa Design System cùng PR.
 - Hook đang chạy, nguyên văn lời chặn: [hooks](docs/operations/hooks.md).
 
@@ -19,7 +19,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 - Không đọc, in, commit hay gửi ra ngoài secret: `.env`, token, keytab, khóa riêng, file đăng nhập, database thật, dữ liệu khách thật (HK1, `qa:docs`).
 - Không force-push (cả `+nhánh`, `--force-with-lease`), `reset --hard`, `--no-verify`, `commit -n`, `push --mirror`, đổi `core.hooksPath` (HK2).
-- Không tự gộp PR, không bật auto-merge, không push `main` (HK3). Automerge gộp khi CI xanh. PR chạm CMS, workflow hoặc file giữ secret (`OWNER_REVIEW`) mang `hold`; agent gỡ `hold` khi việc xong, không cần review.
+- Không tự gộp PR, không bật auto-merge, không push `main` (HK3). `merge-gate` trên PC gộp PR khi CI xanh ([pc-ci](docs/operations/pc-ci.md#merge-gate)). PR chạm CMS, workflow hoặc file giữ secret (`OWNER_REVIEW`) mang `hold`; agent gỡ `hold` khi việc xong, không cần review.
 - Agent không deploy tay. Demo là staging, tự deploy khi CI xanh; site thật chạy `Release site` khi owner nói "ok phát hành" ([R11](docs/specs/static-release.md)). Không connect domain, không publish dữ liệu owner khi chưa duyệt. Republish Design System chỉ khi owner tự gõ `republish` trong chính thread đó.
 - Trang public không dùng D1, Access, secret CMS, admin; R2 chỉ ảnh public. CMS là Worker riêng, không vào build public (`qa:docs` chặn `src/site/` import code CMS).
 - Owner chỉ duyệt sản phẩm cuối ("ok phát hành", ảnh, trang nhìn thấy) và việc chỉ owner làm được (credential, gói trả phí, xóa repo, dữ liệu owner); agent tự quyết plan, design, code.
@@ -41,7 +41,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## SSoT và living docs
 
-- `main` giữ sản phẩm, contract; Issues repo ops giữ backlog, ADR, trạng thái; `.tmp/` là nháp không commit. Evidence nằm trong mô tả PR.
+- `main` giữ sản phẩm, contract; Issues giữ backlog, ADR, trạng thái; `.tmp/` là nháp không commit. Evidence nằm trong mô tả PR.
 - Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; `pnpm qa:suite --changed` nêu spec cần sửa.
 - `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu, cuối file có `## Chú thích thuật ngữ`.
 

@@ -41,7 +41,7 @@ public.
 Quyết định cũ "phát hành chính thức chỉ sau khi admin và nhân viên CRUD được nội dung" (owner 2026-10-18) đã qua:
 site đã phát hành, CMS đang chạy; bản tĩnh vẫn là fallback và rollback.
 
-Việc còn mở (owner kiểm nhận giao diện, fact chưa xác minh) được issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)) theo dõi; không lặp lại ở đây.
+Việc còn mở (owner kiểm nhận giao diện, fact chưa xác minh) được issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) theo dõi; không lặp lại ở đây.
 
 ## Việc CMS còn mở
 
