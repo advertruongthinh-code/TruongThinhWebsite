@@ -29,20 +29,6 @@ implement đúng, không phải lần qua lịch sử. Mỗi phần website có 
 mô tả code đang chạy; code đổi thì spec đổi trong cùng PR. Ngôn ngữ thiết kế
 nằm trong một Design System dùng chung cho website, Impeccable và claude.ai.
 
-## Chuẩn áp dụng
-
-Giữ agent-skills (đã cài, lifecycle trong `AGENTS.md`; ADR là issue label `type:adr`); không cài spec-kit.
-
-| Tiêu chí | agent-skills | spec-kit |
-| --- | --- | --- |
-| Đã có trong stack | Có, plugin pin | Không, cần CLI Python `specify` |
-| Định dạng spec | Không ép, cho phép giữ format project | `specs/NNN-feature/` theo từng feature |
-| Spec hiện hành theo phần website | Tự tổ chức được | Không có sẵn; spec tích theo feature |
-| Command | `/spec`, `/plan`, `/build` | `/speckit-*` trùng vai trò |
-
-Mượn từ spec-kit: marker `[CẦN LÀM RÕ: câu hỏi]` thay cho đoán. Mượn cách tách
-của OpenSpec: spec mô tả sự thật hiện tại; thay đổi đang làm là diff của PR.
-
 ## Yêu cầu
 
 ### R1. Cấu trúc tài liệu
@@ -79,36 +65,7 @@ And mọi link Markdown nội bộ trỏ tới file và anchor tồn tại
 Spec sở hữu có `source:` khớp file và tham gia gate sync (R4). Spec con có `source: []`, tả một lát hành vi trong
 file của spec sở hữu; spec sở hữu link tới spec con trong bảng R hoặc Mục đích, và code hay test trích dẫn tên spec con.
 
-| ID | Spec sở hữu | Source chính | Spec con |
-| --- | --- | --- | --- |
-| shell | `site-shell.md` | header, menu, footer, locale, chuyển trang; `style.css`, `motion.js`, `assets/brand/` | `scroll-feel.md`, `phone-header-scroll.md`, `logo-route-crossfade.md`, `first-load-parity.md`, `hero-typography.md` |
-| home | `page-home.md` | `src/site/index.html`, logo khách, dải công trình | |
-| detail-pages | `detail-pages.md` | residential, commercial, about; `detail.css`, `detail.js` | |
-| masonry | `masonry.md` | phần chung mọi masonry: `masonry/host.mjs`, `masonry/mount-budget.mjs` | `advertising-masonry.md`, `advertising-detail.md`, `projects.md` (phần riêng từng trang) |
-| adv-masonry | `advertising-masonry.md` | `advertising-products/index.html`, catalog, layout, random, media contract | `media-card.md`, `media-seo.md`, `loading-glass-and-page-entry.md` |
-| adv-skeleton | `advertising-skeleton.md` | batch skeleton cuối masonry, `masonry/skeleton-flow.mjs`, `image-palette.mjs` | `advertising-cta-center-parallax.md` |
-| adv-detail | `advertising-detail.md` | `masonry/suggestion-slideshow.mjs`; trang card `p/<id>`: primary, related, suggestion | `primary-video-player.md`, `advertising-cta-center-parallax.md` (R9, R10: CTA cuối related, card vòng primary) |
-| adv-viewer | `advertising-viewer-touch-zoom.md` | `masonry/detail-viewer.mjs` | |
-| adv-taxonomy | `advertising-taxonomy.md` | `taxonomy.mjs`: cụm, sản phẩm, tag, trang index | |
-| adv-search | `advertising-search.md` | `src/search/`, `src/site/search/`, `scripts/search/`: tìm kiếm theo nghĩa | `search-bar.md` |
-| glass | `glass-surface.md` | `masonry/glass-surface.mjs` | |
-| media | `media-delivery.md` | biến thể ảnh, `media-lib/responsive-image.mjs`, `head-inline.js`, `build-image-variants.mjs` | |
-| progressive | `progressive-loading.md` | `sw.js`, `media-lib/colors.mjs` | |
-| video | `video-delivery.md` | `build-video-ladder.mjs`, `media-lib/video-source.mjs` | |
-| release | `static-release.md` | `scripts/site/` (trừ biến thể ảnh), preview, `_headers`, `404.html`, demo Cloudflare | |
-| ci-suites | `ci-test-suites.md` | `ci.yml`, `tests/ci-suites.json`, `scripts/ci/` | |
-| ci-evidence | `ci-evidence-shots.md` | `scripts/ci/evidence-shots.mjs`, job `evidence`: ảnh evidence do CI chụp | `ci-test-suites.md` |
-| content-tests | `content-independent-tests.md` | `content-contract.mjs` | |
-| design-system | `design-system.md` | `scripts/docs/build-*`, `capture-*`, `stage-*` | |
-| docs | `docs-system.md` | `check-docs.mjs`, PR template, `docs.yml` | |
-| cms | `cms.md` | contract CMS; `src/worker/`, `src/db/migrations/`, `wrangler.toml` (admin Worker) | |
-| cms-content | `cms-content.md` | nội dung CMS: kiểu nội dung, media, card, layout, menu, soạn chữ | |
-| cms-data | `cms-data.md` | dữ liệu CMS: bảng D1, bản chụp, redirect slug, biến thể media, đường dựng CI, bảng lệnh | |
-| cms-editor | `cms-editor.md` | `src/admin/`, `scripts/cms/`: khung editor, danh sách nội dung, xem trước, soạn bài và trang, nháp và lưu | |
-| cms-editor-media | `cms-editor-media.md` | `src/admin/media/`: thư viện, upload ảnh và video, khung crop, card (planned) | |
-| cms-account | `cms-account.md` | đăng xuất, đá phiên, một nơi sửa, cài đặt, bố cục và nháp theo tài khoản, phím tắt | `cms-dock.md`, `cms-editor.md` |
-| cms-editor-ops | `cms-editor-ops.md` | `src/admin/ops/`, `release.yml`: trạng thái staging, phát hành, rollback, thùng rác, nhật ký, tài khoản | |
-| seo | `seo.md` | SEO cho người, Google và AI (planned, tạm dừng) | |
+Danh sách spec của từng thư mục nằm trong `SITEMAP.md` của nó; file nào thuộc spec nào đọc ở `source:` của spec.
 
 Mỗi spec theo `docs/designs/shared/_template.md` mới:
 
@@ -182,13 +139,6 @@ kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft,
 Cấu trúc `design-system/`, preview component, `DESIGN.md` cho Impeccable và bước publish lên claude.ai thuộc
 [Design System và Impeccable](design-system.md).
 
-### R8. Lịch sử ra khỏi cây thư mục
-
-Xóa `docs/verification/`, `docs/archive/`, `docs/reports/`, `tasks/archive/`
-và spec cũ đã được thay. Git history giữ bản gốc. Gate
-NOT PASS còn mở chuyển vào mục "Gate còn mở" của spec sở hữu. Evidence của mỗi
-thay đổi mới nằm trong mô tả PR.
-
 ### R9. Trạng thái, index và rule agent
 
 - Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website, không trong file của repo.
@@ -206,30 +156,14 @@ thay đổi mới nằm trong mô tả PR.
 
 ### R10. Issues chỉ giữ backlog
 
-Card (issue repo `TruongThinhWebsite-ops`) gồm tiêu đề, label và link PR (owner 2026-12-10, #1365; chuyển sang Issues
-owner 2026-11-30). Không spec nháp hay evidence trong issue. Issues là backlog của điều phối và mọi worker; quyền tạo, cập
-nhật, đóng card theo [theo dõi việc](../../operations/issue-tracking.md#rule). Từ 2026-12-12 card là issue của chính repo này: owner cho
-chuyển hết card của repo ops về đây rồi xóa repo đó ("Chuyển rồi xóa"); số cũ tra ở `docs/operations/ops-card-map.json`.
+Card, label và board theo [theo dõi việc](../../operations/issue-tracking.md#rule); issue không chứa spec nháp hay evidence.
 
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
 các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
 
-| Check | Fail khi |
-| --- | --- |
-| emoji | File text Git quản lý có emoji; chạy trên PR: mô tả PR có emoji (owner 2026-11-30, gồm icon của dòng attribution mặc định của Claude Code) |
-| comment language | Comment trong code là câu tiếng Việt (ngưỡng trong `isVietnameseProse`); trích chữ UI tiếng Việt trong câu tiếng Anh vẫn được |
-| cms import | File trong `src/site/` import hoặc nạp `src/worker/`, `src/admin/`, `src/db/` |
-| markdown name | File Markdown mới không phải slug chữ thường, mở đầu bằng mã (F1, R4) hoặc có ngày |
-| png goc | Ảnh master trong `src/site/assets/content` không có dòng trong `docs/operations/png-goc.csv`; hoặc branch thêm ảnh master mà dòng thiếu PNG và sha256, và PR không có dòng `PNG gốc: không có - <lý do>` |
-| ssot | Git track `docs/decisions/**` hoặc `docs/STATE.md` (ADR, trạng thái làm việc nằm trong issue) |
-| secret file | Git track file bí mật (`SECRET_FILE` của `pre-tool-guard.mjs`: env, keytab, khóa riêng, database) |
-| secret text | File text có chuỗi dạng token (`SECRET_TEXT`); báo vị trí, không in giá trị |
-| secret rule | Workflow có trigger PR đọc `secrets.<TÊN>`, hoặc `secrets: inherit` ngoài `ci.yml` ([CI trên PC](../../operations/pc-ci.md#secret)) |
-| debt marker | Comment `shortcut:` hoặc `ponytail:` branch thêm mà thiếu dạng `<giới hạn>, <khi nào quay lại>`; file đổi có marker thì chỉ cảnh báo |
-| owner lock | Branch bỏ hoặc sửa một câu trong `docs/designs/` có nhãn owner kèm ngày, hoặc xóa assert trong `tests/` mà không thêm assert nào cùng file (so cả câu, bỏ khoảng trắng đầu cuối; câu chỉ dời chỗ hoặc chỉ đổi đích link không tính, file spec dời thư mục so với đường dẫn cũ), và không có dòng `Owner đổi: <link tin nhắn owner>`. Owner tự gõ "ok" cho câu cũ và câu mới thì thread mới thêm dòng (owner 2026-11-22) |
-| closing keyword | Chạy trên PR: mô tả PR hoặc commit message trên branch có `Closes`, `Fixes` hoặc `Resolves` kèm số issue hoặc link issue; ghi `Refs <link card>` (`Card close` đóng card sau khi PR gộp) |
+Mỗi check là một hàm `*Errors` trong `scripts/docs/agents-rules.mjs`; lời lỗi nêu điều kiện fail và dòng miễn (nếu có), test trong `tests/tooling/agents-rules.test.mjs`.
 
 `hold` chỉ do owner gắn, hoặc agent gắn khi owner yêu cầu cụ thể cho một PR (owner 2026-12-13); không script nào tự gắn, PR có `hold` không tự gộp ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
@@ -260,14 +194,13 @@ Then check readme drift fail và nêu README cần cập nhật
   [tên gọi chuẩn](../../terminology.md); mỗi bước một PR nhỏ vào `main`.
 - Hỏi trước: đổi `PRODUCT.md`, đổi hành vi website để
   khớp spec.
-- Không: xóa vĩnh viễn card (gộp thì đóng kèm comment); sửa source website trong
-  đợt đại tu docs; chạy semantic Graphify khi chưa được yêu cầu; sửa card mà thread khác đang giữ.
+- Không: xóa vĩnh viễn card (gộp thì đóng kèm comment); chạy semantic Graphify khi chưa được yêu cầu; sửa card mà thread khác đang giữ.
 
 ## Kiểm tra
 
 | R | Cách kiểm |
 | --- | --- |
-| R1, R8 | `pnpm qa:docs` (links) và liệt kê thư mục |
+| R1 | `pnpm qa:docs` (links) và liệt kê thư mục |
 | R2, R4, R9 | `pnpm qa:docs` (ownership, sync, budget) |
 | R12 | `pnpm qa:docs`; `tests/tooling/docs-sync-local.test.mjs` (README gate), `tests/tooling/admin-output.test.mjs` (README không vào bản dựng) |
 | R11 | `pnpm qa:docs`; `tests/tooling/agents-rules.test.mjs`, `tests/tooling/issue-pr-rules.test.mjs`, `tests/tooling/docs-sync-local.test.mjs` (lượt PR giả lập) |
