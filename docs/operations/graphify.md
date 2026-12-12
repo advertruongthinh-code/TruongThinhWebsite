@@ -24,8 +24,8 @@ Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), 
 watcher (`scripts/tooling/hooks/graphify_hook.py watch`) build lại mỗi khi Markdown đổi, không ghi `needs_update`
 (owner 2026-12-13). HTML, `.txt` không có extractor cấu trúc nên nằm trong `.graphifyignore`; repo không chạy semantic
 pipeline (cần API key trả phí hoặc token agent mỗi lần đổi). Agent hook strict: [HK17](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
-`scripts/tooling/graphify-supplemental-files.txt` là allowlist ba file JSON Graphify nhận là code mà không sinh AST node;
-không mở rộng khi chưa tái hiện được ca zero-AST.
+Wrapper không còn bước khôi phục semantic cho `.vscode/tasks.json`, `tooling-versions.json` (cần prompt của skill
+Graphify đã gỡ, nên mọi query qua wrapper đều lỗi); hai file đó không có node trong graph.
 
 ## Khắc phục sự cố
 
