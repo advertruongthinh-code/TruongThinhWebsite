@@ -10613,7 +10613,7 @@ function assertBrandShellSourceContracts() {
     "Header brand bbox and independent Espacio row-height matrices drifted",
   );
   assert(
-    /const stagger = 50;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(motionSource) &&
+    /const stagger = 50 \* headerFlipTempo;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(motionSource) &&
       !/\.brand-lockup__mark path\s*\{[\s\S]*?transition:\s*fill|is-brand-color-reset/.test(
         styleSource,
       ) &&

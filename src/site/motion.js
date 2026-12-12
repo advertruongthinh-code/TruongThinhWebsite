@@ -684,6 +684,11 @@
     scrollSample = { at: now, y: scrollY, speed: smoothed };
     return smoothed;
   };
+  // Opening runs the held white background and then the flip back to white one after the other; collapsing runs scale and flip together.
+  // Both parts are cut so opening takes about as long as collapsing (owner 2026-12-13): half the beat, then the flip at 0.6 tempo (0.25s).
+  const expandBeatShare = 0.5;
+  const expandFlipTempo = 0.6;
+  let headerFlipTempo = 1;
   const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
   // Header collapsing or opening: the mark flips immediately (updateHeader sets 0).
   let headerMarkLeadFor = headerSettle;
@@ -707,7 +712,9 @@
     paintHeaderSurface(...headerSurfaceLast);
     if (routeMarkHeld) return;
     headerMarkLeadFor = 0;
+    headerFlipTempo = expandFlipTempo;
     syncHeaderBrandSurface(headerSurfaceLast[0]);
+    headerFlipTempo = 1;
     headerMarkLeadFor = headerSettle;
   }
   const updateHeader = (scrollY = getPageScroll()) => {
@@ -727,7 +734,7 @@
     const collapsedChanged =
       lastHeaderCollapsed !== undefined && lastHeaderCollapsed !== collapsed;
     const scrollSpeed = sampleScrollSpeed(scrollY);
-    if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed);
+    if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed) * (collapsed ? 1 : expandBeatShare);
     const logoBeforeRect =
       collapsedChanged && headerLogo instanceof HTMLElement
         ? headerLogo.getBoundingClientRect()
@@ -946,8 +953,8 @@
     // Axis parallel to the triangle's left edge (up at 60 degrees). DOM: black, yellow, magenta, cyan; cyan flips first, each strip offset by `stagger`.
     // All faces end at the pass's final mark (endDelay), so whether running backward from the end or rewinding midway the strips
     // keep exactly the same offset, in reverse order. Tempo (owner 2026-12-13): the mark lagged the text by ~0.3s and took ~1s, now 0.41s.
-    const stagger = 50;
-    const half = 130;
+    const stagger = 50 * headerFlipTempo;
+    const half = 130 * headerFlipTempo;
     const total = (bands.length - 1) * stagger + 2 * half;
     const turn = (angle) => `rotate3d(0.5, -0.866, 0, ${angle}deg)`;
     const shade = (layer, keyframes, timing) => flip.animations.push(layer.lastElementChild.animate(keyframes, timing));
