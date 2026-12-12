@@ -63,7 +63,7 @@ Repo private trên gói Free nên GitHub không có ruleset cho `main` (design o
 
 ## HK6: tổng quan đầu phiên
 
-Hook `SessionStart` của `scripts/tooling/hooks/session-start.mjs`; không chặn. In tổng quan từ GitHub (`scripts/tooling/hooks/overview.mjs`, tối đa 20 dòng, 2 lệnh `gh`, repo issue là `OPS_REPO` trong `scripts/docs/agents-rules.mjs`): card đang làm, card chờ owner, Plan đang chạy, PR mở có `hold` hoặc draft.
+Hook `SessionStart` của `scripts/tooling/hooks/session-start.mjs`; không chặn. In tổng quan từ GitHub (`scripts/tooling/hooks/overview.mjs`, tối đa 20 dòng, 2 lệnh `gh`, repo issue là `CARD_REPO` trong `scripts/docs/agents-rules.mjs`): card đang làm, card chờ owner, Plan đang chạy, PR mở có `hold` hoặc draft.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
