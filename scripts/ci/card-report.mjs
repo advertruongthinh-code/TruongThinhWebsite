@@ -56,4 +56,3 @@ async function actionsReport() {
   });
   return { bad: storage.bad + red.bad + budget.bad, text: `\n${storage.text}\n\n${red.text}\n\n${budget.text}\n` };
 }
-
