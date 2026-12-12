@@ -52,7 +52,7 @@ catalog, `validateHomeProjects`); biến thể ảnh do `build-image-variants.mj
 3. Tag, sản phẩm, cụm của card trỏ đúng [phân loại](../site/advertising-taxonomy.md).
 4. Hero slideshow: mảng `slides` trong head khớp thứ tự và số `figure.hero-slide`, `data-slide` liên tục từ 0.
 5. Mọi file trong `src/site/assets/content/` có ít nhất một consumer (trang, data, Design System preview) và mọi
-   consumer trỏ tới file có thật. Kiểm này thay cho việc đếm số file WebP.
+   consumer trỏ tới file có thật. Kiểm này thay cho việc đếm số file WebP; chưa bật (xem Gate còn mở).
 6. Trang dựng từ khối `src/site/content/projects.json`, `news.json`: kiểu khối, chữ VI/EN, ảnh có thật đúng kích thước,
    id liên kết trỏ trang có thật ([layout-library R4](../site/layout-library.md#r4-dữ-liệu-và-render-tĩnh)); mảng và loại công trình
    khớp nhau; `src/site/content/menu.json` chỉ trỏ công trình và nhóm Advertising có thật ([projects R2](../site/projects.md#r2-trang-toàn-bộ-công-trình)).
@@ -107,7 +107,7 @@ assertion e2e). Ngoại lệ phải nằm trong danh sách có lý do; danh sác
 
 Admin CMS dùng chung module của R2 để kiểm nội dung lúc lưu: nội dung sai luật bị từ chối trước khi
 publish. CI chạy R2 trên bản xuất nội dung (seed) và R3 trên fixture, nên nhân viên sửa nội dung không làm CI đỏ.
-Hiện trạng: lệnh lưu của admin (`src/worker/commands/save.mjs`) kiểm bằng `src/cms/contract.mjs`, chưa dùng chung module R2.
+Hiện trạng: lệnh lưu của admin (`src/worker/commands/save.mjs`) kiểm bằng `src/cms/contract.mjs`; chỉ luật ảnh chung `src/cms/rules.mjs` dùng chung với R2, phần kiểm HTML và CSS còn riêng.
 
 ## Giao diện và dữ liệu
 

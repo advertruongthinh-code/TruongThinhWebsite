@@ -74,9 +74,9 @@ Then không có lệnh, đường dẫn script hay hướng dẫn publish
 
 1. Component bao phủ mọi pattern UI đang có: header, menu, footer, brand lockup, floating CTA, hero, portal, project
    reel, gallery ngang, khối trang con, quy trình, dòng thời gian About, marquee, banner CTA, trang 404, filter, media
-   card, masonry, skeleton, vệt sáng chờ ảnh, primary, suggestion, viewer, kính, khối trang công trình và News, danh sách News. Preview tĩnh lấy một hoặc nhiều
+   card, thanh tìm kiếm, masonry, skeleton, vệt sáng chờ ảnh, primary, suggestion, viewer, kính, khối trang công trình và News, danh sách News. Preview tĩnh lấy một hoặc nhiều
    khối từ HTML trang (`also`), kể cả trang khác; trang 404 kèm khối `<style>` riêng của trang.
-2. Preview dùng chính CSS website: `components/bundle.css` sinh từ `style.css`, `detail.css`, bỏ `@font-face` tự
+2. Preview dùng chính CSS website: `components/bundle.css` sinh từ `style.css`, `detail.css` và CSS Swiper, bỏ `@font-face` tự
    host (preview nạp font từ Google). `scripts/docs/build-design-system.mjs` sinh preview từ HTML website (menu
    và navbar dựng bằng `readPageSource` như build) hoặc từ bản chụp, sinh `bundle.css`, `bundle.js` rỗng và ảnh
    `preview-media/` (xóa ảnh thừa). `qa:docs` chạy chế độ `--check`; file sinh lệch source thì fail.
@@ -123,8 +123,8 @@ Then thấy ảnh giữa khung, kính mờ bao quanh và lớp hạt
    Do's and Don'ts giữ nguyên vì toàn là quy tắc. Không chép bảng hay danh sách khác. `--check` chạy trong
    `qa:docs`.
 2. Cùng script sinh `.impeccable/design.json` (schemaVersion 2), chỉ phần frontmatter không chứa được:
-   `extensions.shadows` (rỗng, site không dùng shadow), `extensions.motion` (biến motion trong `:root` của
-   `style.css`, purpose trỏ `design-system/motion.md`), `extensions.breakpoints` (dòng breakpoint của mục Layout
+   `extensions.shadows` (token `shadow` của `tokens.json`), `extensions.motion` (biến motion trong `:root` của
+   `style.css`, purpose là lý do trong `meta.cssOnly`), `extensions.breakpoints` (dòng breakpoint của mục Layout
    trong README). Không specimen component, không narrative: preview và README của `design-system/` đã giữ.
 3. Surface brief trong `.impeccable/surfaces/` chỉ giữ chiến lược riêng route, link component thay vì chép mô tả.
 4. Impeccable là công cụ critique, audit, polish, `impeccable detect`; file làm việc khác của nó (`config.json`,
