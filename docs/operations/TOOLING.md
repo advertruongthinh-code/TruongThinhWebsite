@@ -45,7 +45,7 @@ clone có sửa local thì dừng, không ghi đè.
 
 `setup.mjs` chỉ sửa phần cơ học của file chép: đường dẫn EGM theo bố cục project (`../../` trong `SKILL.md`, `.claude/`
 hay `.agents/` trong persona và tài liệu); `disable-model-invocation: true` cho 22 skill caveman, giữ cờ sẵn có của 8
-skill EGM; `i-have-adhd` tự gọi; `model`, `effort` của persona theo mức K1 trong `scripts/tooling/routes.json`;
+skill EGM; `i-have-adhd` tự gọi; persona giữ model của chính nó hoặc của phiên (không còn bảng routing, ops#81);
 `npx -y modern-web-guidance@latest` thành CLI ghim trong `.tooling/node`; bỏ `hooks`, `mcpServers`, `lspServers`,
 `permissionMode` trong frontmatter (còn sót, hay khóa cấp đầu viết kiểu không đọc được như escape `\u`, tag `!!`, khóa
 `? `, anchor, alias, merge, cả mapping thụt lề, thì cài fail). Frontmatter đọc như Claude Code đọc

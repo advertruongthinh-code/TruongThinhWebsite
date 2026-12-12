@@ -1,6 +1,6 @@
 // Copies skills, personas, commands and the EGM references from the source checkouts into an install target, then makes
 // only mechanical edits (plan_notes 1 R3-feas-6): EGM paths for the project layout (trial TH-01), invocation flags,
-// persona model and effort from routes.json, the pinned modern-web-guidance CLI, no hook, MCP or LSP definition and no
+// the pinned modern-web-guidance CLI, no hook, MCP or LSP definition and no
 // permissionMode. A link inside a source stops the install: nothing is copied through one.
 // Behaviour guidance inside a skill is never edited; the repository rules override it.
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -172,10 +172,6 @@ function editItem(item, stage, target, context) {
     if (isSkillFile && spec.userInvoked) text = setKey(text, 'disable-model-invocation', 'true');
     if (isSkillFile && spec.selfInvoked) {
       text = removeKey(text, 'disable-model-invocation').replace('Invoke with /i-have-adhd;', 'Use for every response to the owner, or on /i-have-adhd;');
-    }
-    if (item.kind === 'agent' && target.host === 'claude') {
-      const route = context.personaRoutes[keyValue(text, 'name')];
-      if (route) text = setKey(setKey(text, 'effort', route.effort), 'model', route.model);
     }
     if (text !== before) writeFileSync(file, text);
   }
