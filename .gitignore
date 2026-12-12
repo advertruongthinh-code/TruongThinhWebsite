@@ -32,6 +32,7 @@ graphify-out/
 .agents/references/
 .agents/plugins/
 .agents/mcp_config.json
+.agents/rules/ponytail.md
 .mcp.json
 CLAUDE.local.md
 

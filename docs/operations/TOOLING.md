@@ -30,13 +30,13 @@ Runtime, CLI đổi bản qua PR sửa `tooling-versions.json`; dependency và G
 Wrangler không là dependency: `pnpm demo:wrangler` gọi bản ghim qua `pnpm dlx`. `cjxl`, `djxl` (libjxl, cài bằng
 `scripts/tooling/install-jxl.sh`) chỉ cần khi sinh JXL.
 
-Không cài: lifecycle hook của upstream (rule global cấm), statusline ponytail, bước per-repo `graphify claude install`.
+Không cài: lifecycle hook của upstream (rule global cấm; ponytail luôn ở `ultra` qua hook riêng HK16), statusline ponytail, bước per-repo `graphify claude install`.
 
 ## Hook
 
 Chỉ còn hook bảo vệ (owner 2026-12-10, #1365): `PreToolUse` chạy `scripts/tooling/pre-tool-guard.mjs`, nối ở
 `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi
-(cloud); Codex không có guard. Danh sách và nguyên văn lời chặn: [hooks](hooks.md).
+(cloud); Codex không có guard, `.codex/hooks.json` chỉ có hook ponytail [HK16](hooks.md#hk16-ponytail-luôn-ở-ultra). Danh sách và nguyên văn lời chặn: [hooks](hooks.md).
 
 Git hook duy nhất của agent là `pre-push` (`scripts/tooling/hooks/pre-push.mjs`, HK7): `qa:docs` với `PR_BODY="(pre-push)"`
 rồi ESLint trên dòng đổi. Agent chạy `git push` với thời gian chờ lệnh 600.000 ms. Graphify tự cài `post-commit`,

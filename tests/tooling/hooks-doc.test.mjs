@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
-const scripts = ["pre-tool-guard.mjs", "hooks/ultracode.mjs", "hooks/overview.mjs", "hooks/pre-push.mjs", "hooks/skill-announce.mjs"];
+const scripts = ["pre-tool-guard.mjs", "hooks/ultracode.mjs", "hooks/overview.mjs", "hooks/pre-push.mjs", "hooks/skill-announce.mjs", "hooks/ponytail-ultra.mjs"];
 const tables = Object.fromEntries(await Promise.all(scripts.map(async (f) => [f, (await import(`../../scripts/tooling/${f}`)).MESSAGES])));
 const doc = readFileSync("docs/operations/hooks.md", "utf8");
 

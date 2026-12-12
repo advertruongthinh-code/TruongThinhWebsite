@@ -13,6 +13,15 @@
     "SessionStart": [
       {
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/session-start.mjs\"", "timeout": 30 }]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/ponytail-ultra.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/ponytail-ultra.mjs\"", "timeout": 10 }]
       }
     ],
     "PostToolUse": [
