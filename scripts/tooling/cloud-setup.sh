@@ -64,6 +64,8 @@ const table = [
   ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["SessionStart", null, "hooks/session-start.mjs", 30],
+  ["SessionStart", "startup|resume|clear|compact", "hooks/ponytail-ultra.mjs", 10],
+  ["SubagentStart", null, "hooks/ponytail-ultra.mjs", 10],
   ["PostToolUse", "Skill|Agent|Task", "hooks/skill-announce.mjs", 5],
   ["UserPromptExpansion", null, "hooks/skill-announce.mjs", 5],
   ["MessageDisplay", null, "hooks/skill-announce.mjs", 5],

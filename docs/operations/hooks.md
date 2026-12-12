@@ -1,14 +1,15 @@
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6 và HK15 chỉ báo, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6, HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
 
 ## Nơi đăng ký
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`), `PostToolUse`, `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15, HK16 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`, `hooks/ponytail-ultra.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse`, `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`) |
 | Git trên PC | HK7 | `pre-push` trong thư mục hook chung của clone, do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`); chạy `scripts/tooling/hooks/pre-push.mjs` của chính nhánh đang push; nhánh chưa có file thì in `pre-push: ... is not in this branch yet` và cho qua |
-| Antigravity | HK1-HK3 | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
+| Codex | HK16 | `.codex/hooks.json`: `SessionStart` (`hooks/ponytail-ultra.mjs`); chạy khi owner đã trust hook trong Codex |
+| Antigravity | HK1-HK3, HK16 (rule) | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi cùng bảng hook vào `~/.claude/settings.json` mức user và gỡ hook cũ của repo ở mọi event; clone thiếu script thì in `cloud-setup: scripts/tooling/<file> missing in this clone` và cho qua. Đổi bảng hook thì owner dán lại script vào environment |
 
 ## HK1: không đọc secret, không in token
@@ -113,6 +114,18 @@ Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
 - Antigravity: theo tài liệu hook (đọc 2026-12-12), `PostToolUse` chỉ trả `{}`, `PreToolUse` với `allow` không có trường hiện cho người dùng, không có sự kiện hay tool riêng khi nạp skill (agent đọc `SKILL.md`); `injectSteps.errorMessage` của `PostInvocation` hiện cho người dùng nhưng đánh dấu lượt là lỗi. Nên chưa có hook báo skill cho Antigravity.
 - Codex tự báo skill đã dùng, không cần hook.
 
+## HK16: ponytail luôn ở ultra
+
+Owner 2026-12-13: "trong project này luôn bật ponytail ultra". Hook `SessionStart` (matcher `startup|resume|clear|compact`) và `SubagentStart` của `scripts/tooling/hooks/ponytail-ultra.mjs` đưa vào context (`hookSpecificOutput.additionalContext`) bộ rule ponytail mở đầu bằng `PONYTAIL MODE ACTIVE — level: ultra`. Nội dung là `SKILL.md` của ponytail do `setup.mjs` cài (`.claude/skills/`, rồi `.agents/skills/`, rồi plugin cloud), bỏ frontmatter, chỉ giữ dòng bảng level và ví dụ của `ultra`, cách lọc như upstream (`filterSkillBodyForMode`). Không có tracker đổi mode. Không đọc được `SKILL.md` thì dùng đoạn dự phòng ngắn, vẫn `ultra`; lỗi khác thì không in gì; không chặn.
+
+| Đoạn | Khi nào | Làm đúng |
+| --- | --- | --- |
+| `PONYTAIL MODE ACTIVE — level:` | Đầu phiên, sau `/clear`, sau compact, đầu mỗi subagent | Làm theo rule ponytail ultra |
+
+- Codex: cùng script qua `.codex/hooks.json` (`SessionStart`). Codex chỉ chạy hook đã được trust: `codex exec` trong repo (đã trust project) bỏ qua hook mới, không báo (thử 2026-12-13). Owner trust hook một lần trong Codex TUI; đổi hook thì Codex hỏi lại. Không dùng `--dangerously-bypass-hook-trust`.
+- Antigravity: không có hook thêm context đầu phiên, nên `setup.mjs` sinh rule luôn bật `.agents/rules/ponytail.md` từ cùng `SKILL.md`, cùng cách lọc; rule tính trọn byte vào ngân sách nạp sẵn 20k token.
+- Upstream bật mode bằng hook của plugin; repo không chạy lifecycle hook upstream (TOOLING.md, mục "Không cài"), nên hook này là bản riêng của project.
+
 ## Khi hook lỗi hoặc vắng
 
 | Hook | Lỗi thì |
@@ -122,6 +135,7 @@ Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
 | HK7 | Thiếu bước: cho qua kèm cảnh báo; CI chạy lại `qa:docs`, ESLint |
 | HK11 | Chặn |
 | HK15 | Không in gì, tool vẫn chạy |
+| HK16 | Thiếu `SKILL.md`: đoạn dự phòng ultra; lỗi khác: không thêm context, phiên vẫn chạy |
 
 ## Giới hạn đã biết
 
@@ -148,6 +162,7 @@ Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lớ
 - **Hook**: script tự chạy trước lệnh của agent hoặc đầu phiên để chặn hoặc báo.
 - **PreToolUse, SessionStart**: hook chạy trước một tool, đầu phiên.
 - **PostToolUse, UserPromptExpansion**: hook chạy sau một tool, khi lệnh `/...` owner gõ được mở thành prompt.
+- **additionalContext**: trường JSON hook trả về, Claude Code và Codex thêm vào context của model.
 - **systemMessage**: trường JSON hook trả về, Claude Code hiện cho người dùng, không gửi cho model.
 - **Subagent**: agent con do phiên chính gọi qua tool `Agent`, có transcript riêng.
 - **Git hook, pre-push**: lệnh Git tự chạy; pre-push chạy trước khi push.
