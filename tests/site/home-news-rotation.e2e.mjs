@@ -70,7 +70,7 @@ try {
     }
   }
 
-  // Motion B (owner 2026-12-01, downward push 2026-12-13): only the cover pushes down, inside its frame; the old text fades out, then the new group and title rise
+  // Motion B (owner 2026-12-01, upward push 2026-12-13): only the cover pushes up, inside its frame; the old text fades out, then the new group and title rise
   // 60px and fade in after the 0.9s push, the title 0.1s later.
   {
     const { context, page } = await openPage(browser, VIEWPORTS.desktop);
@@ -105,7 +105,7 @@ try {
       assert.ok(Math.max(...ys) - Math.min(...ys) >= 50, `the title rises about 60px: y ${Math.min(...ys)}-${Math.max(...ys)}`);
       const log = await sample;
       const early = log.filter(({ t }) => t > 50 && t < 300);
-      assert.ok(early.length && early.every(({ image, height }) => image < -height * 0.3), `the cover enters from the top of its frame: ${JSON.stringify(early[0])}`);
+      assert.ok(early.length && early.every(({ image, height }) => image > height * 0.3), `the cover enters from the bottom of its frame: ${JSON.stringify(early[0])}`);
       assert.ok(log.filter(({ t }) => t < 850).every(({ opacity }) => opacity < 0.05), "the new title waits for the push");
       const end = log.at(-1), rest = log.filter(({ t }) => t > 1900);
       assert.ok(rest.every(({ opacity, y }) => opacity > 0.99 && Math.abs(y - end.y) < 0.5) && Math.abs(end.image) < 0.5,
