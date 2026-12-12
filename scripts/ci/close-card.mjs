@@ -23,7 +23,9 @@ export function cardAction(card, pr, comments = []) {
   return { close: true, comment: `${merged}; card đóng tự động (card-close.yml).` };
 }
 
-export async function closeFor(number, { GITHUB_REPOSITORY, GH_TOKEN }) {
+/** @param {string | number} number @param {{ GITHUB_REPOSITORY?: string, GH_TOKEN?: string }} env */
+export async function closeFor(number, env) {
+  const { GITHUB_REPOSITORY, GH_TOKEN } = env;
   const pr = await request(`/repos/${GITHUB_REPOSITORY}/pulls/${number}`, GH_TOKEN);
   if (!pr.merged) return `PR #${number} is not merged`;
   const commits = await request(`/repos/${GITHUB_REPOSITORY}/pulls/${number}/commits?per_page=100`, GH_TOKEN);
