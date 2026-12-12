@@ -94,9 +94,12 @@ $weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
 Register-ScheduledTask -Force -TaskName 'TT CI runtime' -Action (& $action 'build-runtime.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
 # The WSL design's image task, if an earlier pin registered it.
 if (Get-ScheduledTask -TaskName 'TT CI image' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName 'TT CI image' -Confirm:$false }
-# Restart both on the new pin. A job running in the old loop is cut off; GitHub marks it failed and a re-run picks it up.
-foreach ($task in @('TT CI merge gate') + @($runners)) {
-    Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
-    Start-ScheduledTask -TaskName $task
-}
+# Restart the loops on the new pin. A job running in an old loop is cut off; GitHub marks it failed and a re-run picks it up.
+# Stopping a task ends its headless console host, not always the pwsh loop under it, and a loop started by hand holds the same
+# mutex: every merge-gate and serve loop process is stopped first, or the new one exits as "already running".
+foreach ($task in @('TT CI merge gate') + @($runners)) { Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" |
+    Where-Object { $_.CommandLine -match 'pc-ci\\(merge-gate\.ps1|runner-slot\.ps1 .*-Serve)' } |
+    ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }
+foreach ($task in @('TT CI merge gate') + @($runners)) { Start-ScheduledTask -TaskName $task }
 Write-TtCiLog install "merge gate and $slots runner slot(s) restarted, weekly runtime registered"
