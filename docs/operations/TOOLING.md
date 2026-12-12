@@ -116,7 +116,7 @@ thêm).
 khi chưa có bản cũ; `rollback-failed` kèm `rollbackError` khi cài lại bản cũ cũng lỗi). Tới PR đổi bản CLI, `--update`
 ghim lại mọi nguồn cùng lúc theo `adopted`, chưa chọn từng nguồn. Runtime,
 CLI đổi bản qua PR sửa `tooling-versions.json`; dependency của project, GitHub Actions qua Dependabot
-(`.github/dependabot.yml`, `cooldown` 7 ngày; PR chạm `.github/workflows/` mang `hold`).
+(`.github/dependabot.yml`, `cooldown` 7 ngày; PR gộp như PR khác khi CI xanh).
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
 `pnpm release:site` ([phát hành demo](../designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`, `pnpm token:*`

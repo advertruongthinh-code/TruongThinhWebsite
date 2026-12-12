@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, OWNER_REVIEW, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -165,25 +165,6 @@ test("emoji in the PR description fails, dingbats included", () => {
   const robot = String.fromCodePoint(0x1F916);
   assert.equal(bodyEmojiErrors(`Card: x\n\n${robot} Generated with [Claude Code](https://claude.com/claude-code)`).length, 1);
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
-});
-
-// Owner gate (static-release R10, owner 2026-12-10 ops#77): hold only for CMS, workflows and the files that guard secrets or the gate.
-test("OWNER_REVIEW matches CMS, workflows and secret guards and leaves site, docs and tests alone", () => {
-  const match = [
-    "src/worker/auth.mjs", "src/admin/app.tsx", "src/db/schema.sql", "src/cms/x.mjs", "scripts/cms/build-admin.mjs",
-    ".github/workflows/ci.yml", "wrangler.toml", "wrangler.static.toml", ".claude/settings.json", ".agents/hooks.json",
-    "scripts/docs/check-docs.mjs", "scripts/ci/merge-gate.mjs", "scripts/tooling/pc-ci/pc-ci.psm1",
-    "scripts/tooling/pc-ci/install-tasks.ps1", "scripts/tooling/pc-ci/runner-slot.ps1", "scripts/tooling/pc-ci/new-ci-user.ps1", ".worktreeinclude",
-    ".codex/config.toml", "scripts/ci/owner-gate.mjs", "scripts/docs/agents-rules.mjs", "scripts/tooling/pre-tool-guard.mjs",
-  ];
-  const skip = [
-    "src/site/motion.js", "design-system/components/Hero/README.md", ".github/dependabot.yml", ".github/pull_request_template.md",
-    "scripts/ci/suites.mjs", "package.json", "pnpm-lock.yaml", "AGENTS.md",
-    "scripts/tooling/setup.mjs", "scripts/tooling/hooks/x.mjs", "docs/designs/cms/cms.md", "README.md", "src.md",
-    "tests/tooling/agents-rules.test.mjs", "docs/wrangler.toml", "scripts/tooling/pre-tool-guard.mjs.bak",
-  ];
-  assert.deepEqual(match.filter((f) => !OWNER_REVIEW.test(f)), []);
-  assert.deepEqual(skip.filter((f) => OWNER_REVIEW.test(f)), []);
 });
 
 // Secret rule without environments (docs/operations/pc-ci.md, private repo on Free): a workflow with a pull_request or

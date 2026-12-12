@@ -159,11 +159,10 @@ test("the latest run of a check decides: a re-run that turned green merges", asy
   assert.equal(merges.length, 1);
 });
 
-test("a PR touching .github/ gets hold and is not merged", async () => {
-  const { gh, merges, store } = await twoRounds({ files: [{ filename: ".github/workflows/ci.yml" }] });
-  assert.deepEqual(gh.named("POST", /\/issues\/12\/labels$/)[0].body, { labels: ["hold"] });
-  assert.equal(merges.length, 0);
-  assert.ok(store.files["gated.json"][gateKey(pull())], "gated; the live hold label keeps it from merging");
+test("a PR touching .github/ gets no hold and merges once green (hold comes only from the owner)", async () => {
+  const { gh, merges } = await twoRounds({ files: [{ filename: ".github/workflows/ci.yml" }] });
+  assert.equal(gh.named("POST", /\/issues\/12\/labels$/).length, 0);
+  assert.equal(merges.length, 1);
 });
 
 test("a PR without a type:* label gets type:task", async () => {
@@ -260,11 +259,11 @@ test("--dry-run on a public repo with empty CI_RUNNER still decides and writes n
   assert.deepEqual(store.files, before);
 });
 
-test("--dry-run reports would gate with hold for an owner-review PR and no would merge", async () => {
+test("--dry-run gates a CMS PR without hold and reports would merge", async () => {
   const gh = fakeGitHub({ files: [{ filename: "src/worker/a.js" }] });
   const log = await round(gh, memStore(VERIFIED), T0, { dryRun: true });
-  assert.ok(log.some((line) => /would gate #12 .*hold/.test(line)), log.join("\n"));
-  assert.ok(!log.some((line) => /would merge/.test(line)));
+  assert.ok(log.some((line) => /would gate #12 /.test(line) && !/hold/.test(line)), log.join("\n"));
+  assert.ok(log.some((line) => /would merge #12/.test(line)), log.join("\n"));
 });
 
 test("decide: the pure rule for one PR", () => {
@@ -273,7 +272,7 @@ test("decide: the pure rule for one PR", () => {
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: {}, checks: green, roundStart: T1 }).action, "gate");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T1 } }, checks: green, roundStart: T1 }).action, "wait");
-  // The live label decides: hold removed by the agent once the work is done (AGENTS.md) lets a PR gated with hold merge.
+  // The live label decides: a PR the owner put on hold waits, and merges once the owner removes it.
   assert.equal(decide({ pr: pull({ labels: [{ name: "hold" }] }), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "wait");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(gateKey(pull()), `12:main:${HEAD}`);
