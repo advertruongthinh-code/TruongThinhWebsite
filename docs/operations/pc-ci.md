@@ -106,7 +106,7 @@ Token là file DPAPI `$HOME\.truongthinh\tt-pc-runner.dpapi`, `tt-pc-gate.dpapi`
 | Token | Quyền | Dùng ở |
 | --- | --- | --- |
 | `tt-pc-runner` | Administration: Read and write; repo `TruongThinhWebsite` và `PrintWork` | `runner-slot.ps1`: cấu hình JIT, dọn runner thử của lần chạy hiện tại, đọc `private` |
-| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Checks, Actions, Variables: R; tài khoản "Plan: read" | `merge-gate`, `install-tasks.ps1` |
+| `tt-pc-gate` | Contents, Pull requests, Issues, Commit statuses: RW; Actions, Variables: R; tài khoản "Plan: read". Token fine-grained không có quyền Checks, nên kết quả `static-release`, `qa-docs` đọc qua job của Actions (`scripts/ci/main-chain.mjs`) | `merge-gate`, `install-tasks.ps1` |
 
 Bump Playwright mà trình duyệt trong `runtime\` lệch phiên bản thì job đỏ, vì `install-browsers.sh` không cài khi có `TT_CI_BROWSERS_READONLY=1`: chạy lại `build-runtime.ps1`.
 
