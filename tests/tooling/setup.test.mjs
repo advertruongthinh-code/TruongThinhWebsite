@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -657,6 +657,33 @@ test("the token scan reads 1 MB in linear time", async () => {
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a backup lands in .local/backups of the main checkout and still verifies and restores after its folder moves", () => {
+  const f = backupFixture();
+  try {
+    const run = (env, ...args) => spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), ...args], { encoding: "utf8", env });
+    // The fixture's env names the backup base; without it the backup goes under the main checkout.
+    const env = isolatedEnv(f.dir, { SETUP_ROOT: f.repo, HOME: f.home, USERPROFILE: f.home });
+    delete env.SETUP_BACKUP_BASE;
+    ok(run(env, "create", "--paths", f.list, "--id", "t1"));
+    const local = join(f.repo, ".local", "backups", "TruongThinh-Website-backup-t1");
+    assert.ok(existsSync(join(local, "manifest.json")));
+    // A backup made before 2026-12-12 sits next to the main checkout: verify and restore still find it there.
+    renameSync(local, join(f.dir, "TruongThinh-Website-backup-t1"));
+    ok(run(env, "verify", "t1"));
+    // Moved as a whole to another base, every copy is found from its source path.
+    renameSync(join(f.dir, "TruongThinh-Website-backup-t1"), join(f.dir, "moved"));
+    mkdirSync(join(f.dir, "base"));
+    renameSync(join(f.dir, "moved"), join(f.dir, "base", "TruongThinh-Website-backup-t1"));
+    const moved = { ...env, SETUP_BACKUP_BASE: join(f.dir, "base") };
+    ok(run(moved, "verify", "t1"));
+    rmSync(join(f.home, "tool/skills"), { recursive: true });
+    ok(run(moved, "restore", "t1"));
+    assert.equal(read(join(f.home, "tool/skills/a/SKILL.md")), "skill\n");
+  } finally {
+    f.cleanup();
   }
 });
 

@@ -44,6 +44,8 @@ CLAUDE.local.md
 
 # Local parity artifacts and raw runtime evidence.
 /.tmp/
+# Backups, scratch and stale copies kept on the PC (docs/operations/local-layout.md).
+/.local/
 /tmp-layout-motion-*/
 /docs/reports/*.csv
 /research/reference-site/runtime-evidence/
