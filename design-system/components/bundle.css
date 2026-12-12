@@ -1703,6 +1703,7 @@ em {
   background: linear-gradient(180deg, var(--media-label-overlay) 35%, rgba(0, 0, 0, 0.72));
 }
 
+/* legacy-scan-exempt dynamic-sibling-styling/css: the CSS sibling index function is Baseline newly (2026-08), below the widely target; these rules are its fallback. */
 .service-portals .service-portal:nth-child(1) {
   --portal-subtitle-delay: 0.3s;
 }
