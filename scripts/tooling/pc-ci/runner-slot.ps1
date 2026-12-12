@@ -184,7 +184,7 @@ function Remove-SlotRun([string]$Dir) {
 
 # The serve loop's view of the queue for pick-job.mjs: runs that are queued or in progress with a queued job, their jobs
 # (current attempt) and, for a PR run, who opened the PR. Read with the owner's gh login: tt-pc-runner cannot read Actions.
-function Get-ServeQueue([string]$Repo, [string[]]$Claimed) {
+function Get-ServeQueue([string]$Repo, [string[]]$Claimed, [int]$HeavyRunning, [int]$MaxHeavy) {
     $all = foreach ($status in 'queued', 'in_progress') {
         $page = gh api "repos/$Repo/actions/runs?status=$status&per_page=50" | ConvertFrom-Json
         if ($LASTEXITCODE) { throw "Cannot read $status runs." }
@@ -202,13 +202,13 @@ function Get-ServeQueue([string]$Repo, [string[]]$Claimed) {
             $author = $pull.user.login
         }
         [ordered]@{
-            id = $run.id; run_attempt = $run.run_attempt; path = $run.path; event = $run.event; pr_author = $author
+            id = $run.id; run_attempt = $run.run_attempt; path = $run.path; event = $run.event; head_branch = $run.head_branch; pr_author = $author
             repository = @{ full_name = $run.repository.full_name }; head_repository = @{ full_name = $run.head_repository.full_name }
             actor = @{ login = $run.actor.login }; triggering_actor = @{ login = $run.triggering_actor.login }
             jobs = @($queued | ForEach-Object { [ordered]@{ id = $_.id; name = $_.name; status = $_.status; labels = @($_.labels); created_at = $_.created_at } })
         }
     }
-    ConvertTo-Json -Depth 8 -Compress -InputObject ([ordered]@{ repo = $Repo; owner = $Repo.Split('/')[0]; claimed = @($Claimed); runs = @($runs) })
+    ConvertTo-Json -Depth 8 -Compress -InputObject ([ordered]@{ repo = $Repo; owner = $Repo.Split('/')[0]; claimed = @($Claimed); heavyRunning = $HeavyRunning; maxHeavy = $MaxHeavy; runs = @($runs) })
 }
 
 # Slots serve in parallel, one loop each. Between picking a job and its runner taking it, the job still shows as queued, so a
@@ -222,8 +222,15 @@ function Get-Claims {
         elseif ($file.Name -match '^\d+$') { $file.Name }
     }
 }
-function New-Claim($JobId) {
-    try { ([IO.File]::Open((Join-Path $claims "$JobId"), [IO.FileMode]::CreateNew)).Dispose(); $true } catch [IO.IOException] { $false }
+# A claim file holds "heavy" for a browser-suite job, so the loops can count how many run (pick-job.mjs, maxHeavy).
+function New-Claim($JobId, [bool]$Heavy) {
+    try {
+        $stream = [IO.File]::Open((Join-Path $claims "$JobId"), [IO.FileMode]::CreateNew)
+        if ($Heavy) { $bytes = [Text.Encoding]::ASCII.GetBytes('heavy'); $stream.Write($bytes, 0, $bytes.Length) }
+        $stream.Dispose(); $true
+    } catch [IO.IOException] { $false }
+}
+function Get-HeavyCount { @(Get-ChildItem -LiteralPath $claims -File | Where-Object { (Get-Content -Raw -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -eq 'heavy' }).Count
 }
 
 # One accepted job: a JIT runner whose only label is the job's run label, in a fresh folder, removed when it is done.
@@ -281,14 +288,14 @@ function Invoke-Serve {
                         $state = 'public'
                     } else {
                         $state = ''
-                        $answer = Get-ServeQueue $repo @(Get-Claims) | node $pick
+                        $answer = Get-ServeQueue $repo @(Get-Claims) (Get-HeavyCount) ([int](Read-TtCiConfig).heavy) | node $pick
                         if ($LASTEXITCODE) { throw 'pick-job.mjs failed.' }
                         $choice = $answer | ConvertFrom-Json
                         foreach ($refused in @($choice.refused)) {
                             if ($said["$($refused.run_id)"] -ne $refused.reason) { Write-TtCiLog $log "run $($refused.run_id) refused: $($refused.reason)" }
                             $said["$($refused.run_id)"] = $refused.reason
                         }
-                        if ($choice.job -and (New-Claim $choice.job.job_id)) {
+                        if ($choice.job -and (New-Claim $choice.job.job_id ([bool]$choice.job.heavy))) {
                             try { Invoke-ServeJob $token $repo $choice.job }
                             finally { Remove-Item -LiteralPath (Join-Path $claims "$($choice.job.job_id)") -Force -ErrorAction SilentlyContinue }
                             continue

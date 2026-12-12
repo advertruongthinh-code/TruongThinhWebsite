@@ -57,6 +57,7 @@
       "specs": ["static-release", "cms", "cms-editor"],
       "tests": [
         "pnpm qa:static",
+        "node scripts/ci/audit.mjs",
         "node --test tests/tooling/*.test.mjs",
         "node --test tests/search/*.test.mjs",
         "node scripts/site/build-image-variants.mjs --check",
