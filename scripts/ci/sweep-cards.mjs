@@ -116,7 +116,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     red = errors.length > 0;
   } catch (error) {
     // The site repository's API only, so the message may reach the public log.
-    lines.push(`Main audit could not run (card-sweep.yml needs contents, pull-requests and checks: read): ${String(error?.message ?? error).split("\n")[0].slice(0, 200)}`);
+    lines.push(`Main audit could not run (card-sweep.yml needs contents, pull-requests and actions: read): ${String(error?.message ?? error).split("\n")[0].slice(0, 200)}`);
     red = true;
   }
   if (!process.env.OPS_TOKEN) {
