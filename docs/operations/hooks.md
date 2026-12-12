@@ -114,7 +114,7 @@ Hook chính chủ của Graphify (`graphify hook-guard`, bản `graphify install
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Query MCP `graphify` (`query_graph`, `get_node`, `shortest_path`) hoặc `scripts/tooling/invoke-graphify.ps1 query "..."`, rồi gọi lại; lời chặn ghi sẵn file nên query |
+| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Query MCP `graphify` (`query_graph`, `get_node`, `shortest_path`; `ToolSearch` "graphify" nạp tool) hoặc `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/invoke-graphify.ps1 query "..."`, rồi gọi lại; lời chặn ghi sẵn file nên query |
 
 Antigravity: `hook-guard gemini` trên `read_file` trả `allow` kèm một dòng nhắc graph; chưa thử Antigravity có đưa dòng đó cho model không. Codex: upstream chỉ có `hook-check` không làm gì, repo không có `.codex/`. Thread cloud: không cài Graphify nên hook không in gì.
 

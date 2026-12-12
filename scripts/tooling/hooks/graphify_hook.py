@@ -49,11 +49,20 @@ def watch() -> None:
     def triggers(batch):
         return upstream(batch) or any(p.exists() and _get_extractor(p) is not None for p in batch)
 
+    root = Path(".")
+    flag = root / "graphify-out" / "needs_update"
+    rebuild = w._rebuild_code
+
+    def rebuild_and_clear(*args, **kwargs):
+        # A watcher started before HK17, or a hand-run upstream watch, may have left the flag; any rebuild clears it.
+        result = rebuild(*args, **kwargs)
+        flag.unlink(missing_ok=True)
+        return result
+
     w._batch_triggers_rebuild = triggers
     w._notify_only = lambda watch_path: None
-    root = Path(".")
-    w._rebuild_code(root)
-    (root / "graphify-out" / "needs_update").unlink(missing_ok=True)
+    w._rebuild_code = rebuild_and_clear
+    rebuild_and_clear(root)
     w.watch(root)
 
 
