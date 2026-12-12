@@ -21,8 +21,7 @@ updated: 2026-12-06
 Owner và nhân viên tự đăng, sửa mọi nội dung VI/EN của site (card Advertising, công trình, News, chữ và ảnh trang
 chuẩn) qua trang admin; khách chỉ nhận file tĩnh, CMS ghi nội dung rồi dựng lại site. Spec này là phần nền tảng: ranh
 giới, quyền, trạng thái, lệnh admin, xuất bản, xem trước; kiểu nội dung, media, layout, menu, soạn chữ ở
-[nội dung CMS](cms-content.md). Code theo quyết định cũ và cách đã thay: [Code cũ đã thay](#code-cũ-đã-thay).
-
+[nội dung CMS](cms-content.md).
 ## Bối cảnh và phương án
 
 Quyết định cũ "phát hành chính thức trên `truongthinhads.vn` cần xong CMS" (owner 2026-10-18) đã qua: site đã phát hành, CMS đang chạy và còn phát triển. Hiện CMS chạy hoàn toàn bằng code cố định: chưa lệnh admin, Cron hay workflow nào của CMS gọi AI hay AI agent, cùng dữ liệu vào thì cùng kết quả. Owner 2026-12-05 cho phép CMS gọi AI về sau; tính năng đó chờ design riêng (#1338) (thay câu CMS không gọi AI owner 2026-11-22). Chỗ duy nhất trên đường dựng có gọi model là `pnpm search:index` tính vector tìm kiếm ([nội dung CMS R9](cms-content.md#r9-tìm-kiếm-ngữ-nghĩa)); lỗi ở đó không chặn deploy.
@@ -36,11 +35,11 @@ Quyết định owner trước đây vẫn giữ:
 
 | Chọn | Thay cho | Lý do |
 | --- | --- | --- |
-| Dựng tĩnh từ bản chụp | SSR từ D1 (code cũ, đã gỡ) | CMS hỏng thì site vẫn chạy; route trang không cần Worker |
+| Dựng tĩnh từ bản chụp | SSR từ D1 | CMS hỏng thì site vẫn chạy; route trang không cần Worker |
 | D1 giữ nội dung | Commit file chiếu vào repo | Lưu là lên web, không qua Git và PR; bot commit thẳng `main` bỏ qua CI review, đụng PR đang sửa cùng file |
 | GitHub Actions dựng, sinh biến thể | Cloudflare Queues, Workflows, Images | Build và bộ kiểm phát hành đã chạy ở Actions; sharp không chạy trong Worker |
 | Access đăng nhập bằng Google, mã PIN gửi qua email dự phòng | Tự làm đăng nhập | Không giữ mật khẩu; Access chặn trước Worker |
-| 404 tĩnh cho bài trong thùng rác | 410 (quyết định cũ) | Route trang không cần Worker |
+| 404 tĩnh cho bài trong thùng rác | 410 | Route trang không cần Worker |
 
 Ngoài phạm vi bản đầu: khôi phục phiên bản cũ, hẹn giờ đăng (owner 2026-11-15; owner 2026-12-06: thêm vào kế hoạch, chờ design riêng, #1338), tìm kiếm bản ghi `draft` trong CMS, hỗ trợ nhập bằng AI (owner 2026-12-05: sẽ làm, chờ design riêng, #1338), sửa bảng đồng nghĩa
 trong CMS, page builder đa dụng. Rủi ro chính và chỗ xử lý: GitHub hay token hỏng (R6), Access lệch D1 (R2), mất nội
@@ -67,7 +66,7 @@ Then trang trả 200 từ static assets, không request nào tới D1
 
 Hai vai trò, không có vai trò admin riêng: admin là owner (owner 2026-11-22). Lưu trong D1 (bảng tài khoản theo email, chữ thường). Email owner đầu tiên nằm ở secret
 `CMS_BOOTSTRAP_OWNER`, không ghi trong repo; lần chạy đầu tạo tài khoản owner từ secret nếu bảng trống; email này được thêm vào chính sách Access một lần lúc dựng
-admin ở slice Storage.
+admin.
 
 | Việc | Owner | Nhân viên |
 | --- | --- | --- |
@@ -85,8 +84,7 @@ Worker cho qua khi JWT Access hợp lệ và email có tài khoản đang mở t
 `GET /api/admin/snapshot` và `GET /api/admin/media-original` nằm sau chính sách Service Auth riêng: chỉ nhận service
 token của workflow, chỉ đọc, không qua bảng tài khoản. CMS có đúng một
 owner (owner 2026-11-29): không lệnh nào tạo owner mới (409 `one-owner`), lệnh khóa hay hạ vai trò owner cuối cùng trả 409. Danh sách email của chính sách Access phải khớp bảng
-tài khoản, vì Access tính seat ở lần đăng nhập đầu và chặn người mới khi hết seat (suy luận theo tài liệu Access, kiểm
-ở slice Storage). Trang tài khoản tự thêm, gỡ email
+tài khoản, vì Access tính seat ở lần đăng nhập đầu và chặn người mới khi hết seat (suy luận theo tài liệu Access). Trang tài khoản tự thêm, gỡ email
 trong chính sách Access qua API Cloudflare (owner 2026-11-15): token chỉ có quyền Access, nằm ở secret, Worker chỉ sửa
 đúng chính sách của app admin (id trong secret). Thêm hoặc mở lại: gọi API Access trước, thành công mới ghi D1; API lỗi
 thì trả 502, không đổi gì. Khóa: ghi D1 trước để Worker từ chối ngay, rồi gỡ khỏi Access; API lỗi thì báo lệch. Nhật ký ghi cả lần lỗi. Cron Trigger hằng ngày của admin Worker so chính sách Access với bảng
@@ -176,23 +174,23 @@ Then trả 415, không phiên bản nào được tạo
 Lần lưu `published` không tự gọi GitHub: nó đánh dấu cần dựng trong cùng batch ghi, và Cron mỗi phút của admin Worker gọi `workflow_dispatch` của `ci.yml` trên `main` nhiều nhất một lần khi có dấu mới (`ci.yml` gọi `Deploy demo`, workflow này chỉ có `workflow_call`), nên nhiều lần lưu trong một phút thành một lần dựng và staging chậm thêm tối đa khoảng một phút (owner 2026-11-23: "Giữ Free, tối ưu lệnh lưu", "CMS không cần cập nhật ngay nội dung trên site"; để CPU lệnh lưu dưới hạn Workers Free). Cron chết (owner 2026-11-23: "nếu dùng cron thì phải có fallback, kiểm tra khi cron chết"): mỗi phút Cron ghi `cron_at`; quá 5 phút thì lần lưu `published` và lần mở trang trạng thái tự gọi dựng, trang trạng thái cảnh báo, và lượt CI đêm đỏ (job `cms-cron`) nên có card trong Issues.
 Gọi lỗi thì thử lại 3 lần rồi gọi lại mỗi 5 phút, trong lúc đó admin hiện "site chậm hơn lần lưu cuối" (so thời điểm deploy cuối với lần lưu cuối) kèm nút "dựng lại". Không
 có hàng đợi riêng: nhóm `concurrency` của `ci.yml` và `Deploy demo` giữ một run chạy và một run chờ, run chờ mới thay run
-chờ cũ, và job deploy lấy bản chụp lúc bắt đầu, nên lưu dồn dập được gom (hành vi dự kiến, kiểm ở slice Publishing).
+chờ cũ, và job deploy lấy bản chụp lúc bắt đầu, nên lưu dồn dập được gom (hành vi dự kiến).
 Lần dựng nội dung dựng trên commit đang chạy trên site ([dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)).
 Token GitHub fine-grained chỉ quyền Actions trên repo này, nằm ở secret; admin cảnh báo owner 14 ngày trước khi token hết
 hạn. Job deploy lấy bản chụp qua `GET /api/admin/snapshot` bằng service token, chạy validator dùng chung và bộ kiểm phát
 hành hiện có, rồi deploy. Hiện tại `Deploy demo` chỉ đưa lên bản thử staging; site thật chỉ cập nhật qua `Release site` khi owner nói
 "ok phát hành" (owner 2026-11-22, [phát hành tĩnh](../shared/static-release.md)); lần lưu CMS vì vậy lên staging ngay, staging là bản thử cho mọi thao tác thêm, sửa, xóa trên CMS; người dùng thấy ổn thì dùng chức năng "Phát hành" trong CMS để đưa đúng bản staging đang hiện lên site thật, chạy bằng code cố định như mọi lệnh khác của CMS (owner 2026-11-22; phần 2 làm nút này, tới đó site thật dựng từ repo), theo hợp đồng ở [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính). CMS chỉ có một bộ dữ liệu, staging không có D1 hay R2 riêng. Mục tiêu: lên staging trong 10 phút sau lần lưu cuối, cộng thời
-gian job biến thể nếu có media mới (suy luận theo thời gian `Deploy demo` hiện tại, đo ở slice Publishing).
+gian job biến thể nếu có media mới (suy luận theo thời gian `Deploy demo` hiện tại).
 
 Khi bật dựng từ bản chụp (biến `CMS_SNAPSHOT_URL` có giá trị; hiện chưa đặt, staging và site thật dựng từ repo), mọi lần dựng kể cả merge code vào `main` đều lấy bản chụp mới nhất; file chiếu trong repo là seed và
-fixture (slice Public projection thêm lệnh kéo bản chụp về repo), nên merge code không ghi đè nội dung CMS. Endpoint bản
+fixture (workflow `cms-pull.yml` kéo bản chụp về dạng file chiếu), nên merge code không ghi đè nội dung CMS. Endpoint bản
 chụp không trả lời thì lần dựng lỗi, không dùng file trong repo. Lỗi bước nào thì không deploy, site giữ bản cũ, admin hiện
 lý do và nút "dựng lại"; lần lưu kế tiếp cũng dựng lại. Admin đọc trạng thái run qua API GitHub bằng cùng token: chờ,
 đang dựng, đã lên, lỗi.
 
 Owner quay staging về deployment trước bằng lệnh `rollback` (phần 1 chỉ staging, site thật theo phần 2; nút trong admin vì owner không chạy lệnh shell; lệnh
-`pnpm demo:wrangler rollback` ở [phát hành tĩnh](../shared/static-release.md) là đường dự phòng): admin Worker gọi workflow rollback
-mới (plan viết), workflow chỉ nhận id một trong 10 deployment gần nhất và dùng token deploy Cloudflare sẵn có của `Deploy
+`pnpm demo:wrangler rollback` ở [phát hành tĩnh](../shared/static-release.md) là đường dự phòng): admin Worker gọi workflow `rollback.yml`
+(input `version_id`), workflow chỉ nhận id một trong 10 deployment gần nhất và dùng token deploy Cloudflare sẵn có của `Deploy
 demo`; admin Worker không giữ token deploy. D1 không đổi theo, nên rollback đặt cờ tạm dừng trong D1; trong lúc dừng,
 `snapshot` trả 423 nên mọi lần dựng, kể cả merge code, dừng ở bước lấy bản chụp. Owner sửa hoặc đưa bản ghi lỗi vào
 thùng rác rồi bấm "tiếp tục đăng"; bản sửa code khẩn cũng chờ tới lúc đó. Bản đầu không dọn biến thể public tự động: biến thể chỉ bị xóa khi
@@ -204,10 +202,10 @@ When bộ kiểm phát hành chạy
 Then không deploy, site giữ bản trước, admin báo id media lỗi
 ```
 
-Sao lưu: D1 Time Travel 7 ngày (suy luận, kiểm ở slice Storage); Cron Trigger hằng ngày export D1 ra R2 private qua REST
-API D1 (token D1 trong secret; suy luận, kiểm ở slice Storage); mỗi tuần một tác vụ hẹn giờ trên PC owner chép export và
+Sao lưu: D1 Time Travel 7 ngày (suy luận); Cron Trigger hằng ngày export D1 ra R2 private qua REST
+API D1 (token D1 trong secret; suy luận); mỗi tuần một tác vụ hẹn giờ trên PC owner chép export và
 bản gốc media về PC rồi NAS (plan viết, không báo về admin). Admin xem tuổi file export mới nhất trong R2, quá 2 ngày thì
-cảnh báo owner. Đã khôi phục thử một lần ngày 2026-11-24, số dòng mọi bảng khớp ([runbook lưu trữ CMS](../../operations/cms-storage-runbook.md#diễn-tập-khôi-phục)).
+cảnh báo owner. Diễn tập khôi phục: [runbook lưu trữ CMS](../../operations/cms-storage-runbook.md#diễn-tập-khôi-phục).
 
 ### R7. Xem trước gần 1:1 với site
 
@@ -215,9 +213,8 @@ Khung xem trước cập nhật trong lúc người soạn gõ hay đổi media 
 chưa có biến thể dùng bản tạm trên R2 private qua admin, khung ghi "bản xem trước"; lưới card xếp như PC và tablet, lưới
 đầu dựng sẵn của phone chỉ có ở lần dựng thật. Không có renderer thứ hai: trang khối (News, công trình) gọi đúng hàm
 render mà build dùng (`renderBlocks`, `renderBlockPage`) trong trình duyệt; trang chuẩn và lưới card dùng HTML đã dựng
-cộng overlay của [editor](cms-editor.md), áp cùng hàm điền slot và hàm dựng card mà build gọi (hàm điền slot là
-việc mới: trang chuẩn hiện là HTML tĩnh có `data-cms`, `page-copy.json` chưa có). Plan tách các hàm này
-thành module thuần (không `node:fs`, `node:path`) chạy được ở Node lẫn trình duyệt; phần kiểm file ảnh, đọc JSON ở lại
+cộng overlay của [editor](cms-editor.md), áp cùng hàm điền slot (`fillSlots`, `scripts/site/slots.mjs`) và hàm dựng card mà build gọi. Các hàm này
+là module thuần (không `node:fs`, `node:path`) chạy được ở Node lẫn trình duyệt; phần kiểm file ảnh, đọc JSON ở lại
 adapter của build. Preview chạy với cùng CSS, JS, motion của site trong một `iframe` có khung trang thật.
 
 Nháp tự lưu ghi `localStorage` trước rồi lên server theo tài khoản ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)); đổi máy vẫn có
@@ -237,11 +234,11 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | `src/site/content/*.json` | File chiếu ([nội dung CMS](cms-content.md)); build tĩnh đọc như hiện tại |
-| Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
+| Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
 | Secret | `CMS_BOOTSTRAP_OWNER`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, token Access API, id chính sách Access, service token, token GitHub Actions, token D1 export; ở CI: token R2 chỉ ghi bucket public | R2, R6; không ghi trong repo |
 | Header | `Cf-Access-Jwt-Assertion`, `Origin` | Đầu vào R2, R5 |
 | Endpoint | `/api/admin/<lệnh>`; sau service token: `GET /api/admin/snapshot`, `GET /api/admin/media-original` | R5, R6; không có API public của CMS |
-| Workflow | `ci.yml` (dispatch dựng), workflow biến thể, workflow rollback (mới) | R6, [nội dung CMS R3](cms-content.md#r3-media) |
+| Workflow | `ci.yml` (dispatch dựng), workflow biến thể, `rollback.yml` | R6, [nội dung CMS R3](cms-content.md#r3-media) |
 
 ## UI
 
@@ -254,23 +251,9 @@ Admin là [editor](cms-editor.md), không thuộc Design System, không đưa to
 | --- | --- |
 | R1 | chưa có; cần: route trang không chạy Worker, trang mở được khi admin tắt |
 | R2, R5 | `node --test tests/worker/auth.test.mjs` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; cần thêm: ma trận quyền, xóa thẳng chỉ owner |
-| R3, R4, R6 | chưa có; cần integration lưu, thùng rác, version lệch, dựng lỗi giữ bản cũ, rollback chặn dựng |
+| R3, R4, R6 | `node --test tests/worker/records.test.mjs` (lưu, version lệch 409, thùng rác, khôi phục, xóa hẳn), `tests/worker/publish.test.mjs` (lưu không gọi GitHub, một lần dựng cho nhiều lần lưu, thử lại, tạm dừng), `tests/worker/rollback.test.mjs` (rollback tạm dừng, `snapshot` 423); cần thêm: dựng lỗi giữ bản cũ |
 | R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../../operations/cms-storage-runbook.md#diễn-tập-khôi-phục) |
-| R7 | chưa có; cần HTML preview bằng HTML build trên fixture mọi khối, slot trang chuẩn và card |
-
-## Code cũ đã thay
-
-Code theo decision cũ (SSR từ D1) và cách slice Storage, Publishing xử lý:
-
-| Phần | Vị trí | Xử lý |
-| --- | --- | --- |
-| Kiểm JWT Access, `Origin`, đăng nhập dev loopback (chỉ khi chạy local trên `localhost`, bản deploy không bật) | `requireActor`, `verifyAccessJwt` trong `src/worker/auth.mjs` | Đã thay (S2): bảng `accounts` thay allowlist `ADMIN_EMAILS` |
-| Kiểm upload WebP, SVG an toàn | `isWebp`, `isSafeSvg` (đã xóa cùng `index.js` cũ ở S2) | Viết lại: kiểm byte đầu ở P2, SVG ở phần 2, theo [nội dung CMS R3](cms-content.md#r3-media) |
-| Editor Dockview, overlay | `src/admin/` | Giữ; đổi đường lưu sang lệnh R5 ([editor](cms-editor.md)) |
-| Render public SSR, `page_edits`, API public, sitemap từ D1, route `/media/*` | `src/worker/index.js`, `content.mjs` cũ | Đã thay (S2): Worker chỉ còn API admin |
-| CRUD chung sáu resource, `audit_log` | `src/worker/index.js` cũ | Đã thay (S2): khung nhật ký `src/worker/router.mjs`; lệnh nội dung ở P1 |
-| Migration `0001` tới `0005`, seed 36 product | `src/db/migrations/` | Đã thay bằng `0001_cms.sql` ([dữ liệu CMS R1](cms-data.md)) |
-| `wrangler.toml` (`run_worker_first` route public), `scripts/cms/` | gốc repo | Đã thay (S2): admin Worker `truong-thinh-admin`, `run_worker_first = ["/api/*"]` |
+| R7 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình); cần thêm: slot trang chuẩn và card |
 
 ## Gate còn mở
 
@@ -280,8 +263,7 @@ Khóa slot `page-copy` đã chốt ở [editor R6](cms-editor.md#r6-trang-chuẩ
 Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slug, preview URL, đường dựng và bảng lệnh ở
 [dữ liệu CMS](cms-data.md); chuỗi khối cố định ở [News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình).
 
-Phần 1 đã xong: Contract (spec này), Storage (`0001_cms.sql`, bucket trong `wrangler.toml`, export `src/worker/backup.mjs`, khôi phục thử 2026-11-24), Publishing (lệnh R5 trong `src/worker/commands/`, admin Worker deploy qua job `deploy-admin` của CI), Public projection (`scripts/cms/fetch-snapshot.mjs`; `CMS parity` và diễn tập rollback 2026-11-23 ở [runbook lưu trữ CMS](../../operations/cms-storage-runbook.md#so-khớp-và-diễn-tập-dựng-từ-bản-chụp-j1)).
-Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: tới 2026-11-30 biến `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` chưa đặt ở repo hay environment `cloudflare-deploy`, nên staging và site thật vẫn dựng từ repo.
+Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: biến `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` chưa đặt ở repo hay environment `cloudflare-deploy`, nên staging và site thật dựng từ repo.
 
 ## Chú thích thuật ngữ
 
@@ -291,6 +273,5 @@ Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh 
 - **Service token**: cặp id, secret Access cấp cho máy (workflow dựng), không gắn email.
 - **(owner ngày)**: owner quyết định điều đó vào ngày ghi.
 - **Slice**: một chặng làm CMS có gate owner duyệt (mục Gate còn mở).
-- **Espacio**: site espaciohomedesign.com, mẫu owner chọn cho layout, chữ và motion.
 - **D1**, **Cloudflare R2**, **Worker**: database SQL, kho object và code chạy trên Cloudflare. "R2" đứng một mình là yêu cầu R2.
 - **Orphan**: object không còn bản ghi nào trỏ tới.

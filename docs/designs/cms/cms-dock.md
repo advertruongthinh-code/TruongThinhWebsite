@@ -14,7 +14,7 @@ updated: 2026-11-28
 
 Owner yêu cầu 2026-11-01 hành vi giống bốn tính năng Dockview Enterprise (auto-hide edge groups, auto edge groups, pinned
 tabs, layout history). Không có fork MIT nào có sẵn, gói `dockview-enterprise` là giấy phép thương mại; `dock-tools.js`
-tự viết trên API công khai của `dockview` 8.8 (edge group, `collapse`, `moveTo`, `toJSON`/`fromJSON`), không dùng
+tự viết trên API công khai của `dockview` (phiên bản ở `package.json`; edge group, `collapse`, `moveTo`, `toJSON`/`fromJSON`), không dùng
 module enterprise. Dock, panel và bố cục mặc định thuộc [editor R1](cms-editor.md#r1-khung-làm-việc).
 
 Owner 2026-11-28 (phỏng vấn, card trong frontmatter): CMS theo triết lý của một IDE, học VS Code, cả giao diện và cách
@@ -149,7 +149,7 @@ Then cụm ngữ cảnh hiện nút Đậm, Nghiêng, Chỉ số trên, Link, Xu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/dock-tools.js` | `dockOptions()` (tab tự vẽ), `setupDockTools(dock, root)` trả `undo`, `redo`, `reveal`, `headerActions`, `onLayoutChange`, `start`; luật chỗ thả workspace và mép, ngưỡng thu (R2, R3) |
+| File | `src/admin/dock-tools.js` | Ghim tab, lịch sử bố cục, luật chỗ thả workspace và mép, ngưỡng thu (R2, R3); hàm xuất ở [README admin](../../../src/admin/README.md) |
 | File | `src/admin/editor.css` | dải mép, tab icon và chữ, chấm chưa lưu, toolbar của panel xem trước (class `dock-*`) |
 | Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `tt-cms-layout`, sau này trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
 

@@ -16,7 +16,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Chưa có code; panel Media hiện có của `src/admin/` (lọc, kéo thả, nơi dùng) giữ lại làm nền.
+và thứ tự gọi lệnh. Chưa có code; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/editor.js`.
 
 ## Hành vi
 
@@ -182,7 +182,7 @@ Then nhãn thành "Sẵn sàng" mà không cần tải lại trang, preview bỏ
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/media/` (thư viện, hàng chờ upload, khung crop) | R1 tới R8 |
+| File | `src/admin/media/` (chưa tạo: thư viện, hàng chờ upload, khung crop) | R1 tới R8 |
 | Lệnh | `media-list`, `upload-media`, `update-media`, `media-file`, `trash`, `retry-variant` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
 | Data | Chỗ đặt `{ mediaId, crop }`; `legacySrc` | [Dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể) |
 | API trình duyệt | `createImageBitmap`, `HTMLVideoElement`, canvas `toBlob` | Đọc kích thước, chụp poster (R2, R3) |
