@@ -56,6 +56,8 @@
   --brand-menu-height: var(--brand-header-height);
   --header-row-height: 67.515625px;
   --header-collapsed-row-height: 60.390625px;
+  /* Collapsed header padding at top and bottom; motion.js and the masonry runtime read it for the header height. */
+  --header-collapsed-pad: 10px;
   --site-layout-viewport-height: 100vh;
 }
 
@@ -281,8 +283,8 @@ html.route-enter .site-header {
 }
 
 .site-header.is-collapsed {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--header-collapsed-pad);
+  padding-bottom: var(--header-collapsed-pad);
   grid-template-rows: var(--header-collapsed-row-height);
   border-bottom-width: 1px;
 }
@@ -532,13 +534,15 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   display: grid;
   box-sizing: content-box;
   width: auto;
-  height: 25px;
-  padding: 9px;
+  height: 35px;
+  /* The Zalo disc sits 4px inside the border and the logo end is a half circle concentric with it, no straight run (owner 2026-12-13). */
+  padding: 4px 18px 4px 4px;
   align-items: center;
   justify-items: center;
-  grid-template-columns: 25px 1fr;
+  grid-template-columns: 35px 1fr;
   overflow: hidden;
   border: 2px solid #000;
+  border-radius: 999px 0 0 999px;
   background: #000;
   color: white;
   font-size: 0.8rem;
@@ -558,8 +562,8 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
 .floating-cta svg {
   grid-column: 1;
   grid-row: 1;
-  width: 25px;
-  height: 25px;
+  width: 35px;
+  height: 35px;
   transition: color var(--dur-base) ease-out;
 }
 
@@ -2663,12 +2667,15 @@ em {
     --footer-top-gap: 48px;
     --header-row-height: 57.59375px;
     --header-collapsed-row-height: 49.640625px;
+    /* The logo sits as far from the top as from the 20px side (owner 2026-12-13). */
+    --header-collapsed-pad: 20px;
   }
 
-  /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30). */
+  /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30); the logo sits as far from the top as from the left,
+     expanded and collapsed (owner 2026-12-13). */
   .site-header {
     width: calc(100% - 40px);
-    padding: 15px 20px 0;
+    padding: var(--header-collapsed-pad) 20px 0;
     grid-template-columns: var(--brand-header-track-width) minmax(0, 1fr) 65px;
     grid-template-rows: var(--header-row-height);
     column-gap: 15px;
@@ -2697,8 +2704,8 @@ em {
 @media (hover: none) and (pointer: coarse) and (max-width: 750px),
   (hover: none) and (pointer: coarse) and (max-height: 750px) {
   .site-header {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: var(--header-collapsed-pad);
+    padding-bottom: var(--header-collapsed-pad);
     grid-template-rows: var(--header-collapsed-row-height);
     border-bottom: 1px solid transparent;
   }
@@ -2807,11 +2814,14 @@ em {
 }
 
 @media (max-width: 750px) {
+  /* Round button, the Zalo disc fills it 4px inside the border (owner 2026-12-13). */
   .floating-cta {
     right: 15px;
-    width: 35px;
-    height: 35px;
+    width: 45px;
+    height: 45px;
+    padding: 4px;
     grid-template-columns: 1fr;
+    border-radius: 50%;
     transform: translateX(150%);
   }
 
@@ -2824,8 +2834,8 @@ em {
   }
 
   .floating-cta svg {
-    width: 35px;
-    height: 35px;
+    width: 45px;
+    height: 45px;
   }
 
   .floating-cta:hover {
