@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/tooling/handoff.mjs hook gemini",
+            "name": "tt-sessionstart"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/tooling/handoff.mjs hook gemini",
+            "name": "tt-afteragent"
+          }
+        ]
+      }
+    ]
+  }
+}

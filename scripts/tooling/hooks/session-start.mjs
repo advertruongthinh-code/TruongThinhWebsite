@@ -12,7 +12,10 @@ async function main() {
   const root = projectRoot(payload);
   let lines = [];
   try { lines = overviewLines({ cwd: root, prRepo: repoOf(root) }); } catch { /* it prints its own line when GitHub fails */ }
-  if (!lines.length) return;
+  try {
+    const { context } = await import('../handoff.mjs');
+    lines.unshift(context(root, payload?.session_id));
+  } catch { lines.push('Local handoff unavailable. Check digest.'); }
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } }));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

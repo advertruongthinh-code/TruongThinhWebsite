@@ -264,6 +264,8 @@ test("a second run keeps other settings and does not duplicate its hooks", (t) =
   const repo = repoHooks();
   assert.equal(settings.model, "opus");
   assert.deepEqual(settings.hooks.PreToolUse.map((h) => h.matcher), ["Write", ...repo.PreToolUse.map((h) => h.matcher)]);
-  assert.deepEqual(settings.hooks.Stop, [otherStop]);
+  assert.deepEqual(settings.hooks.Stop[0], otherStop);
+  assert.equal(settings.hooks.Stop.length, 2);
+  assert.match(settings.hooks.Stop[1].hooks[0].command, /handoff-stop/);
   assert.equal(settings.hooks.UserPromptSubmit, undefined);
 });

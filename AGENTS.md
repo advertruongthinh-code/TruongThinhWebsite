@@ -13,6 +13,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 | Cài, kiểm tool | `node scripts/tooling/setup.mjs` (`--check`) |
 | Chạy site | `pnpm dev` |
 | QA | `pnpm qa:docs`, `pnpm qa:suite --changed`, `pnpm qa:*` |
+| Bàn giao cục bộ | `node scripts/tooling/handoff.mjs digest` ([nhận và lưu ca](docs/operations/hooks.md#hk6-tổng-quan-đầu-phiên)) |
 | Graphify | `scripts/tooling/invoke-graphify.ps1` (Windows) hoặc `.sh` (Linux) `query "question"`; MCP `graphify` |
 
 ## Ranh giới
