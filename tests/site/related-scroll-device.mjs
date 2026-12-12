@@ -1,10 +1,12 @@
 // Check the scroll history of the related card: a PC emulator case plus real Android touch through adb input.
+// The device part runs once in portrait and once in landscape (device-orientation.mjs).
 // Usage: node tests/site/related-scroll-device.mjs [--skip-emulator] [--skip-device]
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { lockOrientation, ORIENTATIONS, waitForOrientation } from "./device-orientation.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= "E:/TruongThinh-Website/.tooling/browsers";
@@ -47,76 +49,69 @@ async function runDevice() {
   if (!adbRun(serial, "reverse", "--list").includes(`tcp:${port} tcp:${port}`)) adbRun(serial, "reverse", `tcp:${port}`, `tcp:${port}`);
   const browser = await chromium.connectOverCDP(cdp);
   const page = browser.contexts()[0]?.pages()[0] || await browser.contexts()[0].newPage();
-  if (args.includes("--rotate")) {
-    // Lock real landscape, restore the saved rotation setting on exit.
-    const setting = (name, value) => adbRun(serial, "shell", "settings", value === undefined ? "get" : "put", "system", name, ...(value === undefined ? [] : [value]));
-    const saved = ["accelerometer_rotation", "user_rotation"].map((name) => [name, setting(name)]);
-    process.on("exit", () => saved.forEach(([name, value]) => setting(name, value)));
-    process.on("SIGINT", () => process.exit(130));
-    setting("accelerometer_rotation", "0");
-    setting("user_rotation", "1");
-    while (!(await page.evaluate(() => innerWidth > innerHeight))) await sleep(250);
-  }
-  const orientation = await page.evaluate(() => (innerWidth > innerHeight ? "landscape" : "portrait"));
-  log(`device ${model} (${serial}) ${orientation}; screen stays awake only while unlocked`);
+  log(`device ${model} (${serial}); screen stays awake only while unlocked`);
+  for (const orientation of ORIENTATIONS) {
+    lockOrientation(orientation, { exec: (rest) => adbRun(serial, ...rest) });
+    await waitForOrientation(page, orientation);
 
-  // Map CSS px to touchscreen px with one calibration tap on a temporary full-viewport overlay.
-  const [screenW, screenH] = adbRun(serial, "shell", "wm", "size").match(/(\d+)x(\d+)/).slice(1).map(Number);
-  const [touchW, touchH] = orientation === "landscape" ? [Math.max(screenW, screenH), Math.min(screenW, screenH)] : [Math.min(screenW, screenH), Math.max(screenW, screenH)];
-  await page.goto(`http://localhost:${port}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
-  await page.evaluate(() => {
-    const overlay = Object.assign(document.createElement("div"), { id: "tt-calibrate" });
-    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:transparent;touch-action:none";
-    overlay.addEventListener("pointerdown", (event) => { event.preventDefault(); window.__ttCalibrate = { x: event.clientX, y: event.clientY }; });
-    document.body.append(overlay);
-  });
-  const probe = [Math.round(touchW / 2), Math.round(touchH / 2)];
-  adbRun(serial, "shell", "input", "tap", String(probe[0]), String(probe[1]));
-  await page.waitForFunction(() => window.__ttCalibrate, null, { timeout: 10_000 });
-  const { x, y, dpr } = await page.evaluate(() => ({ ...window.__ttCalibrate, dpr: devicePixelRatio }));
-  await page.evaluate(() => document.getElementById("tt-calibrate").remove());
-  const toTouch = (cssX, cssY) => [Math.round(probe[0] + (cssX - x) * dpr), Math.round(probe[1] + (cssY - y) * dpr)];
+    // Map CSS px to touchscreen px with one calibration tap on a temporary full-viewport overlay.
+    const [screenW, screenH] = adbRun(serial, "shell", "wm", "size").match(/(\d+)x(\d+)/).slice(1).map(Number);
+    const [touchW, touchH] = orientation === "landscape" ? [Math.max(screenW, screenH), Math.min(screenW, screenH)] : [Math.min(screenW, screenH), Math.max(screenW, screenH)];
+    await page.goto(`http://localhost:${port}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      const overlay = Object.assign(document.createElement("div"), { id: "tt-calibrate" });
+      overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:transparent;touch-action:none";
+      overlay.addEventListener("pointerdown", (event) => { event.preventDefault(); window.__ttCalibrate = { x: event.clientX, y: event.clientY }; });
+      document.body.append(overlay);
+    });
+    const probe = [Math.round(touchW / 2), Math.round(touchH / 2)];
+    adbRun(serial, "shell", "input", "tap", String(probe[0]), String(probe[1]));
+    await page.waitForFunction(() => window.__ttCalibrate, null, { timeout: 10_000 });
+    const { x, y, dpr } = await page.evaluate(() => ({ ...window.__ttCalibrate, dpr: devicePixelRatio }));
+    await page.evaluate(() => document.getElementById("tt-calibrate").remove());
+    const toTouch = (cssX, cssY) => [Math.round(probe[0] + (cssX - x) * dpr), Math.round(probe[1] + (cssY - y) * dpr)];
 
-  for (const locale of ["vi", "en"]) for (const card of cards) {
-    await page.goto(`http://localhost:${port}${locale === "en" ? "/en" : ""}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => document.querySelector("[data-masonry-related-card]"), null, { timeout: 60_000 });
-    await sleep(1200);
-    const target = await page.evaluate(async (wanted) => {
-      const motion = window.TruongThinhMotion;
-      const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const find = () => wanted === "first" ? document.querySelector("[data-masonry-related-card]") : document.querySelector(`[data-masonry-related-card="signage-raised-letters-${wanted}"]`);
-      const max = document.documentElement.scrollHeight - innerHeight;
-      for (let y = 0; !find() && y <= max; y += innerHeight / 2) { motion.setLogicalScroll(y); await frame(); }
-      const node = find();
-      if (!node) return null;
-      const header = document.querySelector("header").getBoundingClientRect().bottom;
-      motion.setLogicalScroll(motion.getLogicalScroll() + node.getBoundingClientRect().top - header - 20);
-      await frame();
-      const rect = node.querySelector("a").getBoundingClientRect();
-      const start = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
-      const rec = window.__ttRelated = { start, frames: [], taps: [] };
-      document.addEventListener("pointerdown", (event) => rec.taps.push({ type: event.pointerType, trusted: event.isTrusted }), true);
-      const sample = () => {
-        const photo = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
-        if (photo !== start) rec.frames.push({ photo, y: motion.getLogicalScroll(), nativeY: scrollY });
-        if (rec.frames.length < 60) requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-      return { id: node.dataset.masonryRelatedCard, x: rect.left + 20, y: Math.max(rect.top + 20, header + 20), fromY: scrollY };
-    }, card);
-    const row = { target: `device ${model}`, profile: orientation, locale, card: target?.id.slice(-2) || card };
-    if (!target) { rows.push({ ...row, status: "SKIP", detail: "card not in related list" }); continue; }
-    adbRun(serial, "shell", "input", "tap", ...toTouch(target.x, target.y).map(String));
-    try {
-      await page.waitForFunction(() => window.__ttRelated.frames.length >= 60, null, { timeout: 15_000 });
-    } catch {
-      rows.push({ ...row, status: "FAIL", detail: "no navigation after tap" });
-      continue;
+    for (const locale of ["vi", "en"]) for (const card of cards) {
+      await page.goto(`http://localhost:${port}${locale === "en" ? "/en" : ""}/advertising-products/?category=signage-raised-letters&photo=${A}`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => document.querySelector("[data-masonry-related-card]"), null, { timeout: 60_000 });
+      await sleep(1200);
+      const target = await page.evaluate(async (wanted) => {
+        const motion = window.TruongThinhMotion;
+        const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const find = () => wanted === "first" ? document.querySelector("[data-masonry-related-card]") : document.querySelector(`[data-masonry-related-card="signage-raised-letters-${wanted}"]`);
+        const max = document.documentElement.scrollHeight - innerHeight;
+        for (let y = 0; !find() && y <= max; y += innerHeight / 2) { motion.setLogicalScroll(y); await frame(); }
+        const node = find();
+        if (!node) return null;
+        const header = document.querySelector("header").getBoundingClientRect().bottom;
+        motion.setLogicalScroll(motion.getLogicalScroll() + node.getBoundingClientRect().top - header - 20);
+        await frame();
+        const rect = node.querySelector("a").getBoundingClientRect();
+        const start = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
+        const rec = window.__ttRelated = { start, frames: [], taps: [] };
+        document.addEventListener("pointerdown", (event) => rec.taps.push({ type: event.pointerType, trusted: event.isTrusted }), true);
+        const sample = () => {
+          const photo = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
+          if (photo !== start) rec.frames.push({ photo, y: motion.getLogicalScroll(), nativeY: scrollY });
+          if (rec.frames.length < 60) requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+        return { id: node.dataset.masonryRelatedCard, x: rect.left + 20, y: Math.max(rect.top + 20, header + 20), fromY: scrollY };
+      }, card);
+      const row = { target: `device ${model}`, profile: orientation, locale, card: target?.id.slice(-2) || card };
+      if (!target) { rows.push({ ...row, status: "SKIP", detail: "card not in related list" }); continue; }
+      adbRun(serial, "shell", "input", "tap", ...toTouch(target.x, target.y).map(String));
+      try {
+        await page.waitForFunction(() => window.__ttRelated.frames.length >= 60, null, { timeout: 15_000 });
+      } catch {
+        rows.push({ ...row, status: "FAIL", detail: "no navigation after tap" });
+        continue;
+      }
+      const rec = await page.evaluate(() => window.__ttRelated);
+      const worst = Math.max(...rec.frames.map((frame) => Math.max(Math.abs(frame.y), Math.abs(frame.nativeY))));
+      const touch = rec.taps.every((tap) => tap.type === "touch" && tap.trusted);
+      rows.push({ ...row, status: worst <= 1 && touch ? "PASS" : "FAIL", detail: `maxY=${worst} frames=${rec.frames.length} touch=${touch}` });
     }
-    const rec = await page.evaluate(() => window.__ttRelated);
-    const worst = Math.max(...rec.frames.map((frame) => Math.max(Math.abs(frame.y), Math.abs(frame.nativeY))));
-    const touch = rec.taps.every((tap) => tap.type === "touch" && tap.trusted);
-    rows.push({ ...row, status: worst <= 1 && touch ? "PASS" : "FAIL", detail: `maxY=${worst} frames=${rec.frames.length} touch=${touch}` });
   }
 }
 

@@ -18,8 +18,10 @@ Invoke-RestMethod http://127.0.0.1:9223/json/version | Select-Object Browser
 ```
 
 Trên phone mở `http://localhost:<cổng preview>/`. Script đo trong `tests/site/` nhận `DEVICE_CDP=http://127.0.0.1:9223`
-(ví dụ `advertising-viewer-touch.e2e.mjs`, `video-delivery-measure.mjs`). Rút cắm USB có thể mất mapping: đọc
-`forward --list`, `reverse --list`, chỉ tạo lại cái thiếu; không dùng `--remove-all`, không nối Chrome desktop giả làm phone.
+(ví dụ `advertising-viewer-touch.e2e.mjs`, `video-delivery-measure.mjs`) và tự chạy cả màn hình dọc lẫn ngang, ghi hướng ở
+mỗi dòng kết quả, xong trả lại cài đặt xoay cũ: [`device-orientation.mjs`](../../tests/site/device-orientation.mjs).
+Rút cắm USB có thể mất mapping: đọc `forward --list`, `reverse --list`, chỉ tạo lại cái thiếu;
+không dùng `--remove-all`, không nối Chrome desktop giả làm phone.
 
 ## Gỡ kết nối
 

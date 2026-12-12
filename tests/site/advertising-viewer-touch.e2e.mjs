@@ -4,12 +4,15 @@
 // advertising-photo-transitions.e2e.mjs. Touch goes through CDP so the browser's own
 // touch-to-pointer path runs. DEVICE_CDP (http://127.0.0.1:9222 after `adb forward tcp:9222
 // localabstract:chrome_devtools_remote`, plus `adb reverse tcp:8787 tcp:8787`) drives the real phone's Chrome,
-// in whichever orientation the phone is held.
+// once in portrait and once in landscape (device-orientation.mjs).
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
+import { orientationPass, waitForOrientation } from "./device-orientation.mjs";
+
+const orientation = await orientationPass();
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, ".tooling/browsers");
@@ -18,6 +21,7 @@ const origin = process.env.BASE_URL || "http://127.0.0.1:8787";
 const card = ADVERTISING_CARDS[0];
 const device = process.env.DEVICE_CDP;
 const browser = device ? await chromium.connectOverCDP(device) : await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+if (orientation) await waitForOrientation(browser.contexts()[0], orientation);
 
 const failures = [];
 const check = (condition, message) => condition || failures.push(message);

@@ -2,9 +2,13 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-viewer-stale-image.e2e.mjs
 // Real Android phone: adb forward tcp:9222 localabstract:chrome_devtools_remote, adb reverse tcp:8790 tcp:8790, then
 // DEVICE_CDP=http://127.0.0.1:9222 PROXY_PORT=8790 node tests/site/advertising-viewer-stale-image.e2e.mjs
+// (runs once in portrait and once in landscape, device-orientation.mjs)
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import path from "node:path";
+import { orientationPass, waitForOrientation } from "./device-orientation.mjs";
+
+const orientation = await orientationPass();
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8787";
@@ -28,6 +32,7 @@ const origin = `http://127.0.0.1:${proxy.address().port}`;
 const device = process.env.DEVICE_CDP;
 const browser = device ? await chromium.connectOverCDP(device)
   : await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+if (orientation) await waitForOrientation(browser.contexts()[0], orientation);
 const cases = device ? [{ label: "device", touch: true }]
   : [{ label: "1440", viewport: { width: 1440, height: 900 }, touch: false }, { label: "390", viewport: { width: 390, height: 844 }, touch: true }];
 // One touch tap through CDP, which works on emulated and real touch screens alike.

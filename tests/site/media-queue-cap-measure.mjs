@@ -1,11 +1,15 @@
 // Measures the shared media queue cap (media-card R5, progressive-loading): for each cap, opens a primary with 8 images cold, jumps to the
 // 6th image soon after the first shows, and records how long the viewer waits for that image, how long every image takes, and the frames
 // lost while they load. The cap is swapped by rewriting media-queue.mjs in flight, so the site itself is unchanged.
-// Real phone: DEVICE_CDP=http://127.0.0.1:9222 (after adb forward) runs on the phone's Chrome against BASE_URL (default: the demo).
+// Real phone: DEVICE_CDP=http://127.0.0.1:9222 (after adb forward) runs on the phone's Chrome against BASE_URL (default: the demo),
+// once in portrait and once in landscape (device-orientation.mjs).
 // Without DEVICE_CDP it runs headless Chromium emulating a 384px phone (for checking the script).
 // Usage: node tests/site/media-queue-cap-measure.mjs [caps=2,3,4] [runs=3]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { orientationPass, waitForOrientation } from "./device-orientation.mjs";
+
+const orientation = await orientationPass();
 
 const BASE = process.env.BASE_URL || "https://truongthinhads.vn";
 const CARD = process.env.CARD_ID || "led-displays-lightboxes-43";
@@ -20,6 +24,7 @@ mkdirSync(out, { recursive: true });
 const browser = device ? await chromium.connectOverCDP(device) : await chromium.launch();
 const context = device ? browser.contexts()[0]
   : await browser.newContext({ viewport: { width: 384, height: 724 }, deviceScaleFactor: 1.875, isMobile: true, hasTouch: true });
+if (orientation) await waitForOrientation(context, orientation);
 let cap = 2;
 await context.route("**/media-lib/media-queue.mjs*", async (route) => {
   const response = await route.fetch();
@@ -107,6 +112,6 @@ const summary = caps.map((value) => {
     over50: median(rows.map((row) => row.over50)), maxGap: median(rows.map((row) => row.maxGap)), longMs: median(rows.map((row) => row.longMs)) };
 });
 console.table(summary);
-writeFileSync(`${out}/result-${Date.now()}.json`, JSON.stringify({ base: BASE, card: CARD, device: Boolean(device), results, summary }, null, 2));
+writeFileSync(`${out}/result-${Date.now()}.json`, JSON.stringify({ base: BASE, card: CARD, device: Boolean(device), orientation, results, summary }, null, 2));
 if (!device) await browser.close();
 else await browser.close().catch(() => {});

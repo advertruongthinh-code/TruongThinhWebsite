@@ -1,10 +1,14 @@
 // Measures the frame cost of the card slideshow (media-card R4): a masonry page with multi-media cards sits still for DURATION_MS,
 // once with the slideshow running and once under prefers-reduced-motion (no slideshow), and records the frame gaps and slideshow steps.
-// Real phone: DEVICE_CDP=http://127.0.0.1:9222 (after adb forward) runs on the phone's Chrome against BASE_URL.
+// Real phone: DEVICE_CDP=http://127.0.0.1:9222 (after adb forward) runs on the phone's Chrome against BASE_URL, once in portrait
+// and once in landscape (device-orientation.mjs).
 // Without DEVICE_CDP it runs headless Chromium emulating a 384px phone (for checking the script).
 // Usage: node tests/site/card-slideshow-fps-measure.mjs [runs=3]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { orientationPass, waitForOrientation } from "./device-orientation.mjs";
+
+const orientation = await orientationPass();
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8787";
 const PATH = process.env.PAGE_PATH || "/advertising-products/?category=led-displays-lightboxes";
@@ -17,6 +21,7 @@ mkdirSync(out, { recursive: true });
 const browser = device ? await chromium.connectOverCDP(device) : await chromium.launch();
 const context = device ? browser.contexts()[0]
   : await browser.newContext({ viewport: { width: 384, height: 724 }, deviceScaleFactor: 1.875, isMobile: true, hasTouch: true });
+if (orientation) await waitForOrientation(context, orientation);
 
 async function measure(slideshow) {
   const page = await context.newPage();
@@ -67,6 +72,6 @@ const summary = [true, false].map((slideshow) => {
     maxGap: median(rows.map((row) => row.maxGap)), over50: median(rows.map((row) => row.over50)), steps: median(rows.map((row) => row.steps)) };
 });
 console.table(summary);
-writeFileSync(`${out}/result-${Date.now()}.json`, JSON.stringify({ base: BASE, path: PATH, device: Boolean(device), results, summary }, null, 2));
+writeFileSync(`${out}/result-${Date.now()}.json`, JSON.stringify({ base: BASE, path: PATH, device: Boolean(device), orientation, results, summary }, null, 2));
 if (!device) await browser.close();
 else await browser.close().catch(() => {});

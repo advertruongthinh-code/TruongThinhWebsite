@@ -6,7 +6,8 @@
 // `--h2` puts a brotli-compressing HTTP/2 proxy in front of each server like Cloudflare: the local static server does not compress, so on slow 4G the artifact
 // of 1.1 MB makes the first card appear after 11.6 s instead of 2.8 s and hls.js 386 KB instead of 112 KB (measured on cloud 2026-10-25). Requires openssl
 // (Windows: add C:\Program Files\Git\usr\bin to PATH).
-// Real device: DEVICE_CDP=http://127.0.0.1:9222 (after adb forward) runs on the phone's Chrome, keeping the device viewport; the proxy
+// Real device: DEVICE_CDP=http://127.0.0.1:9222 (after adb forward) runs on the phone's Chrome, keeping the device viewport, once in
+// portrait and once in landscape (device-orientation.mjs); the proxy
 // listens on ports 8443, 8444 and the script runs adb reverse on those two ports itself, removed with `adb reverse --remove-all` after measuring.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
@@ -15,6 +16,9 @@ import http2 from "node:http2";
 import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
+import { orientationPass, waitForOrientation } from "./device-orientation.mjs";
+
+const orientation = await orientationPass();
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
 const arg = (name, fallback) => { const index = process.argv.indexOf(`--${name}`); return index > 0 ? process.argv[index + 1] : fallback; };
@@ -63,6 +67,7 @@ if (process.argv.includes("--h2")) {
 const device = process.env.DEVICE_CDP;
 const browser = device ? await chromium.connectOverCDP(device)
   : await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+if (orientation) await waitForOrientation(browser.contexts()[0], orientation);
 
 // When the first card enters the DOM (hls.js downloads the artifact in parallel so it may delay masonry). For each video card: when it shows past
 // the lower 1/2 under the navbar, at first play, and each later `waiting` after it has played with its duration.
@@ -253,6 +258,7 @@ const summary = Object.fromEntries(["base", "candidate"].map((version) => [versi
 }]));
 summary.fast = results.filter((row) => row.scenario === "fast").map(({ version, latencyP50, latencyMax }) => ({ version, latencyP50, latencyMax }));
 summary.switch = switched;
+summary.orientation = orientation;
 const folder = path.join(output, new Date().toISOString().replace(/[:.]/g, "-"));
 await fs.mkdir(folder, { recursive: true });
 await fs.writeFile(path.join(folder, "runs.json"), JSON.stringify(results, null, 2));
