@@ -27,7 +27,7 @@ vẽ đầu và full menu giữ [Brand](../../../design-system/brand.md#motion).
 
 Bấm link route mềm: header ghim lại; chữ, nav và hamburger đổi dần sang `#2f2f2f` trong `0.3s expo.out` (như
 `colorHeader` của Espacio); mark đang trắng lật sang CMYK ngay lúc đó (kiểu lật của
-[Brand](../../../design-system/brand.md#motion), `0.68s`, cyan trước), xong trước khi veil phủ kín (`0.75s power4.inOut`);
+[Brand](../../../design-system/brand.md#motion), `0.41s`, cyan trước), xong trước khi veil phủ kín (`0.75s power4.inOut`);
 mark đang CMYK thì giữ, không lật.
 
 ```gherkin

@@ -926,17 +926,20 @@
     headerMark.style.visibility = "hidden";
     const flip = { root, bands, front, back, dest: target, gen: 0, animations: [] };
     headerMarkFlip = flip;
-    // Axis parallel to the triangle's left edge (up at 60 degrees). DOM: black, yellow, magenta, cyan; cyan flips first, each strip offset by 80ms.
+    // Axis parallel to the triangle's left edge (up at 60 degrees). DOM: black, yellow, magenta, cyan; cyan flips first, each strip offset by `stagger`.
     // All faces end at the pass's final mark (endDelay), so whether running backward from the end or rewinding midway the strips
-    // keep exactly the 80ms offset, in reverse order.
-    const total = (bands.length - 1) * 80 + 440;
+    // keep exactly the same offset, in reverse order. Tempo (owner 2026-12-13): the mark lagged the text by ~0.3s and took ~1s, now 0.41s.
+    const stagger = 50;
+    const half = 130;
+    const total = (bands.length - 1) * stagger + 2 * half;
     const turn = (angle) => `rotate3d(0.5, -0.866, 0, ${angle}deg)`;
     const shade = (layer, keyframes, timing) => flip.animations.push(layer.lastElementChild.animate(keyframes, timing));
     bands.forEach(({ front, back }, index) => {
-      const delay = (bands.length - 1 - index) * 80;
-      // The back face uses exactly the mirrored curve of the front face, same 220ms: running backward looks like running forward, no stall at the start of the pass.
-      const frontTiming = { delay, duration: 220, endDelay: total - delay - 220, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "both" };
-      const backTiming = { delay: delay + 220, duration: 220, endDelay: total - delay - 440, easing: "cubic-bezier(0.25, 1, 0.5, 1)", fill: "both" };
+      const delay = (bands.length - 1 - index) * stagger;
+      // The back face uses exactly the mirrored curve of the front face, same duration: running backward looks like running forward, no stall at the start of the pass.
+      // A cubic ease-in moves from the first frames; the old quartic-like curve sat still for about half the face.
+      const frontTiming = { delay, duration: half, endDelay: total - delay - half, easing: "cubic-bezier(0.32, 0, 0.67, 0)", fill: "both" };
+      const backTiming = { delay: delay + half, duration: half, endDelay: total - delay - 2 * half, easing: "cubic-bezier(0.33, 1, 0.68, 1)", fill: "both" };
       shade(front, [{ opacity: 0 }, { opacity: headerFlipShadeMax }], frontTiming);
       shade(back, [{ opacity: headerFlipShadeMax }, { opacity: 0 }], backTiming);
       flip.animations.push(front.animate(
