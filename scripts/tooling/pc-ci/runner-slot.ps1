@@ -16,7 +16,10 @@ $slotDir = $slotRoot
 $runtime = Join-Path $root 'runtime'
 $log = "slot$Slot"
 $git = 'C:\Program Files\Git'
-$runnerPath = "$git\bin;$git\usr\bin;$PSHOME;$([Environment]::GetEnvironmentVariable('Path', 'Machine'))"
+# PowerShell 7 from the Store starts only through the user's app execution alias, not from $PSHOME (WindowsApps); the alias
+# folder goes last, so its bash.exe (WSL) and python.exe stub never win over Git Bash and the machine's Python.
+$aliases = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\WindowsApps'
+$runnerPath = "$git\bin;$git\usr\bin;$([Environment]::GetEnvironmentVariable('Path', 'Machine'));$aliases"
 # Folders a job must not list or write: the owner's profile and tokens, every other fixed drive root, the pinned code,
 # merge-gate state, logs and the other slots.
 function Get-DeniedPaths {
