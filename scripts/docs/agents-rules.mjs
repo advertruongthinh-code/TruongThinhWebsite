@@ -98,7 +98,7 @@ export function markdownNameErrors(addedFiles) {
 }
 
 // Every site image master has a row in docs/operations/png-goc.csv naming the approved AI PNG it came from
-// (agent-rule-ad-images.md "PNG gốc"). Old rows may leave png empty (known gap from the audit); a master added
+// (design-system/ai-media.md "Phóng to"). Old rows may leave png empty (known gap from the audit); a master added
 // by this branch needs png and sha256, unless the PR states why it has no AI PNG.
 const SIZE_VARIANT = /-(240|480|960|1600)\.webp$/;
 export const isImageMaster = (f) => /^src\/site\/assets\/content\/.+\.(webp|jpg|png)$/.test(f) && !SIZE_VARIANT.test(f);

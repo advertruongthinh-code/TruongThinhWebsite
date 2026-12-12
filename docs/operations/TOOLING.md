@@ -70,7 +70,7 @@ fallback ghi trong spec sở hữu.
 
 ## Stack AI và media
 
-Owner chốt 2026-10-18. Công cụ tạo ảnh, video, nhạc nằm ở [ảnh Advertising](../../design-system/advertising-images.md#công-cụ).
+Owner chốt 2026-10-18. Công cụ tạo ảnh, video, nhạc nằm ở [Tạo media AI](../../design-system/ai-media.md#công-cụ).
 AI agent của thread theo thứ tự fallback: Claude chính chủ, ChatGPT chính chủ, Claude trên kie.ai, ChatGPT trên kie.ai.
 CMS hiện chưa gọi AI (owner 2026-12-05 cho phép về sau, [CMS](../designs/cms/cms.md)). Không ghi API key vào file trong repo,
 log, prompt hay Library.

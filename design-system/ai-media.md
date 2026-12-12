@@ -1,10 +1,9 @@
-# Tạo và chấm media AI
+# Tạo media AI
 
-Nguồn rule duy nhất cho mọi media tạo bằng AI trên site: công cụ, brief, chuỗi ảnh
-một không gian (công trình mẫu), duyệt, phóng to, chấm điểm. Brief theo
-[Ảnh Advertising](../../design-system/advertising-images.md) và
-[Content và media](../../design-system/content.md); bối cảnh hợp ngành của
-khách hàng Trường Thịnh theo [nghiên cứu khách hàng](../reference/advertising-client-products.md).
+Nguồn rule duy nhất cho mọi media tạo bằng AI trên site: công cụ, brief, chuỗi ảnh một không gian (công trình mẫu),
+duyệt, phóng to. Hướng ảnh theo [Ảnh Advertising](advertising-images.md) và [Content và media](content.md); bối cảnh hợp
+ngành của khách hàng theo [nghiên cứu khách hàng](../docs/reference/advertising-client-products.md). Agent tự kiểm ảnh
+trước khi trình; không có agent chấm độc lập hay vòng chấm điểm, owner chỉ duyệt ảnh cuối (owner 2026-12-10, #1365).
 
 ## Công cụ
 
@@ -20,29 +19,18 @@ tính giá đô la (owner 2026-10-24).
 | AI agent biên tập video | [hyperframe.dev](http://hyperframe.dev/) |
 
 - kie.ai chỉ dùng cho ảnh owner chỉ định; sửa chữ trên ảnh owner chỉ định bằng
-  gpt-image-2.5 Sunburst trên kie.ai. API key theo [API key](TOOLING.md#api-key).
+  gpt-image-2.5 Sunburst trên kie.ai. API key theo [API key](../docs/operations/TOOLING.md#api-key).
 - Owner cho phép thường trực (2026-11-14): mọi thread được tạo ảnh bằng Codex và ChatGPT web,
-  kể cả tải ảnh tham khảo lên chatgpt.com, không cần owner gõ cho phép từng thread. ChatGPT web
-  chạy trên Chrome PC không cướp focus, không cần xin lượt PC: nhiều thread tạo song song, mỗi
-  thread tab riêng và chỉ đóng tab của mình (owner 2026-11-14).
-- Codex: `codex exec -m gpt-6-sol -s workspace-write -C <dir> -i <ref>`, effort mặc định
-  (effort cao, prompt skill ngắn không tốt hơn); giữ prompt dài, tạo mới thay vì sửa
-  chồng; khi sửa ảnh dặn Codex không resize, không lưu lại. Tắt `gen.ps1` và tiến trình
-  codex cũ trước khi chạy lại (2026-10-14).
+  kể cả tải ảnh tham khảo lên chatgpt.com, không cần owner gõ cho phép từng thread. Nhiều thread
+  tạo song song, mỗi thread một tab Chrome riêng và chỉ đóng tab của mình.
+- Codex: `codex exec -m gpt-6-sol -s workspace-write -C <dir> -i <ref>`, effort mặc định; giữ prompt dài, tạo mới
+  thay vì sửa chồng; khi sửa ảnh dặn Codex không resize.
 
 ### gpt-image-2.5 trên kie.ai
 
-Rút từ trang model kie.ai và bài so sánh bên thứ ba, lấy 2026-10-18; mặc định ban đầu,
-sửa khi owner chấm ảnh thật.
-
-- Flare và Sunburst cùng request, cùng giá; đổi model là đổi tên
-  (`gpt-image-2-5-sunburst-text-to-image`, `-image-to-image`; Flare tương tự). Ảnh tham khảo
-  truyền qua `input_urls`.
-- Mặc định Sunburst cho ảnh lên site: viết đúng chữ nhỏ hoặc dày hơn Flare, ít vân da giả.
-  Flare (nhanh hơn 15 đến 40%) chỉ cho ảnh không chữ cần thử bố cục nhanh, hoặc khi Sunburst lỗi.
-- Phân giải: 1K 6 credit, 2K 10, 4K 16; tối đa 3840x2160, cạnh chia hết cho 16, tỷ lệ 1:3 tới
-  3:1; 27:16, 16:27, 9:8, 8:9 chỉ ở 1K. Chọn theo slot ([tải ảnh](../designs/site/media-delivery.md)):
-  2K mặc định; 4K cho hero trang chủ; 1K chỉ thử prompt, không lên site.
+Sunburst mặc định cho ảnh lên site (viết chữ đúng hơn Flare); Flare chỉ thử bố cục ảnh không chữ. Ảnh tham khảo qua
+`input_urls`. Phân giải theo slot ([tải ảnh](../docs/designs/site/media-delivery.md)): 2K mặc định, 4K cho hero trang
+chủ, 1K chỉ thử prompt.
 
 ## Media chung
 
@@ -74,7 +62,6 @@ sửa khi owner chấm ảnh thật.
   phòng nghỉ đặt ở vùng riêng tư, khuất lối đi chính; backdrop tiệc cưới là decor
   dựng, không in ấn.
 
-
 ## Tạo ảnh
 
 1. **Tham khảo trước.** Mỗi brief có 2 đến 4 ảnh thực tế ở Việt Nam, tìm trên
@@ -88,7 +75,7 @@ sửa khi owner chấm ảnh thật.
    (loại sản phẩm, ngành, bối cảnh, cảm giác), không tả chi tiết hình khối, chữ hay
    bố cục. Model được tự sáng tạo trong khuôn khổ rule, đúng sản phẩm Trường Thịnh
    làm và dựng được thật (owner chốt 2026-10-17). Bối cảnh nằm trong vùng địa lý đã
-   khảo sát ([SEO R2](../designs/site/seo.md)). Không tên thương hiệu, logo hay nhãn hàng
+   khảo sát ([SEO R2](../docs/designs/site/seo.md)). Không tên thương hiệu, logo hay nhãn hàng
    thật; tên, chữ, xưng hô và khung treo theo [Media chung](#media-chung).
    Brief nào cũng phải:
    - nêu cách che mặt của từng người bằng hình học khả thi với tư thế và góc
@@ -153,7 +140,7 @@ sửa khi owner chấm ảnh thật.
    ("ChatGPT gpt-image"); phiên Codex chạy gpt-6-sol (owner chốt 2026-10-17). Không
    tự đổi model trong một công cụ. Không bao giờ dùng
    model astra ở bất kỳ bước dựng ảnh nào (owner chốt 2026-10-14).
-   Prompt viết theo những gì model làm theo được (rút từ lượt thử F1 2026-10-13):
+   Prompt viết theo những gì model làm theo được:
    - ràng buộc chính của chủ thể đặt ở đầu prompt, viết dạng khẳng định có vị trí
      cụ thể ("bình gas ở đầu TRÁI xe"), vì câu cấm hay bị bỏ qua;
    - bố cục tả bằng lời (cảnh toàn, trung, cận; trái, giữa, phải; góc máy), không
@@ -167,7 +154,7 @@ sửa khi owner chấm ảnh thật.
      bố cục, người, chữ, thương hiệu;
    - không dùng từ headline, title, caption trong prompt vì model in chữ vào ảnh;
      ảnh không chữ ghi rõ không có chữ ở bất kỳ đâu (owner chốt 2026-10-17);
-   - chuỗi ảnh một không gian theo [rule riêng](agent-rule-image-series.md);
+   - chuỗi ảnh một không gian theo [Chuỗi ảnh một không gian](#chuỗi-ảnh-một-không-gian);
    - sửa ảnh owner đã chọn bằng chế độ image edit trên chính ảnh đó, liệt kê phần
      giữ nguyên và phần sửa (owner chốt 2026-10-17); ảnh đã sửa hai lần mà còn
      lỗi thì tạo mới từ đầu, vì sửa chồng làm ảnh xuống cấp (owner chốt 2026-10-18);
@@ -188,16 +175,92 @@ sửa khi owner chấm ảnh thật.
    kèm model đọc từ C2PA, thiếu thì `unknown`), `ref/` gồm ảnh tham khảo và
    `sources.json`.
 5. **Owner duyệt cuối** trên trang duyệt (artifact claude.ai, không đưa đường dẫn PC):
-   ảnh cũ cạnh ảnh mới, kèm điểm, link tham khảo, link chat ChatGPT, zoom toàn màn hình
+   ảnh cũ cạnh ảnh mới, kèm link tham khảo, link chat ChatGPT, zoom toàn màn hình
    100%, công cụ khoanh vùng (mask) để sửa, ô ghi chú gen lại; không hiện logo SVG.
    Chỉ ảnh owner lấy mới vào PR; ảnh không đạt thì gen lại, owner quyết ảnh gen lại có
-   quay lại trang duyệt không. Lựa chọn cho việc chạy trên PC phải là chữ owner gõ
-   trong thread làm việc; bấm card không tới được PC.
+   quay lại trang duyệt không.
+
+## Tự kiểm trước khi trình owner
+
+Ảnh có một trong các lỗi sau thì không trình, tạo lại: thấy rõ trọn mặt (che một phần thì được); thương hiệu hoặc watermark sao
+chép; chép chữ, logo hoặc thiết kế của ảnh tham khảo; chữ chủ thể sai; kết cấu
+bất khả thi hoặc xưởng không làm được; sai nhóm; sản phẩm lớn bị cắt; crop
+hoặc kéo méo để ép tỷ lệ; khai sai provenance; bản crop hoặc export lại coi
+như ảnh mới; ảnh trong chuỗi không định vị được trên mặt bằng hoặc mâu thuẫn ảnh
+khác của chuỗi; chủ thể hoặc chi tiết sáng nằm trong vùng chữ của slot.
+
+Ảnh sửa thì `record.json` ghi đúng SHA-256 mới. Owner phát hiện lỗi thì lần duyệt cũ mất hiệu lực.
 
 ## Chuỗi ảnh một không gian
 
-Rule chuỗi ảnh của một không gian (bản vẽ, ảnh ref, moodboard, nhất quán giữa các góc, thiết kế)
-nằm ở [Chuỗi ảnh một không gian](agent-rule-image-series.md).
+Cho chuỗi ảnh của một không gian (công trình mẫu trang Công trình, series nhà ở, kinh doanh); mâu thuẫn với
+[Tạo ảnh](#tạo-ảnh) thì mục này thắng.
+
+### Bản vẽ trước, ảnh sau
+
+- Mỗi lần gen hoặc gen lại, owner duyệt bản vẽ hiện hành trước: mặt bằng, góc máy,
+  bảng thống kê món. Bản vẽ cũ sai chuẩn gỡ khỏi trang duyệt (owner 2026-11-11).
+- Họa tiết, chi tiết trang trí (chạm, ghép veneer, tranh gạch, vòm) có bản vẽ chi tiết
+  ghi kích thước; prompt của ảnh có chi tiết đó kèm bản vẽ tương ứng (owner 2026-11-11).
+- Mặt bằng gửi model chỉ là PNG có mã F/D/W và vị trí, hướng, số camera; mỗi bảng (món,
+  vật liệu, góc máy, đèn, decor tường) là một CSV riêng (owner 2026-11-11, 2026-11-12).
+- Ảnh ghi rõ camera: tên file `cam-04.png`, hồ sơ và trang duyệt ghi "Camera 4"; không in
+  chữ lên ảnh (owner 2026-11-12). Render 3D clay chỉ là gợi ý lỏng (owner 2026-11-11).
+- Đổi thiết kế, bỏ hay dời camera: sửa dữ liệu, CSV, mặt bằng trước, ghi changelog, rồi
+  mới gen; số các camera khác giữ nguyên (owner 2026-11-13).
+
+### Ảnh ref và moodboard
+
+1. Brief mỗi công trình (`moodboard/brief.md`): phong cách, bảng màu, vật liệu, đồ chính,
+   đèn, decor, lấy từ CSV món và vật liệu.
+2. Tìm ảnh ref trên web theo nhóm món (đầu giường, kệ TV, tủ bếp, decor). Lưu ảnh cạnh
+   `refs.csv` (file, URL ảnh, trang nguồn, ảnh cho thấy gì, dùng cho món nào). Ref chỉ để
+   học kiểu món, không chép màu, thiết kế, không đưa lên site.
+3. Moodboard tạo bằng ChatGPT web từ brief kèm ref, đủ chuẩn đưa lên site; lưu
+   `moodboard-01.png`, `chat.md`, `record.json`; owner duyệt trước khi gen ảnh camera
+   (owner 2026-11-13). Không dùng Pinterest API làm moodboard.
+4. Gen từng camera kèm moodboard (chỉ để theo màu, vật liệu, decor; không chép bố cục)
+   và chỉ những ref hợp góc đó (ví dụ ref cửa sổ bếp cho camera thấy bếp).
+
+### Nhất quán giữa các góc
+
+- Vẽ mặt bằng bố trí camera là lúc định trước vai trò từng camera (owner 2026-11-14):
+  camera tổng (ảnh rất rộng thấy đủ món chung của khu), camera chuẩn (neo) cho từng khu,
+  và mỗi camera còn lại theo neo nào. CSV góc máy có cột `vai_tro` (`tong`, `neo`, `theo`)
+  và `neo` (số camera neo); owner duyệt cùng bản vẽ. Camera tổng thường là neo luôn.
+- Góc khác theo ảnh neo; CSV lệch ảnh neo thì ảnh neo thắng. Owner đổi neo (ví dụ chỉ
+  định camera 1 cho bếp ăn) thì sửa CSV trước khi gen tiếp.
+- Gen lần lượt, ảnh tổng và ảnh neo trước; ảnh sau sửa từ ảnh tổng hoặc kèm ảnh neo,
+  ghi neo là camera nào; prompt nêu ảnh mới thấy gì (trái, giữa, phải), hướng nhìn theo mặt bằng (owner 2026-11-09).
+- Món chung có mô tả chữ và ảnh cắt từ ảnh chuẩn (`mon-chung.json`), chép vào prompt mọi
+  góc thấy món đó; mảng tường, khu vực không có mã món cũng có ảnh cắt riêng.
+- Góc mới khó đặt: vẽ đỏ lên bản sao ảnh chuẩn vị trí camera mới, mũi tên hướng nhìn,
+  hai mép vùng nhìn; gửi kèm mô tả, ảnh chuẩn nguyên bản, mặt bằng; prompt ghi nét đỏ
+  chỉ để hướng dẫn, không vẽ ra ảnh (owner 2026-11-13).
+- Món chung (cửa, cửa sổ, đồ, vật liệu, đồ trên mặt bếp, mặt bàn) giống hệt mọi góc; ảnh
+  lệch là ảnh sai (owner 2026-11-11). Trước khi đưa owner, dựng trang so sánh
+  `so-sanh-*.png`: cắt cùng món từ ảnh chuẩn và từng ảnh đặt cạnh nhau; khác bất kỳ chỗ
+  nào thì sửa một lượt rồi báo đạt hay không theo từng camera.
+- Lệch ít (một món, một mảng tường): sửa trên chính ảnh, giữ khung; lệch nhiều hoặc góc
+  thấy phần khó thống nhất: gen mới, hoặc đổi góc cho phần đó ra khỏi khung, hoặc owner
+  bỏ camera (owner 2026-11-13).
+- Codex chạy từng ảnh một; ảnh cũ đổi tên đuôi `-<vòng>-truoc`, không xóa; mỗi ảnh một
+  `record.json`.
+
+### Thiết kế
+
+- Nội thất nổi bật, có điểm nhấn; hạn chế mây tre, lam gỗ (owner 2026-11-11).
+- Mái ngói thì trong nhà có trần phẳng; hiên không cần (owner 2026-11-11).
+- Có bản vẽ đèn trần, đèn tường, decor tường; tường không trống (owner 2026-11-13).
+- Bếp có tủ treo, hút mùi nằm trong tủ; khung tủ thẳng, cánh có thể cong (owner 2026-11-13).
+
+### Người và xe
+
+Áp cho mọi công trình mẫu; thắng cách che mặt ở [Tạo ảnh](#tạo-ảnh) (owner 2026-11-14).
+
+- Ảnh thấy đường phố: xe máy đậu trên vỉa hè, có thể có ô tô đậu dưới đường; không xe đang chạy, không người ngoài đường.
+- Trong cửa hàng: vài người, có nhân viên, tư thế tự nhiên, không nhìn vào máy (đọc sách, lướt điện thoại). Thấy mặt
+  được nhưng hạn chế thấy trọn khuôn mặt.
 
 ## Phóng to
 
@@ -205,79 +268,28 @@ nằm ở [Chuỗi ảnh một không gian](agent-rule-image-series.md).
   `source-assets\topaz-goc-1k-20261110\_cho-len-site` kèm dòng `danh-sach.csv`, owner phóng to sau
   (owner 2026-11-16).
 - PNG gốc: mọi ảnh AI gen được duyệt đều giữ đúng file PNG do AI xuất ra (owner 2026-11-17).
-  Mỗi ảnh master trong `src/site/assets/content` có một dòng ở [png-goc.csv](png-goc.csv)
+  Mỗi ảnh master trong `src/site/assets/content` có một dòng ở [png-goc.csv](../docs/operations/png-goc.csv)
   (`anh,png,sha256`, đường dẫn PNG tính từ `E:\TruongThinh-Website`). `pnpm qa:docs` báo đỏ khi
   ảnh trên site không có dòng, hoặc PR thêm ảnh mới mà dòng thiếu PNG và sha256; ảnh không phải
   AI gen ghi `PNG gốc: không có - <lý do>` trong PR. Dòng cũ để trống PNG là ảnh audit chưa tìm ra.
 - Owner tự phóng to ảnh gốc của site bằng Topaz Gigapixel (2026-11-12). Agent phóng to
   bằng workflow B (SeedVR2 chia khối, làm nét) trên runninghub.ai, 12 đến 15 coin mỗi ảnh
   (owner chọn 2026-10-24, xác nhận 2026-10-25).
-- Đã loại: Real-ESRGAN (bề mặt như nhựa), upscale 4K của kie.ai, SeedVR2 7B và Qwen-Image
-  (sai dấu chữ Việt hoặc đổi khung), VOSR2 (bịa họa tiết). Biển có chữ không dùng model
-  phục hồi sinh chữ.
+- Đã loại: Real-ESRGAN, upscale 4K của kie.ai, SeedVR2 7B, Qwen-Image, VOSR2. Biển có chữ không dùng model phục hồi
+  sinh chữ.
 - Chọn ảnh theo file site build thật tham chiếu (`.site-output` từ
   `scripts/site/prepare-static-assets.mjs`), không theo file trong thư mục assets.
-- Thêm card Advertising hoặc thay ảnh của card: sửa bản ghi trong `src/site/content/advertising-cards.json`
-  (đủ tên, mô tả, alt, `productIds`, `tagIds`, `source`, `sha256`, `provenance` của từng media), card gộp
-  ghi trong `advertising-merged.json` (id gộp vào trỏ tới id card bìa). `media-manifest.mjs` chỉ đọc hai
-  file này, không còn bảng dữ liệu (CMS phần 2 E5, 2026-11-23).
-- Xóa metadata ảnh từ runninghub.ai (có thể chứa token owner), rồi chấm lại đúng SHA-256 mới.
+- Dữ liệu card và media: [card nhiều media](../docs/designs/site/media-card.md).
+- Xóa metadata ảnh từ runninghub.ai (có thể chứa token owner), rồi ghi SHA-256 mới.
 - Ảnh phóng to đã duyệt giữ làm bản gốc ở `source-assets\upscale-da-duyet` trên ổ E và
   chép sang ổ D; ảnh gốc từng card ở `source-assets\anh-goc-theo-the`, tên `<số card>-<tên>`.
   Owner có thể sửa tay ảnh gốc ở đó và yêu cầu cập nhật mọi chỗ liên quan.
 
-## Chấm điểm
-
-Ảnh của mỗi brief phải đạt **Audit ≥ 8/10 và Critique ≥ 8/10**;
-không lấy trung bình.
-
-| Audit | Điểm |
-| --- | --- |
-| Đúng cụm, sản phẩm, tag, bối cảnh, ngành khách hàng, góc chụp theo brief | 3 |
-| Kết cấu, vật liệu, tỷ lệ, khả năng gia công và lắp đặt | 3 |
-| Không lỗi hình học, chữ, ánh sáng, phản chiếu, chi tiết AI | 2 |
-| Đúng tỷ lệ ảnh, pixel thật, metadata, provenance | 2 |
-
-| Critique | Điểm |
-| --- | --- |
-| Bố cục rõ chủ thể ở ảnh lớn và thumbnail | 3 |
-| Ánh sáng, vật liệu, độ sắc nét | 3 |
-| Hợp ngôn ngữ thị giác ([Design System](../../design-system/README.md)), tinh tế nhưng trung thực cấu tạo | 2 |
-| Bổ sung khác biệt hữu ích cho bộ ảnh | 2 |
-
-**Loại thẳng dù đủ điểm**: thấy rõ trọn mặt (mặt thấy một phần, bị che bởi tư
-thế, góc khuất, phụ kiện, vật thể, ngược sáng hay bóng che thì không loại); thương hiệu hoặc watermark sao
-chép; chép chữ, logo hoặc thiết kế của ảnh tham khảo; chữ chủ thể sai; kết cấu
-bất khả thi hoặc xưởng không làm được; sai nhóm; sản phẩm lớn bị cắt; crop
-hoặc kéo méo để ép tỷ lệ; khai sai provenance; bản crop hoặc export lại coi
-như ảnh mới; ảnh trong chuỗi không định vị được trên mặt bằng hoặc mâu thuẫn ảnh
-khác của chuỗi; chủ thể hoặc chi tiết sáng nằm trong vùng chữ của slot.
-
-Ngoại lệ (owner chốt 2026-10-18): với đợt ảnh tạo bằng ChatGPT web, owner tự audit
-ảnh, không dùng agent chấm.
-
-Một agent chấm, độc lập với agent tạo ảnh (owner chốt 2026-10-13, thay cho ba
-agent). Câu hỏi đầu tiên: người xem có tin ảnh này do máy ảnh chụp không; ảnh trông
-như tranh vẽ hay dựng 3D là trượt. Agent mở ảnh, chấm đủ hai bảng, ghi điểm từng mục và lỗi; soi cả kết
-cấu, vật liệu, chi tiết AI, chữ và dấu, bố cục, thumbnail, ngành khách hàng.
-Lỗi loại thẳng là loại.
-
-Mỗi yêu cầu tạo tối đa 3 lần: ảnh trượt thì sửa prompt theo lý do agent chấm
-nêu rồi tạo lại một ảnh. Ba lần đều không đạt thì dừng, trình owner cả ba ảnh
-kèm điểm từng bảng và lý do loại; owner có thể ra lệnh một đợt mới 3 lần với
-brief đã sửa, hoặc giữ một ảnh trượt (báo cáo ghi rõ owner giữ dù chưa qua gate)
-(owner chốt 2026-10-17). Báo cáo cho owner gọi ảnh bằng số thẻ trong báo cáo
-(owner chốt 2026-10-17). Main kiểm lại, không tự nâng điểm. Ảnh sửa
-thì chấm lại đúng SHA-256 mới; ngoại lệ: retouch chỉ xóa logo nhỏ hay vết lạ thì không
-cần chấm lại, còn ảnh hero trang chủ được duyệt thì phóng to (upscale) trước khi lên
-site và chấm lại đúng SHA-256 mới (owner chốt 2026-10-17). Owner phát hiện lỗi thì acceptance cũ mất hiệu lực.
-
 ## Chú thích thuật ngữ
 
-- **Audit**: kiểm độ đúng kỹ thuật và nội dung của ảnh.
-- **Critique**: đánh giá chất lượng thị giác và đóng góp cho bộ ảnh.
 - **Provenance**: nguồn gốc có thể truy nguyên của ảnh (model, SHA-256, tham khảo).
 - **C2PA**: metadata nhúng trong ảnh cho biết công cụ và model đã tạo ảnh.
 - **Công trình mẫu**: công trình dựng bằng ảnh AI để minh họa năng lực trên trang Công trình.
-- **CSV**: file bảng dạng chữ, mỗi dòng một món.
+- **Neo**: ảnh camera đã duyệt gửi kèm prompt để model giữ đúng món chung; **camera tổng** là góc rất rộng gen đầu tiên.
+- **Moodboard**: tấm ghép ảnh định hướng màu, vật liệu, đồ và decor của một công trình.
 - **Upscale**: phóng to ảnh lên độ phân giải cao hơn.

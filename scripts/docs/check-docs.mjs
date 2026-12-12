@@ -68,8 +68,7 @@ for (const file of files) {
 // Byte budget for files an agent loads on trigger (docs/designs/shared/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 6000],
-  [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
-  [/^docs\/operations\/agent-rule-/, 8000],
+  [/^design-system\/ai-media\.md$/, 24000],
   [/^docs\/reference\//, 24000],
 ];
 for (const file of files) {
@@ -182,7 +181,7 @@ errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText)
 // PR workflows read no secret once the repo is private (docs/operations/pc-ci.md "Secret").
 errors.push(...secretWorkflowErrors(tracked, readText));
 
-// Site image masters and their AI PNG originals (agent-rule-ad-images.md "PNG gốc").
+// Site image masters and their AI PNG originals (design-system/ai-media.md "Phóng to").
 errors.push(...pngOriginErrors(git('ls-files', 'src/site/assets/content').split('\n').filter(isImageMaster), pngAdded, existsSync('docs/operations/png-goc.csv') ? readText('docs/operations/png-goc.csv') : '', pngBody));
 
 // Design drift (design-system.md R1.2): every custom property in the top :root block of style.css has a token with the same name and value.

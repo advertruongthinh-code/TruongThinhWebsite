@@ -37,7 +37,7 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 | Giọng văn, copy hero, mạch route, crop ảnh | [Content và media](../design-system/content.md) |
 | Node lá VI/EN, motion hook, file ảnh, loading, alt | [Ba trang con](designs/site/detail-pages.md#r4-nội-dung-vien-và-hook), [chuẩn file ảnh](designs/site/media-delivery.md#r5-chuẩn-file-ảnh) |
 | Hướng ảnh sáu nhóm Advertising | [Ảnh Advertising](../design-system/advertising-images.md) |
-| Tạo, chấm ảnh AI, chuỗi ảnh một không gian | [Tạo và chấm media AI](operations/agent-rule-ad-images.md), [chuỗi ảnh một không gian](operations/agent-rule-image-series.md) |
+| Tạo ảnh AI, chuỗi ảnh một không gian | [Tạo media AI](../design-system/ai-media.md) |
 | Route, lifecycle, reuse contract | [Shell](designs/site/site-shell.md), [ba trang con](designs/site/detail-pages.md#r6-reveal-parallax-đổi-ngôn-ngữ-và-vòng-đời) |
 | Masonry, catalog, renderer Advertising | [Masonry dùng chung](designs/site/masonry.md), [masonry Advertising](designs/site/advertising-masonry.md), [masonry xếp trực tiếp](designs/site/masonry-live-layout.md), [skeleton](designs/site/advertising-skeleton.md) |
 | Implementation đang chạy | `src/site/`, `scripts/`, `tests/` |
