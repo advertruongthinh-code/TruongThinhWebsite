@@ -113,7 +113,7 @@ Hook chính chủ `graphify hook-guard` ở chế độ strict (owner 2026-12-13
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Query MCP `graphify` (`query_graph`; `ToolSearch` "graphify" nạp tool), rồi gọi lại |
+| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Query MCP `graphify` (`query_graph`; `ToolSearch` "graphify" nạp tool) hoặc `scripts/tooling/invoke-graphify.ps1 query`, rồi gọi lại |
 
 Antigravity: `hook-guard gemini` trên `read_file`, chỉ thêm dòng nhắc (chưa thử trong phiên thật). Codex: upstream chỉ có `hook-check` không làm gì, không nối. Cloud: không cài Graphify, hook không in gì.
 
