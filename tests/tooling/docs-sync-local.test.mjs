@@ -15,11 +15,11 @@ function fixture(t, extraEnv = {}) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root, env: clean });
   git("init", "-q");
-  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
+  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/designs/site"]) mkdirSync(join(root, directory), { recursive: true });
   writeFileSync(join(root, "design-system/tokens.json"), "{}");
   writeFileSync(join(root, "src/site/style.css"), ":root {\n\n}\n");
   writeFileSync(join(root, "src/site/detail.css"), "");
-  writeFileSync(join(root, "docs/specs/shell.md"), "---\nsource:\n  - src/site/**\n---\n\n# Shell\n");
+  writeFileSync(join(root, "docs/designs/site/shell.md"), "---\nsource:\n  - src/site/**\n---\n\n# Shell\n");
   for (const script of ["build-design-system.mjs", "build-design-md.mjs"]) writeFileSync(join(root, "scripts/docs", script), "");
   git("add", ".");
   git("commit", "-qm", "base");
@@ -39,11 +39,30 @@ test("local docs gate checks spec sync against origin/main and reads the waiver 
   git("commit", "-qam", "change detail.css");
   const red = run();
   assert.equal(red.status, 1);
-  assert.match(red.stderr, /sync: src\/site\/detail\.css changed but docs\/specs\/shell\.md did not/);
+  assert.match(red.stderr, /sync: src\/site\/detail\.css changed but docs\/designs\/site\/shell\.md did not/);
 
   git("commit", "-q", "--allow-empty", "-m", "Waive\n\nSpec: không đổi - chỉ đổi màu, hành vi giữ nguyên");
   const green = run();
   assert.equal(green.status, 0, green.stderr);
+});
+
+// docs-system.md R11 owner lock: a spec moved to another area folder is diffed against its old path, so the move alone
+// drops no owner sentence; rewriting that sentence in the moved file still fails.
+test("owner lock follows a moved spec", (t) => {
+  const { root, git, run } = fixture(t);
+  writeFileSync(join(root, "docs/designs/site/shell.md"), "---\nsource:\n  - src/site/**\n---\n\n# Shell\n\nNút về đầu trang (owner 2026-11-13) chỉ có trên điện thoại.\n");
+  git("commit", "-qam", "owner sentence");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  mkdirSync(join(root, "docs/designs/shared"), { recursive: true });
+  git("mv", "docs/designs/site/shell.md", "docs/designs/shared/shell.md");
+  git("commit", "-qm", "move");
+  const moved = run();
+  assert.equal(moved.status, 0, moved.stderr);
+  writeFileSync(join(root, "docs/designs/shared/shell.md"), "---\nsource:\n  - src/site/**\n---\n\n# Shell\n\nNút về đầu trang (owner 2026-11-13) có trên mọi thiết bị.\n");
+  git("commit", "-qam", "rewrite");
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /owner lock: docs\/designs\/(site|shared)\/shell\.md drops or rewrites an owner decision/);
 });
 
 // docs-system.md R4 card check: a PR run needs a `Card: <ops issue link>` line in the PR body or a commit message.

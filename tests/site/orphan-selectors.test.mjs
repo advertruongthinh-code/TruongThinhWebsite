@@ -9,7 +9,7 @@ const repo = path.resolve(import.meta.dirname, "../..");
 const ALLOWED = new Set([
   // Created at runtime by vendor libraries (Locomotive Scroll, Swiper).
   "c-scrollbar", "swiper-initialized",
-  // Advertising detail carousel script in detail.js, unused by any page (docs/specs/detail-pages.md, Gate).
+  // Advertising detail carousel script in detail.js, unused by any page (docs/designs/site/detail-pages.md, Gate).
   "data-masonry-carousel", "data-masonry-carousel-viewport", "data-masonry-carousel-pagination",
 ]);
 

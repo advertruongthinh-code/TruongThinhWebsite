@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Seed SQL for D1 from the repo content files (docs/specs/cms.md R6, CMS plan S3). Prints SQL only; S4 loads it with
+// Seed SQL for D1 from the repo content files (docs/designs/cms/cms.md R6, CMS plan S3). Prints SQL only; S4 loads it with
 // `wrangler d1 execute --file`. Usage: node scripts/cms/seed.mjs --out .tmp/cms/seed.sql [--content <dir>] [--force]
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

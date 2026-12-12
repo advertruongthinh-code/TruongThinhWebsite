@@ -1,4 +1,4 @@
-// Shared HTTP helpers of the admin Worker (docs/specs/cms.md R1, R4).
+// Shared HTTP helpers of the admin Worker (docs/designs/cms/cms.md R1, R4).
 const MAX_JSON_BYTES = 600_000;
 
 export function json(value, status = 200) {

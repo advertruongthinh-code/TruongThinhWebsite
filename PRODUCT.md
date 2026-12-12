@@ -66,7 +66,7 @@ Mười hai khách, phần lớn ở Bến Tre.
 - **Thi công theo mẫu chuỗi nhượng quyền:** xe bán hàng lưu động và kiosk làm
   đúng mẫu thiết kế chuỗi giao.
 - **Danh mục sản phẩm:** sáu cụm và các sản phẩm trong `taxonomy.mjs`
-  ([phân loại](docs/specs/advertising-taxonomy.md)); owner sửa dữ liệu, không sửa
+  ([phân loại](docs/designs/site/advertising-taxonomy.md)); owner sửa dữ liệu, không sửa
   code. Dịch vụ thiết kế không thành cụm.
 - **Kỷ niệm chương** (kim loại, gỗ, thủy tinh; in UV hoặc khắc), owner bổ sung
   2026-10-04, là sản phẩm trong cụm Biển văn phòng, bảng tên & kỷ niệm chương.
@@ -115,7 +115,7 @@ Ràng buộc public:
 
 Các nguồn chuẩn đã đọc cho bản ghi này:
 
-- Route và copy contract: `docs/specs/detail-pages.md`.
+- Route và copy contract: `docs/designs/site/detail-pages.md`.
 - Public source: `src/site/`, đặc biệt `src/site/style.css`, các route locale và `src/site/advertising-products/`.
 - Architecture boundary: `docs/architecture.md`.
 - Brand geometry: `design-system/brand.md`; giọng văn: `design-system/content.md`.

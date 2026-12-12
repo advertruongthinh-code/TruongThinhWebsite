@@ -1,4 +1,4 @@
-// Viewer gestures in Chromium (docs/specs/advertising-viewer-touch-zoom.md R1-R11): pinch, rubber band,
+// Viewer gestures in Chromium (docs/designs/site/advertising-viewer-touch-zoom.md R1-R11): pinch, rubber band,
 // one/two-finger hand-off, tap to zoom, double tap, stops for the buttons, reduced motion, tap to open, hidden buttons,
 // swipe to close, Back closes, two-finger twist to rotate. Swipe and tap on the backdrop (L06) live in
 // advertising-photo-transitions.e2e.mjs. Touch goes through CDP so the browser's own

@@ -5551,7 +5551,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       window.dispatchEvent(new CustomEvent("site:layout"));
     });
   };
-  // Each phase is its own task so no phase blocks input over 50ms on an Android phone (docs/specs/advertising-detail.md R7):
+  // Each phase is its own task so no phase blocks input over 50ms on an Android phone (docs/designs/site/advertising-detail.md R7):
   // primary without related, solver warm-up on a few cards, full solver, then mount cards.
   // Restoring scroll needs the full height in one pass.
   const nextTask = () => new Promise((resolve) => setTimeout(resolve));
