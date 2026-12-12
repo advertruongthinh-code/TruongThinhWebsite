@@ -3,7 +3,6 @@ source:
   - scripts/tooling/setup.mjs
   - scripts/tooling/setup/**
   - tooling-versions.json
-  - .github/workflows/skill-bump.yml
 ---
 
 # Agent tooling
