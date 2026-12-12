@@ -67,7 +67,12 @@ if ($NoTasks) { return }
 $pc = Join-Path $bin 'scripts\tooling\pc-ci'
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
 $logon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$action = { param($file, $arguments) New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -WindowStyle Hidden -File `"$(Join-Path $pc $file)`" $arguments" }
+# Task Scheduler does not search the user's PATH: a bare pwsh.exe fails with 0x80070002. PowerShell 7 from the Store starts
+# through the user's app execution alias; an installed copy is used when there is one.
+$pwsh = @((Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'), (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\WindowsApps\pwsh.exe')) |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $pwsh) { throw 'PowerShell 7 not found.' }
+$action = { param($file, $arguments) New-ScheduledTaskAction -Execute $pwsh -Argument "-NoProfile -WindowStyle Hidden -File `"$(Join-Path $pc $file)`" $arguments" }
 Register-ScheduledTask -Force -TaskName 'TT CI merge gate' -Action (& $action 'merge-gate.ps1' '') -Trigger $logon -Settings $settings | Out-Null
 $slots = [int](Read-TtCiConfig).slots
 $runners = foreach ($n in 1..$slots) {
