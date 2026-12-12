@@ -87,7 +87,7 @@ Không cài, có lý do:
 
 - Mọi lifecycle hook upstream (mode của ponytail, i-have-adhd; hook Impeccable; graphify `hook-guard`;
   agent-skills `sdd-cache`, `simplify-ignore`, `session-start`): rule global cấm.
-- Nguồn `juliusbrussee/caveman` (22 skill chỉ chạy khi owner gọi, 3 persona `cavecrew-*`, lệnh `/caveman-init`, CLI,
+- Nguồn `juliusbrussee/caveman` (22 skill chỉ chạy khi owner gọi, 3 persona `cavecrew-*`, một lệnh init, CLI,
   MCP): bỏ hẳn 2026-12-12 (owner "cắt tiếp", ops#88), thay quyết định 2026-10-31 giữ phần skill; không file nào trong
   repo dùng. Lần chạy `setup.mjs` kế tiếp xóa các file đã cài của nguồn này.
 - Statusline ponytail.
