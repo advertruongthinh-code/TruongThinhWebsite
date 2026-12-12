@@ -21,9 +21,9 @@ defaults:
 
 jobs:
   qa-docs:
-    # Same runner as the PR jobs of ci.yml (CI_RUNNER, docs/operations/pc-ci.md): merge-gate and install-tasks.ps1 need
-    # qa-docs green, so it cannot wait on hosted minutes once CI runs on the PC.
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}
+    # Same runner rule as the PR jobs of ci.yml (CI_RUNNER, docs/operations/pc-ci.md): merge-gate and install-tasks.ps1 need
+    # qa-docs green, so it cannot wait on hosted minutes once CI runs on the PC. Dependabot stays on ubuntu-latest.
+    runs-on: ${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { actionsMinutes, budgetBody, budgetSearch, budgetTitle, forecast } from './budget.mjs';
 import { importClosure } from './import-closure.mjs';
+import { mainChainErrors } from './main-chain.mjs';
 import { gate, listPrFiles } from './owner-gate.mjs';
 
 export const REQUIRED = ['static-release', 'qa-docs'];
@@ -23,11 +24,12 @@ const KEEP_MERGED = 500;
 export const gateKey = (pr) => `${pr.number}:${pr.base.ref}:${pr.head.sha}`;
 const hasLabel = (pr, name) => pr.labels.some((l) => l.name === name);
 
-// Placeholder until scripts/ci/main-chain.mjs (design step 1, mainChainErrors(commits, known, lookup)) is on main: it fails
-// closed, so a real round never merges without the chain check. Wiring it is one import in place of this function.
-/** @type {(commits: object[], known: Set<string>, lookup: (sha: string) => Promise<object[]>) => Promise<string[]>} */
-export const mainChainErrorsPendingStep1 = async () =>
-  ['main-chain.mjs (design step 1) is not on main yet: merge-gate cannot verify main and does not merge'];
+// The main guard of design step 1 (scripts/ci/main-chain.mjs) on the commits merge-gate walked: every commit since
+// lastVerified is one this process merged or the merge commit of a merged PR whose head had static-release and qa-docs green.
+// `get(path)` is a GET under /repos/<owner>/<repo> resolving to the parsed JSON. Returns one line per offending commit.
+/** @type {(commits: { sha: string }[], known: Set<string>, get: (path: string) => Promise<any>) => Promise<string[]>} */
+export const mainChainCheck = async (commits, known, get) =>
+  (await mainChainErrors(commits.map((c) => c.sha), known, get)).map(({ sha, reason }) => `${sha.slice(0, 12)}: ${reason}`);
 
 // One PR: gate it, merge it, or wait. `checks` maps a check name to the conclusion of its latest run on the head.
 export function decide({ pr, repo, gated, checks, roundStart }) {
@@ -160,7 +162,7 @@ async function merge({ store, dryRun, log, must, r, repo, pr }) {
 
 // Design "Bảo vệ main" 2-3: every commit on main's first-parent chain since lastVerified is a merge this process made or the
 // merge commit of a green PR; otherwise create `stopped` and merge nothing until an agent has looked.
-async function checkMain({ store, dryRun, log, must, r, api, chainErrors = mainChainErrorsPendingStep1 }) {
+async function checkMain({ store, dryRun, log, must, r, chainErrors = mainChainCheck }) {
   const merged = store.read('merged.json', { shas: [] });
   const head = (await must('GET', `${r}/commits/main`)).data.sha;
   if (!merged.lastVerified) {
@@ -169,14 +171,8 @@ async function checkMain({ store, dryRun, log, must, r, api, chainErrors = mainC
   }
   if (head === merged.lastVerified) return true;
   const chain = await firstParentChain({ must, r, head, stop: merged.lastVerified });
-  const lookup = async (sha) => {
-    const pulls = (await must('GET', `${r}/commits/${sha}/pulls`)).data;
-    return Promise.all(pulls.map(async (pull) => ({
-      number: pull.number, merged_at: pull.merged_at, merge_commit_sha: pull.merge_commit_sha, head: pull.head.sha,
-      checks: latestChecks((await api('GET', `${r}/commits/${pull.head.sha}/check-runs?per_page=100`)).data?.check_runs ?? []),
-    })));
-  };
-  const errors = chain ? await chainErrors(chain, new Set(merged.shas), lookup)
+  const get = async (path) => (await must('GET', `${r}${path}`)).data;
+  const errors = chain ? await chainErrors(chain, new Set(merged.shas), get)
     : [`${merged.lastVerified} is not on the first-parent chain of main (history rewritten?)`];
   if (errors.length) {
     for (const error of errors) log(`main: ${error}`);
