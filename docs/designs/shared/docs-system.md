@@ -1,7 +1,7 @@
 ---
 title: Hệ thống tài liệu gọn, spec sống theo code
 status: live
-updated: 2026-12-12
+updated: 2026-12-13
 source:
   - scripts/docs/check-docs.mjs
   - scripts/docs/agents-rules.mjs
@@ -164,7 +164,8 @@ Then check sync fail và nêu tên spec cần cập nhật
 ```
 
 Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership chỉ quét
-`src/site/`. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
+`src/site/`. File trong `docs/operations/` và `docs/architecture.md` có `source:` cũng vào cổng sync (không vào
+ownership). Glob `source:` không khớp file nào thì `qa:docs` đỏ, trừ spec `planned`. Dòng miễn trong commit message có hiệu lực cho cả PR; chạy local thì so với `origin/main` (`pnpm qa:suite
 --changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
 và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng

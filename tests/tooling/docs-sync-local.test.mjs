@@ -46,6 +46,30 @@ test("local docs gate checks spec sync against origin/main and reads the waiver 
   assert.equal(green.status, 0, green.stderr);
 });
 
+// docs-system.md R4: an operations doc with `source:` joins the same sync gate, and a glob that matches nothing fails.
+test("sync gate covers operations docs and rejects a source glob that matches no file", (t) => {
+  const { root, git, run } = fixture(t);
+  mkdirSync(join(root, "docs/operations"), { recursive: true });
+  mkdirSync(join(root, "scripts/tooling"), { recursive: true });
+  writeFileSync(join(root, "scripts/tooling/guard.mjs"), "export {};\n");
+  writeFileSync(join(root, "docs/operations/hooks.md"), "---\nsource:\n  - scripts/tooling/guard.mjs\n---\n\n# Hooks\n");
+  git("add", ".");
+  git("commit", "-qm", "operations doc");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  writeFileSync(join(root, "scripts/tooling/guard.mjs"), "export const a = 1;\n");
+  git("commit", "-qam", "change the guard");
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /sync: scripts\/tooling\/guard\.mjs changed but docs\/operations\/hooks\.md did not/);
+
+  git("rm", "-q", "scripts/tooling/guard.mjs");
+  writeFileSync(join(root, "docs/operations/hooks.md"), "---\nsource:\n  - scripts/tooling/guard.mjs\n---\n\n# Hooks\n\nGuard removed.\n");
+  git("commit", "-qam", "drop the guard, keep the glob");
+  const dead = run();
+  assert.equal(dead.status, 1);
+  assert.match(dead.stderr, /source: docs\/operations\/hooks\.md lists scripts\/tooling\/guard\.mjs, which matches no tracked file/);
+});
+
 // docs-system.md R11 owner lock: a spec moved to another area folder is diffed against its old path, so the move alone
 // drops no owner sentence; rewriting that sentence in the moved file still fails.
 test("owner lock follows a moved spec", (t) => {

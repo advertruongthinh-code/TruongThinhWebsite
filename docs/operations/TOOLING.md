@@ -1,3 +1,11 @@
+---
+source:
+  - scripts/tooling/setup.mjs
+  - scripts/tooling/setup/**
+  - tooling-versions.json
+  - .github/workflows/skill-bump.yml
+---
+
 # Agent tooling
 
 Repository chứa policy, wrapper, test, watcher và lệnh cài; không commit bản cài skill. Claude Code đọc skill ở

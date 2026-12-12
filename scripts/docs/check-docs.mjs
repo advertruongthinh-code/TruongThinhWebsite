@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { isSpec, readmeDriftErrors, sourceGlobs } from './design-docs.mjs';
+import { isSynced, readmeDriftErrors, sourceGlobs } from './design-docs.mjs';
 import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
@@ -78,9 +78,9 @@ for (const file of files) {
   if (bytes > max) errors.push(`${file}: ${bytes} bytes, over the ${max} limit`);
 }
 
-// A spec owns source files through the `source:` globs in its frontmatter.
+// A spec, operations doc or the architecture page owns source files through the `source:` globs in its frontmatter.
 const specs = files
-  .filter(isSpec)
+  .filter(isSynced)
   .map((file) => ({ file, globs: sourceGlobs(file) }))
   .filter((s) => s.globs.length);
 const owners = (path) => specs.filter((s) => s.globs.some((g) => matchesGlob(path, g)));
@@ -180,6 +180,12 @@ if (docsBase) {
 
 // AGENTS.md rules on every tracked file (R11): no emoji, English code comments, no CMS code in the static site.
 const tracked = git('ls-files').split('\n').filter((f) => f && existsSync(f));
+// A `source:` glob that matches no tracked file is a stale line: the code it named moved or was deleted. A planned
+// spec names code that does not exist yet.
+for (const { file, globs } of specs) {
+  if (/^status: planned$/m.test(readFileSync(file, 'utf8'))) continue;
+  for (const glob of globs.filter((g) => !tracked.some((f) => matchesGlob(f, g)))) errors.push(`source: ${file} lists ${glob}, which matches no tracked file`);
+}
 const readText = (f) => readFileSync(f, 'utf8');
 errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
 // SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live in the ops repository's issues.

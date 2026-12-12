@@ -1,3 +1,10 @@
+---
+source:
+  - scripts/tooling/pc-ci/**
+  - .github/workflows/automerge.yml
+  - .github/workflows/owner-gate.yml
+---
+
 # CI trên PC
 
 Hai đường CI cùng có trong repo, chọn bằng biến repo `CI_RUNNER`. Repo private trên gói Free thì job chạy code của PR chạy
