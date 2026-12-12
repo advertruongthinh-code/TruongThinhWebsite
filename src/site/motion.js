@@ -606,8 +606,8 @@
 
   // Header background and border are drawn in ::before (style.css), running on the same 0.3s expo.out FLIP beat, transform only. The largest size of
   // the background: the largest logo is equidistant from the top and bottom edges (owner 2026-11-09), so when the header opens the background bottom sits lower than the
-  // header bottom by exactly surfaceExtra. Collapse: the background starts at the largest size then shrinks with the logo and navbar. Open: white background and
-  // ink text held (headerSurfaceHeld), the background stretches from the old height to the largest size; after 0.3s the background turns off and the text changes immediately, no fade.
+  // header bottom by exactly surfaceExtra. Collapse: the background starts at the largest size then shrinks with the logo and navbar. Open: the background,
+  // border and ink text turn off at the start of the beat and the mark flips at once, the mirror of collapsing (owner 2026-12-13).
   const surfaceExtra = () => {
     const top = Number.parseFloat(getComputedStyle(header).paddingTop) || 0;
     return headerLogo instanceof HTMLElement ? Math.max(0, 2 * top + headerLogo.offsetHeight - header.offsetHeight) : 0;
@@ -622,10 +622,7 @@
     header.style.removeProperty("--header-surface-shift");
     const from = heightBefore + extraBefore - header.offsetHeight;
     const to = header.classList.contains("is-collapsed") ? 0 : surfaceExtra();
-    if (reduceMotion || Math.abs(from - to) < 0.5) {
-      releaseHeaderSurface();
-      return;
-    }
+    if (reduceMotion || Math.abs(from - to) < 0.5) return;
     headerSurfaceTween = gsap.fromTo(
       header,
       { "--header-surface-shift": `${from}px` },
@@ -633,10 +630,7 @@
         "--header-surface-shift": `${to}px`,
         duration: headerBeatNow,
         ease: "expo.out",
-        onComplete: () => {
-          header.style.removeProperty("--header-surface-shift");
-          releaseHeaderSurface();
-        },
+        onComplete: () => header.style.removeProperty("--header-surface-shift"),
       },
     );
   }
@@ -687,29 +681,13 @@
   const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
   // Header collapsing or opening: the mark flips immediately (updateHeader sets 0).
   let headerMarkLeadFor = headerSettle;
-  // Opening: white background, border, ink text held until the 0.3s beat ends (playHeaderSurfaceMotion releases).
-  let headerSurfaceHeld = false;
-  let headerSurfaceLast = [false, false];
   const paintHeaderSurface = (ink, collapsed) => {
-    headerSurfaceLast = [ink, collapsed];
-    const surface = collapsed || headerSurfaceHeld;
-    header.classList.toggle("is-ink", ink || headerSurfaceHeld);
+    header.classList.toggle("is-ink", ink);
     header.classList.toggle("is-logo-ink", collapsed);
-    header.classList.toggle("is-surface", surface);
-    // Opening: the border goes the moment the beat starts, only the white background is held (owner 2026-11-15).
-    header.classList.toggle("is-surface-held", headerSurfaceHeld && !collapsed);
-    const color = ink || headerSurfaceHeld ? "#2f2f2f" : "#ffffff";
+    header.classList.toggle("is-surface", collapsed);
+    const color = ink ? "#2f2f2f" : "#ffffff";
     if (color !== currentHeaderColor) colorHeader(color);
   };
-  function releaseHeaderSurface() {
-    if (!headerSurfaceHeld) return;
-    headerSurfaceHeld = false;
-    paintHeaderSurface(...headerSurfaceLast);
-    if (routeMarkHeld) return;
-    headerMarkLeadFor = 0;
-    syncHeaderBrandSurface(headerSurfaceLast[0]);
-    headerMarkLeadFor = headerSettle;
-  }
   const updateHeader = (scrollY = getPageScroll()) => {
     const routeTransitionActive =
       document.body.classList.contains("is-transitioning") ||
@@ -739,14 +717,12 @@
     const extraBefore = collapsedChanged ? surfaceExtra() : 0;
     header.classList.toggle("is-collapsed", collapsed);
     // Collapse (owner 2026-11-09): background, border and text color change once right when the logo FLIP and navbar start running, no fade;
-    // the background shows at the old height then shrinks with the logo and navbar over 0.3s (playHeaderSurfaceMotion). Open: white background, ink text held and stretching
-    // with the navbar over 0.3s, turning off only when the beat ends. In both directions the mark flips right at the start.
-    if (collapsedChanged) headerSurfaceHeld = !collapsed && hasGsap && !reduceMotion && header.classList.contains("is-surface");
+    // the background shows at the old height then shrinks with the logo and navbar (playHeaderSurfaceMotion). Open: background, border and text turn
+    // off at once (owner 2026-12-13). In both directions the mark flips right at the start, so the two sequences take the same time.
     paintHeaderSurface(ink, collapsed);
     if (collapsedChanged) headerMarkLeadFor = 0;
-    // Opening keeps the mark CMYK while the white background is held; releaseHeaderSurface flips it once (owner 2026-11-29).
     if (!routeMarkHeld && (activeSection || routeTransitionActive || collapsed)) {
-      syncHeaderBrandSurface(ink || headerSurfaceHeld);
+      syncHeaderBrandSurface(ink);
     }
     headerMarkLeadFor = headerSettle;
     if (collapsedChanged) {
