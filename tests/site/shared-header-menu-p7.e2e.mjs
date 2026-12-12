@@ -10,7 +10,7 @@ const expectedCopy = {
   en: "Talk to us on Zalo",
 };
 const headerHeights = width => width <= 750
-  ? { top: 72.59375, collapsed: 70.640625 }
+  ? { top: 77.59375, collapsed: 90.640625 }
   : width <= 960
     ? { top: 85.390625, collapsed: 81.390625 }
     : width <= 1200

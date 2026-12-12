@@ -11,7 +11,7 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 - Grid ba cột: track brand (`brand-header-track-width`), nav, nút menu 65px;
   cách cột 70px; padding `35px 35px 0`.
 - Hàng cao `header-row-height`; khi thu gọn còn
-  `header-collapsed-row-height`, padding dọc 10px.
+  `header-collapsed-row-height`, padding dọc 10px (20px ở `<= 750`).
 - Nút menu vuông, không pill. Nav chữ hoa 600, 1rem; `motion.js` ẩn nav
   (`is-space-hidden`, `inert`) khi breakpoint tắt nó hoặc nav xuống dòng, bị
   cắt, đè lên lockup hay nút menu; nút menu luôn còn.
@@ -22,11 +22,11 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 
 | Width | Cao expanded | Cao sticky | Padding expanded | Padding sticky | Cách cột | Lockup expanded | Nút menu |
 | --- | ---: | ---: | --- | --- | ---: | --- | --- |
-| `<= 750` | 72.59 | 70.64 | `15px 20px 0` | `10px 20px` | 15 | `222.63 × 57.59` | `65 × 57.59` |
+| `<= 750` | 77.59 | 90.64 | `20px 20px 0` | `20px 20px` | 15 | `222.63 × 57.59` | `65 × 57.59` |
 | `751–1200` | 85.39 | 81.39 | `25px 25px 0` | `10px 25px` | 25 | `222.63 × 57.59` | `65 × 60.39` |
 | `> 1200` | 102.52 | 81.39 | `35px 35px 0` | `10px 35px` | 70 | `260.97 × 67.52` | `65 × 67.52` |
 
-- `<= 750`: lề hai bên 20px từ 2026-11-30 (owner: logo và icon menu xa mép hơn một tí; trước là 15px); dưới 340px giữ 15px để logo không chạm nút menu.
+- `<= 750`: lề hai bên 20px từ 2026-11-30 (owner: logo và icon menu xa mép hơn một tí; trước là 15px); dưới 340px giữ 15px để logo không chạm nút menu. Logo cách mép trên bằng mép trái, 20px, cả expanded lẫn sticky và header điện thoại (owner 2026-12-13).
 - Lockup sticky `191.88 × 49.64` mọi width.
 - Nav ẩn tới 750px; bốn link một hàng, chữ hoa 600 16/22.4, chỉ hiện khi
   đủ chỗ (từ khoảng 1040px; hẹp hơn thì `is-space-hidden`, còn nút menu).

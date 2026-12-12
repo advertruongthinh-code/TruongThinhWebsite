@@ -2103,7 +2103,7 @@ async function runHeaderParityChecks() {
         });
         const collapsedSide = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
         const collapsedHeaderHeight = mobile
-          ? 70.640625
+          ? 90.640625
           : 81.390625;
         assert(
           collapsed.classes.includes("is-collapsed") &&
