@@ -30,9 +30,9 @@ test("select suites by the files a PR changes", () => {
   assert.deepEqual(select(["docs/index.md", "README.md"]), []);
   assert.deepEqual(select(["AGENTS.md"]), ["fast"]);
   assert.deepEqual(select(["src/site/style.css"]), all);
-  // The shared footer and the media frame also guard the home and detail pages.
-  assert.deepEqual(select(["src/site/index.html"]), ["fast", "footer", "home", "media"]);
-  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "footer", "detail-pages", "entry", "media"]);
+  // The shared footer, the media frame and the page invariants also guard the home and detail pages.
+  assert.deepEqual(select(["src/site/index.html"]), ["fast", "pages", "footer", "home", "media"]);
+  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media"]);
   assert.deepEqual(select(["src/site/masonry/skeleton-flow.mjs"]), ["fast", "adv-load", "masonry-hosts"]);
   assert.deepEqual(select(["tests/site/not-found-routes.e2e.mjs"]), ["fast", "route"]);
   assert.deepEqual(select(["src/site/new-page/index.html"]), all);

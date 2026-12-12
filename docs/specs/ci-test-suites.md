@@ -15,6 +15,7 @@ tests:
   - tests/tooling/type-diff.test.mjs
   - tests/tooling/test-pattern-lint.test.mjs
   - tests/site/harness-input.test.mjs
+  - tests/site/page-invariants.e2e.mjs
   - tests/tooling/audit.test.mjs
 updated: 2026-12-12
 ---
@@ -55,7 +56,8 @@ And test fail nếu một mode mới của site.e2e.cjs chưa nằm ở đâu
 | Bộ | Spec | Nội dung chính |
 | --- | --- | --- |
 | `fast` | static-release, cms, cms-editor | `qa:static`, kiểm lỗ hổng dependency ([R16](#r16-kiểm-lỗ-hổng-dependency)), unit `*.test.mjs`, test `tests/tooling/`, biến thể ảnh, kiểm nội dung (`qa:content`, [test không phụ thuộc nội dung](content-independent-tests.md#r2-bộ-kiểm-nội-dung)), worker security, `qa:client-assets`, preview self-test, smoke Chromium năm route, editor CMS (`tests/admin/`, [cms-editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)); chạy với mọi PR có code |
-| `shell` | site-shell, phone-header-scroll | header, menu, đổi ngôn ngữ, header màn cảm ứng; mọi loại trang VI và EN ở đủ dải `SWEEP_WIDTHS` không có phần tử lòi ra mép màn (`layout-sweep.e2e.mjs`) |
+| `shell` | site-shell, phone-header-scroll | header, menu, đổi ngôn ngữ, header màn cảm ứng |
+| `pages` | site-shell, page-home, detail-pages, layout-library, projects, news, advertising-detail | bất biến mọi trang ([R18](#r18-bất-biến-mọi-trang)): mọi loại trang VI và EN trên đủ `DEVICES`, và mỗi đêm một phần bảy số trang trên điện thoại dọc, ngang |
 | `route` | site-shell, logo-route-crossfade, static-release | chuyển trang: veil, logo đổi màu, mark lật màu, 404, reduced motion, route mềm ngay sau khi tải |
 | `header` | site-shell, phone-header-scroll | hình học header ở các cỡ màn hình, navbar, history, chế độ ngôn ngữ |
 | `brand` | site-shell, logo-route-crossfade | logo: màu, bbox, co giãn khi đổi cỡ màn hình |
@@ -97,7 +99,7 @@ Push vào `main` và `workflow_dispatch` so với commit `main` trước đó: c
 ```gherkin
 Given PR chỉ đổi src/site/residential/index.html
 When job select chạy
-Then chỉ fast, detail-pages, footer và media được chọn
+Then chỉ fast, pages, footer, detail-pages, entry và media được chọn
 
 Given PR đổi src/site/style.css
 When job select chạy
@@ -169,7 +171,7 @@ Lệnh trong manifest viết theo dạng POSIX (`TÊN=giá trị lệnh`): trên
 ```gherkin
 Given agent vừa sửa src/site/about/index.html
 When chạy pnpm qa:suite --changed
-Then chạy fast, detail-pages, footer và media giống CI
+Then chạy fast, pages, footer, detail-pages, entry và media giống CI
 ```
 
 ### R7. Đưa test chạy tay vào bộ
@@ -226,6 +228,7 @@ Export đúng các tên sau:
 | --- | --- |
 | `BASE_URL` | `process.env.BASE_URL`, mặc định `http://127.0.0.1:8787` (cổng `pnpm dev`); CI luôn đặt `BASE_URL` theo cổng preview của job |
 | `VIEWPORTS` | Ba cỡ chuẩn, đóng băng: `desktop` 1440x900, `phone` 390x844 (cảm ứng), `a04s` 384x724 dpr 1.875 (máy đo Galaxy A04s) |
+| `DEVICES` | Ma trận thiết bị của [R18](#r18-bất-biến-mọi-trang), đóng băng, mỗi mục có `name`: điện thoại 360x800, 390x844 (`rotate`), A04s, điện thoại ngang 844x390, 740x360, tablet cảm ứng 768x1024, 1024x768, máy bàn 1280x800, 1440x900, 1920x1080 |
 | `SWEEP_WIDTHS`, `viewportAt(width, height = 900)` | Dải bề rộng bắt buộc cho việc giao diện web, đóng băng: 384, 768, 1024, 1280, 1440, 1920; viewport cho một bề rộng, dưới 600 là điện thoại cảm ứng |
 | `launchBrowser({ engine, ...options })` | Đặt `PLAYWRIGHT_BROWSERS_PATH` (mặc định `.tooling/browsers`) trước khi nạp `playwright`, rồi mở `engine` headless (`chromium` mặc định, `webkit`, `firefox`); `PLAYWRIGHT_EXECUTABLE_PATH` đổi binary Chromium |
 | `openPage(browser, viewport, contextOptions)` | Tách `width`, `height` khỏi option thiết bị của viewport, mở context và trang; trả `{ context, page }`. Với `TT_CPU_THROTTLE=<hệ số>`, mọi trang Chromium của context chạy chậm theo hệ số đó (R15) |
@@ -322,6 +325,37 @@ Given một dependency có advisory critical
 Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies"
 ```
 
+### R18. Bất biến mọi trang
+
+`tests/site/page-invariants.e2e.mjs` (bộ `pages`) kiểm điều đúng dù thiết kế đổi (owner 2026-12-12: "trên các thiết bị di động còn test cả màn ngang và dọc, test mọi trang trên public site"). Danh sách trang là các `<loc>` trong sitemap của bản build (`sitemap-*.xml`), nên trang và loại trang mới tự vào test; trang chuyển hướng, `noindex` không có trong sitemap. Mỗi trang phải:
+
+- trả HTTP 200 (đường dẫn không có trả 404 và vẫn dựng trang 404);
+- không có lỗi script (`pageerror`);
+- không có phần tử lòi ra mép trái, phải (thành phần tự cắt tràn như track, carousel, marquee và lớp `fixed` tự lo mép của mình);
+- không có chữ bị cắt: dòng chữ nằm trong hộp ẩn tràn dọc gần nhất mà lòi ra quá 1px (cộng `overflow-clip-margin`) nhưng dưới 40% chiều cao dòng, kiểu dấu tiếng Việt bị xén. Dòng lòi ra xa hơn là nội dung hộp đó cuộn hoặc mờ dần có chủ ý. Line clamp, hộp cuộn (`overflow: auto`, `scroll`), mask mờ dần, chữ chỉ cho trình đọc màn hình không tính;
+- trên điện thoại 390x844 (`rotate`): xoay ngang rồi dọc lại trên cùng trang, sau mỗi lần xoay vẫn đạt các điều trên, đọc khi bố cục đứng yên (hai lần đọc cách 10 frame giống nhau, tối đa 3 giây).
+
+Hai lệnh:
+
+| Lệnh | Trang | Thiết bị |
+| --- | --- | --- |
+| `node tests/site/page-invariants.e2e.mjs` | Mỗi loại trang VI, EN: trang tiêu đề ngắn nhất, dài nhất và trang đầu; cộng trang 404. Loại trang là đường dẫn với slug thay bằng `*`; đoạn một hai chữ như `/p/` giữ nguyên | Đủ `DEVICES` |
+| `PAGE_SWEEP_SHARD=auto node ...` (`k/n` chọn phần cố định) | Mọi trang trong sitemap, phần thứ (thứ trong tuần UTC + 1) của 7, nên một tuần phủ hết | Điện thoại dọc (có xoay) và ngang |
+
+Chạy với `reducedMotion: reduce` để đọc trạng thái cuối của motion. `layout-sweep.e2e.mjs` (chỉ 8 loại trang, 6 bề rộng cao 900, chỉ kiểm tràn ngang) bỏ, phần đó nằm trong test này.
+
+```gherkin
+Given một trang mới /projects/ten-moi/ vào sitemap-pages.xml
+When bộ pages chạy
+Then trang đó thuộc loại projects/* và được chọn nếu tiêu đề ngắn nhất hoặc dài nhất, và chạy trong lượt quét tuần
+
+Given h1 của trang 404 có overflow: hidden và line-height 0.85
+Then page-invariants đỏ với "clipped text: h1 in h1"
+
+Given footer rộng 130vw
+Then page-invariants đỏ với "past the screen edge: footer.site-footer"
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -351,6 +385,7 @@ Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
 | R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` áp hệ số cho trang `openPage` trả về và cho trang mở sau trong cùng context, trước khi trang được dùng (kiểm bằng `throttleRate`, không so mili giây). `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
 | R16 | `tests/tooling/audit.test.mjs`: moderate, high được liệt kê, không chặn; critical chặn; báo cáo sạch không có dòng bảng |
+| R18 | Bộ `pages` trên runner CI. Đỏ trước: thêm `h1 { overflow: hidden; line-height: 0.85 }` hoặc `footer { width: 130vw }` vào `style.css` thì test đỏ đúng lời |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 
 ## Gate còn mở
