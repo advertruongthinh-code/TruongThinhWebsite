@@ -13,7 +13,7 @@
 //   prompt go under each message, because focus mode shows only the last one.
 // Each run writes one line to .tmp/hooks/skill-announce.log: time, session, event, names, what it printed.
 // The hook never blocks: bad input, an unknown event or any error prints nothing and exits 0. Node built-ins only.
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -149,14 +149,15 @@ async function main() {
   if (payload?.hook_event_name === 'MessageDisplay') {
     const content = display(payload);
     if (!content) return;
-    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: content } }));
+    // One synchronous write before the exit, so the JSON is never cut; no output at all leaves the reply as it is.
+    writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: content } }));
     log(payload, `displayContent ${readKept(payload).lines.length} line(s)`);
     return;
   }
   const line = announcement(payload);
   if (line) {
     keep(payload, line);
-    process.stdout.write(JSON.stringify({ systemMessage: line }));
+    writeSync(1, JSON.stringify({ systemMessage: line }));
   }
   log(payload, line ? `systemMessage ${line}` : `nothing (${payload?.tool_name ?? payload?.command_name ?? ''})`);
 }

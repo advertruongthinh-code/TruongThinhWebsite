@@ -153,3 +153,32 @@ test("a session id that is not a plain id names no file", () => {
   const display = run(JSON.stringify({ hook_event_name: "MessageDisplay", session_id: "../../x", prompt_id: "p", final: true, delta: "d" }));
   assert.equal(display.stdout, "");
 });
+
+// MessageDisplay fails open: Claude Code shows the original reply when the hook prints nothing, and a reply the hook
+// does change keeps every character of the original batch in front of the added lines.
+test("MessageDisplay fails open: broken state prints nothing, and a changed reply starts with the whole original batch", (t) => {
+  const project = mkdtempSync(join(tmpdir(), "tt-skill-failopen-"));
+  t.after(() => rmSync(project, { recursive: true, force: true }));
+  const state = join(project, ".tmp", "hooks");
+  mkdirSync(state, { recursive: true });
+  const ids = { session_id: "s1", prompt_id: "p1" };
+  const shown = (delta) => run(JSON.stringify({ ...ids, hook_event_name: "MessageDisplay", index: 0, final: true, delta }), project);
+  for (const broken of ["{not json", JSON.stringify({ prompt: "p1", lines: "x" }), JSON.stringify(null)]) {
+    writeFileSync(join(state, "skills-s1.json"), broken);
+    const result = shown("reply");
+    assert.equal(result.status, 0, broken);
+    assert.equal(result.stdout, "", broken);
+  }
+  rmSync(join(state, "skills-s1.json"));
+  mkdirSync(join(state, "skills-s1.json"));
+  assert.equal(shown("reply").stdout, "");
+  rmSync(join(state, "skills-s1.json"), { recursive: true });
+  run(JSON.stringify({ ...skillCall, ...ids }), project);
+  for (const delta of ["", "a", "line\n", "two\nlines\n", "Tiếng Việt có dấu, **markdown**, `code`\n\n", "x".repeat(20000)]) {
+    const result = shown(delta);
+    assert.equal(result.status, 0);
+    const content = JSON.parse(result.stdout).hookSpecificOutput.displayContent;
+    assert.ok(content.startsWith(delta), JSON.stringify(delta.slice(0, 40)));
+    assert.match(content.slice(delta.length), /^\n{1,2}Skill vừa nạp: ponytail-help\n$/);
+  }
+});
