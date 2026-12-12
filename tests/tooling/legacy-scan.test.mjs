@@ -1,4 +1,4 @@
-// Legacy pattern gate (docs/specs/ci-test-suites.md R17): a finding in a changed file blocks, an exempt one does not,
+// Legacy pattern gate (docs/designs/shared/ci-test-suites.md R17): a finding in a changed file blocks, an exempt one does not,
 // a finding in an unchanged file is only reported. The report below has the shape of `legacy-scan --json` (CLI 1.0.2).
 import assert from "node:assert/strict";
 import test from "node:test";

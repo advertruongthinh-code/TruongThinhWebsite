@@ -1,4 +1,4 @@
-// Legacy pattern gate (docs/specs/ci-test-suites.md R17): runs the pinned Modern Web Guidance CLI `legacy-scan --json`
+// Legacy pattern gate (docs/designs/shared/ci-test-suites.md R17): runs the pinned Modern Web Guidance CLI `legacy-scan --json`
 // once on src/site and blocks a finding in a file the PR changed, unless the finding line or the line above carries
 // `legacy-scan-exempt <ruleId>: <reason>`. Findings in unchanged files are reported, not blocking. The CLI version comes
 // from tooling-versions.json; telemetry is off. The Baseline target in .mwgrc steers the guides, not the scan rules.
