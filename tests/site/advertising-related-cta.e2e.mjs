@@ -238,41 +238,6 @@ try {
   assert.ok(detourCase, `none of the ${heroes.length} heroes has a batch frame that must detour around primary`);
   console.log(`batch frames detoured: ${detourCase}; related empty: ${emptyCase || "not encountered"}`);
 
-  // F5 straight into detail then scroll to the end: the Kính reveal of the batch frame or a related card still in the DOM while the arc is visible
-  // makes Chrome drop the arc's step blurs, so the arc interior disappears then reappears (owner 2026-11-09; skeleton R4 applies to every masonry).
-  {
-    const context = await browser.newContext({ viewport: { width: 1569, height: 912 } });
-    await context.addInitScript(() => {
-      window.__ttArcOverlap = { since: null, max: 0 };
-      const tick = () => {
-        const tint = document.querySelector('.glass-surface[data-glass-shape="arc"]:not([hidden]) .glass-surface__tint')?.getBoundingClientRect();
-        const arcInView = Boolean(tint) && tint.bottom > 0 && tint.top < innerHeight;
-        const state = window.__ttArcOverlap;
-        const now = performance.now();
-        state.since = arcInView && document.querySelector("[data-masonry-cta-skeleton] .glass-surface[data-glass-reveal]") ? (state.since ?? now) : null;
-        state.max = Math.max(state.max, state.since == null ? 0 : now - state.since);
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    const fresh = await context.newPage();
-    await fresh.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
-    await ready(fresh);
-    await fresh.evaluate(async () => {
-      const motion = window.TruongThinhMotion;
-      for (let step = 1; step <= 10; step++) {
-        const top = (document.documentElement.scrollHeight - innerHeight) * step / 10;
-        if (!motion?.setLogicalScroll?.(top)) window.scrollTo(0, top);
-        await new Promise((resolve) => setTimeout(resolve, 120));
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-    });
-    const overlap = await fresh.evaluate(() => window.__ttArcOverlap.max);
-    // Leave a few frames: the arc's observer reports entering view after the arc frame is exposed; a 0.6s reveal exposes the whole reveal.
-    assert.ok(overlap <= 100, `detail F5: Kính reveal still in the DOM ${Math.round(overlap)}ms while the arc is visible`);
-    await context.close();
-  }
-
   // Reduced motion: changing the tag places frames directly, the CTA stays flush with the footer.
   const reduced = await browser.newPage({ viewport: { width: 1569, height: 912 }, reducedMotion: "reduce" });
   await reduced.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });

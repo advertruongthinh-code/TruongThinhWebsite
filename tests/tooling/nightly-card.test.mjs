@@ -38,3 +38,15 @@ test("red suites also skip the deploy and content jobs of ci.yml", () => {
   const jobs = ["content-deploy", "deploy-admin", "deploy-demo"].map((name) => ({ name, conclusion: "failure" }));
   assert.deepEqual(redSuites(jobs), []);
 });
+
+test("R9: commands green on their rerun are listed as flaky in the card line", async () => {
+  const { flakyFrom } = await import("../../scripts/ci/nightly-card.mjs");
+  const runUrl = "https://github.com/o/r/actions/runs/1";
+  const flaky = flakyFrom([
+    { message: "flaky: adv-grid: node tests/site/masonry-live-layout.e2e.mjs" },
+    { message: "Node.js 20 actions are deprecated." },
+  ]);
+  assert.deepEqual(flaky, ["adv-grid: node tests/site/masonry-live-layout.e2e.mjs"]);
+  assert.equal(runLine({ date: "2026-12-13", failed: ["adv-grid", "media"], flaky, runUrl }),
+    `2026-12-13: đỏ 2 suite (adv-grid, media); chập chờn (đỏ rồi xanh khi chạy lại): adv-grid: node tests/site/masonry-live-layout.e2e.mjs - ${runUrl}`);
+});

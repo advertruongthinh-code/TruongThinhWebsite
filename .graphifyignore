@@ -5,6 +5,7 @@ node_modules/**
 .wrangler/**
 .site-output/**
 graphify-out/**
+.local/**
 _temp/**
 test-results/**
 playwright-report/**

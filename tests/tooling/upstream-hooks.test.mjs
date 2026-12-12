@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
 import { gitRepo } from "./git-fixture.mjs";
-import { MESSAGES as GRAPHIFY, NOTE as GRAPHIFY_NOTE, kindOf } from "../../scripts/tooling/hooks/graphify-guard.mjs";
+import { MESSAGES as GRAPHIFY, NOTE as GRAPHIFY_NOTE, kindOf, locate } from "../../scripts/tooling/hooks/graphify-guard.mjs";
 import { MESSAGES as SERENA, NOTE as SERENA_NOTE, commandOf, serenaLauncher } from "../../scripts/tooling/hooks/serena-remind.mjs";
 import { runUpstream } from "../../scripts/tooling/hooks/upstream-hook.mjs";
 import { mainCheckout } from "../../scripts/tooling/setup/mcp.mjs";
@@ -33,8 +33,22 @@ test("graphify-guard routes each event to its hook-guard kind", () => {
   assert.equal(kindOf({ hook_event_name: "PostToolUse", tool_name: "mcp__graphify__query_graph" }), "stamp");
   assert.equal(kindOf({ hook_event_name: "PostToolUse", tool_name: "mcp__plugin_graphify_graphify__get_node" }), "stamp");
   assert.equal(kindOf({ hook_event_name: "PostToolUse", tool_name: "mcp__serena__find_symbol" }), null);
+  // A query that failed is no orientation (trial 2026-12-13: a worktree's MCP had no graph yet).
+  assert.equal(kindOf({ hook_event_name: "PostToolUse", tool_name: "mcp__graphify__query_graph",
+    tool_response: [{ type: "text", text: "Error executing query_graph: graph.json not found: E:\\w\\graphify-out\\graph.json" }] }), null);
+  assert.equal(kindOf({ hook_event_name: "PostToolUse", tool_name: "mcp__graphify__query_graph", tool_response: { isError: true, content: [] } }), null);
   assert.equal(kindOf({ toolCall: { name: "read_file", args: {} } }), "gemini");
   assert.equal(kindOf(null), null);
+});
+
+test("the guard is strict only on the working checkout's own graph", (t) => {
+  const work = gitRepo(t, "tt-hk17-work-");
+  const main = gitRepo(t, "tt-hk17-main-");
+  main.put("graphify-out/graph.json", "{}");
+  assert.deepEqual(locate({ root: work.dir, main: main.dir }), { graph: join(main.dir, "graphify-out"), own: false, python: null });
+  work.put("graphify-out/graph.json", "{}");
+  assert.equal(locate({ root: work.dir, main: main.dir }).own, true);
+  assert.equal(locate({ root: join(work.dir, "none"), main: join(main.dir, "none") }).graph, undefined);
 });
 
 test("serena-remind runs remind before a tool and cleanup at session end only", () => {

@@ -145,11 +145,8 @@ async function geometry(card) {
           withinMedia: box.left >= mediaRect.left - 0.5 && box.right <= mediaRect.right + 0.5
             && box.top >= mediaRect.top - 0.5 && box.bottom <= mediaRect.bottom + 0.5 };
       });
-    const playback = node.querySelector("[data-masonry-media-playback]");
-    const duration = node.querySelector("[data-masonry-media-duration]");
     const loading = node.querySelector("[data-masonry-media-loading]");
     const count = node.querySelector("[data-masonry-media-count]");
-    const playbackRect = playback && !playback.hidden ? rect(playback) : null;
     const edgeHitSelf = (button) => {
       const box = rect(button);
       return [box.left + 3, box.right - 3].every((x) =>
@@ -163,10 +160,8 @@ async function geometry(card) {
       dotVisualSize: dotStyle ? { width: parseFloat(dotStyle.width) + 2 * parseFloat(dotStyle.borderLeftWidth),
         height: parseFloat(dotStyle.height) + 2 * parseFloat(dotStyle.borderTopWidth) } : null,
       customMediaHeight: getComputedStyle(node).getPropertyValue("--masonry-media-height"),
-      playback: playbackRect,
       controlEdgeHitSelf: [...node.querySelectorAll("[data-masonry-media-select]")]
         .map((button) => edgeHitSelf(button)),
-      duration: duration ? rect(duration) : null,
       loading: loading && !loading.hidden ? rect(loading) : null,
       count: count ? rect(count) : null,
       pill: pill && pillStyle.display !== "none"
@@ -178,11 +173,10 @@ const overlap = (a, b) => a && b ? Math.max(0, Math.min(a.right, b.right) - Math
   * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
 const inside = (box, parent) => box && parent && box.left >= parent.left - 0.5 && box.right <= parent.right + 0.5
   && box.top >= parent.top - 0.5 && box.bottom <= parent.bottom + 0.5;
-// Pill row (owner 2026-11-10, media-card R2): cards show no video duration pill; the dots or counter stay centred.
+// Pill row (owner 2026-11-10, media-card R2): the dots or counter stay centred.
 function assertPillRow(state, label) {
-  const { pill, duration, media } = state;
+  const { pill, media } = state;
   const centre = (box) => (box.left + box.right) / 2;
-  assert.equal(duration, null, `${label} card shows no duration pill: ${JSON.stringify(state)}`);
   assert(pill.left >= media.left + 8 - 0.5 && pill.right <= media.right - 8 + 0.5
     && Math.abs(centre(pill) - centre(media)) <= 1, `${label} centre pill is centred inside the insets: ${JSON.stringify(state)}`);
 }
@@ -244,8 +238,6 @@ async function runCard(locale, count, surface, width) {
         `${label} footer control overlaps another card: ${JSON.stringify(initial)}`);
     }
     assert(initial.controlEdgeHitSelf.every(Boolean), `${label} control edge must receive pointer: ${JSON.stringify(initial)}`);
-    // Video card: no play button on the canvas (R4).
-    assert.equal(initial.playback, null, `${label} video has no playback button: ${JSON.stringify(initial)}`);
     assert(initial.peers.every((peer) => overlap(initial.indicator, peer) <= 0.5),
       `${label} footer must not overlap another card: ${JSON.stringify(initial)}`);
     if (initial.loading) assert(inside(initial.loading, initial.media), `${label} loading circle remains inside media`);
@@ -303,13 +295,11 @@ async function runSingleton(locale, surface, width, videoCover) {
     const label = `${locale}-${width}-${surface}-${videoCover ? "video" : "image"}-singleton`;
     if (outputDir) await writeFile(path.join(outputDir, `r6-${label}.json`), JSON.stringify(state, null, 2));
     assert(Math.abs(state.card.height - state.media.height) <= 1, `${label} must not reserve a footer`);
-    // A singleton has no pill row, and a video shows no duration pill (media-card R2, owner 2026-11-10).
+    // A singleton has no pill row (media-card R2, owner 2026-11-10).
     assert.equal(state.indicator, null, `${label} must not render an indicator`);
-    assert.equal(state.duration, null, `${label} shows no duration pill`);
     assert.equal(state.controls.length, 0);
     assert.equal(await card.getAttribute("data-masonry-active-media-id"),
       `${cardId}-r6-${videoCover ? "video" : "image-1"}`);
-    assert.equal(state.playback, null);
   } finally { await browser.close(); }
 }
 

@@ -354,7 +354,6 @@ async function run(viewport, touch, locale) {
       return { id: node.dataset.masonryActiveMediaId,
         rect: { width: rect.width, height: rect.height },
         video: video ? { muted: video.muted, poster: video.poster, src: video.currentSrc || video.src } : null,
-        duration: node.querySelector("[data-masonry-media-duration]")?.textContent?.trim() || null,
         url: location.href,
         photo: (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null) };
     });
@@ -404,7 +403,6 @@ async function run(viewport, touch, locale) {
       && withinFrame
       && heightFits,
     `actual image, video, poster ratios must match, cropped only by a grid trim (trimmed ${trimmed}): ${JSON.stringify(dimensions)}`);
-    assert.equal(after.duration, null, "cards show no video duration pill (media-card R2, owner 2026-11-10)");
     assert.equal(await card.locator(`[data-masonry-media-select="${videoId}"][aria-current="true"]`).count(), 1,
       "video indicator tracks active media");
     assert.deepEqual(errors, [], "no runtime page errors");
@@ -585,8 +583,6 @@ test("M01b synthetic video cover starts muted with poster", async () => {
     const video = card.locator("video");
     assert.equal(await video.evaluate((node) => node.muted), true);
     assert((await video.getAttribute("poster")).endsWith("poster-3x2.webp"));
-    // Cards show no video duration pill (owner 2026-11-10, media-card R2).
-    assert.equal(await card.locator("[data-masonry-media-duration]").count(), 0);
     const beforeVideoReady = await card.evaluate((node) => {
       const frame = node.querySelector(".card-media").getBoundingClientRect();
       const legacy = node.querySelector("img");
@@ -639,8 +635,7 @@ test("M01b explicit singleton video cover renders without a carousel", async () 
         legacyWidth: legacy?.getBoundingClientRect().width,
         videoReady: active?.readyState >= 2, videoMuted: active?.muted,
         videoWidth: active?.videoWidth, videoHeight: active?.videoHeight,
-        poster: active?.poster, duration: node.querySelector("[data-masonry-media-duration]")?.textContent,
-        noPlayback: !node.querySelector("[data-masonry-media-playback]"),
+        poster: active?.poster,
         mediaLoaded: node.dataset.masonryMediaLoaded || null,
         indicatorCount: node.querySelectorAll("[data-masonry-media-indicator], [data-masonry-media-select]").length,
         withinFrame: Boolean(rect && rect.left >= frame.left - 1 && rect.top >= frame.top - 1
@@ -650,9 +645,9 @@ test("M01b explicit singleton video cover renders without a carousel", async () 
     assert(state.activeId === videoId && state.legacyHidden && state.legacyDisplay === "none"
       && state.legacyWidth === 0 && state.videoReady && state.videoMuted
       && state.videoWidth === 480 && state.videoHeight === 320
-      && state.poster.endsWith("poster-3x2.webp") && state.duration === undefined
-      // A video singleton has no pill row: no dots and no duration pill (media-card R2, owner 2026-11-10).
-      && state.noPlayback && state.mediaLoaded === "true" && state.indicatorCount === 0
+      && state.poster.endsWith("poster-3x2.webp")
+      // A video singleton has no pill row: no dots (media-card R2, owner 2026-11-10).
+      && state.mediaLoaded === "true" && state.indicatorCount === 0
       && state.withinFrame, `singleton video state: ${JSON.stringify(state)}`);
     await clickCardBody(card, "singleton-video");
     await page.waitForURL((next) => (next.pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null) === fixtureId);

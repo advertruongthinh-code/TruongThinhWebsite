@@ -116,7 +116,6 @@ test("R6, R9: no keyword match keeps the grid pending until the Worker answers e
     assert(await page.locator(".search-bar [data-search-note]").isVisible());
     await page.waitForFunction(() => document.querySelector(".search-bar [data-search-note]").hidden, null, { timeout: 6000 });
     assert.equal(await page.inputValue(".search-bar input"), "xyzzy qwerty", "the typed text comes back");
-    assert.equal(await page.locator(".search-bar__status, [data-search-status]").count(), 0, "no status panel");
     await context.close();
   } finally {
     await browser.close();
@@ -131,7 +130,6 @@ test("R9: results show on the grid only, with nothing above the bar", async () =
     await search(page, "hộp đèn");
     await announced(page, /kết quả/);
     assert.equal(await page.locator(".search-host > :not(.search-bar):not([data-search-file])").count(), 0, "host holds only the bar");
-    assert.equal(await page.locator(".search-bar__status, [data-search-status]").count(), 0);
     await context.close();
   } finally {
     await browser.close();

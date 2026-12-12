@@ -9,7 +9,7 @@ việc lên gốc repo). Hai thư mục cùng bộ skill, khác đường dẫn 
 ## Ownership
 
 - Hook, watcher, wrapper, launcher tự chạy normal mechanics. Git hook của agent chỉ còn `pre-push` ([Git hook](#git-hook)). Graphify `post-commit`/`post-checkout` là repository automation, không phải agent lifecycle hook.
-- Agent hook là `scripts/tooling/pre-tool-guard.mjs`, nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Chặn gì, giới hạn biết trước: [hooks HK1](hooks.md#hk1-không-đọc-secret-không-in-token). Repo không còn `.codex/`: Codex mở repo không có guard.
+- Agent hook là `scripts/tooling/pre-tool-guard.mjs`, nối ở `.claude/settings.json` (PC), `.agents/hooks.json` (Antigravity), `~/.claude/settings.json` do `cloud-setup.sh` ghi (cloud). Chặn gì, giới hạn biết trước: [hooks HK1](hooks.md#hk1-không-đọc-secret-không-in-token). Codex mở repo không có guard; `.codex/hooks.json` chỉ có hook ponytail [HK16](hooks.md#hk16-ponytail-luôn-ở-ultra).
 
 ## Cài đặt
 
@@ -54,7 +54,7 @@ skill EGM; `i-have-adhd` tự gọi; persona giữ model của chính nó hoặc
 đọc qua cùng hàm. Nguồn có link (symlink, junction) trong phần được chép thì cài fail, không chép theo link; mục chép (kể
 cả thư mục gốc như `skills/`) phải nằm trong bản clone sau khi giải link; đường ghi, xóa trong `.claude/`, `.agents/`
 đi qua link ra ngoài thư mục đó thì cài fail, không ghi gì. Giới hạn: chính bản clone hay `.claude/` là junction thì
-theo junction đó. Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail bắt buộc `ultra`; `i-have-adhd` tự gọi. Không cài: skill
+theo junction đó. Hướng dẫn hành vi trong skill không sửa; rule repo ghi đè. Ponytail luôn ở `ultra` qua hook [HK16](hooks.md#hk16-ponytail-luôn-ở-ultra); `i-have-adhd` tự gọi. Không cài: skill
 `egm-in-chat` (chỉ Codex), lệnh `/ship` (trùng cổng phát hành của repo). Ngân sách nạp sẵn của Antigravity 20k token
 (byte frontmatter chia 4): vượt thì bớt skill theo `scripts/tooling/setup/budget.mjs`.
 
@@ -85,9 +85,9 @@ mới hơn thì cần fallback và ghi trong spec sở hữu. Owner đặt mục
 
 Không cài, có lý do:
 
-- Lifecycle hook upstream (mode của ponytail, i-have-adhd; hook Impeccable; agent-skills `sdd-cache`,
-  `simplify-ignore`, `session-start`): rule global cấm. Ngoại lệ owner 2026-12-13: graphify `hook-guard` và
-  `serena-hooks` chạy qua [HK17, HK18](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
+- Lifecycle hook upstream (mode của ponytail, thay bằng hook riêng HK16; i-have-adhd; hook Impeccable; agent-skills
+  `sdd-cache`, `simplify-ignore`, `session-start`): rule global cấm. Ngoại lệ owner 2026-12-13: graphify `hook-guard`
+  và `serena-hooks` chạy qua [HK17, HK18](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
 - Nguồn `juliusbrussee/caveman` (22 skill chỉ chạy khi owner gọi, 3 persona `cavecrew-*`, một lệnh init, CLI,
   MCP): bỏ hẳn 2026-12-12 (owner "cắt tiếp", ops#88), thay quyết định 2026-10-31 giữ phần skill; không file nào trong
   repo dùng. Lần chạy `setup.mjs` kế tiếp xóa các file đã cài của nguồn này.
@@ -117,7 +117,7 @@ thêm).
 khi chưa có bản cũ; `rollback-failed` kèm `rollbackError` khi cài lại bản cũ cũng lỗi). Tới PR đổi bản CLI, `--update`
 ghim lại mọi nguồn cùng lúc theo `adopted`, chưa chọn từng nguồn. Runtime,
 CLI đổi bản qua PR sửa `tooling-versions.json`; dependency của project, GitHub Actions qua Dependabot
-(`.github/dependabot.yml`, `cooldown` 7 ngày; PR chạm `.github/workflows/` mang `hold`).
+(`.github/dependabot.yml`, `cooldown` 7 ngày; PR gộp như PR khác khi CI xanh).
 
 Wrangler không cài thành dependency; `pnpm demo:wrangler` gọi bản pin qua `pnpm dlx` cho `pnpm deploy:demo`,
 `pnpm release:site` ([phát hành demo](../designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)), `pnpm cms:dev`, `pnpm token:*`
