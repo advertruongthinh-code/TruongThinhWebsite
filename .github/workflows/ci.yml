@@ -215,6 +215,9 @@ jobs:
       - run: node scripts/tooling/hooks/lint-changed.mjs --base HEAD^1
       - if: ${{ !cancelled() }}
         run: node scripts/ci/type-diff.mjs --base HEAD^1
+      # Legacy web patterns (spec R17): the pinned Modern Web Guidance scan blocks unexempted findings in changed src/site/ files.
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/legacy-scan.mjs --base HEAD^1 --install
 
   # Automerge and Deploy demo read this check; suites that are not selected (skipped) do not count as red. The draft PR run renames
   # the check so Automerge does not merge on a result that covers only the fast suite. If the whole run is cancelled (new push, PR leaves draft) the job is skipped

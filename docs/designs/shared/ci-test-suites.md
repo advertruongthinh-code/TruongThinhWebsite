@@ -17,7 +17,8 @@ tests:
   - tests/site/harness-input.test.mjs
   - tests/site/page-invariants.e2e.mjs
   - tests/tooling/audit.test.mjs
-updated: 2026-12-12
+  - tests/tooling/legacy-scan.test.mjs
+updated: 2026-12-13
 ---
 
 # Bộ test CI chia theo phần website
@@ -324,6 +325,10 @@ Then job summary liệt kê advisory đó và bộ vẫn xanh
 Given một dependency có advisory critical
 Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies"
 ```
+
+### R17. Mẫu web cũ trên file site đổi
+
+Job `lint-types` chạy [`scripts/ci/legacy-scan.mjs`](../../../scripts/ci/legacy-scan.mjs): `legacy-scan` của Modern Web Guidance (bản ghim trong `tooling-versions.json`) chặn phát hiện trong file `src/site/` PR đổi, trừ dòng đó hoặc dòng trên có `legacy-scan-exempt <ruleId>: <lý do>`; mục tiêu trình duyệt là Baseline Widely available (`.mwgrc`), tính năng mới hơn phải dò hỗ trợ trước khi dùng.
 
 ### R18. Bất biến mọi trang
 

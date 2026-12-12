@@ -1997,9 +1997,10 @@
     // Hero font size is fixed before SplitText splits words and motion reads positions.
     fitHeroLines();
     startRouteReveal();
-    const introStart = routeInFlight || document.documentElement.classList.contains("route-enter")
-      ? new Promise((resolve) => { resolveRouteReveal = resolve; })
-      : Promise.resolve();
+    let introStart = Promise.resolve();
+    if (routeInFlight || document.documentElement.classList.contains("route-enter")) {
+      ({ promise: introStart, resolve: resolveRouteReveal } = Promise.withResolvers());
+    }
     state.introStart = introStart;
     await window.TruongThinhDetail?.mount(container, { settled: settledStartup, softNavigation, introStart });
     // Page motion is its own task, not added to the catalog's render task.
