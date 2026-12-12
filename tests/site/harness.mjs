@@ -34,21 +34,32 @@ export const cpuThrottle = () => Number(process.env.TT_CPU_THROTTLE) || 1;
 export async function openPage(browser, viewport, contextOptions) {
   const { width, height, ...device } = viewport;
   const context = await browser.newContext({ viewport: { width, height }, ...device, ...contextOptions });
-  if (cpuThrottle() > 1 && browser.browserType().name() === "chromium") {
-    context.on("page", (page) => throttle(page).catch(() => {}));
-  }
+  const chromium = browser.browserType().name() === "chromium";
+  if (cpuThrottle() > 1 && chromium) context.on("page", (page) => throttle(page).catch(() => {}));
   const page = await context.newPage();
-  if (cpuThrottle() > 1 && browser.browserType().name() === "chromium") await throttle(page);
+  if (cpuThrottle() > 1 && chromium) await throttle(page);
   return { context, page };
 }
 
-const throttled = new WeakSet();
-async function throttle(page) {
-  if (throttled.has(page)) return;
-  throttled.add(page);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle() });
+// One CDP call per page, shared: the context "page" event and openPage both wait for the same call, so the page openPage
+// returns is already slowed.
+const throttling = new WeakMap();
+const applied = new WeakMap();
+function throttle(page) {
+  if (!throttling.has(page)) {
+    const rate = cpuThrottle();
+    throttling.set(page, page.context().newCDPSession(page)
+      .then((cdp) => cdp.send("Emulation.setCPUThrottlingRate", { rate }))
+      .then(() => applied.set(page, rate)));
+  }
+  return throttling.get(page);
 }
+
+// The CPU slowdown applied to a page opened through openPage (1 when none): lets a test check the setting without timing.
+export const throttleRate = async (page) => {
+  await throttling.get(page);
+  return applied.get(page) ?? 1;
+};
 
 // Waits until no finite animation or transition runs inside `selector` (whole document when omitted): CSS transitions,
 // CSS animations and Web Animations alike. Infinite ones (marquee, spinners) never finish, so they do not count.
