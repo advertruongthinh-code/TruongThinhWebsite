@@ -68,6 +68,7 @@ const table = [
   ["SubagentStart", null, "hooks/ponytail-ultra.mjs", 10],
   ["PostToolUse", "Skill|Agent|Task", "hooks/skill-announce.mjs", 5],
   ["UserPromptExpansion", null, "hooks/skill-announce.mjs", 5],
+  ["MessageDisplay", null, "hooks/skill-announce.mjs", 5],
 ];
 // Rerun: drop the entries an earlier run wrote (this version, an older one with more events, or the old
 // /opt/agent-tools guard copy) under every event; an event left empty goes.
