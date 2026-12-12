@@ -9,6 +9,7 @@
     "design-system/**",
     "scripts/docs/**",
     "tests/tooling/**",
+    "tests/site/selector-producers.mjs",
     "src/worker/**",
     "src/admin/**",
     "scripts/cms/**",

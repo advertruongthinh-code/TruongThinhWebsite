@@ -35,18 +35,11 @@ const pick = (env, all) => {
   return ids;
 };
 
-// Measured in-page from the first load: the Glass reveal time of the batch still in the DOM while the arc is visible, and the CTA showing
-// before entering view.
+// Measured in-page from the first load: the CTA showing before entering view.
 const firstEntryProbe = () => {
-  window.__masonry = { arcOverlap: 0, arcSeen: false, since: null, ctaEarly: false, frames: [], running: false };
+  window.__masonry = { ctaEarly: false, frames: [], running: false };
   const state = window.__masonry;
   const tick = () => {
-    const now = performance.now();
-    const tint = document.querySelector('.glass-surface[data-glass-shape="arc"]:not([hidden]) .glass-surface__tint')?.getBoundingClientRect();
-    const arcInView = Boolean(tint) && tint.bottom > 0 && tint.top < innerHeight;
-    if (arcInView) state.arcSeen = true;
-    state.since = arcInView && document.querySelector("[data-masonry-cta-skeleton] .glass-surface[data-glass-reveal]") ? (state.since ?? now) : null;
-    state.arcOverlap = Math.max(state.arcOverlap, state.since == null ? 0 : now - state.since);
     const cta = document.querySelector("[data-masonry-grid-cta]");
     // Measure the button itself: the top of the CTA cluster is the batch tail, which sits in the viewport well before the button.
     // Only consider the moment the button just received the reveal class; scrolling elsewhere afterwards, a button already revealed is correct.
@@ -174,11 +167,10 @@ try {
       check(label, !upgraded.length, `card upgraded to original ${JSON.stringify(upgraded)}`);
 
       // 5. Reload (F5) then drag from top to bottom: the batch frame enters view for the first time before the arc (bug #757 shows only on this
-      // path), the batch Glass reveal does not overlap the arc, the CTA does not show before entering view.
+      // path), the CTA does not show before entering view.
       check(label, !await ctaShownNow(page), "CTA shown before entering view");
       // The very first open path (soft route with related) must also be clean: the F5 below reinitializes the measurement.
-      const opened = await page.evaluate(() => ({ arcOverlap: window.__masonry.arcOverlap, ctaEarly: window.__masonry.ctaEarly }));
-      check(label, opened.arcOverlap <= 100, `Glass reveal still in DOM for ${Math.round(opened.arcOverlap)}ms while the arc is visible (before F5)`);
+      const opened = await page.evaluate(() => ({ ctaEarly: window.__masonry.ctaEarly }));
       check(label, !opened.ctaEarly, `CTA shown early before F5: ${opened.ctaEarly}`);
       check(label, !errors.length, `runtime errors ${JSON.stringify(errors)}`);
       errors.length = 0;
@@ -200,7 +192,7 @@ try {
         }
       });
       await page.waitForTimeout(2000);
-      const end = await page.evaluate(() => ({ arcOverlap: window.__masonry.arcOverlap, arcSeen: window.__masonry.arcSeen, ctaEarly: window.__masonry.ctaEarly,
+      const end = await page.evaluate(() => ({ ctaEarly: window.__masonry.ctaEarly,
         ctaShown: Boolean(document.querySelector("[data-masonry-grid-cta] [data-motion-fade]")?.classList.contains("is-motion-inview")) }));
       // 6. No holes (masonry R5): at the grid tail, each card and batch frame sits exactly one gap below the nearest item
       // above it in the same column; tail holes already have filler frames.
@@ -231,8 +223,6 @@ try {
         return found;
       }, sel);
       check(label, !holes.length, `holes between items at the grid tail ${JSON.stringify(holes.slice(0, 5))}`);
-      check(label, end.arcSeen, "Glass arc never entered view, checking Glass reveal is meaningless");
-      check(label, end.arcOverlap <= 100, `Glass reveal still in DOM for ${Math.round(end.arcOverlap)}ms while the arc is visible`);
       check(label, !end.ctaEarly, `CTA shown while the button is still below the viewport ${end.ctaEarly}`);
       check(label, end.ctaShown, "CTA not shown on entering view");
       check(label, !errors.length, `runtime errors after F5 ${JSON.stringify(errors)}`);

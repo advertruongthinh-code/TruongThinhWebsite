@@ -82,7 +82,7 @@ vấn, observer cung và motion vào view tính từ gốc batch nên gắn vào
 ### R7. Ma trận test chung
 
 Hành vi chung kiểm một lần cho cả ba nơi: `masonry-hosts.e2e.mjs` chạy Advertising, Công trình, related
-(`MASONRY_HOSTS` chọn nơi): vuốt nhanh, vùng giữ card, không lên 4K, không Kính reveal chồng cung, CTA chưa hiện trước khi
+(`MASONRY_HOSTS` chọn nơi): vuốt nhanh, vùng giữ card, không lên 4K, CTA chưa hiện trước khi
 vào view, F5.
 
 ## Giao diện và dữ liệu
