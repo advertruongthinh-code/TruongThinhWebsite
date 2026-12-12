@@ -28,17 +28,17 @@ const skillCall = {
 test("a Skill call prints one systemMessage with the skill name and exits 0", () => {
   const result = run(JSON.stringify(skillCall));
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout), { systemMessage: `${MESSAGES.loaded} ponytail-help` });
+  assert.deepEqual(JSON.parse(result.stdout), { systemMessage: `${MESSAGES.loaded} \`ponytail-help\`` });
 });
 
 test("a Skill call inside a subagent names the subagent", () => {
   const line = announcement({ ...skillCall, agent_id: "aec89a92a4bd915be", agent_type: "general-purpose" }, { dirs: [] });
-  assert.equal(line, "Skill vừa nạp: ponytail-help (subagent general-purpose)");
+  assert.equal(line, "Skill vừa nạp: `ponytail-help` (subagent `general-purpose`)");
 });
 
 test("a typed /skill (UserPromptExpansion) is announced; an MCP prompt is not", () => {
   const typed = { hook_event_name: "UserPromptExpansion", expansion_type: "slash_command", command_name: "ponytail-help", command_args: "" };
-  assert.equal(announcement(typed, { dirs: [] }), "Skill vừa nạp: ponytail-help");
+  assert.equal(announcement(typed, { dirs: [] }), "Skill vừa nạp: `ponytail-help`");
   assert.equal(announcement({ ...typed, expansion_type: "mcp_prompt" }, { dirs: [] }), null);
 });
 
@@ -56,9 +56,9 @@ test("an Agent result announces the skills the subagent called and the ones its 
     hook_event_name: "PostToolUse", tool_name: "Agent", transcript_path: transcript, tool_input: { subagent_type: "code-reviewer" },
     tool_response: { status: "completed", agentId: "a82d4e37c4733770a", agentType: "code-reviewer", toolsUsed: ["Skill"] },
   };
-  assert.equal(announcement(payload, { dirs: [agents] }), "Skill vừa nạp: code-review-and-quality, ponytail-help (subagent code-reviewer)");
+  assert.equal(announcement(payload, { dirs: [agents] }), "Skill vừa nạp: `code-review-and-quality`, `ponytail-help` (subagent `code-reviewer`)");
   const plain = { ...payload, tool_input: { subagent_type: "general-purpose" }, tool_response: { ...payload.tool_response, agentType: "general-purpose" } };
-  assert.equal(announcement(plain, { dirs: [agents] }), "Skill vừa nạp: ponytail-help (subagent general-purpose)");
+  assert.equal(announcement(plain, { dirs: [agents] }), "Skill vừa nạp: `ponytail-help` (subagent `general-purpose`)");
   // No skill called, none preloaded: silent. A path-like agent id is not followed.
   assert.equal(announcement({ ...plain, tool_response: { agentId: "zzz" } }, { dirs: [agents] }), null);
   assert.equal(announcement({ ...plain, tool_response: { agentId: "../../x" } }, { dirs: [agents] }), null);
@@ -128,28 +128,28 @@ test("the lines of the current prompt go under the last batch of each main-sessi
     return result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : null;
   };
   assert.equal(shown(), null);
-  assert.equal(JSON.parse(run(JSON.stringify({ ...skillCall, ...ids }), project).stdout).systemMessage, "Skill vừa nạp: ponytail-help");
+  assert.equal(JSON.parse(run(JSON.stringify({ ...skillCall, ...ids }), project).stdout).systemMessage, "Skill vừa nạp: `ponytail-help`");
   run(JSON.stringify({ ...ids, hook_event_name: "UserPromptExpansion", expansion_type: "slash_command", command_name: "ponytail-help" }), project);
   run(JSON.stringify({ ...ids, hook_event_name: "UserPromptExpansion", expansion_type: "slash_command", command_name: "idea-refine" }), project);
-  assert.deepEqual(shown(), { hookEventName: "MessageDisplay", displayContent: "done\n\nSkill vừa nạp: ponytail-help\nSkill vừa nạp: idea-refine\n" });
-  assert.equal(shown({ delta: "two\n" }).displayContent, "two\n\nSkill vừa nạp: ponytail-help\nSkill vừa nạp: idea-refine\n");
+  assert.deepEqual(shown(), { hookEventName: "MessageDisplay", displayContent: "done\n\nSkill vừa nạp: `ponytail-help`\nSkill vừa nạp: `idea-refine`\n" });
+  assert.equal(shown({ delta: "two\n" }).displayContent, "two\n\nSkill vừa nạp: `ponytail-help`\nSkill vừa nạp: `idea-refine`\n");
   // Not the last batch, a subagent's message, another prompt: the text stays as it is.
   assert.equal(shown({ final: false }), null);
   assert.equal(shown({ agent_id: "a1" }), null);
   assert.equal(shown({ prompt_id: "next-prompt" }), null);
   const log = readFileSync(join(project, ".tmp", "hooks", "skill-announce.log"), "utf8").trim().split("\n");
-  assert.match(log[0], /^\d{4}-\d\d-\d\dT[^\t]+\t0467c174-ed21\tPostToolUse\tsystemMessage Skill vừa nạp: ponytail-help$/);
+  assert.match(log[0], /^\d{4}-\d\d-\d\dT[^\t]+\t0467c174-ed21\tPostToolUse\tsystemMessage Skill vừa nạp: `ponytail-help`$/);
   assert.match(log.at(-1), /\tMessageDisplay\tdisplayContent 2 line\(s\)$/);
   // A new prompt starts the kept lines over.
   run(JSON.stringify({ ...skillCall, session_id: ids.session_id, prompt_id: "next-prompt", tool_input: { skill: "seo" } }), project);
-  assert.equal(shown({ prompt_id: "next-prompt" }).displayContent, "done\n\nSkill vừa nạp: seo\n");
+  assert.equal(shown({ prompt_id: "next-prompt" }).displayContent, "done\n\nSkill vừa nạp: `seo`\n");
   assert.equal(shown(), null);
 });
 
 test("a session id that is not a plain id names no file", () => {
   const result = run(JSON.stringify({ ...skillCall, session_id: "../../x", prompt_id: "p" }));
   assert.equal(result.status, 0);
-  assert.equal(JSON.parse(result.stdout).systemMessage, "Skill vừa nạp: ponytail-help");
+  assert.equal(JSON.parse(result.stdout).systemMessage, "Skill vừa nạp: `ponytail-help`");
   const display = run(JSON.stringify({ hook_event_name: "MessageDisplay", session_id: "../../x", prompt_id: "p", final: true, delta: "d" }));
   assert.equal(display.stdout, "");
 });
@@ -179,6 +179,6 @@ test("MessageDisplay fails open: broken state prints nothing, and a changed repl
     assert.equal(result.status, 0);
     const content = JSON.parse(result.stdout).hookSpecificOutput.displayContent;
     assert.ok(content.startsWith(delta), JSON.stringify(delta.slice(0, 40)));
-    assert.match(content.slice(delta.length), /^\n{1,2}Skill vừa nạp: ponytail-help\n$/);
+    assert.match(content.slice(delta.length), /^\n{1,2}Skill vừa nạp: `ponytail-help`\n$/);
   }
 });
