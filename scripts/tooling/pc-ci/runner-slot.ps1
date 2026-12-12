@@ -1,13 +1,12 @@
 # Explicit modes, all as the current user (docs/operations/pc-ci.md "Runner trên PC"):
 #   -CheckOnly            start the runner once in a fresh folder, no GitHub call;
-#   -CurrentUser          one probe job of pc-ci-local-probe.yml for the checked-out SHA;
-#   -CurrentUser -Serve   the serve loop: every 20 seconds take the oldest queued job that pick-job.mjs accepts (ci.yml or
-#                         docs.yml, started by the owner, label tt-pc-<run>-<attempt>) with a JIT runner for that one label.
+#   -CurrentUser -Serve   the serve loop: every 20 seconds take the next queued job that pick-job.mjs accepts (its POLICY
+#                         workflows, label tt-pc-<run>-<attempt>) with a JIT runner for that one label.
 param([Parameter(Mandatory)][ValidateRange(1, 8)][int]$Slot, [switch]$CheckOnly, [switch]$CurrentUser, [switch]$Serve)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'pc-ci.psm1') -Force
 
-if (-not ($CurrentUser -or $CheckOnly)) { throw 'Specify -CurrentUser or -CheckOnly.' }
+if (-not ($CheckOnly -or ($CurrentUser -and $Serve))) { throw 'Specify -CheckOnly or -CurrentUser -Serve.' }
 if ($Serve -and ($CheckOnly -or -not $CurrentUser)) { throw 'Serve runs jobs as the current user: use -CurrentUser -Serve.' }
 $root = Get-TtCiRoot
 $slotRoot = Join-Path $root "slot$Slot"
@@ -112,53 +111,6 @@ function Wait-Runner($process, [string]$Token, [string]$Repo, $RunnerId, [string
             }
         } catch {
             Write-TtCiLog $log "poll error, runner kept: $($_.Exception.Message)"
-        }
-    }
-}
-
-# Use the existing runner token in the parent only. No PR code or extra repositories are selected here.
-function Invoke-CurrentJob {
-    $sha = git -C $PSScriptRoot rev-parse HEAD
-    if ($LASTEXITCODE -or $sha -notmatch '^[a-f0-9]{40}$') { throw 'Expected a checkout.' }
-    $repo = 'advertruongthinh-code/TruongThinhWebsite'
-    $token = Read-PcToken -Name tt-pc-runner
-    $meta = Invoke-GitHub -Token $token -Path "/repos/$repo"
-    if ($meta.Status -ne 200 -or $meta.Body.private -ne $true) { throw 'Private repository required.' }
-    $branch = git -C $PSScriptRoot branch --show-current
-    if (-not $branch) { throw 'Expected a named branch.' }
-    # The registration token has Administration but no Actions read access.
-    $queue = gh api "repos/$repo/actions/runs?status=queued&head_sha=$sha" | ConvertFrom-Json
-    if ($LASTEXITCODE) { throw 'Cannot query queue.' }
-    $matchesFound = @(
-        foreach ($run in $queue.workflow_runs) {
-            if ($run.head_sha -ne $sha -or $run.head_branch -ne $branch -or $run.head_repository.full_name -ne $repo) { continue }
-            if ($run.path -ne '.github/workflows/pc-ci-local-probe.yml' -or $run.event -notin 'push', 'workflow_dispatch') { continue }
-            $label = "tt-local-$sha-$($run.id)-$($run.run_attempt)"
-            $jobs = gh api "repos/$repo/actions/runs/$($run.id)/jobs" | ConvertFrom-Json
-            if ($LASTEXITCODE) { throw 'Cannot query jobs.' }
-            if ($jobs.total_count -eq 1) {
-                $jobs.jobs | Where-Object { $_.name -eq 'test-runner' -and $_.status -eq 'queued' -and $_.labels.Count -eq 1 -and $_.labels[0] -eq $label }
-            }
-        }
-    )
-    if ($matchesFound.Count -ne 1) { throw "Expected one queued test-runner probe for $sha." }
-    $label = $matchesFound[0].labels[0]
-    $name = "tt-local-$([guid]::NewGuid())"
-    $jit = Invoke-GitHub -Token $token -Method POST -Path "/repos/$repo/actions/runners/generate-jitconfig" -Body @{ name = $name; runner_group_id = 1; labels = @($label) }
-    if ($jit.Status -ne 201) { throw "JIT request failed (HTTP $($jit.Status))." }
-    $id = $jit.Body.runner.id
-    try {
-        $listener = Join-Path $slotDir 'runner\bin\Runner.Listener.exe'
-        $worker = Start-SlotProcess -File $listener -Arguments @('run', '--jitconfig', $jit.Body.encoded_jit_config)
-        Wait-Runner $worker $token $repo $id $name
-        if ($worker.ExitCode -ne 0) { throw "Runner exited with $($worker.ExitCode)." }
-        $result = gh api "repos/$repo/actions/jobs/$($matchesFound[0].id)" | ConvertFrom-Json
-        if ($LASTEXITCODE -or $result.runner_name -ne $name -or $result.conclusion -ne 'success') { throw 'Job success not confirmed.' }
-        Write-Host "Job passed: $($result.html_url)"
-    } finally {
-        $remaining = Invoke-GitHub -Token $token -Path "/repos/$repo/actions/runners/$id"
-        if ($remaining.Status -eq 200 -and $remaining.Body.busy -eq $false) {
-            $null = Invoke-GitHub -Token $token -Method DELETE -Path "/repos/$repo/actions/runners/$id"
         }
     }
 }
@@ -333,7 +285,6 @@ if ($CheckOnly -or $CurrentUser) {
         $version.WaitForExit()
         Write-Host "Runner version: $reported"
         if ($version.ExitCode -ne 0) { throw "Runner version check failed ($($version.ExitCode))." }
-        if ($CurrentUser -and -not $CheckOnly) { Invoke-CurrentJob }
     } finally {
         Remove-SlotRun $slotDir
     }
