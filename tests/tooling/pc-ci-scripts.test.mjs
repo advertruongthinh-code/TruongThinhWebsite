@@ -74,6 +74,8 @@ test("slots require an explicit mode and the installer schedules only the non-el
   assert.doesNotMatch(installer, /RunLevel Highest|Register-ScheduledTask .*TT CI slot/i);
   assert.match(installer, /Register-ScheduledTask -Force -TaskName "TT CI runner \$n" -Action \(& \$action 'runner-slot\.ps1' "-Slot \$n -CurrentUser -Serve"\)/);
   assert.match(installer, /foreach \(\$n in 1\.\.\$slots\)/);
+  // No visible window: the tasks start pwsh through a headless console host.
+  assert.match(installer, /-Execute \$conhost -Argument "--headless/);
   const script = readFileSync(join(DIR, "runner-slot.ps1"), "utf8");
   assert.doesNotMatch(script, /Stop-SlotProcesses|Remove-OfflineRunners/);
   assert.match(script, /if \(\$Serve -and \(\$CheckOnly -or -not \$CurrentUser\)\) \{ throw/);
