@@ -56,8 +56,12 @@ test("every other workflow the PC serves asks for the PC label only for main's c
 
 test("ci.yml: every job that runs PR code takes its runner from CI_RUNNER, ubuntu-latest when unset", () => {
   const { jobs } = workflow("ci.yml");
-  for (const id of ["select", "suite", "red-before", "evidence", "lint-types", "static-release"]) assert.equal(jobs[id]?.runsOn, PC, id);
-  for (const job of Object.values(jobs)) assert.ok(job.runsOn === PC || job.uses, "no other runner in ci.yml");
+  // The matrix suite job adds -heavy for every suite but fast, so the PC can cap browser suites (pick-job.mjs maxHeavy).
+  const HEAVY_PC = PC.replace("format('tt-pc-{0}-{1}', github.run_id, github.run_attempt)",
+    "format('tt-pc-{0}-{1}{2}', github.run_id, github.run_attempt, matrix.suite != 'fast' && '-heavy' || '')");
+  assert.equal(jobs.suite?.runsOn, HEAVY_PC, "suite");
+  for (const id of ["select", "red-before", "evidence", "lint-types", "static-release"]) assert.equal(jobs[id]?.runsOn, PC, id);
+  for (const job of Object.values(jobs)) assert.ok(job.runsOn === PC || job.runsOn === HEAVY_PC || job.uses, "no other runner in ci.yml");
 });
 
 test("docs.yml: qa-docs takes the same runner rule as the PR jobs of ci.yml", () => {

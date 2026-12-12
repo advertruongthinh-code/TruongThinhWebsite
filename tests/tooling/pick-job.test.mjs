@@ -21,7 +21,7 @@ test("the label carries the run id and attempt", () => {
 });
 
 test("a queued job of an owner's run with its own label is taken", () => {
-  assert.deepEqual(pickJob({ ...ctx, runs: [run()] }), { job: { run_id: 100, job_id: 1, name: "select", label: "tt-pc-100-1" }, refused: [] });
+  assert.deepEqual(pickJob({ ...ctx, runs: [run()] }), { job: { run_id: 100, job_id: 1, name: "select", label: "tt-pc-100-1", heavy: false }, refused: [] });
 });
 
 test("a job another slot claimed is skipped, so two slots never start runners for the same job", () => {
@@ -94,6 +94,20 @@ test("deploys go before PR jobs, and PR jobs before a nightly or full dispatch",
   assert.equal(pickJob({ ...ctx, runs: [nightly, pr, deploy] }).job.job_id, 3);
   assert.equal(pickJob({ ...ctx, runs: [nightly, pr] }).job.job_id, 2);
   assert.equal(pickJob({ ...ctx, runs: [nightly] }).job.job_id, 1);
+});
+
+test("heavy browser suites take their own -heavy label and at most maxHeavy run at once; light jobs still fill slots", () => {
+  const jobs = [
+    { id: 1, name: "adv-grid", status: "queued", labels: ["tt-pc-100-1-heavy"], created_at: "2026-12-12T01:00:00Z" },
+    { id: 2, name: "fast", status: "queued", labels: ["tt-pc-100-1"], created_at: "2026-12-12T01:01:00Z" },
+  ];
+  const first = pickJob({ ...ctx, runs: [run({ jobs })] });
+  assert.deepEqual(first.job, { run_id: 100, job_id: 1, name: "adv-grid", label: "tt-pc-100-1-heavy", heavy: true });
+  const capped = pickJob({ ...ctx, runs: [run({ jobs })], heavyRunning: 1, maxHeavy: 1 });
+  assert.equal(capped.job.job_id, 2);
+  assert.equal(capped.job.heavy, false);
+  assert.equal(pickJob({ ...ctx, runs: [run({ jobs: [jobs[0]] })], heavyRunning: 2, maxHeavy: 2 }).job, null);
+  assert.equal(pickJob({ ...ctx, runs: [run({ jobs: [jobs[0]] })], heavyRunning: 1, maxHeavy: 2 }).job.job_id, 1);
 });
 
 test("the CLI reads the queue on stdin and prints one JSON line", () => {

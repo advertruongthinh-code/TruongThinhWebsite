@@ -72,10 +72,11 @@ jobs:
           git diff --quiet HEAD^1 HEAD -- src/site || echo "site=true" >> "$GITHUB_OUTPUT"
 
   suite:
+    # A browser suite other than fast asks for the -heavy label: the PC runs at most config.json `heavy` of them at once.
     needs: select
     if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && needs.select.outputs.suites != '[]' }}
     name: ${{ matrix.suite }}
-    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}{2}', github.run_id, github.run_attempt, matrix.suite != 'fast' && '-heavy' || '') || 'ubuntu-latest' }}
     timeout-minutes: 12
     strategy:
       fail-fast: false

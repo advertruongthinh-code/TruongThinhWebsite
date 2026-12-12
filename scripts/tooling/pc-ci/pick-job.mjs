@@ -63,15 +63,20 @@ export const rank = (run) => (POLICY[run.path]?.main ? 0 : run.event === 'pull_r
 
 // Only a queued job whose one label is its own run's PC label counts; among trusted runs the best rank wins, then the oldest.
 // `claimed`: job ids another slot's serve loop is already starting a runner for (runner-slot.ps1 claims), never picked twice.
-export function pickJob({ repo, owner, runs, claimed = [] }) {
+// Heavy jobs (the browser suites of ci.yml's matrix other than fast) ask for `<run label>-heavy`, so their runners take only
+// heavy jobs; at most `maxHeavy` run at once (`heavyRunning` counts the heavy claims), because several browser suites at once
+// on one PC make timing-bound e2e checks flip. Light jobs (select, fast, lint, docs, deploys) fill the other slots.
+export const HEAVY = '-heavy';
+export function pickJob({ repo, owner, runs, claimed = [], heavyRunning = 0, maxHeavy = 1 }) {
   const taken = new Set((claimed ?? []).filter((id) => id != null).map(String));
+  const heavyFull = heavyRunning >= maxHeavy;
   const refused = [];
   let best = null;
   // PowerShell can serialise an empty list as [null]: skip empty entries.
   for (const run of (runs ?? []).filter(Boolean)) {
     const label = runLabel(run);
-    const waiting = (run.jobs ?? []).filter((job) => job?.status === 'queued' && job.labels?.length === 1 && same(job.labels[0], label)
-      && !taken.has(String(job.id)));
+    const waiting = (run.jobs ?? []).filter((job) => job?.status === 'queued' && job.labels?.length === 1
+      && (same(job.labels[0], label) || (!heavyFull && same(job.labels[0], label + HEAVY))) && !taken.has(String(job.id)));
     if (!waiting.length) continue;
     const reason = refusal(run, { repo, owner });
     if (reason) {
@@ -79,12 +84,12 @@ export function pickJob({ repo, owner, runs, claimed = [] }) {
       continue;
     }
     for (const job of waiting) {
-      const candidate = { ...job, run_id: run.id, label, rank: rank(run) };
+      const candidate = { ...job, run_id: run.id, label: job.labels[0], rank: rank(run) };
       const better = !best || candidate.rank < best.rank || (candidate.rank === best.rank && Date.parse(job.created_at) < Date.parse(best.created_at));
       if (better) best = candidate;
     }
   }
-  return { job: best && { run_id: best.run_id, job_id: best.id, name: best.name, label: best.label }, refused };
+  return { job: best && { run_id: best.run_id, job_id: best.id, name: best.name, label: best.label, heavy: best.label.endsWith(HEAVY) }, refused };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
