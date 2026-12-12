@@ -37,10 +37,10 @@ tar -xf (Join-Path $stage 'all.tar') -C $stage
 $closure = node (Join-Path $stage 'scripts\ci\import-closure.mjs') --root $stage --no-packages scripts/ci/merge-gate.mjs | ConvertFrom-Json
 if ($LASTEXITCODE) { throw 'merge-gate.mjs imports an npm package or an unresolved file: not pinned.' }
 
-# 3. Copy only scripts/tooling/pc-ci and the closure, then check the copy loads.
+# 3. Copy only scripts/tooling/pc-ci, the closure and the data files it reads next to itself, then check the copy loads.
 $bin = Join-Path $root "bin\$Commit"
 Remove-Item -Recurse -Force $bin -ErrorAction SilentlyContinue
-$paths = @('scripts/tooling/pc-ci') + @($closure.files)
+$paths = @('scripts/tooling/pc-ci') + @($closure.files) + @($closure.data)
 git -C $repoDir archive --format=tar -o (Join-Path $stage 'pinned.tar') $Commit -- @paths
 New-Item -ItemType Directory -Force $bin | Out-Null
 tar -xf (Join-Path $stage 'pinned.tar') -C $bin
