@@ -19,7 +19,9 @@ try {
     const file = await use.getAttribute("data-print");
     if (!/^\/assets\/journey\/[a-z-]+\.webp$/.test(file)) throw new Error("Invalid print filename");
     await use.evaluate((node) => {
-      const svg = node.ownerSVGElement.cloneNode(true);
+      const source = node.closest("svg");
+      if (!source) throw new Error("Missing journey SVG");
+      const svg = /** @type {SVGSVGElement} */ (source.cloneNode(true));
       const { width, height } = svg.viewBox.baseVal;
       svg.style.cssText = `position:fixed;inset:0;width:${width}px;height:${height}px;background:white;z-index:10`;
       node.closest(".about-journey").append(svg);

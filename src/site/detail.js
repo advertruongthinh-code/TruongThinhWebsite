@@ -352,6 +352,11 @@
     return { seek, remove: () => canvas.remove() };
   };
 
+  const journeyWindow = /** @type {typeof window & {
+   *   TruongThinhEnv: { reducedMotion: MediaQueryList },
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number): void, getLogicalScroll(): number }
+   * }} */ (window);
+
   // Only settle user gestures. Programmatic seeks and keyboard focus stay independent.
   const journeySnap = (signal, pageY, reduced) => {
     let stops = [];
@@ -381,7 +386,7 @@
         if (Math.abs(origin - edge) < 5 && (down ? y > edge : y < edge)) continue;
         if (destination === undefined || Math.abs(edge - y) < Math.abs(destination - y)) destination = edge;
       }
-      if (destination !== undefined && Math.abs(destination - y) > 2) window.TruongThinhMotion?.glideTo(destination, 460);
+      if (destination !== undefined && Math.abs(destination - y) > 2) journeyWindow.TruongThinhMotion?.glideTo(destination, 460);
     };
     const schedule = () => {
       clearTimeout(timer);
@@ -422,7 +427,7 @@
     if (!journey) return;
     if ("IntersectionObserver" in window) prepareJourneyPrints(journey, state);
     const desktop = window.matchMedia("(min-width: 981px)");
-    const reduced = window.TruongThinhEnv.reducedMotion;
+    const reduced = journeyWindow.TruongThinhEnv.reducedMotion;
     const thumbs = [...journey.querySelectorAll(".about-journey__thumb")];
     const copies = [...journey.querySelectorAll(".about-journey__copy")];
     const items = [...journey.querySelectorAll(".about-journey__item")];
@@ -431,7 +436,7 @@
     const rail = journey.querySelector(".about-journey__rail");
     const fill = rail.querySelector(".about-journey__rail-fill");
     const list = journey.querySelector(".about-journey__list");
-    const pageY = () => window.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
+    const pageY = () => journeyWindow.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
     const measureSnap = journeySnap(state.abort.signal, pageY, reduced);
     const clamp = (n) => Math.max(0, Math.min(1, n));
     let marks = [];

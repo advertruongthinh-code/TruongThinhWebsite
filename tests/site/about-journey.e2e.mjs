@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BASE_URL, VIEWPORTS, launchBrowser, openPage, scrollByDistance, settleTransitions, viewportAt } from "./harness.mjs";
 
+/** @typedef {typeof window & {TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} JourneyWindow */
 const logicalScroll = (page, top) => page.waitForFunction((target) => {
   const now = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   if (Math.abs(now - target) < 2) return true;
@@ -46,7 +47,7 @@ test("timeline wheel gestures settle in both directions and can leave the first 
     await settleTransitions(page);
     const first = await page.evaluate(() => {
       const box = document.querySelector(".about-journey__item").getBoundingClientRect();
-      return window.TruongThinhMotion.getLogicalScroll() + box.top - (innerHeight - box.height) / 2;
+      return /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() + box.top - (innerHeight - box.height) / 2;
     });
     await logicalScroll(page, first);
     await page.mouse.move(720, 500);
@@ -58,7 +59,7 @@ test("timeline wheel gestures settle in both directions and can leave the first 
       }, index, { timeout: 5000 });
     }
     await scrollByDistance(page, -120, { step: 120, maxTurns: 1 });
-    await page.waitForFunction((y) => window.TruongThinhMotion.getLogicalScroll() < y - 30, first);
+    await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() < y - 30, first);
   } finally {
     await context.close();
     await browser.close();
@@ -239,7 +240,7 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       const thumb = page.locator('[data-journey-step="7"] .about-journey__thumb');
       await logicalScroll(page, await thumb.evaluate((el) =>
-        Math.round(el.getBoundingClientRect().top + (window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - 450)));
+        Math.round(el.getBoundingClientRect().top + (/** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - 450)));
       await thumb.locator("canvas").waitFor({ timeout: 4000 });
       const board = await thumb.locator(".about-journey__board").boundingBox();
       const mask = await thumb.boundingBox();
