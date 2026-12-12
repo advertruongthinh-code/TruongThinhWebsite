@@ -1,4 +1,4 @@
-// Features the owner removed stay removed (ci-test-suites R17): no markup, script or build generator of the public site may
+// Features the owner removed stay removed (ci-test-suites R19): no markup, script or build generator of the public site may
 // produce these class or data-* names again. One static scan replaces the browser checks that counted them on every page;
 // those could not fail once the names were gone, and a name brought back under a new spelling needs its own test anyway.
 import assert from "node:assert/strict";

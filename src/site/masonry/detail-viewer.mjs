@@ -685,6 +685,7 @@ export function createDetailViewer({
     event.preventDefault();
   }, { signal: controller.signal });
   // Close only on a backdrop tap; a touch swipe that starts there (e.g. mid zoom) does not fire a click.
+  // legacy-scan-exempt dialog: closedby="any" is Limited availability and cannot see the full-screen viewport child or a press that started on the photo.
   dialog.addEventListener("click", (event) => {
     if (backdropPress && (event.target === dialog || event.target === viewport)) close();
     backdropPress = false;

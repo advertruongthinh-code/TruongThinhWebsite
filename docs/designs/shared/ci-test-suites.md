@@ -19,7 +19,8 @@ tests:
   - tests/tooling/audit.test.mjs
   - tests/site/live-selectors.test.mjs
   - tests/site/removed-features.test.mjs
-updated: 2026-12-12
+  - tests/tooling/legacy-scan.test.mjs
+updated: 2026-12-13
 ---
 
 # Bộ test CI chia theo phần website
@@ -327,22 +328,9 @@ Given một dependency có advisory critical
 Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies"
 ```
 
-### R17. Test chỉ hỏi tên site còn sinh ra
+### R17. Mẫu web cũ trên file site đổi
 
-Test trình duyệt tìm một class hay thuộc tính `data-*` mà không file nào của site sinh ra thì không bao giờ đỏ được: "đếm bằng 0" luôn đúng, probe đo phần tử đã gỡ luôn đọc rỗng. Rà ngày 2026-12-12 thấy khoảng 25 assert như vậy trong 20 file (nút zoom của viewer, Kính reveal, bản sao morph, nút phát video card...).
-
-- `tests/site/live-selectors.test.mjs` (bộ `fast`): mọi selector trong lời gọi `querySelector`, `querySelectorAll`, `closest`, `matches`, `locator`, `$`, `$$`, `$eval`, `$$eval`, `waitForSelector` của file test thuộc bộ CI phải có nơi sinh ra trong `src/site` hoặc `scripts/site` (cùng cách đọc với `orphan-selectors.test.mjs`, helper chung `tests/site/selector-producers.mjs`). Tên chính test tự tạo (fixture, `setAttribute`) và tên thư viện tạo lúc chạy (`c-scrollbar*`, `swiper-*`) được tính. Test trong `manual` được kiểm khi chuyển vào bộ.
-- Phần owner đã gỡ phải không quay lại: `tests/site/removed-features.test.mjs` giữ danh sách `REMOVED` (tên, lý do, ngày) và đỏ khi site sinh lại một tên trong đó. Một lần quét tĩnh vài giây thay cho các assert trình duyệt đếm tên đó trên từng trang.
-
-```gherkin
-Given test e2e mới có assert page.locator("[data-detail-close]").count() bằng 0
-When bộ fast chạy
-Then live-selectors đỏ và chỉ tên data-detail-close
-And cách sửa: xóa assert, vì REMOVED đã giữ data-detail-close
-
-Given một PR thêm lại data-glass-reveal vào src/site
-Then removed-features đỏ với lý do "photos reveal through frosted glass on the Flow canvas"
-```
+Job `lint-types` chạy [`scripts/ci/legacy-scan.mjs`](../../../scripts/ci/legacy-scan.mjs): `legacy-scan` của Modern Web Guidance (bản ghim trong `tooling-versions.json`) chặn phát hiện trong file `src/site/` PR đổi, trừ dòng đó hoặc dòng trên có `legacy-scan-exempt <ruleId>: <lý do>`; mục tiêu trình duyệt là Baseline Widely available (`.mwgrc`), tính năng mới hơn phải dò hỗ trợ trước khi dùng.
 
 ### R18. Bất biến mọi trang
 
@@ -375,6 +363,23 @@ Given footer rộng 130vw
 Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 ```
 
+### R19. Test chỉ hỏi tên site còn sinh ra
+
+Test trình duyệt tìm một class hay thuộc tính `data-*` mà không file nào của site sinh ra thì không bao giờ đỏ được: "đếm bằng 0" luôn đúng, probe đo phần tử đã gỡ luôn đọc rỗng. Rà ngày 2026-12-12 thấy khoảng 25 assert như vậy trong 20 file (nút zoom của viewer, Kính reveal, bản sao morph, nút phát video card...).
+
+- `tests/site/live-selectors.test.mjs` (bộ `fast`): mọi selector trong lời gọi `querySelector`, `querySelectorAll`, `closest`, `matches`, `locator`, `$`, `$$`, `$eval`, `$$eval`, `waitForSelector` của file test thuộc bộ CI phải có nơi sinh ra trong `src/site` hoặc `scripts/site` (cùng cách đọc với `orphan-selectors.test.mjs`, helper chung `tests/site/selector-producers.mjs`). Tên chính test tự tạo (fixture, `setAttribute`) và tên thư viện tạo lúc chạy (`c-scrollbar*`, `swiper-*`) được tính. Test trong `manual` được kiểm khi chuyển vào bộ.
+- Phần owner đã gỡ phải không quay lại: `tests/site/removed-features.test.mjs` giữ danh sách `REMOVED` (tên, lý do, ngày) và đỏ khi site sinh lại một tên trong đó. Một lần quét tĩnh vài giây thay cho các assert trình duyệt đếm tên đó trên từng trang.
+
+```gherkin
+Given test e2e mới có assert page.locator("[data-detail-close]").count() bằng 0
+When bộ fast chạy
+Then live-selectors đỏ và chỉ tên data-detail-close
+And cách sửa: xóa assert, vì REMOVED đã giữ data-detail-close
+
+Given một PR thêm lại data-glass-reveal vào src/site
+Then removed-features đỏ với lý do "photos reveal through frosted glass on the Flow canvas"
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -404,8 +409,8 @@ Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 | R2 | Thời gian từng job trong log Actions, ghi vào mô tả PR |
 | R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` áp hệ số cho trang `openPage` trả về và cho trang mở sau trong cùng context, trước khi trang được dùng (kiểm bằng `throttleRate`, không so mili giây). `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
 | R16 | `tests/tooling/audit.test.mjs`: moderate, high được liệt kê, không chặn; critical chặn; báo cáo sạch không có dòng bảng |
-| R17 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` trong bộ `fast` |
 | R18 | Bộ `pages` trên runner CI. Đỏ trước: thêm `h1 { overflow: hidden; line-height: 0.85 }` hoặc `footer { width: 130vw }` vào `style.css` thì test đỏ đúng lời |
+| R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` trong bộ `fast` |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 
 ## Gate còn mở

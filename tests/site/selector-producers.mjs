@@ -1,4 +1,4 @@
-// Which class and data-* names the site can produce (static-release orphan selectors, ci-test-suites R17). Shared by
+// Which class and data-* names the site can produce (static-release orphan selectors, ci-test-suites R19). Shared by
 // orphan-selectors.test.mjs (site selectors) and live-selectors.test.mjs (test selectors). Not a test: no `.test.` in the name.
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";

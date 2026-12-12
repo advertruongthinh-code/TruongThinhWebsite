@@ -32,7 +32,8 @@
     ".github/workflows/nightly-report.yml",
     ".github/dependabot.yml",
     ".claude/**",
-    ".impeccable/**"
+    ".impeccable/**",
+    ".mwgrc"
   ],
   "shared": [
     "src/site/motion.js",

@@ -1,4 +1,4 @@
-// Browser tests query only names the site still produces (ci-test-suites R17). A test that looks for a class or data-*
+// Browser tests query only names the site still produces (ci-test-suites R19). A test that looks for a class or data-*
 // attribute nobody produces can never fail: "count is 0" always holds, a probe of a removed element always reads nothing.
 // A feature that must stay removed is guarded once, statically, by REMOVED in removed-features.test.mjs.
 import assert from "node:assert/strict";
