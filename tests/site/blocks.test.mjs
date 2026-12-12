@@ -66,7 +66,8 @@ test("validator reports every rule broken, not only the first", async () => {
   page.blocks[5].images = [photo];
   page.blocks[10].projectIds = ["missing"];
   page.blocks[11].hrefVi = "javascript:alert(1)";
-  page.blocks.push({ id: "odd", type: "marquee" });
+  // An unknown type on purpose; any keeps its error out of type-diff, whose union text changes with the file set.
+  page.blocks.push(/** @type {any} */ ({ id: "odd", type: "marquee" }));
   const errors = await validateBlockPage(page, ctx);
   for (const rule of [/blocks\[1\]\.text: missing EN text/, /blocks\[2\]\.text: paragraph counts/, /duplicate block id title/, /position: must be/, /images: needs 2 to 2/, /id missing not found/, /hrefVi: invalid link/, /unknown block type marquee/]) {
     assert.ok(errors.some((error) => rule.test(error)), `missing ${rule}`);

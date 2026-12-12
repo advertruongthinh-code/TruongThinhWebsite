@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const PC = `\${{ fromJSON(vars.CI_RUNNER || '"ubuntu-latest"') }}`;
+// With CI_RUNNER set, a run the owner's account started (and for a PR, a PR the owner opened) asks for its own label, which
+// only the PC serve loop answers (runner-slot.ps1 -Serve, pick-job.mjs); Dependabot and other actors stay on ubuntu-latest.
+const PC = "${{ vars.CI_RUNNER != '' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner"
+  + " && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)"
+  + " && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}";
 // Anchored, so an added || true or a weaker condition fails.
 const OLD_PATH = /^(\$\{\{ !cancelled\(\) && )?vars\.CI_RUNNER == '' && |^vars\.CI_RUNNER == ''$/;
 
@@ -34,6 +38,10 @@ test("ci.yml: every job that runs PR code takes its runner from CI_RUNNER, ubunt
   const { jobs } = workflow("ci.yml");
   for (const id of ["select", "suite", "red-before", "evidence", "lint-types", "static-release"]) assert.equal(jobs[id]?.runsOn, PC, id);
   for (const job of Object.values(jobs)) assert.ok(job.runsOn === PC || job.uses, "no other runner in ci.yml");
+});
+
+test("docs.yml: qa-docs takes the same runner rule as the PR jobs of ci.yml", () => {
+  assert.equal(workflow("docs.yml").jobs["qa-docs"].runsOn, PC);
 });
 
 test("ci.yml: a CMS content run skips the suites and deploys staging through content-deploy only", () => {

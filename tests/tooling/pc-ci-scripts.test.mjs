@@ -14,7 +14,7 @@ const has = (cmd) => spawnSync(cmd, ["--version"], { encoding: "utf8" }).status 
 
 test("the runner script set is complete", () => {
   for (const name of ["install-tasks.ps1", "new-ci-user.ps1", "build-runtime.ps1", "check-isolation.ps1", "runner-slot.ps1",
-    "merge-gate.ps1", "store-token.ps1", "check-token.ps1", "pc-ci.psm1", "pick-repo.mjs"]) assert.ok(files.includes(name), name);
+    "merge-gate.ps1", "store-token.ps1", "check-token.ps1", "pc-ci.psm1", "pick-repo.mjs", "pick-job.mjs"]) assert.ok(files.includes(name), name);
 });
 
 test("every PowerShell file parses", { skip: !has("pwsh") && "pwsh not installed" }, () => {
@@ -67,11 +67,29 @@ test("CheckOnly stops before credentials or registration when the runtime is mis
   assert.deepEqual(readdirSync(slot), ["keep"]);
 });
 
-test("slots require an explicit mode and the installer never schedules an elevated listener", () => {
+// The owner chose a standing runner on his own account (2026-12-12): the installer schedules only the serve loop, never
+// elevated, and the loop asks pick-job.mjs before it registers a runner for a job's own label.
+test("slots require an explicit mode and the installer schedules only the non-elevated serve loop", () => {
   const installer = readFileSync(join(DIR, "install-tasks.ps1"), "utf8");
   assert.doesNotMatch(installer, /RunLevel Highest|Register-ScheduledTask .*TT CI slot/i);
+  assert.match(installer, /Register-ScheduledTask -Force -TaskName 'TT CI runner' -Action \(& \$action 'runner-slot\.ps1' '-Slot 1 -CurrentUser -Serve'\)/);
   const script = readFileSync(join(DIR, "runner-slot.ps1"), "utf8");
-  assert.doesNotMatch(script, /Stop-SlotProcesses|Get-QueuedJobs|Remove-OfflineRunners/);
+  assert.doesNotMatch(script, /Stop-SlotProcesses|Remove-OfflineRunners/);
+  assert.match(script, /if \(\$Serve -and \(\$CheckOnly -or -not \$CurrentUser\)\) \{ throw/);
+  assert.match(script, /\| node \$pick/);
+  assert.match(script, /labels = @\(\$Job\.label\)/);
+});
+
+test("-Serve without -CurrentUser stops before touching the slot", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-serve-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "slot1"));
+  const run = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", `${DIR}/runner-slot.ps1`, "-Slot", "1", "-CheckOnly", "-Serve"], {
+    encoding: "utf8", timeout: 10000, env: { ...process.env, TT_CI_DIR: dir },
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /use -CurrentUser -Serve/);
+  assert.deepEqual(readdirSync(join(dir, "slot1")), []);
 });
 
 test("a bare slot invocation stops before touching existing files", { skip: !has("pwsh") && "pwsh not installed" }, (t) => {
