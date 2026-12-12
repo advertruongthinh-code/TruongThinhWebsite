@@ -1,14 +1,15 @@
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu. Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, ops#77). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK6, HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4, HK5, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). Rule về hình thức, quy trình không có hook. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR (cả dòng `Nơi đăng ký`); câu chặn HK3 còn nhắc Automerge (đã tắt khi `CI_RUNNER` có giá trị), sửa cùng PR kế chạm `pre-tool-guard.mjs`; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây.
 
 ## Nơi đăng ký
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15, HK16 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`, `hooks/ponytail-ultra.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse` và `UserPromptExpansion` (`hooks/skill-announce.mjs`) |
 | Git trên PC | HK7 | `pre-push` trong thư mục hook chung của clone, do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`); chạy `scripts/tooling/hooks/pre-push.mjs` của chính nhánh đang push; nhánh chưa có file thì in `pre-push: ... is not in this branch yet` và cho qua |
-| Antigravity | HK1-HK3 | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
+| Codex | HK16 | `.codex/hooks.json`: `SessionStart` (`hooks/ponytail-ultra.mjs`); chạy khi owner đã trust hook trong Codex |
+| Antigravity | HK1-HK3, HK16 (rule) | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi cùng bảng hook vào `~/.claude/settings.json` mức user và gỡ hook cũ của repo ở mọi event; clone thiếu script thì in `cloud-setup: scripts/tooling/<file> missing in this clone` và cho qua. Đổi bảng hook thì owner dán lại script vào environment |
 
 ## HK1: không đọc secret, không in token
@@ -51,7 +52,7 @@ Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK3 merge: only the owner and merge-gate merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` ghi vào `pulls/<n>/merge` hoặc `merges` (gộp nhánh không qua PR), GraphQL `mergePullRequest`, `mergeBranch` | Để `merge-gate` gộp khi CI xanh và không có `hold`; agent gỡ `hold` khi việc xong |
+| `Blocked HK3 merge: only the owner and merge-gate merge PRs` | `gh pr merge` (gồm `--auto`), `gh api` ghi vào `pulls/<n>/merge` hoặc `merges` (gộp nhánh không qua PR), GraphQL `mergePullRequest`, `mergeBranch` | Để `merge-gate` gộp khi CI xanh và không có `hold`; `hold` chỉ khi owner yêu cầu |
 | `Blocked HK3 merge: auto-merge merges without the owner gate` | GraphQL `enablePullRequestAutoMerge`, `allow_auto_merge=true`, `gh repo edit --enable-auto-merge`, tool `set_auto_merge` khi bật | Không bật; tắt thì được |
 | `Blocked HK3 merge: pushing main skips the PR and the owner gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push`; `gh api` ghi `git/refs/heads/main`, tạo ref `ref=refs/heads/main`, ghi `contents/<file>` không kèm `branch=` nhánh khác `main`, đổi tên nhánh thành `main` hoặc đổi tên `main`, đổi `default_branch=`; GraphQL `updateRef`, `updateRefs`, `createRef`, `createCommitOnBranch`. Git hook `pre-push.mjs` cũng từ chối mọi dòng có remote ref `refs/heads/main` (kể cả xóa), trước mọi bước HK7 | Push nhánh riêng, mở PR. Owner tự push `main` thì dùng `--no-verify` |
 | `Blocked HK3 merge: only the owner changes the repository visibility` | `gh repo edit --visibility`, `gh api` ghi `repos/<o>/<r>` với trường `visibility=`, `private=` hoặc thân từ file | Owner đổi trên GitHub (design ops#63 bước 7.2) |
@@ -92,6 +93,34 @@ Nhắc `<system-reminder>` trong bản ghi của owner bị bỏ trước khi so
 
 Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương tác ghi tin owner.
 
+## HK15: báo skill vừa nạp
+
+Hook `PostToolUse` matcher `Skill|Agent|Task` và `UserPromptExpansion` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn, không gọi mạng, chỉ dùng module có sẵn của Node; payload lạ hoặc lỗi thì không in gì. Dòng báo là `systemMessage`: Claude Code hiện cho owner, không gửi cho model, nên model không phải tự viết dòng `Skill:`.
+
+| Đoạn | Khi nào | Làm đúng |
+| --- | --- | --- |
+| `Skill vừa nạp:` | Phiên gọi tool `Skill` (thêm `(subagent <loại>)` khi gọi trong subagent); owner gõ `/skill` (`UserPromptExpansion`, `expansion_type` `slash_command`); subagent xong (`Agent`): skill nó gọi, đọc từ `<transcript>/subagents/agent-<id>.jsonl`, cộng skill nạp sẵn qua `skills:` trong frontmatter của `.claude/agents/*.md` hoặc `~/.claude/agents/*.md` | Không cần làm gì |
+
+Giới hạn đã thử (2026-12-12, Claude Code 2.1.345):
+
+- Dòng báo của skill gọi trong subagent chỉ nằm trong transcript của subagent; phiên chính thấy skill đó khi subagent xong (dòng `Agent`). Subagent chạy nền: lúc `Agent` trả về, subagent chưa nạp gì, nên chỉ báo skill nạp sẵn. `SubagentStart` nhận `systemMessage` nhưng dòng cũng chỉ nằm trong transcript của subagent, nên không đăng ký.
+- Agent của plugin nạp sẵn skill không được đọc; chỉ agent của project và của user.
+- App desktop: phiên trong worktree nạp `.claude/` (skill, hook) của bản checkout chính `E:\TruongThinh-Website`, không phải của worktree (skill nạp từ `E:\TruongThinh-Website\.claude\skills`; hook mới chỉ có trong worktree không chạy). Hook chạy trong app khi bản checkout chính có commit thêm hook.
+- Antigravity: theo tài liệu hook (đọc 2026-12-12), `PostToolUse` chỉ trả `{}`, `PreToolUse` với `allow` không có trường hiện cho người dùng, không có sự kiện hay tool riêng khi nạp skill (agent đọc `SKILL.md`); `injectSteps.errorMessage` của `PostInvocation` hiện cho người dùng nhưng đánh dấu lượt là lỗi. Nên chưa có hook báo skill cho Antigravity.
+- Codex tự báo skill đã dùng, không cần hook.
+
+## HK16: ponytail luôn ở ultra
+
+Owner 2026-12-13: "trong project này luôn bật ponytail ultra". Hook `SessionStart` (matcher `startup|resume|clear|compact`) và `SubagentStart` của `scripts/tooling/hooks/ponytail-ultra.mjs` đưa vào context (`hookSpecificOutput.additionalContext`) bộ rule ponytail mở đầu bằng `PONYTAIL MODE ACTIVE — level: ultra`. Nội dung là `SKILL.md` của ponytail do `setup.mjs` cài (`.claude/skills/`, rồi `.agents/skills/`, rồi plugin cloud), bỏ frontmatter, chỉ giữ dòng bảng level và ví dụ của `ultra`, cách lọc như upstream (`filterSkillBodyForMode`). Không có tracker đổi mode. Không đọc được `SKILL.md` thì dùng đoạn dự phòng ngắn, vẫn `ultra`; lỗi khác thì không in gì; không chặn.
+
+| Đoạn | Khi nào | Làm đúng |
+| --- | --- | --- |
+| `PONYTAIL MODE ACTIVE — level:` | Đầu phiên, sau `/clear`, sau compact, đầu mỗi subagent | Làm theo rule ponytail ultra |
+
+- Codex: cùng script qua `.codex/hooks.json` (`SessionStart`). Codex chỉ chạy hook đã được trust: `codex exec` trong repo (đã trust project) bỏ qua hook mới, không báo (thử 2026-12-13). Owner trust hook một lần trong Codex TUI; đổi hook thì Codex hỏi lại. Không dùng `--dangerously-bypass-hook-trust`.
+- Antigravity: không có hook thêm context đầu phiên, nên `setup.mjs` sinh rule luôn bật `.agents/rules/ponytail.md` từ cùng `SKILL.md`, cùng cách lọc; rule tính trọn byte vào ngân sách nạp sẵn 20k token.
+- Upstream bật mode bằng hook của plugin; repo không chạy lifecycle hook upstream (TOOLING.md, mục "Không cài"), nên hook này là bản riêng của project.
+
 ## Khi hook lỗi hoặc vắng
 
 | Hook | Lỗi thì |
@@ -100,6 +129,8 @@ Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương t
 | HK6 | Bỏ qua |
 | HK7 | Thiếu bước: cho qua kèm cảnh báo; CI chạy lại `qa:docs`, ESLint |
 | HK11 | Chặn |
+| HK15 | Không in gì, tool vẫn chạy |
+| HK16 | Thiếu `SKILL.md`: đoạn dự phòng ultra; lỗi khác: không thêm context, phiên vẫn chạy |
 
 ## Giới hạn đã biết
 
@@ -125,6 +156,10 @@ Guard là lưới chống nhầm, không phải hàng rào chống cố ý; lớ
 
 - **Hook**: script tự chạy trước lệnh của agent hoặc đầu phiên để chặn hoặc báo.
 - **PreToolUse, SessionStart**: hook chạy trước một tool, đầu phiên.
+- **PostToolUse, UserPromptExpansion**: hook chạy sau một tool, khi lệnh `/...` owner gõ được mở thành prompt.
+- **additionalContext**: trường JSON hook trả về, Claude Code và Codex thêm vào context của model.
+- **systemMessage**: trường JSON hook trả về, Claude Code hiện cho người dùng, không gửi cho model.
+- **Subagent**: agent con do phiên chính gọi qua tool `Agent`, có transcript riêng.
 - **Git hook, pre-push**: lệnh Git tự chạy; pre-push chạy trước khi push.
 - **HKn**: mã hook.
 - **Heredoc**: cú pháp shell ghi nhiều dòng vào một lệnh (`<<`).

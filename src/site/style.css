@@ -1756,6 +1756,7 @@ em {
   background: linear-gradient(180deg, var(--media-label-overlay) 35%, rgba(0, 0, 0, 0.72));
 }
 
+/* legacy-scan-exempt dynamic-sibling-styling/css: the CSS sibling index function is Baseline newly (2026-08), below the widely target; these rules are its fallback. */
 .service-portals .service-portal:nth-child(1) {
   --portal-subtitle-delay: 0.3s;
 }
@@ -2283,7 +2284,7 @@ em {
 }
 
 /* A strip 400% of the frame wide slides -75% to 0 so the streak enters from beyond the left edge and exits fully past the right edge; animate transform only.
-   The white strip with 20% center is as wide as the original, 17 raised-cosine color stops so the edge fades out, no break (docs/specs/media-delivery.md R6).
+   The white strip with 20% center is as wide as the original, 17 raised-cosine color stops so the edge fades out, no break (docs/designs/site/media-delivery.md R6).
    A media thumbnail of the primary or viewer strip runs the same streak over its own picture until that media's large file has loaded, then the
    streak crossfades out over the picture (owner 2026-11-14). */
 .media-gate .media-frame:not(.is-media-settled)::before,
@@ -3342,7 +3343,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   visibility: visible;
 }
 
-/* "Giữ nghề" block: Espacio banner CTA breakpoints (docs/specs/scroll-feel.md R5). */
+/* "Giữ nghề" block: Espacio banner CTA breakpoints (docs/designs/site/scroll-feel.md R5). */
 @media (max-width: 960px) {
   .legacy-closer {
     min-height: 400px;

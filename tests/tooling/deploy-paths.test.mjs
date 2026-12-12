@@ -36,8 +36,8 @@ test("every file in the import closure of the site build entry points matches a 
 });
 
 test("siteChanged: a site file counts, a docs file does not", () => {
-  assert.equal(siteChanged(["docs/specs/x.md", "src/site/a.js"], globs), true);
-  assert.equal(siteChanged(["docs/specs/x.md"], globs), false);
+  assert.equal(siteChanged(["docs/designs/site/x.md", "src/site/a.js"], globs), true);
+  assert.equal(siteChanged(["docs/designs/site/x.md"], globs), false);
 });
 
 test("importClosure follows relative imports, require and re-exports; builtins are dropped and packages reported", (t) => {
@@ -54,8 +54,22 @@ test("importClosure follows relative imports, require and re-exports; builtins a
 });
 
 test("merge-gate's closure has only node: modules and relative files, so it can be pinned without node_modules", () => {
-  const { files, packages, unresolved } = importClosure(["scripts/ci/merge-gate.mjs"]);
+  const { files, packages, unresolved, data } = importClosure(["scripts/ci/merge-gate.mjs"]);
   assert.deepEqual(packages, []);
   assert.deepEqual(unresolved, []);
   assert.ok(files.includes("scripts/ci/owner-gate.mjs") && files.includes("scripts/ci/budget.mjs"), files.join(", "));
+  // agents-rules.mjs reads the old card map at load: without it the pinned copy does not start (install of 2026-12-13).
+  assert.ok(data.includes("docs/operations/ops-card-map.json"), data.join(", "));
+});
+
+test("importClosure lists files read with new URL(<relative>, import.meta.url) as data, not as modules", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "closure-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "lib"));
+  writeFileSync(join(dir, "map.json"), "{}");
+  writeFileSync(join(dir, "lib", "a.mjs"), "export const map = readFileSync(new URL('../map.json', import.meta.url));\nconst out = new URL('../missing/', import.meta.url);\n");
+  writeFileSync(join(dir, "main.mjs"), "import { map } from './lib/a.mjs';\nconst self = new URL('./lib/a.mjs', import.meta.url);\n");
+  const result = importClosure(["main.mjs"], { root: dir });
+  assert.deepEqual(result.files, ["lib/a.mjs", "main.mjs"]);
+  assert.deepEqual(result.data, ["map.json"]);
 });

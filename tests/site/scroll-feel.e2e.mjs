@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-// docs/specs/scroll-feel.md R1, R3, R4, R5.
+// docs/designs/site/scroll-feel.md R1, R3, R4, R5.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";
 

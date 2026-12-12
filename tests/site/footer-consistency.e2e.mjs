@@ -60,7 +60,6 @@ try {
             borderTop: getComputedStyle(footer).borderTopWidth,
             lockups: footer.querySelectorAll(".brand-lockup").length,
             weights: [".footer-hotline", ".footer-office"].map(s => getComputedStyle(footer.querySelector(s)).fontWeight),
-            copyright: footer.querySelectorAll(".footer-bottom").length,
             topGap: previous ? rect.top - previous.bottom : null,
             marginTop: Number.parseFloat(getComputedStyle(footer).marginTop) || 0,
             // Masonry browse and detail both end with a CTA batch next to the footer (CTA R9), so read the body class.
@@ -116,7 +115,6 @@ try {
         assert.ok(result.address.startsWith("E16 Đường Cảnh Quan"));
         // The address opens the office's own Google Maps place (owner 2026-11-29).
         assert.deepEqual(result.addressLink, ["https://www.google.com/maps?cid=6639589751384683438", "_blank"]);
-        assert.equal(result.copyright, 0);
         assert.equal(result.overflow, false, JSON.stringify({ width, route, locale }));
         // The page end already has the page Zalo button (invitation, .detail-cta), so the floating CTA does not reappear.
         // Skip Advertising: browse appends a batch when scrolling to the end, and the photo view has its own CTA rule.

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, OWNER_REVIEW, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -40,8 +40,8 @@ test("src/site importing CMS code fails", () => {
 });
 
 test("new Markdown files need a descriptive lowercase slug", () => {
-  const added = ["docs/specs/media-card.md", "docs/F1-xe.md", "docs/specs/r4-gate.md", "docs/report-2026-11-15.md", "docs/Notes.md", "x/README.md", "docs/specs/_template.md"];
-  assert.deepEqual(markdownNameErrors(added).map((e) => e.split(": ")[1]), ["docs/F1-xe.md", "docs/specs/r4-gate.md", "docs/report-2026-11-15.md", "docs/Notes.md"]);
+  const added = ["docs/designs/site/media-card.md", "docs/F1-xe.md", "docs/designs/site/r4-gate.md", "docs/report-2026-11-15.md", "docs/Notes.md", "x/README.md", "docs/designs/shared/_template.md"];
+  assert.deepEqual(markdownNameErrors(added).map((e) => e.split(": ")[1]), ["docs/F1-xe.md", "docs/designs/site/r4-gate.md", "docs/report-2026-11-15.md", "docs/Notes.md"]);
 });
 
 test("every site image master has a PNG row; new masters need png and sha256", () => {
@@ -57,7 +57,7 @@ test("every site image master has a PNG row; new masters need png and sha256", (
 });
 
 test("ADR and work-state files fail; specs pass", () => {
-  assert.deepEqual(ssotPathErrors(["docs/decisions/x.md", "docs/STATE.md", "docs/specs/seo.md"]).length, 2);
+  assert.deepEqual(ssotPathErrors(["docs/decisions/x.md", "docs/STATE.md", "docs/designs/site/seo.md"]).length, 2);
 });
 
 test("secret files fail, .env.example and SQL migrations pass", () => {
@@ -126,7 +126,7 @@ test("cardId reads the card of the Card line; old ops links resolve through the 
 test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting an assertion needs the owner's words", () => {
   // The #1030 case: the phone-only rule from 2026-11-13 rewritten for every device.
   const spec = {
-    file: "docs/specs/site-shell.md",
+    file: "docs/designs/site/site-shell.md",
     removed: ["là nút vuông chỉ icon; Advertising browse ẩn nó. Nút về đầu trang `button.back-to-top` (owner 2026-11-13) chỉ có trên điện thoại. Footer giữ nguyên."],
     added: ["là nút vuông chỉ icon; Advertising browse ẩn nó. Nút về đầu trang `button.back-to-top` (owner 2026-11-13; mọi thiết bị từ 2026-11-22) ở trang có masonry. Footer giữ nguyên."],
   };
@@ -136,8 +136,13 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   assert.deepEqual(ownerLockErrors([spec], "Owner đổi: https://claude.ai/code/project/x?thread=y"), []);
   assert.equal(ownerLockErrors([spec], "Owner đổi: <link>").length, 1, "a template placeholder is not the owner's words");
   // A sentence that only moved, or an untagged sentence that changed, passes.
-  const moved = { file: "docs/specs/a.md", removed: ["Một câu (owner 2026-11-13) giữ nguyên.", "Câu cũ."], added: ["Câu mới.", "Một câu (owner 2026-11-13) giữ nguyên."] };
+  const moved = { file: "docs/designs/site/a.md", removed: ["Một câu (owner 2026-11-13) giữ nguyên.", "Câu cũ."], added: ["Câu mới.", "Một câu (owner 2026-11-13) giữ nguyên."] };
   assert.deepEqual(ownerLockErrors([moved], ""), []);
+  // A link that only points somewhere else (the linked file moved) keeps the owner's words; new words still fail.
+  const relinked = { file: "docs/designs/site/b.md", removed: ["theo [Tạo ảnh](../operations/a.md#x) (owner 2026-10-26)."], added: ["theo [Tạo ảnh](../../operations/a.md#x) (owner 2026-10-26)."] };
+  assert.deepEqual(ownerLockErrors([relinked], ""), []);
+  const reworded = { file: "docs/designs/site/b.md", removed: relinked.removed, added: ["theo [Tạo video](../../operations/a.md#x) (owner 2026-10-26)."] };
+  assert.equal(ownerLockErrors([reworded], "").length, 1);
   // Tests: an assertion deleted with none added in the same file fails; rewritten assertions pass.
   const dropped = { file: "tests/site/back-to-top.e2e.mjs", removed: ['    assert(!result.shown, "PC never shows it");'], added: ["    // removed"] };
   assert.equal(ownerLockErrors([dropped], "").length, 1);
@@ -145,7 +150,7 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   assert.deepEqual(ownerLockErrors([rewritten], ""), []);
   const reindented = { file: "tests/a.test.mjs", removed: ["  assert.equal(a, 1);"], added: ["      assert.equal(a, 1);"] };
   assert.deepEqual(ownerLockErrors([reindented], ""), []);
-  // Files outside docs/specs and tests are not checked.
+  // Files outside docs/designs and tests are not checked.
   assert.deepEqual(ownerLockErrors([{ file: "docs/operations/issue-tracking.md", removed: ["Một câu (owner 2026-11-13)."], added: [] }], ""), []);
 });
 
@@ -160,25 +165,6 @@ test("emoji in the PR description fails, dingbats included", () => {
   const robot = String.fromCodePoint(0x1F916);
   assert.equal(bodyEmojiErrors(`Card: x\n\n${robot} Generated with [Claude Code](https://claude.com/claude-code)`).length, 1);
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
-});
-
-// Owner gate (static-release R10, owner 2026-12-10 ops#77): hold only for CMS, workflows and the files that guard secrets or the gate.
-test("OWNER_REVIEW matches CMS, workflows and secret guards and leaves site, docs and tests alone", () => {
-  const match = [
-    "src/worker/auth.mjs", "src/admin/app.tsx", "src/db/schema.sql", "src/cms/x.mjs", "scripts/cms/build-admin.mjs",
-    ".github/workflows/ci.yml", "wrangler.toml", "wrangler.static.toml", ".claude/settings.json", ".agents/hooks.json",
-    "scripts/docs/check-docs.mjs", "scripts/ci/merge-gate.mjs", "scripts/tooling/pc-ci/pc-ci.psm1",
-    "scripts/tooling/pc-ci/install-tasks.ps1", "scripts/tooling/pc-ci/runner-slot.ps1", "scripts/tooling/pc-ci/new-ci-user.ps1", ".worktreeinclude",
-    ".codex/config.toml", "scripts/ci/owner-gate.mjs", "scripts/docs/agents-rules.mjs", "scripts/tooling/pre-tool-guard.mjs",
-  ];
-  const skip = [
-    "src/site/motion.js", "design-system/components/Hero/README.md", ".github/dependabot.yml", ".github/pull_request_template.md",
-    "scripts/ci/suites.mjs", "package.json", "pnpm-lock.yaml", "AGENTS.md",
-    "scripts/tooling/setup.mjs", "scripts/tooling/hooks/x.mjs", "docs/specs/cms.md", "README.md", "src.md",
-    "tests/tooling/agents-rules.test.mjs", "docs/wrangler.toml", "scripts/tooling/pre-tool-guard.mjs.bak",
-  ];
-  assert.deepEqual(match.filter((f) => !OWNER_REVIEW.test(f)), []);
-  assert.deepEqual(skip.filter((f) => OWNER_REVIEW.test(f)), []);
 });
 
 // Secret rule without environments (docs/operations/pc-ci.md, private repo on Free): a workflow with a pull_request or

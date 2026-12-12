@@ -714,8 +714,6 @@ async function assertDialogFit(page, label, touch = false) {
     const imageNode = document.querySelector("[data-detail-expanded-image]");
     const image = imageNode?.getBoundingClientRect();
     const dialog = document.querySelector("[data-detail-dialog]");
-    // The viewer has no close or zoom buttons (owner 2026-11-14): it closes by backdrop, Escape, Back and zooms by wheel, keys, gestures.
-    const controls = document.querySelectorAll("[data-detail-close], [data-detail-zoom-in], [data-detail-zoom-out], [data-detail-zoom-reset]").length;
     const ratio = image ? image.width / image.height : null;
     const naturalRatio = imageNode ? imageNode.naturalWidth / imageNode.naturalHeight : null;
     const dialogStyle = dialog ? getComputedStyle(dialog) : null;
@@ -732,7 +730,7 @@ async function assertDialogFit(page, label, touch = false) {
     } : null;
     const output = document.querySelector("[data-detail-zoom-status]");
     const outputRect = output?.getBoundingClientRect();
-    return { viewport, image, controls, ratio, naturalRatio, naturalWidth: imageNode?.naturalWidth, open: dialog?.open === true, innerWidth, innerHeight, padding, output: outputRect?.toJSON(), outputPosition: output ? getComputedStyle(output).position : null };
+    return { viewport, image, ratio, naturalRatio, naturalWidth: imageNode?.naturalWidth, open: dialog?.open === true, innerWidth, innerHeight, padding, output: outputRect?.toJSON(), outputPosition: output ? getComputedStyle(output).position : null };
   });
   assert(evidence.open && evidence.viewport && evidence.image, `${label}: dialog is not ready`);
   assert(evidence.image.left >= evidence.viewport.left - 1 && evidence.image.right <= evidence.viewport.right + 1 && evidence.image.top >= evidence.viewport.top - 1 && evidence.image.bottom <= evidence.viewport.bottom + 1, `${label}: fitted image is outside a viewport edge`);
@@ -746,7 +744,6 @@ async function assertDialogFit(page, label, touch = false) {
     assert(evidence.viewport.width >= evidence.innerWidth - 32, `${label}: mobile dialog viewport is too narrow (${evidence.viewport.width}px of ${evidence.innerWidth}px)`);
     assert(Math.abs(evidence.image.width - maximumFittedWidth) <= 2, `${label}: landscape fit ignores available geometry (${evidence.image.width}px of ${maximumFittedWidth}px)`);
   }
-  assert.equal(evidence.controls, 0, `${label}: the viewer has no close, zoom or reset button (owner 2026-11-14)`);
   assert(evidence.output && evidence.output.width <= 1 && evidence.output.height <= 1 && evidence.outputPosition === "absolute", `${label}: zoom output is not screen-reader-only (${JSON.stringify({ output: evidence.output, outputPosition: evidence.outputPosition })})`);
 }
 

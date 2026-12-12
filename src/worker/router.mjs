@@ -1,4 +1,4 @@
-// Admin API dispatch (docs/specs/cms.md R1, R2, R4; CMS plan Q7, Q9; docs/specs/cms-account.md R2, R3). Every non-GET refusal writes
+// Admin API dispatch (docs/designs/cms/cms.md R1, R2, R4; CMS plan Q7, Q9; docs/designs/cms/cms-account.md R2, R3). Every non-GET refusal writes
 // one audit row, except a 429 of a quiet command (background writes) and the 401 of a kicked session.
 import { hasAllowedOrigin, requireActor } from "./auth.mjs";
 import { auditStatement, HttpError, json } from "./http.mjs";

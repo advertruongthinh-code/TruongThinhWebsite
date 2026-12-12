@@ -3,7 +3,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-// docs/specs/scroll-feel.md R6: Chrome-style middle-mouse autoscroll while Locomotive runs.
+// docs/designs/site/scroll-feel.md R6: Chrome-style middle-mouse autoscroll while Locomotive runs.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/middle-autoscroll.e2e.mjs
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";

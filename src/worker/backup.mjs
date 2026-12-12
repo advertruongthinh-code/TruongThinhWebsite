@@ -1,4 +1,4 @@
-// Daily D1 export to the private bucket and its 30-day retention (CMS plan Q11, task S5; docs/specs/cms.md R6).
+// Daily D1 export to the private bucket and its 30-day retention (CMS plan Q11, task S5; docs/designs/cms/cms.md R6).
 // Dumps hold account emails: any handler or sweep over MEDIA_ORIGINALS (media-original, P8 removeOrphans) must stay
 // outside backups/ and never serve or delete keys under it.
 const PREFIX = "backups/d1/";

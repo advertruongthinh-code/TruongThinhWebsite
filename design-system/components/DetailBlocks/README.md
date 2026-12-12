@@ -1,6 +1,6 @@
 # Khối trang con
 
-Nguồn: CSS `.detail-lead`, `.detail-heading`; spec [ba trang con R2, R8](../../../docs/specs/detail-pages.md#r2-residential-và-commercial-section-và-nội-dung).
+Nguồn: CSS `.detail-lead`, `.detail-heading`; spec [ba trang con R2, R8](../../../docs/designs/site/detail-pages.md#r2-residential-và-commercial-section-và-nội-dung).
 
 Hai khối dựng nhịp chữ trên Residential, Commercial, About. Preview lấy từ Residential theo thứ tự lead, heading.
 

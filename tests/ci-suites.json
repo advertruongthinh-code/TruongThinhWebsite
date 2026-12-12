@@ -9,6 +9,7 @@
     "design-system/**",
     "scripts/docs/**",
     "tests/tooling/**",
+    "tests/site/selector-producers.mjs",
     "src/worker/**",
     "src/admin/**",
     "scripts/cms/**",
@@ -31,7 +32,8 @@
     ".github/workflows/nightly-report.yml",
     ".github/dependabot.yml",
     ".claude/**",
-    ".impeccable/**"
+    ".impeccable/**",
+    ".mwgrc"
   ],
   "shared": [
     "src/site/motion.js",
@@ -84,8 +86,14 @@
         "node tests/site/shared-header-locale.e2e.mjs",
         "node tests/site/shared-header-menu-p7.e2e.mjs",
         "node tests/site/shared-header-single-line.e2e.mjs",
-        "node tests/site/menu-reference-parity.e2e.mjs",
-        "node tests/site/layout-sweep.e2e.mjs"
+        "node tests/site/menu-reference-parity.e2e.mjs"
+      ]
+    },
+    "pages": {
+      "specs": ["site-shell", "page-home", "detail-pages", "layout-library", "projects", "news", "advertising-detail"],
+      "tests": [
+        "node tests/site/page-invariants.e2e.mjs",
+        "PAGE_SWEEP_SHARD=auto node tests/site/page-invariants.e2e.mjs"
       ]
     },
     "route": {
