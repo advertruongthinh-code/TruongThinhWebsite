@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 // Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` in a fixture rewrites its config.
-const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
+const clean = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_") && name !== "DOCS_BASE"));
 
 function fixture(t, extraEnv = {}) {
   const temporary = fileURLToPath(new URL("../../.tmp/", import.meta.url));
@@ -26,7 +26,6 @@ function fixture(t, extraEnv = {}) {
   git("update-ref", "refs/remotes/origin/main", "HEAD");
 
   const env = { ...clean, CI: "", PR_BODY: "", ...extraEnv };
-  delete env.DOCS_BASE;
   delete env.PR_NUMBER;
   const run = () => spawnSync(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, encoding: "utf8", env });
 
@@ -112,7 +111,6 @@ test("PR run reads the Card line from the PR description", async (t) => {
   t.after(() => server.close());
   const env = { ...clean, CI: "", PR_BODY: "", PR_NUMBER: "5", GITHUB_REPOSITORY: "o/r", GH_TOKEN: "x",
     GITHUB_API_URL: `http://127.0.0.1:${server.address().port}` };
-  delete env.DOCS_BASE;
   const child = spawn(process.execPath, [fileURLToPath(new URL("../../scripts/docs/check-docs.mjs", import.meta.url))], { cwd: root, env });
   let stderr = "";
   child.stderr.on("data", (d) => { stderr += d; });
