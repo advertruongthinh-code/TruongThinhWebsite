@@ -13,10 +13,13 @@ tests:
   - tests/tooling/ci-suites.test.mjs
   - tests/tooling/lint-changed.test.mjs
   - tests/tooling/type-diff.test.mjs
+  - tests/tooling/stable-suites.test.mjs
   - tests/tooling/test-pattern-lint.test.mjs
   - tests/site/harness-input.test.mjs
   - tests/site/page-invariants.e2e.mjs
   - tests/tooling/audit.test.mjs
+  - tests/site/live-selectors.test.mjs
+  - tests/site/removed-features.test.mjs
   - tests/tooling/legacy-scan.test.mjs
 updated: 2026-12-13
 ---
@@ -26,7 +29,7 @@ updated: 2026-12-13
 ## Mục đích
 
 CI chia thành nhiều bộ test nhỏ, mỗi bộ ứng với một phần website trong
-[capability map](docs-system.md#r2-capability-map-và-spec-sống). PR, merge vào `main` và Deploy demo chỉ chạy bộ `fast`;
+[capability map](docs-system.md#r2-capability-map-và-spec-sống). PR nháp, merge vào `main` và Deploy demo chỉ chạy bộ `fast`; PR sẵn sàng thêm các bộ ổn định của phần mình sửa ([R4](#r4-chạy-song-song-và-độc-lập));
 đủ mọi bộ chạy song song mỗi đêm trên `main` ([R4](#r4-chạy-song-song-và-độc-lập)). Agent chạy bộ của phần mình sửa ở local
 trước khi push ([R6](#r6-chạy-local-cùng-lệnh-với-ci)). Spec này sở hữu cách chọn và chạy bộ; hành vi từng phần vẫn do spec của phần đó giữ.
 Runner, Automerge và Deploy demo nằm ở [phát hành tĩnh R10](static-release.md#r10-gate-ci).
@@ -39,7 +42,7 @@ Runner, Automerge và Deploy demo nằm ở [phát hành tĩnh R10](static-relea
 mà bộ bảo vệ) và `tests` (lệnh chạy, mỗi lệnh một file test hoặc một mode của `site.e2e.cjs`). Đường kích hoạt của bộ là
 hợp các glob `source:` trong frontmatter của các spec đó cộng chính các file test của bộ, nên spec đổi `source:` thì
 bộ tự theo. Hai bộ được cùng bảo vệ một spec (ví dụ `media` kiểm khung ảnh của trang chủ). Mục `ignore` là tài liệu (cả README cạnh code `src/**/README.md`),
-`fastOnly` là file chỉ cần `fast`, `shared` là file dùng chung cả website, `manual` là test không vào CI kèm lý do,
+`fastOnly` là file chỉ cần `fast`, `smoke` của một bộ (tùy chọn) là lệnh nhanh chạy một file test của bộ đó cho job smoke ([R4](#r4-chạy-song-song-và-độc-lập)), `shared` là file dùng chung cả website, `manual` là test không vào CI kèm lý do,
 `pending` là script chưa chuyển vào bộ (rỗng khi xong việc). Mỗi file `tests/site/*.e2e.*` nằm ở đúng một chỗ trong
 bộ, `manual` hoặc `pending`; riêng `site.e2e.cjs` chia theo mode: mỗi mode `TT_E2E_*_ONLY` trong source nằm đúng một
 lần ở lệnh của bộ, `manual` hoặc `pending` (mục pending dạng `tests/site/site.e2e.cjs TT_E2E_X_ONLY`).
@@ -74,7 +77,7 @@ And test fail nếu một mode mới của site.e2e.cjs chưa nằm ở đâu
 | `adv-load` | advertising-masonry, advertising-skeleton, advertising-cta-center-parallax | SSR, skeleton cuối lưới, mạng chậm, reveal ngoài màn hình, card vào lại, lần dựng đầu chia task |
 | `adv-detail` | advertising-detail, advertising-viewer-touch-zoom | `?photo=`: tiêu đề, related, gợi ý, slideshow, quay lại masonry, viewer cảm ứng |
 | `adv-related` | advertising-detail, advertising-cta-center-parallax | related đi vòng primary, CTA cuối related (tách khỏi `adv-detail` 2026-11-11: gộp lại chạy gần 12 phút, chạm timeout job) |
-| `masonry-hosts` | advertising-masonry, advertising-skeleton, advertising-cta-center-parallax, advertising-detail, progressive-loading, projects | ma trận chung cho mọi nơi có masonry (Advertising, Công trình, related): vuốt nhanh, vùng giữ card, không lên 4K, không Kính reveal chồng cung, CTA chưa hiện trước khi vào view, F5 |
+| `masonry-hosts` | advertising-masonry, advertising-skeleton, advertising-cta-center-parallax, advertising-detail, progressive-loading, projects | ma trận chung cho mọi nơi có masonry (Advertising, Công trình, related): vuốt nhanh, vùng giữ card, không lên 4K, CTA chưa hiện trước khi vào view, F5 |
 | `adv-viewer` | advertising-detail, advertising-viewer-touch-zoom | chuyển ảnh: morph, history Back/Forward, khóa cuộn, đổi ngôn ngữ khi đang mở ảnh |
 | `adv-primary` | advertising-detail | ảnh primary: span, CTA, chữ vừa khung, reduced motion |
 | `adv-view-1` tới `adv-view-6` | advertising-detail, advertising-viewer-touch-zoom | hình học detail và viewer ở 20 cỡ màn hình, hai ngôn ngữ, ba dạng ảnh; mỗi bộ một shard Chromium |
@@ -118,7 +121,8 @@ Then không bộ nào được chọn
 Owner chọn 2026-10-26 ("Chỉ fast"): đủ bộ tốn khoảng 106 phút job và 11 đến 17 phút mỗi lượt mà ít bắt lỗi thật; lỗi
 chủ yếu do owner và agent review tìm ra. Vì vậy:
 
-- PR (nháp hay sẵn sàng), push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
+- PR nháp, push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
+- PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Sáu shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
 Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạy trên `ubuntu-latest`, hoặc trên runner PC khi biến repo `CI_RUNNER` có giá trị và lượt chạy là lượt đêm theo lịch hoặc do tài khoản owner tạo (PR cũng do owner mở); PR của Dependabot vẫn chạy trên `ubuntu-latest` ([CI trên PC](../../operations/pc-ci.md)). Job tự build `.site-output/`, mở preview ở port trống riêng và đặt `BASE_URL`, nên các bộ không giẫm nhau. Một bộ đỏ không dừng bộ khác, và tên job là tên bộ để nhìn là biết phần nào hỏng. Job đỏ đính kèm log preview, `test-results/` và `.tmp/` (report, screenshot của test e2e) của bộ đó.
@@ -126,9 +130,16 @@ Mỗi bộ được chọn là một job trong matrix, `fail-fast: false`, chạ
 Push mới lên cùng PR hủy lượt CI đang chạy của PR đó; trên `main` lượt đang chạy không bị hủy để Deploy demo vẫn chạy khi merge dồn dập (lượt chờ mới nhất thay lượt chờ cũ hơn). Merge queue của GitHub không dùng được: chỉ có ở repo của tổ chức (public, hoặc private gói Enterprise Cloud).
 
 ```gherkin
-Given PR sẵn sàng sửa `style.css`
+Given PR nháp sửa `style.css`
 When CI chạy
 Then chỉ bộ fast chạy
+
+Given PR sẵn sàng sửa `src/site/residential/index.html`, và trong 7 đêm gần nhất footer, detail-pages xanh cả 7, entry, media có đêm đỏ
+When CI chạy
+Then fast, footer và detail-pages chạy; entry và media chờ lượt đêm
+
+Given PR sẵn sàng sửa `style.css`
+Then fast và một job smoke chạy, smoke chạy lệnh smoke của mỗi bộ ổn định
 
 Given lượt schedule đêm trên main
 When CI chạy
@@ -142,10 +153,10 @@ And check của PR ghi rõ bộ adv-grid đỏ
 
 ### R5. Check tổng giữ tên `static-release`
 
-Job `static-release` chạy sau mọi bộ (`if: !cancelled()`), xanh khi mọi bộ được chọn xanh, đỏ khi có bộ đỏ hoặc bị hủy; nó cũng chờ `red-before`, [`evidence`](ci-evidence-shots.md) và `lint-types` ([R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi)), ba job này xanh hoặc bỏ qua mới tính xanh. Cả lượt CI bị hủy (push mới, PR rời nháp) thì check skipped, không đỏ; Automerge chỉ nhận `success`. Bộ không được chọn không tính là đỏ. Lượt PR nháp đặt tên check là `static-release-draft`; Automerge vẫn đọc check `static-release` và không merge PR nháp. Workflow `Owner gate` (`scripts/ci/owner-gate.mjs`) không thuộc bộ test nào; nó gắn `hold` và ghi status `owner-gate` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+Job `static-release` chạy sau mọi bộ (`if: !cancelled()`), xanh khi mọi bộ được chọn xanh, đỏ khi có bộ đỏ hoặc bị hủy; nó cũng chờ `red-before`, [`evidence`](ci-evidence-shots.md) và `lint-types` ([R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi)), ba job này xanh hoặc bỏ qua mới tính xanh. Cả lượt CI bị hủy (push mới, PR rời nháp) thì check skipped, không đỏ; Automerge chỉ nhận `success`. Bộ không được chọn không tính là đỏ. Lượt PR nháp đặt tên check là `static-release-draft`; Automerge vẫn đọc check `static-release` và không merge PR nháp. Workflow `Owner gate` (`scripts/ci/owner-gate.mjs`) không thuộc bộ test nào; nó gắn `type:task` và ghi status `owner-gate`, không gắn `hold` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
-Trên PR và push, `static-release` chính là kết quả `fast`, nên Deploy demo chờ `static-release` tức là chỉ chờ `fast`
-(owner chọn 2026-10-26). Lần dựng nội dung không chọn bộ nào mà vẫn deploy staging (R4). Lượt đêm không deploy. Lượt đêm đỏ: GitHub đánh dấu workflow đỏ và job summary nêu id bộ, lệnh
+Trên PR nháp và push, `static-release` chính là kết quả `fast`, nên Deploy demo chờ `static-release` tức là chỉ chờ `fast`
+(owner chọn 2026-10-26); trên PR sẵn sàng nó gồm cả các bộ ổn định hoặc job `smoke` (R4, owner 2026-12-12). Lần dựng nội dung không chọn bộ nào mà vẫn deploy staging (R4). Lượt đêm không deploy. Lượt đêm đỏ: GitHub đánh dấu workflow đỏ và job summary nêu id bộ, lệnh
 đỏ; điều phối xem lượt đêm mỗi sáng và giao thread sở hữu bộ đó sửa. Không thêm kênh báo.
 
 ```gherkin
@@ -204,7 +215,7 @@ cho lượt đêm. Lượt đêm đỏ là đỏ; người xem lượt đêm có
 
 Workflow `card-report.yml` chạy cùng giờ lượt đêm, ngoài bộ test: `scripts/ci/card-report.mjs` liệt kê PR merge trong 24 giờ
 và dòng `Card:` của từng PR vào job summary, đỏ khi PR thiếu link card hoặc còn `Card: chờ tạo`
-([theo dõi việc](../../operations/issue-tracking.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` gắn `hold` theo `OWNER_REVIEW` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+([theo dõi việc](../../operations/issue-tracking.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ### R10. Đo thời gian từng lệnh
 
@@ -361,6 +372,23 @@ Given footer rộng 130vw
 Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 ```
 
+### R19. Test chỉ hỏi tên site còn sinh ra
+
+Test trình duyệt tìm một class hay thuộc tính `data-*` mà không file nào của site sinh ra thì không bao giờ đỏ được: "đếm bằng 0" luôn đúng, probe đo phần tử đã gỡ luôn đọc rỗng. Rà ngày 2026-12-12 thấy khoảng 25 assert như vậy trong 20 file (nút zoom của viewer, Kính reveal, bản sao morph, nút phát video card...).
+
+- `tests/site/live-selectors.test.mjs` (bộ `fast`): mọi selector trong lời gọi `querySelector`, `querySelectorAll`, `closest`, `matches`, `locator`, `$`, `$$`, `$eval`, `$$eval`, `waitForSelector` của file test thuộc bộ CI phải có nơi sinh ra trong `src/site` hoặc `scripts/site` (cùng cách đọc với `orphan-selectors.test.mjs`, helper chung `tests/site/selector-producers.mjs`). Tên chính test tự tạo (fixture, `setAttribute`) và tên thư viện tạo lúc chạy (`c-scrollbar*`, `swiper-*`) được tính. Test trong `manual` được kiểm khi chuyển vào bộ.
+- Phần owner đã gỡ phải không quay lại: `tests/site/removed-features.test.mjs` giữ danh sách `REMOVED` (tên, lý do, ngày) và đỏ khi site sinh lại một tên trong đó. Một lần quét tĩnh vài giây thay cho các assert trình duyệt đếm tên đó trên từng trang.
+
+```gherkin
+Given test e2e mới có assert page.locator("[data-detail-close]").count() bằng 0
+When bộ fast chạy
+Then live-selectors đỏ và chỉ tên data-detail-close
+And cách sửa: xóa assert, vì REMOVED đã giữ data-detail-close
+
+Given một PR thêm lại data-glass-reveal vào src/site
+Then removed-features đỏ với lý do "photos reveal through frosted glass on the Flow canvas"
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -382,6 +410,7 @@ Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 | R1, R3 | `tests/tooling/ci-suites.test.mjs`: mọi e2e thuộc đúng một bộ, bảng chọn bộ theo file mẫu |
 | R10 | Job summary và artifact `suite-timing` của một run CI thật |
 | R11 | `timeout-minutes` trong `ci.yml` |
+| R4 | `tests/tooling/ci-suites.test.mjs` (`prSuites`, `commandsOf`), `tests/tooling/stable-suites.test.mjs` (đủ 7 đêm xanh, đêm không chạy không tính) |
 | R4, R5 | Run CI thật trên một PR docs-only, một PR có code (chỉ `fast`), một lượt `workflow_dispatch` với `full: true` |
 | R6 | `pnpm qa:suite --changed` cho cùng danh sách bộ với job `select` |
 | R12 | Bốn test mẫu dùng harness (`image-loading-frame`, `masonry-hosts`, `site-media-card-m01b`, `hero-text-shadow`) xanh như trước; `tests/tooling/ci-suites.test.mjs` xanh khi harness nằm trong `shared` |
@@ -391,12 +420,13 @@ Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 | R12, R15 | `tests/site/harness-input.test.mjs`: `scrollByDistance` đi đủ quãng hai chiều, dừng ở đầu trang; `untilSettled` chờ hết transition, bỏ qua animation vô hạn; `TT_CPU_THROTTLE` áp hệ số cho trang `openPage` trả về và cho trang mở sau trong cùng context, trước khi trang được dùng (kiểm bằng `throttleRate`, không so mili giây). `tests/tooling/test-pattern-lint.test.mjs`: mỗi mẫu cấm đỏ trong `tests/site` (cả `.cjs`), không đỏ trong harness và thư mục khác |
 | R16 | `tests/tooling/audit.test.mjs`: moderate, high được liệt kê, không chặn; critical chặn; báo cáo sạch không có dòng bảng |
 | R18 | Bộ `pages` trên runner CI. Đỏ trước: thêm `h1 { overflow: hidden; line-height: 0.85 }` hoặc `footer { width: 130vw }` vào `style.css` thì test đỏ đúng lời |
+| R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` trong bộ `fast` |
 | R14 | `tests/tooling/lint-changed.test.mjs`: lỗi trên dòng đổi chặn, lỗi cũ dòng khác không chặn, `.ts`, `.tsx` và file xóa không lint, file có dấu cách trong tên vẫn lint, `__dirname` trong ES module là lỗi, trong `.cjs` thì không. `tests/tooling/type-diff.test.mjs`: lỗi mới chặn, lỗi cũ dời dòng hay nằm trong file đổi tên không chặn, file ignored trên đĩa không tính, dự án base chưa có vẫn chạy, hai checkout tạm được dọn |
 
 ## Gate còn mở
 
 - File dùng chung: 25 trong 60 PR gần nhất trên `main` sửa `motion.js` hoặc `style.css` (đếm từ `git log`), nên gần một nửa PR code vẫn chạy đủ mọi bộ. Tách hai file này theo phần là việc riêng, không thuộc spec này.
-- Bộ browser không còn chặn PR: lỗi chỉ thấy ở lượt đêm, sau khi đã merge và deploy demo. Demo là bản kiểm nhận nên chấp nhận được; trước khi lên production cần xem lại.
+- Bộ browser chưa ổn định không chặn PR: lỗi của phần đó chỉ thấy ở lượt đêm, sau khi đã merge và deploy demo. `Release site` vẫn chỉ đọc `static-release` của commit trên `main` (tức `fast`); trước khi lên production cần xem lại.
 - Repo public từ 2026-10-15 nên CI chạy trên runner GitHub-hosted; số job cùng lúc là giới hạn gói Free. Đo 2026-10-26 với 25 job: wall time đủ bộ median 10,8 phút, p90 16,8; khoảng 30% là hàng đợi runner. Lượt đêm chạy một mình nên hàng đợi không ảnh hưởng ai. - WebKit desktop là sàn theo [phát hành tĩnh](static-release.md#gate-còn-mở). CI chỉ chạy WebKit ở bộ `adv-browse` (`advertising-random-browse.e2e.mjs`, job đó cài thêm WebKit); các bộ khác chạy Chromium (`LIFECYCLE_ENGINES`);
   Firefox và phần WebKit còn lại chạy tay.
 - Harness (R12) mới có bốn file dùng: các test còn lại (khoảng 70 file ESM) vẫn tự gọi `chromium.launch` và tự khai cỡ; mỗi task sau chuyển file nó đụng tới.
@@ -415,6 +445,8 @@ Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 - **Chờ cứng**: chờ một số mili giây cố định thay vì chờ trạng thái; xanh trên máy nhanh, đỏ trên máy chậm.
 - **CPU throttle**: làm chậm CPU giả lập (CDP) để chạy test như trên máy yếu.
 - **Advisory**: thông báo công khai về lỗ hổng của một phiên bản package.
+- **Bộ ổn định**: bộ test xanh ở cả 7 lượt đêm gần nhất; chỉ bộ này chặn PR sẵn sàng.
+- **Smoke**: lượt chạy một lệnh nhanh của mỗi bộ, thay cho chạy đủ.
 - **Globals**: tên biến có sẵn của môi trường chạy (`document` trên trình duyệt, `process` trên Node) mà ESLint không coi là biến chưa khai.
 - **Lỗi parse**: lỗi cú pháp làm ESLint không đọc được file, nên không luật nào khác chạy trên file đó.
 - **Job summary**: trang tóm tắt của một job GitHub Actions, ghi từ `$GITHUB_STEP_SUMMARY`.

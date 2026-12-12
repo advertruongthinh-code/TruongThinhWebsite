@@ -75,9 +75,9 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 ## Migration D1
 
 - Migration sau `0001` chỉ thêm (bảng, cột, index), không xóa, đổi tên hay đổi kiểu, để Worker bản cũ vẫn chạy.
-- PR có file mới trong `src/db/migrations/` mang nhãn `hold`. Thread áp migration bằng tay
-  (`pnpm demo:wrangler d1 migrations apply truong-thinh-cms --remote --config wrangler.toml`) trước khi merge code cần
-  lược đồ mới, rồi gỡ nhãn. CI không áp migration: token CI không có quyền D1.
+- PR có file mới trong `src/db/migrations/` để draft tới khi đã áp tay (`merge-gate` không merge PR draft): thread áp
+  migration (`pnpm demo:wrangler d1 migrations apply truong-thinh-cms --remote --config wrangler.toml`) trước khi merge
+  code cần lược đồ mới, rồi chuyển PR sang sẵn sàng. CI không áp migration: token CI không có quyền D1.
 
 ## Token tự động
 

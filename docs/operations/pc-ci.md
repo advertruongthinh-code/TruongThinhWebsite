@@ -36,10 +36,11 @@ Repo private trên Free bỏ qua environment secret, nên job đọc secret mứ
 
 ## merge-gate
 
-`scripts/ci/merge-gate.mjs`, chạy mỗi phút từ bản ghim trên PC khi repo private và `CI_RUNNER` có giá trị: kiểm chuỗi cha
-của `main` (`scripts/ci/main-chain.mjs`; sai thì tạo `E:\tt-ci\gate\stopped` và ngừng merge tới khi agent điều tra, xóa
-file), gate PR mới bằng `gate()` của `scripts/ci/owner-gate.mjs` (gắn `hold`, `type:task`), rồi merge PR có `static-release`
-và `qa-docs` xanh, không draft, không `hold`. `--dry-run` in việc sẽ làm mà không ghi gì.
+`scripts/ci/merge-gate.mjs`, chạy mỗi phút từ bản ghim trên PC: kiểm chuỗi cha của `main` (`scripts/ci/main-chain.mjs`;
+sai thì tạo `E:\tt-ci\gate\stopped` và ngừng merge tới khi agent điều tra, xóa file), gắn `type:task` bằng `gate()` của
+`scripts/ci/owner-gate.mjs` (không bao giờ gắn `hold`, owner 2026-12-13), rồi merge PR có `static-release` và `qa-docs`
+xanh, không draft, không `hold`. Repo public thì nó chạy cạnh Automerge để gộp PR sửa `.github/workflows/` (token của
+Automerge không có quyền `workflows`); repo private mà `CI_RUNNER` rỗng thì thoát. `--dry-run` in việc sẽ làm mà không ghi gì.
 
 ## Ngân sách
 

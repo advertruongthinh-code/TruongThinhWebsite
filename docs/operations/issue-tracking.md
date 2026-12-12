@@ -18,7 +18,7 @@ Tên label, cột board, trạng thái bằng tiếng Anh; tiêu đề, thân ca
 | --- | --- |
 | `type:plan`, `type:task`, `type:bug`, `type:qa`, `type:adr` | Loại; mỗi issue và mỗi PR có đúng một |
 | `status:up-next`, `status:in-progress`, `status:blocked` | Trạng thái card; issue đóng là xong |
-| `needs:owner` | Card chờ owner, đi cùng `status:in-progress` |
+| `needs:owner` | Card chờ owner, đi cùng `status:in-progress`. `hold` trên PR chỉ khi owner yêu cầu; PR có `hold` không tự gộp |
 | `nightly-ci`, `priority:P1` | Card CI đêm |
 
 Agent gắn `type:*` khi tạo; quên thì `merge-gate`, `Owner gate` (PR) và `Issue label` (issue) gắn `type:task`. Mẫu card ở `.github/ISSUE_TEMPLATE/`.

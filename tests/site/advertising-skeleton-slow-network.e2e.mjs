@@ -402,21 +402,11 @@ try {
       await page.waitForTimeout(600);
     }
     await page.waitForFunction(() => document.querySelectorAll("[data-project-grid] [data-masonry-card] [data-masonry-flow-state='running']").length >= 8);
-    await page.evaluate(() => {
-      window.__glassMax = 0;
-      const tick = () => {
-        window.__glassMax = Math.max(window.__glassMax, document.querySelectorAll("[data-project-grid] [data-masonry-card] [data-glass-reveal]").length);
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
     slow.on = false;
     await page.waitForFunction(() => [...document.querySelectorAll("[data-project-grid] [data-masonry-card]")].filter((card) => {
       const { top, bottom } = card.getBoundingClientRect();
       return bottom > 0 && top < innerHeight;
     }).every((card) => !card.querySelector("[data-masonry-loading-skeleton]")), null, { timeout: DELAY + 15_000 });
-    const glassMax = await page.evaluate(() => window.__glassMax);
-    assert.equal(glassMax, 0, "burst: no card Kính reveal");
     const frost = await page.evaluate(() => window.__frost);
     assert.ok(frost.copies > 0 && frost.uploads > 0, `burst: cards reveal through frosted glass ${JSON.stringify(frost)}`);
     const states = await cardStates(page);

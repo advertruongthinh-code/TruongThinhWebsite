@@ -15,7 +15,7 @@ const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
 const VI_LETTER = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
-// The PR description counts too: Claude Code's default PR attribution line carries an emoji (#1315). Commit messages are
+// The PR description counts too: Claude Code's default PR attribution line carries an emoji (ops#27). Commit messages are
 // left out: a pushed message cannot be fixed without a rebase, which AGENTS.md forbids, so the PR would stay red.
 export const bodyEmojiErrors = (body) => (EMOJI.test(body)
   ? ['emoji: the PR description has emoji; edit it: AGENTS.md bans emoji, drop the default "Generated with Claude Code" icon too']
@@ -98,7 +98,7 @@ export function markdownNameErrors(addedFiles) {
 }
 
 // Every site image master has a row in docs/operations/png-goc.csv naming the approved AI PNG it came from
-// (design-system/ai-media.md "Phóng to"). Old rows may leave png empty (known gap from the audit); a master added
+// (agent-rule-ad-images.md "PNG gốc"). Old rows may leave png empty (known gap from the audit); a master added
 // by this branch needs png and sha256, unless the PR states why it has no AI PNG.
 const SIZE_VARIANT = /-(240|480|960|1600)\.webp$/;
 export const isImageMaster = (f) => /^src\/site\/assets\/content\/.+\.(webp|jpg|png)$/.test(f) && !SIZE_VARIANT.test(f);
@@ -175,9 +175,7 @@ export function secretWorkflowErrors(files, read) {
   }
   return errors;
 }
-// Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 #1365): CMS code, workflows and the
-// files that guard secrets or the gate itself. The agent removes hold itself once the work is done; no review is needed.
-export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/(owner-gate|merge-gate)\.mjs|scripts\/docs\/(agents-rules|check-docs)\.mjs|scripts\/tooling\/pc-ci\/[^/]+\.(psm?1|mjs)|\.worktreeinclude|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
+
 // Debt markers (docs-system.md R11): a comment that starts with the marker word,
 // old style included, written as `<marker> <limit>, <when to come back>`. Only comment lines of code files count.
 const MARKER = /^(?:\/\/|\/\*+|\*|#|<!--)?\s*(shortcut|ponytail):\s*(.*)$/;
