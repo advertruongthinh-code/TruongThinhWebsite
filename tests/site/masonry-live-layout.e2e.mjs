@@ -8,7 +8,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { columnsForWidth, isWideMedia, layoutMedia, masonrySpacing } from "../../src/site/masonry/layout.mjs";
+import { columnsForWidth, isWideMedia, layoutMedia, masonrySpacing, matchesFilter } from "../../src/site/masonry/layout.mjs";
 import { LAYOUT_BANDS } from "../../src/site/masonry/pack.mjs";
 import { GHOST_FADE_MS } from "../../src/site/masonry/mount-budget.mjs";
 import { bandKey, stackLayout, verifyLayout } from "../../src/site/masonry/replay.mjs";
@@ -480,6 +480,20 @@ try {
     await early.goto(`${base}${ADVERTISING}`, { waitUntil: "domcontentloaded" });
     await searchMatches(early, ranked, "results set before mount");
     await early.close();
+    // A call while the first pack still runs (the API exists, the grid has not mounted yet) waits for the mount too: it used to
+    // land in the held slot after the mount had read it, and the browse grid showed (nightly 2026-12-06, 2026-12-09).
+    const midPack = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await slowPacks(midPack, 1500);
+    await midPack.addInitScript((ids) => {
+      const timer = setInterval(() => {
+        if (!window.TruongThinhMasonry) return;
+        clearInterval(timer);
+        setTimeout(() => window.TruongThinhMasonry.setResults(ids), 300);
+      });
+    }, ranked);
+    await midPack.goto(`${base}${ADVERTISING}`, { waitUntil: "domcontentloaded" });
+    await searchMatches(midPack, ranked, "results set while the first pack runs");
+    await midPack.close();
     console.log("PASS search mode");
   }
   // Case 2 (plan Q9): a card new to the set is built at its target with its wait layer fully shown; it never slides across the
@@ -579,12 +593,31 @@ try {
     }))
       .find(({ path, moved, ms }) => moved > path * Math.min(1, (3 * ms) / 400) + 2);
     const describe = (found) => found && `jumps ${found.moved.toFixed(0)}px of a ${found.path.toFixed(0)}px slide in ${found.ms.toFixed(0)} ms (frame ${found.index})`;
-    // One click: progress along the path from the first to the last sample never goes back.
-    const single = record(1200);
-    await page.locator('[data-masonry-filter="signage"]').click();
-    const one = paths(await single);
-    // Only cards in both sets slide (new ones are built at their target); how many depends on the seed.
-    assert.ok(one.length >= 1, `cards slide on a chip click (${one.length})`);
+    // Only cards in both sets slide, and only those whose place changes: a fixed chip had no such card in the shown All window for
+    // some seeds and nothing slid (nightly 2026-12-06, 2026-12-09). Try the chips with the most shown cards first; a chip where
+    // nothing moved goes back to All and the next one is tried.
+    const shownIds = new Set((await snapshot(page)).items.map((item) => item.id));
+    const chipIds = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-masonry-filter]")]
+      .map((node) => node.dataset.masonryFilter))].filter((value) => value !== "all"));
+    const shownIn = (value) => ADVERTISING_CATALOG_ARTIFACT.cards.filter((card) => shownIds.has(card.id) && matchesFilter(card, value)).length;
+    const tried = [];
+    let chip;
+    let one = [];
+    for (const candidate of chipIds.sort((a, b) => shownIn(b) - shownIn(a)).slice(0, 3)) {
+      // One click: progress along the path from the first to the last sample never goes back.
+      const single = record(1200);
+      await page.locator(`[data-masonry-filter="${candidate}"]`).first().click();
+      one = paths(await single);
+      tried.push(`${candidate}: ${shownIn(candidate)} shown, ${one.length} slid`);
+      if (one.length) {
+        chip = candidate;
+        break;
+      }
+      await page.locator('[data-masonry-filter="all"]').first().click();
+      await settled(page);
+    }
+    assert.ok(one.length >= 1, `cards slide on a chip click (${tried.join("; ")})`);
+    const chipButton = page.locator(`[data-masonry-filter="${chip}"]`).first();
     for (const [id, points] of one) {
       const [first, last] = [points[0], points.at(-1)];
       const length = step(first, last);
@@ -595,14 +628,14 @@ try {
     }
     await settled(page);
     const added = await entersAtTarget(page, "all");
-    await page.locator('[data-masonry-filter="signage"]').click();
+    await chipButton.click();
     await settled(page);
     // A second click mid-slide: no step outruns its slide time, across the restart too.
     const twice = record(1400);
     await page.locator('[data-masonry-filter="all"]').click();
     // Early in the slide (eased progress about 0.2), so a card restarted from its old target would jump most of its path.
     await page.waitForTimeout(40);
-    await page.locator('[data-masonry-filter="signage"]').click();
+    await chipButton.click();
     const two = paths(await twice);
     assert.ok(two.length >= 1, `cards slide on two quick clicks (${two.length})`);
     for (const [id, points] of two) {

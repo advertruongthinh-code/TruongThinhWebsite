@@ -2327,12 +2327,15 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const order = (Array.isArray(ids) ? ids : []).map((id) => byId.get(id)).filter((card) => card && !seen.has(card.id) && seen.add(card.id));
     return { key: `search:${fnv1a32(order.map((card) => card.id).join(","))}`, order };
   };
-  if (heldResults) {
-    search = searchFor(heldResults);
-    // Held results open inside the page's filter when it has any (search-bar R8).
-    if (search.order.some((card) => matchesFilter(card, filter))) searchFilter = filter;
-  }
-  heldResults = null;
+  const takeHeldResults = () => {
+    if (heldResults) {
+      search = searchFor(heldResults);
+      // Held results open inside the page's filter when it has any (search-bar R8).
+      searchFilter = search.order.some((card) => matchesFilter(card, filter)) ? filter : "all";
+    }
+    heldResults = null;
+  };
+  takeHeldResults();
   // Phone first grid (masonry-live-layout R3, owner 2026-11-16): the page's 2:15 packs of its own filter for a fixed set of seeds.
   // Read only on the 2-column band; a stamp that does not match these cards (page and artifact from different builds) packs live.
   const firstBand = bandFor(document.documentElement.clientWidth);
@@ -6359,6 +6362,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     geometryPending = false;
     if (controller.signal.aborted) return cleanup;
   }
+  // A setResults call during the first pack (the API is up, activeInstance is not) is held too: apply it before the first build.
+  takeHeldResults();
   // Browse mode takes the CTA cluster out of the flow: set it in the task that gives the grid its height, otherwise a painted frame
   // between them moves the footer and CTA into view and back (layout shift).
   document.body.classList.add("is-masonry-browse");
