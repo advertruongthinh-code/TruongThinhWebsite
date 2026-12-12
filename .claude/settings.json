@@ -34,6 +34,11 @@
       {
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/skill-announce.mjs\"", "timeout": 5 }]
       }
+    ],
+    "MessageDisplay": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/skill-announce.mjs\"", "timeout": 5 }]
+      }
     ]
   }
 }
