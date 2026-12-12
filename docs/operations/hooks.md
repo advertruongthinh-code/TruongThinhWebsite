@@ -6,7 +6,7 @@ Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook b
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`), `PostToolUse` và `UserPromptExpansion` (`hooks/skill-announce.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK6, HK11, HK15 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`), `SessionStart` (`hooks/session-start.mjs`), `PostToolUse`, `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`) |
 | Git trên PC | HK7 | `pre-push` trong thư mục hook chung của clone, do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`); chạy `scripts/tooling/hooks/pre-push.mjs` của chính nhánh đang push; nhánh chưa có file thì in `pre-push: ... is not in this branch yet` và cho qua |
 | Antigravity | HK1-HK3 | `.agents/hooks.json`: `run_command`, `read_file`, `write_file`, `edit_file`, `call_mcp_tool`, `mcp_*`, `list_resources`, `read_resource`, `invoke_subagent`, `define_subagent`, `generate_image` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi cùng bảng hook vào `~/.claude/settings.json` mức user và gỡ hook cũ của repo ở mọi event; clone thiếu script thì in `cloud-setup: scripts/tooling/<file> missing in this clone` và cho qua. Đổi bảng hook thì owner dán lại script vào environment |
@@ -94,7 +94,12 @@ Chưa thử (TH-11): hook có thấy tool `Workflow` không; cách CLI tương t
 
 ## HK15: báo skill vừa nạp
 
-Hook `PostToolUse` matcher `Skill|Agent|Task` và `UserPromptExpansion` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn, không gọi mạng, chỉ dùng module có sẵn của Node; payload lạ hoặc lỗi thì không in gì. Dòng báo là `systemMessage`: Claude Code hiện cho owner, không gửi cho model, nên model không phải tự viết dòng `Skill:`.
+Hook `PostToolUse` matcher `Skill|Agent|Task`, `UserPromptExpansion` và `MessageDisplay` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn, không gọi mạng, chỉ dùng module có sẵn của Node; payload lạ hoặc lỗi thì không in gì. Dòng báo đi hai đường, model không nhận đường nào nên không phải tự viết dòng `Skill:`:
+
+- `systemMessage`: CLI in trong terminal. App desktop không hiện (owner thử ở chế độ focus, 2026-12-13; transcript phiên đó có `hook_system_message` `Skill vừa nạp: ponytail-help`, nên hook đã chạy).
+- `MessageDisplay`: dòng của prompt hiện tại được giữ ở `.tmp/hooks/skills-<session>.json` (một prompt mỗi phiên, prompt mới thì làm lại) và thêm dưới chữ của mỗi câu trả lời trong prompt đó qua `displayContent`. Chỉ đổi phần hiển thị: transcript và model giữ bản gốc. Mỗi câu trả lời nhận đủ mọi dòng của prompt, vì chế độ focus chỉ hiện câu cuối; ngoài focus, các dòng lặp lại dưới từng câu trả lời của prompt đó. Đã thử với Claude Code 2.1.345: luồng `stream-json` (đường app desktop đọc) và terminal đều có dòng cuối câu trả lời.
+
+Mỗi lần chạy ghi một dòng vào `.tmp/hooks/skill-announce.log` (thời gian, phiên, event, đã in gì), để phân biệt hook không chạy với app không hiện.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
