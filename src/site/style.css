@@ -2839,18 +2839,6 @@ em {
     scroll-snap-align: center;
   }
 
-  .service-portals {
-    height: auto;
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    gap: 1.25rem;
-  }
-
-  .service-portal {
-    height: 72svh;
-    min-height: 34rem;
-  }
-
   .portal-copy strong {
     font-size: clamp(3.4rem, 8.5vw, 5rem);
   }
@@ -2952,11 +2940,6 @@ em {
     padding-right: 15px;
     padding-left: 15px;
     gap: 30px;
-  }
-
-  .service-portal {
-    height: 400px;
-    min-height: 0;
   }
 
   .portal-copy {
@@ -3149,6 +3132,13 @@ em {
 }
 
 @media (max-height: 640px) and (orientation: landscape) {
+  /* A phone on its side (or any short landscape window): the hero is exactly one screen like Espacio (owner 2026-12-13). */
+  .hero,
+  .hero[data-hero-intro] {
+    min-height: 0;
+    height: 100svh;
+  }
+
   .site-footer {
     padding-block: 14px;
   }
@@ -3370,28 +3360,91 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 }
 
-/* Four commitments: two columns up to 1200px so the lead keeps a readable size, one on phone (page-home R5); after the shared portal breakpoints so it wins. */
+/* Portal frames keep a fixed height per breakpoint like Espacio (owner 2026-12-13): 600px above 1200px, 500px to 961px, 400px from 960px;
+   the width follows the column and the image crops around its focal point. From 960px the portals stack in one column. */
 @media (max-width: 1200px) {
-  /* Two rows need their own height; the shared one-row 600px box let them spill over the next block (owner 2026-11-22). */
-  .service-portals--four {
+  .service-portals {
+    height: 500px;
+  }
+}
+
+@media (max-width: 960px) {
+  .service-portals {
     height: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* The shared 100% row (media-delivery P8) is the 600px box's height; with an auto height it became the whole grid and pushed row 2 out. */
+    grid-template-columns: 1fr;
     grid-template-rows: none;
+    gap: 1.25rem;
   }
 
-  .service-portals--four .service-portal {
-    height: 34rem;
+  .service-portal {
+    height: 400px;
     min-height: 0;
   }
 }
 
-@media (max-width: 578px) {
+/* Four commitments: two columns up to 1200px so the lead keeps a readable size (page-home R5); after the shared portal breakpoints so it wins. */
+@media (max-width: 1200px) {
+  /* Two rows need their own height; the shared one-row box let them spill over the next block (owner 2026-11-22). */
   .service-portals--four {
-    grid-template-columns: 1fr;
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The shared 100% row (media-delivery P8) is the one-row box's height; with an auto height it became the whole grid and pushed row 2 out. */
+    grid-template-rows: none;
   }
 
   .service-portals--four .service-portal {
+    height: 500px;
+  }
+}
+
+@media (max-width: 960px) {
+  .service-portals--four .service-portal {
     height: 400px;
+  }
+}
+
+/* Phone, upright or on its side: the four commitments sit in 2 rows of 2 and fill exactly one screen under the header (owner 2026-12-13).
+   Each card is a size container: a card tall enough shows label, lead and body; a shorter one drops the body, the shortest keeps only the label.
+   Thresholds are the tallest copy measured from 360 to 578px wide (body 257px, label and lead 125px); the label-only step starts below 120px so a 844 x 390 landscape card (130px) keeps its lead. */
+@media (max-width: 578px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  .service-portals--four {
+    --commitment-gap: var(--home-item-gap, 30px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--commitment-gap);
+  }
+
+  .service-portals--four .service-portal {
+    height: calc((100svh - var(--header-collapsed-row-height) - 2 * var(--header-collapsed-pad) - var(--commitment-gap)) / 2);
+    container-type: size;
+  }
+
+  .service-portals--four .commitment-copy {
+    padding: 12px;
+  }
+
+  /* Half-width cards: the body keeps a readable 12px instead of shrinking with the card width. */
+  .service-portals--four .commitment-body {
+    min-height: 0;
+    font-size: 0.75rem;
+  }
+}
+
+@container (max-height: 265px) {
+  .commitment-body {
+    display: none;
+  }
+
+  .commitment-lead {
+    margin-bottom: 0;
+  }
+}
+
+@container (max-height: 120px) {
+  .commitment-lead {
+    display: none;
+  }
+
+  .commitment-title {
+    margin-bottom: 0;
   }
 }
