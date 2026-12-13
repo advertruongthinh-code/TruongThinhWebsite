@@ -20,7 +20,8 @@ try {
   // draw the lines without showing a dot and lay every fill in the print passes after.
   // Solid ink fills (handles, slots, vents) also wait for the print passes (owner 2026-12-14): paper on the lines plate.
   await page.addStyleTag({ content: ".journey-lines-only :is(.about-journey__ht, .about-journey__brush) { display: none; }"
-    + " .journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk, .about-journey__ln--fd) { fill: var(--paper); }"
+    // The strokeless black dashes (fk w0) are the seam of milestone 9, line work drawn as fills: they stay ink.
+    + " .journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk:not(.about-journey__ln--w0), .about-journey__ln--fd) { fill: var(--paper); }"
     // The 2020 sheet: its screened parts turn to paper too.
     + " .journey-lines-only :is(.about-journey__part, .about-journey__board) { fill: var(--paper) !important; }" });
   for (const use of await prints.all()) {
