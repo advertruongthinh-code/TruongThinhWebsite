@@ -20,7 +20,7 @@ try {
       return { height: header.height, logoLeft: logo.left, logoTop: logo.top - header.top, menuRight: innerWidth - right, menuTop: top - header.top };
     });
     const atTop = await read();
-    await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(1500));
+    await page.evaluate(() => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(1500));
     await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-collapsed"));
     const scrolled = await read();
     const label = `${width}x${height}`;
