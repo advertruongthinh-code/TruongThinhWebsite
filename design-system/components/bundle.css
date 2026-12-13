@@ -4778,6 +4778,110 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     border-color: var(--about-journey-faint);
     background: var(--paper);
   }
+
+  /* Pinned journey (detail.js adds is-pinned when every milestone fits): the section is the scroll track, the list stays
+     on screen and the milestones share one cell. Locomotive pins the list through data-sticky-column; native scroll uses sticky. */
+  .about-journey.is-pinned {
+    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
+    height: var(--about-journey-track);
+    align-items: start;
+  }
+
+  .about-journey.is-pinned .about-journey__list {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    height: 100vh;
+    padding: var(--about-journey-top) 0 4vh;
+    gap: 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .about-journey.is-pinned .about-journey__item {
+    grid-area: 1 / 1;
+    min-height: 0;
+  }
+
+  .about-journey.is-pinned .about-journey__item.is-gone {
+    visibility: hidden;
+  }
+
+  /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
+  .about-journey.is-pinned .about-journey__node {
+    display: none;
+  }
+
+  .about-journey.is-pinned .about-journey__index {
+    display: block;
+  }
+
+  .about-journey__index {
+    display: none;
+    position: absolute;
+    top: var(--about-journey-rail-top, 0);
+    left: calc(-1 * var(--about-journey-gap));
+    height: var(--about-journey-rail-height, 100%);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about-journey__index > li {
+    position: absolute;
+    top: calc(var(--i) * 100%);
+    right: 0;
+  }
+
+  .about-journey__stop {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: absolute;
+    top: 0;
+    right: -6px;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    /* Readable at 4.5:1 on paper; the mark itself stays faint. */
+    color: rgba(32, 33, 32, 0.7);
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    translate: 0 -50%;
+    transition: color var(--dur-hover) var(--ease);
+  }
+
+  .about-journey__stop::after {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--about-journey-faint);
+    background: var(--paper);
+  }
+
+  .about-journey__stop:is(:hover, :focus-visible, [aria-current]) {
+    color: var(--ink);
+  }
+
+  .about-journey__stop.is-on::after {
+    border-color: var(--orange-accent);
+  }
+
+  .about-journey__stop[aria-current]::after {
+    border-color: var(--orange-accent);
+    background: var(--orange-accent);
+  }
+
+  .about-journey.is-pinned .about-journey__thumb {
+    top: 50%;
+    height: min(var(--journey-art-height), var(--about-journey-stage));
+    translate: 0 -50%;
+  }
 }
 
 @media (max-width: 980px) {
