@@ -96,7 +96,7 @@ for (const locale of ["", "en/"]) {
           cta: document.querySelector("#tu-van a")?.dataset.cta, items: document.querySelectorAll(".about-journey__item").length,
           arts: document.querySelectorAll(".about-journey__art[data-journey-art]").length,
           abf: /\bABF\b/.test(document.body.innerHTML), model: /FN-?353/i.test(document.body.innerHTML),
-          years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()),
+          years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()),
           kickers: document.querySelectorAll("main .detail-eyebrow, main [class*='kicker'], #tu-van .detail-cta__copy > p").length,
           sheetSize: /1220|2440/.test([...document.querySelectorAll(".about-journey [data-journey-art], .about-journey__item")].map((el) => el.textContent).join(" ")) };
       });
@@ -139,7 +139,7 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
       return { offset: Math.max(...offsets), count: stops.length, current: document.querySelector(".about-journey__stop[aria-current]")?.textContent,
         nodes: [...document.querySelectorAll(".about-journey__node")].filter((node) => getComputedStyle(node).display !== "none").length,
         span: [tops[0] - box.top, box.bottom - tops.at(-1)], labels: stops.map((stop) => stop.textContent),
-        years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()) };
+        years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()) };
     });
     assert(rail.offset <= 1, `rail and marks stay on the viewport centerline: ${rail.offset}`);
     assert.equal(rail.count, 9);
@@ -151,7 +151,8 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
     await settleTransitions(page);
     const later = await milestone(page, 4);
     assert(later.current && !(await milestone(page, 2)).current, "scrolling moves the current milestone");
-    assert(Math.abs(later.yearLeft - first.yearLeft) <= 1, "milestones replace each other in place");
+    assert(Math.abs(later.yearLeft - first.yearLeft) <= 1 && Math.abs(later.yearTop - first.yearTop) <= 1,
+      `every title sits at the same place (owner 2026-12-13): ${first.yearTop} vs ${later.yearTop}`);
     const hidden = await page.evaluate(() => getComputedStyle(document.querySelectorAll(".about-journey__item")[1]).visibility);
     assert.equal(hidden, "hidden", "a passed milestone leaves the stage");
     const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
@@ -192,10 +193,9 @@ test("art, News rise and rail seek in both directions and respect reduced motion
       await logicalScroll(page, await stepAt(page, 2, t));
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       return printer.evaluate((thumb) => {
-        const year = thumb.parentElement.querySelector("h3 span");
         const copy = thumb.parentElement.querySelector("p");
         return {
-          year: Number(getComputedStyle(year).opacity),
+          year: Number(getComputedStyle(thumb.parentElement.querySelector("h3 span")).opacity),
           copy: Number(getComputedStyle(copy).opacity),
           rail: document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height,
           mask: !!thumb.querySelector("canvas"),

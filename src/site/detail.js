@@ -354,7 +354,7 @@
 
   const journeyWindow = /** @type {typeof window & {
    *   TruongThinhEnv: { reducedMotion: MediaQueryList },
-   *   TruongThinhMotion?: { glideTo(y: number, duration: number): void, getLogicalScroll(): number }
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number }
    * }} */ (window);
 
   // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
@@ -384,7 +384,9 @@
     const FADE = 0.15;
     // A milestone is settled once its print and text are complete.
     const SETTLE = FADE + 0.7;
-    const GLIDE = 650;
+    const GLIDE = 480;
+    // Ease-out: the step starts moving with the gesture instead of after it (owner 2026-12-13: scrolling felt unresponsive).
+    const EASE_OUT = [0.22, 1, 0.36, 1];
     let pinned = false;
     let start = 0;
     let marks = [];
@@ -460,7 +462,8 @@
       journey.classList.add("is-pinned");
       journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
       const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
-      if (items.every((item) => item.offsetHeight <= stage)) return true;
+      // Items fill the stage so every title sits at the same height; the text must end inside it (offsets ignore the rise).
+      if (stage > 0 && copies.every((copy) => copy.offsetTop + copy.offsetHeight <= stage)) return true;
       journey.classList.remove("is-pinned");
       journey.style.removeProperty("--about-journey-track");
       return false;
@@ -503,7 +506,7 @@
     let busyUntil = 0;
     const go = (i, duration = GLIDE) => {
       busyUntil = performance.now() + duration;
-      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration);
+      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration, EASE_OUT);
     };
     // The year marks on the rail: built from the headings so each locale keeps its own words.
     const index = document.createElement("ol");
@@ -517,7 +520,7 @@
       stop.textContent = year.textContent.trim();
       stop.addEventListener("click", () => {
         const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
-        go(i, Math.min(1400, GLIDE + 90 * Math.abs(i - from)));
+        go(i, Math.min(1100, GLIDE + 70 * Math.abs(i - from)));
       }, { signal });
       entry.append(stop);
       index.append(entry);
@@ -527,6 +530,7 @@
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
+    let lastDelta = 0;
     const step = (down) => {
       const y = pageY();
       const height = window.innerHeight;
@@ -540,19 +544,22 @@
       go(Math.max(0, Math.min(items.length - 1, next)));
       return true;
     };
-    const claim = (event, down) => {
+    // Inertia decays, so once the glide is over a wheel delta that grows again is a new gesture even without a pause.
+    const claim = (event, down, delta = 0) => {
       if (!pinned) return;
       const now = performance.now();
-      const busy = now < Math.max(busyUntil, gestureUntil);
+      const fresh = now >= busyUntil && delta > lastDelta * 1.5 + 4;
+      lastDelta = delta;
+      const busy = !fresh && now < Math.max(busyUntil, gestureUntil);
       if (busy || step(down)) {
-        gestureUntil = now + 220;
+        gestureUntil = now + 140;
         event.preventDefault();
         event.stopPropagation();
       }
     };
     window.addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
-      claim(event, event.deltaY > 0);
+      claim(event, event.deltaY > 0, Math.abs(event.deltaY));
     }, { capture: true, passive: false, signal });
     let finger;
     window.addEventListener("touchstart", (event) => { finger = event.touches.length === 1 ? event.touches[0].clientY : undefined; }, { passive: true, signal });

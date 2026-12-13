@@ -1181,11 +1181,12 @@
     getViewportMetrics,
     masonryTop,
     // Glides the page to y on the card curve (search-bar R9: to the grid top after a search). Native scroll (phones) has no duration
-    // option, so it is tweened here; a touch, wheel or key stops it.
-    glideTo(y, duration = 600) {
+    // option, so it is tweened here; a touch, wheel or key stops it. A caller may pass its own curve (About journey: ease-out,
+    // so a step answers the gesture at once); native scroll then eases out too.
+    glideTo(y, duration = 600, easing) {
       const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
       if (pageState?.smoothScroll) {
-        pageState.smoothScroll.scrollTo(target, { duration: reduceMotion ? 0 : duration, easing: [0.65, 0, 0.35, 1], disableLerp: reduceMotion });
+        pageState.smoothScroll.scrollTo(target, { duration: reduceMotion ? 0 : duration, easing: easing ?? [0.65, 0, 0.35, 1], disableLerp: reduceMotion });
         return;
       }
       cancelAnimationFrame(glideFrame);
@@ -1199,7 +1200,7 @@
       const halt = () => { cancelAnimationFrame(glideFrame); stop.abort(); };
       for (const type of ["touchstart", "wheel", "keydown"]) window.addEventListener(type, halt, { passive: true, once: true, signal: stop.signal });
       const start = performance.now();
-      const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+      const ease = easing ? (t) => 1 - (1 - t) ** 3 : (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
       const step = (now) => {
         const t = Math.min(1, (now - start) / duration);
         window.scrollTo({ top: from + (target - from) * ease(t), behavior: "instant" });

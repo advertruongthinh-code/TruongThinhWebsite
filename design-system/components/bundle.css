@@ -4795,13 +4795,16 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     padding: var(--about-journey-top) 0 4vh;
     gap: 0;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-    align-items: center;
   }
 
+  /* Every milestone fills the stage, so each title sits at the same height (owner 2026-12-13). */
   .about-journey.is-pinned .about-journey__item {
     grid-area: 1 / 1;
+    box-sizing: border-box;
     min-height: 0;
+    padding-top: clamp(1rem, 7vh, 4.5rem);
   }
+
 
   .about-journey.is-pinned .about-journey__item.is-gone {
     visibility: hidden;
