@@ -175,7 +175,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const thumb = item.querySelector(".about-journey__thumb").getBoundingClientRect();
           // Layout offsets, free of the rise transform.
           return { year: year.offsetTop, block: copy.offsetTop + copy.offsetHeight - year.offsetTop, itemH: box.height,
-            thumbRight: thumb.right - box.left, yearLeft: year.getBoundingClientRect().left - box.left, thumbH: thumb.height };
+            thumbRight: thumb.right - box.left, yearLeft: year.getBoundingClientRect().left - box.left, thumbH: thumb.height,
+            thumbTop: thumb.top - box.top };
         }, n - 1));
       }
       const years = spots.map((s) => s.year);
@@ -190,6 +191,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
         assert(Math.abs(years[0] + tallest / 2 - stage / 2) <= 2, `the tallest text block is centred on the stage: ${years[0]} + ${tallest}/2 vs ${stage}/2`);
       } else if (width > height) {
         assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
+        assert(spots.every((s) => Math.abs(s.thumbTop) <= 1), "the drawing sits at the card top, so a long text cannot push it out of view");
         const card = spots[0].thumbH;
         if (tallest <= card) assert(Math.abs(years[0] + tallest / 2 - card / 2) <= 2, `the tallest text block is centred on the card: ${years[0]}, ${tallest}, ${card}`);
       } else {

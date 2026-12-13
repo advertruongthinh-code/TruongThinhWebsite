@@ -1710,7 +1710,8 @@
     .about-journey.is-carousel .about-journey__thumb {
       grid-column: 1;
       grid-row: 1 / -1;
-      align-self: center;
+      /* Top, not centre: on a very short screen the text runs past the card, and a centred drawing would sink out of view. */
+      align-self: start;
       height: var(--about-journey-card-h, 70svh);
       margin: 0;
     }
