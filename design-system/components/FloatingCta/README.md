@@ -7,9 +7,9 @@ Nút liên hệ Zalo nổi ở góc phải dưới mọi trang. Markup `a.floati
 
 ## Hành vi
 
-- Nền `cta-black`, viền 2px đen, chữ trắng 0.8rem; icon Zalo 36px (đĩa hiện 30px, owner 2026-12-13) tô `currentColor`, cách viền 4px; đầu phía icon là nửa hình tròn đồng tâm với icon, không có đoạn thẳng, đầu chữ vuông (owner 2026-12-13) (hình tròn đặc, chữ "Zalo" gốc khoét rỗng, owner chọn 2026-11-30; nút Zalo trong full menu cùng icon).
-- Cách mép 35px, 25px ở `<= 1200px`; ở `<= 750px` thu thành nút tròn 57px
-  chỉ còn icon 45px (owner 2026-12-13).
+- Nền `cta-black`, viền 2px đen, chữ trắng 0.8rem; icon Zalo 45.6px (đĩa hiện 38px như footer và menu, owner 2026-12-13) tô `currentColor`, cách viền 4px; đầu phía icon là nửa hình tròn đồng tâm với icon, không có đoạn thẳng; đầu chữ cũng bo tròn như đầu icon (owner 2026-12-13) (hình tròn đặc, chữ "Zalo" gốc khoét rỗng, owner chọn 2026-11-30; nút Zalo trong full menu cùng icon).
+- Cách mép 35px, 25px ở `<= 1200px`; ở `<= 750px` thu thành nút tròn 57.6px
+  chỉ còn icon 45.6px, đĩa 38px (owner 2026-12-13).
 - Hiện khi `scrollY` trong một viewport đầu; ngoài đó trượt ra phải
   (`translateX(130%)`). Cuối trang không hiện lại vì lời mời trang chủ và
   `.detail-cta` đã có nút "Gọi Zalo tư vấn". Ẩn cả khi footer lọt vào
