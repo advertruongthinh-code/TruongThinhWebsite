@@ -78,7 +78,7 @@ try {
     // Card A's own media passes, whatever layer its detail opens on; the grid mounts its pictures after load.
     await page.waitForFunction(() => [...document.querySelector("[data-project-grid] [data-masonry-card]")?.querySelectorAll("img") ?? []]
       .some((image) => image.currentSrc || image.src), null, { timeout: 60_000 });
-    for (const src of await cardA.locator("img").evaluateAll((images) => images.map((image) => image.currentSrc || image.src))) {
+    for (const src of await cardA.locator("img").evaluateAll((images) => images.map((image) => /** @type {HTMLImageElement} */ (image).currentSrc || /** @type {HTMLImageElement} */ (image).src))) {
       if (src) seen.add(stemOf(new URL(src).pathname));
     }
     holding = true;
