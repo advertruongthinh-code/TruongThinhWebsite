@@ -264,6 +264,9 @@
     activePage = undefined;
   };
 
+  /** @type {WeakMap<Element, HTMLImageElement>} */
+  const linePlates = new WeakMap();
+
   // Decode dense plates ahead of the viewport. Keep the SVG as a fallback
   // and as the geometry source for the moving mask.
   const prepareJourneyPrints = (journey, state) => {
@@ -274,9 +277,13 @@
         const image = new Image();
         image.alt = "";
         image.src = target.querySelector("use").dataset.print;
+        // The lines-only twin feeds the print mask's first layer (owner 2026-12-14: lines and halftone apart).
+        const lines = new Image();
+        lines.src = image.src.replace(/\.webp$/, "-lines.webp");
         image.decode().then(() => {
           if (!state.abort.signal.aborted) target.prepend(image);
         }).catch(() => { /* The vector remains visible if decoding fails. */ });
+        lines.decode().then(() => { linePlates.set(target, lines); }).catch(() => { /* The single-layer mask stays. */ });
       }
     }, { rootMargin: "200% 0px" });
     journey.querySelectorAll("use[data-print]").forEach((use) => plates.observe(use.closest(".about-journey__thumb")));
@@ -318,7 +325,8 @@
       const d = node.getAttribute("d");
       if (!d) continue;
       const look = getComputedStyle(node);
-      const stroke = look.stroke === "none" ? 0 : parseFloat(look.strokeWidth) || 0;
+      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
+      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
       const known = seen.get(d);
       if (known) {
         known.pen = Math.max(known.pen, stroke);
@@ -338,33 +346,35 @@
       tile.width = tile.height = 4;
       const t = tile.getContext("2d");
       if (t) BAYER.forEach((rank, i) => { if (rank < level) t.fillRect(i % 4, Math.floor(i / 4), 1, 1); });
-      const pattern = ctx.createPattern(tile, "repeat");
-      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * scale)));
-      return pattern;
+      return ctx.createPattern(tile, "repeat");
     }) : [];
-    const erase = (shape, t) => {
+    // Paints a block's halftone share t (0 to 1) onto c in the chosen style; with destination-out it erases the mask, with
+    // source-over it marks where the print shows through.
+    const erase = (shape, t, c = ctx, m = view, s = scale) => {
       const { path, box } = shape;
       if (style === "screen") {
-        ctx.save();
-        ctx.resetTransform();
-        ctx.fillStyle = screens[Math.round(t * 16)] ?? "#000";
-        ctx.setTransform(view);
-        ctx.fill(path, "evenodd");
-        ctx.restore();
+        const pattern = screens[Math.round(t * 16)];
+        pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
+        c.save();
+        c.resetTransform();
+        c.fillStyle = pattern ?? "#000";
+        c.setTransform(m);
+        c.fill(path, "evenodd");
+        c.restore();
         return;
       }
       if (style === "fade") {
-        ctx.globalAlpha = t;
-        ctx.fill(path, "evenodd");
-        ctx.globalAlpha = 1;
+        c.globalAlpha = t;
+        c.fill(path, "evenodd");
+        c.globalAlpha = 1;
         return;
       }
-      ctx.save();
-      ctx.clip(path, "evenodd");
+      c.save();
+      c.clip(path, "evenodd");
       let paint;
       if (style === "roller") {
         // A soft-edged band rolls along the light across the block.
-        paint = ctx.createLinearGradient(box.x, box.y, box.x + box.width, box.y + box.height);
+        paint = c.createLinearGradient(box.x, box.y, box.x + box.width, box.y + box.height);
         const front = t * 1.25;
         paint.addColorStop(Math.max(0, Math.min(1, front - 0.25)), "#000");
         paint.addColorStop(Math.max(0, Math.min(1, front)), "rgba(0,0,0,0)");
@@ -373,14 +383,77 @@
         const cx = box.x + box.width / 2;
         const cy = box.y + box.height / 2;
         const reach = Math.hypot(box.width, box.height) / 2 * 1.3;
-        paint = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
+        paint = c.createRadialGradient(cx, cy, 0, cx, cy, reach);
         paint.addColorStop(Math.max(0, Math.min(1, t - 0.25)), "#000");
         paint.addColorStop(Math.max(0, Math.min(1, t)), "rgba(0,0,0,0)");
       }
-      ctx.fillStyle = paint;
-      ctx.fillRect(box.x - 1, box.y - 1, box.width + 2, box.height + 2);
-      ctx.restore();
+      c.fillStyle = paint;
+      c.fillRect(box.x - 1, box.y - 1, box.width + 2, box.height + 2);
+      c.restore();
     };
+    // Two layers when both plates are decoded (owner 2026-12-14): the lines plate shows through the strokes as they
+    // draw, so no dot can appear beside a line and the plate's own paper fills hide what lies behind; the full print then
+    // shows through the halftone fills. The canvas paints both over paper and leaves when the print is complete.
+    const plate = thumb.querySelector(":scope > img");
+    const lines = linePlates.get(thumb);
+    if (plate instanceof HTMLImageElement && lines) {
+      const sharp = Math.min(devicePixelRatio, 2);
+      canvas.width = Math.round(box.width * sharp);
+      canvas.height = Math.round(box.height * sharp);
+      const fit = Math.min(canvas.width / width, canvas.height / height);
+      const frame = new DOMMatrix().translate((canvas.width - width * fit) / 2, (canvas.height - height * fit) / 2)
+        .scale(fit, fit).translate(-x, -y);
+      const layer = () => {
+        const c = document.createElement("canvas");
+        c.width = canvas.width;
+        c.height = canvas.height;
+        return /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+      };
+      const ink = layer();
+      const tone = layer();
+      ink.lineJoin = ink.lineCap = "round";
+      ink.lineWidth = 6 * pen;
+      thumb.append(canvas);
+      const seek = (progress) => {
+        const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+        for (const c of [ink, tone]) {
+          c.resetTransform();
+          c.globalCompositeOperation = "source-over";
+          c.clearRect(0, 0, canvas.width, canvas.height);
+          c.setTransform(frame);
+        }
+        if (drawn >= 1) {
+          ink.drawImage(lines, x, y, width, height);
+        } else {
+          for (const shape of shapes) {
+            const t = windowed(drawn, shape.at, 0.55);
+            if (t <= 0 || !shape.pen) continue;
+            ink.setLineDash([shape.length * t, shape.length]);
+            ink.stroke(shape.path);
+          }
+          ink.setLineDash([]);
+          ink.globalCompositeOperation = "source-in";
+          ink.drawImage(lines, x, y, width, height);
+        }
+        const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
+        if (filled > 0) {
+          for (const shape of shapes) {
+            if (!shape.closed) continue;
+            const t = windowed(filled, shape.at, 0.5);
+            if (t > 0) erase(shape, t, tone, frame, fit);
+          }
+          tone.globalCompositeOperation = "source-in";
+          tone.drawImage(plate, x, y, width, height);
+        }
+        ctx.resetTransform();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(ink.canvas, 0, 0);
+        ctx.drawImage(tone.canvas, 0, 0);
+      };
+      return { seek, remove: () => canvas.remove() };
+    }
     // The line layer once drawing ends, so the halftone phase does not redraw every line.
     let drawnLayer = null;
     thumb.append(canvas);

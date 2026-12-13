@@ -308,7 +308,8 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
       for (const method of ["stroke", "fill"]) {
         const original = CanvasRenderingContext2D.prototype[method];
         CanvasRenderingContext2D.prototype[method] = function (...args) {
-          if (thumb.contains(this.canvas) && passes.at(-1) !== method) {
+          // The two-layer mask strokes and fills off-screen canvases; only one milestone prints at a time.
+          if ((thumb.contains(this.canvas) || !this.canvas.isConnected) && passes.at(-1) !== method) {
             passes.push(method);
             thumb.dataset.passes = passes.join(",");
           }
