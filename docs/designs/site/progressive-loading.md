@@ -12,7 +12,7 @@ tests:
   - tests/site/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-11-13
+updated: 2026-12-13
 ---
 
 # Ảnh JPEG XL progressive và thứ tự tải
@@ -128,7 +128,7 @@ Then veil bắt đầu mở khi font về, chữ hero không đổi font sau khi
 | 3 | Ảnh hero | `fetchpriority="high"`, không lazy ([tải ảnh R4](media-delivery.md#r4-thứ-tự-ưu-tiên-tải)) |
 | 4 | JavaScript `defer`; Advertising: vendor, runtime, artifact | `defer`, `modulepreload` như hiện nay |
 | 5 | Ảnh khác trong viewport | Lazy native hoặc LazySizes trong cửa sổ ảo hóa |
-| 6 | Ảnh ngoài viewport, slide hero sau, video, Swiper, `catalog-detail` | Lazy, `data-src`, import khi cần |
+| 6 | Ảnh ngoài viewport, slide hero sau, video, Swiper, `catalog-detail` | Ảnh ngoài masonry chuyển eager sau `load` ([tải ảnh R4](media-delivery.md#r4-thứ-tự-ưu-tiên-tải)); masonry lazy; `data-src`, import khi cần |
 | 7 | Bản gốc cho viewer | Chỉ khi mở viewer |
 
 Không preload ảnh ngoài ngoại lệ hero trang chủ đã có. Không đẩy ảnh trong viewport lên trước JavaScript tầng 1 vì tranh băng thông với vendor JS.

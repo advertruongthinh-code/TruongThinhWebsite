@@ -11,7 +11,7 @@ tests:
   - tests/site/media-sweep-contained.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-11-13
+updated: 2026-12-13
 ---
 
 # Tải ảnh nội dung
@@ -106,7 +106,7 @@ And card masonry dùng data-srcset JXL 240w, 480w, 960w, 1600w, 2048w và bản 
 ### R4. Thứ tự ưu tiên tải
 
 Ảnh đầu hero của trang chủ, Residential, Commercial, About có `fetchpriority="high"`, không lazy; các slide sau của
-trang chủ ở `data-src`. Ảnh nội dung khác `loading="lazy"`; logo khách hàng `eager`, không vệt
+trang chủ ở `data-src`. Ảnh nội dung khác `loading="lazy"` trong HTML; logo khách hàng `eager`, không vệt
 ([trang chủ R9](page-home.md#r9-closer-và-marquee-khách-hàng)). Không preload ảnh: `<link rel="preload">` chỉ dành
 cho hai file font ([phát hành tĩnh R4](../shared/static-release.md#r4-font-và-thư-viện-tự-host)), vì preload cạnh `<picture>`
 làm tải ảnh hai lần. Ngoại lệ duy nhất: ảnh đầu hero trang chủ chọn ngẫu nhiên nên không có `src` trong HTML; script
@@ -114,10 +114,17 @@ head preload nó với `imagesrcset` và `imagesizes="100vw"` đúng ứng viên
 ([trang chủ R3](page-home.md#r3-hero-slideshow-và-nút-dừng)). Mọi `<img>` nội dung có `width`, `height` (trừ nền primary Advertising) nên khung giữ chỗ trước khi
 tải. Advertising chỉ tải ảnh card trong cửa sổ ảo hóa; primary eager, ưu tiên cao.
 
+Chỉ masonry giữ lazy và ảo hóa (owner 2026-12-13): card trong `[data-project-grid]` hoặc `[data-masonry-item]` và mọi ảnh của
+detail view (`[data-detail-view]`, `[data-detail-dialog]`, tải khi mở detail). Mọi ảnh lazy khác, kể cả ảnh tĩnh trên trang Advertising và
+ảnh Barba chèn sau, được script đầu trang chuyển sang `eager` khi trang đã `load` và không còn ảnh nào trong viewport đang tải: màn hình đầu
+tải trước, phần còn lại tải ngay sau đó, không chờ cuộn. HTML vẫn ghi lazy để `sizes` kịp ghi theo R2 trước request đầu tiên. Ảnh chưa có box
+(`display: none`) giữ lazy vì `sizes` chưa có bề rộng.
+
 ```gherkin
 Given /residential/ tải với cache trống, ảnh bị trễ 1,5s
 When đọc DOM và request ảnh tới khi cuộn hết trang
 Then ảnh hero có fetchpriority="high", mọi ảnh khác lazy, đúng như HTML build
+And sau sự kiện load, khi ảnh trong viewport đã tải xong, mọi ảnh có box tự tải mà không cần cuộn
 And không URL ảnh nào bị request hai lần
 ```
 

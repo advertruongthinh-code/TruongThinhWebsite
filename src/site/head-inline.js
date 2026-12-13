@@ -244,12 +244,39 @@ document.documentElement.classList.add("media-gate");
     [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${needed}px`));
   }));
   const fitted = 'picture > img[loading="lazy"], picture > img[data-srcset]';
+  // Only masonry stays lazy (owner 2026-12-13, media-delivery R4). Other images keep loading="lazy" in the HTML so the first screen loads first
+  // and sizes is fitted above before any request; once the page has loaded and no visible image is still loading, they switch to eager.
+  const NOT_EAGER = "[data-masonry-item], [data-project-grid], [data-detail-view], [data-detail-dialog]";
+  const rest = new Set();
+  let restTimer = 0;
+  const loadRest = () => {
+    restTimer = 0;
+    if (document.readyState !== "complete" || [...document.images].some((node) => !node.complete && visible(node))) return;
+    rest.forEach((image) => {
+      rest.delete(image);
+      // No box (display: none): sizes has no laid-out width and would fall back to 100vw, so native lazy loads it once it is shown.
+      if (image.isConnected && !image.complete && image.getClientRects().length) image.loading = "eager";
+    });
+  };
+  const scheduleRest = () => {
+    if (!restTimer && rest.size) restTimer = setTimeout(loadRest);
+  };
+  const queueRest = (image) => {
+    if (image.loading !== "lazy" || image.closest(NOT_EAGER)) return;
+    rest.add(image);
+    scheduleRest();
+  };
+  addEventListener("load", scheduleRest);
+  document.addEventListener("load", scheduleRest, true);
   // The Barba container is built outside the document, so an image may finish loading before it is attached and the load event never reaches the document;
   // such an image is settled as soon as it is attached.
   // An image with data-src receives src on hydrate (hero slide), so the frame only gets the shimmer then.
   new MutationObserver((records) => records.forEach(({ target, addedNodes }) => (isImage(target) ? markFrame(target) : addedNodes.forEach((node) => node.nodeType === 1
     && [node, ...node.querySelectorAll("img")].forEach((image) => {
-      if (isImage(image)) markFrame(image);
+      if (isImage(image)) {
+        markFrame(image);
+        queueRest(image);
+      }
       if (image.matches(fitted)) fit.observe(image);
       if (isImage(image) && image.complete && image.naturalWidth) {
         watchUpgrade(image);
