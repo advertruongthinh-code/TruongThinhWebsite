@@ -37,10 +37,13 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 ## Routing theo path
 
 - Sửa `src/site/`, không sửa `.site-output/`. `src/worker/`, `src/admin/`, `src/db/` thuộc CMS (`deploy-admin`).
-- `.site-output/`, `.tmp/`, `.tooling/`, `graphify-out/`, `.wrangler/` là generated hoặc cache: không sửa, không commit. `research/reference-site/` không phải source public.
+- `.site-output/`, `.tmp/`, `.dev/`, `.tooling/`, `graphify-out/`, `.wrangler/` là generated hoặc cache: không sửa, không commit. `research/reference-site/` không phải source public.
 
 ## SSoT và living docs
 
 - `main` giữ sản phẩm, contract; Issues giữ backlog, ADR, trạng thái; `.tmp/` là nháp không commit. Evidence nằm trong mô tả PR.
+- Nháp của skill EGM (brief, draft, báo cáo review) nằm ở `.dev/docs/<chủ đề>/`, không commit; skill đọc dòng `EGM artifact directory` ở cuối mục này. Spec đã duyệt nằm ở `docs/designs/`.
 - Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; `pnpm qa:suite --changed` nêu spec cần sửa.
 - `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`, `Suite:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu, cuối file có `## Chú thích thuật ngữ`.
+
+EGM artifact directory: .dev/docs

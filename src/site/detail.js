@@ -735,8 +735,11 @@
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
       // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
       // falls back to the strip).
-      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= 340;
-      pinned = !reduced.matches && (desktop.matches ? pin(height) : !landscape.matches && roomy && pin(height, true));
+      // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar.
+      const across = !desktop.matches && landscape.matches;
+      journey.classList.toggle("is-across", across);
+      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 150 : 340);
+      pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       if (!pinned) {
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
@@ -911,8 +914,10 @@
     let touchTarget;
     let owner;
     let lastFinger = 0;
+    let fingerX = 0;
     window.addEventListener("touchstart", (event) => {
       finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      fingerX = event.touches[0]?.clientX ?? 0;
       lastFinger = finger ?? 0;
       touchTarget = event.target;
       owner = undefined;
@@ -930,6 +935,13 @@
       // A move the browser already scrolls (a fling under way) cannot be cancelled: leave it alone.
       if (!event.cancelable) return;
       const dy = finger - y;
+      const dx = fingerX - event.touches[0].clientX;
+      // On the horizontal timeline a sideways swipe steps too: leftwards to the next milestone.
+      if (owner === undefined && pinned && journey.classList.contains("is-across") && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 12) {
+        owner = "step";
+        claim(event, dx > 0);
+        return;
+      }
       if (Math.abs(dy) < 12) return;
       if (owner === undefined) owner = pinned && textCanScroll(touchTarget, dy > 0) ? "text" : "step";
       if (owner === "step") {
@@ -1000,7 +1012,7 @@
       items.forEach((item) => { item.inert = false; });
       status.remove();
       index.remove();
-      journey.classList.remove("is-armed", "is-pinned", "is-carousel");
+      journey.classList.remove("is-armed", "is-pinned", "is-carousel", "is-across");
     }, { once: true });
   };
 
