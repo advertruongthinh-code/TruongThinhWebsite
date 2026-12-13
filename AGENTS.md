@@ -43,4 +43,4 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 - `main` giữ sản phẩm, contract; Issues giữ backlog, ADR, trạng thái; `.tmp/` là nháp không commit. Evidence nằm trong mô tả PR.
 - Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; `pnpm qa:suite --changed` nêu spec cần sửa.
-- `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu, cuối file có `## Chú thích thuật ngữ`.
+- `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`, `Suite:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu, cuối file có `## Chú thích thuật ngữ`.
