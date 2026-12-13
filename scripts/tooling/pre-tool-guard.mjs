@@ -290,6 +290,7 @@ export const MESSAGES = {
   pushMain: 'Blocked HK3 merge: pushing main skips the PR and merge-gate',
   visibility: 'Blocked HK3 merge: only the owner changes the repository visibility',
   ownerGate: 'Blocked HK3 merge: only merge-gate and Owner gate write the owner-gate status',
+  worktree: 'Blocked HK20 worktree: worktrees are made by pnpm worktree:new under .claude/worktrees',
   transcript: 'Blocked HK11 transcript: session transcripts are written by Claude Code only',
   hookError: 'Reminder hook error: a session hook failed and let the call through',
   hk11Error: 'Blocked HK11 ultracode: the hook could not read the owner\'s latest message',
@@ -349,6 +350,8 @@ function gitHit(args, at, branch) {
     }
   }
   if (sub === 'reset' && rest.some((w) => abbreviates(w, '--hard', 4))) return 'resetHard';
+  // One way to make a worktree: pnpm worktree:new puts it under .claude/worktrees, where HK19 cleans it up.
+  if (sub === 'worktree' && (rest[0] === 'add' || rest[0] === 'move')) return 'worktree';
   if (sub === 'push' && !rest.some((w) => w === '--dry-run' || w === '-n')) {
     const positional = [];
     let force = false;
@@ -572,7 +575,7 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
   const rule = command ? commandRuleHit(command, branch ?? currentBranch(payload)) : null;
-  if (rule) return block(rule);
+  if (rule) return block(rule, rule === 'worktree' ? 'Run pnpm worktree:new <branch> [--base <ref>]; it prints the path' : ASK);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
   if (hit) return block(hit[1]);
   const spellings = paths.flatMap((p) => [p, ...plainPieces(p)]);
