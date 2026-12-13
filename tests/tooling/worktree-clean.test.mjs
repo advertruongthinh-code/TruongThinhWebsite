@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { cleanWorktrees, formatReport, main, runGit } from "../../scripts/tooling/worktree-clean.mjs";
+import { cleanWorktrees, formatReport, main, pruneMergedBranches, runGit } from "../../scripts/tooling/worktree-clean.mjs";
 
 // Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` in a fixture
 // rewrites its config (once left the real repository with core.bare=true).
@@ -414,4 +414,22 @@ test("a real run prints at most 10 lines, removals first", () => {
 test("the repository config of this checkout is not bare after the fixtures ran", () => {
   const repo = dirname(dirname(dirname(script)));
   assert.equal(execFileSync("git", ["-C", repo, "config", "--get", "core.bare"], { encoding: "utf8" }).trim(), "false");
+});
+
+test("merged local branches with no worktree are deleted; unmerged or checked-out ones stay", (t) => {
+  const box = fixture(t);
+  const done = box.worktree("feat/done");
+  box.git(box.root, "worktree", "remove", done);
+  box.mergeBranch("feat/done");
+  box.git(box.root, "push", "-q", "origin", "main");
+  box.worktree("feat/busy");
+  box.mergeBranch("feat/busy");
+  box.git(box.root, "push", "-q", "origin", "main");
+  const wip = box.worktree("feat/wip");
+  box.git(box.root, "worktree", "remove", wip);
+  assert.deepEqual(pruneMergedBranches({ cwd: box.root, dryRun: true }), ["feat/done"]);
+  assert.ok(box.branches().includes("feat/done"), "dry run deletes nothing");
+  assert.deepEqual(pruneMergedBranches({ cwd: box.root }), ["feat/done"]);
+  const left = box.branches();
+  assert.ok(!left.includes("feat/done") && left.includes("feat/busy") && left.includes("feat/wip") && left.includes("main"));
 });
