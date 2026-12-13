@@ -248,9 +248,9 @@ document.documentElement.classList.add("media-gate");
   // and native lazy waits for layout; once the page has loaded and no visible image is still loading, they switch to eager.
   const NOT_EAGER = "[data-masonry-item], [data-project-grid], [data-detail-view], [data-detail-dialog]";
   const rest = new Set();
-  let restTimer = 0;
+  let restQueued = false;
   const loadRest = () => {
-    restTimer = 0;
+    restQueued = false;
     if (document.readyState !== "complete" || [...document.images].some((node) => !node.complete && visible(node))) return;
     rest.forEach((image) => {
       rest.delete(image);
@@ -268,7 +268,9 @@ document.documentElement.classList.add("media-gate");
     });
   };
   const scheduleRest = () => {
-    if (!restTimer && rest.size) restTimer = setTimeout(loadRest);
+    if (restQueued || !rest.size) return;
+    restQueued = true;
+    setTimeout(loadRest);
   };
   const queueRest = (image) => {
     if (image.loading !== "lazy" || image.closest(NOT_EAGER)) return;
