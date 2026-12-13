@@ -301,7 +301,6 @@
       .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
     const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
-    ctx.lineWidth = (source ? 4.6 : 10) * pen;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -311,16 +310,26 @@
     const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
     // How a block's halftone comes in (owner 2026-12-14 asked for three options to compare; ?in= picks one on preview).
     const style = new URLSearchParams(location.search).get("in") || "fade";
-    const seen = new Set();
+    // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
+    // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
+    const seen = new Map();
     const shapes = [];
     for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
       const d = node.getAttribute("d");
-      if (!d || seen.has(d)) continue;
-      seen.add(d);
+      if (!d) continue;
+      const look = getComputedStyle(node);
+      const stroke = look.stroke === "none" ? 0 : parseFloat(look.strokeWidth) || 0;
+      const known = seen.get(d);
+      if (known) {
+        known.pen = Math.max(known.pen, stroke);
+        continue;
+      }
       // Place along the light, top left to bottom right: both phases sweep the same way.
       const box = node.getBBox();
       const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      shapes.push({ path: new Path2D(d), length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d) });
+      const shape = { path: new Path2D(d), length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      seen.set(d, shape);
+      shapes.push(shape);
     }
     // Ordered dither screens for the "screen" option: level n of 16 opens n cells of a 4x4 Bayer matrix.
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -394,7 +403,9 @@
             ctx.globalCompositeOperation = "source-over";
             ctx.fill(shape.path, "evenodd");
           }
+          if (!shape.pen) continue;
           ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = shape.pen + 0.6 * pen;
           ctx.setLineDash([shape.length * t, shape.length]);
           ctx.stroke(shape.path);
         }
