@@ -5,6 +5,7 @@ source: []
 tests:
   - tests/site/scroll-feel.e2e.mjs
   - tests/site/middle-autoscroll.e2e.mjs
+  - tests/site/autoscroll-origin-spacing.e2e.mjs
   - tests/site/scroll-trace.mjs
 updated: 2026-11-14
 ---
@@ -190,8 +191,8 @@ Then fps trung bình của layer Chrome từ 60fps trở lên
 
 Chuẩn cuộn và quy tắc parallax ghi ở [Motion](../../../design-system/motion.md#smooth-scroll-và-parallax). Link khối
 "Giữ nghề" dùng phụ đề portal trang chủ, focus ring chung của site. Biểu tượng gốc R6 là vòng tròn 32px,
-nền `white`, viền `ink` 2px, hai tam giác đặc `ink` (rộng 12px, cao 6px, đỉnh cách mép 6px) và chấm tròn `ink` 6px ở
-tâm, không animation khi hiện hoặc ẩn. Không dùng nét mảnh dưới 2px; cạnh đáy tam giác nằm trên lưới 4px; vị trí
+nền `white`, viền `ink` 2px, hai tam giác đặc `ink` (rộng 12px, cao 6px) và chấm tròn `ink` 6px ở
+tâm, không animation khi hiện hoặc ẩn. Không dùng nét mảnh dưới 2px; bốn khoảng trống (mép trong viền tới tam giác trên, tam giác trên tới chấm, chấm tới tam giác dưới, tam giác dưới tới mép trong viền) bằng nhau, đều 2,5 đơn vị viewBox, sai lệch tối đa 0,5; vị trí
 làm tròn theo pixel màn hình, nên không răng cưa ở tỉ lệ 100%, 125%, 150%, 200%.
 
 ## Kiểm tra
@@ -203,6 +204,7 @@ làm tròn theo pixel màn hình, nên không răng cưa ở tỉ lệ 100%, 125
 | R3, R4 | `tests/site/scroll-feel.e2e.mjs` (`data-scroll-speed` từng trang, hero không lộ mép ở 5 vị trí cuộn) |
 | R5 | `tests/site/scroll-feel.e2e.mjs` (11 bề rộng, VI, EN: cao, gutter, khoảng dưới, cỡ chữ, link) |
 | R6 | `tests/site/middle-autoscroll.e2e.mjs` (1440px: chế độ dính, nhấn giữ kéo, vận tốc ở 116px và 216px theo công thức Chrome, icon bám pixel ở DPR 1, 1.25, 1.5, dừng bằng lăn, nút, phím; link, viewer, menu, 390px, giảm chuyển động không bắt đầu) |
+| R6 | `tests/site/autoscroll-origin-spacing.e2e.mjs` (bốn khoảng trống của biểu tượng bằng nhau, sai lệch tối đa 0,5 đơn vị viewBox) |
 | R7 | Máy thật qua `adb`: `dumpsys SurfaceFlinger --timestats`, `tests/site/scroll-trace.mjs`; không chạy được trên cloud |
 
 ## Chú thích thuật ngữ
