@@ -234,7 +234,7 @@ document.documentElement.classList.add("media-gate");
   // The cap is the largest variant: the original loads only through the R10 upgrade step when a large frame is visible and the page is idle. Without a cap a phone at
   // DPR 1.875 needs about 2050px for a landscape slide covering a portrait screen, so 9 slides would defer loading even the original (2.5 MB).
   const MAX_VARIANT_PX = 2048;
-  const fitSizes = (image) => {
+  const fit = new ResizeObserver((entries) => entries.forEach(({ target: image }) => {
     const { width, height } = image.getBoundingClientRect();
     const ratio = image.getAttribute("width") / image.getAttribute("height");
     const needed = Math.min(Math.floor(MAX_VARIANT_PX / devicePixelRatio),
@@ -242,8 +242,7 @@ document.documentElement.classList.add("media-gate");
     const loaded = image.currentSrc.replace(/\.\w+$/, "");
     if (!width || (loaded && (loaded === image.src.replace(/\.\w+$/, "") || loaded.match(/-(\d+)$/)?.[1] >= needed * devicePixelRatio))) return;
     [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${needed}px`));
-  };
-  const fit = new ResizeObserver((entries) => entries.forEach(({ target }) => fitSizes(target)));
+  }));
   const fitted = 'picture > img[loading="lazy"], picture > img[data-srcset]';
   // Only masonry stays lazy (owner 2026-12-13, media-delivery R4). Other images keep loading="lazy" in the HTML so the first screen loads first
   // and native lazy waits for layout; once the page has loaded and no visible image is still loading, they switch to eager.
@@ -257,8 +256,14 @@ document.documentElement.classList.add("media-gate");
       rest.delete(image);
       // No box (display: none): sizes has no laid-out width and would fall back to 100vw, so native lazy loads it once it is shown.
       if (!image.isConnected || image.complete || !image.getClientRects().length) return;
-      // Eager drops "auto" from sizes, so pin the fitted width first or the browser would pick a file for 100vw.
-      if (image.matches(fitted)) fitSizes(image);
+      // Eager drops "auto" from sizes (the fallback is 100vw), so pin what auto would give: the laid-out width, or the part shown after a cover crop (R2).
+      // Not capped like fit above and written even if currentSrc already names a variant, so the file is never smaller than native lazy picked.
+      if (image.matches(fitted)) {
+        const { width, height } = image.getBoundingClientRect();
+        const ratio = image.getAttribute("width") / image.getAttribute("height");
+        const shown = Math.ceil(getComputedStyle(image).objectFit === "cover" && ratio > 0 ? Math.max(width, height * ratio) : width);
+        [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${shown}px`));
+      }
       image.loading = "eager";
     });
   };
