@@ -258,7 +258,7 @@ html.route-enter .site-header {
   border-bottom: 0 solid transparent;
   background: transparent;
   color: white;
-  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a third of it, at the start
+  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a fifth of it, at the start
      when collapsing and at the end when opening (owner 2026-12-13, brand.md Motion). */
   transition: transform 1s cubic-bezier(0, 0, 0.1, 0.99);
 }
@@ -531,15 +531,15 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   display: grid;
   box-sizing: content-box;
   width: auto;
-  height: 36px;
-  /* The Zalo disc sits 4px inside the border and the logo end is a half circle concentric with it, no straight run (owner 2026-12-13). */
+  height: 45.6px;
+  /* The Zalo disc sits 4px inside the border and the logo end is a half circle concentric with it, no straight run; the text end is round too (owner 2026-12-13). */
   padding: 4px 18px 4px 4px;
   align-items: center;
   justify-items: center;
-  grid-template-columns: 36px 1fr;
+  grid-template-columns: 45.6px 1fr;
   overflow: hidden;
   border: 2px solid #000;
-  border-radius: 999px 0 0 999px;
+  border-radius: 999px;
   background: #000;
   color: white;
   font-size: 0.8rem;
@@ -556,12 +556,12 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   color: var(--ink);
 }
 
-/* The Zalo icon draws its disc at 50/60 of the box: a 36px box shows a 30px disc, the size of every Zalo and footer icon (owner 2026-12-13). */
+/* The Zalo icon draws its disc at 50/60 of the box: a 45.6px box shows a 38px disc, the size of every Zalo and footer icon (owner 2026-12-13). */
 .floating-cta svg {
   grid-column: 1;
   grid-row: 1;
-  width: 36px;
-  height: 36px;
+  width: 45.6px;
+  height: 45.6px;
   transition: color var(--dur-base) ease-out;
 }
 
@@ -777,8 +777,8 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
 
 .menu-appointment svg {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 45.6px;
+  height: 45.6px;
 }
 
 .menu-close {
@@ -2832,8 +2832,8 @@ em {
   /* Round button, the Zalo disc fills it 4px inside the border (owner 2026-12-13). */
   .floating-cta {
     right: 15px;
-    width: 45px;
-    height: 45px;
+    width: 45.6px;
+    height: 45.6px;
     padding: 4px;
     grid-template-columns: 1fr;
     border-radius: 50%;
@@ -2849,8 +2849,8 @@ em {
   }
 
   .floating-cta svg {
-    width: 45px;
-    height: 45px;
+    width: 45.6px;
+    height: 45.6px;
   }
 
   .floating-cta:hover {

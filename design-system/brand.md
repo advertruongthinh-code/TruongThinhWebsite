@@ -137,7 +137,7 @@ device pixel mỗi khi lockup đổi cỡ và sau route mềm (owner duyệt 10/
 | Intro | Toàn cụm `scale 0 → 1`, `1.5s power4.out`; hamburger chạy sau `1.5s` | Chỉ lần vào site đầu tiên, không chạy khi chuyển route |
 | FLIP scale | Toàn cụm, nhịp header (`0.24s` tới `0.45s` theo tốc độ cuộn, xem dưới) `expo.out`, neo góc trái trên | Đổi giữa expanded và sticky, cả hai chiều, cả mobile |
 | Tone cụm chữ | Đổi đen và trắng ngay, không motion, cùng nav và hamburger; khi thu gọn và mở ra thì crossfade cùng nền (owner 2026-12-13) | Mỗi lần header đổi tone |
-| Nhịp header | FLIP scale, navbar và nền chạy chung một nhịp `expo.out` theo tốc độ cuộn lúc qua mốc 100px (owner 2026-12-13): `0.5 - 0.1 × tốc độ (px/ms)`, kẹp trong `0.24s` tới `0.45s`; kéo chậm thì nhịp dài, vuốt nhanh hoặc nhảy (bấm logo) thì ngắn, bước wheel thường quanh `0.3s`. Mở ra và thu gọn cùng một nhịp co/giãn và cùng lượt lật `0.41s`. Các mốc `0.3s` dưới đây là nhịp ở tốc độ thường. Nền trắng, viền và chữ đậm crossfade (tuyến tính) dài một phần ba nhịp (owner 2026-12-13). Thu gọn: fade vào từ đầu nhịp, nền bắt đầu ở cỡ lớn nhất rồi co cùng logo và navbar; mark lật sang CMYK ngay, xong ở `0.41s`. Mở ra: nền giãn cùng logo và navbar tới cỡ lớn nhất, giữ tới hai phần ba nhịp rồi fade ra trong một phần ba cuối; mark lật sang trắng lúc fade bắt đầu. Điện thoại không co giãn: fade chạy ngay cả hai chiều. Cỡ lớn nhất của nền (lúc thu gọn bắt đầu): logo lớn nhất cách đều cạnh trên và cạnh dưới nền | Mỗi lần mark đổi màu khi cuộn; chuyển trang lật không chờ nhịp |
+| Nhịp header | FLIP scale, navbar và nền chạy chung một nhịp `expo.out` theo tốc độ cuộn lúc qua mốc 100px (owner 2026-12-13): `0.5 - 0.1 × tốc độ (px/ms)`, kẹp trong `0.24s` tới `0.45s`; kéo chậm thì nhịp dài, vuốt nhanh hoặc nhảy (bấm logo) thì ngắn, bước wheel thường quanh `0.3s`. Mở ra và thu gọn cùng một nhịp co/giãn và cùng lượt lật `0.41s`. Các mốc `0.3s` dưới đây là nhịp ở tốc độ thường. Nền trắng, viền và chữ đậm crossfade (tuyến tính) dài một phần năm nhịp (owner 2026-12-13). Thu gọn: fade vào từ đầu nhịp, nền bắt đầu ở cỡ lớn nhất rồi co cùng logo và navbar; mark lật sang CMYK ngay, xong ở `0.41s`. Mở ra: nền giãn cùng logo và navbar tới cỡ lớn nhất, giữ tới bốn phần năm nhịp rồi fade ra trong một phần năm cuối; mark lật sang trắng lúc fade bắt đầu. Điện thoại không co giãn: fade chạy ngay cả hai chiều. Cỡ lớn nhất của nền (lúc thu gọn bắt đầu): logo lớn nhất cách đều cạnh trên và cạnh dưới nền | Mỗi lần mark đổi màu khi cuộn; chuyển trang lật không chờ nhịp |
 | Màu mark | Bốn dải lật quanh trục riêng, mặt tối dần khi nghiêng, sang CMYK cyan trước, về trắng đen trước, chạy `0.41s` (owner 2026-12-13: bản `0.68s` làm mark trễ so với chữ), bắt đầu ngay (thu gọn, mở ra, bấm chuyển trang, trang đích gắn vào) hoặc từ `0.1s` (đổi tone theo section) | Theo state machine dưới |
 | Màu mark khi chuyển trang | Theo nhịp Espacio (owner 2026-11-15). Lúc bấm: chữ đổi dần sang `#2f2f2f` `0.3s expo.out`, mark đang trắng lật sang CMYK ngay (đang CMYK thì giữ), xong trước khi veil phủ kín (`0.75s`). Trang đích gắn vào dưới veil: chữ đổi dần `0.3s expo.out` sang tone trang đích, mark lật sang màu trang đích; veil mở ngay khi trang sẵn sàng, không giữ tối thiểu | Route mềm; đổi ngôn ngữ chỉ có pha phủ rồi tải lại trang ([spec](../docs/designs/site/logo-route-crossfade.md)) |
 | Cụm logo khi chuyển trang | Cả cụm luôn hiện (opacity `1`) trên veil, theo Espacio. Đổi ngôn ngữ thì cả header ẩn ngay lúc bấm, veil trắng phủ trống tới khi trang mới tải (owner 2026-11-10) | Route mềm ([R7](../docs/designs/site/logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil)); đổi ngôn ngữ ([R4](../docs/designs/site/logo-route-crossfade.md#r4-đổi-ngôn-ngữ)) |
@@ -177,10 +177,10 @@ không có bóng, mắt chỉ thấy dải hẹp lại rồi nở ra, bốn dả
 một vệt quét; bóng cho thấy mặt đang nghiêng. Trên nền trắng, mặt trắng nghiêng
 hiện thành xám thoáng qua.
 
-Khi thu gọn, nền trắng, viền và chữ đậm fade vào trong một phần ba đầu nhịp lúc
+Khi thu gọn, nền trắng, viền và chữ đậm fade vào trong một phần năm đầu nhịp lúc
 logo và navbar bắt đầu chạy; nền bắt đầu ở cao cũ rồi co cùng logo và navbar trong
 `0.3s` (owner 2026-11-09, 2026-12-13). Khi mở ra (kéo lên), nền giãn cùng logo và
-navbar, nền, viền và chữ đậm giữ tới hai phần ba nhịp rồi fade ra trong một phần ba
+navbar, nền, viền và chữ đậm giữ tới bốn phần năm nhịp rồi fade ra trong một phần năm
 cuối (owner 2026-12-13, thay bản tắt ngay lúc bắt đầu). Nền và chữ fade cùng lúc
 nên chữ luôn đọc được. Thu gọn: mark lật ngay lúc bắt đầu nhịp, không pha xám (pha
 xám khiến mark đổi màu hai lần). Mở ra: mark lật sang trắng lúc nền bắt đầu fade,
@@ -198,8 +198,8 @@ hết lượt chờ của lần đổi thì lật tiếp từ màu vừa tới.
 Given trang chủ ở đầu trang, mark trắng trên hero, trên điện thoại hoặc PC
 When cuộn thành sticky rồi cuộn về đầu trang
 Then mỗi dải lật quanh trục riêng qua trung điểm chân dải, song song cạnh trái
-And khi thu gọn, nền, viền và chữ fade vào trong một phần ba đầu nhịp, nền co cùng logo trong 0.3s
-And khi mở ra, nền giãn cùng logo, nền, viền và chữ fade ra trong một phần ba cuối nhịp
+And khi thu gọn, nền, viền và chữ fade vào trong một phần năm đầu nhịp, nền co cùng logo trong 0.3s
+And khi mở ra, nền giãn cùng logo, nền, viền và chữ fade ra trong một phần năm cuối nhịp
 And khi thu gọn mark bắt đầu lật ngay, không pha xám
 And khi mở ra mark lật sang trắng lúc nền bắt đầu fade
 And sang CMYK cyan lật trước, đen sau cùng, mọi mặt CMYK hiện ở 0.42s tính từ lúc lật

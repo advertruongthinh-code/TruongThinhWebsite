@@ -612,7 +612,7 @@
   // Header background and border are drawn in ::before (style.css), running on the same 0.3s expo.out FLIP beat, transform only. The largest size of
   // the background: the largest logo is equidistant from the top and bottom edges (owner 2026-11-09), so when the header opens the background bottom sits lower than the
   // header bottom by exactly surfaceExtra. Collapse: the background starts at the largest size then shrinks with the logo and navbar. Open: the background
-  // grows with the logo and navbar to the largest size and fades out in the last third of the beat (owner 2026-12-13).
+  // grows with the logo and navbar to the largest size and fades out in the last fifth of the beat (owner 2026-12-13).
   const surfaceExtra = () => {
     const top = Number.parseFloat(getComputedStyle(header).paddingTop) || 0;
     return headerLogo instanceof HTMLElement ? Math.max(0, 2 * top + headerLogo.offsetHeight - header.offsetHeight) : 0;
@@ -686,7 +686,7 @@
   const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
   // Header collapsing: the mark flips immediately; opening: when the background starts to fade (updateHeader sets the lead).
   let headerMarkLeadFor = headerSettle;
-  // `fade` ({ duration, delay } in s): background, border and text crossfade over a third of the collapse beat (owner 2026-12-13); null switches at once.
+  // `fade` ({ duration, delay } in s): background, border and text crossfade over a fifth of the collapse beat (owner 2026-12-13); null switches at once.
   const paintHeaderSurface = (ink, collapsed, fade = null) => {
     const headerStyle = /** @type {HTMLElement} */ (header).style;
     headerStyle.setProperty("--header-fade", `${fade?.duration ?? 0}s`);
@@ -725,12 +725,12 @@
     const heightBefore = collapsedChanged ? header.offsetHeight : 0;
     const extraBefore = collapsedChanged ? surfaceExtra() : 0;
     header.classList.toggle("is-collapsed", collapsed);
-    // Collapse: background, border and text fade in over the first third of the beat while the background shrinks from the old height with the logo
-    // and navbar (playHeaderSurfaceMotion). Open: they hold while the background grows, then fade out over the last third; the mark flips as the fade
+    // Collapse: background, border and text fade in over the first fifth of the beat while the background shrinks from the old height with the logo
+    // and navbar (playHeaderSurfaceMotion). Open: they hold while the background grows, then fade out over the last fifth; the mark flips as the fade
     // starts so it never turns white on white (owner 2026-12-13). Phone has no resize, so the fade runs at once both ways.
     const surfaceMoves = collapsedChanged && Math.abs(heightBefore - /** @type {HTMLElement} */ (header).offsetHeight) >= 0.5;
     const fade = collapsedChanged && hasGsap && !reduceMotion && !routeTransitionActive
-      ? { duration: headerBeatNow / 3, delay: !collapsed && surfaceMoves ? (headerBeatNow * 2) / 3 : 0 }
+      ? { duration: headerBeatNow / 5, delay: !collapsed && surfaceMoves ? (headerBeatNow * 4) / 5 : 0 }
       : null;
     paintHeaderSurface(ink, collapsed, fade);
     if (collapsedChanged) headerMarkLeadFor = fade?.delay ?? 0;
