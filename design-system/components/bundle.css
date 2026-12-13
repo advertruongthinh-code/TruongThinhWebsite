@@ -258,24 +258,28 @@ html.route-enter .site-header {
   border-bottom: 0 solid transparent;
   background: transparent;
   color: white;
-  /* Header rhythm: logo FLIP, navbar and background 0.3s; background, border, text (.is-surface, .is-ink) change once, no fade: both ways
-     right at the start of the rhythm, and the mark flips at the same time (owner 2026-11-09, 2026-12-13, brand.md Motion). */
+  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a third of it, at the start
+     when collapsing and at the end when opening (owner 2026-12-13, brand.md Motion). */
   transition: transform 1s cubic-bezier(0, 0, 0.1, 0.99);
 }
 
 /* Header background and border: the ::before layer pulled up off screen, its bottom matching the header bottom. Collapse or expand: motion.js sets
-   --header-surface-shift to the height the header just changed then back to 0 in 0.3s, the background shrinks or grows with the logo and navbar;
-   on expanding the background is kept until the end of the rhythm before turning off; transform only. */
+   --header-surface-shift to the height the header just changed then back to 0 in the beat, the background shrinks or grows with the logo and navbar.
+   .is-surface fades it in or out; motion.js sets --header-fade and --header-fade-delay per change (0s outside the collapse beat). */
 .site-header::before {
   position: absolute;
   z-index: -1;
   top: -100vh;
   right: 0;
-  bottom: 0;
+  bottom: -1px;
   left: 0;
+  border-bottom: 1px solid #d3d3d3;
+  background: var(--white);
   content: "";
+  opacity: 0;
   pointer-events: none;
   transform: translateY(var(--header-surface-shift, 0px));
+  transition: opacity var(--header-fade, 0s) linear var(--header-fade-delay, 0s);
 }
 
 .site-header.is-ink {
@@ -290,9 +294,7 @@ html.route-enter .site-header {
 }
 
 .site-header.is-surface::before {
-  bottom: -1px;
-  border-bottom: 1px solid #d3d3d3;
-  background: var(--white);
+  opacity: 1;
 }
 
 .site-header.is-collapsed .brand-lockup {

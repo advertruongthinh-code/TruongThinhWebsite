@@ -1,8 +1,9 @@
 // brand.md Motion: the mark changes color by flipping each strip around a vertical axis through the strip, parallel to the triangle's left edge;
 // white to CMYK cyan first, CMYK to white runs the same sequence in reverse so black goes first; only transform and opacity so the GPU runs it;
 // reversing mid-flip rewinds from where it stopped (owner 2026-11-09).
-// Collapse and expand: logo, navbar and background run together on the scroll-speed beat, expo.out; both flip the mark right at the start. Collapse: background,
-// border and text change immediately, then the background shrinks with the logo (owner 2026-11-09). Expand: background, border and text turn off at once (owner 2026-12-13).
+// Collapse and expand: logo, navbar and background run together on the scroll-speed beat, expo.out. Background, border and text crossfade over a third
+// of the beat (owner 2026-12-13): collapse fades in at the start while the background shrinks and flips the mark at once; expand holds them while the
+// background grows, fades out in the last third and flips the mark as the fade starts.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/brand-mark-flip.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -17,18 +18,21 @@ const white = cmyk.map(() => "rgb(255, 255, 255)");
 const watchPhases = () => {
   const header = document.querySelector("[data-site-header]");
   const logo = document.querySelector("#header-logo");
-  const phases = { collapse: [], flip: [], lead: [], surface: [] };
+  const phases = { collapse: [], fade: [], flip: [], lead: [], surface: [] };
   // Background and border are drawn on ::before so they shrink in step with the FLIP.
   const readSurface = () => ({
     background: getComputedStyle(header, "::before").backgroundColor,
     border: getComputedStyle(header, "::before").borderBottomStyle === "none" ? "none" : getComputedStyle(header, "::before").borderBottomColor,
     text: getComputedStyle(header.querySelector(".menu-button")).color,
+    opacity: Number(getComputedStyle(header, "::before").opacity),
   });
   let collapsed = header.classList.contains("is-collapsed");
   new MutationObserver(() => {
     if (header.classList.contains("is-collapsed") === collapsed) return;
     collapsed = !collapsed;
     phases.collapse.push(performance.now());
+    // Fade duration and delay set in the same frame as the class change; later repaints in the same state reset them without touching the running fade.
+    phases.fade.push(["--header-fade", "--header-fade-delay"].map((name) => header.style.getPropertyValue(name)).join());
     // Sample mid-beat 1, measured inside the page to avoid Playwright latency skew.
     setTimeout(() => phases.lead.push({
       ...readSurface(),
@@ -115,18 +119,19 @@ try {
       await context.close();
       continue;
     }
-    // Start of the beat: white background, border and bold text change in the same frame the header collapses, mark flips immediately, no fade.
+    // Start of the beat: background, border and bold text start a crossfade a third of the beat long, the mark flips immediately.
     await page.waitForFunction(() => window.__phases.lead.length);
     const lead = await page.evaluate(() => window.__phases.lead[0]);
     assert.equal(lead.flip, true, `${label}: mark flips while logo and navbar move`);
-    assert.deepEqual([lead.background, lead.border, lead.text], ["rgb(255, 255, 255)", "rgb(211, 211, 211)", "rgb(47, 47, 47)"], `${label}: surface and text switch as the header beat starts`);
+    assert.deepEqual([lead.background, lead.border, await page.evaluate(() => window.__phases.fade.at(-1))], ["rgb(255, 255, 255)", "rgb(211, 211, 211)", "0.08s,0s"], `${label}: surface and text fade in over a third of the beat from its start`);
     assert.ok(lead.shift > 0, `${label}: background shrinks with the logo and navbar ${JSON.stringify(lead)}`);
     const collapseLead = await page.evaluate(flipLead);
     // The beat follows scroll speed (owner 2026-12-13): a 400px jump in one frame is a flick, so the logo FLIP runs the shortest beat.
     const beat = await page.evaluate(() => /** @type {any} */ (window).gsap.getTweensOf(document.querySelector("#header-logo"))[0]?.duration());
     assert.equal(beat, 0.24, `${label}: a jump runs the shortest header beat`);
     assert.ok(collapseLead >= -1 && collapseLead < 20, `${label}: flip starts with the collapse (${collapseLead.toFixed(0)}ms)`);
-    assert.deepEqual(await page.evaluate(() => window.__phases.surface.at(-1)), { background: "rgb(255, 255, 255)", border: "rgb(211, 211, 211)", text: "rgb(47, 47, 47)" }, `${label}: background, border and text switch at once with the flip`);
+    const collapsed = await page.evaluate(() => window.__phases.surface.at(-1));
+    assert.ok(collapsed.opacity < 0.9 && collapsed.text !== "rgb(47, 47, 47)", `${label}: the flip starts as the fade in starts ${JSON.stringify(collapsed)}`);
     const axes = await page.evaluate(readAxes);
     axes.forEach(({ axis, origin, perspective }, index) => {
       [origin, perspective].forEach((value) => assert.ok(Math.hypot(value[0] - axis[0], value[1] - axis[1]) < 0.75,
@@ -161,11 +166,12 @@ try {
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
     await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
     const expandLead = await page.evaluate(flipLead);
-    // Expand mirrors collapse (owner 2026-12-13): background, border and bold text turn off at the start of the beat and the mark flips to white
-    // in the same frame, so opening takes as long as collapsing and the white mark never sits on the white background.
-    assert.ok(expandLead >= -1 && expandLead < 20, `${label}: flip back to white starts with the expand (${expandLead.toFixed(0)}ms)`);
+    // Expand (owner 2026-12-13): background, border and bold text hold while the background grows, then fade out over the last third of the jump
+    // beat (0.16s + 0.08s); the mark flips to white as the fade starts, so the white mark never sits on the white background.
+    assert.ok(expandLead >= 150 && expandLead < 260, `${label}: flip back to white starts with the fade out (${expandLead.toFixed(0)}ms)`);
     const release = await page.evaluate(() => window.__phases.surface.at(-1));
-    assert.deepEqual([release.background, release.text], ["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"], `${label}: the flip back starts in the frame the background clears and the text turns white`);
+    assert.equal(await page.evaluate(() => window.__phases.fade.at(-1)), "0.08s,0.16s", `${label}: expand fades out over the last third of the beat`);
+    assert.ok(release.opacity > 0.8 && release.text !== "rgb(255, 255, 255)", `${label}: the flip back starts as the background starts to fade ${JSON.stringify(release)}`);
     // CMYK to white is the white to CMYK sequence run in reverse from the end: same faces, every animation rate -1, black leaves first.
     const back = await page.evaluate(async () => {
       const root = document.querySelector("#header-logo .brand-lockup__mark-flip");
@@ -210,9 +216,9 @@ try {
     await page.waitForFunction(() => !document.querySelector(".brand-lockup__mark-flip"), null, { timeout: 2000 });
     const expanded = await page.evaluate(() => {
       const header = document.querySelector("[data-site-header]");
-      return [getComputedStyle(header, "::before").backgroundColor, getComputedStyle(header.querySelector(".menu-button")).color];
+      return [getComputedStyle(header, "::before").opacity, getComputedStyle(header.querySelector(".menu-button")).color];
     });
-    assert.deepEqual(expanded, ["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"], `${label}: background stays clear and text white after the expand`);
+    assert.deepEqual(expanded, ["0", "rgb(255, 255, 255)"], `${label}: background stays clear and text white after the expand`);
     const flipsBefore = await page.evaluate(() => window.__phases.flip.length);
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
     await page.waitForTimeout(40);

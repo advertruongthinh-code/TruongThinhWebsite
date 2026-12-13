@@ -531,9 +531,9 @@
     applyLanguage(currentLanguage, false, !translatedByServer);
   };
 
-  // Logo text, nav, hamburger change color immediately while scrolling (owner 2026-11-09); a page transition tweens them 0.3s expo.out
-  // (headerColorTween, logo-route-crossfade R1, R2).
-  const colorHeader = (color) => {
+  // Logo text, nav, hamburger change color immediately on a section tone change (owner 2026-11-09); a page transition tweens them 0.3s expo.out
+  // (headerColorTween, logo-route-crossfade R1, R2); collapse and open crossfade them with the background (`fade`, paintHeaderSurface).
+  const colorHeader = (color, fade) => {
     currentHeaderColor = color;
     const texts = header.querySelectorAll("#header-logo, .desktop-nav a, .menu-button");
     const lines = header.querySelectorAll(".menu-button line");
@@ -541,6 +541,11 @@
     if (headerColorTween && hasGsap && !reduceMotion) {
       gsap.to(texts, { color, duration: headerBeat, ease: "expo.out" });
       gsap.to(lines, { stroke: color, duration: headerBeat, ease: "expo.out" });
+      return;
+    }
+    if (fade) {
+      gsap.to(texts, { color, ...fade, ease: "none" });
+      gsap.to(lines, { stroke: color, ...fade, ease: "none" });
       return;
     }
     texts.forEach((target) => target.style.setProperty("color", color));
@@ -606,8 +611,8 @@
 
   // Header background and border are drawn in ::before (style.css), running on the same 0.3s expo.out FLIP beat, transform only. The largest size of
   // the background: the largest logo is equidistant from the top and bottom edges (owner 2026-11-09), so when the header opens the background bottom sits lower than the
-  // header bottom by exactly surfaceExtra. Collapse: the background starts at the largest size then shrinks with the logo and navbar. Open: the background,
-  // border and ink text turn off at the start of the beat and the mark flips at once, the mirror of collapsing (owner 2026-12-13).
+  // header bottom by exactly surfaceExtra. Collapse: the background starts at the largest size then shrinks with the logo and navbar. Open: the background
+  // grows with the logo and navbar to the largest size and fades out in the last third of the beat (owner 2026-12-13).
   const surfaceExtra = () => {
     const top = Number.parseFloat(getComputedStyle(header).paddingTop) || 0;
     return headerLogo instanceof HTMLElement ? Math.max(0, 2 * top + headerLogo.offsetHeight - header.offsetHeight) : 0;
@@ -679,14 +684,17 @@
     return smoothed;
   };
   const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
-  // Header collapsing or opening: the mark flips immediately (updateHeader sets 0).
+  // Header collapsing: the mark flips immediately; opening: when the background starts to fade (updateHeader sets the lead).
   let headerMarkLeadFor = headerSettle;
-  const paintHeaderSurface = (ink, collapsed) => {
+  // `fade` ({ duration, delay } in s): background, border and text crossfade over a third of the collapse beat (owner 2026-12-13); null switches at once.
+  const paintHeaderSurface = (ink, collapsed, fade = null) => {
+    header.style.setProperty("--header-fade", `${fade?.duration ?? 0}s`);
+    header.style.setProperty("--header-fade-delay", `${fade?.delay ?? 0}s`);
     header.classList.toggle("is-ink", ink);
     header.classList.toggle("is-logo-ink", collapsed);
     header.classList.toggle("is-surface", collapsed);
     const color = ink ? "#2f2f2f" : "#ffffff";
-    if (color !== currentHeaderColor) colorHeader(color);
+    if (color !== currentHeaderColor) colorHeader(color, fade);
   };
   const updateHeader = (scrollY = getPageScroll()) => {
     const routeTransitionActive =
@@ -716,11 +724,15 @@
     const heightBefore = collapsedChanged ? header.offsetHeight : 0;
     const extraBefore = collapsedChanged ? surfaceExtra() : 0;
     header.classList.toggle("is-collapsed", collapsed);
-    // Collapse (owner 2026-11-09): background, border and text color change once right when the logo FLIP and navbar start running, no fade;
-    // the background shows at the old height then shrinks with the logo and navbar (playHeaderSurfaceMotion). Open: background, border and text turn
-    // off at once (owner 2026-12-13). In both directions the mark flips right at the start, so the two sequences take the same time.
-    paintHeaderSurface(ink, collapsed);
-    if (collapsedChanged) headerMarkLeadFor = 0;
+    // Collapse: background, border and text fade in over the first third of the beat while the background shrinks from the old height with the logo
+    // and navbar (playHeaderSurfaceMotion). Open: they hold while the background grows, then fade out over the last third; the mark flips as the fade
+    // starts so it never turns white on white (owner 2026-12-13). Phone has no resize, so the fade runs at once both ways.
+    const surfaceMoves = collapsedChanged && Math.abs(heightBefore - header.offsetHeight) >= 0.5;
+    const fade = collapsedChanged && hasGsap && !reduceMotion && !routeTransitionActive
+      ? { duration: headerBeatNow / 3, delay: !collapsed && surfaceMoves ? (headerBeatNow * 2) / 3 : 0 }
+      : null;
+    paintHeaderSurface(ink, collapsed, fade);
+    if (collapsedChanged) headerMarkLeadFor = fade?.delay ?? 0;
     if (!routeMarkHeld && (activeSection || routeTransitionActive || collapsed)) {
       syncHeaderBrandSurface(ink);
     }
