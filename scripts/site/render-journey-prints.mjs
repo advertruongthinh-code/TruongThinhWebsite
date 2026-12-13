@@ -13,23 +13,25 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1280 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   const section = html.match(/<section class="about-journey\b[\s\S]*?<\/section>/)[0];
   await page.setContent(`<style>${css.join("\n")}</style>${section}`);
-  const prints = page.locator("use[data-print]");
-  if (await prints.count() !== 8) throw new Error("Expected eight print plates");
+  const prints = page.locator("[data-print]");
+  if (await prints.count() !== 9) throw new Error("Expected nine print plates");
   // Two plates per drawing (owner 2026-12-14: lines and halftone as separate layers): the full print, and a lines plate
   // with every halftone screen and brush off and every screened or solid fill turned to paper, so the print mask can
   // draw the lines without showing a dot and lay every fill in the print passes after.
   // Solid ink fills (handles, slots, vents) also wait for the print passes (owner 2026-12-14): paper on the lines plate.
   await page.addStyleTag({ content: ".journey-lines-only :is(.about-journey__ht, .about-journey__brush) { display: none; }"
-    + " .journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk, .about-journey__ln--fd) { fill: var(--paper); }" });
+    + " .journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk, .about-journey__ln--fd) { fill: var(--paper); }"
+    // The 2020 sheet: its screened parts turn to paper too.
+    + " .journey-lines-only :is(.about-journey__part, .about-journey__board) { fill: var(--paper) !important; }" });
   for (const use of await prints.all()) {
     const file = await use.getAttribute("data-print");
-    if (!/^\/assets\/journey\/[a-z-]+\.webp$/.test(file)) throw new Error("Invalid print filename");
+    if (!/^\/assets\/journey\/[a-z-]+\.webp$/.test(file ?? "")) throw new Error("Invalid print filename");
     for (const lines of [false, true]) {
       const out = lines ? file.replace(/\.webp$/, "-lines.webp") : file;
       await use.evaluate((node, onlyLines) => {
         const source = node.closest("svg");
         if (!source) throw new Error("Missing journey SVG");
-        const drawing = node.ownerDocument.getElementById((node.getAttribute("href") ?? "").slice(1));
+        const drawing = (node.tagName === "use" ? node.ownerDocument.getElementById((node.getAttribute("href") ?? "").slice(1)) : node);
         if (!drawing) throw new Error("Missing journey drawing");
         drawing.classList.toggle("journey-lines-only", onlyLines);
         // Screened fills read --ht-* from the drawing's own style: point them at paper for the lines plate.
@@ -45,8 +47,10 @@ try {
         const svg = /** @type {SVGSVGElement} */ (source.cloneNode(true));
         const { width, height } = svg.viewBox.baseVal;
         const view = node.ownerDocument.defaultView;
-        if (!view || width > view.innerWidth || height > view.innerHeight) throw new Error("plate larger than the render viewport");
-        svg.style.cssText = `position:fixed;inset:0;width:${width}px;height:${height}px;background:white;z-index:10`;
+        // The 2020 sheet is drawn 2.52x larger: render it at the same pixels per drawing unit as the others.
+        const unit = source.classList.contains("about-journey__sheet-svg") ? 2.52 : 1;
+        svg.style.cssText = `position:fixed;inset:0;width:${Math.round(width / unit)}px;height:${Math.round(height / unit)}px;background:white;z-index:10`;
+        if (!view || width / unit > view.innerWidth || height / unit > view.innerHeight) throw new Error("plate larger than the render viewport");
         node.closest(".about-journey").append(svg);
       }, lines);
       const plate = page.locator(".about-journey > svg").last();
@@ -67,7 +71,7 @@ try {
       await plate.evaluate((svg) => svg.remove());
     }
     await use.evaluate((node, keep) => {
-      const drawing = node.ownerDocument.getElementById((node.getAttribute("href") ?? "").slice(1));
+      const drawing = (node.tagName === "use" ? node.ownerDocument.getElementById((node.getAttribute("href") ?? "").slice(1)) : node);
       drawing?.classList.remove("journey-lines-only");
       if (drawing) for (const key of Object.keys(drawing.dataset)) if (key.startsWith(keep)) delete drawing.dataset[key];
     }, "keep");
