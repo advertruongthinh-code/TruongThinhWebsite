@@ -344,7 +344,7 @@ for (const width of [320, 390, 768]) {
           const list = document.querySelector(".about-journey__list");
           const box = item.getBoundingClientRect();
           // The strip takes the height of the card in view: a short card leaves no gap under it (owner 2026-12-13).
-          return Math.abs(box.left - list.getBoundingClientRect().left) < 2 && Math.abs(list.offsetHeight - item.offsetHeight) <= 1
+          return Math.abs(box.left - list.getBoundingClientRect().left) < 2 && Math.abs(list.getBoundingClientRect().height - box.height) <= 1
             && document.querySelectorAll(".about-journey__stop")[index].hasAttribute("aria-current")
             && [...item.querySelectorAll(".about-journey__year > span, .about-journey__copy")].every((node) => getComputedStyle(node).opacity === "1");
         }, n - 1, { timeout: 5000 });
