@@ -163,4 +163,6 @@ try {
   // Connected over CDP this only disconnects; the phone keeps its Chrome.
   await browser.close();
   proxy.close();
+  // Through adb reverse a socket Chrome opened but never used stays up until Node's 5-minute request timeout.
+  proxy.closeAllConnections();
 }
