@@ -679,6 +679,7 @@
       list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
       if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
+      copies.forEach((_, i) => syncCopy(i));
       // Switching timelines keeps the same milestone in view.
       if (before.seen && (before.pinned !== pinned || before.carousel !== carousel)) {
         if (pinned) window.scrollTo({ top: settleY(before.at), behavior: "instant" });
@@ -821,6 +822,36 @@
         }
       }
     }, { capture: true, passive: false, signal });
+    // The text boxes reuse the Primary description's scroll box (owner 2026-12-14): fading edges and a draggable bar on
+    // hover. The module loads with the page's other masonry code; until then the boxes scroll plainly.
+    const bars = copies.map((copy) => {
+      const bar = document.createElement("span");
+      bar.className = "about-journey__copy-bar";
+      bar.setAttribute("aria-hidden", "true");
+      bar.hidden = true;
+      copy.after(bar);
+      return bar;
+    });
+    const thumbs2 = bars.map(() => 0);
+    let scrollBox;
+    const syncCopy = (i) => {
+      if (!scrollBox) return;
+      const copy = copies[i];
+      bars[i].style.setProperty("--bar-top", `${copy.offsetTop}px`);
+      bars[i].style.setProperty("--bar-height", `${copy.offsetHeight}px`);
+      thumbs2[i] = scrollBox.syncScrollBox(copy, bars[i]);
+    };
+    // A served path, not a source path: the type check cannot follow it (like the masonry runtime above).
+    const scrollBoxUrl = "/masonry/scroll-box.mjs";
+    import(scrollBoxUrl).then((module) => {
+      if (signal.aborted) return;
+      scrollBox = module;
+      copies.forEach((copy, i) => {
+        copy.addEventListener("scroll", () => syncCopy(i), { passive: true, signal });
+        module.dragScrollBar(copy, bars[i], () => thumbs2[i], signal);
+        syncCopy(i);
+      });
+    }).catch(() => { /* The text still scrolls without the fades and bar. */ });
     reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);
     pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -846,6 +877,7 @@
       tween?.kill();
       clearTimeout(announce);
       setStrip(false);
+      bars.forEach((bar) => bar.remove());
       items.forEach((item) => { item.inert = false; });
       status.remove();
       index.remove();
