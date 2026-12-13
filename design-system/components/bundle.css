@@ -258,7 +258,7 @@ html.route-enter .site-header {
   border-bottom: 0 solid transparent;
   background: transparent;
   color: white;
-  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a third of it, at the start
+  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a fifth of it, at the start
      when collapsing and at the end when opening (owner 2026-12-13, brand.md Motion). */
   transition: transform 1s cubic-bezier(0, 0, 0.1, 0.99);
 }
