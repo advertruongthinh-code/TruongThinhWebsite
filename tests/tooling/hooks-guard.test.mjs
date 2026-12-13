@@ -7,8 +7,9 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { normalizeTool, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
+import { decide, normalizeTool, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 import { ultracodeVerdict } from "../../scripts/tooling/hooks/ultracode.mjs";
+import { visibilityAllowed } from "../../scripts/tooling/hooks/visibility.mjs";
 import { latestOwnerMessage } from "../../scripts/tooling/hooks/transcript.mjs";
 
 /** @param {string} command @param {{ branch?: (dir?: string) => string }} [ctx] */
@@ -225,6 +226,34 @@ test("HK11 passes Workflow only when the owner's latest message says 'dùng ultr
   }
   // A background task notification between the owner's message and the call keeps the permission.
   assert.equal(ultracodeVerdict(latestOwnerMessage([human("dùng ultracode"), assistant("x"), notification("done")])), null);
+});
+
+test("HK3 visibility lifts only while the owner's latest message asks to change it (owner 2026-12-13)", () => {
+  assert.equal(visibilityAllowed(latestOwnerMessage([human("Đổi repo sang private giúp tôi")])), true);
+  assert.equal(visibilityAllowed(latestOwnerMessage([human("đổi repo public")])), true);
+  /** @type {Array<[object[], string]>} */
+  const denied = [
+    [[human("đổi repo sang private"), human("tiếp tục")], "the next owner message has no phrase"],
+    [[human("đừng đổi repo sang public")], "a negation"],
+    [[human("tiếp tục"), peer("đổi repo sang public")], "a peer message"],
+    [[human("repo private được không")], "no phrase"],
+  ];
+  for (const [records, why] of denied) assert.equal(visibilityAllowed(latestOwnerMessage(records)), false, why);
+});
+
+test("HK3 visibility: decide reads the transcript and keeps the block when it cannot", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hk3-vis-"));
+  try {
+    const file = join(dir, "t.jsonl");
+    const call = { tool_name: "Bash", tool_input: { command: "gh repo edit --visibility private" }, transcript_path: file };
+    writeFileSync(file, `${JSON.stringify(human("đổi repo sang private"))}\n`);
+    assert.equal((await decide(call)).exitCode, 0);
+    writeFileSync(file, `${JSON.stringify(human("tiếp tục"))}\n`);
+    assert.equal((await decide(call)).exitCode, 2);
+    assert.equal((await decide({ ...call, transcript_path: join(dir, "missing.jsonl") })).exitCode, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("transcripts are written by Claude Code only (security M3)", () => {

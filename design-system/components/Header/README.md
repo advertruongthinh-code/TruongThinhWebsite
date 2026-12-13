@@ -53,7 +53,7 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 | `is-scroll-away` | Trang chi tiết Advertising có chuột, header đang trôi theo trang | `translateY(-scrollY)` inline, không transition |
 
 Timing collapse, ẩn/hiện, FLIP lockup ở [Motion](../../motion.md#shell). Collapse: FLIP lockup và navbar
-`0.3s expo.out`; nền (`.is-surface`, vẽ ở `::before`), viền và chữ crossfade dài một phần ba nhịp (owner 2026-12-13): thu gọn thì fade vào từ đầu nhịp rồi nền co cùng logo và navbar, mở ra thì nền giãn cùng logo và navbar, fade ra trong một phần ba cuối; cỡ lớn nhất của nền là lúc logo lớn nhất cách đều cạnh trên và cạnh dưới nền; thu gọn thì mark lật ngay lúc bắt đầu, mở ra thì mark giữ CMYK tới khi nền bắt đầu fade rồi mới lật (owner 2026-11-29) ([Brand Motion](../../brand.md#motion)).
+`0.3s expo.out`; nền (`.is-surface`, vẽ ở `::before`), viền và chữ crossfade dài một phần năm nhịp (owner 2026-12-13): thu gọn thì fade vào từ đầu nhịp rồi nền co cùng logo và navbar, mở ra thì nền giãn cùng logo và navbar, fade ra trong một phần năm cuối; cỡ lớn nhất của nền là lúc logo lớn nhất cách đều cạnh trên và cạnh dưới nền; thu gọn thì mark lật ngay lúc bắt đầu, mở ra thì mark giữ CMYK tới khi nền bắt đầu fade rồi mới lật (owner 2026-11-29) ([Brand Motion](../../brand.md#motion)).
 
 ## Chú thích thuật ngữ
 

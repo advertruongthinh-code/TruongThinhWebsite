@@ -179,6 +179,27 @@ test("a user hook outside any repository finds a hooks/ script of the clone unde
   assert.match(ran.stderr, /started/);
 });
 
+// A cloud session whose project is the clone also runs .claude/settings.json hooks: the user copy then skips, except
+// pre-tool-guard, so each hook runs once and the guard never depends on the project copy.
+test("a user hook skips when the project's .claude/settings.json runs the same script", (t) => {
+  const box = sandbox(t);
+  assert.equal(runSetup(box).status, 0);
+  const project = join(box.base, "project");
+  mkdirSync(join(project, "scripts", "tooling", "hooks"), { recursive: true });
+  mkdirSync(join(project, ".claude"));
+  writeFileSync(join(project, ".claude", "settings.json"), readFileSync(".claude/settings.json"));
+  const ran = 'process.stderr.write("ran"); process.exit(2);';
+  writeFileSync(join(project, "scripts", "tooling", "hooks", "ponytail-ultra.mjs"), ran);
+  writeFileSync(join(project, "scripts", "tooling", "pre-tool-guard.mjs"), ran);
+  const env = { ...box.env, CLAUDE_PROJECT_DIR: slash(project) };
+  const start = runHook(box, commandOf(box, "SessionStart"), env);
+  assert.equal(start.status, 0, start.stderr);
+  assert.equal(start.stdout + start.stderr, "");
+  const guard = runHook(box, commandOf(box, "PreToolUse"), env);
+  assert.equal(guard.status, 2);
+  assert.match(guard.stderr, /ran/);
+});
+
 test("a user hook whose script is missing lets the call through and tells the session on stdout", (t) => {
   const box = sandbox(t);
   assert.equal(runSetup(box).status, 0);

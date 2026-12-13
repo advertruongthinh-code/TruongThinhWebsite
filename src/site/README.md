@@ -17,7 +17,7 @@ Chỉ các file `.js` và `.mjs` trực tiếp trong thư mục này; spec sở 
 | --- | --- | --- |
 | `motion.js` | Runtime của shell trong một IIFE: header, menu, cuộn mượt (Locomotive), chuyển trang Barba có route veil, đổi ngôn ngữ, mount và unmount từng trang | [site-shell](../../docs/designs/site/site-shell.md) |
 | `detail.js` | Lớp mount theo trang: runtime masonry, carousel, hiệu ứng GSAP và SplitText, hành trình About, nạp động `/advertising-products/search.mjs` | [detail-pages](../../docs/designs/site/detail-pages.md) |
-| `head-inline.js` | Script `<head>` nhúng inline: `window.TruongThinhEnv`, cổng media (shimmer, lỗi, thử lại), nâng cấp ảnh gốc theo ngưỡng, sửa tap trên màn cảm ứng | [site-shell](../../docs/designs/site/site-shell.md), [media-delivery](../../docs/designs/site/media-delivery.md) |
+| `head-inline.js` | Script `<head>` nhúng inline: `window.TruongThinhEnv`, cổng media (shimmer, lỗi, thử lại), nâng cấp ảnh gốc theo ngưỡng, chuyển ảnh lazy ngoài masonry sang eager sau `load`, sửa tap trên màn cảm ứng | [site-shell](../../docs/designs/site/site-shell.md), [media-delivery](../../docs/designs/site/media-delivery.md) |
 | `hero-order-inline.js` | Xáo thứ tự slide hero mỗi lần tải; build nhúng vào mốc `<!-- hero-order -->` | [page-home](../../docs/designs/site/page-home.md) |
 | `home-news.mjs` | Khối News trang chủ: `nextFreeIndex`, `mountHomeNews(section, signal)`; `motion.js` import động khi có `.home-news` | [news](../../docs/designs/site/news.md) |
 | `sw.js` | Service Worker dọn dẹp: `install` gọi `skipWaiting`, `activate` tự `unregister`; site không đăng ký SW | [progressive-loading](../../docs/designs/site/progressive-loading.md) |
@@ -29,7 +29,7 @@ Invariants:
 - Global do các file này đặt: `window.TruongThinhEnv` (`head-inline.js`), `window.TruongThinhMotion` (`motion.js`), `window.TruongThinhDetail` (`detail.js`); masonry đọc `TruongThinhEnv`, `motion.js` gọi `TruongThinhDetail` và `TruongThinhMasonry`.
 - Fail-open: mount lỗi thì `motion.js` gọi `hardNavigate` (tải đầy đủ trang) và đặt `html.motion-fallback`; GSAP, SplitText lỗi chỉ cảnh báo, chữ vẫn hiện; thiếu Swiper thì carousel cuộn native (`data-masonry-carousel-state="native"`).
 - `detail.js` gọi `unmount` trước mỗi `mount`; mọi listener, observer, frame của một trang gỡ qua `AbortController` khi unmount.
-- `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; `sw.js` được `_headers` đặt `no-cache`.
+- `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; chỉ masonry và detail view giữ lazy, ảnh khác chuyển eager từng 3 ảnh, gần viewport trước, khi trang đã `load` và ảnh trong viewport tải xong; `sw.js` được `_headers` đặt `no-cache`.
 - Giảm chuyển động (`TruongThinhEnv.reducedMotion`) tắt hiệu ứng ở mọi module.
 
 Side effects chính của nhóm file này: `localStorage` khóa `tt-lang` (ngôn ngữ, `motion.js`); `sessionStorage` khóa `tt-locale-scroll:<đường dẫn>` (`motion.js`) và `tt-search-hash` (`head-inline.js`); `history.scrollRestoration = "manual"` và `replaceState`; tải script vendor (`gsap`, `SplitText`, `lazysizes`, Swiper, `hls.light`) từ `/assets/vendor/`; `fetch /assets/content/jxl-thresholds.json` (`head-inline.js`).
