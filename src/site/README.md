@@ -29,7 +29,7 @@ Invariants:
 - Global do các file này đặt: `window.TruongThinhEnv` (`head-inline.js`), `window.TruongThinhMotion` (`motion.js`), `window.TruongThinhDetail` (`detail.js`); masonry đọc `TruongThinhEnv`, `motion.js` gọi `TruongThinhDetail` và `TruongThinhMasonry`.
 - Fail-open: mount lỗi thì `motion.js` gọi `hardNavigate` (tải đầy đủ trang) và đặt `html.motion-fallback`; GSAP, SplitText lỗi chỉ cảnh báo, chữ vẫn hiện; thiếu Swiper thì carousel cuộn native (`data-masonry-carousel-state="native"`).
 - `detail.js` gọi `unmount` trước mỗi `mount`; mọi listener, observer, frame của một trang gỡ qua `AbortController` khi unmount.
-- `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; chỉ masonry và detail view giữ lazy, ảnh khác chuyển eager khi trang đã `load` và ảnh trong viewport tải xong; `sw.js` được `_headers` đặt `no-cache`.
+- `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; chỉ masonry và detail view giữ lazy, ảnh khác chuyển eager từng 3 ảnh, gần viewport trước, khi trang đã `load` và ảnh trong viewport tải xong; `sw.js` được `_headers` đặt `no-cache`.
 - Giảm chuyển động (`TruongThinhEnv.reducedMotion`) tắt hiệu ứng ở mọi module.
 
 Side effects chính của nhóm file này: `localStorage` khóa `tt-lang` (ngôn ngữ, `motion.js`); `sessionStorage` khóa `tt-locale-scroll:<đường dẫn>` (`motion.js`) và `tt-search-hash` (`head-inline.js`); `history.scrollRestoration = "manual"` và `replaceState`; tải script vendor (`gsap`, `SplitText`, `lazysizes`, Swiper, `hls.light`) từ `/assets/vendor/`; `fetch /assets/content/jxl-thresholds.json` (`head-inline.js`).
