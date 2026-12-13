@@ -135,6 +135,10 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   assert.match(errors[0], /site-shell\.md.*owner 2026-11-13/);
   assert.deepEqual(ownerLockErrors([spec], "Owner đổi: https://claude.ai/code/project/x?thread=y"), []);
   assert.equal(ownerLockErrors([spec], "Owner đổi: <link>").length, 1, "a template placeholder is not the owner's words");
+  // An ok given in the agent chat: date plus the owner's words verbatim (owner 2026-12-13).
+  assert.deepEqual(ownerLockErrors([spec], 'Owner đổi: chat 2026-12-13 "ok"'), []);
+  assert.equal(ownerLockErrors([spec], "Owner đổi: chat 2026-12-13").length, 1, "a chat ok needs the owner's words");
+  assert.equal(ownerLockErrors([spec], 'Owner đổi: chat "ok"').length, 1, "a chat ok needs the date");
   // A sentence that only moved, or an untagged sentence that changed, passes.
   const moved = { file: "docs/designs/site/a.md", removed: ["Một câu (owner 2026-11-13) giữ nguyên.", "Câu cũ."], added: ["Câu mới.", "Một câu (owner 2026-11-13) giữ nguyên."] };
   assert.deepEqual(ownerLockErrors([moved], ""), []);
