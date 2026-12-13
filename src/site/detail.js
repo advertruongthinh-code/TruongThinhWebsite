@@ -276,7 +276,7 @@
         plates.unobserve(target);
         const image = new Image();
         image.alt = "";
-        image.src = target.querySelector("[data-print]").dataset.print;
+        image.src = target.querySelector("[data-print]")?.getAttribute("data-print") ?? "";
         // The lines-only twin feeds the print mask's first layer (owner 2026-12-14: lines and halftone apart).
         const lines = new Image();
         lines.src = image.src.replace(/\.webp$/, "-lines.webp");
