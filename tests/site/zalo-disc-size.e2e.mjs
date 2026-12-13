@@ -1,5 +1,5 @@
 // Every Zalo icon shows a 38px disc (owner 2026-12-13): the icon draws its disc at 50/60 of the box, so the floating CTA and menu
-// boxes are 45.6px and the footer box is 38px scaled 1.2. The desktop floating CTA is a pill, round at both ends.
+// boxes are 45.6px and the footer box is 38px scaled 1.2. The floating CTA is a round icon-only button at every size.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/zalo-disc-size.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL as base, launchBrowser } from "./harness.mjs";
@@ -22,7 +22,7 @@ try {
     for (const name of ["cta", "menu", "footer"]) {
       assert.ok(Math.abs((state[name] * 50) / 60 - 38) <= 0.2, `${label}: ${name} Zalo disc is 38px ${JSON.stringify(state)}`);
     }
-    assert.equal(state.radius, width > 750 ? "999px" : "50%", `${label}: floating CTA is round at both ends`);
+    assert.equal(state.radius, "50%", `${label}: floating CTA is a round icon-only button`);
     console.log(`PASS ${label}: Zalo disc 38px in the floating CTA, menu and footer`);
     await page.close();
   }
