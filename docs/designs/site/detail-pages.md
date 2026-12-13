@@ -67,7 +67,7 @@ footer ([shell R10](site-shell.md#r10-floating-cta-và-footer)); không có lờ
 | 9a | `.portal-stage#hang-muc` (R) | Ba card hạng mục cùng kiểu card cam kết trang chủ (nhãn, lead hai dòng, đoạn mô tả, ảnh dọc): Tủ bếp, Tủ áo, Hoàn thiện (owner 2026-11-17) | Không có: khối "Ghé chúng tôi" (`.detail-heading#ghe-tham` + `.detail-places`, thẻ như showroom Espacio) chuyển lên trang chủ, ngay sau dải công trình (owner 2026-11-22) | ink |
 | 10 | `.detail-cta#tu-van` | "CÓ MỘT NGÔI NHÀ? / Mời chúng tôi đến xem", nút "Gọi Zalo tư vấn" | "CÓ MẶT BẰNG? / Đặt lịch khảo sát" | inverse |
 | 11 | (bỏ) | Dải chữ `.capability-marquee` bỏ khỏi Nhà ở và Kinh doanh (owner 2026-11-22) | Như Residential | |
-| 12 | `.blk-projects` | Mọi khung ảnh cùng cỡ, card chẵn hạ thấp so le như slider trang chủ Espacio (180px, 120px từ 1200px trở xuống), bốn card trọn trên PC (owner 2026-11-22). Dải công trình nhà ở như Espacio `/en/interior-design`, sinh từ `content/projects.json` ([projects R1](projects.md#r1-dải-công-trình-trên-trang-nhà-ở-và-kinh-doanh)) | Dải công trình kinh doanh như `/en/kitchens` | ink |
+| 12 | `.blk-projects` | Card cỡ cố định như slider trang chủ Espacio (300 × 420px, 300 × 400px tới 961px, 200 × 300px từ 960px; owner 2026-12-13), card chẵn hạ thấp so le (180px, 120px từ 1200px trở xuống). Dải công trình nhà ở như Espacio `/en/interior-design`, sinh từ `content/projects.json` ([projects R1](projects.md#r1-dải-công-trình-trên-trang-nhà-ở-và-kinh-doanh)) | Dải công trình kinh doanh như `/en/kitchens` | ink |
 
 ```gherkin
 Given output đã build
@@ -183,7 +183,7 @@ Dải `.editorial-strip.detail-process-editorial` là `region` focus được, g
 `article.editorial-item`, mỗi bước một chữ số SVG (sprite trong trang), ảnh trong khung `.editorial-media`, `h3` cân dòng,
 đoạn; năm bước luôn cùng một hàng (owner): năm cột, mỗi bước ảnh trên, chữ và chữ số dưới; tới 980px thành rail vuốt ngang (scroll snap), tới 680px chữ số nhạt hơn để không tranh với chữ. `.portal-stage`: ba
 `article.service-portal` không link, là card cam kết của [trang chủ R5](page-home.md#r5-portal-chữ-một-dòng-cùng-cỡ) (owner 2026-11-22: portal không link luôn dùng card này), ảnh không zoom khi hover (owner 2026-11-22);
-tới 980px cao tối thiểu `max(72% --site-layout-viewport-height, 34rem)`, tới 680px tối thiểu 400px.
+tới 1200px khung cao 500px như portal trang chủ (owner 2026-12-13); tới 980px một cột cao tối thiểu `max(72% --site-layout-viewport-height, 34rem)`, tới 680px tối thiểu 400px.
 
 ```gherkin
 Given /residential/ ở 390px

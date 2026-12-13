@@ -14,8 +14,9 @@ Preview: ba lĩnh vực trang chủ, rồi ba loại hình Residential.
 | Viewport | Card | Lưới |
 | --- | --- | --- |
 | 1440 | `410 × 600` | ba cột, gap 70px, rộng tối đa 1570px, đệm ngang 35px |
-| 390 | `360 × 400` | một cột |
-| Bốn cam kết | 1440: bốn cột; tới 1200px hai cột cao 34rem; tới 578px một cột cao 400px | cùng gap, đệm |
+| 1024 | `308 × 500` | ba cột, khung cao 500px từ 1200px (owner 2026-12-13) |
+| 390 | `360 × 400` | một cột từ 960px, khung cao 400px |
+| Bốn cam kết | 1440: bốn cột cao 600px; tới 1200px hai cột cao 500px; từ 960px cao 400px; phone 2 hàng 2 cột vừa một màn hình dưới header, đủ cao mới hiện nội dung, thấp nhất chỉ nhãn (owner 2026-12-13) | cùng gap, đệm; phone gap 10px |
 
 ## Chữ
 

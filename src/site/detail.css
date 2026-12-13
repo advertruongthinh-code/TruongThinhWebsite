@@ -1828,6 +1828,14 @@
     top: auto;
   }
 
+  /* Inner pages keep their one-column portals from 980px (the home strip stacks from 960px): their commitment bodies need the width. */
+  .detail-page .service-portals {
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    gap: 1.25rem;
+  }
+
   .detail-page .service-portal {
     height: auto;
     min-height: max(calc(var(--site-layout-viewport-height) * 0.72), 34rem);
@@ -4285,6 +4293,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   font-size: var(--hero-line-size);
 }
 
+
 /* The kicker sits the same distance from the title glyph top on every hero (hero-typography R2): the shared gap is computed for the tallest stacked accent,
    line 1 has no such accent so --hero-ink-drop (measured by motion.js) is subtracted. */
 .hero > .hero-content > .hero-kicker {
@@ -5585,8 +5594,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-/* Places block on the Commercial page (detail-pages 9a): Espacio kitchens "showrooms" list. Index line, 300px photo, uppercase name
-   with the shared hover underline, short text; the whole card is the link, the photo zooms on hover. Columns 3 / 2 (<=960) / 1 (<=578). */
+/* Places block on the home page (detail-pages 9a): Espacio kitchens "showrooms" list. Uppercase name with the shared hover underline,
+   short text; the whole card is the link, the photo zooms on hover. The photo keeps the portal heights, 600 / 500 (<=1200) / 400px
+   (<=960), and the cards stack in one column from 960px (owner 2026-12-13). */
 .detail-places {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5608,7 +5618,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .detail-place__media {
   position: relative;
   overflow: hidden;
-  height: 300px;
+  height: 600px;
   background: var(--media-loading-surface);
 }
 
@@ -5673,18 +5683,19 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .detail-places {
     column-gap: 25px;
   }
+
+  .detail-place__media {
+    height: 500px;
+  }
 }
 
 @media (max-width: 960px) {
   .detail-places {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 578px) {
-  .detail-places {
     grid-template-columns: 1fr;
-    column-gap: 15px;
+  }
+
+  .detail-place__media {
+    height: 400px;
   }
 }
 
@@ -5749,9 +5760,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-/* Project strips on Home, Residential and Commercial: every frame the same size, four whole cards across a PC so no card is cut
-   at the edge, every second card dropped like Espacio's home slider (180px, 120px from 1200px down, phone included); the rail
-   still scrolls for more (owner 2026-11-22). */
+/* Project strips on Home, Residential and Commercial: fixed card sizes like Espacio's home slider (owner 2026-12-13), 300 x 420px above
+   1200px, 300 x 400px to 961px, 200 x 300px from 960px; every second card dropped (180px, 120px from 1200px down, phone included);
+   the rail scrolls for more. */
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card {
   width: auto;
   padding-top: 0;
@@ -5767,11 +5778,28 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-@media (min-width: 981px) {
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+  grid-auto-columns: 300px;
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+  height: 420px;
+}
+
+@media (max-width: 1200px) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: 400px;
+  }
+}
+
+@media (max-width: 960px) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    --strip-gap: clamp(1.5rem, 3vw, 3rem);
-    grid-auto-columns: calc((100% - 3 * var(--strip-gap)) / 4);
-    gap: var(--strip-gap);
+    grid-auto-columns: 200px;
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: 300px;
   }
 }
 
@@ -5881,5 +5909,21 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .heritage-montage {
     padding-right: 15px;
     padding-left: 15px;
+  }
+}
+
+/* A phone on its side or any short landscape window keeps the hero one screen tall (style.css); after the phone title rules so it wins, the title caps at 18% of the screen height so
+   two lines, the kicker and the cue fit under the header (owner 2026-12-13). */
+@media (max-height: 640px) and (orientation: landscape) {
+  .hero > .hero-content {
+    --hero-line-size: min(7rem, calc(100cqi / 12.5), calc(100cqi / var(--hero-line-em)), 18svh);
+  }
+
+  .hero > .hero-content > :is(h1, p.hero-title):not(.hero-kicker) > :is(.hero-line-mask, .detail-hero-line-mask) {
+    font-size: min(7rem, calc(100cqi / 12.5), 18svh);
+  }
+
+  .hero > .hero-content > :is(h1, p.hero-title):not(.hero-kicker)[data-hero-fit] > :is(.hero-line-mask, .detail-hero-line-mask) {
+    font-size: var(--hero-line-size);
   }
 }
