@@ -278,7 +278,7 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 | R6 | `TT_E2E_LOCALE_SCROLL_ONLY` (Residential), `TT_E2E_WHEEL_ONLY` (parallax About) |
 | R7 | `runGalleryCheck` trong `TT_E2E_M1_ONLY` (cao, tỷ lệ, caption, kéo chuột, chấm, không zoom); `mobile-layout-parity.e2e.mjs` ca `reduced` (mục rail 10 và 18 vào đúng khung), ca `text200` và `fallback` (caption không vượt track); `gallery-fill.e2e.mjs` (ảnh ít vẫn kín hàng, suite `block-pages`) |
 | R8 | `mobile-layout-parity.e2e.mjs`, `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (dải quy trình) |
-| R9 | `about-journey.e2e.mjs`, `about-halftone.test.mjs`, `mobile-layout-parity.e2e.mjs --scope home-about` |
+| R9 | `about-journey.e2e.mjs`, `about-journey-phone.e2e.mjs`, `about-halftone.test.mjs`, `mobile-layout-parity.e2e.mjs --scope home-about` |
 | R10 | `cta-title-punctuation.e2e.mjs` (dấu câu cuối tiêu đề CTA không rơi dòng, VI và EN, 320 tới 1920px), `TT_E2E_MEDIA_FALLBACK_ONLY` (CTA Commercial, hero About), `image-loading-frame.e2e.mjs`, `TT_E2E_P5_MEDIA_HOVER_ONLY` (hover); marquee chưa có test |
 | R11 | `TT_E2E_FAILOPEN_ONLY` (Residential), `runNoScriptHeroCheck` trong `TT_E2E_M1_ONLY`, `cross-browser.smoke.spec.cjs`; `TT_E2E_REDUCED_ONLY` chưa đếm `[data-motion-*]` |
 
