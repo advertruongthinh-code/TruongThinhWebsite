@@ -395,48 +395,6 @@
     let railStart = 0;
     let railEnd = 0;
     let length = 0;
-    // Pinned titles unscramble (owner 2026-12-13, reference video): the heading's letters start as an anagram and lock in
-    // from the left, reshuffling the rest every 85ms; a short re-scramble of the tail follows once. The overlay is rebuilt from
-    // the heading's text each time, so a language switch (motion.js rewrites [data-en] text) is picked up.
-    const SCRAMBLE_STEPS = 8;
-    const timers = [];
-    const shuffle = (letters) => {
-      const out = [...letters];
-      for (let k = out.length - 1; k > 0; k--) {
-        const j = Math.floor(Math.random() * (k + 1));
-        [out[k], out[j]] = [out[j], out[k]];
-      }
-      return out.length > 1 && out.join("") === letters.join("") ? [...out.slice(1), out[0]] : out;
-    };
-    const decode = (i) => {
-      clearTimeout(timers[i]);
-      const heading = years[i];
-      const source = heading.querySelector("[data-slot]") ?? heading;
-      let overlay = heading.querySelector(".about-journey__decode");
-      if (!overlay) {
-        overlay = document.createElement("span");
-        overlay.className = "about-journey__decode";
-        overlay.setAttribute("aria-hidden", "true");
-        heading.append(overlay);
-      }
-      const chars = [...source.textContent.trim()];
-      if (document.body.classList.contains("motion-paused")) {
-        overlay.textContent = chars.join("");
-        return;
-      }
-      // Spaces stay put; only letters and digits trade places.
-      const slots = chars.flatMap((char, k) => (char.trim() ? [k] : []));
-      const frame = (k, again) => {
-        const rest = slots.slice(Math.round(slots.length * k / SCRAMBLE_STEPS));
-        const pool = shuffle(rest.map((slot) => chars[slot]));
-        const out = [...chars];
-        rest.forEach((slot, j) => { out[slot] = pool[j]; });
-        overlay.textContent = out.join("");
-        if (k < SCRAMBLE_STEPS) timers[i] = setTimeout(() => frame(k + 1, again), 85);
-        else if (!again) timers[i] = setTimeout(() => frame(SCRAMBLE_STEPS - 3, true), 900);
-      };
-      frame(0, false);
-    };
     const show = (i, text, progress, out) => {
       const print = prints[i];
       if (text !== print.text) {
@@ -444,13 +402,6 @@
         const delay = `${-700 * text}ms`;
         years[i].style.setProperty("--rise-offset", delay);
         copies[i].style.setProperty("--rise-offset", delay);
-      }
-      const lit = pinned && text > 0 && out < 1;
-      if (lit !== print.lit) {
-        print.lit = lit;
-        if (lit) decode(i);
-        else clearTimeout(timers[i]);
-        items[i].classList.toggle("is-lit", lit);
       }
       if (out !== print.out) {
         print.out = out;
@@ -631,7 +582,6 @@
     state.observers.push(observer);
     signal.addEventListener("abort", () => {
       prints.forEach((print) => print.mask?.remove());
-      timers.forEach(clearTimeout);
       index.remove();
       journey.classList.remove("is-armed", "is-pinned");
     }, { once: true });
