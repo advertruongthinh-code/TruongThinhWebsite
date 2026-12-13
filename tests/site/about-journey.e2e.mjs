@@ -432,7 +432,8 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
       for (const method of ["stroke", "fill"]) {
         const original = CanvasRenderingContext2D.prototype[method];
         CanvasRenderingContext2D.prototype[method] = function (...args) {
-          if (thumb.contains(this.canvas) && passes.at(-1) !== method) {
+          // The two-layer mask strokes and fills off-screen canvases; only one milestone prints at a time.
+          if ((thumb.contains(this.canvas) || !this.canvas.isConnected) && passes.at(-1) !== method) {
             passes.push(method);
             thumb.dataset.passes = passes.join(",");
           }
@@ -464,12 +465,16 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
     await logicalScroll(page, await stepAt(page, 2, 0.85));
     assert.ok(await pending, "the title rises ahead of its text");
     await done();
-    assert.equal(await printer.getAttribute("data-passes"), "stroke,fill");
+    // Lines draw first: each closed shape is laid in paper (fill) as its lines start (stroke), then the halftone pass fills.
+    const first = (await printer.getAttribute("data-passes")) ?? "";
+    assert.match(first, /stroke/, "the lines draw");
+    assert.match(first, /fill$/, "the halftone fills last");
     await logicalScroll(page, await stepAt(page, 4, 0.85));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-journey-step="2"]')).opacity === "0");
     await logicalScroll(page, await stepAt(page, 2, 0.85));
     await done();
-    assert.equal(await printer.getAttribute("data-passes"), "stroke,fill,stroke,fill", "coming back replays the print");
+    const again = (await printer.getAttribute("data-passes")) ?? "";
+    assert.ok(again.length > first.length && again.startsWith(first) && /stroke/.test(again.slice(first.length)), "coming back replays the print");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await logicalScroll(page, await yearAt(page, 6, 0.3));
     assert.equal(await page.locator(".about-journey__thumb canvas").count(), 0);
