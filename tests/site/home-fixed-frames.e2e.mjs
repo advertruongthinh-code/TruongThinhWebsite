@@ -1,7 +1,7 @@
 // Home frames follow Espacio's fixed heights (owner 2026-12-13, page-home R5, R8, detail-pages 9a): portals, places and the closer are
 // 600px above 1200px, 500px to 961px, 400px from 960px; project cards are 300x420, 300x400, then 200x300; from 960px the three-image
 // blocks stack in one column; a short landscape screen gets a one-screen hero; on a phone the four commitments sit in 2 rows of 2
-// that fill the screen under the header.
+// square cards (owner 2026-12-14).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/home-fixed-frames.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "./harness.mjs";
@@ -54,8 +54,8 @@ try {
     if (touch && (width <= 578 || (height <= 640 && width > height))) {
       assert.equal(new Set(s.four.map((b) => b.top)).size, 2, `${label}: commitments in 2 rows ${JSON.stringify(s.four)}`);
       assert.equal(new Set(s.four.map((b) => b.left)).size, 2, `${label}: commitments in 2 columns ${JSON.stringify(s.four)}`);
-      assert.ok(Math.abs(s.fourBlock + s.headerHeight - height) <= 2, `${label}: commitments fill the screen under the header (${s.fourBlock} + ${s.headerHeight})`);
-      const expected = height <= 640 ? 2 : 3;
+      assert.ok(s.four.every((b) => Math.abs(b.w - b.h) <= 1), `${label}: commitment cards are square in the 2 x 2 grid ${JSON.stringify(s.four)}`);
+      const expected = height <= 640 ? 3 : 2;
       assert.ok(s.copy.every((n) => n === expected), `${label}: commitment copy shows ${expected === 3 ? "label, lead and body" : "label and lead"} ${JSON.stringify(s.copy)}`);
     }
     await context.close();
