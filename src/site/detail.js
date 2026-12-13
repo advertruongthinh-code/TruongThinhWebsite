@@ -315,8 +315,6 @@
     const HALFTONE = [0.5, 0.94];
     const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
     const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
-    // How a block's halftone comes in (owner 2026-12-14 asked for three options to compare; ?in= picks one on preview).
-    const style = new URLSearchParams(location.search).get("in") || "fade";
     // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
     // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
     const seen = new Map();
@@ -339,56 +337,26 @@
       seen.set(d, shape);
       shapes.push(shape);
     }
-    // Ordered dither screens for the "screen" option: level n of 16 opens n cells of a 4x4 Bayer matrix.
+    // Each block prints in through an ordered screen (owner 2026-12-14 picked it from four options): level n of 16 opens
+    // n cells of a 4x4 Bayer matrix, one cell the size of a halftone dot.
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    const screens = style === "screen" ? Array.from({ length: 17 }, (_, level) => {
+    const screens = Array.from({ length: 17 }, (_, level) => {
       const tile = document.createElement("canvas");
       tile.width = tile.height = 4;
       const t = tile.getContext("2d");
       if (t) BAYER.forEach((rank, i) => { if (rank < level) t.fillRect(i % 4, Math.floor(i / 4), 1, 1); });
       return ctx.createPattern(tile, "repeat");
-    }) : [];
-    // Paints a block's halftone share t (0 to 1) onto c in the chosen style; with destination-out it erases the mask, with
+    });
+    // Paints a block's print share t (0 to 1) onto c through the screen; with destination-out it erases the mask, with
     // source-over it marks where the print shows through.
     const erase = (shape, t, c = ctx, m = view, s = scale) => {
-      const { path, box } = shape;
-      if (style === "screen") {
-        const pattern = screens[Math.round(t * 16)];
-        pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
-        c.save();
-        c.resetTransform();
-        c.fillStyle = pattern ?? "#000";
-        c.setTransform(m);
-        c.fill(path, "evenodd");
-        c.restore();
-        return;
-      }
-      if (style === "fade") {
-        c.globalAlpha = t;
-        c.fill(path, "evenodd");
-        c.globalAlpha = 1;
-        return;
-      }
+      const pattern = screens[Math.round(t * 16)];
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
       c.save();
-      c.clip(path, "evenodd");
-      let paint;
-      if (style === "roller") {
-        // A soft-edged band rolls along the light across the block.
-        paint = c.createLinearGradient(box.x, box.y, box.x + box.width, box.y + box.height);
-        const front = t * 1.25;
-        paint.addColorStop(Math.max(0, Math.min(1, front - 0.25)), "#000");
-        paint.addColorStop(Math.max(0, Math.min(1, front)), "rgba(0,0,0,0)");
-      } else {
-        // "bloom": the ink spreads from the block's centre.
-        const cx = box.x + box.width / 2;
-        const cy = box.y + box.height / 2;
-        const reach = Math.hypot(box.width, box.height) / 2 * 1.3;
-        paint = c.createRadialGradient(cx, cy, 0, cx, cy, reach);
-        paint.addColorStop(Math.max(0, Math.min(1, t - 0.25)), "#000");
-        paint.addColorStop(Math.max(0, Math.min(1, t)), "rgba(0,0,0,0)");
-      }
-      c.fillStyle = paint;
-      c.fillRect(box.x - 1, box.y - 1, box.width + 2, box.height + 2);
+      c.resetTransform();
+      c.fillStyle = pattern ?? "#000";
+      c.setTransform(m);
+      c.fill(shape.path, "evenodd");
       c.restore();
     };
     // Two layers when both plates are decoded (owner 2026-12-14): the lines plate shows through the strokes as they
