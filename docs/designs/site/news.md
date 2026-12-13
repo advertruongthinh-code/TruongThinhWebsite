@@ -115,9 +115,9 @@ Then cuối bài có 3 bài khác, cùng nhóm trước, bài có nội dung g�
 
 Khối News chỉ có ở trang chủ (owner 2026-11-11), theo trang chủ espaciohomedesign.com/en: ngay dưới hero, luôn hiện 3 bài
 thành 3 cột (tablet 2 cột rồi 1, phone 3 bài xếp dọc), mỗi bài ảnh bìa nhỏ bên trái, bên phải là nhóm chữ hoa (gạch chân khi rê chuột), tiêu đề luôn hiện, chữ "Đọc tiếp" chỉ hiện khi rê
-chuột hoặc focus, ảnh phóng 1.2 trong 0.6s; nhóm chữ hoa nét 600, cột ảnh : chữ = 1 : 1.5 (tới 960px là 1 : 2), ảnh bìa cao bằng khối chữ nên tỷ lệ khung theo chữ như Espacio (owner 2026-12-13, đo ở 1760px: ảnh 173 × 162); ảnh bìa có `focal` {x, y} phần trăm thì build ghi `object-position` để mọi tỷ lệ khung cắt quanh chủ thể, `object-fit: cover` nên không có dải trống (điểm giữ của [layout-library](layout-library.md)), phone cách hero
+chuột hoặc focus, ảnh phóng 1.2 trong 0.6s; nhóm chữ hoa nét 600, cột ảnh : chữ = 1 : 1.5 (tới 960px là 1 : 2), ảnh bìa luôn vuông (owner 2026-12-13, thay bản cao bằng khối chữ); ảnh bìa có `focal` {x, y} phần trăm thì build ghi `object-position` để mọi tỷ lệ khung cắt quanh chủ thể, `object-fit: cover` nên không có dải trống (điểm giữ của [layout-library](layout-library.md)), phone cách hero
 và khối dưới 30px như Espacio; lề và cột như Espacio ở mọi cỡ: khung tối đa 1500px canh giữa, gap 70px (50px từ 1200px, 30px từ 750px),
-2 cột từ 960px, 1 cột từ 578px (đo lại 384 tới 1920 ngày 2026-11-14); cả bài là một link (`newsTeaser` trong `scripts/site/blocks.mjs`, `renderHomeNews` trong `scripts/site/block-pages.mjs`, chỗ đặt `<!-- home-news -->` trong
+chỉ hai bố cục: 1 hàng 3 cột, hoặc 1 cột 3 hàng từ 960px (owner 2026-12-13); cả bài là một link (`newsTeaser` trong `scripts/site/blocks.mjs`, `renderHomeNews` trong `scripts/site/block-pages.mjs`, chỗ đặt `<!-- home-news -->` trong
 `src/site/index.html`). Trang Nhà ở, Kinh doanh, Advertising và trang chi tiết công trình không có khối News. Cuối bài News vẫn
 có khối 3 bài (R3, không xào). News chỉ có trong hamburger menu, không trên navbar, không ở footer (owner duyệt 2026-10-12).
 
