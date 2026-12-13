@@ -1644,7 +1644,7 @@
     display: block;
   }
 
-  .about-journey.is-pinned .about-journey__list {
+  .about-journey.is-pinned:not(.is-across) .about-journey__list {
     top: var(--about-journey-strip-top, 0px);
     height: var(--about-journey-stage);
     /* The rail sits near the screen edge, inside the page gutter. */
@@ -1652,14 +1652,14 @@
     padding: 0.75rem 0 1rem 3rem;
   }
 
-  .about-journey.is-pinned .about-journey__item {
+  .about-journey.is-pinned:not(.is-across) .about-journey__item {
     display: flex;
     flex-direction: column;
     padding-top: 0;
   }
 
   /* Drawing and text share the stage half and half (owner 2026-12-14: one column, two equal rows). */
-  .about-journey.is-pinned .about-journey__thumb {
+  .about-journey.is-pinned:not(.is-across) .about-journey__thumb {
     position: relative;
     top: auto;
     right: auto;
@@ -1702,17 +1702,17 @@
   }
 
   /* The rail sits 22px in from the list edge so a mark's 44px touch target never runs off the screen. */
-  .about-journey.is-pinned .about-journey__rail {
+  .about-journey.is-pinned:not(.is-across) .about-journey__rail {
     display: block;
     left: 17px;
   }
 
-  .about-journey.is-pinned .about-journey__index {
+  .about-journey.is-pinned:not(.is-across) .about-journey__index {
     left: 18px;
   }
 
   /* Marks only: the label stays the button's accessible name; the padding makes a 44px touch target. */
-  .about-journey.is-pinned .about-journey__stop {
+  .about-journey.is-pinned:not(.is-across) .about-journey__stop {
     gap: 0;
     padding: 16px;
     right: -22px;
@@ -1795,7 +1795,7 @@
   /* Landscape phones: drawing left, text right, the card fills the screen under the strip (detail.js sets its height and
      the text start so the tallest text block is centred and every title starts at the same spot). */
   @media (orientation: landscape) {
-    .about-journey.is-carousel .about-journey__index {
+    .about-journey:is(.is-carousel, .is-across) .about-journey__index {
       margin-bottom: 0.75rem;
     }
 
@@ -1836,7 +1836,7 @@
   }
 
   /* The strip stays under the always-visible phone header while the timeline is on screen. */
-  .about-journey.is-carousel .about-journey__index {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index {
     position: sticky;
     /* detail.js measures the phone header, which is always shown there. */
     top: var(--about-journey-strip-top, 0px);
@@ -1851,13 +1851,13 @@
     overflow-x: clip;
   }
 
-  .about-journey.is-carousel .about-journey__index::-webkit-scrollbar {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index::-webkit-scrollbar {
     display: none;
   }
 
   /* The strip draws the desktop rail across the whole screen width (owner 2026-12-13: the timeline spans the screen):
      nine equal slots, each mark centred over its label, the line between two marks turns orange once both are passed. */
-  .about-journey.is-carousel .about-journey__index > li {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index > li {
     position: relative;
     display: flex;
     flex: 1 1 0;
@@ -1865,7 +1865,7 @@
     min-width: 0;
   }
 
-  .about-journey.is-carousel .about-journey__index > li:not(:last-child)::after {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index > li:not(:last-child)::after {
     content: "";
     position: absolute;
     top: 4px;
@@ -1875,11 +1875,11 @@
     background: var(--line);
   }
 
-  .about-journey.is-carousel .about-journey__index > li:has(> .is-on)::after {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index > li:has(> .is-on)::after {
     background: var(--orange-accent);
   }
 
-  .about-journey.is-carousel .about-journey__stop {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
     position: relative;
     z-index: 1;
     display: flex;
@@ -1901,12 +1901,12 @@
     touch-action: manipulation;
   }
 
-  .about-journey.is-carousel .about-journey__stop:focus-visible {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 
-  .about-journey.is-carousel .about-journey__stop::before {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop::before {
     content: "";
     flex: none;
     box-sizing: border-box;
@@ -1916,17 +1916,91 @@
     background: var(--paper);
   }
 
-  .about-journey.is-carousel .about-journey__stop.is-on::before {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop.is-on::before {
     border-color: var(--orange-accent);
   }
 
-  .about-journey.is-carousel .about-journey__stop[aria-current] {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop[aria-current] {
     color: var(--ink);
   }
 
-  .about-journey.is-carousel .about-journey__stop[aria-current]::before {
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop[aria-current]::before {
     border-color: var(--orange-accent);
     background: var(--orange-accent);
+  }
+
+  /* Portrait strip (reduced motion or a zoomed narrow screen): nine slots are too narrow for labels, so it shows marks only,
+     like the portrait rail; the label stays the button's accessible name (no orphan words, no overflow at 384px). */
+  .about-journey.is-carousel:not(.is-across) .about-journey__stop {
+    gap: 0;
+    font-size: 0;
+  }
+
+  /* Landscape phones pin like the desktop and portrait timelines (owner 2026-12-14: the same behaviour everywhere): the
+     stage stays between the header and the floating buttons, the year strip runs across its top, and each step swaps the
+     milestone in place, drawing one part and text two. */
+  .about-journey.is-pinned.is-across .about-journey__list {
+    top: var(--about-journey-strip-top, 0px);
+    height: var(--about-journey-stage);
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0 var(--gutter) 0.5rem;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__index {
+    position: static;
+    grid-area: 1 / 1;
+    height: auto;
+    margin: 0 calc(-1 * var(--gutter)) 0.75rem;
+    padding: 0.75rem calc(var(--gutter) / 2) 0;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__index > li {
+    top: auto;
+    right: auto;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__stop {
+    top: auto;
+    right: auto;
+    translate: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__stop::after {
+    content: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__rail {
+    display: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__item {
+    grid-area: 2 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(1.25rem, 4vw, 2.5rem);
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__thumb {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__year {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: clamp(2rem, 6vw, 2.75rem);
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__copy {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.9375rem;
+    line-height: 1.5;
   }
 }
 
