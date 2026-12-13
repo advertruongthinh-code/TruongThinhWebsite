@@ -276,7 +276,7 @@
         plates.unobserve(target);
         const image = new Image();
         image.alt = "";
-        image.src = target.querySelector("use").dataset.print;
+        image.src = target.querySelector("[data-print]")?.getAttribute("data-print") ?? "";
         // The lines-only twin feeds the print mask's first layer (owner 2026-12-14: lines and halftone apart).
         const lines = new Image();
         lines.src = image.src.replace(/\.webp$/, "-lines.webp");
@@ -286,7 +286,7 @@
         lines.decode().then(() => { linePlates.set(target, lines); }).catch(() => { /* The single-layer mask stays. */ });
       }
     }, { rootMargin: "200% 0px" });
-    journey.querySelectorAll("use[data-print]").forEach((use) => plates.observe(use.closest(".about-journey__thumb")));
+    journey.querySelectorAll("[data-print]").forEach((node) => plates.observe(node.closest(".about-journey__thumb")));
     state.observers.push(plates);
   };
 
@@ -319,6 +319,7 @@
     // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
     const seen = new Map();
     const shapes = [];
+    const base = drawing.getCTM();
     for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
       const d = node.getAttribute("d");
       if (!d) continue;
@@ -330,10 +331,17 @@
         known.pen = Math.max(known.pen, stroke);
         continue;
       }
+      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
+      const nodeCtm = node.getCTM();
+      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
+      const path = new Path2D();
+      path.addPath(new Path2D(d), offset);
       // Place along the light, top left to bottom right: both phases sweep the same way.
-      const box = node.getBBox();
+      const own = node.getBBox();
+      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
+      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
       const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      const shape = { path: new Path2D(d), length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
       seen.set(d, shape);
       shapes.push(shape);
     }
@@ -380,7 +388,8 @@
       const ink = layer();
       const tone = layer();
       ink.lineJoin = ink.lineCap = "round";
-      ink.lineWidth = 6 * pen;
+      // The 2020 sheet is drawn 2.52x larger than the 1000-unit drawings.
+      ink.lineWidth = 6 * pen * (source ? 1 : 2.52);
       thumb.append(canvas);
       const seek = (progress) => {
         const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
