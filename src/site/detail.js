@@ -655,9 +655,12 @@
         // The nearest settled milestone is shown; none until the section is half a step from its first one.
         const at = (y - start) / (height * STEP) - SETTLE;
         const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
-        showPinned(at < -0.5 ? -1 : current, still, draws);
+        // The first milestone plays as soon as the stage comes into view, so the rail never stands over an empty stage
+        // (owner 2026-12-14); before that nothing is shown, so it still plays in front of the reader.
+        const entering = list.getBoundingClientRect().top < height * 0.75;
+        showPinned(entering ? current : -1, still, draws);
         journey.classList.toggle("is-still", still);
-        fill.style.transform = `scaleY(${at < -0.5 ? 0 : current / (prints.length - 1)})`;
+        fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
         setCurrent(current);
         markStops(current);
         return;
