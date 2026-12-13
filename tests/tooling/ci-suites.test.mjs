@@ -92,6 +92,24 @@ test("R4: a draft runs fast; a ready PR adds only the stable suites R3 picks; a 
   assert.deepEqual(prSuites(select(["AGENTS.md"]), stable), ["fast"]);
 });
 
+test("R4: the Suite: line names suites run in full beside smoke, stable or not; a draft still runs fast only", () => {
+  const shared = select(["src/site/style.css"]);
+  assert.deepEqual(prSuites(shared, ["shell"], { declared: ["header", "brand", "fast", "nope"] }), ["fast", "smoke", "header", "brand"]);
+  assert.deepEqual(prSuites(shared, [], { declared: ["header"] }), ["fast", "header"]);
+  assert.deepEqual(prSuites(shared, ["shell"], { draft: true, declared: ["header"] }), ["fast"]);
+});
+
+test("R4: Suite: line parsing and the shared files that require it", async () => {
+  const { declaredSuites, sharedFiles } = await import("../../scripts/ci/suites.mjs");
+  assert.deepEqual(declaredSuites("x\nSuite: header, brand\n"), { valid: true, ids: ["header", "brand"], unknown: [] });
+  assert.deepEqual(declaredSuites("Suite: không - chỉ đổi comment"), { valid: true, ids: [], unknown: [] });
+  assert.equal(declaredSuites("Suite: không - <lý do>").valid, false);
+  assert.deepEqual(declaredSuites("Suite: header, nope"), { valid: false, ids: [], unknown: ["nope"] });
+  assert.equal(declaredSuites("Suite: fast").valid, false);
+  assert.equal(declaredSuites("no line").valid, false);
+  assert.deepEqual(sharedFiles(["src/site/style.css", "src/site/residential/index.html", "docs/index.md"]), ["src/site/style.css"]);
+});
+
 test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped", () => {
   assert.deepEqual(commandsOf("smoke", ["footer", "nope", "shell"]).map(({ suite }) => suite), ["footer", "shell"]);
   assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.smoke);
