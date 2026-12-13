@@ -303,6 +303,20 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           return list.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
         });
         assert(Math.abs(years[0] + tallest / 2 - stage / 2) <= 2, `the tallest text block is centred on the stage: ${years[0]} + ${tallest}/2 vs ${stage}/2`);
+      } else if (pinned && width > height) {
+        // Owner 2026-12-14: landscape phones pin like desktop and portrait, the year strip across the top.
+        assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
+        assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
+        assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemH, s.copyScrolls]))}`);
+        const across = await page.evaluate(() => {
+          const marks = [...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect());
+          const list = document.querySelector(".about-journey__list").getBoundingClientRect();
+          return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth, listTop: list.top, listBottom: list.bottom,
+            header: document.querySelector(".site-header").getBoundingClientRect().bottom,
+            buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight };
+        });
+        assert(across.first < 24 && across.last > across.width - 24, `the year strip spans the screen width: ${JSON.stringify(across)}`);
+        assert(across.listTop >= across.header - 1 && across.listBottom <= across.buttons + 1, `the stage sits between the header and the buttons: ${JSON.stringify(across)}`);
       } else if (pinned) {
         assert(height > width, "portrait phones get the vertical timeline");
         assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait milestones share one drawing box");
@@ -574,10 +588,12 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
 });
 
 for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
-  test(`${width}x${height} landscape: every milestone shows its own complete drawing in the swipe strip, nothing overflows`, async () => {
+  test(`${width}x${height} landscape, reduced motion: every milestone shows its own complete drawing in the static strip, nothing overflows`, async () => {
     const browser = await launchBrowser();
     const { context, page } = await openPage(browser, viewportAt(width, height));
     try {
+      // With motion, landscape phones pin (owner 2026-12-14); reduced motion keeps the static swipe strip.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       // Before the rise, a translated span extends its year's scrollHeight by 60px.
       // Check each milestone in its actual reading position, after both text layers settle.
