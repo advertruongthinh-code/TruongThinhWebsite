@@ -2498,7 +2498,8 @@ em {
 .footer-social-list {
   display: flex;
   align-items: center;
-  gap: 24px;
+  /* 16px keeps the VI address on two lines at 1440px next to the 38px icons. */
+  gap: 16px;
 }
 
 .footer-social {
@@ -2992,7 +2993,7 @@ em {
   }
 }
 
-/* Compact footer on phone: smaller text and icons. Phone landscape: address in the top row, the two numbers side by side
+/* Compact footer on phone: smaller text. Phone landscape: address in the top row, the two numbers side by side
    in the bottom row, icons laid out horizontally on the right. Phone portrait: address then two numbers in the left column, icons stacked in the right column. */
 @media (max-width: 750px) {
   .site-footer {
@@ -3004,10 +3005,6 @@ em {
   .footer-office,
   .footer-address {
     font-size: 1.125rem;
-  }
-
-  .footer-social-list {
-    gap: 16px;
   }
 }
 

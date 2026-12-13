@@ -47,7 +47,7 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
 - Địa chỉ trụ sở theo listing Google Maps, VI và EN (xem
   [Content](../../content.md#song-ngữ-vien)), `text-wrap: balance`; cả khối địa chỉ
   là link mở place trên Google Maps ở tab mới; bôi đen copy được như hai số (click sau khi bôi đen không mở Maps).
-- Ba icon mạng xã hội tròn 38px (glyph trắng trong đĩa `ink`) cách nhau 24px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
+- Ba icon mạng xã hội tròn 38px (glyph trắng trong đĩa `ink`) cách nhau 16px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
   YouTube (Remix Icon 4.6.0); link lấy từ `contact.json`
   (TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
 
