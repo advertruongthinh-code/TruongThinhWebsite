@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "./harness.mjs";
 
+/** @type {Array<[number, number, boolean, number, [number, number], boolean]>} */
 const CASES = [
   // [width, height, touch, frame height, project card [w, h], stacked]
   [1440, 900, false, 600, [300, 420], false],
