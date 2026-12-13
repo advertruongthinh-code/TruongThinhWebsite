@@ -548,9 +548,10 @@
     const centreText = (height) => {
       journey.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
     };
-    const pin = (height) => {
+    const pin = (height, phone = false) => {
       journey.classList.add("is-pinned");
       journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
+      if (phone) return true;
       const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
       if (stage > 0 && tallestText() <= stage) {
         centreText(stage);
@@ -562,9 +563,22 @@
     };
     const measure = () => {
       const height = window.innerHeight;
-      pinned = desktop.matches && !reduced.matches && pin(height);
+      // A rotation can switch between the vertical and the horizontal timeline: remember where the reader was.
+      const box0 = journey.getBoundingClientRect();
+      const before = { pinned, carousel, at: Math.max(0, target), seen: box0.bottom > 0 && box0.top < height };
+      // Phones keep the header on screen: everything sticky in the timeline starts under it.
+      const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
+      const stripTop = !desktop.matches && header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
+      journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
+      // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
+      // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
+      pinned = !reduced.matches && (desktop.matches ? pin(height) : !landscape.matches && pin(height, true));
+      if (!pinned) {
+        journey.classList.remove("is-pinned");
+        journey.style.removeProperty("--about-journey-track");
+      }
       const wasCarousel = carousel;
-      carousel = !desktop.matches;
+      carousel = !desktop.matches && !pinned;
       journey.classList.toggle("is-carousel", carousel);
       setStrip(carousel);
       // Re-measuring keeps the last milestone, so a swipe after a resize is still announced.
@@ -576,9 +590,6 @@
       if (carousel) {
         // Moving the strip in the DOM would reset its scroll, so move it only when it is not in place.
         if (index.nextElementSibling !== list) list.before(index);
-        const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
-        const stripTop = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
-        journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
         // Landscape phones put the drawing beside the text; the card fills the screen under the sticky strip.
         if (landscape.matches) {
           const card = Math.max(160, height - stripTop - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 16);
@@ -620,6 +631,14 @@
       list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
       if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
+      // Switching timelines keeps the same milestone in view.
+      if (before.seen && (before.pinned !== pinned || before.carousel !== carousel)) {
+        if (pinned) window.scrollTo({ top: settleY(before.at), behavior: "instant" });
+        else if (carousel) {
+          list.scrollLeft = before.at * list.clientWidth;
+          window.scrollTo({ top: index.getBoundingClientRect().top + window.scrollY - stripTop, behavior: "instant" });
+        }
+      }
     };
 
     const { signal } = state.abort;
@@ -685,8 +704,15 @@
         event.stopPropagation();
       }
     };
+    let textUntil = 0;
     window.addEventListener("wheel", (event) => {
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
+      const now = performance.now();
+      // Same rule for the wheel: a gesture that starts on scrollable text stays with the text until it pauses.
+      if (now < textUntil || (now >= Math.max(busyUntil, gestureUntil) && pinned && textCanScroll(event.target, event.deltaY > 0))) {
+        textUntil = now + 140;
+        return;
+      }
       claim(event, event.deltaY > 0, Math.abs(event.deltaY));
     }, { capture: true, passive: false, signal });
     // Page Up and Page Down step one milestone too (owner 2026-12-13); fields and the open menu keep their keys.
@@ -700,13 +726,27 @@
         event.stopPropagation();
       }
     }, { capture: true, signal });
+    // A gesture that starts in the shown milestone's text scrolls that text while it can go further that way; only the next
+    // gesture, once the text is at its end, steps the milestone (owner 2026-12-13). Elsewhere a gesture steps at once.
+    const textCanScroll = (target, down) => {
+      const copy = /** @type {HTMLElement | null} */ (target?.closest?.(".about-journey__item.is-shown .about-journey__copy"));
+      if (!copy || copy.scrollHeight <= copy.clientHeight + 1) return false;
+      return down ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 0;
+    };
     let finger;
-    window.addEventListener("touchstart", (event) => { finger = event.touches.length === 1 ? event.touches[0].clientY : undefined; }, { passive: true, signal });
+    let touchTarget;
+    let owner;
+    window.addEventListener("touchstart", (event) => {
+      finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      touchTarget = event.target;
+      owner = undefined;
+    }, { passive: true, signal });
     window.addEventListener("touchmove", (event) => {
-      if (finger === undefined) return;
+      if (finger === undefined || owner === "text") return;
       const dy = finger - event.touches[0].clientY;
       if (Math.abs(dy) < 12) return;
-      claim(event, dy > 0);
+      if (owner === undefined) owner = pinned && textCanScroll(touchTarget, dy > 0) ? "text" : "step";
+      if (owner === "step") claim(event, dy > 0);
     }, { capture: true, passive: false, signal });
     reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);
