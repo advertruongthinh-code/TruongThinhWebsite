@@ -67,19 +67,22 @@ jobs:
         with:
           node-version: 22
       # Nightly and full dispatch: every suite. Ready PR: fast plus the stable suites R3 picks, or one smoke job when a shared
-      # file picks them all; draft PR, push and plain dispatch: fast only (spec R4, owner 2026-12-12).
+      # file picks them all, plus the suites its `Suite:` line names in full; draft PR, push and plain dispatch: fast only (spec R4).
       - id: select
         env:
           FULL: ${{ github.event_name == 'schedule' || inputs.full == true }}
           DRAFT: ${{ github.event.pull_request.draft == true }}
           GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           suites=$(node scripts/ci/suites.mjs --select --event "$GITHUB_EVENT_NAME" --base HEAD^1)
           stable='[]'
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all)
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             stable=$(node scripts/ci/stable-suites.mjs)
-            suites=$(node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 $([ "$DRAFT" = true ] && echo --draft))
+            commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')
+            suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 $([ "$DRAFT" = true ] && echo --draft))
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
           echo "stable=$stable" >> "$GITHUB_OUTPUT"

@@ -21,7 +21,7 @@ tests:
   - tests/site/live-selectors.test.mjs
   - tests/site/removed-features.test.mjs
   - tests/tooling/legacy-scan.test.mjs
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Bộ test CI chia theo phần website
@@ -73,6 +73,7 @@ chủ yếu do owner và agent review tìm ra. Vì vậy:
 
 - PR nháp, push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
 - PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Ba shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
+- Dòng `Suite:`: smoke không biết file dùng chung làm vỡ bộ nào (test header cũ lọt qua PR #1419, #1431, #1469, chỉ lộ ở lượt đêm 2026-12-13). PR sửa file `shared` của manifest phải ghi trong mô tả PR hoặc commit message một dòng `Suite: <id, cách nhau dấu phẩy>` (id trong `tests/ci-suites.json`, trừ `fast`) hoặc `Suite: không - <lý do>`; `qa:docs` đỏ khi thiếu, rỗng hoặc có id lạ, PR của bot được miễn. PR sẵn sàng chạy đủ các bộ được ghi bên cạnh smoke, dù ổn định hay chưa. Cơ chế: `declaredSuites`, `sharedFiles`, `prSuites` trong `scripts/ci/suites.mjs`, bước `select` của `ci.yml`.
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
 Mỗi bộ được chọn là một job matrix `fail-fast: false`, tự build và mở preview ở cổng trống; job đỏ đính kèm log và `.tmp/`.
@@ -131,6 +132,8 @@ Test cần phần cứng thật hoặc ma trận quá lớn nằm ở `manual` c
 
 Lượt đêm chạy lại một lần mỗi lệnh đỏ để phân loại (owner 2026-12-12, đề xuất B2 của card #1379): đỏ rồi xanh là **chập chờn**, đỏ cả hai lần là **đỏ thật**. Lệnh chập chờn vẫn tính đỏ, job và workflow vẫn đỏ như cũ; chỉ khác là báo cáo nói rõ lệnh nào chập chờn. PR, push và dispatch không chạy lại.
 Cơ chế: `TT_RERUN_RED` trong `ci.yml`, `suites.mjs` (`flakyAnnotation`), `nightly-card.mjs`.
+
+Comment của card "Nightly CI đỏ" kèm **PR nghi gây đỏ** cho mỗi bộ đỏ: các PR gộp từ lượt đêm gần nhất bộ đó còn xanh (tìm trong 10 lượt đêm), chia PR chạm file `src/site/` của bộ và PR chạm file dùng chung của site; test, tooling và file không thuộc bộ nào không tính. Không đỏ, chỉ để thread sửa biết xem PR nào trước (`touch`, `suspectLine` trong `nightly-card.mjs`).
 
 `card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../operations/issue-tracking.md#rule)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../operations/pc-ci.md#ngân-sách)). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
