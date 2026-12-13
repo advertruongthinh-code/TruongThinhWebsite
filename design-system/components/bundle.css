@@ -2461,13 +2461,13 @@ em {
   white-space: nowrap;
 }
 
-/* Round icons, 30px discs centered on the first text line (owner 2026-12-13). The Zalo icon is its own disc inside a padded viewBox
-   (50/60 of the box), scaled 1.2 so the disc is 30px with the same layout box as the others. */
+/* Round icons, 38px discs centered on the first text line, 26px glyph box (owner 2026-12-13); footer.html nudges each glyph to its optical
+   center. The Zalo icon is its own disc inside a padded viewBox (50/60 of the box), scaled 1.2 so the disc fills the same 38px layout box. */
 .footer-icon {
   box-sizing: border-box;
-  width: 30px;
-  height: 30px;
-  margin-block: calc((1lh - 30px) / 2);
+  width: 38px;
+  height: 38px;
+  margin-block: calc((1lh - 38px) / 2);
   padding: 6px;
   border-radius: 50%;
   background: var(--muted);
@@ -2504,8 +2504,8 @@ em {
 .footer-social {
   display: block;
   box-sizing: border-box;
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   padding: 6px;
   flex: 0 0 auto;
   border-radius: 50%;
