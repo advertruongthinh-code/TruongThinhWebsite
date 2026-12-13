@@ -294,7 +294,8 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       const board = await thumb.locator(".about-journey__board").boundingBox();
       const mask = await thumb.boundingBox();
       assert.ok(Math.abs(board.height / board.width - 2) < 0.01);
-      assert.ok(board.height > (width > 980 ? 600 : 500), `board at ${width}px: ${board.height}px tall`);
+      // Owner 2026-12-13: the board is sized like the other drawings, so it fills the shared box height, not a taller one.
+      assert.ok(board.height > mask.height * 0.9, `board at ${width}px: ${board.height}px tall in a ${mask.height}px box`);
       assert.ok(Math.abs(board.x + board.width / 2 - mask.x - mask.width / 2) < 1);
     }
   } finally {
@@ -356,6 +357,40 @@ for (const width of [320, 390, 768]) {
       assert.equal(state.armed, false);
       assert.equal(state.clipped, 0);
       assert.equal(state.overflow, 0);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
+// Owner 2026-12-13: the nine drawings read at about one size and sit at the same place in their box. Ink box = the drawing's
+// geometry mapped to the screen; size = square root of its area. Pinned desktop and the phone list.
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`${width}px: the nine drawings share one size (within 15%) and one centre (within 5% of the box)`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      const ink = await page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
+        const svg = thumb.querySelector("svg");
+        const node = svg.querySelector("use") || svg.querySelector("g");
+        const box = node.getBBox();
+        // Map through the viewBox: offset and scale of a centred meet fit.
+        const vb = svg.viewBox.baseVal;
+        const r = svg.getBoundingClientRect();
+        const s = Math.min(r.width / vb.width, r.height / vb.height);
+        const ox = (r.width - vb.width * s) / 2 - vb.x * s;
+        const oy = (r.height - vb.height * s) / 2 - vb.y * s;
+        const w = box.width * s; const h = box.height * s;
+        return { size: Math.sqrt(w * h), cx: (ox + (box.x + box.width / 2) * s) / r.width, cy: (oy + (box.y + box.height / 2) * s) / r.height };
+      }));
+      assert.equal(ink.length, 9);
+      const sizes = ink.map((d) => d.size);
+      assert.ok(Math.max(...sizes) / Math.min(...sizes) <= 1.15, `sizes ${sizes.map(Math.round)}`);
+      for (const d of ink) {
+        assert.ok(Math.abs(d.cx - 0.5) <= 0.05 && Math.abs(d.cy - 0.5) <= 0.05, `centre ${d.cx.toFixed(3)}, ${d.cy.toFixed(3)}`);
+      }
     } finally {
       await context.close();
       await browser.close();

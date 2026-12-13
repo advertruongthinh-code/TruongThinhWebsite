@@ -86,7 +86,26 @@ test("dots only (owner 2026-11-30): no flat colour, each area is paper with its 
   assert.match(html, /<pattern id="about-journey-dots"[^>]*><circle /);
 });
 
-test("the 2020 sheet's pen matches the other drawings (x2.52 for its 2520-unit frame)", () => {
-  assert.match(css, /\[data-journey-art="7"\] :is\(\.about-journey__part, \.about-journey__edge\) \{ stroke-width: 6\.05; \}/);
+test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screens the same size on screen", () => {
+  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg")? viewBox="([-\d. ]+)"/g)]
+    .map((m) => m[1].split(" ").map(Number));
+  assert.equal(thumbs.length, 9);
+  const aspects = thumbs.map(([, , w, h]) => w / h);
+  assert.ok(Math.max(...aspects) / Math.min(...aspects) < 1.005, "every thumb viewBox has the same aspect, so one box scales them alike");
+  assert.doesNotMatch(html, /about-journey__thumb[^>]*><svg[^>]*preserveAspectRatio="xMin/, "drawings are centred, not left-aligned");
+  // Pen and the black front screen per viewBox width: on screen both scale by box / viewBox width.
+  const pen = []; const cell = [];
+  for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
+    const k = Number(html.match(new RegExp(`<g id="about-art-${n}" style="--art-k:([\\d.]+);`))[1]);
+    const w = thumbs[n - 1][2];
+    pen.push(2.4 * k / w);
+    cell.push(Number(art(n).match(new RegExp(`<pattern id="ht${n}-face0" width="([\\d.]+)"`))[1]) / w);
+  }
+  const sheetW = thumbs[6][2];
+  pen.push(Number(css.match(/\.about-journey__sheet-svg\) :is\(\.about-journey__part, \.about-journey__edge\) \{ stroke-width: ([\d.]+); \}/)[1]) / sheetW);
+  cell.push(Number(html.match(/<pattern id="about-journey-dots" width="([\d.]+)"/)[1]) / sheetW);
+  for (const [name, values] of [["pen", pen], ["dot cell", cell]]) {
+    assert.ok(Math.max(...values) / Math.min(...values) < 1.05, `${name} differs under 5% across the nine drawings: ${values.map((v) => v.toFixed(5))}`);
+  }
   assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);
 });
