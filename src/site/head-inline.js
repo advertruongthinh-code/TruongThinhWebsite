@@ -245,17 +245,28 @@ document.documentElement.classList.add("media-gate");
   }));
   const fitted = 'picture > img[loading="lazy"], picture > img[data-srcset]';
   // Only masonry stays lazy (owner 2026-12-13, media-delivery R4). Other images keep loading="lazy" in the HTML so the first screen loads first
-  // and native lazy waits for layout; once the page has loaded and no visible image is still loading, they switch to eager.
+  // and native lazy waits for layout; once the page has loaded and no visible image is still loading, they switch to eager a few at a time, nearest
+  // the viewport first. Switching all at once filled a 10 Mbps link on the A05s, so a fast scroll met images still queued behind parked carousel slides;
+  // images not switched yet keep native lazy, so whatever the visitor scrolls to still loads at once.
   const NOT_EAGER = "[data-masonry-item], [data-project-grid], [data-detail-view], [data-detail-dialog]";
+  const EAGER_AT_ONCE = 3;
   const rest = new Set();
+  const flying = new Set();
   let restQueued = false;
+  // Pixels outside the viewport; sideways (a parked carousel slide) counts double, the visitor reaches the page below first.
+  const distance = (image) => {
+    const { top, bottom, left, right } = image.getBoundingClientRect();
+    return Math.max(0, top - innerHeight, -bottom) + 2 * Math.max(0, left - innerWidth, -right);
+  };
   const loadRest = () => {
     restQueued = false;
+    flying.forEach((image) => (image.complete || !image.isConnected) && flying.delete(image));
     if (document.readyState !== "complete" || [...document.images].some((node) => !node.complete && visible(node))) return;
-    rest.forEach((image) => {
+    // No box (display: none): sizes has no laid-out width and would fall back to 100vw, so native lazy loads it once it is shown.
+    rest.forEach((image) => (!image.isConnected || image.complete || !image.getClientRects().length) && rest.delete(image));
+    for (const image of [...rest].sort((a, b) => distance(a) - distance(b))) {
+      if (flying.size >= EAGER_AT_ONCE) break;
       rest.delete(image);
-      // No box (display: none): sizes has no laid-out width and would fall back to 100vw, so native lazy loads it once it is shown.
-      if (!image.isConnected || image.complete || !image.getClientRects().length) return;
       // Eager drops "auto" from sizes (the fallback is 100vw), so pin what auto would give: the laid-out width, or the part shown after a cover crop (R2).
       // Not capped like fit above and written even if currentSrc already names a variant, so the file is never smaller than native lazy picked.
       if (image.matches(fitted)) {
@@ -265,7 +276,8 @@ document.documentElement.classList.add("media-gate");
         [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${shown}px`));
       }
       image.loading = "eager";
-    });
+      flying.add(image);
+    }
   };
   const scheduleRest = () => {
     if (restQueued || !rest.size) return;
@@ -279,6 +291,7 @@ document.documentElement.classList.add("media-gate");
   };
   addEventListener("load", scheduleRest);
   document.addEventListener("load", scheduleRest, true);
+  document.addEventListener("error", scheduleRest, true);
   // The Barba container is built outside the document, so an image may finish loading before it is attached and the load event never reaches the document;
   // such an image is settled as soon as it is attached.
   // An image with data-src receives src on hydrate (hero slide), so the frame only gets the shimmer then.
