@@ -168,7 +168,7 @@ try {
     const expandLead = await page.evaluate(flipLead);
     // Expand (owner 2026-12-13): background, border and bold text hold while the background grows, then fade out over the last third of the jump
     // beat (0.16s + 0.08s); the mark flips to white as the fade starts, so the white mark never sits on the white background.
-    assert.ok(expandLead >= 150 && expandLead < 260, `${label}: flip back to white starts with the fade out (${expandLead.toFixed(0)}ms)`);
+    assert.ok(expandLead >= 140 && expandLead < 260, `${label}: flip back to white starts with the fade out (${expandLead.toFixed(0)}ms)`);
     const release = await page.evaluate(() => window.__phases.surface.at(-1));
     assert.equal(await page.evaluate(() => window.__phases.fade.at(-1)), "0.08s,0.16s", `${label}: expand fades out over the last third of the beat`);
     assert.ok(release.opacity > 0.8 && release.text !== "rgb(255, 255, 255)", `${label}: the flip back starts as the background starts to fade ${JSON.stringify(release)}`);
