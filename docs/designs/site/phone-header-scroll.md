@@ -49,7 +49,7 @@ Then trang về đầu trang, URL giữ nguyên; chạm logo lần nữa thì v�
 
 ### R4. Một chiều cao header trên điện thoại
 
-Trên điện thoại (cạnh ngắn tối đa 750px: `(max-width: 750px), (max-height: 750px)`), dọc hay ngang đều một header như nhau (owner 2026-12-14): hàng 49.64px, padding 20px bốn phía (15px hai bên dưới 340px), cao 90.64px; logo cách mép trái bằng mép trên và dưới, nét icon menu cách mép phải bằng mép trên và dưới (khoảng 36.8px). Header đầu trang dùng đúng kích thước header thu gọn: padding trên dưới `10px`, hàng
+Trên điện thoại (cạnh ngắn tối đa 750px: `(max-width: 750px), (max-height: 750px)`), dọc hay ngang, và mọi màn cảm ứng kể cả tablet, đều một header như nhau, luôn hiện ở mọi trang (owner 2026-12-14): hàng 49.64px, padding 20px bốn phía (15px hai bên dưới 340px), cao 90.64px; logo cách mép trái bằng mép trên và dưới, nét icon menu cách mép phải bằng mép trên và dưới (khoảng 36.8px). Header đầu trang dùng đúng kích thước header thu gọn: padding trên dưới `10px`, hàng
 `--header-collapsed-row-height`, lockup cao `49.64px`, viền dưới `1px` trong suốt (owner chốt 2026-10-10: thu
 thấp cho bằng nhau, tiết kiệm màn hình). Qua `100px` chỉ nền trắng, viền xám và màu chữ đổi; lockup cùng cỡ nên
 FLIP scale của Shell R2 không chạy. Tablet và desktop giữ hai kích thước của Shell R2.
