@@ -264,6 +264,9 @@
     activePage = undefined;
   };
 
+  /** @type {WeakMap<Element, HTMLImageElement>} */
+  const linePlates = new WeakMap();
+
   // Decode dense plates ahead of the viewport. Keep the SVG as a fallback
   // and as the geometry source for the moving mask.
   const prepareJourneyPrints = (journey, state) => {
@@ -274,9 +277,13 @@
         const image = new Image();
         image.alt = "";
         image.src = target.querySelector("use").dataset.print;
+        // The lines-only twin feeds the print mask's first layer (owner 2026-12-14: lines and halftone apart).
+        const lines = new Image();
+        lines.src = image.src.replace(/\.webp$/, "-lines.webp");
         image.decode().then(() => {
           if (!state.abort.signal.aborted) target.prepend(image);
         }).catch(() => { /* The vector remains visible if decoding fails. */ });
+        lines.decode().then(() => { linePlates.set(target, lines); }).catch(() => { /* The single-layer mask stays. */ });
       }
     }, { rootMargin: "200% 0px" });
     journey.querySelectorAll("use[data-print]").forEach((use) => plates.observe(use.closest(".about-journey__thumb")));
@@ -297,14 +304,10 @@
     canvas.width = Math.round(box.width * density);
     canvas.height = Math.round(box.height * density);
     const scale = Math.min(canvas.width / width, canvas.height / height);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2);
-    ctx.scale(scale, scale);
-    ctx.translate(-x, -y);
-    ctx.globalCompositeOperation = "destination-out";
+    const view = new DOMMatrix().translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2)
+      .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
-    ctx.lineWidth = (source ? 4.6 : 10) * (parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1);
+    const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -312,53 +315,157 @@
     const HALFTONE = [0.5, 0.94];
     const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
     const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
-    const seen = new Set();
-    const lines = [];
-    const blocks = [];
+    // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
+    // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
+    const seen = new Map();
+    const shapes = [];
     for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
       const d = node.getAttribute("d");
-      if (!d || seen.has(d)) continue;
-      seen.add(d);
-      const path = new Path2D(d);
+      if (!d) continue;
+      const look = getComputedStyle(node);
+      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
+      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
+      const known = seen.get(d);
+      if (known) {
+        known.pen = Math.max(known.pen, stroke);
+        continue;
+      }
       // Place along the light, top left to bottom right: both phases sweep the same way.
-      const b = node.getBBox();
-      const at = Math.max(0, Math.min(1, (b.x + b.width / 2 - x + b.y + b.height / 2 - y) / (width + height)));
-      lines.push({ path, length: node.getTotalLength(), done: 0, at });
-      if (/[zZ]/.test(d)) blocks.push({ path, at, left: 1 });
+      const box = node.getBBox();
+      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
+      const shape = { path: new Path2D(d), length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      seen.set(d, shape);
+      shapes.push(shape);
     }
-    let previous = -1;
-    thumb.append(canvas);
-    const seek = (progress) => {
-      if (progress < previous) {
-        ctx.save();
+    // Each block prints in through an ordered screen (owner 2026-12-14 picked it from four options): level n of 16 opens
+    // n cells of a 4x4 Bayer matrix, one cell the size of a halftone dot.
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const screens = Array.from({ length: 17 }, (_, level) => {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 4;
+      const t = tile.getContext("2d");
+      if (t) BAYER.forEach((rank, i) => { if (rank < level) t.fillRect(i % 4, Math.floor(i / 4), 1, 1); });
+      return ctx.createPattern(tile, "repeat");
+    });
+    // Paints a block's print share t (0 to 1) onto c through the screen; with destination-out it erases the mask, with
+    // source-over it marks where the print shows through.
+    const erase = (shape, t, c = ctx, m = view, s = scale) => {
+      const pattern = screens[Math.round(t * 16)];
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
+      c.save();
+      c.resetTransform();
+      c.fillStyle = pattern ?? "#000";
+      c.setTransform(m);
+      c.fill(shape.path, "evenodd");
+      c.restore();
+    };
+    // Two layers when both plates are decoded (owner 2026-12-14): the lines plate shows through the strokes as they
+    // draw, so no dot can appear beside a line and the plate's own paper fills hide what lies behind; the full print then
+    // shows through the halftone fills. The canvas paints both over paper and leaves when the print is complete.
+    const plate = thumb.querySelector(":scope > img");
+    const lines = linePlates.get(thumb);
+    if (plate instanceof HTMLImageElement && lines) {
+      const sharp = Math.min(devicePixelRatio, 2);
+      canvas.width = Math.round(box.width * sharp);
+      canvas.height = Math.round(box.height * sharp);
+      const fit = Math.min(canvas.width / width, canvas.height / height);
+      const frame = new DOMMatrix().translate((canvas.width - width * fit) / 2, (canvas.height - height * fit) / 2)
+        .scale(fit, fit).translate(-x, -y);
+      const layer = () => {
+        const c = document.createElement("canvas");
+        c.width = canvas.width;
+        c.height = canvas.height;
+        return /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+      };
+      const ink = layer();
+      const tone = layer();
+      ink.lineJoin = ink.lineCap = "round";
+      ink.lineWidth = 6 * pen;
+      thumb.append(canvas);
+      const seek = (progress) => {
+        const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+        for (const c of [ink, tone]) {
+          c.resetTransform();
+          c.globalCompositeOperation = "source-over";
+          c.clearRect(0, 0, canvas.width, canvas.height);
+          c.setTransform(frame);
+        }
+        if (drawn >= 1) {
+          ink.drawImage(lines, x, y, width, height);
+        } else {
+          for (const shape of shapes) {
+            const t = windowed(drawn, shape.at, 0.55);
+            if (t <= 0 || !shape.pen) continue;
+            ink.setLineDash([shape.length * t, shape.length]);
+            ink.stroke(shape.path);
+          }
+          ink.setLineDash([]);
+          ink.globalCompositeOperation = "source-in";
+          ink.drawImage(lines, x, y, width, height);
+        }
+        const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
+        if (filled > 0) {
+          for (const shape of shapes) {
+            if (!shape.closed) continue;
+            const t = windowed(filled, shape.at, 0.5);
+            if (t > 0) erase(shape, t, tone, frame, fit);
+          }
+          tone.globalCompositeOperation = "source-in";
+          tone.drawImage(plate, x, y, width, height);
+        }
         ctx.resetTransform();
         ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.restore();
-        lines.forEach((line) => { line.done = 0; });
-        blocks.forEach((block) => { block.left = 1; });
+        ctx.drawImage(ink.canvas, 0, 0);
+        ctx.drawImage(tone.canvas, 0, 0);
+      };
+      return { seek, remove: () => canvas.remove() };
+    }
+    // The line layer once drawing ends, so the halftone phase does not redraw every line.
+    let drawnLayer = null;
+    thumb.append(canvas);
+    // Each frame repaints from paper: lines in drawing order, each closed shape first laid in white (a temporary fill, owner
+    // 2026-12-14) so a front shape hides the lines behind it while it draws; the halftone then erases those fills.
+    const seek = (progress) => {
+      ctx.resetTransform();
+      ctx.globalCompositeOperation = "source-over";
+      if (progress >= LINES[1] && drawnLayer) {
+        ctx.drawImage(drawnLayer, 0, 0);
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(view);
+        const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+        for (const shape of shapes) {
+          const t = windowed(drawn, shape.at, 0.55);
+          if (t <= 0) continue;
+          if (shape.closed) {
+            ctx.globalCompositeOperation = "source-over";
+            ctx.fill(shape.path, "evenodd");
+          }
+          if (!shape.pen) continue;
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = shape.pen + 0.6 * pen;
+          ctx.setLineDash([shape.length * t, shape.length]);
+          ctx.stroke(shape.path);
+        }
+        ctx.setLineDash([]);
+        if (progress >= LINES[1]) {
+          drawnLayer = document.createElement("canvas");
+          drawnLayer.width = canvas.width;
+          drawnLayer.height = canvas.height;
+          drawnLayer.getContext("2d")?.drawImage(canvas, 0, 0);
+        }
       }
-      previous = progress;
-      const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
-      for (const line of lines) {
-        const t = windowed(drawn, line.at, 0.55);
-        if (t <= line.done) continue;
-        line.done = t;
-        // Restroking the start is harmless: erasing an erased pixel changes nothing.
-        ctx.setLineDash([line.length * t, line.length]);
-        ctx.stroke(line.path);
-      }
-      ctx.setLineDash([]);
+      ctx.setTransform(view);
+      ctx.globalCompositeOperation = "destination-out";
       const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
-      for (const block of blocks) {
-        const left = 1 - windowed(filled, block.at, 0.5);
-        if (left >= block.left - 0.002) continue;
-        // destination-out at alpha a keeps (1 - a) of the mask: step the block from what is left to its new share.
-        ctx.globalAlpha = block.left > 0 ? 1 - left / block.left : 1;
-        ctx.fill(block.path, "evenodd");
-        block.left = left;
+      if (filled > 0) for (const shape of shapes) {
+        if (!shape.closed) continue;
+        const t = windowed(filled, shape.at, 0.5);
+        if (t > 0) erase(shape, t);
       }
-      ctx.globalAlpha = 1;
       canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
     };
     return { seek, remove: () => canvas.remove() };
