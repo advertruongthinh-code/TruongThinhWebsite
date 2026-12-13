@@ -222,7 +222,8 @@ test("fits the Setup script field: at most 100 lines of 200 bytes, no control ch
   assert.ok(lines.length <= 100, `${lines.length} lines`);
   lines.forEach((line, i) => {
     assert.ok(Buffer.byteLength(line) <= 200, `line ${i + 1}: ${Buffer.byteLength(line)} bytes`);
-    assert.doesNotMatch(line, /[\x00-\x08\x0b-\x1f\x7f]/, `line ${i + 1}`);
+    const control = [...line].find((c) => c !== "\t" && (c < " " || c === "\x7f"));
+    assert.equal(control, undefined, `line ${i + 1}`);
   });
 });
 
