@@ -688,8 +688,9 @@
   let headerMarkLeadFor = headerSettle;
   // `fade` ({ duration, delay } in s): background, border and text crossfade over a third of the collapse beat (owner 2026-12-13); null switches at once.
   const paintHeaderSurface = (ink, collapsed, fade = null) => {
-    header.style.setProperty("--header-fade", `${fade?.duration ?? 0}s`);
-    header.style.setProperty("--header-fade-delay", `${fade?.delay ?? 0}s`);
+    const headerStyle = /** @type {HTMLElement} */ (header).style;
+    headerStyle.setProperty("--header-fade", `${fade?.duration ?? 0}s`);
+    headerStyle.setProperty("--header-fade-delay", `${fade?.delay ?? 0}s`);
     header.classList.toggle("is-ink", ink);
     header.classList.toggle("is-logo-ink", collapsed);
     header.classList.toggle("is-surface", collapsed);
@@ -727,7 +728,7 @@
     // Collapse: background, border and text fade in over the first third of the beat while the background shrinks from the old height with the logo
     // and navbar (playHeaderSurfaceMotion). Open: they hold while the background grows, then fade out over the last third; the mark flips as the fade
     // starts so it never turns white on white (owner 2026-12-13). Phone has no resize, so the fade runs at once both ways.
-    const surfaceMoves = collapsedChanged && Math.abs(heightBefore - header.offsetHeight) >= 0.5;
+    const surfaceMoves = collapsedChanged && Math.abs(heightBefore - /** @type {HTMLElement} */ (header).offsetHeight) >= 0.5;
     const fade = collapsedChanged && hasGsap && !reduceMotion && !routeTransitionActive
       ? { duration: headerBeatNow / 3, delay: !collapsed && surfaceMoves ? (headerBeatNow * 2) / 3 : 0 }
       : null;

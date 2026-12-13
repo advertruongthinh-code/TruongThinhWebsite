@@ -546,7 +546,7 @@ function assertPersistentNavigationContracts() {
       /\.site-header\s*\{[\s\S]*?border-bottom:\s*0 solid transparent;/.test(
         styleSource,
       ) &&
-      /\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;/.test(
+      /\.site-header::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;[\s\S]*?opacity:\s*0;[\s\S]*?\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{\s*opacity:\s*1;/.test(
         styleSource,
       ),
     "The header separation, gutter, or 750/960/1200 breakpoint contract drifted",

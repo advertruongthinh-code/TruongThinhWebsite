@@ -32,7 +32,7 @@ const watchPhases = () => {
     collapsed = !collapsed;
     phases.collapse.push(performance.now());
     // Fade duration and delay set in the same frame as the class change; later repaints in the same state reset them without touching the running fade.
-    phases.fade.push(["--header-fade", "--header-fade-delay"].map((name) => header.style.getPropertyValue(name)).join());
+    phases.fade.push(["--header-fade", "--header-fade-delay"].map((name) => /** @type {HTMLElement} */ (header).style.getPropertyValue(name)).join());
     // Sample mid-beat 1, measured inside the page to avoid Playwright latency skew.
     setTimeout(() => phases.lead.push({
       ...readSurface(),
@@ -123,7 +123,7 @@ try {
     await page.waitForFunction(() => window.__phases.lead.length);
     const lead = await page.evaluate(() => window.__phases.lead[0]);
     assert.equal(lead.flip, true, `${label}: mark flips while logo and navbar move`);
-    assert.deepEqual([lead.background, lead.border, await page.evaluate(() => window.__phases.fade.at(-1))], ["rgb(255, 255, 255)", "rgb(211, 211, 211)", "0.08s,0s"], `${label}: surface and text fade in over a third of the beat from its start`);
+    assert.deepEqual([lead.background, lead.border, await page.evaluate(() => /** @type {any} */ (window).__phases.fade.at(-1))], ["rgb(255, 255, 255)", "rgb(211, 211, 211)", "0.08s,0s"], `${label}: surface and text fade in over a third of the beat from its start`);
     assert.ok(lead.shift > 0, `${label}: background shrinks with the logo and navbar ${JSON.stringify(lead)}`);
     const collapseLead = await page.evaluate(flipLead);
     // The beat follows scroll speed (owner 2026-12-13): a 400px jump in one frame is a flick, so the logo FLIP runs the shortest beat.
@@ -170,7 +170,7 @@ try {
     // beat (0.16s + 0.08s); the mark flips to white as the fade starts, so the white mark never sits on the white background.
     assert.ok(expandLead >= 140 && expandLead < 260, `${label}: flip back to white starts with the fade out (${expandLead.toFixed(0)}ms)`);
     const release = await page.evaluate(() => window.__phases.surface.at(-1));
-    assert.equal(await page.evaluate(() => window.__phases.fade.at(-1)), "0.08s,0.16s", `${label}: expand fades out over the last third of the beat`);
+    assert.equal(await page.evaluate(() => /** @type {any} */ (window).__phases.fade.at(-1)), "0.08s,0.16s", `${label}: expand fades out over the last third of the beat`);
     assert.ok(release.opacity > 0.8 && release.text !== "rgb(255, 255, 255)", `${label}: the flip back starts as the background starts to fade ${JSON.stringify(release)}`);
     // CMYK to white is the white to CMYK sequence run in reverse from the end: same faces, every animation rate -1, black leaves first.
     const back = await page.evaluate(async () => {
