@@ -479,18 +479,24 @@
         markStops(current);
         return;
       }
-      // Phones: the milestones sit side by side in a swipe strip; only the one in view rises and prints with the page scroll,
-      // the others stay whole so a swipe never shows a blank card.
-      const current = carousel ? Math.min(prints.length - 1, Math.max(0, Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))) : -1;
-      const line = y + height * 0.55;
-      prints.forEach((print, i) => show(i,
-        still || (carousel && i !== current) ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
-        draws && (!carousel || i === current) ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
+      // Phones: the milestones sit side by side in a swipe strip and play like a pinned step (owner 2026-12-13: keep the swipe,
+      // add the desktop motion): the card swiped in raises its title and text and prints its drawing on the site's beats,
+      // once the strip is on screen.
       if (carousel) {
+        const current = Math.min(prints.length - 1, Math.max(0, Math.round(list.scrollLeft / Math.max(1, list.clientWidth))));
+        showPinned(list.getBoundingClientRect().top > height * 0.85 ? -1 : current, still, draws);
+        journey.classList.toggle("is-still", still);
+        // The strip is as tall as the card in view, so a short card leaves no gap below it.
+        const tall = `${items[current].offsetHeight}px`;
+        if (list.style.height !== tall) list.style.height = tall;
         setCurrent(current);
         markStops(current);
         return;
       }
+      const line = y + height * 0.55;
+      prints.forEach((print, i) => show(i,
+        still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
+        draws ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
       if (!desktop.matches) return;
       fill.style.transform = `scaleY(${clamp((Math.min(line, railEnd) - railStart) / length)})`;
       setCurrent(marks.filter((mark) => mark < line).length - 1);
@@ -517,8 +523,11 @@
         list.before(index);
         const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
         journey.style.setProperty("--about-journey-strip-top", `${header ? Math.ceil(header.getBoundingClientRect().bottom) : 0}px`);
-      } else list.append(index);
-      if (!pinned) items.forEach((item) => item.classList.remove("is-shown"));
+      } else {
+        list.append(index);
+        list.style.removeProperty("height");
+      }
+      items.forEach((item) => item.classList.remove("is-shown"));
       tween?.kill();
       shown = -2;
       const y = pageY();
@@ -580,6 +589,7 @@
       return stop;
     });
     list.append(index);
+    // legacy-scan-exempt scrollspy/js: the strip's scroll drives the print mask and the card height, not only the marks; scroll-target-group is not Baseline.
     list.addEventListener("scroll", update, { passive: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
@@ -641,6 +651,7 @@
     desktop.addEventListener("change", measure, { signal });
     window.addEventListener("resize", measure, { signal });
     window.addEventListener("site:scroll", update, { signal });
+    // legacy-scan-exempt scrollspy/js: page scroll drives the print mask, the text rise and the pinned steps, not only the marks; scroll-target-group is not Baseline.
     window.addEventListener("scroll", update, { passive: true, signal });
     const observer = new ResizeObserver(measure);
     observer.observe(list);

@@ -331,7 +331,7 @@ for (const width of [320, 390, 768]) {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       // Before the rise, a translated span extends its year's scrollHeight by 60px.
       // Check each milestone in its actual reading position, after both text layers settle.
-      await page.waitForSelector(".about-journey__year[style*='--rise-offset']");
+      await page.waitForSelector(".about-journey.is-carousel");
       // Phones and tablets: a swipe strip with a year strip above it (owner 2026-12-13); each year mark brings its card in.
       await logicalScroll(page, await yearAt(page, 1, 0.32));
       for (let n = 1; n <= 9; n++) {
@@ -343,7 +343,8 @@ for (const width of [320, 390, 768]) {
           const item = document.querySelectorAll(".about-journey__item")[index];
           const list = document.querySelector(".about-journey__list");
           const box = item.getBoundingClientRect();
-          return Math.abs(box.left - list.getBoundingClientRect().left) < 2
+          // The strip takes the height of the card in view: a short card leaves no gap under it (owner 2026-12-13).
+          return Math.abs(box.left - list.getBoundingClientRect().left) < 2 && Math.abs(list.getBoundingClientRect().height - box.height) <= 1
             && document.querySelectorAll(".about-journey__stop")[index].hasAttribute("aria-current")
             && [...item.querySelectorAll(".about-journey__year > span, .about-journey__copy")].every((node) => getComputedStyle(node).opacity === "1");
         }, n - 1, { timeout: 5000 });
@@ -352,14 +353,18 @@ for (const width of [320, 390, 768]) {
         const journey = document.querySelector(".about-journey");
         const thumbs = [...journey.querySelectorAll(".about-journey__item > .about-journey__thumb")]
           .filter((svg) => getComputedStyle(svg).display !== "none" && svg.getBoundingClientRect().height > 80);
-        const clipped = [...journey.querySelectorAll(".about-journey__year, .about-journey__copy")]
+        // Cards out of view hold their text 60px low (waiting to rise); the card in view must not clip.
+        const clipped = [...journey.querySelectorAll(".about-journey__item.is-shown :is(.about-journey__year, .about-journey__copy)")]
           .filter((node) => node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1).length;
         const aside = journey.querySelector(".about-journey__aside");
         // The thumbs <use> the stage drawings: those stay rendered and visible (unseen 1px box) so brush clips resolve.
         const stage = [...aside.querySelectorAll("[data-journey-art]")].filter((svg) => getComputedStyle(svg).visibility !== "visible").length;
         return { thumbs: thumbs.length, aside: { width: aside.getBoundingClientRect().width, opacity: getComputedStyle(aside).opacity,
           display: getComputedStyle(aside).display }, stage, armed: journey.classList.contains("is-armed"), clipped,
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          // On the last milestone every segment of the strip line is passed, in the current mark's orange.
+          line: [...journey.querySelectorAll(".about-journey__index > li")].slice(0, -1).map((li) => getComputedStyle(li, "::after").backgroundColor),
+          orange: getComputedStyle(journey.querySelector(".about-journey__stop[aria-current]"), "::before").backgroundColor };
       });
       assert.equal(state.thumbs, 9);
       assert(state.aside.width <= 1 && state.aside.opacity === "0" && state.aside.display !== "none", JSON.stringify(state.aside));
@@ -367,6 +372,7 @@ for (const width of [320, 390, 768]) {
       assert.equal(state.armed, false);
       assert.equal(state.clipped, 0);
       assert.equal(state.overflow, 0);
+      assert(state.line.length === 8 && state.line.every((color) => color === state.orange), JSON.stringify(state.line));
     } finally {
       await context.close();
       await browser.close();

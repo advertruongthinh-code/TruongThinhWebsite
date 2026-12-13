@@ -4984,10 +4984,38 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+    align-items: flex-start;
+    transition: height var(--dur-card) var(--ease);
   }
 
   .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
     display: none;
+  }
+
+  /* The card swiped in plays the pinned step's text beat: title and text rise 60px over --dur-hover with --ease, the text
+     0.1s later; cards out of view wait hidden. Paused motion shows every card whole. */
+  .about-journey.is-carousel :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 0;
+    translate: 0 60px;
+    animation: none;
+    transition: opacity 0s, translate 0s;
+  }
+
+  .about-journey.is-carousel .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 1;
+    translate: none;
+    transition: opacity var(--dur-hover) var(--ease), translate var(--dur-hover) var(--ease);
+  }
+
+  /* p raises the specificity over the :is() rule above. */
+  .about-journey.is-carousel .about-journey__item.is-shown p.about-journey__copy {
+    transition-delay: 100ms;
+  }
+
+  .about-journey.is-carousel.is-still .about-journey__item :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 1;
+    translate: none;
+    transition: none;
   }
 
   .about-journey.is-carousel .about-journey__item {
@@ -5008,7 +5036,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     display: flex;
     gap: 1.5rem;
     margin: 0 calc(-1 * var(--gutter)) 1.5rem;
-    padding: 0 var(--gutter);
+    padding: 0.75rem var(--gutter) 0;
     overflow-x: auto;
     list-style: none;
     scrollbar-width: none;
@@ -5018,13 +5046,31 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     display: none;
   }
 
+  /* The strip draws the desktop rail across: marks on one line, labels under them, the line between two marks turns orange
+     once both are passed (owner 2026-12-13: the timeline line as on PC). */
   .about-journey.is-carousel .about-journey__index > li {
+    position: relative;
     flex: none;
+  }
+
+  .about-journey.is-carousel .about-journey__index > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 10px;
+    width: calc(100% - 10px + 1.5rem);
+    height: 2px;
+    background: var(--line);
+  }
+
+  .about-journey.is-carousel .about-journey__index > li:has(> .is-on)::after {
+    background: var(--orange-accent);
   }
 
   .about-journey.is-carousel .about-journey__stop {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 0.5rem;
     min-height: 44px;
     padding: 0;
