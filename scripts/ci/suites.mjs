@@ -43,15 +43,33 @@ export function select(files, event = "pull_request") {
   return ids.filter((id) => picked.has(id));
 }
 
+// A changed file that picks every suite (R3): smoke alone cannot tell which suites it breaks.
+export const sharedFiles = (files) =>
+  files.filter((file) => !any(file, manifest.ignore) && !any(file, manifest.fastOnly) && any(file, manifest.shared));
+
+// `Suite:` line (R4): a PR changing a shared file names the suites it affects, comma-separated ids run in full, or waives
+// with `Suite: không - <lý do>`. `valid` is false when the line is missing, empty or names an unknown suite.
+export function declaredSuites(text = "") {
+  const value = text.match(/^Suite: (.+)$/m)?.[1].trim();
+  if (!value) return { valid: false, ids: [], unknown: [] };
+  if (/^không - (?!<)\S/.test(value)) return { valid: true, ids: [], unknown: [] };
+  const list = value.split(",").map((id) => id.trim()).filter(Boolean);
+  const unknown = list.filter((id) => id === "fast" || !ids.includes(id));
+  return { valid: list.length > 0 && !unknown.length, ids: unknown.length ? [] : list, unknown };
+}
+
 // Suites a pull request runs (R4, owner 2026-12-12): a draft runs fast only; a ready PR adds the suites R3 picks that are
 // stable (green each of the last nights, stable-suites.mjs). A change to a shared file picks every suite, so it runs one
-// smoke job instead: the quick `smoke` command of each stable suite on one preview.
-export function prSuites(selected, stable, { draft = false } = {}) {
+// smoke job instead: the quick `smoke` command of each stable suite on one preview. Suites the `Suite:` line names run in
+// full on a ready PR, stable or not.
+export function prSuites(selected, stable, { draft = false, declared = [] } = {}) {
   if (!selected.length) return [];
   if (draft) return ["fast"];
   const browser = stable.filter((id) => id !== "fast" && ids.includes(id));
-  if (selected.length === ids.length) return browser.length ? ["fast", "smoke"] : ["fast"];
-  return ["fast", ...selected.filter((id) => id !== "fast" && browser.includes(id))];
+  const base = selected.length === ids.length
+    ? (browser.length ? ["fast", "smoke"] : ["fast"])
+    : ["fast", ...selected.filter((id) => id !== "fast" && browser.includes(id))];
+  return [...new Set([...base, ...declared.filter((id) => id !== "fast" && ids.includes(id))])];
 }
 
 // Commands of a run: a suite's own list, or for smoke the `smoke` command of each listed suite (its quickest check; the first
@@ -149,7 +167,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(JSON.stringify(ids));
   } else if (args[0] === "--pr") {
     const stable = JSON.parse(flag("--stable", "[]"));
-    console.log(JSON.stringify(prSuites(select(changed(flag("--base", "origin/main")), "pull_request"), stable, { draft: args.includes("--draft") })));
+    // PR_TEXT: the PR description and its commit messages (ci.yml select job).
+    const declared = declaredSuites(process.env.PR_TEXT).ids;
+    console.log(JSON.stringify(prSuites(select(changed(flag("--base", "origin/main")), "pull_request"), stable, { draft: args.includes("--draft"), declared })));
   } else if (args[0] === "--select") {
     console.log(JSON.stringify(select(changed(flag("--base", "origin/main")), flag("--event", "pull_request"))));
   } else {

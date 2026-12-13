@@ -15,6 +15,25 @@ test("red suites skip the aggregate and deploy jobs", () => {
   assert.deepEqual(redSuites(jobs), ["adv-grid", "header"]);
 });
 
+test("suspects: merged PR numbers once each, and one line per red suite", async () => {
+  const { mergedPrs, suspectLine } = await import("../../scripts/ci/nightly-card.mjs");
+  assert.deepEqual(mergedPrs(["Merge pull request #1431 from a/b\n\nx", "fix: y", "Merge pull request #1419 from a/c", "Merge pull request #1431 from a/b"]), [1431, 1419]);
+  assert.equal(
+    suspectLine("header", { since: "2026-12-11", direct: [1430], shared: [1431, 1469] }),
+    "- header: chạm file của suite #1430; qua file dùng chung #1431, #1469 (gộp sau đêm xanh 2026-12-11)",
+  );
+  assert.match(suspectLine("adv-grid", { since: "2026-12-11" }), /không PR nào/);
+  assert.match(suspectLine("brand", {}), /chưa thấy đêm xanh/);
+});
+
+test("touch: website files only; tooling and unowned files do not name a PR", async () => {
+  const { touch } = await import("../../scripts/ci/nightly-card.mjs");
+  assert.equal(touch(["src/site/style.css", "docs/x.md"], "header"), "shared");
+  assert.equal(touch(["package.json", "scripts/ci/suites.mjs", "AGENTS.md"], "header"), null);
+  assert.equal(touch(["src/site/residential/index.html"], "footer"), "direct");
+  assert.equal(touch(["src/site/residential/index.html"], "header"), null);
+});
+
 test("one line per run", () => {
   const runUrl = "https://github.com/o/r/actions/runs/1";
   assert.equal(runLine({ date: "2026-11-23", failed: ["adv-grid", "header"], runUrl }), `2026-11-23: đỏ 2 suite (adv-grid, header) - ${runUrl}`);

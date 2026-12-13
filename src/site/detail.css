@@ -1458,23 +1458,25 @@
     grid-area: 1 / 1;
     box-sizing: border-box;
     min-height: 0;
-    padding-top: clamp(1rem, 7vh, 4.5rem);
+    /* detail.js centres the tallest text block; every title starts at that same spot. */
+    padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
   }
 
   /* One milestone shows at a time, on the site's beats (design-system/motion.md): the old one fades and lifts 20px over
      --dur-base, then the new title and text rise 60px and fade in over --dur-hover with --ease, the text 0.1s after the title,
      like the home News turn. The rail fill follows the step glide (--dur-card, --ease). Paused motion swaps at once. */
+  /* Hidden milestones stay in the accessibility tree (opacity, not visibility), so browse mode still reads every one. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     translate: 0 -20px;
-    visibility: hidden;
-    transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease), visibility 0s var(--dur-base);
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
     opacity: 1;
     translate: none;
-    visibility: visible;
+    pointer-events: auto;
     transition: none;
   }
 
@@ -1557,7 +1559,7 @@
     box-sizing: border-box;
     width: 12px;
     height: 12px;
-    border: 2px solid var(--about-journey-faint);
+    border: 2px solid rgba(32, 33, 32, 0.55);
     background: var(--paper);
   }
 
@@ -1632,11 +1634,17 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     align-items: flex-start;
+    touch-action: manipulation;
     transition: height var(--dur-card) var(--ease);
   }
 
   .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
     display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__list:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
   }
 
   /* The card swiped in plays the pinned step's text beat: title and text rise 60px over --dur-hover with --ease, the text
@@ -1671,6 +1679,55 @@
     padding-inline: var(--gutter);
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+
+  /* Portrait: one drawing box for every card, so each year and text start at the same height. */
+  .about-journey.is-carousel .about-journey__thumb {
+    height: clamp(12rem, 36svh, 19rem);
+  }
+
+  .about-journey.is-carousel .about-journey__thumb > svg,
+  .about-journey.is-carousel .about-journey__thumb > .about-journey__sheet-svg {
+    height: 100%;
+    max-height: none;
+  }
+
+  .about-journey.is-carousel .about-journey__thumb > img {
+    object-position: center;
+  }
+
+  /* Landscape phones: drawing left, text right, the card fills the screen under the strip (detail.js sets its height and
+     the text start so the tallest text block is centred and every title starts at the same spot). */
+  @media (orientation: landscape) {
+    .about-journey.is-carousel .about-journey__item {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      grid-template-rows: var(--about-journey-text-top, 0px) auto auto 1fr;
+      column-gap: clamp(1.25rem, 4vw, 2.5rem);
+      min-height: var(--about-journey-card-h, auto);
+    }
+
+    .about-journey.is-carousel .about-journey__thumb {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      /* Top, not centre: on a very short screen the text runs past the card, and a centred drawing would sink out of view. */
+      align-self: start;
+      height: var(--about-journey-card-h, 70svh);
+      margin: 0;
+    }
+
+    .about-journey.is-carousel .about-journey__year {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: clamp(2rem, 6vw, 2.75rem);
+    }
+
+    .about-journey.is-carousel .about-journey__copy {
+      grid-column: 2;
+      grid-row: 3;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
   }
 
   /* The strip stays under the always-visible phone header while the timeline is on screen. */
@@ -1728,6 +1785,12 @@
     font-size: 0.875rem;
     white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .about-journey.is-carousel .about-journey__stop:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 
   .about-journey.is-carousel .about-journey__stop::before {
@@ -1736,7 +1799,7 @@
     box-sizing: border-box;
     width: 10px;
     height: 10px;
-    border: 2px solid var(--about-journey-faint);
+    border: 2px solid rgba(32, 33, 32, 0.55);
     background: var(--paper);
   }
 
@@ -1763,6 +1826,14 @@
 @media (max-width: 980px) {
   .about-page .about-hero .hero-content {
     top: auto;
+  }
+
+  /* Inner pages keep their one-column portals from 980px (the home strip stacks from 960px): their commitment bodies need the width. */
+  .detail-page .service-portals {
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    gap: 1.25rem;
   }
 
   .detail-page .service-portal {
@@ -4222,6 +4293,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   font-size: var(--hero-line-size);
 }
 
+
 /* The kicker sits the same distance from the title glyph top on every hero (hero-typography R2): the shared gap is computed for the tallest stacked accent,
    line 1 has no such accent so --hero-ink-drop (measured by motion.js) is subtracted. */
 .hero > .hero-content > .hero-kicker {
@@ -5517,8 +5589,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-/* Places block on the Commercial page (detail-pages 9a): Espacio kitchens "showrooms" list. Index line, 300px photo, uppercase name
-   with the shared hover underline, short text; the whole card is the link, the photo zooms on hover. Columns 3 / 2 (<=960) / 1 (<=578). */
+/* Places block on the home page (detail-pages 9a): Espacio kitchens "showrooms" list. Uppercase name with the shared hover underline,
+   short text; the whole card is the link, the photo zooms on hover. The photo keeps the portal heights, 600 / 500 (<=1200) / 400px
+   (<=960), and the cards stack in one column from 960px (owner 2026-12-13). */
 .detail-places {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5540,7 +5613,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .detail-place__media {
   position: relative;
   overflow: hidden;
-  height: 300px;
+  height: 600px;
   background: var(--media-loading-surface);
 }
 
@@ -5605,18 +5678,19 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .detail-places {
     column-gap: 25px;
   }
+
+  .detail-place__media {
+    height: 500px;
+  }
 }
 
 @media (max-width: 960px) {
   .detail-places {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 578px) {
-  .detail-places {
     grid-template-columns: 1fr;
-    column-gap: 15px;
+  }
+
+  .detail-place__media {
+    height: 400px;
   }
 }
 
@@ -5681,9 +5755,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-/* Project strips on Home, Residential and Commercial: every frame the same size, four whole cards across a PC so no card is cut
-   at the edge, every second card dropped like Espacio's home slider (180px, 120px from 1200px down, phone included); the rail
-   still scrolls for more (owner 2026-11-22). */
+/* Project strips on Home, Residential and Commercial: fixed card sizes like Espacio's home slider (owner 2026-12-13), 300 x 420px above
+   1200px, 300 x 400px to 961px, 200 x 300px from 960px; every second card dropped (180px, 120px from 1200px down, phone included);
+   the rail scrolls for more. */
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card {
   width: auto;
   padding-top: 0;
@@ -5699,11 +5773,28 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-@media (min-width: 981px) {
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+  grid-auto-columns: 300px;
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+  height: 420px;
+}
+
+@media (max-width: 1200px) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: 400px;
+  }
+}
+
+@media (max-width: 960px) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    --strip-gap: clamp(1.5rem, 3vw, 3rem);
-    grid-auto-columns: calc((100% - 3 * var(--strip-gap)) / 4);
-    gap: var(--strip-gap);
+    grid-auto-columns: 200px;
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: 300px;
   }
 }
 
@@ -5813,5 +5904,21 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .heritage-montage {
     padding-right: 15px;
     padding-left: 15px;
+  }
+}
+
+/* A phone on its side or any short landscape window keeps the hero one screen tall (style.css); after the phone title rules so it wins, the title caps at 18% of the screen height so
+   two lines, the kicker and the cue fit under the header (owner 2026-12-13). */
+@media (max-height: 640px) and (orientation: landscape) {
+  .hero > .hero-content {
+    --hero-line-size: min(7rem, calc(100cqi / 12.5), calc(100cqi / var(--hero-line-em)), 18svh);
+  }
+
+  .hero > .hero-content > :is(h1, p.hero-title):not(.hero-kicker) > :is(.hero-line-mask, .detail-hero-line-mask) {
+    font-size: min(7rem, calc(100cqi / 12.5), 18svh);
+  }
+
+  .hero > .hero-content > :is(h1, p.hero-title):not(.hero-kicker)[data-hero-fit] > :is(.hero-line-mask, .detail-hero-line-mask) {
+    font-size: var(--hero-line-size);
   }
 }

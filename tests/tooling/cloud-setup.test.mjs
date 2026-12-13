@@ -215,6 +215,18 @@ test("a user hook whose script is missing lets the call through and tells the se
   assert.match(preOut.hookSpecificOutput.additionalContext, /pre-tool-guard\.mjs/);
 });
 
+// The owner pastes the whole file into the environment Setup script field, which refuses more than 100 lines,
+// lines over 200 bytes, carriage returns and other control characters except tab.
+test("fits the Setup script field: at most 100 lines of 200 bytes, no control characters", () => {
+  const lines = readFileSync(script, "utf8").replace(/\n$/, "").split("\n");
+  assert.ok(lines.length <= 100, `${lines.length} lines`);
+  lines.forEach((line, i) => {
+    assert.ok(Buffer.byteLength(line) <= 200, `line ${i + 1}: ${Buffer.byteLength(line)} bytes`);
+    const control = [...line].find((c) => c !== "\t" && (c < " " || c === "\x7f"));
+    assert.equal(control, undefined, `line ${i + 1}`);
+  });
+});
+
 test("refuses outside a cloud VM: without CLOUD_SETUP_ROOT it acts only on Linux as root", (t) => {
   for (const [uname, uid] of [["Darwin", "0"], ["Linux", "1000"]]) {
     const box = sandbox(t);

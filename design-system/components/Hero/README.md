@@ -32,7 +32,7 @@ hình ([nguồn cảm hứng](../../README.md#nguồn-tham-khảo)). Markup
 | Advertising | `paper`, chữ `ink`; rail và chip dưới title | Chữ hoa 500, chỉ "tầm mắt" (EN "sight") `em` 600 nghiêng, line-height 1.4; trang Công trình nhấn "cảm hứng" | Có |
 | Trang công trình (`.project-hero`) | Ảnh công trình, `hero-shade` | `tagline` 1 đến 3 dòng, một chữ nghiêng 600; tiêu đề một dòng thì canh giữa, ba dòng thì dòng giữa canh giữa | Tên công trình (`h1`) chữ hoa 16px 600, phone vẫn hiện, canh giữa; nút "Thiết kế không gian của bạn" `.hero-cta` 16px 700 chữ hoa, cách tiêu đề 32px, kéo tới `#lien-he`, gạch chân 3px khi rê chuột (phone luôn có) |
 
-Hero ảnh cao `100svh`; Advertising cao `100svh - 50px`. Ảnh đầu tải ngay với
+Hero ảnh cao `100svh`; Advertising cao `100svh - 50px`. Màn ngang thấp (cao tới 640px, như phone xoay ngang): hero đúng một màn hình, dòng tiêu đề tối đa `18svh` (owner 2026-12-13). Ảnh đầu tải ngay với
 `fetchpriority="high"`; trang chủ, Residential, Commercial chọn ảnh đầu ngẫu nhiên mỗi lần tải và preload nó
 ([trang chủ R3](../../../docs/designs/site/page-home.md#r3-hero-slideshow-và-nút-dừng)). Danh sách slide, vùng cắt màn dọc (`--hero-focal-x`, `--hero-focal-y` trên `figure.hero-slide`) và kiểu chuyển động phone (`data-hero-move`, và `data-hero-pan-dir` cho slide lia) do build sinh từ `hero-slides.json`.
 

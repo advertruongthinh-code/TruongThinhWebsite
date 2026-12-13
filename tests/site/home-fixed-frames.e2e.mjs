@@ -1,0 +1,66 @@
+// Home frames follow Espacio's fixed heights (owner 2026-12-13, page-home R5, R8, detail-pages 9a): portals, places and the closer are
+// 600px above 1200px, 500px to 961px, 400px from 960px; project cards are 300x420, 300x400, then 200x300; from 960px the three-image
+// blocks stack in one column; a short landscape screen gets a one-screen hero; on a phone the four commitments sit in 2 rows of 2
+// that fill the screen under the header.
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/home-fixed-frames.e2e.mjs
+import assert from "node:assert/strict";
+import { BASE_URL, launchBrowser } from "./harness.mjs";
+
+/** @type {Array<[number, number, boolean, number, [number, number], boolean]>} */
+const CASES = [
+  // [width, height, touch, frame height, project card [w, h], stacked]
+  [1440, 900, false, 600, [300, 420], false],
+  [1280, 800, false, 600, [300, 420], false],
+  [1100, 900, false, 500, [300, 400], false],
+  [1024, 768, false, 500, [300, 400], false],
+  [768, 1024, true, 400, [200, 300], true],
+  [844, 390, true, 400, [200, 300], true],
+  [390, 844, true, 400, [200, 300], true],
+  [360, 780, true, 400, [200, 300], true],
+];
+
+const browser = await launchBrowser();
+try {
+  for (const [width, height, touch, frame, card, stacked] of CASES) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+    const s = await page.evaluate(() => {
+      const box = (el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top + scrollY), left: Math.round(r.left) }; };
+      const header = document.querySelector("[data-site-header]");
+      const four = [...document.querySelectorAll(".service-portals--four .service-portal")].map(box);
+      return {
+        hero: box(document.querySelector(".hero")).h,
+        portals: [...document.querySelectorAll("#dich-vu .service-portal")].map(box),
+        places: [...document.querySelectorAll(".detail-place__media")].map(box),
+        closer: box(document.querySelector(".legacy-closer")).h,
+        card: box(document.querySelector(".blk-projects .project-card__media")),
+        four,
+        fourBlock: box(document.querySelector(".service-portals--four")).h,
+        headerHeight: Math.round(header.getBoundingClientRect().height),
+        copy: [...document.querySelectorAll(".service-portals--four .service-portal")].map((c) =>
+          ["commitment-title", "commitment-lead", "commitment-body"].filter((k) => getComputedStyle(c.querySelector(`.${k}`)).display !== "none").length),
+      };
+    });
+    const label = `${width}x${height}`;
+    for (const name of ["portals", "places"]) {
+      assert.ok(s[name].every((b) => Math.abs(b.h - frame) <= 1), `${label}: ${name} are ${frame}px tall ${JSON.stringify(s[name])}`);
+      const tops = new Set(s[name].map((b) => b.top));
+      assert.equal(tops.size === s[name].length, stacked, `${label}: ${name} ${stacked ? "stack in one column" : "sit in one row"} ${JSON.stringify(s[name])}`);
+    }
+    assert.ok(Math.abs(s.closer - frame) <= 1, `${label}: closer is ${frame}px tall (${s.closer})`);
+    assert.deepEqual([s.card.w, s.card.h], card, `${label}: project card is ${card.join("x")}`);
+    if (height <= 640 && width > height) assert.equal(s.hero, height, `${label}: short landscape hero is one screen`);
+    if (touch && (width <= 578 || (height <= 640 && width > height))) {
+      assert.equal(new Set(s.four.map((b) => b.top)).size, 2, `${label}: commitments in 2 rows ${JSON.stringify(s.four)}`);
+      assert.equal(new Set(s.four.map((b) => b.left)).size, 2, `${label}: commitments in 2 columns ${JSON.stringify(s.four)}`);
+      assert.ok(Math.abs(s.fourBlock + s.headerHeight - height) <= 2, `${label}: commitments fill the screen under the header (${s.fourBlock} + ${s.headerHeight})`);
+      const expected = height <= 640 ? 2 : 3;
+      assert.ok(s.copy.every((n) => n === expected), `${label}: commitment copy shows ${expected === 3 ? "label, lead and body" : "label and lead"} ${JSON.stringify(s.copy)}`);
+    }
+    await context.close();
+  }
+  console.log(`home-fixed-frames e2e PASS: ${CASES.length} sizes`);
+} finally {
+  await browser.close();
+}

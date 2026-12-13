@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
+import { declaredSuites, sharedFiles } from '../ci/suites.mjs';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
 import { isSynced, readmeDriftErrors, sourceGlobs } from './design-docs.mjs';
 import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
@@ -116,6 +117,13 @@ if (docsBase) {
   // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card. A local run without PR_NUMBER or PR_BODY skips it.
   if ((PR_NUMBER || process.env.PR_BODY) && !CARD_LINE.test(body)) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${CARD_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
+  }
+  // Suite gate (ci-test-suites.md R4): a shared file runs only smoke on the PR, so the PR names the suites it affects.
+  const shared = sharedFiles(changed);
+  const suiteLine = declaredSuites(body);
+  if ((PR_NUMBER || process.env.PR_BODY) && !botPr && shared.length && !suiteLine.valid) {
+    const unknown = suiteLine.unknown.length ? ` (unknown suite: ${suiteLine.unknown.join(', ')})` : '';
+    errors.push(`suite: ${shared.join(', ')} is shared by every CI suite, so the PR runs only smoke${unknown}; add a line, alone and unformatted, to the PR description or a commit message: Suite: <ids from tests/ci-suites.json, comma-separated> (run in full) or Suite: không - <lý do>`);
   }
   // New Markdown names on the branch (R11); on PRs no closing keyword and no emoji in the description. The PR form itself
   // is not checked (owner 2026-12-10, #1365).
