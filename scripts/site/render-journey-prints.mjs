@@ -27,7 +27,7 @@ try {
       await use.evaluate((node, onlyLines) => {
         const source = node.closest("svg");
         if (!source) throw new Error("Missing journey SVG");
-        const drawing = node.ownerDocument.getElementById(node.href.baseVal.slice(1));
+        const drawing = node.ownerDocument.getElementById((node.getAttribute("href") ?? "").slice(1));
         if (!drawing) throw new Error("Missing journey drawing");
         drawing.classList.toggle("journey-lines-only", onlyLines);
         // Screened fills read --ht-* from the drawing's own style: point them at paper for the lines plate.
@@ -65,7 +65,7 @@ try {
       await plate.evaluate((svg) => svg.remove());
     }
     await use.evaluate((node, keep) => {
-      const drawing = node.ownerDocument.getElementById(node.href.baseVal.slice(1));
+      const drawing = node.ownerDocument.getElementById((node.getAttribute("href") ?? "").slice(1));
       drawing?.classList.remove("journey-lines-only");
       if (drawing) for (const key of Object.keys(drawing.dataset)) if (key.startsWith(keep)) delete drawing.dataset[key];
     }, "keep");
