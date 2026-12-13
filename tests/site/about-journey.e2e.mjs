@@ -7,23 +7,23 @@ import { BASE_URL, VIEWPORTS, launchBrowser, openPage, quietFor, scrollByDistanc
 
 /** @typedef {typeof window & {TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} JourneyWindow */
 const logicalScroll = (page, top) => page.waitForFunction((target) => {
-  const now = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+  const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   if (Math.abs(now - target) < 2) return true;
-  if (!window.TruongThinhMotion?.setLogicalScroll?.(target)) scrollTo({ top: target, behavior: "instant" });
+  if (!/** @type {JourneyWindow} */ (window).TruongThinhMotion?.setLogicalScroll?.(target)) scrollTo({ top: target, behavior: "instant" });
   return false;
 }, top, { polling: 300, timeout: 10_000 });
 
 // Logical scroll that puts the year of milestone n (1-based) at the given share of the viewport height.
 const yearAt = (page, n, share) => page.evaluate(([index, at]) => {
   const year = document.querySelectorAll(".about-journey__year")[index - 1];
-  const now = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+  const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   return Math.round(year.getBoundingClientRect().top + now - innerHeight * at);
 }, [n, share]);
 
 // Logical scroll at step t of milestone n (1-based) on the pinned track: detail.js starts the track half a viewport before
 // the section and gives each milestone 80% of the viewport height.
 const stepAt = (page, n, t) => page.evaluate(([index, at]) => {
-  const now = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+  const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   const top = document.querySelector(".about-journey").getBoundingClientRect().top + now;
   return Math.round(top - innerHeight * 0.5 + (index - 1 + at) * innerHeight * 0.8);
 }, [n, t]);
