@@ -206,6 +206,11 @@ test("phones: only the shown milestone takes focus, its text is a named scrollab
     const spill = await page.evaluate(() => [...document.querySelectorAll(".about-journey__index, .about-journey__item.is-current, .about-journey__item.is-current *")]
       .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
     assert.equal(spill, 0);
+    // Reduced motion at 320px: the static strip's nine labels never widen the page (footer suite, 2026-12-14).
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 912 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   } finally {
     await context.close();
     await browser.close();

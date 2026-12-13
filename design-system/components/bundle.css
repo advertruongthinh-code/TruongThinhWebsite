@@ -5192,6 +5192,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     margin: 0 calc(-1 * var(--gutter)) 1.5rem;
     padding: 0.75rem calc(var(--gutter) / 2) 0;
     list-style: none;
+    /* Nine slots across a 320px screen: a long label must never widen the page. */
+    overflow-x: clip;
   }
 
   .about-journey.is-carousel .about-journey__index::-webkit-scrollbar {
@@ -5237,8 +5239,9 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     background: none;
     color: rgba(32, 33, 32, 0.7);
     font: inherit;
-    font-size: 0.75rem;
+    font-size: clamp(0.625rem, 2.6vw, 0.75rem);
     white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
     touch-action: manipulation;
   }
