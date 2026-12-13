@@ -1965,7 +1965,8 @@ async function runHeaderParityChecks() {
         const expectedPadding = desktop
           ? [35, 35, 0, 35]
           : mobile
-            ? (viewport.width < 340 ? [15, 15, 0, 15] : [15, 20, 0, 20]) // sides 20px from 340px, owner 2026-11-30
+            ? // Top 20px like the 20px side (owner 2026-12-13, #1430); sides 20px from 340px, 15px below (owner 2026-11-30).
+              (viewport.width < 340 ? [20, 15, 0, 15] : [20, 20, 0, 20])
             : [25, 25, 0, 25];
         const expectedBrandTrack = expectedBrandHeaderTrackWidth(viewport.width);
         const expectedHeaderRow = desktop
@@ -2033,9 +2034,9 @@ async function runHeaderParityChecks() {
         );
         const expectedBrandWidth = expectedBrandHeaderWidth(viewport.width);
         const expectedBrandHeight = expectedBrandHeaderHeight(viewport.width);
-        // The logo hugs the top edge of the padding area; on phones from 340px the sides are 20px, the top 15px (owner 2026-11-30).
+        // The logo hugs the top edge of the padding area: phone top 20px (#1430), sides 20px from 340px, 15px below (owner 2026-11-30).
         const expectedBrandX = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
-        const expectedBrandY = desktop ? 35 : mobile ? 15 : 25;
+        const expectedBrandY = desktop ? 35 : mobile ? expectedPadding[0] : 25;
         // When the nav is hidden by R2 (is-space-hidden), only the logo and the menu button remain.
         const navShown = !mobile && !expanded.navHidden;
         const brandClearance = navShown
@@ -2104,6 +2105,7 @@ async function runHeaderParityChecks() {
           };
         });
         const collapsedSide = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
+        const collapsedPad = mobile ? 20 : 10;
         const collapsedHeaderHeight = mobile
           ? 90.640625
           : 81.390625;
@@ -2114,7 +2116,8 @@ async function runHeaderParityChecks() {
             Math.abs(collapsed.lockup[1] - 49.641) <= 0.1 &&
             collapsed.padding.every(
               (value, index) =>
-                Math.abs(value - ([10, collapsedSide, 10, collapsedSide][index])) <=
+                // --header-collapsed-pad: 20px on phones (#1430), 10px above.
+                Math.abs(value - ([collapsedPad, collapsedSide, collapsedPad, collapsedSide][index])) <=
                 1,
             ) &&
             collapsed.background === "rgb(255, 255, 255)" &&
@@ -2295,13 +2298,14 @@ async function runHeaderParityChecks() {
         (frame) =>
           frame.values.every((value) => value === "rgb(47, 47, 47)"),
       );
-      // Owner 2026-11-09: lockup, text, nav and hamburger change color in the same frame, no tween, right as the 0.3s FLIP beat starts
-      // (first frame after scrolling), with the same white background.
+      // Lockup, text, nav and hamburger start changing color in the same frame right as the collapse beat starts (owner 2026-11-09), then
+      // crossfade with the background over a fifth of the beat, at most 0.45s / 5 (owner 2026-12-13, #1468).
       assert(
         firstChanged >= 0 &&
           Math.max(...changed) === firstChanged &&
-          settled === firstChanged &&
-          trace[firstChanged].time < 100,
+          settled >= firstChanged &&
+          trace[firstChanged].time < 100 &&
+          trace[settled].time - trace[firstChanged].time <= 150,
         `Header tone tween drifted: ${JSON.stringify({ changed, settled, at: trace[firstChanged]?.time })}`,
       );
       assertDiagnostics(diagnostics);
@@ -4517,8 +4521,12 @@ async function runMenuChecks() {
         const expectedMenuHeight = desktopLogo ? 67.515625 : 59.578125;
         // `.brand` aligns to start in the header row (style.css), so the lockup sits above the top padding.
         const headerPadding = desktopLogo ? 35 : viewport.width <= 750 ? 15 : 25;
-        // Phones from 340px: header sides 20px, top 15px (owner 2026-11-30).
-        const expectedHeaderPosition = [viewport.width <= 750 && viewport.width >= 340 ? 20 : headerPadding, headerPadding];
+        // Phones: top 20px (owner 2026-12-13, #1430); sides 20px from 340px, 15px below (owner 2026-11-30).
+        const phoneHeader = viewport.width <= 750;
+        const expectedHeaderPosition = [
+          phoneHeader && viewport.width >= 340 ? 20 : headerPadding,
+          phoneHeader ? 20 : headerPadding,
+        ];
         const expectedMenuPosition = [desktopLogo ? 35 : 25, desktopLogo ? 35 : 25];
         assert(
           menuContract.brandParity.header.pathCount === 4 &&
@@ -11162,7 +11170,7 @@ async function runBrandColorMotionCheck() {
           "rgb(229, 9, 127)",
           "rgb(0, 160, 227)",
         ];
-        // Each strip flips from black to CMYK, cyan first, black finishing last at 0.68s, then the flip layer is removed. Sample once the
+        // Each strip flips from black to CMYK, cyan first, black finishing last at 0.41s (owner 2026-12-13, #1418), then the flip layer is removed. Sample once the
         // animation is attached: a busy runner has a frame where the flip layer is built but the animation is not yet attached (totals 0).
         const flipping = trace.find(
           ({ fills, front, back, totals }) =>
@@ -11173,10 +11181,10 @@ async function runBrandColorMotionCheck() {
         );
         const settled = trace.at(-1);
         assert(
-          JSON.stringify(flipping?.totals) === JSON.stringify([680, 600, 520, 440]) &&
+          JSON.stringify(flipping?.totals) === JSON.stringify([410, 360, 310, 260]) &&
             settled.front.length === 0 &&
             JSON.stringify(settled.fills) === JSON.stringify(cmyk),
-          `Direct white-surface mark did not flip black to CMYK in 0.68s: ${JSON.stringify({ flipping, settled })}`,
+          `Direct white-surface mark did not flip black to CMYK in 0.41s:${JSON.stringify({ flipping, settled })}`,
         );
         assertDiagnostics(diagnostics);
       },
