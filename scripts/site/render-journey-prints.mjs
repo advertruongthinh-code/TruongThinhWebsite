@@ -23,7 +23,7 @@ try {
       if (!source) throw new Error("Missing journey SVG");
       const svg = /** @type {SVGSVGElement} */ (source.cloneNode(true));
       const { width, height } = svg.viewBox.baseVal;
-      if (width > innerWidth || height > innerHeight) throw new Error("plate larger than the render viewport");
+      if (width > window.innerWidth || height > window.innerHeight) throw new Error("plate larger than the render viewport");
       svg.style.cssText = `position:fixed;inset:0;width:${width}px;height:${height}px;background:white;z-index:10`;
       node.closest(".about-journey").append(svg);
     });
