@@ -16,7 +16,7 @@ Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook b
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK19 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/ponytail-ultra.mjs`, `hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK20 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/ponytail-ultra.mjs`, `hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
 | Git trên PC | HK7 | `pre-push` do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`), chạy `scripts/tooling/hooks/pre-push.mjs` của nhánh đang push |
 | Codex | HK16 | `.codex/hooks.json`: `SessionStart` (`hooks/ponytail-ultra.mjs`); chạy khi owner đã trust hook trong Codex |
 | Antigravity | HK1-HK3, HK16 (rule), HK17 | `.agents/hooks.json` |
@@ -133,7 +133,15 @@ Hook chính chủ `serena-hooks remind` và `cleanup` (oraios/serena, "Optional 
 
 ## HK19: dọn worktree, nhánh đã gộp
 
-Owner 2026-12-13: nhánh local đã gộp phải tự xóa. Hook `SessionStart` (`startup`) chạy `scripts/tooling/worktree-clean.mjs` (luật giữ, xóa ở đầu file; test `tests/tooling/worktree-clean.test.mjs`); không chặn. Tay: `pnpm worktree:clean --dry-run`.
+Owner 2026-12-13: nhánh local đã gộp phải tự xóa. Hook `SessionStart` (`startup`) chạy `scripts/tooling/worktree-clean.mjs` (luật giữ, xóa ở đầu file; test `tests/tooling/worktree-clean.test.mjs`); không chặn. Tay: `pnpm worktree:clean --dry-run`. Thư mục sót trong `.claude/worktrees` không còn là worktree (`git worktree remove` để lại `node_modules`) bị xóa khi chỉ chứa file tái tạo được và không đổi trong 30 phút.
+
+## HK20: worktree chỉ tạo bằng `pnpm worktree:new`
+
+Owner 2026-12-13: mọi worktree agent tạo nằm trong `.claude/worktrees/` để HK19 dọn được. `pnpm worktree:new <nhánh> [--base <ref>] [--name <thư mục>]` (`scripts/tooling/worktree-new.mjs`) fetch, tạo nhánh mới từ `origin/main`, cài dependency, in đường dẫn ở dòng cuối. Tool `EnterWorktree` và worktree app tạo cho session không qua lệnh shell nên không bị chặn.
+
+| Đoạn đầu | Chặn gì | Làm đúng |
+| --- | --- | --- |
+| `Blocked HK20 worktree: worktrees are made by pnpm worktree:new under .claude/worktrees` | `git worktree add`, `git worktree move` (gồm `git -C`) | `pnpm worktree:new <nhánh>`; `list`, `remove`, `prune` vẫn được |
 
 ## Khi hook lỗi hoặc vắng
 
