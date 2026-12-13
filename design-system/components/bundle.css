@@ -3316,6 +3316,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   .service-portals--four {
     height: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The shared 100% row (media-delivery P8) is the 600px box's height; with an auto height it became the whole grid and pushed row 2 out. */
+    grid-template-rows: none;
   }
 
   .service-portals--four .service-portal {
