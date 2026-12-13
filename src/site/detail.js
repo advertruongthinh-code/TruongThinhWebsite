@@ -487,6 +487,9 @@
         still || (carousel && i !== current) ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
         draws && (!carousel || i === current) ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
       if (carousel) {
+        // The strip is as tall as the card in view, so a short card leaves no gap below it.
+        const tall = `${items[current].offsetHeight}px`;
+        if (list.style.height !== tall) list.style.height = tall;
         setCurrent(current);
         markStops(current);
         return;
@@ -517,7 +520,10 @@
         list.before(index);
         const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
         journey.style.setProperty("--about-journey-strip-top", `${header ? Math.ceil(header.getBoundingClientRect().bottom) : 0}px`);
-      } else list.append(index);
+      } else {
+        list.append(index);
+        list.style.removeProperty("height");
+      }
       if (!pinned) items.forEach((item) => item.classList.remove("is-shown"));
       tween?.kill();
       shown = -2;

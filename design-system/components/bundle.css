@@ -4984,6 +4984,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
+    align-items: flex-start;
+    transition: height var(--dur-card) var(--ease);
   }
 
   .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
