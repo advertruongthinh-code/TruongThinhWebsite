@@ -1620,6 +1620,92 @@
     margin-bottom: 0.6rem;
     white-space: normal;
   }
+
+  /* Phones and tablets (owner 2026-12-13): a swipe strip, one milestone per swipe like one step of the pinned journey, full
+     bleed so the card edges meet the screen; the year marks above it scroll to the current one and jump on tap. */
+  .about-journey.is-carousel .about-journey__list {
+    display: flex;
+    gap: 0;
+    margin-inline: calc(-1 * var(--gutter));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__item {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    padding-inline: var(--gutter);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* The strip stays under the always-visible phone header while the timeline is on screen. */
+  .about-journey.is-carousel .about-journey__index {
+    position: sticky;
+    /* detail.js measures the phone header, which is always shown there. */
+    top: var(--about-journey-strip-top, 0px);
+    z-index: 2;
+    background: var(--paper);
+    display: flex;
+    gap: 1.5rem;
+    margin: 0 calc(-1 * var(--gutter)) 1.5rem;
+    padding: 0 var(--gutter);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  .about-journey.is-carousel .about-journey__index::-webkit-scrollbar {
+    display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__index > li {
+    flex: none;
+  }
+
+  .about-journey.is-carousel .about-journey__stop {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgba(32, 33, 32, 0.7);
+    font: inherit;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .about-journey.is-carousel .about-journey__stop::before {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--about-journey-faint);
+    background: var(--paper);
+  }
+
+  .about-journey.is-carousel .about-journey__stop.is-on::before {
+    border-color: var(--orange-accent);
+  }
+
+  .about-journey.is-carousel .about-journey__stop[aria-current] {
+    color: var(--ink);
+  }
+
+  .about-journey.is-carousel .about-journey__stop[aria-current]::before {
+    border-color: var(--orange-accent);
+    background: var(--orange-accent);
+  }
 }
 
 @media (max-width: 1200px) {

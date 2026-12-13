@@ -222,7 +222,8 @@ export function cardId(body) {
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
-// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`.
+// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
+// in the agent chat (owner 2026-12-13) `Owner đổi: chat <date> "<his words verbatim>"`.
 // Sentences are compared whole and trimmed, so a moved sentence or a re-indented assertion passes.
 const OWNER_DATE = /owner[^)\n]{0,40}?20\d\d-\d\d-\d\d/i;
 const ASSERTION = /\b(assert(\.\w+)?|expect)\s*\(/;
@@ -244,7 +245,7 @@ export function diffLines(diff) {
 }
 
 export function ownerLockErrors(diffs, body) {
-  if (/^Owner đổi: https?:\/\/\S+/m.test(body)) return [];
+  if (/^Owner đổi: (https?:\/\/\S+|chat 20\d\d-\d\d-\d\d "[^"\n]+")/m.test(body)) return [];
   const errors = [];
   for (const { file, removed, added } of diffs) {
     if (/^docs\/designs\/.*\.md$/.test(file)) {
@@ -257,7 +258,7 @@ export function ownerLockErrors(diffs, body) {
       if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}`);
     }
   }
-  const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>';
+  const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>, or for an ok in chat: Owner đổi: chat <YYYY-MM-DD> "<his words verbatim>"';
   return errors.map((e) => e + ask);
 }
 

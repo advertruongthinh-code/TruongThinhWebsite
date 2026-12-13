@@ -362,7 +362,8 @@
   // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
   // gesture, or Page Up / Page Down, glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on
   // the rail jump to theirs.
-  // Otherwise each milestone rises and prints in from its own position in the flow.
+  // Up to 980px the milestones become a swipe strip, one milestone per swipe, with the year marks in a strip above
+  // (owner 2026-12-13: redesign the timeline on phones). Otherwise each milestone rises and prints in from its position.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
@@ -400,6 +401,19 @@
     let railEnd = 0;
     let length = 0;
     let shown = -2;
+    let carousel = false;
+    let lastStop = -1;
+    // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
+    const markStops = (current) => {
+      stops.forEach((stop, i) => {
+        stop.toggleAttribute("aria-current", i === current);
+        stop.classList.toggle("is-on", i < current);
+      });
+      if (!carousel || current === lastStop) return;
+      lastStop = current;
+      const stop = stops[current];
+      index.scrollTo({ left: stop.offsetLeft - (index.clientWidth - stop.offsetWidth) / 2, behavior: reduced.matches ? "auto" : "smooth" });
+    };
     let tween;
     const paint = (i, progress) => {
       const print = prints[i];
@@ -462,16 +476,21 @@
         journey.classList.toggle("is-still", still);
         fill.style.transform = `scaleY(${at < -0.5 ? 0 : current / (prints.length - 1)})`;
         setCurrent(current);
-        stops.forEach((stop, i) => {
-          stop.toggleAttribute("aria-current", i === current);
-          stop.classList.toggle("is-on", i < current);
-        });
+        markStops(current);
         return;
       }
+      // Phones: the milestones sit side by side in a swipe strip; only the one in view rises and prints with the page scroll,
+      // the others stay whole so a swipe never shows a blank card.
+      const current = carousel ? Math.min(prints.length - 1, Math.max(0, Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))) : -1;
       const line = y + height * 0.55;
       prints.forEach((print, i) => show(i,
-        still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
-        draws ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
+        still || (carousel && i !== current) ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
+        draws && (!carousel || i === current) ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
+      if (carousel) {
+        setCurrent(current);
+        markStops(current);
+        return;
+      }
       if (!desktop.matches) return;
       fill.style.transform = `scaleY(${clamp((Math.min(line, railEnd) - railStart) / length)})`;
       setCurrent(marks.filter((mark) => mark < line).length - 1);
@@ -490,6 +509,15 @@
     const measure = () => {
       const height = window.innerHeight;
       pinned = desktop.matches && !reduced.matches && pin(height);
+      carousel = !desktop.matches;
+      journey.classList.toggle("is-carousel", carousel);
+      lastStop = -1;
+      // The pinned rail keeps the marks inside the list; the phone strip puts them above it.
+      if (carousel) {
+        list.before(index);
+        const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
+        journey.style.setProperty("--about-journey-strip-top", `${header ? Math.ceil(header.getBoundingClientRect().bottom) : 0}px`);
+      } else list.append(index);
       if (!pinned) items.forEach((item) => item.classList.remove("is-shown"));
       tween?.kill();
       shown = -2;
@@ -540,6 +568,10 @@
       stop.className = "about-journey__stop";
       stop.textContent = year.textContent.trim();
       stop.addEventListener("click", () => {
+        if (carousel) {
+          list.scrollTo({ left: i * list.clientWidth, behavior: reduced.matches ? "auto" : "smooth" });
+          return;
+        }
         const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
         go(i, Math.min(1100, GLIDE + 70 * Math.abs(i - from)));
       }, { signal });
@@ -548,6 +580,7 @@
       return stop;
     });
     list.append(index);
+    list.addEventListener("scroll", update, { passive: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
@@ -616,7 +649,7 @@
       prints.forEach((print) => print.mask?.remove());
       tween?.kill();
       index.remove();
-      journey.classList.remove("is-armed", "is-pinned");
+      journey.classList.remove("is-armed", "is-pinned", "is-carousel");
     }, { once: true });
   };
 

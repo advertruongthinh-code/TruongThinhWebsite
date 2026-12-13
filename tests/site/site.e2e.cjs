@@ -12304,8 +12304,9 @@ async function runFooterRuntimeChecks() {
                    item.label &&
                    item.svg &&
                    item.viewBox === "0 0 24 24" &&
-                   Math.abs(item.width - (viewport.width <= 750 ? 28 : 36)) <= 0.1 &&
-                   Math.abs(item.height - (viewport.width <= 750 ? 28 : 36)) <= 0.1 &&
+                   // Round icon (owner 2026-12-13): a 38px disc with 6px padding leaves a 26px glyph box.
+                   Math.abs(item.width - 26) <= 0.1 &&
+                   Math.abs(item.height - 26) <= 0.1 &&
                    !item.hasStroke,
               ) &&
               state.fullWidthLines.some(
