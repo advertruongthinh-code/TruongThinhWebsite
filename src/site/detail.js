@@ -360,7 +360,8 @@
   // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
   // feel like scrolling; the drawings and text appear as the user scrolls). The section grows to a scroll track and each
   // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
-  // gesture glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on the rail jump to theirs.
+  // gesture, or Page Up / Page Down, glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on
+  // the rail jump to theirs.
   // Otherwise each milestone rises and prints in from its own position in the flow.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
@@ -384,9 +385,12 @@
     const FADE = 0.15;
     // A milestone is settled once its print and text are complete.
     const SETTLE = FADE + 0.7;
-    const GLIDE = 480;
-    // Ease-out: the step starts moving with the gesture instead of after it (owner 2026-12-13: scrolling felt unresponsive).
-    const EASE_OUT = [0.22, 1, 0.36, 1];
+    // A step glides on the site's card beat (--dur-card, --ease: an ease-out, so it answers the gesture at once).
+    const GLIDE = 400;
+    const EASE_OUT = [0, 0, 0.26, 1];
+    // The shown milestone prints in on the line reveal beat (design-system/motion.md Text: 1.9s power4.out), after the old one
+    // has faded (--dur-base).
+    const PRINT = { duration: 1.9, ease: "power4.out", delay: 0.3 };
     let pinned = false;
     let start = 0;
     let marks = [];
@@ -395,19 +399,10 @@
     let railStart = 0;
     let railEnd = 0;
     let length = 0;
-    const show = (i, text, progress, out) => {
+    let shown = -2;
+    let tween;
+    const paint = (i, progress) => {
       const print = prints[i];
-      if (text !== print.text) {
-        print.text = text;
-        const delay = `${-700 * text}ms`;
-        years[i].style.setProperty("--rise-offset", delay);
-        copies[i].style.setProperty("--rise-offset", delay);
-      }
-      if (out !== print.out) {
-        print.out = out;
-        items[i].style.opacity = out ? String(1 - out) : "";
-        items[i].classList.toggle("is-gone", out === 1);
-      }
       if (progress === print.progress) return;
       print.progress = progress;
       thumbs[i].classList.toggle("is-queued", progress === 0);
@@ -418,6 +413,34 @@
         print.mask ??= printJourneyArt(thumbs[i], print.box);
         print.mask?.seek(progress);
       }
+    };
+    const show = (i, text, progress) => {
+      const print = prints[i];
+      if (text !== print.text) {
+        print.text = text;
+        const delay = `${-700 * text}ms`;
+        years[i].style.setProperty("--rise-offset", delay);
+        copies[i].style.setProperty("--rise-offset", delay);
+      }
+      paint(i, progress);
+    };
+    // Pinned: one milestone is shown at a time. CSS fades the old one and raises the new title and text on the site's rise
+    // (detail.css); the drawing prints in here. Milestones out of view reset, so coming back replays them.
+    const showPinned = (next, still, draws) => {
+      if (next === shown) return;
+      shown = next;
+      tween?.kill();
+      items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
+      prints.forEach((_, i) => { if (i !== next) paint(i, still ? 1 : 0); });
+      if (next < 0) return;
+      const gsap = /** @type {any} */ (window).gsap;
+      if (!draws || !gsap) {
+        paint(next, 1);
+        return;
+      }
+      paint(next, 0);
+      const state = { p: 0 };
+      tween = gsap.to(state, { p: 1, ...PRINT, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
     };
     const setCurrent = (next) => {
       if (next === target) return;
@@ -432,16 +455,12 @@
       const still = reduced.matches || document.body.classList.contains("motion-paused");
       const draws = !still && !!window.Path2D;
       if (pinned) {
-        const steps = (y - start) / (height * STEP);
-        const current = Math.min(prints.length - 1, Math.max(0, Math.floor(steps)));
-        prints.forEach((_, i) => {
-          const t = steps - i;
-          // Paused motion shows only the current milestone, whole.
-          const out = still ? Number(i !== current) : i === prints.length - 1 || t < 1 ? 0 : clamp((t - 1) / FADE);
-          // A milestone starts once the previous one has faded, so two never overlap.
-          show(i, still ? 1 : clamp((t - FADE) / 0.45), draws ? clamp((t - FADE) / 0.7) : 1, out);
-        });
-        fill.style.transform = `scaleY(${clamp((steps - SETTLE) / (prints.length - 1))})`;
+        // The nearest settled milestone is shown; none until the section is half a step from its first one.
+        const at = (y - start) / (height * STEP) - SETTLE;
+        const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
+        showPinned(at < -0.5 ? -1 : current, still, draws);
+        journey.classList.toggle("is-still", still);
+        fill.style.transform = `scaleY(${at < -0.5 ? 0 : current / (prints.length - 1)})`;
         setCurrent(current);
         stops.forEach((stop, i) => {
           stop.toggleAttribute("aria-current", i === current);
@@ -452,7 +471,7 @@
       const line = y + height * 0.55;
       prints.forEach((print, i) => show(i,
         still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
-        draws ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1, 0));
+        draws ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
       if (!desktop.matches) return;
       fill.style.transform = `scaleY(${clamp((Math.min(line, railEnd) - railStart) / length)})`;
       setCurrent(marks.filter((mark) => mark < line).length - 1);
@@ -471,7 +490,9 @@
     const measure = () => {
       const height = window.innerHeight;
       pinned = desktop.matches && !reduced.matches && pin(height);
-      if (!pinned) items.forEach((item) => { item.style.opacity = ""; item.classList.remove("is-gone"); });
+      if (!pinned) items.forEach((item) => item.classList.remove("is-shown"));
+      tween?.kill();
+      shown = -2;
       const y = pageY();
       const box = list.getBoundingClientRect();
       start = journey.getBoundingClientRect().top + y - height * LEAD;
@@ -561,6 +582,17 @@
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
       claim(event, event.deltaY > 0, Math.abs(event.deltaY));
     }, { capture: true, passive: false, signal });
+    // Page Up and Page Down step one milestone too (owner 2026-12-13); fields and the open menu keep their keys.
+    window.addEventListener("keydown", (event) => {
+      if (!pinned || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== "PageDown" && event.key !== "PageUp") return;
+      if (document.body.classList.contains("menu-open")
+        || /** @type {Element} */ (event.target).closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+      if (performance.now() < busyUntil || step(event.key === "PageDown")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, { capture: true, signal });
     let finger;
     window.addEventListener("touchstart", (event) => { finger = event.touches.length === 1 ? event.touches[0].clientY : undefined; }, { passive: true, signal });
     window.addEventListener("touchmove", (event) => {
@@ -582,6 +614,7 @@
     state.observers.push(observer);
     signal.addEventListener("abort", () => {
       prints.forEach((print) => print.mask?.remove());
+      tween?.kill();
       index.remove();
       journey.classList.remove("is-armed", "is-pinned");
     }, { once: true });
