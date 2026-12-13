@@ -44,6 +44,7 @@ import { loadHls, releaseVideoSource, setVideoSource } from "../media-lib/video-
 import { MEDIA_COLORS } from "../media-lib/colors.mjs";
 import { mediaQueue } from "../media-lib/media-queue.mjs";
 import { DUR, EASE } from "./motion-tokens.mjs";
+import { dragScrollBar, syncScrollBox, syncScrollFade } from "./scroll-box.mjs";
 import {
   clearColorWait, GHOST_FADE_EASING, GHOST_FADE_MS, setColorWait,
 } from "./mount-budget.mjs";
@@ -4187,11 +4188,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }
     photoCategory.replaceChildren(list);
   };
-  // The thumbnail strip and description fade at the edge while content remains, the description scrollbar follows scroll position (owner 2026-10-24).
-  const syncScrollFade = (node, before, after) => {
-    node.toggleAttribute("data-fade-start", before > 1);
-    node.toggleAttribute("data-fade-end", after > 1);
-  };
+  // The thumbnail strip and description fade at the edge while content remains, the description scrollbar follows scroll position
+  // (owner 2026-10-24); the description box is shared with the About timeline (scroll-box.mjs).
   // Every thumbnail strip is one row that scrolls across (owner 2026-11-24).
   const syncScrollHints = () => {
     for (const strip of [photoMediaThumbs, photoViewerThumbs]) {
@@ -4200,13 +4198,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       syncScrollFade(strip, strip.scrollLeft, room - strip.scrollLeft);
     }
     if (!photoDescriptionScroll) return;
-    const { scrollTop, scrollHeight, clientHeight } = photoDescriptionScroll;
-    const room = scrollHeight - clientHeight;
-    syncScrollFade(photoDescriptionScroll, scrollTop, room - scrollTop);
-    photoDescriptionBar.hidden = room <= 1;
-    descriptionThumbHeight = Math.max(24, clientHeight * clientHeight / scrollHeight);
-    photoDescriptionBar.style.setProperty("--thumb-height", `${descriptionThumbHeight}px`);
-    photoDescriptionBar.style.setProperty("--thumb-top", `${room > 1 ? scrollTop / room * (clientHeight - descriptionThumbHeight) : 0}px`);
+    descriptionThumbHeight = syncScrollBox(photoDescriptionScroll, photoDescriptionBar);
   };
   // When the frame or content changes size (layout, font, card change, locale change) re-measure after layout, without forcing a separate layout.
   const scrollHintObserver = new ResizeObserver(syncScrollHints);
@@ -6069,21 +6061,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (event.deltaY < 0 ? scrollTop > 0 : event.deltaY > 0 && scrollTop < scrollHeight - clientHeight - 1) event.stopPropagation();
   }, { passive: true, signal: controller.signal });
   // Dragging the scrollbar thumb: shift the pointer in proportion to the hidden text over the distance the thumb can travel.
-  photoDescriptionBar?.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    const { scrollTop, scrollHeight, clientHeight } = photoDescriptionScroll;
-    const ratio = (scrollHeight - clientHeight) / Math.max(1, clientHeight - descriptionThumbHeight);
-    const move = ({ clientY }) => { photoDescriptionScroll.scrollTop = scrollTop + (clientY - event.clientY) * ratio; };
-    const end = () => {
-      delete photoDescriptionBar.dataset.dragging;
-      photoDescriptionBar.removeEventListener("pointermove", move);
-    };
-    photoDescriptionBar.setPointerCapture(event.pointerId);
-    photoDescriptionBar.dataset.dragging = "";
-    photoDescriptionBar.addEventListener("pointermove", move);
-    photoDescriptionBar.addEventListener("lostpointercapture", end, { once: true });
-  }, { signal: controller.signal });
+  if (photoDescriptionBar && photoDescriptionScroll) dragScrollBar(photoDescriptionScroll, photoDescriptionBar, () => descriptionThumbHeight, controller.signal);
   suggestionNode?.addEventListener("click", (event) => {
     const link = event.target.closest("[data-masonry-suggestion-tag]");
     if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

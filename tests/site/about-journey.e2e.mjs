@@ -244,6 +244,25 @@ test("390x844 portrait: a swipe on the last milestone's finished text carries on
   }
 });
 
+// Owner 2026-12-14: no empty stage under the rail while the timeline scrolls into view.
+for (const viewport of [viewportAt(390, 844), VIEWPORTS.desktop]) {
+  test(`${viewport.width}px: the first milestone plays as soon as the stage comes into view`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewport);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      const y = await page.evaluate(() => Math.round(document.querySelector(".about-journey").getBoundingClientRect().top
+        + (/** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - innerHeight * 0.6));
+      await logicalScroll(page, y);
+      await page.waitForFunction(() => document.querySelector(".about-journey__item").classList.contains("is-shown"), null, { timeout: 3000 });
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
 // Owner 2026-12-13: the text block sits as near the vertical centre as it can and at the same place for every milestone,
 // on desktop, portrait phones and landscape phones; landscape phones put the drawing beside the text.
 for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], [915, 412], [568, 320]]) {
