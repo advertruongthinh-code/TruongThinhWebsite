@@ -5353,11 +5353,21 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     background: var(--orange-accent);
   }
 
-  /* Portrait strip (reduced motion or a zoomed narrow screen): nine slots are too narrow for labels, so it shows marks only,
-     like the portrait rail; the label stays the button's accessible name (no orphan words, no overflow at 384px). */
-  .about-journey.is-carousel:not(.is-across) .about-journey__stop {
+  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label stays
+     the button's accessible name, so screen readers still hear the year. */
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
     gap: 0;
     font-size: 0;
+  }
+
+  /* Landscape text enters from the right, 60px on the same beat (owner 2026-12-14); portrait keeps the rise from below. */
+  .about-journey.is-across :is(.about-journey__year > span, .about-journey__copy) {
+    translate: 60px 0;
+  }
+
+  /* The waiting text must not widen the page; clip (not hidden) keeps the pinned list sticky. */
+  .about-journey.is-across {
+    overflow-x: clip;
   }
 
   /* Landscape phones pin like the desktop and portrait timelines (owner 2026-12-14: the same behaviour everywhere): the
