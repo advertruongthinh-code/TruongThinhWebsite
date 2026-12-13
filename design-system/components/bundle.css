@@ -2724,11 +2724,10 @@ em {
   }
 }
 
-/* Phone portrait and landscape: the page-top header is as tall as the collapsed header, only background, border and color change past 100px;
-   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4). */
-@media (hover: none) and (pointer: coarse) and (max-width: 750px),
-  (hover: none) and (pointer: coarse) and (max-height: 750px) {
-  /* Every phone, upright or on its side, has one header: the logo sits as far from the left as from the top and bottom, the menu icon as far
+/* Touch screens, phone and tablet, upright or on their side: the page-top header is as tall as the collapsed header, only background, border and color change past 100px;
+   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4, owner 2026-12-14: one size on every mobile device). */
+@media (hover: none) and (pointer: coarse) {
+  /* Every phone and tablet has one header: the logo sits as far from the left as from the top and bottom, the menu icon as far
      from the right as from the top and bottom (owner 2026-12-14). */
   :root {
     --header-collapsed-row-height: 49.640625px;
