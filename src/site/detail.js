@@ -589,6 +589,7 @@
       return stop;
     });
     list.append(index);
+    // legacy-scan-exempt scrollspy/js: the strip's scroll drives the print mask and the card height, not only the marks; scroll-target-group is not Baseline.
     list.addEventListener("scroll", update, { passive: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
@@ -650,6 +651,7 @@
     desktop.addEventListener("change", measure, { signal });
     window.addEventListener("resize", measure, { signal });
     window.addEventListener("site:scroll", update, { signal });
+    // legacy-scan-exempt scrollspy/js: page scroll drives the print mask, the text rise and the pinned steps, not only the marks; scroll-target-group is not Baseline.
     window.addEventListener("scroll", update, { passive: true, signal });
     const observer = new ResizeObserver(measure);
     observer.observe(list);
