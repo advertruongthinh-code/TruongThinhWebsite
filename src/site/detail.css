@@ -5421,14 +5421,39 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 
-/* Phone: the home block sits 30px under the hero and 30px above the next block like Espacio (measured 2026-11-14, site gap is 64px). */
-@media (max-width: 680px) {
-  .hero:has(+ .home-news) {
-    margin-bottom: 30px;
-  }
+/* Home spacing like Espacio's home page (owner 2026-12-13, measured 2026-12-14 from 390 to 1440): blocks are 90px apart, 60px from 960px,
+   30px from 578px; frames inside a block (News, portals, commitments, places) are 70px apart, 50px from 1200px, 30px from 750px; the project
+   strip cards 70px, 50px, then 15px. */
+[data-barba-namespace="home"] {
+  --section-gap: 90px;
+  --home-item-gap: 70px;
+}
 
-  .home-news + .section-gap {
-    margin-top: 30px;
+[data-barba-namespace="home"] :is(.home-news__grid, .service-portals, .detail-places) {
+  gap: var(--home-item-gap);
+}
+
+@media (max-width: 1200px) {
+  [data-barba-namespace="home"] {
+    --home-item-gap: 50px;
+  }
+}
+
+@media (max-width: 960px) {
+  [data-barba-namespace="home"] {
+    --section-gap: 60px;
+  }
+}
+
+@media (max-width: 750px) {
+  [data-barba-namespace="home"] {
+    --home-item-gap: 30px;
+  }
+}
+
+@media (max-width: 578px) {
+  [data-barba-namespace="home"] {
+    --section-gap: 30px;
   }
 }
 
@@ -5775,7 +5800,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
   grid-auto-columns: 300px;
-  gap: clamp(1.5rem, 3vw, 3rem);
+  gap: 70px;
 }
 
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
@@ -5783,8 +5808,18 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 @media (max-width: 1200px) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+    gap: 50px;
+  }
+
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
     height: 400px;
+  }
+}
+
+@media (max-width: 750px) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+    gap: 15px;
   }
 }
 
