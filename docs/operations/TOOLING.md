@@ -73,9 +73,20 @@ Skill EGM đặt `disable-model-invocation`: agent không gọi được qua too
 
 ## Thread cloud
 
-Owner dán `scripts/tooling/cloud-setup.sh` vào ô **Setup script** của cloud environment; script ghi hook scope user, đặt
-`core.hooksPath` và chạy `setup.mjs --cloud` (cài bộ skill thành plugin scope user, không cài Graphify). GitHub trên cloud
-chỉ có `gh api` REST. Playwright trên cloud cài engine vào cache user:
+Owner dán nguyên file `scripts/tooling/cloud-setup.sh` vào ô **Setup script** của cloud environment, hoặc nhờ agent dán
+bằng tool `update_environment`. Script chạy bằng root trước phiên, có thể trước khi clone repo, và luôn exit 0; kết quả
+từng bước ghi vào `/opt/agent-tools/setup.log`. Bốn bước: (1) runtime `uv` và Python cho Serena; (2) hook scope user cho
+mọi sự kiện của `.claude/settings.json`, vì thread Projects (thử ngày 2026-12-06) chỉ chạy hook scope user; (3)
+`core.hooksPath` toàn cục với `pre-push` gọi `scripts/tooling/hooks/pre-push.mjs` của repo; (4) `setup.mjs --cloud` trong
+mỗi clone dưới `/home/user` (cài bộ skill thành plugin scope user, không cài Graphify). Logic cài nằm ở `setup.mjs`, nên
+đổi ở đó không cần dán lại; đổi bảng hook trong script thì dán lại.
+
+Ô Setup script nhận tối đa 100 dòng, mỗi dòng tối đa 200 byte, không ký tự điều khiển trừ tab;
+`tests/tooling/cloud-setup.test.mjs` kiểm, nên file luôn dán nguyên được. Script chỉ giữ chú thích ngắn, lý do ghi ở mục
+này. Biến cho test: `CLOUD_SETUP_ROOT` thêm tiền tố cho mọi đường dẫn máy, `CLOUD_SETUP_OFFLINE=1` bỏ bước cài qua mạng;
+thiếu `CLOUD_SETUP_ROOT` thì script chỉ chạy trên Linux bằng root.
+
+GitHub trên cloud chỉ có `gh api` REST. Playwright trên cloud cài engine vào cache user:
 
 ```bash
 PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright pnpm exec playwright install --with-deps firefox webkit chromium
