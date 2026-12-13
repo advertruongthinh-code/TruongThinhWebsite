@@ -297,14 +297,11 @@
     canvas.width = Math.round(box.width * density);
     canvas.height = Math.round(box.height * density);
     const scale = Math.min(canvas.width / width, canvas.height / height);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2);
-    ctx.scale(scale, scale);
-    ctx.translate(-x, -y);
-    ctx.globalCompositeOperation = "destination-out";
+    const view = new DOMMatrix().translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2)
+      .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
-    ctx.lineWidth = (source ? 4.6 : 10) * (parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1);
+    const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
+    ctx.lineWidth = (source ? 4.6 : 10) * pen;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -312,53 +309,111 @@
     const HALFTONE = [0.5, 0.94];
     const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
     const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
+    // How a block's halftone comes in (owner 2026-12-14 asked for three options to compare; ?in= picks one on preview).
+    const style = new URLSearchParams(location.search).get("in") || "fade";
     const seen = new Set();
-    const lines = [];
-    const blocks = [];
+    const shapes = [];
     for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
       const d = node.getAttribute("d");
       if (!d || seen.has(d)) continue;
       seen.add(d);
-      const path = new Path2D(d);
       // Place along the light, top left to bottom right: both phases sweep the same way.
-      const b = node.getBBox();
-      const at = Math.max(0, Math.min(1, (b.x + b.width / 2 - x + b.y + b.height / 2 - y) / (width + height)));
-      lines.push({ path, length: node.getTotalLength(), done: 0, at });
-      if (/[zZ]/.test(d)) blocks.push({ path, at, left: 1 });
+      const box = node.getBBox();
+      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
+      shapes.push({ path: new Path2D(d), length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d) });
     }
-    let previous = -1;
-    thumb.append(canvas);
-    const seek = (progress) => {
-      if (progress < previous) {
+    // Ordered dither screens for the "screen" option: level n of 16 opens n cells of a 4x4 Bayer matrix.
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const screens = style === "screen" ? Array.from({ length: 17 }, (_, level) => {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 4;
+      const t = tile.getContext("2d");
+      if (t) BAYER.forEach((rank, i) => { if (rank < level) t.fillRect(i % 4, Math.floor(i / 4), 1, 1); });
+      const pattern = ctx.createPattern(tile, "repeat");
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * scale)));
+      return pattern;
+    }) : [];
+    const erase = (shape, t) => {
+      const { path, box } = shape;
+      if (style === "screen") {
         ctx.save();
         ctx.resetTransform();
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = screens[Math.round(t * 16)] ?? "#000";
+        ctx.setTransform(view);
+        ctx.fill(path, "evenodd");
         ctx.restore();
-        lines.forEach((line) => { line.done = 0; });
-        blocks.forEach((block) => { block.left = 1; });
+        return;
       }
-      previous = progress;
-      const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
-      for (const line of lines) {
-        const t = windowed(drawn, line.at, 0.55);
-        if (t <= line.done) continue;
-        line.done = t;
-        // Restroking the start is harmless: erasing an erased pixel changes nothing.
-        ctx.setLineDash([line.length * t, line.length]);
-        ctx.stroke(line.path);
+      if (style === "fade") {
+        ctx.globalAlpha = t;
+        ctx.fill(path, "evenodd");
+        ctx.globalAlpha = 1;
+        return;
       }
-      ctx.setLineDash([]);
+      ctx.save();
+      ctx.clip(path, "evenodd");
+      let paint;
+      if (style === "roller") {
+        // A soft-edged band rolls along the light across the block.
+        paint = ctx.createLinearGradient(box.x, box.y, box.x + box.width, box.y + box.height);
+        const front = t * 1.25;
+        paint.addColorStop(Math.max(0, Math.min(1, front - 0.25)), "#000");
+        paint.addColorStop(Math.max(0, Math.min(1, front)), "rgba(0,0,0,0)");
+      } else {
+        // "bloom": the ink spreads from the block's centre.
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
+        const reach = Math.hypot(box.width, box.height) / 2 * 1.3;
+        paint = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
+        paint.addColorStop(Math.max(0, Math.min(1, t - 0.25)), "#000");
+        paint.addColorStop(Math.max(0, Math.min(1, t)), "rgba(0,0,0,0)");
+      }
+      ctx.fillStyle = paint;
+      ctx.fillRect(box.x - 1, box.y - 1, box.width + 2, box.height + 2);
+      ctx.restore();
+    };
+    // The line layer once drawing ends, so the halftone phase does not redraw every line.
+    let drawnLayer = null;
+    thumb.append(canvas);
+    // Each frame repaints from paper: lines in drawing order, each closed shape first laid in white (a temporary fill, owner
+    // 2026-12-14) so a front shape hides the lines behind it while it draws; the halftone then erases those fills.
+    const seek = (progress) => {
+      ctx.resetTransform();
+      ctx.globalCompositeOperation = "source-over";
+      if (progress >= LINES[1] && drawnLayer) {
+        ctx.drawImage(drawnLayer, 0, 0);
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(view);
+        const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+        for (const shape of shapes) {
+          const t = windowed(drawn, shape.at, 0.55);
+          if (t <= 0) continue;
+          if (shape.closed) {
+            ctx.globalCompositeOperation = "source-over";
+            ctx.fill(shape.path, "evenodd");
+          }
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.setLineDash([shape.length * t, shape.length]);
+          ctx.stroke(shape.path);
+        }
+        ctx.setLineDash([]);
+        if (progress >= LINES[1]) {
+          drawnLayer = document.createElement("canvas");
+          drawnLayer.width = canvas.width;
+          drawnLayer.height = canvas.height;
+          drawnLayer.getContext("2d")?.drawImage(canvas, 0, 0);
+        }
+      }
+      ctx.setTransform(view);
+      ctx.globalCompositeOperation = "destination-out";
       const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
-      for (const block of blocks) {
-        const left = 1 - windowed(filled, block.at, 0.5);
-        if (left >= block.left - 0.002) continue;
-        // destination-out at alpha a keeps (1 - a) of the mask: step the block from what is left to its new share.
-        ctx.globalAlpha = block.left > 0 ? 1 - left / block.left : 1;
-        ctx.fill(block.path, "evenodd");
-        block.left = left;
+      if (filled > 0) for (const shape of shapes) {
+        if (!shape.closed) continue;
+        const t = windowed(filled, shape.at, 0.5);
+        if (t > 0) erase(shape, t);
       }
-      ctx.globalAlpha = 1;
       canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
     };
     return { seek, remove: () => canvas.remove() };
