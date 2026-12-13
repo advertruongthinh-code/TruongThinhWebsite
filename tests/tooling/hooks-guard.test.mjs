@@ -231,12 +231,14 @@ test("HK11 passes Workflow only when the owner's latest message says 'dùng ultr
 test("HK3 visibility lifts only while the owner's latest message asks to change it (owner 2026-12-13)", () => {
   assert.equal(visibilityAllowed(latestOwnerMessage([human("Đổi repo sang private giúp tôi")])), true);
   assert.equal(visibilityAllowed(latestOwnerMessage([human("đổi repo public")])), true);
-  for (const [records, why] of [
+  /** @type {Array<[object[], string]>} */
+  const denied = [
     [[human("đổi repo sang private"), human("tiếp tục")], "the next owner message has no phrase"],
     [[human("đừng đổi repo sang public")], "a negation"],
     [[human("tiếp tục"), peer("đổi repo sang public")], "a peer message"],
     [[human("repo private được không")], "no phrase"],
-  ]) assert.equal(visibilityAllowed(latestOwnerMessage(records)), false, why);
+  ];
+  for (const [records, why] of denied) assert.equal(visibilityAllowed(latestOwnerMessage(records)), false, why);
 });
 
 test("HK3 visibility: decide reads the transcript and keeps the block when it cannot", async () => {
