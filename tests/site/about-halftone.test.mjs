@@ -93,6 +93,7 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
   const aspects = thumbs.map(([, , w, h]) => w / h);
   assert.ok(Math.max(...aspects) / Math.min(...aspects) < 1.005, "every thumb viewBox has the same aspect, so one box scales them alike");
   assert.doesNotMatch(html, /about-journey__thumb[^>]*><svg[^>]*preserveAspectRatio="xMin/, "drawings are centred, not left-aligned");
+  assert.ok(thumbs.flat().every(Number.isInteger), "whole-unit viewBoxes: a fractional plate size lets the page underneath print a stray band");
   // Pen and the black front screen per viewBox width: on screen both scale by box / viewBox width.
   const pen = []; const cell = [];
   for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
