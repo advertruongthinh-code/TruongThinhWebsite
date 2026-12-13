@@ -33,8 +33,8 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
   `draggable="false"`); click sau khi bôi đen không mở `tel:`, bấm thường vẫn
   gọi. Hover không có motion hay gạch chân; không dùng `blue` vì blue chỉ dành
   cho `::selection` và indicator route.
-- Dùng icon tròn 30px thay nhãn chữ (owner 2026-12-13), glyph trắng trong đĩa `muted`, `aria-hidden`,
-  tâm đĩa trùng tâm dòng chữ đầu; icon Zalo tự là đĩa nên tô `muted`, scale 1.2 để đĩa cũng 30px: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
+- Dùng icon tròn 38px thay nhãn chữ (owner 2026-12-13), glyph trắng khung 26px trong đĩa `muted`, dịch nửa đường từ tâm khung về trọng tâm nét (optical alignment), `aria-hidden`,
+  tâm đĩa trùng tâm dòng chữ đầu; icon Zalo tự là đĩa nên tô `muted`, scale 1.2 để đĩa cũng 38px: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
   `map-pin-2-fill`); icon Zalo cho Hotline vì đây cũng là số Zalo (bản một
   màu owner chọn 2026-11-30: hình tròn đặc, chữ "Zalo" khoét bằng `mask`; path
   chữ lấy nguyên từ Wikimedia Commons `Icon_of_Zalo.svg`, khớp wordmark chính
@@ -47,14 +47,14 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
 - Địa chỉ trụ sở theo listing Google Maps, VI và EN (xem
   [Content](../../content.md#song-ngữ-vien)), `text-wrap: balance`; cả khối địa chỉ
   là link mở place trên Google Maps ở tab mới; bôi đen copy được như hai số (click sau khi bôi đen không mở Maps).
-- Ba icon mạng xã hội tròn 30px (glyph trắng trong đĩa `ink`) cách nhau 24px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
+- Ba icon mạng xã hội tròn 38px (glyph trắng trong đĩa `ink`) cách nhau 16px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
   YouTube (Remix Icon 4.6.0); link lấy từ `contact.json`
   (TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
 
 ## Footer gọn
 
 Từ 750px trở xuống: địa chỉ và hai số `1.125rem`, cột cách 24px, lề hai bên
-`gutter`, đệm dọc 32px, icon mạng xã hội 30px cách 16px.
+`gutter`, đệm dọc 32px, icon mạng xã hội 38px cách 16px.
 Footer không cao quá 38.2% viewport:
 
 - Dọc: hai cột, địa chỉ (`text-wrap: pretty`) rồi hai số
