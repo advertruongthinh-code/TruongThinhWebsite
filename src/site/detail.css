@@ -2,10 +2,6 @@
   background: var(--paper);
 }
 
-.detail-page .detail-hero {
-  min-height: 44rem;
-}
-
 /* Residential and Commercial hero images cut in hard once decoded, like the Espacio hero, dropping the image-wait frame fade.
    The media-gate image-wait frame selector has the same specificity as this one so !important stays. */
 .media-gate .detail-hero .hero-slide img {
@@ -857,10 +853,6 @@
 }
 
 @media (max-width: 680px) {
-  .detail-page .detail-hero {
-    min-height: 42rem;
-  }
-
   .detail-hero .hero-content {
     top: 47%;
   }
@@ -977,8 +969,8 @@
 
 /* Trang About */
 .about-page .about-hero {
-  /* The text-flow hero up to 980px still fills the screen. */
-  min-height: max(46rem, 100svh);
+  /* The text-flow hero up to 980px still fills the screen; the floor is the shared hero floor, like the subpages (owner 2026-12-14). */
+  min-height: max(42rem, 100svh);
 }
 
 .hero-photo,
@@ -2054,7 +2046,7 @@
   }
 
   .about-page .about-hero {
-    min-height: max(44rem, 100svh);
+    min-height: max(42rem, 100svh);
   }
 
   .about-hero .hero-photo img {
@@ -4561,7 +4553,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   /* Grid hero: top and bottom rows are both 1fr so the title is centered when there is room; when short, the rows stretch to the
      content without overlapping. The top row leaves room for the header and kicker. */
   .hero[data-hero-intro],
-  .about-hero,
+  .about-page .about-hero,
   .detail-page .detail-index-hero {
     --hero-cue-gap: 24px;
     padding-block: 0;
@@ -4569,6 +4561,8 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
     row-gap: 0;
   }
 
+  /* About keeps the subpage cue gap, like Residential and Commercial (owner 2026-12-14: "giống hero các trang con"). */
+  .about-page .about-hero,
   .detail-page .detail-index-hero {
     --hero-cue-gap: 60px;
   }
@@ -4607,6 +4601,13 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   .detail-index-hero > .hero-browse > .rail-chips {
     height: var(--hero-chip-row);
     align-content: flex-start;
+  }
+}
+
+/* Between phone and desktop the About cue sits 30px from the hero bottom, like the subpage cue (owner 2026-12-14). */
+@media (min-width: 751px) and (max-width: 980px) {
+  .about-page .about-hero {
+    padding-bottom: 30px;
   }
 }
 
@@ -6154,6 +6155,14 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* A phone on its side or any short landscape window keeps the hero one screen tall (style.css); after the phone title rules so it wins, the title caps at 18% of the screen height so
    two lines, the kicker and the cue fit under the header (owner 2026-12-13). */
 @media (max-height: 640px) and (orientation: landscape) {
+  /* Every page hero, not only home, is exactly one screen on its side (owner 2026-12-14: "Mọi trang vừa màn"); the Advertising
+     index hero keeps its own height because the search bar and rail stack under the title. */
+  .detail-page .detail-hero:not(.detail-index-hero),
+  .about-page .about-hero {
+    min-height: 0;
+    height: 100svh;
+  }
+
   .hero > .hero-content {
     --hero-line-size: min(7rem, calc(100cqi / 12.5), calc(100cqi / var(--hero-line-em)), 18svh);
   }
