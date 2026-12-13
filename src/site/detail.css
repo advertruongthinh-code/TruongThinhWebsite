@@ -1415,17 +1415,6 @@
 }
 
 /* Home News rise, sampled by scroll position. Keep the year box fixed for rail geometry. */
-/* Title decode: a character flickers on (cyan flash, two drop-outs) and settles in ink. */
-@keyframes journey-decode {
-  0% { opacity: 0; translate: -0.12em 0; }
-  10% { opacity: 1; color: var(--print-c); }
-  22% { opacity: 0.15; }
-  38% { opacity: 1; }
-  50% { opacity: 0.35; translate: 0.04em 0; }
-  68% { opacity: 1; color: var(--ink); }
-  100% { opacity: 1; translate: 0 0; color: var(--ink); }
-}
-
 .about-journey__decode {
   display: none;
 }
@@ -1479,7 +1468,7 @@
     padding-top: clamp(1rem, 7vh, 4.5rem);
   }
 
-  /* Pinned titles decode in character by character (detail.js builds the overlay); the heading text stays for screen readers. */
+  /* Pinned titles unscramble over the heading (detail.js builds the overlay); the heading text stays for screen readers. */
   .about-journey.is-pinned .about-journey__year {
     position: relative;
   }
@@ -1498,17 +1487,8 @@
     animation: none;
   }
 
-  .about-journey__decode > span {
-    opacity: 0;
-  }
-
-  .about-journey.is-pinned .about-journey__item.is-lit .about-journey__decode > span {
-    animation: journey-decode 640ms linear var(--d, 0ms) both;
-  }
-
-  body.motion-paused .about-journey.is-pinned .about-journey__decode > span {
-    opacity: 1;
-    animation: none;
+  .about-journey.is-pinned .about-journey__item:not(.is-lit) .about-journey__decode {
+    visibility: hidden;
   }
 
   .about-journey.is-pinned .about-journey__item.is-gone {

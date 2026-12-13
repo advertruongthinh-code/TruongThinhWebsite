@@ -155,12 +155,12 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
       `every title sits at the same place (owner 2026-12-13): ${first.yearTop} vs ${later.yearTop}`);
     const decoded = await page.waitForFunction(() => {
       const item = document.querySelectorAll(".about-journey__item")[3];
-      const cells = [...item.querySelectorAll(".about-journey__decode > span")];
+      const overlay = item.querySelector(".about-journey__decode");
       const text = item.querySelector(".about-journey__year > [data-slot]");
-      return item.classList.contains("is-lit") && cells.length > 0 && cells.every((cell) => getComputedStyle(cell).opacity === "1")
-        && getComputedStyle(text).color === "rgba(0, 0, 0, 0)" && cells.map((cell) => cell.textContent).join("") === text.textContent.trim();
+      return item.classList.contains("is-lit") && getComputedStyle(text).color === "rgba(0, 0, 0, 0)"
+        && overlay?.textContent === text.textContent.trim();
     }, null, { timeout: 3000 });
-    assert.ok(await decoded.jsonValue(), "the title decodes in over its own heading text");
+    assert.ok(await decoded.jsonValue(), "the title unscrambles into its own heading text");
     const hidden = await page.evaluate(() => getComputedStyle(document.querySelectorAll(".about-journey__item")[1]).visibility);
     assert.equal(hidden, "hidden", "a passed milestone leaves the stage");
     const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
