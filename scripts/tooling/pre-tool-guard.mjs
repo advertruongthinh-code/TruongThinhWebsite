@@ -630,6 +630,13 @@ export async function decide(payload, { check = verdict } = {}) {
     note = hookFailed('HK1', error, payload);
   }
   if (!reason && payload?.tool_name) reason = (await sessionVerdict(payload)).block ?? null;
+  // HK3 visibility lifts while the owner's latest message asks for it (hooks/visibility.mjs); unreadable transcript keeps the block.
+  if (reason?.includes(MESSAGES.visibility) && payload?.transcript_path) {
+    try {
+      const [{ ownerMessageIn }, { visibilityAllowed }] = await Promise.all([import('./hooks/transcript.mjs'), import('./hooks/visibility.mjs')]);
+      if (visibilityAllowed(ownerMessageIn(payload.transcript_path))) reason = null;
+    } catch { /* keep the block */ }
+  }
   if (payload?.toolCall) {
     const answer = reason ? { decision: 'deny', reason } : { decision: 'allow', ...(note && { reason: note }) };
     return { stdout: JSON.stringify(answer), stderr: '', exitCode: 0 };
