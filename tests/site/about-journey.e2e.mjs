@@ -96,7 +96,7 @@ for (const locale of ["", "en/"]) {
           cta: document.querySelector("#tu-van a")?.dataset.cta, items: document.querySelectorAll(".about-journey__item").length,
           arts: document.querySelectorAll(".about-journey__art[data-journey-art]").length,
           abf: /\bABF\b/.test(document.body.innerHTML), model: /FN-?353/i.test(document.body.innerHTML),
-          years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()),
+          years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()),
           kickers: document.querySelectorAll("main .detail-eyebrow, main [class*='kicker'], #tu-van .detail-cta__copy > p").length,
           sheetSize: /1220|2440/.test([...document.querySelectorAll(".about-journey [data-journey-art], .about-journey__item")].map((el) => el.textContent).join(" ")) };
       });
@@ -139,7 +139,7 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
       return { offset: Math.max(...offsets), count: stops.length, current: document.querySelector(".about-journey__stop[aria-current]")?.textContent,
         nodes: [...document.querySelectorAll(".about-journey__node")].filter((node) => getComputedStyle(node).display !== "none").length,
         span: [tops[0] - box.top, box.bottom - tops.at(-1)], labels: stops.map((stop) => stop.textContent),
-        years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()) };
+        years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()) };
     });
     assert(rail.offset <= 1, `rail and marks stay on the viewport centerline: ${rail.offset}`);
     assert.equal(rail.count, 9);
@@ -151,7 +151,16 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
     await settleTransitions(page);
     const later = await milestone(page, 4);
     assert(later.current && !(await milestone(page, 2)).current, "scrolling moves the current milestone");
-    assert(Math.abs(later.yearLeft - first.yearLeft) <= 1, "milestones replace each other in place");
+    assert(Math.abs(later.yearLeft - first.yearLeft) <= 1 && Math.abs(later.yearTop - first.yearTop) <= 1,
+      `every title sits at the same place (owner 2026-12-13): ${first.yearTop} vs ${later.yearTop}`);
+    const decoded = await page.waitForFunction(() => {
+      const item = document.querySelectorAll(".about-journey__item")[3];
+      const cells = [...item.querySelectorAll(".about-journey__decode > span")];
+      const text = item.querySelector(".about-journey__year > [data-slot]");
+      return item.classList.contains("is-lit") && cells.length > 0 && cells.every((cell) => getComputedStyle(cell).opacity === "1")
+        && getComputedStyle(text).color === "rgba(0, 0, 0, 0)" && cells.map((cell) => cell.textContent).join("") === text.textContent.trim();
+    }, null, { timeout: 3000 });
+    assert.ok(await decoded.jsonValue(), "the title decodes in over its own heading text");
     const hidden = await page.evaluate(() => getComputedStyle(document.querySelectorAll(".about-journey__item")[1]).visibility);
     assert.equal(hidden, "hidden", "a passed milestone leaves the stage");
     const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
@@ -192,10 +201,9 @@ test("art, News rise and rail seek in both directions and respect reduced motion
       await logicalScroll(page, await stepAt(page, 2, t));
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       return printer.evaluate((thumb) => {
-        const year = thumb.parentElement.querySelector("h3 span");
         const copy = thumb.parentElement.querySelector("p");
         return {
-          year: Number(getComputedStyle(year).opacity),
+          lit: thumb.parentElement.classList.contains("is-lit"),
           copy: Number(getComputedStyle(copy).opacity),
           rail: document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height,
           mask: !!thumb.querySelector("canvas"),
@@ -203,13 +211,13 @@ test("art, News rise and rail seek in both directions and respect reduced motion
       });
     };
     const early = await seek(0.3);
-    assert(early.mask && early.year > early.copy && early.year < 1, JSON.stringify(early));
+    assert(early.mask && early.lit && early.copy > 0 && early.copy < 1, JSON.stringify(early));
     assert.equal(await printer.getAttribute("data-passes"), "stroke");
     const late = await seek(0.62);
     assert(late.mask && late.copy === 1 && late.rail > early.rail);
     assert.equal(await printer.getAttribute("data-passes"), "stroke,fill");
     const back = await seek(0.3);
-    assert(Math.abs(back.rail - early.rail) < 2 && Math.abs(back.year - early.year) < 0.02);
+    assert(Math.abs(back.rail - early.rail) < 2 && Math.abs(back.copy - early.copy) < 0.02);
     assert.equal(await printer.getAttribute("data-passes"), "stroke,fill,stroke");
     assert.equal((await seek(0.9)).mask, false);
     await page.emulateMedia({ reducedMotion: "reduce" });
