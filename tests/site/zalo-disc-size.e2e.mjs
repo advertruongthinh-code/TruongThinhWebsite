@@ -2,11 +2,8 @@
 // boxes are 45.6px and the footer box is 38px scaled 1.2. The desktop floating CTA is a pill, round at both ends.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/zalo-disc-size.e2e.mjs
 import assert from "node:assert/strict";
-import path from "node:path";
-process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
-const { chromium } = await import("playwright");
-const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
-const base = process.env.BASE_URL || "http://127.0.0.1:8787";
+import { BASE_URL as base, launchBrowser } from "./harness.mjs";
+const browser = await launchBrowser();
 try {
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     const page = await browser.newPage({ viewport: { width, height } });
