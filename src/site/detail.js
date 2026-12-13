@@ -369,6 +369,7 @@
     if (!journey) return;
     if ("IntersectionObserver" in window) prepareJourneyPrints(journey, state);
     const desktop = window.matchMedia("(min-width: 981px)");
+    const landscape = window.matchMedia("(orientation: landscape)");
     const reduced = journeyWindow.TruongThinhEnv.reducedMotion;
     const thumbs = [...journey.querySelectorAll(".about-journey__thumb")];
     const copies = [...journey.querySelectorAll(".about-journey__copy")];
@@ -403,6 +404,31 @@
     let shown = -2;
     let carousel = false;
     let lastStop = -1;
+    let announce = 0;
+    // Swipe strip semantics (modern-web-guidance carousel): a focusable track, numbered slides, and a polite status that
+    // names the milestone once the swipe settles. Words follow the page language.
+    const english = () => document.documentElement.lang.startsWith("en");
+    const status = document.createElement("p");
+    status.className = "sr-only";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    const setStrip = (on) => {
+      if (on) {
+        list.tabIndex = 0;
+        list.setAttribute("role", "group");
+        list.setAttribute("aria-label", journey.getAttribute("aria-label") ?? "");
+        items.forEach((item, i) => {
+          item.setAttribute("role", "group");
+          item.setAttribute("aria-roledescription", english() ? "milestone" : "mốc");
+          item.setAttribute("aria-label", `${i + 1} / ${items.length}`);
+        });
+        list.after(status);
+      } else {
+        for (const name of ["tabindex", "role", "aria-label"]) list.removeAttribute(name);
+        items.forEach((item) => ["role", "aria-roledescription", "aria-label"].forEach((name) => item.removeAttribute(name)));
+        status.remove();
+      }
+    };
     // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
     const markStops = (current) => {
       stops.forEach((stop, i) => {
@@ -410,7 +436,10 @@
         stop.classList.toggle("is-on", i < current);
       });
       if (!carousel || current === lastStop) return;
+      const first = lastStop < 0;
       lastStop = current;
+      clearTimeout(announce);
+      if (!first) announce = window.setTimeout(() => { status.textContent = years[current].textContent.trim(); }, 300);
       const stop = stops[current];
       index.scrollTo({ left: stop.offsetLeft - (index.clientWidth - stop.offsetWidth) / 2, behavior: reduced.matches ? "auto" : "smooth" });
     };
@@ -502,12 +531,21 @@
       setCurrent(marks.filter((mark) => mark < line).length - 1);
     };
     // Pin only when every milestone's text fits the stage; the drawings are capped to it in CSS.
+    // Year to end of text of the tallest milestone (offsets ignore the rise transform).
+    const tallestText = () => Math.max(...items.map((_, i) => copies[i].offsetTop + copies[i].offsetHeight - years[i].offsetTop));
+    // Every title starts at one spot, set so the tallest text block is centred in the given height (owner 2026-12-13: keep
+    // the text block as near the vertical centre as possible, at the same place for every milestone).
+    const centreText = (height) => {
+      journey.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
+    };
     const pin = (height) => {
       journey.classList.add("is-pinned");
       journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
       const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
-      // Items fill the stage so every title sits at the same height; the text must end inside it (offsets ignore the rise).
-      if (stage > 0 && copies.every((copy) => copy.offsetTop + copy.offsetHeight <= stage)) return true;
+      if (stage > 0 && tallestText() <= stage) {
+        centreText(stage);
+        return true;
+      }
       journey.classList.remove("is-pinned");
       journey.style.removeProperty("--about-journey-track");
       return false;
@@ -517,12 +555,20 @@
       pinned = desktop.matches && !reduced.matches && pin(height);
       carousel = !desktop.matches;
       journey.classList.toggle("is-carousel", carousel);
+      setStrip(carousel);
       lastStop = -1;
       // The pinned rail keeps the marks inside the list; the phone strip puts them above it.
       if (carousel) {
         list.before(index);
         const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
-        journey.style.setProperty("--about-journey-strip-top", `${header ? Math.ceil(header.getBoundingClientRect().bottom) : 0}px`);
+        const stripTop = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
+        journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
+        // Landscape phones put the drawing beside the text; the card fills the screen under the sticky strip.
+        if (landscape.matches) {
+          const card = Math.max(160, height - stripTop - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 16);
+          journey.style.setProperty("--about-journey-card-h", `${card}px`);
+          centreText(card);
+        }
       } else {
         list.append(index);
         list.style.removeProperty("height");
@@ -659,6 +705,8 @@
     signal.addEventListener("abort", () => {
       prints.forEach((print) => print.mask?.remove());
       tween?.kill();
+      clearTimeout(announce);
+      setStrip(false);
       index.remove();
       journey.classList.remove("is-armed", "is-pinned", "is-carousel");
     }, { once: true });

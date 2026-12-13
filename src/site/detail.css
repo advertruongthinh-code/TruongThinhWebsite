@@ -1458,7 +1458,8 @@
     grid-area: 1 / 1;
     box-sizing: border-box;
     min-height: 0;
-    padding-top: clamp(1rem, 7vh, 4.5rem);
+    /* detail.js centres the tallest text block; every title starts at that same spot. */
+    padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
   }
 
   /* One milestone shows at a time, on the site's beats (design-system/motion.md): the old one fades and lifts 20px over
@@ -1632,11 +1633,17 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     align-items: flex-start;
+    touch-action: manipulation;
     transition: height var(--dur-card) var(--ease);
   }
 
   .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
     display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__list:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
   }
 
   /* The card swiped in plays the pinned step's text beat: title and text rise 60px over --dur-hover with --ease, the text
@@ -1671,6 +1678,54 @@
     padding-inline: var(--gutter);
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+
+  /* Portrait: one drawing box for every card, so each year and text start at the same height. */
+  .about-journey.is-carousel .about-journey__thumb {
+    height: clamp(12rem, 36svh, 19rem);
+  }
+
+  .about-journey.is-carousel .about-journey__thumb > svg,
+  .about-journey.is-carousel .about-journey__thumb > .about-journey__sheet-svg {
+    height: 100%;
+    max-height: none;
+  }
+
+  .about-journey.is-carousel .about-journey__thumb > img {
+    object-position: center;
+  }
+
+  /* Landscape phones: drawing left, text right, the card fills the screen under the strip (detail.js sets its height and
+     the text start so the tallest text block is centred and every title starts at the same spot). */
+  @media (orientation: landscape) {
+    .about-journey.is-carousel .about-journey__item {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      grid-template-rows: var(--about-journey-text-top, 0px) auto auto 1fr;
+      column-gap: clamp(1.25rem, 4vw, 2.5rem);
+      min-height: var(--about-journey-card-h, auto);
+    }
+
+    .about-journey.is-carousel .about-journey__thumb {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      align-self: center;
+      height: var(--about-journey-card-h, 70svh);
+      margin: 0;
+    }
+
+    .about-journey.is-carousel .about-journey__year {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: clamp(2rem, 6vw, 2.75rem);
+    }
+
+    .about-journey.is-carousel .about-journey__copy {
+      grid-column: 2;
+      grid-row: 3;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
   }
 
   /* The strip stays under the always-visible phone header while the timeline is on screen. */
@@ -1728,6 +1783,12 @@
     font-size: 0.875rem;
     white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .about-journey.is-carousel .about-journey__stop:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 
   .about-journey.is-carousel .about-journey__stop::before {

@@ -108,6 +108,58 @@ test("1440: Page Down and Page Up step one milestone inside the pinned journey a
   }
 });
 
+// Owner 2026-12-13: the text block sits as near the vertical centre as it can and at the same place for every milestone,
+// on desktop, portrait phones and landscape phones; landscape phones put the drawing beside the text.
+for (const [width, height] of [[1366, 768], [390, 844], [844, 390], [932, 430]]) {
+  test(`${width}x${height}: every title starts at one spot, the text block is centred where it fits, nothing spills sideways`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned, .about-journey.is-carousel");
+      const pinned = await page.evaluate(() => document.querySelector(".about-journey").classList.contains("is-pinned"));
+      const spots = [];
+      for (let n = 1; n <= 9; n++) {
+        if (pinned) await logicalScroll(page, await stepAt(page, n, 0.85));
+        else await page.evaluate((i) => { const list = document.querySelector(".about-journey__list"); list.scrollLeft = i * list.clientWidth; }, n - 1);
+        await page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-current"), n - 1);
+        spots.push(await page.evaluate((i) => {
+          const item = document.querySelectorAll(".about-journey__item")[i];
+          const box = item.getBoundingClientRect();
+          const year = /** @type {HTMLElement} */ (item.querySelector(".about-journey__year"));
+          const copy = /** @type {HTMLElement} */ (item.querySelector(".about-journey__copy"));
+          const thumb = item.querySelector(".about-journey__thumb").getBoundingClientRect();
+          // Layout offsets, free of the rise transform.
+          return { year: year.offsetTop, block: copy.offsetTop + copy.offsetHeight - year.offsetTop, itemH: box.height,
+            thumbRight: thumb.right - box.left, yearLeft: year.getBoundingClientRect().left - box.left, thumbH: thumb.height };
+        }, n - 1));
+      }
+      const years = spots.map((s) => s.year);
+      assert(Math.max(...years) - Math.min(...years) <= 1, `every title starts at one spot: ${years}`);
+      const tallest = Math.max(...spots.map((s) => s.block));
+      if (pinned) {
+        const stage = await page.evaluate(() => {
+          const list = document.querySelector(".about-journey__list");
+          const cs = getComputedStyle(list);
+          return list.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        });
+        assert(Math.abs(years[0] + tallest / 2 - stage / 2) <= 2, `the tallest text block is centred on the stage: ${years[0]} + ${tallest}/2 vs ${stage}/2`);
+      } else if (width > height) {
+        assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
+        const card = spots[0].thumbH;
+        if (tallest <= card) assert(Math.abs(years[0] + tallest / 2 - card / 2) <= 2, `the tallest text block is centred on the card: ${years[0]}, ${tallest}, ${card}`);
+      } else {
+        assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait cards share one drawing box");
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.equal(overflow, 0);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
 for (const locale of ["", "en/"]) {
   test(`/${locale}about/ ends with the client logos then the CTA, nine milestones, nine drawings, no kicker`, async () => {
     const browser = await launchBrowser();
