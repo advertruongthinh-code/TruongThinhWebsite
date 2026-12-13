@@ -87,7 +87,7 @@ test("dots only (owner 2026-11-30): no flat colour, each area is paper with its 
 });
 
 test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screens the same size on screen", () => {
-  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg")? viewBox="([-\d. ]+)"/g)]
+  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg" data-print="[^"]+")? viewBox="([-\d. ]+)"/g)]
     .map((m) => m[1].split(" ").map(Number));
   assert.equal(thumbs.length, 9);
   const aspects = thumbs.map(([, , w, h]) => w / h);
