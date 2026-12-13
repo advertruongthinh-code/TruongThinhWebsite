@@ -51,7 +51,7 @@ export function touch(files, suite) {
 }
 
 // Suspects line of a red suite: the PRs merged since the last nightly run where the suite passed, direct ones first.
-export const suspectLine = (suite, { since, direct = [], shared = [] }) => {
+export const suspectLine = (suite, { since = "", direct = [], shared = [] }) => {
   if (!since) return `- ${suite}: chưa thấy đêm xanh trong các lượt đêm gần nhất`;
   const list = (numbers) => numbers.map((number) => `#${number}`).join(", ");
   const parts = [direct.length && `chạm file của suite ${list(direct)}`, shared.length && `qua file dùng chung ${list(shared)}`].filter(Boolean);
