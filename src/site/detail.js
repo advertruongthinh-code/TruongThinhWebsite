@@ -404,6 +404,7 @@
     let shown = -2;
     let carousel = false;
     let lastStop = -1;
+    let wasLandscape = landscape.matches;
     let announce = 0;
     // Swipe strip semantics (modern-web-guidance carousel): a focusable track, numbered slides, and a polite status that
     // names the milestone once the swipe settles. Words follow the page language.
@@ -412,6 +413,12 @@
     status.className = "sr-only";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
+    // After a tap or a rotation, a card whose top hides under the header and year strip is scrolled into view below them.
+    const revealCard = () => {
+      const below = index.getBoundingClientRect().bottom;
+      const top = list.getBoundingClientRect().top;
+      if (top < below || top > window.innerHeight * 0.5) window.scrollBy({ top: top - below - 8, behavior: reduced.matches ? "auto" : "smooth" });
+    };
     const setStrip = (on) => {
       if (on) {
         list.tabIndex = 0;
@@ -422,7 +429,7 @@
           item.setAttribute("aria-roledescription", english() ? "milestone" : "mốc");
           item.setAttribute("aria-label", `${i + 1} / ${items.length}`);
         });
-        list.after(status);
+        if (status.previousElementSibling !== list) list.after(status);
       } else {
         for (const name of ["tabindex", "role", "aria-label"]) list.removeAttribute(name);
         items.forEach((item) => ["role", "aria-roledescription", "aria-label"].forEach((name) => item.removeAttribute(name)));
@@ -432,7 +439,9 @@
     // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
     const markStops = (current) => {
       stops.forEach((stop, i) => {
-        stop.toggleAttribute("aria-current", i === current);
+        // aria-current needs a token: an empty value reads as false.
+        if (i === current) stop.setAttribute("aria-current", "step");
+        else stop.removeAttribute("aria-current");
         stop.classList.toggle("is-on", i < current);
       });
       if (!carousel || current === lastStop) return;
@@ -440,8 +449,9 @@
       lastStop = current;
       clearTimeout(announce);
       if (!first) announce = window.setTimeout(() => { status.textContent = years[current].textContent.trim(); }, 300);
-      const stop = stops[current];
-      index.scrollTo({ left: stop.offsetLeft - (index.clientWidth - stop.offsetWidth) / 2, behavior: reduced.matches ? "auto" : "smooth" });
+      // The entry, not the button: the button's offsetParent is its positioned entry, so its offsetLeft is 0.
+      const entry = stops[current].parentElement;
+      index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: reduced.matches ? "auto" : "smooth" });
     };
     let tween;
     const paint = (i, progress) => {
@@ -553,13 +563,19 @@
     const measure = () => {
       const height = window.innerHeight;
       pinned = desktop.matches && !reduced.matches && pin(height);
+      const wasCarousel = carousel;
       carousel = !desktop.matches;
       journey.classList.toggle("is-carousel", carousel);
       setStrip(carousel);
-      lastStop = -1;
+      // Re-measuring keeps the last milestone, so a swipe after a resize is still announced.
+      if (carousel !== wasCarousel) lastStop = -1;
+      // A rotation keeps the old scroll offset: put the card back under the strip when the timeline is on screen.
+      const turned = carousel && wasCarousel && landscape.matches !== wasLandscape;
+      wasLandscape = landscape.matches;
       // The pinned rail keeps the marks inside the list; the phone strip puts them above it.
       if (carousel) {
-        list.before(index);
+        // Moving the strip in the DOM would reset its scroll, so move it only when it is not in place.
+        if (index.nextElementSibling !== list) list.before(index);
         const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
         const stripTop = header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
         journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
@@ -570,7 +586,7 @@
           centreText(card);
         }
       } else {
-        list.append(index);
+        if (index.parentElement !== list) list.append(index);
         list.style.removeProperty("height");
       }
       items.forEach((item) => item.classList.remove("is-shown"));
@@ -603,6 +619,7 @@
       list.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
       list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
+      if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
     };
 
     const { signal } = state.abort;
@@ -625,6 +642,7 @@
       stop.addEventListener("click", () => {
         if (carousel) {
           list.scrollTo({ left: i * list.clientWidth, behavior: reduced.matches ? "auto" : "smooth" });
+          revealCard();
           return;
         }
         const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
@@ -699,7 +717,15 @@
     window.addEventListener("site:scroll", update, { signal });
     // legacy-scan-exempt scrollspy/js: page scroll drives the print mask, the text rise and the pinned steps, not only the marks; scroll-target-group is not Baseline.
     window.addEventListener("scroll", update, { passive: true, signal });
-    const observer = new ResizeObserver(measure);
+    // The phone strip sets its own height per card; only a width change re-measures it (a height change would restart the
+    // card's motion).
+    let listWidth = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (carousel && width === listWidth) return;
+      listWidth = width;
+      measure();
+    });
     observer.observe(list);
     state.observers.push(observer);
     signal.addEventListener("abort", () => {
