@@ -83,7 +83,7 @@ And portal dịch vụ đầu trỏ /en/residential/, logo header trỏ /en/
 Slideshow và scroll cue dừng khi hero ra khỏi viewport, tab ẩn hoặc bấm `[data-motion-toggle]`: nút đổi `aria-pressed`, nhãn "Tạm dừng chuyển động" / "Tiếp tục chuyển động"
 (EN "Pause motion" / "Resume motion"), dừng cả marquee (R9). Có Locomotive: `.hero-slides` parallax speed
 `-2`. Hero cao `100svh`; tới 980px theo luồng chữ, tối thiểu `100svh`, cue xếp dưới tiêu đề nên chữ 200% không
-đè header; tới 680px tiêu đề căn trái. Nút dừng nằm cột phải hero, ngay trên floating CTA đang hiện ở màn đầu
+đè header; tới 680px tiêu đề căn trái. Nút dừng ẩn khỏi mắt ở mọi trang, chỉ hiện khi focus bằng bàn phím (Tab), nên vẫn dừng được chuyển động theo WCAG 2.2.2; chuột và chạm không bấm được (owner 2026-12-13). Khi hiện, nút nằm cột phải hero, ngay trên floating CTA đang hiện ở màn đầu
 ([shell R10](site-shell.md#r10-floating-cta-và-footer)): cách 16px, thẳng mép phải nút chữ; từ 750px trở xuống thẳng
 trục giữa nút vuông, cách 14px. Hai nút không chồng nhau.
 
@@ -92,8 +92,9 @@ Given / ở 1440px, không reduced motion
 When chờ slideshow đi hết 10 slide
 Then 10 slide, gồm ảnh đầu, theo thứ tự ngẫu nhiên mỗi lần tải; ảnh đầu là ảnh đã preload, chỉ tải một lần
 And mỗi lần chuyển là crossfade, scale ảnh vào không nhảy
-When bấm nút dừng chuyển động
-Then nút có aria-pressed="true", slide và marquee đứng yên
+And nút dừng không thấy được khi chưa focus
+When Tab tới nút dừng chuyển động rồi bấm Enter
+Then nút hiện trong lúc focus, có aria-pressed="true", slide và marquee đứng yên
 ```
 
 ### R4. Hero vào trang và scroll cue
