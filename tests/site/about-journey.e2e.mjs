@@ -244,6 +244,25 @@ test("390x844 portrait: a swipe on the last milestone's finished text carries on
   }
 });
 
+// Owner 2026-12-14: no empty stage under the rail while the timeline scrolls into view.
+for (const viewport of [viewportAt(390, 844), VIEWPORTS.desktop]) {
+  test(`${viewport.width}px: the first milestone plays as soon as the stage comes into view`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewport);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      const y = await page.evaluate(() => Math.round(document.querySelector(".about-journey").getBoundingClientRect().top
+        + (/** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - innerHeight * 0.6));
+      await logicalScroll(page, y);
+      await page.waitForFunction(() => document.querySelector(".about-journey__item").classList.contains("is-shown"), null, { timeout: 3000 });
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
 // Owner 2026-12-13: the text block sits as near the vertical centre as it can and at the same place for every milestone,
 // on desktop, portrait phones and landscape phones; landscape phones put the drawing beside the text.
 for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], [915, 412], [568, 320]]) {
@@ -432,7 +451,8 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
       for (const method of ["stroke", "fill"]) {
         const original = CanvasRenderingContext2D.prototype[method];
         CanvasRenderingContext2D.prototype[method] = function (...args) {
-          if (thumb.contains(this.canvas) && passes.at(-1) !== method) {
+          // The two-layer mask strokes and fills off-screen canvases; only one milestone prints at a time.
+          if ((thumb.contains(this.canvas) || !this.canvas.isConnected) && passes.at(-1) !== method) {
             passes.push(method);
             thumb.dataset.passes = passes.join(",");
           }
@@ -464,12 +484,16 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
     await logicalScroll(page, await stepAt(page, 2, 0.85));
     assert.ok(await pending, "the title rises ahead of its text");
     await done();
-    assert.equal(await printer.getAttribute("data-passes"), "stroke,fill");
+    // Lines draw first: each closed shape is laid in paper (fill) as its lines start (stroke), then the halftone pass fills.
+    const first = (await printer.getAttribute("data-passes")) ?? "";
+    assert.match(first, /stroke/, "the lines draw");
+    assert.match(first, /fill$/, "the halftone fills last");
     await logicalScroll(page, await stepAt(page, 4, 0.85));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-journey-step="2"]')).opacity === "0");
     await logicalScroll(page, await stepAt(page, 2, 0.85));
     await done();
-    assert.equal(await printer.getAttribute("data-passes"), "stroke,fill,stroke,fill", "coming back replays the print");
+    const again = (await printer.getAttribute("data-passes")) ?? "";
+    assert.ok(again.length > first.length && again.startsWith(first) && /stroke/.test(again.slice(first.length)), "coming back replays the print");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await logicalScroll(page, await yearAt(page, 6, 0.3));
     assert.equal(await page.locator(".about-journey__thumb canvas").count(), 0);

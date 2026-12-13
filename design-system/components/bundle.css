@@ -6820,16 +6820,16 @@ body.is-masonry-browse .site-footer {
 
 /* When content remains beyond, the last element in the frame fades to white, once scrolled the first element fades; used for the thumbnail strip and
    the description (owner 2026-10-24), the runtime sets data-fade-start, data-fade-end by scroll position. */
-:is(.detail-view__media-thumbs, .detail-view__description-scroll):is([data-fade-start], [data-fade-end]) {
+:is(.detail-view__media-thumbs, .detail-view__description-scroll, .about-journey__copy):is([data-fade-start], [data-fade-end]) {
   mask-image: linear-gradient(var(--scroll-fade-direction), var(--scroll-fade-from, #000), #000 var(--scroll-fade-size),
     #000 calc(100% - var(--scroll-fade-size)), var(--scroll-fade-to, #000));
 }
 
-:is(.detail-view__media-thumbs, .detail-view__description-scroll)[data-fade-start] {
+:is(.detail-view__media-thumbs, .detail-view__description-scroll, .about-journey__copy)[data-fade-start] {
   --scroll-fade-from: transparent;
 }
 
-:is(.detail-view__media-thumbs, .detail-view__description-scroll)[data-fade-end] {
+:is(.detail-view__media-thumbs, .detail-view__description-scroll, .about-journey__copy)[data-fade-end] {
   --scroll-fade-to: transparent;
 }
 
@@ -6903,7 +6903,14 @@ body.is-masonry-browse .site-footer {
   scrollbar-width: none;
 }
 
-.detail-view__description-bar {
+/* The About timeline text reuses this scroll box (owner 2026-12-14): same fades and bar; detail.js sizes the bar to the text. */
+.about-journey__copy {
+  --scroll-fade-direction: to bottom;
+  --scroll-fade-size: 1lh;
+  scrollbar-width: none;
+}
+
+:is(.detail-view__description-bar, .about-journey__copy-bar) {
   position: absolute;
   top: 0;
   right: 0;
@@ -6914,8 +6921,15 @@ body.is-masonry-browse .site-footer {
   transition: opacity var(--dur-fast) ease-out;
 }
 
-.detail-view__description-bar::before,
-.detail-view__description-bar::after {
+/* Over the timeline text only: detail.js sets the text box's top and height. */
+.about-journey__copy-bar {
+  top: var(--bar-top, 0);
+  bottom: auto;
+  height: var(--bar-height, 0);
+}
+
+:is(.detail-view__description-bar, .about-journey__copy-bar)::before,
+:is(.detail-view__description-bar, .about-journey__copy-bar)::after {
   position: absolute;
   top: 0;
   left: 4px;
@@ -6924,31 +6938,33 @@ body.is-masonry-browse .site-footer {
   content: "";
 }
 
-.detail-view__description-bar::before {
+:is(.detail-view__description-bar, .about-journey__copy-bar)::before {
   bottom: 0;
   background: rgba(32, 33, 32, 0.16);
 }
 
-.detail-view__description-bar::after {
+:is(.detail-view__description-bar, .about-journey__copy-bar)::after {
   height: var(--thumb-height);
   background: rgba(32, 33, 32, 0.6);
   transform: translateY(var(--thumb-top));
 }
 
 .detail-view__description:is(:hover, :has(:focus-visible)) > .detail-view__description-bar,
-.detail-view__description-bar[data-dragging] {
+.about-journey__item:is(:hover, :has(:focus-visible)) > .about-journey__copy-bar,
+:is(.detail-view__description-bar, .about-journey__copy-bar)[data-dragging] {
   opacity: 1;
 }
 
 @media (hover: hover) {
   .detail-view__description:has(> .detail-view__description-bar:not([hidden]))
-    > .detail-view__description-scroll {
+    > .detail-view__description-scroll,
+  .about-journey__item:has(> .about-journey__copy-bar:not([hidden])) > .about-journey__copy {
     padding-right: 16px;
   }
 }
 
 @media (hover: none) {
-  .detail-view__description-bar {
+  :is(.detail-view__description-bar, .about-journey__copy-bar) {
     display: none;
   }
 }

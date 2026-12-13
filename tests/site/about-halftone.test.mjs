@@ -87,7 +87,7 @@ test("dots only (owner 2026-11-30): no flat colour, each area is paper with its 
 });
 
 test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screens the same size on screen", () => {
-  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg")? viewBox="([-\d. ]+)"/g)]
+  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg" data-print="[^"]+")? viewBox="([-\d. ]+)"/g)]
     .map((m) => m[1].split(" ").map(Number));
   assert.equal(thumbs.length, 9);
   const aspects = thumbs.map(([, , w, h]) => w / h);
@@ -108,5 +108,14 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
   for (const [name, values] of /** @type {[string, number[]][]} */ ([["pen", pen], ["dot cell", cell]])) {
     assert.ok(Math.max(...values) / Math.min(...values) < 1.05, `${name} differs under 5% across the nine drawings: ${values.map((v) => v.toFixed(5))}`);
   }
-  assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);
+  assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);  // One screen set (owner 2026-12-14): every dot screen sits on the 3.8-unit cell and takes its radius from one ladder,
+  // 0.20 to 1.05 in 0.05 steps, both measured in 1000-unit drawing terms (divided by the drawing's pen scale).
+  for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
+    const k = Number(html.match(new RegExp(`<g id="about-art-${n}" style="--art-k:([\\d.]+);`))[1]);
+    for (const [, w, r] of art(n).matchAll(/<pattern id="ht\d-[^"]+" width="([\d.]+)"[^>]*>(?:<rect[^>]*>)?<circle [^>]*r="([\d.]+)"/g)) {
+      assert.ok(Math.abs(Number(w) / k - 3.8) < 0.01, `drawing ${n}: cell ${w} is 3.8 x ${k}`);
+      const step = Number(r) / k / 0.05;
+      assert.ok(Math.abs(step - Math.round(step)) < 0.05 && step > 3.9 && step < 21.1, `drawing ${n}: radius ${r} sits on the ladder`);
+    }
+  }
 });
