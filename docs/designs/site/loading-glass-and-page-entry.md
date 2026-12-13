@@ -41,7 +41,7 @@ card mang `data-masonry-media-loading` (nhãn Vừa xem chỉ hiện chữ). Khu
 card không lộ một hàng pixel màu chủ đạo. Lớp chặn thứ hai: khung vẽ vòng `1px` màu giấy (`box-shadow: inset`, trên nền, dưới
 media), nên chỗ media hụt khung dưới một pixel vì layer composite lệch subpixel hay mép khử răng cưa chỉ lộ màu giấy.
 Khung media (`.card-media`) mang inline `background-color` là màu chủ đạo của ảnh bìa, nên trước khi khung Flow hiện vẫn có màu thay vì ô trắng.
-Không đặt Kính thường trực trên card: Kính `backdrop-filter` ba bậc trên 15 đến 18 card làm kéo thanh cuộn tụt còn 14 FPS (2026-10-31). Card mount
+Không đặt Kính thường trực trên card. Card mount
 sẵn ngoài viewport chưa chờ.
 
 iPhone và iPad (`appleTouch` trong `runtime.mjs`: UA iPhone/iPad/iPod, hoặc Mac có cảm ứng của iPadOS; owner 2026-11-29: hiệu ứng PC trên iPhone, iPad đời mới, không Android) chờ và lộ ảnh như PC; đoạn dưới chỉ áp cho điện thoại khác (`colorWait`). Điện thoại (`skeletonPhone`, owner 2026-11-12) không Flow, không Kính: card chờ ảnh nhận `data-media-wait="colors"` và lớp màu đổi qua 4 màu chủ đạo của ảnh
@@ -64,8 +64,7 @@ chờ decode), khi card còn giao viewport thì `revealCard` làm bản sao ản
 ngay dưới khung đục, ẩn khung DOM và giao cho canvas Flow chung của lưới (`reveal()` của
 [skeleton R5](advertising-skeleton.md#r5-webgl-context)) trong `0.6s` (`CARD_REVEAL_MS`): 45% đầu Flow hóa kính mờ của chính ảnh
 (bản 20px phóng bậc ba B-spline tự mờ tròn, không lộ ô, màn trắng mỏng, sạn mịn), phần còn lại kính mờ tan ra ảnh nét (owner chọn kiểu 10 "Kính mờ rẻ", 2026-11-12, sạn mịn hơn mẫu).
-Không Kính, không blur filter: shader Flow có sẵn nhánh kính mờ nên GPU không biên dịch gì mới lúc lộ (Kính làm Skia biên dịch shader
-40 đến 106ms giữa lượt lộ hàng loạt trên PC owner, 3b.2 lượt 5 đến 7). Xong thì gỡ khung và `data-masonry-media-loading`. Không làm được bản sao,
+Không Kính, không blur filter: shader Flow có sẵn nhánh kính mờ nên GPU không biên dịch gì mới lúc lộ. Xong thì gỡ khung và `data-masonry-media-loading`. Không làm được bản sao,
 canvas chưa sẵn (context mất, shader chưa link) hay khung chưa vào (`is-entry-ready`) thì `playReveal` chỉ crossfade khung sang media
 (media hiện `0.13s` tới `0.39s` `cubic-bezier(0.65, 0, 0.35, 1)`). Bị gỡ giữa chừng thì hủy lượt lộ, gỡ khung và hiện media ngay. Card chưa có khung
 chỉ crossfade media. Canvas của lưới card vẽ trên cả card (mỗi card là một stacking context vì `contain: layout`, nền `.card-media` đục nên canvas
@@ -112,7 +111,7 @@ sẵn hay chưa, để người xem không phân biệt được hai trường h
    (`afterDraw`, buffer WebGL không giữ), lane strip còn chờ cũng góp Flow của lớp chờ.
 2. Giải mã xong thì lộ như card ở R2: skeleton của primary vẽ trên canvas Flow chung của chính khung (canvas là con cuối của
    `.detail-view__hero-frame`, `z-index: 2`), ảnh và nền vùng dư hiện ngay dưới khung, Flow hóa kính mờ rồi tan trong `0.6s`. Kính mờ đặt bản
-   20px (sao từ ảnh nền 240px đã giải mã, không sao từ ảnh lớn vì giải mã lại JXL trên luồng chính 59ms, đo lượt 8) đúng chỗ ảnh nằm `contain` trong khung, vùng dư phủ `cover` như nền mờ (`scale(1.12)`). Khung chưa vào, canvas chưa sẵn hoặc không
+   20px (sao từ ảnh nền 240px đã giải mã) đúng chỗ ảnh nằm `contain` trong khung, vùng dư phủ `cover` như nền mờ (`scale(1.12)`). Khung chưa vào, canvas chưa sẵn hoặc không
    làm được bản sao thì crossfade. Ảnh có sẵn chỉ làm skeleton đứng ngắn hơn, có khi không tới một frame.
 
 Không có lớp tạm giữ ảnh cũ, không Kính. Xong thì gỡ skeleton và bỏ `aria-busy`. Media video ở primary
@@ -204,7 +203,7 @@ Then skeleton của card và primary không chuyển động, ảnh hiện ngay,
 
 Masonry đang tải phải đạt gate điện thoại của [skeleton R8](advertising-skeleton.md#r8-hiệu-năng) khi vuốt nhanh có
 nhiều card cùng chạy R2. Không hạ độ phân giải, frame rate hay chất lượng preset để đạt gate. Cách làm nào làm rơi gate thì
-PR code báo owner kèm số đo trước khi đổi (Kính thường trực trên card bị thay bằng blur ảnh vì lý do này, 2026-10-31). PC: số đo và gate của
+PR code báo owner kèm số đo trước khi đổi. PC: số đo và gate của
 Flow rồi kính mờ ở [tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu).
 
 ```gherkin
@@ -244,7 +243,7 @@ And card tạm lên card thật thì ảnh hiện dần trong 0.6s, card chỉ b
 | DOM hook | `.masonry-grid__cta-shared-flow` trong `.detail-view__hero-frame` | Canvas Flow chung của primary, vẽ skeleton và kính mờ (R4) |
 | DOM hook | `data-masonry-media-loading` trên card | Card PC đang chờ dưới Flow (R1, nhãn Vừa xem chỉ hiện chữ); gỡ lúc lộ (R2), rời đi hoặc lỗi (R6, R7) |
 | DOM hook | `data-detail-loading`, `aria-busy` trên `.detail-view__hero-frame` | Ẩn ảnh và nền vùng dư cũ ngay khi đổi `src`; primary đang chờ (R4, R5) |
-| Runtime | `attachCardSkeleton` (gắn khung Flow), `revealCard`, `hideCardMedia`, `dropCardSkeleton`, `attachLoadingSkeleton`, `detachLoadingSkeleton`, `crossfadeLayers`, `playReveal`, `frostCopy`, `renderPrimaryMedia`, `playPrimaryReveal`, `settlePrimaryReveal`; hằng `CARD_REVEAL_MS`, `FROST_COPY_WIDTH`, `PHONE_REVEAL_SCROLL_IDLE_MS`, `MEDIA_REVEAL_MS` (`masonry/runtime.mjs`, nội bộ) | R1–R8 |
+| Runtime | `attachCardSkeleton` (gắn khung Flow), `revealCard`, `dropCardSkeleton`, `attachLoadingSkeleton`, `detachLoadingSkeleton`, `crossfadeLayers`, `playReveal`, `frostCopy`, `renderPrimaryMedia`, `playPrimaryReveal`, `settlePrimaryReveal`; hằng `CARD_REVEAL_MS`, `FROST_COPY_WIDTH`, `PHONE_REVEAL_SCROLL_IDLE_MS`, `MEDIA_REVEAL_MS` (`masonry/runtime.mjs`, nội bộ) | R1–R8 |
 | Hàm public | `createSharedSkeletonFlowLayer` (`attach(...).reveal(tiny, duration, { box, cover })`), `createSkeletonFlowRenderer`, `staticBackground` (`masonry/skeleton-flow.mjs`) | Canvas chung vẽ Flow và kính mờ; renderer dùng lại nguyên |
 | Card | `figure.advertisingPendingMediaId()` | Media id đang chờ hoặc `null`; runtime hỏi trước khi gắn skeleton |
 
@@ -291,7 +290,6 @@ E2E cần `pnpm dev`, `BASE_URL`; `CASE=<tên>` chạy một ca của `advertisi
 - **Blur**: làm mờ chính ảnh bằng `filter`, rẻ hơn `backdrop-filter` vì không đọc lại nền mỗi frame; card không còn dùng.
 - **Crossfade**: một lớp mờ đi trong lúc lớp khác hiện lên ở cùng chỗ.
 - **Lớp tạm**: bản ảnh primary cũ nằm trên ảnh mới cho tới hết crossfade.
-- **Lease pool**: nhóm WebGL context dùng chung, cho mượn và trả theo khung.
 - **Preset Flow**: bộ bốn màu và điểm neo của skeleton.
 - **Giải mã**: trình duyệt chuyển file ảnh thành điểm ảnh sẵn để vẽ (`decode()`).
 - **Trace**: bản ghi hiệu năng từng frame của trình duyệt.

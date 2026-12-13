@@ -25,8 +25,7 @@ updated: 2026-11-30
 
 Đăng xuất, đá phiên, mỗi tài khoản một nơi sửa một lúc, và cài đặt, bố cục, nháp lưu theo tài khoản trên server, cộng
 bảng phím tắt chung của editor (owner duyệt 2026-11-29, card trong frontmatter), và xóa tài khoản (R7, owner duyệt
-2026-11-29 17:54 ICT). Phần server (R1 tới R5) làm trước, không
-phụ thuộc framework; phần giao diện làm sau bước B7 của kế hoạch chuyển admin sang React, cùng task I2 tới I4. Hợp đồng
+2026-11-29 17:54 ICT). Hợp đồng
 từng lệnh nằm ở [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin); dock ở [cms-dock](cms-dock.md), khung editor ở
 [editor R1](cms-editor.md#r1-khung-làm-việc). Không lệnh nào ở đây dùng AI ([CMS](cms.md)).
 
@@ -129,7 +128,7 @@ các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài kh
 
 `account_prefs` giữ `theme`, `workspace` (bố cục đang dùng) và `layouts` (bố cục có tên); `prefs-set` thay nguyên giá
 trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, ngôn ngữ và zoom từng
-nhóm xem trước, dạng `{ v: 1, dockview: "8.8", layout }` (layout là `toJSON` đã bỏ `popoutGroups`); tự lưu 3 giây sau
+nhóm xem trước, dạng `{ v: 1, dockview: "<major.minor>", layout }` (layout là `toJSON` đã bỏ `popoutGroups`); tự lưu 3 giây sau
 thay đổi cuối khi khác lần gửi trước, gửi nốt khi trang ẩn, và lúc `pagehide` bằng `fetch` `keepalive` khi body dưới
 60.000 byte; khác major.minor dockview thì dùng Mặc định. Bố cục có tên (tối đa 20, tên trim 1 tới 40 ký tự, không trùng
 không phân biệt hoa thường, khác "Mặc định") chỉ giữ khung: panel phụ ở mép nào, thứ tự, mở hay thu, cỡ mép, vị trí

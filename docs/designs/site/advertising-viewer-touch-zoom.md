@@ -53,7 +53,7 @@ And trang nền không cuộn, visualViewport.scale vẫn là 1
 Khi `s` tính theo tay ra ngoài khoảng `[1, 2c]`, phần vượt chỉ còn một phần ba
 và không quá 15% giới hạn (thấp nhất `0.85`, cao nhất `2c × 1.15`). Buông tay
 (ngón cuối nhấc lên hoặc `pointercancel`) khi đang vượt thì ảnh về giới hạn gần
-nhất trong `200ms ease-in-out`, cùng nhịp zoom của nút. Về Max thì giữ anchor
+nhất trong `200ms ease-in-out`, cùng nhịp zoom của phím và con lăn. Về Max thì giữ anchor
 tại trung điểm lúc buông; về Fit thì pan về tâm. Buông trong khoảng thì ảnh
 đứng yên tại chỗ.
 
@@ -61,7 +61,7 @@ tại trung điểm lúc buông; về Fit thì pan về tâm. Buông trong kho�
 Given viewer đang ở Max
 When chụm mở thêm rồi buông
 Then trong lúc giữ, s không vượt 2c × 1.15
-And sau khi buông, s = 2c và trạng thái nút khớp Max
+And sau khi buông, s = 2c và trạng thái zoom khớp Max
 ```
 
 ### R3. Kéo một ngón và chuyển giữa một, hai ngón
@@ -106,20 +106,20 @@ Then viewer đóng
 
 ### R5. Nút, con lăn, phím và trạng thái dùng chung một tỷ lệ
 
-Thay ba mức cố định bằng `s` liên tục; ba nấc chỉ còn là điểm dừng cho nút và
-con lăn. `+` (và con lăn lên) tới nấc nhỏ nhất lớn hơn `s`; `−` (và con lăn
-xuống) tới nấc lớn nhất nhỏ hơn `s`; middle-click về Fit. Không có nút Reset (về Fit bằng `−`,
-middle-click hoặc chạm). `+` disabled khi `s` bằng Max; `−` disabled khi `s` bằng Fit. Phím mũi tên pan khi
+Thay ba mức cố định bằng `s` liên tục; ba nấc chỉ còn là điểm dừng cho phím và
+con lăn. Phím `+` (hoặc `=`) và con lăn lên tới nấc nhỏ nhất lớn hơn `s`; phím `-` và con lăn
+xuống tới nấc lớn nhất nhỏ hơn `s`; middle-click về Fit. Viewer không có nút zoom (R8): về Fit bằng `-`,
+middle-click hoặc chạm. Phím mũi tên pan khi
 `s > 1`. Trạng thái `zoomStatus` (`sr-only`, `aria-live`) ghi `round(s × 100)%`
 khi thao tác kết thúc, không cập nhật từng frame lúc pinch. Anchor của con lăn
 và chuyển động `200ms ease-in-out` giữ như R9.
 
 ```gherkin
 Given pinch dừng ở s nằm giữa Fit và Cover
-When bấm +
+When nhấn phím +
 Then ảnh tới Cover
-When bấm −
-Then ảnh về Fit, − disabled
+When nhấn phím -
+Then ảnh về Fit
 ```
 
 ### R6. Resize, motion đang chạy và reduced motion
@@ -140,7 +140,7 @@ Animation mở `300ms`, đóng `250ms` đọc `DUR.base`, `DUR.quick` và `EASE.
 ```gherkin
 Given prefers-reduced-motion: reduce và viewer ở Fit
 When chạm một lần lên ảnh
-Then ảnh tới Cover ngay trong frame kế tiếp, nút và trạng thái khớp Cover
+Then ảnh tới Cover ngay trong frame kế tiếp, trạng thái zoom khớp Cover
 ```
 
 ### R7. Màn cảm ứng: chạm ảnh primary để mở
@@ -290,9 +290,8 @@ Trên màn cảm ứng không còn nút hiện trên viewer và primary.
 - **Hít góc**: khi buông tay, góc xoay tự trượt về bội 90° gần nhất.
 - **Anchor**: điểm ảnh được giữ đứng yên trên màn hình khi đổi tỷ lệ.
 - **Pan**: kéo dịch ảnh khi đang phóng to.
-- **Nấc**: điểm dừng Fit, Cover, Max mà nút và con lăn nhảy tới.
+- **Nấc**: điểm dừng Fit, Cover, Max mà phím và con lăn nhảy tới.
 - **Pointer Events**: API trình duyệt gộp chuột, bút, chạm thành một loại sự kiện.
 - **CDP**: Chrome DevTools Protocol, điều khiển Chrome từ script để test.
 - **Màn cảm ứng**: thiết bị không có hover và con trỏ thô, tức điện thoại, máy tính bảng.
 - **Entry lịch sử**: một bước trong lịch sử trình duyệt mà nút back lùi qua.
-- **CloseWatcher**: cơ chế Chrome cho nút back Android đóng `dialog` đang mở trước khi lùi trang.

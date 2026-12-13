@@ -72,7 +72,7 @@ Owner chọn 2026-10-26 ("Chỉ fast"): đủ bộ tốn khoảng 106 phút job 
 chủ yếu do owner và agent review tìm ra. Vì vậy:
 
 - PR nháp, push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
-- PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Sáu shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
+- PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Ba shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
 Mỗi bộ được chọn là một job matrix `fail-fast: false`, tự build và mở preview ở cổng trống; job đỏ đính kèm log và `.tmp/`.
@@ -90,8 +90,8 @@ Then fast, footer và detail-pages chạy; entry và media chờ lượt đêm
 Job `static-release` chạy sau mọi bộ (`if: !cancelled()`), xanh khi mọi bộ được chọn xanh, đỏ khi có bộ đỏ hoặc bị hủy; nó cũng chờ `red-before`, [`evidence`](ci-evidence-shots.md) và `lint-types` ([R14](#r14-lint-và-kiểm-kiểu-trên-phần-đổi)), ba job này xanh hoặc bỏ qua mới tính xanh. Cả lượt CI bị hủy (push mới, PR rời nháp) thì check skipped, không đỏ; Automerge chỉ nhận `success`. Bộ không được chọn không tính là đỏ. Lượt PR nháp đặt tên check là `static-release-draft`; Automerge vẫn đọc check `static-release` và không merge PR nháp. Workflow `Owner gate` (`scripts/ci/owner-gate.mjs`) không thuộc bộ test nào; nó gắn `type:task` và ghi status `owner-gate`, không gắn `hold` ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 Trên PR nháp và push, `static-release` chính là kết quả `fast`, nên Deploy demo chờ `static-release` tức là chỉ chờ `fast`
-(owner chọn 2026-10-26); trên PR sẵn sàng nó gồm cả các bộ ổn định hoặc job `smoke` (R4, owner 2026-12-12). Lần dựng nội dung không chọn bộ nào mà vẫn deploy staging (R4). Lượt đêm không deploy. Lượt đêm đỏ: GitHub đánh dấu workflow đỏ và job summary nêu id bộ, lệnh
-đỏ; điều phối xem lượt đêm mỗi sáng và giao thread sở hữu bộ đó sửa. Không thêm kênh báo.
+(owner chọn 2026-10-26); trên PR sẵn sàng nó gồm cả các bộ ổn định hoặc job `smoke` (R4, owner 2026-12-12). Lần dựng nội dung không chọn bộ nào mà vẫn deploy staging (R4). Lượt đêm không deploy. Lượt đêm đỏ: GitHub đánh dấu workflow đỏ, job summary nêu id bộ, lệnh
+đỏ, và `scripts/ci/nightly-card.mjs` mở hoặc cập nhật card "Nightly CI đỏ" (đóng khi lượt đêm xanh); điều phối giao thread sở hữu bộ đó sửa.
 
 ```gherkin
 Given PR chỉ đổi tài liệu
@@ -108,8 +108,8 @@ Then workflow đỏ, job summary nêu adv-viewer và Deploy demo không chạy
 
 ### R6. Chạy local cùng lệnh với CI
 
-`pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed` chạy các bộ R3 chọn so với `origin/main` (chạy `pnpm qa:docs`
-trước); CI gọi đúng lệnh này. Trên Windows `suites.mjs` chạy lệnh của manifest bằng Git Bash.
+`pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed` chạy các bộ R3 chọn so với `origin/main` (chạy `qa:docs`
+trước rồi mới chạy bộ); CI gọi đúng lệnh này. Trên Windows `suites.mjs` chạy lệnh của manifest bằng Git Bash.
 
 ### R7. Đưa test chạy tay vào bộ
 
@@ -132,8 +132,7 @@ Test cần phần cứng thật hoặc ma trận quá lớn nằm ở `manual` c
 Lượt đêm chạy lại một lần mỗi lệnh đỏ để phân loại (owner 2026-12-12, đề xuất B2 của card #1379): đỏ rồi xanh là **chập chờn**, đỏ cả hai lần là **đỏ thật**. Lệnh chập chờn vẫn tính đỏ, job và workflow vẫn đỏ như cũ; chỉ khác là báo cáo nói rõ lệnh nào chập chờn. PR, push và dispatch không chạy lại.
 Cơ chế: `TT_RERUN_RED` trong `ci.yml`, `suites.mjs` (`flakyAnnotation`), `nightly-card.mjs`.
 
-`card-report.yml` mỗi đêm báo PR thiếu link card và PR có dòng `Owner đổi:` ([theo dõi việc](../../operations/issue-tracking.md#rule)).
-([theo dõi việc](../../operations/issue-tracking.md#rule)), và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../operations/issue-tracking.md#rule)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../operations/pc-ci.md#ngân-sách)). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ### R10. Đo thời gian từng lệnh
 
@@ -211,7 +210,7 @@ Job `lint-types` chạy [`scripts/ci/legacy-scan.mjs`](../../../scripts/ci/legac
 
 ### R18. Bất biến mọi trang
 
-`tests/site/page-invariants.e2e.mjs` (bộ `pages`) kiểm điều đúng dù thiết kế đổi (owner 2026-12-12: "trên các thiết bị di động còn test cả màn ngang và dọc, test mọi trang trên public site"). Danh sách trang là các `<loc>` trong sitemap của bản build (`sitemap-*.xml`), nên trang và loại trang mới tự vào test; trang chuyển hướng, `noindex` không có trong sitemap. Mỗi trang phải: Test: 200 (404 vẫn dựng trang), không lỗi script, không lòi mép trái phải, không chữ bị cắt, và trên điện thoại
+`tests/site/page-invariants.e2e.mjs` (bộ `pages`) kiểm điều đúng dù thiết kế đổi (owner 2026-12-12: "trên các thiết bị di động còn test cả màn ngang và dọc, test mọi trang trên public site"). Danh sách trang là các `<loc>` trong sitemap của bản build (`sitemap-*.xml`), nên trang và loại trang mới tự vào test; trang chuyển hướng, `noindex` không có trong sitemap. Mỗi trang phải: trả 200 (404 vẫn dựng trang), không lỗi script, không lòi mép trái phải, không chữ bị cắt, và trên điện thoại
 xoay ngang rồi dọc vẫn đạt. Lệnh mặc định chạy mỗi loại trang trên đủ `DEVICES`; `PAGE_SWEEP_SHARD=auto` quét mọi trang
 trong sitemap, mỗi đêm một phần bảy.
 
@@ -257,11 +256,11 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 
 ## Gate còn mở
 
-- File dùng chung: 25 trong 60 PR gần nhất trên `main` sửa `motion.js` hoặc `style.css` (đếm từ `git log`), nên gần một nửa PR code vẫn chạy đủ mọi bộ. Tách hai file này theo phần là việc riêng, không thuộc spec này.
+- File dùng chung: 14 trong 60 PR gần nhất trên `main` sửa `motion.js` hoặc `style.css` (đếm từ `git log`); PR chạm file `shared` chạy job `smoke` thay vì đủ bộ (R4). Tách hai file này theo phần là việc riêng, không thuộc spec này.
 - Bộ browser chưa ổn định không chặn PR: lỗi của phần đó chỉ thấy ở lượt đêm, sau khi đã merge và deploy demo. `Release site` vẫn chỉ đọc `static-release` của commit trên `main` (tức `fast`); trước khi lên production cần xem lại.
-- Repo public từ 2026-10-15 nên CI chạy trên runner GitHub-hosted; số job cùng lúc là giới hạn gói Free. Đo 2026-10-26 với 25 job: wall time đủ bộ median 10,8 phút, p90 16,8; khoảng 30% là hàng đợi runner. Lượt đêm chạy một mình nên hàng đợi không ảnh hưởng ai. - WebKit desktop là sàn theo [phát hành tĩnh](static-release.md#gate-còn-mở). CI chỉ chạy WebKit ở bộ `adv-browse` (`advertising-random-browse.e2e.mjs`, job đó cài thêm WebKit); các bộ khác chạy Chromium (`LIFECYCLE_ENGINES`);
+- WebKit desktop là sàn theo [phát hành tĩnh](static-release.md#gate-còn-mở). CI chỉ chạy WebKit ở bộ `adv-browse` (`advertising-random-browse.e2e.mjs`, job đó cài thêm WebKit); các bộ khác chạy Chromium (`LIFECYCLE_ENGINES`);
   Firefox và phần WebKit còn lại chạy tay.
-- Harness (R12) mới có bốn file dùng: các test còn lại (khoảng 70 file ESM) vẫn tự gọi `chromium.launch` và tự khai cỡ; mỗi task sau chuyển file nó đụng tới.
+- Harness (R12) mới có 24 file dùng: 74 file test ESM khác vẫn tự gọi `chromium.launch` và tự khai cỡ; mỗi task sau chuyển file nó đụng tới.
 
 ## Chú thích thuật ngữ
 
@@ -271,7 +270,7 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 - **Matrix**: một job GitHub Actions nhân thành nhiều job theo danh sách giá trị.
 - **Merge base**: commit chung gần nhất giữa nhánh PR và `main`.
 - **Check tổng**: job gom kết quả mọi bộ thành một check duy nhất.
-- **Runner**: máy chạy job GitHub Actions; ở đây là `ubuntu-latest` do GitHub cấp.
+- **Runner**: máy chạy job GitHub Actions; theo biến `CI_RUNNER` là máy PC của owner hoặc `ubuntu-latest` do GitHub cấp.
 - **Quarantine**: tạm cách ly test đỏ khỏi CI; spec này cấm. **Flaky** (chập chờn): test lúc xanh lúc đỏ dù code không đổi.
 - **Test đã thấy đỏ**: test chạy đỏ khi bỏ thay đổi và xanh khi có; chỉ test như vậy mới chứng minh thay đổi.
 - **Chờ cứng**: chờ một số mili giây cố định thay vì chờ trạng thái; xanh trên máy nhanh, đỏ trên máy chậm.

@@ -98,7 +98,7 @@ Chưa có; trang dịch vụ theo khu vực sẽ dùng component trong [Design S
 
 - Owner xác nhận bước thanh toán Google Ads (tài khoản đã qua Expert mode, chưa có chiến dịch; Google tạm
   giữ 200.000 đ để kiểm thẻ), rồi tra 50 từ khóa bằng Keyword Planner.
-- Link Zalo OA thật ([PRODUCT](../../../PRODUCT.md) đang để link tạm).
+- Link Zalo OA thật ([PRODUCT](../../../PRODUCT.md) đang dùng link số Zalo `https://zalo.me/0949131050`).
 - Owner duyệt bản chốt intent, rồi viết spec đầy đủ và plan (hai human gate).
 - Ngoài phạm vi: blog hằng tuần, quảng cáo trả tiền, AI agent tự đặt lịch, dashboard đo trên site public (dashboard thuộc CMS, R5).
 

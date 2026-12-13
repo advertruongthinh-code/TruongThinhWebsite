@@ -96,7 +96,7 @@ test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped
   assert.deepEqual(commandsOf("smoke", ["footer", "nope", "shell"]).map(({ suite }) => suite), ["footer", "shell"]);
   assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.smoke);
   // The detail-view shards share one quick command.
-  assert.equal(commandsOf("smoke", ["adv-view-1", "adv-view-2", "adv-view-6"]).length, 1);
+  assert.equal(commandsOf("smoke", ["adv-view-1", "adv-view-2", "adv-view-3"]).length, 1);
   // A suite without a smoke command uses its first one.
   assert.equal(commandsOf("smoke", ["masonry-hosts"])[0].cmd, manifest.suites["masonry-hosts"].tests[0]);
   assert.deepEqual(commandsOf("route").map(({ cmd }) => cmd), manifest.suites.route.tests);

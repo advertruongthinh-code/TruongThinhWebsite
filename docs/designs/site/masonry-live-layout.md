@@ -55,8 +55,7 @@ And ở 390px mọi card rộng một cột
 
 `packBand(cards, band, { rankOf })` (`pack.mjs`, thuần, không DOM): hàng đợi tuần tự; card ngang chờ tối đa `MAX_DEFER = 20`
 card để có cặp cột chênh đáy trong ngưỡng cắt, được lấp bằng tối đa `MAX_PARTNERS = 3` card một cột trong `PARTNER_WINDOW = 12`
-card kế tiếp. Tìm 3 card lấp chỉ chạy ở lần thử đầu của mỗi card ngang (lặp lại ở mọi lần hoãn làm vài thứ tự tốn 450 tới 630 ms
-trên dải `4:35`, cloud); card ngang nằm trong `TAIL_GUARD = 12` vị trí cuối bị dời lên trước.
+card kế tiếp. Tìm 3 card lấp chỉ chạy ở lần thử đầu của mỗi card ngang; card ngang nằm trong `TAIL_GUARD = 12` vị trí cuối bị dời lên trước.
 
 `packLive({ pool, band, seed, filter })` xếp `LIVE_CANDIDATES = 4` thứ tự gốc (`shuffleWithSeed(pool, seed, "grid:<filter>:<s>")`,
 `s` từ 0 tới 3, xếp ổn định theo hạng) và giữ ứng viên tốt nhất theo thứ tự ưu tiên: ít card ngang bị hạ, đạt nhịp organic của 12
@@ -81,7 +80,7 @@ data-phone-packs>` gồm `entries` dải 2:15 của filter của trang cho 8 see
 trong 8 seed cũng dùng bản xếp sẵn. `stamp` (`phonePacksStamp`: phiên bản packer, id và kích thước media mọi card) không khớp
 card đang chạy thì bỏ bản xếp sẵn và xếp trực tiếp, không cảnh báo. Bản xếp sẵn sinh cùng lúc build trang, nên CMS đăng bài phải build lại trang. Từ 3 cột, mọi dải xếp trong `layout-worker.mjs`: 4 Worker sống suốt trang, mỗi Worker xếp một ứng viên (nhận `{ id, pack, s }`, trả
 `{ id, candidate }`), luồng chính giữ ứng viên tốt nhất bằng `bestEntries`, nên ra đúng `packLive` mà lưới đầu chỉ chờ một ứng
-viên (A04s 2026-11-15: xếp 4 ứng viên tuần tự trong một Worker chậm hơn main 93 tới 468 ms). Từ 720px, `detail.js` tạo các Worker ngay
+viên. Từ 720px, `detail.js` tạo các Worker ngay
 khi bắt đầu nạp catalog trang Quảng cáo hoặc mount trang Công trình (`window.__TT_GRID_WORKERS__`, runtime nhận lại), song song với
 module runtime. Lượt duyệt mới rút seed ngay khi mount có artifact và gửi lượt xếp đầu
 liền đó, rồi trao seed cho browse history; seed khôi phục từ history hoặc trao qua đổi ngôn ngữ thì lượt đó bỏ phí. Worker lỗi (không tạo được, `error`, trả `error`) hoặc lượt đầu quá 1 s chưa trả (`PACK_TIMEOUT_MS`, Worker treo; đã có Worker trả một lượt thì lượt chậm sau đó vẫn được chờ)
@@ -127,7 +126,7 @@ chỉ đặt lại tọa độ. Thứ tự media trong card không đổi; lư�
 
 - `setPending(true)`: lưới cũ mờ còn 0,6 (`data-masonry-pending`) trong lúc chờ; `setResults` hoặc `clearResults` bỏ mờ.
   Giảm chuyển động thì đổi ngay, không mờ dần.
-- `offerResults(ids)`: hiện nút "Có thêm kết quả gợi ý" / "More suggested results" ngay trên lưới; bấm mới đặt `ids`. Nút đẩy lưới xuống nên cụm CTA và Kính dời theo đúng khoảng đó (`grid.offsetTop`), hiện hay gỡ nút đều dựng lại batch CTA (2026-11-29: hàng khung cuối từng thò ra dưới Kính, sát footer).
+- `offerResults(ids)`: hiện nút "Có thêm kết quả gợi ý" / "More suggested results" ngay trên lưới; bấm mới đặt `ids`. Nút đẩy lưới xuống nên cụm CTA và Kính dời theo đúng khoảng đó (`grid.offsetTop`), hiện hay gỡ nút đều dựng lại batch CTA.
 - Gọi `setResults` trước khi lưới dựng xong: lượt mới nhất được giữ và áp ngay lần dựng đầu, không có lưới duyệt chớp qua.
 - Lọc trong kết quả (owner 2026-11-18): lúc vào tìm, rail chọn "Tất cả"; nhóm và chip không có kết quả nào mang
   `data-search-empty` và ẩn, số trên chip thành số kết quả; mục còn lại trượt về chỗ mới (FLIP 0,5 giây), mục hiện lại thì hiện
@@ -153,7 +152,7 @@ Then lưới chỉ còn 15 card, mỗi card một cột theo đúng thứ tự, 
 
 ### R7. Trượt tới tọa độ đã tính
 
-Tọa độ đã có trước khi card trượt (R4, R6), nên trang không còn thư viện Masonry 4.2.2: lượt chuyển của lưới chính và related
+Tọa độ đã có trước khi card trượt (R4, R6): lượt chuyển của lưới chính và related
 (`layoutMotion` trong `host.mjs`) ghi ngay `left`, `top` đích cho mọi card rồi mới cho card trượt từ chỗ cũ về đích bằng Web
 Animations trên `transform` (FLIP, id `masonry-slide`), `DUR.card` 0,4 giây, `ease`, mọi card cùng lúc, không đọc layout từng
 card. Card ẩn đặt thẳng. Lượt đầu, card mới trượt từ đỉnh cột; từ lượt sau, card mới giao vùng nhìn thấy dựng ngay tại đích, không bay
@@ -170,7 +169,7 @@ Nhịp, cụm CTA, Kính và khung skeleton trượt cùng: [motion](../../../de
 ```gherkin
 Given lưới Quảng cáo đang duyệt ở 1440px
 When bấm chip Biển hiệu rồi bấm Tất cả và Biển hiệu liền nhau trong lúc card còn trượt
-Then mỗi khung hình card chỉ tiến về đích, không lùi, không nhảy; trang không tải masonry-4.2.2.min.js
+Then mỗi khung hình card chỉ tiến về đích, không lùi, không nhảy
 ```
 
 ```gherkin

@@ -18,7 +18,7 @@ Phần vận hành của [editor](cms-editor.md): xem nội dung đã lên stagi
 trước, thùng rác, nhật ký, tài khoản và cảnh báo cho owner. Quyền, trạng thái và lệnh thuộc [CMS R2 tới R6](cms.md);
 đường dựng thuộc [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci). Spec này định giao diện, thứ tự gọi lệnh và
 hợp đồng của chức năng "Phát hành". Mọi thao tác ở đây là lệnh chạy bằng code cố định; không bước nào cần agent hay
-AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`, mở thành tab trong workspace; owner 2026-11-29 chuyển nó thành phần Tài khoản của panel Cài đặt, chưa có code, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Trang tạm `/admin/status.html` của phần 1 bị thay bằng các
+AI ([CMS](cms.md#bối-cảnh-và-phương-án)). Đã có code: panel Tài khoản (R6, `src/admin/ops/accounts.js`, mở thành tab trong workspace; owner 2026-11-29 chuyển nó thành phần Tài khoản của panel Cài đặt, chưa có code, [tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Trang tạm `/admin/status.html` của phần 1 sẽ bị thay bằng các
 panel này.
 
 ## Hành vi
@@ -184,9 +184,9 @@ Then dải cảnh báo có dòng sao lưu ghi "3 ngày"; nhân viên mở editor
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ops/` (Trạng thái, Thùng rác, Nhật ký, Tài khoản) | R1 tới R7 |
+| File | `src/admin/ops/accounts.js` (Tài khoản); Trạng thái, Thùng rác, Nhật ký chưa có code | R1 tới R7 |
 | Lệnh | `build-status`, `rebuild`, `release`, `rollback`, `resume-publish`, `trash`, `restore`, `purge`, `audit-log`, `account-list`, `account-add`, `account-update` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
-| Workflow | `release.yml` với input `commit`, `snapshot_id`; `rollback.yml` với input `target` | R2, R3 |
+| Workflow | `release.yml` (phần 2 thêm input `commit`, `snapshot_id`); `rollback.yml` với input `version_id` (chỉ staging) | R2, R3 |
 | Data | Dấu phát hành `releases/<khóa>.json` trong bucket public | R1 tới R3 |
 
 ## UI

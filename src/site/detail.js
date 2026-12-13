@@ -357,71 +357,11 @@
    *   TruongThinhMotion?: { glideTo(y: number, duration: number): void, getLogicalScroll(): number }
    * }} */ (window);
 
-  // Only settle user gestures. Programmatic seeks and keyboard focus stay independent.
-  const journeySnap = (signal, pageY, reduced) => {
-    let stops = [];
-    let from;
-    let timer;
-    let finger;
-    const cancel = () => {
-      clearTimeout(timer);
-      from = undefined;
-    };
-    const settle = () => {
-      const y = pageY();
-      const distance = y - from;
-      const origin = from;
-      cancel();
-      if (!stops.length || Math.abs(distance) < 5 || reduced.matches || document.body.classList.contains("motion-paused")) return;
-      const down = distance > 0;
-      const first = stops[0].start;
-      const last = stops.at(-1).end;
-      if (y < first - innerHeight * 0.4 || y > last + innerHeight * 0.4) return;
-      if ((y < first && !down) || (y > last && down)) return;
-      let destination;
-      for (const { start, end } of stops) {
-        if (y >= start && y <= end) return;
-        const edge = y < start ? start : end;
-        // A short wheel gesture from a settled milestone advances past that milestone.
-        if (Math.abs(origin - edge) < 5 && (down ? y > edge : y < edge)) continue;
-        if (destination === undefined || Math.abs(edge - y) < Math.abs(destination - y)) destination = edge;
-      }
-      if (destination !== undefined && Math.abs(destination - y) > 2) journeyWindow.TruongThinhMotion?.glideTo(destination, 460);
-    };
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = setTimeout(settle, 160);
-    };
-    const options = { passive: true, signal };
-    window.addEventListener("wheel", (event) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-      from ??= pageY();
-      schedule();
-    }, options);
-    window.addEventListener("touchstart", (event) => {
-      cancel();
-      finger = event.touches.length === 1 ? pageY() : undefined;
-    }, options);
-    window.addEventListener("touchend", () => {
-      if (finger === undefined || Math.abs(pageY() - finger) < 5) return;
-      from = finger;
-      schedule();
-    }, options);
-    window.addEventListener("scroll", () => {
-      if (from !== undefined) schedule();
-    }, options);
-    for (const type of ["keydown", "pointerdown", "touchcancel"]) window.addEventListener(type, cancel, options);
-    signal.addEventListener("abort", cancel, { once: true });
-    return (items, y) => {
-      stops = items.map((item) => {
-        const rect = item.getBoundingClientRect();
-        const inset = Math.min(innerHeight * 0.28, Math.max(80, (innerHeight - rect.height) / 2));
-        const start = rect.top + y - inset;
-        return { start, end: Math.max(start, rect.bottom + y + 24 - innerHeight) };
-      });
-    };
-  };
-
+  // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
+  // feel like scrolling; the drawings and text appear as the user scrolls). The section grows to a scroll track and each
+  // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
+  // gesture glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on the rail jump to theirs.
+  // Otherwise each milestone rises and prints in from its own position in the flow.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
@@ -437,59 +377,113 @@
     const fill = rail.querySelector(".about-journey__rail-fill");
     const list = journey.querySelector(".about-journey__list");
     const pageY = () => journeyWindow.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
-    const measureSnap = journeySnap(state.abort.signal, pageY, reduced);
     const clamp = (n) => Math.max(0, Math.min(1, n));
+    // Pinned track: one step per milestone; the first starts rising while the section is half a viewport away.
+    const STEP = 0.8;
+    const LEAD = 0.5;
+    const FADE = 0.15;
+    // A milestone is settled once its print and text are complete.
+    const SETTLE = FADE + 0.7;
+    const GLIDE = 650;
+    let pinned = false;
+    let start = 0;
     let marks = [];
     let prints = [];
     let target = -2;
     let railStart = 0;
     let railEnd = 0;
     let length = 0;
-    const update = () => {
-      if (!prints.length) return;
-      const y = pageY();
-      const height = window.innerHeight;
-      const line = y + height * 0.55;
-      const still = reduced.matches || document.body.classList.contains("motion-paused");
-      prints.forEach((print, i) => {
-        const text = still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42));
-        if (text !== print.text) {
-          print.text = text;
-          const delay = `${-700 * text}ms`;
-          years[i].style.setProperty("--rise-offset", delay);
-          copies[i].style.setProperty("--rise-offset", delay);
-        }
-        const progress = still || !window.Path2D ? 1 : clamp((y + height * 0.96 - print.top) / (height * 0.64));
-        if (progress === print.progress) return;
-        print.progress = progress;
-        thumbs[i].classList.toggle("is-queued", progress === 0);
-        if (progress === 0 || progress === 1) {
-          print.mask?.remove();
-          print.mask = null;
-        } else {
-          print.mask ??= printJourneyArt(thumbs[i], print.box);
-          print.mask?.seek(progress);
-        }
-      });
-      if (!desktop.matches) return;
-      const progress = clamp((Math.min(line, railEnd) - railStart) / length);
-      fill.style.transform = `scaleY(${progress})`;
-      const next = marks.filter((mark) => mark < line).length - 1;
+    const show = (i, text, progress, out) => {
+      const print = prints[i];
+      if (text !== print.text) {
+        print.text = text;
+        const delay = `${-700 * text}ms`;
+        years[i].style.setProperty("--rise-offset", delay);
+        copies[i].style.setProperty("--rise-offset", delay);
+      }
+      if (out !== print.out) {
+        print.out = out;
+        items[i].style.opacity = out ? String(1 - out) : "";
+        items[i].classList.toggle("is-gone", out === 1);
+      }
+      if (progress === print.progress) return;
+      print.progress = progress;
+      thumbs[i].classList.toggle("is-queued", progress === 0);
+      if (progress === 0 || progress === 1) {
+        print.mask?.remove();
+        print.mask = null;
+      } else {
+        print.mask ??= printJourneyArt(thumbs[i], print.box);
+        print.mask?.seek(progress);
+      }
+    };
+    const setCurrent = (next) => {
       if (next === target) return;
       target = next;
       items.forEach((item, index) => item.classList.toggle("is-current", index === Math.max(target, 0)));
       nodes.forEach((node, index) => node.classList.toggle("is-on", index <= target));
     };
+    const update = () => {
+      if (!prints.length) return;
+      const y = pageY();
+      const height = window.innerHeight;
+      const still = reduced.matches || document.body.classList.contains("motion-paused");
+      const draws = !still && !!window.Path2D;
+      if (pinned) {
+        const steps = (y - start) / (height * STEP);
+        const current = Math.min(prints.length - 1, Math.max(0, Math.floor(steps)));
+        prints.forEach((_, i) => {
+          const t = steps - i;
+          // Paused motion shows only the current milestone, whole.
+          const out = still ? Number(i !== current) : i === prints.length - 1 || t < 1 ? 0 : clamp((t - 1) / FADE);
+          // A milestone starts once the previous one has faded, so two never overlap.
+          show(i, still ? 1 : clamp((t - FADE) / 0.45), draws ? clamp((t - FADE) / 0.7) : 1, out);
+        });
+        fill.style.transform = `scaleY(${clamp((steps - SETTLE) / (prints.length - 1))})`;
+        setCurrent(current);
+        stops.forEach((stop, i) => {
+          stop.toggleAttribute("aria-current", i === current);
+          stop.classList.toggle("is-on", i < current);
+        });
+        return;
+      }
+      const line = y + height * 0.55;
+      prints.forEach((print, i) => show(i,
+        still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
+        draws ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1, 0));
+      if (!desktop.matches) return;
+      fill.style.transform = `scaleY(${clamp((Math.min(line, railEnd) - railStart) / length)})`;
+      setCurrent(marks.filter((mark) => mark < line).length - 1);
+    };
+    // Pin only when every milestone's text fits the stage; the drawings are capped to it in CSS.
+    const pin = (height) => {
+      journey.classList.add("is-pinned");
+      journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
+      const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
+      if (items.every((item) => item.offsetHeight <= stage)) return true;
+      journey.classList.remove("is-pinned");
+      journey.style.removeProperty("--about-journey-track");
+      return false;
+    };
     const measure = () => {
+      const height = window.innerHeight;
+      pinned = desktop.matches && !reduced.matches && pin(height);
+      if (!pinned) items.forEach((item) => { item.style.opacity = ""; item.classList.remove("is-gone"); });
       const y = pageY();
       const box = list.getBoundingClientRect();
-      measureSnap(items, y);
+      start = journey.getBoundingClientRect().top + y - height * LEAD;
       const boxes = years.map((year) => year.getBoundingClientRect());
       marks = boxes.map((b) => b.top + y);
       const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
-      railStart = centers[0] + box.top + y;
-      railEnd = centers.at(-1) + box.top + y;
-      length = Math.max(1, box.height - centers[0]);
+      if (pinned) {
+        const top = parseFloat(getComputedStyle(list).paddingTop);
+        railStart = top;
+        length = Math.max(1, list.clientHeight - top - parseFloat(getComputedStyle(list).paddingBottom));
+      } else {
+        railStart = centers[0] + box.top + y;
+        railEnd = centers.at(-1) + box.top + y;
+        length = Math.max(1, box.height - centers[0]);
+      }
       const next = thumbs.map((thumb) => {
         const rect = thumb.getBoundingClientRect();
         return { box: rect, top: rect.top + y };
@@ -498,14 +492,77 @@
       prints = next;
       target = -2;
       journey.classList.toggle("is-armed", desktop.matches);
-      rail.style.setProperty("--about-journey-rail-top", `${centers[0].toFixed(1)}px`);
-      rail.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
-      rail.style.setProperty("--about-journey-rail-tail", `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-top", `${(pinned ? railStart : centers[0]).toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
     };
 
     const { signal } = state.abort;
-    reduced.addEventListener("change", update, { signal });
+    const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
+    let busyUntil = 0;
+    const go = (i, duration = GLIDE) => {
+      busyUntil = performance.now() + duration;
+      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration);
+    };
+    // The year marks on the rail: built from the headings so each locale keeps its own words.
+    const index = document.createElement("ol");
+    index.className = "about-journey__index";
+    const stops = years.map((year, i) => {
+      const entry = document.createElement("li");
+      entry.style.setProperty("--i", String(i / (years.length - 1)));
+      const stop = document.createElement("button");
+      stop.type = "button";
+      stop.className = "about-journey__stop";
+      stop.textContent = year.textContent.trim();
+      stop.addEventListener("click", () => {
+        const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
+        go(i, Math.min(1400, GLIDE + 90 * Math.abs(i - from)));
+      }, { signal });
+      entry.append(stop);
+      index.append(entry);
+      return stop;
+    });
+    list.append(index);
+    // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
+    // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
+    let gestureUntil = 0;
+    const step = (down) => {
+      const y = pageY();
+      const height = window.innerHeight;
+      const top = start + LEAD * height;
+      if (down ? y >= settleY(items.length - 1) - 2 || y < top - height * 0.25
+        : y <= settleY(0) + 2 || y > start + STEP * items.length * height + height * 0.25) return false;
+      const at = (y - start) / (height * STEP) - SETTLE;
+      // Near a settled point (or the tail of a glide into it) count from that milestone; between two, go to the next one.
+      const near = Math.round(at);
+      const next = Math.abs(at - near) < 0.25 ? near + (down ? 1 : -1) : down ? Math.ceil(at) : Math.floor(at);
+      go(Math.max(0, Math.min(items.length - 1, next)));
+      return true;
+    };
+    const claim = (event, down) => {
+      if (!pinned) return;
+      const now = performance.now();
+      const busy = now < Math.max(busyUntil, gestureUntil);
+      if (busy || step(down)) {
+        gestureUntil = now + 220;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
+      claim(event, event.deltaY > 0);
+    }, { capture: true, passive: false, signal });
+    let finger;
+    window.addEventListener("touchstart", (event) => { finger = event.touches.length === 1 ? event.touches[0].clientY : undefined; }, { passive: true, signal });
+    window.addEventListener("touchmove", (event) => {
+      if (finger === undefined) return;
+      const dy = finger - event.touches[0].clientY;
+      if (Math.abs(dy) < 12) return;
+      claim(event, dy > 0);
+    }, { capture: true, passive: false, signal });
+    reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);
     pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     state.observers.push(pauseObserver);
@@ -514,11 +571,12 @@
     window.addEventListener("site:scroll", update, { signal });
     window.addEventListener("scroll", update, { passive: true, signal });
     const observer = new ResizeObserver(measure);
-    observer.observe(journey);
+    observer.observe(list);
     state.observers.push(observer);
     signal.addEventListener("abort", () => {
       prints.forEach((print) => print.mask?.remove());
-      journey.classList.remove("is-armed");
+      index.remove();
+      journey.classList.remove("is-armed", "is-pinned");
     }, { once: true });
   };
 

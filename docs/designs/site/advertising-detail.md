@@ -40,7 +40,7 @@ URL detail là path `p/<id>` (id ổn định của card), tùy chọn `?tag=<ta
 khi mount, runtime ghi URL chuẩn bằng `replaceState`. Bấm card masonry ([masonry R8](advertising-masonry.md#r8-card-và-ảnh-trong-card))
 hoặc card related gọi `openPhoto`: lưu entry hiện tại (masonry: nhóm, card, scroll) rồi push entry detail mới ở Y=0;
 primary mở media đang active trên card. Bấm lại ảnh đang xem không làm gì. Tải thẳng hoặc F5 URL detail mở media cover.
-Body có `is-detail`: masonry, hero, project index, CTA masonry, quy trình ẩn; gạch chân mục Advertising trên
+Body có `is-detail`: masonry, hero, project index, quy trình ẩn (CTA masonry chuyển xuống cuối related, [CTA R9](advertising-cta-center-parallax.md#r9-cta-cuối-related-ở-detail)); gạch chân mục Advertising trên
 navbar ẩn trừ khi hover, focus. Không clone ảnh, veil hay khóa cuộn ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)).
 
 ```gherkin
@@ -78,8 +78,8 @@ vuốt, phím mũi tên, `End`; khi còn chữ để cuộn, các input này kh�
 `data-fade-end`, chung mask với dãy thumbnail). Thanh cuộn kiểu B theo ngôn ngữ player: rãnh 4px
 `rgba(32,33,32,0.16)`, viên 4px `rgba(32,33,32,0.6)` dài theo tỷ lệ chữ đang thấy; chỉ hiện (fade 150ms) khi trỏ chuột vào
 hoặc focus bàn phím trong mô tả và khi đang kéo; kéo viên bằng pointer capture. Cảm ứng (`hover: none`) không có thanh.
-Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Trao đổi ý tưởng` / `Discuss an idea` mở Zalo tab mới, nằm trong flow và cuộn theo trang; là CTA kinh doanh duy nhất của detail. Detail không có batch skeleton cuối và giữ
-khoảng trên footer của site ([CTA giữa viewport R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)).
+Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Trao đổi ý tưởng` / `Discuss an idea` mở Zalo tab mới, nằm trong flow và cuộn theo trang; là CTA kinh doanh duy nhất trong info. Cuối related là batch skeleton và CTA cuối masonry, footer không có
+khoảng phía trên ([CTA giữa viewport R2, R9](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)).
 
 ```gherkin
 Given detail có mô tả dài hơn ba dòng trên desktop
@@ -125,7 +125,7 @@ And resize 844×390 xuống 844×340 thì mọi frame card suggestion ở cột 
 (`suggestionDeck`); ảnh đầu của nút là ảnh đầu bộ. Nhịp theo hero: mỗi ảnh giữ `5s` theo đồng hồ của nút (animation không keyframe; cả cụm khuất khỏi viewport thì mọi đồng hồ cùng dừng, nút lẻ khuất không dừng riêng để nút dưới màn hình điện thoại không lệch sóng), rồi nút chưa bật giải mã ảnh kế rồi đẩy ngang `0.9s` power3.inOut (`EASE.push` của `masonry/motion-tokens.mjs`, không có token CSS; ảnh mới trượt vào từ phải, ảnh cũ lùi `-35%` và tối về opacity `0.4`), ảnh không zoom (owner bỏ 10/10)
 (`mountSuggestionSlides`, lõi đồng hồ, sóng và đẩy ngang dùng chung ở `masonry/push-rotator.mjs`); đồng hồ đầu chạy ngay khi mount, nút thứ i trễ `0.4s × i` nên cả cụm chuyển thành sóng; đồng hồ mới trừ phần trễ của poll `200ms` và decode nên sóng không trôi qua các vòng. Lớp tối `0.5` (giữa hai mức `0.4` và `0.6` của Pinterest) chỉ hiện khi ảnh nền của nút đã giải mã (`is-media-settled`), cùng ảnh fade `0.45s` `cubic-bezier(0.16, 1, 0.3, 1)`; lúc chờ chỉ có vệt sáng và nhãn trắng mang bóng D; slideshow giải mã ảnh kế trước khi đẩy nên lớp tối không tắt giữa hai ảnh; hover chuột hoặc focus bàn phím không đổi độ tối, nhãn chạy gạch chân dùng chung
 rule với phụ đề portal (`style.css`), ảnh không zoom; nút đang bật không có lớp tối, không gạch chân. Bỏ lượt khi nút đang bật, tab ẩn, khối ẩn, cả cụm ngoài viewport, body `motion-paused`, `dialog` đang mở (viewer, menu; giữ blur nền viewer tĩnh), reduced motion hoặc lượt trước
-chưa xong; cụm ra viewport, ẩn tab hay mở `dialog` thì cú đẩy và zoom đang chạy dừng. Mọi bộ đều chạy; bộ một ảnh đẩy sang chính nó để vòng zoom lặp lại. Ảnh nền chưa giải mã xong thì nút chưa bật (runtime gắn `data-media-frame`) có vệt sáng của
+chưa xong; cụm ra viewport, ẩn tab hay mở `dialog` thì cú đẩy đang chạy dừng. Mọi bộ đều chạy; bộ một ảnh đẩy sang chính nó để vòng lặp tiếp tục. Ảnh nền chưa giải mã xong thì nút chưa bật (runtime gắn `data-media-frame`) có vệt sáng của
 [tải ảnh R6](media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh) phủ cả nút, nhãn vẫn đọc được. Đổi ảnh primary thì dọn slideshow cũ.
 
 ```gherkin
@@ -191,7 +191,7 @@ And Escape đóng viewer về khung primary, URL vẫn là detail, scroll là Y1
 ### R10. Navbar và Escape trên detail
 
 Click chính vào mục Advertising trên navbar hoặc tiêu đề menu khi đang ở detail gọi `navigateQuery(href, {reason: "navbar"})` (`motion.js`) → `returnToGrid`: push entry masonry nhóm khách chọn trên rail trước khi mở ảnh (`grid.category`), xóa photo, tag; ảnh vào thẳng về All. Còn ở A mở từ masonry thì A về độ lệch cũ; sang B cùng nhóm hoặc vào thẳng thì B ở giữa viewport, mang "Vừa xem"; B khác nhóm thì về A. Back vẫn về detail. Click có phím bổ trợ đi theo trình duyệt. Escape khi không viewer, menu: ảnh vào thẳng (`directPhotoRootId`) thì `escapeDirectPhoto` thay entry bằng masonry nhóm của ảnh, focus card đó; còn lại `history.back()`. All không photo: bấm lại navbar cuộn về 0 ([masonry R3](advertising-masonry.md#r3-filter)). Detail không có nút quay lại trên mọi máy (owner 2026-11-23 bỏ nút `←` góc trên trái): rời detail bằng Back của trình duyệt, vuốt quay lại hoặc Escape như trên.
-Detail không có hero nên header luôn ở dạng thu gọn của [shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop) (`is-collapsed`, nền trắng, viền) ở mọi `scrollY`; trước đây đầu detail dùng dạng trong suốt cao 103px ở 1440px, 73px ở 390px, thu gọn cao 81px và 71px. Mở detail từ masonry thì lockup FLIP như khi cuộn; đóng về masonry thì header theo `scrollY` của masonry. Ẩn, hiện theo chiều cuộn ([shell R3](site-shell.md#r3-header-ẩn-khi-cuộn-xuống)) giữ nguyên; R2 tính phần dưới header theo cao dạng thu gọn.
+Detail không có hero nên header luôn ở dạng thu gọn của [shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop) (`is-collapsed`, nền trắng, viền) ở mọi `scrollY`. Mở detail từ masonry thì lockup FLIP như khi cuộn; đóng về masonry thì header theo `scrollY` của masonry. Ẩn, hiện theo chiều cuộn ([shell R3](site-shell.md#r3-header-ẩn-khi-cuộn-xuống)) giữ nguyên; R2 tính phần dưới header theo cao dạng thu gọn.
 
 ```gherkin
 Given masonry nhóm Kiosk & POSM mở A, A mở related B cùng nhóm
@@ -201,12 +201,6 @@ Then URL là ?category=kiosk-posm, rail sáng nhóm đó, history thêm một en
 Given /advertising-products/p/kiosk-posm-07/ vào thẳng ở 390×844, scrollY 0
 When cuộn xuống 400px rồi cuộn ngược về 0, sau đó đóng detail về masonry ở scrollY 0
 Then header luôn is-collapsed, nền trắng, cao 71px khi ở detail; về masonry thì bỏ is-collapsed
-```
-
-```gherkin
-Given masonry ở Y0, mở A, cuộn tới Y1, mở B
-When bấm `←` hai lần
-Then về A ở Y1, rồi về masonry ở Y0 với focus card A, như Back
 ```
 
 ### R11. VI/EN
@@ -237,7 +231,7 @@ Then không animation nào chạy; state, URL, scroll và focus giống khi có 
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| DOM hook | `[data-detail-view]` với `data-detail-id`, `-photo-layout` (`split`/`pinterest`), `data-masonry-primary-span`, `-photo-glass`; body `is-detail`, `data-detail-active` | Runtime ghi (R1, R2); CSS, test đọc |
+| DOM hook | `[data-detail-view]` với `data-detail-id`, `-layout` (`split`/`pinterest`), `-glass`, `data-masonry-primary-span`; body `is-detail`, `data-detail-active` | Runtime ghi (R1, R2); CSS, test đọc |
 | DOM hook | `[data-detail-primary\|image\|video\|background\|audio-toggle\|expand\|info\|category\|description-box\|description-scroll\|description\|description-bar\|cta\|player]` | Markup `index.html`, runtime điền (R2–R4) |
 | DOM hook | `[data-detail-suggestion]`, `[data-masonry-suggestion-tag]` (`aria-pressed`), `[data-masonry-suggestion-image-layer]`; `[data-detail-related-grid]`, `[data-masonry-related-card]`; mọi item masonry thêm `[data-masonry-item]` (id card, gợi ý là `suggestion`) và `[data-masonry-kind]` (`photo`, `video`, `multi`, `suggestion`) | Suggestion, slideshow, related (R5–R7) |
 | DOM hook | `dialog#detail-dialog`, `data-viewer-state` (`opening`/`closing`) | Viewer (R9) |
@@ -246,7 +240,7 @@ Then không animation nào chạy; state, URL, scroll và focus giống khi có 
 | Storage | history state `advertisingBrowse`: `category`, `photo`, `tag`, `seed`, `directPhotoRootId`, `grid`, `detail` | Theo entry (R8, R10) |
 | Hàm public | `parseBrowseLocation`, `selectSuggestions`, `selectRelated`, `compileRelatedLayout`, `createBrowseHistoryController` (`masonry/runtime.mjs`); `computeDetailGeometry` (`masonry/layout.mjs`) | Thuần, test unit gọi (R1, R2, R5, R7, R8) |
 | Hàm public | `suggestionDeck(key, cards)`, `mountSuggestionSlides(root, {cards, createImage, isReduced, signal})` → cleanup | Slideshow (R6) |
-| Hàm public | `createDetailViewer` (`masonry/detail-viewer.mjs`): `close`, `setRecord`, `cleanup` | Viewer (R9) |
+| Hàm public | `createDetailViewer` (`masonry/detail-viewer.mjs`): `close`, `popState`, `slideTo`, `setRecord`, `cleanup` | Viewer (R9) |
 | Hàm public | `window.TruongThinhMasonry.navigatePhoto`, `navigateQuery(href, {reason})`, `handlePopState`, `captureDetail`, `replaceTag` | `motion.js` gọi (R8, R10) |
 | Event | `site:layout` (phát sau khi dựng detail), `languagechange`, `site:scroll` | Shell, R11, R6 |
 

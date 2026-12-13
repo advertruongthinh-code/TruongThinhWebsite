@@ -37,9 +37,11 @@ if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
 
 const { chromium, firefox, webkit } = await import("playwright");
 const browserTypes = { chromium, firefox, webkit };
+// One size per layout class (phone upright and sideways, tablet both ways, desktop short to wide) plus both sides of the
+// 750 and 960 breakpoints. 360x800, 430x932, 568x320 and 820x1180 repeated a class already here.
 const fullViewports = [
-  [320, 568], [360, 800], [390, 844], [430, 932], [568, 320], [667, 375], [844, 390],
-  [768, 1024], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440],
+  [320, 568], [390, 844], [667, 375], [844, 390],
+  [768, 1024], [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440],
   [749, 900], [750, 900], [751, 900], [959, 900], [960, 900], [961, 900],
 ].map(([width, height]) => ({ width, height }));
 const smokeViewports = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
