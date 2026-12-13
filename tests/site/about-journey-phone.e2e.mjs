@@ -21,11 +21,18 @@ test("844x390 landscape: the timeline pins with the year strip across the stage 
       const marks = [...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect());
       return { listTop: list.top, listBottom: list.bottom, stripTop: strip.top, first: marks[0].left, last: marks.at(-1).right,
         header: document.querySelector(".site-header").getBoundingClientRect().bottom,
-        buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight, width: innerWidth };
+        buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight, width: innerWidth,
+        sizes: [...new Set([...document.querySelectorAll(".about-journey__stop")].map((stop) => getComputedStyle(stop).fontSize))],
+        waiting: getComputedStyle(document.querySelector(".about-journey__item:not(.is-shown) .about-journey__copy")).translate,
+        overflow: document.documentElement.scrollWidth - innerWidth };
     });
     assert(state.listTop >= state.header - 1 && state.listBottom <= state.buttons + 1, `stage between header and buttons: ${JSON.stringify(state)}`);
     assert(Math.abs(state.stripTop - state.listTop) <= 1, `year strip at the stage top: ${JSON.stringify(state)}`);
     assert(state.first < 24 && state.last > state.width - 24, `year strip spans the width: ${JSON.stringify(state)}`);
+    // Owner 2026-12-14: no milestone labels on phones; landscape text enters from the right.
+    assert.deepEqual(state.sizes, ["0px"], "landscape marks carry no visible labels");
+    assert.equal(state.waiting, "60px", "the next milestone's text waits 60px to the right");
+    assert.equal(state.overflow, 0, "the waiting text never widens the page");
   } finally {
     await context.close();
     await browser.close();
