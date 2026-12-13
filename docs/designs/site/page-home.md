@@ -42,6 +42,8 @@ vệt sáng chờ ảnh thuộc [tải ảnh](media-delivery.md).
 `h2` hiện, marquee dùng `aria-label`. Closer (CTA) luôn là section cuối của `main` (owner 2026-11-22). Sau `main` là lời mời dùng chung với ba trang detail rồi footer
 ([shell R10](site-shell.md#r10-floating-cta-và-footer)); cột Tone là `data-header-tone` ([shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop)).
 
+Khoảng cách như trang chủ Espacio (owner 2026-12-13, đo lại 390 tới 1440 ngày 2026-12-14): các khối cách nhau 90px, từ 960px 60px, từ 578px 30px (`--section-gap` trên `[data-barba-namespace="home"]`); khung trong một khối (News, portal, cam kết, Trụ sở/Xưởng/Tư vấn) cách nhau 70px, từ 1200px 50px, từ 750px 30px (`--home-item-gap`); thẻ dải công trình cách nhau 70px, 50px, rồi 15px từ 750px.
+
 | # | Section | Nội dung (VI, EN ở `data-en`) | Link | Tone |
 | --- | --- | --- | --- | --- |
 | 1 | `.hero#top` | Mười ảnh slideshow (tính từ HTML), `h1` "Làm chắc / Làm khác" ("Built solid / Made different", EN không dấu chấm, giống VI; bố cục theo [chữ hero](hero-typography.md)), nút dừng chuyển động, scroll cue | Cue cuộn tới section 2 | inverse |
