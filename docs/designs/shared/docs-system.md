@@ -163,6 +163,8 @@ Card, label và board theo [theo dõi việc](../../operations/issue-tracking.md
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
 các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
 
+PR bỏ hoặc viết lại câu spec có ngày owner, hay xóa assertion test, cần lời owner: dòng `Owner đổi: <link>` hoặc, khi owner duyệt trong chat agent, `Owner đổi: chat <ngày> "<lời owner nguyên văn>"` (owner 2026-12-13); `card-report` liệt kê các dòng này để điều phối đối chiếu.
+
 Mỗi check là một hàm `*Errors` trong `scripts/docs/agents-rules.mjs`; lời lỗi nêu điều kiện fail và dòng miễn (nếu có), test trong `tests/tooling/agents-rules.test.mjs`.
 
 `hold` chỉ do owner gắn, hoặc agent gắn khi owner yêu cầu cụ thể cho một PR (owner 2026-12-13); không script nào tự gắn, PR có `hold` không tự gộp ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
