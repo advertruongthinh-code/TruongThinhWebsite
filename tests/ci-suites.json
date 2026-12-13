@@ -175,6 +175,7 @@
         "TT_E2E_PORTAL_ONLY=1 node tests/site/site.e2e.cjs",
         "node tests/site/home-commitments-layout.e2e.mjs",
         "node tests/site/home-fixed-frames.e2e.mjs",
+        "node tests/site/project-strip-whole-cards.e2e.mjs",
         "TT_E2E_SCROLL_CUE_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_WHEEL_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_P5_MEDIA_HOVER_ONLY=1 node tests/site/site.e2e.cjs",
