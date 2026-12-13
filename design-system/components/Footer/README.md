@@ -33,7 +33,7 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
   `draggable="false"`); click sau khi bôi đen không mở `tel:`, bấm thường vẫn
   gọi. Hover không có motion hay gạch chân; không dùng `blue` vì blue chỉ dành
   cho `::selection` và indicator route.
-- Dùng icon tròn 38px thay nhãn chữ (owner 2026-12-13), glyph trắng khung 26px trong đĩa `muted`, dịch nửa đường từ tâm khung về trọng tâm nét (optical alignment), `aria-hidden`,
+- Dùng icon tròn 38px thay nhãn chữ (owner 2026-12-13); đĩa giữ trọn 38px trong hàng, dòng chữ thấp hơn thì đệm xuống giữa đĩa, nên các hàng xếp chồng cách nhau 16px như icon mạng xã hội (owner 2026-12-14; màn ngang thấp icon 24px), glyph trắng khung 26px trong đĩa `muted`, dịch nửa đường từ tâm khung về trọng tâm nét (optical alignment), `aria-hidden`,
   tâm đĩa trùng tâm dòng chữ đầu; icon Zalo tự là đĩa nên tô `muted`, scale 1.2 để đĩa cũng 38px: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
   `map-pin-2-fill`); icon Zalo cho Hotline vì đây cũng là số Zalo (bản một
   màu owner chọn 2026-11-30: hình tròn đặc, chữ "Zalo" khoét bằng `mask`; path

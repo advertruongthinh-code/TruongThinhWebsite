@@ -2474,12 +2474,14 @@ em {
 }
 
 /* Round icons, 38px discs centered on the first text line, 26px glyph box (owner 2026-12-13); footer.html nudges each glyph to its optical
-   center. The Zalo icon is its own disc inside a padded viewBox (50/60 of the box), scaled 1.2 so the disc fills the same 38px layout box. */
+   center. The Zalo icon is its own disc inside a padded viewBox (50/60 of the box), scaled 1.2 so the disc fills the same 38px layout box.
+   The disc keeps its whole 38px in the row: a shorter text line is padded down to its middle instead, so stacked rows leave the same 16px
+   between discs as the social icons (owner 2026-12-14). */
 .footer-icon {
   box-sizing: border-box;
   width: 38px;
   height: 38px;
-  margin-block: calc((1lh - 38px) / 2);
+  margin-block: max(0px, (1lh - 38px) / 2);
   padding: 6px;
   border-radius: 50%;
   background: var(--muted);
@@ -2494,6 +2496,7 @@ em {
 }
 
 .footer-contact strong {
+  padding-top: max(0px, (38px - 1lh) / 2);
   font-weight: inherit;
 }
 
@@ -3099,6 +3102,17 @@ em {
     height: 24px;
     padding: 5px;
   }
+
+  /* Contact icons shrink with the socials so the footer stays within 38.2% of a short screen. */
+  .footer-icon {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
+
+  .footer-contact strong {
+    padding-top: max(0px, (24px - 1lh) / 2);
+  }
 }
 
 @media (max-width: 578px) {
@@ -3339,30 +3353,20 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     grid-template-rows: none;
   }
 
+  /* In the 2 x 2 grid every card is square (owner 2026-12-14) and a size container: a card tall enough shows label, lead and body; a
+     shorter one drops the body, the shortest keeps only the label. Thresholds are the tallest copy measured from 360 to 578px wide
+     (body 257px, label and lead 125px). */
   .service-portals--four .service-portal {
-    height: 500px;
+    height: auto;
+    aspect-ratio: 1;
+    container-type: size;
   }
 }
 
-@media (max-width: 960px) {
-  .service-portals--four .service-portal {
-    height: 400px;
-  }
-}
-
-/* Phone, upright or on its side: the four commitments sit in 2 rows of 2 and fill exactly one screen under the header (owner 2026-12-13).
-   Each card is a size container: a card tall enough shows label, lead and body; a shorter one drops the body, the shortest keeps only the label.
-   Thresholds are the tallest copy measured from 360 to 578px wide (body 257px, label and lead 125px); the label-only step starts below 120px so a 844 x 390 landscape card (130px) keeps its lead. */
+/* Phone, upright or on its side: the 2 x 2 grid keeps the home item gap and tighter copy. */
 @media (max-width: 578px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
   .service-portals--four {
-    --commitment-gap: var(--home-item-gap, 30px);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--commitment-gap);
-  }
-
-  .service-portals--four .service-portal {
-    height: calc((100svh - var(--header-collapsed-row-height) - 2 * var(--header-collapsed-pad) - var(--commitment-gap)) / 2);
-    container-type: size;
   }
 
   .service-portals--four .commitment-copy {
