@@ -402,6 +402,7 @@
     let railEnd = 0;
     let length = 0;
     let shown = -2;
+    let onScreen = false;
     let carousel = false;
     let lastStop = -1;
     let wasLandscape = landscape.matches;
@@ -429,12 +430,32 @@
           item.setAttribute("aria-roledescription", english() ? "milestone" : "mốc");
           item.setAttribute("aria-label", `${i + 1} / ${items.length}`);
         });
-        if (status.previousElementSibling !== list) list.after(status);
       } else {
         for (const name of ["tabindex", "role", "aria-label"]) list.removeAttribute(name);
         items.forEach((item) => ["role", "aria-roledescription", "aria-label"].forEach((name) => item.removeAttribute(name)));
-        status.remove();
       }
+    };
+    // One milestone at a time (pinned or strip): the others are inert, so neither focus nor a pointer lands on a hidden
+    // one; the shown text box is a named, focusable region so a keyboard can scroll it. The status names it after a step.
+    years.forEach((year, i) => { year.id ||= `about-journey-year-${i + 1}`; });
+    const setShown = (next) => {
+      const steps = pinned || carousel;
+      items.forEach((item, i) => {
+        const on = !steps || i === next || next < 0;
+        item.inert = !on;
+        const copy = copies[i];
+        if (steps && i === next) {
+          copy.tabIndex = 0;
+          copy.setAttribute("role", "region");
+          copy.setAttribute("aria-labelledby", years[i].id);
+        } else {
+          copy.removeAttribute("tabindex");
+          copy.removeAttribute("role");
+          copy.removeAttribute("aria-labelledby");
+        }
+      });
+      if (steps && status.previousElementSibling !== list) list.after(status);
+      if (!steps) status.remove();
     };
     // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
     const markStops = (current) => {
@@ -444,11 +465,12 @@
         else stop.removeAttribute("aria-current");
         stop.classList.toggle("is-on", i < current);
       });
-      if (!carousel || current === lastStop) return;
+      if (current === lastStop) return;
       const first = lastStop < 0;
       lastStop = current;
       clearTimeout(announce);
       if (!first) announce = window.setTimeout(() => { status.textContent = years[current].textContent.trim(); }, 300);
+      if (!carousel) return;
       // The entry, not the button: the button's offsetParent is its positioned entry, so its offsetLeft is 0.
       const entry = stops[current].parentElement;
       index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: reduced.matches ? "auto" : "smooth" });
@@ -484,6 +506,7 @@
       shown = next;
       tween?.kill();
       items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
+      setShown(next);
       prints.forEach((_, i) => { if (i !== next) paint(i, still ? 1 : 0); });
       if (next < 0) return;
       const gsap = /** @type {any} */ (window).gsap;
@@ -503,6 +526,8 @@
     };
     const update = () => {
       if (!prints.length) return;
+      const box = journey.getBoundingClientRect();
+      onScreen = box.bottom > 0 && box.top < window.innerHeight;
       const y = pageY();
       const height = window.innerHeight;
       const still = reduced.matches || document.body.classList.contains("motion-paused");
@@ -564,15 +589,17 @@
     const measure = () => {
       const height = window.innerHeight;
       // A rotation can switch between the vertical and the horizontal timeline: remember where the reader was.
-      const box0 = journey.getBoundingClientRect();
-      const before = { pinned, carousel, at: Math.max(0, target), seen: box0.bottom > 0 && box0.top < height };
+      // Whether it was on screen comes from the last scroll update: by now the new size has already reflowed the page.
+      const before = { pinned, carousel, at: Math.max(0, target), seen: onScreen };
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
       const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
       const stripTop = !desktop.matches && header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
       journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
-      pinned = !reduced.matches && (desktop.matches ? pin(height) : !landscape.matches && pin(height, true));
+      // A phone pins only with room for drawing, year and some text (a 200% zoom falls back to the strip).
+      const roomy = window.innerWidth >= 300 && height - stripTop >= 420;
+      pinned = !reduced.matches && (desktop.matches ? pin(height) : !landscape.matches && roomy && pin(height, true));
       if (!pinned) {
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
@@ -581,6 +608,7 @@
       carousel = !desktop.matches && !pinned;
       journey.classList.toggle("is-carousel", carousel);
       setStrip(carousel);
+      if (!pinned && !carousel) setShown(-1);
       // Re-measuring keeps the last milestone, so a swipe after a resize is still announced.
       if (carousel !== wasCarousel) lastStop = -1;
       // A rotation keeps the old scroll offset: put the card back under the strip when the timeline is on screen.
@@ -592,12 +620,13 @@
         if (index.nextElementSibling !== list) list.before(index);
         // Landscape phones put the drawing beside the text; the card fills the screen under the sticky strip.
         if (landscape.matches) {
-          const card = Math.max(160, height - stripTop - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 16);
+          const card = Math.max(120, height - stripTop - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 8);
           journey.style.setProperty("--about-journey-card-h", `${card}px`);
           centreText(card);
         }
       } else {
-        if (index.parentElement !== list) list.append(index);
+        // First in the list: screen readers and Tab meet the year marks before the milestones they lead to.
+        if (list.firstElementChild !== index) list.prepend(index);
         list.style.removeProperty("height");
       }
       items.forEach((item) => item.classList.remove("is-shown"));
@@ -637,6 +666,12 @@
         else if (carousel) {
           list.scrollLeft = before.at * list.clientWidth;
           window.scrollTo({ top: index.getBoundingClientRect().top + window.scrollY - stripTop, behavior: "instant" });
+          // The header and strip settle a frame later after a rotation: place the card under them again then.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            const gap = list.getBoundingClientRect().top - index.getBoundingClientRect().bottom;
+            window.scrollTo({ top: index.getBoundingClientRect().top + window.scrollY - stripTop, behavior: "instant" });
+            if (gap < 0) revealCard();
+          }));
         }
       }
     };
@@ -736,17 +771,36 @@
     let finger;
     let touchTarget;
     let owner;
+    let lastFinger = 0;
     window.addEventListener("touchstart", (event) => {
       finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      lastFinger = finger ?? 0;
       touchTarget = event.target;
       owner = undefined;
     }, { passive: true, signal });
     window.addEventListener("touchmove", (event) => {
       if (finger === undefined || owner === "text") return;
-      const dy = finger - event.touches[0].clientY;
+      const y = event.touches[0].clientY;
+      // Past either end, a gesture that began on text stays latched to that text by the browser: move the page with the finger.
+      if (owner === "page") {
+        if (event.cancelable) event.preventDefault();
+        window.scrollBy(0, lastFinger - y);
+        lastFinger = y;
+        return;
+      }
+      // A move the browser already scrolls (a fling under way) cannot be cancelled: leave it alone.
+      if (!event.cancelable) return;
+      const dy = finger - y;
       if (Math.abs(dy) < 12) return;
       if (owner === undefined) owner = pinned && textCanScroll(touchTarget, dy > 0) ? "text" : "step";
-      if (owner === "step") claim(event, dy > 0);
+      if (owner === "step") {
+        claim(event, dy > 0);
+        const onText = pinned && touchTarget?.closest?.(".about-journey__copy");
+        if (!event.defaultPrevented && onText) {
+          owner = "page";
+          lastFinger = y;
+        }
+      }
     }, { capture: true, passive: false, signal });
     reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);
@@ -773,6 +827,8 @@
       tween?.kill();
       clearTimeout(announce);
       setStrip(false);
+      items.forEach((item) => { item.inert = false; });
+      status.remove();
       index.remove();
       journey.classList.remove("is-armed", "is-pinned", "is-carousel");
     }, { once: true });

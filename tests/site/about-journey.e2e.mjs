@@ -114,6 +114,8 @@ test("1440: Page Down and Page Up step one milestone inside the pinned journey a
 test("320x568 portrait: swipes step milestones, the text scrolls first, a mark jumps, a rotation keeps the milestone", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, { ...viewportAt(320, 568), hasTouch: true, isMobile: true });
+  const errors = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -161,9 +163,76 @@ test("320x568 portrait: swipes step milestones, the text scrolls first, a mark j
     assert.equal(await current(), 7, "turning the phone keeps the milestone in the horizontal timeline");
     const seen = await page.evaluate(() => {
       const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
-      return strip.top >= 0 && strip.top < innerHeight / 2;
+      const card = document.querySelector(".about-journey__item.is-current").getBoundingClientRect();
+      return { strip: strip.top, stripBottom: strip.bottom, top: card.top, bottom: card.bottom, height: innerHeight };
     });
-    assert.ok(seen, "the horizontal timeline is in view after turning the phone");
+    assert(seen.strip >= 0 && seen.top >= seen.stripBottom - 1 && seen.bottom <= seen.height + 1,
+      `after turning the phone the card sits whole under the year strip: ${JSON.stringify(seen)}`);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await quietFor(page, 1200);
+    assert.equal(await current(), 7, "turning back keeps the milestone in the vertical timeline");
+    assert.deepEqual(errors, [], "no console errors while swiping and turning");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("phones: only the shown milestone takes focus, its text is a named scrollable region; a 200% zoom falls back to the strip", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
+    const state = await page.evaluate(() => {
+      const items = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".about-journey__item")]);
+      const copy = /** @type {HTMLElement} */ (items[1].querySelector(".about-journey__copy"));
+      return { inert: items.map((item) => item.inert), tab: copy.tabIndex, role: copy.getAttribute("role"),
+        label: document.getElementById(copy.getAttribute("aria-labelledby") ?? "")?.textContent.trim(),
+        first: document.querySelector(".about-journey__list").firstElementChild.className };
+    });
+    assert.deepEqual(state.inert, [true, false, true, true, true, true, true, true, true], "hidden milestones are inert");
+    assert.equal(state.tab, 0);
+    assert.equal(state.role, "region");
+    assert.equal(state.label, "2005");
+    assert.match(state.first, /about-journey__index/, "the year marks come first in reading order");
+    // About 200% zoom on a 390px phone: too little room to pin.
+    await page.setViewportSize({ width: 195, height: 422 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    // The header lockup already overflows at this width (not this change); the timeline itself must not.
+    const spill = await page.evaluate(() => [...document.querySelectorAll(".about-journey__index, .about-journey__item.is-current, .about-journey__item.is-current *")]
+      .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
+    assert.equal(spill, 0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("390x844 portrait: a swipe on the last milestone's finished text carries on out of the timeline", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { ...viewportAt(390, 844), hasTouch: true, isMobile: true });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 9, 0.85));
+    await settleTransitions(page);
+    await quietFor(page, 700);
+    const copy = ".about-journey__item.is-shown .about-journey__copy";
+    await page.evaluate((sel) => { const c = document.querySelector(sel); c.scrollTop = c.scrollHeight; }, copy);
+    const before = await page.evaluate(() => scrollY);
+    const cdp = await context.newCDPSession(page);
+    const point = await page.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, copy);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    for (let k = 1; k <= 8; k++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y - 25 * k }] });
+      await frames(page, 1);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForFunction((y) => scrollY > y + 40, before, { timeout: 4000 });
   } finally {
     await context.close();
     await browser.close();
@@ -219,7 +288,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const list = document.querySelector(".about-journey__list").getBoundingClientRect();
           return { left: box.left, height: box.height, list: list.height };
         });
-        assert(rail.left < 20 && rail.height > rail.list * 0.9, `the rail runs down the left edge over the screen height: ${JSON.stringify(rail)}`);
+        assert(rail.left < 24 && rail.height > rail.list * 0.9, `the rail runs down the left edge over the screen height: ${JSON.stringify(rail)}`);
       } else {
         assert(width > height, "landscape phones get the horizontal timeline");
         assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");

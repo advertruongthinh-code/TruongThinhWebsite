@@ -4859,7 +4859,9 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     display: none;
   }
 
+  /* Above the rail and the milestones (the marks come first in the list for reading order). */
   .about-journey.is-pinned .about-journey__index {
+    z-index: 1;
     position: absolute;
     top: var(--about-journey-rail-top, 0);
     left: calc(-1 * var(--about-journey-gap));
@@ -4991,7 +4993,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     height: var(--about-journey-stage);
     /* The rail sits near the screen edge, inside the page gutter. */
     margin-left: calc(0.25rem - var(--gutter));
-    padding: 0.75rem 0 1rem calc(var(--gutter) + 1.25rem);
+    padding: 0.75rem 0 1rem 3rem;
   }
 
   .about-journey.is-pinned .about-journey__item {
@@ -5032,13 +5034,24 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     overscroll-behavior-y: contain;
   }
 
+  /* The first and last milestones let a swipe at the text's end carry on out of the timeline. */
+  .about-journey.is-pinned .about-journey__item:is(:first-of-type, :last-of-type) .about-journey__copy {
+    overscroll-behavior-y: auto;
+  }
+
+  .about-journey:is(.is-pinned, .is-carousel) .about-journey__copy:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* The rail sits 22px in from the list edge so a mark's 44px touch target never runs off the screen. */
   .about-journey.is-pinned .about-journey__rail {
     display: block;
-    left: 5px;
+    left: 17px;
   }
 
   .about-journey.is-pinned .about-journey__index {
-    left: 6px;
+    left: 18px;
   }
 
   /* Marks only: the label stays the button's accessible name; the padding makes a 44px touch target. */
@@ -5125,6 +5138,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* Landscape phones: drawing left, text right, the card fills the screen under the strip (detail.js sets its height and
      the text start so the tallest text block is centred and every title starts at the same spot). */
   @media (orientation: landscape) {
+    .about-journey.is-carousel .about-journey__index {
+      margin-bottom: 0.75rem;
+    }
+
     .about-journey.is-carousel .about-journey__item {
       display: grid;
       grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
