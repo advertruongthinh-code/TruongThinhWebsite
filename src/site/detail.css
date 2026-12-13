@@ -5395,8 +5395,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 /* News teasers (home strip news R4, "Other news" news R3) following espaciohomedesign.com (layout-bloque-noticias, measured 2026-11-11 and
    2026-11-14 from 384 to 1920): content capped at 1500px and centred; only two layouts, 1 row of 3 columns or 1 column of 3 rows (owner
-   2026-12-13): 3 columns 70px apart, 50px from 1200px, 1 column from 960px, 30px from 750px; each item a square cover column and text 20px
-   apart, 1fr : 1.5fr (1fr : 2fr up to 960px). Group 16px bold capitals 15px from the top, title 19.2px regular with 19.2px above and below, "Read more" 12.8px
+   2026-12-13): 3 columns 70px apart, 1 column from 1200px (narrower 3-column text pushed the EN group and titles out), 30px from 750px; each item a
+   square cover column and text 20px apart, 1fr : 1.5fr (1fr : 2fr in the single column). Group 16px bold capitals 15px from the top, title 19.2px regular with 19.2px above and below, "Read more" 12.8px
    semibold. Hover: cover zooms 1.2 in 0.6s, the group gets the 3px underline, "Read more" fades in (0.6s in, 0.3s out). */
 .home-news__grid {
   display: grid;
@@ -5514,13 +5514,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 @media (max-width: 1200px) {
   .home-news__grid {
-    gap: 50px;
-  }
-}
-
-@media (max-width: 960px) {
-  .home-news__grid {
     grid-template-columns: 1fr;
+    gap: 50px;
   }
 
   .home-news__item {

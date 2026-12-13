@@ -34,7 +34,7 @@ nhóm có gạch chân 3px mọc từ trái, "Đọc tiếp" hiện dần (`0.6s
 
 | Phần | 1440 | 390 |
 | --- | --- | --- |
-| Lưới | Khung tối đa 1500px canh giữa (1920: lề 210px); 3 cột 410px, gap 70px; từ 1200px gap 50px, từ 960px 1 cột 3 hàng (chỉ hai bố cục, owner 2026-12-13), từ 750px lề 15px gap 30px | Một cột, gap 30px, lề 15px |
+| Lưới | Khung tối đa 1500px canh giữa (1920: lề 210px); 3 cột 410px, gap 70px; từ 1200px 1 cột 3 hàng gap 50px (chỉ hai bố cục, owner 2026-12-13), từ 750px lề 15px gap 30px | Một cột, gap 30px, lề 15px |
 | Bài | Ảnh 1fr (156px) + chữ 1.5fr, gap 20px | Ảnh 1/3 (113px) + chữ |
 | Nhóm | 16px 700 chữ hoa, cách trên 15px | như PC |
 | Tiêu đề | 19.2px/1.4 nét 400, cách trên dưới 19.2px | như PC |

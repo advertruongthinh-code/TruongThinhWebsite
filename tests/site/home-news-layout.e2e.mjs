@@ -1,5 +1,5 @@
 // Home News strip (news R4): left edge and width of the three teasers follow espaciohomedesign.com/en (layout-bloque-noticias, measured
-// 2026-11-14) for the 1500px cap and the gaps; only two layouts, 1 row of 3 columns or 1 column of 3 rows from 960px down, and every cover
+// 2026-11-14) for the 1500px cap and the gaps; only two layouts, 1 row of 3 columns or 1 column of 3 rows from 1200px down, and every cover
 // is square (owner 2026-12-13).
 import assert from "node:assert/strict";
 import process from "node:process";
@@ -9,7 +9,7 @@ import { BASE_URL, launchBrowser, openPage, viewportAt } from "./harness.mjs";
 const ESPACIO = {
   1920: [[210, 453], [733, 453], [1257, 453]],
   1440: [[35, 410], [515, 410], [995, 410]],
-  1100: [[25, 317], [392, 317], [758, 317]],
+  1100: [[25, 1050], [25, 1050], [25, 1050]],
   900: [[25, 850], [25, 850], [25, 850]],
   700: [[15, 670], [15, 670], [15, 670]],
   560: [[15, 530], [15, 530], [15, 530]],

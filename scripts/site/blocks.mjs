@@ -59,7 +59,7 @@ export const newsTeaser = (post, { idle = false } = {}) => {
     `    <a class="home-news__item" href="/news/${post.slugVi}/"${enHrefAttr(post, "news")}${idle ? " data-idle inert" : ""}>`,
     `      <span class="home-news__media">${image(post.cover)}</span>`,
     '      <span class="home-news__text">',
-    `        ${localized("span", group, ' class="home-news__group"')}`,
+    `        ${localized("span", group, ' class="home-news__group" data-no-tie')}`,
     `        ${localized("span", post.title, ' class="home-news__title"')}`,
     '        <span class="home-news__more" data-en="Read more">Đọc tiếp</span>',
     "      </span>",
