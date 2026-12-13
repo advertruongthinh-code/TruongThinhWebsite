@@ -117,7 +117,7 @@ tải. Advertising chỉ tải ảnh card trong cửa sổ ảo hóa; primary ea
 Chỉ masonry giữ lazy và ảo hóa (owner 2026-12-13): card trong `[data-project-grid]` hoặc `[data-masonry-item]` và mọi ảnh của
 detail view (`[data-detail-view]`, `[data-detail-dialog]`, tải khi mở detail). Mọi ảnh lazy khác, kể cả ảnh tĩnh trên trang Advertising và
 ảnh Barba chèn sau, được script đầu trang chuyển sang `eager` khi trang đã `load` và không còn ảnh nào trong viewport đang tải: màn hình đầu
-tải trước, phần còn lại tải ngay sau đó, không chờ cuộn. HTML vẫn ghi lazy để `sizes` kịp ghi theo R2 trước request đầu tiên. Ảnh chưa có box
+tải trước, phần còn lại tải ngay sau đó, không chờ cuộn. HTML vẫn ghi lazy để màn hình đầu tải trước; ngay trước khi chuyển, `sizes` được ghim theo R2 vì eager bỏ `auto` (không thì trình duyệt chọn file theo `100vw`). Ảnh chưa có box
 (`display: none`) giữ lazy vì `sizes` chưa có bề rộng.
 
 ```gherkin
