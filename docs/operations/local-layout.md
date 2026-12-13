@@ -14,8 +14,9 @@ những thứ không thuộc repo nằm trong `.local\`, Git và Graphify bỏ q
 
 ## Quy tắc
 
-- Không tạo thư mục mới ở gốc ổ E cho project: worktree vào `.claude\worktrees`, backup vào `.local\backups`, nháp vào
-  `.tmp\` (nháp của repo) hoặc `.local\scratch` (nháp ngoài repo).
+- Không tạo thư mục mới ở gốc ổ E cho project: worktree vào `.claude\worktrees`, backup vào `.local\backups`, tài liệu nháp
+  vào `.dev\docs\<chủ đề>\`, script nháp của agent vào scratchpad của session hoặc `.local\scratch`. `.tmp\` chỉ chứa
+  output của script, hook, test.
 - `backup.mjs verify` và `restore` tìm backup trong `.local\backups`, rồi đến thư mục cha của clone (chỗ backup cũ
   nằm trước 2026-12-12); bản copy được tìm theo đường dẫn nguồn, nên dời cả thư mục backup không làm hỏng backup.
 - Xóa gì trong `.local\` cần owner duyệt.
