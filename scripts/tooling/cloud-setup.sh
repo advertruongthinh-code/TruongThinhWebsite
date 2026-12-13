@@ -91,7 +91,12 @@ const hook = (file, event, timeout) => {
   // outside the clone: try the variable, then the repository of the working directory, then the first clone there.
   const dir = `d="\${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}"`;
   const clones = `[ -f "$f" ] || for c in "${home}"/*/scripts/tooling/${file}; do f="$c"; break; done`;
-  return { type: "command", command: `${dir}; f="$d/scripts/tooling/${file}"; ${clones}; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
+  // Claude Code also runs the project copy when the session project is a clone whose .claude/settings.json
+  // names the script (cloud thread with a repository, 2026-12-13): skip here so the hook runs once. pre-tool-guard
+  // always runs here too: it is the HK guard, and a second run only costs time.
+  const once = file === "pre-tool-guard.mjs" ? "" :
+    `[ -n "$CLAUDE_PROJECT_DIR" ] && grep -qF "scripts/tooling/${file}" "$CLAUDE_PROJECT_DIR/.claude/settings.json" 2>/dev/null && exit 0; `;
+  return { type: "command", command: `${once}${dir}; f="$d/scripts/tooling/${file}"; ${clones}; [ -f "$f" ] && exec node "$f"; ${missing}; exit 0`, timeout };
 };
 for (const [event, matcher, file, timeout] of table) {
   s.hooks[event].push({ ...(matcher && { matcher }), hooks: [hook(file, event, timeout)] });
