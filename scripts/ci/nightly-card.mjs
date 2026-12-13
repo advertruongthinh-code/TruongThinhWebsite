@@ -84,7 +84,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const date = new Date().toISOString().slice(0, 10);
   const suspects = [];
   if (suites.length) {
-    // shortcut: the 10 latest nightly runs and the first 100 files of a PR; widen the window if suites stay red longer.
+    // shortcut: reads only the 10 latest nightly runs and 100 files per PR, widen when a suite stays red past 10 nights.
     const history = (await request(`${repo}/actions/workflows/ci.yml/runs?event=schedule&status=completed&per_page=10`, GH_TOKEN))
       .workflow_runs.filter((entry) => entry.id !== run.id);
     const jobsOf = new Map();
