@@ -288,6 +288,8 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       const thumb = page.locator('[data-journey-step="7"] .about-journey__thumb');
+      // Phones: bring the 2020 card into the swipe strip first; only the card in view prints with the page scroll.
+      if (width <= 980) await page.evaluate(() => { const list = document.querySelector(".about-journey__list"); list.scrollLeft = 6 * list.clientWidth; });
       await logicalScroll(page, width > 980 ? await stepAt(page, 7, 0.5) : await thumb.evaluate((el) =>
         Math.round(el.getBoundingClientRect().top + (/** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - 450)));
       await thumb.locator("canvas").waitFor({ timeout: 4000 });
@@ -329,12 +331,20 @@ for (const width of [320, 390, 768]) {
       // Before the rise, a translated span extends its year's scrollHeight by 60px.
       // Check each milestone in its actual reading position, after both text layers settle.
       await page.waitForSelector(".about-journey__year[style*='--rise-offset']");
+      // Phones and tablets: a swipe strip with a year strip above it (owner 2026-12-13); each year mark brings its card in.
+      await logicalScroll(page, await yearAt(page, 1, 0.32));
       for (let n = 1; n <= 9; n++) {
+        // A DOM click: Playwright would first scroll the sticky strip to its static place, moving the page.
+        await page.locator(".about-journey__stop").nth(n - 1).evaluate((stop) => /** @type {HTMLElement} */ (stop).click());
+        // The 2020 sheet is taller, so its year sits lower: read each card with its own year at the reading line.
         await logicalScroll(page, await yearAt(page, n, 0.32));
         await page.waitForFunction((index) => {
           const item = document.querySelectorAll(".about-journey__item")[index];
-          return [...item.querySelectorAll(".about-journey__year > span, .about-journey__copy")]
-            .every((node) => getComputedStyle(node).opacity === "1");
+          const list = document.querySelector(".about-journey__list");
+          const box = item.getBoundingClientRect();
+          return Math.abs(box.left - list.getBoundingClientRect().left) < 2
+            && document.querySelectorAll(".about-journey__stop")[index].hasAttribute("aria-current")
+            && [...item.querySelectorAll(".about-journey__year > span, .about-journey__copy")].every((node) => getComputedStyle(node).opacity === "1");
         }, n - 1, { timeout: 5000 });
       }
       const state = await page.evaluate(() => {
