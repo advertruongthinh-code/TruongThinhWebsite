@@ -337,3 +337,10 @@ test("the guard copied alone, as cloud-setup.sh does, still blocks a secret read
   assert.equal(run({ tool_name: "Read", tool_input: { file_path: join(dir, ".env") } }).status, 2);
   assert.equal(run({ session_id: "s", tool_name: "Edit", tool_input: { file_path: join(dir, "src/site/a.js") }, cwd: dir }).status, 0);
 });
+
+test("HK20: raw git worktree add and move are blocked; listing, removing and pnpm worktree:new are not", () => {
+  for (const c of ["git worktree add ../x -b y origin/main", "git -C E:/repo worktree add .claude/worktrees/x", "git worktree move a b"]) {
+    assert.match(bash(c) ?? "", /HK20/, c);
+  }
+  for (const c of ["git worktree list", "git worktree remove x", "git worktree prune", "pnpm worktree:new claude/x"]) assert.equal(bash(c), null, c);
+});

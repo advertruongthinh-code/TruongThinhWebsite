@@ -1337,6 +1337,13 @@ em {
   box-shadow: 0 0 0 2px var(--blue);
 }
 
+/* Hidden from sight on every page; a keyboard user who tabs to it sees it while it has focus, so motion can still be paused
+   (owner 2026-12-13, WCAG 2.2.2). */
+.motion-toggle:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .motion-toggle svg {
   width: 1rem;
   height: 1rem;

@@ -32,7 +32,8 @@
     "qa:cross-browser": "playwright test tests/site/cross-browser.smoke.spec.cjs",
     "setup": "node scripts/tooling/setup.mjs",
     "setup:check": "node scripts/tooling/setup.mjs --check",
-    "worktree:clean": "node scripts/tooling/worktree-clean.mjs"
+    "worktree:clean": "node scripts/tooling/worktree-clean.mjs",
+    "worktree:new": "node scripts/tooling/worktree-new.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
