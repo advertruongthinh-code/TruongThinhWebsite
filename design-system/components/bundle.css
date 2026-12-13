@@ -530,14 +530,14 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   box-sizing: content-box;
   width: auto;
   height: 45.6px;
-  /* The Zalo disc sits 4px inside the border and the logo end is a half circle concentric with it, no straight run (owner 2026-12-13). */
+  /* The Zalo disc sits 4px inside the border and the logo end is a half circle concentric with it, no straight run; the text end is round too (owner 2026-12-13). */
   padding: 4px 18px 4px 4px;
   align-items: center;
   justify-items: center;
   grid-template-columns: 45.6px 1fr;
   overflow: hidden;
   border: 2px solid #000;
-  border-radius: 999px 0 0 999px;
+  border-radius: 999px;
   background: #000;
   color: white;
   font-size: 0.8rem;
