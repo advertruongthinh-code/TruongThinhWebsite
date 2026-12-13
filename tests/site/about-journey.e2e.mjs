@@ -84,6 +84,30 @@ test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to
   }
 });
 
+test("1440: Page Down and Page Up step one milestone inside the pinned journey and leave it past the last", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, 0.85));
+    await settleTransitions(page);
+    await page.keyboard.press("PageDown");
+    await settledOn(page, 4);
+    await quietFor(page, 700);
+    await page.keyboard.press("PageUp");
+    await settledOn(page, 3);
+    await logicalScroll(page, await stepAt(page, 9, 0.85));
+    await settleTransitions(page);
+    const end = await stepAt(page, 9, 0.85);
+    await page.keyboard.press("PageDown");
+    await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() > y + 200, end);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 for (const locale of ["", "en/"]) {
   test(`/${locale}about/ ends with the client logos then the CTA, nine milestones, nine drawings, no kicker`, async () => {
     const browser = await launchBrowser();
@@ -170,7 +194,7 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
   }
 });
 
-test("art, News rise and rail seek in both directions and respect reduced motion", async () => {
+test("a shown milestone plays on the site's beats: title rises before its text, the print strokes then fills, a return replays it", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {
@@ -189,29 +213,36 @@ test("art, News rise and rail seek in both directions and respect reduced motion
         };
       }
     });
-    const seek = async (t) => {
-      await logicalScroll(page, await stepAt(page, 2, t));
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      return printer.evaluate((thumb) => {
-        const copy = thumb.parentElement.querySelector("p");
-        return {
-          year: Number(getComputedStyle(thumb.parentElement.querySelector("h3 span")).opacity),
-          copy: Number(getComputedStyle(copy).opacity),
-          rail: document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height,
-          mask: !!thumb.querySelector("canvas"),
-        };
-      });
-    };
-    const early = await seek(0.3);
-    assert(early.mask && early.year > early.copy && early.year < 1, JSON.stringify(early));
-    assert.equal(await printer.getAttribute("data-passes"), "stroke");
-    const late = await seek(0.62);
-    assert(late.mask && late.copy === 1 && late.rail > early.rail);
+    // Rising: at some frame the title is partly in and ahead of its text (the text starts 0.1s later).
+    const rising = () => printer.evaluate((thumb) => new Promise((resolve) => {
+      const item = thumb.parentElement;
+      const until = performance.now() + 3000;
+      const tick = () => {
+        const year = Number(getComputedStyle(item.querySelector("h3 span")).opacity);
+        const copy = Number(getComputedStyle(item.querySelector("p")).opacity);
+        if (year > copy && year > 0 && year < 1) resolve(true);
+        else if (performance.now() > until) resolve(false);
+        else requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    const done = () => page.waitForFunction(() => {
+      const item = document.querySelector('[data-journey-step="2"]');
+      return item.classList.contains("is-shown") && !item.querySelector(".about-journey__thumb canvas")
+        && getComputedStyle(item.querySelector("p")).opacity === "1"
+        && document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height > 0;
+    }, null, { timeout: 5000 });
+    await page.waitForSelector(".about-journey.is-pinned");
+    const pending = rising();
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    assert.ok(await pending, "the title rises ahead of its text");
+    await done();
     assert.equal(await printer.getAttribute("data-passes"), "stroke,fill");
-    const back = await seek(0.3);
-    assert(Math.abs(back.rail - early.rail) < 2 && Math.abs(back.year - early.year) < 0.02);
-    assert.equal(await printer.getAttribute("data-passes"), "stroke,fill,stroke");
-    assert.equal((await seek(0.9)).mask, false);
+    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-journey-step="2"]')).visibility === "hidden");
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await done();
+    assert.equal(await printer.getAttribute("data-passes"), "stroke,fill,stroke,fill", "coming back replays the print");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await logicalScroll(page, await yearAt(page, 6, 0.3));
     assert.equal(await page.locator(".about-journey__thumb canvas").count(), 0);

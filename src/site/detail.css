@@ -1464,9 +1464,47 @@
     padding-top: clamp(1rem, 7vh, 4.5rem);
   }
 
-
-  .about-journey.is-pinned .about-journey__item.is-gone {
+  /* One milestone shows at a time, on the site's beats (design-system/motion.md): the old one fades and lifts 20px over
+     --dur-base, then the new title and text rise 60px and fade in over --dur-hover with --ease, the text 0.1s after the title,
+     like the home News turn. The rail fill follows the step glide (--dur-card, --ease). Paused motion swaps at once. */
+  .about-journey.is-pinned .about-journey__item {
+    opacity: 0;
+    translate: 0 -20px;
     visibility: hidden;
+    transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease), visibility 0s var(--dur-base);
+  }
+
+  .about-journey.is-pinned .about-journey__item.is-shown {
+    opacity: 1;
+    translate: none;
+    visibility: visible;
+    transition: none;
+  }
+
+  .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 0;
+    translate: 0 60px;
+    animation: none;
+    transition: opacity 0s var(--dur-base), translate 0s var(--dur-base);
+  }
+
+  .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 1;
+    translate: none;
+    transition: opacity var(--dur-hover) var(--ease) var(--dur-base), translate var(--dur-hover) var(--ease) var(--dur-base);
+  }
+
+  /* p raises the specificity over the :is() rule above. */
+  .about-journey.is-pinned .about-journey__item.is-shown p.about-journey__copy {
+    transition-delay: calc(var(--dur-base) + 100ms);
+  }
+
+  .about-journey.is-pinned .about-journey__rail-fill {
+    transition: transform var(--dur-card) var(--ease);
+  }
+
+  .about-journey.is-pinned.is-still :is(.about-journey__item, .about-journey__year > span, .about-journey__copy, .about-journey__rail-fill) {
+    transition: none;
   }
 
   /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
