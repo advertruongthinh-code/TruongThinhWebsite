@@ -305,22 +305,27 @@
     ctx.globalCompositeOperation = "destination-out";
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.lineWidth = (source ? 4.6 : 10) * (parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1);
-    const paths = new Map();
-    let total = 0;
+    // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
+    // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
+    // pops. LINES ends after HALFTONE starts.
+    const LINES = [0, 0.62];
+    const HALFTONE = [0.5, 0.94];
+    const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
+    const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
+    const seen = new Set();
+    const lines = [];
     const blocks = [];
     for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
       const d = node.getAttribute("d");
-      if (!d || paths.has(d)) continue;
+      if (!d || seen.has(d)) continue;
+      seen.add(d);
       const path = new Path2D(d);
-      const length = node.getTotalLength();
-      const weight = Math.min(length, width * 2);
-      paths.set(d, { path, length, start: total, weight });
-      total += weight;
-      if (/[zZ]/.test(d)) blocks.push(path);
+      // Place along the light, top left to bottom right: both phases sweep the same way.
+      const b = node.getBBox();
+      const at = Math.max(0, Math.min(1, (b.x + b.width / 2 - x + b.y + b.height / 2 - y) / (width + height)));
+      lines.push({ path, length: node.getTotalLength(), done: 0, at });
+      if (/[zZ]/.test(d)) blocks.push({ path, at, left: 1 });
     }
-    const lines = [...paths.values()];
-    let line = 0;
-    let block = 0;
     let previous = -1;
     thumb.append(canvas);
     const seek = (progress) => {
@@ -330,24 +335,31 @@
         ctx.globalCompositeOperation = "source-over";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.restore();
-        line = block = 0;
+        lines.forEach((line) => { line.done = 0; });
+        blocks.forEach((block) => { block.left = 1; });
       }
       previous = progress;
-      const distance = total * progress / 0.59;
-      while (line < lines.length) {
-        const { path, length, start, weight } = lines[line];
-        if (distance < start + weight) {
-          ctx.setLineDash([length * (distance - start) / weight, length]);
-          ctx.stroke(path);
-          ctx.setLineDash([]);
-          break;
-        }
-        ctx.stroke(path);
-        line++;
+      const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+      for (const line of lines) {
+        const t = windowed(drawn, line.at, 0.55);
+        if (t <= line.done) continue;
+        line.done = t;
+        // Restroking the start is harmless: erasing an erased pixel changes nothing.
+        ctx.setLineDash([line.length * t, line.length]);
+        ctx.stroke(line.path);
       }
-      const count = Math.min(blocks.length, Math.floor(blocks.length * (progress - 0.59) / 0.32));
-      while (block < count) ctx.fill(blocks[block++], "evenodd");
-      canvas.style.opacity = String(Math.min(1, (1 - progress) / 0.09));
+      ctx.setLineDash([]);
+      const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
+      for (const block of blocks) {
+        const left = 1 - windowed(filled, block.at, 0.5);
+        if (left >= block.left - 0.002) continue;
+        // destination-out at alpha a keeps (1 - a) of the mask: step the block from what is left to its new share.
+        ctx.globalAlpha = block.left > 0 ? 1 - left / block.left : 1;
+        ctx.fill(block.path, "evenodd");
+        block.left = left;
+      }
+      ctx.globalAlpha = 1;
+      canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
     };
     return { seek, remove: () => canvas.remove() };
   };
@@ -390,9 +402,9 @@
     // A step glides on the site's card beat (--dur-card, --ease: an ease-out, so it answers the gesture at once).
     const GLIDE = 400;
     const EASE_OUT = [0, 0, 0.26, 1];
-    // The shown milestone prints in on the line reveal beat (design-system/motion.md Text: 1.9s power4.out), after the old one
-    // has faded (--dur-base).
-    const PRINT = { duration: 1.9, ease: "power4.out", delay: 0.3 };
+    // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
+    // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
+    const PRINT = { duration: 2.2, ease: "none", delay: 0.3 };
     let pinned = false;
     let start = 0;
     let marks = [];
