@@ -4801,17 +4801,18 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* One milestone shows at a time, on the site's beats (design-system/motion.md): the old one fades and lifts 20px over
      --dur-base, then the new title and text rise 60px and fade in over --dur-hover with --ease, the text 0.1s after the title,
      like the home News turn. The rail fill follows the step glide (--dur-card, --ease). Paused motion swaps at once. */
+  /* Hidden milestones stay in the accessibility tree (opacity, not visibility), so browse mode still reads every one. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     translate: 0 -20px;
-    visibility: hidden;
-    transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease), visibility 0s var(--dur-base);
+    pointer-events: none;
+    transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
     opacity: 1;
     translate: none;
-    visibility: visible;
+    pointer-events: auto;
     transition: none;
   }
 
@@ -4894,7 +4895,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     box-sizing: border-box;
     width: 12px;
     height: 12px;
-    border: 2px solid var(--about-journey-faint);
+    border: 2px solid rgba(32, 33, 32, 0.55);
     background: var(--paper);
   }
 
@@ -5133,7 +5134,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     box-sizing: border-box;
     width: 10px;
     height: 10px;
-    border: 2px solid var(--about-journey-faint);
+    border: 2px solid rgba(32, 33, 32, 0.55);
     background: var(--paper);
   }
 
