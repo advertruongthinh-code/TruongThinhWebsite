@@ -5911,9 +5911,14 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* The rail is as wide as the whole cards that fit, so no card is cut at the frame edge (owner report 2026-12-14); the phone rail keeps the
+   peek of the next card as its swipe hint. */
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-  grid-auto-columns: 300px;
-  gap: 70px;
+  --strip-card: 300px;
+  --strip-gap: 70px;
+  max-width: calc(round(down, 100% + var(--strip-gap), var(--strip-card) + var(--strip-gap)) - var(--strip-gap));
+  grid-auto-columns: var(--strip-card);
+  gap: var(--strip-gap);
 }
 
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
@@ -5922,7 +5927,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 @media (max-width: 1200px) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    gap: 50px;
+    --strip-gap: 50px;
   }
 
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
@@ -5932,13 +5937,14 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 @media (max-width: 750px) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    gap: 15px;
+    --strip-gap: 15px;
+    max-width: none;
   }
 }
 
 @media (max-width: 960px) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    grid-auto-columns: 200px;
+    --strip-card: 200px;
   }
 
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
