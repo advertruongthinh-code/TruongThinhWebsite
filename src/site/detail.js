@@ -299,12 +299,12 @@
     const scale = Math.min(canvas.width / width, canvas.height / height);
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate(source ? 0 : (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2);
+    ctx.translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2);
     ctx.scale(scale, scale);
     ctx.translate(-x, -y);
     ctx.globalCompositeOperation = "destination-out";
     ctx.lineJoin = ctx.lineCap = "round";
-    ctx.lineWidth = source ? 4.6 : 10;
+    ctx.lineWidth = (source ? 4.6 : 10) * (parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1);
     const paths = new Map();
     let total = 0;
     const blocks = [];
