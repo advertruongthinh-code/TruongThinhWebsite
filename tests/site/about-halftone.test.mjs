@@ -105,7 +105,7 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
   const sheetW = thumbs[6][2];
   pen.push(Number(css.match(/\.about-journey__sheet-svg\) :is\(\.about-journey__part, \.about-journey__edge\) \{ stroke-width: ([\d.]+); \}/)[1]) / sheetW);
   cell.push(Number(html.match(/<pattern id="about-journey-dots" width="([\d.]+)"/)[1]) / sheetW);
-  for (const [name, values] of [["pen", pen], ["dot cell", cell]]) {
+  for (const [name, values] of /** @type {[string, number[]][]} */ ([["pen", pen], ["dot cell", cell]])) {
     assert.ok(Math.max(...values) / Math.min(...values) < 1.05, `${name} differs under 5% across the nine drawings: ${values.map((v) => v.toFixed(5))}`);
   }
   assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);
