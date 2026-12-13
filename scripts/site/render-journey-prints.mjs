@@ -16,9 +16,11 @@ try {
   const prints = page.locator("use[data-print]");
   if (await prints.count() !== 8) throw new Error("Expected eight print plates");
   // Two plates per drawing (owner 2026-12-14: lines and halftone as separate layers): the full print, and a lines plate
-  // with every halftone screen and brush off and every screened fill turned to paper, so the print mask can draw the
-  // lines without showing a dot and fill the halftone after.
-  await page.addStyleTag({ content: ".journey-lines-only :is(.about-journey__ht, .about-journey__brush) { display: none; }" });
+  // with every halftone screen and brush off and every screened or solid fill turned to paper, so the print mask can
+  // draw the lines without showing a dot and lay every fill in the print passes after.
+  // Solid ink fills (handles, slots, vents) also wait for the print passes (owner 2026-12-14): paper on the lines plate.
+  await page.addStyleTag({ content: ".journey-lines-only :is(.about-journey__ht, .about-journey__brush) { display: none; }"
+    + " .journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk, .about-journey__ln--fd) { fill: var(--paper); }" });
   for (const use of await prints.all()) {
     const file = await use.getAttribute("data-print");
     if (!/^\/assets\/journey\/[a-z-]+\.webp$/.test(file)) throw new Error("Invalid print filename");
