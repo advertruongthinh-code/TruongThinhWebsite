@@ -607,10 +607,16 @@
       const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
       const stripTop = !desktop.matches && header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
       journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
+      // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
+      // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
+      const buttons = !desktop.matches ? document.querySelector(".floating-cta") : null;
+      const bottom = buttons ? Math.max(0, Math.ceil(height - buttons.getBoundingClientRect().top)) : 0;
+      journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
-      // A phone pins only with room for drawing, year and some text (a 200% zoom falls back to the strip).
-      const roomy = window.innerWidth >= 300 && height - stripTop >= 420;
+      // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
+      // falls back to the strip).
+      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= 340;
       pinned = !reduced.matches && (desktop.matches ? pin(height) : !landscape.matches && roomy && pin(height, true));
       if (!pinned) {
         journey.classList.remove("is-pinned");
@@ -632,7 +638,8 @@
         if (index.nextElementSibling !== list) list.before(index);
         // Landscape phones put the drawing beside the text; the card fills the screen under the sticky strip.
         if (landscape.matches) {
-          const card = Math.max(120, height - stripTop - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 8);
+          // The zones win over size: on the smallest landscape screens the card shrinks rather than slide under them.
+          const card = Math.max(60, height - stripTop - bottom - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 8);
           journey.style.setProperty("--about-journey-card-h", `${card}px`);
           centreText(card);
         }

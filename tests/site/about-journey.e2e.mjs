@@ -263,7 +263,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           // Layout offsets, free of the rise transform.
           return { year: year.offsetTop, block: copy.offsetTop + copy.offsetHeight - year.offsetTop, itemH: box.height,
             thumbRight: thumb.right - box.left, yearLeft: year.getBoundingClientRect().left - box.left, thumbH: thumb.height,
-            thumbTop: thumb.top - box.top, itemBottom: box.bottom,
+            thumbTop: thumb.top - box.top, itemBottom: box.bottom, itemW: box.width, thumbW: thumb.width,
             copyScrolls: copy.scrollHeight > copy.clientHeight + 1, copyOverflow: getComputedStyle(copy).overflowY };
         }, n - 1));
       }
@@ -282,6 +282,13 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
       } else if (pinned) {
         assert(height > width, "portrait phones get the vertical timeline");
         assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait milestones share one drawing box");
+        // Owner 2026-12-14: drawing and text split the stage in two equal rows.
+        assert(spots.every((s) => Math.abs(s.thumbH - (s.itemH - 16) / 2) <= 2), `drawing takes half the stage: ${spots[0].thumbH} of ${spots[0].itemH}`);
+        // Owner 2026-12-14: the timeline stops above the floating contact buttons.
+        const zones = await page.evaluate(() => ({ list: document.querySelector(".about-journey__list").getBoundingClientRect().bottom,
+          buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight,
+          header: document.querySelector(".site-header").getBoundingClientRect().bottom, top: document.querySelector(".about-journey__list").getBoundingClientRect().top }));
+        assert(zones.list <= zones.buttons + 1 && zones.top >= zones.header - 1, `the timeline sits between the header and the buttons: ${JSON.stringify(zones)}`);
         assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemBottom, s.copyScrolls]))}`);
         const rail = await page.evaluate(() => {
           const box = document.querySelector(".about-journey__rail").getBoundingClientRect();
@@ -292,6 +299,15 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
       } else {
         assert(width > height, "landscape phones get the horizontal timeline");
         assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
+        // Owner 2026-12-14: one row, three columns: the drawing one, the text two.
+        assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
+        const room = await page.evaluate(() => {
+          const bottom = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-bottom"));
+          const strip = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-strip-top"));
+          const index = document.querySelector(".about-journey__index").getBoundingClientRect().height;
+          return { bottom, free: innerHeight - strip - index - bottom };
+        });
+        assert(room.bottom > 0 && spots.every((s) => s.itemH <= room.free), `the card fits between the year strip and the buttons: ${JSON.stringify(room)}`);
         assert(spots.every((s) => Math.abs(s.thumbTop) <= 1), "the drawing sits at the card top");
         assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemBottom, s.copyScrolls]))}`);
         const strip = await page.evaluate(() => {
@@ -564,7 +580,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
       const state = await page.evaluate(() => {
         const journey = document.querySelector(".about-journey");
         const thumbs = [...journey.querySelectorAll(".about-journey__item > .about-journey__thumb")]
-          .filter((svg) => getComputedStyle(svg).display !== "none" && svg.getBoundingClientRect().height > 80);
+          .filter((svg) => getComputedStyle(svg).display !== "none" && svg.getBoundingClientRect().height > 40);
         // Cards out of view hold their text 60px low (waiting to rise); the card in view must not clip.
         // The text may scroll in its own box (owner 2026-12-13), so only sideways spill counts for it.
         const clipped = [...journey.querySelectorAll(".about-journey__item.is-shown .about-journey__year")]

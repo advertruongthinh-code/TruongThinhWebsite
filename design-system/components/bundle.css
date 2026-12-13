@@ -4983,8 +4983,9 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* Portrait phones: the vertical timeline (owner 2026-12-13). The list pins under the phone header and fills the screen;
      a thin rail with nine unlabelled marks runs down the left edge; each milestone stacks its drawing, its year and its
      text, and only the text scrolls inside its own box. detail.js pins portrait phones and steps one milestone per swipe. */
+  /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
   .about-journey.is-pinned {
-    --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px));
+    --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
     display: block;
   }
 
@@ -5002,13 +5003,14 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     padding-top: 0;
   }
 
+  /* Drawing and text share the stage half and half (owner 2026-12-14: one column, two equal rows). */
   .about-journey.is-pinned .about-journey__thumb {
     position: relative;
     top: auto;
     right: auto;
     flex: none;
     width: 100%;
-    height: clamp(9rem, 34svh, 17rem);
+    height: calc(50% - 0.5rem);
     margin: 0 0 1rem;
     translate: none;
   }
@@ -5144,7 +5146,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 
     .about-journey.is-carousel .about-journey__item {
       display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      /* Drawing one part, text two (owner 2026-12-14: one row, three columns). */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       grid-template-rows: var(--about-journey-text-top, 0px) auto minmax(0, 1fr);
       column-gap: clamp(1.25rem, 4vw, 2.5rem);
       /* One screen per milestone: the card is exactly the space under the strip, the text scrolls inside it. */
