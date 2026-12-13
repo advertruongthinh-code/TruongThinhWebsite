@@ -200,7 +200,7 @@ Then URL là ?category=kiosk-posm, rail sáng nhóm đó, history thêm một en
 
 Given /advertising-products/p/kiosk-posm-07/ vào thẳng ở 390×844, scrollY 0
 When cuộn xuống 400px rồi cuộn ngược về 0, sau đó đóng detail về masonry ở scrollY 0
-Then header luôn is-collapsed, nền trắng, cao 71px khi ở detail; về masonry thì bỏ is-collapsed
+Then header luôn is-collapsed, nền trắng, cao 91px khi ở detail (padding 20px của phone dọc, card #1430); về masonry thì bỏ is-collapsed
 ```
 
 ### R11. VI/EN
