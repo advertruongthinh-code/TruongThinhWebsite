@@ -374,7 +374,7 @@ function assertPersistentNavigationContracts() {
 
   const motionSource = fs.readFileSync(path.join(root, "motion.js"), "utf8");
   const finishCloseSource = motionSource.match(
-    /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n  \};/,
+    /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n {2}\};/,
   )?.[1] ?? "";
   assert(
     /const introOffset = heroIntroPending && index === 0 \? 1 : 0;/.test(
@@ -657,11 +657,11 @@ function assertPersistentNavigationContracts() {
       /header\.querySelector\("#header-logo"\)/.test(motionSource) &&
       // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966);
       // collapse and open crossfade them with the background over a third of the beat (owner 2026-12-13).
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n  \};/.test(
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
         motionSource,
       ) &&
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n  \};/.test(motionSource) &&
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && hasGsap && !reduceMotion\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n  \};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && hasGsap && !reduceMotion\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /headerColorTween = true;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
       (motionSource.match(/headerColorTween = true/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&
