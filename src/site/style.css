@@ -2781,11 +2781,34 @@ em {
    the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4). */
 @media (hover: none) and (pointer: coarse) and (max-width: 750px),
   (hover: none) and (pointer: coarse) and (max-height: 750px) {
+  /* Every phone, upright or on its side, has one header: the logo sits as far from the left as from the top and bottom, the menu icon as far
+     from the right as from the top and bottom (owner 2026-12-14). */
+  :root {
+    --header-collapsed-row-height: 49.640625px;
+    --header-collapsed-pad: 20px;
+  }
+
   .site-header {
+    width: calc(100% - 2 * var(--header-collapsed-pad));
     padding-top: var(--header-collapsed-pad);
     padding-bottom: var(--header-collapsed-pad);
+    padding-inline: var(--header-collapsed-pad);
     grid-template-rows: var(--header-collapsed-row-height);
     border-bottom: 1px solid transparent;
+  }
+
+  /* The icon ink is 16px tall and centred in a 65px button: shift it so its right gap equals its top and bottom gaps. */
+  .site-header .menu-button svg {
+    position: relative;
+    left: calc(15px - (var(--header-collapsed-row-height) - 16px) / 2);
+  }
+
+  /* Below 340px the logo and menu button keep the old 15px sides so they do not touch. */
+  @media (max-width: 339px) {
+    .site-header {
+      width: calc(100% - 30px);
+      padding-inline: 15px;
+    }
   }
 
   .site-header .brand-lockup {
