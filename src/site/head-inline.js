@@ -244,12 +244,50 @@ document.documentElement.classList.add("media-gate");
     [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${needed}px`));
   }));
   const fitted = 'picture > img[loading="lazy"], picture > img[data-srcset]';
+  // Only masonry stays lazy (owner 2026-12-13, media-delivery R4). Other images keep loading="lazy" in the HTML so the first screen loads first
+  // and native lazy waits for layout; once the page has loaded and no visible image is still loading, they switch to eager.
+  const NOT_EAGER = "[data-masonry-item], [data-project-grid], [data-detail-view], [data-detail-dialog]";
+  const rest = new Set();
+  let restQueued = false;
+  const loadRest = () => {
+    restQueued = false;
+    if (document.readyState !== "complete" || [...document.images].some((node) => !node.complete && visible(node))) return;
+    rest.forEach((image) => {
+      rest.delete(image);
+      // No box (display: none): sizes has no laid-out width and would fall back to 100vw, so native lazy loads it once it is shown.
+      if (!image.isConnected || image.complete || !image.getClientRects().length) return;
+      // Eager drops "auto" from sizes (the fallback is 100vw), so pin what auto would give: the laid-out width, or the part shown after a cover crop (R2).
+      // Not capped like fit above and written even if currentSrc already names a variant, so the file is never smaller than native lazy picked.
+      if (image.matches(fitted)) {
+        const { width, height } = image.getBoundingClientRect();
+        const ratio = image.getAttribute("width") / image.getAttribute("height");
+        const shown = Math.ceil(getComputedStyle(image).objectFit === "cover" && ratio > 0 ? Math.max(width, height * ratio) : width);
+        [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${shown}px`));
+      }
+      image.loading = "eager";
+    });
+  };
+  const scheduleRest = () => {
+    if (restQueued || !rest.size) return;
+    restQueued = true;
+    setTimeout(loadRest);
+  };
+  const queueRest = (image) => {
+    if (image.loading !== "lazy" || image.closest(NOT_EAGER)) return;
+    rest.add(image);
+    scheduleRest();
+  };
+  addEventListener("load", scheduleRest);
+  document.addEventListener("load", scheduleRest, true);
   // The Barba container is built outside the document, so an image may finish loading before it is attached and the load event never reaches the document;
   // such an image is settled as soon as it is attached.
   // An image with data-src receives src on hydrate (hero slide), so the frame only gets the shimmer then.
   new MutationObserver((records) => records.forEach(({ target, addedNodes }) => (isImage(target) ? markFrame(target) : addedNodes.forEach((node) => node.nodeType === 1
     && [node, ...node.querySelectorAll("img")].forEach((image) => {
-      if (isImage(image)) markFrame(image);
+      if (isImage(image)) {
+        markFrame(image);
+        queueRest(image);
+      }
       if (image.matches(fitted)) fit.observe(image);
       if (isImage(image) && image.complete && image.naturalWidth) {
         watchUpgrade(image);
