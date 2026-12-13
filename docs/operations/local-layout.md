@@ -6,7 +6,7 @@ những thứ không thuộc repo nằm trong `.local\`, Git và Graphify bỏ q
 | Đường dẫn | Là gì |
 | --- | --- |
 | `E:\TruongThinh-Website` | Repo trên local: clone chính, nhánh `main`. Session, hook, Graphify dùng đường dẫn này. |
-| `E:\TruongThinh-Website\.claude\worktrees\<tên>` | Worktree của từng session; `node scripts/tooling/worktree-clean.mjs` gỡ worktree của PR đã gộp. |
+| `E:\TruongThinh-Website\.claude\worktrees\<tên>` | Worktree của từng session; `node scripts/tooling/worktree-clean.mjs` (HK19, chạy đầu phiên) gỡ worktree của PR đã gộp và xóa nhánh local đã vào `main`. |
 | `E:\TruongThinh-Website\.local\backups` | Backup của `scripts/tooling/setup/backup.mjs` và backup tay. Tên thư mục giữ tiền tố `TruongThinh-Website-backup-` để hook guard chặn đọc. |
 | `E:\TruongThinh-Website\.local\scratch` | Nháp, log thử nghiệm ngoài repo, giữ lại để tra. |
 | `E:\TruongThinh-Website\.local\stale` | Bản copy cũ, worktree mồ côi, vỏ thư mục rỗng: chờ owner duyệt xóa. |

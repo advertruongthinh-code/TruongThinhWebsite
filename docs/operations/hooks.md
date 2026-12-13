@@ -16,7 +16,7 @@ Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook b
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK18 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/ponytail-ultra.mjs`, `hooks/graphify-guard.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK19 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/ponytail-ultra.mjs`, `hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
 | Git trên PC | HK7 | `pre-push` do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`), chạy `scripts/tooling/hooks/pre-push.mjs` của nhánh đang push |
 | Codex | HK16 | `.codex/hooks.json`: `SessionStart` (`hooks/ponytail-ultra.mjs`); chạy khi owner đã trust hook trong Codex |
 | Antigravity | HK1-HK3, HK16 (rule), HK17 | `.agents/hooks.json` |
@@ -131,6 +131,10 @@ Hook chính chủ `serena-hooks remind` và `cleanup` (oraios/serena, "Optional 
 
 `.serena/project.yml` không bật language server `python` (cần `uv` trong PATH; một server lỗi làm mọi tool symbol lỗi). Antigravity, Codex: không nối.
 
+## HK19: dọn worktree, nhánh đã gộp
+
+Owner 2026-12-13: nhánh local đã gộp phải tự xóa. Hook `SessionStart` (`startup`) chạy `scripts/tooling/worktree-clean.mjs` (luật giữ, xóa ở đầu file; test `tests/tooling/worktree-clean.test.mjs`); không chặn. Tay: `pnpm worktree:clean --dry-run`.
+
 ## Khi hook lỗi hoặc vắng
 
 | Hook | Lỗi thì |
@@ -140,6 +144,7 @@ Hook chính chủ `serena-hooks remind` và `cleanup` (oraios/serena, "Optional 
 | HK11 | Chặn |
 | HK15 | Không in gì, tool vẫn chạy |
 | HK16 | Thiếu `SKILL.md`: đoạn dự phòng ultra; lỗi khác: không thêm context, phiên vẫn chạy |
+| HK19 | `gh`, mạng lỗi hoặc hết 17 giây: một dòng `worktree-clean:`, không xóa thêm, phiên vẫn chạy |
 | HK17, HK18 | Chưa cài, hết 8 giây hoặc lỗi: không in gì, tool vẫn chạy (Antigravity: `allow`) |
 
 ## Giới hạn đã biết

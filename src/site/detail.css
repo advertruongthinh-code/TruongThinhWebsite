@@ -1152,7 +1152,7 @@
 
 
 .about-journey__ln--lc,
-.about-journey__ln--lm { stroke: var(--art-accent); stroke-width: 3; }
+.about-journey__ln--lm { stroke: var(--art-accent); stroke-width: calc(3 * var(--art-k, 1)); }
 
 
 
@@ -1272,8 +1272,9 @@
 /* Line weight audit (owner 2026-11-29 23:09): the sheet's viewBox is 2520 tall against the 1000 of the other drawings, so
    it shows at 1/2.52 of their scale. These weights are the other drawings' weights times 2.52, so every drawing reads with the
    same pen on screen: outline 2.4, thin 1.2, accent 3.2. The phone thumbnail keeps its own weights. */
-[data-journey-art="7"] :is(.about-journey__part, .about-journey__edge) { stroke-width: 6.05; }
-[data-journey-art="7"] :is(.about-journey__groove, .about-journey__drill) { stroke-width: 3.02; }
+:is([data-journey-art="7"], .about-journey__thumb .about-journey__sheet-svg) :is(.about-journey__part, .about-journey__edge) { stroke-width: 7.33; }
+:is([data-journey-art="7"], .about-journey__thumb .about-journey__sheet-svg) :is(.about-journey__groove, .about-journey__drill) { stroke-width: 3.66; }
+.about-journey__thumb .about-journey__sheet-svg { --art-k: 1.211; }
 [data-journey-art="7"] .about-journey__drill-axis { stroke-width: 1.5; }
 [data-journey-art="7"] .about-journey__tool { stroke-width: 8.06; }
 
@@ -1328,12 +1329,8 @@
 
 .about-journey__item {
   position: relative;
-  --journey-art-height: min(30rem, 62vh);
+  --journey-art-height: min(35rem, 62vh);
   min-height: var(--journey-art-height);
-}
-
-.about-journey__item[data-journey-step="7"] {
-  --journey-art-height: min(44rem, 80vh);
 }
 
 /* Off-screen drawings skip rendering (heavy SVG <use> clones). On the thumb, not the item: content-visibility adds paint
@@ -1361,7 +1358,7 @@
 
 .about-journey__thumb > img {
   object-fit: contain;
-  object-position: left center;
+  object-position: center;
 }
 
 .about-journey__thumb > img + svg {
@@ -1613,18 +1610,6 @@
     max-height: 19rem;
   }
 
-  .about-journey__thumb > .about-journey__sheet-svg {
-    max-height: min(36rem, 74vh);
-  }
-
-  .about-journey__thumb .about-journey__sheet-svg :is(.about-journey__part, .about-journey__edge) {
-    stroke-width: 6;
-  }
-
-  .about-journey__thumb .about-journey__sheet-svg :is(.about-journey__groove, .about-journey__drill) {
-    stroke-width: 4;
-  }
-
   .about-journey__list {
     grid-column: 1;
     padding: 0;
@@ -1634,6 +1619,92 @@
   .about-journey__year {
     margin-bottom: 0.6rem;
     white-space: normal;
+  }
+
+  /* Phones and tablets (owner 2026-12-13): a swipe strip, one milestone per swipe like one step of the pinned journey, full
+     bleed so the card edges meet the screen; the year marks above it scroll to the current one and jump on tap. */
+  .about-journey.is-carousel .about-journey__list {
+    display: flex;
+    gap: 0;
+    margin-inline: calc(-1 * var(--gutter));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__item {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    padding-inline: var(--gutter);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* The strip stays under the always-visible phone header while the timeline is on screen. */
+  .about-journey.is-carousel .about-journey__index {
+    position: sticky;
+    /* detail.js measures the phone header, which is always shown there. */
+    top: var(--about-journey-strip-top, 0px);
+    z-index: 2;
+    background: var(--paper);
+    display: flex;
+    gap: 1.5rem;
+    margin: 0 calc(-1 * var(--gutter)) 1.5rem;
+    padding: 0 var(--gutter);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  .about-journey.is-carousel .about-journey__index::-webkit-scrollbar {
+    display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__index > li {
+    flex: none;
+  }
+
+  .about-journey.is-carousel .about-journey__stop {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgba(32, 33, 32, 0.7);
+    font: inherit;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .about-journey.is-carousel .about-journey__stop::before {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--about-journey-faint);
+    background: var(--paper);
+  }
+
+  .about-journey.is-carousel .about-journey__stop.is-on::before {
+    border-color: var(--orange-accent);
+  }
+
+  .about-journey.is-carousel .about-journey__stop[aria-current] {
+    color: var(--ink);
+  }
+
+  .about-journey.is-carousel .about-journey__stop[aria-current]::before {
+    border-color: var(--orange-accent);
+    background: var(--orange-accent);
   }
 }
 

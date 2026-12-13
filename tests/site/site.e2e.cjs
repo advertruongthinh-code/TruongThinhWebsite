@@ -374,7 +374,7 @@ function assertPersistentNavigationContracts() {
 
   const motionSource = fs.readFileSync(path.join(root, "motion.js"), "utf8");
   const finishCloseSource = motionSource.match(
-    /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n  \};/,
+    /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n {2}\};/,
   )?.[1] ?? "";
   assert(
     /const introOffset = heroIntroPending && index === 0 \? 1 : 0;/.test(
@@ -546,7 +546,7 @@ function assertPersistentNavigationContracts() {
       /\.site-header\s*\{[\s\S]*?border-bottom:\s*0 solid transparent;/.test(
         styleSource,
       ) &&
-      /\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;/.test(
+      /\.site-header::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;[\s\S]*?opacity:\s*0;[\s\S]*?\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{\s*opacity:\s*1;/.test(
         styleSource,
       ),
     "The header separation, gutter, or 750/960/1200 breakpoint contract drifted",
@@ -655,11 +655,13 @@ function assertPersistentNavigationContracts() {
   assert(
     !/\.language-toggle\s*\{/.test(styleSource) &&
       /header\.querySelector\("#header-logo"\)/.test(motionSource) &&
-      // Logo text, nav and hamburger snap while scrolling; only a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966).
-      /const colorHeader = \(color\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n  \};/.test(
+      // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966);
+      // collapse and open crossfade them with the background over a third of the beat (owner 2026-12-13).
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
         motionSource,
       ) &&
-      /const colorHeader = \(color\) => \{[\s\S]*?if \(headerColorTween && hasGsap && !reduceMotion\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n  \};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && hasGsap && !reduceMotion\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /headerColorTween = true;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
       (motionSource.match(/headerColorTween = true/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&

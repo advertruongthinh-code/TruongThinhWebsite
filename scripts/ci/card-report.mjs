@@ -10,7 +10,7 @@ const q = encodeURIComponent(`repo:${GITHUB_REPOSITORY} is:pr is:merged merged:>
 const res = await fetch(`${GITHUB_API_URL}/search/issues?q=${q}&per_page=100`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
 if (!res.ok) throw new Error(`card-report: search HTTP ${res.status}`);
 const card = (body) => body?.match(CARD_LINE)?.[1];
-const rows = (await res.json()).items.map((pr) => ({ number: pr.number, title: pr.title, card: card(pr.body), owner: pr.body?.match(/^Owner đổi: (\S+)/m)?.[1] }));
+const rows = (await res.json()).items.map((pr) => ({ number: pr.number, title: pr.title, card: card(pr.body), owner: pr.body?.match(/^Owner đổi: (.+)/m)?.[1] }));
 const missing = rows.filter((r) => !r.card || r.card === 'chờ tạo');
 const table = ['| PR | Card |', '| --- | --- |', ...rows.map((r) => `| #${r.number} ${r.title.replaceAll('|', '/')} | ${r.card ?? 'thiếu'} |`)].join('\n');
 const unlocked = rows.filter((r) => r.owner).map((r) => `- #${r.number}: ${r.owner}`).join('\n') || 'không';
