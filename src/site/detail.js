@@ -276,7 +276,7 @@
         plates.unobserve(target);
         const image = new Image();
         image.alt = "";
-        image.src = target.querySelector("use").dataset.print;
+        image.src = target.querySelector("[data-print]")?.getAttribute("data-print") ?? "";
         // The lines-only twin feeds the print mask's first layer (owner 2026-12-14: lines and halftone apart).
         const lines = new Image();
         lines.src = image.src.replace(/\.webp$/, "-lines.webp");
@@ -286,7 +286,7 @@
         lines.decode().then(() => { linePlates.set(target, lines); }).catch(() => { /* The single-layer mask stays. */ });
       }
     }, { rootMargin: "200% 0px" });
-    journey.querySelectorAll("use[data-print]").forEach((use) => plates.observe(use.closest(".about-journey__thumb")));
+    journey.querySelectorAll("[data-print]").forEach((node) => plates.observe(node.closest(".about-journey__thumb")));
     state.observers.push(plates);
   };
 
@@ -319,6 +319,7 @@
     // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
     const seen = new Map();
     const shapes = [];
+    const base = drawing.getCTM();
     for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
       const d = node.getAttribute("d");
       if (!d) continue;
@@ -330,10 +331,17 @@
         known.pen = Math.max(known.pen, stroke);
         continue;
       }
+      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
+      const nodeCtm = node.getCTM();
+      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
+      const path = new Path2D();
+      path.addPath(new Path2D(d), offset);
       // Place along the light, top left to bottom right: both phases sweep the same way.
-      const box = node.getBBox();
+      const own = node.getBBox();
+      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
+      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
       const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      const shape = { path: new Path2D(d), length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
       seen.set(d, shape);
       shapes.push(shape);
     }
@@ -380,7 +388,8 @@
       const ink = layer();
       const tone = layer();
       ink.lineJoin = ink.lineCap = "round";
-      ink.lineWidth = 6 * pen;
+      // The 2020 sheet is drawn 2.52x larger than the 1000-unit drawings.
+      ink.lineWidth = 6 * pen * (source ? 1 : 2.52);
       thumb.append(canvas);
       const seek = (progress) => {
         const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
@@ -655,9 +664,12 @@
         // The nearest settled milestone is shown; none until the section is half a step from its first one.
         const at = (y - start) / (height * STEP) - SETTLE;
         const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
-        showPinned(at < -0.5 ? -1 : current, still, draws);
+        // The first milestone plays as soon as the stage comes into view, so the rail never stands over an empty stage
+        // (owner 2026-12-14); before that nothing is shown, so it still plays in front of the reader.
+        const entering = list.getBoundingClientRect().top < height * 0.75;
+        showPinned(entering ? current : -1, still, draws);
         journey.classList.toggle("is-still", still);
-        fill.style.transform = `scaleY(${at < -0.5 ? 0 : current / (prints.length - 1)})`;
+        fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
         setCurrent(current);
         markStops(current);
         return;
@@ -786,6 +798,7 @@
       list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
       if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
+      copies.forEach((_, i) => syncCopy(i));
       // Switching timelines keeps the same milestone in view.
       if (before.seen && (before.pinned !== pinned || before.carousel !== carousel)) {
         if (pinned) window.scrollTo({ top: settleY(before.at), behavior: "instant" });
@@ -928,6 +941,36 @@
         }
       }
     }, { capture: true, passive: false, signal });
+    // The text boxes reuse the Primary description's scroll box (owner 2026-12-14): fading edges and a draggable bar on
+    // hover. The module loads with the page's other masonry code; until then the boxes scroll plainly.
+    const bars = copies.map((copy) => {
+      const bar = document.createElement("span");
+      bar.className = "about-journey__copy-bar";
+      bar.setAttribute("aria-hidden", "true");
+      bar.hidden = true;
+      copy.after(bar);
+      return bar;
+    });
+    const thumbs2 = bars.map(() => 0);
+    let scrollBox;
+    const syncCopy = (i) => {
+      if (!scrollBox) return;
+      const copy = copies[i];
+      bars[i].style.setProperty("--bar-top", `${copy.offsetTop}px`);
+      bars[i].style.setProperty("--bar-height", `${copy.offsetHeight}px`);
+      thumbs2[i] = scrollBox.syncScrollBox(copy, bars[i]);
+    };
+    // A served path, not a source path: the type check cannot follow it (like the masonry runtime above).
+    const scrollBoxUrl = "/masonry/scroll-box.mjs";
+    import(scrollBoxUrl).then((module) => {
+      if (signal.aborted) return;
+      scrollBox = module;
+      copies.forEach((copy, i) => {
+        copy.addEventListener("scroll", () => syncCopy(i), { passive: true, signal });
+        module.dragScrollBar(copy, bars[i], () => thumbs2[i], signal);
+        syncCopy(i);
+      });
+    }).catch(() => { /* The text still scrolls without the fades and bar. */ });
     reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);
     pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -953,6 +996,7 @@
       tween?.kill();
       clearTimeout(announce);
       setStrip(false);
+      bars.forEach((bar) => bar.remove());
       items.forEach((item) => { item.inert = false; });
       status.remove();
       index.remove();
