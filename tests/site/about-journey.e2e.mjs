@@ -523,7 +523,7 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
 const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
   const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
   const href = svg.querySelector("use")?.href.baseVal;
-  const defs = href ? document.getElementById(href.slice(1))?.ownerSVGElement : svg;
+  const defs = href ? /** @type {SVGElement | null} */ (document.getElementById(href.slice(1)))?.ownerSVGElement : svg;
   const rect = svg.getBoundingClientRect();
   const scale = Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height);
   return [...(defs?.querySelectorAll("pattern") ?? [])].filter((p) => p.querySelector("circle")).map((pattern) => {
@@ -559,7 +559,7 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
       await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__thumb")].every((thumb) => {
         const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
         const href = svg.querySelector("use")?.href.baseVal;
-        const defs = href ? document.getElementById(href.slice(1))?.ownerSVGElement : svg;
+        const defs = href ? /** @type {SVGElement | null} */ (document.getElementById(href.slice(1)))?.ownerSVGElement : svg;
         const rect = svg.getBoundingClientRect();
         const scale = Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height);
         return [...(defs?.querySelectorAll("pattern") ?? [])].filter((p) => p.querySelector("circle")).every((pattern) => {
