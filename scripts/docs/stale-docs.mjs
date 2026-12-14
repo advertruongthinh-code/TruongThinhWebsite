@@ -5,16 +5,18 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { isSynced, sourceGlobs } from './design-docs.mjs';
 
+// Source commits up to `head` since the doc's own last commit there. `git` returns stdout text.
+export function commitsBehind(git, file, globs, head = 'HEAD') {
+  const last = git('log', '-1', '--format=%H', head, '--', file).trim();
+  return last ? Number(git('rev-list', '--count', '--no-merges', `${last}..${head}`, '--', ...globs.map((g) => `:(glob)${g}`))) : 0;
+}
+
 export function staleDocs({ cwd = process.cwd(), min = 1, env = process.env } = {}) {
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', env }).trim();
   return git('ls-files', '*.md').split('\n').filter(isSynced)
     .map((file) => ({ file, globs: sourceGlobs(`${cwd}/${file}`) }))
     .filter(({ globs }) => globs.length)
-    .map(({ file, globs }) => {
-      const last = git('log', '-1', '--format=%H', '--', file);
-      const commits = last ? Number(git('rev-list', '--count', '--no-merges', `${last}..HEAD`, '--', ...globs.map((g) => `:(glob)${g}`))) : 0;
-      return { file, commits };
-    })
+    .map(({ file, globs }) => ({ file, commits: commitsBehind(git, file, globs) }))
     .filter(({ commits }) => commits >= min)
     .sort((a, b) => b.commits - a.commits || a.file.localeCompare(b.file));
 }
