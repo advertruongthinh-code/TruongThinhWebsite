@@ -31,7 +31,7 @@ nhân viên văn phòng dùng vài lần mỗi tuần, owner dùng sâu; chỉ P
 ### R1. Token màu của hai theme
 
 Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component và CSS khác không viết mã màu. Giữ tên token đang
-có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi giá trị và thêm sáu token mới (đánh dấu "mới").
+có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi giá trị và thêm bảy token mới (đánh dấu "mới").
 
 | Token | Vai trò | Sáng | Tối |
 | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi g
 | `--danger` | Chữ và viền lỗi, nút nguy hiểm | `#a42528` | `#f49090` |
 | `--ok-text` | Chữ báo xong | `#006c10` | `#53c556` |
 | `--warn-text` | Chữ cảnh báo | `#895902` | `#e49c06` |
+| `--resize` (mới) | Vạch báo khi kéo đổi cỡ vùng | `#257de0` | `#257de0` |
 | `--accent` | Màu nhấn, xem R2 | `#ba5b3c` | `#d97757` |
 
 Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào nền, viết bằng
@@ -76,8 +77,8 @@ And trang trong viewport xem thử không đổi
 
 ### R2. Màu nhấn
 
-CMS có một màu nhấn và dùng nó ở đúng năm chỗ: vòng focus, vạch báo mục đang chọn (dải icon, vạch kéo đang giữ), vùng
-sẽ thả khi kéo, link, chấm báo có thay đổi. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
+CMS có một màu nhấn và dùng nó ở đúng ba chỗ: vòng focus, link, chấm báo có thay đổi. Vạch kéo dùng `--resize`; mục
+đang chọn và vùng thả dùng nền trung tính, như claude.ai. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
 claude.ai. Màu nhấn không dùng làm nền cho vùng lớn.
 
 Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#ba5b3c` ở theme sáng, `#d97757` ở theme tối.
@@ -129,12 +130,13 @@ Thang khoảng cách: 4, 6, 8, 12, 16, 24px. Thang bo góc: 4px (ô chọn, nút
 | Thứ | Cỡ |
 | --- | --- |
 | Thanh trên | cao 48px |
-| Dãy tab của group workspace | cao 36px, tab cao 28px |
-| Dải icon ở mép trái, phải | rộng 44px, mỗi ô 44 x 44px |
-| Dòng danh sách, mục menu một dòng | cao 32px, lề 6px 12px, khoảng 8px giữa icon và chữ |
+| Dãy tab của group workspace | thanh cao 44px, tab cao 32px, tab cách nhau 4px |
+| Dải icon ở mép trái, phải | rộng 52px, mỗi nút 32 x 32px bo 8px, nút cách nhau 2px |
+| Dòng danh sách | cao 32px, lề 6px 12px, khoảng 8px giữa icon và chữ |
+| Mục menu một dòng | cao 28px, lề 4px 10px, khoảng 8px giữa icon và chữ |
 | Nút | nhỏ 28px, vừa 32px, lớn 36px |
 | Ô nhập | cao 32px |
-| Icon | 16px trong nút và dòng; 20px ở dải icon |
+| Icon | 16px trong nút và dòng; 20px ở dải icon, trong tab và trong dòng của bảng chuyển tab nhanh |
 | Vùng bấm tối thiểu | 24 x 24px (WCAG 2.2 mục 2.5.8); riêng vạch kéo 4px vì có đường dùng phím thay thế |
 
 ```gherkin
@@ -212,11 +214,16 @@ Then không còn icon mặc định nào của Dockview
 | --- | --- |
 | Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
-| Menu, popover | Nền `--pop`, bo 14px, lề trong 6px, lớp nổi theo R5. Mục: bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
+| Menu, popover | Nền `--pop`, bo 14px, lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
 | Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px; hiện sau 500 ms, có phím tắt nếu lệnh có |
 | Hộp thoại | Chỉ cho việc khó lùi và xung đột lưu (surface brief). Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
 | Badge | Chữ chú thích, lề 1px 8px, bo 6px, nền mềm của màu báo hoặc `--hover`; luôn có chữ, không chỉ có màu |
 | Bảng dữ liệu | `<table>` thật; đầu cột chữ chú thích `--muted`, dòng cao 32px, vạch `--line-soft` giữa các dòng, rê `--hover` |
+| Vùng thả file hoặc mục | Viền 1px nét đứt màu chữ pha 20%, bo 12px, cao 64px, một dòng chữ 13px `--muted` ở giữa |
+| Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
+| Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
+| Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
+| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
 | Vùng trống | Một dòng tiêu đề, một dòng hướng dẫn việc làm tiếp, tối đa một nút; không hình minh họa |
 | Ô báo phiên khác | Ô rộng cố định trên thanh trên; không có ai thì ô trống nhưng vẫn giữ chỗ (R11) |
 
@@ -241,23 +248,22 @@ thấy theme là object `{ name, className, colorScheme }`].
 | --- | --- |
 | `--dv-group-view-background-color` | `var(--paper)`; trong nhóm mép: `var(--card)` |
 | `--dv-tabs-and-actions-container-background-color` | `var(--paper)`; trong nhóm mép: `var(--card)` |
-| `--dv-tabs-and-actions-container-height` | `36px` |
-| `--dv-tabs-and-actions-container-font-size`, `--dv-tab-font-size` | `13px` |
-| `--dv-activegroup-visiblepanel-tab-background-color` | `var(--selected)` |
-| `--dv-inactivegroup-visiblepanel-tab-background-color` | `var(--hover)` |
+| `--dv-tabs-and-actions-container-height` | `44px` |
+| `--dv-tabs-and-actions-container-font-size`, `--dv-tab-font-size` | `14px` |
+| `--dv-activegroup-visiblepanel-tab-background-color` | `var(--paper)`, kèm viền 1px `--line` đặt bằng selector |
+| `--dv-inactivegroup-visiblepanel-tab-background-color` | `var(--paper)`, kèm viền 1px `--line-soft` |
 | `--dv-activegroup-hiddenpanel-tab-background-color`, `--dv-inactivegroup-hiddenpanel-tab-background-color` | `transparent` |
-| `--dv-activegroup-visiblepanel-tab-color` | `var(--ink)` |
-| Ba biến màu chữ tab còn lại | `var(--muted)` |
+| Bốn biến màu chữ tab | `var(--ink)` cho mọi tab; tab không đổi màu chữ theo trạng thái |
 | `--dv-tab-divider-color` | `transparent` |
-| `--dv-tab-margin` | `4px 2px` |
+| `--dv-tab-margin` | `6px 2px` |
 | `--dv-border-radius` | `0px` |
 | `--dv-separator-border` | `var(--line)` |
 | `--dv-sash-color` | `transparent` |
-| `--dv-active-sash-color` | `var(--accent)` |
-| `--dv-active-sash-transition-delay`, `-duration` | `200ms`, `100ms` |
-| `--dv-drag-over-background-color` | `color-mix(in srgb, var(--accent) 12%, transparent)` |
-| `--dv-drag-over-border-color` | `var(--accent)` |
-| `--dv-edge-dock-indicator-color` | `var(--accent)` |
+| `--dv-active-sash-color` | `var(--resize)` |
+| `--dv-active-sash-transition-delay`, `-duration` | `0ms`, `60ms` |
+| `--dv-drag-over-background-color` | `var(--hover)` |
+| `--dv-drag-over-border-color` | màu chữ pha 20% (`color-mix(in srgb, var(--ink) 20%, transparent)`), nét đứt đặt bằng selector |
+| `--dv-edge-dock-indicator-color` | `var(--resize)` |
 | `--dv-edge-drop-strip-size` | `8px` (mặc định) |
 | `--dv-icon-hover-background-color` | `var(--hover)` |
 | `--dv-context-menu-background-color`, `--dv-context-menu-color` | `var(--pop)`, `var(--ink)` |
@@ -266,7 +272,7 @@ thấy theme là object `{ name, className, colorScheme }`].
 | `--dv-scrollbar-background-color`, `--dv-tabs-container-scrollbar-color` | `var(--line-strong)` |
 | `--dv-tab-group-chip-border-radius`, `-font-size`, `-padding` | `6px`, `12px`, `2px 8px` |
 | `--dv-tab-group-line-height` | `2px` |
-| `--dv-tab-group-color-grey`, `-blue`, `-green`, `-yellow`, `-red`, `-purple` | `var(--muted)`, `var(--accent)`, `var(--ok-text)`, `var(--warn-text)`, `var(--danger)`, `var(--en-text)` |
+| `--dv-tab-group-color-grey`, `-blue`, `-green`, `-yellow`, `-red`, `-purple` | `var(--muted)`, `var(--resize)`, `var(--ok-text)`, `var(--warn-text)`, `var(--danger)`, `var(--en-text)` |
 | `--dv-tab-group-color-cyan`, `-orange`, `-pink` | Không dùng; ba màu này ẩn khỏi bảng chọn màu của chip [CẦN LÀM RÕ: thử trên Dockview thật] |
 | `--dv-transition-duration` | `160ms` |
 | `--dv-overlay-z-index` | `999` (mặc định) |
@@ -295,20 +301,21 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 
 | Phần | Luật | Cách làm |
 | --- | --- | --- |
-| Dãy tab của group workspace | Cao 36px, nền `--paper`, một vạch `--line` phía dưới. Tab là viên bo 8px cao 28px, lề ngang 10px, icon 16px rồi tên; không vạch chia giữa các tab | biến; bo góc và lề bằng selector `.dockview-theme-tt .dv-tab` |
-| Trạng thái tab | Đang mở trong group đang làm việc: nền `--selected`, chữ `--ink`. Đang mở trong group khác: nền `--hover`. Tab ẩn: không nền, chữ `--muted`; rê: nền `--hover`, chữ `--ink`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn thay nút đóng, rê thì hiện lại nút đóng | biến, selector |
-| Nút đóng tab | Nút kiểu Ẩn 24 x 24px, icon 12px; chỉ hiện ở tab đang mở và tab đang rê; tab của nhóm mép không có nút đóng | selector (đã có một phần) |
+| Dãy tab của group workspace | Thanh cao 44px, nền `--paper`, một vạch `--line-soft` phía dưới. Tab cao 32px, bo 8px, lề trái 9px và phải 10px, icon 20px rồi tên chữ thân 14px, cách nhau 6px; tên dài bị cắt bằng cách mờ dần ở cuối, không dùng dấu ba chấm; tab cách nhau 4px; không vạch chia giữa các tab. Sau tab cuối là nút "+" kiểu Ẩn 28px; bên phải thanh là các nút của group (chuyển tab nhanh, phóng to), kiểu Ẩn 28px | biến; cỡ và lề bằng selector `.dockview-theme-tt .dv-tab` |
+| Trạng thái tab | Mọi tab chữ `--ink`. Tab đang mở: nền `--paper` và viền 1px `--line` (viên có viền, không tô nền đậm); trong group không làm việc viền nhạt hơn (`--line-soft`). Tab khác: không nền, không viền; rê: nền `--hover`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn ở chỗ nút đóng, rê thì hiện nút đóng | biến, selector |
+| Nút đóng tab | 22 x 22px, bo 6px, icon 16px, cách mép phải của tab 5px. Ẩn lúc nghỉ, hiện khi rê tab hoặc tab đang focus, và đè lên phần cuối của tên (tên bị cắt, tab không đổi bề rộng). Tab của nhóm mép không có nút đóng | selector |
 | Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; vạch 2px màu nhóm dưới các tab trong nhóm. Sáu màu theo R9 | biến, selector |
-| Chuyển tab nhanh (thay tràn tab) | Nút kiểu Ẩn ở cuối dãy tab, có số tab bị ẩn; nút và Ctrl+P cùng mở một menu theo R8 có ô tìm ở trên cùng, liệt kê mọi tab của mọi group, mới dùng trước. Mũi tên và Enter để chọn: đây là đường tới mọi tab bằng bàn phím | tự dựng |
+| Tràn tab | Khi dãy tab không đủ chỗ, tab giữ bề rộng tự nhiên và tab thừa bị ẩn. Ngay sau tab cuối hiện một nút mũi tên xuống 28px bo 8px, rồi tới nút "+"; nút mũi tên tô nền `--selected` khi danh sách đang mở. Bấm mở một menu theo R8 rộng 320px, canh mép phải của nút, liệt kê mọi tab của group theo thứ tự trên thanh. Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Bấm dòng thì tới tab đó, bấm nút đóng thì đóng tab mà danh sách vẫn mở [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
+| Chuyển tab nhanh | Ctrl+P mở Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê mọi tab của mọi group, nhóm "Lệnh"; mũi tên và Enter để chọn, Esc để đóng. Đây là đường tới mọi tab bằng bàn phím | tự dựng |
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
-| Dải icon của nhóm mép trái, phải | Rộng 44px, nền `--card`, một vạch `--line` phía workspace. Icon 20px `--muted`; rê `--ink` trên nền `--hover` bo 8px; panel đang mở: `--ink` và vạch 2px màu nhấn ở cạnh ngoài | selector (đã có, đổi token) |
-| Nhóm mép dưới | Dãy tab ngang cao 32px như tab workspace nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
-| Đầu panel ở mép | Tên panel kiểu Tiêu đề panel, bên phải là nút ghim và các nút riêng của panel, đều kiểu Ẩn cỡ 28px | tự dựng |
+| Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn | selector |
+| Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
+| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel, kiểu Ẩn cỡ 28px bo 8px. Không có nút ghim ở đầu panel (owner 2026-12-14) [CẦN LÀM RÕ: lệnh bật tắt tự ẩn đặt ở đâu, chờ owner chọn] | tự dựng |
 | Mép tự ẩn | Chưa ghim: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Bấm ra ngoài hoặc Esc thì thu. Đã ghim: chiếm chỗ và đẩy workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
-| Vạch kéo | Vùng bắt chuột 4px, trong suốt lúc nghỉ; rê 200 ms thì hiện vạch 2px màu nhấn; đang kéo giữ màu nhấn. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
-| Vùng thả khi kéo panel | Vùng sẽ nhận phủ màu nhấn 12% và viền 1px màu nhấn, bo 8px; mép không được phép với panel đó thì không sáng lên | biến, selector, phần "mép được phép" tự dựng |
-| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục có icon 16px bên trái, phím tắt `--muted` bên phải; mục không dùng được thì ẩn. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
+| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
+| Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
+| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; các cụm cách nhau bằng vạch chia. Mục không dùng được lúc đó thì làm mờ (chữ `--muted` mờ 50%, không bấm được), không ẩn, để vị trí các mục không đổi. Ba cụm: đóng (Đóng tab, Đóng các tab khác, Đóng các tab bên phải, Đóng tất cả); thao tác với tab (Ghim tab, Phóng to group, Thêm vào nhóm tab); chuyển chỗ (Sắp lại, Chuyển tới, Mở thành cửa sổ riêng). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
 | Phóng to group | Group phủ hết vùng workspace, nhóm mép giữ nguyên. Nút phóng to đổi thành thu nhỏ; Esc không thu, phím tắt riêng | có sẵn, đổi icon |
 | Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là một dòng mẹo chữ thân `--muted` kèm phím tắt trong khung `kbd`, đổi mỗi 8 giây bằng mờ chéo 200 ms, bên dưới ba lệnh hay dùng dạng dòng danh sách | tự dựng qua `watermarkComponent` |
 | Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính [CẦN LÀM RÕ: thử trên Dockview thật, cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không]; trên cùng là một dải 36px có tên bài và nút "Đưa về cửa sổ chính" | có sẵn, dải trên tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
@@ -317,7 +324,7 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 ```gherkin
 Given một group workspace đang mở bài "Bảng hiệu A" và có thay đổi chưa lưu
 When người dùng nhìn tab của bài đó
-Then tab là viên bo góc nền đang chọn, có chấm màu nhấn thay nút đóng
+Then tab là viên bo góc có viền mảnh, nền trùng nền workspace, có chấm màu nhấn ở chỗ nút đóng
 When người dùng rê chuột lên tab
 Then chấm đổi thành nút đóng
 ```
@@ -380,13 +387,15 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 ## Gate còn mở
 
 - Mọi dòng "CẦN LÀM RÕ: thử trên Dockview thật" chờ spike B0 của plan chuyển React: theme tự đặt class, thay icon mặc
-  định, ẩn ba màu chip, tab ghim, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
+  định, ẩn ba màu chip, tab ghim, tràn tab, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
   tab và vạch kéo.
 - Chưa có code: mọi luật của spec này.
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
   `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,
   `License`, `MultiRowTabs`, `PinnedTabs`, `SmartGuides`); bản miễn phí chỉ có CSS của chúng, không có code chạy.
-- Chưa đo trên claude.ai: hộp thoại, ô nhập trong trang cài đặt, bóng của menu ở theme sáng.
+- Chưa đo trên claude.ai: hộp thoại, ô nhập trong trang cài đặt, bóng của menu ở theme sáng, và mọi giá trị theme sáng
+  của tab, vạch kéo, vùng thả (đang suy từ token). Cách claude.ai báo chỗ thả khi kéo một tab chưa quan sát được; luật
+  vùng thả lấy theo vùng thả file của nó.
 - Sửa chữ tại chỗ trong vùng editor, panel cây Thành phần và thanh trạng thái (surface brief 2026-12-01) để đợt sau
   (owner 2026-12-14); spec này chưa có luật cho ba thứ đó.
 - File dấu logo Trường Thịnh dạng một màu cho watermark: chưa kiểm có trong repo.

@@ -184,7 +184,7 @@ try {
         const close = await box(page, "#site-menu [data-menu-close]");
         const homeCta = await box(page, "#site-menu .menu-appointment");
         const homeCtaVisible = await visible(page, "#site-menu .menu-appointment");
-        // Every width shows the Zalo button since landscape phones and tablets got it back (owner 2026-12-14, #1543).
+        // Owner 2026-12-14: the menu keeps its Zalo button at every width (icon only from 579 to 960px, between languages and close).
         const shouldShowCta = true;
         const expectedFocusOrder = ["brand", "language-vi", "language-en",
           ...(shouldShowCta ? ["cta"] : []), "close"];

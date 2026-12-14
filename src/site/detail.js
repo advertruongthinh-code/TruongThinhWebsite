@@ -264,7 +264,7 @@
     activePage = undefined;
   };
 
-  /** @type {WeakMap<Element, { full: ImageBitmap, lines: ImageBitmap }>} */
+  /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
   const journeyPlates = new WeakMap();
 
   // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
@@ -329,33 +329,69 @@
       .filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(";").replace(/"/g, "'");
     const sheet = svg === defs ? " about-journey__sheet-svg" : "";
     const step = defs.getAttribute("data-journey-art") ?? "7";
-    const draw = async (lines) => {
-      let inner = defs.innerHTML;
-      // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
-      if (lines) inner = inner.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)");
-      // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
-      const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width * density)}" height="${Math.round(height * density)}"`
-        + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style><g class="about-journey"><g class="about-journey__thumb">`
-        + `<g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">${inner}</g></g></g></svg>`;
-      const image = new Image();
-      image.alt = "";
-      image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
-      await image.decode();
-      return image;
+    // A whole drawing parses and rasterises as one main-thread task far over a frame budget on a phone: cut it into pieces of
+    // about CHUNK characters, in paint order, and paint them one by one onto the layer with a break between. A group too big
+    // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
+    // carries copies of what it references (clip paths and the paths they use) in its own defs.
+    const CHUNK = 40000;
+    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("");
+    const units = [];
+    const split = (node, wrap) => {
+      for (const child of node.children) {
+        if (child.tagName === "defs") continue;
+        if (child.tagName === "g" && child.outerHTML.length > CHUNK) split(child, [...wrap, child]);
+        else units.push(wrap.reduceRight((html, group) => {
+          const open = /** @type {Element} */ (group.cloneNode(false)).outerHTML.replace(/<\/g>$/, "");
+          return `${open}${html}</g>`;
+        }, child.outerHTML));
+      }
     };
-    // Each bitmap rasterises on the main thread: one at a time, with a break in between.
+    split(defs, []);
+    const pieces = [];
+    for (const html of units) {
+      if (!pieces.length || pieces.at(-1).length + html.length > CHUNK) pieces.push(html);
+      else pieces[pieces.length - 1] += html;
+    }
+    const referenced = (html) => {
+      let extra = "";
+      const seen = new Set();
+      for (let pending = html; pending;) {
+        let next = "";
+        for (const [, id] of pending.matchAll(/(?:href="#|url\(#)([^")]+)/g)) {
+          if (seen.has(id) || html.includes(`id="${id}"`) || shared.includes(`id="${id}"`)) continue;
+          seen.add(id);
+          const node = defs.querySelector(`[id="${CSS.escape(id)}"]`);
+          if (node) next += node.outerHTML;
+        }
+        extra += next;
+        pending = next;
+      }
+      return extra;
+    };
     const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
-    const full = await draw(false);
-    const fullBitmap = await createImageBitmap(full);
-    URL.revokeObjectURL(full.src);
-    full.removeAttribute("src");
-    await pause();
-    const lines = await draw(true);
-    const linesBitmap = await createImageBitmap(lines);
-    URL.revokeObjectURL(lines.src);
-    lines.removeAttribute("src");
-    await pause();
-    return { full: fullBitmap, lines: linesBitmap };
+    const draw = async (lines) => {
+      const layer = document.createElement("canvas");
+      layer.width = Math.round(width * density);
+      layer.height = Math.round(height * density);
+      const ctx = layer.getContext("2d");
+      if (!ctx) throw new Error("No canvas");
+      for (const piece of pieces) {
+        // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
+        const body = (html) => (lines ? html.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)") : html);
+        // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
+        const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${layer.width}" height="${layer.height}"`
+          + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style>${shared}<defs>${body(referenced(piece))}</defs>`
+          + `<g class="about-journey"><g class="about-journey__thumb"><g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">`
+          + `${body(piece)}</g></g></g></svg>`;
+        const image = new Image();
+        image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
+        await image.decode().finally(() => URL.revokeObjectURL(image.src));
+        ctx.drawImage(image, 0, 0, layer.width, layer.height);
+        await pause();
+      }
+      return layer;
+    };
+    return { full: await draw(false), lines: await draw(true) };
   };
 
   // Draw the layers two screens ahead of the section and again when a box changes size (rotation, resize). Keep the SVG as a fallback
@@ -372,17 +408,11 @@
       drawnAt.set(thumb, scaleOf(thumb));
       const plate = await plateJourneyArt(thumb).catch(() => null);
       if (!plate || state.abort.signal.aborted) return;
-      // At rest the full print shows as a copy of its bitmap: painting the vector image costs far more on a phone.
-      const shown = document.createElement("canvas");
-      shown.className = "about-journey__plate";
-      shown.width = plate.full.width;
-      shown.height = plate.full.height;
-      shown.getContext("2d")?.drawImage(plate.full, 0, 0);
+      // At rest the thumb shows the full print layer itself: painting the vector image costs far more on a phone.
+      plate.full.className = "about-journey__plate";
       thumb.querySelector(":scope > .about-journey__plate")?.remove();
-      thumb.prepend(shown);
-      journeyPlates.get(thumb)?.full.close();
-      journeyPlates.get(thumb)?.lines.close();
-      journeyPlates.set(thumb, { full: plate.full, lines: plate.lines });
+      thumb.prepend(plate.full);
+      journeyPlates.set(thumb, plate);
     };
     let timer = 0;
     const resized = new ResizeObserver(() => {
@@ -516,6 +546,11 @@
       };
       const ink = layer();
       const tone = layer();
+      // The dashed seam of milestone 9 stays off the lines layer and draws last of all the lines, dash by dash from its top
+      // (owner 2026-12-14), so no line shows a piece of it early.
+      const seam = drawing.querySelector(".about-journey__ln--fk.about-journey__ln--w0");
+      const dashes = (seam?.getAttribute("d")?.match(/M[^M]+/g) ?? []).map((part) => new Path2D(part));
+      const seamInk = seam ? getComputedStyle(seam).fill : "";
       ink.lineJoin = ink.lineCap = "round";
       // The 2020 sheet is drawn 2.52x larger than the 1000-unit drawings.
       ink.lineWidth = 6 * pen * (source ? 1 : 2.52);
@@ -541,6 +576,10 @@
           ink.globalCompositeOperation = "source-in";
           ink.drawImage(lines, x, y, width, height);
         }
+        const shown = Math.round(dashes.length * windowed(drawn, 1, 0.2));
+        ink.globalCompositeOperation = "source-over";
+        ink.fillStyle = seamInk;
+        for (const dash of dashes.slice(0, shown)) ink.fill(dash);
         const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
         if (filled > 0) {
           for (const shape of shapes) {
@@ -857,17 +896,21 @@
       journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
       // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
-      const buttons = !desktop.matches ? document.querySelector(".floating-cta") : null;
-      const bottom = buttons ? Math.max(0, Math.ceil(height - buttons.getBoundingClientRect().top)) : 0;
+      // offsetLeft/offsetTop ignore the slide transform. Landscape (owner 2026-12-14) puts the year strip at the stage bottom beside
+      // the buttons instead: the stage runs down to their bottom line and the strip keeps clear of their column.
+      const across = !desktop.matches && landscape.matches;
+      const buttons = /** @type {HTMLElement | null} */ (!desktop.matches ? document.querySelector(".floating-cta") : null);
+      const bottom = !buttons ? 0 : Math.max(0, Math.ceil(height - buttons.offsetTop - (across ? buttons.offsetHeight : 0)));
       journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
+      journey.style.setProperty("--about-journey-cluster", `${buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
       // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
       // falls back to the strip).
-      // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar.
-      const across = !desktop.matches && landscape.matches;
+      // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar: 210px
+      // down to the buttons' bottom line holds the strip and about 150px of milestone.
       journey.classList.toggle("is-across", across);
-      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 150 : 340);
+      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       if (!pinned) {
         journey.classList.remove("is-pinned");
