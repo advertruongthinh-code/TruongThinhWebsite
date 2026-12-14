@@ -194,7 +194,7 @@ try {
         return last;
       };
       // Cards reach their final height only once fonts and covers are in: measure after that, not at load.
-      await page.waitForFunction(() => document.fonts.status === "loaded" && [...document.querySelectorAll(".blk-news-list__main img, .blk-news-card img")].every((img) => img.complete));
+      await page.waitForFunction(() => document.fonts.status === "loaded" && [...document.images].filter((img) => img.closest(".blk-news-list__main, .blk-news-card")).every((img) => img.complete));
       await frames(page, 2);
       const start = await measure();
       const range = start.gridBottom - start.gridTop - start.height;
