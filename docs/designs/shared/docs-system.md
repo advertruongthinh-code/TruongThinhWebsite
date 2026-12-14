@@ -108,7 +108,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | --- | --- |
 | ownership | File Git quản lý trong `src/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
-| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../operations/issue-tracking.md#rule)) |
+| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`), trừ PR mức Nhẹ (chỉ Markdown ngoài spec, Design System, `PRODUCT.md`, rule agent; owner 2026-12-15), mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../operations/issue-tracking.md#rule)) |
 | suite | Chạy trên PR (trừ bot) đổi file `shared` của `tests/ci-suites.json` mà cả mô tả PR lẫn commit message không có dòng `Suite: <id bộ>` hợp lệ hoặc `Suite: không - <lý do>` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)) |
 | budget | File agent nạp theo trigger quá ngân sách byte (R9); tài liệu không giới hạn số dòng (owner 2026-12-06) |
 | links | Link Markdown nội bộ hoặc anchor gãy |

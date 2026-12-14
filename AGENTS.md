@@ -4,7 +4,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Bắt đầu
 
-- Việc, trạng thái: [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website; `ops#<số>` cũ tra `docs/operations/ops-card-map.json`). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
+- Việc, trạng thái: [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website). Mỗi việc một card (trừ mức Nhẹ), một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
 - Code: README cạnh code, lối vào [site](src/site/README.md), [CMS](src/worker/README.md). Spec, runbook, Design System, hook: [bản đồ tài liệu](docs/designs/shared/SITEMAP.md). Design System lệch code thì code thắng, sửa Design System cùng PR.
 
 | Việc | Lệnh |
@@ -60,7 +60,7 @@ Mức việc:
 
 | Mức | Khi | Kiểm |
 | --- | --- | --- |
-| Nhẹ | chỉ `*.md` ngoài `docs/designs/` | `pnpm qa:docs` |
+| Nhẹ | chỉ `*.md`, trừ spec, Design System, `PRODUCT.md`, rule agent | `pnpm qa:docs`; không cần card, review |
 | Vừa | còn lại | test vùng sửa; từ 2 lát độc lập thì tách author, verifier |
 | Nặng | gate (`scripts/ci/`, `scripts/docs/`, `tests/ci-suites.json`, hook, workflow), migration, auth, deploy, secret | thêm `code-reviewer`, `security-auditor` độc lập; draft tới khi xong |
 

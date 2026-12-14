@@ -50,6 +50,16 @@ test("card-report lists merged PRs without a card link and reads no card", async
   assert.equal(status, 1);
 });
 
+test("card-report does not list a Markdown-only PR as missing its card", async (t) => {
+  const { status, stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
+    if (url.startsWith("/search/issues")) return [200, { items: [{ number: 6, title: "notes", body: "no card" }] }];
+    if (url.startsWith("/repos/o/r/pulls/6/files")) return [200, [{ filename: "docs/operations/hooks.md" }]];
+    return null;
+  });
+  assert.match(stdout, /Cần backfill: không\n/);
+  assert.equal(typeof status, "number");
+});
+
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
 // nightly-report.yml reads the scheduled ci.yml run of the night (docs/operations/pc-ci.md); its jobs carry the suites.
 const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
