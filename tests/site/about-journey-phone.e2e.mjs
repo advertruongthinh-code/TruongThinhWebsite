@@ -32,7 +32,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
       // Owner 2026-12-14: the strip sits at the bottom of the stage, not under the header, and never meets the buttons.
       assert(Math.abs(state.strip.bottom - state.list.bottom) <= 1 && state.strip.top >= state.shown.bottom - 1, `year strip at the stage bottom: ${json}`);
       assert(state.last <= state.buttons.left - 8, `year strip clear of the buttons: ${json}`);
-      assert(state.first < 24 && state.slot >= 44 && state.tap >= 44, `nine marks wide enough to tap: ${json}`);
+      assert(state.slot >= 44 && state.tap >= 44, `nine marks wide enough to tap: ${json}`);
       // Owner 2026-12-14: no milestone labels on phones (the step motion is in about-journey-motion.e2e.mjs).
       assert.deepEqual(state.sizes, ["0px"], "landscape marks carry no visible labels");
       assert.equal(state.overflow, 0, "the waiting text never widens the page");
@@ -82,3 +82,34 @@ test("every milestone fits under the touch header, with and without motion", asy
     await browser.close();
   }
 });
+
+// Owner 2026-12-14: the mark strip sits evenly between its two edges. On its side: the first mark as far from the left screen
+// edge as the last one from the right edge. Upright: the first mark as far under the header as the last one above the screen
+// bottom. Marks are 10px squares centred in their buttons.
+for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [360, 780]]) {
+  test(`${width}x${height}: the mark strip sits evenly between its two edges`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+      await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
+      const gaps = await page.evaluate(() => {
+        const marks = [...document.querySelectorAll(".about-journey__stop")].map((stop) => {
+          const r = stop.getBoundingClientRect();
+          return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+        });
+        const header = document.querySelector(".site-header").getBoundingClientRect().bottom;
+        return innerWidth > innerHeight
+          ? [marks[0].x - 5, innerWidth - marks.at(-1).x - 5]
+          : [marks[0].y - 5 - header, innerHeight - marks.at(-1).y - 5];
+      });
+      assert(Math.abs(gaps[0] - gaps[1]) <= 1, `${width}x${height}: edge gaps ${gaps.map((gap) => gap.toFixed(1)).join(" and ")}`);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}

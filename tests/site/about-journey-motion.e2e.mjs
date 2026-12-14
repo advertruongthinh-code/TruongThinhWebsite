@@ -14,6 +14,14 @@ const shift = (page, i) => page.evaluate((n) => {
   return [x, y];
 }, i);
 
+// Every timeline animation and the year roll have ended.
+const settled = (page) => page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer")
+  && document.getAnimations().every((run) => run.playState !== "running" || !run.effect?.target?.closest?.(".about-journey")));
+
+// The copy of milestone i is past its entry delay (220ms after the step) and moving, and so is the copy leaving.
+const moving = (page, i) => page.waitForFunction((n) => document.querySelectorAll(".about-journey__copy")[n].getAnimations()
+  .some((run) => Number(run.currentTime) > 260), i);
+
 const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-shown"), n);
 
 for (const [width, height, axis] of [[390, 844, 1], [844, 390, 0], [1366, 768, 0]]) {
@@ -26,34 +34,34 @@ for (const [width, height, axis] of [[390, 844, 1], [844, 390, 0], [1366, 768, 0
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
       await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
       await shownIs(page, 1);
-      await page.waitForTimeout(1500);
+      await settled(page);
       const years = await page.evaluate(() => [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()));
 
       await page.keyboard.press("PageDown");
       await shownIs(page, 2);
-      await page.waitForTimeout(120);
+      await moving(page, 2);
       const [enter, leave] = [await shift(page, 2), await shift(page, 1)];
       assert(enter[axis] > 10 && Math.abs(enter[1 - axis]) < 1, `forward: new text comes from the future side, got ${enter}`);
       assert(leave[axis] < -5 && Math.abs(leave[1 - axis]) < 1, `forward: old text leaves toward the past, got ${leave}`);
-      await page.waitForTimeout(200);
+      await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__odo-col > span")].some((strip) => getComputedStyle(strip).transform !== "none"));
       const mid = await page.evaluate(() => ({
         layer: !!document.querySelector(".about-journey__odo-layer"),
         moving: [...document.querySelectorAll(".about-journey__odo-col > span")].some((strip) => getComputedStyle(strip).transform !== "none"),
         hidden: getComputedStyle(document.querySelectorAll(".about-journey__year > span")[2]).visibility,
       }));
       assert.deepEqual(mid, { layer: true, moving: true, hidden: "hidden" }, "mid-step the year rolls on its layer over the real year");
-      await page.waitForTimeout(1500);
-      const settled = await page.evaluate(() => {
+      await settled(page);
+      const rest = await page.evaluate(() => {
         const year = document.querySelectorAll(".about-journey__year")[2];
         const span = getComputedStyle(year.firstElementChild);
         return { text: year.textContent.trim(), plain: year.firstElementChild.children.length === 0, rolling: year.classList.contains("is-rolling"),
           layer: !!document.querySelector(".about-journey__odo-layer"), seen: span.visibility === "visible" && Number(span.opacity) === 1 };
       });
-      assert.deepEqual(settled, { text: years[2], plain: true, rolling: false, layer: false, seen: true }, "the year ends as its plain, visible text");
+      assert.deepEqual(rest, { text: years[2], plain: true, rolling: false, layer: false, seen: true }, "the year ends as its plain, visible text");
 
       await page.keyboard.press("PageUp");
       await shownIs(page, 1);
-      await page.waitForTimeout(120);
+      await moving(page, 1);
       const [back, gone] = [await shift(page, 1), await shift(page, 2)];
       assert(back[axis] < -10, `back: new text comes from the past side, got ${back}`);
       assert(gone[axis] > 5, `back: old text leaves toward the future, got ${gone}`);
@@ -74,7 +82,7 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
     await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
     await shownIs(page, 1);
     for (let i = 0; i < 4; i += 1) await page.keyboard.press("PageDown");
-    await page.waitForTimeout(2000);
+    await settled(page);
     const state = await page.evaluate(() => ({
       rolling: document.querySelectorAll(".about-journey__year.is-rolling, .about-journey__odo-layer").length,
       years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.firstElementChild.children.length),

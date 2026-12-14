@@ -317,7 +317,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
             buttonsLeft: /** @type {HTMLElement | null} */ (document.querySelector(".floating-cta"))?.offsetLeft ?? innerWidth, height: innerHeight };
         });
         // Owner 2026-12-14: the strip runs along the stage bottom and stops before the floating buttons.
-        assert(across.first < 24 && across.last <= across.buttonsLeft - 8, `the year strip spans the screen up to the buttons: ${JSON.stringify(across)}`);
+        // Owner 2026-12-14: even gaps at both ends (about-journey-phone.e2e.mjs checks them); here only clear of the buttons.
+        assert(across.last <= across.buttonsLeft - 8, `the year strip stops before the buttons: ${JSON.stringify(across)}`);
         assert(across.listTop >= across.header - 1 && across.listBottom <= across.height, `the stage sits under the header, on screen: ${JSON.stringify(across)}`);
       } else if (pinned) {
         assert(height > width, "portrait phones get the vertical timeline");
@@ -335,7 +336,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const list = document.querySelector(".about-journey__list").getBoundingClientRect();
           return { left: box.left, height: box.height, list: list.height };
         });
-        assert(rail.left < 24 && rail.height > rail.list * 0.9, `the rail runs down the left edge over the screen height: ${JSON.stringify(rail)}`);
+        // Owner 2026-12-14: the rail ends sit evenly under the header and above the screen bottom (about-journey-phone.e2e.mjs).
+        assert(rail.left < 24 && rail.height > rail.list * 0.6, `the rail runs down the left edge over most of the stage: ${JSON.stringify(rail)}`);
       } else {
         assert(width > height, "landscape phones get the horizontal timeline");
         assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
