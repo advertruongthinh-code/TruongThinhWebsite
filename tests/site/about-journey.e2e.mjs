@@ -156,7 +156,7 @@ test("320x568 portrait: swipes step milestones, the text scrolls first, a mark j
     await settledOn(page, 8);
     assert.equal(await page.locator(".about-journey__stop[aria-current='step']").count(), 1);
     // Turn the phone once the jump has landed (the glide itself takes --dur-card plus the distance). 270px tall leaves too little room
-    // under the 65px touch header to pin, so the timeline falls back to the strip; the pinned landscape case is about-journey-phone.
+    // under the 80px touch header to pin, so the timeline falls back to the strip; the pinned landscape case is about-journey-phone.
     await quietFor(page, 1200);
     await page.setViewportSize({ width: 568, height: 270 });
     await page.waitForSelector(".about-journey.is-carousel");

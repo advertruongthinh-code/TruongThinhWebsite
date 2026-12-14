@@ -26,7 +26,7 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 | `751–1200` | 85.39 | 81.39 | `25px 25px 0` | `10px 25px` | 25 | `222.63 × 57.59` | `65 × 60.39` |
 | `> 1200` | 102.52 | 81.39 | `35px 35px 0` | `10px 35px` | 70 | `260.97 × 67.52` | `65 × 67.52` |
 
-- `<= 750`: lề hai bên 20px từ 2026-11-30 (owner: logo và icon menu xa mép hơn một tí; trước là 15px); dưới 340px giữ 15px để logo không chạm nút menu. Logo cách mép trên bằng mép trái, 20px, cả expanded lẫn sticky và header điện thoại (owner 2026-12-13). Mọi màn cảm ứng (điện thoại, tablet, dọc hay ngang) dùng cùng header này, một cỡ, luôn hiện; nét icon menu cách mép phải bằng mép trên và dưới (owner 2026-12-14); header cảm ứng cao 65px: hàng 40px, lockup cao 40px, padding 12px (owner 2026-12-14: navbar thấp hơn).
+- `<= 750`: lề hai bên 20px từ 2026-11-30 (owner: logo và icon menu xa mép hơn một tí; trước là 15px); dưới 340px giữ 15px để logo không chạm nút menu. Logo cách mép trên bằng mép trái, 20px, cả expanded lẫn sticky và header điện thoại (owner 2026-12-13). Mọi màn cảm ứng (điện thoại, tablet, dọc hay ngang) dùng cùng header này, một cỡ, luôn hiện; nét icon menu cách mép phải bằng mép trên và dưới (owner 2026-12-14); header cảm ứng cao 80px kể cả viền: hàng 48px, lockup cao 48px, padding 15.5px (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px").
 - Lockup sticky `191.88 × 49.64` mọi width.
 - Nav ẩn tới 750px; bốn link một hàng, chữ hoa 600 16/22.4, chỉ hiện khi
   đủ chỗ (từ khoảng 1040px; hẹp hơn thì `is-space-hidden`, còn nút menu).
