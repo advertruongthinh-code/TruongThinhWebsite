@@ -19,8 +19,8 @@ theo claude.ai (owner 2026-12-14): nền xám trung tính, ít viền, ít khung
 Mọi phần giao diện có sẵn của Dockview (tab, vạch kéo, vùng thả, menu, chip, watermark) phải được tùy biến lại theo
 cùng bộ token, không để giao diện mặc định của thư viện lộ ra (owner 2026-12-14).
 
-Học từ claude.ai là học tỷ lệ, cỡ và độ tương phản bằng cách đo; không chép source, font, bộ icon hay màu nhận diện
-của claude.ai (rule research của repo). Spec này thay phần màu và nút của
+Học từ claude.ai là học tỷ lệ, cỡ và độ tương phản bằng cách đo; không chép source, font hay bộ icon của
+claude.ai (rule research của repo); riêng màu nhấn owner chọn lấy theo claude.ai (R2). Spec này thay phần màu và nút của
 [editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); cách chọn sáng, tối hoặc theo hệ thống giữ ở đó.
 
 Người dùng và việc cần làm xong lấy từ surface brief `.impeccable/surfaces/src-admin-index-html.md` (chế độ Operate):
@@ -50,7 +50,7 @@ có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi g
 | `--danger` | Chữ và viền lỗi, nút nguy hiểm | `#a42528` | `#f49090` |
 | `--ok-text` | Chữ báo xong | `#006c10` | `#53c556` |
 | `--warn-text` | Chữ cảnh báo | `#895902` | `#e49c06` |
-| `--accent` | Màu nhấn, xem R2 | xem R2 | xem R2 |
+| `--accent` | Màu nhấn, xem R2 | `#ba5b3c` | `#d97757` |
 
 Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào nền, viết bằng
 `color-mix()`; không thêm mã màu mới. Bỏ `--faint`, `--accent-solid`, `--accent-solid-hover`, `--en-soft` sau khi chỗ
@@ -80,21 +80,23 @@ CMS có một màu nhấn và dùng nó ở đúng năm chỗ: vòng focus, vạ
 sẽ thả khi kéo, link, chấm báo có thay đổi. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
 claude.ai. Màu nhấn không dùng làm nền cho vùng lớn.
 
-Màu nhấn là màu thương hiệu Trường Thịnh, không phải cam đất `#d97757` của claude.ai. Hai phương án, phương án đầu là
-đề xuất; agent làm theo phương án đầu tới khi owner chọn khác:
+Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#ba5b3c` ở theme sáng, `#d97757` ở theme tối.
 
-| Phương án | Sáng | Tối | Tương phản trên nền | Vì sao |
-| --- | --- | --- | --- | --- |
-| A. Xanh biển thương hiệu (đề xuất) | `#174f9b` | `#7aa9f7` | 8,0:1 trên trắng; 7,4:1 trên `#191919`, 5,6:1 trên `#303030` | Là màu thương hiệu; CMS hiện tại đã dùng xanh nên người dùng không phải học lại; khác hẳn cam của claude.ai |
-| B. Cam thương hiệu | `#a34119` | `#e8834f` | 6,3:1 trên trắng; 6,5:1 trên `#191919`, 4,9:1 trên `#303030` | Gần cảm giác claude.ai hơn, nhưng cam `#d85d2b` của Trường Thịnh gần trùng cam đất của claude.ai và dễ lẫn với màu cảnh báo |
+| Theme | Màu nhấn | Tương phản trên nền |
+| --- | --- | --- |
+| Sáng | `#ba5b3c` | 4,5:1 trên `#ffffff`; 4,3:1 trên `#fafafa` |
+| Tối | `#d97757` | 5,6:1 trên `#191919`; 5,3:1 trên `#1f1f1f`; 4,2:1 trên `#303030` |
 
-`#174f9b` trên nền tối chỉ đạt 2,2:1 nên theme tối phải dùng bản sáng hơn như bảng. Chỗ nào dùng màu để phân biệt trạng
-thái thì có thêm chữ, icon hoặc kiểu viền.
+Hai chỗ dưới 4,5:1 là nền panel sáng (`--card`) và nền lớp nổi tối (`--pop`): ở đó màu nhấn không dùng cho chữ nhỏ, và
+link có gạch chân. Vòng focus, vạch và viền chỉ cần 3:1 nên đạt ở mọi nền. Màu nhấn gần màu cảnh báo, nên chỗ nào dùng
+màu để phân biệt trạng thái thì có thêm chữ, icon hoặc kiểu viền.
 
 ```gherkin
 Given một thông báo lỗi và một thông báo thành công cạnh nhau
 When xem ở chế độ không phân biệt được đỏ và xanh lá
 Then hai thông báo vẫn phân biệt được nhờ icon và chữ nhãn
+Given một link nằm trong menu ở theme tối
+Then link có gạch chân
 ```
 
 ### R3. Chữ
@@ -377,7 +379,6 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 
 ## Gate còn mở
 
-- Màu nhấn: agent làm theo phương án A của R2 tới khi owner chọn.
 - Mọi dòng "CẦN LÀM RÕ: thử trên Dockview thật" chờ spike B0 của plan chuyển React: theme tự đặt class, thay icon mặc
   định, ẩn ba màu chip, tab ghim, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
   tab và vạch kéo.
