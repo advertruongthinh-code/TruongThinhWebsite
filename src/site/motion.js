@@ -766,7 +766,8 @@
 
     const settledY = Math.max(0, Math.min(scrollY, maxScroll));
     if (routeTransitionActive) {
-      showHeader();
+      // Soft route: pinHeaderForRoute decides at the click; a scrolled-away header waits for playRouteEnter.
+      if (!routeInFlight) showHeader();
     } else if (document.body.classList.contains("menu-open")) {
       // Scroll locked: the header stays as it is.
     } else if (phoneQuery.matches) {
@@ -1084,13 +1085,18 @@
     header.classList.remove("forceShow");
   };
   const pinHeaderForRoute = () => {
-    header.style.transitionDuration = "0s";
-    header.classList.remove("is-hidden");
-    header.classList.add("is-route-pinned");
     routeDestinationReady = false;
     // The click handler pins only; coverRoute switches to veil tone (inkRouteHeader) when the route starts.
     routeMarkHeld = true;
     routeVeilInk = false;
+    // A header scrolled away (not forced into view by the mouse or focus) stays hidden while the veil covers and slides in
+    // with its own transition when the veil opens (playRouteEnter), like Espacio (owner 2026-12-14, logo-route-crossfade R7).
+    // Without the veil (reduced motion, no GSAP) nothing would slide it back in, so it shows at once as before.
+    if (hasGsap && !reduceMotion && header.classList.contains("is-hidden")
+      && !header.classList.contains("forceShow") && !header.matches(":focus-within")) return;
+    header.style.transitionDuration = "0s";
+    header.classList.remove("is-hidden");
+    header.classList.add("is-route-pinned");
     void header.offsetHeight;
     header.style.removeProperty("transition-duration");
   };
@@ -3150,8 +3156,9 @@
                 advertisingCatalogLoad = isAdvertisingPath(data.next.url.path)
                   ? window.TruongThinhDetail?.loadAdvertisingCatalog?.().catch(() => {})
                   : undefined;
-                releaseHeaderInteractionState();
+                // Pin before releasing: forceShow and focus still say whether the header is in view (Back has no click to pin first).
                 pinHeaderForRoute();
+                releaseHeaderInteractionState();
                 routeMountReady = false;
                 rememberCurrentScroll(data);
               },
