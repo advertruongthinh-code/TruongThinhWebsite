@@ -198,6 +198,7 @@
         "node tests/site/cta-title-punctuation.e2e.mjs",
         "node tests/site/about-journey.e2e.mjs",
         "node tests/site/about-journey-phone.e2e.mjs",
+        "node tests/site/about-journey-motion.e2e.mjs",
         "node tests/site/hero-fit-screen.e2e.mjs"
       ]
     },

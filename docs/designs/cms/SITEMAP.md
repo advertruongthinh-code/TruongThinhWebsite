@@ -13,5 +13,10 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | [cms-editor-media.md](cms-editor-media.md) | planned | `src/admin/media/**` | CMS editor, media và khung crop |
 | [cms-editor-ops.md](cms-editor-ops.md) | live | `src/admin/ops/**`, `.github/workflows/release.yml` | CMS editor, vận hành và phát hành |
 | [cms-editor.md](cms-editor.md) | live | `src/admin/**`, `scripts/cms/**` | CMS editor |
+| [cms-keymap.md](cms-keymap.md) | planned | `src/admin/app/keymap.ts` | CMS phím tắt: một bảng phím cho mọi lệnh |
+| [cms-layout.md](cms-layout.md) | planned | `src/admin/dock/**`, `src/admin/popout.html` | CMS bố cục: panel, group, mép, tab, cửa sổ rời |
+| [cms-presence.md](cms-presence.md) | planned | `src/worker/commands/presence.mjs`, `src/admin/app/presence.ts`, ... | CMS báo người khác đang sửa |
+| [cms-staging-hud.md](cms-staging-hud.md) | planned | `scripts/cms/staging-diff.mjs`, `src/staging-hud/**`, ... | CMS HUD trên trang staging |
 | [cms-ui-system.md](cms-ui-system.md) | planned | `src/admin/ui/**` | CMS design system: token, nút, icon, theme Dockview |
+| [cms-viewports.md](cms-viewports.md) | planned | `src/admin/canvas/**`, `src/worker/commands/viewport-profiles.mjs`, ... | CMS canvas xem thử và profile màn hình |
 | [cms.md](cms.md) | live | `src/worker/**`, `src/db/migrations/**`, `src/admin/**`, ... | CMS xuất bản ra trang tĩnh |

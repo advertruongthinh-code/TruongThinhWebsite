@@ -281,13 +281,12 @@
     const scale = Math.min(rect.width / width, rect.height / height);
     if (!(scale > 0)) return null;
     const look = getComputedStyle(thumb);
-    const pitch = parseFloat(look.getPropertyValue("--tram-pitch")) || 2.6;
+    const grow = parseFloat(look.getPropertyValue("--tram-scale")) || 1;
     for (const pattern of defs.querySelectorAll("pattern")) {
       const dot = pattern.querySelector("circle");
       if (!dot) continue;
       const ink = /--print-(\w)/.exec(dot.getAttribute("fill") ?? "")?.[1];
       const angle = parseFloat(look.getPropertyValue(`--tram-angle-${ink}`)) || 0;
-      const grow = pitch / (pattern.width.baseVal.value * scale);
       pattern.setAttribute("patternTransform", `rotate(${angle}) scale(${grow.toFixed(5)})`);
     }
     return { svg, defs, scale };
@@ -323,22 +322,32 @@
     const { svg, defs, scale } = art;
     const { x, y, width, height } = svg.viewBox.baseVal;
     const density = Math.min(devicePixelRatio, 2) * scale;
+    // Drawn about 2000 px on the long side, like the approved plates, then scaled down to the box: small dots blend into
+    // the smooth tone steps the owner approved (owner 2026-12-14: keep the look of the baked plates).
+    const fine = Math.max(density, 2000 / Math.max(width, height));
     const css = journeyRules();
     const look = getComputedStyle(thumb);
     const vars = [...new Set(css.match(/--[\w-]+/g))].map((name) => [name, look.getPropertyValue(name).trim()])
       .filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(";").replace(/"/g, "'");
     const sheet = svg === defs ? " about-journey__sheet-svg" : "";
-    const step = defs.getAttribute("data-journey-art") ?? "7";
+    // The approved 2020 plate was drawn outside the thumb, with the board's base pen (3.6), not the thumb's 7.33: keep it.
+    const frame = svg === defs ? "" : `<g class="about-journey__thumb"><g data-journey-art="${defs.getAttribute("data-journey-art")}">`;
     // A whole drawing parses and rasterises as one main-thread task far over a frame budget on a phone: cut it into pieces of
     // about CHUNK characters, in paint order, and paint them one by one onto the layer with a break between. A group too big
     // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
     // carries copies of what it references (clip paths and the paths they use) in its own defs.
-    const CHUNK = 40000;
-    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("");
+    const CHUNK = 12000;
+    // Every piece carries all dot screens and gradients: CSS fills (the 2020 parts) reference them by id from any piece.
+    const paints = "pattern, linearGradient, radialGradient";
+    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("")
+      + [...defs.querySelectorAll(paints)].filter((node) => !node.closest("defs")).map((node) => node.outerHTML).join("")
+      // Screens that page CSS names but this svg lacks (the 2020 thumb's live in the stage drawing).
+      + [...new Set([...css.matchAll(/url\("?#([\w-]+)/g)].map((match) => match[1]))]
+        .filter((id) => !defs.querySelector(`[id="${id}"]`)).map((id) => document.getElementById(id)?.outerHTML ?? "").join("");
     const units = [];
     const split = (node, wrap) => {
       for (const child of node.children) {
-        if (child.tagName === "defs") continue;
+        if (child.tagName === "defs" || child.matches(paints)) continue;
         if (child.tagName === "g" && child.outerHTML.length > CHUNK) split(child, [...wrap, child]);
         else units.push(wrap.reduceRight((html, group) => {
           const open = /** @type {Element} */ (group.cloneNode(false)).outerHTML.replace(/<\/g>$/, "");
@@ -371,8 +380,8 @@
     const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
-      layer.width = Math.round(width * density);
-      layer.height = Math.round(height * density);
+      layer.width = Math.round(width * fine);
+      layer.height = Math.round(height * fine);
       const ctx = layer.getContext("2d");
       if (!ctx) throw new Error("No canvas");
       for (const piece of pieces) {
@@ -381,15 +390,23 @@
         // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
         const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${layer.width}" height="${layer.height}"`
           + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style>${shared}<defs>${body(referenced(piece))}</defs>`
-          + `<g class="about-journey"><g class="about-journey__thumb"><g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">`
-          + `${body(piece)}</g></g></g></svg>`;
+          + `<g class="about-journey">${frame}<g class="${lines ? "journey-lines-only" : ""}${sheet}">`
+          + `${body(piece)}</g>${frame ? "</g></g>" : ""}</g></svg>`;
         const image = new Image();
         image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
         await image.decode().finally(() => URL.revokeObjectURL(image.src));
         ctx.drawImage(image, 0, 0, layer.width, layer.height);
         await pause();
       }
-      return layer;
+      const shown = document.createElement("canvas");
+      shown.width = Math.round(width * density);
+      shown.height = Math.round(height * density);
+      const out = shown.getContext("2d");
+      if (!out) throw new Error("No canvas");
+      out.imageSmoothingQuality = "high";
+      out.drawImage(layer, 0, 0, shown.width, shown.height);
+      layer.width = layer.height = 0;
+      return shown;
     };
     return { full: await draw(false), lines: await draw(true) };
   };
@@ -465,9 +482,6 @@
       .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
     const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
-    // A Bayer cell is half a tram pitch on screen, whatever the box (CSS px per drawing unit).
-    const unit = Math.min(box.width / width, box.height / height);
-    const pitch = parseFloat(getComputedStyle(thumb).getPropertyValue("--tram-pitch")) || 2.6;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -519,7 +533,7 @@
     // source-over it marks where the print shows through.
     const erase = (shape, t, c = ctx, m = view, s = scale) => {
       const pattern = screens[Math.round(t * 16)];
-      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, (0.5 * pitch * s) / unit)));
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
       c.save();
       c.resetTransform();
       c.fillStyle = pattern ?? "#000";
@@ -765,7 +779,7 @@
       const first = lastStop < 0;
       lastStop = current;
       clearTimeout(announce);
-      if (!first) announce = window.setTimeout(() => { status.textContent = years[current].textContent.trim(); }, 300);
+      if (!first) announce = window.setTimeout(() => { status.textContent = stops[current].textContent.trim(); }, 300);
       if (!carousel) return;
       // The entry, not the button: the button's offsetParent is its positioned entry, so its offsetLeft is 0.
       const entry = stops[current].parentElement;
@@ -795,10 +809,90 @@
       }
       paint(i, progress);
     };
-    // Pinned: one milestone is shown at a time. CSS fades the old one and raises the new title and text on the site's rise
-    // (detail.css); the drawing prints in here. Milestones out of view reset, so coming back replays them.
+    // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
+    // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
+    // word ("Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
+    // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
+    // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
+    // ends, or at once when the next step starts, so steps never stack.
+    let rolling = [];
+    const settleRoll = () => {
+      const done = rolling;
+      rolling = [];
+      done.forEach(({ year, layer, runs }) => {
+        runs.forEach((run) => run.cancel());
+        layer.remove();
+        year.classList.remove("is-rolling");
+      });
+    };
+    const rollYear = (year, from, to, dir) => {
+      const span = year.firstElementChild;
+      const box = span.getBoundingClientRect();
+      const style = getComputedStyle(span);
+      const node = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text == null ? {} : { textContent: text });
+      const runs = [];
+      const timing = (delay, duration = 450) => ({ duration, delay, easing: "cubic-bezier(0.3, 0.1, 0.2, 1)", fill: "both" });
+      const swap = (a, b) => {
+        if (a === b) return document.createTextNode(b);
+        const slot = node("span", "about-journey__odo-swap");
+        const old = slot.appendChild(node("span", "", a));
+        const neu = slot.appendChild(node("span", "", b));
+        runs.push(old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-100 * dir}%)`, opacity: 0 }], timing(120)));
+        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
+        return slot;
+      };
+      const split = (text) => text.match(/^(.*?)(\d{4})$/);
+      const a = split(from);
+      const b = split(to);
+      const visual = node("span", "about-journey__odo");
+      visual.setAttribute("aria-hidden", "true");
+      if (!a || !b) visual.append(swap(from, to));
+      else {
+        visual.append(swap(a[1], b[1]));
+        [...b[2]].forEach((digit, k) => {
+          const passed = [Number(a[2][k])];
+          while (passed.at(-1) !== Number(digit)) passed.push((passed.at(-1) + (dir > 0 ? 1 : 9)) % 10);
+          const column = visual.appendChild(node("span", "about-journey__odo-col"));
+          const strip = column.appendChild(node("span"));
+          (dir > 0 ? passed : passed.toReversed()).forEach((value) => strip.append(node("span", "", String(value))));
+          const n = passed.length - 1;
+          if (!n) return;
+          const end = `translateY(${(-100 * n) / (n + 1)}%)`;
+          runs.push(strip.animate(dir > 0 ? [{ transform: "none" }, { transform: end }] : [{ transform: end }, { transform: "none" }],
+            timing(120 + (3 - k) * 60, 500 + n * 70)));
+        });
+      }
+      const layer = node("span", "about-journey__odo-layer");
+      // The font shorthand resets the numeric variant, so the tabular digits are copied after it.
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, font: style.font, fontVariantNumeric: style.fontVariantNumeric,
+        letterSpacing: style.letterSpacing, color: style.color });
+      layer.append(visual);
+      document.body.append(layer);
+      year.classList.add("is-rolling");
+      const entry = { year, layer, runs };
+      rolling.push(entry);
+      Promise.all(runs.map((run) => run.finished)).then(() => {
+        if (!rolling.includes(entry)) return;
+        rolling = rolling.filter((other) => other !== entry);
+        layer.remove();
+        year.classList.remove("is-rolling");
+      }, () => {});
+    };
+    // Pinned: one milestone is shown at a time. CSS moves the old one out and the new text in along the screen's axis, in
+    // the timeline's direction (detail.css); the year rolls and the drawing prints in here. Milestones out of view reset,
+    // so coming back replays them.
     const showPinned = (next, still, draws) => {
       if (next === shown) return;
+      settleRoll();
+      const from = shown;
+      const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
+      journey.style.setProperty("--dir", String(dir));
+      journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
+      if (pinned && !still && from >= 0 && next >= 0) {
+        const old = years[from].textContent.trim();
+        const neu = years[next].textContent.trim();
+        if (old !== neu) rollYear(years[next], old, neu, dir);
+      }
       shown = next;
       tween?.kill();
       items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
@@ -952,9 +1046,13 @@
       marks = boxes.map((b) => b.top + y);
       const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
       if (pinned) {
-        const top = parseFloat(getComputedStyle(list).paddingTop);
+        const style = getComputedStyle(list);
+        const tail = parseFloat(style.paddingBottom);
+        // Portrait phones (owner 2026-12-14): the first mark sits as far under the header as the last one sits above the screen
+        // bottom; the stage starts at the header and stops `bottom` px above the screen bottom.
+        const top = !desktop.matches && !landscape.matches ? Math.max(parseFloat(style.paddingTop), bottom + tail) : parseFloat(style.paddingTop);
         railStart = top;
-        length = Math.max(1, list.clientHeight - top - parseFloat(getComputedStyle(list).paddingBottom));
+        length = Math.max(1, list.clientHeight - top - tail);
       } else {
         railStart = centers[0] + box.top + y;
         railEnd = centers.at(-1) + box.top + y;

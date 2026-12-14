@@ -136,3 +136,11 @@ test("R9: a red command green on its rerun reads FLAKY and still counts as red",
   assert.match(timingTable([{ suite: "adv-grid", cmd: "node x", seconds: 3, status: 1, rerunStatus: 0 }]), /\| adv-grid \| 3 \| FLAKY \| `node x` \|/);
   assert.equal(flakyAnnotation("adv-grid", "node x"), "::warning title=flaky::flaky: adv-grid: node x");
 });
+
+test("R4: qa:suite --changed runs the PR's set when a Suite: line names suites", async () => {
+  const { localSuites, select } = await import("../../scripts/ci/suites.mjs");
+  const all = select(["src/site/style.css"]);
+  assert.deepEqual(localSuites(all, "Suite: header"), ["fast", "smoke", "header"]);
+  assert.deepEqual(localSuites(all, "Suite: không - chỉ đổi comment"), ["fast", "smoke"]);
+  assert.deepEqual(localSuites(all, ""), all);
+});

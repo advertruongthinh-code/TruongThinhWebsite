@@ -221,3 +221,42 @@ test("docs gate fails a new debt marker without its come-back condition", (t) =>
   assert.equal(green.status, 0, green.stderr);
   assert.match(green.stderr, /WARN debt marker: scripts\/x\.mjs/, "a PR touching a file with a marker is warned");
 });
+
+// docs-system.md R4: a waiver stops covering a doc that is already 5 source commits behind at the merge base.
+test("waiver cap: Spec: không đổi is refused for a doc 5 source commits behind", (t) => {
+  const { root, git, run } = fixture(t);
+  const touch = (n) => {
+    writeFileSync(join(root, "src/site/detail.css"), `a { order: ${n} }\n`);
+    git("commit", "-qam", `change ${n}\n\nSpec: không đổi - chỉ đổi thứ tự hiển thị`);
+  };
+  for (let n = 1; n <= 4; n += 1) touch(n);
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  touch(5);
+  const four = run();
+  assert.equal(four.status, 0, four.stderr);
+
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  touch(6);
+  const five = run();
+  assert.equal(five.status, 1);
+  assert.match(five.stderr, /sync cap: docs\/designs\/site\/shell\.md is 5 source commits behind/);
+
+  writeFileSync(join(root, "docs/designs/site/shell.md"), "---\nsource:\n  - src/site/**\n---\n\n# Shell\n\nOrder follows the list.\n");
+  git("commit", "-qam", "update the spec");
+  const updated = run();
+  assert.equal(updated.status, 0, updated.stderr);
+});
+
+// docs-system.md R4: ownership reaches src/ and the site scripts, and a spec's tests: entries must exist.
+test("gate rejects an unowned file outside src/site and a tests: entry that matches nothing", (t) => {
+  const { root, git, run } = fixture(t);
+  mkdirSync(join(root, "src/search"), { recursive: true });
+  writeFileSync(join(root, "src/search/rank.mjs"), "export {};\n");
+  writeFileSync(join(root, "docs/designs/site/search.md"), "---\ntests:\n  - tests/site/search.test.mjs\n---\n\n# Search\n");
+  git("add", ".");
+  git("commit", "-qm", "add search");
+  const red = run();
+  assert.equal(red.status, 1);
+  assert.match(red.stderr, /ownership: 1 files .* not owned by any spec: src\/search\/rank\.mjs/);
+  assert.match(red.stderr, /tests: docs\/designs\/site\/search\.md lists tests\/site\/search\.test\.mjs, which matches no tracked file/);
+});

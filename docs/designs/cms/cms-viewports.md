@@ -1,0 +1,315 @@
+---
+title: CMS canvas xem thử và profile màn hình
+status: planned
+source:
+  - src/admin/canvas/**
+  - src/worker/commands/viewport-profiles.mjs
+  - src/cms/viewport-profiles.mjs
+tests:
+  - tests/admin/editor.e2e.mjs
+  - tests/admin/preview-parity.test.mjs
+updated: 2026-12-14
+---
+
+# CMS canvas xem thử và profile màn hình
+
+## Mục đích
+
+Người dùng đổi nội dung (bất kỳ loại nào) và thấy ngay kết quả trên nhiều cỡ trình duyệt, loại thiết bị và hướng màn
+hình (owner 2026-12-14). Vùng xem thử của một bản ghi là một canvas duy nhất như công cụ thiết kế giao diện: các viewport
+là khung đặt trên canvas, kéo, zoom, pan, chọn nhiều được. Nguồn HTML của khung xem thử giữ ở
+[editor R3](cms-editor.md#r3-xem-trước); spec này thay phần sáu mốc bề rộng cố định, nhịp dựng lại và toolbar của mục đó.
+Sửa nội dung trên khung xem thử theo [editor R4](cms-editor.md#r4-soạn-bài-news-và-công-trình) và
+[editor R5](cms-editor.md#r5-soạn-chữ), giữ nguyên như hai mục đó. Spec này không thêm luật, phím hay nút cho sửa chữ tại
+chỗ (owner 2026-12-14 để việc mới về sửa chữ tại chỗ sang đợt sau); spec chỉ nói chuột và phím đi tới đâu (R10). Panel và group của Dockview
+thuộc [bố cục CMS](cms-layout.md). Phím của canvas nằm trong [bảng phím](cms-keymap.md#r2-bảng-phím). Mockup:
+[Mockup CMS mới](https://claude.ai/artifact/BptRPvyAKD48jRkpevs1kv), các màn Editor, News, công trình, trang chuẩn, dữ
+liệu chung và Quản lý profile màn hình.
+
+Đơn vị canvas: 1 px CSS của viewport ở zoom 100%. Số đo "px màn hình" là px trên màn hình ở zoom đang dùng.
+
+## Hành vi
+
+### R1. Canvas và viewport
+
+Mỗi bản ghi đang mở có một canvas. Mỗi viewport là một khung xem thử cùng origin, có bề rộng và bề cao của một profile
+(R8), đặt tại một tọa độ trên canvas, phía trên có nhãn tên profile và kích thước. Viewport chính (R4) có viền và nhãn
+màu nhấn.
+
+- Một bản ghi có tối đa 4 viewport, kể cả viewport đang mở thành panel riêng (R7), vì mỗi viewport chạy đủ CSS, JS và
+  chuyển động của site. Số này ghi ở một chỗ, hàm kiểm của `src/cms/viewport-profiles.mjs`.
+- Chỉ panel đang hiện mới giữ khung xem thử. Panel Bài hay Viewport riêng bị che (tab khác đang chọn) thì bỏ khung; hiện
+  lại thì dựng lại khung và cuộn về vị trí đã giữ.
+- Viewport nằm ngoài vùng nhìn của canvas không dựng lại khi nội dung đổi, cho tới khi vào lại vùng nhìn.
+- Viewport của nhóm Điện thoại và Tablet có nhãn "Chưa giống máy thật". Lý do nằm trong tooltip của icon thông tin cạnh
+  nhãn ([design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung), dòng "Chữ giải thích"): khung trên máy tính không
+  giả lập được cảm ứng và `(hover: none)`, nên site chạy nhánh của chuột.
+
+```gherkin
+Given canvas có 3 viewport và 1 viewport đang mở thành panel riêng
+When người dùng bấm "Thêm viewport"
+Then không viewport nào được thêm và nút ghi lý do "Tối đa 4 viewport"
+```
+
+### R2. Mọi viewport cập nhật theo nội dung
+
+Người dùng sửa ở viewport chính hoặc ở panel Thuộc tính. Mọi viewport vẽ lại từ cùng một lần dựng, không có renderer
+thứ hai. Nhịp dựng lại:
+
+- Mọi viewport dựng lại 300 ms sau phím cuối.
+- Đang sửa chữ tại chỗ thì khung đang sửa không dựng lại, như [editor R3](cms-editor.md#r3-xem-trước) đã ghi; các viewport
+  khác vẫn theo nhịp trên.
+- Bộ gõ tiếng Việt đang ghép chữ thì chưa dựng; dựng sau khi ghép xong (`compositionend`).
+- Mỗi lần dựng có số thứ tự; kết quả về sau một lần dựng mới hơn thì bỏ.
+
+Xem thử áp dụng cho mọi loại nội dung: News, công trình, card quảng cáo, trang chuẩn, dữ liệu chung. Loại không có trang
+riêng (media, logo khách hàng) xem thử trên trang đang dùng nó.
+
+```gherkin
+Given canvas có viewport điện thoại và viewport máy tính
+When người dùng gõ thêm chữ vào ô Tên card ở panel Thuộc tính
+Then cả hai viewport dựng lại với tên mới 300 ms sau phím cuối
+```
+
+### R3. Kéo viewport, đường gióng, zoom và pan
+
+Kéo nhãn của một viewport để đổi chỗ; viewport không phải viewport chính kéo được cả ở khung (R10). Nếu viewport đang
+kéo nằm trong vùng chọn thì cả vùng chọn đi theo. Khi kéo, mép trái, tâm và mép phải (cũng như mép trên, tâm và mép
+dưới) của viewport đang kéo bắt dính vào các đường tương ứng của viewport không đi theo, trong khoảng 10 px màn hình, và
+hiện đường gióng; giữ Alt khi kéo thì tắt bắt dính (owner 2026-12-14).
+
+Lăn chuột trên nền canvas để pan; Ctrl+lăn chuột ở bất kỳ đâu trên canvas để zoom quanh con trỏ (R10). Kéo nền canvas là
+chọn (R4), không pan. Pan bằng một trong ba cách: giữ Space rồi kéo, kéo bằng chuột giữa, hoặc kéo khi đang ở công cụ
+kéo canvas. Zoom từ 8% tới 150%.
+
+```gherkin
+Given hai viewport trên canvas, mép trên lệch nhau 6 px màn hình
+When người dùng kéo nhãn của một viewport ngang qua viewport kia và thả
+Then hai mép trên thẳng hàng và đường gióng ngang hiện trong lúc kéo
+When người dùng giữ Alt và kéo lại
+Then không có bắt dính và không có đường gióng
+```
+
+### R4. Chọn nhiều viewport
+
+Một cụm ba công cụ nổi giữa mép dưới canvas: chọn bằng khung (mặc định), chọn bằng lasso, kéo canvas. Với hai công cụ
+chọn, kéo trên nền canvas vẽ vùng chọn; vùng chọn thay vùng cũ, giữ Shift thì thêm vào vùng cũ. Kiểu chọn theo hướng vẽ
+(owner 2026-12-14, theo cách của AutoCAD):
+
+| Vùng vẽ | Chọn viewport |
+| --- | --- |
+| Khung kéo từ trái sang phải; lasso vẽ theo chiều kim đồng hồ | Nằm trọn trong vùng |
+| Khung kéo từ phải sang trái; lasso vẽ ngược chiều kim đồng hồ | Nằm trọn hoặc chạm vùng (chọn cắt ngang) |
+
+Lasso lấy một điểm mỗi 4 px màn hình; chọn cắt ngang kiểm góc viewport nằm trong lasso, điểm lasso nằm trong viewport và
+cạnh lasso cắt cạnh viewport. Hai kiểu có hình khác nhau trong lúc vẽ (nét liền hoặc nét đứt, theo dòng "Vùng chọn trên
+canvas" của [design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung)). Bấm một viewport thì chỉ chọn nó; Shift+bấm
+thêm hoặc bớt nó khỏi vùng chọn. Ctrl+A chọn mọi viewport; Esc bỏ chọn khi không có thứ gì đang nổi; bấm nền trống không
+giữ Shift cũng bỏ chọn. Khung của viewport chính nhận chuột (R10), nên bấm và Shift+bấm viewport chính đi qua nhãn của
+nó. Viewport bấm hoặc thêm vào vùng chọn sau cùng là viewport chính; vùng chọn trống thì viewport
+chính là viewport được chọn sau cùng trước đó trong số viewport còn trên canvas.
+
+```gherkin
+Given canvas có viewport điện thoại và tablet nằm cạnh nhau
+When người dùng kéo khung từ trái sang phải bao trọn điện thoại và chạm một nửa tablet
+Then chỉ viewport điện thoại được chọn
+When người dùng kéo khung cùng chỗ đó nhưng từ phải sang trái
+Then cả hai viewport được chọn và thanh viewport ghi "2 viewport"
+```
+
+### R5. Cụm điều hướng và minimap
+
+Góc dưới phải canvas có cụm điều hướng: hàng nút (zoom ra, mức zoom, zoom vào, vừa khung, vừa vùng chọn) nằm trên
+minimap, cùng bề rộng (owner 2026-12-14). Bấm mức zoom thì về 100%. "Vừa khung" đặt zoom và pan để thấy mọi viewport;
+"Vừa vùng chọn" làm vậy với vùng chọn và mờ đi khi vùng chọn trống. Phím M ẩn hoặc hiện cả cụm.
+
+Minimap vẽ vị trí các viewport và khung vùng đang nhìn. Tỷ lệ của minimap lấy theo các viewport (chừa 15% lề), không đổi
+khi canvas pan hay zoom; chỉ đổi khi thêm, bỏ hoặc dời viewport (owner 2026-12-14). Bấm hoặc kéo trên minimap thì canvas
+pan để chỗ đó ở giữa vùng nhìn. Bấm vào cụm điều hướng không chọn và không pan canvas.
+
+```gherkin
+Given canvas đang zoom 30%
+When người dùng lăn chuột trên nền canvas để pan sang phải
+Then các ô viewport trên minimap đứng yên và chỉ khung vùng nhìn dời sang phải
+When người dùng bấm vào góc trái minimap
+Then canvas pan để góc đó nằm giữa vùng nhìn
+```
+
+### R6. Tự xếp
+
+Nút "Tự xếp" trên thanh viewport mở menu hai kiểu (owner 2026-12-14):
+
+- Xếp ngang theo nhóm thiết bị: mỗi nhóm thiết bị (Điện thoại, Tablet, Máy tính) là một hàng, các hàng xếp từ trên xuống
+  theo thứ tự nhóm đó; trong hàng, viewport xếp từ trái sang phải theo đường chéo màn hình tăng dần.
+- Xếp dọc theo nhóm thiết bị: mỗi nhóm là một cột, các cột từ trái sang phải; trong cột, viewport xếp từ trên xuống theo
+  đường chéo tăng dần.
+
+Đường chéo tính từ rộng và cao của viewport; viewport đã xoay giữ đường chéo cũ. Viewport cách nhau 120 đơn vị canvas,
+các nhóm cách nhau 320. Nhóm không có viewport thì bỏ, không chừa chỗ. Viewport "Tùy chỉnh" (R8) vào nhóm theo bề rộng:
+dưới 600 là Điện thoại, dưới 1200 là Tablet, còn lại là Máy tính. Xếp xong canvas tự vừa khung.
+
+```gherkin
+Given canvas có bốn viewport: iPhone SE, Điện thoại, Tablet, Laptop
+When người dùng chọn "Xếp ngang theo nhóm thiết bị"
+Then hai viewport điện thoại nằm một hàng, iPhone SE trước vì đường chéo nhỏ hơn
+And Tablet một hàng bên dưới, Laptop một hàng dưới cùng
+```
+
+### R7. Thanh viewport và mở viewport thành panel riêng
+
+Thanh viewport ở đầu canvas theo kiểu thanh thiết bị của Chrome DevTools (owner 2026-12-14), chia nhóm bằng vạch:
+
+| Nhóm | Thao tác | Tác động lên |
+| --- | --- | --- |
+| Vùng chọn | Chọn profile (menu chia nhóm), rộng x cao, xoay ngang hoặc dọc, mở thành panel, bỏ | Xoay, đổi profile, bỏ: mọi viewport trong vùng chọn. Mở thành panel: viewport chính |
+| Cả canvas | Thêm viewport, Tự xếp (R6) | Mọi viewport |
+| Ngữ cảnh | Chỉ hiện khi có chỗ đang chọn trong viewport chính: Crop, Đổi media, Gỡ khỏi khung khi đang chọn khung ảnh hay video ([editor R4](cms-editor.md#r4-soạn-bài-news-và-công-trình)); công tắc "Có trích dẫn" khi đang chọn khối trích dẫn | Viewport chính |
+| Cả bản ghi, canh phải | Tiếng Việt/English, Chế độ sửa/Chế độ xem, Mở trên staging ([editor R3](cms-editor.md#r3-xem-trước)) | Mọi viewport của bản ghi, kể cả viewport ở panel Viewport riêng |
+
+- Chọn một viewport thì nút profile ghi tên profile và hiện rộng x cao; chọn từ hai thì ghi "n viewport" và ẩn rộng x
+  cao; vùng chọn trống thì ghi "Chưa chọn viewport" và các nút của nhóm Vùng chọn mờ đi. Điều hướng không nằm trên
+  thanh này (R5).
+- Nhóm Ngữ cảnh nằm giữa nhóm Cả canvas và nhóm Cả bản ghi, nên hiện hay ẩn không đẩy nút nào khác.
+- Ngôn ngữ và chế độ áp cho cả bản ghi, giữ trong bộ nhớ, không lưu; mở bản ghi thì là Tiếng Việt và Chế độ sửa. Hai
+  chế độ làm đúng như editor R3.
+- Canvas luôn giữ ít nhất một viewport: lệnh bỏ không chạy nếu sau đó canvas trống.
+
+"Mở thành panel" đưa viewport chính ra khỏi canvas thành một panel "Viewport riêng" của
+[bố cục CMS R2](cms-layout.md#r2-panel-chính); lệnh mờ khi đó là viewport cuối trên canvas. Viewport chính khi đó là
+viewport còn trên canvas được chọn sau cùng (R4). Viewport trong panel vẫn thuộc bản ghi và vẫn tính vào giới hạn 4 (R1).
+Đóng panel đó thì viewport về lại chỗ cũ trên canvas. Panel gắn với bản ghi, không gắn với tab: panel trỏ tới viewport
+theo `{ bản ghi, id }` (R9); đóng tab cuối của bản ghi thì các panel Viewport riêng của bản ghi đó đóng theo; không còn
+viewport đó thì panel đóng.
+
+```gherkin
+Given viewport "Tablet" 768 x 1024 và "Laptop" đang trong vùng chọn
+When người dùng bấm nút xoay
+Then cả hai viewport đổi chỗ rộng và cao
+When người dùng bấm nhãn "Laptop" rồi bấm "Mở thành panel"
+Then canvas không còn viewport Laptop và workspace có thêm tab "Viewport: Laptop"
+```
+
+### R8. Profile màn hình
+
+Profile gồm tên, nhóm (Điện thoại, Tablet, Máy tính), bề rộng, bề cao và cờ "Mở sẵn". Chỉ vai trò owner
+([CMS R2](cms.md#r2-tài-khoản-và-vai-trò)) thêm, sửa, xóa; nhân viên chỉ chọn. Danh sách quản lý trong panel Cài đặt
+dưới dạng bảng dữ liệu: sắp xếp theo cột, tìm theo tên, lọc theo nhóm, sửa theo từng dòng (owner 2026-12-14). Profile có
+"Mở sẵn" tự thành viewport khi người dùng mở một bản ghi mà chưa có bố cục canvas cho loại nội dung đó (R9); nhiều nhất 4
+profile mở sẵn. Xóa một profile đang được viewport dùng thì viewport đó giữ bề rộng và bề cao đã lưu, nhãn đổi thành
+"Tùy chỉnh". Bề rộng và bề cao nhận từ 240 tới 3840 px.
+
+```gherkin
+Given nhân viên mở panel Cài đặt, phần Profile màn hình
+When trang hiện xong
+Then bảng profile không có nút thêm, sửa hay xóa
+Given owner đã đánh dấu 4 profile "Mở sẵn"
+When owner đánh dấu profile thứ năm
+Then server từ chối và bảng ghi "Tối đa 4 profile mở sẵn"
+```
+
+### R9. Bố cục canvas lưu theo người
+
+Mỗi người có một bố cục canvas đã lưu cho mỗi loại nội dung, trong khóa `canvas` của bố cục
+([bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu)). Bố cục gồm các viewport (mỗi viewport có `id`, profile, bề
+rộng, bề cao, xoay, vị trí), zoom, pan, công cụ đang dùng và việc ẩn cụm điều hướng. Vùng chọn không lưu.
+
+- Mỗi bản ghi đang mở giữ trạng thái canvas riêng trong bộ nhớ; kéo viewport ở bản ghi này không dời viewport ở bản ghi
+  kia.
+- Hai tab của cùng một bản ghi ("Chia phải", "Chia dưới" của [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải)) dùng
+  chung một canvas: cùng các viewport, cùng vùng chọn và viewport chính; mỗi tab chỉ giữ zoom và pan riêng. Giới hạn 4
+  tính theo bản ghi, không theo tab; hai tab cùng hiện thì mỗi viewport có hai khung (R1).
+- Viewport đang ở panel Viewport riêng lưu như viewport trên canvas, ở chỗ cũ trên canvas. Tải lại CMS thì panel Viewport
+  riêng không mở lại; viewport của nó ở trên canvas.
+- Mở một bản ghi thì canvas bắt đầu từ bố cục đã lưu của loại nội dung đó.
+- Thay đổi sau cùng ở bất kỳ tab nào của loại đó ghi đè bố cục đã lưu của loại đó.
+
+```gherkin
+Given người dùng xếp ba viewport và zoom 30% trên card "A"
+When người dùng mở card "B"
+Then canvas của card "B" có ba viewport ở cùng vị trí và zoom 30%
+When người dùng kéo một viewport ở card "B"
+Then canvas của card "A" không đổi
+```
+
+### R10. Chuột và phím trong viewport
+
+Viewport chính nhận chuột như một trang thật; các viewport khác là vật trên canvas.
+
+- Viewport chính: bấm, kéo và lăn chuột đi vào trang bên trong, để sửa tại chỗ (editor R4, R5) và cuộn trang. Kéo nhãn
+  phía trên khung thì dời viewport.
+- Viewport khác: một lớp trong suốt phủ trên khung. Bấm thì chọn viewport đó (nó thành viewport chính); kéo thì dời nó.
+- Kéo nhãn phía trên bất kỳ viewport nào luôn dời viewport đó.
+- Lăn chuột trên nền canvas hoặc trên lớp trong suốt của viewport khác thì pan. Ctrl+lăn chuột ở bất kỳ đâu trên
+  canvas, kể cả trên viewport chính, thì zoom canvas. [CẦN LÀM RÕ: lăn chuột trong khung cùng origin đi tới trang trong khung; spike B0 thử chuyển Ctrl+lăn từ overlay của khung
+  lên canvas.]
+- Đang kéo viewport, pan, vẽ vùng chọn hoặc kéo tab của Dockview thì lớp trong suốt phủ mọi khung, để con trỏ không rơi
+  vào trang bên trong.
+- Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính.
+- Phím khi focus ở trong khung đi vào trang; phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
+  ([bảng phím R1](cms-keymap.md#r1-luật-chung)). Phím một chữ của canvas chỉ chạy khi chính canvas có focus.
+- Esc khi focus ở trong khung: đang sửa chữ tại chỗ thì theo editor R5; không thì focus về canvas.
+
+```gherkin
+Given canvas có viewport chính "Laptop" và viewport "Điện thoại"
+When người dùng lăn chuột trên khung "Laptop"
+Then trang trong "Laptop" cuộn và canvas không pan
+When người dùng bấm khung "Điện thoại"
+Then "Điện thoại" thành viewport chính và trang bên trong không nhận cú bấm đó
+When người dùng bấm vào trang trong "Điện thoại" rồi gõ "r"
+Then viewport không xoay
+When người dùng nhấn Esc rồi gõ "r"
+Then focus ở canvas và viewport "Điện thoại" xoay
+```
+
+## Giao diện và dữ liệu
+
+| Loại | Tên | Vai trò |
+| --- | --- | --- |
+| Data | khóa `viewport-profiles` trong bảng `settings` | Mảng `{ id, name, group, width, height, open }` (R8) |
+| Lệnh | `viewport-profiles`, `viewport-profiles-set` | Đọc cho mọi người; ghi chỉ owner, kiểm khoảng 240 tới 3840 và tối đa 4 mở sẵn (R8) |
+| Data | khóa `canvas` trong `account_prefs.workspace` | `{ <loại nội dung>: { views: [{ id, profileId, width, height, rotated, x, y }], zoom, pan, tool, nav } }`; `profileId` rỗng khi profile đã bị xóa (R8, R9) |
+| File | `src/admin/canvas/geometry.ts` | Hàm thuần: bắt dính, chọn bằng khung và lasso, tự xếp, vừa khung, tỷ lệ minimap |
+| DOM | canvas, khung viewport, lớp trong suốt, vùng chọn, đường gióng, cụm công cụ, cụm điều hướng, minimap | R1, R3, R4, R5, R10 |
+
+## UI
+
+Theo [design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung): dòng "Toolbar canvas" cho thanh viewport và hai cụm
+nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, dòng "Bảng dữ liệu" cho bảng profile.
+
+## Kiểm tra
+
+| R | Test hoặc command |
+| --- | --- |
+| R1, R2 | `tests/admin/preview-parity.test.mjs` phải xanh với mọi profile mở sẵn; cần e2e: viewport thứ năm bị từ chối khi một viewport đang ở panel, tab bị che thì bỏ khung, kết quả dựng cũ bị bỏ |
+| R3, R4, R5, R6 | chưa có test; cần test đơn vị cho `geometry.ts` (bắt dính, khung trái sang phải và ngược lại, lasso hai chiều, tự xếp hai kiểu, vừa vùng chọn, tỷ lệ minimap), cộng e2e kéo nhóm có và không giữ Alt |
+| R7 | chưa có test; cần e2e xoay nhiều viewport, mở thành panel rồi đóng panel, nhóm Ngữ cảnh hiện khi chọn khung ảnh, Chế độ xem cho link trong trang chạy |
+| R8 | chưa có test; cần `tests/worker/viewport-profiles.test.mjs` cho quyền owner, khoảng kích thước, giới hạn mở sẵn |
+| R9 | chưa có test; cần e2e mở bản ghi thứ hai cùng loại thì có bố cục đã lưu, kéo ở bản ghi này không dời bản ghi kia, "Chia phải" thì hai tab cùng viewport và thêm viewport thứ năm vẫn bị từ chối, tải lại khi có panel Viewport riêng thì viewport về canvas |
+| R10 | chưa có test; cần e2e lăn trên viewport chính cuộn trang, lăn trên viewport khác thì pan, bấm viewport khác chọn nó, gõ chữ trong khung không chạy phím canvas, Ctrl+C trong khung giữ hành vi gốc, Esc trả focus về canvas |
+
+## Gate còn mở
+
+- Xem thử hiện chỉ chạy cho News và công trình; trang chuẩn, card quảng cáo và dữ liệu chung chưa có nguồn dựng xem thử.
+  Đóng ở bước xem thử cho trang chuẩn và card của card #1510.
+- Thứ tự card trên điện thoại hiện chỉ đúng ở bản dựng thật; canvas ghi nhãn chỗ chưa giống máy thật cho tới khi sửa.
+  Đóng cùng bước xem thử cho trang chuẩn và card, vì cùng nguồn dựng xem thử.
+- Dòng CẦN LÀM RÕ ở R10 chờ spike B0 của plan #1304.
+- [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),
+  mà thanh viewport (R7) thay. Chỗ mới của các nút đó quyết ở đợt sửa chữ tại chỗ (owner 2026-12-14 để đợt sau); tới lúc
+  đó thanh viewport không có nút định dạng.
+
+## Chú thích thuật ngữ
+
+- **Canvas**: mặt phẳng rộng chứa các viewport, kéo, zoom và pan được.
+- **Viewport**: khung xem thử trang ở một cỡ màn hình.
+- **Viewport chính**: viewport bấm hoặc thêm vào vùng chọn sau cùng; viewport duy nhất trên canvas nhận chuột như trang thật.
+- **Vùng chọn**: tập các viewport đang được chọn.
+- **Đơn vị canvas**: 1 px CSS của viewport ở zoom 100%.
+- **Profile màn hình**: bộ tên, nhóm, rộng, cao mô tả một loại thiết bị.
+- **Đường gióng**: đường hiện ra khi mép hoặc tâm của hai viewport thẳng hàng.
+- **Pan**: dời vùng nhìn trên canvas.
+- **Minimap**: hình thu nhỏ của cả canvas, cho biết đang nhìn ở đâu.
+- **Lasso**: vùng chọn vẽ tự do bằng con trỏ.
+- **Chọn cắt ngang**: kiểu chọn lấy cả viewport chỉ chạm vào vùng vẽ, không cần nằm trọn.
+- **Đường chéo màn hình**: căn bậc hai của rộng bình phương cộng cao bình phương, dùng để so cỡ màn hình.
+- **Spike B0**: bước thử kỹ thuật của plan chuyển CMS sang React (#1304), không gộp code.
