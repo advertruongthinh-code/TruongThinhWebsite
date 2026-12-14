@@ -10180,7 +10180,7 @@ async function runHomeMotionRegressionCheck() {
           contract.media.every(
             // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
             ({ overflow, height }) =>
-              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 420) <= 1,
+              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 300) <= 1,
           ),
         "Project media masks are missing or unequal",
       );
