@@ -13,7 +13,7 @@ Nút liên hệ Zalo nổi ở góc phải dưới mọi trang. Markup `a.floati
   (`translateX(200%)`). Cuối trang không hiện lại vì lời mời trang chủ và
   `.detail-cta` đã có nút "Gọi Zalo tư vấn". Ẩn cả khi footer lọt vào
   viewport (trang ngắn như 404), nên footer không chừa làn nút.
-- Hover (máy tính): nền trắng, icon `ink`, `0.3s ease-out`; `<= 750px` giữ nền đen.
+- Hover (chỉ thiết bị có chuột, `hover: hover`): nền trắng, icon `ink`, nền và màu icon đổi cùng một nhịp `--dur-hover` `--ease` (owner 2026-12-14: hover chưa mượt); máy cảm ứng giữ nền đen.
 - Trang có [thanh tìm kiếm](../SearchBar/README.md) nổi: `bottom` cộng thêm `--search-bar-offset` (cao thanh nổi) để nút
   đứng trên thanh; thanh dừng ở CTA thì offset về 0. Không có nút về đầu trang (bỏ, owner 2026-11-29).
 

@@ -546,15 +546,19 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   line-height: 1.4;
   /* Clears the 35px right gap of the 57.6px button. */
   transform: translateX(200%);
+  /* Hover (owner 2026-12-14: was not smooth): background and icon colour change together on one site beat; the old list also
+     ran an unnamed "all" transition and a second, shorter one on the icon, so the disc and its backing changed out of step. */
   transition:
     transform 1s var(--ease-float),
-    background var(--dur-base) ease-out,
-    var(--dur-hover) cubic-bezier(0.42, 0, 0.07, 0.99);
+    background-color var(--dur-hover) var(--ease),
+    color var(--dur-hover) var(--ease);
 }
 
-.floating-cta:hover {
-  background: #fff;
-  color: var(--ink);
+@media (hover: hover) {
+  .floating-cta:hover {
+    background: #fff;
+    color: var(--ink);
+  }
 }
 
 /* The Zalo icon draws its disc at 50/60 of the box: a 45.6px box shows a 38px disc, the size of every Zalo and footer icon (owner 2026-12-13). */
@@ -563,7 +567,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   grid-row: 1;
   width: 45.6px;
   height: 45.6px;
-  transition: color var(--dur-base) ease-out;
 }
 
 /* The label stays for screen readers only. */
@@ -2854,11 +2857,6 @@ em {
 @media (max-width: 750px) {
   .floating-cta {
     right: 15px;
-  }
-
-  .floating-cta:hover {
-    background: #000;
-    color: #fff;
   }
 }
 
