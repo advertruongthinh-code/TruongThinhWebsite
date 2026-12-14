@@ -274,7 +274,7 @@
   const tramJourneyArt = (thumb) => {
     const svg = thumb.querySelector(":scope > svg");
     const href = svg?.querySelector("use")?.href.baseVal;
-    const defs = href ? document.getElementById(href.slice(1))?.ownerSVGElement : svg;
+    const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
     if (!svg || !defs) return null;
     const { width, height } = svg.viewBox.baseVal;
     const rect = svg.getBoundingClientRect();
@@ -399,8 +399,8 @@
     // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
     // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
     const idle = () => new Promise((done) => {
-      if ("requestIdleCallback" in window) window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
-      else window.setTimeout(done, 50);
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
+      else setTimeout(done, 50);
     });
     const plates = new IntersectionObserver(async ([entry]) => {
       if (!entry?.isIntersecting) return;
