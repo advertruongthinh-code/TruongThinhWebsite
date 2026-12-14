@@ -966,9 +966,13 @@
       marks = boxes.map((b) => b.top + y);
       const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
       if (pinned) {
-        const top = parseFloat(getComputedStyle(list).paddingTop);
+        const style = getComputedStyle(list);
+        const tail = parseFloat(style.paddingBottom);
+        // Portrait phones (owner 2026-12-14): the first mark sits as far under the header as the last one sits above the screen
+        // bottom; the stage starts at the header and stops `bottom` px above the screen bottom.
+        const top = !desktop.matches && !landscape.matches ? Math.max(parseFloat(style.paddingTop), bottom + tail) : parseFloat(style.paddingTop);
         railStart = top;
-        length = Math.max(1, list.clientHeight - top - parseFloat(getComputedStyle(list).paddingBottom));
+        length = Math.max(1, list.clientHeight - top - tail);
       } else {
         railStart = centers[0] + box.top + y;
         railEnd = centers.at(-1) + box.top + y;
