@@ -574,7 +574,7 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
     }
     // A device that cannot draw the layers keeps the SVG and the single-layer mask.
     await page.setViewportSize(VIEWPORTS.desktop);
-    await page.addInitScript(() => { window.createImageBitmap = () => Promise.reject(new Error("no bitmaps")); });
+    await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
     await page.reload({ waitUntil: "load" });
     await logicalScroll(page, await stepAt(page, 5, 0.5));
     await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });

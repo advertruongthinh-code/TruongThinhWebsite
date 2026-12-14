@@ -264,7 +264,7 @@
     activePage = undefined;
   };
 
-  /** @type {WeakMap<Element, { full: ImageBitmap, lines: ImageBitmap }>} */
+  /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
   const journeyPlates = new WeakMap();
 
   // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
@@ -329,33 +329,69 @@
       .filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(";").replace(/"/g, "'");
     const sheet = svg === defs ? " about-journey__sheet-svg" : "";
     const step = defs.getAttribute("data-journey-art") ?? "7";
-    const draw = async (lines) => {
-      let inner = defs.innerHTML;
-      // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
-      if (lines) inner = inner.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)");
-      // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
-      const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width * density)}" height="${Math.round(height * density)}"`
-        + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style><g class="about-journey"><g class="about-journey__thumb">`
-        + `<g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">${inner}</g></g></g></svg>`;
-      const image = new Image();
-      image.alt = "";
-      image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
-      await image.decode();
-      return image;
+    // A whole drawing parses and rasterises as one main-thread task far over a frame budget on a phone: cut it into pieces of
+    // about CHUNK characters, in paint order, and paint them one by one onto the layer with a break between. A group too big
+    // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
+    // carries copies of what it references (clip paths and the paths they use) in its own defs.
+    const CHUNK = 40000;
+    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("");
+    const units = [];
+    const split = (node, wrap) => {
+      for (const child of node.children) {
+        if (child.tagName === "defs") continue;
+        if (child.tagName === "g" && child.outerHTML.length > CHUNK) split(child, [...wrap, child]);
+        else units.push(wrap.reduceRight((html, group) => {
+          const open = /** @type {Element} */ (group.cloneNode(false)).outerHTML.replace(/<\/g>$/, "");
+          return `${open}${html}</g>`;
+        }, child.outerHTML));
+      }
     };
-    // Each bitmap rasterises on the main thread: one at a time, with a break in between.
+    split(defs, []);
+    const pieces = [];
+    for (const html of units) {
+      if (!pieces.length || pieces.at(-1).length + html.length > CHUNK) pieces.push(html);
+      else pieces[pieces.length - 1] += html;
+    }
+    const referenced = (html) => {
+      let extra = "";
+      const seen = new Set();
+      for (let pending = html; pending;) {
+        let next = "";
+        for (const [, id] of pending.matchAll(/(?:href="#|url\(#)([^")]+)/g)) {
+          if (seen.has(id) || html.includes(`id="${id}"`) || shared.includes(`id="${id}"`)) continue;
+          seen.add(id);
+          const node = defs.querySelector(`[id="${CSS.escape(id)}"]`);
+          if (node) next += node.outerHTML;
+        }
+        extra += next;
+        pending = next;
+      }
+      return extra;
+    };
     const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
-    const full = await draw(false);
-    const fullBitmap = await createImageBitmap(full);
-    URL.revokeObjectURL(full.src);
-    full.removeAttribute("src");
-    await pause();
-    const lines = await draw(true);
-    const linesBitmap = await createImageBitmap(lines);
-    URL.revokeObjectURL(lines.src);
-    lines.removeAttribute("src");
-    await pause();
-    return { full: fullBitmap, lines: linesBitmap };
+    const draw = async (lines) => {
+      const layer = document.createElement("canvas");
+      layer.width = Math.round(width * density);
+      layer.height = Math.round(height * density);
+      const ctx = layer.getContext("2d");
+      if (!ctx) throw new Error("No canvas");
+      for (const piece of pieces) {
+        // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
+        const body = (html) => (lines ? html.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)") : html);
+        // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
+        const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${layer.width}" height="${layer.height}"`
+          + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style>${shared}<defs>${body(referenced(piece))}</defs>`
+          + `<g class="about-journey"><g class="about-journey__thumb"><g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">`
+          + `${body(piece)}</g></g></g></svg>`;
+        const image = new Image();
+        image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
+        await image.decode().finally(() => URL.revokeObjectURL(image.src));
+        ctx.drawImage(image, 0, 0, layer.width, layer.height);
+        await pause();
+      }
+      return layer;
+    };
+    return { full: await draw(false), lines: await draw(true) };
   };
 
   // Draw the layers two screens ahead of the section and again when a box changes size (rotation, resize). Keep the SVG as a fallback
@@ -372,17 +408,11 @@
       drawnAt.set(thumb, scaleOf(thumb));
       const plate = await plateJourneyArt(thumb).catch(() => null);
       if (!plate || state.abort.signal.aborted) return;
-      // At rest the full print shows as a copy of its bitmap: painting the vector image costs far more on a phone.
-      const shown = document.createElement("canvas");
-      shown.className = "about-journey__plate";
-      shown.width = plate.full.width;
-      shown.height = plate.full.height;
-      shown.getContext("2d")?.drawImage(plate.full, 0, 0);
+      // At rest the thumb shows the full print layer itself: painting the vector image costs far more on a phone.
+      plate.full.className = "about-journey__plate";
       thumb.querySelector(":scope > .about-journey__plate")?.remove();
-      thumb.prepend(shown);
-      journeyPlates.get(thumb)?.full.close();
-      journeyPlates.get(thumb)?.lines.close();
-      journeyPlates.set(thumb, { full: plate.full, lines: plate.lines });
+      thumb.prepend(plate.full);
+      journeyPlates.set(thumb, plate);
     };
     let timer = 0;
     const resized = new ResizeObserver(() => {
