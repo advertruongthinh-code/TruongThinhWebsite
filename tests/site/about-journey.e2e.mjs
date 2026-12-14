@@ -609,7 +609,9 @@ const approvedTone = JSON.parse(readFileSync(new URL("./fixtures/about-journey-a
 test("the nine drawings keep the tone of the approved plates on desktop and phone", async () => {
   const browser = await launchBrowser();
   try {
-    for (const [size, scale] of [[VIEWPORTS.desktop, 2], [{ width: 411, height: 782 }, 2.625]]) {
+    /** @type {Array<[{ width: number, height: number }, number]>} */
+    const layouts = [[VIEWPORTS.desktop, 2], [{ width: 411, height: 782 }, 2.625]];
+    for (const [size, scale] of layouts) {
       const { context, page } = await openPage(browser, size, { deviceScaleFactor: scale });
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.evaluate(() => document.querySelector(".about-journey")?.scrollIntoView());
