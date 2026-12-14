@@ -5393,7 +5393,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     align-self: end;
     height: auto;
     margin: 0.5rem calc(-1 * var(--gutter)) 0;
-    padding: 0 calc(var(--about-journey-cluster, 0px) + 10px) 0 calc(var(--gutter) / 2);
+    /* Owner 2026-12-14: as far from the left screen edge as from the right one, the button column included. */
+    padding: 0 calc(var(--about-journey-cluster, 0px) + 10px);
   }
 
   .about-journey.is-pinned.is-across .about-journey__index > li {
