@@ -239,8 +239,8 @@ test("card gate skips light work only", (t) => {
 
 test("light change: Markdown outside specs, design system, product truth and agent rules", async () => {
   const { isLightChange } = await import("../../scripts/docs/agents-rules.mjs");
-  assert.equal(isLightChange(["docs/operations/hooks.md", "src/site/README.md", ".github/ISSUE_TEMPLATE/task.md"]), true);
-  for (const file of ["docs/designs/site/seo.md", "design-system/brand.md", "PRODUCT.md", "AGENTS.md", ".claude/skills/a/SKILL.md", "src/site/style.css"]) {
+  assert.equal(isLightChange(["docs/reference/partners.md", "src/site/README.md", ".github/ISSUE_TEMPLATE/task.md"]), true);
+  for (const file of ["docs/designs/site/seo.md", "design-system/brand.md", "docs/operations/hooks.md", "docs/architecture.md", "src/site/about/post.md", ".Claude/agents/x.md", "PRODUCT.md", "AGENTS.md", ".claude/skills/a/SKILL.md", "src/site/style.css"]) {
     assert.equal(isLightChange(["notes.md", file]), false, file);
   }
   assert.equal(isLightChange([]), false);

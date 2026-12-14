@@ -60,7 +60,7 @@ Mức việc:
 
 | Mức | Khi | Kiểm |
 | --- | --- | --- |
-| Nhẹ | chỉ `*.md`, trừ spec, Design System, `PRODUCT.md`, rule agent | `pnpm qa:docs`; không cần card, review |
+| Nhẹ | chỉ `*.md`, trừ spec, runbook, Design System, `PRODUCT.md`, rule agent | `pnpm qa:docs`; không cần card, review |
 | Vừa | còn lại | test vùng sửa; từ 2 lát độc lập thì tách author, verifier |
 | Nặng | gate (`scripts/ci/`, `scripts/docs/`, `tests/ci-suites.json`, hook, workflow), migration, auth, deploy, secret | thêm `code-reviewer`, `security-auditor` độc lập; draft tới khi xong |
 

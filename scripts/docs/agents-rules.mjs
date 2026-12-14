@@ -207,9 +207,10 @@ export const CARD_REPO = 'advertruongthinh-code/TruongThinhWebsite';
 export const OPS_CARD_MAP = JSON.parse(readFileSync(new URL('../../docs/operations/ops-card-map.json', import.meta.url), 'utf8'));
 const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
 const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
-// Light work needs no card (AGENTS.md "Mức việc", owner 2026-12-15): Markdown only, outside specs, the Design System,
-// product truth and agent rules. An empty list is not light.
-const HEAVIER_DOC = /^(docs\/designs|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(PRODUCT|DESIGN)\.md$/;
+// Light work needs no card (AGENTS.md "Mức việc", owner 2026-12-15): Markdown only, outside specs, runbooks, the Design
+// System, product truth, agent rules and published content under src/. An empty list is not light. Case is ignored: the
+// PC's file system would load `.Claude/` as `.claude/`.
+const HEAVIER_DOC = /^(docs\/(designs|operations)|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
 export const isLightChange = (files) => files.length > 0 && files.every((f) => f.endsWith('.md') && !HEAVIER_DOC.test(f));
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 

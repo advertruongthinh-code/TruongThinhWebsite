@@ -53,7 +53,7 @@ test("card-report lists merged PRs without a card link and reads no card", async
 test("card-report does not list a Markdown-only PR as missing its card", async (t) => {
   const { status, stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
     if (url.startsWith("/search/issues")) return [200, { items: [{ number: 6, title: "notes", body: "no card" }] }];
-    if (url.startsWith("/repos/o/r/pulls/6/files")) return [200, [{ filename: "docs/operations/hooks.md" }]];
+    if (url.startsWith("/repos/o/r/pulls/6/files")) return [200, [{ filename: "docs/reference/partners.md" }]];
     return null;
   });
   assert.match(stdout, /Cần backfill: không\n/);
