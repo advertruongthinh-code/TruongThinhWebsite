@@ -2719,8 +2719,10 @@ em {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  /* Landscape phones and tablets keep the Zalo button (owner 2026-12-14: the landscape menu had none): icon only, beside the close
+     button; the link's aria-label names it. */
   .menu-head {
-    grid-template-columns: 170px minmax(0, 1fr) 50px;
+    grid-template-columns: 170px minmax(0, 1fr) auto 50px;
     row-gap: 25px;
   }
 
@@ -2728,7 +2730,7 @@ em {
     justify-self: center;
   }
 
-  .menu-appointment {
+  .menu-appointment span {
     display: none;
   }
 
