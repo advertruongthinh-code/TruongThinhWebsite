@@ -9658,6 +9658,11 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     height: min(300px, var(--header-room) - 3rem);
   }
 
+  /* About, Residential and Commercial cards: the lead scales with the screen height so label, lead and body fit the capped frame. */
+  :root :is(.about-page, .detail-page) .service-portal .portal-title-mask {
+    font-size: clamp(1.25rem, 6.5svh, 2.25rem);
+  }
+
   /* The CTA title scales with the screen height, like the masonry CTA, so title, text and button fit the capped frame. */
   :root .detail-cta__copy h2 {
     font-size: clamp(1.3rem, 8svh, 2.5rem);
