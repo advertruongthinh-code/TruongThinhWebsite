@@ -35,6 +35,34 @@ try {
         assert.ok(Math.abs(left - expected[index][0]) <= 1 && Math.abs(size - expected[index][1]) <= 1,
           `${width}px item ${index + 1}: left ${left} width ${size}, Espacio ${expected[index].join(" ")}`);
       });
+      // Owner 2026-12-14: the title sits close under its group at every width.
+      const gaps = await page.$$eval(".home-news__item:not([data-idle])", (links) => links.map((link) =>
+        link.querySelector(".home-news__title").getBoundingClientRect().top - link.querySelector(".home-news__group").getBoundingClientRect().bottom));
+      assert.ok(gaps.every((gap) => Math.abs(gap - 8) <= 1), `${width}px: title 8px under its group, got ${gaps.join(" ")}`);
+    } catch (error) {
+      failures.push(error.message);
+    } finally {
+      await context.close();
+    }
+  }
+  // Owner 2026-12-14: landscape phones show News like the PC, three posts in one row, nothing wider than the screen.
+  for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
+    const { context, page } = await openPage(browser, viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+      await page.waitForSelector(".home-news__grid[data-rotator]");
+      const state = await page.evaluate(() => ({
+        boxes: [...document.querySelectorAll(".home-news__item:not([data-idle])")].map((link) => {
+          const box = link.getBoundingClientRect();
+          // The title must not overflow its column (the group sits 0.13em right on purpose, so it is not measured).
+          const text = link.querySelector(".home-news__title");
+          return { top: Math.round(box.top), left: Math.round(box.left), right: Math.round(box.right), spill: text.scrollWidth - text.clientWidth };
+        }),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      }));
+      const [a, b, c] = state.boxes;
+      assert.ok(a.top === b.top && b.top === c.top && a.right <= b.left && b.right <= c.left, `${width}x${height}: one row of three, ${JSON.stringify(state.boxes)}`);
+      assert.ok(state.boxes.every((box) => box.spill <= 0) && state.overflow === 0, `${width}x${height}: nothing spills, ${JSON.stringify(state)}`);
     } catch (error) {
       failures.push(error.message);
     } finally {
@@ -48,4 +76,4 @@ if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
-console.log(`home-news-layout e2e PASS: ${Object.keys(ESPACIO).length} widths, 3 columns or 1, square covers`);
+console.log(`home-news-layout e2e PASS: ${Object.keys(ESPACIO).length} widths, 3 columns or 1, square covers, landscape phones in one row`);
