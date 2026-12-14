@@ -138,3 +138,90 @@ test("years are four tabular digits, every digit equally wide", async () => {
     await browser.close();
   }
 });
+
+// Owner video 2026-12-14 (staging, phone): the rolling year showed at 16px and off its place, the old and new text showed on
+// top of each other, the landscape milestone sat on the year marks with its text gone, and turning the phone lost the
+// milestone. Each frame of a step is sampled here.
+for (const [width, height] of [[390, 844], [844, 390]]) {
+  test(`${width}x${height} phone, mid-step: the year rolls at the title's size and place, one text at a time, all in view`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true });
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+      await shownIs(page, 1);
+      await settled(page);
+      const samples = await page.evaluate(() => new Promise((done) => {
+        const out = [];
+        const start = performance.now();
+        const opacity = (el) => { let value = 1; for (let node = el; node && node !== document.body; node = node.parentElement) value *= Number(getComputedStyle(node).opacity); return value; };
+        const frame = () => {
+          const layer = document.querySelector(".about-journey__odo-layer");
+          const year = document.querySelectorAll(".about-journey__year")[2];
+          const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
+          const shown = document.querySelector(".about-journey__item.is-shown");
+          const view = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1; };
+          out.push({
+            t: Math.round(performance.now() - start),
+            layer: layer && { size: getComputedStyle(layer).fontSize, top: Math.round(layer.getBoundingClientRect().top), left: Math.round(layer.getBoundingClientRect().left) },
+            year: { size: getComputedStyle(year).fontSize, top: Math.round(year.firstElementChild.getBoundingClientRect().top), left: Math.round(year.firstElementChild.getBoundingClientRect().left) },
+            visible: [...document.querySelectorAll(".about-journey__copy")].filter((copy) => opacity(copy) > 0.3).length,
+            inView: [".about-journey__thumb", ".about-journey__year", ".about-journey__copy"].every((s) => view(shown.querySelector(s))),
+            clear: innerWidth < innerHeight || shown.querySelector(".about-journey__copy").getBoundingClientRect().bottom <= strip.top + 1,
+          });
+          if (performance.now() - start < 1600) requestAnimationFrame(frame);
+          else done(out);
+        };
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
+        requestAnimationFrame(frame);
+      }));
+      const rolled = samples.filter((s) => s.layer);
+      assert(rolled.length > 3, "the year rolls on its layer for a while");
+      for (const s of rolled) {
+        assert.equal(s.layer.size, s.year.size, `t=${s.t}: the rolling year has the title's size`);
+        assert(Math.abs(s.layer.top - s.year.top) <= 2 && Math.abs(s.layer.left - s.year.left) <= 2, `t=${s.t}: the rolling year sits on the title ${JSON.stringify(s)}`);
+      }
+      assert(samples.every((s) => s.visible <= 1), `never two texts above 0.3 opacity: ${samples.filter((s) => s.visible > 1).map((s) => s.t)}`);
+      const last = samples.at(-1);
+      assert(last.inView && last.clear, `after the step drawing, year and text are in view, clear of the year marks: ${JSON.stringify(last)}`);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
+test("turning the phone keeps the milestone, and a landscape stage after the static strip keeps its text in view", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { width: 390, height: 844, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+    const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+    await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 3.85 * innerHeight * 0.8), top);
+    await shownIs(page, 3);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForSelector(".about-journey.is-pinned.is-across");
+    await shownIs(page, 3);
+    // Too short to pin (the strip), then tall enough again: the milestone must not keep the strip's title offset.
+    await page.setViewportSize({ width: 844, height: 260 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForSelector(".about-journey.is-pinned.is-across");
+    await shownIs(page, 3);
+    await settled(page);
+    const state = await page.evaluate(() => {
+      const shown = document.querySelector(".about-journey__item.is-shown");
+      const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
+      return { offset: document.querySelector(".about-journey").style.getPropertyValue("--about-journey-text-top"),
+        copyBottom: shown.querySelector(".about-journey__copy").getBoundingClientRect().bottom, stripTop: strip.top };
+    });
+    assert.equal(state.offset, "", "pinned phones keep no title offset");
+    assert(state.copyBottom <= state.stripTop + 1, `the text stays above the year marks: ${JSON.stringify(state)}`);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
