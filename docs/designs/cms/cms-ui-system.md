@@ -190,7 +190,7 @@ Nút đang tắt: mờ 50%, không đổi khi rê, con trỏ thường. Nút đa
 quay, không bấm được.
 
 ```gherkin
-Given thanh thiết bị rộng đủ, nút "Tự xếp" hiện icon và chữ
+Given thanh viewport rộng đủ, nút "Tự xếp" hiện icon và chữ
 When panel bị kéo hẹp tới mức thanh không đủ chỗ
 Then nút "Tự xếp" chỉ còn icon, rê chuột hiện tooltip "Tự xếp"
 ```
@@ -223,9 +223,13 @@ Then không còn icon mặc định nào của Dockview
 | Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
 | Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
 | Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
-| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
+| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Icon chỉ hiện khi rê chuột lên hoặc focus vào vùng chứa nó (dòng, tiêu đề, mục menu, canvas); lúc khác icon ẩn nhưng vẫn giữ chỗ, để bố cục không nhảy. Trong menu, lời giải thích của một mục là icon cạnh tên mục, không phải dòng chữ cuối menu (owner 2026-12-14). Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
+| Cách dựng icon giải thích | Icon là một `<button>` có `aria-label` nêu nó giải thích gì, mở lời giải thích bằng hai đường: `interestfor` (rê chuột, focus, nhấn giữ) và `popovertarget` với `popovertargetaction="show"` (bấm, chạm, Enter). Lời giải thích là phần tử `popover="hint"` đặt ngay sau nút, có `role="tooltip"`, neo vào nút bằng anchor positioning. Không vẽ lời giải thích bằng `::after`: chuột phải rê lên được lời giải thích mà nó không biến mất, Esc đóng được (WCAG 1.4.13). Thiết bị không có rê chuột (`@media (hover: none)`) luôn hiện icon. `interestfor`, `popover="hint"` và anchor positioning chưa có ở mọi trình duyệt: nạp polyfill có điều kiện theo hướng dẫn của modern-web-guidance (`interest-triggered-tooltips`) |
+| Toolbar canvas | Màn editor nhiều viewport có ba khối tách nhau (owner 2026-12-14). Thanh viewport nằm trên canvas, cao 44px, nút cỡ nhỏ 28px, các nhóm nút ngăn bằng vạch 1px `--line` cao 20px; nhóm Cả bản ghi canh phải, nhóm Ngữ cảnh chỉ hiện khi có chỗ đang chọn và nằm trong khoảng trống giữa hai bên nên không đẩy nút nào (agent đề xuất). Cụm điều hướng nổi ở góc dưới phải canvas, cách mép 12px, rộng 168px: hàng nút cao 32px nằm trên minimap cao 108px, cách nhau 6px. Cụm công cụ nổi giữa mép dưới canvas, cao 32px. Hai cụm nổi dùng nền `--pop`, vòng trong 1px `--line-soft`, bóng của lớp nổi, bo 8px. Hành vi ở [canvas R4, R5, R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng) |
+| Vùng chọn trên canvas | Chọn nằm trọn: viền liền 1.5px `--resize`, nền `--resize` pha 10% vào trong suốt. Chọn cắt ngang: viền nét đứt 6px 4px màu `--ok-text`, nền `--ok-text` pha 10%. Nét và khoảng đứt giữ cỡ màn hình khi zoom. Viewport trong vùng chọn: viền 1.5px `--resize`. Viewport chính (nhận chuột như trang thật): viền 2px và nhãn màu nhấn, để phân biệt được trong vùng chọn nhiều viewport (agent đề xuất). Hành vi ở [canvas R4](cms-viewports.md#r4-chọn-nhiều-viewport) |
 | Vùng trống | Một dòng tiêu đề, một dòng hướng dẫn việc làm tiếp, tối đa một nút; không hình minh họa |
-| Ô báo phiên khác | Ô rộng cố định trên thanh trên; không có ai thì ô trống nhưng vẫn giữ chỗ (R11) |
+| Ô báo người khác đang sửa | Ô rộng cố định trên thanh trên; không có ai thì ô trống nhưng vẫn giữ chỗ (R11). Câu chữ và trạng thái ở [CMS báo người khác đang sửa](cms-presence.md#r3-ô-báo-không-làm-nhảy-giao-diện) |
+| Phím trong khung | Mỗi phím trong khung `kbd` cao 18px, bo 4px, viền 1px `--line`, chữ 12px `--muted`, lề 0 5px; tổ hợp phím viết liền bằng dấu cộng (agent đề xuất) |
 
 ```gherkin
 Given một ô nhập đang báo lỗi
@@ -301,25 +305,26 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 
 | Phần | Luật | Cách làm |
 | --- | --- | --- |
-| Dãy tab của group workspace | Thanh cao 44px, nền `--paper`, một vạch `--line-soft` phía dưới. Tab cao 32px, bo 8px, lề trái 9px và phải 10px, icon 20px rồi tên chữ thân 14px, cách nhau 6px; tên dài bị cắt bằng cách mờ dần ở cuối, không dùng dấu ba chấm; tab cách nhau 4px; không vạch chia giữa các tab. Sau tab cuối là nút "+" kiểu Ẩn 28px; bên phải thanh là các nút của group (chuyển tab nhanh, phóng to), kiểu Ẩn 28px | biến; cỡ và lề bằng selector `.dockview-theme-tt .dv-tab` |
+| Dãy tab của group workspace | Thanh cao 44px, nền `--paper`, một vạch `--line-soft` phía dưới. Tab cao 32px, bo 8px, lề trái 9px và phải 10px, icon 20px rồi tên chữ thân 14px, cách nhau 6px; tên dài bị cắt bằng cách mờ dần ở cuối, không dùng dấu ba chấm; tab cách nhau 4px; không vạch chia giữa các tab. Bên phải thanh là nút phóng to của group, kiểu Ẩn 28px | biến; cỡ và lề bằng selector `.dockview-theme-tt .dv-tab` |
 | Trạng thái tab | Mọi tab chữ `--ink`. Tab đang mở: nền `--paper` và viền 1px `--line` (viên có viền, không tô nền đậm); trong group không làm việc viền nhạt hơn (`--line-soft`). Tab khác: không nền, không viền; rê: nền `--hover`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn ở chỗ nút đóng, rê thì hiện nút đóng | biến, selector |
 | Nút đóng tab | 22 x 22px, bo 6px, icon 16px, cách mép phải của tab 5px. Ẩn lúc nghỉ, hiện khi rê tab hoặc tab đang focus, và đè lên phần cuối của tên (tên bị cắt, tab không đổi bề rộng). Tab của nhóm mép không có nút đóng | selector |
 | Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
-| Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; vạch 2px màu nhóm dưới các tab trong nhóm. Sáu màu theo R9 | biến, selector |
-| Tràn tab | Khi dãy tab không đủ chỗ, tab giữ bề rộng tự nhiên và tab thừa bị ẩn. Ngay sau tab cuối hiện một nút mũi tên xuống 28px bo 8px, rồi tới nút "+"; nút mũi tên tô nền `--selected` khi danh sách đang mở. Bấm mở một menu theo R8 rộng 320px, canh mép phải của nút, liệt kê mọi tab của group theo thứ tự trên thanh. Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Bấm dòng thì tới tab đó, bấm nút đóng thì đóng tab mà danh sách vẫn mở [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
-| Chuyển tab nhanh | Ctrl+P mở Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê mọi tab của mọi group, nhóm "Lệnh"; mũi tên và Enter để chọn, Esc để đóng. Đây là đường tới mọi tab bằng bàn phím | tự dựng |
+| Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; không có vạch màu dưới các tab trong nhóm (owner 2026-12-14). Sáu màu theo R9 | biến, selector |
+| Tràn tab | Tab giữ bề rộng tự nhiên. Ngay sau tab cuối là một nút mũi tên xuống 28px bo 8px, tô nền `--selected` khi danh sách đang mở. Danh sách là một menu theo R8 rộng 320px, canh mép phải của nút; đầu menu là ô tìm (owner 2026-12-14), không khớp thì một dòng "Không có tab nào khớp". Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
+| Chuyển tab nhanh | Vẽ như Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê các tab. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) | tự dựng |
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
 | Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn | selector |
 | Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
-| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel, kiểu Ẩn cỡ 28px bo 8px. Không có nút ghim ở đầu panel (owner 2026-12-14) [CẦN LÀM RÕ: lệnh bật tắt tự ẩn đặt ở đâu, chờ owner chọn] | tự dựng |
-| Mép tự ẩn | Chưa ghim: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Bấm ra ngoài hoặc Esc thì thu. Đã ghim: chiếm chỗ và đẩy workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
+| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel, kiểu Ẩn cỡ 28px bo 8px. Không có nút ghim ở đầu panel (owner 2026-12-14) Lệnh bật tắt tự ẩn đặt ở menu chuột phải của dải icon mép (owner 2026-12-15), luật ở [bố cục CMS R5](cms-layout.md#r5-mép-tự-ẩn) | tự dựng |
+| Mép tự ẩn | Mép tự ẩn: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Mép không tự ẩn: chiếm chỗ và đẩy workspace. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-mép-tự-ẩn) | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
-| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; các cụm cách nhau bằng vạch chia. Mục không dùng được lúc đó thì làm mờ (chữ `--muted` mờ 50%, không bấm được), không ẩn, để vị trí các mục không đổi. Ba cụm: đóng (Đóng tab, Đóng các tab khác, Đóng các tab bên phải, Đóng tất cả); thao tác với tab (Ghim tab, Phóng to group, Thêm vào nhóm tab); chuyển chỗ (Sắp lại, Chuyển tới, Mở thành cửa sổ riêng). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
-| Phóng to group | Group phủ hết vùng workspace, nhóm mép giữ nguyên. Nút phóng to đổi thành thu nhỏ; Esc không thu, phím tắt riêng | có sẵn, đổi icon |
-| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là một dòng mẹo chữ thân `--muted` kèm phím tắt trong khung `kbd`, đổi mỗi 8 giây bằng mờ chéo 200 ms, bên dưới ba lệnh hay dùng dạng dòng danh sách | tự dựng qua `watermarkComponent` |
-| Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính [CẦN LÀM RÕ: thử trên Dockview thật, cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không]; trên cùng là một dải 36px có tên bài và nút "Đưa về cửa sổ chính" | có sẵn, dải trên tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
-| Thanh cuộn | Mảnh 8px, tay nắm `--line-strong` bo tròn, nền trong suốt; hiện khi rê vào vùng cuộn | biến, selector |
+| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; các cụm cách nhau bằng vạch chia. Mục làm mờ: chữ `--muted` mờ 50%, không bấm được. Mục nào có ở chỗ bấm nào, mục nào làm mờ: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
+| Phóng to group | Nút phóng to đổi icon thành "Trả group về cỡ cũ" khi group đang phóng to. Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
+| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là một dòng mẹo chữ thân `--muted` kèm phím tắt trong khung `kbd`, đổi bằng mờ chéo 200 ms, bên dưới các lệnh hay dùng dạng dòng danh sách. Nội dung và nhịp đổi ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
+| Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính [CẦN LÀM RÕ: thử trên Dockview thật, cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không]; trên cùng là một dải 36px có tên panel và nút "Đưa về cửa sổ chính" | có sẵn, dải trên tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
+| Thanh cuộn | Mảnh như claude.ai (`scrollbar-width: thin`), không có rãnh nền, tay nắm màu chữ của theme pha 25% vào trong suốt nên tự đổi theo theme (owner 2026-12-14). Không tự vẽ thanh cuộn; tay nắm không đổi màu khi rê vì thuộc tính chuẩn không có trạng thái đó | biến |
+| Tương phản thanh cuộn | Tay nắm tương phản ít nhất 3:1 với nền phía sau ở cả hai theme (WCAG 1.4.11), vì rãnh trong suốt. Màu của dòng trên phải đạt mức này khi đo; không đạt thì tay nắm dùng `--line-strong`. Không cần nhánh `::-webkit-scrollbar` cho trình duyệt có `scrollbar-color` (Chrome, Edge 121+, Firefox, Safari 26.2+) | biến |
 
 ```gherkin
 Given một group workspace đang mở bài "Bảng hiệu A" và có thay đổi chưa lưu
@@ -345,7 +350,7 @@ And thả ra thì panel về lại chỗ cũ
 - Chuyển động chỉ để báo thay đổi trạng thái: 120 ms cho rê và nhấn, 160 ms cho tab dịch chỗ và panel trượt, 200 ms cho
   mờ chéo; đường cong `ease-out`. Chỉ đổi `opacity` và `transform`.
 - `prefers-reduced-motion: reduce`: bỏ trượt và dịch chỗ, chỉ còn đổi tức thì hoặc mờ 120 ms; watermark không tự đổi mẹo.
-- Không nhảy bố cục: thứ có thể xuất hiện rồi biến mất (ô báo phiên khác, badge đếm, nút hiện khi rê, thanh cuộn) giữ
+- Không nhảy bố cục: thứ có thể xuất hiện rồi biến mất (ô báo người khác đang sửa, badge đếm, nút hiện khi rê, thanh cuộn) giữ
   sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
 - Đang tải: khung xám `--hover` đúng cỡ nội dung sẽ hiện; không vòng quay giữa panel.
 
@@ -382,7 +387,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | R5, R8 | chưa có test; cần e2e soát bóng đổ khi không có lớp nổi, và ô nhập lỗi có dòng chữ lỗi |
 | R7 | chưa có test; cần e2e soát không còn icon mặc định của Dockview |
 | R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; và e2e kéo panel vào mép không được phép |
-| R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo phiên khác không làm thanh trên đổi bề rộng |
+| R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo người khác đang sửa không làm thanh trên đổi bề rộng |
 
 ## Gate còn mở
 

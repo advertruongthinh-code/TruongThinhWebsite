@@ -1,7 +1,7 @@
 // CI test suites per website part (docs/designs/shared/ci-test-suites.md).
 // node scripts/ci/suites.mjs --select [--event <event name>] [--base <ref>]  -> JSON of suite ids for the matrix
 // node scripts/ci/suites.mjs <id>        -> build, open preview on a free port, run the suite's commands
-// node scripts/ci/suites.mjs --changed   -> run the suites that --select picks against origin/main
+// node scripts/ci/suites.mjs --changed   -> run the suites a PR against origin/main would run (Suite: line from commit messages)
 // node scripts/ci/suites.mjs --all       -> JSON of every suite for the nightly run
 // node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
 // node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
@@ -159,6 +159,13 @@ async function run(suiteIds) {
   }
 }
 
+// --changed mirrors the PR: with a valid `Suite:` line, a shared file runs fast, smoke and the named suites instead of
+// every suite. Without the line it runs what R3 picks, as before.
+export function localSuites(selected, text) {
+  const line = declaredSuites(text);
+  return line.valid ? prSuites(selected, ids, { declared: line.ids }) : selected;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const flag = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -175,7 +182,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     // Docs gate first (docs-system.md R4): the local run checks spec sync against origin/main, so a missing Spec line shows before the push.
     if (args[0] === "--changed" && spawnSync(process.execPath, ["scripts/docs/check-docs.mjs"], { stdio: "inherit" }).status !== 0) process.exit(1);
-    const suiteIds = args[0] === "--changed" ? select(changed("origin/main")) : args;
+    const suiteIds = args[0] === "--changed"
+      ? localSuites(select(changed("origin/main")), execFileSync("git", ["log", "--format=%B", "origin/main..HEAD"], { encoding: "utf8" }))
+      : args;
     const unknown = suiteIds.filter((id) => id !== "smoke" && !ids.includes(id));
     if (!suiteIds.length) {
       console.log(args[0] === "--changed" ? "no suite selected for these changes" : `usage: suites.mjs <${ids.join("|")}> | --changed | --select`);

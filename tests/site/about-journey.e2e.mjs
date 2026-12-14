@@ -2,6 +2,7 @@
 // text follow scroll in both directions. Below 981px each milestone shows its own complete drawing in the flow. No kicker in the content (owner 2026-11-24); the page ends with the client logos then the CTA.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey.e2e.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { BASE_URL, VIEWPORTS, frames, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions, viewportAt } from "./harness.mjs";
 
@@ -523,7 +524,7 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
   }
 });
 
-// One tram (owner 2026-12-14): every drawing's dots sit on the same pitch in CSS px, whatever the box or orientation.
+// The dot pitch on screen of every dot screen, per drawing.
 const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
   const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
   const href = svg.querySelector("use")?.href.baseVal;
@@ -536,7 +537,7 @@ const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(
   });
 }));
 
-test("the print layers are drawn on the device from the vector, one dot pitch on every screen, SVG fallback", async () => {
+test("the print layers are drawn on the device from the vector, dots follow the box, SVG fallback", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
   try {
@@ -564,6 +565,9 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
       ]);
       assert.ok(natural <= box * 2 + 2 && natural > box * 1.5, `step ${step}: plate ${natural}px for a ${box}px box at DPR 2`);
       assert.equal(await thumb.locator("svg").isVisible(), false);
+      // The first milestone prints as the stage comes into view, before its layers are waited for: the others print on
+      // the step into them.
+      if (step === 1) continue;
       await logicalScroll(page, await stepAt(page, step, 0.5));
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 3000 });
     }
@@ -571,24 +575,25 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
     const pieces = await page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).svgPieces));
     assert.ok(pieces.length > 8, `${pieces.length} SVG pieces`);
     assert.ok(Math.max(...pieces) < 90_000, `largest SVG piece ${Math.max(...pieces)} bytes`);
+    // The dots follow the box like the approved plates (owner 2026-12-14): one pitch for the nine drawings in a layout,
+    // the same share of the box in every layout.
+    const shares = [];
     for (const size of [VIEWPORTS.desktop, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(size);
-      // The patterns follow a resize after a 200ms debounce: wait until every pitch settles, then report.
-      await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__thumb")].every((thumb) => {
-        const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
-        const href = svg.querySelector("use")?.href.baseVal;
-        const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
-        const rect = svg.getBoundingClientRect();
-        const scale = Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height);
-        return [...(defs?.querySelectorAll("pattern") ?? [])].filter((p) => p.querySelector("circle")).every((pattern) => {
-          const m = /** @type {SVGPatternElement} */ (pattern).patternTransform.baseVal.consolidate()?.matrix;
-          return Math.abs(/** @type {SVGPatternElement} */ (pattern).width.baseVal.value * Math.hypot(m?.a ?? 1, m?.b ?? 0) * scale - 2.6) < 0.05;
-        });
-      }), null, { timeout: 5000 }).catch(() => { /* The assertion below reports the spread. */ });
+      await page.waitForFunction(() => document.querySelector(".about-journey__thumb svg")?.getBoundingClientRect().width, null, { timeout: 5000 });
       const pitches = (await tramPitches(page)).flat();
+      // The drawing's own width on screen (the box letterboxes it on a wide, short phone).
+      const box = await page.evaluate(() => {
+        const svg = /** @type {SVGSVGElement} */ (document.querySelector(".about-journey__thumb svg"));
+        const rect = svg.getBoundingClientRect();
+        const { width, height } = svg.viewBox.baseVal;
+        return Math.min(rect.width / width, rect.height / height) * width;
+      });
       assert.ok(pitches.length > 500);
-      assert.ok(pitches.every((pitch) => Math.abs(pitch - 2.6) < 0.05), `${size.width}x${size.height}: pitches ${Math.min(...pitches)} to ${Math.max(...pitches)}`);
+      assert.ok(Math.max(...pitches) / Math.min(...pitches) < 1.02, `${size.width}x${size.height}: pitches ${Math.min(...pitches)} to ${Math.max(...pitches)}`);
+      shares.push(pitches[0] / box);
     }
+    assert.ok(Math.max(...shares) / Math.min(...shares) < 1.02, `pitch per box width ${shares.join(", ")}`);
     // A device that cannot draw the layers keeps the SVG and the single-layer mask.
     await page.setViewportSize(VIEWPORTS.desktop);
     await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
@@ -596,6 +601,71 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
     await logicalScroll(page, await stepAt(page, 5, 0.5));
     await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });
     assert.ok(await page.locator('[data-journey-step="5"] .about-journey__thumb svg').isVisible());
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Tone of the approved plates (owner 2026-12-14: keep their look): the mean colour of a 20 x 18 grid over each drawing,
+// taken once from the baked plates of commit 374e8a07. A lost screen (the 2020 parts) or a darker drawing moves it.
+const approvedTone = JSON.parse(readFileSync(new URL("./fixtures/about-journey-approved-tone.json", import.meta.url), "utf8"));
+
+test("the nine drawings keep the tone of the approved plates on desktop and phone", async () => {
+  const browser = await launchBrowser();
+  try {
+    /** @type {Array<[{ width: number, height: number }, number]>} */
+    const layouts = [[VIEWPORTS.desktop, 2], [{ width: 411, height: 782 }, 2.625]];
+    for (const [size, scale] of layouts) {
+      const { context, page } = await openPage(browser, size, { deviceScaleFactor: scale });
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.evaluate(() => document.querySelector(".about-journey")?.scrollIntoView());
+      await page.waitForFunction(() => document.querySelectorAll(".about-journey__plate").length === 9, null, { timeout: 60_000 });
+      const grids = await page.evaluate(([gx, gy]) => [...document.querySelectorAll(".about-journey__plate")].map((node) => {
+        const plate = /** @type {HTMLCanvasElement} */ (node);
+        const data = plate.getContext("2d")?.getImageData(0, 0, plate.width, plate.height).data ?? new Uint8ClampedArray();
+        const cells = [];
+        for (let y = 0; y < gy; y += 1) for (let x = 0; x < gx; x += 1) {
+          const sum = [0, 0, 0];
+          let count = 0;
+          for (let py = Math.floor((y * plate.height) / gy); py < Math.floor(((y + 1) * plate.height) / gy); py += 1) {
+            for (let px = Math.floor((x * plate.width) / gx); px < Math.floor(((x + 1) * plate.width) / gx); px += 1) {
+              const i = (py * plate.width + px) * 4;
+              const a = data[i + 3] / 255;
+              for (let c = 0; c < 3; c += 1) sum[c] += data[i + c] * a + 255 * (1 - a);
+              count += 1;
+            }
+          }
+          cells.push(...sum.map((value) => value / count));
+        }
+        return cells;
+      }), approvedTone.grid);
+      grids.forEach((cells, i) => {
+        const gaps = cells.map((value, k) => Math.abs(value - approvedTone.figures[i][k]));
+        const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+        assert.ok(mean < 1.5 && Math.max(...gaps) < 12, `${size.width}px, milestone ${i + 1}: mean gap ${mean.toFixed(2)}, worst ${Math.max(...gaps).toFixed(0)}`);
+      });
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("a milestone opened straight after load prints on its own layers, not the fallback mask", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    // The last milestone: in page order its layers would be drawn last.
+    await logicalScroll(page, await stepAt(page, 9, 0.5));
+    // The fallback mask fades itself through its own opacity; the two-layer mask never sets one. Within the lines phase
+    // the print must be on its own layers.
+    await page.waitForFunction(() => {
+      const mask = /** @type {HTMLCanvasElement | null} */ (document.querySelector('[data-journey-step="9"] .about-journey__thumb canvas:not(.about-journey__plate)'));
+      return mask && mask.style.opacity === "";
+    }, null, { timeout: 2500 });
   } finally {
     await context.close();
     await browser.close();

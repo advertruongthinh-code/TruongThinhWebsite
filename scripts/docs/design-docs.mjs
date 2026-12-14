@@ -14,11 +14,14 @@ export const isSynced = (file) => isSpec(file) || /^docs\/(operations\/[^/]+|arc
 // Path of a spec from its bare name (tests/ci-suites.json lists names), or undefined.
 export const specPath = (name) => DESIGN_AREAS.map((area) => `docs/designs/${area}/${name}.md`).find((path) => existsSync(path));
 
-// `source:` globs in the frontmatter of a spec file.
-export const sourceGlobs = (file) => {
-  const block = readFileSync(file, 'utf8').match(/^source:\n((?:\s+- .+\n)+)/m);
+const frontList = (file, key) => {
+  const block = readFileSync(file, 'utf8').match(new RegExp(`^${key}:\\n((?:\\s+- .+\\n)+)`, 'm'));
   return block ? block[1].split('\n').filter(Boolean).map((line) => line.replace(/^\s+- /, '').trim()) : [];
 };
+
+// `source:` and `tests:` globs in the frontmatter of a spec file.
+export const sourceGlobs = (file) => frontList(file, 'source');
+export const testGlobs = (file) => frontList(file, 'tests');
 
 // Directory READMEs (EGM Peanuts and Hay) next to the code under src/ (docs-system R12). A change to a source file needs
 // its nearest README (own folder, else the closest parent up to src/) in the same branch, or a waiver line.
