@@ -314,7 +314,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const list = document.querySelector(".about-journey__list").getBoundingClientRect();
           return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth, listTop: list.top, listBottom: list.bottom,
             header: document.querySelector(".site-header").getBoundingClientRect().bottom,
-            buttonsLeft: document.querySelector(".floating-cta")?.offsetLeft ?? innerWidth, height: innerHeight };
+            buttonsLeft: /** @type {HTMLElement | null} */ (document.querySelector(".floating-cta"))?.offsetLeft ?? innerWidth, height: innerHeight };
         });
         // Owner 2026-12-14: the strip runs along the stage bottom and stops before the floating buttons.
         assert(across.first < 24 && across.last <= across.buttonsLeft - 8, `the year strip spans the screen up to the buttons: ${JSON.stringify(across)}`);
