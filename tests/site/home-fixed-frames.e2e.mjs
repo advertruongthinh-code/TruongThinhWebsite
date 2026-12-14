@@ -1,7 +1,7 @@
 // Home frames follow Espacio's fixed heights (owner 2026-12-13, page-home R5, R8, detail-pages 9a): portals, places and the closer are
 // 600px above 1200px, 500px to 961px, 400px from 960px; project cards are 200x300 at every width (owner 2026-12-14: more whole cards); from 960px the three-image
 // blocks stack in one column; a short landscape screen gets a one-screen hero; on a phone the four commitments sit in 2 rows of 2
-// square cards (owner 2026-12-14).
+// square cards (owner 2026-12-14); a short landscape screen caps every frame to the room under the touch header (owner 2026-12-14, B5).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/home-fixed-frames.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "./harness.mjs";
@@ -14,7 +14,8 @@ const CASES = [
   [1100, 900, false, 500, [200, 300], false],
   [1024, 768, false, 500, [200, 300], false],
   [768, 1024, true, 400, [200, 300], true],
-  [844, 390, true, 400, [200, 300], true],
+  // Short landscape: 390 - 65 header - 20 breath = 305 room; cards keep 48px for the caption.
+  [844, 390, true, 305, [200, 257], true],
   [390, 844, true, 400, [200, 300], true],
   [360, 780, true, 400, [200, 300], true],
 ];
@@ -44,7 +45,9 @@ try {
     });
     const label = `${width}x${height}`;
     for (const name of ["portals", "places"]) {
-      assert.ok(s[name].every((b) => Math.abs(b.h - frame) <= 1), `${label}: ${name} are ${frame}px tall ${JSON.stringify(s[name])}`);
+      // A place card keeps 160px under its picture for the caption when the frame is capped to the room.
+      const want = name === "places" && frame < 400 ? frame - 160 : frame;
+      assert.ok(s[name].every((b) => Math.abs(b.h - want) <= 1), `${label}: ${name} are ${want}px tall ${JSON.stringify(s[name])}`);
       const tops = new Set(s[name].map((b) => b.top));
       assert.equal(tops.size === s[name].length, stacked, `${label}: ${name} ${stacked ? "stack in one column" : "sit in one row"} ${JSON.stringify(s[name])}`);
     }

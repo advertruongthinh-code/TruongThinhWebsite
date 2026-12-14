@@ -4,6 +4,7 @@ status: live
 source: []
 tests:
   - tests/site/phone-header-scroll.e2e.mjs
+  - tests/site/header-clearance.e2e.mjs
 updated: 2026-11-29
 ---
 
@@ -58,6 +59,17 @@ FLIP scale của Shell R2 không chạy. Tablet và desktop giữ hai kích thư
 Given trang ở scrollY 0 trên điện thoại 412×915 hoặc 915×412
 When cuộn quá 100px
 Then header và logo giữ nguyên chiều cao (412×915 và 915×412: header 65px, logo 40px), chỉ nền và màu đổi
+```
+
+
+### R5. Header không che khối nào
+
+Vì header cảm ứng luôn hiện, mọi ảnh, thẻ, khung và đoạn chữ trên trang không có masonry vừa phần màn dưới header, dọc hay ngang, nên luôn có một vị trí cuộn thấy trọn (owner 2026-12-14, B5). Màn ngang thấp (`max-height: 640px`) dùng `--header-room` = màn trừ header trừ 20px: khung portal, cam kết, closer, CTA, ảnh `detail-media`, ảnh gallery, ảnh thẻ địa điểm, ảnh quy trình, ảnh dải công trình co về phần này (thẻ có chữ chừa chỗ cho chữ); khung vuông cam kết không còn vuông khi bị co; tiêu đề CTA và đoạn dẫn nhỏ lại thay vì viết lại chữ. Dọc: không khối nào cao hơn phần màn dưới header. Timeline About và lưới tin tức có bố cục riêng, không thuộc rule này.
+
+```gherkin
+Given điện thoại 844×390, 915×412, 667×375, 390×844 hoặc 360×780
+When đọc mọi ảnh, thẻ, khung, đoạn chữ của trang chủ, About, Nhà ở, Kinh doanh, trang công trình, bài tin, Bảo mật (VI và EN)
+Then không khối nào cao hơn chiều cao màn trừ header
 ```
 
 ## Kiểm tra
