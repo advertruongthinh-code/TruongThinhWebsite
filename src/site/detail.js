@@ -282,12 +282,21 @@
     if (!(scale > 0)) return null;
     const look = getComputedStyle(thumb);
     const grow = parseFloat(look.getPropertyValue("--tram-scale")) || 1;
-    for (const pattern of defs.querySelectorAll("pattern")) {
+    // Each drawing's ink share (owner 2026-12-15: even out how dark the nine drawings print): --art-tone scales every dot's
+    // area, keeping the light steps inside the drawing. The 2020 thumb's screens live in its stage drawing.
+    const drawing = href ? document.getElementById(href.slice(1)) : svg;
+    const tone = parseFloat(drawing ? getComputedStyle(drawing).getPropertyValue("--art-tone") : "") || 1;
+    const screens = [...defs.querySelectorAll("pattern")];
+    if (svg === defs) screens.push(...(document.querySelector('[data-journey-art="7"]')?.querySelectorAll("pattern") ?? []));
+    for (const pattern of screens) {
       const dot = pattern.querySelector("circle");
       if (!dot) continue;
       const ink = /--print-(\w)/.exec(dot.getAttribute("fill") ?? "")?.[1];
       const angle = parseFloat(look.getPropertyValue(`--tram-angle-${ink}`)) || 0;
       pattern.setAttribute("patternTransform", `rotate(${angle}) scale(${grow.toFixed(5)})`);
+      dot.dataset.r ??= dot.getAttribute("r") ?? "0";
+      const cell = /** @type {SVGPatternElement} */ (pattern).width.baseVal.value;
+      dot.setAttribute("r", Math.min(cell / 2, Number(dot.dataset.r) * Math.sqrt(tone)).toFixed(3));
     }
     return { svg, defs, scale };
   };

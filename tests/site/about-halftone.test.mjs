@@ -87,7 +87,7 @@ test("dots only (owner 2026-11-30): no flat colour, each area is paper with its 
 });
 
 test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screens the same size on screen", () => {
-  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg")? viewBox="([-\d. ]+)"/g)]
+  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg"(?: style="[^"]*")?)? viewBox="([-\d. ]+)"/g)]
     .map((m) => m[1].split(" ").map(Number));
   assert.equal(thumbs.length, 9);
   const aspects = thumbs.map(([, , w, h]) => w / h);
@@ -97,7 +97,7 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
   // Pen and the black front screen per viewBox width: on screen both scale by box / viewBox width.
   const pen = []; const cell = [];
   for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
-    const k = Number(html.match(new RegExp(`<g id="about-art-${n}" style="--art-k:([\\d.]+);`))[1]);
+    const k = Number(html.match(new RegExp(`<g id="about-art-${n}" style="(?:--art-tone:[\\d.]+;)?--art-k:([\\d.]+);`))[1]);
     const w = thumbs[n - 1][2];
     pen.push(2.4 * k / w);
     cell.push(Number(art(n).match(new RegExp(`<pattern id="ht${n}-face0" width="([\\d.]+)"`))[1]) / w);
@@ -111,7 +111,7 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
   assert.match(css, /\.about-journey__ht \{\s*fill-rule: evenodd;\s*stroke: none;/);  // One screen set (owner 2026-12-14): every dot screen sits on the 3.8-unit cell and takes its radius from one ladder,
   // 0.20 to 1.05 in 0.05 steps, both measured in 1000-unit drawing terms (divided by the drawing's pen scale).
   for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
-    const k = Number(html.match(new RegExp(`<g id="about-art-${n}" style="--art-k:([\\d.]+);`))[1]);
+    const k = Number(html.match(new RegExp(`<g id="about-art-${n}" style="(?:--art-tone:[\\d.]+;)?--art-k:([\\d.]+);`))[1]);
     for (const [, w, r] of art(n).matchAll(/<pattern id="ht\d-[^"]+" width="([\d.]+)"[^>]*>(?:<rect[^>]*>)?<circle [^>]*r="([\d.]+)"/g)) {
       assert.ok(Math.abs(Number(w) / k - 3.8) < 0.01, `drawing ${n}: cell ${w} is 3.8 x ${k}`);
       const step = Number(r) / k / 0.05;
