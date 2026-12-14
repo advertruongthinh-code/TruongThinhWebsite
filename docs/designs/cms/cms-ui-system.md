@@ -1,0 +1,413 @@
+---
+title: CMS design system
+status: planned
+source:
+  - src/admin/ui/**
+  - src/admin/editor.css
+tests:
+  - tests/admin/editor.e2e.mjs
+updated: 2026-12-14
+---
+
+# CMS design system
+
+## Mục đích
+
+Một bộ luật giao diện riêng cho CMS, tách khỏi Design System của site public (`DESIGN.md`, `design-system/`): CMS là
+công cụ làm việc, không mang nhịp editorial và chữ lớn của site (owner 2026-12-01, surface brief CMS). Giao diện học
+theo claude.ai (owner 2026-12-14): nền xám trung tính, ít viền, ít khung, nút chính màu trung tính, màu nhấn dùng rất ít.
+Mọi phần giao diện có sẵn của Dockview (tab, vạch kéo, vùng thả, menu, chip, watermark) phải được tùy biến lại theo
+cùng bộ token, không để giao diện mặc định của thư viện lộ ra (owner 2026-12-14).
+
+Học từ claude.ai là học tỷ lệ, cỡ và độ tương phản bằng cách đo; không chép source, font hay bộ icon của
+claude.ai (rule research của repo); riêng màu nhấn owner chọn lấy theo claude.ai (R2). Spec này thay phần màu và nút của
+[editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); cách chọn sáng, tối hoặc theo hệ thống giữ ở đó.
+
+Người dùng và việc cần làm xong lấy từ surface brief `.impeccable/surfaces/src-admin-index-html.md` (chế độ Operate):
+nhân viên văn phòng dùng vài lần mỗi tuần, owner dùng sâu; chỉ PC và laptop.
+
+## Hành vi
+
+### R1. Token màu của hai theme
+
+Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component và CSS khác không viết mã màu. Giữ tên token đang
+có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi giá trị và thêm sáu token mới (đánh dấu "mới").
+
+| Token | Vai trò | Sáng | Tối |
+| --- | --- | --- | --- |
+| `--paper` | Nền trang, nền workspace | `#ffffff` | `#191919` |
+| `--card` | Nền panel ở mép, thanh trên, dải icon | `#fafafa` | `#1f1f1f` |
+| `--pop` (mới) | Nền lớp nổi: menu, popover, tooltip, ô nhập | `#ffffff` | `#303030` |
+| `--stage` | Nền canvas xem thử, sau các viewport | `#f3f3f3` | `#141414` |
+| `--ink` | Chữ chính | đen 90% | trắng 93% |
+| `--muted` | Chữ phụ, icon nghỉ | đen 60% | trắng 57% |
+| `--line` | Viền chia vùng, viền lớp nổi | đen 12% | trắng 12% |
+| `--line-soft` | Vạch chia trong một vùng | đen 8% | trắng 4% |
+| `--line-strong` (mới) | Viền ô nhập, ô chọn | đen 45% | trắng 36% |
+| `--hover` (mới) | Nền khi rê chuột | đen 5% | trắng 7,5% |
+| `--selected` (mới) | Nền mục đang chọn, tab đang mở | đen 10% | trắng 15% |
+| `--primary`, `--on-primary` (mới) | Nút chính và chữ trên nó | `#191919`, `#ffffff` | `#efefef`, `#191919` |
+| `--danger` | Chữ và viền lỗi, nút nguy hiểm | `#a42528` | `#f49090` |
+| `--ok-text` | Chữ báo xong | `#006c10` | `#53c556` |
+| `--warn-text` | Chữ cảnh báo | `#895902` | `#e49c06` |
+| `--accent` | Màu nhấn, xem R2 | `#ba5b3c` | `#d97757` |
+
+Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào nền, viết bằng
+`color-mix()`; không thêm mã màu mới. Bỏ `--faint`, `--accent-solid`, `--accent-solid-hover`, `--en-soft` sau khi chỗ
+dùng cuối cùng chuyển sang token trên; giữ `--en-text` (tím `#5b3a9b` sáng, `#c3aff0` tối) cho nhãn tiếng Anh và màu tím
+của chip.
+
+Giữ tên không có nghĩa là giữ chỗ dùng: ở theme sáng `--paper` nay sáng hơn `--card` (trước đây ngược lại), và menu,
+popover hiện lấy nền từ `--card` phải chuyển sang `--pop`. Mỗi chỗ đang dùng `--paper`, `--card` phải gán lại theo cột
+Vai trò khi panel đó được dựng lại.
+
+Tương phản đã tính (WCAG 2.1): chữ chính 17,6:1 (sáng) và 15,3:1 (tối); chữ phụ 5,7:1 trên `--card` sáng, 6,4:1 trên
+`--paper` tối, 5,4:1 trên `--pop` tối; ba màu báo từ 6,0:1 tới 7,9:1 trên `--paper`; `--line-strong` từ 3,1:1 tới 3,4:1
+trên nền của nó. `--line` chỉ 1,3:1 tới 1,4:1 nên chỉ dùng để chia vùng, không dùng làm viền duy nhất của một ô nhập.
+
+Trang trong viewport xem thử giữ giao diện của site public, không theo theme của CMS.
+
+```gherkin
+Given CMS đang ở theme tối
+When người dùng chọn theme sáng
+Then mọi panel, tab, nút, menu và vạch kéo đổi theo cột Sáng
+And trang trong viewport xem thử không đổi
+```
+
+### R2. Màu nhấn
+
+CMS có một màu nhấn và dùng nó ở đúng năm chỗ: vòng focus, vạch báo mục đang chọn (dải icon, vạch kéo đang giữ), vùng
+sẽ thả khi kéo, link, chấm báo có thay đổi. Nút chính không dùng màu nhấn mà dùng `--primary` (trung tính), giống
+claude.ai. Màu nhấn không dùng làm nền cho vùng lớn.
+
+Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#ba5b3c` ở theme sáng, `#d97757` ở theme tối.
+
+| Theme | Màu nhấn | Tương phản trên nền |
+| --- | --- | --- |
+| Sáng | `#ba5b3c` | 4,5:1 trên `#ffffff`; 4,3:1 trên `#fafafa` |
+| Tối | `#d97757` | 5,6:1 trên `#191919`; 5,3:1 trên `#1f1f1f`; 4,2:1 trên `#303030` |
+
+Hai chỗ dưới 4,5:1 là nền panel sáng (`--card`) và nền lớp nổi tối (`--pop`): ở đó màu nhấn không dùng cho chữ nhỏ, và
+link có gạch chân. Vòng focus, vạch và viền chỉ cần 3:1 nên đạt ở mọi nền. Màu nhấn gần màu cảnh báo, nên chỗ nào dùng
+màu để phân biệt trạng thái thì có thêm chữ, icon hoặc kiểu viền.
+
+```gherkin
+Given một thông báo lỗi và một thông báo thành công cạnh nhau
+When xem ở chế độ không phân biệt được đỏ và xanh lá
+Then hai thông báo vẫn phân biệt được nhờ icon và chữ nhãn
+Given một link nằm trong menu ở theme tối
+Then link có gạch chân
+```
+
+### R3. Chữ
+
+Chữ hệ thống của máy, giữ chuỗi font đang có (`ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`);
+không nạp font web, không dùng font của site public hay của claude.ai. Bốn vai trò, ba cỡ, không thêm cỡ khác:
+
+| Vai trò | Cỡ / dòng | Độ đậm | Dùng ở đâu |
+| --- | --- | --- | --- |
+| Tiêu đề panel | 14px / 20px | 600 | Tên panel, tiêu đề hộp thoại |
+| Thân | 14px / 20px | 400 | Dòng danh sách, trường, mục menu |
+| Nhãn điều khiển | 13px / 18px | 500 | Chữ trên nút, tab, tooltip, dòng phụ của mục menu |
+| Chú thích | 12px / 16px | 400 | Nhãn trường, badge, chip, đầu cột bảng |
+
+Số trong bảng và trong ô kích thước dùng `font-variant-numeric: tabular-nums`. Không viết hoa toàn bộ, không giãn chữ.
+Chữ dài hơn chỗ chứa thì cắt bằng dấu ba chấm và có `title` đủ chữ.
+
+```gherkin
+Given một panel có tiêu đề, dòng danh sách, nút và nhãn trường
+When đo cỡ chữ của mọi phần tử chữ trong panel
+Then chỉ có ba cỡ 14px, 13px và 12px
+And font là font hệ thống, không có yêu cầu tải font nào
+```
+
+### R4. Khoảng cách, cỡ và bo góc
+
+Thang khoảng cách: 4, 6, 8, 12, 16, 24px. Thang bo góc: 4px (ô chọn, nút 24px), 6px (tooltip, chip, badge), 8px (nút,
+ô nhập, dòng danh sách, tab), 14px (menu, popover, hộp thoại). Vùng chia bằng vạch kéo của Dockview không bo góc.
+
+| Thứ | Cỡ |
+| --- | --- |
+| Thanh trên | cao 48px |
+| Dãy tab của group workspace | cao 36px, tab cao 28px |
+| Dải icon ở mép trái, phải | rộng 44px, mỗi ô 44 x 44px |
+| Dòng danh sách, mục menu một dòng | cao 32px, lề 6px 12px, khoảng 8px giữa icon và chữ |
+| Nút | nhỏ 28px, vừa 32px, lớn 36px |
+| Ô nhập | cao 32px |
+| Icon | 16px trong nút và dòng; 20px ở dải icon |
+| Vùng bấm tối thiểu | 24 x 24px (WCAG 2.2 mục 2.5.8); riêng vạch kéo 4px vì có đường dùng phím thay thế |
+
+```gherkin
+Given toolbar của một panel và một danh sách bài
+When đo các nút và các dòng
+Then nút toolbar cao 28px, dòng danh sách cao 32px, mọi vùng bấm từ 24 x 24px trở lên
+```
+
+### R5. Độ nổi
+
+Giao diện phẳng: vùng tách nhau bằng khác biệt nền (`--paper`, `--card`) và một vạch `--line` 1px, không bằng bóng. Chỉ
+lớp nổi có bóng, và chỉ hai mức:
+
+| Mức | Dùng cho | Viền | Bóng (tối) | Bóng (sáng) |
+| --- | --- | --- | --- | --- |
+| Lớp nổi | Menu, popover, hộp thoại, panel trượt ra của mép tự ẩn | vòng trong 1px `--line-soft` | `0 8px 24px rgb(0 0 0 / .32), 0 2px 6px rgb(0 0 0 / .2)` | `0 8px 24px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .08)` |
+| Tooltip | Tooltip | không | `0 2px 8px rgb(0 0 0 / .24)` | `0 2px 8px rgb(0 0 0 / .08)` |
+
+Thứ tự lớp: nội dung, lớp phủ của Dockview (999, giá trị mặc định của thư viện), menu và popover của CMS (2100, giá trị
+hiện có), hộp thoại, tooltip trên cùng.
+
+```gherkin
+Given màn hình editor không có menu, popover hay hộp thoại nào mở
+When soát bóng đổ của mọi phần tử
+Then không phần tử nào có bóng
+When mở một menu
+Then chỉ menu đó có bóng và vòng viền trong
+```
+
+### R6. Nút
+
+Ba dạng: chỉ icon, chỉ chữ, icon kèm chữ. Dạng chọn theo công năng và theo chỗ chứa (owner 2026-12-14):
+
+| Dạng | Dùng ở đâu |
+| --- | --- |
+| Chỉ icon | Dải icon của mép, toolbar của panel, thao tác trên dòng bảng, chỗ chứa hẹp dưới 96px. Luôn có tooltip và `aria-label` |
+| Icon kèm chữ | Hành động chính của một màn hình hoặc panel: Phát hành, Lưu, Tạo mới, Thêm |
+| Chỉ chữ | Nút trong hộp thoại và hành động ít gặp chưa có icon quen mắt |
+
+Nút icon kèm chữ tự rút về chỉ icon khi vùng chứa hẹp lại (container query); lúc đó nó có tooltip và `aria-label` như
+nút chỉ icon. Bốn kiểu:
+
+| Kiểu | Nghỉ | Rê chuột | Dùng cho |
+| --- | --- | --- | --- |
+| Chính | nền `--primary`, chữ `--on-primary` | nền nhạt đi 10% | Một nút mỗi vùng: Phát hành, Lưu |
+| Phụ | viền `--line-strong`, nền trong suốt | nền `--hover` | Hành động thường |
+| Ẩn | không nền, không viền, chữ `--muted` | nền `--hover`, chữ `--ink` | Toolbar, dải icon, nút đóng tab |
+| Nguy hiểm | viền và chữ `--danger` | nền `--danger-soft` | Xóa, bỏ nháp |
+
+Nút đang tắt: mờ 50%, không đổi khi rê, con trỏ thường. Nút đang chạy việc: giữ nguyên bề rộng, icon đổi thành vòng
+quay, không bấm được.
+
+```gherkin
+Given thanh thiết bị rộng đủ, nút "Tự xếp" hiện icon và chữ
+When panel bị kéo hẹp tới mức thanh không đủ chỗ
+Then nút "Tự xếp" chỉ còn icon, rê chuột hiện tooltip "Tự xếp"
+```
+
+### R7. Icon
+
+Một bộ icon duy nhất: Lucide (giấy phép ISC). Đường nét từng icon chép vào `src/admin/ui/icons.ts`, không thêm gói
+`lucide-react` (quyết định KT1 ở [card thiết kế lại CMS](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)). Lưới 24, nét 1,75px, màu theo `currentColor`. Icon chưa có trong
+Lucide thì vẽ theo cùng lưới và nét. Icon trang trí có `aria-hidden="true"`. Icon mặc định của Dockview (đóng tab, mũi
+tên tràn tab, phóng to) thay bằng icon cùng bộ [CẦN LÀM RÕ: thử trên Dockview thật, thay qua component tab và action riêng].
+
+```gherkin
+Given giao diện CMS đang mở với mọi loại panel
+When soát mọi icon trên màn hình
+Then không còn icon mặc định nào của Dockview
+```
+
+### R8. Thành phần dùng chung
+
+| Thành phần | Luật |
+| --- | --- |
+| Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng |
+| Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
+| Menu, popover | Nền `--pop`, bo 14px, lề trong 6px, lớp nổi theo R5. Mục: bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
+| Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px; hiện sau 500 ms, có phím tắt nếu lệnh có |
+| Hộp thoại | Chỉ cho việc khó lùi và xung đột lưu (surface brief). Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
+| Badge | Chữ chú thích, lề 1px 8px, bo 6px, nền mềm của màu báo hoặc `--hover`; luôn có chữ, không chỉ có màu |
+| Bảng dữ liệu | `<table>` thật; đầu cột chữ chú thích `--muted`, dòng cao 32px, vạch `--line-soft` giữa các dòng, rê `--hover` |
+| Vùng trống | Một dòng tiêu đề, một dòng hướng dẫn việc làm tiếp, tối đa một nút; không hình minh họa |
+| Ô báo phiên khác | Ô rộng cố định trên thanh trên; không có ai thì ô trống nhưng vẫn giữ chỗ (R11) |
+
+```gherkin
+Given một ô nhập đang báo lỗi
+When xem ô đó
+Then ô có viền màu lỗi và một dòng chữ lỗi ngay dưới, không chỉ đổi màu
+Given một panel chưa có dữ liệu
+Then panel hiện một dòng tiêu đề, một dòng hướng dẫn và nhiều nhất một nút
+```
+
+### R9. Theme Dockview
+
+CMS đăng ký hai theme riêng với Dockview thay cho `themeLight` và `themeDark` của thư viện, cùng một class
+`dockview-theme-tt`, khác nhau ở `colorScheme`; object theme có thêm `tabAnimation: 'smooth'` (sắp lại tab có chuyển
+động là trường của theme, không phải option của dock (đã kiểm `dockview.js` 8.11.1)). Class tự đặt không thừa hưởng theme có
+sẵn nào, nên file theme phải khai đủ mọi biến nền mà `.dockview-theme-light` khai, không chỉ các biến trong bảng dưới. Mọi biến `--dv-*` đặt trong class đó và trỏ về token của R1, nên đổi
+theme không cần bộ biến thứ hai [CẦN LÀM RÕ: thử trên Dockview thật, `updateOptions({ theme })` nhận object có `className` tự đặt; trong bản 8.11.1 đã
+thấy theme là object `{ name, className, colorScheme }`].
+
+| Biến Dockview | Giá trị |
+| --- | --- |
+| `--dv-group-view-background-color` | `var(--paper)`; trong nhóm mép: `var(--card)` |
+| `--dv-tabs-and-actions-container-background-color` | `var(--paper)`; trong nhóm mép: `var(--card)` |
+| `--dv-tabs-and-actions-container-height` | `36px` |
+| `--dv-tabs-and-actions-container-font-size`, `--dv-tab-font-size` | `13px` |
+| `--dv-activegroup-visiblepanel-tab-background-color` | `var(--selected)` |
+| `--dv-inactivegroup-visiblepanel-tab-background-color` | `var(--hover)` |
+| `--dv-activegroup-hiddenpanel-tab-background-color`, `--dv-inactivegroup-hiddenpanel-tab-background-color` | `transparent` |
+| `--dv-activegroup-visiblepanel-tab-color` | `var(--ink)` |
+| Ba biến màu chữ tab còn lại | `var(--muted)` |
+| `--dv-tab-divider-color` | `transparent` |
+| `--dv-tab-margin` | `4px 2px` |
+| `--dv-border-radius` | `0px` |
+| `--dv-separator-border` | `var(--line)` |
+| `--dv-sash-color` | `transparent` |
+| `--dv-active-sash-color` | `var(--accent)` |
+| `--dv-active-sash-transition-delay`, `-duration` | `200ms`, `100ms` |
+| `--dv-drag-over-background-color` | `color-mix(in srgb, var(--accent) 12%, transparent)` |
+| `--dv-drag-over-border-color` | `var(--accent)` |
+| `--dv-edge-dock-indicator-color` | `var(--accent)` |
+| `--dv-edge-drop-strip-size` | `8px` (mặc định) |
+| `--dv-icon-hover-background-color` | `var(--hover)` |
+| `--dv-context-menu-background-color`, `--dv-context-menu-color` | `var(--pop)`, `var(--ink)` |
+| `--dv-floating-box-shadow` | bóng lớp nổi của R5 |
+| `--dv-floating-border`, `--dv-floating-group-border` | `1px solid var(--line)` |
+| `--dv-scrollbar-background-color`, `--dv-tabs-container-scrollbar-color` | `var(--line-strong)` |
+| `--dv-tab-group-chip-border-radius`, `-font-size`, `-padding` | `6px`, `12px`, `2px 8px` |
+| `--dv-tab-group-line-height` | `2px` |
+| `--dv-tab-group-color-grey`, `-blue`, `-green`, `-yellow`, `-red`, `-purple` | `var(--muted)`, `var(--accent)`, `var(--ok-text)`, `var(--warn-text)`, `var(--danger)`, `var(--en-text)` |
+| `--dv-tab-group-color-cyan`, `-orange`, `-pink` | Không dùng; ba màu này ẩn khỏi bảng chọn màu của chip [CẦN LÀM RÕ: thử trên Dockview thật] |
+| `--dv-transition-duration` | `160ms` |
+| `--dv-overlay-z-index` | `999` (mặc định) |
+
+Bốn biến `--dv-tab-border-radius`, `--dv-tab-close-icon-size`, `--dv-dropdown-border-radius`, `--dv-spacing-padding` chỉ
+được đọc dưới class `.dockview-spaced` (đã kiểm `dockview.css`); CMS không dùng class đó, nên bo góc tab, cỡ icon đóng và bo
+menu đặt bằng selector ở R10.
+
+Biến không đặt vì CMS không dùng phần đó: `--dv-paneview-*`, `--dv-floating-titlebar-*` (CMS dùng cửa sổ rời, không
+dùng nhóm nổi trong trang), `--dv-smart-guides-*`, `--dv-dnd-compass-*`, `--dv-max-tab-rows`, `--dv-pinned-sticky-left`,
+`--dv-wrap-vertical-tab-height` (các phần này thuộc gói trả phí). Các bảng màu `--dv-color-*` của theme có sẵn không dùng.
+
+```gherkin
+Given CMS đang mở với hai group workspace và ba nhóm mép
+When đổi theme từ sáng sang tối
+Then mọi tab, vạch kéo, vùng thả và menu của Dockview đổi theo token tối
+And không phần nào còn màu của theme mặc định Dockview
+```
+
+### R10. Tùy biến từng phần của Dockview
+
+Cột Cách làm: "biến" là đặt biến ở R9; "selector" là CSS của CMS ghi đè lên class `dv-*`; "tự dựng" là component của
+CMS (tính năng thuộc gói trả phí, owner chốt tự làm 2026-12-14). Phần tự dựng đặt class theo tiền tố `dock-` đang có
+của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CSS miễn phí có sẵn luật cho các class đó
+(`dv-pinned-tab`, `dv-edge-peek`, `dv-tabs-overflow-search`), dùng lại thì luật của thư viện sẽ chen vào ngoài ý muốn.
+
+| Phần | Luật | Cách làm |
+| --- | --- | --- |
+| Dãy tab của group workspace | Cao 36px, nền `--paper`, một vạch `--line` phía dưới. Tab là viên bo 8px cao 28px, lề ngang 10px, icon 16px rồi tên; không vạch chia giữa các tab | biến; bo góc và lề bằng selector `.dockview-theme-tt .dv-tab` |
+| Trạng thái tab | Đang mở trong group đang làm việc: nền `--selected`, chữ `--ink`. Đang mở trong group khác: nền `--hover`. Tab ẩn: không nền, chữ `--muted`; rê: nền `--hover`, chữ `--ink`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn thay nút đóng, rê thì hiện lại nút đóng | biến, selector |
+| Nút đóng tab | Nút kiểu Ẩn 24 x 24px, icon 12px; chỉ hiện ở tab đang mở và tab đang rê; tab của nhóm mép không có nút đóng | selector (đã có một phần) |
+| Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
+| Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; vạch 2px màu nhóm dưới các tab trong nhóm. Sáu màu theo R9 | biến, selector |
+| Chuyển tab nhanh (thay tràn tab) | Nút kiểu Ẩn ở cuối dãy tab, có số tab bị ẩn; nút và Ctrl+P cùng mở một menu theo R8 có ô tìm ở trên cùng, liệt kê mọi tab của mọi group, mới dùng trước. Mũi tên và Enter để chọn: đây là đường tới mọi tab bằng bàn phím | tự dựng |
+| Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
+| Dải icon của nhóm mép trái, phải | Rộng 44px, nền `--card`, một vạch `--line` phía workspace. Icon 20px `--muted`; rê `--ink` trên nền `--hover` bo 8px; panel đang mở: `--ink` và vạch 2px màu nhấn ở cạnh ngoài | selector (đã có, đổi token) |
+| Nhóm mép dưới | Dãy tab ngang cao 32px như tab workspace nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
+| Đầu panel ở mép | Tên panel kiểu Tiêu đề panel, bên phải là nút ghim và các nút riêng của panel, đều kiểu Ẩn cỡ 28px | tự dựng |
+| Mép tự ẩn | Chưa ghim: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Bấm ra ngoài hoặc Esc thì thu. Đã ghim: chiếm chỗ và đẩy workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
+| Vạch kéo | Vùng bắt chuột 4px, trong suốt lúc nghỉ; rê 200 ms thì hiện vạch 2px màu nhấn; đang kéo giữ màu nhấn. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
+| Vùng thả khi kéo panel | Vùng sẽ nhận phủ màu nhấn 12% và viền 1px màu nhấn, bo 8px; mép không được phép với panel đó thì không sáng lên | biến, selector, phần "mép được phép" tự dựng |
+| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục có icon 16px bên trái, phím tắt `--muted` bên phải; mục không dùng được thì ẩn. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
+| Phóng to group | Group phủ hết vùng workspace, nhóm mép giữ nguyên. Nút phóng to đổi thành thu nhỏ; Esc không thu, phím tắt riêng | có sẵn, đổi icon |
+| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là một dòng mẹo chữ thân `--muted` kèm phím tắt trong khung `kbd`, đổi mỗi 8 giây bằng mờ chéo 200 ms, bên dưới ba lệnh hay dùng dạng dòng danh sách | tự dựng qua `watermarkComponent` |
+| Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính [CẦN LÀM RÕ: thử trên Dockview thật, cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không]; trên cùng là một dải 36px có tên bài và nút "Đưa về cửa sổ chính" | có sẵn, dải trên tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
+| Thanh cuộn | Mảnh 8px, tay nắm `--line-strong` bo tròn, nền trong suốt; hiện khi rê vào vùng cuộn | biến, selector |
+
+```gherkin
+Given một group workspace đang mở bài "Bảng hiệu A" và có thay đổi chưa lưu
+When người dùng nhìn tab của bài đó
+Then tab là viên bo góc nền đang chọn, có chấm màu nhấn thay nút đóng
+When người dùng rê chuột lên tab
+Then chấm đổi thành nút đóng
+```
+
+```gherkin
+Given panel "Nháp" chỉ được phép ở mép phải và trái
+When người dùng kéo tab "Nháp" về phía mép dưới
+Then mép dưới không sáng vùng thả
+And thả ra thì panel về lại chỗ cũ
+```
+
+### R11. Trạng thái, focus và chuyển động
+
+- Focus bằng bàn phím: viền ngoài 2px màu nhấn, cách 2px, trên mọi thứ bấm được, kể cả tab, vạch kéo và mục menu của
+  Dockview. Không bỏ viền focus ở bất kỳ chỗ nào. [CẦN LÀM RÕ: thử trên Dockview thật, bản miễn phí có cho phím Tab dừng ở tab và vạch kéo không;
+  module `KeyboardNavigation` và `KeyboardDocking` thuộc gói trả phí.]
+- Mọi điều khiển có đủ năm trạng thái: nghỉ, rê, focus, đang nhấn (nền `--selected`), tắt.
+- Chuyển động chỉ để báo thay đổi trạng thái: 120 ms cho rê và nhấn, 160 ms cho tab dịch chỗ và panel trượt, 200 ms cho
+  mờ chéo; đường cong `ease-out`. Chỉ đổi `opacity` và `transform`.
+- `prefers-reduced-motion: reduce`: bỏ trượt và dịch chỗ, chỉ còn đổi tức thì hoặc mờ 120 ms; watermark không tự đổi mẹo.
+- Không nhảy bố cục: thứ có thể xuất hiện rồi biến mất (ô báo phiên khác, badge đếm, nút hiện khi rê, thanh cuộn) giữ
+  sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
+- Đang tải: khung xám `--hover` đúng cỡ nội dung sẽ hiện; không vòng quay giữa panel.
+
+```gherkin
+Given người dùng chỉ dùng bàn phím
+When nhấn Tab đi qua thanh trên, dải icon, dãy tab và một vạch kéo
+Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
+```
+
+## Giao diện và dữ liệu
+
+| Loại | Tên | Vai trò |
+| --- | --- | --- |
+| File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme |
+| File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
+| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Field.tsx`, `Badge.tsx`, `DataTable.tsx` | Thành phần dùng chung của R8 |
+| Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
+| File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
+| Component | watermark, đầu panel mép, tab ghim, tràn tab, mép tự ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
+
+Thứ tự làm nằm ở [card thiết kế lại CMS](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
+
+## UI
+
+Spec này là nguồn của phần UI cho các spec CMS khác. Direction contract của
+Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi các quyết định còn mở của nó được chốt.
+
+## Kiểm tra
+
+| R | Test hoặc command |
+| --- | --- |
+| R1, R2 | chưa có test; cần một test tính tương phản từng cặp chữ và nền của hai theme từ `tokens.css`, và một check không có mã màu ngoài `tokens.css` trong `src/admin/` |
+| R3, R4, R6 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab và kiểm nút rút về chỉ icon khi hẹp |
+| R5, R8 | chưa có test; cần e2e soát bóng đổ khi không có lớp nổi, và ô nhập lỗi có dòng chữ lỗi |
+| R7 | chưa có test; cần e2e soát không còn icon mặc định của Dockview |
+| R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; và e2e kéo panel vào mép không được phép |
+| R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo phiên khác không làm thanh trên đổi bề rộng |
+
+## Gate còn mở
+
+- Mọi dòng "CẦN LÀM RÕ: thử trên Dockview thật" chờ spike B0 của plan chuyển React: theme tự đặt class, thay icon mặc
+  định, ẩn ba màu chip, tab ghim, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
+  tab và vạch kéo.
+- Chưa có code: mọi luật của spec này.
+- Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
+  `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,
+  `License`, `MultiRowTabs`, `PinnedTabs`, `SmartGuides`); bản miễn phí chỉ có CSS của chúng, không có code chạy.
+- Chưa đo trên claude.ai: hộp thoại, ô nhập trong trang cài đặt, bóng của menu ở theme sáng.
+- Sửa chữ tại chỗ trong vùng editor, panel cây Thành phần và thanh trạng thái (surface brief 2026-12-01) để đợt sau
+  (owner 2026-12-14); spec này chưa có luật cho ba thứ đó.
+- File dấu logo Trường Thịnh dạng một màu cho watermark: chưa kiểm có trong repo.
+
+## Chú thích thuật ngữ
+
+- **Token**: tên chung cho một giá trị giao diện (màu nền, màu chữ, bo góc) để đổi theme ở một chỗ.
+- **Theme**: bộ giá trị token cho giao diện sáng hoặc tối.
+- **Màu nhấn (accent)**: màu duy nhất dùng để chỉ chỗ đang chọn, đang focus hoặc cần chú ý.
+- **Lớp nổi**: phần giao diện hiện đè lên nội dung (menu, popover, tooltip, hộp thoại).
+- **Popover**: khung nhỏ hiện cạnh một nút khi bấm.
+- **Tooltip**: chữ nhỏ hiện khi rê chuột lên một nút.
+- **Badge**: nhãn nhỏ báo trạng thái hoặc số lượng.
+- **Chip**: nhãn bo góc đặt tên cho một tab group.
+- **Group workspace**: nhóm tab ở vùng giữa của dock, chứa panel chính.
+- **Nhóm mép (edge group)**: nhóm panel phụ ở mép trái, phải, dưới của dock.
+- **Vạch kéo (sash)**: vạch giữa hai vùng, kéo để đổi cỡ.
+- **Watermark**: nội dung hiện ở vùng workspace khi không có panel nào mở.
+- **Cửa sổ rời (popout)**: group được tách ra thành một cửa sổ trình duyệt riêng.
+- **Tràn tab (overflow)**: danh sách các tab không đủ chỗ hiện trên dãy tab.
+- **Container query**: luật CSS đổi kiểu theo bề rộng của vùng chứa, không theo bề rộng cửa sổ.
+- **Tương phản**: tỷ lệ sáng tối giữa chữ và nền theo WCAG; chữ thường cần từ 4,5:1, viền điều khiển cần từ 3:1.
+- **Spike B0**: bước thử kỹ thuật của plan #1304 trước khi chuyển dock sang React.
+- **Direction contract**: sáu khối định hướng Impeccable phải có trước lần build giao diện đầu tiên.

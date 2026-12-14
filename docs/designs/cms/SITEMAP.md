@@ -13,6 +13,7 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | [cms-editor-media.md](cms-editor-media.md) | planned | `src/admin/media/**` | CMS editor, media và khung crop |
 | [cms-editor-ops.md](cms-editor-ops.md) | live | `src/admin/ops/**`, `.github/workflows/release.yml` | CMS editor, vận hành và phát hành |
 | [cms-editor.md](cms-editor.md) | live | `src/admin/**`, `scripts/cms/**` | CMS editor |
+| [cms-ui-system.md](cms-ui-system.md) | planned | `src/admin/ui/**` | CMS design system: token, nút, icon, theme Dockview |
 | [cms.md](cms.md) | live | `src/worker/**`, `src/db/migrations/**`, `src/admin/**`, ... | CMS xuất bản ra trang tĩnh |
 
 ## Chú thích thuật ngữ
