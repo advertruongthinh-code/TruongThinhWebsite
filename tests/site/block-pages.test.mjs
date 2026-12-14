@@ -25,7 +25,7 @@ for (const sector of SECTORS) test(`${sector} project page carries its own head,
   const project = projects.find((page) => page.sector === sector);
   assert.ok(project, `projects.json has a ${sector} project`);
   const html = renderProjectPage(templateOf(sector), project, ctx);
-  assert.match(html, new RegExp(`<title data-en="${project.seoTitle.en} — Trường Thịnh">${project.seoTitle.vi} — Trường Thịnh</title>`));
+  assert.match(html, new RegExp(`<title data-en="${project.seoTitle.en} | Trường Thịnh">${project.seoTitle.vi} | Trường Thịnh</title>`));
   assert.match(html, new RegExp(`<link rel="canonical" href="https://truongthinhads.vn/projects/${project.slugVi}/" data-en-href="https://truongthinhads.vn/en/projects/${project.slugEn}/" />`));
   assert.match(html, /<link rel="alternate" hreflang="x-default"/);
   // One JSON-LD per locale (bilingual plan QĐ4): the EN one reads the EN title and the EN breadcrumb.

@@ -65,7 +65,7 @@ And portal dịch vụ đầu trỏ /residential/, phụ đề portal đầu là
 
 ### R2. Head và bản EN
 
-Head có `title` "Trường Thịnh — Hơn 20 năm vững tay nghề" (EN "Trường Thịnh — 20+ Years of Craft"),
+Head có `title` "Trường Thịnh | Hơn 20 năm vững tay nghề" (EN "Trường Thịnh | 20+ Years of Craft"),
 `meta description` VI kèm `data-en-content`, `theme-color` trắng, favicon sáng, tối, preload hai font, CSS
 Locomotive chỉ từ 981px; không có canonical, alternate, Open Graph, JSON-LD. Build ghi `/`, `/en/` từ
 cùng file ([phát hành R5](../shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)), link nội bộ `/...`
@@ -75,7 +75,7 @@ có `data-en-aria-label`, runtime đổi theo trạng thái (R3). Đổi ngôn n
 ```gherkin
 Given output đã build
 When mở /en/
-Then html có lang="en", title là "Trường Thịnh — 20+ Years of Craft", h1 là "Built solid Made different"
+Then html có lang="en", title là "Trường Thịnh | 20+ Years of Craft", h1 là "Built solid Made different"
 And portal dịch vụ đầu trỏ /en/residential/, logo header trỏ /en/
 ```
 
