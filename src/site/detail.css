@@ -2,10 +2,6 @@
   background: var(--paper);
 }
 
-.detail-page .detail-hero {
-  min-height: 44rem;
-}
-
 /* Residential and Commercial hero images cut in hard once decoded, like the Espacio hero, dropping the image-wait frame fade.
    The media-gate image-wait frame selector has the same specificity as this one so !important stays. */
 .media-gate .detail-hero .hero-slide img {
@@ -857,10 +853,6 @@
 }
 
 @media (max-width: 680px) {
-  .detail-page .detail-hero {
-    min-height: 42rem;
-  }
-
   .detail-hero .hero-content {
     top: 47%;
   }
@@ -977,8 +969,8 @@
 
 /* Trang About */
 .about-page .about-hero {
-  /* The text-flow hero up to 980px still fills the screen. */
-  min-height: max(46rem, 100svh);
+  /* The text-flow hero up to 980px still fills the screen; the floor is the shared hero floor, like the subpages (owner 2026-12-14). */
+  min-height: max(42rem, 100svh);
 }
 
 .hero-photo,
@@ -1929,11 +1921,21 @@
     background: var(--orange-accent);
   }
 
-  /* Portrait strip (reduced motion or a zoomed narrow screen): nine slots are too narrow for labels, so it shows marks only,
-     like the portrait rail; the label stays the button's accessible name (no orphan words, no overflow at 384px). */
-  .about-journey.is-carousel:not(.is-across) .about-journey__stop {
+  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label stays
+     the button's accessible name, so screen readers still hear the year. */
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
     gap: 0;
     font-size: 0;
+  }
+
+  /* Landscape text enters from the right, 60px on the same beat (owner 2026-12-14); portrait keeps the rise from below. */
+  .about-journey.is-across :is(.about-journey__year > span, .about-journey__copy) {
+    translate: 60px 0;
+  }
+
+  /* The waiting text must not widen the page; clip (not hidden) keeps the pinned list sticky. */
+  .about-journey.is-across {
+    overflow-x: clip;
   }
 
   /* Landscape phones pin like the desktop and portrait timelines (owner 2026-12-14: the same behaviour everywhere): the
@@ -2054,7 +2056,7 @@
   }
 
   .about-page .about-hero {
-    min-height: max(44rem, 100svh);
+    min-height: max(42rem, 100svh);
   }
 
   .about-hero .hero-photo img {
@@ -4561,7 +4563,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   /* Grid hero: top and bottom rows are both 1fr so the title is centered when there is room; when short, the rows stretch to the
      content without overlapping. The top row leaves room for the header and kicker. */
   .hero[data-hero-intro],
-  .about-hero,
+  .about-page .about-hero,
   .detail-page .detail-index-hero {
     --hero-cue-gap: 24px;
     padding-block: 0;
@@ -4569,6 +4571,8 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
     row-gap: 0;
   }
 
+  /* About keeps the subpage cue gap, like Residential and Commercial (owner 2026-12-14: "giống hero các trang con"). */
+  .about-page .about-hero,
   .detail-page .detail-index-hero {
     --hero-cue-gap: 60px;
   }
@@ -4607,6 +4611,13 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   .detail-index-hero > .hero-browse > .rail-chips {
     height: var(--hero-chip-row);
     align-content: flex-start;
+  }
+}
+
+/* Between phone and desktop the About cue sits 30px from the hero bottom, like the subpage cue (owner 2026-12-14). */
+@media (min-width: 751px) and (max-width: 980px) {
+  .about-page .about-hero {
+    padding-bottom: 30px;
   }
 }
 
@@ -5486,7 +5497,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* News teasers (home strip news R4, "Other news" news R3) following espaciohomedesign.com (layout-bloque-noticias, measured 2026-11-11 and
    2026-11-14 from 384 to 1920): content capped at 1500px and centred; only two layouts, 1 row of 3 columns or 1 column of 3 rows (owner
    2026-12-13): 3 columns 70px apart, 1 column from 1200px (narrower 3-column text pushed the EN group and titles out), 30px from 750px; each item a
-   square cover column and text 20px apart, 1fr : 1.5fr (1fr : 2fr in the single column). Group 16px bold capitals 15px from the top, title 19.2px regular with 19.2px above and below, "Read more" 12.8px
+   square cover column and text 20px apart, 1fr : 1.5fr (1fr : 2fr in the single column). Group 16px bold capitals 15px from the top, title 19.2px regular 8px under the group and 19.2px above "Read more", "Read more" 12.8px
    semibold. Hover: cover zooms 1.2 in 0.6s, the group gets the 3px underline, "Read more" fades in (0.6s in, 0.3s out). */
 .home-news__grid {
   display: grid;
@@ -5546,7 +5557,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 .home-news__title {
-  margin-block: 1.2rem;
+  /* Close under its group at every width (owner 2026-12-14). */
+  margin-block: 0.5rem 1.2rem;
   font-size: 1.2rem;
   font-weight: 400;
   line-height: 1.4;
@@ -5657,6 +5669,29 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 @media (max-width: 578px) {
   [data-barba-namespace="home"] {
     --section-gap: 30px;
+  }
+}
+
+/* Landscape phones show News like the PC (owner 2026-12-14): three posts in one row, cover left of the text, type and gaps scaled to
+   the narrow cells. :root outranks the home frame gap above. */
+@media (max-width: 1200px) and (max-height: 640px) and (orientation: landscape) {
+  :root .home-news__grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .home-news__item {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    column-gap: 10px;
+  }
+
+  .home-news__group {
+    margin-top: 0;
+    font-size: 0.75rem;
+  }
+
+  .home-news__title {
+    font-size: 0.875rem;
   }
 }
 
@@ -6129,6 +6164,14 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* A phone on its side or any short landscape window keeps the hero one screen tall (style.css); after the phone title rules so it wins, the title caps at 18% of the screen height so
    two lines, the kicker and the cue fit under the header (owner 2026-12-13). */
 @media (max-height: 640px) and (orientation: landscape) {
+  /* Every page hero, not only home, is exactly one screen on its side (owner 2026-12-14: "Mọi trang vừa màn"); the Advertising
+     index hero keeps its own height because the search bar and rail stack under the title. */
+  .detail-page .detail-hero:not(.detail-index-hero),
+  .about-page .about-hero {
+    min-height: 0;
+    height: 100svh;
+  }
+
   .hero > .hero-content {
     --hero-line-size: min(7rem, calc(100cqi / 12.5), calc(100cqi / var(--hero-line-em)), 18svh);
   }
