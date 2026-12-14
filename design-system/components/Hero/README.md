@@ -78,10 +78,3 @@ Quy tắc đầy đủ ở [hero-typography R2](../../../docs/designs/site/hero-
   [Motion](../../motion.md#text).
 
 Preview hiện hero trang chủ ở trạng thái cuối (`motion-fallback`).
-
-## Chú thích thuật ngữ
-
-- **Title card**: màn chữ lớn giới thiệu cảnh mới, như trong phim hoặc game.
-- **Kicker**: dòng chữ nhỏ phía trên tiêu đề.
-- **Hero shade**: lớp tối phủ ảnh để chữ trắng đọc được.
-- **Word fade**: chữ hiện dần theo từng từ.

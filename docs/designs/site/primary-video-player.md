@@ -266,12 +266,3 @@ Dev: `pnpm dev`; E2E: `BASE_URL=http://127.0.0.1:8787 node tests/site/site-media
 ## Gate còn mở
 
 - R3 tăng byte clip gần gấp đôi; owner xem. Owner.
-
-## Chú thích thuật ngữ
-
-- **BBox video**: khung contain của video trong primary, không tính vùng dư zoom blur.
-- **Buffered**: đoạn video trình duyệt đã tải về, tua tới đó hiện frame ngay.
-- **Keyframe**: frame giải mã độc lập; tua tới frame khác phải giải mã từ keyframe gần nhất phía trước.
-- **Seek coalescing**: gộp lệnh tua, chỉ gửi lệnh mới khi lệnh trước xong (`seeked`).
-- **Hover none**: thiết bị không có con trỏ rê được, như điện thoại, tablet; CSS nhận biết bằng `@media (hover: none)`.
-- **Ngoại lệ Design System**: chỗ cố ý khác quy tắc chung, có ghi lý do và chỗ áp dụng.

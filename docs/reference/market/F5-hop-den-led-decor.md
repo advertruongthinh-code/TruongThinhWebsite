@@ -150,14 +150,3 @@ Một họ trong [tham khảo thị trường cho brief ảnh Advertising](../ad
   [lambienquangcaovn.com](https://lambienquangcaovn.com/lam-logo-backdrop-van-phong/),
   [quangcaonghiepphat.com](https://quangcaonghiepphat.com/san-pham/lam-logo-cong-ty-bang-mica),
   [haledco.com](https://haledco.com/ung-dung-den-led/den-led-hat-chan-chu-5-cach-lam-nang-tam-bien-hieu-quang-cao.html)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Hiflex**: bạt nhựa in kỹ thuật số, căng trên khung làm bảng và hộp đèn.
-- **CNC**: máy cắt, khắc điều khiển số.
-- **Module LED**: tấm điểm ảnh LED ghép thành bảng hoặc màn; **SMD** là loại LED dán bề mặt.
-- **IP65, IP67**: cấp chống bụi, chống nước của thiết bị ngoài trời.
-- **Backdrop**: phông nền in đặt sau sân khấu, quầy hoặc góc chụp ảnh.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

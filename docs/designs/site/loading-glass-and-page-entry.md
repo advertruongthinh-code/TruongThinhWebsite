@@ -281,17 +281,3 @@ E2E cần `pnpm dev`, `BASE_URL`; `CASE=<tên>` chạy một ca của `advertisi
   owner và máy PC (iPhone).
 - R8 chưa có test tự động. Main.
 - Owner chưa nghiệm thu kính mờ trên card PC và primary, mở ảnh tại chỗ trên demo. Owner.
-
-## Chú thích thuật ngữ
-
-- **Skeleton chờ ảnh**: khung skeleton cuối masonry dùng lại để giữ chỗ cho media đang tải.
-- **Kính**: lớp glassmorphism `backdrop-filter`; lộ ảnh không còn dùng.
-- **Kính mờ**: Flow chuyển thành bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng và sạn mịn, vẽ trên canvas Flow, rồi tan ra ảnh nét.
-- **Blur**: làm mờ chính ảnh bằng `filter`, rẻ hơn `backdrop-filter` vì không đọc lại nền mỗi frame; card không còn dùng.
-- **Crossfade**: một lớp mờ đi trong lúc lớp khác hiện lên ở cùng chỗ.
-- **Lớp tạm**: bản ảnh primary cũ nằm trên ảnh mới cho tới hết crossfade.
-- **Preset Flow**: bộ bốn màu và điểm neo của skeleton.
-- **Giải mã**: trình duyệt chuyển file ảnh thành điểm ảnh sẵn để vẽ (`decode()`).
-- **Trace**: bản ghi hiệu năng từng frame của trình duyệt.
-- **Subpixel**: phần lẻ dưới một pixel thiết bị của tọa độ hoặc kích thước.
-- **Layer composite**: lớp GPU trình duyệt vẽ riêng rồi ghép; có thể đặt lệch subpixel so với khung.

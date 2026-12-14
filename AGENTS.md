@@ -44,6 +44,6 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 - `main` giữ sản phẩm, contract; Issues giữ backlog, ADR, trạng thái; `.tmp/` chỉ chứa output của script, hook, test, không commit; script nháp của agent nằm ở scratchpad của session, ngoài cây repo. Evidence nằm trong mô tả PR.
 - Nháp của skill EGM (brief, draft, báo cáo review) nằm ở `.dev/docs/<chủ đề>/`, không commit; skill đọc dòng `EGM artifact directory` ở cuối mục này. Spec đã duyệt nằm ở `docs/designs/`.
 - Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; `pnpm qa:suite --changed` nêu spec cần sửa.
-- `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`, `Suite:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu, cuối file có `## Chú thích thuật ngữ`.
+- `qa:docs` kiểm: secret, `src/site/` không nạp code CMS, link, không emoji, comment code tiếng Anh, tên file Markdown là slug, dòng `Card:`, `Suite:`; không kiểm hình thức PR. Code viết tiếng Anh; Markdown tiếng Việt đủ dấu.
 
 EGM artifact directory: .dev/docs

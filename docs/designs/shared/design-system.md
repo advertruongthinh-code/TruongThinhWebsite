@@ -205,13 +205,3 @@ Then check design-system sync fail và nêu README cần cập nhật
 ## Gate còn mở
 
 Không có.
-
-## Chú thích thuật ngữ
-
-- **Design System**: loại artifact claude.ai gồm README, token, component, preview.
-- **Preview**: file `preview.html` hiển thị một component trong mục Components.
-- **Bản chụp (capture)**: markup trang thật lưu lại để preview dùng khi phần đó do JavaScript dựng.
-- **Script boot**: đoạn script nhỏ đầu preview, không phải JS của site.
-- **Sidecar**: file phụ `.impeccable/design.json` chứa thứ frontmatter `DESIGN.md` không chứa được.
-- **Design drift**: giá trị trong CSS lệch với token đã ghi.
-- **Index live**: file `project/design-system.json` đang ở trên claude.ai.

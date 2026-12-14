@@ -36,10 +36,3 @@ Hành vi, DOM và test ở
 [shell spec](../../../docs/designs/site/site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop).
 
 Preview hiện trạng thái expanded đơn sắc trên nền trắng.
-
-## Chú thích thuật ngữ
-
-- **Mark**: phần hình của logo.
-- **Lockup**: cụm mark và chữ đi cùng nhau.
-- **Ink bounds**: khung bao phần mực thật của chữ, gồm dấu.
-- **CTM**: ma trận biến đổi SVG từ tọa độ nội bộ ra màn hình.

@@ -18,7 +18,3 @@ Nút liên hệ Zalo nổi ở góc phải dưới mọi trang. Markup `a.floati
   đứng trên thanh; thanh dừng ở CTA thì offset về 0. Không có nút về đầu trang (bỏ, owner 2026-11-29).
 
 Preview hiện trạng thái `show`.
-
-## Chú thích thuật ngữ
-
-- **CTA**: call to action, nút kêu gọi liên hệ.

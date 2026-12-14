@@ -144,13 +144,3 @@ thêm khoảng trắng giả.
 - Ảnh không có tiêu đề hiển thị; alt VI/EN mô tả nội dung cho người không nhìn
   thấy, không dùng làm tiêu đề. Metadata của card theo
   [spec card nhiều media](../docs/designs/site/media-card.md#r1-dữ-liệu-media-của-card).
-
-## Chú thích thuật ngữ
-
-- **POSM**: vật phẩm, quầy kệ hỗ trợ trưng bày và bán hàng.
-- **Pano lưng tôn**: pano có tấm tôn phía sau mặt bạt.
-- **Coverage**: mức bao phủ từng loại sản phẩm bằng ảnh phù hợp.
-- **Minh họa AI**: ảnh tạo bằng mô hình sinh ảnh, không chụp từ công trình thật.
-- **Bế theo biên**: cắt decal theo đường bao, giữ giấy đế.
-- **Chuỗi nhượng quyền**: hệ thống cửa hàng dùng chung thương hiệu và mẫu thiết kế.
-- **In UV**: in mực đóng rắn bằng tia UV trực tiếp lên kim loại, gỗ, thủy tinh.

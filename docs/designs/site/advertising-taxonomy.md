@@ -281,18 +281,3 @@ Không đổi typography hay layout ngoài rail.
 - Map 84 URL site cũ sang trang mới: thuộc [SEO](seo.md); danh sách 84 URL đã thu lại ngày 2026-10-12 (Library
   `advertising-taxonomy/seo/goi-y-tim-kiem-va-site-cu.md`).
 - R6 embedding EmbeddingGemma 2 chưa làm: chưa có vector, related và gợi ý loại vẫn theo tag.
-
-## Chú thích thuật ngữ
-
-- **Cụm**: nhóm khái niệm đóng trên rail, ví dụ "LED neon, màn hình & bảng LED".
-- **Sản phẩm**: mục cụ thể trong cụm, lọc được; đủ ngưỡng R5 (5 card) thì có chip, trang riêng.
-- **Chip**: link lọc một sản phẩm trong hàng dưới rail cụm.
-- **Tag**: nhãn biến thể hoặc vật liệu gắn trên media, không lên rail.
-- **Rail**: dải link lọc phía trên masonry (`.project-filters`).
-- **Embedding, vector**: dãy số đại diện nội dung ảnh hoặc chữ; hai thứ giống nhau thì vector gần nhau.
-- **Láng giềng**: card có vector gần nhất với một ảnh.
-- **Canonical, hreflang**: thẻ báo Google URL chuẩn và bản ngôn ngữ khác của trang.
-- **Keyword Planner**: công cụ Google Ads cho lượt tìm của từ khóa.
-- **SERP**: trang kết quả tìm kiếm của Google.
-- **POSM**: vật phẩm quảng cáo tại điểm bán (standee, wobbler, kệ nhỏ).
-- **Provenance**: nguồn gốc ảnh (model, ngày, mã nguồn).

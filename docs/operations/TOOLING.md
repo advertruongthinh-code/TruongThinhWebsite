@@ -124,11 +124,3 @@ Quy ước owner chốt 2026-10-18:
   environment. Đổi key thì sửa repo secret trước, rồi bản sao.
 - Script đọc key từ biến môi trường cùng tên. Agent không in, ghi log, commit hay chép giá trị key, không nhờ owner dán
   key vào chat.
-
-## Chú thích thuật ngữ
-
-- **Scope project**: cài trong thư mục project; **scope user**: thư mục người dùng mà mọi project thấy.
-- **STDIO MCP**: MCP server giao tiếp qua standard input/output.
-- **Pin**: version, commit hoặc hash bị khóa để tái lập.
-- **Adopted**: commit nguồn skill đã chờ đủ 7 ngày, được phép cài.
-- **Repo secret**: biến bí mật lưu trong GitHub repository, chỉ workflow GitHub Actions đọc được.

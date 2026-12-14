@@ -56,10 +56,3 @@ theo phần website, không tạo folder theo ngày hoặc task. Link tới `.tm
 artifact thì dùng kết luận trong spec và PR, không tự tạo lại.
 HTML, bundle và media của web tham khảo chỉ để research, nằm ngoài Git (`research/reference-site/`), production không load,
 Graphify bỏ qua; thông số motion lấy từ [Motion](../design-system/motion.md), không nhập từ bundle đó.
-
-## Chú thích thuật ngữ
-
-- **Contract**: yêu cầu hoặc giao diện có hiệu lực.
-- **Authority**: nguồn chuẩn khi có nhiều bản ghi.
-- **Supersession**: decision mới thay decision cũ.
-- **Provenance**: nguồn gốc có thể truy nguyên.

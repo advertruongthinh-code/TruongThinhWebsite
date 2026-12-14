@@ -194,8 +194,3 @@ Trang toàn bộ công trình dùng [Masonry](../../../design-system/components/
 
 - Nghiên cứu SEO và từ khóa cho công trình, loại công trình, slug làm trước khi code, như trang sản phẩm quảng cáo (owner 2026-10-12).
 - Slug loại con chốt theo Keyword Planner; đổi slug thì thêm redirect.
-
-## Chú thích thuật ngữ
-
-- **Masonry**: lưới thẻ so le theo chiều cao ảnh.
-- **Ô thông số**: khối đánh số ghi thông tin chính của công trình.

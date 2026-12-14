@@ -288,12 +288,3 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`; `TT_E2E_ADVERTISING
 - Thư viện ảnh: V6 sai tỷ lệ, COCO và decal lỗi chữ nhỏ; ảnh mới chỉ vào catalog khi owner duyệt đúng file và hash ([QA ảnh](../../../design-system/ai-media.md)). Owner.
 - Không chặn phát hành. Card nhiều media: runtime hỗ trợ nhưng catalog chưa có card nào; M03–M09 tạm dừng tới khi owner gửi ảnh và video gom
   theo từng sản phẩm ([media-card](media-card.md#gate-còn-mở)). Owner.
-
-## Chú thích thuật ngữ
-
-- **Lượt duyệt**: chuỗi thao tác dùng chung một seed; F5 hoặc mở URL trực tiếp bắt đầu lượt mới.
-- **Seed**: chuỗi khởi tạo để thứ tự ngẫu nhiên lặp lại được trong lượt duyệt.
-- **Pool**: tập card hợp lệ của filter đang chọn.
-- **Nhịp gạch**: mép ảnh hai cột kề lặp hai mức xen kẽ như hàng gạch xây.
-- **Ảo hóa**: chỉ mount card gần vùng nhìn thấy, giữ tọa độ của cả pool.
-- **Handoff**: dữ liệu trao từ trang cũ sang trang mới qua `sessionStorage`.

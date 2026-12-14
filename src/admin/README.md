@@ -34,10 +34,3 @@ Trang vào: `index.html` (editor, script `editor.js`), `records.html` (trang CRU
 ## Verification
 
 - Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `preview-parity`). Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `node scripts/cms/build-admin.mjs` và server preview trước (xem đầu từng file).
-
-## Chú thích thuật ngữ
-
-- **Dockview**: thư viện bố cục panel kéo thả mà editor dùng.
-- **Phiên nháp**: bản chỉnh sửa chưa lưu của bản ghi đang mở, giữ trong trình duyệt.
-- **ASSETS**: binding Worker phục vụ file tĩnh trong `.admin-output`.
-- **Xem trước (preview)**: trang bài hiển thị đúng như bản dựng, trong iframe.

@@ -150,12 +150,3 @@ R7 đổi cách hiện mô tả trong detail (`detail.css`, hàng bullet treo đ
 - Ảnh site cũ có nằm trên CDN Sapo không: chưa kiểm được (domain không phân giải từ môi trường cloud).
 - Placeholder đang lặp alt của card nên sẽ trượt validator R3: plan sinh alt tạm phân biệt (thêm số thứ tự ảnh),
   alt thật viết khi có ảnh thật.
-
-## Chú thích thuật ngữ
-
-- **Image sitemap**: sitemap liệt kê ảnh của từng trang để Google tìm ra ảnh.
-- **JSON-LD**: dữ liệu cấu trúc schema.org nhúng trong thẻ script của trang.
-- **Canonical**: URL chuẩn của trang, Google gộp các bản trùng về URL này.
-- **Rich Results Test**: công cụ Google kiểm dữ liệu cấu trúc của một trang.
-- **IPTC**: chuẩn metadata nhúng trong file ảnh (tác giả, bản quyền, nguồn gốc).
-- **Bot AI**: crawler của công cụ tìm kiếm hoặc trợ lý AI.

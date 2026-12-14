@@ -28,8 +28,3 @@ Lối vào duy nhất từ `AGENTS.md` cùng hai README Hay; mọi tài liệu k
 | [design-system.md](design-system.md) | live | `scripts/docs/build-design-system.mjs`, `scripts/docs/capture-design-system.mjs`, `scripts/docs/stage-design-system.mjs`, ... | Design System và Impeccable |
 | [docs-system.md](docs-system.md) | live | `scripts/docs/check-docs.mjs`, `scripts/docs/agents-rules.mjs`, `scripts/docs/issue-pr-rules.mjs`, ... | Hệ thống tài liệu gọn, spec sống theo code |
 | [static-release.md](static-release.md) | live | `scripts/site/prepare-static-assets.mjs`, `scripts/site/lib.mjs`, `scripts/site/non-public-source-assets.mjs`, ... | Phát hành tĩnh |
-
-## Chú thích thuật ngữ
-
-- **SITEMAP**: chỉ mục tài liệu thiết kế của một thư mục theo chuẩn EGM; skill `egm-draft` thêm dòng khi có spec mới.
-- **Spec sống**: spec luôn mô tả code đang chạy, đổi cùng PR với code.

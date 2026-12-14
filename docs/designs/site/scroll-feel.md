@@ -206,19 +206,3 @@ làm tròn theo pixel màn hình, nên không răng cưa ở tỉ lệ 100%, 125
 | R6 | `tests/site/middle-autoscroll.e2e.mjs` (1440px: chế độ dính, nhấn giữ kéo, vận tốc ở 116px và 216px theo công thức Chrome, icon bám pixel ở DPR 1, 1.25, 1.5, dừng bằng lăn, nút, phím; link, viewer, menu, 390px, giảm chuyển động không bắt đầu) |
 | R6 | `tests/site/autoscroll-origin-spacing.e2e.mjs` (bốn khoảng trống của biểu tượng bằng nhau, sai lệch tối đa 0,5 đơn vị viewBox) |
 | R7 | Máy thật qua `adb`: `dumpsys SurfaceFlinger --timestats`, `tests/site/scroll-trace.mjs`; không chạy được trên cloud |
-
-## Chú thích thuật ngữ
-
-- **Smooth scroll**: cuộn có quán tính do Locomotive tính, thay vì nhảy theo từng nấc chuột.
-- **Parallax**: lớp nền trôi khác tốc độ với chữ khi cuộn, tạo chiều sâu.
-- **Speed `-2`**: độ lệch bằng khoảng cách tâm viewport tới tâm phần tử nhân `0.2`, tức trôi chậm hơn 20%.
-- **Fps trung bình**: số frame chia tổng thời gian giữa các frame trong lượt đo.
-- **SurfaceFlinger**: dịch vụ Android ghép và đưa frame lên màn.
-- **Frame rớt**: frame trình duyệt không vẽ kịp trong nhịp màn hình, mắt thấy là khựng.
-- **Task trên 50ms**: việc chặn luồng chính đủ lâu để cuộn và nhập liệu bị trễ.
-- **Route con**: Advertising lọc nhóm `?category=<nhóm>` và detail ảnh tại trang card `p/<id>`.
-- **Frame nhảy**: frame trượt xa hơn 1,3 lần cả hai frame kề bên, mắt thấy là giật tốc độ.
-- **Lộ mép**: khoảng trống hiện ra ở mép section khi lớp ảnh trôi lệch khỏi khung.
-- **Autoscroll**: nhấn chuột giữa rồi đưa chuột ra xa điểm nhấn để trang tự cuộn, tốc độ theo khoảng cách.
-- **Vùng chết**: khoảng quanh gốc mà chuột di trong đó trang không cuộn.
-- **Chế độ dính**: autoscroll tiếp tục sau khi nhả chuột giữa, tới khi người dùng nhấn hoặc lăn để dừng.

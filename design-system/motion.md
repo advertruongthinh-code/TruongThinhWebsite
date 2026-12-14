@@ -350,12 +350,3 @@ Masonry chính và masonry related chỉ có hai kiểu motion cho card: vị tr
   ease-in-out`.
 - Nền primary là bản sao cover, chỉ animate opacity và transform; nhìn qua
   [Kính](components/Glass/README.md) dạng phủ đều đứng yên.
-
-## Chú thích thuật ngữ
-
-- **FLIP**: đo vị trí đầu và cuối rồi nội suy bằng transform.
-- **Route veil**: lớp phủ che trang khi chuyển route.
-- **Prepaint**: trạng thái CSS có trước khi JavaScript chạy.
-- **Ảo hóa**: chỉ mount các card gần viewport.
-- **BFCache**: bộ nhớ trang của trình duyệt cho Back/Forward.
-- **Parallax**: lớp nội dung chạy khác tốc độ cuộn để tạo chiều sâu.

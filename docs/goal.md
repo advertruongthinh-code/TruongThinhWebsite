@@ -61,8 +61,3 @@ Số liệu từ trang giá chính thức; kiểm lại trước khi dùng cho q
 Các hướng đã xem và không chọn cho CMS: Supabase free tự pause sau một tuần
 không hoạt động; Vercel Hobby chỉ cho dùng phi thương mại; Netlify không có
 database và storage tích hợp.
-
-## Chú thích thuật ngữ
-
-- **Fallback/rollback**: đường quay về output tĩnh khi phần dynamic lỗi.
-- **Revalidate**: kiểm lại với nguồn chính thức tại thời điểm quyết định.

@@ -131,12 +131,3 @@ pnpm cms:dev
 
 - Rule chung cho Claude Code và Codex: [`AGENTS.md`](AGENTS.md). Repo không có `CLAUDE.md`; Claude Code từ v2.1.277 tự đọc `AGENTS.md`.
 - Setup, MCP, watcher và recovery: [`docs/operations/TOOLING.md`](docs/operations/TOOLING.md).
-
-## Chú thích thuật ngữ
-
-- **Static-first**: ưu tiên website tĩnh trước phần dynamic.
-- **Canonical**: bản được xem là nguồn chuẩn.
-- **Deployment**: quá trình đưa output lên môi trường phục vụ.
-- **Workers static assets**: Cloudflare phục vụ file tĩnh từ Worker, không cần code.
-- **D1 local**: bản giả lập cơ sở dữ liệu Cloudflare D1 trên máy, lưu trong `.wrangler/`.
-- **Worker local**: Worker chạy trên máy bằng `wrangler dev`, giống Worker trên Cloudflare.

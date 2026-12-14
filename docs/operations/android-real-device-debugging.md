@@ -31,9 +31,3 @@ adb -s $s reverse --remove tcp:8790
 ```
 
 Không khóa điện thoại (owner 2026-10-31): giữ `svc power stayon usb`, không gửi phím power, không tắt USB debugging.
-
-## Chú thích thuật ngữ
-
-- **ADB**: Android Debug Bridge, kết nối host với thiết bị Android.
-- **CDP**: Chrome DevTools Protocol, giao thức đọc và điều khiển browser.
-- **Port forwarding**: chuyển cổng giữa PC và điện thoại; không đổi route site.

@@ -52,8 +52,3 @@ Chi tiết chuyển động ở [Motion](../../motion.md#skeleton-tiếp-nối) 
 
 Lúc khung chờ ảnh (card PC, primary PC) sang ảnh, canvas Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, không Kính (owner 2026-11-12,
 xem [Ảnh trong card](../../motion.md#ảnh-trong-card)). Khung batch vào viewport chỉ mờ dần `0.6s`, không Kính.
-
-## Chú thích thuật ngữ
-
-- **Skeleton**: khung giữ chỗ không có nội dung.
-- **CTA**: lời kêu gọi liên hệ.

@@ -69,9 +69,3 @@ lệnh vận hành:
 Job chạy bằng quyền tài khoản owner, đọc được file và token DPAPI của owner (owner chấp nhận 2026-12-12). Rào chắn: chỉ
 lượt owner tạo trên PR owner mở mới hỏi nhãn PC, `pick-job.mjs` kiểm lại trên PC, head phải ở chính repo, repo phải
 private. Workflow giữ secret chỉ được nhận từ code của `main`. Không merge PR có code lạ khi chưa đọc diff.
-
-## Chú thích thuật ngữ
-
-- **Runner JIT**: runner GitHub Actions đăng ký cho đúng một job rồi tự gỡ.
-- **S4U**: kiểu tác vụ Windows chạy không cần mật khẩu, ở session 0 không có màn hình.
-- **DPAPI**: mã hóa của Windows gắn với tài khoản người dùng.

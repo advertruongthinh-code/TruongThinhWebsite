@@ -135,12 +135,3 @@ Chấm và nút bước có outline 2px `ink` offset 2px; link card outline
   cả canvas, kể cả hàng pill. Lớp đen chỉ hiện khi media của card đã sẵn sàng (cùng nhịp `0.6s` của lộ ảnh); card còn chờ ảnh thì chỉ có chữ.
 - **Reduced motion:** không slideshow, skeleton đứng yên, lớp màu (card tạm, card chờ trên điện thoại) đứng yên ở màu 1; ảnh hiện ngay, không transition,
   không zoom.
-
-## Chú thích thuật ngữ
-
-- **Masonry**: lưới ảnh xếp so le theo chiều cao ảnh.
-- **Alt**: mô tả ảnh cho người không nhìn thấy.
-- **Canvas**: khung media của card, cao theo tỷ lệ item cover.
-- **Hàng pill**: hàng 40px sát đáy trong canvas, chứa chấm hoặc bộ đếm.
-- **Cover**: item được `coverMediaId` chọn làm mặt trước của card.
-- **Subpixel**: phần lẻ dưới một pixel thiết bị của tọa độ hoặc kích thước.

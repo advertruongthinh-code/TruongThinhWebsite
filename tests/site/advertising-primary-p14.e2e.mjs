@@ -1180,11 +1180,6 @@ const markdown = [
   "",
   "Focused P1.4 geometry, real-photo peek, decorative blur, copy fit, CTA native behavior, resize, text 200%, and reduced motion. This is not a full-site pass.",
   "",
-  "## Chú thích thuật ngữ",
-  "",
-  "- Machine evidence: dữ liệu JSON có thể kiểm tra tự động.",
-  "- Peek: phần ảnh thật bên dưới primary còn nhìn thấy.",
-  "",
 ].join("\n");
 await writeFile(reportPath, markdown);
 console.log(JSON.stringify({ passed: machine.passed, failed: machine.failed, resultsPath, reportPath }));
