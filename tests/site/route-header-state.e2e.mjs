@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import process from "node:process";
+
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
+const { chromium } = await import("playwright");
+const origin = process.env.BASE_URL || "http://127.0.0.1:8787";
+const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+
+// logo-route-crossfade R7, Shell R6: the header keeps the state it had at the click while the veil covers. A header
+// scrolled away stays off screen and slides in as the veil opens (Espacio, owner 2026-12-14); a header in view stays in view.
+const record = page => page.evaluate(() => {
+  const header = document.querySelector("[data-site-header]");
+  const veil = document.querySelector(".route-veil");
+  const frames = window.__routeFrames = [];
+  const tick = () => {
+    const rect = header.getBoundingClientRect();
+    frames.push({ path: location.pathname, veil: Number(getComputedStyle(veil).opacity), top: rect.top, bottom: rect.bottom, moving: document.body.classList.contains("is-transitioning") });
+    if (frames.length < 600) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+const frames = page => page.evaluate(() => window.__routeFrames);
+const settle = page => page.waitForFunction(() => !document.body.classList.contains("is-transitioning")
+  && !document.documentElement.classList.contains("route-enter"), null, { timeout: 15_000 });
+const route = async (page, selector, destination) => {
+  await record(page);
+  await page.locator(selector).first().evaluate(link => link.click());
+  await page.waitForURL(`**${destination}`);
+  await settle(page);
+  await page.waitForTimeout(1200);
+  return frames(page);
+};
+
+const scrollAway = async page => {
+  await page.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth"));
+  await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(1000));
+  await page.mouse.move(720, 600);
+  for (let step = 0; step < 4; step += 1) await page.mouse.wheel(0, 400);
+  await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"), null, { timeout: 12_000 });
+  await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
+};
+
+try {
+  {
+    // PC, header scrolled away, link inside the page with the mouse low.
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${origin}/`);
+    await settle(page);
+    await scrollAway(page);
+    const run = await route(page, '[data-barba="container"] a[href="/residential/"]', "/residential/");
+    const covering = run.filter(frame => frame.moving && frame.veil > 0.02 && frame.veil < 0.98 && frame.path === "/residential/");
+    const firstOpen = run.findIndex((frame, index) => index > 0 && frame.veil < run[index - 1].veil);
+    assert(firstOpen > 0, `veil never opened: ${JSON.stringify(run.slice(-3))}`);
+    const covered = run.findIndex(frame => frame.veil >= 0.999);
+    assert(covered > 0, "veil never covered");
+    const beforeCovered = run.slice(0, covered + 1);
+    assert(beforeCovered.every(frame => frame.bottom <= 1), `scrolled-away header showed while the veil covered: ${JSON.stringify(beforeCovered.find(frame => frame.bottom > 1))}`);
+    assert(covering.length > 0, "the covering phase was never sampled");
+    assert(run.some(frame => frame.top < -1 && frame.bottom > 1), "header must slide in, not snap");
+    assert(Math.abs(run.at(-1).top) <= 1, `header ends in view: ${JSON.stringify(run.at(-1))}`);
+    await page.close();
+  }
+  {
+    // PC, header scrolled away but shown by the mouse at the top edge: it stays in view through the route.
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${origin}/`);
+    await settle(page);
+    await scrollAway(page);
+    await page.mouse.move(700, 20);
+    await page.waitForFunction(() => Math.abs(document.querySelector("[data-site-header]").getBoundingClientRect().top) <= 1);
+    const run = await route(page, '[data-barba="container"] a[href="/residential/"]', "/residential/");
+    assert(run.every(frame => frame.top >= -1), `header shown by the mouse left the view: ${JSON.stringify(run.find(frame => frame.top < -1))}`);
+    await page.close();
+  }
+  {
+    // Touch phone: the header always shows (phone-header-scroll), also through the route.
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    await page.goto(`${origin}/`);
+    await settle(page);
+    await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(2400));
+    await page.waitForTimeout(600);
+    const run = await route(page, '[data-barba="container"] a[href="/residential/"]', "/residential/");
+    assert(run.every(frame => frame.top >= -1), `touch header left the view: ${JSON.stringify(run.find(frame => frame.top < -1))}`);
+    await context.close();
+  }
+  console.log("route-header-state: ok");
+} finally {
+  await browser.close();
+}

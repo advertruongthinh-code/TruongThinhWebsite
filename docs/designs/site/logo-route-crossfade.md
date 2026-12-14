@@ -5,7 +5,8 @@ source: []
 tests:
   - tests/site/logo-route-crossfade.e2e.mjs
   - tests/site/brand-mark-flip.e2e.mjs
-updated: 2026-11-15
+  - tests/site/route-header-state.e2e.mjs
+updated: 2026-12-14
 ---
 
 # Logo đổi màu khi chuyển trang
@@ -92,6 +93,17 @@ Mỗi lần chuyển trang theo R1 tới R4, cả cụm logo trên header (mark,
 · QUẢNG CÁO") giữ `opacity 1` và nằm trên veil (header `z-index 1000`, veil `999`), nên lúc veil phủ kín vẫn
 thấy logo: chữ `#2f2f2f`, mark CMYK. Áp dụng cho PC và điện thoại, mọi route mềm, route từ full menu, kể cả trang
 hero trắng. Đổi ngôn ngữ là ngoại lệ: header ẩn cả cụm (R4, owner 2026-11-10). Owner bỏ kiểu cả cụm mờ cùng veil.
+Ngoại lệ thứ hai (theo Espacio, owner 2026-12-14): lúc bấm mà header đang ẩn vì cuộn (`is-hidden`, chuột không ở mép
+trên, focus không trong header) thì header giữ ẩn suốt lúc veil phủ, chữ và mark vẫn đổi như R1 nhưng không thấy; lúc
+veil bắt đầu mở, header trượt xuống bằng transition riêng của nó (`transform 1s cubic-bezier(0, 0, 0.1, 0.99)`), không
+nhảy hiện. Header đang hiện (kể cả nhờ chuột ở mép trên) giữ hiện như trên.
+
+```gherkin
+Given / ở 1440×900 đã cuộn tới giữa trang, header is-hidden, chuột ở giữa màn hình
+When click link Residential trong trang
+Then header nằm ngoài màn hình tới khi veil phủ kín, rồi trượt vào khi veil mở và kết thúc ở top 0
+And trên điện thoại cảm ứng header luôn hiện suốt lần chuyển trang
+```
 
 ```gherkin
 Given / ở đầu trang, 1440px hoặc 412×915
@@ -118,7 +130,7 @@ Code: `pinHeaderForRoute`, `inkRouteHeader` (gọi lúc bấm trong `coverRoute`
 | --- | --- |
 | R1–R3 | `tests/site/logo-route-crossfade.e2e.mjs`: 1440px và 412×915, `/` sang Residential, Advertising, Advertising sang `/` và Công trình; ghi mỗi frame màu chữ, lớp lật, opacity veil; không tween fill mark, không clip-path; chữ dừng đúng các màu đích, bắt đầu đổi sang đậm lúc bấm và đậm hẳn trước khi veil kín, đổi sang tone trang đích khi veil còn kín; lượt lật CMYK bắt đầu lúc bấm, lượt lật về trắng lúc trang đích gắn vào; veil mở trong 400 ms sau khi trang đích gắn; trắng sang trắng không lật |
 | R5 | `tests/site/logo-route-crossfade.e2e.mjs`: bấm link lúc đang lật, lượt lật chạy tiếp, không tween fill |
-| R7 | `tests/site/logo-route-crossfade.e2e.mjs`: opacity cụm logo giữ `1` mọi frame; mark, chữ, nav, hamburger giữ `1`; reduced motion |
+| R7 | `tests/site/logo-route-crossfade.e2e.mjs`: opacity cụm logo giữ `1` mọi frame; mark, chữ, nav, hamburger giữ `1`; reduced motion. `tests/site/route-header-state.e2e.mjs`: header ẩn vì cuộn giữ ẩn tới khi veil kín rồi trượt vào; header hiện nhờ chuột ở mép trên giữ hiện; điện thoại cảm ứng luôn hiện |
 | R6 | `TT_E2E_BRAND_COLOR_ONLY` (đổi màu khi cuộn), `TT_E2E_REDUCED_ONLY`; `brand-mark-flip.e2e.mjs` (từng dải lật quanh trục riêng, cyan trước, chỉ transform và opacity, đổi hướng giữ mặt đang hiện) |
 | Hiệu năng | phone Android thật: SurfaceFlinger `--timestats`, 4 kịch bản R1 tới R4, 3 lượt mỗi kịch bản (lớp lật đã đo ở Brand, không đo lại) |
 
