@@ -4,7 +4,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
 import { declaredSuites, sharedFiles } from '../ci/suites.mjs';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { isSynced, readmeDriftErrors, sourceGlobs } from './design-docs.mjs';
+import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
+import { commitsBehind } from './stale-docs.mjs';
 import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
@@ -86,11 +87,13 @@ const specs = files
   .filter((s) => s.globs.length);
 const owners = (path) => specs.filter((s) => s.globs.some((g) => matchesGlob(path, g)));
 
-// Every non-media file in src/site/ belongs to a spec.
+// Every non-media file in src/ and the site's build and search scripts belongs to a spec.
 const MEDIA = /\.(avif|jxl|webp|jpe?g|png|gif|svg|mp4|webm|woff2?|ico)$/i;
 // Directory READMEs document the code (R12) and belong to no spec.
-const unowned = git('ls-files', 'src/site').split('\n').filter((f) => f && !MEDIA.test(f) && !f.endsWith('/README.md') && !owners(f).length);
-if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/site/ not owned by any spec: ${unowned.join(', ')}`);
+const unowned = git('ls-files', 'src', 'scripts/search', 'scripts/site').split('\n').filter((f) => f && !MEDIA.test(f) && !f.endsWith('/README.md') && !owners(f).length);
+if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/, scripts/search/ or scripts/site/ not owned by any spec: ${unowned.join(', ')}`);
+
+const WAIVER_CAP = 5;
 
 // Sync runs on pull requests: CI sets DOCS_BASE to the base commit and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
 // A local run without DOCS_BASE checks against origin/main, so the gap shows before the push, not as a red PR.
@@ -152,9 +155,14 @@ if (docsBase) {
   for (const spec of specs) {
     // A directory README under src/ follows its own gate (R12), not the spec sync.
     const touched = changed.filter((f) => f !== spec.file && !/^src\/.*README\.md$/.test(f) && changedOwners.get(f).includes(spec));
-    if (touched.length && !changed.includes(spec.file) && !waived) {
+    if (!touched.length || changed.includes(spec.file)) continue;
+    if (!waived) {
       errors.push(`sync: ${touched.join(', ')} changed but ${spec.file} did not; update the spec or add this line, alone and unformatted, to a commit message on this branch or the PR body: Spec: không đổi - <lý do>`);
+      continue;
     }
+    // Waiver cap (docs-system R4): counted at the merge base, so the PR's own commits never block it.
+    const behind = commitsBehind(git, spec.file, spec.globs, mergeBase);
+    if (behind >= WAIVER_CAP) errors.push(`sync cap: ${spec.file} is ${behind} source commits behind (cap ${WAIVER_CAP}), so "Spec: không đổi" does not cover it; update that doc in this PR`);
   }
   // README gate (docs-system R12): source changed under a folder with a README needs that README or a waiver line.
   const readmes = new Set(git('ls-files', 'src').split('\n').filter((f) => f.endsWith('/README.md')));
@@ -193,6 +201,11 @@ const tracked = git('ls-files').split('\n').filter((f) => f && existsSync(f));
 for (const { file, globs } of specs) {
   if (/^status: planned$/m.test(readFileSync(file, 'utf8'))) continue;
   for (const glob of globs.filter((g) => !tracked.some((f) => matchesGlob(f, g)))) errors.push(`source: ${file} lists ${glob}, which matches no tracked file`);
+}
+// The same for a spec's `tests:` entries: a renamed or deleted test leaves the spec pointing nowhere.
+for (const file of files.filter(isSpec)) {
+  if (/^status: planned$/m.test(readFileSync(file, 'utf8'))) continue;
+  for (const glob of testGlobs(file).filter((g) => !tracked.some((f) => matchesGlob(f, g)))) errors.push(`tests: ${file} lists ${glob}, which matches no tracked file`);
 }
 const readText = (f) => readFileSync(f, 'utf8');
 errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
