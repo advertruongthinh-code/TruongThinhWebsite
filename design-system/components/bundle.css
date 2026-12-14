@@ -9622,6 +9622,53 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* Phone on its side: the touch header always shows, so every picture, card and frame fits the room under it at least once while
+   scrolling (owner 2026-12-14, B5). The room is the screen minus the header and a 20px breath; square frames give up their square
+   here, and a card with a caption shrinks its picture so picture and caption fit together. */
+@media (max-height: 640px) and (orientation: landscape) {
+  :root {
+    --header-room: calc(100svh - var(--header-collapsed-row-height) - 2 * var(--header-collapsed-pad) - 1px - 20px);
+  }
+
+  :root :is(.service-portal, .detail-cta, .legacy-closer) {
+    min-height: 0;
+    max-height: var(--header-room);
+  }
+
+  :root .detail-gallery {
+    --gallery-image-height: min(var(--header-room) - 3.25rem, max(min(50vw, 45rem), var(--gallery-fill-height)));
+  }
+
+  :root .detail-media {
+    height: var(--header-room);
+    aspect-ratio: auto;
+  }
+
+  /* Caption under the picture: up to about 150px of text in EN. */
+  :root .detail-place__media {
+    height: calc(var(--header-room) - 160px);
+  }
+
+  /* Five process steps: picture on top, about 155px of title and text under it. */
+  :root .detail-process-editorial .editorial-item {
+    --editorial-image-height: calc(var(--header-room) - 175px);
+  }
+
+  :root :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: min(300px, var(--header-room) - 3rem);
+  }
+
+  /* The CTA title scales with the screen height, like the masonry CTA, so title, text and button fit the capped frame. */
+  :root .detail-cta__copy h2 {
+    font-size: clamp(1.3rem, 8svh, 2.5rem);
+  }
+
+  /* One lead paragraph is the only text taller than the room; a smaller size fits it without new copy. */
+  :root .detail-lead__copy {
+    font-size: 1rem;
+  }
+}
+
 /**
  * Swiper 14.5.0
  * Most modern mobile touch slider and framework with hardware accelerated transitions
