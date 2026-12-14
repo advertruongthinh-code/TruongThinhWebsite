@@ -14,8 +14,8 @@ const CASES = [
   [1100, 900, false, 500, [200, 300], false],
   [1024, 768, false, 500, [200, 300], false],
   [768, 1024, true, 400, [200, 300], true],
-  // Short landscape: 390 - 65 header - 20 breath = 305 room; cards keep 48px for the caption.
-  [844, 390, true, 305, [200, 257], true],
+  // Short landscape: 390 - 80 header - 20 breath = 290 room; cards keep 48px for the caption.
+  [844, 390, true, 290, [200, 242], true],
   [390, 844, true, 400, [200, 300], true],
   [360, 780, true, 400, [200, 300], true],
 ];
