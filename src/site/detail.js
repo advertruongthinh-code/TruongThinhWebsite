@@ -854,7 +854,7 @@
           while (passed.at(-1) !== Number(digit)) passed.push((passed.at(-1) + (dir > 0 ? 1 : 9)) % 10);
           const column = visual.appendChild(node("span", "about-journey__odo-col"));
           const strip = column.appendChild(node("span"));
-          (dir > 0 ? passed : passed.slice().reverse()).forEach((value) => strip.append(node("span", "", String(value))));
+          (dir > 0 ? passed : passed.toReversed()).forEach((value) => strip.append(node("span", "", String(value))));
           const n = passed.length - 1;
           if (!n) return;
           const end = `translateY(${(-100 * n) / (n + 1)}%)`;
