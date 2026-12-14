@@ -607,11 +607,12 @@ test("the print layers are drawn on the device from the vector, dots follow the 
   }
 });
 
-// Tone of the approved plates (owner 2026-12-14: keep their look): the mean colour of a 20 x 18 grid over each drawing,
-// taken once from the baked plates of commit 374e8a07. A lost screen (the 2020 parts) or a darker drawing moves it.
+// Tone of each drawing (owner 2026-12-14: keep the look of the approved plates; 2026-12-15: even out how dark the nine
+// print): the mean colour of a 20 x 18 grid over each drawing, from the plates of the evened-out version. A lost screen,
+// a drawing printing darker or lighter, or a changed --art-tone moves it.
 const approvedTone = JSON.parse(readFileSync(new URL("./fixtures/about-journey-approved-tone.json", import.meta.url), "utf8"));
 
-test("the nine drawings keep the tone of the approved plates on desktop and phone", async () => {
+test("the nine drawings keep their reviewed tone on desktop and phone", async () => {
   const browser = await launchBrowser();
   try {
     /** @type {Array<[{ width: number, height: number }, number]>} */
