@@ -20,7 +20,8 @@ chuyển ngôn ngữ và CTA hẹn Zalo. Markup là `dialog.site-menu`; mở b�
   hoa 700, 0.85rem, cao dòng tối thiểu 22.4px, cách nhau 15px; tiêu đề nhóm
   `menu-title` vẫn được xuống dòng nếu cửa sổ quá hẹp.
 - Hàng đầu đệm 35px (25px ở max-width 1200px). Mobile đưa CTA xuống hàng thứ
-  ba; 579–960px ẩn CTA
+  ba; 579–960px (tablet, điện thoại xoay ngang) CTA chỉ còn icon Zalo, giữa
+  ngôn ngữ và nút đóng (owner 2026-12-14: menu màn ngang thiếu nút Zalo)
   ([shell spec](../../../docs/designs/site/site-shell.md#r4-full-menu)).
 
 ## Hình học
