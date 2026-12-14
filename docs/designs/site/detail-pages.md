@@ -15,6 +15,7 @@ tests:
   - tests/site/mobile-layout-parity.e2e.mjs
   - tests/site/cross-browser.smoke.spec.cjs
   - tests/site/cta-title-punctuation.e2e.mjs
+  - tests/site/hero-fit-screen.e2e.mjs
 updated: 2026-11-14
 ---
 
@@ -115,7 +116,7 @@ Then mỗi trang một h1, không có bước nhảy cấp heading, không phầ
 
 ### R5. Hero và vào trang
 
-Hero cao `100svh`, tối thiểu 44rem (About 46rem; tới 680px bớt 2rem), có kicker, `h1` hai dòng, scroll cue. Residential,
+Hero cao `100svh`, tối thiểu 42rem như trang chủ, cả About (owner 2026-12-14: giống hero các trang con); màn ngang thấp (`max-height: 640px`) hero mọi trang đúng một màn, tiêu đề và scroll cue nằm trong màn (owner 2026-12-14: mọi trang vừa màn; hero Advertising giữ chiều cao riêng vì thanh tìm và rail xếp dưới tiêu đề). Scroll cue About cách đáy hero bằng Residential, Commercial (60px tới 750px, 30px tới 1200px). Có kicker, `h1` hai dòng, scroll cue. Residential,
 Commercial: hero slideshow giống hệt [trang chủ R3](page-home.md#r3-hero-slideshow-và-nút-dừng): cùng script head chọn, preload slide đầu, cùng script module xáo (danh sách slide và hai script này do build sinh từ `content/hero-slides.json`, xem trang chủ R3), cùng zoom `1.06 → 1`, crossfade, nút dừng `[data-motion-toggle]`; `.hero-slides` parallax speed `-2`; không JavaScript thì `.hero-slides` hiện nền ảnh slide 0 (R11). Residential 8 ảnh: bếp và bàn ăn gỗ, homestay ven sông (từ Kinh doanh), sáu ảnh nhà ở từ trang chủ (bếp và phòng ăn, phòng ngủ óc chó, phòng ngủ homestay A317-v3, phòng khách căn hộ A317-v2, bếp nhà phố A317-v1-alt1, phòng khách nhà ống A321-v2). Commercial 7 ảnh: 8 hero cũ trừ homestay (shop thể thao, tiệm bánh vòm xanh ở gallery; hai gian hàng dừa ở [Gian hàng triển lãm](advertising-masonry.md)); chữ hoa, đậm 600,
 khung `min(80%, 62.5rem)`, dòng 1 căn trái, dòng 2 căn phải lùi lên 0,35em; tới 980px dòng được xuống hàng để chữ 200%
 không tràn; tới 680px căn giữa. About tới 980px hero theo luồng chữ, cao tối thiểu `100svh`. Mỗi lần mount (tải trực tiếp hoặc route mềm), trễ
