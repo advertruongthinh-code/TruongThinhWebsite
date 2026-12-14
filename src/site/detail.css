@@ -6032,6 +6032,23 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* A phone on its side keeps the three place cards in one row, like the service portals (owner 2026-12-15). */
+@media (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  .detail-places {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A third of the width wraps the address to more lines: smaller name and text keep picture and caption under the header. */
+  .detail-place__name {
+    font-size: 1.25rem;
+  }
+
+  .detail-place__text {
+    margin: 8px 0;
+    font-size: 0.875rem;
+  }
+}
+
 /* Supplier logos under the materials note (detail-pages 7a): one full-width looping row like the home client logos, no frames,
    grouped only by order (wood panels, aluminium, cabinet hardware, kitchen appliances, then machines). Each logo carries an em
    box sized for equal visual weight (area, not width) and the row centres them on one axis. Two copies of the list run side by

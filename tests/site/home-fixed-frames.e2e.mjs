@@ -45,14 +45,14 @@ try {
       };
     });
     const label = `${width}x${height}`;
-    // A phone on its side puts the three portals in one row and the four commitments in one row of squares (owner 2026-12-15).
+    // A phone on its side puts the three portals and the three places in one row and the four commitments in one row of squares (owner 2026-12-15).
     const sideways = touch && height <= 640 && width > height && width <= 960;
     for (const name of ["portals", "places"]) {
       // A place card keeps 160px under its picture for the caption when the frame is capped to the room.
       const want = name === "places" && frame < 400 ? frame - 160 : frame;
       assert.ok(s[name].every((b) => Math.abs(b.h - want) <= 1), `${label}: ${name} are ${want}px tall ${JSON.stringify(s[name])}`);
       const tops = new Set(s[name].map((b) => b.top));
-      const column = stacked && !(sideways && name === "portals");
+      const column = stacked && !sideways;
       assert.equal(tops.size === s[name].length, column, `${label}: ${name} ${column ? "stack in one column" : "sit in one row"} ${JSON.stringify(s[name])}`);
     }
     assert.ok(Math.abs(s.closer - frame) <= 1, `${label}: closer is ${frame}px tall (${s.closer})`);
