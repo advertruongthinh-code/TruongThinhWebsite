@@ -17,7 +17,7 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 | Brief ảnh khách hàng | [Hồ sơ 12 đối tác](reference/advertising-partners.md), [sản phẩm BEINCO, Betrimex, Dừa Cửu Long](reference/advertising-client-products.md), [tham khảo thị trường 13 họ sản phẩm](reference/advertising-market-references.md) (mỗi họ một file, chỉ nạp họ cần) |
 | Gate NOT PASS còn mở | Mục "Gate còn mở" của spec sở hữu |
 | Quyết định | ADR là issue label `type:adr`; quyết định đã duyệt nằm trong spec sở hữu |
-| Tool, agent, test | [AGENTS](../AGENTS.md), [TOOLING](operations/TOOLING.md), [chọn skill theo việc](operations/TOOLING.md#chọn-skill-theo-việc), [tests](../tests/README.md), [bộ test CI](designs/shared/ci-test-suites.md), [CI trên PC](operations/pc-ci.md), [test không phụ thuộc nội dung](designs/shared/content-independent-tests.md), [Android thật](operations/android-real-device-debugging.md), [rule hook](operations/hooks.md), [Graphify](operations/graphify.md), [thư mục local trên PC](operations/local-layout.md) |
+| Tool, agent, test | [AGENTS](../AGENTS.md), [TOOLING](operations/TOOLING.md), [chọn skill theo việc](../AGENTS.md#routing), [tests](../tests/README.md), [bộ test CI](designs/shared/ci-test-suites.md), [CI trên PC](operations/pc-ci.md), [test không phụ thuộc nội dung](designs/shared/content-independent-tests.md), [Android thật](operations/android-real-device-debugging.md), [rule hook](operations/hooks.md), [Graphify](operations/graphify.md) |
 | Card, label, board | [Theo dõi việc](operations/issue-tracking.md) |
 | Tên gọi | [Tên gọi chuẩn](terminology.md) |
 | Giấy phép bên thứ ba | [Thông báo](third-party-notices.md) |

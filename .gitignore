@@ -44,7 +44,7 @@ CLAUDE.local.md
 # Local parity artifacts and raw runtime evidence.
 /.tmp/
 /.dev/
-# Backups, scratch and stale copies kept on the PC (docs/operations/local-layout.md).
+# Backups, scratch and stale copies kept on the PC (AGENTS.md).
 /.local/
 /tmp-layout-motion-*/
 /docs/reports/*.csv
