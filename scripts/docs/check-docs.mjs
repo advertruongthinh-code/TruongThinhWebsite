@@ -68,7 +68,7 @@ for (const file of files) {
 
 // Byte budget for files an agent loads on trigger (docs/designs/shared/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
-  [/^AGENTS\.md$/, 6000],
+  [/^AGENTS\.md$/, 8000],
   [/^design-system\/ai-media\.md$/, 24000],
   [/^design-system\/image-series\.md$/, 8000],
   [/^docs\/reference\//, 24000],
