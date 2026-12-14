@@ -516,6 +516,11 @@
       };
       const ink = layer();
       const tone = layer();
+      // The dashed seam of milestone 9 stays off the lines layer and draws last of all the lines, dash by dash from its top
+      // (owner 2026-12-14), so no line shows a piece of it early.
+      const seam = drawing.querySelector(".about-journey__ln--fk.about-journey__ln--w0");
+      const dashes = (seam?.getAttribute("d")?.match(/M[^M]+/g) ?? []).map((part) => new Path2D(part));
+      const seamInk = seam ? getComputedStyle(seam).fill : "";
       ink.lineJoin = ink.lineCap = "round";
       // The 2020 sheet is drawn 2.52x larger than the 1000-unit drawings.
       ink.lineWidth = 6 * pen * (source ? 1 : 2.52);
@@ -541,6 +546,10 @@
           ink.globalCompositeOperation = "source-in";
           ink.drawImage(lines, x, y, width, height);
         }
+        const shown = Math.round(dashes.length * windowed(drawn, 1, 0.2));
+        ink.globalCompositeOperation = "source-over";
+        ink.fillStyle = seamInk;
+        for (const dash of dashes.slice(0, shown)) ink.fill(dash);
         const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
         if (filled > 0) {
           for (const shape of shapes) {
