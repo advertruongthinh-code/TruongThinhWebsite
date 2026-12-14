@@ -48,22 +48,7 @@ Hook của agent, nơi đăng ký và nguyên văn lời chặn: [hooks](hooks.m
 
 ## Chọn skill theo việc
 
-Mặc định chọn skill theo bảng này; owner gọi skill nào trực tiếp thì dùng skill đó. Skill có hai bản (repo và plugin)
-thì dùng bản của repo. Skill ghi dạng lệnh slash để `setup.mjs --check` đỏ khi bảng nhắc skill không cài.
-
-| Việc | Luồng skill | MCP, tool | Subagent |
-| --- | --- | --- | --- |
-| Thiết kế feature mới | `/egm-brainstorm`, `/egm-draft`, `/egm-review`, `/egm-resolve`, rồi `/planning-and-task-breakdown` | Graphify | persona EGM |
-| Thi công | `/incremental-implementation` cùng `/test-driven-development`; việc nhỏ: `/egm-lite` | Serena | không |
-| Front end | `/modern-web-guidance` trước, rồi `/frontend-ui-engineering`; giao diện mới hoặc polish: `/impeccable` | Serena, Chrome DevTools | `accessibility-auditor` |
-| Back end (Worker, D1, R2) | `/workers-best-practices`, `/wrangler`, `/api-and-interface-design`, `/security-and-hardening` | Serena, Cloudflare | `security-auditor` |
-| Hiệu năng theo thiết bị, trình duyệt | `/web-perf` để đo, `/performance-optimization` để sửa | Chrome DevTools trace, Playwright firefox và webkit, [Android thật](android-real-device-debugging.md) chỉ ca xấu nhất | `web-performance-auditor` |
-| Debug theo thiết bị, trình duyệt | `/debugging-and-error-recovery`, `/browser-testing-with-devtools` | Chrome DevTools, Playwright, [Android thật](android-real-device-debugging.md) | không |
-| Refactor | `/code-simplification`; bỏ hệ cũ: `/deprecation-and-migration` | Graphify (impact), Serena (references) | không |
-| Code review | `/ponytail-review` cùng `/code-review-and-quality`; PR lớn thêm lệnh review có sẵn của Claude Code; code nhạy cảm thêm `/security-and-hardening` | Graphify | `code-reviewer`, `security-auditor` |
-| QA | `/test-driven-development`, `/accessibility-engineering` | `pnpm qa:suite --changed`, Playwright | `test-engineer` |
-| Docs | viết: `/egm-draft`, `/egm-bootstrap` (README cạnh code); tìm chỗ lệch code: `/egm-drift-report` | `pnpm qa:docs`, `node scripts/docs/stale-docs.mjs --min 5` (doc nghi stale) | persona EGM |
-| SEO | `/seo`, `/schema`, `/ai-seo` | không | không |
+Bảng skill, MCP, subagent, model và effort nằm ở [AGENTS.md mục Routing](../../AGENTS.md#routing).
 
 Điểm nghẽn hoặc câu hỏi do EGM sinh ra (finding của `/egm-review`, cổng chọn của `/egm-resolve`) phải kèm các phương án
 và một phương án đề xuất; agent theo phương án đề xuất, chỉ hỏi owner khi đó là việc chỉ owner làm được.
