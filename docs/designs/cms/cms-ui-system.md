@@ -222,6 +222,8 @@ Then không còn icon mặc định nào của Dockview
 | Vùng thả file hoặc mục | Viền 1px nét đứt màu chữ pha 20%, bo 12px, cao 64px, một dòng chữ 13px `--muted` ở giữa |
 | Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
 | Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
+| Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
+| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
 | Vùng trống | Một dòng tiêu đề, một dòng hướng dẫn việc làm tiếp, tối đa một nút; không hình minh họa |
 | Ô báo phiên khác | Ô rộng cố định trên thanh trên; không có ai thì ô trống nhưng vẫn giữ chỗ (R11) |
 
@@ -309,7 +311,7 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
 | Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn | selector |
 | Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
-| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là nút ghim và các nút riêng của panel, đều kiểu Ẩn cỡ 28px bo 8px | tự dựng |
+| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel, kiểu Ẩn cỡ 28px bo 8px. Không có nút ghim ở đầu panel (owner 2026-12-14) [CẦN LÀM RÕ: lệnh bật tắt tự ẩn đặt ở đâu, chờ owner chọn] | tự dựng |
 | Mép tự ẩn | Chưa ghim: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Bấm ra ngoài hoặc Esc thì thu. Đã ghim: chiếm chỗ và đẩy workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
