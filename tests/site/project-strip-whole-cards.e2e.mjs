@@ -1,4 +1,4 @@
-// Project strips on Home, Residential and Commercial (page-home R8).
+// Project strips on Home, Residential, Commercial and "Other projects" on a project page (page-home R8, projects R2): one UI site-wide.
 // PC with a mouse from 1024px follows Espacio's home slider (owner 2026-12-15): the first card starts at the page gutter from the window
 // edge (35px, 25px to 1200px), the rail runs to the right window edge so the last card in view is cut, 300 x 420px cards with 70px gaps
 // and even cards 180px lower (300 x 400px, 50px, 120px to 1200px).
@@ -9,7 +9,7 @@ import { BASE_URL, launchBrowser } from "./harness.mjs";
 
 const browser = await launchBrowser();
 try {
-  for (const route of ["", "residential/", "commercial/"]) {
+  for (const route of ["", "residential/", "commercial/", "en/projects/cosmetics-store/"]) {
     for (const width of [1920, 1440, 1280, 1100, 1024, 961, 900, 768]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
       const page = await context.newPage();
@@ -36,7 +36,7 @@ try {
         const got = { left: s.first.left, w: s.first.w, h: s.first.h, gap: s.gap, drop: s.drop };
         for (const key of Object.keys(want)) assert.ok(Math.abs(got[key] - want[key]) <= 1, `${label}: ${key} ${JSON.stringify(got)} vs ${JSON.stringify(want)}`);
         assert.ok(Math.abs(s.edge - s.vw) <= 1, `${label}: rail runs to the window edge (${Math.round(s.edge)} vs ${s.vw})`);
-      } else {
+      } else if (!route.includes("projects/")) {
         assert.equal(s.cut, 0, `${label}: no project card is cut at the rail edge`);
       }
       await context.close();
