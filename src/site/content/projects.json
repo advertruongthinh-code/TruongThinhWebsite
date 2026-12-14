@@ -15,8 +15,8 @@
       "en": "Oak two-bedroom apartment interior design"
     },
     "description": {
-      "vi": "Căn hộ hai phòng ngủ cho gia đình bốn người: nhiều chỗ cất đồ, gỗ sồi, sơn xanh rêu và đèn hắt. Thiết kế, sản xuất tại xưởng và lắp đặt bởi Trường Thịnh.",
-      "en": "A two-bedroom apartment for a family of four: plenty of storage in oak, sage paint and soft cove light. Designed, built and installed by Trường Thịnh."
+      "vi": "Căn hộ hai phòng ngủ cho gia đình bốn người với nhiều chỗ cất đồ, gỗ sồi, sơn xanh rêu và đèn hắt. Thiết kế, sản xuất tại xưởng và lắp đặt bởi Trường Thịnh.",
+      "en": "A two-bedroom apartment for a family of four with plenty of storage in oak, sage paint and soft cove light. Designed, built and installed by Trường Thịnh."
     },
     "cover": {
       "src": "/assets/content/projects/thiet-ke-noi-that-can-ho.webp",
@@ -215,7 +215,7 @@
         "id": "closing",
         "type": "paragraph",
         "text": {
-          "vi": "Một căn hộ nhiều tủ, nhưng người ở chỉ thấy sự gọn.",
+          "vi": "Một căn hộ nhiều tủ, nhưng người ở chỉ thấy gọn gàng.",
           "en": "A home full of cabinets, where all you notice is the calm."
         }
       },
@@ -468,8 +468,8 @@
         "id": "closing",
         "type": "paragraph",
         "text": {
-          "vi": "Một giếng trời, một chất gỗ, và cả nhà sáng lên.",
-          "en": "One lightwell, one timber, and the whole house brightens."
+          "vi": "Một giếng trời và một chất gỗ làm cả nhà sáng lên.",
+          "en": "One lightwell and one timber brighten the whole house."
         }
       },
       {
@@ -1182,8 +1182,8 @@
         "id": "text-2",
         "type": "paragraph",
         "text": {
-          "vi": "Quầy pha chế bố trí không thuận tay sẽ làm chậm cả quán vào giờ đông khách. Ở đây khu pha chế chia theo thao tác của người đứng quầy: kệ ly cốc sau lưng, mặt làm việc trước mặt, menu chữ nổi treo phía trên. Quầy dùng MDF chống ẩm phủ melamine vì khu này lúc nào cũng có nước.",
-          "en": "A badly arranged bar slows the whole café at busy times. Here the bar is laid out around the barista's movements: cups behind, worktop in front, raised-letter menu above. The counter is moisture-resistant MDF in melamine, because this area is always wet."
+          "vi": "Quầy pha chế bố trí không thuận tay sẽ làm chậm cả quán vào giờ đông khách. Ở đây khu pha chế chia theo thao tác đứng quầy, đặt kệ ly cốc sau lưng, mặt làm việc trước mặt và treo menu chữ nổi phía trên. Quầy dùng MDF chống ẩm phủ melamine vì khu này lúc nào cũng có nước.",
+          "en": "A badly arranged bar slows the whole café at busy times. Here the bar follows the barista's movements, with cups behind, the worktop in front and the raised-letter menu above. The counter is moisture-resistant MDF in melamine, because this area is always wet."
         }
       },
       {
@@ -1666,8 +1666,8 @@
           "altEn": "Window bench with storage drawers and mustard cushion beside a fold-down wall table"
         },
         "text": {
-          "vi": "Nhà nhỏ thì món đồ nào cũng nên làm được hai việc. Ghế dài dưới cửa sổ có hộc kéo: ban ngày là chỗ ngồi đọc, buổi tối là nơi cất chăn gối. Bàn làm việc gập ngay bên cạnh, hạ xuống khi cần và gập lên khi có khách.",
-          "en": "In a small home, every piece should do two jobs. The window bench has pull-out drawers: a reading seat by day, storage for bedding at night. The fold-down desk beside it comes down when needed and folds away when friends visit."
+          "vi": "Nhà nhỏ thì món đồ nào cũng nên làm được hai việc. Ghế dài dưới cửa sổ có hộc kéo, ban ngày làm chỗ ngồi đọc còn buổi tối để cất chăn gối. Bàn làm việc gập ngay bên cạnh, hạ xuống khi cần và gập lên khi có khách.",
+          "en": "In a small home, every piece should do two jobs. The window bench with pull-out drawers is a reading seat by day and stores bedding at night. The fold-down desk beside it comes down when needed and folds away when friends visit."
         }
       },
       {
@@ -2166,8 +2166,8 @@
         "id": "text-2",
         "type": "paragraph",
         "text": {
-          "vi": "Thương hiệu nên được nhận ra ở mọi điểm khách chạm tới. Quầy thu ngân và kệ phía sau phay logo chìm, cùng chất tần bì với bục trưng bày sau cửa kính. Ngoài mặt tiền là biển hiệu chữ nổi alu đen và mica trắng sữa.",
-          "en": "A brand should be recognisable at every point a customer touches. The till and the shelf behind it carry a routed-in logo, in the same ash as the display plinth behind the glass. Outside, the sign is raised black aluminium and milky white acrylic."
+          "vi": "Thương hiệu cần hiện rõ ở mọi chỗ khách nhìn thấy. Quầy thu ngân và kệ phía sau phay logo chìm, cùng chất tần bì với bục trưng bày sau cửa kính. Ngoài mặt tiền là biển hiệu chữ nổi alu đen và mica trắng sữa.",
+          "en": "Customers should recognise the brand wherever they look. The till and the shelf behind it carry a routed-in logo, in the same ash as the display plinth behind the glass. Outside, the sign is raised black aluminium and milky white acrylic."
         }
       },
       {
@@ -2484,8 +2484,8 @@
       "en": "Riverside wooden homestay in the Mekong Delta"
     },
     "description": {
-      "vi": "Homestay một tầng bên sông miền Tây: mái ngói, tường vôi vàng kem, hiên gạch tàu dọc mặt sông, cửa gỗ xanh rêu và đồ gỗ nâu sẫm. Thiết kế và đồ gỗ CNC của Trường Thịnh.",
-      "en": "A single-storey riverside homestay in the Mekong Delta: clay-tile roof, cream lime walls, a terracotta veranda along the water, bottle-green timber doors and dark wood furniture. Design and CNC joinery by Trường Thịnh."
+      "vi": "Homestay một tầng bên sông miền Tây với mái ngói, tường vôi vàng kem, hiên gạch tàu dọc mặt sông, cửa gỗ xanh rêu và đồ gỗ nâu sẫm. Thiết kế và đồ gỗ CNC của Trường Thịnh.",
+      "en": "A single-storey riverside homestay in the Mekong Delta with a clay-tile roof, cream lime walls, a terracotta veranda along the water, bottle-green timber doors and dark wood furniture. Design and CNC joinery by Trường Thịnh."
     },
     "cover": {
       "src": "/assets/content/projects/homestay-nha-vuon-ven-song.webp",
@@ -2931,8 +2931,8 @@
         "id": "workshop",
         "type": "paragraph",
         "text": {
-          "vi": "Khách sạn nhiều phòng thì phòng nào cũng phải đồng đều, và sửa chữa sau này phải dễ. Các phòng ở đây dùng chung một bộ chi tiết, nên xưởng sản xuất theo lô: cắt CNC, dán cạnh, khoan phụ kiện cho cả tầng cùng lúc. Khi cần thay một cánh tủ cũng đã có sẵn bản vẽ. Mỗi tầng lắp xong trong khoảng ba ngày.",
-          "en": "In a hotel with many rooms, every room must match and future repairs must be easy. The rooms here share one set of details, so the workshop produced them in batches: CNC cutting, edge banding and hardware drilling for a whole floor at once. If a door ever needs replacing, the drawings are ready. Each floor was fitted in about three days."
+          "vi": "Khách sạn nhiều phòng thì phòng nào cũng phải đồng đều, và sửa chữa sau này phải dễ. Các phòng ở đây dùng chung một bộ chi tiết nên xưởng sản xuất theo lô, cắt CNC, dán cạnh và khoan phụ kiện cho cả tầng cùng lúc. Khi cần thay một cánh tủ cũng đã có sẵn bản vẽ. Mỗi tầng lắp xong trong khoảng ba ngày.",
+          "en": "In a hotel with many rooms, every room must match and future repairs must be easy. The rooms here share one set of details, so the workshop produced them in batches, doing CNC cutting, edge banding and hardware drilling for a whole floor at once. If a door ever needs replacing, the drawings are ready. Each floor was fitted in about three days."
         }
       },
       {
@@ -3205,7 +3205,7 @@
         "type": "paragraph",
         "text": {
           "vi": "Mảng tường họa tiết lớn rất dễ lộ mối nối nếu làm thủ công. Họa tiết nón lá vì thế được dựng thành file vector rồi phay CNC trên tấm MDF, ghép thành mảng tường liền mạch. Lam, quầy thu ngân và ốp tường dùng chung một vân óc chó, cắt từ cùng một lô ván để màu đều. Phần đồ gỗ lắp trong năm ngày.",
-          "en": "A large patterned wall easily shows its joints if made by hand. So the conical-hat pattern was drawn as a vector file and CNC-routed on MDF, joined into one seamless wall. The screens, till and wall panels share one walnut grain, cut from the same batch of board for even colour. The joinery was installed in five days."
+          "en": "A large patterned wall easily shows its joints if made by hand. So the conical-hat pattern was drawn as a vector file and CNC-routed on MDF, joined into one continuous wall. The screens, till and wall panels share one walnut grain, cut from the same batch of board for even colour. The joinery was installed in five days."
         }
       },
       {
@@ -3213,7 +3213,7 @@
         "type": "paragraph",
         "text": {
           "vi": "Bếp lo món ăn, còn chỗ ngồi giữ khách ở lại lâu hơn.",
-          "en": "The kitchen takes care of the food; the seating keeps guests a little longer."
+          "en": "The kitchen takes care of the food, and the seating keeps guests a little longer."
         }
       },
       {
@@ -3572,8 +3572,8 @@
         "id": "overview-title",
         "type": "section-title",
         "text": {
-          "vi": "Khách mua cả một phòng tắm, không chỉ một viên gạch",
-          "en": "Customers buy a bathroom, not just a tile"
+          "vi": "Dựng phòng tắm mẫu để khách chọn gạch dễ hơn",
+          "en": "Model bathrooms make picking tiles easy"
         }
       },
       {
@@ -4316,8 +4316,8 @@
       "en": "Japandi townhouse interior with front garden"
     },
     "description": {
-      "vi": "Nhà phố hai tầng Japandi gỗ tần bì sáng, tường trát vôi vuông vức, đồ gỗ bo mép mềm, sân vườn phía trước: thiết kế và đồ gỗ CNC của Trường Thịnh.",
-      "en": "A two-storey Japandi townhouse in light ash, with square limewash walls, softly rounded furniture and a front garden: design and CNC-cut woodwork by Trường Thịnh."
+      "vi": "Nhà phố hai tầng Japandi gỗ tần bì sáng, tường trát vôi vuông vức, đồ gỗ bo mép mềm, sân vườn phía trước. Thiết kế và đồ gỗ CNC của Trường Thịnh.",
+      "en": "A two-storey Japandi townhouse in light ash, with square limewash walls, softly rounded furniture and a front garden. Design and CNC-cut woodwork by Trường Thịnh."
     },
     "cover": {
       "src": "/assets/content/projects/nha-pho-japandi-phong-khach.webp",
@@ -4394,8 +4394,8 @@
         "id": "overview",
         "type": "paragraph",
         "text": {
-          "vi": "Nhà có trẻ nhỏ đang tập đi, nỗi lo lớn nhất của bố mẹ thường không phải màu sắc hay kiểu dáng mà là những góc cạnh trong nhà. Với căn nhà phố này, chúng tôi giữ tường vôi màu đất vuông vắn cho gọn mắt, còn toàn bộ đồ gỗ tần bì đều bo tròn mép. Khoảng sân trước được chừa lại để đậu xe và trồng cây, tạo một khoảng thở trước khi bước vào nhà.",
-          "en": "In a home with a toddler, parents' biggest worry is rarely colour or style; it is the corners around the house. In this townhouse we kept the earthy limewash walls square for a calm look, while every piece of ash furniture has rounded edges. The front yard was kept for parking and plants, a pause before stepping inside."
+          "vi": "Nhà có trẻ nhỏ đang tập đi, bố mẹ thường lo những góc cạnh trong nhà hơn là màu sắc hay kiểu dáng. Với căn nhà phố này, chúng tôi giữ tường vôi màu đất vuông vắn cho gọn mắt, còn toàn bộ đồ gỗ tần bì đều bo tròn mép. Khoảng sân trước được chừa lại để đậu xe và trồng cây, tạo một khoảng thở trước khi bước vào nhà.",
+          "en": "In a home with a toddler, parents usually worry more about the corners around the house than colour or style. In this townhouse we kept the earthy limewash walls square for a calm look, while every piece of ash furniture has rounded edges. The front yard was kept for parking and plants, a pause before stepping inside."
         }
       },
       {
@@ -4539,8 +4539,8 @@
         "id": "text-4",
         "type": "paragraph",
         "text": {
-          "vi": "Phòng trẻ em thường phải làm lại sau vài năm vì con lớn nhanh. Ở đây chúng tôi tính trước cho nhiều năm: tủ áo âm tường giữ sàn trống để bé chơi, góc học có sẵn bàn và tủ sách bốn hộc kéo, đủ dùng đến khi bé đi học.",
-          "en": "Children's rooms often need redoing after a few years because kids grow so fast. Here we planned ahead: a built-in wardrobe keeps the floor clear for play, and the study corner already has a desk and a bookcase with four drawers, ready for the school years."
+          "vi": "Phòng trẻ em thường phải làm lại sau vài năm vì con lớn nhanh. Ở đây chúng tôi tính trước cho nhiều năm. Tủ áo âm tường giữ sàn trống để bé chơi, còn góc học có sẵn bàn và tủ sách bốn hộc kéo, đủ dùng đến khi bé đi học.",
+          "en": "Children's rooms often need redoing after a few years because kids grow so fast. Here we planned ahead. A built-in wardrobe keeps the floor clear for play, and the study corner already has a desk and a bookcase with four drawers, ready for the school years."
         }
       },
       {
