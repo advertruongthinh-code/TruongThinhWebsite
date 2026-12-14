@@ -281,13 +281,12 @@
     const scale = Math.min(rect.width / width, rect.height / height);
     if (!(scale > 0)) return null;
     const look = getComputedStyle(thumb);
-    const pitch = parseFloat(look.getPropertyValue("--tram-pitch")) || 2.6;
+    const grow = parseFloat(look.getPropertyValue("--tram-scale")) || 1;
     for (const pattern of defs.querySelectorAll("pattern")) {
       const dot = pattern.querySelector("circle");
       if (!dot) continue;
       const ink = /--print-(\w)/.exec(dot.getAttribute("fill") ?? "")?.[1];
       const angle = parseFloat(look.getPropertyValue(`--tram-angle-${ink}`)) || 0;
-      const grow = pitch / (pattern.width.baseVal.value * scale);
       pattern.setAttribute("patternTransform", `rotate(${angle}) scale(${grow.toFixed(5)})`);
     }
     return { svg, defs, scale };
@@ -323,22 +322,32 @@
     const { svg, defs, scale } = art;
     const { x, y, width, height } = svg.viewBox.baseVal;
     const density = Math.min(devicePixelRatio, 2) * scale;
+    // Drawn about 2000 px on the long side, like the approved plates, then scaled down to the box: small dots blend into
+    // the smooth tone steps the owner approved (owner 2026-12-14: keep the look of the baked plates).
+    const fine = Math.max(density, 2000 / Math.max(width, height));
     const css = journeyRules();
     const look = getComputedStyle(thumb);
     const vars = [...new Set(css.match(/--[\w-]+/g))].map((name) => [name, look.getPropertyValue(name).trim()])
       .filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(";").replace(/"/g, "'");
     const sheet = svg === defs ? " about-journey__sheet-svg" : "";
-    const step = defs.getAttribute("data-journey-art") ?? "7";
+    // The approved 2020 plate was drawn outside the thumb, with the board's base pen (3.6), not the thumb's 7.33: keep it.
+    const frame = svg === defs ? "" : `<g class="about-journey__thumb"><g data-journey-art="${defs.getAttribute("data-journey-art")}">`;
     // A whole drawing parses and rasterises as one main-thread task far over a frame budget on a phone: cut it into pieces of
     // about CHUNK characters, in paint order, and paint them one by one onto the layer with a break between. A group too big
     // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
     // carries copies of what it references (clip paths and the paths they use) in its own defs.
-    const CHUNK = 40000;
-    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("");
+    const CHUNK = 12000;
+    // Every piece carries all dot screens and gradients: CSS fills (the 2020 parts) reference them by id from any piece.
+    const paints = "pattern, linearGradient, radialGradient";
+    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("")
+      + [...defs.querySelectorAll(paints)].filter((node) => !node.closest("defs")).map((node) => node.outerHTML).join("")
+      // Screens that page CSS names but this svg lacks (the 2020 thumb's live in the stage drawing).
+      + [...new Set([...css.matchAll(/url\("?#([\w-]+)/g)].map((match) => match[1]))]
+        .filter((id) => !defs.querySelector(`[id="${id}"]`)).map((id) => document.getElementById(id)?.outerHTML ?? "").join("");
     const units = [];
     const split = (node, wrap) => {
       for (const child of node.children) {
-        if (child.tagName === "defs") continue;
+        if (child.tagName === "defs" || child.matches(paints)) continue;
         if (child.tagName === "g" && child.outerHTML.length > CHUNK) split(child, [...wrap, child]);
         else units.push(wrap.reduceRight((html, group) => {
           const open = /** @type {Element} */ (group.cloneNode(false)).outerHTML.replace(/<\/g>$/, "");
@@ -371,8 +380,8 @@
     const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
-      layer.width = Math.round(width * density);
-      layer.height = Math.round(height * density);
+      layer.width = Math.round(width * fine);
+      layer.height = Math.round(height * fine);
       const ctx = layer.getContext("2d");
       if (!ctx) throw new Error("No canvas");
       for (const piece of pieces) {
@@ -381,15 +390,23 @@
         // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
         const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${layer.width}" height="${layer.height}"`
           + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style>${shared}<defs>${body(referenced(piece))}</defs>`
-          + `<g class="about-journey"><g class="about-journey__thumb"><g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">`
-          + `${body(piece)}</g></g></g></svg>`;
+          + `<g class="about-journey">${frame}<g class="${lines ? "journey-lines-only" : ""}${sheet}">`
+          + `${body(piece)}</g>${frame ? "</g></g>" : ""}</g></svg>`;
         const image = new Image();
         image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
         await image.decode().finally(() => URL.revokeObjectURL(image.src));
         ctx.drawImage(image, 0, 0, layer.width, layer.height);
         await pause();
       }
-      return layer;
+      const shown = document.createElement("canvas");
+      shown.width = Math.round(width * density);
+      shown.height = Math.round(height * density);
+      const out = shown.getContext("2d");
+      if (!out) throw new Error("No canvas");
+      out.imageSmoothingQuality = "high";
+      out.drawImage(layer, 0, 0, shown.width, shown.height);
+      layer.width = layer.height = 0;
+      return shown;
     };
     return { full: await draw(false), lines: await draw(true) };
   };
@@ -465,9 +482,6 @@
       .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
     const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
-    // A Bayer cell is half a tram pitch on screen, whatever the box (CSS px per drawing unit).
-    const unit = Math.min(box.width / width, box.height / height);
-    const pitch = parseFloat(getComputedStyle(thumb).getPropertyValue("--tram-pitch")) || 2.6;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -519,7 +533,7 @@
     // source-over it marks where the print shows through.
     const erase = (shape, t, c = ctx, m = view, s = scale) => {
       const pattern = screens[Math.round(t * 16)];
-      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, (0.5 * pitch * s) / unit)));
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
       c.save();
       c.resetTransform();
       c.fillStyle = pattern ?? "#000";

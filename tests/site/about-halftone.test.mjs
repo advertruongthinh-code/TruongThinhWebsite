@@ -120,8 +120,8 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
   }
 });
 
-test("one tram in one place (owner 2026-12-14): pitch in CSS px and one angle per ink, no shipped print bitmaps", () => {
-  assert.match(css, /--tram-pitch: [\d.]+px;/);
+test("one tram in one place (owner 2026-12-14): one dot size factor and one angle per ink, no shipped print bitmaps", () => {
+  assert.match(css, /--tram-scale: [\d.]+;/);
   for (const ink of ["k", "c", "m", "y"]) assert.match(css, new RegExp(`--tram-angle-${ink}: \\d+;`));
   assert.doesNotMatch(html, /data-print=|\/assets\/journey\/[a-z-]+\.webp/);
 });
