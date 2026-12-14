@@ -866,17 +866,21 @@
       journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
       // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
-      const buttons = !desktop.matches ? document.querySelector(".floating-cta") : null;
-      const bottom = buttons ? Math.max(0, Math.ceil(height - buttons.getBoundingClientRect().top)) : 0;
+      // offsetLeft/offsetTop ignore the slide transform. Landscape (owner 2026-12-14) puts the year strip at the stage bottom beside
+      // the buttons instead: the stage runs down to their bottom line and the strip keeps clear of their column.
+      const across = !desktop.matches && landscape.matches;
+      const buttons = /** @type {HTMLElement | null} */ (!desktop.matches ? document.querySelector(".floating-cta") : null);
+      const bottom = !buttons ? 0 : Math.max(0, Math.ceil(height - buttons.offsetTop - (across ? buttons.offsetHeight : 0)));
       journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
+      journey.style.setProperty("--about-journey-cluster", `${buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
       // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
       // falls back to the strip).
-      // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar.
-      const across = !desktop.matches && landscape.matches;
+      // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar: 210px
+      // down to the buttons' bottom line holds the strip and about 150px of milestone.
       journey.classList.toggle("is-across", across);
-      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 150 : 340);
+      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       if (!pinned) {
         journey.classList.remove("is-pinned");

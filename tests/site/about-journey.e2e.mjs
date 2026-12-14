@@ -314,10 +314,11 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const list = document.querySelector(".about-journey__list").getBoundingClientRect();
           return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth, listTop: list.top, listBottom: list.bottom,
             header: document.querySelector(".site-header").getBoundingClientRect().bottom,
-            buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight };
+            buttonsLeft: /** @type {HTMLElement | null} */ (document.querySelector(".floating-cta"))?.offsetLeft ?? innerWidth, height: innerHeight };
         });
-        assert(across.first < 24 && across.last > across.width - 24, `the year strip spans the screen width: ${JSON.stringify(across)}`);
-        assert(across.listTop >= across.header - 1 && across.listBottom <= across.buttons + 1, `the stage sits between the header and the buttons: ${JSON.stringify(across)}`);
+        // Owner 2026-12-14: the strip runs along the stage bottom and stops before the floating buttons.
+        assert(across.first < 24 && across.last <= across.buttonsLeft - 8, `the year strip spans the screen up to the buttons: ${JSON.stringify(across)}`);
+        assert(across.listTop >= across.header - 1 && across.listBottom <= across.height, `the stage sits under the header, on screen: ${JSON.stringify(across)}`);
       } else if (pinned) {
         assert(height > width, "portrait phones get the vertical timeline");
         assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait milestones share one drawing box");
