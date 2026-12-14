@@ -4,13 +4,14 @@ import { launchBrowser, scrollByDistance } from "./harness.mjs";
 
 const origin = process.env.BASE_URL || "http://127.0.0.1:8787";
 const browser = await launchBrowser();
+/** @typedef {typeof window & {__routeFrames: Array<{path: string, veil: number, top: number, bottom: number, moving: boolean}>, TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} RouteWindow */
 
 // logo-route-crossfade R7, Shell R6: the header keeps the state it had at the click while the veil covers. A header
 // scrolled away stays off screen and slides in as the veil opens (Espacio, owner 2026-12-14); a header in view stays in view.
 const record = page => page.evaluate(() => {
   const header = document.querySelector("[data-site-header]");
   const veil = document.querySelector(".route-veil");
-  const frames = window.__routeFrames = [];
+  const frames = /** @type {RouteWindow} */ (window).__routeFrames = [];
   const tick = () => {
     const rect = header.getBoundingClientRect();
     frames.push({ path: location.pathname, veil: Number(getComputedStyle(veil).opacity), top: rect.top, bottom: rect.bottom, moving: document.body.classList.contains("is-transitioning") });
@@ -18,7 +19,7 @@ const record = page => page.evaluate(() => {
   };
   requestAnimationFrame(tick);
 });
-const frames = page => page.evaluate(() => window.__routeFrames);
+const frames = page => page.evaluate(() => /** @type {RouteWindow} */ (window).__routeFrames);
 const settle = page => page.waitForFunction(() => !document.body.classList.contains("is-transitioning")
   && !document.documentElement.classList.contains("route-enter"), null, { timeout: 15_000 });
 const route = async (page, selector, destination) => {
@@ -28,7 +29,7 @@ const route = async (page, selector, destination) => {
   await settle(page);
   // The header ends in view and stops moving: two rAF frames at top 0.
   await page.waitForFunction(() => {
-    const last = window.__routeFrames.slice(-2);
+    const last = /** @type {RouteWindow} */ (window).__routeFrames.slice(-2);
     return last.length === 2 && last.every(frame => Math.abs(frame.top) <= 1);
   }, null, { timeout: 5_000 });
   return frames(page);
@@ -36,7 +37,7 @@ const route = async (page, selector, destination) => {
 
 const scrollAway = async page => {
   await page.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth"));
-  await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(1000));
+  await page.evaluate(() => /** @type {RouteWindow} */ (window).TruongThinhMotion.setLogicalScroll(1000));
   await page.mouse.move(720, 600);
   await scrollByDistance(page, 1600);
   await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"), null, { timeout: 12_000 });
@@ -69,7 +70,7 @@ try {
     await page.waitForURL(`${origin}/`);
     await settle(page);
     await page.waitForFunction(() => {
-      const last = window.__routeFrames.slice(-2);
+      const last = /** @type {RouteWindow} */ (window).__routeFrames.slice(-2);
       return last.length === 2 && last.every(frame => Math.abs(frame.top) <= 1);
     }, null, { timeout: 5_000 });
     const back = await frames(page);
@@ -96,8 +97,8 @@ try {
     const page = await context.newPage();
     await page.goto(`${origin}/`);
     await settle(page);
-    await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(2400));
-    await page.waitForFunction(() => Math.abs(window.TruongThinhMotion.getLogicalScroll() - 2400) <= 1);
+    await page.evaluate(() => /** @type {RouteWindow} */ (window).TruongThinhMotion.setLogicalScroll(2400));
+    await page.waitForFunction(() => Math.abs(/** @type {RouteWindow} */ (window).TruongThinhMotion.getLogicalScroll() - 2400) <= 1);
     const run = await route(page, '[data-barba="container"] a[href="/residential/"]', "/residential/");
     assert(run.every(frame => frame.top >= -1), `touch header left the view: ${JSON.stringify(run.find(frame => frame.top < -1))}`);
     await context.close();
