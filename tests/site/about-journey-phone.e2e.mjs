@@ -25,7 +25,6 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
           header: document.querySelector(".site-header").getBoundingClientRect().bottom, first: document.querySelector(".about-journey__index > li").getBoundingClientRect().left, last: marks.at(-1).right,
           slot: Math.min(...[...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect().width)), tap: Math.min(...marks.map((r) => r.height)), height: innerHeight,
           sizes: [...new Set([...document.querySelectorAll(".about-journey__stop")].map((stop) => getComputedStyle(stop).fontSize))],
-          waiting: getComputedStyle(document.querySelector(".about-journey__item:not(.is-shown) .about-journey__copy")).translate,
           overflow: document.documentElement.scrollWidth - innerWidth };
       });
       const json = JSON.stringify(state);
@@ -34,9 +33,8 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
       assert(Math.abs(state.strip.bottom - state.list.bottom) <= 1 && state.strip.top >= state.shown.bottom - 1, `year strip at the stage bottom: ${json}`);
       assert(state.last <= state.buttons.left - 8, `year strip clear of the buttons: ${json}`);
       assert(state.first < 24 && state.slot >= 44 && state.tap >= 44, `nine marks wide enough to tap: ${json}`);
-      // Owner 2026-12-14: no milestone labels on phones; landscape text enters from the right.
+      // Owner 2026-12-14: no milestone labels on phones (the step motion is in about-journey-motion.e2e.mjs).
       assert.deepEqual(state.sizes, ["0px"], "landscape marks carry no visible labels");
-      assert.equal(state.waiting, "60px", "the next milestone's text waits 60px to the right");
       assert.equal(state.overflow, 0, "the waiting text never widens the page");
     } finally {
       await context.close();
