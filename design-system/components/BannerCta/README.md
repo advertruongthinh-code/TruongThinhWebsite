@@ -43,8 +43,3 @@ Markup `section.legacy-closer` trong `src/site/index.html`; số đo và hành v
   sau 0.3s.
 
 Preview hiện trạng thái cuối, không motion.
-
-## Chú thích thuật ngữ
-
-- **CTA**: call to action, khối kêu gọi khách đi tiếp.
-- **Gutter**: khoảng trống hai bên khối.

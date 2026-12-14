@@ -87,11 +87,3 @@ Siêu thị Dừa có bán Delta Coco; đó là hàng thương mại bên thứ 
 | Bài mặt nạ Dừa Cửu Long | Thông tin Công Thương, dẫn nguồn Sở Công Thương Bến Tre | 2021-11-11 | Có, bối cảnh lịch sử | Họ sản phẩm mặt nạ Dừa Cửu Long |
 | Dừa Cửu Long/Siêu thị Dừa | Company/store cùng publisher | Không nêu | Không | Family công ty mô tả và retail context |
 | Hiệp hội Dừa; OCOP Bến Tre | Hiệp hội/cổng địa phương | 2024-10-07; không nêu | Có | Context mask và soap family |
-
-## Chú thích thuật ngữ
-
-- **Coverage**: ảnh có thể đại diện đúng một family/bối cảnh theo brief.
-- **First-party**: nội dung do doanh nghiệp hoặc kênh thương hiệu của họ xuất bản.
-- **Culinary**: nguyên liệu nấu/pha chế, khác đồ uống ready-to-drink.
-- **B2B/B2C**: bối cảnh phục vụ doanh nghiệp/người tiêu dùng.
-- **Pack**: bao bì hoặc quy cách trưng bày của sản phẩm.

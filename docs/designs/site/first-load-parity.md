@@ -102,12 +102,3 @@ dòng thuộc [hero-typography](hero-typography.md).
   đầu bắt đầu fade ở cả hai đường. Đo lại trên demo bằng PC và phone.
 - Tách title hero khỏi lô chuẩn bị chữ để LCP không chờ hết animation: chưa làm, gate ở
   [phát hành tĩnh](../shared/static-release.md#gate-còn-mở).
-
-## Chú thích thuật ngữ
-
-- **Chuyển mềm**: chuyển trang trong site bằng Barba, không tải lại toàn trang.
-- **Veil**: lớp phủ trắng che màn hình lúc chuyển trang hoặc lúc mở trang.
-- **LCP**: thời điểm phần tử lớn nhất trong khung nhìn đầu được vẽ.
-- **CLS**: mức bố cục bị nhảy trong lúc tải.
-- **Long task**: đoạn JavaScript chạy liền trên 50 ms, làm khựng motion.
-- **Median, p90**: giá trị giữa và giá trị mà 90% lượt đo không vượt.

@@ -241,11 +241,3 @@ khác của chuỗi; chủ thể hoặc chi tiết sáng nằm trong vùng chữ
 
 Báo cáo cho owner gọi ảnh bằng số thẻ trong báo cáo (owner chốt 2026-10-17). Ảnh sửa thì `record.json` ghi đúng SHA-256
 mới. Owner phát hiện lỗi thì lần duyệt cũ mất hiệu lực.
-
-## Chú thích thuật ngữ
-
-- **Provenance**: nguồn gốc có thể truy nguyên của ảnh (model, SHA-256, tham khảo).
-- **C2PA**: metadata nhúng trong ảnh cho biết công cụ và model đã tạo ảnh.
-- **Công trình mẫu**: công trình dựng bằng ảnh AI để minh họa năng lực trên trang Công trình.
-- **CSV**: file bảng dạng chữ, mỗi dòng một món.
-- **Upscale**: phóng to ảnh lên độ phân giải cao hơn.

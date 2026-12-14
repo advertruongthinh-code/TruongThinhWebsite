@@ -32,8 +32,3 @@ Agent gắn `type:*` khi tạo; quên thì `merge-gate`, `Owner gate` (PR) và `
 ## Board
 
 Board private [TruongThinh Website Roadmap](https://github.com/users/advertruongthinh-code/projects/3). Label là nguồn chuẩn, cột Status là bản hiển thị; bảng trạng thái nằm ở `scripts/ci/card-states.mjs`. Đổi cả hai bằng `node scripts/tooling/card.mjs` (`move`, `sync`, `create`, `tick`; chạy không tham số để xem cách dùng). Thread cloud đổi được label, không đổi được cột: chạy `sync` trên PC sau.
-
-## Chú thích thuật ngữ
-
-- **Card**: một issue của repo, đại diện một việc.
-- **Board**: bảng Projects của GitHub, thẻ xếp theo cột.

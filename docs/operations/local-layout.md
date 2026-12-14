@@ -20,10 +20,3 @@ những thứ không thuộc repo nằm trong `.local\`, Git và Graphify bỏ q
 - `backup.mjs verify` và `restore` tìm backup trong `.local\backups`, rồi đến thư mục cha của clone (chỗ backup cũ
   nằm trước 2026-12-12); bản copy được tìm theo đường dẫn nguồn, nên dời cả thư mục backup không làm hỏng backup.
 - Xóa gì trong `.local\` cần owner duyệt.
-
-## Chú thích thuật ngữ
-
-- **Clone chính**: bản checkout Git đầu tiên của repo, các worktree dùng chung thư mục `.git` của nó.
-- **Worktree**: thư mục checkout thêm của cùng repo, mỗi session một nhánh.
-- **Worktree mồ côi**: thư mục còn file nhưng Git không còn ghi nhận là worktree.
-- **Hook guard**: script `pre-tool-guard.mjs` chặn agent đọc file secret và thư mục backup.

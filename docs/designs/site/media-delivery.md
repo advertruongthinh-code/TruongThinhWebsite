@@ -290,14 +290,3 @@ Gate thiết bị theo card kiểm thiết bị trong Issues.
   `projects/advertising/<nhóm>/`. Giữ thư mục con theo nhóm làm chuẩn?] Owner.
 - LCP residential mobile hai mode do SplitText ở hero: gate ở [phát hành tĩnh](../shared/static-release.md#gate-còn-mở).
 - Safari iPhone thật chưa kiểm `<picture>` JXL và WebP, biến thể và vệt sáng; WebKit desktop không thay. Owner, máy PC.
-
-## Chú thích thuật ngữ
-
-- **Biến thể**: bản cùng nội dung của một ảnh ở định dạng hoặc bề rộng khác, sinh từ một nguồn.
-- **AVIF**: định dạng ảnh nén tốt hơn WebP; nay chỉ là bản lưu và nguồn đo, site không trỏ tới.
-- **`srcset`, `sizes`**: danh sách biến thể theo bề rộng và bề rộng hiển thị dự kiến để trình duyệt chọn file.
-- **SMIL**: cú pháp animation khai báo trong SVG; vẫn vẽ lại khi bị ảnh che.
-- **Cold, warm**: lượt tải không dùng và có dùng cache trình duyệt.
-- **Cohort**: tập card đầu của một lượt đo Advertising, dùng so cùng ảnh giữa các lượt.
-- **LCP**: thời điểm phần tử lớn nhất trong khung nhìn đầu được vẽ.
-- **CLS**: tổng dịch chuyển layout ngoài ý muốn khi trang tải.

@@ -144,15 +144,3 @@ bảng vẫy), cùng `signage-dusk`, `storefront` và `signage-detail` (bối c�
   [Quảng Cáo Hoàng Kim](https://quangcaohoangkim.net/san-pham/chu-inox-gan-nen-bien-op-alu/),
   [Biển Hiệu Đẹp](https://bienhieudep.vn/product/bien-quang-cao-chu-noi/),
   [adsngoaitroi.vn](https://adsngoaitroi.vn/thue-bien-quang-cao-ngoai-troi-o-cho-vinh-long/)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Hiflex**: bạt nhựa in kỹ thuật số, căng trên khung làm bảng và hộp đèn.
-- **Decal**: màng dán in hoặc cắt chữ, dán lên kính, mica, alu.
-- **CNC**: máy cắt, khắc điều khiển số.
-- **IP65, IP67**: cấp chống bụi, chống nước của thiết bị ngoài trời.
-- **Backdrop**: phông nền in đặt sau sân khấu, quầy hoặc góc chụp ảnh.
-- **Halo**: quầng sáng hắt ra sau chữ, in lên nền quanh chân chữ.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

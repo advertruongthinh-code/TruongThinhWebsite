@@ -84,11 +84,3 @@ Họ này phủ sáu ảnh: `led-displays-lightboxes-01` và `-13` (đơn sắc)
   [Bia Việt](https://bianviet.com/bien-led-ty-gia/bang-led-dien-tu-ty-gia-ngan-hang.htm),
   [Làm Bảng Hiệu An Phát](https://appro.com.vn/san-pham/bang-led-gia-vang/),
   [Siêu Thị Đèn Báo](https://sieuthidenbao.com/bang-dien-tu-led-gia-vang/)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Cabinet**: khung hộp chứa nhiều module LED, đơn vị ghép màn cho thuê.
-- **IP65, IP67**: cấp chống bụi, chống nước của thiết bị ngoài trời.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

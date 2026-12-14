@@ -262,14 +262,3 @@ Then mỗi renderer từ 30fps trở lên, không long task trên 50ms
 - `advertising-continuation.e2e.mjs` chỉ PASS gate fps R4 trên Chrome có GPU; Chromium headless cloud (WebGL phần mềm) đo
   khoảng 9fps và gần như không chạy rAF của worker, nên test này ở `manual`, chạy trên PC.
 - Owner chưa xem Flow và 12 preset trên demo. Feral Flow chỉ là tham khảo, không có gate cảm nhận. Owner.
-
-## Chú thích thuật ngữ
-
-- **Batch**: tập khung skeleton nối tiếp masonry tới footer trong một lần dựng.
-- **Slot**: thứ tự khung nối tiếp masonry, khóa để giữ band và assignment.
-- **Assignment**: preset, hoán vị anchor, pha, chiều chảy và tốc độ lệch của một khung.
-- **Trạng thái trang**: một lần masonry ổn định sau tải trang, đổi filter, mở hoặc đóng detail, Back/Forward.
-- **Lease**: quyền dùng tạm một WebGL context; context thuộc document, không thuộc khung.
-- **Flow**: hiệu ứng gradient chảy vẽ bằng WebGL.
-- **Worker**: thread chạy JavaScript tách khỏi main thread của trang.
-- **OffscreenCanvas**: canvas mà worker vẽ trực tiếp sau khi trang chuyển quyền điều khiển (`transferControlToOffscreen`).

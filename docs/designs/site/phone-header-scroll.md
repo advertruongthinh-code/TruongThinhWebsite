@@ -65,8 +65,3 @@ Then header và logo giữ nguyên chiều cao (412×915 và 915×412: header 65
 | R | Test hoặc command |
 | --- | --- |
 | R1–R4 | `tests/site/phone-header-scroll.e2e.mjs`: touch 412×915, 915×412 và 1194×834 trang Advertising: không có nút về đầu trang, header hiện đủ sau từng lần cuộn, chạm logo về đầu trang rồi về `/`, cỡ header và logo trên điện thoại trước sau 100px; 1440px chuột theo Shell R3 |
-
-## Chú thích thuật ngữ
-
-- **Header**: thanh trên cùng có logo và nút menu.
-- **Cuộn quán tính**: trang còn trôi sau khi thả tay vuốt nhanh.

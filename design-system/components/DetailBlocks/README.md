@@ -11,8 +11,3 @@ Hai khối dựng nhịp chữ trên Residential, Commercial, About. Preview l�
 
 Ảnh hiện dần `0.45s` khi tải xong
 ([Motion](../../motion.md#ảnh-trong-card)); tiêu đề reveal theo dòng ([Motion](../../motion.md#text)).
-
-## Chú thích thuật ngữ
-
-- **Eyebrow**: dòng nhãn nhỏ phía trên tiêu đề.
-- **Lead**: khối mở đầu nội dung sau hero.

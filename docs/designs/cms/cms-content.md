@@ -276,12 +276,3 @@ Admin theo [editor](cms-editor.md); trang public giữ UI của spec từng tran
 ## Gate còn mở
 
 Không còn mục `[CẦN LÀM RÕ]`; thứ tự slice ở [CMS](cms.md#gate-còn-mở).
-
-## Chú thích thuật ngữ
-
-- **File chiếu**: file JSON CMS sinh ra cho build tĩnh đọc.
-- **Slot**: chỗ đặt nội dung cố định trong một trang chuẩn.
-- **Placeholder**: nội dung tạm hiện khi slot trống.
-- **Layout khóa**: chuỗi khối cố định, chỉ mở khi bài đủ số media.
-- **Token**: khóa truy cập cho máy (token GitHub, token R2); token Design System là giá trị thiết kế đặt tên sẵn.
-- **Bản chụp**, **orphan**, **slice**: như [CMS](cms.md#chú-thích-thuật-ngữ).

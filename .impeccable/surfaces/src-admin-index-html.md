@@ -84,18 +84,3 @@ Cần owner chốt trong spec trước khi code, không tự quyết khi build:
   thêm, bớt, đổi thứ tự khối; phải sửa R5 trước, rồi mới chọn khối nào kéo được.
 - Font và màu nhấn: đã chốt ở [CMS design system](../../docs/designs/cms/cms-ui-system.md): chữ hệ thống, một màu nhấn
   thương hiệu. Sửa chữ tại chỗ, panel Thành phần và thanh trạng thái để đợt sau (owner 2026-12-14).
-
-## Chú thích thuật ngữ
-
-- **Surface brief**: chiến lược riêng của một nhóm route cho Impeccable.
-- **Operate**: chế độ Impeccable cho công cụ, người dùng đến để làm xong việc.
-- **Direction contract**: sáu khối định hướng Impeccable phải có trước khi build.
-- **IDE**: môi trường soạn thảo như VS Code: dải icon, panel, tab, phím tắt.
-- **Chrome**: phần khung giao diện không phải nội dung (thanh, viền, nút).
-- **Workspace**: vùng giữa của dock, chứa panel chính.
-- **Nhóm mép**: nhóm panel phụ ở mép trái, phải, dưới của dock.
-- **Thành phần**: một khối hoặc phần tử nội dung trong trang; cây Thành phần liệt kê chúng theo thứ bậc.
-- **Vùng editor**: vùng hiện trang thật để sửa trực tiếp.
-- **Badge**: nhãn nhỏ báo trạng thái hoặc số lượng.
-- **Inline**: thao tác ngay tại chỗ, không mở hộp thoại.
-- **Accent**: màu nhấn cho hành động chính.

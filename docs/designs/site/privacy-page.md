@@ -67,8 +67,3 @@ Dùng lại [Footer](../../../design-system/components/Footer/README.md) và kh�
 ## Gate còn mở
 
 Không có.
-
-## Chú thích thuật ngữ
-
-- **Canonical, hreflang**: thẻ báo cho máy tìm kiếm URL chính và bản ngôn ngữ khác của cùng trang.
-- **Test user**: tài khoản Google được phép đăng nhập khi app Google còn ở chế độ thử.

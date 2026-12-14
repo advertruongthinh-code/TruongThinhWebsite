@@ -65,12 +65,3 @@ Footer không cao quá 38.2% viewport:
   Zalo, và ẩn khi footer lọt vào viewport (404).
 
 Spec: [CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).
-
-## Chú thích thuật ngữ
-
-- **Display**: cỡ chữ lớn cho tiêu đề và tuyên bố.
-- **Gutter**: lề hai bên trang.
-- **Tabular-nums**: chữ số cùng bề rộng để các số điện thoại thẳng hàng.
-- **Footer gọn**: footer từ 750px trở xuống, hai cột khi dọc, ba cột khi ngang.
-- **Squircle**: hình vuông bo góc mềm như icon app.
-- **Placeholder**: icon giữ chỗ, chưa có link thật.

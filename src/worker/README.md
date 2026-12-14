@@ -64,11 +64,3 @@ Invariants của lớp này:
 
 - Run: `pnpm qa:worker` (Worker), `node --test tests/cms/*.test.mjs` (module chung), `node --test tests/admin/*.test.mjs` (admin, unit); `pnpm qa:docs` cho tài liệu.
 - Chạy local: `pnpm cms:dev`.
-
-## Chú thích thuật ngữ
-
-- **Cloudflare Access**: lớp đăng nhập của Cloudflare đứng trước CMS; Worker kiểm tra JWT Access mỗi request.
-- **Service token**: khóa máy-với-máy để bản dựng CI đọc snapshot và file gốc.
-- **Snapshot**: bản chụp bản ghi đã đăng trong D1, đầu vào để dựng lại site tĩnh.
-- **Cron Trigger**: lịch chạy của Worker; ở đây mỗi phút, làm việc dựng, variant, backup.
-- **`workflow_dispatch`**: sự kiện GitHub cho phép chạy workflow theo yêu cầu qua API.

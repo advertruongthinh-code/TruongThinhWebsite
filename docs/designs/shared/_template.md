@@ -53,7 +53,3 @@ khoảng cách hay timing.>
 
 <Chỉ việc NOT PASS chưa đóng, mỗi dòng nêu thiếu gì và ai đóng. Xóa dòng khi
 đóng. Không còn gì thì ghi "Không có".>
-
-## Chú thích thuật ngữ
-
-- **<Thuật ngữ>**: <nghĩa ngắn>.

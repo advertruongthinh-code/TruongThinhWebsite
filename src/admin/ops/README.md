@@ -20,8 +20,3 @@ Panel dành cho chủ CMS: Tài khoản, nơi owner thêm người bằng email,
 ## Verification
 
 - Run: `node tests/admin/accounts.e2e.mjs` (cần `node scripts/cms/build-admin.mjs` và server preview trước; xem đầu file test).
-
-## Chú thích thuật ngữ
-
-- **Owner, staff**: hai vai trò tài khoản CMS; CMS chỉ có một owner.
-- **Access policy**: danh sách email được Cloudflare Access cho vào CMS.

@@ -30,10 +30,3 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 ## Verification
 
 - Run: `node --test tests/cms/*.test.mjs`
-
-## Chú thích thuật ngữ
-
-- **Snapshot**: bản chụp toàn bộ bản ghi đã đăng từ D1, để dựng lại site tĩnh.
-- **Variant**: bản ảnh hoặc video đã cắt và đổi kích cỡ từ file gốc, khóa bằng hash (`variantKey`).
-- **Layout**: chuỗi block cố định của bài News hoặc dự án, chọn theo số media.
-- **Module thuần**: file chỉ nhận đầu vào và trả đầu ra, không đụng DOM, đĩa hay mạng.

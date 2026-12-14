@@ -282,12 +282,3 @@ Gate thiết bị theo card kiểm thiết bị trong Issues.
   detail, mount related, Masonry, LazySizes); vào lại detail không còn long task. Máy PC.
 - `advertising-photo-transitions.e2e.mjs`: `m02b-grid-detail-no-clone-no-jump` và `p13-position-stuffing-and-remount`
   flaky trên Chromium (chạy riêng PASS); L06 cần CDP nên chỉ Chromium. Main xử lý.
-
-## Chú thích thuật ngữ
-
-- **Split, pinterest**: hai layout primary; split chia ảnh và info theo cột, pinterest xếp info dưới ảnh.
-- **Info**: cột hoặc dải chữ của primary gồm nhóm, mô tả, CTA, có thể có suggestion.
-- **Vùng cuộn mô tả**: khung cuộn dọc riêng của mô tả, mép mờ và thanh cuộn chỉ hiện khi hover.
-- **Entry**: một mục trong history của trình duyệt, giữ state và vị trí cuộn riêng.
-- **Neo**: card dùng để đặt lại vị trí cuộn khi bề rộng viewport đổi.
-- **Cửa sổ ảo**: chỉ mount card related gần vùng nhìn thấy.

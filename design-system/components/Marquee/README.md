@@ -12,7 +12,3 @@ Dải logo khách hàng chạy ngang vô tận. Preview: dải của trang chủ
 - Logo lỗi tải không hiện dấu lỗi media ([LoadSweep](../LoadSweep/README.md)).
 
 Reduced motion: hai dải đứng yên.
-
-## Chú thích thuật ngữ
-
-- **Marquee**: dải chữ hoặc logo tự chạy ngang lặp vô tận.

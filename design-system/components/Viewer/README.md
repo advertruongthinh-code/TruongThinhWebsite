@@ -34,8 +34,3 @@ Hộp thoại xem ảnh toàn cửa sổ mở từ nút `Xem lớn hơn` của
   Flow của ảnh đích đã chạy đủ sáng ngay khi làn bắt đầu trượt vào, không lộ kính mờ rồi Flow mới hiện; thumbnail của ảnh
   chưa tải có [Vệt sáng](../LoadSweep/README.md) như dãy Primary (owner 2026-11-14).
 - Nền mờ vào `300ms`, ra `250ms`, cùng đường `--ease-viewer` (`cubic-bezier(0.55, 0, 0, 1)`); reduced motion bỏ transition.
-
-## Chú thích thuật ngữ
-
-- **Fit**: ảnh vừa trọn trong khung, không cắt.
-- **Pan**: kéo dịch ảnh khi đang phóng to.

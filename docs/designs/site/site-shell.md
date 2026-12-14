@@ -288,12 +288,3 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 - Ma trận layout 660 ca (`mobile-layout-parity`, `manual`) chưa chạy lại trên main hiện tại; V-A owner chấp nhận sai lệch
   snapshot. Máy PC.
 - Main: chưa kiểm trình duyệt không hỗ trợ `svh`, test paint và hit-test thứ tự lớp R1.
-
-## Chú thích thuật ngữ
-
-- **Shell**: giao diện và runtime dùng chung mọi trang.
-- **Route mềm**: đổi trang bằng Barba, giữ document và phần tử shell.
-- **Logical scroll**: vị trí cuộn nội dung, kể cả khi Locomotive dịch bằng transform.
-- **Fallback**: chế độ không motion khi `motion.js` không chạy được.
-- **bfcache**: trình duyệt giữ nguyên trang khi Back/Forward.
-- **FLIP**: đo trước, sau rồi animate transform giữa hai trạng thái.

@@ -39,8 +39,3 @@ nhóm có gạch chân 3px mọc từ trái, "Đọc tiếp" hiện dần (`0.6s
 | Nhóm | 16px 700 chữ hoa, cách trên 15px | như PC |
 | Tiêu đề | 19.2px/1.4 nét 400, cách nhóm 8px (owner 2026-12-14: thu gap ở mọi thiết bị), cách dưới 19.2px | như PC |
 | Đọc tiếp | 12.8px 600 chữ hoa, cách dưới 15px, ẩn tới khi hover | không hiện trên cảm ứng |
-
-## Chú thích thuật ngữ
-
-- **Chip lọc**: link dạng nhãn chọn nhóm bài (Tất cả, Nhà ở, Kinh doanh, Quảng cáo, Xu hướng).
-- **Lazy**: ảnh chỉ tải khi gần vào viewport.

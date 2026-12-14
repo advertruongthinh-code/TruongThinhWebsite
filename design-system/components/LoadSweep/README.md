@@ -37,8 +37,3 @@ Advertising chờ ảnh bằng blur trên màu chủ đạo ([Media card](../Med
 
 Preview dựng một khung ảnh chưa tải và ba nút không có ảnh; nút thứ ba ở trạng
 thái bật.
-
-## Chú thích thuật ngữ
-
-- **Settle**: ảnh đã tải và giải mã xong, hoặc lỗi; khung thôi chờ.
-- **Decode**: giải mã ảnh thành pixel trước khi vẽ, để không lộ ảnh tải dở.

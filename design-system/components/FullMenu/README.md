@@ -44,8 +44,3 @@ chuyển ngôn ngữ và CTA hẹn Zalo. Markup là `dialog.site-menu`; mở b�
 
 Timeline mở, đóng và page scale ở [Motion](../../motion.md#full-menu).
 Preview hiện trạng thái cuối khi menu mở xong.
-
-## Chú thích thuật ngữ
-
-- **Locale**: ngôn ngữ đang hiển thị (VI hoặc EN).
-- **Canonical URL**: địa chỉ chuẩn của một trang.

@@ -112,10 +112,3 @@ kính), với mục xưởng CNC làm bối cảnh hỗ trợ.
 - **Nguồn:** [Gỗ An Cường](https://ancuong.com/insight/material/mfc-price-list-2026.html),
   [Báo Dân trí](https://dantri.com.vn/kinh-doanh/cnc-viet-han-gioi-thieu-xu-huong-phat-trien-gia-cong-cnc-nam-2019-20191004151153305.htm),
   [Cổng NBTEX Ninh Bình (gian hàng Be Max AK)](https://nbtex.ninhbinh.gov.vn/gian-hang/4379/san-pham/may-dan-nep-canh.html).
-
-## Chú thích thuật ngữ
-
-- **CNC**: máy cắt, khắc điều khiển số.
-- **MDF, HDF, MFC**: ván gỗ công nghiệp từ sợi gỗ (MDF, HDF mật độ cao hơn) hoặc dăm gỗ phủ melamine (MFC).
-- **Laminate, veneer, melamine**: lớp phủ bề mặt ván: tấm nhựa ép, lát gỗ mỏng, giấy tẩm keo.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

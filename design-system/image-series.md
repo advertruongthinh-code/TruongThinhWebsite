@@ -68,14 +68,3 @@ doanh); mâu thuẫn với [Tạo ảnh](ai-media.md#tạo-ảnh) thì file này
 - Ảnh thấy đường phố: xe máy đậu trên vỉa hè, có thể có ô tô đậu dưới đường; không xe đang chạy, không người ngoài đường.
 - Trong cửa hàng: vài người, có nhân viên, tư thế tự nhiên, không nhìn vào máy (đọc sách, lướt điện thoại). Thấy mặt
   được nhưng hạn chế thấy trọn khuôn mặt.
-
-## Chú thích thuật ngữ
-
-- **Camera tổng**: góc rất rộng thấy đủ món chung của một khu, gen đầu tiên.
-- **Camera chuẩn**: ảnh owner chọn làm chuẩn cho một khu; các góc khác phải khớp nó.
-- **Neo**: ảnh đã duyệt gửi kèm prompt để model giữ đúng món chung.
-- **Moodboard**: tấm ghép ảnh định hướng màu, vật liệu, đồ và decor của một công trình.
-- **Ảnh ref**: ảnh tham khảo từ web, chỉ để học kiểu món.
-- **Trang so sánh**: ảnh ghép đặt cùng món từ nhiều camera cạnh nhau để kiểm khớp.
-- **Render 3D clay**: ảnh dựng khối trắng từ mô hình 3D, chưa có vật liệu.
-- **CSV**: file bảng dạng chữ, mỗi dòng một món.

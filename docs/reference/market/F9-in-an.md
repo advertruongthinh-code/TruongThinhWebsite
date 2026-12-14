@@ -147,12 +147,3 @@ print-decals-13 (danh thiếp), print-decals-14 (tờ rơi) và print-decals-15 
   [In Tờ Rơi Giá Rẻ](https://intoroigiare.vn/kich-thuoc-brochure/),
   [In Đức Thành](https://inducthanh.com/kich-thuoc-brochure.html),
   [In Minh Khang](https://inminhkhang.com/chi-tiet/brochure-gap-3/)
-
-## Chú thích thuật ngữ
-
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Hiflex**: bạt nhựa in kỹ thuật số, căng trên khung làm bảng và hộp đèn.
-- **Decal**: màng dán in hoặc cắt chữ, dán lên kính, mica, alu.
-- **Backdrop**: phông nền in đặt sau sân khấu, quầy hoặc góc chụp ảnh.
-- **Pano**: bảng quảng cáo lớn căng bạt hoặc ốp tấm trên khung.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

@@ -83,9 +83,3 @@ giữ nguyên chủ thể (sản phẩm, vật liệu, chữ, màu) và đổi g
 tình huống, giờ trong ngày, thời tiết. Ví dụ ấn phẩm in: lúc trên tay người
 dùng, lúc đặt yên trên bàn, quầy, kệ. Ảnh đầu tiên đã duyệt làm tham chiếu chủ
 thể cho các ảnh sau.
-
-## Chú thích thuật ngữ
-
-- **Safe crop**: crop vẫn giữ chủ thể và thông tin quan trọng.
-- **Qualifier**: dòng nhãn nhỏ phía trên tiêu đề hero.
-- **Phơi sáng**: chụp tốc độ chậm; vật đứng yên rõ nét, vật chuyển động nhòe.

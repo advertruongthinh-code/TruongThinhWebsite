@@ -79,7 +79,6 @@ Mỗi spec theo `docs/designs/shared/_template.md` mới:
 6. `## Kiểm tra`: bảng `R` -> test hoặc command; requirement chưa có test ghi
    "chưa có test".
 7. `## Gate còn mở`: chỉ việc NOT PASS chưa đóng; xóa dòng khi đóng.
-8. `## Chú thích thuật ngữ`.
 
 Không có mục lịch sử, delta, correction hay evidence có ngày; Git log và PR giữ. Cụ thể:
 
@@ -211,13 +210,3 @@ Then check readme drift fail và nêu README cần cập nhật
 | R5-R7 | Xem [Design System và Impeccable](design-system.md#kiểm-tra) |
 | R10 | Owner xem Issues |
 | Gate link | `tests/tooling/docs-malformed-link.test.mjs`: link mã hóa phần trăm hỏng thì gate báo rõ, không crash |
-
-## Chú thích thuật ngữ
-
-- **Spec sống**: spec luôn mô tả code đang chạy, đổi cùng PR với code.
-- **Capability**: một phần website có ranh giới rõ, mỗi phần một spec.
-- **Gherkin**: mẫu kịch bản Given/When/Then dùng làm tiêu chí kiểm.
-- **Design System**: loại artifact claude.ai gồm README, token, component, asset.
-- **Design drift**: giá trị trong CSS lệch với token đã ghi.
-- **ADR**: bản ghi quyết định kiến trúc, lưu thành issue label `type:adr`.
-- **OpenSpec**: chuẩn spec tách spec hiện hành và thay đổi đang đề xuất.

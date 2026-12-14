@@ -7,8 +7,3 @@ Gom phần lược đồ dữ liệu của CMS. Hiện chỉ có thư mục `mig
 ## Subdirectories & Boundaries
 
 - migrations: [./migrations/README.md](./migrations/README.md) - các file SQL đánh số tạo lược đồ D1 của CMS.
-
-## Chú thích thuật ngữ
-
-- **D1**: cơ sở dữ liệu SQLite do Cloudflare quản lý, dùng làm kho dữ liệu của CMS.
-- **Binding**: tên biến Cloudflare gắn tài nguyên (ở đây là D1) vào Worker, khai báo trong `wrangler.toml`.

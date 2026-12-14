@@ -220,11 +220,3 @@ spec này ([Design System R1](../shared/design-system.md#r1-cấu-trúc-và-toke
 - Ảnh menu hamburger Espacio khi mở chưa chụp được; khảo sát motion chi tiết dùng lại audit cũ trong Git
   (`3afef50:docs/reports/REFERENCE-MOTION-AUDIT.md`) khi thiết kế.
 - Masonry công trình dùng chung hình học với [masonry Advertising](advertising-masonry.md) hay bản riêng: quyết khi viết spec `projects`.
-
-## Chú thích thuật ngữ
-
-- **Khối**: một section của trang (hero, đoạn văn, ảnh đôi...), có kiểu dữ liệu cố định.
-- **Mẫu trang**: chuỗi khối mặc định cho một loại trang.
-- **Schema**: mô tả các trường dữ liệu một khối nhận.
-- **Render tĩnh**: sinh sẵn HTML từ dữ liệu, khách xem không cần database.
-- **Impeccable**: quy trình thiết kế giao diện dùng trong project.

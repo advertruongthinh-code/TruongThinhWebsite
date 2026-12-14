@@ -213,12 +213,3 @@ kết quả trên PC và phone và duyệt; sau đó republish theo
 - Đo lại espacio (R2) qua phiên PC, so với cỡ chung 12,5 em.
 - R4 chờ owner chỉ đoạn văn thấy lệch (ba mức line-height đang có: 1,4 phần lớn, 1,45 timeline About, 1,5 đoạn chữ
   nhỏ không class). [CẦN LÀM RÕ: owner thấy lệch ở đoạn nào, trên PC hay phone]
-
-## Chú thích thuật ngữ
-
-- **Hero**: khối mở đầu trang, gồm ảnh hoặc nền lớn và title chính.
-- **Kicker**: dòng chữ nhỏ phía trên title.
-- **Mask**: khung `overflow: hidden` bọc một dòng chữ để chữ trượt vào khi có motion.
-- **Glyph**: hình vẽ của một ký tự, kể cả dấu.
-- **Baseline**: đường chân của chữ trong một dòng.
-- **Token**: giá trị thiết kế dùng chung, đặt tên trong Design System.

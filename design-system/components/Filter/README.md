@@ -37,9 +37,3 @@ runtime `masonry/runtime.mjs` cập nhật trạng thái.
   ARIA trên node có sẵn.
 
 Preview chụp từ trang chạy thật, trạng thái `Tất cả` (chưa có hàng chip).
-
-## Chú thích thuật ngữ
-
-- **Slug**: tên ngắn của nhóm dùng trong URL.
-- **Cụm, sản phẩm**: tầng một và tầng hai của phân loại Advertising.
-- **Chip**: link sản phẩm nhỏ trong hàng ngang dưới rail.

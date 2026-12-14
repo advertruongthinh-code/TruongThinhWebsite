@@ -51,9 +51,3 @@ không caption chiếm chỗ (tên chỉ hiện khi chuột thật hover, trên 
 - Giữ fallback không cần script, `role=listitem`, `aria-posinset`,
   `aria-setsize`, VI/EN, reduced motion.
 - Không thêm token hay card style mới ngoài Design System.
-
-## Chú thích thuật ngữ
-
-- **Surface brief**: chiến lược riêng của một nhóm route cho Impeccable.
-- **Masonry**: lưới ảnh xếp so le theo chiều cao ảnh.
-- **Fallback**: nội dung vẫn hiện khi JavaScript chưa chạy.
