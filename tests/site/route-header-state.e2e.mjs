@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
-import path from "node:path";
 import process from "node:process";
+import { launchBrowser, scrollByDistance } from "./harness.mjs";
 
-process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
-const { chromium } = await import("playwright");
 const origin = process.env.BASE_URL || "http://127.0.0.1:8787";
-const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+const browser = await launchBrowser();
 
 // logo-route-crossfade R7, Shell R6: the header keeps the state it had at the click while the veil covers. A header
 // scrolled away stays off screen and slides in as the veil opens (Espacio, owner 2026-12-14); a header in view stays in view.
@@ -28,7 +26,11 @@ const route = async (page, selector, destination) => {
   await page.locator(selector).first().evaluate(link => link.click());
   await page.waitForURL(`**${destination}`);
   await settle(page);
-  await page.waitForTimeout(1200);
+  // The header ends in view and stops moving: two rAF frames at top 0.
+  await page.waitForFunction(() => {
+    const last = window.__routeFrames.slice(-2);
+    return last.length === 2 && last.every(frame => Math.abs(frame.top) <= 1);
+  }, null, { timeout: 5_000 });
   return frames(page);
 };
 
@@ -36,7 +38,7 @@ const scrollAway = async page => {
   await page.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth"));
   await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(1000));
   await page.mouse.move(720, 600);
-  for (let step = 0; step < 4; step += 1) await page.mouse.wheel(0, 400);
+  await scrollByDistance(page, 1600);
   await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"), null, { timeout: 12_000 });
   await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
 };
@@ -80,7 +82,7 @@ try {
     await page.goto(`${origin}/`);
     await settle(page);
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(2400));
-    await page.waitForTimeout(600);
+    await page.waitForFunction(() => Math.abs(window.TruongThinhMotion.getLogicalScroll() - 2400) <= 1);
     const run = await route(page, '[data-barba="container"] a[href="/residential/"]', "/residential/");
     assert(run.every(frame => frame.top >= -1), `touch header left the view: ${JSON.stringify(run.find(frame => frame.top < -1))}`);
     await context.close();
