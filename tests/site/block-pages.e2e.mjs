@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { projectListPages } from "../../scripts/site/project-list.mjs";
+import { frames } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -192,6 +193,9 @@ try {
         }
         return last;
       };
+      // Cards reach their final height only once fonts and covers are in: measure after that, not at load.
+      await page.waitForFunction(() => document.fonts.status === "loaded" && [...document.images].filter((img) => img.closest(".blk-news-list__main, .blk-news-card")).every((img) => img.complete));
+      await frames(page, 2);
       const start = await measure();
       const range = start.gridBottom - start.gridTop - start.height;
       assert.ok(range > 100, `${at}: the grid must be taller than the large card to have a sticky range: ${JSON.stringify(start)}`);
