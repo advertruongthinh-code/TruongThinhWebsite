@@ -129,7 +129,7 @@ export const ADVERTISING_CARDS = deepFreeze(compileCards(SOURCE_ADVERTISING_CARD
 // Matches <title> and the kicker of advertising-products/index.html (the advertising-pages test keeps them in sync).
 export const ADVERTISING_ROOT_PAGE = deepFreeze({
   filter: "all", vi: "", en: "", labelVi: "Sản phẩm quảng cáo", labelEn: "Advertising products",
-  titleVi: "Sản phẩm Quảng cáo — Trường Thịnh", titleEn: "Advertising products — Trường Thịnh",
+  titleVi: "Sản phẩm Quảng cáo | Trường Thịnh", titleEn: "Advertising products | Trường Thịnh",
   // The root page hero kicker differs from the page name (owner 2026-11-08); cluster and product pages still take the kicker from labelVi, labelEn.
   kickerVi: "Sản phẩm tiêu biểu", kickerEn: "Our featured products",
 });

@@ -33,9 +33,9 @@ nội thất; About kể cách làm của Trường Thịnh; cả ba kết bằn
 
 ### R1. Head, file và script
 
-`title` có `data-en`: "Không gian Nhà ở — Trường Thịnh" ("Residential spaces — Trường Thịnh"), "Không gian Kinh doanh
-— Trường Thịnh" ("Commercial spaces — Trường Thịnh"), "Giới thiệu Trường Thịnh — Hơn 20 năm vững nghề" ("About Trường
-Thịnh — 20+ Years of Craft"). Head còn `meta description` VI kèm `data-en-content`, `theme-color` trắng, favicon,
+`title` có `data-en`: "Không gian Nhà ở | Trường Thịnh" ("Residential spaces | Trường Thịnh"), "Không gian Kinh doanh | Trường
+Thịnh" ("Commercial spaces | Trường Thịnh"), "Giới thiệu Trường Thịnh | Hơn 20 năm bền bỉ với nghề" ("About Trường
+Thịnh | 20+ Years of Craft"). Head còn `meta description` VI kèm `data-en-content`, `theme-color` trắng, favicon,
 preload hai font, CSS Locomotive chỉ từ 981px, `style.css`, `detail.css`, script `route-enter`, `__ttMotionBoot`
 ([shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)); không canonical, alternate, Open Graph,
 JSON-LD. `body.detail-page` (About thêm `about-page`) có `data-detail-hero-profile` `words-09` (Residential, About) hoặc
@@ -46,7 +46,7 @@ Vào hoặc rời About đi route mềm như các trang khác ([shell R6](site-s
 ```gherkin
 Given output đã build
 When mở /en/commercial/
-Then html có lang="en", title "Commercial spaces — Trường Thịnh", hero profile zoom-09, detail.js trước motion.js
+Then html có lang="en", title "Commercial spaces | Trường Thịnh", hero profile zoom-09, detail.js trước motion.js
 ```
 
 ### R2. Residential và Commercial: section và nội dung

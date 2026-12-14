@@ -23,7 +23,7 @@ import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
 import { renderBlocks } from "./blocks.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, groupSlug, homePath, localeHtml, localizedLd, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
+import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, groupSlug, homePath, localeHtml, localizedLd, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
@@ -150,7 +150,7 @@ const renderCompatibilityPage = (category, cluster) => {
     "<head>",
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-    '  <title data-en="' + titleEn + ' | Trường Thịnh">' + titleVi + " | Trường Thịnh</title>",
+    '  <title data-en="' + titleEn + TITLE_SUFFIX + '">' + titleVi + TITLE_SUFFIX + '</title>',
     '  <meta name="description" content="' + statementVi + '" data-en-content="' + statementEn + '">',
     '  <link rel="canonical" href="' + targetVi + '" data-en-href="' + targetEn + '">',
     "  <noscript>",
@@ -316,7 +316,7 @@ const cardJsonLd = (card) => localizedLd((locale) => {
 const renderCardPage = (card) => advertisingTemplate
     // A direct card page keeps the grid hidden; its cache waits until the grid is needed (runtime preloadMasonry).
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/, [
-      `<title data-en="${escapeHtml(card.titleEn)} — Trường Thịnh">${escapeHtml(card.titleVi)} — Trường Thịnh</title>`,
+      `<title data-en="${escapeHtml(card.titleEn)}${TITLE_SUFFIX}">${escapeHtml(card.titleVi)}${TITLE_SUFFIX}</title>`,
       ...alternateLinks(cardHref("vi", card), cardHref("en", card)),
       `<meta property="og:image" content="${absoluteSrc(mediaImage(coverOf(card)), PUBLIC_ORIGIN)}" />`,
       cardJsonLd(card),

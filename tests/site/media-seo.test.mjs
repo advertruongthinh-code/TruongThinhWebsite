@@ -16,7 +16,7 @@ test("every card has a VI and EN page with its title, absolute canonical, hrefla
       const html = await page(locale, card.id);
       const title = locale === "en" ? card.titleEn : card.titleVi;
       assert.match(html, new RegExp(`<html[^>]*lang="${locale}"`), card.id);
-      assert.ok(html.includes(`>${title.replace(/&/g, "&amp;")} — Trường Thịnh</title>`), `${locale} ${card.id} title`);
+      assert.ok(html.includes(`>${title.replace(/&/g, "&amp;")} | Trường Thịnh</title>`), `${locale} ${card.id} title`);
       assert.ok(html.includes(`<link rel="canonical" href="${cardUrl(locale, card.id)}"`), `${locale} ${card.id} canonical`);
       for (const lang of ["vi", "en"]) assert.ok(html.includes(`hreflang="${lang}" href="${cardUrl(lang, card.id)}"`), `${card.id} hreflang ${lang}`);
       const image = cover(card);
