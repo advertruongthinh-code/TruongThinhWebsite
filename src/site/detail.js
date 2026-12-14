@@ -779,7 +779,7 @@
       const first = lastStop < 0;
       lastStop = current;
       clearTimeout(announce);
-      if (!first) announce = window.setTimeout(() => { status.textContent = years[current].textContent.trim(); }, 300);
+      if (!first) announce = window.setTimeout(() => { status.textContent = stops[current].textContent.trim(); }, 300);
       if (!carousel) return;
       // The entry, not the button: the button's offsetParent is its positioned entry, so its offsetLeft is 0.
       const entry = stops[current].parentElement;
@@ -809,10 +809,90 @@
       }
       paint(i, progress);
     };
-    // Pinned: one milestone is shown at a time. CSS fades the old one and raises the new title and text on the site's rise
-    // (detail.css); the drawing prints in here. Milestones out of view reset, so coming back replays them.
+    // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
+    // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
+    // word ("Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
+    // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
+    // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
+    // ends, or at once when the next step starts, so steps never stack.
+    let rolling = [];
+    const settleRoll = () => {
+      const done = rolling;
+      rolling = [];
+      done.forEach(({ year, layer, runs }) => {
+        runs.forEach((run) => run.cancel());
+        layer.remove();
+        year.classList.remove("is-rolling");
+      });
+    };
+    const rollYear = (year, from, to, dir) => {
+      const span = year.firstElementChild;
+      const box = span.getBoundingClientRect();
+      const style = getComputedStyle(span);
+      const node = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text == null ? {} : { textContent: text });
+      const runs = [];
+      const timing = (delay, duration = 450) => ({ duration, delay, easing: "cubic-bezier(0.3, 0.1, 0.2, 1)", fill: "both" });
+      const swap = (a, b) => {
+        if (a === b) return document.createTextNode(b);
+        const slot = node("span", "about-journey__odo-swap");
+        const old = slot.appendChild(node("span", "", a));
+        const neu = slot.appendChild(node("span", "", b));
+        runs.push(old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-100 * dir}%)`, opacity: 0 }], timing(120)));
+        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
+        return slot;
+      };
+      const split = (text) => text.match(/^(.*?)(\d{4})$/);
+      const a = split(from);
+      const b = split(to);
+      const visual = node("span", "about-journey__odo");
+      visual.setAttribute("aria-hidden", "true");
+      if (!a || !b) visual.append(swap(from, to));
+      else {
+        visual.append(swap(a[1], b[1]));
+        [...b[2]].forEach((digit, k) => {
+          const passed = [Number(a[2][k])];
+          while (passed.at(-1) !== Number(digit)) passed.push((passed.at(-1) + (dir > 0 ? 1 : 9)) % 10);
+          const column = visual.appendChild(node("span", "about-journey__odo-col"));
+          const strip = column.appendChild(node("span"));
+          (dir > 0 ? passed : passed.toReversed()).forEach((value) => strip.append(node("span", "", String(value))));
+          const n = passed.length - 1;
+          if (!n) return;
+          const end = `translateY(${(-100 * n) / (n + 1)}%)`;
+          runs.push(strip.animate(dir > 0 ? [{ transform: "none" }, { transform: end }] : [{ transform: end }, { transform: "none" }],
+            timing(120 + (3 - k) * 60, 500 + n * 70)));
+        });
+      }
+      const layer = node("span", "about-journey__odo-layer");
+      // The font shorthand resets the numeric variant, so the tabular digits are copied after it.
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, font: style.font, fontVariantNumeric: style.fontVariantNumeric,
+        letterSpacing: style.letterSpacing, color: style.color });
+      layer.append(visual);
+      document.body.append(layer);
+      year.classList.add("is-rolling");
+      const entry = { year, layer, runs };
+      rolling.push(entry);
+      Promise.all(runs.map((run) => run.finished)).then(() => {
+        if (!rolling.includes(entry)) return;
+        rolling = rolling.filter((other) => other !== entry);
+        layer.remove();
+        year.classList.remove("is-rolling");
+      }, () => {});
+    };
+    // Pinned: one milestone is shown at a time. CSS moves the old one out and the new text in along the screen's axis, in
+    // the timeline's direction (detail.css); the year rolls and the drawing prints in here. Milestones out of view reset,
+    // so coming back replays them.
     const showPinned = (next, still, draws) => {
       if (next === shown) return;
+      settleRoll();
+      const from = shown;
+      const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
+      journey.style.setProperty("--dir", String(dir));
+      journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
+      if (pinned && !still && from >= 0 && next >= 0) {
+        const old = years[from].textContent.trim();
+        const neu = years[next].textContent.trim();
+        if (old !== neu) rollYear(years[next], old, neu, dir);
+      }
       shown = next;
       tween?.kill();
       items.forEach((item, i) => item.classList.toggle("is-shown", i === next));

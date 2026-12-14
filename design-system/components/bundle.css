@@ -4452,7 +4452,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   --about-journey-top: calc(35px + var(--header-row-height, 68px) + 24px);
   --about-journey-gap: clamp(2rem, 5vw, 6rem);
   --about-journey-year: clamp(3rem, 6.4vw, 5.75rem);
-  --about-journey-era: clamp(2.25rem, 3.6vw, 3.4rem);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--about-journey-gap));
@@ -4812,16 +4811,9 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* Room for the digits' ink and Vietnamese stacked marks ("Hôm nay"). */
   line-height: 1.22;
   letter-spacing: -0.01em;
+  /* Every digit as wide as the others (the font's tnum), so the rolling year keeps its columns still (owner 2026-12-14). */
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* A decade label ("Những năm 2000") is twice as long as a year: smaller so it stays on one line in the column. */
-.about-journey__year--era {
-  font-size: var(--about-journey-era);
-}
-
-.about-journey__year--era + .about-journey__node {
-  top: calc(var(--about-journey-era) * 0.61 - 6px);
 }
 
 /* Without detail.js the rail is not measured. */
@@ -4842,6 +4834,48 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 /* Home News rise, sampled by scroll position. Keep the year box fixed for rail geometry. */
+/* Rolling year (owner 2026-12-14): detail.js lays this over a step's year (outside the timeline) while its digits roll; the
+   year itself stays put but unseen. Each digit column shows one line and slides through the digits it passes; a word part
+   swaps inside its own slot. */
+.about-journey__odo-layer {
+  position: fixed;
+  font-variant-numeric: tabular-nums;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.about-journey__year.is-rolling > span {
+  visibility: hidden;
+}
+
+.about-journey__odo {
+  display: inline-flex;
+  white-space: pre;
+}
+
+.about-journey__odo-col,
+.about-journey__odo-swap {
+  display: inline-grid;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.about-journey__odo-swap > span,
+.about-journey__odo-col > span {
+  grid-area: 1 / 1;
+}
+
+.about-journey__odo-col > span > span {
+  display: block;
+  height: 1lh;
+}
+
+/* Timeline step entry (owner 2026-12-14): from the future side of the screen's axis, see the pinned journey below. */
+@keyframes journey-enter {
+  from { opacity: 0; translate: calc(var(--ax-x) * var(--dir) * 50px) calc(var(--ax-y) * var(--dir) * 50px); }
+}
+
 @keyframes journey-rise {
   from { opacity: 0; translate: 0 60px; }
   to { opacity: 1; translate: 0 0; }
@@ -4895,48 +4929,74 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
   }
 
-  /* One milestone shows at a time, on the site's beats (design-system/motion.md): the old one fades and lifts 20px over
-     --dur-base, then the new title and text rise 60px and fade in over --dur-hover with --ease, the text 0.1s after the title,
-     like the home News turn. The rail fill follows the step glide (--dur-card, --ease). Paused motion swaps at once. */
-  /* Hidden milestones stay in the accessibility tree (opacity, not visibility), so browse mode still reads every one. */
+  /* One milestone shows at a time. Motion follows the screen and the timeline (owner 2026-12-14, option A with the rolling
+     year): along X on desktop and landscape phones, Y on portrait phones (--ax-x, --ax-y); detail.js sets --dir to 1 going
+     forward, -1 going back. The old milestone fades out in 380ms (ease-in, about 40% faster than the entry): its text moves
+     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 220ms after
+     the step, the description 90ms after the title. The year does not slide: detail.js rolls its digits like an odometer.
+     The new drawing keeps its line-then-print entry, unmoved. The rail fill follows the step glide (--dur-card, --ease).
+     Paused motion swaps at once. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
+  .about-journey {
+    --ax-x: 1;
+    --ax-y: 0;
+    --dir: 1;
+  }
+
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
-    translate: 0 -20px;
     pointer-events: none;
-    transition: opacity var(--dur-base) var(--ease), translate var(--dur-base) var(--ease);
+    transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
     opacity: 1;
-    translate: none;
     pointer-events: auto;
     transition: none;
   }
 
+  /* transform, not translate: the desktop drawing is placed with translate. */
+  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__thumb {
+    transform: translate(calc(var(--ax-x) * var(--dir) * -20px), calc(var(--ax-y) * var(--dir) * -20px));
+    transition: transform 380ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
   .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
-    opacity: 0;
-    translate: 0 60px;
+    translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px);
     animation: none;
-    transition: opacity 0s var(--dur-base), translate 0s var(--dur-base);
+    transition: translate 380ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
+  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__year > span {
+    opacity: 0;
+    translate: none;
+    transition: none;
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
-    opacity: 1;
     translate: none;
-    transition: opacity var(--dur-hover) var(--ease) var(--dur-base), translate var(--dur-hover) var(--ease) var(--dur-base);
+    transition: none;
+    animation: journey-enter 650ms var(--ease) 220ms both;
+  }
+
+  /* After a step the year rolls (detail.js) instead of sliding; only the first milestone's year comes in with its text. */
+  .about-journey.is-pinned.is-stepped .about-journey__item.is-shown .about-journey__year > span {
+    animation: none;
   }
 
   /* p raises the specificity over the :is() rule above. */
   .about-journey.is-pinned .about-journey__item.is-shown p.about-journey__copy {
-    transition-delay: calc(var(--dur-base) + 100ms);
+    animation-delay: 310ms;
   }
+
 
   .about-journey.is-pinned .about-journey__rail-fill {
     transition: transform var(--dur-card) var(--ease);
   }
 
-  .about-journey.is-pinned.is-still :is(.about-journey__item, .about-journey__year > span, .about-journey__copy, .about-journey__rail-fill) {
-    transition: none;
+  .about-journey.is-pinned.is-still :is(.about-journey__item, .about-journey__thumb, .about-journey__year > span, .about-journey__copy, .about-journey__rail-fill) {
+    animation: none !important;
+    transition: none !important;
   }
 
   /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
@@ -5074,6 +5134,12 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     display: block;
   }
 
+  /* Portrait phones step along Y (owner 2026-12-14: the motion follows the screen), the strip too. */
+  .about-journey:is(.is-pinned, .is-carousel):not(.is-across) {
+    --ax-x: 0;
+    --ax-y: 1;
+  }
+
   .about-journey.is-pinned:not(.is-across) .about-journey__list {
     top: var(--about-journey-strip-top, 0px);
     height: var(--about-journey-stage);
@@ -5173,30 +5239,26 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     outline-offset: -2px;
   }
 
-  /* The card swiped in plays the pinned step's text beat: title and text rise 60px over --dur-hover with --ease, the text
-     0.1s later; cards out of view wait hidden. Paused motion shows every card whole. */
+  /* The card swiped in plays the pinned step's text entry along the strip (X), from the side it was swiped from; cards out
+     of view wait hidden. Paused motion shows every card whole. */
   .about-journey.is-carousel :is(.about-journey__year > span, .about-journey__copy) {
     opacity: 0;
-    translate: 0 60px;
     animation: none;
-    transition: opacity 0s, translate 0s;
   }
 
   .about-journey.is-carousel .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
     opacity: 1;
-    translate: none;
-    transition: opacity var(--dur-hover) var(--ease), translate var(--dur-hover) var(--ease);
+    animation: journey-enter 650ms var(--ease) both;
   }
 
   /* p raises the specificity over the :is() rule above. */
   .about-journey.is-carousel .about-journey__item.is-shown p.about-journey__copy {
-    transition-delay: 100ms;
+    animation-delay: 90ms;
   }
 
   .about-journey.is-carousel.is-still .about-journey__item :is(.about-journey__year > span, .about-journey__copy) {
     opacity: 1;
-    translate: none;
-    transition: none;
+    animation: none;
   }
 
   .about-journey.is-carousel .about-journey__item {
@@ -5366,10 +5428,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     font-size: 0;
   }
 
-  /* Landscape text enters from the right, 60px on the same beat (owner 2026-12-14); portrait keeps the rise from below. */
-  .about-journey.is-across :is(.about-journey__year > span, .about-journey__copy) {
-    translate: 60px 0;
-  }
 
   /* The waiting text must not widen the page; clip (not hidden) keeps the pinned list sticky. */
   .about-journey.is-across {
