@@ -3402,6 +3402,19 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 }
 
+/* Home on a phone on its side: the three service portals share one row and the four commitments one row of squares, so no block leaves
+   an empty strip at the right that reads as room kept for the floating buttons; only the About timeline keeps clear of them (owner
+   2026-12-15). */
+@media (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  [data-barba-namespace="home"] #dich-vu .service-portals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-barba-namespace="home"] .service-portals--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @container (max-height: 265px) {
   .commitment-body {
     display: none;
@@ -9544,7 +9557,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   height: 300px;
 }
 
-@media (max-width: 750px) {
+/* A phone on its side swipes like an upright phone: the next card peeks out instead of an empty strip at the right edge (owner 2026-12-15). */
+@media (max-width: 750px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
     --strip-gap: 15px;
     max-width: none;

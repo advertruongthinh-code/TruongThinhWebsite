@@ -36,6 +36,7 @@ try {
         places: [...document.querySelectorAll(".detail-place__media")].map(box),
         closer: box(document.querySelector(".legacy-closer")).h,
         card: box(document.querySelector(".blk-projects .project-card__media")),
+        rail: [document.querySelector(".blk-projects__track"), document.querySelector(".blk-projects__track").parentElement].map((el) => Math.round(el.getBoundingClientRect().width)),
         four,
         fourBlock: box(document.querySelector(".service-portals--four")).h,
         headerHeight: Math.round(header.getBoundingClientRect().height),
@@ -44,21 +45,26 @@ try {
       };
     });
     const label = `${width}x${height}`;
+    // A phone on its side puts the three portals in one row and the four commitments in one row of squares (owner 2026-12-15).
+    const sideways = touch && height <= 640 && width > height && width <= 960;
     for (const name of ["portals", "places"]) {
       // A place card keeps 160px under its picture for the caption when the frame is capped to the room.
       const want = name === "places" && frame < 400 ? frame - 160 : frame;
       assert.ok(s[name].every((b) => Math.abs(b.h - want) <= 1), `${label}: ${name} are ${want}px tall ${JSON.stringify(s[name])}`);
       const tops = new Set(s[name].map((b) => b.top));
-      assert.equal(tops.size === s[name].length, stacked, `${label}: ${name} ${stacked ? "stack in one column" : "sit in one row"} ${JSON.stringify(s[name])}`);
+      const column = stacked && !(sideways && name === "portals");
+      assert.equal(tops.size === s[name].length, column, `${label}: ${name} ${column ? "stack in one column" : "sit in one row"} ${JSON.stringify(s[name])}`);
     }
     assert.ok(Math.abs(s.closer - frame) <= 1, `${label}: closer is ${frame}px tall (${s.closer})`);
     assert.deepEqual([s.card.w, s.card.h], card, `${label}: project card is ${card.join("x")}`);
+    if (sideways) assert.equal(s.rail[0], s.rail[1], `${label}: the project rail runs to the frame edge so the next card peeks ${JSON.stringify(s.rail)}`);
     if (height <= 640 && width > height) assert.equal(s.hero, height, `${label}: short landscape hero is one screen`);
     if (touch && (width <= 578 || (height <= 640 && width > height))) {
-      assert.equal(new Set(s.four.map((b) => b.top)).size, 2, `${label}: commitments in 2 rows ${JSON.stringify(s.four)}`);
-      assert.equal(new Set(s.four.map((b) => b.left)).size, 2, `${label}: commitments in 2 columns ${JSON.stringify(s.four)}`);
-      assert.ok(s.four.every((b) => Math.abs(b.w - b.h) <= 1), `${label}: commitment cards are square in the 2 x 2 grid ${JSON.stringify(s.four)}`);
-      const expected = height <= 640 ? 3 : 2;
+      const [rows, columns] = sideways ? [1, 4] : [2, 2];
+      assert.equal(new Set(s.four.map((b) => b.top)).size, rows, `${label}: commitments in ${rows} rows ${JSON.stringify(s.four)}`);
+      assert.equal(new Set(s.four.map((b) => b.left)).size, columns, `${label}: commitments in ${columns} columns ${JSON.stringify(s.four)}`);
+      assert.ok(s.four.every((b) => Math.abs(b.w - b.h) <= 1), `${label}: commitment cards are square ${JSON.stringify(s.four)}`);
+      const expected = height <= 640 && !sideways ? 3 : 2;
       assert.ok(s.copy.every((n) => n === expected), `${label}: commitment copy shows ${expected === 3 ? "label, lead and body" : "label and lead"} ${JSON.stringify(s.copy)}`);
     }
     await context.close();
