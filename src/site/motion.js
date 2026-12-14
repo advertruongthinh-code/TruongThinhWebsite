@@ -2921,8 +2921,9 @@
     const snap = (value) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
     origin.style.left = `${snap(event.clientX)}px`;
     origin.style.top = `${snap(event.clientY)}px`;
+    // Equal 2.5 gaps: ring inner edge to arrow, arrow to dot, dot to arrow, arrow to ring inner edge.
     origin.innerHTML = '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15"/><circle cx="16" cy="16" r="3"/>'
-      + '<path d="M16 6l6 6H10zM16 26l6-6H10z"/></svg>';
+      + '<path d="M16 4.5l6 6H10z"/><path d="M16 27.5l6-6H10z"/></svg>';
     document.body.append(origin);
     autoscroll = { core, origin, y: event.clientY, mouseY: event.clientY, moved: false };
     autoscroll.frame = window.requestAnimationFrame(stepAutoscroll);
