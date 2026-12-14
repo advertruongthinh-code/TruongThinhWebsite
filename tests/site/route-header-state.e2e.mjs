@@ -61,6 +61,21 @@ try {
     assert(covering.length > 0, "the covering phase was never sampled");
     assert(run.some(frame => frame.top < -1 && frame.bottom > 1), "header must slide in, not snap");
     assert(Math.abs(run.at(-1).top) <= 1, `header ends in view: ${JSON.stringify(run.at(-1))}`);
+
+    // Back from a scrolled-away header: same as a click, there is no click to pin it first.
+    await scrollAway(page);
+    await record(page);
+    await page.goBack();
+    await page.waitForURL(`${origin}/`);
+    await settle(page);
+    await page.waitForFunction(() => {
+      const last = window.__routeFrames.slice(-2);
+      return last.length === 2 && last.every(frame => Math.abs(frame.top) <= 1);
+    }, null, { timeout: 5_000 });
+    const back = await frames(page);
+    const backCovered = back.findIndex(frame => frame.veil >= 0.999);
+    assert(backCovered > 0, "Back: veil never covered");
+    assert(back.slice(0, backCovered + 1).every(frame => frame.bottom <= 1), `Back: scrolled-away header showed while the veil covered: ${JSON.stringify(back.find(frame => frame.bottom > 1))}`);
     await page.close();
   }
   {

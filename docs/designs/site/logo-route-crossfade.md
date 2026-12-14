@@ -96,7 +96,8 @@ hero trắng. Đổi ngôn ngữ là ngoại lệ: header ẩn cả cụm (R4, o
 Ngoại lệ thứ hai (theo Espacio, owner 2026-12-14): lúc bấm mà header đang ẩn vì cuộn (`is-hidden`, chuột không ở mép
 trên, focus không trong header) thì header giữ ẩn suốt lúc veil phủ, chữ và mark vẫn đổi như R1 nhưng không thấy; lúc
 veil bắt đầu mở, header trượt xuống bằng transition riêng của nó (`transform 1s cubic-bezier(0, 0, 0.1, 0.99)`), không
-nhảy hiện. Header đang hiện (kể cả nhờ chuột ở mép trên) giữ hiện như trên.
+nhảy hiện. Back, Forward cũng vậy. Header đang hiện (kể cả nhờ chuột ở mép trên) giữ hiện như trên; route từ full menu
+giữ hiện vì mở menu đã hiện header. Reduced motion (không veil) thì header hiện ngay lúc bấm như cũ.
 
 ```gherkin
 Given / ở 1440×900 đã cuộn tới giữa trang, header is-hidden, chuột ở giữa màn hình

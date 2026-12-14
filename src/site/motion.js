@@ -1091,7 +1091,9 @@
     routeVeilInk = false;
     // A header scrolled away (not forced into view by the mouse or focus) stays hidden while the veil covers and slides in
     // with its own transition when the veil opens (playRouteEnter), like Espacio (owner 2026-12-14, logo-route-crossfade R7).
-    if (header.classList.contains("is-hidden") && !header.classList.contains("forceShow") && !header.matches(":focus-within")) return;
+    // Without the veil (reduced motion, no GSAP) nothing would slide it back in, so it shows at once as before.
+    if (hasGsap && !reduceMotion && header.classList.contains("is-hidden")
+      && !header.classList.contains("forceShow") && !header.matches(":focus-within")) return;
     header.style.transitionDuration = "0s";
     header.classList.remove("is-hidden");
     header.classList.add("is-route-pinned");
