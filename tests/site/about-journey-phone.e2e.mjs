@@ -60,3 +60,27 @@ test("384px portrait with reduced motion: the static strip shows marks only", as
     await browser.close();
   }
 });
+
+// Owner 2026-12-14 (B5): the touch header always shows, so every milestone (drawing and text) fits the room under it and can be
+// seen whole at one scroll spot, pinned or in the reduced-motion strip, upright or on its side.
+test("every milestone fits under the touch header, with and without motion", async () => {
+  const browser = await launchBrowser();
+  try {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      for (const [width, height] of [[844, 390], [915, 412], [667, 375], [390, 844], [360, 780]]) {
+        const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion });
+        const page = await context.newPage();
+        await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+        await page.waitForSelector("#hanh-trinh:is(.is-pinned, .is-carousel)");
+        const { room, tallest } = await page.evaluate(() => ({
+          room: innerHeight - document.querySelector("[data-site-header]").getBoundingClientRect().height,
+          tallest: Math.max(...[...document.querySelectorAll("#hanh-trinh .about-journey__item")].map((item) => item.getBoundingClientRect().height)),
+        }));
+        assert(tallest <= room, `${reducedMotion} ${width}x${height}: tallest milestone ${tallest}px, room under the header ${room}px`);
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
