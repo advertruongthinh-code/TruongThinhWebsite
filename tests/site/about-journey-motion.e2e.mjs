@@ -110,3 +110,31 @@ test("reduced motion: the strip shows every card whole, no text movement", async
     await browser.close();
   }
 });
+
+// Owner 2026-12-14: the first milestone reads "2000" (no "Những năm"), so every dated milestone has four digits, and the
+// year uses tabular digits: all ten are equally wide, so the rolling columns stay still.
+test("years are four tabular digits, every digit equally wide", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const state = await page.evaluate(() => {
+      const year = document.querySelector(".about-journey__year");
+      const widths = [..."0123456789"].map((digit) => {
+        const probe = year.appendChild(document.createElement("span"));
+        probe.textContent = digit.repeat(4);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return width;
+      });
+      return { first: year.textContent.trim(), stop: document.querySelector(".about-journey__stop")?.textContent.trim(), widths };
+    });
+    assert.equal(state.first, "2000");
+    assert.equal(state.stop, "2000", "the first mark's accessible name");
+    assert(Math.max(...state.widths) - Math.min(...state.widths) < 0.5, `digit widths ${state.widths.map((w) => w.toFixed(2)).join(" ")}`);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

@@ -797,7 +797,7 @@
     };
     // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
     // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
-    // word part ("Những năm", "Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
+    // word ("Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
     // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
     // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
     // ends, or at once when the next step starts, so steps never stack.
@@ -849,7 +849,9 @@
         });
       }
       const layer = node("span", "about-journey__odo-layer");
-      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, font: style.font, letterSpacing: style.letterSpacing, color: style.color });
+      // The font shorthand resets the numeric variant, so the tabular digits are copied after it.
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, font: style.font, fontVariantNumeric: style.fontVariantNumeric,
+        letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);
       document.body.append(layer);
       year.classList.add("is-rolling");
