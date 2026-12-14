@@ -8,12 +8,12 @@
     "slugVi": "chon-tu-bep-go-cong-nghiep",
     "slugEn": "choosing-engineered-wood-kitchen-cabinets",
     "title": {
-      "vi": "Chọn tủ bếp gỗ công nghiệp: năm điều nên hỏi trước khi đặt",
-      "en": "Engineered wood kitchen cabinets: five questions to ask before you order"
+      "vi": "Năm điều nên hỏi trước khi đặt tủ bếp gỗ công nghiệp",
+      "en": "Five questions to ask before ordering engineered wood kitchen cabinets"
     },
     "description": {
-      "vi": "Lõi ván, bề mặt, dán cạnh, phụ kiện và cách đo: những điều quyết định tủ bếp dùng bền hay nhanh hỏng.",
-      "en": "Board core, surface, edge banding, hardware and measuring: what decides whether a kitchen lasts."
+      "vi": "Tủ bếp bền hay nhanh hỏng phụ thuộc vào lõi ván, bề mặt, dán cạnh, phụ kiện và cách đo.",
+      "en": "Whether a kitchen lasts comes down to board core, surface, edge banding, hardware and measuring."
     },
     "cover": {
       "src": "/assets/content/shared/tu-bep-trang-van-go.webp",
@@ -31,8 +31,8 @@
         "id": "intro",
         "type": "paragraph",
         "text": {
-          "vi": "Cùng là tủ bếp gỗ công nghiệp, có bộ dùng mười lăm năm vẫn tốt, có bộ chỉ sau hai mùa mưa đã phồng cánh. Điều làm nên khác biệt thường không nằm ở màu sắc mà ở phần khuất sau cánh tủ. Trước khi đặt đóng tủ bếp, bạn nên hỏi người làm năm câu dưới đây.",
-          "en": "Two engineered-wood kitchens can look the same, yet one lasts fifteen years and the other swells at the doors after two rainy seasons. The difference is rarely the colour; it lies in what sits behind the doors. Before you order a kitchen, ask your maker these five questions."
+          "vi": "Cùng là tủ bếp gỗ công nghiệp, có bộ dùng mười lăm năm vẫn tốt, có bộ chỉ sau hai mùa mưa đã phồng cánh. Độ bền nằm ở phần khuất sau cánh tủ nhiều hơn là màu sắc bên ngoài. Trước khi đặt đóng tủ bếp, bạn nên hỏi người làm năm câu dưới đây.",
+          "en": "Two engineered-wood kitchens can look the same, yet one lasts fifteen years and the other swells at the doors after two rainy seasons. What lasts depends more on what sits behind the doors than on the colour. Before you order a kitchen, ask your maker these five questions."
         }
       },
       {
@@ -51,8 +51,8 @@
         "id": "core",
         "type": "paragraph",
         "text": {
-          "vi": "Câu thứ nhất: tủ dùng lõi ván gì? Khu chậu rửa và máy rửa chén luôn có hơi nước, nên cần lõi xanh chống ẩm. Tủ trên và các hộc khô ráo có thể dùng lõi thường để tiết kiệm chi phí.\n\nCâu thứ hai: bề mặt hoàn thiện bằng gì? Melamine bền, dễ lau và giá vừa phải. Laminate chịu trầy, chịu nhiệt tốt hơn. Sơn cho màu tùy ý nhưng cần giữ gìn kỹ hơn. Bạn nên xin mẫu thật và đặt dưới đèn bếp nhà mình, vì cùng một mã màu có thể trông ấm hay lạnh tùy ánh sáng.",
-          "en": "First: what board core will be used? The area around the sink and dishwasher always has steam, so it needs a green moisture-resistant core. Upper cabinets and dry drawers can use a standard core to save on cost.\n\nSecond: what is the surface finish? Melamine is durable, easy to wipe and reasonably priced. Laminate resists scratches and heat better. Paint offers any colour but needs more care. Ask for real samples and hold them under your own kitchen lights, because the same colour code can look warm or cold depending on the light."
+          "vi": "Câu thứ nhất, tủ dùng lõi ván gì? Khu chậu rửa và máy rửa chén luôn có hơi nước, nên cần lõi xanh chống ẩm. Tủ trên và các hộc khô ráo có thể dùng lõi thường để tiết kiệm chi phí.\n\nCâu thứ hai, bề mặt hoàn thiện bằng gì? Melamine bền, dễ lau và giá vừa phải. Laminate chịu trầy, chịu nhiệt tốt hơn. Sơn cho màu tùy ý nhưng cần giữ gìn kỹ hơn. Bạn nên xin mẫu thật và đặt dưới đèn bếp nhà mình, vì cùng một mã màu có thể trông ấm hay lạnh tùy ánh sáng.",
+          "en": "First, what board core will be used? The area around the sink and dishwasher always has steam, so it needs a green moisture-resistant core. Upper cabinets and dry drawers can use a standard core to save on cost.\n\nSecond, what is the surface finish? Melamine is durable, easy to wipe and reasonably priced. Laminate resists scratches and heat better. Paint offers any colour but needs more care. Ask for real samples and hold them under your own kitchen lights, because the same colour code can look warm or cold depending on the light."
         }
       },
       {
@@ -80,8 +80,8 @@
         "id": "edges",
         "type": "paragraph",
         "text": {
-          "vi": "Câu thứ ba: cạnh ván được dán thế nào? Cạnh dán bằng máy, đường keo mảnh và kín sẽ ngăn nước thấm vào lõi. Chỗ hở keo thường là nơi tủ phồng đầu tiên, nên tủ chậu cần được dán kín cả mặt trong.\n\nCâu thứ tư: dùng phụ kiện gì? Bản lề giảm chấn và ray hộp giúp cánh, ngăn kéo đóng êm và không bị xệ theo năm tháng. Tay nắm có thể chọn theo sở thích, còn ray nên chọn loại chịu được một ngăn kéo đầy nồi.\n\nCâu cuối cùng: ai đo và ai lắp? Khi đơn vị làm tủ tự đo tại nhà và tự lắp đặt, khe cánh sẽ đều, tủ ôm sát tường, mặt đá khớp với chậu và bếp. Trường Thịnh luôn tự đo và tự lắp từng bộ tủ bếp, để bạn yên tâm từ bản vẽ đến ngày sử dụng.",
-          "en": "Third: how are the edges banded? Machine-applied banding with a thin, tight glue line keeps water out of the core. An open glue line is usually where a cabinet swells first, so the sink unit should be sealed inside as well.\n\nFourth: what hardware is fitted? Soft-close hinges and box runners keep doors and drawers closing quietly and stop them sagging over the years. Handles are a matter of taste, but runners should be able to carry a drawer full of pots.\n\nLast: who measures and who installs? When the maker measures on site and fits the kitchen, door gaps stay even, the units sit tight to the wall and the worktop lines up with the sink and hob. Trường Thịnh measures and installs every kitchen itself, so you can rely on it from the drawing to daily use."
+          "vi": "Câu thứ ba, cạnh ván được dán thế nào? Cạnh dán bằng máy, đường keo mảnh và kín sẽ ngăn nước thấm vào lõi. Chỗ hở keo thường là nơi tủ phồng đầu tiên, nên tủ chậu cần được dán kín cả mặt trong.\n\nCâu thứ tư, dùng phụ kiện gì? Bản lề giảm chấn và ray hộp giúp cánh, ngăn kéo đóng êm và không bị xệ theo năm tháng. Tay nắm có thể chọn theo sở thích, còn ray nên chọn loại chịu được một ngăn kéo đầy nồi.\n\nCâu cuối cùng, ai đo và ai lắp? Khi đơn vị làm tủ tự đo tại nhà và tự lắp đặt, khe cánh sẽ đều, tủ ôm sát tường, mặt đá khớp với chậu và bếp. Trường Thịnh luôn tự đo và tự lắp từng bộ tủ bếp, để bạn yên tâm từ bản vẽ đến ngày sử dụng.",
+          "en": "Third, how are the edges banded? Machine-applied banding with a thin, tight glue line keeps water out of the core. An open glue line is usually where a cabinet swells first, so the sink unit should be sealed inside as well.\n\nFourth, what hardware is fitted? Soft-close hinges and box runners keep doors and drawers closing quietly and stop them sagging over the years. Handles are a matter of taste, but runners should be able to carry a drawer full of pots.\n\nLast, who measures and who installs? When the maker measures on site and fits the kitchen, door gaps stay even, the units sit tight to the wall and the worktop lines up with the sink and hob. Trường Thịnh measures and installs every kitchen itself, so you can rely on it from the drawing to daily use."
         }
       },
       {
@@ -129,8 +129,8 @@
     "slugVi": "lam-noi-that-quan-ca-phe-nho",
     "slugEn": "fitting-out-a-small-cafe",
     "title": {
-      "vi": "Làm nội thất quán cà phê nhỏ: từ khảo sát tới ngày mở cửa",
-      "en": "Fitting out a small café: from site survey to opening day"
+      "vi": "Làm nội thất quán cà phê nhỏ từ khảo sát tới ngày mở cửa",
+      "en": "Fitting out a small café from site survey to opening day"
     },
     "description": {
       "vi": "Các bước làm nội thất một quán cà phê nhỏ và những việc chủ quán nên chuẩn bị ở mỗi bước.",
@@ -152,8 +152,8 @@
         "id": "intro",
         "type": "paragraph",
         "text": {
-          "vi": "Một quán cà phê nhỏ giữ chân khách bằng cảm giác dễ chịu ngay khi bước vào. Để có cảm giác đó, bạn cần tính trước những con số rất cụ thể: quầy dài bao nhiêu, ổ điện đặt ở đâu, lối đi rộng bao nhiêu để nhân viên không va vào khách. Làm đúng thứ tự giúp quán khai trương đúng hẹn và không phải sửa đi sửa lại.",
-          "en": "A small café keeps its guests with the comfort they feel the moment they walk in. To get there, you need to plan some very specific numbers: how long the bar is, where the sockets go, how wide the aisle must be so staff never bump into guests. Working in the right order gets the café open on time without costly rework."
+          "vi": "Một quán cà phê nhỏ giữ chân khách bằng cảm giác dễ chịu ngay khi bước vào. Muốn vậy, bạn cần tính trước quầy dài bao nhiêu, ổ điện đặt ở đâu và lối đi rộng cỡ nào để nhân viên không va vào khách. Làm đúng thứ tự giúp quán khai trương đúng hẹn và không phải sửa đi sửa lại.",
+          "en": "A small café keeps its guests with the comfort they feel the moment they walk in. That means planning how long the bar is, where the sockets go and how wide the aisle must be so staff never bump into guests. Working in the right order gets the café open on time without costly rework."
         }
       },
       {
@@ -250,8 +250,8 @@
     "slugVi": "nha-pho-gieng-troi-go-toi-mau",
     "slugEn": "light-wells-and-dark-timber-townhouses",
     "title": {
-      "vi": "Giếng trời và gỗ tối màu: nhà phố vừa sáng vừa ấm",
-      "en": "Light wells and dark timber: townhouses that are bright and warm"
+      "vi": "Giếng trời và gỗ tối màu giúp nhà phố sáng mà ấm",
+      "en": "Light wells and dark timber keep townhouses bright and warm"
     },
     "description": {
       "vi": "Cách phối giếng trời, cây xanh và gỗ tối màu để nhà phố hẹp vẫn đủ sáng mà không lạnh.",
@@ -274,7 +274,7 @@
         "type": "paragraph",
         "text": {
           "vi": "Nhà phố thường hẹp và sâu, mặt tiền chỉ bốn, năm mét nhưng dài tới hai mươi mét. Ánh sáng chỉ vào từ hai đầu nên phần giữa nhà tối quanh năm. Giếng trời giữa nhà giải quyết được chuyện thiếu sáng, nhưng nếu mọi bề mặt đều trắng, căn nhà sẽ chói và lạnh. Vì vậy chúng tôi thường gợi ý dùng thêm gỗ tối màu như óc chó để giữ lại cảm giác ấm.",
-          "en": "Townhouses are usually narrow and deep: only four or five metres wide but up to twenty metres long. Light only comes in at the two ends, so the middle of the house stays dark all year. A central lightwell solves the darkness, but if every surface is white the house feels glaring and cold. That is why we often suggest adding a dark timber such as walnut to keep it warm."
+          "en": "Townhouses are usually narrow and deep, just four or five metres wide but up to twenty metres long. Light only comes in at the two ends, so the middle of the house stays dark all year. A central lightwell solves the darkness, but if every surface is white the house feels glaring and cold. That is why we often suggest adding a dark timber such as walnut to keep it warm."
         }
       },
       {
@@ -322,8 +322,8 @@
         "id": "quote",
         "type": "quote",
         "text": {
-          "vi": "Gỗ tối cần ánh sáng; ánh sáng cần một chất liệu đủ ấm để giữ lại.",
-          "en": "Dark timber needs light; light needs a material warm enough to hold it."
+          "vi": "Gỗ tối cần đủ sáng, còn nhà nhiều sáng cần chút gỗ ấm cho đỡ lạnh.",
+          "en": "Dark timber needs light, and a bright house needs warm timber so it does not feel cold."
         }
       },
       {
@@ -371,8 +371,8 @@
     "slugVi": "chon-bien-hieu-chu-noi-hay-hop-den",
     "slugEn": "raised-letters-or-light-box-signs",
     "title": {
-      "vi": "Chữ nổi hay hộp đèn: chọn biển hiệu mặt tiền cho cửa hàng",
-      "en": "Raised letters or a light box: choosing a shopfront sign"
+      "vi": "Chọn chữ nổi hay hộp đèn cho biển hiệu mặt tiền cửa hàng",
+      "en": "Raised letters or a light box for your shopfront sign"
     },
     "description": {
       "vi": "So sánh chữ nổi và hộp đèn theo mặt tiền, giờ mở cửa và cách bảo trì, để biển hiệu dễ đọc cả ngày lẫn đêm.",
@@ -391,7 +391,7 @@
         "type": "paragraph",
         "text": {
           "vi": "Khách thường nhìn thấy biển hiệu trước khi thấy cửa hàng, nhiều khi từ bên kia đường hoặc khi đang chạy xe. Chữ nổi và hộp đèn là hai lựa chọn phổ biến nhất. Loại nào cũng tốt, quan trọng là chọn đúng với mặt tiền và giờ mở cửa của bạn.",
-          "en": "People often see the sign before they see the shop, sometimes from across the street or from a passing motorbike. Raised letters and light boxes are the two most common choices. Both work well; what matters is choosing the one that suits your frontage and your opening hours."
+          "en": "People often see the sign before they see the shop, sometimes from across the street or from a passing motorbike. Raised letters and light boxes are the two most common choices. Both work well. What matters is choosing the one that suits your frontage and your opening hours."
         }
       },
       {
@@ -439,8 +439,8 @@
         "id": "advice",
         "type": "paragraph",
         "text": {
-          "vi": "Trước khi đặt làm, bạn nên kiểm tra ba việc: quy định về biển hiệu của khu phố hoặc tòa nhà, nguồn điện và đường đi dây cho đèn, và cách thay đèn khi hỏng. Biển gắn trên cao cần có lối tiếp cận để bảo trì mà không phải tháo cả biển.\n\nKhi thi công, chúng tôi bắt biển bằng bản mã và bulông vào kết cấu chịu lực, để biển đứng vững qua nhiều mùa mưa gió.",
-          "en": "Before you order, check three things: the sign rules for your street or building, the power supply and cable route for the lights, and how a failed light will be replaced. A sign mounted high needs safe access for maintenance without taking the whole sign down.\n\nWhen we install, we fix the sign with steel plates and bolts into the load-bearing structure, so it stays firm through many seasons of wind and rain."
+          "vi": "Trước khi đặt làm, bạn nên xem kỹ quy định biển hiệu của khu phố hay tòa nhà, nguồn điện cùng đường đi dây và cách thay đèn khi hỏng. Biển gắn trên cao cần có lối tiếp cận để bảo trì mà không phải tháo cả biển.\n\nKhi thi công, chúng tôi bắt biển bằng bản mã và bulông vào kết cấu chịu lực, để biển đứng vững qua nhiều mùa mưa gió.",
+          "en": "Before you order, check the sign rules for your street or building, the power supply and cable route for the lights, and how a failed light will be replaced. A sign mounted high needs safe access for maintenance without taking the whole sign down.\n\nWhen we install, we fix the sign with steel plates and bolts into the load-bearing structure, so it stays firm through many seasons of wind and rain."
         }
       },
       {
@@ -488,8 +488,8 @@
     "slugVi": "thiet-ke-tu-ao-am-tuong",
     "slugEn": "planning-a-built-in-wardrobe",
     "title": {
-      "vi": "Tủ áo âm tường: đo, chia khoang và chọn cánh",
-      "en": "Built-in wardrobes: measuring, planning the interior and choosing doors"
+      "vi": "Đo, chia khoang và chọn cánh tủ áo âm tường",
+      "en": "Measuring, planning the interior and choosing doors for built-in wardrobes"
     },
     "description": {
       "vi": "Cách đo hốc tường, chia khoang theo đồ thật và chọn cánh mở hay cánh lùa cho tủ áo âm tường gỗ công nghiệp.",
@@ -531,8 +531,8 @@
         "id": "body",
         "type": "paragraph",
         "text": {
-          "vi": "Đầu tiên, hốc tường cần được đo ở nhiều điểm: trên, giữa, dưới, trái và phải. Tường và trần hiếm khi thẳng tuyệt đối, lệch vài phân là chuyện bình thường. Xưởng sẽ tính thêm nẹp bù ở mép trần và mép tường để tủ lắp vào vẫn khít.\n\nTiếp theo, ngăn tủ nên chia theo đồ dùng thật thay vì theo một mẫu có sẵn. Bạn có bao nhiêu áo dài cần treo, bao nhiêu sơ mi, bao nhiêu đồ gấp, có cần ngăn kéo cho phụ kiện nhỏ hay không. Tầng trên cùng khó với tới nhất, nên để chăn gối và đồ theo mùa.",
-          "en": "First, the recess needs measuring at several points: top, middle, bottom, left and right. Walls and ceilings are rarely perfectly straight, and being out by a few centimetres is normal. The workshop adds filler strips at the ceiling and wall edges so the wardrobe still fits tightly.\n\nNext, divide the inside around what you actually own rather than a standard layout. How many long garments need hanging, how many shirts, how much folded clothing, and do small accessories need drawers? The top shelf is the hardest to reach, so keep it for bedding and seasonal things."
+          "vi": "Đầu tiên, hốc tường cần đo đủ các điểm trên, giữa, dưới, trái và phải. Tường và trần hiếm khi thẳng tuyệt đối, lệch vài phân là chuyện bình thường. Xưởng sẽ tính thêm nẹp bù ở mép trần và mép tường để tủ lắp vào vẫn khít.\n\nTiếp theo, ngăn tủ nên chia theo đồ dùng thật thay vì theo một mẫu có sẵn. Bạn có bao nhiêu áo dài cần treo, bao nhiêu sơ mi, bao nhiêu đồ gấp, có cần ngăn kéo cho phụ kiện nhỏ hay không. Tầng trên cùng khó với tới nhất, nên để chăn gối và đồ theo mùa.",
+          "en": "First, measure the recess at the top, middle, bottom, left and right. Walls and ceilings are rarely perfectly straight, and being out by a few centimetres is normal. The workshop adds filler strips at the ceiling and wall edges so the wardrobe still fits tightly.\n\nNext, divide the inside around what you actually own rather than a standard layout. How many long garments need hanging, how many shirts, how much folded clothing, and do small accessories need drawers? The top shelf is the hardest to reach, so keep it for bedding and seasonal things."
         }
       },
       {
@@ -609,8 +609,8 @@
     "slugVi": "bo-tri-quay-ke-cua-hang-nho",
     "slugEn": "planning-fixtures-for-a-small-store",
     "title": {
-      "vi": "Quầy kệ cho cửa hàng nhỏ: vừa trưng bày vừa chứa hàng",
-      "en": "Fixtures for a small store: display and storage in one"
+      "vi": "Quầy kệ cửa hàng nhỏ vừa trưng bày vừa chứa hàng",
+      "en": "Small-store fixtures that combine display and storage"
     },
     "description": {
       "vi": "Bố trí lối đi, chiều cao kệ, ánh sáng và quầy thu ngân để cửa hàng nhỏ bán tốt mà vẫn gọn.",
@@ -632,8 +632,8 @@
         "id": "intro",
         "type": "paragraph",
         "text": {
-          "vi": "Với cửa hàng nhỏ, mỗi chiếc kệ hay quầy đều cần làm được ba việc cùng lúc: trưng bày hàng, chứa hàng và dẫn khách đi hết cửa hàng. Bố trí hợp lý giúp bạn bán được nhiều hơn trên cùng một diện tích.",
-          "en": "In a small shop, every shelf and counter needs to do three jobs at once: display stock, store stock and lead customers all the way round. A good layout helps you sell more from the same floor area."
+          "vi": "Với cửa hàng nhỏ, mỗi chiếc kệ hay quầy cần vừa trưng bày hàng, vừa chứa hàng, vừa dẫn khách đi hết cửa hàng. Bố trí hợp lý giúp bạn bán được nhiều hơn trên cùng một diện tích.",
+          "en": "In a small shop, every shelf and counter needs to display stock, store stock and lead customers all the way round. A good layout helps you sell more from the same floor area."
         }
       },
       {
@@ -730,12 +730,12 @@
     "slugVi": "man-hinh-led-module-san-khau-hoi-truong",
     "slugEn": "led-module-screens-for-stages-and-halls",
     "title": {
-      "vi": "Màn hình LED module cho sân khấu và hội trường: chuẩn bị gì trước khi lắp",
-      "en": "LED module screens for stages and halls: what to prepare before installation"
+      "vi": "Chuẩn bị gì trước khi lắp màn hình LED module cho sân khấu, hội trường",
+      "en": "What to prepare before installing LED module screens for stages and halls"
     },
     "description": {
-      "vi": "Khoảng cách xem, khung đỡ, nguồn điện và người vận hành: những việc cần chốt để màn hình LED chạy ổn định.",
-      "en": "Viewing distance, support frame, power and who runs it: what to settle so an LED screen runs reliably."
+      "vi": "Để màn hình LED chạy ổn định, cần chốt trước khoảng cách xem, khung đỡ, nguồn điện và người vận hành.",
+      "en": "Settle viewing distance, support frame, power and who runs it so your LED screen runs reliably."
     },
     "cover": {
       "src": "/assets/content/shared/man-hinh-led-san-khau-hoi-truong.webp",
@@ -749,8 +749,8 @@
         "id": "intro",
         "type": "paragraph",
         "text": {
-          "vi": "Màn hình LED được ghép từ nhiều module nhỏ nên có thể làm gần như mọi kích thước: một bức tường sân khấu, hai màn phụ hai bên hội trường hay một màn vừa đủ cho phòng họp. Để màn hiển thị đẹp và chạy ổn định nhiều năm, bạn nên chốt bốn việc ngay từ đầu.",
-          "en": "An LED screen is built from many small modules, so it can be made in almost any size: a whole stage wall, two side screens in a hall, or one just big enough for a meeting room. For a screen that looks sharp and runs reliably for years, settle four things from the start."
+          "vi": "Màn hình LED được ghép từ nhiều module nhỏ nên làm được gần như mọi kích thước, từ cả bức tường sân khấu, hai màn phụ hai bên hội trường cho tới màn vừa phòng họp. Để màn hiển thị đẹp và chạy ổn định nhiều năm, bạn nên chốt bốn việc ngay từ đầu.",
+          "en": "An LED screen is built from many small modules, so it can fit almost any size, from a whole stage wall and two side screens in a hall to one built for a meeting room. For a screen that looks sharp and runs reliably for years, settle four things from the start."
         }
       },
       {
@@ -847,8 +847,8 @@
     "slugVi": "xu-huong-bo-goc-cong-noi-that-go",
     "slugEn": "rounded-corners-in-panel-furniture",
     "title": {
-      "vi": "Bo góc, cạnh cong: nội thất gỗ mềm mắt hơn",
-      "en": "Rounded corners and curved edges: softer panel furniture"
+      "vi": "Bo góc, cạnh cong giúp nội thất gỗ mềm mắt hơn",
+      "en": "Rounded corners and curved edges for softer panel furniture"
     },
     "description": {
       "vi": "Vì sao góc bo và cạnh cong được dùng nhiều trong nhà ở, và cách làm chúng trên ván công nghiệp bằng CNC.",
@@ -870,8 +870,8 @@
         "id": "intro",
         "type": "paragraph",
         "text": {
-          "vi": "Ghé thăm vài căn nhà mới hoàn thiện gần đây, bạn sẽ thấy đường cong xuất hiện ở khắp nơi: mặt bàn bo tròn, cánh tủ vát mềm, hốc kệ hình vòm, cả góc tường cũng được bo. Đường cong giúp căn phòng dịu mắt hơn, và với nhà có trẻ nhỏ, bớt một góc nhọn là bớt một lần va đập.",
-          "en": "Visit a few recently finished homes and you will see curves everywhere: rounded tabletops, softened cabinet doors, arched niches, even rounded wall corners. Curves make a room easier on the eye, and in a home with small children, one less sharp corner means one less bump."
+          "vi": "Ghé thăm vài căn nhà mới hoàn thiện gần đây, bạn sẽ thấy đường cong xuất hiện khắp nơi, từ mặt bàn bo tròn, cánh tủ vát mềm, hốc kệ hình vòm cho tới cả góc tường. Đường cong giúp căn phòng dịu mắt hơn, và với nhà có trẻ nhỏ, bớt một góc nhọn là bớt một lần va đập.",
+          "en": "Visit a few recently finished homes and you will see curves everywhere, from rounded tabletops, softened cabinet doors and arched niches to rounded wall corners. Curves make a room easier on the eye, and in a home with small children, one less sharp corner means one less bump."
         }
       },
       {
@@ -890,8 +890,8 @@
         "id": "body",
         "type": "paragraph",
         "text": {
-          "vi": "Trên ván công nghiệp, đường cong rất khó làm đều bằng tay. Tại xưởng, máy CNC cắt biên dạng và phay bo cạnh theo đúng bản vẽ, nên mọi chi tiết có cùng một bán kính bo, lắp ghép khớp nhau và món thứ mười vẫn giống hệt món đầu tiên.\n\nCạnh cong cần nẹp dán cạnh đủ dẻo và máy dán cạnh chạy được theo đường cong. Ở những chỗ cong quá gắt mà nẹp không ôm được, chúng tôi chuyển sang sơn để mép vẫn liền mạch.",
-          "en": "On engineered board, curves are very hard to make evenly by hand. In the workshop the CNC machine cuts the profile and routes the edge radius straight from the drawing, so every part shares the same radius, everything fits, and the tenth piece matches the first.\n\nCurved edges need flexible edge banding and an edge bander that can follow the curve. Where a curve is too tight for the banding to wrap, we switch to paint so the edge stays seamless."
+          "vi": "Trên ván công nghiệp, đường cong rất khó làm đều bằng tay. Tại xưởng, máy CNC cắt biên dạng và phay bo cạnh theo đúng bản vẽ, nên mọi chi tiết có cùng một bán kính bo, lắp ghép khớp nhau và món thứ mười vẫn giống hệt món đầu tiên.\n\nCạnh cong cần nẹp dán cạnh đủ dẻo và máy dán cạnh chạy được theo đường cong. Ở những chỗ cong quá gắt mà nẹp không ôm được, chúng tôi chuyển sang sơn để mép vẫn mịn và kín.",
+          "en": "On engineered board, curves are very hard to make evenly by hand. In the workshop the CNC machine cuts the profile and routes the edge radius straight from the drawing, so every part shares the same radius, everything fits, and the tenth piece matches the first.\n\nCurved edges need flexible edge banding and an edge bander that can follow the curve. Where a curve is too tight for the banding to wrap, we switch to paint so the edge stays smooth and sealed."
         }
       },
       {
