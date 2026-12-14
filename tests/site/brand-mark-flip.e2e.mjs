@@ -18,7 +18,9 @@ const white = cmyk.map(() => "rgb(255, 255, 255)");
 const watchPhases = () => {
   const header = document.querySelector("[data-site-header]");
   const logo = document.querySelector("#header-logo");
-  const phases = { collapse: [], fade: [], flip: [], lead: [], surface: [] };
+  const phases = { collapse: [], fade: [], flip: [], lead: [], surface: [], gsapCollapse: [], gsapFlip: [] };
+  // GSAP clock in ms: delayedCall runs on it, and lag smoothing keeps it steady when a slow CI frame stalls the wall clock.
+  const gsapNow = () => /** @type {any} */ (window).gsap.ticker.time * 1000;
   // Background and border are drawn on ::before so they shrink in step with the FLIP.
   const readSurface = () => ({
     background: getComputedStyle(header, "::before").backgroundColor,
@@ -31,6 +33,7 @@ const watchPhases = () => {
     if (header.classList.contains("is-collapsed") === collapsed) return;
     collapsed = !collapsed;
     phases.collapse.push(performance.now());
+    phases.gsapCollapse.push(gsapNow());
     // Fade duration and delay set in the same frame as the class change; later repaints in the same state reset them without touching the running fade.
     phases.fade.push(["--header-fade", "--header-fade-delay"].map((name) => /** @type {HTMLElement} */ (header).style.getPropertyValue(name)).join());
     // Sample mid-beat 1, measured inside the page to avoid Playwright latency skew.
@@ -45,6 +48,7 @@ const watchPhases = () => {
   new MutationObserver((records) => {
     if (records.some((record) => [...record.addedNodes].some((node) => node.classList?.contains("brand-lockup__mark-flip")))) {
       phases.flip.push(performance.now());
+      phases.gsapFlip.push(gsapNow());
       phases.surface.push(readSurface());
     }
   }).observe(logo, { childList: true });
@@ -167,12 +171,15 @@ try {
     // Return direction: flip sequence runs in reverse, black first; then reversing mid-flip rewinds to CMYK.
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
     await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
-    const expandLead = await page.evaluate(flipLead);
-    // Expand (owner 2026-12-13): background, border and bold text hold while the background grows, then fade out over the last fifth of the jump
-    // beat (0.192s + 0.048s); the mark flips to white as the fade starts, so the white mark never sits on the white background.
-    assert.ok(expandLead >= 170 && expandLead < 290, `${label}: flip back to white starts with the fade out (${expandLead.toFixed(0)}ms)`);
+    // The expand lead is a GSAP delayedCall, so it is read on the GSAP clock; the wall clock adds runner stalls (358ms seen on CI).
+    const expandLead = await page.evaluate(() => { const { gsapCollapse, gsapFlip } = /** @type {any} */ (window).__phases; return gsapFlip.at(-1) - gsapCollapse.at(-1); });
+    // Expand (owner 2026-12-13): background, border and bold text hold while the background grows, then fade out over the last fifth of the
+    // beat; the mark flips to white as the fade starts, so the white mark never sits on the white background. The beat follows the measured
+    // scroll speed (0.24s for a flick, up to 0.45s when the runner samples the jump slower), so the lead is checked against the fade it set.
+    const [fadeDuration, fadeDelay] = (await page.evaluate(() => /** @type {any} */ (window).__phases.fade.at(-1))).split(",").map((value) => Number.parseFloat(value) * 1000);
+    assert.ok(Math.abs(fadeDelay - 4 * fadeDuration) <= 1, `${label}: expand fades out over the last fifth of the beat (${fadeDuration}ms after ${fadeDelay}ms)`);
+    assert.ok(Math.abs(expandLead - fadeDelay) <= 20, `${label}: flip back to white starts with the fade out (${expandLead.toFixed(0)}ms vs ${fadeDelay}ms)`);
     const release = await page.evaluate(() => window.__phases.surface.at(-1));
-    assert.equal(await page.evaluate(() => /** @type {any} */ (window).__phases.fade.at(-1)), "0.048s,0.192s", `${label}: expand fades out over the last fifth of the beat`);
     // A busy runner can sample a frame into the fade; the background must still be mostly there.
     assert.ok(release.opacity > 0.3 && release.text !== "rgb(255, 255, 255)", `${label}: the flip back starts as the background starts to fade ${JSON.stringify(release)}`);
     // CMYK to white is the white to CMYK sequence run in reverse from the end: same faces, every animation rate -1, black leaves first.

@@ -49,15 +49,15 @@ Then trang về đầu trang, URL giữ nguyên; chạm logo lần nữa thì v�
 
 ### R4. Một chiều cao header trên điện thoại
 
-Trên điện thoại (cạnh ngắn tối đa 750px: `(max-width: 750px), (max-height: 750px)`), dọc hay ngang, và mọi màn cảm ứng kể cả tablet, đều một header như nhau, luôn hiện ở mọi trang (owner 2026-12-14): hàng 40px, padding 12px bốn phía (15px hai bên dưới 340px), cao 65px (owner 2026-12-14: navbar thấp hơn, trước là 91px); logo cách mép trái bằng mép trên và dưới (12px), nét icon menu cách mép phải bằng mép trên và dưới (24px). Header đầu trang dùng đúng kích thước header thu gọn: hàng
-`--header-collapsed-row-height`, lockup cao `40px`, viền dưới `1px` trong suốt (owner chốt 2026-10-10: thu
+Trên điện thoại (cạnh ngắn tối đa 750px: `(max-width: 750px), (max-height: 750px)`), dọc hay ngang, và mọi màn cảm ứng kể cả tablet, đều một header như nhau, luôn hiện ở mọi trang (owner 2026-12-14): hàng 48px, padding 15.5px bốn phía (15px hai bên dưới 340px), cao 80px kể cả viền (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px"; trước 91px rồi 65px); logo cách mép trái bằng mép trên và dưới (15.5px), nét icon menu cách mép phải bằng mép trên và dưới (31.5px). Header đầu trang dùng đúng kích thước header thu gọn: hàng
+`--header-collapsed-row-height`, lockup cao `48px`, viền dưới `1px` trong suốt (owner chốt 2026-10-10: thu
 thấp cho bằng nhau, tiết kiệm màn hình). Qua `100px` chỉ nền trắng, viền xám và màu chữ đổi; lockup cùng cỡ nên
 FLIP scale của Shell R2 không chạy. Tablet và desktop giữ hai kích thước của Shell R2.
 
 ```gherkin
 Given trang ở scrollY 0 trên điện thoại 412×915 hoặc 915×412
 When cuộn quá 100px
-Then header và logo giữ nguyên chiều cao (412×915 và 915×412: header 65px, logo 40px), chỉ nền và màu đổi
+Then header và logo giữ nguyên chiều cao (412×915 và 915×412: header 80px, logo 48px), chỉ nền và màu đổi
 ```
 
 ## Kiểm tra

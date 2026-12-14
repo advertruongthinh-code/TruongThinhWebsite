@@ -1,5 +1,5 @@
 // Touch header (phone-header-scroll R4, owner 2026-12-14): on every phone and tablet, upright or on its side, the header keeps one size at the top and
-// after scrolling and is at most 66px tall (owner 2026-12-14: slimmer navbar); the logo sits as far from the left as from the top, the menu icon ink as far from the right as from the top.
+// after scrolling and is 80px tall (owner 2026-12-14); the logo sits as far from the left as from the top, the menu icon ink as far from the right as from the top.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/phone-header-balance.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "./harness.mjs";
@@ -25,7 +25,7 @@ try {
     const scrolled = await read();
     const label = `${width}x${height}`;
     assert.ok(Math.abs(atTop.height - scrolled.height) < 0.5, `${label}: one header size ${atTop.height} / ${scrolled.height}`);
-    assert.ok(atTop.height <= 66, `${label}: slim header ${atTop.height}px`);
+    assert.ok(Math.abs(atTop.height - 80) <= 0.5, `${label}: header is 80px (${atTop.height})`);
     assert.ok(Math.abs(atTop.logoLeft - atTop.logoTop) <= 1, `${label}: logo as far from the left as from the top ${JSON.stringify(atTop)}`);
     assert.ok(Math.abs(atTop.menuRight - atTop.menuTop) <= 1, `${label}: menu icon as far from the right as from the top ${JSON.stringify(atTop)}`);
     await context.close();
