@@ -538,6 +538,17 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
   try {
     const shipped = [];
+    // Each SVG piece the page rasterises stays small, so no single main-thread task parses a whole drawing (the CNC alone
+    // is over 200 000 characters).
+    await page.addInitScript(() => {
+      const make = URL.createObjectURL.bind(URL);
+      const sizes = /** @type {number[]} */ ([]);
+      /** @type {any} */ (window).svgPieces = sizes;
+      URL.createObjectURL = (blob) => {
+        if (blob instanceof Blob && blob.type === "image/svg+xml") sizes.push(blob.size);
+        return make(blob);
+      };
+    });
     page.on("request", (request) => { if (/\/assets\/journey\/.*\.webp/.test(request.url())) shipped.push(request.url()); });
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     for (const step of [1, 5, 7, 9]) {
@@ -554,6 +565,9 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 3000 });
     }
     assert.deepEqual(shipped, []);
+    const pieces = await page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).svgPieces));
+    assert.ok(pieces.length > 8, `${pieces.length} SVG pieces`);
+    assert.ok(Math.max(...pieces) < 90_000, `largest SVG piece ${Math.max(...pieces)} bytes`);
     for (const size of [VIEWPORTS.desktop, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(size);
       // The patterns follow a resize after a 200ms debounce: wait until every pitch settles, then report.
