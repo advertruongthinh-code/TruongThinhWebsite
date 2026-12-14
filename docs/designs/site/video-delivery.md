@@ -235,20 +235,3 @@ Không đổi giao diện; card video và player giữ component hiện có
 - Giới hạn [Cloudflare static assets](https://developers.cloudflare.com/workers/platform/limits): 25 MiB mỗi file,
   20.000 file (Free). Thang 240, 480, 960 thêm 5 file mỗi video (`src/site/` hiện có khoảng 8.900
   file).
-
-## Chú thích thuật ngữ
-
-- **Adaptive bitrate**: video có nhiều bản chất lượng, trình duyệt tự chọn bản theo tốc độ mạng lúc phát.
-- **HLS**: chuẩn phát video theo đoạn nhỏ của Apple, dùng playlist `.m3u8`.
-- **hls.js**: thư viện JS phát HLS bằng Media Source, tự chọn bậc và quản lý phần đã tải.
-- **Media Source**: API cho JS tự nạp từng đoạn video vào `<video>` (MSE); Managed Media Source là bản cho iPhone.
-- **Buffer**: phần video đã tải sẵn quanh vị trí đang phát.
-- **Bậc**: một bản chất lượng của video (rendition), ở đây gọi theo chiều rộng.
-- **Playlist tổng**: playlist liệt kê các bậc (multivariant playlist); playlist bậc liệt kê segment.
-- **Segment**: một đoạn video vài giây, đơn vị trình duyệt tải và đổi bậc.
-- **fMP4**: MP4 chia mảnh, mỗi segment là một cặp `moof` và `mdat`.
-- **Byte range**: tải một khoảng byte của file thay vì cả file.
-- **CRF**: mức nén theo chất lượng của H.264; số càng lớn file càng nhẹ.
-- **Keyframe**: frame giải mã độc lập; tua và đổi bậc bắt đầu từ đây.
-- **4:2:0**: cách lấy mẫu màu chuẩn của video web, GPU giải mã được.
-- **RTT**: thời gian một vòng gửi và nhận trên mạng.

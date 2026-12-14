@@ -65,10 +65,3 @@ low/medium/high/xhigh. Không gộp Index AA và điểm LiveBench thành một 
 Suy luận routing: Sol cho phần lớn job; Astra max có lý do thử rõ nhất khi task
 thực sự dài, nhiều bước phụ thuộc. Đổi model cho security, perf, vision vẫn cần
 evidence task cụ thể; benchmark này không chứng minh Astra mặc định tốt hơn.
-
-## Chú thích thuật ngữ
-
-- **Pareto**: không có lựa chọn khác điểm ít nhất bằng và giá thấp hơn, hoặc điểm cao hơn và giá không cao hơn.
-- **Harness**: prompt, tool, môi trường và cách chấm bao quanh model.
-- **Category / suite**: nhóm bài test theo loại việc.
-- **Paired trial**: so hai lựa chọn trên cùng tập task và điều kiện.

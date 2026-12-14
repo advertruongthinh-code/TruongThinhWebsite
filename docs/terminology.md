@@ -25,9 +25,3 @@ gãy link và lịch sử.
 - Code và selector: `masonry-grid-v18`, `[data-project-grid]`,
   `[data-masonry-card]`.
 - Report, verification và archive có ngày giữ nguyên chữ gốc.
-
-## Chú thích thuật ngữ
-
-- **Nguồn chuẩn**: tài liệu quyết định nội dung được chấp nhận khi có mâu thuẫn.
-- **Selector**: chuỗi CSS hoặc attribute dùng để chọn phần tử trong source.
-- **Capability**: module tính năng có tên riêng trong capability map.

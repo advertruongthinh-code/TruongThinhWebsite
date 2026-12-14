@@ -32,10 +32,3 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 ## Verification
 
 - Run: `pnpm qa:worker`
-
-## Chú thích thuật ngữ
-
-- **Actor**: người (email và vai trò) hoặc service token đã qua kiểm tra Access của một request.
-- **Service token**: khóa máy-với-máy của Cloudflare Access, bản dựng site dùng để đọc `snapshot` và `media-original`.
-- **Audit row**: một dòng `audit_log` ghi lại lệnh ghi hoặc lần bị từ chối.
-- **Batch D1**: nhiều câu SQL chạy trong một lần gọi, thành công hoặc thất bại cùng nhau.

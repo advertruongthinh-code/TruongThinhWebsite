@@ -130,14 +130,3 @@ Cụm này phủ ảnh `led-displays-lightboxes-NN` với NN là 04, 07, 16 (h�
   có hình in, không thấy nguồn sáng; tòa nhà kính kiểu châu Âu, thiếu nhịp phố Việt Nam.
 - **Nguồn:** [HacoLED](https://hacoled.com/lap-dat-man-hinh-led-p5-ngoai-troi-tai-truong-tieu-hoc-dinh-bo-linh-quan-7-hcm/),
   [Advertising Vietnam](https://advertisingvietnam.com/article/khai-truong-led-lieu-giai-to-hop-man-hinh-led-quang-cao-sieu-khung-p19883)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Cabinet**: khung hộp chứa nhiều module LED, đơn vị ghép màn cho thuê.
-- **GOB, COB**: cách phủ keo hoặc đóng gói LED để chịu va chạm ở màn khách chạm được.
-- **IP65, IP67**: cấp chống bụi, chống nước của thiết bị ngoài trời.
-- **Nit**: đơn vị độ sáng màn hình.
-- **Truss**: giàn khung nhôm lưới giằng chéo để treo màn, đèn ở sự kiện.
-- **Backdrop**: phông nền in đặt sau sân khấu, quầy hoặc góc chụp ảnh.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

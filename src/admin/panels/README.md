@@ -24,8 +24,3 @@ Các panel dock của editor: Nội dung, Nháp và Xem trước. `src/admin/edi
 ## Verification
 
 - Run: `node --test tests/admin/*.test.mjs`; luồng giao diện được phủ bởi `tests/admin/editor.e2e.mjs` (chạy riêng bằng `node`, cần `node scripts/cms/build-admin.mjs` và server preview trước).
-
-## Chú thích thuật ngữ
-
-- **Dock**: bố cục các panel kéo thả, dựng bằng thư viện Dockview.
-- **iframe xem trước**: khung nhúng hiển thị trang như bản dựng thật.

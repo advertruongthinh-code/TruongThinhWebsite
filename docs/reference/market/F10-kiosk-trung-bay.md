@@ -166,24 +166,3 @@ Họ này phủ các ảnh `kiosk-posm-01`, `-02`, `-05`, `-07`, `-08`, `-09`, `
 - **Nguồn:** [Quảng Cáo Góc Nhìn](https://m.quangcaogocnhin.com/product/mau-xe-day-cafe-take-away-lap-rap-co-banh-xe-gap-gon-de-di-chuyen/),
   [Toplist](https://toplist.vn/top-list/dia-chi-ban-xe-day-tra-sua-uy-tin-o-tphcm-42738.htm),
   [boothsamplingluudong.com](https://boothsamplingluudong.com/xuong-dong-xe-day-ban-cafe-take-away-luu-dong-tai-hcm)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Decal**: màng dán in hoặc cắt chữ, dán lên kính, mica, alu.
-- **Cabinet**: khung hộp chứa nhiều module LED, đơn vị ghép màn cho thuê.
-- **Nit**: đơn vị độ sáng màn hình.
-- **Shell scheme**: gian hội chợ tiêu chuẩn khung nhôm vách tấm do ban tổ chức cấp; **raw space** là
-  mặt bằng trống để dựng gian thiết kế riêng.
-- **Fascia**: dải bảng tên và số gian trên đỉnh gian hội chợ.
-- **Header**: bảng tên trên đỉnh quầy hoặc kệ.
-- **Backdrop**: phông nền in đặt sau sân khấu, quầy hoặc góc chụp ảnh.
-- **Backwall**: vách sau quầy hoặc kiosk.
-- **Sampling, tasting**: phát hoặc cho khách nếm mẫu sản phẩm.
-- **POSM**: vật phẩm trưng bày tại điểm bán.
-- **MDF, HDF, MFC**: ván gỗ công nghiệp từ sợi gỗ (MDF, HDF mật độ cao hơn) hoặc dăm gỗ phủ melamine (MFC).
-- **Laminate, veneer, melamine**: lớp phủ bề mặt ván: tấm nhựa ép, lát gỗ mỏng, giấy tẩm keo.
-- **PVD**: phủ màu kim loại lên inox bằng lắng đọng hơi.
-- **OCOP**: chương trình Mỗi xã một sản phẩm, có xếp hạng sao.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

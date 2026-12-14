@@ -138,11 +138,3 @@ spec, không so khớp 1:1, không là gate phát hành (owner, 2026-10-06). Kh�
 Hero dựng như title card theo cảm hứng owner chọn: chữ lớn mở cảnh của
 [Resident Evil Requiem](https://www.jank.cool/resident-evil-requiems-big-text-splashes-explained/) và màn vào
 level, chapter mới của game Control Resonant.
-
-## Chú thích thuật ngữ
-
-- **Token**: tên đặt cho một giá trị thiết kế (màu, cỡ chữ, khoảng cách).
-- **Gutter**: lề hai bên trang và khoảng giữa cột.
-- **Masonry**: lưới ảnh xếp so le theo chiều cao ảnh.
-- **Reduced motion**: thiết lập hệ điều hành yêu cầu giảm chuyển động.
-- **Nguồn tham khảo**: site bên ngoài dùng để học nhịp thiết kế, không phải giá trị của Design System.

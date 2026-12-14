@@ -264,14 +264,3 @@ Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slu
 [dữ liệu CMS](cms-data.md); chuỗi khối cố định ở [News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình).
 
 Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: biến `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` chưa đặt ở repo hay environment `cloudflare-deploy`, nên staging và site thật dựng từ repo.
-
-## Chú thích thuật ngữ
-
-- **Access**: lớp đăng nhập Cloudflare đặt trước admin, cấp JWT (token có chữ ký).
-- **File chiếu**: file JSON CMS sinh ra cho build tĩnh đọc.
-- **Bản chụp**: bộ file chiếu tại một thời điểm, đầu vào của một lần dựng.
-- **Service token**: cặp id, secret Access cấp cho máy (workflow dựng), không gắn email.
-- **(owner ngày)**: owner quyết định điều đó vào ngày ghi.
-- **Slice**: một chặng làm CMS có gate owner duyệt (mục Gate còn mở).
-- **D1**, **Cloudflare R2**, **Worker**: database SQL, kho object và code chạy trên Cloudflare. "R2" đứng một mình là yêu cầu R2.
-- **Orphan**: object không còn bản ghi nào trỏ tới.

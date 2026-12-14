@@ -206,14 +206,3 @@ kéo; chip tỷ lệ và nút mốc là nút chữ; mọi thao tác chuột có 
 - File MOV, HEIC và video trên 95 MB chưa nhận; cần đường upload chia phần, sau bản đầu.
 - Safari trên iPhone tự đổi ảnh HEIC sang JPEG khi chọn từ thư viện ảnh (suy luận, chưa thử); editor chỉ hỗ trợ máy
   tính nên chưa kiểm.
-
-## Chú thích thuật ngữ
-
-- **Khung crop**: khung tỷ lệ cố định; phần ảnh nằm trong khung là phần hiện trên site.
-- **Điểm giữ**: điểm trên ảnh luôn nằm trong khung khi khối phủ đổi tỷ lệ theo thiết bị.
-- **Vùng an toàn**: phần ảnh không bị cắt ở mọi bề rộng màn hình.
-- **Poster**: ảnh tĩnh hiện trước khi video phát.
-- **Biến thể**: các bản ảnh, video đã đổi cỡ và định dạng để phát trên site.
-- **Hàng chờ upload**: danh sách file đã chọn, gửi lần lượt.
-- **Chip**: nút nhỏ chọn một giá trị trong vài giá trị.
-- **Mốc**: một trong sáu bề rộng màn hình dùng để xem trước.

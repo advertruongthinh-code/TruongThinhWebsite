@@ -61,8 +61,3 @@ trong media, card cao đúng bằng media, khung skeleton không chừa chỗ t�
 
 Chuyển vị trí ở [Motion](../../motion.md#vị-trí-card-masonry). Preview chụp
 viewport 1440px với seed cố định.
-
-## Chú thích thuật ngữ
-
-- **Ảo hóa**: chỉ mount các card gần viewport.
-- **Seed**: giá trị khởi tạo để thứ tự ngẫu nhiên lặp lại được.

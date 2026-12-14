@@ -170,11 +170,3 @@ Theo [CMS UI](cms.md#ui) và `editor.css`; tab giữ DOM `dv-default-tab` để 
 
 - Mép trên chưa có dải (thanh trên đã ở đó).
 - Icon riêng của từng panel (task I1) chờ owner duyệt trong ảnh 1440px.
-
-## Chú thích thuật ngữ
-
-- **Workspace**: vùng giữa chứa các tab trang đang sửa, chia được thành nhóm con.
-- **Nhóm mép**: nhóm panel bám mép trái, phải hoặc dưới (edge group), thu thành dải tab hoặc mở hẳn.
-- **Tab tạm**: tab mở bằng một lần bấm, tên nghiêng, bị thay khi mở bản ghi khác (preview tab của VS Code).
-- **Ghim tab**: tab giữ đầu nhóm, không đóng nhầm.
-- **Toolbar ngữ cảnh**: cụm nút đổi theo chỗ người soạn đang chọn hoặc sửa.

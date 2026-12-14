@@ -10,7 +10,3 @@ Trang không tìm thấy theo mẫu 404 của Espacio: số lớn và một câu
 - Câu: 1rem 700 chữ hoa, cách số 2rem.
 - Motion: cả cụm `scale 1.1 → 1` `2.5s` `--ease`, câu rồi số hiện dần `1s expo.out`
   ([Motion](../../motion.md#text)). Floating CTA không hiện vì footer luôn trong viewport.
-
-## Chú thích thuật ngữ
-
-- **svh**: phần trăm chiều cao viewport nhỏ nhất (thanh địa chỉ đang hiện).

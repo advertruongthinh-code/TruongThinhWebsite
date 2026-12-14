@@ -188,10 +188,3 @@ Danh sách và thẻ bài: [Danh sách News](../../../design-system/components/N
 
 - Tên và slug nhóm, chữ trong đường dẫn: chờ Keyword Planner.
 - Số bài mỗi trang (12) là mặc định của Claude; Espacio để cả 26 bài trên một trang nhưng site mình đăng khoảng 50 bài mỗi tuần.
-
-## Chú thích thuật ngữ
-
-- **Slug**: phần chữ cuối đường dẫn của bài.
-- **hreflang**: thẻ báo Google bản ngôn ngữ khác của cùng bài.
-- **Redirect 301**: chuyển hẳn đường dẫn cũ sang đường dẫn mới.
-- **Crawl được**: bot tìm kiếm đi theo được bằng link có sẵn trong HTML.

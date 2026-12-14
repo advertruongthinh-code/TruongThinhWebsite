@@ -248,19 +248,3 @@ thẳng trang: tới khi trang đích sẵn sàng).
   `syncHeaderBrandSurface`, `paintHeaderMark`, `snapBrandMark`, `colorHeader`, `playHeaderLockupScaleMotion` trong
   `motion.js`.
 - Tích hợp và test: [shell spec](../docs/designs/site/site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop).
-
-## Chú thích thuật ngữ
-
-- **Giá trị cốt lõi**: điều thương hiệu giữ không đổi qua mọi sản phẩm, dịch vụ.
-- **Hậu mãi**: dịch vụ sau bán hàng như bảo trì, sửa chữa, hỗ trợ.
-- **Mark**: phần hình tam giác của logo.
-- **Cụm chữ**: hai dòng tiêu đề và phụ đề đứng cạnh mark.
-- **Lockup**: mark và cụm chữ đi cùng nhau.
-- **Hình dựng**: lưới tỷ lệ quy định kích thước và khoảng cách các phần.
-- **Ink bounds**: khung bao phần mực thật của chữ, gồm dấu.
-- **Thân chữ**: chiều cao chữ hoa không tính dấu.
-- **Tracking**: khoảng cách đều giữa các ký tự.
-- **FLIP**: đo vị trí đầu, cuối rồi nội suy bằng transform.
-- **State machine**: tập trạng thái và các sự kiện chuyển giữa chúng.
-- **Veil**: lớp trắng che trang khi chuyển route.
-- **Sticky**: header thu gọn khi đã cuộn.

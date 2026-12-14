@@ -113,9 +113,3 @@ Motion card theo [design-system/motion.md](../../../design-system/motion.md#vị
 ## Gate còn mở
 
 Không có.
-
-## Chú thích thuật ngữ
-
-- Sân masonry: state và vòng dựng của một lưới (card đang dựng, tọa độ, card tạm, hàng chờ).
-- Item ghim: item có chỗ cố định trong lưới related (primary, card gợi ý), card khác xếp quanh nó.
-- Card tạm: lớp đổi qua 4 màu chủ đạo của media bìa giữ chỗ card chưa tới lượt dựng (PC và điện thoại như nhau, [loading glass R10](loading-glass-and-page-entry.md#r10-card-tạm-khi-vuốt-nhanh)).

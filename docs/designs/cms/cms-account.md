@@ -264,22 +264,3 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 ## Gate còn mở
 
 - Phím Chrome và popout chưa kiểm (PR 3).
-
-## Chú thích thuật ngữ
-
-- **Nơi**: một trang CMS đang mở, có `clientId` riêng; cửa sổ tách ra từ trang đó cùng là một nơi.
-- **Nơi đang giữ**: nơi duy nhất được ghi của một tài khoản, còn sống khi đã báo `presence` trong 180 giây qua.
-- **Đá phiên**: chặn mọi phiên của một tài khoản mà không khóa tài khoản.
-- **Panel chính, panel phụ**: panel chỉ nằm trong workspace (xem trước, Cài đặt); panel chỉ nằm ở mép, không đóng được.
-- **Bố cục đang dùng**: cả dock lúc này, gồm tab đang mở; tự lưu.
-- **Bố cục có tên, khung**: vị trí, thứ tự, trạng thái và cỡ của panel phụ cộng vị trí toolbar xem trước; không chứa tab.
-- **Nháp lên server**: gửi nháp bằng `draft-put`, khác Lưu là ghi vào bản ghi thật.
-- **`rev`**: số lần nháp đã ghi lên server, để biết hai bản có tách nhau không.
-- **`iat`**: giờ cấp JWT, giây Unix. **JWT**: vé đăng nhập Access gửi kèm mỗi yêu cầu.
-- **Đăng nhập Access**: bằng Google, dự phòng mã PIN một lần Access gửi vào email.
-- **`accountKey`**: chuỗi rút từ email bằng SHA-256, làm tiền tố khóa `localStorage`; không phải bí mật.
-- **`quiet`**: cờ lệnh, bỏ dòng nhật ký khi bị từ chối 429.
-- **Watermark**: hình mờ dockview hiện khi workspace trống.
-- **Popout**: cửa sổ trình duyệt riêng chứa một panel chính tách ra.
-- **B3a, B7, I2 tới I4**: bước của kế hoạch chuyển admin sang React và task giao diện CMS kế tiếp trong Issues.
-- **Spec khóa từng bài**: spec xung đột nhiều người dùng (khóa mềm, chiếm quyền), viết riêng.

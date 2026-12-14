@@ -12,9 +12,3 @@ Design System: <README component đã cập nhật>, hoặc `Design System: khô
 ## Kiểm
 
 <Lệnh và kết quả.>
-
-<!--
-Chú thích thuật ngữ
-- Spec: file trong docs/designs/ sở hữu source bị đổi, theo docs/designs/shared/docs-system.md R4.
-- qa-docs: lệnh `pnpm qa:docs`, kiểm dòng `Card:`, `Spec:`, `Suite:`, `Design System:` và các check bảo vệ.
--->

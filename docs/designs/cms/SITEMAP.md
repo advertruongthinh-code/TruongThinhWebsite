@@ -15,8 +15,3 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | [cms-editor.md](cms-editor.md) | live | `src/admin/**`, `scripts/cms/**` | CMS editor |
 | [cms-ui-system.md](cms-ui-system.md) | planned | `src/admin/ui/**` | CMS design system: token, nút, icon, theme Dockview |
 | [cms.md](cms.md) | live | `src/worker/**`, `src/db/migrations/**`, `src/admin/**`, ... | CMS xuất bản ra trang tĩnh |
-
-## Chú thích thuật ngữ
-
-- **SITEMAP**: chỉ mục tài liệu thiết kế của một thư mục theo chuẩn EGM; skill `egm-draft` thêm dòng khi có spec mới.
-- **Spec sống**: spec luôn mô tả code đang chạy, đổi cùng PR với code.

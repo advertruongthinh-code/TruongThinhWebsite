@@ -27,8 +27,3 @@ chuỗi ảnh nền.
 
 Preview chụp tại một thời điểm của chuỗi ảnh nên ảnh nền có thể khác lần chụp
 sau.
-
-## Chú thích thuật ngữ
-
-- **Tag**: nhãn phân loại sản phẩm trong một nhóm.
-- **Cover crop**: cắt ảnh cho phủ kín khung.

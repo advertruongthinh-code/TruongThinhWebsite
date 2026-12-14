@@ -29,9 +29,4 @@ Portal có link: ba tầng, canh giữa card, chữ trắng hoa, bóng D ([READM
 
 Ảnh phủ `portal-shade` màu `media-label-overlay` (0.3, như Espacio). Hover và reveal ở [Motion](../../motion.md#hover).
 
-## Chú thích thuật ngữ
-
-- **Portal**: card ảnh lớn; có link thì dẫn sang một trang con.
-- **cqw**: phần trăm bề rộng container (card), để chữ co theo card.
-
 Weight (owner 2026-11-22, 3 mức như Espacio): tiêu đề portal 500, kicker và phụ đề chữ hoa nhỏ 600, chữ thường kiểu câu 400.

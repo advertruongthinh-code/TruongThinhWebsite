@@ -42,10 +42,3 @@ Graphify đã gỡ, nên mọi query qua wrapper đều lỗi); hai file đó kh
   PID đó để launcher MCP bật watcher mới; chạy tay `scripts/tooling/watch-graphify.ps1`. Log Git hook:
   `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.
-
-## Chú thích thuật ngữ
-
-- **Structural AST**: graph cấu trúc source để truy vấn quan hệ mà chưa cần LLM.
-- **Semantic pipeline**: pipeline trích xuất ý nghĩa từ tài liệu.
-- **Allowlist**: danh sách path được phép xử lý.
-- **Watcher**: tiến trình theo dõi thay đổi file và trigger refresh.
