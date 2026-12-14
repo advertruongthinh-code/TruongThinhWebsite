@@ -1162,6 +1162,8 @@
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
     let lastDelta = 0;
+    let lastClaim = 0;
+    let pace = 0;
     const step = (down) => {
       const y = pageY();
       const height = window.innerHeight;
@@ -1176,14 +1178,19 @@
       return true;
     };
     // Inertia decays, so once the glide is over a wheel delta that grows again is a new gesture even without a pause.
+    // A gesture ends after a pause of 140ms, or of nearly twice its own event spacing when the events come slower (a busy
+    // device paints slowly and its input arrives further apart), up to 260ms, so a slow stream still moves one milestone.
     const claim = (event, down, delta = 0) => {
       if (!pinned) return;
       const now = performance.now();
       const fresh = now >= busyUntil && delta > lastDelta * 1.5 + 4;
       lastDelta = delta;
       const busy = !fresh && now < Math.max(busyUntil, gestureUntil);
+      const gap = now - lastClaim;
+      lastClaim = now;
+      pace = busy ? (pace ? pace * 0.6 + gap * 0.4 : gap) : 0;
       if (busy || step(down)) {
-        gestureUntil = now + 140;
+        gestureUntil = now + Math.min(260, Math.max(140, pace * 1.8));
         event.preventDefault();
         event.stopPropagation();
       }
