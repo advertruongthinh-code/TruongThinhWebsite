@@ -82,8 +82,8 @@ Cần owner chốt trong spec trước khi code, không tự quyết khi build:
 - Panel Thành phần là panel mới: nằm ở mép nào, chung nhóm với Nội dung hay tách.
 - Kéo thả đổi vị trí khối: [nội dung CMS R5](../../docs/designs/cms/cms-content.md#r5-layout-khóa-theo-số-media) hiện cấm
   thêm, bớt, đổi thứ tự khối; phải sửa R5 trước, rồi mới chọn khối nào kéo được.
-- Font và màu nhấn: giữ chữ hệ thống và một màu nhấn như [editor UI](../../docs/designs/cms/cms-editor.md#ui), hay đưa chi
-  tiết thương hiệu (font, accent) vào admin.
+- Font và màu nhấn: đã chốt ở [CMS design system](../../docs/designs/cms/cms-ui-system.md): chữ hệ thống, một màu nhấn
+  thương hiệu. Sửa chữ tại chỗ, panel Thành phần và thanh trạng thái để đợt sau (owner 2026-12-14).
 
 ## Chú thích thuật ngữ
 
