@@ -16,7 +16,7 @@ const shift = (page, i) => page.evaluate((n) => {
 
 // Every timeline animation and the year roll have ended.
 const settled = (page) => page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer")
-  && document.getAnimations().every((run) => run.playState !== "running" || !run.effect?.target?.closest?.(".about-journey")));
+  && document.getAnimations().every((run) => run.playState !== "running" || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey")));
 
 // The copy of milestone i is past its entry delay (220ms after the step) and moving, and so is the copy leaving.
 const moving = (page, i) => page.waitForFunction((n) => document.querySelectorAll(".about-journey__copy")[n].getAnimations()
