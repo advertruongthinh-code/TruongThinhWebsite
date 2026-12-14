@@ -114,6 +114,8 @@ When đọc main của ba trang
 Then mỗi trang một h1, không có bước nhảy cấp heading, không phần tử nào vừa có data-en vừa có phần tử con
 ```
 
+Màn ngang thấp: mọi khung, ảnh và thẻ của các trang này co vừa phần màn dưới header cảm ứng ([header cảm ứng R5](phone-header-scroll.md#r5-header-không-che-khối-nào), owner 2026-12-14).
+
 ### R5. Hero và vào trang
 
 Hero cao `100svh`, tối thiểu 42rem như trang chủ, cả About (owner 2026-12-14: giống hero các trang con); màn ngang thấp (`max-height: 640px`) hero mọi trang đúng một màn, tiêu đề và scroll cue nằm trong màn (owner 2026-12-14: mọi trang vừa màn; hero Advertising giữ chiều cao riêng vì thanh tìm và rail xếp dưới tiêu đề). Scroll cue About cách đáy hero bằng Residential, Commercial (60px tới 750px, 30px tới 1200px). Có kicker, `h1` hai dòng, scroll cue. Residential,
