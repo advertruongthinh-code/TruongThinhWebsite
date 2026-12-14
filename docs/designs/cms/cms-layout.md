@@ -149,7 +149,7 @@ Mỗi mép có một cờ tự ẩn (`autoHide`), lưu cùng bố cục. Mặc �
 workspace hẹp lại, bấm lại thì thu, theo các ngưỡng của [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
 
 - Không có nút ghim ở đầu panel mép (owner 2026-12-14). Bật tắt tự ẩn bằng mục có dấu chọn "Tự ẩn mép này" trong menu
-  chuột phải của dải icon mép đó; mép dưới dùng menu chuột phải của dãy tab của nó. Không có phím riêng cho lệnh này.
+  chuột phải của dải icon mép đó (owner 2026-12-15); mép dưới dùng menu chuột phải của dãy tab của nó. Không có phím riêng cho lệnh này.
 - Mép tự ẩn giữ ở dạng thu. Bấm tab, phím thu hoặc mở mép, hoặc chọn panel đó ở chuyển tab nhanh thì panel trượt ra đè
   lên workspace; workspace không đổi bề rộng. Bấm ra ngoài panel, bấm lại tab hoặc Esc thì panel thu về.
 - Mỗi lúc chỉ một panel trượt đang mở; mở panel trượt của mép khác thì panel đang mở thu về.
