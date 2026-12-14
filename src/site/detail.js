@@ -264,6 +264,9 @@
     activePage = undefined;
   };
 
+  // Until when the layers wait (performance.now() ms): a gesture on the timeline pushes it on.
+  const journeyQuiet = { at: 0 };
+
   /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
   const journeyPlates = new WeakMap();
 
@@ -346,13 +349,11 @@
     // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
     // carries copies of what it references (clip paths and the paths they use) in its own defs.
     const CHUNK = 12000;
-    // Every piece carries all dot screens and gradients: CSS fills (the 2020 parts) reference them by id from any piece.
+    // A piece carries only the screens and clips it names (copied by referenced() below), plus the screens page CSS names
+    // (the 2020 parts): parsing every screen of the drawing again for each piece cost more than the piece itself.
     const paints = "pattern, linearGradient, radialGradient";
-    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("")
-      + [...defs.querySelectorAll(paints)].filter((node) => !node.closest("defs")).map((node) => node.outerHTML).join("")
-      // Screens that page CSS names but this svg lacks (the 2020 thumb's live in the stage drawing).
-      + [...new Set([...css.matchAll(/url\("?#([\w-]+)/g)].map((match) => match[1]))]
-        .filter((id) => !defs.querySelector(`[id="${id}"]`)).map((id) => document.getElementById(id)?.outerHTML ?? "").join("");
+    const shared = [...new Set([...css.matchAll(/url\("?#([\w-]+)/g)].map((match) => match[1]))]
+      .map((id) => document.getElementById(id)?.outerHTML ?? "").join("");
     const units = [];
     const split = (node, wrap) => {
       for (const child of node.children) {
@@ -386,7 +387,11 @@
       }
       return extra;
     };
-    const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
+    // A piece waits for a quiet moment: never during a wheel, swipe or key gesture on the timeline, whose frames it would stretch.
+    const pause = async () => {
+      do await new Promise((done) => { window.setTimeout(done, 16); });
+      while (performance.now() < journeyQuiet.at);
+    };
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
       layer.width = Math.round(width * fine);
@@ -467,13 +472,19 @@
       running = true;
       while (queue.length) {
         await idle();
+        while (performance.now() < journeyQuiet.at) await idle();
         if (state.abort.signal.aborted) return;
         const thumb = /** @type {Element} */ (queue.shift());
         await refresh(thumb);
+        // The mask's measurements too, now rather than on the frame the milestone changes.
+        await idle();
+        measureJourneyArt(thumb);
         resized.observe(thumb);
       }
       running = false;
     };
+    const hold = () => { journeyQuiet.at = performance.now() + 700; };
+    for (const type of ["wheel", "touchmove", "keydown"]) journey.addEventListener(type, hold, { passive: true, signal: state.abort.signal });
     const plates = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       plates.disconnect();
@@ -489,6 +500,50 @@
         if (at > 0) queue.unshift(...queue.splice(at, 1));
       },
     };
+  };
+
+  /** @type {WeakMap<Element, Array<{ path: Path2D, length: number, at: number, box: object, closed: boolean, pen: number }>>} */
+  const journeyShapes = new WeakMap();
+
+  // The mask's geometry of one drawing, measured once (at idle, prepareJourneyPrints): reading the style, box and length of
+  // every path is the costly part of a new mask, and it would land on the frame a milestone changes.
+  const measureJourneyArt = (thumb) => {
+    const svg = thumb.querySelector("svg");
+    const source = svg.querySelector("use")?.href.baseVal;
+    const drawing = source ? document.getElementById(source.slice(1)) : svg;
+    const cached = journeyShapes.get(thumb);
+    if (cached || !drawing) return cached ?? [];
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    const shapes = [];
+    const seen = new Map();
+    const base = drawing.getCTM();
+    for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
+      const d = node.getAttribute("d");
+      if (!d) continue;
+      const look = getComputedStyle(node);
+      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
+      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
+      const known = seen.get(d);
+      if (known) {
+        known.pen = Math.max(known.pen, stroke);
+        continue;
+      }
+      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
+      const nodeCtm = node.getCTM();
+      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
+      const path = new Path2D();
+      path.addPath(new Path2D(d), offset);
+      // Place along the light, top left to bottom right: both phases sweep the same way.
+      const own = node.getBBox();
+      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
+      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
+      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      seen.set(d, shape);
+      shapes.push(shape);
+    }
+    journeyShapes.set(thumb, shapes);
+    return shapes;
   };
 
   // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
@@ -518,34 +573,7 @@
     const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
     // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
     // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
-    const seen = new Map();
-    const shapes = [];
-    const base = drawing.getCTM();
-    for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
-      const d = node.getAttribute("d");
-      if (!d) continue;
-      const look = getComputedStyle(node);
-      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
-      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
-      const known = seen.get(d);
-      if (known) {
-        known.pen = Math.max(known.pen, stroke);
-        continue;
-      }
-      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
-      const nodeCtm = node.getCTM();
-      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
-      const path = new Path2D();
-      path.addPath(new Path2D(d), offset);
-      // Place along the light, top left to bottom right: both phases sweep the same way.
-      const own = node.getBBox();
-      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
-      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
-      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
-      seen.set(d, shape);
-      shapes.push(shape);
-    }
+    const shapes = measureJourneyArt(thumb);
     // Each block prints in through an ordered screen (owner 2026-12-14 picked it from four options): level n of 16 opens
     // n cells of a 4x4 Bayer matrix.
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
