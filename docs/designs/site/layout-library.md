@@ -173,7 +173,7 @@ nhất hai lần ở chỗ đó; rộng khung đo trên 48 trang công trình v�
 | `media-pair` lớn trái, phải | lớn 3:2, 2:3, 4:5; nhỏ 2:3, 3:4, 1:1 | 384, 230 | 372, 223 | 495, 297 | 623, 374 | 703, 422 | 733, 440 |
 | `media-carousel` | cao cố định; mỗi ảnh 2:3, 3:2, 3:4, 1:1 | cao 288 | 384 | 512 | 640 | 720 | 960 |
 | `media-single` video | 16:9 | 354 | 718 | 974 | 1210 | 1370 | 1500 |
-| `project-slider` thẻ | từ ảnh bìa, điểm giữ | 200 × 300 | 200 × 300 | 300 × 400 | 300 × 420 | 300 × 420 | 300 × 420 |
+| `project-slider` thẻ | từ ảnh bìa, điểm giữ | 200 × 300 | 200 × 300 | 200 × 300 | 200 × 300 | 200 × 300 | 200 × 300 |
 
 CMS coi một crop là đúng tỷ lệ khi lệch không quá 1% (hằng `RATIO_TOLERANCE`); ảnh có trước CMS giữ khung cũ tới khi
 người soạn đổi crop.

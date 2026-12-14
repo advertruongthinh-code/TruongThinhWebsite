@@ -1,5 +1,5 @@
 // Home frames follow Espacio's fixed heights (owner 2026-12-13, page-home R5, R8, detail-pages 9a): portals, places and the closer are
-// 600px above 1200px, 500px to 961px, 400px from 960px; project cards are 300x420, 300x400, then 200x300; from 960px the three-image
+// 600px above 1200px, 500px to 961px, 400px from 960px; project cards are 200x300 at every width (owner 2026-12-14: more whole cards); from 960px the three-image
 // blocks stack in one column; a short landscape screen gets a one-screen hero; on a phone the four commitments sit in 2 rows of 2
 // square cards (owner 2026-12-14).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/home-fixed-frames.e2e.mjs
@@ -9,10 +9,10 @@ import { BASE_URL, launchBrowser } from "./harness.mjs";
 /** @type {Array<[number, number, boolean, number, [number, number], boolean]>} */
 const CASES = [
   // [width, height, touch, frame height, project card [w, h], stacked]
-  [1440, 900, false, 600, [300, 420], false],
-  [1280, 800, false, 600, [300, 420], false],
-  [1100, 900, false, 500, [300, 400], false],
-  [1024, 768, false, 500, [300, 400], false],
+  [1440, 900, false, 600, [200, 300], false],
+  [1280, 800, false, 600, [200, 300], false],
+  [1100, 900, false, 500, [200, 300], false],
+  [1024, 768, false, 500, [200, 300], false],
   [768, 1024, true, 400, [200, 300], true],
   [844, 390, true, 400, [200, 300], true],
   [390, 844, true, 400, [200, 300], true],

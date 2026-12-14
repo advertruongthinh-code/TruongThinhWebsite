@@ -6027,53 +6027,28 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
-  padding-top: 180px;
-}
-
-@media (max-width: 1200px) {
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
-    padding-top: 120px;
-  }
+  padding-top: 120px;
 }
 
 /* The rail is as wide as the whole cards that fit, so no card is cut at the frame edge (owner report 2026-12-14); the phone rail keeps the
-   peek of the next card as its swipe hint. */
+   peek of the next card as its swipe hint. One 200 x 300 card and a 50px gap at every width from 751px, so a PC frame shows five or six
+   whole cards (owner 2026-12-14: "nhiều thẻ trọn hơn, không cắt"). */
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-  --strip-card: 300px;
-  --strip-gap: 70px;
+  --strip-card: 200px;
+  --strip-gap: 50px;
   max-width: calc(round(down, 100% + var(--strip-gap), var(--strip-card) + var(--strip-gap)) - var(--strip-gap));
   grid-auto-columns: var(--strip-card);
   gap: var(--strip-gap);
 }
 
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
-  height: 420px;
-}
-
-@media (max-width: 1200px) {
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    --strip-gap: 50px;
-  }
-
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
-    height: 400px;
-  }
+  height: 300px;
 }
 
 @media (max-width: 750px) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
     --strip-gap: 15px;
     max-width: none;
-  }
-}
-
-@media (max-width: 960px) {
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    --strip-card: 200px;
-  }
-
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
-    height: 300px;
   }
 }
 
