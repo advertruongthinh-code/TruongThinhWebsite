@@ -490,7 +490,7 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
     }));
     const done = () => page.waitForFunction(() => {
       const item = document.querySelector('[data-journey-step="2"]');
-      return item.classList.contains("is-shown") && !item.querySelector(".about-journey__thumb canvas")
+      return item.classList.contains("is-shown") && !item.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)")
         && getComputedStyle(item.querySelector("p")).opacity === "1"
         && document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height > 0;
     }, null, { timeout: 5000 });
@@ -511,7 +511,7 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
     assert.ok(again.length > first.length && again.startsWith(first) && /stroke/.test(again.slice(first.length)), "coming back replays the print");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await logicalScroll(page, await yearAt(page, 6, 0.3));
-    assert.equal(await page.locator(".about-journey__thumb canvas").count(), 0);
+    assert.equal(await page.locator(".about-journey__thumb canvas:not(.about-journey__plate)").count(), 0);
     assert.equal(await page.locator('[data-journey-step="6"] .about-journey__thumb svg')
       .evaluate((svg) => getComputedStyle(svg).opacity), "1");
   } finally {
@@ -520,25 +520,64 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
   }
 });
 
-test("the first and dense plates decode ahead of the print, with SVG fallback", async () => {
+// One tram (owner 2026-12-14): every drawing's dots sit on the same pitch in CSS px, whatever the box or orientation.
+const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
+  const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
+  const href = svg.querySelector("use")?.href.baseVal;
+  const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
+  const rect = svg.getBoundingClientRect();
+  const scale = Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height);
+  return [...(defs?.querySelectorAll("pattern") ?? [])].filter((p) => p.querySelector("circle")).map((pattern) => {
+    const m = /** @type {SVGPatternElement} */ (pattern).patternTransform.baseVal.consolidate()?.matrix;
+    return /** @type {SVGPatternElement} */ (pattern).width.baseVal.value * Math.hypot(m?.a ?? 1, m?.b ?? 0) * scale;
+  });
+}));
+
+test("the print layers are drawn on the device from the vector, one dot pitch on every screen, SVG fallback", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
   try {
+    const shipped = [];
+    page.on("request", (request) => { if (/\/assets\/journey\/.*\.webp/.test(request.url())) shipped.push(request.url()); });
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
-    for (const step of [1, 5, 8, 9]) {
+    for (const step of [1, 5, 7, 9]) {
       const thumb = page.locator(`[data-journey-step="${step}"] .about-journey__thumb`);
       await logicalScroll(page, await stepAt(page, step, 0));
-      await thumb.locator("img").waitFor({ state: "attached", timeout: 5000 });
-      assert.ok(await thumb.locator("img").evaluate((img) => img.naturalWidth >= 1400));
+      await thumb.locator(".about-journey__plate").waitFor({ state: "attached", timeout: 8000 });
+      const [natural, box] = await thumb.evaluate((node) => [
+        /** @type {HTMLCanvasElement} */ (node.querySelector(":scope > .about-journey__plate")).width,
+        node.querySelector(":scope > svg")?.getBoundingClientRect().width ?? 0,
+      ]);
+      assert.ok(natural <= box * 2 + 2 && natural > box * 1.5, `step ${step}: plate ${natural}px for a ${box}px box at DPR 2`);
       assert.equal(await thumb.locator("svg").isVisible(), false);
       await logicalScroll(page, await stepAt(page, step, 0.5));
-      await thumb.locator("canvas").waitFor({ timeout: 3000 });
+      await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 3000 });
     }
-    await page.route("**/assets/journey/*.webp", (route) => route.abort());
+    assert.deepEqual(shipped, []);
+    for (const size of [VIEWPORTS.desktop, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(size);
+      // The patterns follow a resize after a 200ms debounce: wait until every pitch settles, then report.
+      await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__thumb")].every((thumb) => {
+        const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
+        const href = svg.querySelector("use")?.href.baseVal;
+        const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
+        const rect = svg.getBoundingClientRect();
+        const scale = Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height);
+        return [...(defs?.querySelectorAll("pattern") ?? [])].filter((p) => p.querySelector("circle")).every((pattern) => {
+          const m = /** @type {SVGPatternElement} */ (pattern).patternTransform.baseVal.consolidate()?.matrix;
+          return Math.abs(/** @type {SVGPatternElement} */ (pattern).width.baseVal.value * Math.hypot(m?.a ?? 1, m?.b ?? 0) * scale - 2.6) < 0.05;
+        });
+      }), null, { timeout: 5000 }).catch(() => { /* The assertion below reports the spread. */ });
+      const pitches = (await tramPitches(page)).flat();
+      assert.ok(pitches.length > 500);
+      assert.ok(pitches.every((pitch) => Math.abs(pitch - 2.6) < 0.05), `${size.width}x${size.height}: pitches ${Math.min(...pitches)} to ${Math.max(...pitches)}`);
+    }
+    // A device that cannot draw the layers keeps the SVG and the single-layer mask.
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.addInitScript(() => { window.createImageBitmap = () => Promise.reject(new Error("no bitmaps")); });
     await page.reload({ waitUntil: "load" });
-    const failed = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/cnc.webp"));
     await logicalScroll(page, await stepAt(page, 5, 0.5));
-    await failed;
+    await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });
     assert.ok(await page.locator('[data-journey-step="5"] .about-journey__thumb svg').isVisible());
   } finally {
     await context.close();
@@ -557,7 +596,7 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       // Desktop and portrait phones both pin: step to the 2020 milestone.
       await page.waitForSelector(".about-journey.is-pinned");
       await logicalScroll(page, await stepAt(page, 7, 0.5));
-      await thumb.locator("canvas").waitFor({ timeout: 4000 });
+      await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 4000 });
       const board = await thumb.locator(".about-journey__board").boundingBox();
       const mask = await thumb.boundingBox();
       assert.ok(Math.abs(board.height / board.width - 2) < 0.01);

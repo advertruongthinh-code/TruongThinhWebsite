@@ -87,7 +87,7 @@ test("dots only (owner 2026-11-30): no flat colour, each area is paper with its 
 });
 
 test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screens the same size on screen", () => {
-  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg" data-print="[^"]+")? viewBox="([-\d. ]+)"/g)]
+  const thumbs = [...html.matchAll(/<span class="about-journey__thumb" aria-hidden="true"><svg(?: class="about-journey__sheet-svg")? viewBox="([-\d. ]+)"/g)]
     .map((m) => m[1].split(" ").map(Number));
   assert.equal(thumbs.length, 9);
   const aspects = thumbs.map(([, , w, h]) => w / h);
@@ -118,4 +118,10 @@ test("balanced drawings (owner 2026-12-13): one thumb aspect, pen and dot screen
       assert.ok(Math.abs(step - Math.round(step)) < 0.05 && step > 3.9 && step < 21.1, `drawing ${n}: radius ${r} sits on the ladder`);
     }
   }
+});
+
+test("one tram in one place (owner 2026-12-14): pitch in CSS px and one angle per ink, no shipped print bitmaps", () => {
+  assert.match(css, /--tram-pitch: [\d.]+px;/);
+  for (const ink of ["k", "c", "m", "y"]) assert.match(css, new RegExp(`--tram-angle-${ink}: \\d+;`));
+  assert.doesNotMatch(html, /data-print=|\/assets\/journey\/[a-z-]+\.webp/);
 });

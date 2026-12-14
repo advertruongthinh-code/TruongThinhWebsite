@@ -264,30 +264,157 @@
     activePage = undefined;
   };
 
-  /** @type {WeakMap<Element, HTMLImageElement>} */
-  const linePlates = new WeakMap();
+  /** @type {WeakMap<Element, { full: ImageBitmap, lines: ImageBitmap }>} */
+  const journeyPlates = new WeakMap();
 
-  // Decode dense plates ahead of the viewport. Keep the SVG as a fallback
+  // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
+  // pitch in CSS px and one angle per ink come from --tram-* on .about-journey (detail.css). Each dot pattern keeps its
+  // radius to pitch ratio (the tone) and is rescaled from the drawing's on-screen scale, so the dots are the same size
+  // whatever the box, screen or orientation. Without JavaScript the patterns keep their authored size.
+  const tramJourneyArt = (thumb) => {
+    const svg = thumb.querySelector(":scope > svg");
+    const href = svg?.querySelector("use")?.href.baseVal;
+    const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
+    if (!svg || !defs) return null;
+    const { width, height } = svg.viewBox.baseVal;
+    const rect = svg.getBoundingClientRect();
+    const scale = Math.min(rect.width / width, rect.height / height);
+    if (!(scale > 0)) return null;
+    const look = getComputedStyle(thumb);
+    const pitch = parseFloat(look.getPropertyValue("--tram-pitch")) || 2.6;
+    for (const pattern of defs.querySelectorAll("pattern")) {
+      const dot = pattern.querySelector("circle");
+      if (!dot) continue;
+      const ink = /--print-(\w)/.exec(dot.getAttribute("fill") ?? "")?.[1];
+      const angle = parseFloat(look.getPropertyValue(`--tram-angle-${ink}`)) || 0;
+      const grow = pitch / (pattern.width.baseVal.value * scale);
+      pattern.setAttribute("patternTransform", `rotate(${angle}) scale(${grow.toFixed(5)})`);
+    }
+    return { svg, defs, scale };
+  };
+
+  // The journey rules a drawing needs, read once: page CSS does not reach an SVG drawn as an image.
+  let journeyStyle;
+  const journeyRules = () => {
+    if (journeyStyle) return journeyStyle;
+    const rules = [];
+    const keep = (list) => {
+      for (const rule of list) {
+        if (rule instanceof CSSMediaRule) {
+          if (window.matchMedia(rule.conditionText).matches) keep(rule.cssRules);
+        } else if (rule instanceof CSSStyleRule && /about-journey|journey-lines/.test(rule.selectorText)) {
+          rules.push(rule.cssText);
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try { keep(sheet.cssRules); } catch { /* A cross-origin sheet has no journey rules. */ }
+    }
+    journeyStyle = rules.join("\n").replace(/<\//g, "<\\/");
+    return journeyStyle;
+  };
+
+  // The two layers of the print (owner 2026-12-14: lines and halftone apart), drawn on the device from the live vector at the
+  // box size, never shipped as bitmaps: the full print, and the lines with every fill turned to paper so a front block
+  // still hides the lines behind it.
+  const plateJourneyArt = async (thumb) => {
+    const art = tramJourneyArt(thumb);
+    if (!art) return null;
+    const { svg, defs, scale } = art;
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    const density = Math.min(devicePixelRatio, 2) * scale;
+    const css = journeyRules();
+    const look = getComputedStyle(thumb);
+    const vars = [...new Set(css.match(/--[\w-]+/g))].map((name) => [name, look.getPropertyValue(name).trim()])
+      .filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(";").replace(/"/g, "'");
+    const sheet = svg === defs ? " about-journey__sheet-svg" : "";
+    const step = defs.getAttribute("data-journey-art") ?? "7";
+    const draw = async (lines) => {
+      let inner = defs.innerHTML;
+      // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
+      if (lines) inner = inner.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)");
+      // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
+      const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(width * density)}" height="${Math.round(height * density)}"`
+        + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style><g class="about-journey"><g class="about-journey__thumb">`
+        + `<g class="${lines ? "journey-lines-only" : ""}${sheet}" data-journey-art="${step}">${inner}</g></g></g></svg>`;
+      const image = new Image();
+      image.alt = "";
+      image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
+      await image.decode();
+      return image;
+    };
+    // Each bitmap rasterises on the main thread: one at a time, with a break in between.
+    const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
+    const full = await draw(false);
+    const fullBitmap = await createImageBitmap(full);
+    URL.revokeObjectURL(full.src);
+    full.removeAttribute("src");
+    await pause();
+    const lines = await draw(true);
+    const linesBitmap = await createImageBitmap(lines);
+    URL.revokeObjectURL(lines.src);
+    lines.removeAttribute("src");
+    await pause();
+    return { full: fullBitmap, lines: linesBitmap };
+  };
+
+  // Draw the layers two screens ahead of the section and again when a box changes size (rotation, resize). Keep the SVG as a fallback
   // and as the geometry source for the moving mask.
   const prepareJourneyPrints = (journey, state) => {
-    const plates = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        plates.unobserve(target);
-        const image = new Image();
-        image.alt = "";
-        image.src = target.querySelector("[data-print]")?.getAttribute("data-print") ?? "";
-        // The lines-only twin feeds the print mask's first layer (owner 2026-12-14: lines and halftone apart).
-        const lines = new Image();
-        lines.src = image.src.replace(/\.webp$/, "-lines.webp");
-        image.decode().then(() => {
-          if (!state.abort.signal.aborted) target.prepend(image);
-        }).catch(() => { /* The vector remains visible if decoding fails. */ });
-        lines.decode().then(() => { linePlates.set(target, lines); }).catch(() => { /* The single-layer mask stays. */ });
+    // The on-screen scale each thumb's layers were drawn at: a resize that keeps it (within 1%) keeps the layers.
+    const drawnAt = new WeakMap();
+    const scaleOf = (thumb) => {
+      const svg = thumb.querySelector(":scope > svg");
+      const rect = svg?.getBoundingClientRect();
+      return svg && rect ? Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height) : 0;
+    };
+    const refresh = async (thumb) => {
+      drawnAt.set(thumb, scaleOf(thumb));
+      const plate = await plateJourneyArt(thumb).catch(() => null);
+      if (!plate || state.abort.signal.aborted) return;
+      // At rest the full print shows as a copy of its bitmap: painting the vector image costs far more on a phone.
+      const shown = document.createElement("canvas");
+      shown.className = "about-journey__plate";
+      shown.width = plate.full.width;
+      shown.height = plate.full.height;
+      shown.getContext("2d")?.drawImage(plate.full, 0, 0);
+      thumb.querySelector(":scope > .about-journey__plate")?.remove();
+      thumb.prepend(shown);
+      journeyPlates.get(thumb)?.full.close();
+      journeyPlates.get(thumb)?.lines.close();
+      journeyPlates.set(thumb, { full: plate.full, lines: plate.lines });
+    };
+    let timer = 0;
+    const resized = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        for (const thumb of journey.querySelectorAll(".about-journey__thumb")) {
+          const was = drawnAt.get(thumb);
+          const now = scaleOf(thumb);
+          if (was === undefined || !(now > 0) || Math.abs(now / was - 1) < 0.01) continue;
+          await refresh(thumb);
+        }
+      }, 200);
+    });
+    // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
+    // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
+    const idle = () => new Promise((done) => {
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
+      else setTimeout(done, 50);
+    });
+    const plates = new IntersectionObserver(async ([entry]) => {
+      if (!entry?.isIntersecting) return;
+      plates.disconnect();
+      for (const thumb of journey.querySelectorAll(".about-journey__thumb")) {
+        await idle();
+        if (state.abort.signal.aborted) return;
+        await refresh(thumb);
+        resized.observe(thumb);
       }
     }, { rootMargin: "200% 0px" });
-    journey.querySelectorAll("[data-print]").forEach((node) => plates.observe(node.closest(".about-journey__thumb")));
-    state.observers.push(plates);
+    plates.observe(journey);
+    state.observers.push(plates, resized);
+    state.abort.signal.addEventListener("abort", () => clearTimeout(timer));
   };
 
   // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
@@ -308,6 +435,9 @@
       .scale(scale, scale).translate(-x, -y);
     ctx.lineJoin = ctx.lineCap = "round";
     const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
+    // A Bayer cell is half a tram pitch on screen, whatever the box (CSS px per drawing unit).
+    const unit = Math.min(box.width / width, box.height / height);
+    const pitch = parseFloat(getComputedStyle(thumb).getPropertyValue("--tram-pitch")) || 2.6;
     // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
     // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
     // pops. LINES ends after HALFTONE starts.
@@ -346,7 +476,7 @@
       shapes.push(shape);
     }
     // Each block prints in through an ordered screen (owner 2026-12-14 picked it from four options): level n of 16 opens
-    // n cells of a 4x4 Bayer matrix, one cell the size of a halftone dot.
+    // n cells of a 4x4 Bayer matrix.
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     const screens = Array.from({ length: 17 }, (_, level) => {
       const tile = document.createElement("canvas");
@@ -359,7 +489,7 @@
     // source-over it marks where the print shows through.
     const erase = (shape, t, c = ctx, m = view, s = scale) => {
       const pattern = screens[Math.round(t * 16)];
-      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, (0.5 * pitch * s) / unit)));
       c.save();
       c.resetTransform();
       c.fillStyle = pattern ?? "#000";
@@ -370,9 +500,8 @@
     // Two layers when both plates are decoded (owner 2026-12-14): the lines plate shows through the strokes as they
     // draw, so no dot can appear beside a line and the plate's own paper fills hide what lies behind; the full print then
     // shows through the halftone fills. The canvas paints both over paper and leaves when the print is complete.
-    const plate = thumb.querySelector(":scope > img");
-    const lines = linePlates.get(thumb);
-    if (plate instanceof HTMLImageElement && lines) {
+    const { full: plate, lines } = journeyPlates.get(thumb) ?? {};
+    if (plate && lines) {
       const sharp = Math.min(devicePixelRatio, 2);
       canvas.width = Math.round(box.width * sharp);
       canvas.height = Math.round(box.height * sharp);
