@@ -449,19 +449,37 @@
       if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
       else setTimeout(done, 50);
     });
-    const plates = new IntersectionObserver(async ([entry]) => {
-      if (!entry?.isIntersecting) return;
-      plates.disconnect();
-      for (const thumb of journey.querySelectorAll(".about-journey__thumb")) {
+    // In page order, but a milestone about to print jumps the queue: a print that starts before its layers are drawn
+    // runs on the single-layer fallback mask for its whole pass (2020: the parts' holes then showed only with the dots).
+    const queue = [...journey.querySelectorAll(".about-journey__thumb")];
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      while (queue.length) {
         await idle();
         if (state.abort.signal.aborted) return;
+        const thumb = /** @type {Element} */ (queue.shift());
         await refresh(thumb);
         resized.observe(thumb);
       }
+      running = false;
+    };
+    const plates = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      plates.disconnect();
+      run();
     }, { rootMargin: "200% 0px" });
     plates.observe(journey);
     state.observers.push(plates, resized);
     state.abort.signal.addEventListener("abort", () => clearTimeout(timer));
+    return {
+      /** @param {Element | undefined} thumb */
+      want: (thumb) => {
+        const at = thumb ? queue.indexOf(thumb) : -1;
+        if (at > 0) queue.unshift(...queue.splice(at, 1));
+      },
+    };
   };
 
   // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
@@ -611,7 +629,7 @@
         ctx.drawImage(ink.canvas, 0, 0);
         ctx.drawImage(tone.canvas, 0, 0);
       };
-      return { seek, remove: () => canvas.remove() };
+      return { seek, layered: true, remove: () => canvas.remove() };
     }
     // The line layer once drawing ends, so the halftone phase does not redraw every line.
     let drawnLayer = null;
@@ -659,7 +677,7 @@
       }
       canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
     };
-    return { seek, remove: () => canvas.remove() };
+    return { seek, layered: false, remove: () => canvas.remove() };
   };
 
   const journeyWindow = /** @type {typeof window & {
@@ -677,7 +695,7 @@
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
-    if ("IntersectionObserver" in window) prepareJourneyPrints(journey, state);
+    const layers = "IntersectionObserver" in window ? prepareJourneyPrints(journey, state) : null;
     const desktop = window.matchMedia("(min-width: 981px)");
     const landscape = window.matchMedia("(orientation: landscape)");
     const reduced = journeyWindow.TruongThinhEnv.reducedMotion;
@@ -791,10 +809,20 @@
       if (progress === print.progress) return;
       print.progress = progress;
       thumbs[i].classList.toggle("is-queued", progress === 0);
+      // A milestone about to print, then the one after it, get their layers first.
+      if (progress === 0) {
+        layers?.want(thumbs[i + 1]);
+        layers?.want(thumbs[i]);
+      }
       if (progress === 0 || progress === 1) {
         print.mask?.remove();
         print.mask = null;
       } else {
+        // A print begun on the fallback mask moves to its own layers as soon as they are drawn.
+        if (print.mask && !print.mask.layered && journeyPlates.has(thumbs[i])) {
+          print.mask.remove();
+          print.mask = null;
+        }
         print.mask ??= printJourneyArt(thumbs[i], print.box);
         print.mask?.seek(progress);
       }
