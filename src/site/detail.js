@@ -316,7 +316,7 @@
 
   // The two layers of the print (owner 2026-12-14: lines and halftone apart), drawn on the device from the live vector at the
   // box size, never shipped as bitmaps: the full print, and the lines with every fill turned to paper so a front block
-  // still hides the lines behind it. Returns the full print as a vector image for the page and both layers as bitmaps.
+  // still hides the lines behind it.
   const plateJourneyArt = async (thumb) => {
     const art = tramJourneyArt(thumb);
     if (!art) return null;
@@ -347,13 +347,15 @@
     const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
     const full = await draw(false);
     const fullBitmap = await createImageBitmap(full);
+    URL.revokeObjectURL(full.src);
+    full.removeAttribute("src");
     await pause();
     const lines = await draw(true);
     const linesBitmap = await createImageBitmap(lines);
     URL.revokeObjectURL(lines.src);
     lines.removeAttribute("src");
     await pause();
-    return { image: full, full: fullBitmap, lines: linesBitmap };
+    return { full: fullBitmap, lines: linesBitmap };
   };
 
   // Draw the layers two screens ahead of the section and again when a box changes size (rotation, resize). Keep the SVG as a fallback
@@ -370,10 +372,14 @@
       drawnAt.set(thumb, scaleOf(thumb));
       const plate = await plateJourneyArt(thumb).catch(() => null);
       if (!plate || state.abort.signal.aborted) return;
-      const old = thumb.querySelector(":scope > img");
-      if (old) URL.revokeObjectURL(old.src);
-      old?.remove();
-      thumb.prepend(plate.image);
+      // At rest the full print shows as a copy of its bitmap: painting the vector image costs far more on a phone.
+      const shown = document.createElement("canvas");
+      shown.className = "about-journey__plate";
+      shown.width = plate.full.width;
+      shown.height = plate.full.height;
+      shown.getContext("2d")?.drawImage(plate.full, 0, 0);
+      thumb.querySelector(":scope > .about-journey__plate")?.remove();
+      thumb.prepend(shown);
       journeyPlates.get(thumb)?.full.close();
       journeyPlates.get(thumb)?.lines.close();
       journeyPlates.set(thumb, { full: plate.full, lines: plate.lines });
@@ -391,11 +397,16 @@
       }, 200);
     });
     // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
-    // One drawing at a time, so the main thread gets a break between them.
+    // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
+    const idle = () => new Promise((done) => {
+      if ("requestIdleCallback" in window) window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
+      else window.setTimeout(done, 50);
+    });
     const plates = new IntersectionObserver(async ([entry]) => {
       if (!entry?.isIntersecting) return;
       plates.disconnect();
       for (const thumb of journey.querySelectorAll(".about-journey__thumb")) {
+        await idle();
         if (state.abort.signal.aborted) return;
         await refresh(thumb);
         resized.observe(thumb);

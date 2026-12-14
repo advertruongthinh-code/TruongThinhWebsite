@@ -1353,7 +1353,6 @@
   height: 100%;
 }
 
-.about-journey__thumb > img,
 .about-journey__thumb canvas {
   position: absolute;
   inset: 0;
@@ -1362,23 +1361,23 @@
   pointer-events: none;
 }
 
-.about-journey__thumb > img {
+.about-journey__thumb > .about-journey__plate {
   object-fit: contain;
   object-position: center;
 }
 
-.about-journey__thumb > img + svg {
+.about-journey__thumb > .about-journey__plate + svg {
   visibility: hidden;
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  body:not(.motion-paused) .about-journey__thumb.is-queued > :is(img, svg) {
+  body:not(.motion-paused) .about-journey__thumb.is-queued > :is(.about-journey__plate, svg) {
     visibility: hidden;
   }
 }
 
 @media print, (prefers-reduced-motion: reduce) {
-  .about-journey__thumb canvas { display: none; }
+  .about-journey__thumb canvas:not(.about-journey__plate) { display: none; }
 }
 
 .about-journey__year {
@@ -1682,7 +1681,7 @@
     max-height: none;
   }
 
-  .about-journey.is-pinned .about-journey__thumb > img {
+  .about-journey.is-pinned .about-journey__thumb > .about-journey__plate {
     object-position: center;
   }
 
@@ -1794,7 +1793,7 @@
     max-height: none;
   }
 
-  .about-journey.is-carousel .about-journey__thumb > img {
+  .about-journey.is-carousel .about-journey__thumb > .about-journey__plate {
     object-position: center;
   }
 

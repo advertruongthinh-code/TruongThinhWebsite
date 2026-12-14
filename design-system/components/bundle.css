@@ -4435,6 +4435,13 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   --print-m: #d72e76;
   --print-y: #dc9100;
   --print-k: #28282a;
+  /* One tram for all nine drawings (owner 2026-12-14), read by detail.js: dot pitch in CSS px on every screen, and the
+     classic screen angle of each ink in degrees. The tone (dot radius to pitch) stays in each drawing's patterns. */
+  --tram-pitch: 2.6px;
+  --tram-angle-k: 45;
+  --tram-angle-c: 15;
+  --tram-angle-m: 75;
+  --tram-angle-y: 0;
 }
 
 /* About R9: keep generated strokes complete. Only the paper overlay moves. */
@@ -4488,6 +4495,13 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   width: 100%;
   height: var(--journey-art-height);
 }
+
+/* The on-device lines layer (detail.js plateJourneyArt): dots and screened bands off, solid ink fills and the 2020 parts
+   turn to paper so a front block still hides the lines behind it; solid fills come back with the print passes (owner
+   2026-12-14). The strokeless black dashes (fk w0) are the seam of milestone 9, line work drawn as fills: they stay ink. */
+.journey-lines-only :is(.about-journey__ht, .about-journey__brush) { display: none; }
+.journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk:not(.about-journey__ln--w0), .about-journey__ln--fd) { fill: var(--paper); }
+.journey-lines-only :is(.about-journey__part, .about-journey__board) { fill: var(--paper) !important; }
 
 .about-journey__ln,
 .about-journey__sheet-svg {
@@ -4763,7 +4777,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   height: 100%;
 }
 
-.about-journey__thumb > img,
 .about-journey__thumb canvas {
   position: absolute;
   inset: 0;
@@ -4772,23 +4785,23 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   pointer-events: none;
 }
 
-.about-journey__thumb > img {
+.about-journey__thumb > .about-journey__plate {
   object-fit: contain;
   object-position: center;
 }
 
-.about-journey__thumb > img + svg {
+.about-journey__thumb > .about-journey__plate + svg {
   visibility: hidden;
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  body:not(.motion-paused) .about-journey__thumb.is-queued > :is(img, svg) {
+  body:not(.motion-paused) .about-journey__thumb.is-queued > :is(.about-journey__plate, svg) {
     visibility: hidden;
   }
 }
 
 @media print, (prefers-reduced-motion: reduce) {
-  .about-journey__thumb canvas { display: none; }
+  .about-journey__thumb canvas:not(.about-journey__plate) { display: none; }
 }
 
 .about-journey__year {
@@ -5092,7 +5105,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     max-height: none;
   }
 
-  .about-journey.is-pinned .about-journey__thumb > img {
+  .about-journey.is-pinned .about-journey__thumb > .about-journey__plate {
     object-position: center;
   }
 
@@ -5204,7 +5217,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     max-height: none;
   }
 
-  .about-journey.is-carousel .about-journey__thumb > img {
+  .about-journey.is-carousel .about-journey__thumb > .about-journey__plate {
     object-position: center;
   }
 
