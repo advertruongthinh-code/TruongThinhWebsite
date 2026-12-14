@@ -4435,9 +4435,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   --print-m: #d72e76;
   --print-y: #dc9100;
   --print-k: #28282a;
-  /* One tram for all nine drawings (owner 2026-12-14), read by detail.js: dot pitch in CSS px on every screen, and the
-     classic screen angle of each ink in degrees. The tone (dot radius to pitch) stays in each drawing's patterns. */
-  --tram-pitch: 2.6px;
+  /* One tram for all nine drawings (owner 2026-12-14), read by detail.js: dot size as a factor on each drawing's own screen
+     (1 = the approved plates; the nine share one box, so their dots match and follow the box on every screen) and the
+     classic screen angle of each ink in degrees. The tone (dot radius to cell) stays in each drawing's patterns. */
+  --tram-scale: 1;
   --tram-angle-k: 45;
   --tram-angle-c: 15;
   --tram-angle-m: 75;
