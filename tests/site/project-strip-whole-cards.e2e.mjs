@@ -1,6 +1,8 @@
-// Project strips on Home, Residential and Commercial (page-home R8): from 751px the rail is as wide as the whole fixed-size cards that
-// fit, so no card shows a cut sliver at the frame edge (owner report 2026-12-14), and a PC frame from 1280px shows at least five whole
-// cards (owner 2026-12-14: "nhiều thẻ trọn hơn, không cắt"); the phone rail keeps the next-card peek.
+// Project strips on Home, Residential and Commercial (page-home R8).
+// PC with a mouse from 1024px follows Espacio's home slider (owner 2026-12-15): the first card starts at the page gutter from the window
+// edge (35px, 25px to 1200px), the rail runs to the right window edge so the last card in view is cut, 300 x 420px cards with 70px gaps
+// and even cards 180px lower (300 x 400px, 50px, 120px to 1200px).
+// Up to 1023px from 751px the rail is as wide as the whole 200 x 300px cards that fit, so no card shows a cut sliver (owner 2026-12-14).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/project-strip-whole-cards.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "./harness.mjs";
@@ -8,22 +10,35 @@ import { BASE_URL, launchBrowser } from "./harness.mjs";
 const browser = await launchBrowser();
 try {
   for (const route of ["", "residential/", "commercial/"]) {
-    for (const width of [1920, 1660, 1440, 1280, 1100, 961, 900, 768]) {
+    for (const width of [1920, 1440, 1280, 1100, 1024, 961, 900, 768]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
       const page = await context.newPage();
       await page.goto(`${BASE_URL}/${route}`, { waitUntil: "load" });
-      const { cut, whole } = await page.evaluate(() => {
+      const s = await page.evaluate(() => {
         const track = document.querySelector(".blk-projects__track");
         const { left, right: edge } = track.getBoundingClientRect();
+        const media = [...track.querySelectorAll(".project-card__media")].map((el) => el.getBoundingClientRect());
         const boxes = [...track.children].map((card) => card.getBoundingClientRect());
         return {
-          cut: boxes.filter((box) => box.left < edge - 1 && box.right > edge + 1)
-            .map((box) => `${Math.round(box.left)}-${Math.round(box.right)} vs edge ${Math.round(edge)}`),
+          vw: document.documentElement.clientWidth,
+          edge,
+          first: { left: media[0].left, w: media[0].width, h: media[0].height },
+          gap: media[1].left - media[0].right,
+          drop: media[1].top - media[0].top,
+          cut: boxes.filter((box) => box.left < edge - 1 && box.right > edge + 1).length,
           whole: boxes.filter((box) => box.left >= left - 1 && box.right <= edge + 1).length,
         };
       });
-      assert.deepEqual(cut, [], `/${route} ${width}px: no project card is cut at the rail edge`);
-      if (width >= 1280) assert.ok(whole >= 5, `/${route} ${width}px: at least five whole cards, got ${whole}`);
+      const label = `/${route} ${width}px`;
+      if (width >= 1024) {
+        const wide = width > 1200;
+        const want = { left: wide ? 35 : 25, w: 300, h: wide ? 420 : 400, gap: wide ? 70 : 50, drop: wide ? 180 : 120 };
+        const got = { left: s.first.left, w: s.first.w, h: s.first.h, gap: s.gap, drop: s.drop };
+        for (const key of Object.keys(want)) assert.ok(Math.abs(got[key] - want[key]) <= 1, `${label}: ${key} ${JSON.stringify(got)} vs ${JSON.stringify(want)}`);
+        assert.ok(Math.abs(s.edge - s.vw) <= 1, `${label}: rail runs to the window edge (${Math.round(s.edge)} vs ${s.vw})`);
+      } else {
+        assert.equal(s.cut, 0, `${label}: no project card is cut at the rail edge`);
+      }
       await context.close();
     }
   }

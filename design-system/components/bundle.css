@@ -9530,8 +9530,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 /* The rail is as wide as the whole cards that fit, so no card is cut at the frame edge (owner report 2026-12-14); the phone rail keeps the
-   peek of the next card as its swipe hint. One 200 x 300 card and a 50px gap at every width from 751px, so a PC frame shows five or six
-   whole cards (owner 2026-12-14: "nhiều thẻ trọn hơn, không cắt"). */
+   peek of the next card as its swipe hint. One 200 x 300 card and a 50px gap from 751px on touch screens and up to 1023px (owner 2026-12-14:
+   "nhiều thẻ trọn hơn, không cắt"); a PC with a mouse follows Espacio below. */
 :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
   --strip-card: 200px;
   --strip-gap: 50px;
@@ -9548,6 +9548,48 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
     --strip-gap: 15px;
     max-width: none;
+  }
+}
+
+/* PC with a mouse from 1024px: Espacio's home project slider (owner 2026-12-15, measured at 1100, 1280, 1440 and 1920). The rail starts
+   at the page gutter from the window edge at every width (it leaves the 1500px frame) and runs to the right window edge, so the last
+   card in view is cut like Espacio's; 300 x 420px cards, 70px gaps, even cards 180px lower; 300 x 400px, 50px, 120px to 1200px. */
+@media (min-width: 1024px) and (hover: hover) {
+  /* The section holds only the rail: it spans the page so the rail can (a native scrollbar stays outside, unlike 100vw). */
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+    --strip-card: 300px;
+    --strip-gap: 70px;
+    max-width: none;
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
+    padding-top: 180px;
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: 420px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1200px) and (hover: hover) {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+    --strip-gap: 50px;
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
+    padding-top: 120px;
+  }
+
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: 400px;
   }
 }
 
