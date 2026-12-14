@@ -1074,9 +1074,9 @@
 
 /* The on-device lines layer (detail.js plateJourneyArt): dots and screened bands off, solid ink fills and the 2020 parts
    turn to paper so a front block still hides the lines behind it; solid fills come back with the print passes (owner
-   2026-12-14). The strokeless black dashes (fk w0) are the seam of milestone 9, line work drawn as fills: they stay ink. */
-.journey-lines-only :is(.about-journey__ht, .about-journey__brush) { display: none; }
-.journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk:not(.about-journey__ln--w0), .about-journey__ln--fd) { fill: var(--paper); }
+   2026-12-14). The strokeless black dashes (fk w0) are the seam of milestone 9: detail.js draws them last of all the lines. */
+.journey-lines-only :is(.about-journey__ht, .about-journey__brush, .about-journey__ln--fk.about-journey__ln--w0) { display: none; }
+.journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk, .about-journey__ln--fd) { fill: var(--paper); }
 .journey-lines-only :is(.about-journey__part, .about-journey__board) { fill: var(--paper) !important; }
 
 .about-journey__ln,
