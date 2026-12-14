@@ -6,7 +6,7 @@
 // the main checkout, so the folder never lands in a worktree. verify and restore read the manifest inside the backup
 // folder, which the guard keeps agents from writing; the copy in .tmp/backup/<id>.manifest.json is only for reading.
 // They also find a backup made before 2026-12-12 next to the main checkout, and locate every copy from its source
-// path, so a backup folder can be moved as a whole (docs/operations/local-layout.md).
+// path, so a backup folder can be moved as a whole (AGENTS.md).
 //   node scripts/tooling/setup/backup.mjs create --paths <file with one absolute path per line> [--id <id>]
 //   node scripts/tooling/setup/backup.mjs verify <id>     sha256 of every backup copy against the manifest
 //   node scripts/tooling/setup/backup.mjs restore <id>    check every entry, then copy files back and recreate links

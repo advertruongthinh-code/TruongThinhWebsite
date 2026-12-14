@@ -46,16 +46,6 @@ Hook của agent, nơi đăng ký và nguyên văn lời chặn: [hooks](hooks.m
 600.000 ms vì `pre-push` (HK7) chạy `qa:docs` và ESLint. Graphify tự cài `post-commit`, `post-checkout` của nó
 ([graphify](graphify.md)).
 
-## Chọn skill theo việc
-
-Bảng skill, MCP, subagent, model và effort nằm ở [AGENTS.md mục Routing](../../AGENTS.md#routing).
-
-Điểm nghẽn hoặc câu hỏi do EGM sinh ra (finding của `/egm-review`, cổng chọn của `/egm-resolve`) phải kèm các phương án
-và một phương án đề xuất; agent theo phương án đề xuất, chỉ hỏi owner khi đó là việc chỉ owner làm được.
-
-Skill EGM đặt `disable-model-invocation`: agent không gọi được qua tool Skill. Owner gõ lệnh; khi owner không gõ, agent đọc
-`SKILL.md` của skill đó trong `.claude/skills/` và làm theo từng bước.
-
 ## Thread cloud
 
 Owner dán nguyên file `scripts/tooling/cloud-setup.sh` vào ô **Setup script** của cloud environment, hoặc nhờ agent dán
