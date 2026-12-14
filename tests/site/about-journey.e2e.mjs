@@ -565,6 +565,9 @@ test("the print layers are drawn on the device from the vector, dots follow the 
       ]);
       assert.ok(natural <= box * 2 + 2 && natural > box * 1.5, `step ${step}: plate ${natural}px for a ${box}px box at DPR 2`);
       assert.equal(await thumb.locator("svg").isVisible(), false);
+      // The first milestone prints as the stage comes into view, before its layers are waited for: the others print on
+      // the step into them.
+      if (step === 1) continue;
       await logicalScroll(page, await stepAt(page, step, 0.5));
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 3000 });
     }
@@ -645,6 +648,26 @@ test("the nine drawings keep the tone of the approved plates on desktop and phon
       await context.close();
     }
   } finally {
+    await browser.close();
+  }
+});
+
+test("a milestone opened straight after load prints on its own layers, not the fallback mask", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    // The last milestone: in page order its layers would be drawn last.
+    await logicalScroll(page, await stepAt(page, 9, 0.5));
+    // The fallback mask fades itself through its own opacity; the two-layer mask never sets one. Within the lines phase
+    // the print must be on its own layers.
+    await page.waitForFunction(() => {
+      const mask = /** @type {HTMLCanvasElement | null} */ (document.querySelector('[data-journey-step="9"] .about-journey__thumb canvas:not(.about-journey__plate)'));
+      return mask && mask.style.opacity === "";
+    }, null, { timeout: 2500 });
+  } finally {
+    await context.close();
     await browser.close();
   }
 });
