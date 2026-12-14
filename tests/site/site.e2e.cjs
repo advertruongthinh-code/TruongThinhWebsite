@@ -56,7 +56,7 @@ const SSR_CMS_HYDRATION_CASES = [
     locale: "vi",
     title: "Sản phẩm Quảng cáo — Trường Thịnh",
     description:
-      "Công trình quảng cáo Trường Thịnh: khảo sát, tư vấn, sản xuất và lắp đặt kiosk, xe bán hàng, bảng hiệu và hộp đèn.",
+      "Sản phẩm quảng cáo Trường Thịnh gồm bảng hiệu, hộp đèn, chữ nổi, LED, kệ trưng bày, xe bán hàng và in ấn. Phục vụ Vĩnh Long, Cần Thơ, Đồng Tháp và miền Tây.",
     heroTitle: "để thương hiệu luôn trong tầm mắt",
     navigationLabel: "Sản phẩm Quảng cáo",
   },
@@ -65,7 +65,7 @@ const SSR_CMS_HYDRATION_CASES = [
     locale: "en",
     title: "Advertising products — Trường Thịnh",
     description:
-      "Trường Thịnh advertising projects: survey, consultation, production and installation of kiosks, mobile retail carts, signage and light boxes.",
+      "Trường Thịnh advertising products cover signage, light boxes, raised letters, displays, retail carts and print. Serving Vĩnh Long, Cần Thơ, Đồng Tháp and the Mekong Delta.",
     heroTitle: "Keep your brand always in sight",
     navigationLabel: "Advertising products",
   },
