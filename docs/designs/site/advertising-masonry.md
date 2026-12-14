@@ -46,7 +46,7 @@ sáu cụm, trong một masonry so le có thứ tự ngẫu nhiên theo lượt 
 Runtime cũng chạy trang Công trình ([projects R2](projects.md#r2-trang-toàn-bộ-công-trình)) với mount `artifact`, `viewer: false`. `src/site/advertising-products/index.html` là bản VI; bản EN sinh lúc build
 ([phát hành tĩnh R5](../shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)). Head, veil, header, menu, footer thuộc
 shell ([R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache), [R10](site-shell.md#r10-floating-cta-và-footer)).
-Title "Sản phẩm Quảng cáo — Trường Thịnh" / "Advertising products — Trường Thịnh"; mục Advertising trên navbar có
+Title "Sản phẩm Quảng cáo | Trường Thịnh" / "Advertising products | Trường Thịnh"; mục Advertising trên navbar có
 `aria-current="page"`. `body.detail-page[data-detail-hero-profile="words-06"]`, container
 `data-barba-namespace="advertising-products"`. `main#noi-dung` gồm: hero `.detail-index-hero#top` (kicker "Sản phẩm tiêu biểu" / "Our featured products",
 `h1` hai dòng "để thương hiệu / luôn trong tầm mắt" / "Keep your brand / always in sight", dòng 2 đậm 700 nghiêng ([chữ hero R1](hero-typography.md#r1-xuống-dòng-theo-chốt-của-owner)), rail filter
@@ -59,7 +59,7 @@ duyệt masonry (không có `photo`), `body` có `is-masonry-browse`: floating C
 ```gherkin
 Given /en/advertising-products/ tải trực tiếp
 When trang dựng xong
-Then title là "Advertising products — Trường Thịnh", h1 là "Keep your brand / always in sight"
+Then title là "Advertising products | Trường Thịnh", h1 là "Keep your brand / always in sight"
 And body có is-masonry-browse, floating CTA không hiện
 ```
 
@@ -288,12 +288,3 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`; `TT_E2E_ADVERTISING
 - Thư viện ảnh: V6 sai tỷ lệ, COCO và decal lỗi chữ nhỏ; ảnh mới chỉ vào catalog khi owner duyệt đúng file và hash ([QA ảnh](../../../design-system/ai-media.md)). Owner.
 - Không chặn phát hành. Card nhiều media: runtime hỗ trợ nhưng catalog chưa có card nào; M03–M09 tạm dừng tới khi owner gửi ảnh và video gom
   theo từng sản phẩm ([media-card](media-card.md#gate-còn-mở)). Owner.
-
-## Chú thích thuật ngữ
-
-- **Lượt duyệt**: chuỗi thao tác dùng chung một seed; F5 hoặc mở URL trực tiếp bắt đầu lượt mới.
-- **Seed**: chuỗi khởi tạo để thứ tự ngẫu nhiên lặp lại được trong lượt duyệt.
-- **Pool**: tập card hợp lệ của filter đang chọn.
-- **Nhịp gạch**: mép ảnh hai cột kề lặp hai mức xen kẽ như hàng gạch xây.
-- **Ảo hóa**: chỉ mount card gần vùng nhìn thấy, giữ tọa độ của cả pool.
-- **Handoff**: dữ liệu trao từ trang cũ sang trang mới qua `sessionStorage`.

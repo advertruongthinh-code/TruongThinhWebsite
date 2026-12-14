@@ -105,13 +105,3 @@ Họ này phủ các ảnh `signage-raised-letters-NN` với NN là 01, 13 (bả
   [Brands Vietnam](https://www.brandsvietnam.com/congdong/topic/8122-Bien-quang-cao-tam-cao-va-nhung-van-de-can-quan-tam),
   [Quảng cáo Đăng Quang](https://dangquangad.com/lam-bang-hieu-bat-hiflex-co-lot-tole/),
   [Bảng hiệu công ty](https://banghieucongty.com/bang-hieu-hiflex/lam-bang-hieu-hiflex-lot-ton-tai-tphcm.html)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Hiflex**: bạt nhựa in kỹ thuật số, căng trên khung làm bảng và hộp đèn.
-- **CNC**: máy cắt, khắc điều khiển số.
-- **Pano**: bảng quảng cáo lớn căng bạt hoặc ốp tấm trên khung.
-- **PVD**: phủ màu kim loại lên inox bằng lắng đọng hơi.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

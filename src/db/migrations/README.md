@@ -27,10 +27,3 @@ Bảng theo từng migration (mọi bảng là `STRICT`):
 ## Verification
 
 - Run: `pnpm qa:worker` (test của Worker nạp mọi file `.sql` ở đây vào D1 giả, xem `tests/worker/d1-fake.mjs` và `tests/worker/schema.test.mjs`).
-
-## Chú thích thuật ngữ
-
-- **D1**: cơ sở dữ liệu SQLite do Cloudflare quản lý, dùng làm kho dữ liệu của CMS.
-- **STRICT**: chế độ bảng SQLite kiểm kiểu cột chặt.
-- **Migration**: một file SQL đánh số, áp đúng một lần theo thứ tự để đưa lược đồ lên phiên bản mới.
-- **Trashed**: trạng thái bản ghi đã chuyển vào thùng rác, chưa xóa hẳn.

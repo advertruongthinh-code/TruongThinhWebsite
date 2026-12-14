@@ -38,9 +38,3 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
   thì hàng chip gập lại. Ẩn khi menu hoặc detail view mở. Giảm chuyển động: đổi trạng thái ngay.
 
 Preview: trên là thanh nổi, dưới là thanh dừng trong khe CTA.
-
-## Chú thích thuật ngữ
-
-- **Khe (dock)**: chỗ trống cố định chiều cao nơi thanh dừng, ở đầu trang hoặc dưới tiêu đề CTA.
-- **Thanh nổi**: thanh cố định ở đáy màn hình khi chưa tới khe.
-- **Tâm thị giác**: điểm mắt thấy là giữa, hơi cao hơn tâm hình học.

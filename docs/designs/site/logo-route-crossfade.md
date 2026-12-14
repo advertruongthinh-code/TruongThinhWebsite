@@ -125,12 +125,3 @@ Code: `pinHeaderForRoute`, `inkRouteHeader` (gọi lúc bấm trong `coverRoute`
 ## Gate còn mở
 
 - Owner xem visual trên demo sau khi merge. Owner.
-
-## Chú thích thuật ngữ
-
-- **Mark**: phần hình tam giác bốn dải của logo.
-- **Tween màu**: đổi dần giá trị màu (`fill`, `color`) từ màu đầu tới màu cuối trong một khoảng thời gian; chuyển trang dùng cho chữ, không dùng cho mark.
-- **Lật mark**: từng dải của mark xoay quanh trục riêng để đổi màu ([Brand](../../../design-system/brand.md#motion)).
-- **Veil**: lớp trắng phủ toàn màn hình khi chuyển trang.
-- **Route mềm**: đổi trang bằng Barba, giữ document và phần tử shell.
-- **Hero**: section đầu trang.

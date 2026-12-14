@@ -140,13 +140,3 @@ Không có; spec chỉ đổi test và tooling.
 - R2 mục 5: 17 ảnh hiện không có consumer trên trang public; owner chọn xóa hay đưa vào ngoại lệ trước khi bật luật.
 - Lỗi nhấp nháy P13 adv-viewer và `advertising-suggestion-layout`
   ([issue #507](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/507)) xử lý riêng, không thuộc spec này.
-
-## Chú thích thuật ngữ
-
-- **Assertion**: câu kiểm trong test, đúng thì test xanh.
-- **Literal**: giá trị viết cứng trong code, như `266` hay `"1cba7fe2"`.
-- **Bất biến**: tính chất phải đúng với mọi nội dung hợp lệ.
-- **Golden**: kết quả mẫu chính xác dùng để so từng giá trị.
-- **Fixture**: dữ liệu mẫu cố định chỉ dùng cho test.
-- **Consumer**: trang, file dữ liệu hoặc preview đang dùng một file ảnh.
-- **Seed**: bản xuất nội dung dùng để dựng dữ liệu test cho CMS.

@@ -37,8 +37,3 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | [seo.md](seo.md) | planned | spec con, không sở hữu file | SEO cho người, Google và AI |
 | [site-shell.md](site-shell.md) | live | `src/site/motion.js`, `src/site/style.css`, `src/site/assets/brand/**`, ... | Shell website |
 | [video-delivery.md](video-delivery.md) | live | `scripts/site/build-video-ladder.mjs`, `src/site/media-lib/video-source.mjs` | Video thích ứng mạng (adaptive bitrate) |
-
-## Chú thích thuật ngữ
-
-- **SITEMAP**: chỉ mục tài liệu thiết kế của một thư mục theo chuẩn EGM; skill `egm-draft` thêm dòng khi có spec mới.
-- **Spec sống**: spec luôn mô tả code đang chạy, đổi cùng PR với code.

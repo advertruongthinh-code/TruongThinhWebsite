@@ -192,8 +192,3 @@ Then trang trượt lên, đầu lưới cách đáy header 15px (lề của lư
 | --- | --- |
 | R1 đến R5, R7 đến R9 | `node tests/site/advertising-search.e2e.mjs` (bảng ở [Tìm kiếm](advertising-search.md#kiểm-tra)); R7, R8, R9 có test riêng `search-bar R7`, `search-bar R8`, `search-bar R9` |
 | R6 | script audit chạy trên dev server; số và ảnh đính kèm PR |
-
-## Chú thích thuật ngữ
-
-- **Khe (dock)**: chỗ cố định trong trang nơi thanh dừng (đầu trang dưới hero, cuối lưới dưới tiêu đề CTA).
-- **Tâm thị giác**: điểm mắt coi là giữa, cao hơn tâm hình học một chút.

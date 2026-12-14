@@ -26,8 +26,3 @@ dẫn, liên hệ nhanh, dải công trình, CTA mũi tên, thẻ News liên qua
 Khoảng cách giữa khối 90px trên PC, 30px trên phone; lề 35px PC, 15px phone. Hero và đầu bài News nền tối
 (`data-header-tone="inverse"`), các khối còn lại nền giấy, header đậm. Ảnh hiện dần khi tải xong
 ([Motion](../../motion.md#ảnh-trong-card)); thứ tự khối trên phone giống PC.
-
-## Chú thích thuật ngữ
-
-- **Khối**: một section dựng từ một mục dữ liệu JSON, có kiểu (`type`) và schema riêng.
-- **Snap**: cuộn ngang dừng đúng mép thẻ.

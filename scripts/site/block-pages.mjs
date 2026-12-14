@@ -3,7 +3,7 @@
 import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
-import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, routeLocale } from "./lib-pure.mjs";
+import { GROUP_SLUG_EN, PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd } from "./lib-pure.mjs";
 import { layoutErrors } from "../../src/cms/layouts.mjs";
 import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 
@@ -68,7 +68,7 @@ export const renderBlockPage = (kind, template, page, ctx) => {
   const frame = KINDS[kind].frame(page);
   const head = [
     // Search title (projects R3): optional `seoTitle` puts the type keyword first; the h1 keeps the display name.
-    `<title data-en="${escapeHtml((page.seoTitle ?? page.title).en)} — Trường Thịnh">${escapeHtml((page.seoTitle ?? page.title).vi)} — Trường Thịnh</title>`,
+    `<title data-en="${escapeHtml((page.seoTitle ?? page.title).en)}${TITLE_SUFFIX}">${escapeHtml((page.seoTitle ?? page.title).vi)}${TITLE_SUFFIX}</title>`,
     ...alternateLinks(pageHref(kind, "vi", page), pageHref(kind, "en", page)),
     `<meta property="og:image" content="${absoluteSrc(page.cover.src, PUBLIC_ORIGIN)}" />`,
     jsonLd(kind, page),
@@ -167,7 +167,7 @@ export const renderHomeNews = (news) => {
 // List page frame (News, Projects) built on the About page: SEO head, namespace, language-switch link, h1 and filter row.
 const renderListFrame = (template, { paths, title, kicker, h1, description, namespace, filterLabel, chips, body, noindex = false, image, ld }) => {
   const head = [
-    `<title data-en="${escapeHtml(title.en)} — Trường Thịnh">${escapeHtml(title.vi)} — Trường Thịnh</title>`,
+    `<title data-en="${escapeHtml(title.en)}${TITLE_SUFFIX}">${escapeHtml(title.vi)}${TITLE_SUFFIX}</title>`,
     ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(noindex ? ['<meta name="robots" content="noindex, follow" />'] : []),
     ...(image ? [`<meta property="og:image" content="${absoluteSrc(image, PUBLIC_ORIGIN)}" />`] : []),

@@ -76,10 +76,3 @@ Rule đầy đủ: [detail](../../../docs/designs/site/advertising-detail.md).
 Đổi ảnh trên PC: ảnh giải mã xong thì Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, như
 [Media card](../MediaCard/README.md); kính mờ đặt đúng chỗ ảnh nằm, vùng dư phủ như nền mờ. Không Kính (owner 2026-11-12). Điện thoại không có skeleton: khung ảnh đang tải mang
 lớp màu đổi qua 4 màu chủ đạo của ảnh (`data-media-wait="colors"`, như card, [MediaCard](../MediaCard/README.md)), ảnh và nền vùng dư hiện `0.45s` trên lớp màu rồi lớp màu bị gỡ.
-
-## Chú thích thuật ngữ
-
-- **Primary**: ảnh đang được xem chi tiết.
-- **Solver**: thuật toán xếp vị trí ảnh.
-- **Thumbnail**: ảnh nhỏ đại diện một media, bấm để chọn media đó.
-- **Poster**: ảnh tĩnh hiện thay video khi video chưa phát.

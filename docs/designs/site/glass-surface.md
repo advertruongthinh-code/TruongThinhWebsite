@@ -204,17 +204,3 @@ Kính dạng cung là bề mặt tĩnh, giữ nguyên khi giảm chuyển độn
 ## Gate còn mở
 
 - Safari trên iPhone thật chưa kiểm.
-
-## Chú thích thuật ngữ
-
-- **Kính**: lớp glassmorphism làm nhòe và phủ trắng nội dung phía sau.
-- **Bậc nhòe**: một lớp kính có một bán kính blur cố định.
-- **Cụm CTA**: tiêu đề "Dấu ấn tiếp theo" và nút "Trao đổi ý tưởng" cuối masonry.
-- **Banding**: sọc màu thấy được trên dải chuyển màu mịn.
-- **Tint**: lớp màu trắng bán trong suốt trên kính.
-- **Smoothstep**: đường chuyển mềm, dốc bằng 0 ở hai đầu.
-- **Overlay**: chế độ hòa trộn giữ nguyên trắng và đen tuyệt đối.
-- **Batch skeleton**: nhóm card skeleton nối tiếp masonry ở cuối trang.
-- **Long task**: tác vụ chiếm luồng chính của trình duyệt quá 50ms.
-- **Subpixel**: phần lẻ dưới một pixel khi trình duyệt làm tròn vị trí.
-- **Raster tile**: ô ảnh trình duyệt vẽ riêng rồi ghép thành trang.

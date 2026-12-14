@@ -161,17 +161,3 @@ Guard là lưới chống nhầm, không phải hàng rào chống cố ý. Hai 
 
 - Code trong `node -e`, `python -c`, `perl -e` không được đọc như lệnh shell.
 - `scripts/tooling/hooks/pre-push.mjs` của worktree đang push sửa được, nên nhánh có thể tự đổi hook của nó; CI chạy lại `qa:docs`, ESLint.
-
-## Chú thích thuật ngữ
-
-- **Hook**: script tự chạy trước lệnh của agent hoặc đầu phiên để chặn hoặc báo.
-- **PreToolUse, SessionStart**: hook chạy trước một tool, đầu phiên.
-- **PostToolUse, UserPromptExpansion**: hook chạy sau một tool, khi lệnh `/...` owner gõ được mở thành prompt.
-- **additionalContext**: trường JSON hook trả về, Claude Code và Codex thêm vào context của model.
-- **systemMessage**: trường JSON hook trả về, Claude Code hiện cho người dùng, không gửi cho model.
-- **Subagent**: agent con do phiên chính gọi qua tool `Agent`, có transcript riêng.
-- **Git hook, pre-push**: lệnh Git tự chạy; pre-push chạy trước khi push.
-- **HKn**: mã hook.
-- **Heredoc**: cú pháp shell ghi nhiều dòng vào một lệnh (`<<`).
-- **Transcript**: file JSONL ghi mọi tin và lời gọi tool của phiên.
-- **Thread cloud**: thread Claude project chạy trên máy ảo.

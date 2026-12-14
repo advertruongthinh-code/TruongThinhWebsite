@@ -65,7 +65,7 @@ And portal dịch vụ đầu trỏ /residential/, phụ đề portal đầu là
 
 ### R2. Head và bản EN
 
-Head có `title` "Trường Thịnh — Hơn 20 năm vững tay nghề" (EN "Trường Thịnh — 20+ Years of Craft"),
+Head có `title` "Trường Thịnh | Hơn 20 năm vững tay nghề" (EN "Trường Thịnh | 20+ Years of Craft"),
 `meta description` VI kèm `data-en-content`, `theme-color` trắng, favicon sáng, tối, preload hai font, CSS
 Locomotive chỉ từ 981px; không có canonical, alternate, Open Graph, JSON-LD. Build ghi `/`, `/en/` từ
 cùng file ([phát hành R5](../shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)), link nội bộ `/...`
@@ -75,7 +75,7 @@ có `data-en-aria-label`, runtime đổi theo trạng thái (R3). Đổi ngôn n
 ```gherkin
 Given output đã build
 When mở /en/
-Then html có lang="en", title là "Trường Thịnh — 20+ Years of Craft", h1 là "Built solid Made different"
+Then html có lang="en", title là "Trường Thịnh | 20+ Years of Craft", h1 là "Built solid Made different"
 And portal dịch vụ đầu trỏ /en/residential/, logo header trỏ /en/
 ```
 
@@ -290,12 +290,3 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 - Lời mời và floating CTA trỏ Zalo `https://zalo.me/0949131050`, cùng số hotline ([PRODUCT](../../../PRODUCT.md)).
 - Giữ media khi vào thẳng: code giữ `1s` (`introOffset` trong `motion.js`) để title reveal xong trước khi ảnh hiện.
   [CẦN LÀM RÕ: giữ `1s` hay `2.6s`?] Owner.
-
-## Chú thích thuật ngữ
-
-- **Portal**: card ảnh lớn có chữ trắng, dẫn tới một lĩnh vực hoặc nêu một năng lực.
-- **Heritage montage**: các hàng chữ display xen ảnh nhỏ kể cam kết tay nghề.
-- **Closer**: khối ảnh toàn khung có câu kết trước marquee.
-- **Marquee**: dải logo chạy ngang lặp vô hạn.
-- **Scroll cue**: nút chữ ở đáy hero mời cuộn xuống.
-- **Primitive, consumer**: khối CSS dùng chung; phần giao diện chỉ gắn class để dùng nó.

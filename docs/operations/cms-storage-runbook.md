@@ -90,9 +90,3 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 Không tự động: service token Access `tt-cms-ci` (hết hạn 2027-11-23, gia hạn ở Zero Trust, Service Auth; hết hạn thì mọi
 lần dựng từ bản chụp dừng), token R2, token GitHub fine-grained `tt-cms-dispatch` (GitHub không có API tạo; owner tạo rồi
 dán vào `pnpm token:roll cms-dispatch`).
-
-## Chú thích thuật ngữ
-
-- **Time Travel**: tính năng D1 khôi phục database về một thời điểm trong 7 ngày.
-- **Service token**: credential Access cho máy (CI) thay cho người đăng nhập.
-- **Bản chụp**: snapshot nội dung D1 mà CI đọc để dựng site tĩnh.

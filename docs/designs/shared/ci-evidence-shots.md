@@ -55,8 +55,3 @@ Then job evidence bị bỏ qua và static-release-draft không chờ ảnh
 | --- | --- |
 | R1 | PR đổi `src/site/` bỏ nháp: run có job `evidence` xanh và artifact 48 ảnh |
 | R2 | PR nháp hoặc chỉ đổi docs: job `evidence` bỏ qua |
-
-## Chú thích thuật ngữ
-
-- **Artifact**: file một run CI lưu lại để tải về.
-- **Evidence**: bằng chứng kiểm được, ở đây là ảnh chụp của đúng commit.

@@ -45,8 +45,3 @@ lệ ảnh trong source; accent tiết chế.
 - URL Zalo thật, năm thành lập và warranty chưa xác minh
   ([PRODUCT](../../PRODUCT.md)); không dùng như dữ kiện.
 - Không dùng route legacy làm target mới, không dùng khuôn mặt chưa duyệt.
-
-## Chú thích thuật ngữ
-
-- **Surface brief**: chiến lược riêng của một nhóm route cho Impeccable.
-- **Shell**: header, menu, footer, CTA dùng chung mọi trang.

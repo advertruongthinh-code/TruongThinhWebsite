@@ -314,10 +314,11 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const list = document.querySelector(".about-journey__list").getBoundingClientRect();
           return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth, listTop: list.top, listBottom: list.bottom,
             header: document.querySelector(".site-header").getBoundingClientRect().bottom,
-            buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight };
+            buttonsLeft: /** @type {HTMLElement | null} */ (document.querySelector(".floating-cta"))?.offsetLeft ?? innerWidth, height: innerHeight };
         });
-        assert(across.first < 24 && across.last > across.width - 24, `the year strip spans the screen width: ${JSON.stringify(across)}`);
-        assert(across.listTop >= across.header - 1 && across.listBottom <= across.buttons + 1, `the stage sits between the header and the buttons: ${JSON.stringify(across)}`);
+        // Owner 2026-12-14: the strip runs along the stage bottom and stops before the floating buttons.
+        assert(across.first < 24 && across.last <= across.buttonsLeft - 8, `the year strip spans the screen up to the buttons: ${JSON.stringify(across)}`);
+        assert(across.listTop >= across.header - 1 && across.listBottom <= across.height, `the stage sits under the header, on screen: ${JSON.stringify(across)}`);
       } else if (pinned) {
         assert(height > width, "portrait phones get the vertical timeline");
         assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait milestones share one drawing box");
@@ -538,6 +539,17 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
   try {
     const shipped = [];
+    // Each SVG piece the page rasterises stays small, so no single main-thread task parses a whole drawing (the CNC alone
+    // is over 200 000 characters).
+    await page.addInitScript(() => {
+      const make = URL.createObjectURL.bind(URL);
+      const sizes = /** @type {number[]} */ ([]);
+      /** @type {any} */ (window).svgPieces = sizes;
+      URL.createObjectURL = (blob) => {
+        if (blob instanceof Blob && blob.type === "image/svg+xml") sizes.push(blob.size);
+        return make(blob);
+      };
+    });
     page.on("request", (request) => { if (/\/assets\/journey\/.*\.webp/.test(request.url())) shipped.push(request.url()); });
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     for (const step of [1, 5, 7, 9]) {
@@ -554,6 +566,9 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 3000 });
     }
     assert.deepEqual(shipped, []);
+    const pieces = await page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).svgPieces));
+    assert.ok(pieces.length > 8, `${pieces.length} SVG pieces`);
+    assert.ok(Math.max(...pieces) < 90_000, `largest SVG piece ${Math.max(...pieces)} bytes`);
     for (const size of [VIEWPORTS.desktop, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
       await page.setViewportSize(size);
       // The patterns follow a resize after a 200ms debounce: wait until every pitch settles, then report.
@@ -574,7 +589,7 @@ test("the print layers are drawn on the device from the vector, one dot pitch on
     }
     // A device that cannot draw the layers keeps the SVG and the single-layer mask.
     await page.setViewportSize(VIEWPORTS.desktop);
-    await page.addInitScript(() => { window.createImageBitmap = () => Promise.reject(new Error("no bitmaps")); });
+    await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
     await page.reload({ waitUntil: "load" });
     await logicalScroll(page, await stepAt(page, 5, 0.5));
     await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });

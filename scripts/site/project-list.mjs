@@ -4,7 +4,7 @@
 import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/masonry/layout.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
 import { absoluteSrc, siblingSrc } from "./media-src.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, routeLocale, pageNameHeading, phonePacksScript } from "./lib.mjs";
+import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, pageNameHeading, phonePacksScript } from "./lib.mjs";
 import { hrefAttrs } from "../../src/cms/links.mjs";
 
 // Hero kicker (unchanged for every filter, owner 2026-11-08) and slogan; only the accent word of line two is bold italic (owner 2026-11-08), like the em of the Commercial hero.
@@ -21,36 +21,36 @@ const AREA_EN = "Serving Vinh Long, Can Tho and the Mekong Delta.";
 const WORKSHOP_VI = "Trường Thịnh thiết kế, sản xuất đồ gỗ tấm MDF, MFC, HDF trên máy CNC tại xưởng và lắp đặt trọn gói ở Vĩnh Long, Cần Thơ, Đồng Tháp và miền Tây.";
 const WORKSHOP_EN = "Trường Thịnh designs, CNC-builds panel furniture (MDF, MFC, HDF) in its own workshop and installs it across Vinh Long, Can Tho, Dong Thap and the Mekong Delta.";
 export const FILTER_SEO = {
-  all: { intro: { vi: `Các công trình nhà ở và kinh doanh Trường Thịnh đã làm: nhà phố, căn hộ, homestay, showroom, quán cafe, văn phòng. ${WORKSHOP_VI}`, en: `Residential and commercial projects by Trường Thịnh: townhouses, apartments, homestays, showrooms, cafes and offices. ${WORKSHOP_EN}` },
+  all: { intro: { vi: `Các công trình nhà ở và kinh doanh Trường Thịnh đã làm gồm nhà phố, căn hộ, homestay, showroom, quán cafe và văn phòng. ${WORKSHOP_VI}`, en: `Residential and commercial projects by Trường Thịnh include townhouses, apartments, homestays, showrooms, cafes and offices. ${WORKSHOP_EN}` },
     title: { vi: "Công trình thiết kế thi công nội thất trọn gói", en: "Turnkey interior design and fit-out projects" },
-    description: { vi: `Công trình nội thất trọn gói của Trường Thịnh: thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt. ${AREA_VI}`, en: `Turnkey interiors by Trường Thịnh: design, panel furniture made in our CNC workshop, installation. ${AREA_EN}` } },
-  "nha-o": { intro: { vi: `Nội thất nhà phố, căn hộ chung cư và homestay: tủ bếp, tủ áo, kệ TV, giường, vách ốp đóng theo kích thước từng phòng. ${WORKSHOP_VI}`, en: `Townhouse, apartment and homestay interiors: kitchens, wardrobes, TV walls, beds and wall panels built to each room's size. ${WORKSHOP_EN}` },
+    description: { vi: `Công trình nội thất trọn gói do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt. ${AREA_VI}`, en: `Turnkey interiors by Trường Thịnh with design, panel furniture made in our CNC workshop and installation. ${AREA_EN}` } },
+  "nha-o": { intro: { vi: `Nội thất nhà phố, căn hộ chung cư và homestay với tủ bếp, tủ áo, kệ TV, giường và vách ốp đóng theo kích thước từng phòng. ${WORKSHOP_VI}`, en: `Townhouse, apartment and homestay interiors with kitchens, wardrobes, TV walls, beds and wall panels built to each room's size. ${WORKSHOP_EN}` },
     title: { vi: "Công trình nội thất nhà phố, căn hộ, homestay", en: "Townhouse, apartment and homestay projects" },
     description: { vi: `Nội thất nhà phố, căn hộ, homestay do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt trọn gói. ${AREA_VI}`, en: `Townhouse, apartment and homestay interiors designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
-  "kinh-doanh": { intro: { vi: `Nội thất quán cafe, nhà hàng, showroom, cửa hàng và văn phòng: quầy, kệ trưng bày, vách ốp và bàn làm việc theo thương hiệu. ${WORKSHOP_VI}`, en: `Cafe, restaurant, showroom, store and office interiors: counters, display shelving, wall panels and desks that fit the brand. ${WORKSHOP_EN}` },
+  "kinh-doanh": { intro: { vi: `Nội thất quán cafe, nhà hàng, showroom, cửa hàng và văn phòng gồm quầy, kệ trưng bày, vách ốp và bàn làm việc theo thương hiệu. ${WORKSHOP_VI}`, en: `Cafe, restaurant, showroom, store and office interiors with counters, display shelving, wall panels and desks that fit the brand. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế quán cafe, showroom, văn phòng", en: "Cafe, showroom and office design projects" },
     description: { vi: `Quán cafe, showroom, văn phòng do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt trọn gói. ${AREA_VI}`, en: `Cafes, showrooms and offices designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
-  "nha-pho": { intro: { vi: `Nội thất nhà phố nhiều tầng theo phong cách Indochine, Japandi, hiện đại: tủ bếp, cầu thang, phòng thờ, tủ áo kịch trần. ${WORKSHOP_VI}`, en: `Multi-storey townhouse interiors in Indochine, Japandi and modern styles: kitchens, staircases, altar rooms, full-height wardrobes. ${WORKSHOP_EN}` },
+  "nha-pho": { intro: { vi: `Nội thất nhà phố nhiều tầng theo phong cách Indochine, Japandi, hiện đại gồm tủ bếp, cầu thang, phòng thờ và tủ áo kịch trần. ${WORKSHOP_VI}`, en: `Multi-storey townhouse interiors in Indochine, Japandi and modern styles covering kitchens, staircases, altar rooms and full-height wardrobes. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế, thi công nội thất nhà phố", en: "Townhouse interior design projects" },
-    description: { vi: `Nội thất nhà phố do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt trọn gói: Indochine, Japandi. ${AREA_VI}`, en: `Townhouse interiors designed, CNC-built and installed by Trường Thịnh: Indochine, Japandi. ${AREA_EN}` } },
-  "can-ho": { intro: { vi: `Nội thất căn hộ chung cư 2 phòng ngủ và studio: đồ gỗ đa năng, tủ kịch trần, giường gập giúp căn nhỏ rộng hơn. ${WORKSHOP_VI}`, en: `Two-bedroom and studio apartment interiors: multi-function furniture, full-height storage and fold-away beds that make small flats feel larger. ${WORKSHOP_EN}` },
+    description: { vi: `Nội thất nhà phố Indochine, Japandi do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt trọn gói. ${AREA_VI}`, en: `Townhouse interiors in Indochine and Japandi, designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
+  "can-ho": { intro: { vi: `Nội thất căn hộ chung cư 2 phòng ngủ và studio với đồ gỗ đa năng, tủ kịch trần, giường gập giúp căn nhỏ rộng hơn. ${WORKSHOP_VI}`, en: `Two-bedroom and studio apartment interiors with multi-function furniture, full-height storage and fold-away beds that make small flats feel larger. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế, thi công nội thất căn hộ chung cư", en: "Apartment interior design projects" },
-    description: { vi: `Nội thất căn hộ do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt trọn gói: 2 phòng ngủ, studio. ${AREA_VI}`, en: `Apartment interiors designed, CNC-built and installed by Trường Thịnh: two-bedroom, studio. ${AREA_EN}` } },
-  "homestay-khach-san": { intro: { vi: `Nội thất homestay nhà vườn, nhà gỗ ven sông và khách sạn mini: quầy lễ tân, đầu giường, phòng nghỉ bền cho khách thuê. ${WORKSHOP_VI}`, en: `Garden and riverside homestay and mini hotel interiors: reception desks, headboards and guest rooms built for heavy use. ${WORKSHOP_EN}` },
+    description: { vi: `Nội thất căn hộ 2 phòng ngủ, studio do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt trọn gói. ${AREA_VI}`, en: `Apartment interiors, from studio to two-bedroom, designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
+  "homestay-khach-san": { intro: { vi: `Nội thất homestay nhà vườn, nhà gỗ ven sông và khách sạn mini gồm quầy lễ tân, đầu giường, phòng nghỉ bền cho khách thuê. ${WORKSHOP_VI}`, en: `Garden and riverside homestay and mini hotel interiors with reception desks, headboards and guest rooms built for heavy use. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế homestay, nội thất khách sạn", en: "Homestay and boutique hotel design" },
-    description: { vi: `Homestay, khách sạn do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt: nhà vườn, khách sạn mini. ${AREA_VI}`, en: `Homestays and hotels designed, CNC-built and installed by Trường Thịnh: garden houses, mini hotels. ${AREA_EN}` } },
-  "showroom-cua-hang": { intro: { vi: `Thiết kế showroom, shop thời trang, cửa hàng mỹ phẩm: kệ trưng bày có đèn, quầy thu ngân, đảo sản phẩm theo luồng khách. ${WORKSHOP_VI}`, en: `Showroom, fashion and cosmetics store design: lit display shelving, cash counters and product islands laid out for customer flow. ${WORKSHOP_EN}` },
+    description: { vi: `Homestay nhà vườn, khách sạn mini do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt. ${AREA_VI}`, en: `Homestays, garden houses and mini hotels designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
+  "showroom-cua-hang": { intro: { vi: `Thiết kế showroom, shop thời trang, cửa hàng mỹ phẩm với kệ trưng bày có đèn, quầy thu ngân và đảo sản phẩm theo luồng khách. ${WORKSHOP_VI}`, en: `Showroom, fashion and cosmetics store design covering lit display shelving, cash counters and product islands laid out for customer flow. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế, thi công showroom, cửa hàng, shop", en: "Showroom and retail store design" },
-    description: { vi: `Showroom, cửa hàng do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt: shop thời trang, mỹ phẩm. ${AREA_VI}`, en: `Showrooms and stores designed, CNC-built and installed by Trường Thịnh: fashion, cosmetics. ${AREA_EN}` } },
-  "quan-cafe": { intro: { vi: `Thiết kế quán cafe sân vườn, tiệm bánh: quầy bar, tủ bánh, ghế băng, vách lam gỗ và biển hiệu đồng bộ. ${WORKSHOP_VI}`, en: `Garden cafe and bakery design: bar counters, cake cabinets, bench seating, timber louvres and matching signage. ${WORKSHOP_EN}` },
+    description: { vi: `Showroom, cửa hàng mỹ phẩm, shop thời trang do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt. ${AREA_VI}`, en: `Showrooms and stores for fashion and cosmetics designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
+  "quan-cafe": { intro: { vi: `Thiết kế quán cafe sân vườn, tiệm bánh với quầy bar, tủ bánh, ghế băng, vách lam gỗ và biển hiệu đồng bộ. ${WORKSHOP_VI}`, en: `Garden cafe and bakery design with bar counters, cake cabinets, bench seating, timber louvres and matching signage. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế thi công quán cafe", en: "Cafe interior design" },
-    description: { vi: `Quán cafe, tiệm bánh do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt: sân vườn, quầy bar. ${AREA_VI}`, en: `Cafes and bakeries designed, CNC-built and installed by Trường Thịnh: garden cafes, bar counters. ${AREA_EN}` } },
-  "nha-hang": { intro: { vi: `Thiết kế nhà hàng món Việt: quầy thu ngân, vách gỗ, bàn ghế và kệ trang trí theo phong cách quán. ${WORKSHOP_VI}`, en: `Vietnamese restaurant design: cashier counters, timber walls, tables and display shelving in the house style. ${WORKSHOP_EN}` },
+    description: { vi: `Quán cafe sân vườn, tiệm bánh với quầy bar do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt. ${AREA_VI}`, en: `Cafes, garden cafes and bakeries with bar counters designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
+  "nha-hang": { intro: { vi: `Thiết kế nhà hàng món Việt gồm quầy thu ngân, vách gỗ, bàn ghế và kệ trang trí theo phong cách quán. ${WORKSHOP_VI}`, en: `Vietnamese restaurant design covering cashier counters, timber walls, tables and display shelving in the house style. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế nhà hàng", en: "Restaurant interior design" },
-    description: { vi: `Nhà hàng do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt trọn gói: quầy, vách gỗ, bàn ghế. ${AREA_VI}`, en: `Restaurants designed, CNC-built and installed by Trường Thịnh: counters, timber walls, tables. ${AREA_EN}` } },
-  "van-phong": { intro: { vi: `Nội thất văn phòng công ty, phòng giám đốc, phòng họp: quầy lễ tân, bàn làm việc, vách logo theo nhận diện thương hiệu. ${WORKSHOP_VI}`, en: `Company office, director's office and meeting room interiors: reception desks, workstations and logo walls in the brand identity. ${WORKSHOP_EN}` },
+    description: { vi: `Nhà hàng với quầy, vách gỗ, bàn ghế do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt trọn gói. ${AREA_VI}`, en: `Restaurants with counters, timber walls and tables designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
+  "van-phong": { intro: { vi: `Nội thất văn phòng công ty, phòng giám đốc, phòng họp gồm quầy lễ tân, bàn làm việc và vách logo theo nhận diện thương hiệu. ${WORKSHOP_VI}`, en: `Company office, director's office and meeting room interiors with reception desks, workstations and logo walls in the brand identity. ${WORKSHOP_EN}` },
     title: { vi: "Thiết kế, thi công nội thất văn phòng", en: "Office interior design" },
-    description: { vi: `Nội thất văn phòng do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC, lắp đặt: phòng giám đốc, phòng họp. ${AREA_VI}`, en: `Offices designed, CNC-built and installed by Trường Thịnh: director's offices, meeting rooms. ${AREA_EN}` } },
+    description: { vi: `Nội thất văn phòng, phòng giám đốc, phòng họp do Trường Thịnh thiết kế, sản xuất đồ gỗ tấm tại xưởng CNC và lắp đặt. ${AREA_VI}`, en: `Offices, director's offices and meeting rooms designed, CNC-built and installed by Trường Thịnh. ${AREA_EN}` } },
 };
 // Renamed filter slugs (old -> new): the old path stays as a redirect page so shared links keep working.
 export const RENAMED_FILTER_SLUGS = { "homestay-hotel": "homestay-khach-san", "cafe-nha-hang": "quan-cafe" };
@@ -101,7 +101,7 @@ export const buildProjectArtifact = (projects, colors = {}) => {
   }), categories.map((entry) => entry.slug));
   const pages = projectListPages(projects).map(({ filter }) => ({
     filter: filter.slug ?? "all", vi: filter.slug ?? "", en: filter.slug ? groupSlug(filter.slug, "en") : "", labelVi: filter.name.vi, labelEn: filter.name.en,
-    titleVi: `${filter.name.vi} — Trường Thịnh`, titleEn: `${filter.name.en} — Trường Thịnh`, kickerVi: ROOT_KICKER.vi, kickerEn: ROOT_KICKER.en,
+    titleVi: `${filter.name.vi}${TITLE_SUFFIX}`, titleEn: `${filter.name.en}${TITLE_SUFFIX}`, kickerVi: ROOT_KICKER.vi, kickerEn: ROOT_KICKER.en,
   }));
   const datasetVersion = `projects-${fnv1a32(JSON.stringify(cards))}`;
   return {
@@ -175,7 +175,7 @@ const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
 export const renderProjectListPage = (template, listPage, artifact) => {
   const { filter, path: listPath, paths, projects } = listPage;
   const head = [
-    `<title data-en="${escapeHtml(filter.name.en)} — Trường Thịnh">${escapeHtml(filter.name.vi)} — Trường Thịnh</title>`,
+    `<title data-en="${escapeHtml(filter.name.en)}${TITLE_SUFFIX}">${escapeHtml(filter.name.vi)}${TITLE_SUFFIX}</title>`,
     ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(projects.length ? [`<meta property="og:image" content="${absoluteSrc(projects[0].cover.src, PUBLIC_ORIGIN)}" />`] : ['<meta name="robots" content="noindex" />']),
     localizedLd((locale) => collectionLd({ path: `${localePrefix(locale)}${paths[locale]}`, name: filter.name[locale], description: filter.description[locale],

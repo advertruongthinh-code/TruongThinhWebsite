@@ -285,13 +285,3 @@ Gate thiết bị theo card kiểm thiết bị trong Issues.
   H.264/AAC; WebKit chỉ phát AV1 trên phần cứng mới nên chạy tay WebKit có thể đỏ ca video. Nhánh H.264 của video
   thật chưa có test trên trình duyệt có H.264. Máy PC.
 - Android thật, iPhone Safari, owner xem trên demo, full suite chưa chạy cho card nhiều media. Owner, máy PC.
-
-## Chú thích thuật ngữ
-
-- **Media-card**: card có identity, một hoặc nhiều media và đích detail.
-- **Cover**: item `coverMediaId` chọn làm mặt trước và tỷ lệ canvas của card.
-- **Canvas**: vùng media giữ tỷ lệ cover; card cao đúng bằng canvas.
-- **Hàng pill**: hàng 40px sát đáy trong canvas, chứa chấm hoặc bộ đếm.
-- **Fixture synthetic**: dữ liệu và file giả chèn trong test, không phải media thật.
-- **Số nguyên an toàn**: số nguyên JavaScript biểu diễn chính xác (`Number.isSafeInteger`).
-- **Scroll settle**: lúc cuộn đã dừng đủ lâu để tính lại ứng viên.

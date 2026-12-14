@@ -5376,22 +5376,24 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 
   /* Landscape phones pin like the desktop and portrait timelines (owner 2026-12-14: the same behaviour everywhere): the
-     stage stays between the header and the floating buttons, the year strip runs across its top, and each step swaps the
-     milestone in place, drawing one part and text two. */
+     stage stays under the header, the year strip runs along its bottom left of the floating buttons (owner 2026-12-14: strip
+     at the bottom, clear of the buttons), and each step swaps the milestone in place, drawing one part and text two. */
   .about-journey.is-pinned.is-across .about-journey__list {
     top: var(--about-journey-strip-top, 0px);
     height: var(--about-journey-stage);
     margin-inline: calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) 0.5rem;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 0 var(--gutter);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   }
 
+  /* detail.js measures the button column (--about-journey-cluster); the strip ends 10px before it. */
   .about-journey.is-pinned.is-across .about-journey__index {
     position: static;
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
+    align-self: end;
     height: auto;
-    margin: 0 calc(-1 * var(--gutter)) 0.75rem;
-    padding: 0.75rem calc(var(--gutter) / 2) 0;
+    margin: 0.5rem calc(-1 * var(--gutter)) 0;
+    padding: 0 calc(var(--about-journey-cluster, 0px) + 10px) 0 calc(var(--gutter) / 2);
   }
 
   .about-journey.is-pinned.is-across .about-journey__index > li {
@@ -5414,7 +5416,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 
   .about-journey.is-pinned.is-across .about-journey__item {
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     grid-template-rows: auto minmax(0, 1fr);

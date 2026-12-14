@@ -54,25 +54,25 @@ const SSR_CMS_HYDRATION_CASES = [
   {
     route: "/advertising-products/",
     locale: "vi",
-    title: "Sản phẩm Quảng cáo — Trường Thịnh",
+    title: "Sản phẩm Quảng cáo | Trường Thịnh",
     description:
-      "Công trình quảng cáo Trường Thịnh: khảo sát, tư vấn, sản xuất và lắp đặt kiosk, xe bán hàng, bảng hiệu và hộp đèn.",
+      "Sản phẩm quảng cáo Trường Thịnh gồm bảng hiệu, hộp đèn, chữ nổi, LED, kệ trưng bày, xe bán hàng và in ấn. Phục vụ Vĩnh Long, Cần Thơ, Đồng Tháp và miền Tây.",
     heroTitle: "để thương hiệu luôn trong tầm mắt",
     navigationLabel: "Sản phẩm Quảng cáo",
   },
   {
     route: "/en/advertising-products/",
     locale: "en",
-    title: "Advertising products — Trường Thịnh",
+    title: "Advertising products | Trường Thịnh",
     description:
-      "Trường Thịnh advertising projects: survey, consultation, production and installation of kiosks, mobile retail carts, signage and light boxes.",
+      "Trường Thịnh advertising products cover signage, light boxes, raised letters, displays, retail carts and print. Serving Vĩnh Long, Cần Thơ, Đồng Tháp and the Mekong Delta.",
     heroTitle: "Keep your brand always in sight",
     navigationLabel: "Advertising products",
   },
   {
     route: "/en/about/",
     locale: "en",
-    title: "About — Trường Thịnh",
+    title: "About | Trường Thịnh",
     description: "Trường Thịnh experience, workshop, and way of working.",
     requiresStaticFallbackMismatch: true,
   },
@@ -322,10 +322,10 @@ function assertPersistentNavigationContracts() {
     assert(
       headerBrand &&
         headerBrand.includes(
-          'aria-label="TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO — Trang chủ"',
+          'aria-label="TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO, trang chủ"',
         ) &&
         headerBrand.includes(
-          'data-en-aria-label="TRƯỜNG THỊNH INTERIORS · ADVERTISING — Home"',
+          'data-en-aria-label="TRƯỜNG THỊNH INTERIORS · ADVERTISING, home"',
         ) &&
         /<svg class="brand-lockup" viewBox="[^"]*594[^"]*" aria-hidden="true" data-parity-media>[\s\S]*?<g class="brand-lockup__geometry" fill="currentColor">[\s\S]*?<\/svg>/.test(
           headerBrand,
@@ -1119,7 +1119,7 @@ async function assertDirectRouteContracts(page) {
   );
   assert(
     contracts.brandLabel ===
-      "TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO — Trang chủ",
+      "TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO, trang chủ",
     `Header brand label is ${JSON.stringify(contracts.brandLabel)}`,
   );
   assert(

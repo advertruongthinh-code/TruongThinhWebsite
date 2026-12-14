@@ -283,15 +283,3 @@ Trên màn cảm ứng không còn nút hiện trên viewer và primary.
 
 - iPhone Safari chưa kiểm vì chưa kết nối thiết bị; WebKit desktop không thay
   bằng chứng iPhone.
-
-## Chú thích thuật ngữ
-
-- **Pinch**: chụm hoặc mở hai ngón để đổi tỷ lệ ảnh trong viewer, khác zoom trang của trình duyệt.
-- **Hít góc**: khi buông tay, góc xoay tự trượt về bội 90° gần nhất.
-- **Anchor**: điểm ảnh được giữ đứng yên trên màn hình khi đổi tỷ lệ.
-- **Pan**: kéo dịch ảnh khi đang phóng to.
-- **Nấc**: điểm dừng Fit, Cover, Max mà phím và con lăn nhảy tới.
-- **Pointer Events**: API trình duyệt gộp chuột, bút, chạm thành một loại sự kiện.
-- **CDP**: Chrome DevTools Protocol, điều khiển Chrome từ script để test.
-- **Màn cảm ứng**: thiết bị không có hover và con trỏ thô, tức điện thoại, máy tính bảng.
-- **Entry lịch sử**: một bước trong lịch sử trình duyệt mà nút back lùi qua.

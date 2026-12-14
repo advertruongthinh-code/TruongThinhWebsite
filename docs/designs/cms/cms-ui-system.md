@@ -222,6 +222,8 @@ Then không còn icon mặc định nào của Dockview
 | Vùng thả file hoặc mục | Viền 1px nét đứt màu chữ pha 20%, bo 12px, cao 64px, một dòng chữ 13px `--muted` ở giữa |
 | Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
 | Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
+| Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
+| Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
 | Vùng trống | Một dòng tiêu đề, một dòng hướng dẫn việc làm tiếp, tối đa một nút; không hình minh họa |
 | Ô báo phiên khác | Ô rộng cố định trên thanh trên; không có ai thì ô trống nhưng vẫn giữ chỗ (R11) |
 
@@ -299,20 +301,21 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 
 | Phần | Luật | Cách làm |
 | --- | --- | --- |
-| Dãy tab của group workspace | Thanh cao 44px, nền `--paper`, một vạch `--line-soft` phía dưới. Tab cao 32px, bo 8px, lề trái 9px và phải 10px, icon 20px rồi tên chữ thân 14px, cách nhau 6px; tab cách nhau 4px; không vạch chia giữa các tab. Sau tab cuối là nút "+" kiểu Ẩn 28px; bên phải thanh là các nút của group (chuyển tab nhanh, phóng to), kiểu Ẩn 28px | biến; cỡ và lề bằng selector `.dockview-theme-tt .dv-tab` |
+| Dãy tab của group workspace | Thanh cao 44px, nền `--paper`, một vạch `--line-soft` phía dưới. Tab cao 32px, bo 8px, lề trái 9px và phải 10px, icon 20px rồi tên chữ thân 14px, cách nhau 6px; tên dài bị cắt bằng cách mờ dần ở cuối, không dùng dấu ba chấm; tab cách nhau 4px; không vạch chia giữa các tab. Sau tab cuối là nút "+" kiểu Ẩn 28px; bên phải thanh là các nút của group (chuyển tab nhanh, phóng to), kiểu Ẩn 28px | biến; cỡ và lề bằng selector `.dockview-theme-tt .dv-tab` |
 | Trạng thái tab | Mọi tab chữ `--ink`. Tab đang mở: nền `--paper` và viền 1px `--line` (viên có viền, không tô nền đậm); trong group không làm việc viền nhạt hơn (`--line-soft`). Tab khác: không nền, không viền; rê: nền `--hover`. Tab tạm (mở một lần bấm): tên in nghiêng. Có thay đổi chưa lưu: chấm 6px màu nhấn ở chỗ nút đóng, rê thì hiện nút đóng | biến, selector |
 | Nút đóng tab | 22 x 22px, bo 6px, icon 16px, cách mép phải của tab 5px. Ẩn lúc nghỉ, hiện khi rê tab hoặc tab đang focus, và đè lên phần cuối của tên (tên bị cắt, tab không đổi bề rộng). Tab của nhóm mép không có nút đóng | selector |
 | Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; vạch 2px màu nhóm dưới các tab trong nhóm. Sáu màu theo R9 | biến, selector |
-| Chuyển tab nhanh (thay tràn tab) | Nút kiểu Ẩn 28px ở bên phải thanh tab, có số tab bị ẩn; nút và Ctrl+P cùng mở Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê mọi tab của mọi group, nhóm "Lệnh"; mũi tên và Enter để chọn, Esc để đóng. Đây là đường tới mọi tab bằng bàn phím | tự dựng |
+| Tràn tab | Khi dãy tab không đủ chỗ, tab giữ bề rộng tự nhiên và tab thừa bị ẩn. Ngay sau tab cuối hiện một nút mũi tên xuống 28px bo 8px, rồi tới nút "+"; nút mũi tên tô nền `--selected` khi danh sách đang mở. Bấm mở một menu theo R8 rộng 320px, canh mép phải của nút, liệt kê mọi tab của group theo thứ tự trên thanh. Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Bấm dòng thì tới tab đó, bấm nút đóng thì đóng tab mà danh sách vẫn mở [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
+| Chuyển tab nhanh | Ctrl+P mở Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê mọi tab của mọi group, nhóm "Lệnh"; mũi tên và Enter để chọn, Esc để đóng. Đây là đường tới mọi tab bằng bàn phím | tự dựng |
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
 | Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn | selector |
 | Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
-| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là nút ghim và các nút riêng của panel, đều kiểu Ẩn cỡ 28px bo 8px | tự dựng |
+| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel, kiểu Ẩn cỡ 28px bo 8px. Không có nút ghim ở đầu panel (owner 2026-12-14) [CẦN LÀM RÕ: lệnh bật tắt tự ẩn đặt ở đâu, chờ owner chọn] | tự dựng |
 | Mép tự ẩn | Chưa ghim: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Bấm ra ngoài hoặc Esc thì thu. Đã ghim: chiếm chỗ và đẩy workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
-| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, icon 16px bên trái, phím tắt `--muted` bên phải; mục không dùng được thì ẩn. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
+| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; các cụm cách nhau bằng vạch chia. Mục không dùng được lúc đó thì làm mờ (chữ `--muted` mờ 50%, không bấm được), không ẩn, để vị trí các mục không đổi. Ba cụm: đóng (Đóng tab, Đóng các tab khác, Đóng các tab bên phải, Đóng tất cả); thao tác với tab (Ghim tab, Phóng to group, Thêm vào nhóm tab); chuyển chỗ (Sắp lại, Chuyển tới, Mở thành cửa sổ riêng). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
 | Phóng to group | Group phủ hết vùng workspace, nhóm mép giữ nguyên. Nút phóng to đổi thành thu nhỏ; Esc không thu, phím tắt riêng | có sẵn, đổi icon |
 | Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là một dòng mẹo chữ thân `--muted` kèm phím tắt trong khung `kbd`, đổi mỗi 8 giây bằng mờ chéo 200 ms, bên dưới ba lệnh hay dùng dạng dòng danh sách | tự dựng qua `watermarkComponent` |
 | Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính [CẦN LÀM RÕ: thử trên Dockview thật, cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không]; trên cùng là một dải 36px có tên bài và nút "Đưa về cửa sổ chính" | có sẵn, dải trên tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
@@ -384,7 +387,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 ## Gate còn mở
 
 - Mọi dòng "CẦN LÀM RÕ: thử trên Dockview thật" chờ spike B0 của plan chuyển React: theme tự đặt class, thay icon mặc
-  định, ẩn ba màu chip, tab ghim, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
+  định, ẩn ba màu chip, tab ghim, tràn tab, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
   tab và vạch kéo.
 - Chưa có code: mọi luật của spec này.
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
@@ -396,24 +399,3 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 - Sửa chữ tại chỗ trong vùng editor, panel cây Thành phần và thanh trạng thái (surface brief 2026-12-01) để đợt sau
   (owner 2026-12-14); spec này chưa có luật cho ba thứ đó.
 - File dấu logo Trường Thịnh dạng một màu cho watermark: chưa kiểm có trong repo.
-
-## Chú thích thuật ngữ
-
-- **Token**: tên chung cho một giá trị giao diện (màu nền, màu chữ, bo góc) để đổi theme ở một chỗ.
-- **Theme**: bộ giá trị token cho giao diện sáng hoặc tối.
-- **Màu nhấn (accent)**: màu duy nhất dùng để chỉ chỗ đang chọn, đang focus hoặc cần chú ý.
-- **Lớp nổi**: phần giao diện hiện đè lên nội dung (menu, popover, tooltip, hộp thoại).
-- **Popover**: khung nhỏ hiện cạnh một nút khi bấm.
-- **Tooltip**: chữ nhỏ hiện khi rê chuột lên một nút.
-- **Badge**: nhãn nhỏ báo trạng thái hoặc số lượng.
-- **Chip**: nhãn bo góc đặt tên cho một tab group.
-- **Group workspace**: nhóm tab ở vùng giữa của dock, chứa panel chính.
-- **Nhóm mép (edge group)**: nhóm panel phụ ở mép trái, phải, dưới của dock.
-- **Vạch kéo (sash)**: vạch giữa hai vùng, kéo để đổi cỡ.
-- **Watermark**: nội dung hiện ở vùng workspace khi không có panel nào mở.
-- **Cửa sổ rời (popout)**: group được tách ra thành một cửa sổ trình duyệt riêng.
-- **Tràn tab (overflow)**: danh sách các tab không đủ chỗ hiện trên dãy tab.
-- **Container query**: luật CSS đổi kiểu theo bề rộng của vùng chứa, không theo bề rộng cửa sổ.
-- **Tương phản**: tỷ lệ sáng tối giữa chữ và nền theo WCAG; chữ thường cần từ 4,5:1, viền điều khiển cần từ 3:1.
-- **Spike B0**: bước thử kỹ thuật của plan #1304 trước khi chuyển dock sang React.
-- **Direction contract**: sáu khối định hướng Impeccable phải có trước lần build giao diện đầu tiên.

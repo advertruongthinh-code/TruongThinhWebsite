@@ -2327,11 +2327,6 @@ const markdown = [
   "| Case | Status | Evidence |",
   "| --- | --- | --- |",
   ...results.map((result) => `| ${result.name} | ${result.status} | ${result.status === "PASS" ? JSON.stringify(result.evidence).slice(0, 500) : `${result.stage}: ${result.error}` } |`),
-  "",
-  "## Chú thích thuật ngữ",
-  "",
-  "- **Provenance**: thông tin truy vết thời điểm chạy và các file runtime được băm.",
-  "- **SHA-256**: mã băm dùng để nhận diện chính xác nội dung file.",
 ].join("\n");
 await mkdir(output, { recursive: true });
 await writeFile(resultsPath, `${JSON.stringify({ baseUrl, output, provenance, results }, null, 2)}\n`, "utf8");

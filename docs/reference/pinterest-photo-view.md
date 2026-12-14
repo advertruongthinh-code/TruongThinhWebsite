@@ -307,14 +307,3 @@ Pin 376683956346027604 (2026-09-11): ở fit, Zoom out `aria-disabled=true`,
 SVG fill rgb(145,145,140); ở max, Zoom in cùng màu và disabled, xuất hiện
 Zoom out fully; icon dùng được màu đen. Màu nền/hover/active của TT là lựa
 chọn thiết kế, không phải số đo Pinterest 1:1.
-
-## Chú thích thuật ngữ
-
-- **Intrinsic**: tỷ lệ/kích thước của nội dung ảnh, trước khi trình bày trong layout.
-- **Fit**: hiển thị trọn ảnh trong vùng nhìn ban đầu.
-- **Cover**: giữ tỷ lệ và phóng đủ phủ cả chiều ngang lẫn chiều dọc viewport.
-- **Pan**: dịch ảnh đã phóng để xem vùng nằm ngoài viewport.
-- **View transition**: chuyển liên tục giữa hai trạng thái hiển thị của cùng ảnh.
-- **Reservation**: vùng masonry dành cho khối lớn; card khác xếp ngoài vùng này.
-- **UA**: chuỗi nhận diện trình duyệt, có thể làm website trả giao diện khác.
-- **Transient**: trạng thái giữa chuyển động hoặc trước khi bố cục ổn định.

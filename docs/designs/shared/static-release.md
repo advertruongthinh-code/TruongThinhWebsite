@@ -305,14 +305,3 @@ phát hành, không chặn, WebKit desktop là sàn; Feral Flow chỉ là tham k
 - Đóng 2026-11-22: `/`, `/residential/`, `/commercial/`, `/advertising-products/`, `/about/` là trang tiếng Việt đã qua locale (R5); preview
   và site trả 200 cho `/`. Owner 2026-11-22: giữ như hiện tại, không
   redirect về `/vi/`.
-
-## Chú thích thuật ngữ
-
-- **Static release**: phát hành bằng asset tĩnh, không cần CMS runtime.
-- **Preflight**: kiểm dữ liệu trước khi build ghi hoặc xóa output.
-- **Artifact**: file build sinh ra, không sửa tay, không nằm trong source.
-- **Vendor**: thư viện bên thứ ba chép vào output, phục vụ cùng origin.
-- **Trang tương thích**: URL category Advertising cũ, chỉ chuyển hướng về masonry.
-- **Local preview**: server Node phục vụ `.site-output/` trên máy để kiểm.
-- **Workers static assets**: Cloudflare phục vụ file tĩnh từ Worker, không cần code.
-- **LCP**: thời điểm phần tử lớn nhất trong khung nhìn đầu được vẽ.

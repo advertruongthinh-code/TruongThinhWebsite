@@ -186,13 +186,3 @@ Nhóm này phủ các ảnh `office-signs-wayfinding-NN` (NN là 03, 04, 05, 06,
   [Số nhà Mica](https://sonhamica.com/bien-so-nha-inox-guong-vang-an-mon/),
   [123qua.net](https://123qua.net/san-pham/bang-chuc-danh-go-dong-2-609.html),
   [Đại Dương AD](https://daiduongad.com.vn/2023/12/11/bien-chi-dan/)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Hiflex**: bạt nhựa in kỹ thuật số, căng trên khung làm bảng và hộp đèn.
-- **Decal**: màng dán in hoặc cắt chữ, dán lên kính, mica, alu.
-- **CNC**: máy cắt, khắc điều khiển số.
-- **PVD**: phủ màu kim loại lên inox bằng lắng đọng hơi.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.
