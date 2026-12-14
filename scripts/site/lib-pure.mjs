@@ -53,8 +53,10 @@ export const alternateLinks = (vi, en) => en ? [
   `<link rel="alternate" hreflang="en" href="${absolute(en)}" />`,
   `<link rel="alternate" hreflang="x-default" href="${absolute(vi)}" />`,
 ] : [`<link rel="canonical" href="${absolute(vi)}" />`];
+// Brand suffix of every page title (tab title, og:title); a pipe, not a dash (card #1532).
+export const TITLE_SUFFIX = " | Trường Thịnh";
 // A page title without the brand suffix is the page's keyword name.
-export const pageName = ({ titleVi, titleEn }) => ({ vi: titleVi.replace(/ — Trường Thịnh$/, ""), en: titleEn.replace(/ — Trường Thịnh$/, "") });
+export const pageName = ({ titleVi, titleEn }) => ({ vi: titleVi.replace(TITLE_SUFFIX, ""), en: titleEn.replace(TITLE_SUFFIX, "") });
 // The page's keyword name as its h1 (media-seo R6): screen readers and search engines read it; the visible kicker and slogan keep their look.
 export const pageNameHeading = ({ vi, en }) => `<h1 class="sr-only" data-en="${escapeHtml(en)}">${escapeHtml(vi)}</h1>`;
 // Public URL prefix per locale (owner 2026-11-22): Vietnamese pages live at the root, English under /en; old /vi/ URLs 301 to the root.

@@ -4,7 +4,7 @@
 import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/masonry/layout.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
 import { absoluteSrc, siblingSrc } from "./media-src.mjs";
-import { PUBLIC_ORIGIN, alternateLinks, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, routeLocale, pageNameHeading, phonePacksScript } from "./lib.mjs";
+import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, pageNameHeading, phonePacksScript } from "./lib.mjs";
 import { hrefAttrs } from "../../src/cms/links.mjs";
 
 // Hero kicker (unchanged for every filter, owner 2026-11-08) and slogan; only the accent word of line two is bold italic (owner 2026-11-08), like the em of the Commercial hero.
@@ -101,7 +101,7 @@ export const buildProjectArtifact = (projects, colors = {}) => {
   }), categories.map((entry) => entry.slug));
   const pages = projectListPages(projects).map(({ filter }) => ({
     filter: filter.slug ?? "all", vi: filter.slug ?? "", en: filter.slug ? groupSlug(filter.slug, "en") : "", labelVi: filter.name.vi, labelEn: filter.name.en,
-    titleVi: `${filter.name.vi} — Trường Thịnh`, titleEn: `${filter.name.en} — Trường Thịnh`, kickerVi: ROOT_KICKER.vi, kickerEn: ROOT_KICKER.en,
+    titleVi: `${filter.name.vi}${TITLE_SUFFIX}`, titleEn: `${filter.name.en}${TITLE_SUFFIX}`, kickerVi: ROOT_KICKER.vi, kickerEn: ROOT_KICKER.en,
   }));
   const datasetVersion = `projects-${fnv1a32(JSON.stringify(cards))}`;
   return {
@@ -175,7 +175,7 @@ const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
 export const renderProjectListPage = (template, listPage, artifact) => {
   const { filter, path: listPath, paths, projects } = listPage;
   const head = [
-    `<title data-en="${escapeHtml(filter.name.en)} — Trường Thịnh">${escapeHtml(filter.name.vi)} — Trường Thịnh</title>`,
+    `<title data-en="${escapeHtml(filter.name.en)}${TITLE_SUFFIX}">${escapeHtml(filter.name.vi)}${TITLE_SUFFIX}</title>`,
     ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(projects.length ? [`<meta property="og:image" content="${absoluteSrc(projects[0].cover.src, PUBLIC_ORIGIN)}" />`] : ['<meta name="robots" content="noindex" />']),
     localizedLd((locale) => collectionLd({ path: `${localePrefix(locale)}${paths[locale]}`, name: filter.name[locale], description: filter.description[locale],
