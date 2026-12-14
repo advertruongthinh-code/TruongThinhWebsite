@@ -2736,10 +2736,10 @@ em {
    the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4, owner 2026-12-14: one size on every mobile device). */
 @media (hover: none) and (pointer: coarse) {
   /* Every phone and tablet has one header: the logo sits as far from the left as from the top and bottom, the menu icon as far
-     from the right as from the top and bottom (owner 2026-12-14); a 40px logo row and 12px gaps keep the header at 65px (owner 2026-12-14: slimmer navbar). */
+     from the right as from the top and bottom (owner 2026-12-14); a 48px logo row and 15.5px gaps make the header 80px with its border (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px"). */
   :root {
-    --header-collapsed-row-height: 40px;
-    --header-collapsed-pad: 12px;
+    --header-collapsed-row-height: 48px;
+    --header-collapsed-pad: 15.5px;
   }
 
   .site-header {
