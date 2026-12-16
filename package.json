@@ -47,10 +47,10 @@
   },
   "dependencies": {
     "@barba/core": "2.10.3",
-    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
     "dockview": "8.11.1",
     "gsap": "3.15.1",
-    "hls.js": "1.7.4",
+    "hls.js": "1.7.5",
     "lazysizes": "5.3.2",
     "linkedom": "0.18.15",
     "locomotive-scroll": "4.1.4",
