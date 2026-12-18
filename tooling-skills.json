@@ -16,8 +16,8 @@
   },
   "pbakaus/impeccable": {
     "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "476a2f7f355f3787f9239d553344305d546c070d",
-    "candidate_seen": "2026-12-17"
+    "candidate": "e27f603ee6259fd7a7bc1429b9006a1bb3f16bca",
+    "candidate_seen": "2026-12-18"
   },
   "dietrichgebert/ponytail": {
     "adopted": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
@@ -31,13 +31,13 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "c78ce56752ee0b15feacc182cb7cd92c4e58b0e8",
-    "candidate_seen": "2026-12-17"
+    "candidate": "999dbc8f3d621912876b7f9321c8fd0f4e8f7d5a",
+    "candidate_seen": "2026-12-18"
   },
   "cloudflare/skills": {
     "adopted": "140b8daa06273c10a7498b10e26af3b32aed0a20",
-    "candidate": "8ebf273daf72906e3f9b2cef5ec3c3e3e3fe7d96",
-    "candidate_seen": "2026-12-15"
+    "candidate": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+    "candidate_seen": "2026-12-18"
   },
   "GoogleChrome/modern-web-guidance": {
     "adopted": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
@@ -51,7 +51,7 @@
   },
   "coreyhaines31/marketingskills": {
     "adopted": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
-    "candidate": "913b9028f33948979784d5fe012f604d42eb9b7c",
-    "candidate_seen": "2026-12-15"
+    "candidate": "90606af73c0848bc7d86e011a2e305c83961e0b3",
+    "candidate_seen": "2026-12-18"
   }
 }
