@@ -3,7 +3,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/masonry-hosts.e2e.mjs
 // MASONRY_HOSTS=advertising,related and MASONRY_VIEWPORTS=1920x940 run a subset; MASONRY_PARITY=only runs only the motion parity cases.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed, quietFor } from "./harness.mjs";
 const VARIANT = /-(?:240|480|960|1600|2048)\.(?:jxl|webp)$/;
 
 const detailReady = (page) => page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true"
@@ -114,23 +114,21 @@ const PARITY = {
 // Animations run 20x slower (CDP timeline rate), so a 0.4 s slide lasts 8 s of wall time; timers keep real time.
 const SLOW = 0.05;
 const LAYOUT_MOTION = ["masonry-slide", "masonry-size", "related-detour"];
+// Runs in the page: whether the grid's running layout animations named `names` are `some` (true) or none (false).
+const hasMotion = ([selector, names, some]) => some === document.getAnimations().some((animation) => names.includes(animation.id)
+  && animation.playState === "running" && document.querySelector(selector)?.contains(animation.effect?.target));
 const motionCount = (page, root, ids = LAYOUT_MOTION) => page.evaluate(([selector, names]) => document.getAnimations()
   .filter((animation) => names.includes(animation.id) && animation.playState === "running"
     && document.querySelector(selector)?.contains(animation.effect?.target)).length, [root, ids]);
 // Whether the change started a slide within 15 s.
 const startMotion = async (page, host, step) => {
   await host.change(page, step);
-  for (let waited = 0; !await motionCount(page, host.root, ["masonry-slide"]); waited += 100) {
-    if (waited >= 15000) return false;
-    await page.waitForTimeout(100);
-  }
-  return true;
+  return page.waitForFunction(hasMotion, [host.root, ["masonry-slide"], true], { timeout: 15000 }).then(() => true, () => false);
 };
 const settleMotion = async (page, root) => {
-  for (let waited = 0; await motionCount(page, root); waited += 200) {
-    assert.ok(waited < 30000, `${root}: layout motion still running after 30 s`);
-    await page.waitForTimeout(200);
-  }
+  await page.waitForFunction(hasMotion, [root, LAYOUT_MOTION, false], { timeout: 30000 });
+  // The settle timer fires right after the last slide ends and puts the cards back in layout order.
+  await quietFor(page, 500);
 };
 // Every shown card gets a child running a long CSS animation. A card the DOM pass detaches (insertBefore) restarts it; one moved
 // with moveBefore keeps the same animation, as it keeps its reveal fade.
@@ -213,19 +211,19 @@ const parityOnce = async (browser, host, seed) => {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await host.open(page);
-    await page.waitForTimeout(1500);
+    await settleMotion(page, host.root);
     const cdp = await context.newCDPSession(page);
     await cdp.send("Animation.enable");
     // 1. Settle: a slide is not cut while it still runs (host.settle waits out the remaining time).
     await armProbes(page, host.root);
     await cdp.send("Animation.setPlaybackRate", { playbackRate: SLOW });
     if (!await startMotion(page, host, 0)) return { failures, unproven: ["the first change started no slide"] };
-    await page.waitForTimeout(1200);
+    // Nothing may cut the slides in this window: the old related settle cut them at 0.4 s of real time.
+    await quietFor(page, 1200);
     const running = await motionCount(page, host.root, ["masonry-slide"]);
     if (!running) failures.push("slides were cut before they finished (none running 1.2 s into an 8 s slide)");
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
     await settleMotion(page, host.root);
-    await page.waitForTimeout(800);
     // 2. Reorder: putting cards back in layout order does not restart their animations (reveal fade).
     const probes = await readProbes(page);
     if (probes.restarted.length) failures.push(`DOM reorder restarted the animations of ${probes.restarted.length} cards (${probes.restarted.slice(0, 5).join(", ")})`);
