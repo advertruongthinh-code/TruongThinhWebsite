@@ -15,8 +15,9 @@ export const siblingSrc = (src, suffix, ext) => src.replace(/\.[a-z0-9]+$/, `${s
 export const WEBP_WIDTHS = [240, 480, 960];
 export const JXL_WIDTHS = [240, 480, 960, 1600, 2048];
 // srcset of src (any extension) in ext: each width below the image width whose file exists, then the original at its own width.
-export const srcsetOf = (src, width, { ext = "webp", widths = WEBP_WIDTHS, exists = () => true, original = true } = {}) => [
-  ...widths.filter((size) => size < width && exists(siblingSrc(src, `-${size}`, ext))).map((size) => `${siblingSrc(src, `-${size}`, ext)} ${size}w`),
+/** @type {(src: string, width: number, options?: { ext?: string, widths?: number[], exists?: (url: string) => boolean, original?: boolean }) => string} */
+export const srcsetOf = (src, width, { ext = "webp", widths = WEBP_WIDTHS, exists, original = true } = {}) => [
+  ...widths.filter((size) => size < width && (!exists || exists(siblingSrc(src, `-${size}`, ext)))).map((size) => `${siblingSrc(src, `-${size}`, ext)} ${size}w`),
   ...(original ? [`${siblingSrc(src, "", ext)} ${width}w`] : []),
 ].join(", ");
 
