@@ -4942,10 +4942,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     --dir: 1;
   }
 
+  /* The fade ends 60ms before the new text starts (380ms), so a late frame never shows both texts at once. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
+    transition: opacity 320ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
@@ -5208,12 +5209,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     left: 18px;
   }
 
-  /* Marks only: the label stays the button's accessible name; the padding makes a 44px touch target. */
+  /* Marks only: the label is read but not shown (sr-only, detail.js); the padding makes a 44px touch target. */
   .about-journey.is-pinned:not(.is-across) .about-journey__stop {
     gap: 0;
     padding: 16px;
     right: -22px;
-    font-size: 0;
   }
 
   /* Phones and tablets (owner 2026-12-13): a swipe strip, one milestone per swipe like one step of the pinned journey, full
@@ -5422,11 +5422,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     background: var(--orange-accent);
   }
 
-  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label stays
-     the button's accessible name, so screen readers still hear the year. */
+  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label is
+     read but not shown (sr-only, set by detail.js), so screen readers still hear the year. */
   .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
     gap: 0;
-    font-size: 0;
   }
 
 

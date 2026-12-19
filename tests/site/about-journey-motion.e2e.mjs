@@ -167,7 +167,7 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
             t: Math.round(performance.now() - start),
             layer: layer && { size: getComputedStyle(layer).fontSize, top: Math.round(layer.getBoundingClientRect().top), left: Math.round(layer.getBoundingClientRect().left) },
             year: { size: getComputedStyle(year).fontSize, top: Math.round(year.firstElementChild.getBoundingClientRect().top), left: Math.round(year.firstElementChild.getBoundingClientRect().left) },
-            visible: [...document.querySelectorAll(".about-journey__copy")].filter((copy) => opacity(copy) > 0.3).length,
+            visible: [...document.querySelectorAll(".about-journey__copy")].map((copy, i) => [i, Math.round(opacity(copy) * 100) / 100]).filter(([, o]) => o > 0.3),
             inView: [".about-journey__thumb", ".about-journey__year", ".about-journey__copy"].every((s) => view(shown.querySelector(s))),
             clear: innerWidth < innerHeight || shown.querySelector(".about-journey__copy").getBoundingClientRect().bottom <= strip.top + 1,
           });
@@ -183,7 +183,7 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
         assert.equal(s.layer.size, s.year.size, `t=${s.t}: the rolling year has the title's size`);
         assert(Math.abs(s.layer.top - s.year.top) <= 2 && Math.abs(s.layer.left - s.year.left) <= 2, `t=${s.t}: the rolling year sits on the title ${JSON.stringify(s)}`);
       }
-      assert(samples.every((s) => s.visible <= 1), `never two texts above 0.3 opacity: ${samples.filter((s) => s.visible > 1).map((s) => s.t)}`);
+      assert(samples.every((s) => s.visible.length <= 1), `never two texts above 0.3 opacity: ${JSON.stringify(samples.filter((s) => s.visible.length > 1).map((s) => [s.t, s.visible]).slice(0, 4))}`);
       const last = samples.at(-1);
       assert(last.inView && last.clear, `after the step drawing, year and text are in view, clear of the year marks: ${JSON.stringify(last)}`);
     } finally {
