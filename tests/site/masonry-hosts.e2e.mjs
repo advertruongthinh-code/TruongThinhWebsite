@@ -87,10 +87,12 @@ const coverage = async (page, ms = 300) => {
 // Motion parity (masonry R7, host.mjs): the same layout motion cases on the main masonry and on related. Each went red on related
 // while the two grids kept their own copy (it cut slides, reordered with insertBefore, let Tab into a hidden card); Tab also went red
 // on the main masonry, whose DOM order stayed stale for the whole slide.
+// `seed` pins the visit seed, so the cards and suggestion tags are the same every run; the one picked per host makes each case meet
+// its situation (a shown card changing DOM place, the related Tab walk reaching a card hidden in the motion).
 // `change(page, step)`: step 0 narrows the card set, step 1 widens it back; both run a layout motion.
 const PARITY = {
   // Narrowing to a category slides only the cards of it already on screen: take the first category with a card in view.
-  advertising: { root: "[data-project-grid]",
+  advertising: { root: "[data-project-grid]", seed: "masonry-host-parity",
     open: (page) => HOSTS.advertising.open(page),
     change: async (page, step) => {
       if (step) return page.locator("[data-masonry-filter='all']").click();
@@ -104,7 +106,7 @@ const PARITY = {
       return page.locator(`[data-masonry-filter='${slug}']`).click();
     } },
   // The same suggestion tag twice: on, then off.
-  related: { root: "[data-detail-related-grid]",
+  related: { root: "[data-detail-related-grid]", seed: "p1",
     open: (page) => HOSTS.related.open(page),
     change: (page) => page.locator("[data-detail-related-grid] [data-masonry-suggestion-tag]").first().click() },
 };
@@ -202,8 +204,7 @@ const runParity = async (browser, check) => {
     const host = PARITY[id];
     const label = `${id} parity`;
     const { context, page } = await openPage(browser, VIEWPORTS["1920x940"]);
-    // A pinned seed: the same first card and suggestion tags every run; with "p1" the related Tab walk meets a card hidden in the motion.
-    await pinBrowseSeed(context, process.env.MASONRY_PARITY_SEED || "p1");
+    await pinBrowseSeed(context, process.env.MASONRY_PARITY_SEED || host.seed);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await host.open(page);

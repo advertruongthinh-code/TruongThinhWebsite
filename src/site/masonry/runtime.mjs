@@ -11,7 +11,6 @@ import {
   computeDetailGeometry,
   compileMasonryLayout,
   fnv1a32,
-  getVirtualWindow,
   filterRank,
   matchesFilter,
   normalizeMasonrySettings,
@@ -39,7 +38,7 @@ import {
 import { arcGlassGeometry, createGlassSurface, layoutArcGlass } from "./glass-surface.mjs";
 import { createCtaBatch } from "./cta-batch.mjs";
 import { planAroundPinned } from "./detour-path.mjs";
-import { SIZE_ID, createMasonryHost, env } from "./host.mjs";
+import { SIZE_ID, createMasonryHost, env, plainLeftClick } from "./host.mjs";
 import { loadHls, releaseVideoSource, setVideoSource } from "../media-lib/video-source.mjs";
 import { MEDIA_COLORS } from "../media-lib/colors.mjs";
 import { mediaQueue } from "../media-lib/media-queue.mjs";
@@ -2376,7 +2375,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   let scrollFrame = 0;
   let resizeFrame = 0;
   let lastResizeAt = -Infinity;
-  let motionUntil = 0;
   let lastScrollAt = 0;
   let scrollActive = false;
   // Both native scroll and Locomotive's site:scroll (PC scrolls with a smooth scroller, window.scrollY stays still); count only when the position changes,
@@ -2672,24 +2670,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
 
   // `hysteresis`: a card is removed only when it is more than two viewports away, though it is built only within one viewport at most (R7).
   // `mount` is the id that needs a real card; `keep` is the id that must not be removed.
-  let lastWindowY;
   const virtualWindow = ({ hysteresis = false } = {}) => {
-    // Reading the rect is one forced layout per frame; caching by currentVisualY drifts while dragging the scrollbar (visual lags logical),
-    // so keep the real read; the temp card layer has contain, so dirty layout is left only on newly real cards.
-    const gridTop = grid.getBoundingClientRect().top + currentVisualY;
     const visible = getVisibleViewport();
-    const scrollTop = Math.max(0, currentVisualY + visible.top - gridTop);
-    // Smooth scroll (Locomotive, from 981px) moves the page after this frame's pass, so the window paints one scroll step behind; a long
-    // frame makes that step longer than the overscan and opens a gap. Stretch the window ahead by the last step, up to two viewports.
-    const step = hysteresis && lastWindowY !== undefined ? currentVisualY - lastWindowY : 0;
-    lastWindowY = currentVisualY;
-    const lead = Math.max(-2 * visible.height, Math.min(2 * visible.height, step));
-    const windowed = getVirtualWindow(geometry, {
-      scrollTop: scrollTop + Math.min(0, lead),
-      viewportHeight: visible.height + Math.abs(lead),
-      overscan: visible.height,
-      releaseOverscan: hysteresis ? visible.height * 2 : visible.height,
-    });
+    const windowed = gridHost.scrollWindow(geometry, { scrollY: currentVisualY, visible, hysteresis });
+    const { scrollTop, visibleBottom } = windowed;
     const visiblePlacements = [...windowed.items];
     const mount = new Set(visiblePlacements.map((placement) => placement.card.id));
     const keep = hysteresis ? new Set(windowed.retained.map((placement) => placement.card.id)) : new Set(mount);
@@ -2708,8 +2692,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       keep.add(id);
       mount.add(id);
     }
-    // Grid-relative bottom of the visible region (scrollTop clamps at the grid top).
-    const visibleBottom = currentVisualY + visible.top + visible.height - gridTop;
     return { keep, mount, visiblePlacements, scrollTop, viewportHeight: visible.height, visibleBottom };
   };
   const sameMembers = (left, right) => left.size === right.size && [...left].every((item) => right.has(item));
@@ -2722,22 +2704,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const restoreCanonicalDomOrder = () => {
     if (!geometry) return;
     const placementIndex = new Map(geometry.placements.map((placement) => [placement.card.id, placement.index]));
-    const activeElement = grid.contains(document.activeElement) ? document.activeElement : null;
-    const orderedNodes = [...gridHost.rendered.entries()]
+    gridHost.restoreOrder([...gridHost.rendered.entries()]
       .sort(([leftId], [rightId]) => (placementIndex.get(leftId) ?? Number.MAX_SAFE_INTEGER) - (placementIndex.get(rightId) ?? Number.MAX_SAFE_INTEGER) || leftId.localeCompare(rightId))
-      .map(([, node]) => node);
-    let cursor = grid.firstElementChild;
-    // The temp card layer always sits at the top of the grid, below every card.
-    if (cursor === gridHost.ghosts.layer) cursor = cursor.nextElementSibling;
-    for (const node of orderedNodes) {
-      if (node === cursor) {
-        cursor = cursor.nextElementSibling;
-        continue;
-      }
-      // moveBefore keeps the skeleton's fade transition; insertBefore detaches the node so opacity jumps straight to the target.
-      (grid.isConnected && grid.moveBefore ? grid.moveBefore : grid.insertBefore).call(grid, node, cursor);
-    }
-    if (activeElement?.isConnected && document.activeElement !== activeElement) activeElement.focus({ preventScroll: true });
+      .map(([, node]) => node));
   };
   const pruneMotionCohort = () => {
     if (!geometry) return;
@@ -2770,41 +2739,15 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       gridHost.track(child.animate([{ scale: `${sx} ${sy}`, transformOrigin }, { scale: "1 1", transformOrigin }], { id: SIZE_ID, duration: DUR.card, easing: "ease" }));
     }
   };
-  // Position is precomputed; a motion pass only slides cards (host layoutMotion). Instant layout writes left/top here and skips
-  // the pass in the scroll frame and the Back task (decision phone-frame-budget).
-  const placeRendered = () => {
-    for (const [id, node] of gridHost.rendered) {
-      const position = gridHost.positions.get(id);
-      if (!position) continue;
-      const left = `${position.x}px`;
-      const top = `${position.y}px`;
-      if (node.style.left !== left) node.style.left = left;
-      if (node.style.top !== top) node.style.top = top;
-    }
-  };
-  const settleMotion = () => {
-    gridHost.motionTimer = 0;
-    if (performance.now() < motionUntil) {
-      gridHost.motionTimer = setTimeout(settleMotion, Math.max(0, motionUntil - performance.now()));
-      return;
-    }
-    // Rasterizing a new region after a long scroll holds the frame, so the transition starts 400ms late relative to schedule; cutting in then makes the card
-    // stand still then jump straight to the new place (masonry R6). Wait for the remainder; a hidden tab runs no frames so place it directly.
-    const remaining = document.hidden ? 0 : gridHost.remainingMotion();
-    if (remaining > 0) {
-      motionUntil = performance.now() + remaining;
-      gridHost.motionTimer = setTimeout(settleMotion, remaining);
-      return;
-    }
-    motionUntil = 0;
-    gridHost.cancelTransitions();
+  // End of a motion pass (host settle): drop the cohort, then the scroll pass held back during the slide, else place at once.
+  const afterMotion = () => {
     pruneMotionCohort();
     if (pendingScroll) {
       pendingScroll = false;
       renderWindow();
       return;
     }
-    placeRendered();
+    gridHost.placeRendered();
   };
   const cancelMotion = () => {
     // A slide frame cancelled before it built the CTA batch builds it now, in place.
@@ -2812,27 +2755,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       ctaPending = false;
       renderCtaSkeleton();
     }
-    // No motion running: settleMotion already cancelled the transition and cleaned up the cohort; re-walking every card would only cost the open-detail task.
-    if (!gridHost.motionFrame && !gridHost.motionTimer && !motionUntil && !pendingScroll) return;
+    // No motion running: the settle already cancelled the transition and cleaned up the cohort; re-walking every card would only cost the open-detail task.
+    if (!gridHost.motionFrame && !gridHost.motionTimer && !gridHost.motionUntil && !pendingScroll) return;
     gridHost.stopMotion();
-    motionUntil = 0;
     pendingScroll = false;
     pruneMotionCohort();
-  };
-  const visualCoordinates = () => {
-    const gridRect = grid.getBoundingClientRect();
-    const coordinates = new Map();
-    for (const [id, node] of gridHost.rendered) {
-      if (node.hidden) continue;
-      const rect = node.getBoundingClientRect();
-      // Size currently visible, including a running scale pass (morphSize).
-      const link = node.firstElementChild;
-      const scaleY = link?.offsetHeight ? link.getBoundingClientRect().height / link.offsetHeight : 1;
-      coordinates.set(id, { x: rect.left - gridRect.left, y: rect.top - gridRect.top,
-        w: link?.getBoundingClientRect().width || rect.width, h: node.offsetHeight * scaleY });
-    }
-    coordinates.gridTop = gridRect.top;
-    return coordinates;
   };
 
   const skeletonMotionPreference = env.reducedMotion;
@@ -3116,7 +3043,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   let skeletonMountTimer = 0;
   // Compiling the shader and creating the context stalls the card's 0.4s slide frame, so mount waits for it to finish. Batch frames
   // on phones also wait for the swipe to stop (R5 "smooth scroll wins"); card frames mount immediately during a swipe (owner 18/10).
-  const skeletonMountWait = (frame) => Math.max(motionUntil - performance.now(),
+  const skeletonMountWait = (frame) => Math.max(gridHost.motionUntil - performance.now(),
     skeletonPhone() && frame.dataset.masonryCtaFrame ? phoneScrollWait() : 0);
   const pendingSkeletonMounts = () => [...skeletonMountWanted].filter((node) => node.isConnected && !skeletonFlowByFrame.has(node));
   const scheduleSkeletonMount = () => {
@@ -3910,9 +3837,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     gridHost.ghosts.prune(keep);
     // If temp cards still await building, build in the next frame; if that frame already has a scroll rAF running right after, one renderWindow is
     // enough, so reschedule for the next frame so no pass is lost.
-    // While cards slide (motion layout), placing new cards would snap the sliding ones: settleMotion runs the pass after the slide.
+    // While cards slide (motion layout), placing new cards would snap the sliding ones: the settle runs the pass after the slide.
     const mountGhosts = () => {
-      if (gridHost.motionFrame || performance.now() < motionUntil) pendingScroll = true;
+      if (gridHost.motionFrame || performance.now() < gridHost.motionUntil) pendingScroll = true;
       else if (scrollFrame) gridHost.scheduleGhosts(mountGhosts);
       else renderWindow({ scrolling: true });
     };
@@ -3948,7 +3875,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }
     grid.style.height = `${gridHost.pixelHeight}px`;
     const applyLayout = () => {
-      if (!shouldAnimate || reduced) placeRendered();
+      if (!shouldAnimate || reduced) gridHost.placeRendered();
       else {
         gridHost.layoutMotion((element) => element.hidden
           || (created.has(element.dataset.masonryCard) && !seeded.has(element.dataset.masonryCard)));
@@ -3957,9 +3884,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       hasLaidOut = true;
       lastGeometrySignature = geometrySignature;
       if (shouldAnimate && !reduced) {
-        motionUntil = performance.now() + DUR.card;
-        if (gridHost.motionTimer) clearTimeout(gridHost.motionTimer);
-        gridHost.motionTimer = setTimeout(settleMotion, DUR.card);
+        gridHost.scheduleSettle(afterMotion);
       }
       // New cards need LazySizes to examine them; already-mounted cards are handled by the IntersectionObserver.
       if (created.size || geometryChanged || shouldAnimate) window.lazySizes?.loader?.checkElems?.();
@@ -4009,7 +3934,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     restoreCanonicalDomOrder();
     // An instant relayout mid-transition would stack the running transform onto the new top.
     gridHost.cancelTransitions();
-    placeRendered();
+    gridHost.placeRendered();
     const anchor = node.querySelector("a");
     if (focus) anchor?.focus({ preventScroll: true });
     if (scrollIntoView) node.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
@@ -4067,7 +3992,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (target != null && Math.abs(target - y) > 1) scroll.glideTo(target, DUR.card);
   }));
   const relayoutTo = (apply, { animate = false, reason = "filter", toGrid } = {}) => {
-    const visualOrigins = animate && performance.now() < motionUntil ? visualCoordinates() : undefined;
+    const visualOrigins = animate && performance.now() < gridHost.motionUntil ? gridHost.visualCoordinates() : undefined;
     const leftSearch = search;
     apply();
     syncSearchOff();
@@ -4284,15 +4209,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     });
   };
   const clearRelatedCards = () => {
-    cancelRelatedMotion();
-    relatedHost.rendered.forEach((node) => {
-      releaseMediaCard(node);
-      node.remove();
-    });
-    relatedHost.rendered.clear();
-    relatedHost.detached.clear();
-    relatedHost.ghosts.clear();
-    relatedHost.positions.clear();
+    cancelRelatedDetours();
+    relatedHost.clear();
     relatedLayoutKey = "";
     relatedMeasuredGeometry = null;
   };
@@ -4338,29 +4256,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   const restoreRelatedDomOrder = () => {
     if (!relatedLayout || !relatedGrid) return;
-    const focused = relatedGrid.contains(document.activeElement) ? document.activeElement : null;
-    let cursor = relatedGrid.firstElementChild;
-    if (cursor === relatedHost.ghosts.layer) cursor = cursor.nextElementSibling;
-    for (const placement of relatedLayout.layout.placements) {
-      const node = placement.card.kind === "suggestion" ? suggestionNode : relatedHost.rendered.get(placement.card.id);
-      if (!node) continue;
-      if (node === cursor) cursor = cursor.nextElementSibling;
-      else relatedGrid.insertBefore(node, cursor);
-    }
-    if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+    relatedHost.restoreOrder(relatedLayout.layout.placements
+      .map((placement) => (placement.card.kind === "suggestion" ? suggestionNode : relatedHost.rendered.get(placement.card.id))).filter(Boolean));
   };
-  const relatedVisualCoordinates = () => {
-    const rect = relatedGrid.getBoundingClientRect();
-    const nodes = [...relatedHost.rendered];
-    if (relatedLayout?.suggestionPlacement && suggestionNode?.dataset.masonryRelatedItem && !suggestionNode.hidden) {
-      nodes.push([suggestionNode.dataset.masonryRelatedItem, suggestionNode]);
-    }
-    return new Map(nodes.filter(([, node]) => !node.hidden)
-      .map(([id, node]) => {
-        const position = node.getBoundingClientRect();
-        return [id, { x: position.left - rect.left, y: position.top - rect.top, w: position.width, h: position.height }];
-      }));
-  };
+  const relatedVisualCoordinates = () => relatedHost.visualCoordinates(
+    relatedLayout?.suggestionPlacement && suggestionNode?.dataset.masonryRelatedItem ? [[suggestionNode.dataset.masonryRelatedItem, suggestionNode]] : []);
   // Cards going around the primary run Web Animations on `translate`, separate from the slide's `transform` (advertising-cta-center-parallax R10).
   // Kept in a set: scanning getAnimations() forces a style update, which on the first build task is a full-page recalc.
   const relatedDetours = new Set();
@@ -4376,16 +4276,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     if (!relatedLayout || !relatedGrid || photoView?.hidden) return;
     // On direct entry related cards mount in their own task; a scroll or resize before then must not mount them before they animate.
     if (!animate && (relatedHost.motionFrame || relatedHost.motionTimer || directEntryPhase)) return;
-    const gridTop = relatedGrid.getBoundingClientRect().top + getLogicalScroll();
     const visible = getVisibleViewport();
-    const relatedScrollTop = Math.max(0, getLogicalScroll() + visible.top - gridTop);
     // Like the main masonry (R7): build within one viewport at most, remove beyond two viewports (does not apply to motion layout).
-    const windowed = getVirtualWindow(relatedLayout.layout, {
-      overscan: visible.height,
-      releaseOverscan: animate ? visible.height : visible.height * 2,
-      scrollTop: relatedScrollTop,
-      viewportHeight: visible.height,
-    });
+    const windowed = relatedHost.scrollWindow(relatedLayout.layout, { scrollY: getLogicalScroll(), visible, hysteresis: !animate });
+    const relatedScrollTop = windowed.scrollTop;
     const relatedFast = relatedHost.budget.begin(relatedScrollTop, visible.height);
     const normalKeep = new Set(windowed.items.map((placement) => placement.card.id));
     const suggestionId = relatedLayout.suggestionPlacement?.card.id;
@@ -4476,11 +4370,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         : destination.x < relatedLayout.primary.width ? relatedLayout.primary.height + relatedLayout.primary.gap : 0;
       let origin = motion ? origins?.get(id) || { x: destination.x, y: columnHead } : destination;
       if (motion) origin = planDetour(id, node, origin, destination);
-      // Write only on change: scrolling related rewrites every mounted card on each window change.
-      const left = `${origin.x}px`;
-      const top = `${origin.y}px`;
-      if (node.style.left !== left) node.style.left = left;
-      if (node.style.top !== top) node.style.top = top;
+      relatedHost.place(node, origin);
       if (node.style.transform !== "none") node.style.transform = "none";
     }
     // The suggestion pins below the primary, following the primary's bottom in the same frame, no shuffle (advertising-detail R5).
@@ -4502,18 +4392,17 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       relatedHost.motionFrame = 0;
       relatedHost.layoutMotion((element) => element.hidden || element === suggestionNode || detours.has(element));
       for (const [node, { from, to, plan }] of detours) {
-        relatedDetours.add(node.animate([
+        relatedDetours.add(relatedHost.track(node.animate([
           { translate: `${from.x - to.x}px ${from.y - to.y}px` },
           { translate: `${plan.corner.x - to.x}px ${plan.corner.y - to.y}px`, offset: plan.cornerOffset },
           { translate: "0px 0px" },
-        ], { id: "related-detour", duration: DUR.card, easing: "ease" }));
+        ], { id: "related-detour", duration: DUR.card, easing: "ease" })));
       }
-      relatedHost.motionTimer = setTimeout(() => {
-        relatedHost.motionTimer = 0;
+      // Detours are tracked too, so the settle waits for them as for the slides.
+      relatedHost.scheduleSettle(() => {
         cancelRelatedDetours();
-        relatedHost.cancelTransitions();
         renderRelatedWindow();
-      }, DUR.card);
+      });
     });
   };
   const relatedTypographyKey = () => [document.documentElement, photoInfo, photoDescription]
@@ -5761,8 +5650,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   let pendingLocaleSeedHandoff = null;
   document.addEventListener("click", (event) => {
     const anchor = event.target?.closest?.("a[href]");
-    if (!anchor || event.defaultPrevented || event.button !== 0
-      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!anchor || event.defaultPrevented || !plainLeftClick(event)) return;
     if (!anchor.hasAttribute("download") && (!anchor.target || anchor.target === "_self")
       && new URL(anchor.href, location.href).origin === location.origin) {
       browseHistory.persistCurrent();
@@ -5809,7 +5697,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     return origins;
   };
   const scheduleScroll = () => {
-    if (gridHost.motionFrame || performance.now() < motionUntil) {
+    if (gridHost.motionFrame || performance.now() < gridHost.motionUntil) {
       pendingScroll = true;
       return;
     }
@@ -5818,7 +5706,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       scrollFrame = 0;
       // A resize at page bottom clamps scroll as soon as the grid changes height, after this frame has been scheduled; placing cards instantly
       // while they are sliding makes them fly off (round 26), so defer until the slide ends like scroll during a transition.
-      if (gridHost.motionFrame || performance.now() < motionUntil) {
+      if (gridHost.motionFrame || performance.now() < gridHost.motionUntil) {
         pendingScroll = true;
         return;
       }
@@ -5912,7 +5800,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         return;
       }
       if (grid.clientWidth !== lastMeasuredGridWidth || document.documentElement.clientWidth !== lastLayoutViewportWidth) {
-        const origins = visualCoordinates();
+        const origins = gridHost.visualCoordinates();
         // A card not yet mounted (outside the virtual window) starts from its place in the old layout, not from the grid top,
         // so the whole masonry slides as one block (measured on PC, round 28).
         geometry?.placements.forEach(({ card, x, y, pixelWidth: w, pixelHeight: h }) => origins.has(card.id) || origins.set(card.id, { x, y, w, h }));
@@ -5944,7 +5832,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   grid.addEventListener("click", (event) => {
     const link = event.target.closest("[data-masonry-card] > a");
-    if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!link || !plainLeftClick(event)) return;
     const card = link.closest("[data-masonry-card]");
     if (!card) return;
     // No detail view (Projects page): links go straight to the detail page through a normal route.
@@ -5965,23 +5853,12 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     handOffVideo(card);
     browseHistory.openPhoto(card.dataset.masonryCard, activeId || null);
   }, { signal: controller.signal });
-  grid.addEventListener("keydown", (event) => {
-    if (event.key !== "Tab" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !geometry) return;
-    const item = event.target instanceof Element ? event.target.closest("[data-masonry-card]") : null;
-    if (!item || !grid.contains(item)) return;
-    const currentIndex = geometry.placements.findIndex((placement) => placement.card.id === item.dataset.masonryCard);
-    const nextIndex = currentIndex + (event.shiftKey ? -1 : 1);
-    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= geometry.placements.length) return;
-    const nextPlacement = geometry.placements[nextIndex];
-    const nextNode = gridHost.rendered.get(nextPlacement.card.id);
-    if (nextNode && !nextNode.hidden) return;
-    event.preventDefault();
-    focusVirtualPlacement(nextPlacement);
-  }, { signal: controller.signal });
+  gridHost.bindTab({ placements: () => geometry?.placements, restoreOrder: restoreCanonicalDomOrder,
+    focus: (placement) => focusVirtualPlacement(placement), signal: controller.signal });
 
   const onRailClick = (event) => {
     const control = event.target.closest("[data-masonry-filter], [data-masonry-product]");
-    if (!control || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!control || !plainLeftClick(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const nextFilter = control.dataset.masonryFilter ?? control.dataset.masonryProduct;
@@ -6010,7 +5887,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { signal: controller.signal });
   relatedGrid?.addEventListener("click", (event) => {
     const link = event.target.closest("[data-masonry-related-card] > a");
-    if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!link || !plainLeftClick(event)) return;
     const node = link.closest("[data-masonry-related-card]");
     const nextId = node?.dataset.masonryRelatedCard;
     if (!nextId || nextId === browseHistory.current.photo) return;
@@ -6038,21 +5915,16 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       if (!controller.signal.aborted && browseHistory.current.photo === fromPhoto) browseHistory.openPhoto(nextId, activeId || null);
     });
   }, { signal: controller.signal });
-  relatedGrid?.addEventListener("keydown", (event) => {
-    if (event.key !== "Tab" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !relatedLayout) return;
-    const item = event.target instanceof Element ? event.target.closest("[data-masonry-related-card]") : null;
-    if (!item || !relatedGrid.contains(item)) return;
-    const placements = relatedLayout.photoPlacements;
-    const currentIndex = placements.findIndex((placement) => placement.card.id === item.dataset.masonryRelatedCard);
-    const nextIndex = currentIndex + (event.shiftKey ? -1 : 1);
-    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= placements.length) return;
-    const nextId = placements[nextIndex].card.id;
-    const nextNode = relatedHost.rendered.get(nextId);
-    if (nextNode) return;
-    event.preventDefault();
-    ensureRelatedPhoto(nextId)?.querySelector("a")?.focus({ preventScroll: true });
-    restoreRelatedDomOrder();
-  }, { signal: controller.signal });
+  relatedHost.bindTab({ placements: () => relatedLayout?.photoPlacements, restoreOrder: restoreRelatedDomOrder, signal: controller.signal,
+    // A card hidden in the motion cohort still stands where the motion began: show it at its target.
+    focus: ({ card: { id } }) => {
+      const node = ensureRelatedPhoto(id);
+      if (!node) return;
+      node.hidden = false;
+      relatedHost.place(node, relatedHost.positions.get(id) || { x: 0, y: 0 });
+      restoreRelatedDomOrder();
+      node.querySelector("a")?.focus({ preventScroll: true });
+    } });
   photoDescriptionScroll?.addEventListener("scroll", syncScrollHints, { passive: true, signal: controller.signal });
   // Locomotive captures the wheel at the container so the whole page scrolls; when the text can still scroll keep the wheel in the
   // description (keys: motion.js keyOwnedByTarget).
@@ -6064,7 +5936,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   if (photoDescriptionBar && photoDescriptionScroll) dragScrollBar(photoDescriptionScroll, photoDescriptionBar, () => descriptionThumbHeight, controller.signal);
   suggestionNode?.addEventListener("click", (event) => {
     const link = event.target.closest("[data-masonry-suggestion-tag]");
-    if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!link || !plainLeftClick(event)) return;
     const tag = link.dataset.masonrySuggestionTag;
     const nextTag = browseHistory.current.tag === tag ? null : tag;
     if (!browseHistory.replaceTag(nextTag)) return;
@@ -6077,7 +5949,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // Breadcrumb click: same as a rail click from the grid, but it first closes detail with a push, so Back reopens the photo.
   photoCategory?.addEventListener("click", (event) => {
     const link = event.target.closest("[data-detail-crumb]");
-    if (!link || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!link || !plainLeftClick(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const category = link.dataset.detailCrumb;
@@ -6310,7 +6182,6 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     gridHost.rendered.forEach((node) => node.querySelectorAll("video").forEach(releaseVideoSource));
     photoViewer.cleanup();
     clearRelatedCards();
-    gridHost.detached.clear();
     skeletonObserver?.disconnect();
     visibleSkeletonFrames.clear();
     resizeObserver.disconnect();
@@ -6318,15 +6189,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     mediaObserver.disconnect();
     wholeObserver.disconnect();
     clearTimeout(neighborTimer);
-    gridHost.cancelTransitions();
     if (scrollFrame) cancelAnimationFrame(scrollFrame);
-    gridHost.cancelGhosts();
-    relatedHost.cancelGhosts();
-    gridHost.ghosts.destroy();
-    relatedHost.ghosts.destroy();
+    gridHost.destroy();
+    relatedHost.destroy();
     if (resizeFrame) cancelAnimationFrame(resizeFrame);
-    if (gridHost.motionFrame) cancelAnimationFrame(gridHost.motionFrame);
-    if (gridHost.motionTimer) clearTimeout(gridHost.motionTimer);
     retainedPhotoIds.clear();
     settlePrimaryReveal();
     [...cardSkeletons.keys()].forEach(dropCardSkeleton);
