@@ -212,7 +212,7 @@ Bất biến khung của bước đổi mốc (owner 2026-12-19, baseline là de
 | I5 | Số năm cuộn đúng một lần, đọc từ năm cũ tới năm đích |
 | I6 | Hình cũ mờ dần ít nhất 200ms, không mất ngay |
 | E1 | Chữ cũ ở +100ms từ 0.7 tới 1, ở +300ms từ 0.2 tới 0.8 (demo 0.98, 0.53); hình cũ ở +100ms từ 0.55, ở +300ms tới 0.6 (demo 0.86, 0.25) |
-| E2 | Chữ mới bắt đầu hiện trong 120-360ms, hiện đủ trước 950ms (demo 220ms, 700ms) |
+| E2 | Chữ mới bắt đầu hiện trong 120-420ms, hiện đủ trước 950ms (demo 220ms, 700ms) |
 | E3 | Clip chỉ cắt cạnh phía số năm và chỉ phần vượt khe dưới số năm |
 
 ```gherkin

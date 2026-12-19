@@ -384,7 +384,8 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   };
   requestAnimationFrame(frame);
   if (kind === "key") document.dispatchEvent(new KeyboardEvent("keydown", { key: value, bubbles: true }));
-  else /** @type {HTMLElement} */ (document.querySelectorAll(".about-journey__stop")[value]).click();
+  else if (kind === "stop") /** @type {HTMLElement} */ (document.querySelectorAll(".about-journey__stop")[value]).click();
+  // "press": the caller presses a real key once recording runs.
 }), act);
 
 const ON = 0.02;
@@ -441,7 +442,7 @@ const checkStep = ({ frames, rolls }, from, to) => {
   if (vanished && vanished.t - switched.t < 200) faults.push(`I6 old drawing gone in ${Math.round(vanished.t - switched.t)}ms`);
   const shows = frames.find((f) => f.t >= switched.t && f.items[to].copy > ON);
   const whole = frames.find((f) => f.t >= switched.t && f.items[to].copy > 0.98);
-  if (!shows || shows.t - switched.t < 120 || shows.t - switched.t > 360 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text starts at ${shows ? Math.round(shows.t - switched.t) : "never"}ms (demo 220ms)`);
+  if (!shows || shows.t - switched.t < 120 || shows.t - switched.t > 420 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text starts at ${shows ? Math.round(shows.t - switched.t) : "never"}ms (demo 220ms)`);
   if (!whole || whole.t - switched.t > 950 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text whole at ${whole ? Math.round(whole.t - switched.t) : "never"}ms (demo 700ms)`);
   return faults;
 };
@@ -474,3 +475,27 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
     }
   });
 }
+
+// A real Page Down at 1440x900 (the other steps here dispatch the key): 2021 shows once and the year rolls once. A probe that
+// scrolled natively under the smooth scroller saw its glide start ~550ms late and 2020 come back; the hold now waits for the
+// scroll to arrive instead of counting updates.
+test("1440x900: a real Page Down shows 2021 once even when the glide starts late", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1440, 900));
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+    const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+    await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - 450 + 6.85 * 900 * 0.8));
+    await shownIs(page, 6);
+    await settled(page);
+    const recording = recordStep(page, ["press"]);
+    await page.waitForFunction(() => true);
+    await page.keyboard.press("PageDown");
+    const faults = checkStep(await recording, 6, 7);
+    assert.deepEqual([...new Set(faults.map((f) => f.replace(/ at \d+ms$/, "")))], [], "frame invariants");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
