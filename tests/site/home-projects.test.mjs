@@ -9,12 +9,13 @@ const read = async (file) => JSON.parse(await readFile(new URL(`../../src/site/c
 const ids = await read("home-projects.json");
 const projects = new Map((await read("projects.json")).map((project) => [project.id, project]));
 
-test("accepts the real list and rejects unknown, duplicate ids and counts outside 3-8", () => {
+test("accepts the real list and rejects unknown, duplicate ids and counts outside 3-5", () => {
   assert.deepEqual(validateHomeProjects(ids, projects), []);
   assert.match(validateHomeProjects([...ids.slice(0, 2), "khong-co"], projects).join(), /home-projects\[2\]: unknown project khong-co/);
   assert.match(validateHomeProjects([ids[0], ids[1], ids[0]], projects).join(), /home-projects\[2\]: duplicate project/);
-  assert.match(validateHomeProjects(ids.slice(0, 2), projects).join(), /need 3-8 project ids, got 2/);
-  assert.match(validateHomeProjects("x", projects).join(), /need 3-8 project ids, got string/);
+  assert.match(validateHomeProjects(ids.slice(0, 2), projects).join(), /need 3-5 project ids, got 2/);
+  assert.match(validateHomeProjects("x", projects).join(), /need 3-5 project ids, got string/);
+  assert.match(validateHomeProjects([...projects.keys()].slice(0, 6), projects).join(), /need 3-5 project ids, got 6/);
 });
 
 test("built home page links one card per id, in order, and a see-all line", async () => {
@@ -25,5 +26,15 @@ test("built home page links one card per id, in order, and a see-all line", asyn
     const hrefs = [...track.matchAll(/<a class="project-card[^"]*" href="([^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(hrefs, ids.map((id) => `${locale === "en" ? "/en" : ""}/projects/${locale === "vi" ? projects.get(id).slugVi : projects.get(id).slugEn}/`), locale);
     assert.match(html, new RegExp(`class="blk-cta__link" href="${locale === "en" ? "/en" : ""}/projects/"`), locale);
+  }
+});
+
+// Every strip shows 5 cards like Espacio (owner 2026-12-19): home, Residential, Commercial and the other projects of a project page.
+test("every built project strip holds 5 cards", async () => {
+  const sample = [...projects.values()].find((project) => [...projects.values()].filter((other) => other.sector === project.sector).length > 6);
+  for (const page of ["index.html", "residential/index.html", "commercial/index.html", `projects/${sample.slugVi}/index.html`]) {
+    const html = await readFile(new URL(`../../.site-output/${page}`, import.meta.url), "utf8");
+    const track = html.match(/<div class="blk-projects__track">[\s\S]*?<\/div>/)[0];
+    assert.equal([...track.matchAll(/<a class="project-card/g)].length, 5, page);
   }
 });
