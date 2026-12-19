@@ -7,6 +7,8 @@ import {
   MASONRY_SEARCH_BUDGET,
   masonrySpacing,
   columnsForWidth,
+  gridFrame,
+  layoutMedia,
   detailLayoutMode,
   computeDetailGeometry,
   compileMasonryLayout,
@@ -60,9 +62,8 @@ const collapsedHeaderHeight = () => {
 };
 const thumbBase = (node) => parseFloat(getComputedStyle(node).getPropertyValue("--thumb-base")) || 60;
 // Width over height of a card's media (its cover), the ratio of its thumbnails.
-const coverItem = (card) => card?.mediaItems?.find((item) => item.id === card.coverMediaId) ?? card?.media;
 const thumbRatio = (card) => {
-  const media = coverItem(card);
+  const media = layoutMedia(card);
   return media?.width && media?.height ? media.width / media.height : 1;
 };
 
@@ -183,7 +184,7 @@ let laneFlow = null;
 const laneWaitSource = (item) => item.kind === "video" ? item.posterSrc : item.src;
 const laneTinySource = (item) => responsiveSource(laneWaitSource(item), item.width, 240);
 // The 4 colors of a placeholder card: its cover media's, a video cover's poster (owner 2026-11-15), PC and phone alike.
-const coverWaitColors = (card, fallback) => waitColors(laneWaitSource(coverItem(card)), fallback);
+const coverWaitColors = (card, fallback) => waitColors(laneWaitSource(layoutMedia(card)), fallback);
 // flowFrame: a Flow frame already running for this media (the primary's first load), moved into the layer instead of a new one, so the
 // motion goes on while the lane slides (owner 2026-11-13).
 function createLaneWait(item, color, flowFrame = null) {
@@ -4427,10 +4428,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }
     const origins = relatedLayoutKey && directEntryPhase !== "primary" ? relatedVisualCoordinates() : undefined;
     cancelRelatedMotion();
-    const { outer, interCardGap } = masonrySpacing(viewportWidth);
-    const columns = columnsForWidth(viewportWidth);
-    const gridWidth = viewportWidth - (2 * outer);
-    const suggestionWidth = (gridWidth - interCardGap * (columns - 1)) / columns;
+    const { outer, columns, cardWidth: suggestionWidth } = gridFrame(viewportWidth);
     photoView.style.setProperty("--gutter", `${outer}px`);
     // The header on detail is always collapsed (advertising-detail R10).
     const headerHeight = collapsedHeaderHeight();
@@ -4523,8 +4521,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       seed: browse.seed,
       // The primary frame follows the cover ratio for all of the card's media (like the Pinterest pin media strip): changing media does not change the
       // primary size so related stays still; media of another ratio sits in the middle of the zoom blur background.
-      primaryMedia: (({ mediaItems = [], coverMediaId } = {}) => mediaItems.find((item) => item.id === coverMediaId))(
-        cards.find((card) => card.id === browse.photo)),
+      primaryMedia: layoutMedia(cards.find((card) => card.id === browse.photo)),
       measureDescriptionHeight: measureInfo,
       measureDescriptionMinimumHeight: measureInfo,
       minimumImageZoneHeight: imageControlMinimum,
@@ -5392,9 +5389,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       ? null : browse.detail.mediaId)
       || (reason === "locale" && previousPhotoId === record.id ? activePrimaryMediaId : null)
       || record.coverMediaId;
-    const selected = record.mediaItems?.find((item) => item.id === initialId)
-      || record.mediaItems?.find((item) => item.id === record.coverMediaId)
-      || record.media;
+    const selected = record.mediaItems?.find((item) => item.id === initialId) || layoutMedia(record);
     renderPrimaryMedia(record, selected);
     if (videoHandoff?.mediaId === selected.id && selected.kind === "video") photoVideo.currentTime = videoHandoff.time;
     videoHandoff = null;

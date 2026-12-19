@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES, ADVERTISING_PRODUCT_CHIPS } from "../../src/site/advertising-products/catalog.mjs";
-import { columnsForWidth, filterRank, isWideMedia, layoutMedia, masonrySpacing } from "../../src/site/masonry/layout.mjs";
+import { filterRank, gridFrame, isWideMedia, layoutMedia } from "../../src/site/masonry/layout.mjs";
 import { LAYOUT_BANDS, LIVE_CANDIDATES, PHONE_SEEDS, livePool, packBand, packCandidate, packLive, phonePacks, phonePacksStamp, staggerViolations } from "../../src/site/masonry/pack.mjs";
 import { createSeededRandom, shuffleWithSeed } from "../../src/site/masonry/random-order.mjs";
 import { bandKey, replayLayout, verifyLayout } from "../../src/site/masonry/replay.mjs";
@@ -14,19 +14,23 @@ const pack = (cards, filter, band, seed) => packLive({ pool: livePool(cards, fil
 const live = new Map();
 for (const filter of FILTERS) for (const band of LAYOUT_BANDS) for (const seed of SEEDS) live.set(`${filter}|${band.key}|${seed}`, pack(ADVERTISING_CARDS, filter, band, seed));
 
-test("band table matches columnsForWidth and masonrySpacing for every width 280-2600", () => {
+test("band table matches gridFrame for every width 280-2600", () => {
   for (let width = 280; width <= 2600; width += 1) {
     const key = bandKey(width);
     const band = LAYOUT_BANDS.find((entry) => entry.key === key);
     assert.ok(band, `no band for ${width}px`);
-    const { outer, interCardGap } = masonrySpacing(width);
-    const columns = columnsForWidth(width);
+    const { columns, interCardGap, cardWidth: cw } = gridFrame(width);
     assert.equal(key, `${columns}:${interCardGap}`);
     assert.equal(band.columns, columns);
     assert.equal(band.gap, interCardGap);
     assert.ok(width >= band.minWidth && width <= band.maxWidth, `${width}px outside ${key}`);
-    const cw = (width - 2 * outer - interCardGap * (columns - 1)) / columns;
     assert.ok(cw >= band.cwMin - 1e-9 && cw <= band.cwMax + 1e-9, `${width}px card width ${cw} outside ${key}`);
+  }
+  // The stored card widths are gridFrame's at the band ends and the scoring width, rounded outward to 0.01.
+  for (const band of LAYOUT_BANDS) {
+    assert.ok(Math.abs(gridFrame(band.minWidth).cardWidth - band.cwMin) < 0.01, `${band.key} cwMin`);
+    if (Number.isFinite(band.maxWidth)) assert.ok(Math.abs(gridFrame(band.maxWidth).cardWidth - band.cwMax) < 0.01, `${band.key} cwMax`);
+    assert.ok(Math.abs(gridFrame(band.refWidth).cardWidth - band.cwRef) < 0.01, `${band.key} cwRef`);
   }
 });
 
