@@ -1028,6 +1028,9 @@
   --about-journey-top: calc(35px + var(--header-row-height, 68px) + 24px);
   --about-journey-gap: clamp(2rem, 5vw, 6rem);
   --about-journey-year: clamp(3rem, 6.4vw, 5.75rem);
+  /* Owner 2026-12-20: every milestone title one size and one line, at most the year size above. "Những năm 2000" reads about
+     7.9em wide, so a title fits its milestone's width (the item is the container) at 12cqi; landscape gives it 0.64 of it. */
+  --about-journey-fit: 12cqi;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--about-journey-gap));
@@ -1316,7 +1319,7 @@
 
 .about-journey__node {
   position: absolute;
-  top: calc(var(--about-journey-year) * 0.61 - 6px);
+  top: calc(min(var(--about-journey-year), var(--about-journey-fit)) * 0.61 - 6px);
   left: calc(-1 * var(--about-journey-gap) - 6px);
   width: 12px;
   height: 12px;
@@ -1335,6 +1338,7 @@
 
 .about-journey__item {
   position: relative;
+  container-type: inline-size;
   --journey-art-height: min(35rem, 62vh);
   min-height: var(--journey-art-height);
 }
@@ -1380,16 +1384,9 @@
   .about-journey__thumb canvas:not(.about-journey__plate) { display: none; }
 }
 
-/* A decade label ("Những năm 2000", owner 2026-12-19) keeps the years' size (owner 2026-12-20: the sizes must match); where
-   one line does not fit it wraps ("Những năm" / "2000"; the page skips the orphan tie for it). Two classes: the base year
-   rule below keeps years on one line. */
-.about-journey__year.about-journey__year--era {
-  white-space: normal;
-}
-
 .about-journey__year {
   margin: 0 0 var(--about-journey-year-gap);
-  font-size: var(--about-journey-year);
+  font-size: min(var(--about-journey-year), var(--about-journey-fit));
   font-weight: 500;
   /* Room for the digits' ink and Vietnamese stacked marks ("Hôm nay"). */
   line-height: 1.22;
@@ -1444,11 +1441,7 @@
   vertical-align: top;
 }
 
-/* A label swaps whole and may take two lines, as wide as its heading (detail.js sets the layer's width). */
-.about-journey__odo {
-  max-width: 100%;
-}
-
+/* A label swaps whole; each word slides inside a cell of its own size. */
 .about-journey__odo-swap {
   height: auto;
 }
@@ -1456,7 +1449,6 @@
 .about-journey__odo-swap > span {
   align-self: start;
   overflow: hidden;
-  white-space: normal;
 }
 
 .about-journey__odo-swap > span > span {
@@ -1960,7 +1952,7 @@
     .about-journey.is-carousel .about-journey__year {
       grid-column: 2;
       grid-row: 2;
-      font-size: clamp(2rem, 6vw, 2.75rem);
+      font-size: min(clamp(2rem, 6vw, 2.75rem), var(--about-journey-fit));
     }
 
     .about-journey.is-carousel .about-journey__copy {
@@ -2145,10 +2137,14 @@
     margin: 0;
   }
 
+  .about-journey.is-pinned.is-across {
+    --about-journey-fit: 7.6cqi;
+  }
+
   .about-journey.is-pinned.is-across .about-journey__year {
     grid-column: 2;
     grid-row: 1;
-    font-size: clamp(2rem, 6vw, 2.75rem);
+    font-size: min(clamp(2rem, 6vw, 2.75rem), var(--about-journey-fit));
   }
 
   .about-journey.is-pinned.is-across .about-journey__copy {

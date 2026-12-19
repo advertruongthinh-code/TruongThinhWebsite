@@ -918,7 +918,7 @@
       }
       const layer = node("span", "about-journey__odo-layer");
       // Longhands, not the font shorthand: with tabular digits the shorthand reads back empty and the layer fell back to 16px.
-      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
         fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight, fontVariantNumeric: style.fontVariantNumeric,
         letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);

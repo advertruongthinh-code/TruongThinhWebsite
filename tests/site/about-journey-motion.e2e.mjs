@@ -141,6 +141,34 @@ test("the first milestone is the 2000s; years use tabular digits, every digit eq
   }
 });
 
+// Owner 2026-12-20: every milestone title one size and one line ("đừng làm chữ to tới nỗi phải nhảy xuống hàng"), at most the
+// year size the page had before (48px on phones, 44px landscape, 92px on desktop).
+test("every milestone title takes one size and one line, no larger than the years were", async () => {
+  const browser = await launchBrowser();
+  try {
+    const faults = [];
+    for (const [width, height, cap] of [[320, 568, 48], [375, 812, 48], [844, 390, 44], [1280, 800, 81.92], [1440, 900, 92], [1920, 1080, 92]]) {
+      const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const titles = await page.evaluate(() => [...document.querySelectorAll(".about-journey__year > span")].map((span) => {
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        return { text: span.textContent.trim(), size: parseFloat(getComputedStyle(span).fontSize), lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+          spill: range.getBoundingClientRect().width - span.parentElement.clientWidth };
+      }));
+      const sizes = new Set(titles.map((t) => t.size));
+      if (sizes.size !== 1) faults.push(`${width}x${height}: sizes ${[...sizes]}`);
+      if (Math.max(...sizes) > cap + 0.01) faults.push(`${width}x${height}: ${Math.max(...sizes)}px over ${cap}px`);
+      for (const t of titles) if (t.lines !== 1 || t.spill > 0.5) faults.push(`${width}x${height}: ${t.text} ${t.lines} lines, ${t.spill.toFixed(1)}px over`);
+      await context.close();
+    }
+    assert.deepEqual(faults, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 // Owner video 2026-12-14 (staging, phone): the rolling year showed at 16px and off its place, the old and new text showed on
 // top of each other, the landscape milestone sat on the year marks with its text gone, and turning the phone lost the
 // milestone. Each frame of a step is sampled here.
