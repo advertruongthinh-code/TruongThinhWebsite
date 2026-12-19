@@ -3402,6 +3402,19 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 }
 
+/* Home on a phone on its side: the three service portals share one row and the four commitments one row of squares, so no block leaves
+   an empty strip at the right that reads as room kept for the floating buttons; only the About timeline keeps clear of them (owner
+   2026-12-15). */
+@media (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  [data-barba-namespace="home"] #dich-vu .service-portals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-barba-namespace="home"] .service-portals--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @container (max-height: 265px) {
   .commitment-body {
     display: none;
@@ -4942,10 +4955,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     --dir: 1;
   }
 
+  /* The fade ends 60ms before the new text starts (380ms), so a late frame never shows both texts at once. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
+    transition: opacity 320ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
@@ -5208,12 +5222,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     left: 18px;
   }
 
-  /* Marks only: the label stays the button's accessible name; the padding makes a 44px touch target. */
+  /* Marks only: the label is read but not shown (sr-only, detail.js); the padding makes a 44px touch target. */
   .about-journey.is-pinned:not(.is-across) .about-journey__stop {
     gap: 0;
     padding: 16px;
     right: -22px;
-    font-size: 0;
   }
 
   /* Phones and tablets (owner 2026-12-13): a swipe strip, one milestone per swipe like one step of the pinned journey, full
@@ -5422,11 +5435,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     background: var(--orange-accent);
   }
 
-  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label stays
-     the button's accessible name, so screen readers still hear the year. */
+  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label is
+     read but not shown (sr-only, set by detail.js), so screen readers still hear the year. */
   .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
     gap: 0;
-    font-size: 0;
   }
 
 
@@ -9457,6 +9469,23 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* A phone on its side keeps the three place cards in one row, like the service portals (owner 2026-12-15). */
+@media (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  .detail-places {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A third of the width wraps the address to more lines: smaller name and text keep picture and caption under the header. */
+  .detail-place__name {
+    font-size: 1.25rem;
+  }
+
+  .detail-place__text {
+    margin: 8px 0;
+    font-size: 0.875rem;
+  }
+}
+
 /* Supplier logos under the materials note (detail-pages 7a): one full-width looping row like the home client logos, no frames,
    grouped only by order (wood panels, aluminium, cabinet hardware, kitchen appliances, then machines). Each logo carries an em
    box sized for equal visual weight (area, not width) and the row centres them on one axis. Two copies of the list run side by
@@ -9545,7 +9574,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   height: 300px;
 }
 
-@media (max-width: 750px) {
+/* A phone on its side swipes like an upright phone: the next card peeks out instead of an empty strip at the right edge (owner 2026-12-15). */
+@media (max-width: 750px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
     --strip-gap: 15px;
     max-width: none;
