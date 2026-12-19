@@ -7,9 +7,16 @@ on:
 permissions:
   contents: read
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   snapshot:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - shell: bash
@@ -28,10 +35,12 @@ jobs:
           for round in 1 2 3; do
             get ""
             cp body.json index.json
-            jq -e '(.stamp | type == "string") and .pageSize > 0 and (.types | type == "object")' index.json > /dev/null
-            size=$(jq .pageSize index.json)
-            for type in $(jq -r '.types | keys[]' index.json); do
-              count=$(jq --arg t "$type" '.types[$t]' index.json)
+            # node, not jq: the PC runner (Git Bash) has no jq.
+            index='JSON.parse(require("fs").readFileSync("index.json", "utf8"))'
+            node -e "const i = $index; process.exit(typeof i.stamp === 'string' && i.pageSize > 0 && i.types && typeof i.types === 'object' ? 0 : 1)"
+            size=$(node -p "$index.pageSize")
+            for type in $(node -p "Object.keys($index.types).join(' ')"); do
+              count=$(node -p "$index.types[process.argv[1]]" "$type")
               for ((page = 0; page * size < count; page++)); do get "type=$type&page=$page"; done
             done
             get ""

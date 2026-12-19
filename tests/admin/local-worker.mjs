@@ -28,7 +28,7 @@ export async function startLocalWorker(name) {
   spawnSync("node", ["scripts/cms/seed.mjs", "--out", seed], { stdio: "inherit" });
   wrangler("d1", "migrations", "apply", "DB", "--local");
   wrangler("d1", "execute", "DB", "--local", "--file", seed);
-  // `wrangler dev` sometimes exits during start-up on CI (ops#15): a Worker that dies before it answers is started once more.
+  // `wrangler dev` sometimes exits during start-up on CI (#1303): a Worker that dies before it answers is started once more.
   // One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
   let worker;
   let workerExit = null;

@@ -1,0 +1,278 @@
+---
+title: CMS editor
+status: live
+source:
+  - src/admin/**
+  - scripts/cms/**
+tests:
+  - tests/admin/slug.test.mjs
+  - tests/admin/preview-parity.test.mjs
+  - tests/admin/theme.test.mjs
+  - tests/admin/editor.e2e.mjs
+  - tests/cms/page-model.test.mjs
+  - tests/cms/draft-session.test.mjs
+  - tests/cms/errors-vi.test.mjs
+  - tests/tooling/admin-output.test.mjs
+updated: 2026-12-11
+---
+
+# CMS editor
+
+## Mục đích
+
+Giao diện ở gốc `cms.truongthinhads.vn/` (owner 2026-11-28: không có `/admin` trong địa chỉ; link `/admin/` cũ chuyển 301 về `/`) để owner và nhân viên tạo, sửa, xóa mọi nội dung của site ngay trên bản xem trước của trang thật, rồi lưu bằng lệnh của [CMS R5](cms.md#r5-lệnh-admin-có-kiểu). Spec này sở hữu khung làm việc, danh sách nội dung, xem trước, soạn bài và trang, nháp và lưu. Media, upload và khung crop ở [editor media](cms-editor-media.md); trạng thái dựng, phát hành, thùng rác, nhật ký, tài khoản ở [editor vận hành](cms-editor-ops.md); dock ở [dock](cms-dock.md). Editor chỉ gọi lệnh trong [dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) và chạy bằng code cố định hiện nay; trạng thái gọi AI ở [CMS](cms.md#bối-cảnh-và-phương-án).
+
+Ý định owner (2026-10-31): nhân viên dùng nhiều nhất, chỉ trên máy tính; owner 2026-11-28: chỉ máy tính mở được, tablet và điện thoại không. Thêm về sau: giao diện phải trực quan, sửa ngay trên bản xem trước, bấm chữ để sửa, bấm khung ảnh để kéo và phóng (owner 2026-11-15); lưu là lên staging ngay, thấy ổn thì bấm "Phát hành" để lên site chính (owner 2026-11-22).
+
+Đã chạy trên dữ liệu thật: khung R1, panel Nội dung R2, Xem trước R3 (bài News và công trình), panel Thuộc tính R4 (tab Thông tin, Media của bài, Layout), panel Còn thiếu và Nháp, lưu và xung đột R8, panel Tài khoản. Chưa có code: sửa chữ tại chỗ và khối `facts-grid` tại chỗ (E14; nay sửa ở tab Thông tin khi chọn khối), thư viện và upload media, khung crop, kéo media thả vào khung (E15, E16), tab Card công trình, trang chuẩn, card Advertising (E17, E18); panel Media, Trạng thái, Nhật ký, Thùng rác còn trống. Trong panel Nội dung, nhóm Trang chuẩn hiện bốn bản ghi `page-copy`; slide hero, dự án trang chủ và logo của trang mở qua trang đó ở E17. Khung theo triết lý IDE (owner 2026-11-28: workspace, nhóm mép, tab bản ghi, toolbar, thanh đáy) chưa có code: task I1 tới I4, chạy trước E14. Workspace và nhóm mép đã có code (bố cục mặc định, nút Tài khoản ở đáy mép trái); tab bản ghi, toolbar, thanh đáy còn ở I2 tới I4.
+
+Trang tạm (2026-11-23, owner cần CRUD trước editor E12): `/admin/records.html` liệt kê bản ghi theo kiểu và trạng thái, sửa `data` dạng JSON rồi gọi `save`, `create`, `trash`, `restore`, `purge`, xem `audit-log`; `/admin/status.html` là trang vận hành của plan P1 (in `build-status`, nút "Lưu thử" đo CPU). Hai trang không dùng Design System, bị editor E12 tới E19 thay.
+
+## Hành vi
+
+### R1. Khung làm việc
+
+`/admin/` là một trang tiếng Việt, `noindex`, chỉ mở trên máy tính (owner 2026-11-28, thay quyết định "máy tính và tablet" cùng ngày): máy có con trỏ chính là cảm ứng (`pointer: coarse`: điện thoại, tablet, iPad kể cả khi gắn bàn phím) hoặc cửa sổ rộng dưới 600px thấy "CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC." thay cho editor. Laptop màn cảm ứng vẫn mở được vì con trỏ chính là chuột hoặc trackpad; máy 2 trong 1 ở chế độ tablet (tháo hoặc gập bàn phím) bị chặn, Android ở chế độ desktop (DeX) có chuột thì mở được (theo cách trình duyệt báo con trỏ chính); màn hình máy tính độ phân giải thấp không bị chặn. Cửa sổ PC hẹp mở mép trái, phải ở dạng thu theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép). Hai trang tạm `records.html` và `status.html` chưa chặn, hết khi editor thay. Thân trang là một dock của [Dockview](https://dockview.dev) (`dockview`, phiên bản ở `package.json`, theme `themeLight` hoặc `themeDark` theo [R10](#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống); owner chọn 2026-10-31): theo triết lý IDE của VS Code (owner 2026-11-28): workspace ở giữa chỉ chứa panel chính (tab trang đang sửa và Cài đặt), panel phụ nằm ở nhóm mép trái, phải, dưới và không đóng được, không còn menu "Bảng" ([tài khoản CMS](cms-account.md), owner 2026-11-29); workspace, nhóm mép, tab bản ghi, toolbar xem trước, ghim tab, lịch sử bố cục theo [dock](cms-dock.md).
+
+| Panel | Nội dung | Ai thấy |
+| --- | --- | --- |
+| Nội dung | Danh sách bản ghi theo nhóm (R2) | Mọi người |
+| Xem trước | Trang đang sửa (R3), một tab mỗi bản ghi trong workspace ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)) | Mọi người |
+| Thuộc tính | Trường của bản ghi hoặc chỗ đang chọn (R4 tới R7) | Mọi người |
+| Media | Thư viện ([editor media R1](cms-editor-media.md#r1-thư-viện-media)) | Mọi người |
+| Nháp | Thay đổi chưa lưu của tài khoản (R8) | Mọi người |
+| Còn thiếu | Chỗ còn thiếu để đăng của bản ghi đang mở (R4) | Mọi người |
+| Trạng thái, Thùng rác, Nhật ký | [Editor vận hành](cms-editor-ops.md) | Mọi người |
+| Cài đặt | Cá nhân, Tài khoản ([editor vận hành R6](cms-editor-ops.md#r6-tài-khoản), chỉ owner), Phím tắt ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)); panel chính trong workspace | Mọi người |
+
+Panel Media là trang quản lý media (owner 2026-10-31): chi tiết ở [editor media](cms-editor-media.md). Bố cục mặc định (owner 2026-11-28): workspace một nhóm với tab xem trước; mép trái Nội dung (mở, 280px) và Media; mép phải Thuộc tính (mở, 380px) và Nháp; mép dưới thu gọn với Còn thiếu, Trạng thái, Nhật ký, Thùng rác. Cửa sổ dưới 1024px thì hai mép bên mở đầu ở dạng thu ([dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép)). Đáy dải icon mép trái có nút bánh răng (mở Cài đặt) và dưới cùng là nút Đăng xuất, rê chuột hiện email ([tài khoản CMS R1](cms-account.md#r1-đăng-xuất)). Bố cục đang dùng và bố cục có tên lưu theo tài khoản trên server ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)); tới khi có code, bố cục vẫn ở `localStorage` `tt-cms-layout`.
+
+Thanh trên, từ trái sang: tên CMS, nút Hoàn tác, nút Lưu (cả hai tác động tab đang chọn), nút "Phát hành" ([editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính)), pill giao diện (R10). Tên bản ghi nằm trên tab, không lặp trên thanh trên. Thanh trạng thái mới ở đáy cửa sổ, một dòng mỏng (owner 2026-11-28): bên trái nhãn của bản ghi đang chọn (R8), người và giờ sửa cuối; bên phải trạng thái dựng staging và site chính ([editor vận hành R1](cms-editor-ops.md#r1-trạng-thái-staging-và-site-chính)). Mở lại editor thì mở lại các tab của lần trước ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)); không còn tab nào thì workspace trống hiện watermark, chỉ lần đầu tài khoản dùng CMS mới mở Trang chủ ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)). Mở editor gọi `get` cho bản ghi đó và `list` cho nhóm đang mở; lệnh trả 403 thì trang hiện "Tài khoản của bạn chưa được mở trong CMS." và không hiện panel nào. Admin dùng `editor.css` riêng, không dùng token Design System ([CMS UI](cms.md#ui)).
+
+```gherkin
+Given nhân viên mở cms.truongthinhads.vn/ trên cửa sổ 1440px lần đầu
+When trang tải xong
+Then mép trái mở Nội dung, mép phải mở Thuộc tính, workspace có tab "Trang chủ" đang tải
+And Cài đặt không có phần Tài khoản, và rê chuột lên nút Đăng xuất ở đáy dải icon trái hiện email đang đăng nhập
+```
+
+### R2. Panel Nội dung
+
+Panel xếp bản ghi theo nhóm; mỗi nhóm đọc bằng lệnh `list` của kiểu đó, tải thêm khi cuộn tới cuối.
+
+| Nhóm | Kiểu | Tạo mới | Xếp thứ tự |
+| --- | --- | --- | --- |
+| Trang chuẩn: Trang chủ, Nhà ở, Kinh doanh, Giới thiệu | `page-copy` (bốn bản ghi cố định), kèm `hero-slide`, `home-projects`, `client-logo` của trang đó (R6, R7) | Không | Không |
+| Công trình | `project` | Có | Kéo thả |
+| News | `news` | Có | Theo ngày đăng, mới trước |
+| Card Advertising, theo cụm rồi sản phẩm | `advertising-card` | Có | Kéo thả trong một sản phẩm |
+| Menu và liên hệ | `menu`, `contact` | Không | Không |
+
+Mỗi dòng ghi tên, email người sửa cuối (owner 2026-11-28) và giờ sửa, và các nhãn: "Nháp" (`draft`), "Đang xử lý media" (`pending > 0`), "Lỗi media" (có biến thể `error`), "Chưa lưu" (có nháp trên máy này). Không có nhãn hay bộ lọc "Thiếu EN": EN bắt buộc ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ), owner 2026-11-29), bài thiếu EN là "Nháp". Ô tìm lọc theo tên, bỏ dấu; bộ lọc: Tất cả, Nháp, Có lỗi. Bấm một dòng mở bản ghi đó trong workspace theo [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (một lần bấm là tab tạm, bấm đúp là tab giữ); Thuộc tính theo tab đang chọn. Menu chuột phải của dòng: "Mở trên staging", "Đưa vào thùng rác" ([editor vận hành R4](cms-editor-ops.md#r4-thùng-rác)).
+
+Tạo mới mở một hộp thoại: tên tiếng Việt (bắt buộc) và các trường phân loại bắt buộc của kiểu (News: nhóm; công trình: mảng và loại; card: sản phẩm chính). `id` và slug VI tự sinh từ tên (chữ thường, bỏ dấu, nối bằng gạch ngang), sửa được trong hộp thoại; `id` không đổi sau khi tạo. Bấm "Tạo" gọi `create`, mở bản ghi mới ở trạng thái Nháp; 409 thì hộp thoại ghi "Tên định danh này đã có, đổi tên khác." và giữ nguyên dữ liệu đã gõ.
+
+Kéo thả đổi thứ tự gọi lệnh `reorder` với toàn bộ danh sách id theo thứ tự mới; 409 (danh sách đã đổi ở máy khác) thì tải lại nhóm và báo "Danh sách vừa đổi, xếp lại giúp."
+
+```gherkin
+Given panel Nội dung đang mở
+Then bộ lọc là Tất cả, Nháp, Có lỗi
+When bấm Tạo, gõ tên "Chọn màu gỗ cho phòng ngủ", chọn nhóm rồi bấm Tạo
+Then bài mới có id "chon-mau-go-cho-phong-ngu", nhãn "Nháp" và mở ở Xem trước
+```
+
+### R3. Xem trước
+
+Khung xem trước là một `iframe` cùng origin, chạy cùng CSS, JS và motion của site ([CMS R7](cms.md#r7-xem-trước-gần-11-với-site)). Ba nguồn, không có renderer thứ hai:
+
+| Trang | Nguồn HTML |
+| --- | --- |
+| Bài News, chi tiết công trình | Module thuần `renderBlockPage` mà build dùng, chạy trong trình duyệt trên dữ liệu đang sửa |
+| Trang chuẩn | HTML đã dựng của trang, cộng hàm `fillSlots` mà build dùng (R6) |
+| Lưới và trang card Advertising | Bản xem trước `advertising.html` với catalog vá từ dữ liệu card đang sửa, như bản hiện có |
+
+Điều khiển nằm trên toolbar của panel ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)). Thanh cỡ có đúng sáu mốc 384, 768, 1024, 1280, 1440, 1920 (owner 2026-11-15); ô bề rộng tự do và các preset cũ bỏ. Khung lớn hơn panel thì mặc định thu nhỏ vừa khung bằng `transform: scale`; zoom 25 tới 200% và "Vừa khung" theo dock R6. Mỗi nhóm của workspace giữ mốc cỡ, ngôn ngữ, zoom riêng. Đổi mốc tải lại iframe (runtime của site chỉ dựng đúng lúc tải trang) rồi cuộn lại chỗ đang chọn. Mọi thay đổi dựng lại HTML trong iframe sau 250 ms kể từ thay đổi cuối và giữ vị trí cuộn (sửa chữ tại chỗ không dựng lại: E14). Nút "Tiếng Việt"/"English" đổi ngôn ngữ xem trước; bản nháp chưa đủ EN vẫn xem được bản English, chỗ trống hiện trống và panel Còn thiếu ghi chip. "Chế độ sửa"/"Chế độ xem" bật tắt overlay; chế độ xem tương tác như khách, link rời trang bị chặn kèm thông báo. "Mở trên staging" mở URL của trang trên staging trong tab mới, mờ khi bản ghi chưa `published`.
+
+Media chưa có biến thể hiện bằng bản gốc qua lệnh `media-file`, với vùng crop áp bằng CSS, và góc khung ghi "bản xem trước". Lưới card trong preview xếp như PC và tablet ở mọi mốc; thứ tự dựng sẵn của điện thoại chỉ có ở lần dựng thật.
+
+```gherkin
+Given đang sửa một bài News ở mốc 1440
+When chọn mốc 384
+Then iframe rộng 384px và tải lại, chữ vừa sửa chưa lưu vẫn còn, khối đang chọn được cuộn vào giữa
+And HTML của preview bằng HTML build sinh ra từ cùng dữ liệu
+```
+
+### R4. Soạn bài News và công trình
+
+Panel Thuộc tính của một bài có ba tab, làm từ trái sang phải; bài công trình có thêm tab Card ([editor media R7](cms-editor-media.md#r7-card-công-trình)).
+
+| Tab | Trường |
+| --- | --- |
+| Thông tin | Tên VI, EN; mô tả VI, EN; tiêu đề SEO (công trình); slug VI, EN; phân loại; ngày đăng (News); ảnh bìa, chọn trong media của bài |
+| Media của bài | Danh sách media có thứ tự: thêm từ thư viện hoặc upload, kéo thả đổi thứ tự, gỡ; đầu tab ghi tổng số |
+| Layout | Hình thu nhỏ của từng layout thuộc kiểu ([News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình)) |
+
+Hình thu nhỏ của mỗi layout là một trang đứng thu nhỏ đọc từ trên xuống (owner 2026-11-28): khối media vẽ thành ô đúng số ảnh và kiểu xếp theo số media của bài (kẹp vào khoảng của layout), ô ảnh màu xanh, ô slider màu vàng và ghi số ảnh ở góc (owner 2026-11-29); đầu tab có chú thích ba màu Ảnh, Slider, Chữ; khối chữ là đường kẻ xám; khối cuối chung của mọi layout (liên hệ nhanh, tin khác, nút kêu gọi, slider công trình) không vẽ; trích dẫn chỉ vẽ khi bài có. Tab Layout: layout có mức media thấp nhất không vượt số media của bài thì mở; layout cao hơn mờ và ghi "thêm n media để mở"; layout có mức cao nhất nhỏ hơn số media ghi "bớt n media hoặc chọn layout lớn hơn". Trang `legacy` hiện một ô "Bố cục riêng (trang có trước CMS)", không chọn được cho bài khác. Chọn layout thì editor chia media vào khối bằng `assignMedia` theo thứ tự trong tab Media của bài và dựng lại preview. Người soạn không thêm, bớt hay đổi thứ tự khối; khối `quote` có một công tắc "Có trích dẫn" ở cuối tab Layout (khối chưa có thì chưa chọn được để bật).
+
+Trên preview: bấm một chữ để sửa tại chỗ (R5); bấm một khung media để mở khung crop ([editor media R4](cms-editor-media.md#r4-khung-crop)); kéo một media từ tab Media của bài thả vào một khung để đổi media của khung đó (hai media đổi chỗ cho nhau trong danh sách). Khối `facts-grid` sửa từng ô nhãn và giá trị tại chỗ.
+
+Panel Còn thiếu (mép dưới, tên tab kèm số mục, từ I1) chạy `shapeErrors` và `fullErrors` của `src/cms/contract.mjs` ngay trong trình duyệt sau mỗi thay đổi; mỗi dòng ghi lỗi bằng tiếng Việt và bấm vào thì chọn đúng chỗ trên preview hoặc đúng trường. Trường chữ, link, alt còn trống hiện thành chip đầu panel, sau nhãn "Còn trống:", mỗi trường một chip ghi ngôn ngữ và chỗ, ví dụ "EN: Tên", "EN: Mô tả", "EN: Link", "VI: Khối 4, chữ", "EN: Khối 3 mục 2, tiêu đề", "EN: Alt ảnh" (owner 2026-11-29); chip EN màu tím, chip VI màu vàng; bấm chip chọn chỗ đó như một dòng. Lỗi khác vẫn là dòng. Đổi slug của bài đã `published` hiện ghi chú "Link cũ sẽ tự chuyển sang link mới."
+
+```gherkin
+Given bài News có 5 media, đang ở layout "2 tới 5 ảnh"
+When mở tab Layout
+Then layout "6 tới 11 ảnh" mờ và ghi "thêm 1 media để mở"
+When thêm 1 media rồi chọn layout "6 tới 11 ảnh"
+Then preview dựng lại với chuỗi khối của layout đó, media đặt theo thứ tự trong tab Media của bài
+```
+
+### R5. Soạn chữ
+
+Bấm một chữ trên preview thì chữ đó thành ô sửa tại chỗ (`contentEditable="plaintext-only"`); Enter kết thúc ở chữ một dòng, Esc luôn kết thúc; dán chỉ nhận chữ thuần. Ô Thuộc tính hiện cùng chữ đó ở hai ô VI và EN. Khi đang sửa chữ, cụm ngữ cảnh của toolbar xem trước ([dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước)) hiện đúng các nút chỗ đó cho phép ([nội dung CMS R8](cms-content.md#r8-soạn-chữ)); không có thanh nổi cạnh chữ (owner 2026-11-28):
+
+| Nút | Dữ liệu lưu | Hiện trên site |
+| --- | --- | --- |
+| Đậm | `**chữ**` | `<strong>` |
+| Nghiêng | `*chữ*` (dấu sẵn có của dòng hero) | `<em>` |
+| Chỉ số trên | `^2^` | `<sup>` |
+| Link | `[chữ](page:<id trang>)` hoặc `[chữ](https://…)` | `<a>`; link nội bộ chọn trang trong danh sách, không gõ URL |
+| Xuống dòng chủ ý | ký tự xuống dòng trong đoạn | `<br>` |
+| Không tách dòng | dấu cách không ngắt (U+00A0) giữa các từ | giữ cụm trên một dòng |
+| Danh sách | dòng bắt đầu bằng "• " hoặc "1. " | `<ul>`, `<ol>` (chỉ khối `paragraph` và slot cho phép) |
+
+Dữ liệu là chuỗi thuần kèm các dấu trên; một hàm thuần `inlineMarks` dùng chung cho build, preview và validator đổi dấu thành thẻ và thoát mọi ký tự HTML khác, nên không HTML, CSS hay script thô nào tới được trang. Đoạn mới trong khối `paragraph` là một dòng trống như dữ liệu hiện có. Mỗi chỗ có đúng một kiểu đoạn do khối hoặc slot quyết định; người soạn không chọn cỡ, màu, font. Dấu `\` đứng trước `*`, `^`, `[`, `\` biến ký tự đó thành chữ thường; dấu không lồng nhau; dấu mở thiếu dấu đóng trên cùng dòng là lỗi. VI và EN của một chỗ phải có cùng dãy dấu và ngắt dòng, vì site ghép từng đoạn VI với đoạn EN tương ứng. Bộ kiểm chữ (chữ mồ côi, dòng ngắt chủ ý kết thúc bằng dấu câu) chạy khi rời ô và hiện gạch chân vàng kèm lý do; `save` vẫn từ chối theo validator.
+
+| Kiểu chỗ chữ | Dấu nhận |
+| --- | --- |
+| `title`: tiêu đề mục trong khối, slot tiêu đề | Nghiêng, xuống dòng, không tách dòng |
+| `body`: khối `paragraph`, slot thân bài | Đậm, nghiêng, chỉ số trên, link, xuống dòng, không tách dòng, danh sách |
+| `quote` | Đậm, nghiêng, xuống dòng, không tách dòng |
+| `small`: ô `facts-grid`, chú thích, slot nhãn, link, chữ ngắn | Chỉ số trên, không tách dòng |
+| `plain`: tiêu đề, mô tả, tiêu đề SEO của bài News và công trình; alt, slug, tên | Không dấu nào |
+
+```gherkin
+Given đang sửa một khối paragraph của bài News
+When bôi "25 m2", sửa thành "25 m" rồi gõ 2 và bấm Chỉ số trên
+Then dữ liệu lưu "25 m^2^", preview hiện m² bằng thẻ sup
+When dán một đoạn có thẻ <b> từ trang web khác
+Then chỉ chữ thuần được dán, không thẻ nào vào dữ liệu
+```
+
+### R6. Trang chuẩn
+
+Trang chủ, Nhà ở, Kinh doanh, Giới thiệu sửa theo slot ([nội dung CMS R6](cms-content.md#r6-trang-chuẩn)). Mỗi chỗ sửa được trong `<main>` của bốn trang mang thuộc tính `data-slot="<id>"` viết sẵn trong HTML nguồn; `id` có dạng `<section>.<tên>` (ví dụ `hero.title-1`, `intro.body`, `process.step-3.image`), duy nhất trong trang và không đổi khi HTML quanh nó đổi. Kiểu `page-copy` có đúng bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, mỗi bản ghi là `{ slots: { <id>: { vi, en } } }` cho chữ và `{ slots: { <id>: { mediaId, crop } } }` cho media; slot không có trong bản ghi thì trang giữ nội dung viết sẵn trong HTML. Hàm thuần `fillSlots(html, record, locale)` dùng chung cho build và preview điền slot. Một slot chữ là một phần tử khối (tiêu đề, đoạn, chú thích, mục danh sách, nút đứng riêng): phần nghiêng trong tiêu đề là dấu của cùng slot, không phải slot riêng; khối có chữ con gắn chuyển động riêng thì mỗi chữ con là một slot `small`. Tên theo thẻ: `h1` tới `h6` là `title`, đoạn là `body`, còn lại `label`, `caption`, `link`, `text`. Khóa gán một lần bằng `scripts/cms/assign-slots.mjs` rồi sống trong HTML, đóng băng bằng `tests/site/fixtures/slots.json`: PR thêm hay đổi chỗ sửa được trên bốn trang tự đặt `data-slot` và sửa fixture trong cùng PR (`assign-slots.mjs --check` báo khi lệch).
+
+Overlay vẽ viền khi rê chuột lên một slot, viền đậm khi chọn; chữ sửa theo R5, media theo khung crop. Xóa hết chữ của một slot thì slot hiện chữ mẫu, xóa media thì hiện `placeholder-ngang` hoặc `placeholder-doc` theo khung; lưu được, site hiện đúng chữ mẫu đó, và editor ghi ở đầu Thuộc tính "n chỗ đang hiện chữ mẫu trên site" kèm link tới từng slot. Số mục của một cụm (portal, bước quy trình, mốc thời gian, cam kết, ảnh gallery) là layout: bản đầu không thêm, không bớt. Header, menu, footer, floating CTA nằm ngoài `<main>` nên không chọn được trên preview; chúng sửa ở R7.
+
+```gherkin
+Given đang sửa trang Nhà ở
+When xóa hết chữ của slot intro.body rồi bấm Lưu
+Then lưu được, Thuộc tính ghi "1 chỗ đang hiện chữ mẫu trên site", lần dựng sau slot đó hiện chữ mẫu đúng khung
+When gõ lại chữ rồi Lưu
+Then lần dựng sau trang Nhà ở hiện chữ mới ở đúng slot, phần còn lại của trang không đổi
+```
+
+### R7. Menu, liên hệ và danh sách của trang
+
+Các phần không nằm trong `<main>` hoặc là danh sách dữ liệu sửa bằng biểu mẫu trong panel Thuộc tính; preview dựng lại sau mỗi thay đổi.
+
+| Mục | Sửa được | Luật |
+| --- | --- | --- |
+| Menu | Tiêu đề VI/EN, link, thứ tự của 6 mục lớn; mục con thêm, xóa, sửa, kéo thả | Luôn đủ 6 mục lớn; link nội bộ chọn trang ([nội dung CMS R7](cms-content.md#r7-menu-liên-hệ-và-cta)) |
+| Liên hệ | Zalo, hotline, văn phòng, mạng xã hội; chữ và link của từng nút CTA | Một nguồn `contact`, mọi nút trên site đọc từ đó |
+| Ảnh hero của Trang chủ, Nhà ở, Kinh doanh | Thêm từ thư viện, gỡ, điểm giữ, alt | Mỗi trang còn ít nhất một ảnh; thứ tự do site xáo nên không xếp |
+| Dải công trình trang chủ | Chọn công trình `published`, kéo thả thứ tự | Từ 3 công trình |
+| Logo khách hàng | Thêm (file SVG), tên, gỡ, kéo thả thứ tự | SVG qua kiểm an toàn ([editor media R2](cms-editor-media.md#r2-upload-ảnh)) |
+
+```gherkin
+Given menu có 6 mục lớn
+When mở biểu mẫu Menu
+Then mục lớn không có nút xóa; mục con có nút xóa và kéo thả được
+When gỡ ảnh hero cuối cùng của trang Kinh doanh
+Then lệnh trả 409, biểu mẫu ghi "Trang phải còn ít nhất một ảnh hero"
+```
+
+### R8. Nháp, lưu và xung đột
+
+Mọi thay đổi ghi ngay vào nháp trên máy `localStorage` `tt-cms-draft:<kiểu>:<id>`: `{ baseVersion, data }`, với `baseVersion` là `version` của bản đã tải. Nháp lên server theo tài khoản, khóa có thêm tiền tố `accountKey`, thanh đáy hiện "Nháp đã lên server" hoặc "Nháp chưa đồng bộ" ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server), chưa có code); tới khi có code, đổi máy hay xóa dữ liệu trình duyệt thì mất phần chưa lưu. Nhãn trên thanh đáy (R1): "Nháp" hoặc "Đã đăng" theo bản ghi của tab đang chọn, thêm "Chưa lưu · n thay đổi" khi có nháp; tab có nháp hiện chấm chưa lưu ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)). Hoàn tác theo từng thao tác, gõ liên tục một ô gộp một mốc. Panel Nháp liệt kê mọi bản ghi có nháp của tài khoản, mỗi dòng có "Mở" và "Bỏ nháp".
+
+Bấm Lưu gọi `save` với `baseVersion`. Editor chỉ gửi `mediaId` và `crop` cho chỗ đặt media.
+
+| Trả về | Editor làm |
+| --- | --- |
+| 200, `published`, `pending` bằng 0 | Bỏ nháp; ghi "Đã lưu. Đang đưa lên staging." |
+| 200, `published`, `pending` lớn hơn 0 | Bỏ nháp; ghi "Đã lưu. Đang xử lý n media, xong sẽ tự lên staging." |
+| 200, `draft` | Bỏ nháp; ghi "Đã lưu nháp. Còn thiếu n mục." và mở panel Còn thiếu |
+| 400 | Giữ nháp; đánh dấu từng trường lỗi theo danh sách trả về |
+| 409 version | Hộp thoại ghi người và giờ lưu bản kia, hai nút: "Lấy bản mới" (bỏ nháp, tải bản kia) và "Giữ bản của tôi" (lưu lại trên `version` mới) |
+| 409 slug | Giữ nháp; ô slug ghi "Link này đã có bài khác dùng." |
+| 403 | Giữ nháp; ghi "Tài khoản không có quyền này." |
+| 429, 503, mất mạng | Giữ nháp; ghi "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau." |
+
+Mở một bản ghi có nháp mà `baseVersion` nhỏ hơn `version` hiện tại thì hộp thoại 409 hiện ngay, trước khi sửa tiếp. Rời trang khi còn nháp không hỏi lại; Đăng xuất khi còn nháp chưa lên server thì hỏi ([tài khoản CMS R1](cms-account.md#r1-đăng-xuất)).
+
+```gherkin
+Given owner và nhân viên cùng mở một bài ở version 4
+When owner lưu, rồi nhân viên bấm Lưu
+Then nhân viên thấy hộp thoại ghi tên owner và giờ lưu, nháp của nhân viên chưa mất
+When nhân viên chọn "Giữ bản của tôi"
+Then bài lên version 6 với nội dung của nhân viên, nhật ký có đủ hai lần lưu
+```
+
+### R9. Dựng admin, chạy local và CI
+
+`scripts/cms/build-admin.mjs` ghi thư mục `.admin-output/` cho Worker admin (`wrangler.toml` `[assets]`): bản chép đủ `.site-output` trừ `sw.js` (để preview tải CSS, JS, ảnh của site ở đúng URL gốc), cộng `admin/` gồm bundle `admin/app.js` (kèm `app.js.map`) do esbuild gom từ `src/admin/main.ts` và mọi module nó import (ESM, minify; Dockview import từ gói `dockview`, không qua biến global), file tĩnh của admin (`editor.css`, `page-editor.css`, `overlay.js`, `overlay.css`, `records.*`, `status.*`), stylesheet Dockview (`admin/vendor/dockview/dockview.css`), trang vỏ rỗng `admin/preview.html` cho iframe và `admin/repo-files.json` (file nội dung có trong repo). Guard metafile chặn build khi bundle có file ngoài `src/admin/`, `src/cms/`, danh sách module thuần của `src/site/advertising-products/` và của `scripts/site/` ghi trong `build-admin.mjs`, gói `dockview`, `dockview-core` (lời báo `admin bundle imports <file>: not allowed`), hoặc có hơn một bản `dockview-core`. Trang editor thay trang chủ của bản chép thành `index.html` ở gốc, có `<base href="/admin/">` để đường dẫn tương đối vẫn trỏ vào `admin/`; `_redirects` chuyển `/admin` và `/admin/` về `/`. Route public không đổi và không có file admin. `pnpm cms:dev` dựng site, dựng admin rồi chạy Worker admin local với D1 local đã seed, mở `http://127.0.0.1:8788/`. Bộ `fast` chạy test đơn vị của các module thuần, dựng admin rồi `pnpm qa:admin` (e2e editor và e2e Tài khoản trên Worker local). Lệnh có tên: `pnpm cms:build` (dựng site rồi dựng admin), `pnpm qa:admin` (e2e editor và e2e Tài khoản, mỗi e2e tự chạy một Worker local với D1 riêng đã seed qua `tests/admin/local-worker.mjs`), `pnpm cms:typecheck` (kiểu của code CMS, [ci-test-suites R14](../shared/ci-test-suites.md#r14-lint-và-kiểm-kiểu-trên-phần-đổi)). Nguồn `src/admin/` (cả `tsconfig.json`) không được chép vào `.admin-output`, chỉ file tĩnh kể trên.
+
+```gherkin
+Given pnpm cms:dev đang chạy
+When GET / và /admin/app.js
+Then 200 với editor và bundle; GET /admin/ là 301 về /; site public không chứa file nào của admin
+```
+
+### R10. Giao diện sáng, tối hoặc theo hệ thống
+
+Chỉ đổi giao diện của admin, không đổi site public và không đổi trang trong khung Xem trước (preview giữ UI public). Thanh trên có thêm một nút pill ở mép phải, ba nút chỉ có icon, không có chữ: mặt trời (sáng), mặt trăng (tối), màn hình (theo hệ thống). Mỗi nút có `aria-label` và `title` tiếng Việt ("Giao diện sáng", "Giao diện tối", "Theo hệ thống"), nút đang chọn có `aria-pressed="true"`. Lựa chọn lưu theo tài khoản trên server ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)), `localStorage` `tt-cms-theme` (`light`, `dark`, `system`) là bộ đệm để áp trước lần vẽ đầu; giá trị khác hoặc không đọc được thì là `system`, lần đầu cũng là `system`. `system` theo `prefers-color-scheme` và đổi ngay khi hệ điều hành đổi. Thuộc tính `data-theme` trên `<html>` giữ lựa chọn và được đặt trước khi vẽ để trang tối không nháy sáng; màu của admin là token `light-dark()` trong `editor.css`, dock đổi giữa `themeLight` và `themeDark` của Dockview. Chữ và nhãn trạng thái ở cả hai giao diện đạt tương phản 4.5:1.
+
+```gherkin
+Given hệ điều hành đang ở chế độ tối và nhân viên chưa chọn giao diện
+When mở trang gốc /
+Then nút "Theo hệ thống" đang chọn, admin tối, dock theo themeDark
+When nhân viên bấm "Giao diện sáng" rồi tải lại trang
+Then admin vẫn sáng, nút "Giao diện sáng" đang chọn
+```
+
+## Giao diện và dữ liệu
+
+| Loại | Tên | Vai trò |
+| --- | --- | --- |
+| File | `src/admin/` ([README](../../../src/admin/README.md)) | Khung, panel, overlay (R1 tới R8), giao diện sáng tối (R10) |
+| Module thuần | `src/cms/page-model.mjs`, `draft-session.mjs`, `preview-data.mjs`, `errors-vi.mjs` | Chia media vào khối theo layout, phiên nháp và lưu, dữ liệu và HTML preview, câu lỗi tiếng Việt (R3, R4, R8) |
+| Hàm | `renderBlockPage`, `fillSlots`, `inlineMarks`, `assignMedia`, `shapeErrors`, `fullErrors` | Module thuần dùng chung với build và Worker (R3 tới R6) |
+| DOM hook | `data-slot` trên bốn trang chuẩn; iframe `data-cms-preview` | Khóa slot (R6); khung preview |
+| Lệnh | `list`, `get`, `context`, `media-list`, `create`, `save`, `reorder`, `media-file`; `whoami`, `claim`, `presence`, `prefs-set`, `draft-put`, `draft-delete`, `draft-list` | [Dữ liệu CMS R7](cms-data.md#r7-bảng-lệnh-admin) |
+| Storage | `localStorage` `tt-cms-draft:<kiểu>:<id>`, `tt-cms-layout`, `tt-cms-open`, `tt-cms-preview`, `tt-cms-theme` | Nháp (R8), bố cục, bản ghi mở lần cuối (R1), mốc cỡ và ngôn ngữ xem trước (R3), giao diện (R10); theo [tài khoản CMS](cms-account.md) khóa nháp thêm tiền tố `accountKey`, bố cục và giao diện lên server, `tt-cms-layout` và `tt-cms-open` bỏ, `tt-cms-theme` là bộ đệm |
+| Thư viện | `dockview` (gói ESM, gom vào bundle) | Dock (R1) |
+
+## UI
+
+Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc tối trung tính theo [R10](#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống), chữ hệ thống, một màu nhấn (`#1a5fd0` ở nền sáng) cho viền chọn và nút chính; chỗ còn thiếu viền đỏ đứt kèm chữ nhắc; nhãn trạng thái là chữ, không chỉ là màu. Mọi nút có nhãn chữ tiếng Việt, trừ nút giao diện của R10 chỉ có icon kèm `aria-label`. Preview giữ nguyên UI của trang public.
+
+## Kiểm tra
+
+| R | Test hoặc command |
+| --- | --- |
+| R8 | `tests/admin/editor.e2e.mjs`: lưu 400 giữ nháp và chỉ gửi `mediaId`, `crop`; 409 version với hộp thoại và "Giữ bản của tôi"; mất mạng giữ nháp; panel Nháp và tải lại; `tests/cms/draft-session.test.mjs` (bảng R8, hoàn tác gộp, nháp cũ) |
+| R3 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình của repo, hai ngôn ngữ); e2e: sáu mốc, chữ chưa lưu còn sau khi đổi mốc. Còn cần: bốn trang chuẩn và card (E17, E18) |
+| R4 | `tests/admin/editor.e2e.mjs` (layout mờ kèm "thêm n media để mở", thêm media rồi chọn layout, chọn khối, Còn thiếu và chip EN, VI); `tests/cms/page-model.test.mjs` (`relayout`, `layoutChoices`, `fitCrops`); `tests/cms/errors-vi.test.mjs`; đơn vị `assignMedia` ở phần 1 |
+| R5 | `tests/cms/inline-marks.test.mjs` (từng dấu, thoát HTML, chuỗi ngẫu nhiên); cần thêm: e2e dán chữ thuần |
+| R6, R7 | `tests/site/slots.test.mjs` (`fillSlots`, `data-slot` duy nhất, chữ mẫu); `tests/site/contact-menu.test.mjs` (menu, CTA); cần thêm: e2e luật 6 mục menu và ảnh hero cuối |
+| R1, R2 | `tests/admin/editor.e2e.mjs` (Worker local, D1 seed): bố cục mặc định, menu Bảng theo vai, ba bộ lọc (không có Thiếu EN), tìm bỏ dấu, tạo bài, tạo card và 409, tải thêm khi cuộn, kéo thả rồi tải lại, menu chuột phải, 403, phiên hết hạn, cửa sổ 900px; `tests/admin/slug.test.mjs` |
+| R10 | `tests/admin/theme.test.mjs` (chọn, lưu, theo hệ thống, lưu trữ lỗi); `tests/admin/editor.e2e.mjs` (nhãn nút, màu và dock đổi, giữ sau tải lại) |
+| R9 | `tests/tooling/admin-output.test.mjs` (output public không có admin; editor ở gốc, `/admin/` chuyển về `/`; chỉ nạp bundle `admin/app.js`, không còn `admin/lib`, nguồn `src/admin` hay `dockview.min.js`; guard metafile; không `sw.js`); `tests/admin/editor.e2e.mjs` (301 của `/admin/` trên Worker local) |
+
+## Gate còn mở
+
+- Phần 2 của plan CMS viết lại code theo spec này. CMS mở cho người dùng một lần khi mọi nhóm nội dung đã xong, không mở từng đợt (owner 2026-11-22).
+- Số mục của các cụm trên trang chuẩn (ảnh gallery, mốc thời gian, cam kết) cố định ở bản đầu; thêm, bớt mục cần đổi `page-copy` thành danh sách và là việc sau bản đầu.
+- Motion trong bản xem trước giữ nguyên (owner 2026-10-31): preview chạy cùng JS và motion của site; sửa chữ tại chỗ gộp dòng đã tách rồi tách lại.
+- Editor trên điện thoại: ngoài phạm vi.

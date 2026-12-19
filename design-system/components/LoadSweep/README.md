@@ -1,10 +1,10 @@
 # Vệt sáng
 
-Nguồn: CSS `.media-gate`, script `src/site/head-inline.js`; spec [Tải ảnh](../../../docs/specs/media-delivery.md).
+Nguồn: CSS `.media-gate`, script `src/site/head-inline.js`; spec [Tải ảnh](../../../docs/designs/site/media-delivery.md).
 
 Trạng thái chờ của khung ảnh nội dung trên mọi trang và của nút
 [Suggestion](../Suggestion/README.md) "Có thể bạn thích" chưa bật, tới khi ảnh
-tải và giải mã xong ([tải ảnh R6](../../../docs/specs/media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh)).
+tải và giải mã xong ([tải ảnh R6](../../../docs/designs/site/media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh)).
 Owner duyệt 2026-10-07, thay vòng xoay và thanh tải ở đáy nút. Style ở
 `src/site/style.css`, không có markup riêng: khung ảnh mới chỉ cần thuộc tính `data-media-frame`
 (nút Suggestion cũng vậy, không còn CSS vệt riêng). Thumbnail dãy media của [Primary](../Primary/README.md) và
@@ -24,10 +24,10 @@ Advertising chờ ảnh bằng blur trên màu chủ đạo ([Media card](../Med
 - Ảnh (JXL, trình duyệt chưa đọc JXL thì WebP) tải xong toàn bộ file và
   `decode()` xong mới hiện, không hiện bản tải dở: khung có `.is-media-settled`,
   vệt gỡ, ảnh `opacity` `0` sang `1` trong `0.45s` `cubic-bezier(0.16, 1, 0.3, 1)`
-  ([tải theo nấc R3](../../../docs/specs/progressive-loading.md#r3-ảnh-chỉ-hiện-khi-tải-xong)).
+  ([tải theo nấc R3](../../../docs/designs/site/progressive-loading.md#r3-ảnh-chỉ-hiện-khi-tải-xong)).
 - Khung lớn (hero, ảnh lớn detail) hiện xong rồi mới tải bản gốc khi trang ngừng
   cuộn; giải mã xong thì đổi thẳng, không vệt lần nữa
-  ([R10](../../../docs/specs/progressive-loading.md#r10-lên-bản-gốc-sau-khi-hiện)).
+  ([R10](../../../docs/designs/site/progressive-loading.md#r10-lên-bản-gốc-sau-khi-hiện)).
 - Ảnh dưới chữ trắng (hero, portal, CTA, closer) chờ cùng `.is-media-settled`: chưa có thì
   ảnh `opacity: 0` và lớp tối ẩn, chữ trắng vẫn hiện; ảnh lỗi giữ lớp tối ẩn. Không script nào
   khác tự chờ ảnh lần hai.
@@ -37,8 +37,3 @@ Advertising chờ ảnh bằng blur trên màu chủ đạo ([Media card](../Med
 
 Preview dựng một khung ảnh chưa tải và ba nút không có ảnh; nút thứ ba ở trạng
 thái bật.
-
-## Chú thích thuật ngữ
-
-- **Settle**: ảnh đã tải và giải mã xong, hoặc lỗi; khung thôi chờ.
-- **Decode**: giải mã ảnh thành pixel trước khi vẽ, để không lộ ảnh tải dở.

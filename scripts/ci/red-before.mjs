@@ -1,4 +1,4 @@
-// Red-before check (docs/specs/ci-test-suites.md R13): a PR that changes src/site/ and adds or changes browser tests must have
+// Red-before check (docs/designs/shared/ci-test-suites.md R13): a PR that changes src/site/ and adds or changes browser tests must have
 // at least one of those test files fail against main's src/site/. A test never seen red proves nothing.
 // node scripts/ci/red-before.mjs [--base <ref>]   (CI: --base HEAD^1; local default origin/main)
 import { execFileSync, spawnSync } from "node:child_process";

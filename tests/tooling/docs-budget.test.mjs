@@ -15,12 +15,12 @@ test("docs gate has no line limit on documents and still fails byte budgets", (t
   const root = mkdtempSync(join(temporary, "tt-docs-budget-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q", root]);
-  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/specs"]) mkdirSync(join(root, directory), { recursive: true });
-  writeFileSync(join(root, "docs/specs/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
+  for (const directory of ["design-system", "src/site", "scripts/docs", "docs/designs/site"]) mkdirSync(join(root, directory), { recursive: true });
+  writeFileSync(join(root, "docs/designs/site/long.md"), `---\ntitle: Long\n---\n\n# Long\n\n${"line\n".repeat(400)}`);
   writeFileSync(join(root, "docs/index.md"), "line\n".repeat(400));
   writeFileSync(join(root, "design-system/README.md"), "line\n".repeat(400));
-  // AGENTS.md is the only file every task loads; ops#77 keeps it under 6000 bytes.
-  writeFileSync(join(root, "AGENTS.md"), `${"a".repeat(6000)}\n`);
+  // AGENTS.md is the only file every task loads; it stays under 20000 bytes (owner 2026-12-19).
+  writeFileSync(join(root, "AGENTS.md"), `${"a".repeat(20000)}\n`);
   execFileSync("git", ["add", "docs", "design-system/README.md", "AGENTS.md"], { cwd: root });
   writeFileSync(join(root, "design-system/tokens.json"), "{}");
   writeFileSync(join(root, "src/site/style.css"), ":root {\n\n}\n");
@@ -30,6 +30,6 @@ test("docs gate has no line limit on documents and still fails byte budgets", (t
     cwd: root, encoding: "utf8", env: { ...process.env, DOCS_BASE: "" },
   });
   assert.doesNotMatch(result.stderr, /\.md: \d+ lines/, "no document has a line limit");
-  assert.match(result.stderr, /AGENTS\.md: 6001 bytes, over the 6000 limit/);
+  assert.match(result.stderr, /AGENTS\.md: 20001 bytes, over the 20000 limit/);
   assert.equal(result.status, 1);
 });

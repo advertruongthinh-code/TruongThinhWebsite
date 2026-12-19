@@ -1,6 +1,6 @@
-// static-release R10: the Owner gate workflow runs scripts/ci/owner-gate.mjs from main. It labels a PR that touches an
-// OWNER_REVIEW path with hold, gives a PR without a type:* label type:task, and always writes the owner-gate status. The script runs as a child process against a local
-// mock of the GitHub API; the tests assert the requests made.
+// static-release R10: the Owner gate workflow runs scripts/ci/owner-gate.mjs from main. It gives a PR without a type:* label
+// type:task, never adds hold (hold comes only from the owner, owner 2026-12-13), and always writes the owner-gate status. The
+// script runs as a child process against a local mock of the GitHub API; the tests assert the requests made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -9,10 +9,10 @@ import { test } from "node:test";
 
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
-// Mock PRs carry a type:* label unless a case says otherwise, so the other cases see only the hold label.
+// Mock PRs carry a type:* label unless a case says otherwise.
 const TYPED = [{ name: "type:task" }];
 
-async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200, labelsStatus = 200 } = {}) {
+async function runGate(t, { pr = {}, prStatus = 200, labelsStatus = 200 } = {}) {
   const seen = [];
   const server = createServer(async (req, res) => {
     let body = "";
@@ -21,12 +21,9 @@ async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200, labelsStat
     const url = new URL(req.url, "http://x");
     let route = null;
     if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7") {
-      const changed = pages.reduce((sum, page) => sum + page.length, 0);
-      route = [200, { number: 7, user: { login: "someone" }, labels: TYPED, head: { sha: HEAD }, changed_files: changed, ...pr }];
-    } else if (req.method === "GET" && url.pathname === "/repos/o/r/pulls/7/files") {
-      route = filesStatus === 200 ? [200, pages[Number(url.searchParams.get("page")) - 1] ?? []] : [filesStatus, { message: "boom" }];
+      route = prStatus === 200 ? [200, { number: 7, user: { login: "someone" }, labels: TYPED, head: { sha: HEAD }, changed_files: 1, ...pr }] : [prStatus, { message: "boom" }];
     } else if (req.method === "POST" && url.pathname === "/repos/o/r/issues/7/labels") {
-      route = labelsStatus === 200 ? [200, [{ name: "hold" }]] : [labelsStatus, { message: "boom" }];
+      route = labelsStatus === 200 ? [200, [{ name: "type:task" }]] : [labelsStatus, { message: "boom" }];
     } else if (req.method === "POST" && url.pathname === `/repos/o/r/statuses/${HEAD}`) {
       route = [201, {}];
     }
@@ -51,8 +48,6 @@ async function runGate(t, { pr = {}, pages = [[]], filesStatus = 200, labelsStat
   return { status, stdout, stderr, seen, labels, statuses };
 }
 
-const file = (filename, extra = {}) => ({ filename, status: "modified", ...extra });
-
 function assertSuccess(statuses) {
   assert.equal(statuses.length, 1, "one owner-gate status");
   assert.equal(statuses[0].body.state, "success");
@@ -60,113 +55,64 @@ function assertSuccess(statuses) {
   assert.ok(statuses[0].body.description.length <= 140, "status description fits GitHub's 140 characters");
 }
 
-test("a PR that changes src/ without hold gets hold and a success status", async (t) => {
-  const { status, stdout, labels, statuses } = await runGate(t, { pages: [[file("src/site/a.js")]] });
+test("a typed PR gets no label, never hold, and a success status; the files are not read", async (t) => {
+  const { status, seen, labels, statuses } = await runGate(t);
   assert.equal(status, 0);
-  assert.equal(labels.length, 1);
-  assert.deepEqual(labels[0].body, { labels: ["hold"] });
+  assert.equal(labels.length, 0);
+  assert.ok(!seen.some((r) => r.url.includes("/files")), "no /files request");
   assertSuccess(statuses);
-  assert.doesNotMatch(stdout, /src\/site\/a\.js/, "the log carries counts, not file names");
 });
 
-test("a PR that only changes a spec gets no label and a success status", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pages: [[file("docs/specs/x.md")]] });
+test("a PR the owner put on hold keeps it, gets no label and a status that says it waits", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [...TYPED, { name: "hold" }] } });
   assert.equal(status, 0);
   assert.equal(labels.length, 0);
   assertSuccess(statuses);
+  assert.match(statuses[0].body.description, /hold/);
 });
 
-test("a PR that already has hold gets no second label", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pr: { labels: [...TYPED, { name: "hold" }] }, pages: [[file("src/site/a.js")]] });
-  assert.equal(status, 0);
-  assert.equal(labels.length, 0);
-  assertSuccess(statuses);
-});
-
-test("a Dependabot PR without hold is read like any PR and gets hold", async (t) => {
-  // dependabot.yml labels new PRs; the gate still reads the files so a push after the owner removes hold re-holds it.
-  const { status, seen, labels, statuses } = await runGate(t, { pr: { user: { login: "dependabot[bot]" } }, pages: [[file("package.json")]] });
-  assert.equal(status, 0);
-  assert.ok(seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files")), "/files requested");
-  assert.equal(labels.length, 1);
-  assert.deepEqual(labels[0].body, { labels: ["hold"] });
-  assertSuccess(statuses);
-});
-
-test("a rename out of src/ counts its previous path", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pages: [[file("docs/old.js", { status: "renamed", previous_filename: "src/site/old.js" })]] });
-  assert.equal(status, 0);
-  assert.equal(labels.length, 1);
-  assertSuccess(statuses);
-});
-
-test("files on the second page count", async (t) => {
-  const first = Array.from({ length: 100 }, (_, i) => file(`docs/specs/s${i}.md`));
-  const { status, seen, labels, statuses } = await runGate(t, { pages: [first, [file(".github/x.yml")]] });
-  assert.equal(status, 0);
-  assert.ok(seen.some((r) => r.url.startsWith("/repos/o/r/pulls/7/files") && new URL(r.url, "http://x").searchParams.get("page") === "2"), "page 2 requested");
-  assert.equal(labels.length, 1);
-  assertSuccess(statuses);
-});
-
-test("a PR with more files than the API lists (3000 max) gets hold without asking past page 30", async (t) => {
-  const pages = Array.from({ length: 30 }, (_, p) => Array.from({ length: 100 }, (_, i) => file(`docs/specs/p${p}-${i}.md`)));
-  const { status, seen, labels, statuses } = await runGate(t, { pr: { changed_files: 3001 }, pages });
-  assert.equal(status, 0);
-  const pagesAsked = seen.filter((r) => r.url.startsWith("/repos/o/r/pulls/7/files")).map((r) => Number(new URL(r.url, "http://x").searchParams.get("page")));
-  assert.equal(Math.max(...pagesAsked), 30, "stops at page 30");
-  assert.equal(labels.length, 1);
-  assertSuccess(statuses);
-});
-
-test("an API error fails the job and writes no status", async (t) => {
-  const { status, statuses } = await runGate(t, { filesStatus: 500 });
-  assert.notEqual(status, 0);
-  assert.equal(statuses.length, 0);
-});
-
-// T33 (owner 2026-12-06): every PR carries an English label. Automerge needs a successful gate run, so every merged PR has one.
-test("a PR without a type:* label gets hold and type:task in one request, before the status", async (t) => {
-  const { status, seen, labels, statuses } = await runGate(t, { pr: { labels: [] }, pages: [[file("src/site/a.js")]] });
-  assert.equal(status, 0);
-  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["hold", "type:task"] }]);
-  assertSuccess(statuses);
-  assert.ok(seen.indexOf(labels[0]) < seen.indexOf(statuses[0]), "labels before the status");
-});
-
-test("a PR outside the owner-review paths still gets type:task, and keeps its other labels", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "dependencies" }] }, pages: [[file("docs/specs/x.md")]] });
+test("a Dependabot PR is read like any PR and gets no hold", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pr: { user: { login: "dependabot[bot]" }, labels: [{ name: "dependencies" }] } });
   assert.equal(status, 0);
   assert.deepEqual(labels.map((r) => r.body), [{ labels: ["type:task"] }]);
   assertSuccess(statuses);
 });
 
-test("a PR that already has a type:* label gets no second one", async (t) => {
-  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "type:bug" }] }, pages: [[file("src/site/a.js")]] });
-  assert.equal(status, 0);
-  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["hold"] }]);
-  assertSuccess(statuses);
-});
-
-test("a Dependabot PR gets type:task with hold", async (t) => {
-  const { labels } = await runGate(t, { pr: { user: { login: "dependabot[bot]" }, labels: [{ name: "dependencies" }] }, pages: [[file("package.json")]] });
-  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["hold", "type:task"] }]);
-});
-
-test("a failed label request fails the job and writes no status", async (t) => {
-  const { status, statuses } = await runGate(t, { pr: { labels: [] }, pages: [[file("docs/specs/x.md")]], labelsStatus: 500 });
+test("an API error fails the job and writes no status", async (t) => {
+  const { status, statuses } = await runGate(t, { prStatus: 500 });
   assert.notEqual(status, 0);
   assert.equal(statuses.length, 0);
 });
 
-// merge-gate calls the same rule in memory (docs/operations/pc-ci.md): gate(pr, files) decides labels and the reason.
-test("gate(): hold for owner-review paths or a truncated file list, type:task when no type label", async () => {
+// T33 (owner 2026-12-06): every PR carries an English label. Automerge needs a successful gate run, so every merged PR has one.
+test("a PR without a type:* label gets type:task alone, before the status, and keeps its other labels", async (t) => {
+  const { status, seen, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "dependencies" }] } });
+  assert.equal(status, 0);
+  assert.deepEqual(labels.map((r) => r.body), [{ labels: ["type:task"] }]);
+  assertSuccess(statuses);
+  assert.ok(seen.indexOf(labels[0]) < seen.indexOf(statuses[0]), "labels before the status");
+});
+
+test("a PR that already has a type:* label gets no second one", async (t) => {
+  const { status, labels, statuses } = await runGate(t, { pr: { labels: [{ name: "type:bug" }] } });
+  assert.equal(status, 0);
+  assert.equal(labels.length, 0);
+  assertSuccess(statuses);
+});
+
+test("a failed label request fails the job and writes no status", async (t) => {
+  const { status, statuses } = await runGate(t, { pr: { labels: [] }, labelsStatus: 500 });
+  assert.notEqual(status, 0);
+  assert.equal(statuses.length, 0);
+});
+
+// merge-gate calls the same rule in memory (scripts/tooling/pc-ci/README.md): gate(pr) decides labels and the reason.
+test("gate(): type:task when no type label, never hold", async () => {
   const { gate } = await import("../../scripts/ci/owner-gate.mjs");
-  const pr = (labels, changed = 1) => ({ labels: labels.map((name) => ({ name })), changed_files: changed });
-  assert.deepEqual(gate(pr(["type:task"]), [file(".github/workflows/ci.yml")]).add, ["hold"]);
-  assert.equal(gate(pr(["type:task"]), [file(".github/workflows/ci.yml")]).needsHold, true);
-  assert.deepEqual(gate(pr([]), [file("docs/specs/x.md")]).add, ["type:task"]);
-  assert.deepEqual(gate(pr(["type:bug", "hold"]), [file("src/site/a.js")]).add, []);
-  assert.equal(gate(pr(["type:task"], 3001), [file("docs/specs/x.md")]).needsHold, true);
-  assert.equal(gate(pr(["type:task"]), [file("docs/specs/x.md")]).reason, "no owner-review path");
+  const pr = (labels) => ({ labels: labels.map((name) => ({ name })) });
+  assert.deepEqual(gate(pr([])).add, ["type:task"]);
+  assert.deepEqual(gate(pr(["type:bug"])).add, []);
+  assert.deepEqual(gate(pr(["type:bug", "hold"])).add, []);
+  assert.equal(gate(pr(["type:task"])).reason, "gated");
+  assert.match(gate(pr(["type:task", "hold"])).reason, /hold/);
 });

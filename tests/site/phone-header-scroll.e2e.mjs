@@ -1,4 +1,4 @@
-// Header on touch screens (docs/specs/phone-header-scroll.md R1-R4): always shown, the logo goes to the top then home, no back-to-top.
+// Header on touch screens (docs/designs/site/phone-header-scroll.md R1-R4): always shown, the logo goes to the top then home, no back-to-top.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";

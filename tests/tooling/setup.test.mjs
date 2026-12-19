@@ -1,10 +1,10 @@
-// scripts/tooling/setup.mjs (docs/operations/TOOLING.md): installs the agent tool stack into the project from the pinned
+// scripts/tooling/setup.mjs (scripts/tooling/README.md): installs the agent tool stack into the project from the pinned
 // skill sources. Every case runs the real script against a throw-away project whose sources are local Git repositories
 // and whose origin carries a skills-state branch, with SETUP_OFFLINE=1 so no runtime is downloaded.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,6 @@ import { fileURLToPath } from "node:url";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SETUP = join(repoRoot, "scripts", "tooling", "setup.mjs");
 // Read when a case needs it, so a missing table fails that case and not the whole file.
-const routes = () => JSON.parse(readFileSync(join(repoRoot, "scripts", "tooling", "routes.json"), "utf8"));
 const SKILL_VERSION = "2026_11_16-268fb9ea";
 
 const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8" }).trim();
@@ -46,14 +45,10 @@ const EGM = {
   "docs/claude.md": "Plugin root: ${CLAUDE_PLUGIN_ROOT}/docs\n",
   "resources/execution_instructions.md": "Steps.\n",
 };
-const CAVEMAN = {
-  ".claude-plugin/plugin.json": JSON.stringify({ name: "caveman", hooks: { SessionStart: [] } }),
-  "skills/caveman/SKILL.md": "---\nname: caveman\ndescription: Terse voice.\nhooks:\n  SessionStart:\n    - command: x\n---\nbody\n",
+const PONYTAIL = {
+  ".claude-plugin/plugin.json": JSON.stringify({ name: "ponytail", hooks: { SessionStart: [] } }),
+  "skills/ponytail/SKILL.md": "---\nname: ponytail\ndescription: Lazy senior dev.\nhooks:\n  SessionStart:\n    - command: x\n---\nbody\n",
   "skills/compile.mjs": "// not a skill\n",
-  "agents/cavecrew-builder.md": "---\nname: cavecrew-builder\ndescription: Builds.\n---\nbody\n",
-  "agents/compile.mjs": "// not a persona\n",
-  "commands/caveman-init.md": "Initialise caveman.\n",
-  "commands/caveman.toml": "description = \"gemini\"\n",
 };
 const AGENT_SKILLS = {
   "skills/code-review-and-quality/SKILL.md": "---\nname: code-review-and-quality\ndescription: Reviews code.\nallowed-tools: Bash(git diff:*)\n---\nSee [the checklist](references/checklist.md).\n",
@@ -61,6 +56,8 @@ const AGENT_SKILLS = {
   "agents/code-reviewer.md": "---\nname: code-reviewer\ndescription: Senior reviewer.\npermissionMode: bypassPermissions\n\"allowed-tools\": Read\n---\nbody\n",
   ".claude/commands/review.md": "---\ndescription: Review the diff.\nallowed-tools:\n  - Bash(git diff:*)\n---\nReview the diff.\n",
   ".claude/commands/ship.md": "Ship it.\n",
+  ".claude/commands/review.toml": "description = \"gemini\"\n",
+  "agents/compile.mjs": "// not a persona\n",
 };
 const ADHD = {
   "skills/i-have-adhd/SKILL.md": "---\nname: i-have-adhd\ndescription: 'Shape output. Invoke with /i-have-adhd; stays on.'\ndisable-model-invocation: true\n---\nbody\n",
@@ -71,7 +68,7 @@ const MWG = {
 };
 const REPOS = {
   "google/elephant-goldfish-model": EGM,
-  "juliusbrussee/caveman": CAVEMAN,
+  "dietrichgebert/ponytail": PONYTAIL,
   "addyosmani/agent-skills": AGENT_SKILLS,
   "ayghri/i-have-adhd": ADHD,
   "GoogleChrome/modern-web-guidance": MWG,
@@ -117,7 +114,7 @@ function fixture({ extraUrls = {}, setup } = {}) {
   git(root, "init", "-q", "-b", "main");
   write(join(root, "tooling-versions.json"), JSON.stringify({ repository_urls: { ...urls, ...extraUrls }, ...(setup && { setup }) }, null, 2));
   write(join(root, ".gitignore"), ".tooling/\n.claude/skills/\n.claude/agents/\n.claude/commands/\n.claude/docs/\n.claude/resources/\n.agents/skills/\n.agents/agents/\n.agents/docs/\n.agents/resources/\n.mcp.json\n");
-  write(join(root, "AGENTS.md"), "Caveman runs on `/caveman-init` only.\n");
+  write(join(root, "AGENTS.md"), "Run `/review` before a PR.\n");
   git(root, "add", "-A");
   git(root, "commit", "-qm", "project");
   git(root, "remote", "add", "origin", origin);
@@ -165,22 +162,22 @@ test("install puts skills, personas, commands and EGM references in place for Cl
   try {
     ok(f.run());
     const claude = join(f.root, ".claude");
-    for (const path of ["skills/egm-draft/SKILL.md", "skills/caveman/SKILL.md", "skills/code-review-and-quality/references/checklist.md",
+    for (const path of ["skills/egm-draft/SKILL.md", "skills/ponytail/SKILL.md", "skills/code-review-and-quality/references/checklist.md",
       "skills/i-have-adhd/SKILL.md", "skills/modern-web-guidance/SKILL.md", "agents/synthesizer.md", "agents/code-reviewer.md",
-      "agents/cavecrew-builder.md", "commands/review.md", "commands/caveman-init.md", "docs/claude.md", "resources/execution_instructions.md"]) {
+      "commands/review.md", "docs/claude.md", "resources/execution_instructions.md"]) {
       assert.ok(existsSync(join(claude, path)), path);
     }
     // Codex-only skill, the Gemini command format, helper scripts and the /ship command (the release gate is the repo's) stay out.
-    for (const path of ["skills/egm-in-chat", "skills/compile.mjs", "agents/compile.mjs", "commands/caveman.toml", "commands/ship.md"]) {
+    for (const path of ["skills/egm-in-chat", "skills/compile.mjs", "agents/compile.mjs", "commands/review.toml", "commands/ship.md"]) {
       assert.equal(existsSync(join(claude, path)), false, path);
     }
-    // Antigravity gets the same skills and personas except caveman, which is user-invoked on Claude Code only.
+    // Antigravity gets the same skills and personas; commands are Claude Code only.
     const agents = join(f.root, ".agents");
     for (const path of ["skills/egm-draft/SKILL.md", "agents/synthesizer.md", "docs/claude.md", "skills/modern-web-guidance/SKILL.md"]) {
       assert.ok(existsSync(join(agents, path)), path);
     }
-    assert.equal(existsSync(join(agents, "skills/caveman")), false);
-    assert.equal(existsSync(join(agents, "agents/cavecrew-builder.md")), false);
+    assert.ok(existsSync(join(agents, "skills/ponytail/SKILL.md")), "every source installs for Antigravity too");
+    assert.equal(existsSync(join(agents, "commands")), false, "Antigravity takes no commands");
     // Every install source sits at its pinned commit under .tooling/upstream.
     const state = JSON.parse(read(join(f.root, ".tooling", "installed.json")));
     for (const [repo, sha] of Object.entries(f.shas)) assert.equal(state.sources[repo], sha, repo);
@@ -211,18 +208,16 @@ test("invocation flags, persona routes, the pinned modern-web-guidance CLI and p
   const f = fixture();
   try {
     ok(f.run());
-    const caveman = frontmatter(read(join(f.root, ".claude/skills/caveman/SKILL.md")));
-    assert.match(caveman, /^disable-model-invocation: true$/m);
-    assert.doesNotMatch(caveman, /hooks/, "a hook defined in a skill is stripped");
+    const ponytail = frontmatter(read(join(f.root, ".claude/skills/ponytail/SKILL.md")));
+    assert.doesNotMatch(ponytail, /disable-model-invocation/, "a skill keeps the invocation its source gave it");
+    assert.doesNotMatch(ponytail, /hooks/, "a hook defined in a skill is stripped");
     assert.match(frontmatter(read(join(f.root, ".claude/skills/egm-draft/SKILL.md"))), /^disable-model-invocation: true$/m);
     const adhd = read(join(f.root, ".claude/skills/i-have-adhd/SKILL.md"));
     assert.doesNotMatch(adhd, /disable-model-invocation/);
     assert.doesNotMatch(adhd, /Invoke with \/i-have-adhd;/);
-    // Persona model and effort come from routes.json (the role's K1 row).
+    // No routing table (owner 2026-12-11, #1369): setup writes no model or effort, a persona keeps its own or the session's.
     const reviewer = frontmatter(read(join(f.root, ".claude/agents/code-reviewer.md")));
-    const route = Object.values(routes().roles).find((r) => r.persona === "code-reviewer").K1;
-    assert.match(reviewer, new RegExp(`^model: ${route.model}$`, "m"));
-    assert.match(reviewer, new RegExp(`^effort: ${route.effort}$`, "m"));
+    assert.doesNotMatch(reviewer, /^(model|effort):/m);
     // A persona never brings its own permission mode (the owner's settings decide).
     assert.doesNotMatch(reviewer, /permissionMode/);
     // The skill calls the CLI pinned in .tooling, never npx @latest, and keeps its --skill-version.
@@ -251,9 +246,9 @@ test("--check passes on a fresh install, and fails when a flag is removed", () =
   try {
     ok(f.run());
     ok(f.run("--check"));
-    const file = join(f.root, ".claude/skills/caveman/SKILL.md");
+    const file = join(f.root, ".claude/skills/egm-draft/SKILL.md");
     write(file, read(file).replace("disable-model-invocation: true\n", ""));
-    failed(f.run("--check"), /caveman/);
+    failed(f.run("--check"), /egm-draft/);
   } finally {
     f.cleanup();
   }
@@ -315,7 +310,7 @@ test("--check fails when a rule names a slash command that has no installed skil
   const f = fixture();
   try {
     ok(f.run());
-    write(join(f.root, "AGENTS.md"), "Run `/caveman-init`, then `/no-such-skill`.\n");
+    write(join(f.root, "AGENTS.md"), "Run `/review`, then `/no-such-skill`.\n");
     failed(f.run("--check"), /\/no-such-skill/);
   } finally {
     f.cleanup();
@@ -327,7 +322,7 @@ test("--check reports, without failing, untracked files in the managed folders a
   try {
     ok(f.run());
     write(join(f.root, ".claude/skills/stray-skill/SKILL.md"), "---\nname: stray-skill\ndescription: x\n---\n");
-    write(join(f.user, "skills/caveman/SKILL.md"), "---\nname: caveman\ndescription: old copy\n---\n");
+    write(join(f.user, "skills/ponytail/SKILL.md"), "---\nname: ponytail\ndescription: old copy\n---\n");
     write(join(f.user, "settings.json"), JSON.stringify({ autoCompactWindow: 200000 }));
     const result = spawnSync(process.execPath, [SETUP, "--check"], {
       cwd: f.root, encoding: "utf8",
@@ -336,7 +331,7 @@ test("--check reports, without failing, untracked files in the managed folders a
     });
     ok(result);
     assert.match(result.stdout, /stray-skill/);
-    assert.match(result.stdout, /caveman/);
+    assert.match(result.stdout, /ponytail/);
     assert.match(result.stdout, /autoCompactWindow/);
     assert.match(result.stdout, /CLAUDE_CODE_EFFORT_LEVEL/);
   } finally {
@@ -450,7 +445,7 @@ test("--cloud installs the skills as a user-scope plugin and writes .tooling/hos
     const plugin = join(f.user, "skills", "truongthinh-website");
     const manifest = JSON.parse(read(join(plugin, ".claude-plugin/plugin.json")));
     assert.equal(manifest.hooks, undefined);
-    assert.match(frontmatter(read(join(plugin, "skills/caveman/SKILL.md"))), /^disable-model-invocation: true$/m);
+    assert.match(frontmatter(read(join(plugin, "skills/egm-draft/SKILL.md"))), /^disable-model-invocation: true$/m);
     // Inside a plugin the EGM references resolve through the plugin root, so they stay as the source wrote them.
     assert.match(read(join(plugin, "skills/egm-draft/SKILL.md")), /\$\{CLAUDE_PLUGIN_ROOT\}\/docs\/claude\.md/);
     assert.ok(existsSync(join(plugin, "agents/synthesizer.md")));
@@ -660,6 +655,33 @@ test("the token scan reads 1 MB in linear time", async () => {
   }
 });
 
+test("a backup lands in .local/backups of the main checkout and still verifies and restores after its folder moves", () => {
+  const f = backupFixture();
+  try {
+    const run = (env, ...args) => spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), ...args], { encoding: "utf8", env });
+    // The fixture's env names the backup base; without it the backup goes under the main checkout.
+    const env = isolatedEnv(f.dir, { SETUP_ROOT: f.repo, HOME: f.home, USERPROFILE: f.home });
+    delete env.SETUP_BACKUP_BASE;
+    ok(run(env, "create", "--paths", f.list, "--id", "t1"));
+    const local = join(f.repo, ".local", "backups", "TruongThinh-Website-backup-t1");
+    assert.ok(existsSync(join(local, "manifest.json")));
+    // A backup made before 2026-12-12 sits next to the main checkout: verify and restore still find it there.
+    renameSync(local, join(f.dir, "TruongThinh-Website-backup-t1"));
+    ok(run(env, "verify", "t1"));
+    // Moved as a whole to another base, every copy is found from its source path.
+    renameSync(join(f.dir, "TruongThinh-Website-backup-t1"), join(f.dir, "moved"));
+    mkdirSync(join(f.dir, "base"));
+    renameSync(join(f.dir, "moved"), join(f.dir, "base", "TruongThinh-Website-backup-t1"));
+    const moved = { ...env, SETUP_BACKUP_BASE: join(f.dir, "base") };
+    ok(run(moved, "verify", "t1"));
+    rmSync(join(f.home, "tool/skills"), { recursive: true });
+    ok(run(moved, "restore", "t1"));
+    assert.equal(read(join(f.home, "tool/skills/a/SKILL.md")), "skill\n");
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("a backup whose manifest cannot be written removes its folder", () => {
   const f = backupFixture();
   try {
@@ -697,7 +719,7 @@ test("install writes nothing through a link inside the install target", async ()
     symlinkSync(join(dir, "elsewhere"), join(dir, "project/.claude/skills"), "junction");
     const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
       stage: join(dir, "stage") };
-    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link|outside/i);
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project") }), /link|outside/i);
     assert.deepEqual(readdirSync(join(dir, "elsewhere")), []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -733,7 +755,7 @@ test("a link inside a copied source item stops the install before anything is wr
     symlinkSync(join(dir, "outside"), join(src, "skills/i-have-adhd/linked"), "junction");
     const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
       stage: join(dir, "stage") };
-    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link/i);
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project") }), /link/i);
     assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/linked/secret.md")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -751,7 +773,7 @@ test("a source whose skills folder is itself a link stops the install", async ()
     symlinkSync(join(dir, "outside"), join(src, "skills"), "junction");
     const target = { host: "claude", name: "claude", base: join(dir, "project/.claude"), baseLabel: ".claude", prefix: ".claude/", commands: true,
       stage: join(dir, "stage") };
-    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project"), personaRoutes: {} }), /link|outside/i);
+    assert.throws(() => installTarget([{ repo: "ayghri/i-have-adhd", dir: src }], target, { root: join(dir, "project") }), /link|outside/i);
     assert.equal(existsSync(join(dir, "project/.claude/skills/i-have-adhd/secret.md")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -875,4 +897,14 @@ test("patch-graphify-query.ps1 keeps its backup in the folder it is given, never
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// A link to a skill of the same source that setup does not install keeps its text and loses the path, so --check has
+// nothing dangling to warn about; links to installed skills and web links stay.
+test("unlinkSkills drops the path of a sibling skill that is not installed", async () => {
+  const { unlinkSkills } = await import("../../scripts/tooling/setup/skills.mjs");
+  const text = "| Next.js | [nextjs-on-cloudflare skill](../nextjs-on-cloudflare/SKILL.md); [docs](https://x.dev) |\nsee ../gateway-workers/SKILL.md, [web-perf](../web-perf/SKILL.md)";
+  assert.equal(unlinkSkills(text, ["nextjs-on-cloudflare", "gateway-workers"]),
+    "| Next.js | nextjs-on-cloudflare skill; [docs](https://x.dev) |\nsee gateway-workers, [web-perf](../web-perf/SKILL.md)");
+  assert.equal(unlinkSkills(text, []), text);
 });

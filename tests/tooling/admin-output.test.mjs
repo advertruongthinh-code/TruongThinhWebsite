@@ -9,6 +9,9 @@ const built = existsSync(".site-output/index.html");
 
 test("the public build has no admin files", { skip: !built && "site not built" }, () => {
   assert.equal(existsSync(".site-output/admin"), false);
+  // Directory READMEs of src/site document the source and never ship (docs-system R12).
+  assert.equal(existsSync(".site-output/README.md"), false);
+  assert.equal(existsSync(".site-output/masonry/README.md"), false);
 });
 
 test("build-admin writes .admin-output with the editor bundle and no service worker", { skip: !built && "site not built" }, async () => {
@@ -28,7 +31,7 @@ test("build-admin writes .admin-output with the editor bundle and no service wor
     assert.equal(existsSync(path.join(ADMIN_OUTPUT, file)), true, file);
   }
   // Sources and the old browser copies stay out: the bundle replaces them.
-  for (const file of ["admin/lib", "admin/editor.js", "admin/main.ts", "admin/dock-tools.js", "admin/panels", "admin/tsconfig.json",
+  for (const file of ["admin/lib", "admin/editor.js", "admin/main.ts", "admin/dock-tools.js", "admin/panels", "admin/tsconfig.json", "admin/README.md",
     "admin/vendor/dockview/dockview.min.js"]) {
     assert.equal(existsSync(path.join(ADMIN_OUTPUT, file)), false, file);
   }

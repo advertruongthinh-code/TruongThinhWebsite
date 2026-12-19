@@ -90,15 +90,3 @@ Nhóm này phủ các ảnh `mobile-retail-01`, `02`, `03`, `07`, `12`, `13`, `1
   [Sapo](https://www.sapo.vn/blog/kinh-doanh-cafe-take-away),
   [Xưởng Thiên Phúc](https://xedaybanhang.com/mau-xe-cafe-take-away-kich-thuoc-1-met-tien-loi-thien-phuc),
   [Toplist](https://toplist.vn/top-list/dia-chi-ban-xe-day-tra-sua-uy-tin-o-ha-noi-42740.htm).
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Decal**: màng dán in hoặc cắt chữ, dán lên kính, mica, alu.
-- **Nit**: đơn vị độ sáng màn hình.
-- **POSM**: vật phẩm trưng bày tại điểm bán.
-- **MDF, HDF, MFC**: ván gỗ công nghiệp từ sợi gỗ (MDF, HDF mật độ cao hơn) hoặc dăm gỗ phủ melamine (MFC).
-- **Laminate, veneer, melamine**: lớp phủ bề mặt ván: tấm nhựa ép, lát gỗ mỏng, giấy tẩm keo.
-- **TTTM**: trung tâm thương mại.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

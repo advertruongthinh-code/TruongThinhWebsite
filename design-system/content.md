@@ -4,8 +4,8 @@ Cách viết copy và chọn ảnh cho website. Fact sản phẩm (khách hàng,
 địa chỉ, dữ kiện chưa xác minh) ở [PRODUCT.md](../PRODUCT.md); hướng ảnh
 Advertising ở [Ảnh Advertising](advertising-images.md). Contract kỹ thuật
 (node lá VI/EN, motion hook, gallery, file ảnh) ở
-[ba trang con](../docs/specs/detail-pages.md#r4-nội-dung-vien-và-hook)
-và [chuẩn file ảnh](../docs/specs/media-delivery.md#r5-chuẩn-file-ảnh).
+[ba trang con](../docs/designs/site/detail-pages.md#r4-nội-dung-vien-và-hook)
+và [chuẩn file ảnh](../docs/designs/site/media-delivery.md#r5-chuẩn-file-ảnh).
 
 ## Giọng điệu
 
@@ -17,7 +17,7 @@ chung chung và lưới bất động sản rập khuôn.
 
 ## Song ngữ VI/EN
 
-- Tiếng Việt là bản gốc; tiếng Anh nằm ở `data-en`, `data-en-alt`, `data-en-aria-label`, `data-en-content` trên đúng node chứa chữ (leaf) để không phá markup ([phát hành tĩnh](../docs/specs/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)); locale nhớ ở `tt-lang`.
+- Tiếng Việt là bản gốc; tiếng Anh nằm ở `data-en`, `data-en-alt`, `data-en-aria-label`, `data-en-content` trên đúng node chứa chữ (leaf) để không phá markup ([phát hành tĩnh](../docs/designs/shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale)); locale nhớ ở `tt-lang`.
 - Dấu câu bản EN theo bản VI (owner 2026-10-18): dấu chấm, dấu phẩy đặt cùng chỗ với câu VI tương ứng;
   liệt kê không dùng dấu phẩy trước `and` (VI không có dấu phẩy trước `và`), trừ khi câu VI có dấu phẩy ở đúng chỗ đó.
 - Không công bố dữ kiện owner chưa xác nhận (Zalo, năm thành lập, bảo hành);
@@ -78,14 +78,8 @@ Thứ tự bảo trì nội dung: Advertising, Commercial, Residential.
 
 ## Card nhiều media
 
-Ảnh của một [card nhiều media](../docs/specs/media-card.md#r1-dữ-liệu-media-của-card)
+Ảnh của một [card nhiều media](../docs/designs/site/media-card.md#r1-dữ-liệu-media-của-card)
 giữ nguyên chủ thể (sản phẩm, vật liệu, chữ, màu) và đổi góc chụp, bối cảnh,
 tình huống, giờ trong ngày, thời tiết. Ví dụ ấn phẩm in: lúc trên tay người
 dùng, lúc đặt yên trên bàn, quầy, kệ. Ảnh đầu tiên đã duyệt làm tham chiếu chủ
 thể cho các ảnh sau.
-
-## Chú thích thuật ngữ
-
-- **Safe crop**: crop vẫn giữ chủ thể và thông tin quan trọng.
-- **Qualifier**: dòng nhãn nhỏ phía trên tiêu đề hero.
-- **Phơi sáng**: chụp tốc độ chậm; vật đứng yên rõ nét, vật chuyển động nhòe.

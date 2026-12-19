@@ -1,4 +1,4 @@
-// Staging build from the CMS snapshot (docs/specs/cms-data.md R6, cms-plan P5): reads the paged snapshot, writes the projected
+// Staging build from the CMS snapshot (docs/designs/cms/cms-data.md R6, cms-plan P5): reads the paged snapshot, writes the projected
 // content files over a copy of src/site/content/, and tells the workflow whether staging already runs this commit and snapshot.
 // Usage: node scripts/cms/fetch-snapshot.mjs [--out <dir>]. Any failure exits 1; there is no fallback to the repo files.
 import { appendFileSync, cpSync, rmSync, writeFileSync } from "node:fs";

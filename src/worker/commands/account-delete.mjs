@@ -1,4 +1,4 @@
-// POST /api/admin/account-delete { email } (docs/specs/cms-account.md R7): owner only, staff rows only.
+// POST /api/admin/account-delete { email } (docs/designs/cms/cms-account.md R7): owner only, staff rows only.
 // Access policy first (an error answers 502 and changes nothing), then one D1 batch removes the account and its session,
 // settings and drafts, so the Worker refuses the person at once; then revoke_user ends their open Access sessions.
 // History keeps the email as text (created_by, updated_by, saved_by, audit_log). A revoke error answers accessSynced: false.

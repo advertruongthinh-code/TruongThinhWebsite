@@ -1,4 +1,4 @@
-// ESLint gate on changed lines (docs/specs/ci-test-suites.md R14): lint the files the branch adds or changes since the
+// ESLint gate on changed lines (docs/designs/shared/ci-test-suites.md R14): lint the files the branch adds or changes since the
 // merge base and block only errors on the lines it changed, so old errors elsewhere wait for their cleanup card.
 // Shared by the pre-push Git hook and the CI job lint-types.
 // node scripts/tooling/hooks/lint-changed.mjs [--base <ref>]   (CI: --base HEAD^1; local default origin/main)

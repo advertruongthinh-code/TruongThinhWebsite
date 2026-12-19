@@ -1,4 +1,4 @@
-// runner-slot.ps1 asks pick-repo.mjs which repository gets the next JIT runner (docs/operations/pc-ci.md "Runner trên PC"):
+// runner-slot.ps1 asks pick-repo.mjs which repository gets the next JIT runner (scripts/tooling/pc-ci/README.md "Runner trên PC"):
 // the repo whose oldest queued job matches that repo's runner labels. Pure function, then the CLI the slot calls.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -28,7 +28,7 @@ test("a queued job inside an in_progress run counts; jobs not queued do not", ()
 test("no job: null; the CLI then names the website, and prints the JIT labels after a tab", () => {
   assert.equal(pickRepo({}), null);
   const cli = (input) => spawnSync(process.execPath, ["scripts/tooling/pc-ci/pick-repo.mjs"], { input: JSON.stringify(input), encoding: "utf8" });
-  assert.equal(cli({}).stdout, `${W}\t["tt-pc"]\n`);
-  assert.equal(cli({ [P]: [job("2026-12-08T10:00:00Z", ["self-hosted", "tt-pc", "printwork"])] }).stdout, `${P}\t["tt-pc","printwork"]\n`);
+  assert.equal(cli({}).stdout, `${W}\t["self-hosted","tt-pc"]\n`);
+  assert.equal(cli({ [P]: [job("2026-12-08T10:00:00Z", ["self-hosted", "tt-pc", "printwork"])] }).stdout, `${P}\t["self-hosted","tt-pc","printwork"]\n`);
   assert.deepEqual(LABELS[P], ["self-hosted", "tt-pc", "printwork"]);
 });

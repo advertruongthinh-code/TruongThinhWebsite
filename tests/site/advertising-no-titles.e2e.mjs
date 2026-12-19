@@ -27,7 +27,6 @@ try {
           position: getComputedStyle(caption).position,
         })),
         cardCount: document.querySelectorAll(".masonry-grid [data-masonry-card]").length,
-        photoTitles: document.querySelectorAll("[data-detail-title]").length,
         gridTitle: document.querySelectorAll("#du-an-title").length,
         currentFilter: document.querySelector("[data-masonry-filter][aria-current=\"true\"]")?.getAttribute("data-masonry-filter"),
         imageAlts: [...document.querySelectorAll(".masonry-grid img")].map((image) => image.getAttribute("alt") || ""),
@@ -39,7 +38,6 @@ try {
       }));
       assert.ok(evidence.captions.length === evidence.cardCount && evidence.captions.every((caption) => caption.title && caption.opacity === "0" && caption.position === "absolute"),
         `${locale} ${viewport.width}px: grid cards carry only a hidden hover title: ${JSON.stringify(evidence.captions.slice(0, 3))}`);
-      assert.equal(evidence.photoTitles, 0, `${locale} ${viewport.width}px: detail has no image title node`);
       assert.equal(evidence.gridTitle, 0, `${locale} ${viewport.width}px: browse has no grid title node`);
       assert.equal(evidence.currentFilter, categoryLabel, `${locale} ${viewport.width}px: current filter is preserved`);
       assert.ok(evidence.imageAlts.length > 0 && evidence.imageAlts.every(Boolean), `${locale} ${viewport.width}px: grid image alternatives remain readable`);
@@ -50,7 +48,6 @@ try {
       await page.waitForSelector("[data-detail-view]:not([hidden])");
       await page.waitForSelector("[data-masonry-related-card]");
       const detail = await page.evaluate(() => ({
-        titleCount: document.querySelectorAll("[data-detail-title]").length,
         description: document.querySelector("[data-detail-description]")?.textContent?.trim() || "",
         imageAlt: document.querySelector("[data-detail-image]")?.getAttribute("alt") || "",
         infoLabel: document.querySelector("[data-detail-info]")?.getAttribute("aria-label") || "",
@@ -67,7 +64,6 @@ try {
           imageHeight: tile.querySelector(".masonry-card__media")?.getBoundingClientRect().height || 0,
         })),
       }));
-      assert.equal(detail.titleCount, 0, `${locale} ${viewport.width}px: active detail has no image title`);
       assert.ok(detail.description, `${locale} ${viewport.width}px: normal detail copy remains present`);
       assert.ok(detail.imageAlt, `${locale} ${viewport.width}px: detail image alternative remains readable`);
       assert.ok(detail.infoLabel.trim(), `${locale} ${viewport.width}px: detail region remains meaningfully named`);

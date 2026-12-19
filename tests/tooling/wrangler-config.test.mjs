@@ -1,4 +1,4 @@
-// Wrangler configs (docs/specs/cms-data.md R4): no preview URLs; the admin Worker runs only for /api/* and has one Cron.
+// Wrangler configs (docs/designs/cms/cms-data.md R4): no preview URLs; the admin Worker runs only for /api/* and has one Cron.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -10,17 +10,17 @@ test("preview URLs are off for every Worker", () => {
   assert.equal(read("wrangler.static.toml").match(/^preview_urls = false$/gm)?.length, 2);
 });
 
-// --env="" picks the top-level (staging) config of wrangler.static.toml (docs/specs/static-release.md R11).
+// --env="" picks the top-level (staging) config of wrangler.static.toml (docs/designs/shared/static-release.md R11).
 test("deploy scripts keep their environment flags", () => {
   const { scripts } = JSON.parse(read("package.json"));
   assert.ok(scripts["deploy:demo"].endsWith('--env=""'), scripts["deploy:demo"]);
   assert.ok(scripts["release:site"].endsWith("--env production"), scripts["release:site"]);
 });
 
-// The live site builds from the repo with no marker until part 2 adds publishing (docs/specs/cms-data.md R6).
+// The live site builds from the repo with no marker until part 2 adds publishing (docs/designs/cms/cms-data.md R6).
 test("the snapshot and the deploy marker run only for the staging target", () => {
   const workflow = read(".github/workflows/deploy-demo.yml");
-  // A push or schedule run has no inputs: the target falls back to staging (docs/operations/pc-ci.md).
+  // A push or schedule run has no inputs: the target falls back to staging (scripts/tooling/pc-ci/README.md).
   assert.match(workflow, /CMS_SNAPSHOT_URL: \$\{\{ \(inputs\.target \|\| 'staging'\) == 'staging' && vars\.CMS_SNAPSHOT_URL \|\| '' \}\}/);
   assert.match(workflow, /- id: snapshot\n\s+if: env\.CMS_SNAPSHOT_URL != ''/);
   assert.match(workflow, /- if: \(inputs\.target \|\| 'staging'\) == 'staging' && steps\.snapshot\.outputs\.skip != 'true'\n(?:\s+.*\n)+?\s+run: node scripts\/cms\/write-deploy-marker\.mjs/);
@@ -28,10 +28,12 @@ test("the snapshot and the deploy marker run only for the staging target", () =>
 });
 
 // The Cloudflare token reaches only the search index (Workers AI embeddings) and the deploy itself; build and site
-// checks run without it (ops#69 PR-0, docs/specs/static-release.md R11).
+// checks run without it (#1357 PR-0, docs/designs/shared/static-release.md R11).
 test("only the search index and wrangler deploy steps get the Cloudflare token", () => {
   const workflow = read(".github/workflows/deploy-demo.yml");
-  assert.doesNotMatch(workflow.split(/\n {4}steps:\n/)[0], /CLOUDFLARE_/, "no job-level Cloudflare env");
+  const deployJob = workflow.split(/\n {2}deploy:\n/)[1] ?? "";
+  assert.ok(deployJob, "deploy-demo.yml has a deploy job");
+  assert.doesNotMatch(deployJob.split(/\n {4}steps:\n/)[0], /CLOUDFLARE_/, "no job-level Cloudflare env on the deploy job");
   // The workflow runs the parts of build:demo one by one: change build:demo, change deploy-demo.yml with it.
   assert.equal(JSON.parse(read("package.json")).scripts["build:demo"], "pnpm prepare:site && pnpm search:index");
   const steps = workflow.split(/\n {6}- /).slice(1);

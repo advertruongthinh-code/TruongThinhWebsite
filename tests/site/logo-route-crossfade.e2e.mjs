@@ -1,5 +1,5 @@
 // Click: text tweens to bold and the mark flips to CMYK; destination mount: text tweens and the mark flips to the destination page color; no minimum
-// covered time; the logo cluster stays visible above the veil (docs/specs/logo-route-crossfade.md R1-R7).
+// covered time; the logo cluster stays visible above the veil (docs/designs/site/logo-route-crossfade.md R1-R7).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/logo-route-crossfade.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -19,11 +19,13 @@ const startRecorder = (selector) => {
   const logo = document.querySelector("#header-logo");
   const parts = [...logo.querySelectorAll(".brand-lockup, .brand-lockup__mark, .brand-lockup__title, .brand-lockup__subtitle"),
     ...header.querySelectorAll(".desktop-nav, .menu-button")];
-  const record = { markUnderFlip: 0, rises: 0, tweens: 0, texts: [], flips: [], veilClosed: undefined, veilOpening: undefined, logoMin: 1, partsBelowOne: 0 };
+  const record = { markUnderFlip: 0, rises: 0, tweens: 0, texts: [], flips: [], veilClosed: undefined, veilOpening: undefined, logoMin: 1, partsBelowOne: 0, afterClick: [] };
   const seen = new WeakSet();
   let root;
   const tick = () => {
     const now = Math.round(performance.now() - t0);
+    // Frames sampled after the click: on a loaded runner the click handler delays the next frame by ~100ms (CI 2026-12-10).
+    if (record.click !== undefined) record.afterClick.push(now);
     const paths = [...document.querySelectorAll("#header-logo .brand-lockup__mark path")];
     paths.forEach((item) =>
       item.getAnimations().forEach((animation) => {
@@ -96,6 +98,8 @@ const scenarios = [
 ];
 // One frame: the GSAP callback may run before or after the recorder's read within the same frame.
 const frame = 40;
+// "At the click": by the second frame after it, or two 40ms frames when frames come faster.
+const byClick = (record) => Math.max(record.click + 2 * frame, record.afterClick[1] ?? 0);
 // Text tween: 0.3s expo.out, so a color reached counts from its first frame; the tween toward it starts one frame earlier.
 const settledColors = (texts) => texts.map(({ color }) => color).filter((color) => color === white || color === ink)
   .filter((color, index, list) => color !== list[index - 1]);
@@ -114,7 +118,7 @@ try {
       assert.deepEqual(settledColors(record.texts), scenario.texts, `${label}: text settles on these colors ${dump}`);
       // R1: leaving a white header, the text starts turning bold at the click and is bold before the veil fully covers.
       if (scenario.texts[0] === white) {
-        assert.ok(record.texts[1].at <= record.click + 2 * frame, `${label}: text starts turning bold at the click ${dump}`);
+        assert.ok(record.texts[1].at <= byClick(record), `${label}: text starts turning bold at the click ${dump}`);
         const inkAt = record.texts.find(({ color }) => color === ink).at;
         assert.ok(inkAt <= record.veilClosed + frame, `${label}: text is bold before the veil covers ${dump}`);
       }
@@ -133,7 +137,7 @@ try {
         const { at, ...flip } = record.flips[0];
         assert.deepEqual(flip, scenario.flip, `${label}: first flip ${dump}`);
         // Leaving a white header the CMYK flip starts at the click; entering from a CMYK mark it starts at destination mount.
-        if (scenario.texts[0] === white) assert.ok(at <= record.click + 2 * frame, `${label}: CMYK flip starts at the click ${dump}`);
+        if (scenario.texts[0] === white) assert.ok(at <= byClick(record), `${label}: CMYK flip starts at the click ${dump}`);
         else assert.ok(at >= record.veilClosed - frame && at <= record.veilOpening + frame, `${label}: flip starts at destination mount ${dump}`);
       } else {
         assert.equal(record.flips.length, 0, `${label}: white hero to white hero keeps the CMYK mark ${dump}`);

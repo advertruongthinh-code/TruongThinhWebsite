@@ -86,7 +86,7 @@ async function installHeroOnceProbe(page) {
     });
     document.addEventListener("transitionrun", (event) => {
       if (event.target instanceof Element && event.target.closest(".detail-index-hero") && event.target.matches(
-        "[data-motion-hero-kicker], [data-motion-hero-zoom], [data-motion-hero-wrapper-zoom], [data-motion-hero-media]",
+        "[data-motion-hero-kicker], [data-motion-hero-wrapper-zoom], [data-motion-hero-media]",
       )) probe.heroTransitionRuns.push(event.propertyName);
     });
     const originalMount = window.TruongThinhDetail.mount;

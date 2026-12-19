@@ -1,6 +1,6 @@
 # Media card
 
-Nguồn: `src/site/advertising-products/media-manifest.mjs`, `src/site/media-lib/colors.mjs`, `src/site/media-lib/video-source.mjs`; CSS `.masonry-card`, `.masonry-card__title`; spec [Card nhiều media](../../../docs/specs/media-card.md).
+Nguồn: `src/site/advertising-products/media-manifest.mjs`, `src/site/media-lib/colors.mjs`, `src/site/media-lib/video-source.mjs`; CSS `.masonry-card`, `.masonry-card__title`; spec [Card nhiều media](../../../docs/designs/site/media-card.md).
 
 Một ô sản phẩm trong masonry Advertising (masonry chính và related). Runtime
 `masonry/runtime.mjs` dựng `figure.masonry-card` từ
@@ -38,19 +38,19 @@ Một ô sản phẩm trong masonry Advertising (masonry chính và related). Ru
   tên, không lớp tối (owner 2026-11-10). Focus chỉ có viền.
 - Card vừa xem có lớp phủ tối và nhãn `Vừa xem` / `Just viewed` (chữ có bóng D, lớp đen chờ media sẵn sàng).
 
-Metadata ảnh ở [card nhiều media](../../../docs/specs/media-card.md#r1-dữ-liệu-media-của-card).
+Metadata ảnh ở [card nhiều media](../../../docs/designs/site/media-card.md#r1-dữ-liệu-media-của-card).
 
 Bản đầu đặt Kính ba bậc thường trực trên ảnh đang chờ; kéo thanh cuộn nhanh khi mạng
 chậm còn 14 đến 15 FPS trên PC, 8,6 đến 10,6 FPS trên A04s, nên owner chọn blur (2026-10-31). Từ 2026-11-12 PC chờ bằng Flow
 và chỉ chạy Kính lúc lộ: đo PC owner 83,7 FPS kéo thanh cuộn, bằng blur 83,3 (DRY 3b.1,
-[tải theo nấc R9](../../../docs/specs/progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)).
+[tải theo nấc R9](../../../docs/designs/site/progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)).
 
 ## Nhiều media trong card
 
 Card có từ hai media (ảnh hoặc video) thành carousel trong khung của card (một
 cột, hoặc hai cột khi cover từ tỷ lệ vàng).
 Contract runtime, history và test ở
-[spec media-card](../../../docs/specs/media-card.md).
+[spec media-card](../../../docs/designs/site/media-card.md).
 
 Catalog hiện chỉ có card một ảnh, nên trang public chưa hiện các trạng thái
 dưới đây. Preview chụp runtime thật ở 1440px với dữ liệu giả: một ảnh, ba
@@ -86,7 +86,7 @@ Residential/Commercial (M03 tới M05) đang tạm dừng, chưa có thiết k�
   đứng ở ảnh 4s, video phát hết, rồi trượt sang media kế bằng dải liền như bấm `>`; hết vòng về media đầu, vẫn trượt sang
   phải. Media chưa tải xong vẫn trượt vào, dưới lớp chờ. Các card bắt đầu lệch pha ngẫu nhiên 2-6s, mỗi frame tối đa
   một card trượt. Chuột trên card giữ card đứng yên (video dưới chuột lặp); rời chuột, nhấn hay vuốt thì đếm lại 4s.
-  Spec: [media-card R4](../../../docs/specs/media-card.md#r4-video-và-slideshow-trên-card).
+  Spec: [media-card R4](../../../docs/designs/site/media-card.md#r4-video-và-slideshow-trên-card).
 
 ### Tương tác
 
@@ -101,7 +101,7 @@ Residential/Commercial (M03 tới M05) đang tạm dừng, chưa có thiết k�
   [Primary](../Primary/README.md#thumbnail-media), chỉ khác hình dạng.
 - Đổi media là dải liền trượt ngang 0.9s (`PUSH_TIMING`); bấm tiếp khi dải
   đang trượt thì dải chạy tiếp từ vị trí đang hiện, không nhảy về đích cũ
-  (`retargetStrip` trong `masonry/strip.mjs`, [spec R3](../../../docs/specs/media-card.md#r3-đổi-media-trên-card));
+  (`retargetStrip` trong `masonry/strip.mjs`, [spec R3](../../../docs/designs/site/media-card.md#r3-đổi-media-trên-card));
   reduced motion đổi tức thì. Ảnh tải lần đầu hết blur, scale về 1 và opacity lên 1 trong `0.6s` `cubic-bezier(0.65, 0, 0.35, 1)` (`CARD_REVEAL_MS`).
 
 ### Focus và nhãn
@@ -135,12 +135,3 @@ Chấm và nút bước có outline 2px `ink` offset 2px; link card outline
   cả canvas, kể cả hàng pill. Lớp đen chỉ hiện khi media của card đã sẵn sàng (cùng nhịp `0.6s` của lộ ảnh); card còn chờ ảnh thì chỉ có chữ.
 - **Reduced motion:** không slideshow, skeleton đứng yên, lớp màu (card tạm, card chờ trên điện thoại) đứng yên ở màu 1; ảnh hiện ngay, không transition,
   không zoom.
-
-## Chú thích thuật ngữ
-
-- **Masonry**: lưới ảnh xếp so le theo chiều cao ảnh.
-- **Alt**: mô tả ảnh cho người không nhìn thấy.
-- **Canvas**: khung media của card, cao theo tỷ lệ item cover.
-- **Hàng pill**: hàng 40px sát đáy trong canvas, chứa chấm hoặc bộ đếm.
-- **Cover**: item được `coverMediaId` chọn làm mặt trước của card.
-- **Subpixel**: phần lẻ dưới một pixel thiết bị của tọa độ hoặc kích thước.

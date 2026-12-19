@@ -1,9 +1,9 @@
-// Card states (issue-tracking.md "Board"): the labels of each state and its column on the project board, defined once.
-// Lives under scripts/ci because card-sweep runs it with the write token, so a change waits for the owner (Owner gate).
+// Card states (AGENTS.md "Card, label, board"): the labels of each state and its column on the project board, defined once.
+// Lives under scripts/ci because card-sweep runs it with the write token.
 export const STATES = {
   "up-next": { column: "Up next", labels: ["status:up-next"] },
   "in-progress": { column: "In progress", labels: ["status:in-progress"] },
-  // The card stays in progress while it waits: the card claim gate wants exactly that status label.
+  // The card stays in progress while it waits for the owner.
   "needs-owner": { column: "Needs owner", labels: ["status:in-progress", "needs:owner"] },
   blocked: { column: "Blocked", labels: ["status:blocked"] },
   // A closed issue is done; it carries no state label.

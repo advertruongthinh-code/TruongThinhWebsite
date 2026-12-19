@@ -1,13 +1,13 @@
-// issue-tracking.md "Board": scripts/tooling/card.mjs changes a card's labels (REST) and its board column (GraphQL) in one
+// AGENTS.md "Card, label, board": scripts/tooling/card.mjs changes a card's labels (REST) and its board column (GraphQL) in one
 // command. gh is injected: the fake records every call, so the tests assert what would be written.
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { main } from "../../scripts/tooling/card.mjs";
+import { main, planCard } from "../../scripts/tooling/card.mjs";
 
-const REPO = "repos/advertruongthinh-code/TruongThinhWebsite-ops";
+const REPO = "repos/advertruongthinh-code/TruongThinhWebsite";
 const COLUMNS = ["Up next", "In progress", "Needs owner", "Blocked", "Done"];
 
 function fakeGh({ labels = [], state = "open", body = "", boardError = null, extra = {} } = {}) {
@@ -152,7 +152,7 @@ test("create refuses a missing or unknown type and a second status or type label
   }
 });
 
-test("an unknown state, a missing number and an ops pull request write nothing", () => {
+test("an unknown state, a missing number and a pull request write nothing", () => {
   for (const argv of [["move", "5", "doing"], ["move", "x", "blocked"], ["sync"], ["drop", "5"]]) {
     const fake = fakeGh();
     assert.throws(() => run(fake, ...argv));
@@ -161,4 +161,47 @@ test("an unknown state, a missing number and an ops pull request write nothing",
   const pull = fakeGh({ extra: { pull_request: {} } });
   assert.throws(() => run(pull, "move", "5", "blocked"), /pull request/);
   assert.deepEqual(pull.writes, []);
+});
+
+const progress = "## Tiến độ\n- [ ] Dời spec\n- [ ] Sửa link\n";
+
+test("tick writes the body once and posts the owner quote as a comment", () => {
+  const fake = fakeGh({ body: progress, extra: { updated_at: "t1" } });
+  run(fake, "tick", "5", "Sửa link", "--quote", "ok");
+  assert.match(fake.writes[0][1].body, /- \[x\] Sửa link/);
+  assert.equal(fake.writes[0][0], "PATCH /issues/5");
+  assert.equal(fake.writes[1][0], "POST /issues/5/comments");
+  assert.deepEqual(fake.out, ["#5: - [x] Sửa link"]);
+  assert.throws(() => run(fakeGh({ body: progress }), "tick", "5"), /text of a box/);
+});
+
+const PLAN = `# Gộp card-tick vào card.mjs
+
+Một công cụ card thay hai.
+
+## Các bước
+
+1. Chép **tickBody** sang \`card.mjs\`
+   - chi tiết không thành ô
+2. Sửa caller
+### 3. Xóa file cũ
+`;
+
+test("a Claude Code plan becomes a title, a goal and one box per top-level numbered step", () => {
+  assert.deepEqual(planCard(PLAN), {
+    title: "Gộp card-tick vào card.mjs",
+    body: "Mục tiêu: Một công cụ card thay hai.\n\n## Tiến độ\n- [ ] Chép tickBody sang `card.mjs`\n- [ ] Sửa caller\n- [ ] Xóa file cũ\n",
+  });
+  assert.throws(() => planCard("# T\n\nchỉ có chữ\n"), /numbered step/);
+});
+
+test("create --from-plan files the plan card; --title wins and a body file cannot be given too", () => {
+  const plan = bodyFile(PLAN);
+  const fake = fakeGh();
+  run(fake, "create", "--type", "plan", "--from-plan", plan, "--title", "Tên khác");
+  assert.equal(fake.writes[0][1].title, "Tên khác");
+  assert.match(fake.writes[0][1].body, /^Mục tiêu: .*\n\n## Tiến độ\n- \[ \] Chép/);
+  const both = fakeGh();
+  assert.throws(() => run(both, "create", "--type", "plan", "--from-plan", plan, "--body-file", plan), /one of/);
+  assert.deepEqual(both.calls, []);
 });

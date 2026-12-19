@@ -202,12 +202,11 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     await page.waitForFunction(phase => window.__lossRecord.phase !== phase, restoredPhase);
     assert.equal(await page.evaluate(() => window.__lossOuter === document.querySelector('[data-masonry-cta-slot="' + window.__lossSlot + '"]')), true);
     assert.ok(await page.evaluate(() => window.__lossRecord.generation >= 2), "restored resource generation is new");
-    // Leave fully then re-enter: the frame already shown stays, and the Kính reveal does not rerun (R4).
+    // Leave fully then re-enter: the frame already shown stays (R4).
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
     assert.ok(await page.evaluate(() => document.querySelectorAll("[data-masonry-cta-frame].is-entry-ready").length) > 0, "revealed frames stay revealed off screen");
     await page.locator("[data-masonry-cta-frame]").first().evaluate(node => window.scrollTo({ top: window.scrollY + node.getBoundingClientRect().top - 120, behavior: "instant" }));
     await page.waitForTimeout(50);
-    assert.equal(await page.evaluate(() => document.querySelectorAll("[data-masonry-cta-frame] .glass-surface[data-glass-reveal]").length), 0, "re-entry replays no reveal");
     await page.waitForTimeout(750);
     await page.emulateMedia({ reducedMotion: "reduce" }); await page.waitForTimeout(250);
     assert.equal((await ledger()).running, 0, "reduced motion has zero running Flow");

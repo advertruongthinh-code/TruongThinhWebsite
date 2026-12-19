@@ -1,4 +1,4 @@
-// merge-gate (docs/operations/pc-ci.md, static-release R10): the Windows process that gates and merges PRs once CI runs on the
+// merge-gate (scripts/tooling/pc-ci/README.md, static-release R10): the Windows process that gates and merges PRs once CI runs on the
 // PC. Cases come from automerge.test.mjs and owner-gate.test.mjs. Each round runs against an in-memory GitHub and an
 // in-memory state folder; the tests assert the API calls and the files written, not the source text.
 import assert from "node:assert/strict";
@@ -23,8 +23,8 @@ const pull = (extra = {}) => ({
 function fakeGitHub(options = {}) {
   const s = {
     private: true, runner: '["self-hosted","tt-pc"]', head: MAIN, etag: '"e1"', pulls: [pull()],
-    checks: { [HEAD]: GREEN }, files: [{ filename: "docs/specs/x.md" }], reread: (pr) => pr,
-    commits: /** @type {object[] | null} */ (null), conflict: /** @type {number[]} */ ([]), ...options,
+    checks: { [HEAD]: GREEN }, files: [{ filename: "docs/designs/site/x.md" }], reread: (pr) => pr,
+    commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ...options,
   };
   const calls = [];
   /** @param {string} method @param {string} path @param {{ body?: any, etag?: string }} [options] */
@@ -36,12 +36,19 @@ function fakeGitHub(options = {}) {
     if (method === "GET" && p === "/repos/o/r/actions/variables/CI_RUNNER") return s.runner ? { status: 200, data: { value: s.runner } } : { status: 404, data: {} };
     if (method === "GET" && p === "/repos/o/r/commits/main") return { status: 200, data: { sha: s.head } };
     if (method === "GET" && p === "/repos/o/r/commits") return { status: 200, data: s.commits ?? [] };
+    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/commits\/(\w+)\/pulls$/))) return { status: 200, data: s.pullsOf?.[m[1]] ?? [] };
     if (method === "GET" && p === "/repos/o/r/pulls") {
       return etag === s.etag ? { status: 304, data: null, etag } : { status: 200, data: s.pulls, etag: s.etag };
     }
-    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/commits\/(\w+)\/check-runs$/))) {
-      const tag = `"c${m[1]}-${JSON.stringify(s.checks[m[1]] ?? []).length}"`;
-      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { check_runs: s.checks[m[1]] ?? [] }, etag: tag };
+    // One workflow run per head (its id is the SHA); its jobs are the checks of that head. The Actions API lists only
+    // GitHub Actions jobs, so a check of another app never appears there.
+    if (method === "GET" && p === "/repos/o/r/actions/runs") {
+      const sha = new URL(path, "http://x").searchParams.get("head_sha") ?? "";
+      const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}"`;
+      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? [{ id: sha }] : [] }, etag: tag };
+    }
+    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)\/jobs$/))) {
+      return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions") } };
     }
     if (method === "GET" && /^\/repos\/o\/r\/pulls\/\d+\/files$/.test(p)) {
       const page = Number(new URL(path, "http://x").searchParams.get("page") ?? 1);
@@ -152,11 +159,10 @@ test("the latest run of a check decides: a re-run that turned green merges", asy
   assert.equal(merges.length, 1);
 });
 
-test("a PR touching .github/ gets hold and is not merged", async () => {
-  const { gh, merges, store } = await twoRounds({ files: [{ filename: ".github/workflows/ci.yml" }] });
-  assert.deepEqual(gh.named("POST", /\/issues\/12\/labels$/)[0].body, { labels: ["hold"] });
-  assert.equal(merges.length, 0);
-  assert.ok(store.files["gated.json"][gateKey(pull())], "gated; the live hold label keeps it from merging");
+test("a PR touching .github/ gets no hold and merges once green (hold comes only from the owner)", async () => {
+  const { gh, merges } = await twoRounds({ files: [{ filename: ".github/workflows/ci.yml" }] });
+  assert.equal(gh.named("POST", /\/issues\/12\/labels$/).length, 0);
+  assert.equal(merges.length, 1);
 });
 
 test("a PR without a type:* label gets type:task", async () => {
@@ -171,14 +177,23 @@ test("the owner-gate status is written for display only", async () => {
   assert.equal(status[0].body.context, "owner-gate");
 });
 
-test("public repo, empty CI_RUNNER or the stopped file: nothing is gated or merged", async () => {
-  for (const [options, files] of [[{ private: false }, VERIFIED], [{ runner: "" }, VERIFIED], [{}, { ...VERIFIED, stopped: "" }]]) {
+test("private repo with empty CI_RUNNER, or the stopped file: nothing is gated or merged", async () => {
+  for (const [options, files] of [[{ runner: "" }, VERIFIED], [{}, { ...VERIFIED, stopped: "" }]]) {
     const gh = fakeGitHub(options);
     const store = memStore(files);
     await round(gh, store, T0);
     await round(gh, store, T1);
     assert.equal(gh.calls.filter((c) => c.method !== "GET").length, 0, JSON.stringify(options));
     assert.equal(store.files["gated.json"], undefined);
+  }
+});
+
+// Automerge merges with GITHUB_TOKEN, which GitHub refuses for a PR that changes .github/workflows/ (403, no workflows
+// permission): on a public repo merge-gate still gates and merges, CI_RUNNER set or not.
+test("public repo: a green PR touching a workflow is gated, then merged, with or without CI_RUNNER", async () => {
+  for (const runner of ['["self-hosted","tt-pc"]', ""]) {
+    const { merges } = await twoRounds({ private: false, runner, files: [{ filename: ".github/workflows/ci.yml" }] });
+    assert.equal(merges.length, 1, `runner ${JSON.stringify(runner)}`);
   }
 });
 
@@ -203,12 +218,28 @@ test("a clean main chain moves lastVerified to HEAD", async () => {
   assert.ok(!("stopped" in store.files));
 });
 
-test("without the step 1 chain check the default fails closed: stopped, no merge", async () => {
-  const gh = fakeGitHub({ head: MERGED, commits: [{ sha: MERGED, parents: [{ sha: MAIN }] }, { sha: MAIN, parents: [] }] });
+// The default chain check is main-chain.mjs (design step 1) over the same API: the merge commit of a merged PR into main whose
+// head had static-release and qa-docs green passes; a commit no PR merged stops the gate.
+test("default chain check: a merge of a green PR moves lastVerified", async () => {
+  const PR_HEAD = "3333333333333333333333333333333333333333";
+  const gh = fakeGitHub({
+    head: MERGED, commits: [{ sha: MERGED, parents: [{ sha: MAIN }] }, { sha: MAIN, parents: [] }],
+    pullsOf: { [MERGED]: [{ number: 7, merged_at: "2026-12-12T00:00:00Z", base: { ref: "main" }, merge_commit_sha: MERGED, head: { sha: PR_HEAD } }] },
+    checks: { [HEAD]: GREEN, [PR_HEAD]: GREEN },
+  });
   const store = memStore(VERIFIED);
   await round(gh, store, T0, { chainErrors: undefined });
+  assert.equal(store.files["merged.json"].lastVerified, MERGED);
+  assert.ok(!("stopped" in store.files));
+});
+
+test("default chain check: a commit no PR merged creates stopped and nothing merges", async () => {
+  const gh = fakeGitHub({ head: MERGED, commits: [{ sha: MERGED, parents: [{ sha: MAIN }] }, { sha: MAIN, parents: [] }] });
+  const store = memStore(VERIFIED);
+  const first = await round(gh, store, T0, { chainErrors: undefined });
   await round(gh, store, T1, { chainErrors: undefined });
   assert.ok("stopped" in store.files);
+  assert.ok(first.some((line) => line.includes(`${MERGED.slice(0, 12)}: not the merge commit of a merged PR into main`)), first.join("\n"));
   assert.equal(gh.named("PUT", /\/merge$/).length, 0);
 });
 
@@ -222,7 +253,7 @@ test("a 304 on the PR list reads no PR details, and a PR gated in round 1 still 
 
 test("checks are read every round with the ETag of the last answer, so a re-run turning red is seen", async () => {
   const { gh } = await twoRounds();
-  const reads = gh.named("GET", /\/check-runs(\?|$)/);
+  const reads = gh.named("GET", /\/actions\/runs\?head_sha=/);
   assert.equal(reads.length, 2);
   assert.ok(reads[1].etag, "second read sends If-None-Match");
 });
@@ -237,11 +268,11 @@ test("--dry-run on a public repo with empty CI_RUNNER still decides and writes n
   assert.deepEqual(store.files, before);
 });
 
-test("--dry-run reports would gate with hold for an owner-review PR and no would merge", async () => {
-  const gh = fakeGitHub({ files: [{ filename: "src/site/a.js" }] });
+test("--dry-run gates a CMS PR without hold and reports would merge", async () => {
+  const gh = fakeGitHub({ files: [{ filename: "src/worker/a.js" }] });
   const log = await round(gh, memStore(VERIFIED), T0, { dryRun: true });
-  assert.ok(log.some((line) => /would gate #12 .*hold/.test(line)), log.join("\n"));
-  assert.ok(!log.some((line) => /would merge/.test(line)));
+  assert.ok(log.some((line) => /would gate #12 /.test(line) && !/hold/.test(line)), log.join("\n"));
+  assert.ok(log.some((line) => /would merge #12/.test(line)), log.join("\n"));
 });
 
 test("decide: the pure rule for one PR", () => {
@@ -250,7 +281,7 @@ test("decide: the pure rule for one PR", () => {
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: {}, checks: green, roundStart: T1 }).action, "gate");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T1 } }, checks: green, roundStart: T1 }).action, "wait");
-  // The live label decides: hold removed after review (AGENTS.md) lets a PR gated with hold merge.
+  // The live label decides: a PR the owner put on hold waits, and merges once the owner removes it.
   assert.equal(decide({ pr: pull({ labels: [{ name: "hold" }] }), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "wait");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(gateKey(pull()), `12:main:${HEAD}`);

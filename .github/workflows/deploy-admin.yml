@@ -1,7 +1,7 @@
 name: Deploy admin
 
-# Deploys the CMS admin Worker (docs/specs/cms.md R1, static-release R12). Two paths, picked by the repository variable
-# CI_RUNNER (docs/operations/pc-ci.md): unset, ci.yml calls it after CI is green on main (input called, default true);
+# Deploys the CMS admin Worker (docs/designs/cms/cms.md R1, static-release R12). Two paths, picked by the repository variable
+# CI_RUNNER (scripts/tooling/pc-ci/README.md): unset, ci.yml calls it after CI is green on main (input called, default true);
 # set, it runs every night at 03:00 Vietnam time and when a thread dispatches it after merging an admin change the owner
 # needs at once (`gh workflow run deploy-admin.yml`).
 on:
@@ -18,12 +18,19 @@ on:
 permissions:
   contents: read
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
     # Own triggers deploy only from main: a dispatch with --ref <branch> must not ship branch code (no environment branch rule
     # on private Free).
     if: inputs.called || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 15
     # Job level: a skipped nightly or dispatch run never enters the queue.
     concurrency:
@@ -34,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm

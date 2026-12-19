@@ -1,4 +1,4 @@
-# Dependabot PRs carry hold; Automerge merges them after the owner approves and hold is removed.
+# Dependabot PRs merge like any PR once CI is green; hold comes only from the owner (owner 2026-12-13).
 # Covers GitHub Actions and the project npm dependencies (package.json, pnpm-lock.yaml).
 # cooldown: only propose releases at least 7 days old (supply-chain delay, same as the tool pins in tooling-versions.json).
 version: 2
@@ -7,14 +7,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    labels: ["hold", "dependencies"]
+    labels: ["dependencies"]
     cooldown:
       default-days: 7
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    labels: ["hold", "dependencies"]
+    labels: ["dependencies"]
     cooldown:
       default-days: 7
     groups:

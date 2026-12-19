@@ -1,41 +1,16 @@
 <!doctype html>
 <html lang="vi">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- shell:head -->
     <meta
       name="description"
-      content="Nội thất kinh doanh thiết kế tối ưu, vận hành bền bỉ: Trường Thịnh thiết kế, sản xuất và thi công cho shop, showroom, F&amp;B, cafe và văn phòng."
-      data-en-content="Commercial interiors designed to perform and built to last: Trường Thịnh designs, manufactures and installs for retail, showrooms, F&amp;B, cafés and offices."
+      content="Nội thất kinh doanh bố trí hợp lý, vận hành bền bỉ. Trường Thịnh thiết kế, sản xuất và thi công cho shop, showroom, F&amp;B, cafe và văn phòng."
+      data-en-content="Commercial interiors laid out well and built to last. Trường Thịnh designs, manufactures and installs for retail, showrooms, F&amp;B, cafés and offices."
     />
-    <meta name="theme-color" content="#ffffff" />
     <!-- shell:boot -->
-    <script>
-      // detail-pages R5: pick the first hero slide right in the head and preload it, like the home hero (page-home R3).
-      (() => {
-        const slides = /* hero-slides-data:commercial */;
-        const first = Math.floor(Math.random() * slides.length);
-        // [image URL without ".webp", width]: a repo path or a media origin URL (cms-plan part 2 K4); variants share the name rule.
-        const [path, width] = slides[first];
-        document.documentElement.dataset.heroFirst = first;
-        // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the WebP of the img.
-        // Phone (the first source media) gets only WebP up to 960, no original (owner 2026-11-07).
-        const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;
-        const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
-          rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
-          imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
-            ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
-        }));
-        if (phone) return preload("webp", [240, 480, 960]);
-        const probe = new Image();
-        probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
-        probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
-        probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
-      })();
-    </script>
-    <title data-en="Commercial spaces — Trường Thịnh">
-      Không gian Kinh doanh — Trường Thịnh
+    <script>preloadHero(/* hero-slides-data:commercial */);</script>
+    <title data-en="Commercial spaces | Trường Thịnh">
+      Không gian Kinh doanh | Trường Thịnh
     </title>
     <!-- shell:styles -->
   </head>
@@ -44,13 +19,7 @@
     data-detail-hero-profile="zoom-09"
     data-barba="wrapper"
   >
-    <!-- shell:route-veil -->
-
-    <!-- shell:header -->
-
-    <!-- shell:floating-cta -->
-
-    <!-- shell:menu -->
+    <!-- shell:chrome -->
 
     <div
       class="page-shell"
@@ -169,8 +138,8 @@
           </h2>
           <p data-slot="note.body">
             <span
-              data-en="An optimised space helps customers find their way, saves staff wasted steps and keeps stock within reach. A durable one keeps the counter solid and the doors closing true, ready for customers after many years of use."
-              >Một mặt bằng tối ưu giúp khách dễ tìm lối, nhân viên không mất bước thừa và hàng hóa luôn trong tầm tay. Một mặt bằng bền bỉ giữ quầy chắc chắn, cánh tủ khít và sẵn sàng đón khách sau nhiều năm sử dụng.</span
+              data-en="A practical layout helps customers find their way, saves staff wasted steps and keeps stock within reach. Built solidly from the start, the counter stays firm and doors close true after years of serving guests."
+              >Bố trí hợp lý thì khách dễ tìm lối, nhân viên không mất bước thừa, hàng hóa luôn trong tầm tay. Làm chắc tay từ đầu để sau nhiều năm đón khách, quầy vẫn vững và cánh tủ vẫn khít.</span
             >
           </p>
         </section>
@@ -342,8 +311,8 @@
           </p>
           <h2 id="process-title" data-motion-words>
             <span class="detail-line"
-              ><span data-slot="quy-trinh.text-1" data-motion-word-source data-en="Optimised on paper"
-                >Tối ưu từ bản vẽ</span
+              ><span data-slot="quy-trinh.text-1" data-motion-word-source data-en="Worked out on paper"
+                >Tính kỹ từ bản vẽ</span
               ></span
             >
             <span class="detail-line"
@@ -431,9 +400,9 @@
         >
           <p data-slot="note-2.body">
             <span
-              data-en="Scratch-resistant counter tops, moisture-resistant boards for the bar, load-rated hardware for shelving. We choose materials for how hard each area really works, so counters, shelves and partitions CNC-cut in our workshop stay durable, easy to replace and ready to open on time."
+              data-en="Each zone takes different wear, so we pick scratch-resistant counter tops, moisture-resistant boards for the bar and load-rated hardware for shelving. Counters, shelves and partitions are CNC-cut in our workshop to fit your opening date, hold up well and swap out easily."
             >
-              Mặt quầy chống trầy, ván chịu ẩm cho khu pha chế, phụ kiện chịu tải cho kệ hàng. Chúng tôi chọn vật liệu theo cường độ sử dụng thật của từng khu, để quầy, kệ và vách được cắt CNC tại xưởng luôn bền, dễ thay thế và sẵn sàng mở cửa đúng giờ.
+              Mỗi khu dùng một cường độ khác nhau nên mặt quầy phải chống trầy, khu pha chế cần ván chịu ẩm, còn kệ hàng dùng phụ kiện chịu tải. Quầy, kệ và vách đều cắt CNC tại xưởng để lắp kịp ngày mở cửa, dùng bền và dễ thay thế.
             </span>
           </p>
           <div class="supplier-marquee">
@@ -507,7 +476,7 @@
                   ><span data-slot="loai-hinh.text-1" class="portal-line" data-en="Stand-out displays">Trưng bày nổi bật</span><span data-slot="loai-hinh.text-2" class="portal-line" data-en="that sell easily">bán hàng dễ hơn</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="loai-hinh.text-3" class="portal-subtitle" data-en="Shelving, display islands and cash counters follow your brand identity, set along the customer flow so products are easy to see, touch and buy.">Kệ, đảo trưng bày và quầy thu ngân theo nhận diện thương hiệu, sắp theo luồng khách để sản phẩm dễ thấy, dễ chạm và dễ chốt đơn.</span></p
+                  ><span data-slot="loai-hinh.text-3" class="portal-subtitle" data-en="Shelving, display islands and cash counters match your brand identity, set along customer flow so shoppers spot items easily and pick them up to buy.">Kệ, đảo trưng bày và quầy thu ngân theo nhận diện thương hiệu, bố trí theo luồng đi để khách dễ xem, cầm thử hàng rồi mua.</span></p
                 >
               </div>
             </article>
@@ -527,7 +496,7 @@
                   ><span data-slot="loai-hinh.text-4" class="portal-line" data-en="Smooth service">Phục vụ trơn tru</span><span data-slot="loai-hinh.text-5" class="portal-line" data-en="relaxed guests">khách ngồi thư thái</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="loai-hinh.text-6" class="portal-subtitle" data-en="Bar, kitchen and aisles are planned around the peak-hour rhythm; tables, seating and surfaces resist water, resist heat, wipe clean.">Quầy pha chế, khu bếp và lối đi tính theo nhịp phục vụ giờ cao điểm; bàn ghế và bề mặt chịu nước, chịu nhiệt, dễ lau.</span></p
+                  ><span data-slot="loai-hinh.text-6" class="portal-subtitle" data-en="Bar, kitchen and aisles follow the peak-hour pace. Tables, seating and surfaces hold up to water and heat and wipe clean fast.">Quầy pha chế, khu bếp và lối đi tính theo nhịp giờ cao điểm. Bàn ghế và bề mặt chọn loại chịu nước, chịu nhiệt và dễ lau.</span></p
                 >
               </div>
             </article>

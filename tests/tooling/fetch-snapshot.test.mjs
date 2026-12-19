@@ -1,4 +1,4 @@
-// scripts/cms/fetch-snapshot.mjs (docs/specs/cms-data.md R6, cms-plan P5) against a fake paged snapshot endpoint and staging origin.
+// scripts/cms/fetch-snapshot.mjs (docs/designs/cms/cms-data.md R6, cms-plan P5) against a fake paged snapshot endpoint and staging origin.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

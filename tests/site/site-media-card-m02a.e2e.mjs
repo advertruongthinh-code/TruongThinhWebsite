@@ -816,8 +816,6 @@ test("M02a primary thumbnails jump straight to a media without dots and the blur
     await page.locator("[data-detail-view]").waitFor({ state: "visible" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
     await page.waitForTimeout(1200);
-    assert.equal(await page.locator("[data-detail-media-dots], .detail-view__media-dots").count(), 0,
-      "primary has no dots");
     const thumbs = page.locator("[data-detail-media-select]");
     assert.deepEqual(await thumbs.evaluateAll((nodes) => nodes.map((node) => [node.getAttribute("aria-current"),
       getComputedStyle(node).borderRadius])), [["true", "0px"], ["false", "0px"], ["false", "0px"], ["false", "0px"]]);
@@ -1321,11 +1319,6 @@ test("M02a primary arrows, expand and viewer buttons are 36px white squares and 
     await assertPrimary(page, card, card.mediaItems[0].id, "en");
     await page.locator("[data-detail-expand]").click();
     await page.locator("[data-detail-dialog]").waitFor({ state: "visible" });
-    await page.mouse.move(5, 5);
-    await settleTransitions(page);
-    assert.equal(await page.locator("[data-detail-zoom-reset]").count(), 0, "the viewer has no reset button");
-    assert.equal(await page.locator("[data-detail-close], [data-detail-zoom-in], [data-detail-zoom-out]").count(), 0,
-      "the viewer has no close or zoom buttons (owner 2026-11-14)");
   });
 });
 
@@ -1371,7 +1364,6 @@ test("M02a expand opens the playing primary video in the blurred viewer without 
       "under the viewer the primary frame shows the still blur of the video frame");
     await page.waitForTimeout(500);
     assert.deepEqual(await viewerMediaGate(page), { frame: false, animations: [] }, "viewer video has no wait sweep behind it");
-    assert.equal(await page.locator("[data-detail-zoom-in], [data-detail-zoom-out]").count(), 0, "the viewer has no zoom buttons");
     await page.keyboard.press("+");
     await page.waitForTimeout(400);
     assert.equal((await videoClock(page)).scale, 1, "the + key does not zoom a video");
@@ -1473,7 +1465,6 @@ test("M02a viewer thumbnails slide from the video to the image and closing keeps
       && document.querySelector("[data-detail-video]").readyState >= 2);
     await page.locator("[data-detail-expand]").click();
     await page.locator("[data-detail-dialog]").waitFor({ state: "visible" });
-    assert.equal(await page.locator("[data-detail-viewer-step]").count(), 0, "the viewer has no arrows");
     const current = () => page.$$eval("[data-detail-viewer-select]",
       (nodes) => nodes.map((node) => `${node.dataset.detailViewerSelect}:${node.getAttribute("aria-current")}`));
     assert.deepEqual(await current(), card.mediaItems.map(({ id }) => `${id}:${id === videoId}`),

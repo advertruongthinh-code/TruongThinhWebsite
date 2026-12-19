@@ -10,7 +10,7 @@ const WIDE_MIN_COLUMNS = 3;
 // Large hole: a two-column item must drop to the higher bottom of the column pair, leaving a gap under it in the lower column. A gap over half
 // a column width (158px at 1440px) keeps the item one column. Half a column is the bridge threshold of the old kernel and the geometry oracle,
 // equal to the height of a 2:1 card at one column (the widest catalog photo), so a hole is never taller than the shortest card and does not
-// read as a missing card. Used by spanSlots for skeleton batch frames (docs/specs/advertising-masonry.md R5).
+// read as a missing card. Used by spanSlots for skeleton batch frames (docs/designs/site/advertising-masonry.md R5).
 const WIDE_MAX_HOLE_RATIO = 0.5;
 
 // Landscape cover with w/h at or above the golden ratio 1.618. Compared by multiplication (w x 1000 >= h x 1618) instead of division, so integer
@@ -45,11 +45,13 @@ export const MASONRY_SEARCH_BUDGET = 300000;
 const SEARCH_BACKTRACK_DEPTH = 24;
 const ORGANIC_RHYTHM_WINDOW = 12;
 
+// A card's cover media: the item named by coverMediaId (the first item without one), else the legacy single media. Layout, thumbnails,
+// placeholder colors and the detail primary frame all read the cover here.
 export function layoutMedia(card) {
   if (card?.mediaItems === undefined) return card?.media;
   if (!Array.isArray(card.mediaItems) || card.mediaItems.length === 0) return null;
   const coverId = card.coverMediaId ?? card.mediaItems[0]?.id;
-  return card.mediaItems.find((item) => item?.id === coverId) ?? null;
+  return card.mediaItems.find((item) => item?.id === coverId) ?? card.media ?? null;
 }
 
 function mediaRatioBand(card) {
@@ -281,6 +283,14 @@ export function columnsForWidth(layoutViewportWidth) {
     Math.floor((gridWidth + interCardGap) / (MASONRY_IDEAL_SLOT_WIDTH + interCardGap))));
 }
 
+// One grid's frame at a viewport width: column count (`columns` overrides the width's own), outer margin, gap, grid width and the
+// width of a one-column card. Every card width in the main grid, related and the packer bands comes from here.
+export function gridFrame(layoutViewportWidth, columns = columnsForWidth(layoutViewportWidth)) {
+  const { outer, interCardGap } = masonrySpacing(layoutViewportWidth);
+  const availableWidth = layoutViewportWidth - 2 * outer;
+  return { columns, outer, interCardGap, availableWidth, cardWidth: (availableWidth - interCardGap * (columns - 1)) / columns };
+}
+
 export function masonrySpacing(layoutViewportWidth) {
   if (!Number.isFinite(layoutViewportWidth) || layoutViewportWidth <= 0) throw new Error("Invalid advertising viewport width");
   const outer = layoutViewportWidth <= 750 ? 15 : layoutViewportWidth <= 1200 ? 25 : 35;
@@ -321,9 +331,7 @@ export function computeDetailGeometry(options = {}) {
     throw new TypeError(`Invalid advertising photo columns: ${String(columns)}`);
   }
 
-  const { outer, interCardGap } = masonrySpacing(layoutViewportWidth);
-  const gridWidth = layoutViewportWidth - (2 * outer);
-  const cardWidth = (gridWidth - interCardGap * (columns - 1)) / columns;
+  const { outer, interCardGap, availableWidth: gridWidth, cardWidth } = gridFrame(layoutViewportWidth, columns);
   const top = headerHeight + outer + safeTop;
   const span = Math.min(3, columns);
   const mode = detailLayoutMode(columns, layoutViewportWidth, viewportHeight);
@@ -800,7 +808,7 @@ export function compileMasonryLayout(options = {}) {
 function compileLayoutPhase(options = {}) {
   const staggerMode = options?.staggerMode === "fallback" ? "fallback" : "preferred";
   let layoutViewportWidth = Number.NaN, filter = "all", cards = [], categoryOrder = [], datasetVersion = DEFAULT_DATASET_VERSION;
-  let settings, columns, outer, interCardGap, initialColumnBottoms, operationBudget;
+  let settings, columns, outer, interCardGap, availableWidth, cardWidth, initialColumnBottoms, operationBudget;
   let terminalPhotoPeek, continuousDetail, requestedPresentationOrder;
   try {
     if (!options || typeof options !== "object" || Array.isArray(options)) throw new Error("Advertising layout options must be an object");
@@ -835,13 +843,11 @@ function compileLayoutPhase(options = {}) {
       throw new Error("Invalid initialColumnBottoms: expected one finite non-negative bottom per column");
     } else initialColumnBottoms = suppliedInitialColumnBottoms.slice();
     if (filter !== "all" && !categoryOrder.includes(filter) && !cards.some((card) => card.productIds?.includes(filter) || card.clusterIds?.includes(filter))) throw new Error(`Unknown advertising filter: ${filter}`);
-    ({ outer, interCardGap } = masonrySpacing(layoutViewportWidth));
+    ({ outer, interCardGap, availableWidth, cardWidth } = gridFrame(layoutViewportWidth, columns));
   } catch (error) {
     throw layoutError("invalid-input", { filter, width: layoutViewportWidth, ids: Array.isArray(cards) ? cards.map((card) => card?.id).filter(Boolean) : [], violation: error.message });
   }
 
-  const availableWidth = layoutViewportWidth - (2 * outer);
-  const cardWidth = (availableWidth - interCardGap * (columns - 1)) / columns;
   if (cardWidth <= 0) throw layoutError("invalid-input", { filter, width: layoutViewportWidth, ids: [], violation: "Advertising columns do not fit the viewport" });
   const canonicalPool = cards.filter((card) => matchesFilter(card, filter)).sort(bySource);
   let pool = canonicalPool;

@@ -1,4 +1,4 @@
-// Capture the Advertising markup built at runtime into scripts/docs/captures/ for build-design-system.mjs (docs/specs/design-system.md R3).
+// Capture the Advertising markup built at runtime into scripts/docs/captures/ for build-design-system.mjs (docs/designs/shared/design-system.md R3).
 // Usage: pnpm dev, then node scripts/docs/capture-design-system.mjs [baseUrl]; PLAYWRIGHT_EXECUTABLE_PATH overrides the browser.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -11,7 +11,7 @@ const GRID = '/advertising-products/';
 const PHOTO = '/advertising-products/?category=signage-raised-letters&photo=signage-raised-letters-25';
 const CLIP = '/__design_system__/clip.mp4';
 // MediaCard takes the first four cards of the grid with a fixed seed (the virtual grid keeps only cards near the viewport), then turns them
-// into 1 item, 3 items, 11 items and a video cover plus one image (docs/specs/media-card.md).
+// into 1 item, 3 items, 11 items and a video cover plus one image (docs/designs/site/media-card.md).
 // The live catalog only has single-image cards, so MediaCard repeats each card's own image as the extra items, like the e2e fixture.
 function mediaCardArtifact(ids) {
   const artifact = structuredClone(ADVERTISING_CATALOG_ARTIFACT);

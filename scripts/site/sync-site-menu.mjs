@@ -6,8 +6,8 @@ import path from "node:path";
 import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
 import { PROJECT_TYPES } from "./block-pages.mjs";
 import { contentDirOf, loadBlockContent } from "./content-files.mjs";
-import { escapeHtml, siteRoot } from "./lib.mjs";
-import { ldScript, PUBLIC_ORIGIN } from "./lib-pure.mjs";
+import { escapeHtml, readJsonSync, siteRoot } from "./lib.mjs";
+import { PUBLIC_ORIGIN, ldScript, localized, replaceCounted } from "./lib-pure.mjs";
 import { hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 import { fillClientLogos } from "./client-logos.mjs";
 import { OFFICE, renderShell } from "./shell.mjs";
@@ -20,7 +20,7 @@ const desktopMarker = /( *)<!-- desktop-nav -->/;
 const DESKTOP_GROUPS = 4;
 
 // A VI-to-EN route that only changes the prefix is swapped by the runtime itself; a different slug needs data-en-href.
-const option = ({ vi, en, label }) => `<a class="menu-option" ${hrefAttrs(vi, en)} data-en="${escapeHtml(label.en ?? "")}">${escapeHtml(label.vi)}</a>`;
+const option = ({ vi, en, label }) => localized("a", label, ` class="menu-option" ${hrefAttrs(vi, en)}`);
 // Outside links (https, contact channels) open in a new tab; a contact channel without a link stays as a disabled item.
 const outside = (href, label) => {
   const en = label.en && label.en !== label.vi ? ` data-en="${escapeHtml(label.en)}"` : "";
@@ -73,10 +73,10 @@ export const renderDesktopList = (menu, ctx, indent) => [
   `${indent}</ul>`,
 ].join("\n");
 
-const menu = JSON.parse(readFileSync(path.join(contentDirOf(siteRoot), "menu.json"), "utf8"));
+const menu = readJsonSync(path.join(contentDirOf(siteRoot), "menu.json"));
 // Contact links and CTA buttons (K8): every page source fills them from contact.json here, so block pages get them too.
-export const contact = JSON.parse(readFileSync(path.join(contentDirOf(siteRoot), "contact.json"), "utf8"));
-const clientLogos = JSON.parse(readFileSync(path.join(contentDirOf(siteRoot), "client-logos.json"), "utf8"));
+export const contact = readJsonSync(path.join(contentDirOf(siteRoot), "contact.json"));
+const clientLogos = readJsonSync(path.join(contentDirOf(siteRoot), "client-logos.json"));
 const { projects, news } = loadBlockContent(siteRoot);
 const linkContext = {
   projects: new Map(projects.map((page) => [page.id, page])), news: new Map(news.map((page) => [page.id, page])),
@@ -103,7 +103,7 @@ export const readPageSource = (relativePath) => {
   const section = relativePath.split("/")[1] ? relativePath.split("/")[0] : null;
   const current = section ? nav.replace(`class="menu-group__title" href="/${section}/"`, `class="menu-group__title" href="/${section}/" aria-current="page"`) : nav;
   const markCurrent = (list) => section ? list.replace(`<li><a href="/${section}/"`, `<li class="selected"><a href="/${section}/" aria-current="page"`) : list;
-  return (relativePath === "index.html" ? source.replace("</head>", () => `  ${officeLd()}\n  </head>`) : source)
+  return (relativePath === "index.html" ? replaceCounted(source, "</head>", () => `  ${officeLd()}\n  </head>`, "office ld") : source)
     .replace(navMarker, (_match, indent) => `${indent}${current}`)
     .replace(desktopMarker, (_match, indent) => `${indent}${markCurrent(desktop(indent))}`);
 };

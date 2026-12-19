@@ -1,4 +1,4 @@
-// Stage design-system/ as claude.ai Design System file table under .tmp/design-system-publish/project/ (docs/specs/design-system.md R5).
+// Stage design-system/ as claude.ai Design System file table under .tmp/design-system-publish/project/ (docs/designs/shared/design-system.md R5).
 // Preview images are published as plain files in preview-media/; links leaving design-system/ point to GitHub.
 // Usage: node scripts/docs/stage-design-system.mjs, then publish with the Artifact tool as design-system/README.md instructs.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';

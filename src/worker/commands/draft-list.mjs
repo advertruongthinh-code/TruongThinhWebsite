@@ -1,4 +1,4 @@
-// GET /api/admin/draft-list (docs/specs/cms-account.md R5): the caller's drafts for the Nháp panel and the "N nháp" count.
+// GET /api/admin/draft-list (docs/designs/cms/cms-account.md R5): the caller's drafts for the Nháp panel and the "N nháp" count.
 // Reads names from records and never the draft body; drafts of trashed or purged records are left out.
 import { json } from "../http.mjs";
 

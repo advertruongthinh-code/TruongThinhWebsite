@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { PLACEHOLDER_IMAGES, PLACEHOLDER_TEXT, SLOT_ID, SLOT_PAGES, fillSlots, slotIds, slotValues, slotsOf } from "../../scripts/site/slots.mjs";
 import { shapeErrors } from "../../src/cms/contract.mjs";
 import { mediaRefs } from "../../src/cms/media-ref.mjs";
@@ -25,7 +26,7 @@ test("every page in the fixture has unique slot keys of the form <section>.<name
 });
 
 test("assign-slots --check matches the fixture", () => {
-  const result = spawnSync(process.execPath, ["scripts/cms/assign-slots.mjs", "--check"], { cwd: new URL(root).pathname, encoding: "utf8" });
+  const result = spawnSync(process.execPath, ["scripts/cms/assign-slots.mjs", "--check"], { cwd: fileURLToPath(root), encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 });
 
@@ -108,7 +109,7 @@ test("page-copy goes from files to records and back to page-copy.json keyed by p
 });
 
 test("the build fills the home page from page-copy.json of the content dir", { timeout: 300_000 }, (t) => {
-  const projectRoot = new URL(root).pathname;
+  const projectRoot = fileURLToPath(root);
   const dir = mkdtempSync(path.join(tmpdir(), "page-copy-"));
   const out = mkdtempSync(path.join(projectRoot, ".site-output-r2-"));
   t.after(() => { rmSync(dir, { recursive: true, force: true }); rmSync(out, { recursive: true, force: true }); });

@@ -1,8 +1,8 @@
-// CI test suite manifest (docs/specs/ci-test-suites.md R1, R3).
+// CI test suite manifest (docs/designs/shared/ci-test-suites.md R1, R3).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { manifest, select, timingTable } from "../../scripts/ci/suites.mjs";
+import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
 import { plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length);
@@ -30,14 +30,16 @@ test("select suites by the files a PR changes", () => {
   assert.deepEqual(select(["docs/index.md", "README.md"]), []);
   assert.deepEqual(select(["AGENTS.md"]), ["fast"]);
   assert.deepEqual(select(["src/site/style.css"]), all);
-  // The shared footer and the media frame also guard the home and detail pages.
-  assert.deepEqual(select(["src/site/index.html"]), ["fast", "footer", "home", "media"]);
-  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "footer", "detail-pages", "entry", "media"]);
+  // The shared footer, the media frame and the page invariants also guard the home and detail pages.
+  assert.deepEqual(select(["src/site/index.html"]), ["fast", "pages", "footer", "home", "media"]);
+  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media"]);
   assert.deepEqual(select(["src/site/masonry/skeleton-flow.mjs"]), ["fast", "adv-load", "masonry-hosts"]);
   assert.deepEqual(select(["tests/site/not-found-routes.e2e.mjs"]), ["fast", "route"]);
   assert.deepEqual(select(["src/site/new-page/index.html"]), all);
   // Main: a merge with only docs runs no suite; a merge with code runs them all.
   assert.deepEqual(select(["docs/index.md"], "push"), []);
+  // A directory README next to the code is documentation (docs-system R12): it runs no suite.
+  assert.deepEqual(select(["src/site/masonry/README.md", "src/search/README.md"]), []);
   assert.deepEqual(select(["docs/index.md", "AGENTS.md"], "workflow_dispatch"), all);
 });
 
@@ -48,7 +50,7 @@ test("the job summary timing table has one row per command", () => {
 
 test("red-before (R13) applies to a PR with src/site/ and test changes, unless the PR says why not", () => {
   const tests = ["tests/site/advertising-search.e2e.mjs", "tests/site/harness-input.test.mjs"];
-  assert.deepEqual(plan(["src/site/search/index.mjs", ...tests, "tests/site/harness.mjs", "docs/specs/search-bar.md"]), { tests });
+  assert.deepEqual(plan(["src/site/search/index.mjs", ...tests, "tests/site/harness.mjs", "docs/designs/site/search-bar.md"]), { tests });
   assert.ok(plan(["src/site/search/index.mjs"]).skip);
   assert.ok(plan(["src/site/a.mjs", "tests/site/advertising-continuation.e2e.mjs"]).skip, "a manual test is run by hand");
   assert.ok(plan(["tests/site/advertising-search.e2e.mjs", "scripts/ci/suites.mjs"]).skip);
@@ -76,4 +78,69 @@ test("ci.yml: a job downstream of a job that can skip runs its `if` through !can
     assert.match(job.cond ?? "", /!cancelled\(\)|always\(\)/, `${id} needs a job that can skip`);
   }
   assert.ok(jobs["deploy-demo"] && jobs["static-release"], "parsed the jobs");
+});
+
+test("R4: a draft runs fast; a ready PR adds only the stable suites R3 picks; a shared file runs one smoke job", () => {
+  const stable = ["footer", "detail-pages", "shell"];
+  const residential = select(["src/site/residential/index.html"]);
+  assert.deepEqual(prSuites(residential, stable, { draft: true }), ["fast"]);
+  // entry and media are picked too but not stable: they wait for the nightly run.
+  assert.deepEqual(prSuites(residential, stable), ["fast", "footer", "detail-pages"]);
+  assert.deepEqual(prSuites(select(["src/site/style.css"]), stable), ["fast", "smoke"]);
+  assert.deepEqual(prSuites(select(["src/site/style.css"]), []), ["fast"]);
+  assert.deepEqual(prSuites(select(["docs/index.md"]), stable), []);
+  assert.deepEqual(prSuites(select(["AGENTS.md"]), stable), ["fast"]);
+});
+
+test("R4: the Suite: line names suites run in full beside smoke, stable or not; a draft still runs fast only", () => {
+  const shared = select(["src/site/style.css"]);
+  assert.deepEqual(prSuites(shared, ["shell"], { declared: ["header", "brand", "fast", "nope"] }), ["fast", "smoke", "header", "brand"]);
+  assert.deepEqual(prSuites(shared, [], { declared: ["header"] }), ["fast", "header"]);
+  assert.deepEqual(prSuites(shared, ["shell"], { draft: true, declared: ["header"] }), ["fast"]);
+});
+
+test("R4: Suite: line parsing and the shared files that require it", async () => {
+  const { declaredSuites, sharedFiles } = await import("../../scripts/ci/suites.mjs");
+  assert.deepEqual(declaredSuites("x\nSuite: header, brand\n"), { valid: true, ids: ["header", "brand"], unknown: [] });
+  assert.deepEqual(declaredSuites("Suite: không - chỉ đổi comment"), { valid: true, ids: [], unknown: [] });
+  assert.equal(declaredSuites("Suite: không - <lý do>").valid, false);
+  assert.deepEqual(declaredSuites("Suite: header, nope"), { valid: false, ids: [], unknown: ["nope"] });
+  assert.equal(declaredSuites("Suite: fast").valid, false);
+  assert.equal(declaredSuites("no line").valid, false);
+  assert.deepEqual(sharedFiles(["src/site/style.css", "src/site/residential/index.html", "docs/index.md"]), ["src/site/style.css"]);
+});
+
+test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped", () => {
+  assert.deepEqual(commandsOf("smoke", ["footer", "nope", "shell"]).map(({ suite }) => suite), ["footer", "shell"]);
+  assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.smoke);
+  // The detail-view shards share one quick command.
+  assert.equal(commandsOf("smoke", ["adv-view-1", "adv-view-2", "adv-view-3"]).length, 1);
+  // A suite without a smoke command uses its first one.
+  assert.equal(commandsOf("smoke", ["masonry-hosts"])[0].cmd, manifest.suites["masonry-hosts"].tests[0]);
+  assert.deepEqual(commandsOf("route").map(({ cmd }) => cmd), manifest.suites.route.tests);
+});
+
+test("R1: a smoke command runs a test file of its own suite", () => {
+  for (const [id, suite] of Object.entries(manifest.suites).filter(([, entry]) => entry.smoke)) {
+    const file = suite.smoke.match(/tests\/site\/[\w.-]+/)?.[0];
+    assert.ok(file && suite.tests.some((cmd) => cmd.includes(file)), `${id}: smoke ${suite.smoke}`);
+  }
+});
+
+test("R9: a red command green on its rerun reads FLAKY and still counts as red", async () => {
+  const { resultOf, flakyAnnotation } = await import("../../scripts/ci/suites.mjs");
+  assert.equal(resultOf({ status: 0 }), "PASS");
+  assert.equal(resultOf({ status: 1 }), "FAIL");
+  assert.equal(resultOf({ status: 1, rerunStatus: 1 }), "FAIL");
+  assert.equal(resultOf({ status: 1, rerunStatus: 0 }), "FLAKY");
+  assert.match(timingTable([{ suite: "adv-grid", cmd: "node x", seconds: 3, status: 1, rerunStatus: 0 }]), /\| adv-grid \| 3 \| FLAKY \| `node x` \|/);
+  assert.equal(flakyAnnotation("adv-grid", "node x"), "::warning title=flaky::flaky: adv-grid: node x");
+});
+
+test("R4: qa:suite --changed runs the PR's set when a Suite: line names suites", async () => {
+  const { localSuites, select } = await import("../../scripts/ci/suites.mjs");
+  const all = select(["src/site/style.css"]);
+  assert.deepEqual(localSuites(all, "Suite: header"), ["fast", "smoke", "header"]);
+  assert.deepEqual(localSuites(all, "Suite: không - chỉ đổi comment"), ["fast", "smoke"]);
+  assert.deepEqual(localSuites(all, ""), all);
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One command for the agent tool stack (docs/operations/TOOLING.md; design 5.1, plan_con_lai T20). It replaces
+// One command for the agent tool stack (scripts/tooling/README.md; design 5.1, plan_con_lai T20). It replaces
 // bootstrap.ps1, local-setup.ps1, update-tools.ps1, doctor.ps1 and global-mcp.ps1.
 //   node scripts/tooling/setup.mjs            install into this project: .claude/, .agents/, .mcp.json, .tooling/
 //   node scripts/tooling/setup.mjs --check    check the result (scripts/tooling/setup/check.mjs); exit 1 on a failure
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkout, firstLine, readState, resolvePins } from './setup/sources.mjs';
 import { installTarget } from './setup/skills.mjs';
-import { budgetEntries, LIMIT, trimToBudget } from './setup/budget.mjs';
+import { budgetEntries, LIMIT, trimToBudget, writePonytailRule } from './setup/budget.mjs';
 import { installTools, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
 import { runCheck } from './setup/check.mjs';
 
@@ -26,11 +26,7 @@ const offline = process.env.SETUP_OFFLINE === '1';
 const user = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const versions = readJson(join(root, 'tooling-versions.json'));
-const routes = readJson(join(here, 'routes.json'));
 const installedFile = join(toolingDir(root), 'installed.json');
-
-// Persona name -> its route at K1 (routes.json), written into the persona frontmatter.
-const personaRoutes = Object.fromEntries(Object.values(routes.roles).filter((r) => r.persona).map((r) => [r.persona, r.K1]));
 
 function targets(cloud, previous) {
   const stage = (name) => join(toolingDir(root), 'stage', name);
@@ -55,12 +51,13 @@ function installSkills(pins, { cloud }) {
   for (const target of targets(cloud, previous)) {
     if (target.budget) {
       target.trim = (items, stage) => {
-        const result = trimToBudget(budgetEntries(items, stage), LIMIT);
+        const rule = writePonytailRule(stage);
+        const result = trimToBudget([...budgetEntries(items, stage), ...(rule ? [rule] : [])], LIMIT);
         for (const name of result.dropped) rmSync(join(stage, 'skills', name), { recursive: true, force: true });
         record.budget = { ...result, limit: LIMIT };
       };
     }
-    const done = installTarget(sources, target, { root, personaRoutes });
+    const done = installTarget(sources, target, { root });
     record.targets[target.name] = { base: target.baseLabel, ...done };
     console.log(`OK   ${target.baseLabel}: ${Object.keys(done.skills).length} skills, ${Object.keys(done.personas).length} personas, ${Object.keys(done.commands).length} commands`);
   }

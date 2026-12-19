@@ -1,6 +1,6 @@
 name: Skill bump
 
-# docs/operations/TOOLING.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
+# scripts/tooling/README.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
 # candidate that has waited 7 days (scripts/ci/skill-bump.mjs). The state file tooling-skills.json lives on the orphan
 # branch skills-state (created on the first run from the seed in skill-bump.mjs); setup.mjs reads it from there
 # and installs only adopted commits. No PR: the job pushes that branch directly.
@@ -15,15 +15,22 @@ permissions:
 concurrency:
   group: skill-bump
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   bump:
     # Only main's copy of this workflow may write skills-state; a dispatch from another branch does nothing.
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - name: Check out skills-state (orphan on the first run)
@@ -44,5 +51,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Skill state: adopted and candidate skill commits" \
-            -m "Only tooling-skills.json; written by scripts/ci/skill-bump.mjs on main (docs/operations/TOOLING.md)."
+            -m "Only tooling-skills.json; written by scripts/ci/skill-bump.mjs on main (scripts/tooling/README.md)."
           git push -q origin skills-state

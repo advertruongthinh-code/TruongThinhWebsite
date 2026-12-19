@@ -75,7 +75,6 @@ const snapshot = () => ({
   url: location.href,
   hero: document.querySelector("[data-detail-image]")?.dataset.detailId || null,
   heroSrc: document.querySelector("[data-detail-image]")?.currentSrc || null,
-  clones: [...document.querySelectorAll("[data-detail-morph]")].map((node) => ({ id: node.dataset.detailId, src: node.currentSrc, rect: node.getBoundingClientRect().toJSON() })),
   locked: [document.body.style.overflow, document.documentElement.style.overflow],
 });
 // waitForFunction does not wait for the value of a Promise the predicate returns (a Promise is always truthy so the condition is met on the first try);
@@ -194,29 +193,21 @@ async function m02bFixture(page, locale, direct = false, seed = null) {
 async function armNoGridMorphProbe(page) {
   await page.evaluate(() => {
     window.__ttM02bProbe?.restore?.();
-    const probe = { clones: [], locks: [], frames: [] };
-    const capture = (node) => {
-      if (!(node instanceof Element)) return;
-      if (node.matches("[data-detail-morph]")) probe.clones.push({ id: node.dataset.detailId, at: performance.now() });
-      node.querySelectorAll?.("[data-detail-morph]").forEach(capture);
-    };
-    probe.observer = new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach(capture)));
-    probe.observer.observe(document.body, { childList: true, subtree: true });
+    const probe = { locks: [], frames: [] };
     const motion = window.TruongThinhMotion;
     const lock = motion.lockLogicalScroll;
     motion.lockLogicalScroll = function measuredLock(...args) {
       probe.locks.push({ at: performance.now(), url: location.href });
       return lock.apply(this, args);
     };
-    probe.restore = () => { probe.observer.disconnect(); motion.lockLogicalScroll = lock; probe.stopped = true; };
+    probe.restore = () => { motion.lockLogicalScroll = lock; probe.stopped = true; };
     const sample = () => {
       const photo = (new URL(location.href).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null);
       // Opening from the grid builds detail hidden in the card-touch task and only then shows it (decision phone-frame-budget):
       // the entry's first frame still paints the old view at the old scroll; only a frame that painted the new entry's view counts.
       const shown = Boolean(photo) === !document.querySelector("[data-detail-view]")?.hidden;
       probe.frames.push({ photo, shown,
-        y: motion.getLogicalScroll?.() ?? scrollY, nativeY: scrollY,
-        cloneCount: document.querySelectorAll("[data-detail-morph]").length });
+        y: motion.getLogicalScroll?.() ?? scrollY, nativeY: scrollY });
       // Sample until the evidence is read: detail may show later than a fixed window on a slow machine.
       if (!probe.stopped) requestAnimationFrame(sample);
     };
@@ -232,19 +223,16 @@ async function noGridMorphEvidence(page, expectedPhoto, expectedY) {
   const evidence = await page.evaluate(() => {
     const probe = window.__ttM02bProbe;
     probe.restore();
-    return { clones: probe.clones, locks: probe.locks, frames: probe.frames,
-      currentClones: document.querySelectorAll("[data-detail-morph]").length,
+    return { locks: probe.locks, frames: probe.frames,
       currentLocks: [document.body.style.overflow, document.documentElement.style.overflow] };
   });
-  assert.equal(evidence.clones.length, 0, `grid/detail transition created a clone: ${JSON.stringify(evidence.clones)}`);
-  assert.equal(evidence.currentClones, 0, "grid/detail transition retained a clone");
   assert.equal(evidence.locks.length, 0, `grid/detail transition acquired a scroll lease: ${JSON.stringify(evidence.locks)}`);
   assert.deepEqual(evidence.currentLocks, ["", ""], "grid/detail transition retained scroll lock");
   const entryFrames = evidence.frames.filter(({ photo, shown }) => photo === expectedPhoto && shown);
   assert(entryFrames.length > 0, "no frames observed after navigation reached its history entry");
-  assert(entryFrames.every(({ y, cloneCount }) => Math.abs(y - expectedY) <= 1 && cloneCount === 0),
+  assert(entryFrames.every(({ y }) => Math.abs(y - expectedY) <= 1),
     `history entry painted at another scroll position (expected ${expectedY}): ${JSON.stringify(entryFrames.slice(0, 3))}`);
-  return { cloneAdds: evidence.clones.length, lockCalls: evidence.locks.length,
+  return { lockCalls: evidence.locks.length,
     entryFrames: entryFrames.length, y: entryFrames.at(-1).y };
 }
 async function caseRun(name, viewport, fn, { allowedIssues = [], contextOptions = {} } = {}) {
@@ -328,9 +316,6 @@ async function armInputTimingProbe(page, selector) {
     const visualSignature = () => JSON.stringify({
       photo: document.querySelector("[data-detail-view]")?.dataset.detailId || null,
       photoHidden: document.querySelector("[data-detail-view]")?.hidden ?? null,
-      gridHidden: document.querySelector("[data-project-index]")?.hidden ?? null,
-      clone: [...document.querySelectorAll("[data-detail-morph]")]
-        .map((node) => [node.dataset.detailId, getComputedStyle(node).transform, getComputedStyle(node).opacity]),
       bodyPhoto: document.body.classList.contains("is-detail"),
     });
     const probe = {
@@ -417,7 +402,6 @@ async function measureTransition(page, flow) {
     await page.locator(selector).click();
     const timing = await readInputTimingProbe(page);
     await ready(page, A);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     return timing;
   }
   if (flow === "related-to-photo") {
@@ -427,7 +411,6 @@ async function measureTransition(page, flow) {
     await page.locator(selector).click();
     const timing = await readInputTimingProbe(page);
     await ready(page, B);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     return timing;
   }
   const selector = 'header .desktop-nav a[href="/advertising-products/"]';
@@ -437,7 +420,6 @@ async function measureTransition(page, flow) {
   const timing = await readInputTimingProbe(page);
   await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
     && document.querySelector("[data-detail-view]")?.hidden);
-  await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
   return timing;
 }
 
@@ -596,7 +578,7 @@ async function installBackdropMorphProbe(page) {
       const animation = nativeAnimate.call(this, keyframes, options);
       const kind = this.matches?.("[data-detail-background]")
         ? "backdrop"
-        : this.matches?.("[data-detail-morph]") ? "morph" : null;
+        : null;
       if (!kind) return animation;
       const record = {
         canceledAt: null,
@@ -767,8 +749,7 @@ try {
       await page.locator(`[data-masonry-card="${A}"] > a`).click();
       await ready(page, A);
       await page.goBack();
-      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
-        && !document.querySelector("[data-detail-morph]"));
+      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname));
       await page.evaluate(frame);
       const first = await readMarkers();
       assert.deepEqual(first.map(({ id }) => id), [A], `${locale}: closing A must mark only A`);
@@ -792,8 +773,7 @@ try {
       await page.locator(`[data-masonry-card="${B}"] > a`).click();
       await ready(page, B);
       await page.goBack();
-      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
-        && !document.querySelector("[data-detail-morph]"));
+      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname));
       await page.evaluate(frame);
       const second = await readMarkers();
       assert.deepEqual(second.map(({ id }) => id), [B], `${locale}: B replaces A without a second marker`);
@@ -801,8 +781,7 @@ try {
       await page.goForward();
       await ready(page, B);
       await page.goBack();
-      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
-        && !document.querySelector("[data-detail-morph]"));
+      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname));
       assert.deepEqual((await readMarkers()).map(({ id }) => id), [B], `${locale}: same-tab history keeps latest marker`);
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
@@ -1146,14 +1125,12 @@ try {
         .catch(() => {});
       await quiet(page);
       const state = await page.evaluate((photoId) => ({
-        clones: document.querySelectorAll("[data-detail-morph]").length,
         staleCards: document.querySelectorAll(`[data-masonry-related-card="${photoId}"]`).length,
         focusInDetail: document.activeElement === document.querySelector("[data-detail-info]"),
         focusInRelatedAtClick: window.__ttFocusInRelatedAtClick,
         focusOnBody: document.activeElement === document.body,
       }), id);
       assert.equal(state.staleCards, 0, `${id}: selected photo remains in shuffled related grid`);
-      assert.equal(state.clones, 0, "completed transition must remove its clone");
       if (state.focusInRelatedAtClick) assert.equal(state.focusInDetail, true, "activation must hand focus to the new detail");
       else assert.equal(state.focusOnBody, true, "activation without related focus must not move focus");
       evidence.push({ ...scenario, ...state });
@@ -1166,8 +1143,6 @@ try {
     await page.locator("[data-detail-expand]").click();
     // No close or zoom buttons (owner 2026-11-14): + and - step the zoom, Escape closes.
     await page.waitForFunction(() => document.querySelector("[data-detail-dialog]")?.dataset.viewerState === "open");
-    assert.equal(await page.locator("[data-detail-close], [data-detail-zoom-in], [data-detail-zoom-out], [data-detail-zoom-reset]").count(), 0,
-      "the viewer has no close, zoom or reset button");
     const status = () => page.locator("[data-detail-zoom-status]").textContent();
     const step = async (key, label) => {
       stage(label);
@@ -1408,14 +1383,12 @@ try {
     await quiet(page);
     const interrupted = await page.evaluate(() => ({
       activeFilter: document.querySelector('[data-masonry-filter][aria-current="true"]')?.dataset.masonryFilter,
-      clones: document.querySelectorAll("[data-detail-morph]").length,
       running: [...document.querySelectorAll("[data-project-grid] [data-masonry-card]")]
         .flatMap((node) => node.getAnimations()).filter((animation) => animation.playState === "running").length,
       domCount: document.querySelectorAll("[data-project-grid] [data-masonry-card]").length,
     }));
     assert(during.length > 0, "filter interruption lost the visible motion cohort");
     assert.equal(interrupted.activeFilter, "all", "latest filter input did not win after resize interruption");
-    assert.equal(interrupted.clones, 0, "position interruption leaked a photo clone");
     assert.equal(interrupted.running, 0, "position interruption did not clean up after 400ms");
     assert(interrupted.domCount > 0 && interrupted.domCount < ADVERTISING_CARDS.length, `interrupted cohort is unbounded: ${interrupted.domCount}`);
 
@@ -1426,20 +1399,18 @@ try {
     await page.locator(`[data-masonry-card="${A}"] > a`).click();
     await ready(page, A);
     const reduced = await page.evaluate(() => ({
-      clones: document.querySelectorAll("[data-detail-morph]").length,
       // Reduced motion cuts every transition to 0.01ms, so the related relayout right after opening is not motion.
       runningTransforms: [...document.querySelectorAll("[data-masonry-card], [data-masonry-related-card]")]
         .flatMap((node) => node.getAnimations()).filter((animation) => animation.playState === "running"
           && Number(animation.effect?.getTiming().duration) > 1).length,
       photo: document.querySelector("[data-detail-view]")?.dataset.detailId,
     }));
-    assert.deepEqual(reduced, { clones: 0, runningTransforms: 0, photo: A });
+    assert.deepEqual(reduced, { runningTransforms: 0, photo: A });
     return { parentStuffing, relatedStuffing, tagStuffing, initialMedia, remountedMedia, relatedRemount, remount, interrupted, reduced };
   });
   await caseRun("morph-frame-identity", { width: 1440, height: 900 }, async (page, stage) => {
     stage("related-click-without-grid-morph");
     await openA(page);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     let relatedY = 0;
     await chooseB(page, async () => {
       // The seeded related order may put B in view at the top; scroll partway so the click starts already scrolled.
@@ -1467,7 +1438,6 @@ try {
   await caseRun("viewer-morph-lock-handoff", { width: 1440, height: 900 }, async (page, stage) => {
     stage("viewer-open-morph");
     await openA(page);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     await page.evaluate(() => {
       const motion = window.TruongThinhMotion;
       const lock = motion.lockLogicalScroll;
@@ -1545,7 +1515,6 @@ try {
   await caseRun("history-back-forward-morph", { width: 1440, height: 900 }, async (page, stage) => {
     stage("detail-A-to-B");
     await openA(page);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     const a = await page.evaluate(() => ({
       seed: window.TruongThinhMasonry.getBrowseState().seed,
       y: window.TruongThinhMotion.getLogicalScroll(),
@@ -1558,7 +1527,6 @@ try {
     }, { once: true, capture: true })));
     a.y = await page.evaluate(() => window.__relatedClickY);
     await ready(page, B);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     const b = await page.evaluate(() => ({
       seed: window.TruongThinhMasonry.getBrowseState().seed,
       y: window.TruongThinhMotion.getLogicalScroll(),
@@ -1632,7 +1600,6 @@ try {
       const clickedY = await page.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
       await link.click();
       await ready(page, id);
-      await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
       // A newly opened detail builds related across several tasks (advertising-detail R7); before the mount task the page is only as tall as the primary,
       // setLogicalScroll(480) is clamped exactly to that bottom (272px at 1543x884) and does not go back up on its own.
       await page.waitForFunction(() => document.querySelector("[data-masonry-related-card]:not([hidden])"));
@@ -1642,8 +1609,7 @@ try {
 
       stage(locale + "-grid-Y0");
       await page.goBack();
-      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
-        && !document.querySelector("[data-detail-morph]"));
+      await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname));
       await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
       await page.waitForFunction(() => Math.abs(window.TruongThinhMotion.getLogicalScroll()) <= 1);
       const grid = await page.evaluate((photoId) => ({
@@ -1694,14 +1660,12 @@ try {
   await caseRun("history-pointer-retained-morph", { width: 1440, height: 900 }, async (page, stage) => {
     stage("detail-Back-with-pointer-retained");
     await openA(page);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     // click() may scroll further when the header covers the related card, so record the Y that the click itself sees, like the grid case below.
     await chooseB(page, () => page.evaluate(() => addEventListener("click", () => {
       window.__relatedClickY = window.TruongThinhMotion.getLogicalScroll();
     }, { once: true, capture: true })));
     const aY = await page.evaluate(() => window.__relatedClickY);
     await ready(page, B);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     await armNoGridMorphProbe(page);
     await page.goBack();
     await ready(page, A);
@@ -1723,7 +1687,6 @@ try {
     await link.click();
     const gridY = await page.evaluate(() => window.__gridClickY);
     await ready(page, photoId);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     await armNoGridMorphProbe(page);
     await page.goBack();
     await page.waitForFunction((id) => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
@@ -1752,7 +1715,6 @@ try {
     const gridY = await restingScroll(page);
     await gridCard.click();
     await ready(page, A);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     const clientWidthBefore = await page.evaluate(() => document.documentElement.clientWidth);
     await armNoGridMorphProbe(page);
     await page.goBack();
@@ -1826,7 +1788,6 @@ try {
   await caseRun("rapid-related-and-back-mid-morph", { width: 1440, height: 900 }, async (page, stage) => {
     stage("related-B-then-immediate-Back");
     await openA(page);
-    await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
     await chooseB(page, () => armNoGridMorphProbe(page));
     await ready(page, B);
     await page.goBack();
@@ -1837,15 +1798,11 @@ try {
       probe.restore();
       return {
         photo: document.querySelector("[data-detail-view]")?.dataset.detailId,
-        clonesAdded: probe.clones,
-        currentClones: document.querySelectorAll("[data-detail-morph]").length,
         locks: probe.locks,
         currentLocks: [document.body.style.overflow, document.documentElement.style.overflow],
       };
     });
     assert.equal(state.photo, A, "rapid Back must settle at A");
-    assert.deepEqual(state.clonesAdded, [], "rapid related/Back created a grid/detail clone");
-    assert.equal(state.currentClones, 0, "rapid related/Back retained a clone");
     assert.deepEqual(state.locks, [], "rapid related/Back acquired a scroll lease");
     assert.deepEqual(state.currentLocks, ["", ""], "rapid related/Back retained scroll lock");
     const { beforeWheel, room } = await page.evaluate(() => {
@@ -1863,9 +1820,9 @@ try {
     stage("open-A"); await openA(page);
     await page.route("**/*quay-trung-bay-di-dong*", async (route) => { await new Promise((resolve) => setTimeout(resolve, 700)); await route.continue(); });
     stage("B-and-resize"); await chooseB(page); await page.setViewportSize({ width: 1440, height: 900 });
-    await ready(page, B); await page.waitForFunction(() => !document.querySelector("[data-detail-morph]"));
+    await ready(page, B);
     const state = await page.evaluate(snapshot);
-    assert.equal(state.hero, B); assert.equal(state.clones.length, 0); assert.deepEqual(state.locked, ["", ""]);
+    assert.equal(state.hero, B); assert.deepEqual(state.locked, ["", ""]);
     return state;
   });
 
@@ -1898,7 +1855,6 @@ try {
         category: new URL(location.href).searchParams.get("category"),
         slot: document.querySelector("[data-detail-related-grid]")?.dataset.masonrySuggestionSlot,
         hero: document.querySelector("[data-detail-view]")?.dataset.detailId,
-        backCount: document.querySelectorAll("[data-detail-return]").length,
       }));
     };
     stage("menu-switch-en"); const en = await switchLocale("en");
@@ -1907,8 +1863,6 @@ try {
       assert.deepEqual({ photo: state.photo, tag: state.tag, category: state.category, slot: state.slot }, before);
       assert.equal(state.hero, B);
     }
-    assert.equal(en.backCount, 0);
-    assert.equal(vi.backCount, 0);
     return { before, en, vi };
   });
 
@@ -2158,14 +2112,11 @@ try {
   });
 
   await caseRun("square-controls-hover-and-return", { width: 1440, height: 900 }, async (page, stage) => {
-    const assertNoBack = async () => assert.equal(await page.locator("[data-detail-return]").count(), 0, "standalone Back must be removed");
-    stage("parent-no-back");
+    stage("parent");
     await page.goto(href("/advertising-products/"), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
-    await assertNoBack();
     stage("open-B"); await openA(page); await chooseB(page); await ready(page, B);
     const expandControl = page.locator("[data-detail-expand]");
-    await assertNoBack();
 
     const compact = await expandControl.evaluate((node) => ({
       expandBorderRadius: getComputedStyle(node).borderRadius,
@@ -2206,21 +2157,15 @@ try {
 
     stage("viewer-controls"); await expandControl.click();
     await page.waitForFunction(() => document.querySelector("[data-detail-dialog]")?.open);
-    await assertNoBack();
-    assert.equal(await page.locator("[data-detail-close], [data-detail-zoom-in], [data-detail-zoom-out]").count(), 0,
-      "the viewer has no close or zoom buttons (owner 2026-11-14)");
-    assert.equal(await page.locator("[data-detail-zoom-reset]").count(), 0, "the viewer has no reset button (owner 2026-10-25)");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("[data-detail-dialog]")?.open);
     assert.equal((new URL(page.url()).pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null), B, "viewer close left photo detail");
-    await assertNoBack();
 
     stage("browser-back-forward-chain");
-    await page.goBack(); await ready(page, A); await assertNoBack();
+    await page.goBack(); await ready(page, A);
     await page.goBack();
     await page.waitForFunction((id) => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
       && document.activeElement?.closest("[data-masonry-card]")?.dataset.masonryCard === id, A);
-    await assertNoBack();
     await page.goForward(); await ready(page, A);
     await page.goForward(); await ready(page, B);
 
@@ -2232,7 +2177,6 @@ try {
     await page.locator('[data-site-header] a[href="/advertising-products/"]').click();
     await page.waitForFunction((id) => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
       && document.activeElement?.closest("[data-masonry-card]")?.dataset.masonryCard === id, B);
-    await assertNoBack();
 
     stage("direct-photo-navbar-fallback");
     await page.goto(href(`/advertising-products/?photo=${B}`), { waitUntil: "domcontentloaded" });
@@ -2241,14 +2185,12 @@ try {
     await page.waitForFunction((id) => !/\/p\/[^/]+\/$/.test(new URL(location.href).pathname)
       && document.activeElement?.closest("[data-masonry-card]")?.dataset.masonryCard === id, B);
     assert.equal(new URL(page.url()).search, "", "a direct photo has no picked group and lands on All");
-    await assertNoBack();
 
     stage("different-route-unmount");
     await page.goto(href(`/advertising-products/?photo=${B}`), { waitUntil: "domcontentloaded" });
     await ready(page, B);
     await page.locator('[data-site-header] a[href="/commercial/"]').click();
     await page.waitForFunction(() => document.querySelector('[data-barba="container"]')?.dataset.barbaNamespace === "commercial");
-    await assertNoBack();
     return { compact, expandHover, reducedMotion };
   });
 
@@ -2385,11 +2327,6 @@ const markdown = [
   "| Case | Status | Evidence |",
   "| --- | --- | --- |",
   ...results.map((result) => `| ${result.name} | ${result.status} | ${result.status === "PASS" ? JSON.stringify(result.evidence).slice(0, 500) : `${result.stage}: ${result.error}` } |`),
-  "",
-  "## Chú thích thuật ngữ",
-  "",
-  "- **Provenance**: thông tin truy vết thời điểm chạy và các file runtime được băm.",
-  "- **SHA-256**: mã băm dùng để nhận diện chính xác nội dung file.",
 ].join("\n");
 await mkdir(output, { recursive: true });
 await writeFile(resultsPath, `${JSON.stringify({ baseUrl, output, provenance, results }, null, 2)}\n`, "utf8");

@@ -1,4 +1,4 @@
-// Hooks that block a tool call (docs/operations/hooks.md HK1-HK3, HK11): token printing, Git commands that skip hooks or
+// Hooks that block a tool call (docs/hooks.md HK1-HK3, HK11): token printing, Git commands that skip hooks or
 // rewrite history, merging without the owner and ultracode without the owner's words. Every case is a violation or a valid call from plan_notes.md section 6 or a review of
 // PR #1253.
 import assert from "node:assert/strict";
@@ -7,8 +7,9 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { normalizeTool, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
+import { decide, normalizeTool, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 import { ultracodeVerdict } from "../../scripts/tooling/hooks/ultracode.mjs";
+import { visibilityAllowed } from "../../scripts/tooling/hooks/visibility.mjs";
 import { latestOwnerMessage } from "../../scripts/tooling/hooks/transcript.mjs";
 
 /** @param {string} command @param {{ branch?: (dir?: string) => string }} [ctx] */
@@ -16,7 +17,7 @@ const shell = (command, ctx) => verdict({ tool_name: "Bash", tool_input: { comma
 /** @param {string} name */
 const onBranch = (name) => ({ branch: () => name });
 /** @param {string} code */
-const anchor = (code) => new RegExp(`docs/operations/hooks\\.md#${code}\\b`);
+const anchor = (code) => new RegExp(`docs/hooks\\.md#${code}\\b`);
 /** @param {string} code @param {string[]} commands @param {string} [branch] */
 const blocks = (code, commands, branch = "claude/x") => {
   for (const c of commands) {
@@ -120,7 +121,7 @@ test("HK3 blocks merging a PR, turning on auto-merge and pushing main", () => {
   assert.match(mcp("mcp__plugin_gh_github__enable_pr_auto_merge", true) ?? "", /^Blocked HK3/);
 });
 
-// Without a ruleset (design ops#63, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
+// Without a ruleset (design #1351, "Bảo vệ main" 4): the merges API, main's ref, the repository's visibility and the
 // owner-gate status are the other ways around the merge gate.
 test("HK3 blocks the merges API, writing main's ref, changing visibility and writing the owner-gate status", () => {
   blocks("HK3", [
@@ -227,6 +228,34 @@ test("HK11 passes Workflow only when the owner's latest message says 'dùng ultr
   assert.equal(ultracodeVerdict(latestOwnerMessage([human("dùng ultracode"), assistant("x"), notification("done")])), null);
 });
 
+test("HK3 visibility lifts only while the owner's latest message asks to change it (owner 2026-12-13)", () => {
+  assert.equal(visibilityAllowed(latestOwnerMessage([human("Đổi repo sang private giúp tôi")])), true);
+  assert.equal(visibilityAllowed(latestOwnerMessage([human("đổi repo public")])), true);
+  /** @type {Array<[object[], string]>} */
+  const denied = [
+    [[human("đổi repo sang private"), human("tiếp tục")], "the next owner message has no phrase"],
+    [[human("đừng đổi repo sang public")], "a negation"],
+    [[human("tiếp tục"), peer("đổi repo sang public")], "a peer message"],
+    [[human("repo private được không")], "no phrase"],
+  ];
+  for (const [records, why] of denied) assert.equal(visibilityAllowed(latestOwnerMessage(records)), false, why);
+});
+
+test("HK3 visibility: decide reads the transcript and keeps the block when it cannot", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "hk3-vis-"));
+  try {
+    const file = join(dir, "t.jsonl");
+    const call = { tool_name: "Bash", tool_input: { command: "gh repo edit --visibility private" }, transcript_path: file };
+    writeFileSync(file, `${JSON.stringify(human("đổi repo sang private"))}\n`);
+    assert.equal((await decide(call)).exitCode, 0);
+    writeFileSync(file, `${JSON.stringify(human("tiếp tục"))}\n`);
+    assert.equal((await decide(call)).exitCode, 2);
+    assert.equal((await decide({ ...call, transcript_path: join(dir, "missing.jsonl") })).exitCode, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("transcripts are written by Claude Code only (security M3)", () => {
   const home = "C:/Users/u/.claude/projects/e--repo";
   for (const payload of [
@@ -293,7 +322,7 @@ test("Write and Edit cannot reach the git config files under another spelling (s
   assert.equal(verdict({ tool_name: "Write", tool_input: { file_path: "E:/repo/docs/gitconfig.md", content: "x" } }), null);
 });
 
-// docs/operations/hooks.md "Khi hook lỗi": a guard that fails lets the call through with a reminder and a log line.
+// docs/hooks.md "Khi hook lỗi": a guard that fails lets the call through with a reminder and a log line.
 test("a failing guard passes the call with a reminder and a hook-errors.log line, for Claude Code and Antigravity (code review M5)", async (t) => {
   const { decide } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const dir = mkdtempSync(join(tmpdir(), "tt-hooks-fail-"));

@@ -1,6 +1,6 @@
 name: Issue label
 
-# issue-tracking.md "Label" (owner 2026-12-06: every issue carries an English label): an issue opened without a type:*
+# AGENTS.md "Card, label, board" (owner 2026-12-06: every issue carries an English label): an issue opened without a type:*
 # label gets type:task. The ops repository runs the same file. No checkout and no third-party action; the issue title and
 # body are never read, only its number and label names.
 on:
@@ -10,11 +10,18 @@ on:
 permissions:
   issues: write
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   type-label:
     # A label starting with type: (as owner-gate.mjs reads it), not one that only contains it such as prototype:x.
     if: ${{ !contains(format(',{0}', join(github.event.issue.labels.*.name, ',')), ',type:') }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 2
     steps:
       - run: gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" -f "labels[]=type:task"

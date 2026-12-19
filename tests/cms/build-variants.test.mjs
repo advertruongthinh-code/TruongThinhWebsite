@@ -68,7 +68,8 @@ test("a JPEG stored 800 x 1200 with EXIF orientation 6 measures 1200 x 800 and i
   const key = keyOf(stdout);
   const manifest = await manifestOf(key);
   assert.deepEqual([manifest.sourceWidth, manifest.sourceHeight, manifest.width, manifest.height], [1200, 800, 1200, 800]);
-  const meta = await sharp(path.join(work, ".tmp/variants", key, "phone-01.webp")).metadata();
+  // From a buffer: sharp opened on a path keeps the file open on Windows, and the temp folder cannot be removed (EBUSY).
+  const meta = await sharp(await readFile(path.join(work, ".tmp/variants", key, "phone-01.webp"))).metadata();
   assert.deepEqual([meta.width, meta.height, meta.orientation, meta.exif], [1200, 800, undefined, undefined]);
 });
 
@@ -81,6 +82,8 @@ test("a crop beyond the image prints error and exits 1", async () => {
 
 // Video items (P10): sources made with ffmpeg; skipped on a machine without it.
 const noFfmpeg = spawnSync("ffmpeg", ["-version"]).status !== 0 && "ffmpeg not installed";
+// The fake aws and the ffmpeg spy are #!/bin/sh files on PATH, which Windows cannot start as commands.
+const noShShim = noFfmpeg || (process.platform === "win32" && "sh shims on PATH need a POSIX system");
 const ffmpeg = (...args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { cwd: work });
 
 test("a 960 x 540 video with a GPS tag gives HLS rungs 240, 480, 960 without 1920, a video manifest, and no location tag; originals are removed", { skip: noFfmpeg }, async () => {
@@ -102,7 +105,7 @@ test("a 960 x 540 video with a GPS tag gives HLS rungs 240, 480, 960 without 192
   assert.equal(existsSync(path.join(work, ".tmp/variants-src/clip-01.mp4")), false);
 });
 
-test("with a bucket a video uploads *.mp4, then *.m3u8, then manifest.json with no-store", { skip: noFfmpeg }, async () => {
+test("with a bucket a video uploads *.mp4, then *.m3u8, then manifest.json with no-store", { skip: noShShim }, async () => {
   await rm(path.join(work, "aws-called"), { force: true });
   const { code, stdout, stderr } = await runScript([{ m: "clip-01", c: [0, 0, 960, 540], k: "video" }], { R2_PUBLIC_BUCKET: "pub", R2_ENDPOINT: "http://r2" });
   assert.equal(code, 0, stdout + stderr);
@@ -139,7 +142,7 @@ test("a video longer than 601 s prints error too-long", { skip: noFfmpeg }, asyn
   assert.equal(stdout.trim(), "error long-01 too-long");
 });
 
-test("ffprobe, ffmpeg and the ladder script never see the Access secret", { skip: noFfmpeg }, async () => {
+test("ffprobe, ffmpeg and the ladder script never see the Access secret", { skip: noShShim }, async () => {
   const spy = await mkdtemp(path.join(os.tmpdir(), "cms-spy-"));
   const seen = path.join(spy, "env.txt");
   for (const tool of ["ffprobe", "ffmpeg"]) {

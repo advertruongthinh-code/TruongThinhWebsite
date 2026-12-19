@@ -1,5 +1,5 @@
 // A soft route to Advertising loads the vendor, catalog module and artifact in parallel while the veil covers, without waiting for the veil to finish covering,
-// and the header is not pushed left by the native scrollbar while waiting (docs/specs/site-shell.md R6). Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-route-preload.e2e.mjs
+// and the header is not pushed left by the native scrollbar while waiting (docs/designs/site/site-shell.md R6). Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-route-preload.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";

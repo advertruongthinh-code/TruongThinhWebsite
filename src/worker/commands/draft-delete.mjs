@@ -1,4 +1,4 @@
-// POST /api/admin/draft-delete { type, id } (docs/specs/cms-account.md R5): drops the caller's draft; no draft is still ok.
+// POST /api/admin/draft-delete { type, id } (docs/designs/cms/cms-account.md R5): drops the caller's draft; no draft is still ok.
 import { HttpError, json, readJson } from "../http.mjs";
 import { draftTarget } from "./draft-put.mjs";
 

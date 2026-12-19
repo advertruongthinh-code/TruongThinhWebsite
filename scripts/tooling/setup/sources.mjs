@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { SEED } from '../../ci/skill-bump.mjs';
 
 // Paths are relative to the source checkout. `exclude` drops skills, personas or commands by name; `include` keeps only
-// the named skills; `extra` copies more paths of the plugin root to the same place in the target. `hosts` limits a
-// source to some install targets: claude (.claude/) and agents (.agents/, Antigravity).
+// the named skills; `extra` copies more paths of the plugin root to the same place in the target. Every source installs
+// into both targets: claude (.claude/, Claude Code) and agents (.agents/, Antigravity and Codex); only claude takes commands.
 export const CATALOGUE = {
   'addyosmani/agent-skills': {
     id: 'agent-skills', skills: 'skills', agents: 'agents', commands: '.claude/commands',
@@ -24,12 +24,10 @@ export const CATALOGUE = {
     exclude: ['egm-in-chat'],
   },
   'dietrichgebert/ponytail': { id: 'ponytail', skills: 'skills' },
-  // Caveman runs only when the owner invokes it, and only on Claude Code.
-  'juliusbrussee/caveman': { id: 'caveman', skills: 'skills', agents: 'agents', commands: 'commands', hosts: ['claude'], userInvoked: true },
   // The marketplace manifest of impeccable points at .claude/skills; plugin/ carries the upstream hooks.
   'pbakaus/impeccable': { id: 'impeccable', skills: '.claude/skills', agents: '.claude/agents' },
   'ayghri/i-have-adhd': { id: 'i-have-adhd', skills: 'skills', selfInvoked: true },
-  // The Cloudflare products this repository uses (skill_routing 4.2); add a skill when the repository starts using its product.
+  // The Cloudflare products this repository uses; add a skill when the repository starts using its product.
   'cloudflare/skills': {
     id: 'cloudflare', skills: 'skills',
     include: ['cloudflare', 'wrangler', 'workers-best-practices', 'workers-development', 'workers-profiling', 'cloudflare-one', 'web-perf'],

@@ -1,5 +1,5 @@
 # Pins the PC scripts and merge-gate's import closure from a reviewed commit, then registers the Windows tasks
-# (docs/operations/pc-ci.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
+# (scripts/tooling/pc-ci/README.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
 # change the code that holds the PC tokens. Run from a checkout of the repo:
 #   pwsh -File scripts\tooling\pc-ci\install-tasks.ps1 -Commit <merge sha> [-NoTasks]
 param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit, [switch]$NoTasks)
@@ -11,22 +11,22 @@ $repoDir = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
 $root = Get-TtCiRoot
 $token = Read-PcToken -Name tt-pc-gate
 
-# 1. The commit is reviewed work on main: an ancestor of origin/main, the merge commit of a merged PR whose head had
-#    static-release and qa-docs green and whose description carries "Review: pass <SHA> <link>".
+# 1. The commit is merged work on main: an ancestor of origin/main, the merge commit of a merged PR whose head had
+#    static-release and qa-docs green (no review line since #1369).
 git -C $repoDir fetch origin main | Out-Null
 git -C $repoDir merge-base --is-ancestor $Commit origin/main
 if ($LASTEXITCODE) { throw "$Commit is not on origin/main." }
 $pr = @((Invoke-GitHub -Token $token -Path "/repos/$website/commits/$Commit/pulls").Body | Where-Object { $_.merge_commit_sha -eq $Commit -and $_.merged_at }) | Select-Object -First 1
 if (-not $pr) { throw "$Commit is not the merge commit of a merged PR." }
-$runs = (Invoke-GitHub -Token $token -Path "/repos/$website/commits/$($pr.head.sha)/check-runs?filter=all&per_page=100").Body.check_runs |
-    Where-Object { $_.app.slug -eq 'github-actions' } | Sort-Object id
+# Read through the Actions API like merge-gate (scripts/ci/main-chain.mjs): the fine-grained token has no Checks permission,
+# and a job's name is the check it reports.
+$runs = (Invoke-GitHub -Token $token -Path "/repos/$website/actions/runs?head_sha=$($pr.head.sha)&per_page=100").Body.workflow_runs
+$jobs = @(foreach ($run in $runs) { (Invoke-GitHub -Token $token -Path "/repos/$website/actions/runs/$($run.id)/jobs?per_page=100").Body.jobs }) | Sort-Object id
 foreach ($check in 'static-release', 'qa-docs') {
-    $latest = $runs | Where-Object { $_.name -eq $check } | Select-Object -Last 1
+    # A run cancelled or skipped after the merge (a later event on the closed PR) is no verdict; the last real one counts.
+    $latest = $jobs | Where-Object { $_.name -eq $check -and $_.conclusion -notin 'cancelled', 'skipped' } | Select-Object -Last 1
     if ($latest.conclusion -ne 'success') { throw "PR #$($pr.number): $check is not green on its head." }
 }
-# The review must name the head that was merged (the body is the author's text; the link is for a person to check).
-$reviewed = [regex]::Matches($pr.body, '(?m)^Review: pass ([0-9a-f]{7,40}) https://\S+') | ForEach-Object { $_.Groups[1].Value }
-if (-not ($reviewed | Where-Object { $pr.head.sha.StartsWith($_) })) { throw "PR #$($pr.number) has no 'Review: pass <head SHA> <link>' line for its merged head." }
 
 # 2. merge-gate's closure at that commit: node: modules and repo files only.
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) "tt-ci-$Commit"
@@ -37,10 +37,10 @@ tar -xf (Join-Path $stage 'all.tar') -C $stage
 $closure = node (Join-Path $stage 'scripts\ci\import-closure.mjs') --root $stage --no-packages scripts/ci/merge-gate.mjs | ConvertFrom-Json
 if ($LASTEXITCODE) { throw 'merge-gate.mjs imports an npm package or an unresolved file: not pinned.' }
 
-# 3. Copy only scripts/tooling/pc-ci and the closure, then check the copy loads.
+# 3. Copy only scripts/tooling/pc-ci, the closure and the data files it reads next to itself, then check the copy loads.
 $bin = Join-Path $root "bin\$Commit"
 Remove-Item -Recurse -Force $bin -ErrorAction SilentlyContinue
-$paths = @('scripts/tooling/pc-ci') + @($closure.files)
+$paths = @('scripts/tooling/pc-ci') + @($closure.files) + @($closure.data)
 git -C $repoDir archive --format=tar -o (Join-Path $stage 'pinned.tar') $Commit -- @paths
 New-Item -ItemType Directory -Force $bin | Out-Null
 tar -xf (Join-Path $stage 'pinned.tar') -C $bin
@@ -64,42 +64,31 @@ Get-ChildItem (Join-Path $root 'bin') -Directory | Where-Object { $_.Name -match
 Write-TtCiLog install "pinned $Commit (PR #$($pr.number), $($closure.files.Count) closure files)"
 if ($NoTasks) { return }
 
-# 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit.
+# 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit, never elevated, in session 0
+#    (register-tasks.ps1): the merge gate and one serve loop per slot of config.json (runner-slot.ps1 -Slot <n> -CurrentUser
+#    -Serve), which take only the owner's ci.yml and docs.yml jobs, in parallel.
 $pc = Join-Path $bin 'scripts\tooling\pc-ci'
-$settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
-$logon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$action = { param($file, $arguments) New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -WindowStyle Hidden -File `"$(Join-Path $pc $file)`" $arguments" }
-Register-ScheduledTask -Force -TaskName 'TT CI merge gate' -Action (& $action 'merge-gate.ps1' '') -Trigger $logon -Settings $settings | Out-Null
+# Task Scheduler does not search the user's PATH: a bare pwsh.exe fails with 0x80070002. PowerShell 7 from the Store starts
+# through the user's app execution alias; an installed copy is used when there is one.
+$pwsh = @((Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'), (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\WindowsApps\pwsh.exe')) |
+    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $pwsh) { throw 'PowerShell 7 not found.' }
 $slots = [int](Read-TtCiConfig).slots
-foreach ($n in 1..8) {
-    if ($n -le $slots) {
-        Register-ScheduledTask -Force -TaskName "TT CI slot $n" -Action (& $action 'runner-slot.ps1' "-Slot $n") -Trigger $logon -Settings $settings | Out-Null
-    } elseif (Get-ScheduledTask -TaskName "TT CI slot $n" -ErrorAction SilentlyContinue) {
-        Unregister-ScheduledTask -TaskName "TT CI slot $n" -Confirm:$false
-    }
-}
-$weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
-Register-ScheduledTask -Force -TaskName 'TT CI image' -Action (& $action 'build-image.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
-# Register does not restart a running task: restart the loops so they run the new pin now, not at the next logon. A slot
-# restart would cut its job, so the slots first get the pause flag: they take no new job and delete their idle runner (only
-# after GitHub's 204). The restart waits until no tt-pc runner is online at all, at most 4 hours.
-Stop-ScheduledTask -TaskName 'TT CI merge gate' -ErrorAction SilentlyContinue
-Start-ScheduledTask -TaskName 'TT CI merge gate'
-$pause = Join-Path $root 'pause'
-$ownPause = -not (Test-Path $pause)
-if ($ownPause) { New-Item -ItemType File $pause | Out-Null }
-$runnerToken = Read-PcToken -Name tt-pc-runner
-$deadline = (Get-Date).AddHours(4)
-do {
-    $busy = @(foreach ($repo in $website, 'advertruongthinh-code/PrintWork') {
-        (Invoke-GitHub -Token $runnerToken -Path "/repos/$repo/actions/runners?per_page=100").Body.runners | Where-Object { $_.name -like 'tt-pc-*' -and $_.status -eq 'online' }
-    })
-    if ($busy.Count) { Write-TtCiLog install "waiting for $($busy.Count) online runner(s) to finish before restarting the slots"; Start-Sleep 30 }
-} while ($busy.Count -and (Get-Date) -lt $deadline)
-if ($busy.Count) { throw "Runners still online after 4 hours; the pause flag stays. Restart the slot tasks by hand when none is online." }
-foreach ($n in 1..$slots) {
-    Stop-ScheduledTask -TaskName "TT CI slot $n" -ErrorAction SilentlyContinue
-    Start-ScheduledTask -TaskName "TT CI slot $n"
-}
-if ($ownPause) { Remove-Item $pause }
-Write-TtCiLog install "tasks registered and restarted: merge gate, $slots slot(s), image"
+foreach ($n in 1..$slots) { New-Item -ItemType Directory -Force (Join-Path $root "slot$n") | Out-Null }
+# Registering an S4U task needs an administrator: only that one pinned script runs elevated (a UAC prompt unless the PC
+# elevates administrators without asking), and it writes its errors to install.log.
+$register = Start-Process -FilePath $pwsh -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
+    '-NoProfile', '-NonInteractive', '-File', "`"$(Join-Path $pc 'register-tasks.ps1')`"", '-Pwsh', "`"$pwsh`"", '-Slots', $slots, '-User', "`"$env:USERDOMAIN\$env:USERNAME`"")
+if ($register.ExitCode) { throw "register-tasks.ps1 failed ($($register.ExitCode)); see $(Join-Path $root 'logs\install.log')." }
+$runners = 1..$slots | ForEach-Object { "TT CI runner $_" }
+# Restart the loops on the new pin. A job running in an old loop is cut off; GitHub marks it failed and a re-run picks it up.
+# Stopping a task ends start-limited.ps1, not the loop it started (nor, on earlier pins, the loop under the headless console
+# host), and a loop started by hand holds the same mutex: every merge-gate and serve loop process, in any session, is stopped
+# first, or the new one exits as "already running". The launchers run with the full token and refuse this non-elevated kill;
+# Stop-ScheduledTask has already ended them.
+foreach ($task in @('TT CI merge gate') + @($runners)) { Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" |
+    Where-Object { $_.CommandLine -match 'pc-ci\\(start-limited\.ps1"? -Script )?(merge-gate\.ps1|runner-slot\.ps1"? .*-Serve)' } |
+    ForEach-Object { taskkill /PID $_.ProcessId /T /F 2>$null | Out-Null }
+foreach ($task in @('TT CI merge gate') + @($runners)) { Start-ScheduledTask -TaskName $task }
+Write-TtCiLog install "merge gate and $slots runner slot(s) restarted, weekly runtime registered"

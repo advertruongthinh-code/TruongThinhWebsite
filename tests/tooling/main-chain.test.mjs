@@ -1,4 +1,4 @@
-// Main guard without a ruleset (design ops#63, "Bảo vệ main"): every commit on main's first-parent chain is a commit the
+// Main guard without a ruleset (design #1351, "Bảo vệ main"): every commit on main's first-parent chain is a commit the
 // merge gate merged, or the merge commit of a merged PR whose head had static-release and qa-docs green. merge-gate.mjs
 // and the nightly audit in sweep-cards.mjs share these two functions.
 import assert from "node:assert/strict";
@@ -12,8 +12,14 @@ function api({ commits = {}, pulls = {}, checks = {} }) {
     seen.push(path);
     let m = /^\/commits\/([^/?]+)\/pulls$/.exec(path);
     if (m) return pulls[m[1]] ?? [];
-    m = /^\/commits\/([^/?]+)\/check-runs\?check_name=([^&]+)&per_page=100$/.exec(path);
-    if (m) return { check_runs: (checks[m[1]]?.[m[2]] ?? []).map((conclusion) => ({ name: m[2], conclusion })) };
+    // One workflow run per head (its id is the SHA) whose jobs carry the check results: { name: [conclusion, ...] }.
+    m = /^\/actions\/runs\?head_sha=([^&]+)&per_page=100$/.exec(path);
+    if (m) return { workflow_runs: checks[m[1]] ? [{ id: m[1] }] : [] };
+    m = /^\/actions\/runs\/([^/?]+)\/jobs\?per_page=100$/.exec(path);
+    if (m) {
+      let id = 0;
+      return { jobs: Object.entries(checks[m[1]] ?? {}).flatMap(([name, all]) => all.map((conclusion) => ({ id: ++id, name, conclusion }))) };
+    }
     m = /^\/commits\/([^/?]+)$/.exec(path);
     if (m && commits[m[1]]) return commits[m[1]];
     throw new Error(`GET ${path} HTTP 404`);

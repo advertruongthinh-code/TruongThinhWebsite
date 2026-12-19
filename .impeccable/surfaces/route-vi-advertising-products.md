@@ -11,8 +11,8 @@ Trang `advertising-products` ở VI và EN: filter sáu nhóm, masonry ảnh và
 route con `?photo=` (primary, suggestion, viewer). Sáu URL detail cũ chỉ
 chuyển hướng về `?category=`. Component ở
 [Design System](../../design-system/README.md#components); hành vi ở
-[detail](../../docs/specs/advertising-detail.md) và
-[masonry](../../docs/specs/advertising-masonry.md).
+[detail](../../docs/designs/site/advertising-detail.md) và
+[masonry](../../docs/designs/site/advertising-masonry.md).
 
 ## Visitor mode
 
@@ -51,9 +51,3 @@ không caption chiếm chỗ (tên chỉ hiện khi chuột thật hover, trên 
 - Giữ fallback không cần script, `role=listitem`, `aria-posinset`,
   `aria-setsize`, VI/EN, reduced motion.
 - Không thêm token hay card style mới ngoài Design System.
-
-## Chú thích thuật ngữ
-
-- **Surface brief**: chiến lược riêng của một nhóm route cho Impeccable.
-- **Masonry**: lưới ảnh xếp so le theo chiều cao ảnh.
-- **Fallback**: nội dung vẫn hiện khi JavaScript chưa chạy.

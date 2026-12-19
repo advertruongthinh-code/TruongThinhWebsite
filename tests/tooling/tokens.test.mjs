@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { roll, expiry } from '../../scripts/tooling/tokens.mjs';
+import { TOKENS, roll, expiry } from '../../scripts/tooling/tokens.mjs';
 import { verdict } from '../../scripts/tooling/pre-tool-guard.mjs';
 
 function fakeCloudflare(tokens) {
@@ -40,7 +40,7 @@ test('a failed push deletes the new token and keeps the old one', async () => {
   assert.deepEqual(cf.calls.slice(-1), ['DELETE /user/tokens/new']);
 });
 
-// Private repo on GitHub Free ignores environment secrets (docs/operations/pc-ci.md): ci-deploy sets both copies.
+// Private repo on GitHub Free ignores environment secrets (scripts/tooling/pc-ci/README.md): ci-deploy sets both copies.
 test('ci-deploy copies the seed token permissions, sets the repo and env secrets and never deletes the seed', async () => {
   const cf = fakeCloudflare([{ id: 'seed', name: 'Edit Cloudflare Workers' }]);
   const runs = [];
@@ -66,15 +66,16 @@ test('cms-access asks for the account-scoped Access group (not the zone group wi
   assert.deepEqual(cf.created[0].policies[0].permission_groups, [{ id: 'g-access-account' }, { id: 'g-revoke' }]);
 });
 
-test('ops tokens are pasted by the owner and land in the right GitHub secret', async () => {
+// Cards moved into the site repository (owner 2026-12-12): the workflows write them with their own token.
+test('the ops tokens are gone, and a pasted GitHub token still reaches its target', async () => {
+  assert.deepEqual(Object.keys(TOKENS).filter((key) => key.startsWith('ops-')), []);
+  assert.ok(!JSON.stringify(TOKENS).includes('OPS_TOKEN'), 'no entry fills an OPS_TOKEN secret');
   const calls = [];
   const runImpl = async (cmd, args, input) => calls.push([cmd, ...args, input]);
-  const answers = ['tok-r', '2027-11-30', 'tok-w', '2027-11-30'];
+  const answers = ['tok-d', '2027-11-30'];
   const promptImpl = async () => answers.shift();
-  assert.deepEqual(await roll('ops-read', { runImpl, promptImpl }), { key: 'ops-read', expiresOn: '2027-11-30' });
-  await roll('ops-write', { runImpl, promptImpl });
-  assert.deepEqual(calls[0], ['gh', 'secret', 'set', 'OPS_TOKEN_READ', '--repo', 'advertruongthinh-code/TruongThinhWebsite', 'tok-r']);
-  assert.deepEqual(calls[1], ['gh', 'secret', 'set', 'OPS_TOKEN', '--repo', 'advertruongthinh-code/TruongThinhWebsite', '--env', 'ops', 'tok-w']);
+  assert.deepEqual(await roll('cms-dispatch', { runImpl, promptImpl }), { key: 'cms-dispatch', expiresOn: '2027-11-30' });
+  assert.deepEqual(calls.map((c) => c[4]), ['GITHUB_ACTIONS_TOKEN']);
 });
 
 test('PC tokens are pasted by the owner and stored on this PC only, through store-token.ps1 on stdin', async () => {

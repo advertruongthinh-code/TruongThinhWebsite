@@ -1,4 +1,4 @@
-// Main guard without a ruleset (design ops#63, "Bảo vệ main" 2): every commit on main's first-parent chain must be one the
+// Main guard without a ruleset (design #1351, "Bảo vệ main" 2): every commit on main's first-parent chain must be one the
 // merge gate merged, or the merge commit of a merged PR into main whose head had static-release and qa-docs green (the
 // Automerge rule). Shared by merge-gate.mjs (stop point: the last verified SHA) and the nightly audit in sweep-cards.mjs
 // (stop point: 26 hours back). node: modules only, so it stays inside merge-gate's pinned import closure; the caller
@@ -6,6 +6,19 @@
 
 export const REQUIRED_CHECKS = ["static-release", "qa-docs"];
 export const MAX_WALK = 200;
+
+// Check results come from the Actions API, not /check-runs: a fine-grained token (merge-gate's tt-pc-gate) has no Checks
+// permission, while Actions: read covers both lists. A job's name is the name of the check it reports, and these lists hold
+// only GitHub Actions jobs, so another app cannot add a check of the same name.
+export const runsPath = (sha) => `/actions/runs?head_sha=${sha}&per_page=100`;
+export const jobsPath = (runId) => `/actions/runs/${runId}/jobs?per_page=100`;
+
+// Every job of the latest attempt of each run in `runs` (a workflow_runs list), oldest first (job ids grow with each run).
+export async function jobsOfRuns(runs, lookup) {
+  const jobs = [];
+  for (const run of runs) jobs.push(...(await lookup(jobsPath(run.id))).jobs);
+  return jobs.sort((a, b) => a.id - b.id);
+}
 
 // SHAs of the first-parent chain from `head` (a SHA or branch), newest first, up to the first commit `stop(commit)`
 // accepts (sync or async), which is left out. `commit` is the JSON of GET /commits/{sha}.
@@ -34,11 +47,8 @@ export async function mainChainErrors(commits, known, lookup) {
       errors.push({ sha, reason: "not the merge commit of a merged PR into main" });
       continue;
     }
-    const missing = [];
-    for (const name of REQUIRED_CHECKS) {
-      const { check_runs: runs } = await lookup(`/commits/${pr.head.sha}/check-runs?check_name=${name}&per_page=100`);
-      if (!runs.some((run) => run.name === name && run.conclusion === "success")) missing.push(name);
-    }
+    const jobs = await jobsOfRuns((await lookup(runsPath(pr.head.sha))).workflow_runs, lookup);
+    const missing = REQUIRED_CHECKS.filter((name) => !jobs.some((job) => job.name === name && job.conclusion === "success"));
     if (missing.length) errors.push({ sha, reason: `PR #${pr.number} head ${pr.head.sha.slice(0, 12)} has no green ${missing.join(", ")}` });
   }
   return errors;

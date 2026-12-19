@@ -14,16 +14,23 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
+# The run blocks are bash, as in ci.yml: on the PC runner (Windows, scripts/tooling/pc-ci/README.md) a run block defaults to PowerShell.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   qa-docs:
-    runs-on: ubuntu-latest
+    # Same runner rule as the PR jobs of ci.yml (CI_RUNNER, scripts/tooling/pc-ci/README.md): merge-gate and install-tasks.ps1 need
+    # qa-docs green, so it cannot wait on hosted minutes once CI runs on the PC. Dependabot stays on ubuntu-latest.
+    runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
@@ -36,5 +43,3 @@ jobs:
           DOCS_BASE: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.base.sha || '' }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
-          # Optional: reads the PR card, an issue of the private ops repository, with a read-only token (AGENTS.md SSoT). Unset or unreadable = warning, not pass.
-          OPS_TOKEN: ${{ secrets.OPS_TOKEN_READ }}

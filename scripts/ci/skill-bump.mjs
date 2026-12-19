@@ -1,4 +1,4 @@
-// Daily skill bump (docs/operations/TOOLING.md, ops#5). A skill repository's default-branch HEAD becomes the candidate
+// Daily skill bump (scripts/tooling/README.md, #1292). A skill repository's default-branch HEAD becomes the candidate
 // with the date this job first saw it; after 7 days the candidate is adopted only when the GitHub compare API shows it
 // fast-forwards the adopted commit and is still in HEAD's history (no force-push rewrite). The dates come from this
 // job, not from commit metadata the pusher controls. The state file tooling-skills.json lives on the orphan branch
@@ -9,12 +9,11 @@ import { pathToFileURL } from "node:url";
 
 export const MIN_AGE_DAYS = 7;
 // A source the state file does not list yet starts here: the commits main pinned before the self-updating tooling
-// (ops#5), and for the sources added with setup.mjs (ops#54) a default-branch commit at least 7 days old when added.
+// (#1292), and for the sources added with setup.mjs (#1342) a default-branch commit at least 7 days old when added.
 // setup.mjs installs the SEED commit of a source that skills-state does not list yet.
 export const SEED = {
   "ayghri/i-have-adhd": "1ecea1993b7fce257ffbd686c070948b5e07eda6",
   "addyosmani/agent-skills": "aeac41d4d005999432bb7312f7ff06383a91d59d",
-  "juliusbrussee/caveman": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
   "pbakaus/impeccable": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
   "dietrichgebert/ponytail": "16352ac229eb08a9598dcae48fe9f2b342567d86",
   "google/elephant-goldfish-model": "7d1b721e51448518cc9b0336465041230200dd10",

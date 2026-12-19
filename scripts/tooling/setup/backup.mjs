@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Backup for the tool cleanup window (plan_con_lai T22, design 13, plan_notes 12 R1-feas-10). Copies every listed path
-// into <parent of the main checkout>/TruongThinh-Website-backup-<id>/, with size and sha256 per file, and leaves out every
+// into <main checkout>/.local/backups/TruongThinh-Website-backup-<id>/ (ignored by Git and Graphify), with size and sha256 per file, and leaves out every
 // secret, login or token file: the guard's SECRET_FILE, the login and token names below, and files whose first 64 KB
 // look like they carry a token. No command line names one. Links (junctions) are recorded, not followed. Runs only from
-// the main checkout, so the folder never lands next to a worktree. verify and restore read the manifest inside the backup
+// the main checkout, so the folder never lands in a worktree. verify and restore read the manifest inside the backup
 // folder, which the guard keeps agents from writing; the copy in .tmp/backup/<id>.manifest.json is only for reading.
+// They also find a backup made before 2026-12-12 next to the main checkout, and locate every copy from its source
+// path, so a backup folder can be moved as a whole (AGENTS.md).
 //   node scripts/tooling/setup/backup.mjs create --paths <file with one absolute path per line> [--id <id>]
 //   node scripts/tooling/setup/backup.mjs verify <id>     sha256 of every backup copy against the manifest
 //   node scripts/tooling/setup/backup.mjs restore <id>    check every entry, then copy files back and recreate links
@@ -55,8 +57,10 @@ export function tokenLike(file) {
 }
 
 const root = resolve(process.env.SETUP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'));
-const base = resolve(process.env.SETUP_BACKUP_BASE || dirname(root));
+const base = resolve(process.env.SETUP_BACKUP_BASE || join(root, '.local', 'backups'));
 const destOf = (id) => join(base, `${BACKUP_PREFIX}${id}`);
+// Where verify and restore look: the current folder, else the parent of the main checkout, where backups went before.
+const foundDest = (id) => [destOf(id), join(dirname(root), `${BACKUP_PREFIX}${id}`)].find((d) => existsSync(join(d, 'manifest.json'))) ?? destOf(id);
 const manifestOf = (id) => join(root, '.tmp', 'backup', `${id}.manifest.json`);
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 // C:\Users\x\.claude -> <dest>/C/Users/x/.claude; /home/u/.claude -> <dest>/home/u/.claude
@@ -124,11 +128,16 @@ function create(listFile, id) {
 
 const load = (id) => {
   checkId(id);
-  return JSON.parse(readFileSync(join(destOf(id), 'manifest.json'), 'utf8'));
+  return JSON.parse(readFileSync(join(foundDest(id), 'manifest.json'), 'utf8'));
 };
 
+// The copy of a source sits where create put it, relative to the folder the backup is in now; the absolute `backup`
+// path in the manifest is only a record of where it was made.
+const copyOf = (dest, f) => mapped(dest, f.source);
+
 function verify(id) {
-  const bad = load(id).files.filter((f) => !existsSync(f.backup) || sha256(f.backup) !== f.sha256).map((f) => f.source);
+  const dest = foundDest(id);
+  const bad = load(id).files.filter((f) => !existsSync(copyOf(dest, f)) || sha256(copyOf(dest, f)) !== f.sha256).map((f) => f.source);
   if (bad.length) throw new Error(`sha256 mismatch or missing copy for ${bad.length} file(s): ${bad.slice(0, 20).join(', ')}`);
   console.log(`Backup ${id}: every copy matches its sha256.`);
 }
@@ -138,15 +147,16 @@ function verify(id) {
 // name the backup leaves out; a link points only inside those paths.
 function restore(id) {
   const manifest = load(id);
-  const dest = destOf(id);
+  const dest = foundDest(id);
   const roots = manifest.roots ?? [];
   // Inside a backed-up path as written and once every link on the way is resolved: a folder that became a junction
   // since the backup does not carry a write elsewhere. `real` resolves the last part too (a file that is now a link).
   const allowed = (path, real = realPath(path)) => roots.some((r) => inside(path, r) && inside(real, realPath(r))) && !leftOutByName(path);
   const problems = [];
   for (const f of manifest.files) {
-    if (!inside(f.backup, dest) || !inside(realPath(f.backup), realPath(dest))) problems.push(`${f.source}: its copy ${f.backup} is outside ${dest}`);
-    else if (!existsSync(f.backup) || sha256(f.backup) !== f.sha256) problems.push(`${f.source}: its copy does not match the sha256`);
+    const copy = copyOf(dest, f);
+    if (!inside(copy, dest) || !inside(realPath(copy), realPath(dest))) problems.push(`${f.source}: its copy ${copy} is outside ${dest}`);
+    else if (!existsSync(copy) || sha256(copy) !== f.sha256) problems.push(`${f.source}: its copy does not match the sha256`);
     if (!allowed(f.source)) problems.push(`${f.source}: outside the backed-up paths or a name the backup leaves out`);
   }
   for (const link of manifest.links) {
@@ -157,7 +167,7 @@ function restore(id) {
   if (problems.length) throw new Error(`restore refused, nothing copied:\n  ${problems.slice(0, 20).join('\n  ')}`);
   for (const f of manifest.files) {
     mkdirSync(dirname(f.source), { recursive: true });
-    copyFileSync(f.backup, f.source);
+    copyFileSync(copyOf(dest, f), f.source);
   }
   for (const link of manifest.links.filter((l) => !existsSync(l.source))) symlinkSync(link.target, link.source, link.type);
   console.log(`Restored ${manifest.files.length} files and ${manifest.links.length} links from backup ${id}.`);

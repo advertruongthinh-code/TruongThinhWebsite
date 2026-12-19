@@ -1,6 +1,6 @@
 # Khối trang con
 
-Nguồn: CSS `.detail-lead`, `.detail-heading`; spec [ba trang con R2, R8](../../../docs/specs/detail-pages.md#r2-residential-và-commercial-section-và-nội-dung).
+Nguồn: CSS `.detail-lead`, `.detail-heading`; spec [ba trang con R2, R8](../../../docs/designs/site/detail-pages.md#r2-residential-và-commercial-section-và-nội-dung).
 
 Hai khối dựng nhịp chữ trên Residential, Commercial, About. Preview lấy từ Residential theo thứ tự lead, heading.
 
@@ -11,8 +11,3 @@ Hai khối dựng nhịp chữ trên Residential, Commercial, About. Preview l�
 
 Ảnh hiện dần `0.45s` khi tải xong
 ([Motion](../../motion.md#ảnh-trong-card)); tiêu đề reveal theo dòng ([Motion](../../motion.md#text)).
-
-## Chú thích thuật ngữ
-
-- **Eyebrow**: dòng nhãn nhỏ phía trên tiêu đề.
-- **Lead**: khối mở đầu nội dung sau hero.

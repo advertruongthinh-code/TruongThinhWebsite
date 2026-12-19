@@ -1,6 +1,6 @@
 # Quy trình
 
-Nguồn: CSS `.editorial-strip`, `.editorial-item`; spec [ba trang con R8](../../../docs/specs/detail-pages.md#r8-dải-quy-trình-portal-loại-hình).
+Nguồn: CSS `.editorial-strip`, `.editorial-item`; spec [ba trang con R8](../../../docs/designs/site/detail-pages.md#r8-dải-quy-trình-portal-loại-hình).
 
 Năm bước Khảo sát, Tư vấn, Sản xuất, Lắp đặt, Hậu mãi, một dải ảnh dùng chung cho Residential, Commercial, About.
 
@@ -11,7 +11,3 @@ Năm bước Khảo sát, Tư vấn, Sản xuất, Lắp đặt, Hậu mãi, m�
 - Số bước lớn màu `line` nằm sau chữ, góc phải dưới.
 - Tiêu đề bước đầu màu `blue`, bước cuối `orange`, còn lại `ink`.
 - Điện thoại: hàng cuộn ngang, item 280.8px.
-
-## Chú thích thuật ngữ
-
-- **Editorial strip**: dải item ảnh và chữ xếp như trang tạp chí.

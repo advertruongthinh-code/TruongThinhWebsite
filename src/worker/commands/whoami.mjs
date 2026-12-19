@@ -1,4 +1,4 @@
-// GET /api/admin/whoami (cms-editor R1, CMS plan E12; docs/specs/cms-account.md R3, R4): the caller's email and role, read once when
+// GET /api/admin/whoami (cms-editor R1, CMS plan E12; docs/designs/cms/cms-account.md R3, R4): the caller's email and role, read once when
 // the editor opens, the public staging origin for "Mở trên staging" links, the localStorage key prefix, the saved settings and who
 // holds the editing place. A locked or unknown account never gets here (router answers 403).
 import { json } from "../http.mjs";

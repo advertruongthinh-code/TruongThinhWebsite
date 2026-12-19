@@ -18,7 +18,7 @@ pnpm dev
 ```
 
 Machine mới hoặc repair agent stack (Claude Code hoặc Codex): xem
-[`docs/operations/TOOLING.md`](docs/operations/TOOLING.md).
+[`scripts/tooling/README.md`](scripts/tooling/README.md).
 
 Mở `http://127.0.0.1:8787/vi/`. Một bước copy nhỏ có allowlist tạo static output
 directory bị Git ignore là `.site-output/`. HTML, CSS, JavaScript và media được
@@ -57,14 +57,14 @@ GitHub là source of truth. Pull request chạy static và browser smoke gate.
 Bản tĩnh chạy trên Cloudflare Workers static assets: workflow `Deploy demo`
 tự chạy `pnpm deploy:demo` lên bản thử `staging.truongthinhads.vn` khi CI xanh trên `main`;
 `truongthinhads.vn` chỉ cập nhật khi owner chạy workflow `Release site`, theo
-[các bước phát hành](docs/specs/static-release.md#r11-phát-hành-demo-cloudflare).
-Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)); lịch sử thay đổi
-đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/specs/cms.md#gate-còn-mở).
+[các bước phát hành](docs/designs/shared/static-release.md#r11-phát-hành-demo-cloudflare).
+Admin Worker của CMS do job `deploy-admin` trong `ci.yml` deploy từ `main`. Trạng thái phát hành thực tế xem issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues); lịch sử thay đổi
+đọc trong PR và `git log`. Việc CMS còn mở: [spec CMS](docs/designs/cms/cms.md#gate-còn-mở).
 
 ## Cây thư mục và trạng thái
 
 Tài liệu theo công việc: [architecture](docs/architecture.md),
-[spec từng phần](docs/specs/docs-system.md#r2-capability-map-và-spec-sống), [CMS](docs/specs/cms.md),
+[spec từng phần](docs/designs/shared/docs-system.md#r2-capability-map-và-spec-sống), [CMS](docs/designs/cms/cms.md),
 [Design System](design-system/README.md) (kèm [nguồn tham khảo](design-system/README.md#nguồn-tham-khảo)).
 [Docs index](docs/index.md) dẫn tới nguồn chuẩn theo việc cần làm.
 
@@ -79,7 +79,7 @@ commit; kiểm bằng `git status --short`, không gắn nhãn tracked vào bả
 ├─ scripts/                         # site build, media, tooling
 ├─ tests/                           # QA trong GitHub; tests/reports/ GENERATED
 ├─ docs/                            # index, goal, architecture.md, terminology,
-│                                   # specs, decisions, operations, reference
+│                                   # specs, hooks.md, reference
 ├─ source-assets/                   # LOCAL: nguồn ảnh/provenance, backup live, ngoài Git
 ├─ research/reference-site/         # RESEARCH: archive cũ local, ngoài Git
 ├─ tasks/                           # plan/checklist đang làm (tạo khi cần), xóa khi xong
@@ -102,7 +102,7 @@ untracked và commit ở [`AGENTS.md`](AGENTS.md#routing-theo-path).
 CMS đang chạy: admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Cloudflare Access
 (Google, mã PIN qua email dự phòng), D1 `truong-thinh-cms`, R2 cho media gốc và media public, Cron gọi `ci.yml`
 dựng lại staging sau khi đăng. CMS lỗi không được làm mất site public. Xem
-[`docs/specs/cms.md`](docs/specs/cms.md).
+[`docs/designs/cms/cms.md`](docs/designs/cms/cms.md).
 
 ### Chạy CMS local
 
@@ -125,18 +125,9 @@ pnpm cms:dev
 4. Dừng bằng `Ctrl+C`. Nội dung đã lưu còn trong `.wrangler/` cho lần chạy sau; xóa thư mục đó là về bản gốc.
 
 Đổi cổng: `$env:CMS_PORT=8790; pnpm cms:dev` (PowerShell). Chỉ dựng D1 local, không chạy server:
-`node scripts/cms/dev-local.mjs --setup-only`. Cách dùng editor: [`docs/specs/cms-editor.md`](docs/specs/cms-editor.md).
+`node scripts/cms/dev-local.mjs --setup-only`. Cách dùng editor: [`docs/designs/cms/cms-editor.md`](docs/designs/cms/cms-editor.md).
 
 ## Agent instruction
 
 - Rule chung cho Claude Code và Codex: [`AGENTS.md`](AGENTS.md). Repo không có `CLAUDE.md`; Claude Code từ v2.1.277 tự đọc `AGENTS.md`.
-- Setup, MCP, watcher và recovery: [`docs/operations/TOOLING.md`](docs/operations/TOOLING.md).
-
-## Chú thích thuật ngữ
-
-- **Static-first**: ưu tiên website tĩnh trước phần dynamic.
-- **Canonical**: bản được xem là nguồn chuẩn.
-- **Deployment**: quá trình đưa output lên môi trường phục vụ.
-- **Workers static assets**: Cloudflare phục vụ file tĩnh từ Worker, không cần code.
-- **D1 local**: bản giả lập cơ sở dữ liệu Cloudflare D1 trên máy, lưu trong `.wrangler/`.
-- **Worker local**: Worker chạy trên máy bằng `wrangler dev`, giống Worker trên Cloudflare.
+- Setup, MCP, watcher và recovery: [`scripts/tooling/README.md`](scripts/tooling/README.md).

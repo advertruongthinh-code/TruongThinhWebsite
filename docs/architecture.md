@@ -38,7 +38,7 @@ flowchart LR
 | Static build | Đang dùng | `scripts/site/prepare-static-assets.mjs` copy source/vendor, tạo catalog artifact, sáu compatibility HTML và 22 HTML VI/EN vào `.site-output/` |
 | Local preview | Đang dùng | `pnpm dev` chạy `prepare:site` rồi `scripts/tooling/serve-static-parity.mjs --port 8787` |
 | QA | Chỉ ở repository | `tests/` và scripts kiểm chứng source/build; không thuộc public output |
-| Hosting public | Đang dùng | `pnpm deploy:demo` đẩy `.site-output/` lên bản thử staging, `pnpm release:site` lên `truongthinhads.vn`, cùng Workers static assets qua `wrangler.static.toml`; Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)) |
+| Hosting public | Đang dùng | `pnpm deploy:demo` đẩy `.site-output/` lên bản thử staging, `pnpm release:site` lên `truongthinhads.vn`, cùng Workers static assets qua `wrangler.static.toml`; Worker script chỉ cho `/api/*` ([tìm kiếm](designs/site/advertising-search.md)) |
 | Admin Worker | Đang dùng | `src/worker/` là admin Worker `truong-thinh-admin` (`wrangler.toml`): API admin, Cron gọi `ci.yml` dựng lại staging; job `deploy-admin` deploy từ `main` |
 | Admin UI | Đang dùng, còn phát triển | `src/admin/` là giao diện CMS private ở `cms.truongthinhads.vn`, không copy vào public output |
 | CMS data | Đang dùng | D1 `truong-thinh-cms`, R2 media gốc và media public, Access (Google, mã PIN email dự phòng) |
@@ -54,11 +54,11 @@ Nguồn: `package.json`, `pnpm-workspace.yaml`, `wrangler*.toml`, `.github/workf
 | Thư viện runtime | GSAP và SplitText, Locomotive Scroll, Barba, Masonry, Swiper, lazysizes | `prepare:site` chép từ `node_modules` vào `assets/vendor/` |
 | Font | Plus Jakarta Sans (`@fontsource-variable`) | Self-host, không gọi CDN |
 | Build | Node.js 22+, pnpm qua Corepack, script `scripts/site/prepare-static-assets.mjs` | `sharp` xử lý ảnh; output `.site-output/` |
-| Hosting public | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](specs/advertising-search.md)), binding AI, ASSETS, rate limit |
-| CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](specs/cms.md) |
-| Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](specs/ci-test-suites.md), [tests](../tests/README.md) |
-| CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `card-close.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](specs/static-release.md#r10-gate-ci) |
-| Tooling agent | Graphify, ponytail, agent-skills | Bản mới nhất, tự cập nhật hằng ngày, xem [TOOLING](operations/TOOLING.md) |
+| Hosting public | Cloudflare Workers static assets (`wrangler.static.toml`) | Worker script chỉ cho `/api/*` ([tìm kiếm](designs/site/advertising-search.md)), binding AI, ASSETS, rate limit |
+| CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](designs/cms/cms.md) |
+| Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](designs/shared/ci-test-suites.md), [tests](../tests/README.md) |
+| CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `card-close.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](designs/shared/static-release.md#r10-gate-ci) |
+| Tooling agent | Graphify, Serena, bộ skill (EGM, agent-skills, ponytail) | Ghim bản, skill chờ 7 ngày mới adopt, xem [tooling](../scripts/tooling/README.md) |
 
 ## Route canonical
 
@@ -90,8 +90,8 @@ Worker CMS chỉ phục vụ API admin, không phục vụ route public nào.
    generated không được edit.
 
 Chi tiết từng phần website nằm trong spec theo
-[capability map](specs/docs-system.md#r2-capability-map-và-spec-sống). Worker,
-admin, D1 và việc CMS còn mở nằm trong [spec CMS](specs/cms.md); spec dẫn tới
+[capability map](designs/shared/docs-system.md#r2-capability-map-và-spec-sống). Worker,
+admin, D1 và việc CMS còn mở nằm trong [spec CMS](designs/cms/cms.md); spec dẫn tới
 nguồn sở hữu contract thay vì chép lại toàn bộ requirement.
 
 ## Trust boundary và fallback
@@ -109,8 +109,8 @@ hoặc CMS provider decision từ tài liệu này; các claim đó cần eviden
 
 ## Deployment và kiểm chứng
 
-Hosting public theo [phát hành demo Cloudflare](specs/static-release.md#r11-phát-hành-demo-cloudflare);
-admin Worker CMS deploy qua job `deploy-admin` của `ci.yml` ([CMS](specs/cms.md#gate-còn-mở)).
+Hosting public theo [phát hành demo Cloudflare](designs/shared/static-release.md#r11-phát-hành-demo-cloudflare);
+admin Worker CMS deploy qua job `deploy-admin` của `ci.yml` ([CMS](designs/cms/cms.md#gate-còn-mở)).
 
 Các command có trong repository:
 
@@ -127,17 +127,8 @@ viewport, console/network và accessibility theo [tests README](../tests/README.
 
 ## Canonical documents
 
-- Route và i18n: [phát hành tĩnh](specs/static-release.md#r5-văn-bản-song-ngữ-và-route-locale), [ba trang con](specs/detail-pages.md).
-- Trang chủ: [page-home](specs/page-home.md).
-- CMS và việc còn mở: [spec CMS](specs/cms.md).
-- Từng phần website: [capability map](specs/docs-system.md#r2-capability-map-và-spec-sống).
-- Project-wide phase/blocker: issue ghim Trạng thái website trong repo ops ([`TruongThinhWebsite-ops`](https://github.com/advertruongthinh-code/TruongThinhWebsite-ops/issues)).
-
-## Chú thích thuật ngữ
-
-- **Static-first**: ưu tiên phát hành website tĩnh trước phần dynamic.
-- **Canonical**: nguồn chuẩn dùng để quyết định contract hoặc path.
-- **Generated**: output có thể tạo lại từ source; không edit trực tiếp.
-- **Fallback**: nhánh vẫn phục vụ content khi capability nâng cao lỗi hoặc bị tắt.
-- **Trust boundary**: ranh giới nơi input, quyền hoặc dependency phải được kiểm tra.
-- **Hosting public**: nơi phục vụ bản tĩnh public cho khách.
+- Route và i18n: [phát hành tĩnh](designs/shared/static-release.md#r5-văn-bản-song-ngữ-và-route-locale), [ba trang con](designs/site/detail-pages.md).
+- Trang chủ: [page-home](designs/site/page-home.md).
+- CMS và việc còn mở: [spec CMS](designs/cms/cms.md).
+- Từng phần website: [capability map](designs/shared/docs-system.md#r2-capability-map-và-spec-sống).
+- Project-wide phase/blocker: issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues).

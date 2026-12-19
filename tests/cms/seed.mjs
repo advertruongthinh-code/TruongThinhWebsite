@@ -1,10 +1,12 @@
 // Real repo content as CMS records (cms-plan A5 section 6): the content files plus the Advertising card manifest.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { ADVERTISING_MEDIA_MANIFEST } from "../../src/site/advertising-products/media-manifest.mjs";
 import { filesToRecords } from "../../src/cms/projection.mjs";
 import { fileImageCheck } from "../../scripts/site/content-files.mjs";
 
-const SITE = new URL("../../src/site/", import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows .pathname is /E:/... and reads fail.
+const SITE = fileURLToPath(new URL("../../src/site/", import.meta.url));
 export const FILE_NAMES = ["news.json", "projects.json", "hero-slides.json", "home-projects.json", "menu.json", "contact.json", "client-logos.json"];
 export const repoFiles = () => ({
   ...Object.fromEntries(FILE_NAMES.map((name) => [name, JSON.parse(readFileSync(`${SITE}content/${name}`, "utf8"))])),

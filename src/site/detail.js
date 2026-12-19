@@ -1,4 +1,12 @@
 (() => {
+  // Route namespaces by what they run, one list for detail.js and motion.js (TruongThinhDetail.routes): the masonry catalog
+  // (Advertising products, Projects), the pages whose text splits into lines and words, and those whose scroll cue splits.
+  const catalog = ["advertising-products", "projects"];
+  const routes = Object.freeze({
+    catalog: new Set(catalog),
+    split: new Set([...catalog, "residential", "commercial", "news", "project", "privacy"]),
+    cueSplit: new Set([...catalog, "residential", "commercial", "project"]),
+  });
   const directContainer = document.querySelector('[data-barba="container"]');
   const navigationType = window.performance?.getEntriesByType?.("navigation")?.[0]?.type;
   const nativeState = window.history.state;
@@ -9,9 +17,9 @@
   if (Object.prototype.hasOwnProperty.call(nativeState || {}, "ttAdvertisingHistoryFallback")) {
     const cleanedState = { ...nativeState };
     delete cleanedState.ttAdvertisingHistoryFallback;
-    try { window.history.replaceState(cleanedState, "", window.location.href); } catch {}
+    try { window.history.replaceState(cleanedState, "", window.location.href); } catch { /* History cleanup is optional. */ }
   }
-  if (["advertising-products", "projects"].includes(directContainer?.dataset.barbaNamespace)
+  if (routes.catalog.has(directContainer?.dataset.barbaNamespace)
     && (navigationType === "back_forward" || historyFallback)) {
     window.__ttBrowseStartupHistory = {
       navigationType,
@@ -21,7 +29,7 @@
   }
 
   // Page that runs the advertising masonry runtime: Advertising products and Projects (projects R2, same hero, motion, grid).
-  const isCatalogNamespace = (namespace) => namespace === "advertising-products" || namespace === "projects";
+  const isCatalogNamespace = (namespace) => routes.catalog.has(namespace);
   let activePage;
   let advertisingCarouselModulesPromise;
   let advertisingCarouselStylePromise;
@@ -123,7 +131,7 @@
         worker.addEventListener("error", () => { worker.failed = true; }, { once: true });
         return worker;
       });
-    } catch {}
+    } catch { /* The grid can pack on the main thread. */ }
   };
   const loadAdvertisingCatalog = () => (startGridWorker(), Promise.all([
     ensureAdvertisingDependencies(),
@@ -264,58 +272,1108 @@
     activePage = undefined;
   };
 
-  // About R9 journey, from 981px: each milestone's drawing sits beside its text and scrolls with it, still (owner 2026-11-30:
-  // no drawing motion, the animated stage lagged). When a year passes 55% of the viewport its milestone becomes current (text
-  // ink, node and rail fill). Scrolling only compares cached year positions. Below 981px the CSS shows each milestone plainly.
+  /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
+  const journeyPlates = new WeakMap();
+
+  // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
+  // pitch in CSS px and one angle per ink come from --tram-* on .about-journey (detail.css). Each dot pattern keeps its
+  // radius to pitch ratio (the tone) and is rescaled from the drawing's on-screen scale, so the dots are the same size
+  // whatever the box, screen or orientation. Without JavaScript the patterns keep their authored size.
+  const tramJourneyArt = (thumb) => {
+    const svg = thumb.querySelector(":scope > svg");
+    const href = svg?.querySelector("use")?.href.baseVal;
+    const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
+    if (!svg || !defs) return null;
+    const { width, height } = svg.viewBox.baseVal;
+    const rect = svg.getBoundingClientRect();
+    const scale = Math.min(rect.width / width, rect.height / height);
+    if (!(scale > 0)) return null;
+    const look = getComputedStyle(thumb);
+    const grow = parseFloat(look.getPropertyValue("--tram-scale")) || 1;
+    // Each drawing's ink share (owner 2026-12-15: even out how dark the nine drawings print): --art-tone scales every dot's
+    // area, keeping the light steps inside the drawing. The 2020 thumb's screens live in its stage drawing.
+    const drawing = href ? document.getElementById(href.slice(1)) : svg;
+    const tone = parseFloat(drawing ? getComputedStyle(drawing).getPropertyValue("--art-tone") : "") || 1;
+    const screens = [...defs.querySelectorAll("pattern")];
+    if (svg === defs) screens.push(...(document.querySelector('[data-journey-art="7"]')?.querySelectorAll("pattern") ?? []));
+    for (const pattern of screens) {
+      const dot = pattern.querySelector("circle");
+      if (!dot) continue;
+      const ink = /--print-(\w)/.exec(dot.getAttribute("fill") ?? "")?.[1];
+      const angle = parseFloat(look.getPropertyValue(`--tram-angle-${ink}`)) || 0;
+      pattern.setAttribute("patternTransform", `rotate(${angle}) scale(${grow.toFixed(5)})`);
+      dot.dataset.r ??= dot.getAttribute("r") ?? "0";
+      const cell = /** @type {SVGPatternElement} */ (pattern).width.baseVal.value;
+      dot.setAttribute("r", Math.min(cell / 2, Number(dot.dataset.r) * Math.sqrt(tone)).toFixed(3));
+    }
+    return { svg, defs, scale };
+  };
+
+  // The journey rules a drawing needs, read once: page CSS does not reach an SVG drawn as an image.
+  let journeyStyle;
+  const journeyRules = () => {
+    if (journeyStyle) return journeyStyle;
+    const rules = [];
+    const keep = (list) => {
+      for (const rule of list) {
+        if (rule instanceof CSSMediaRule) {
+          if (window.matchMedia(rule.conditionText).matches) keep(rule.cssRules);
+        } else if (rule instanceof CSSStyleRule && /about-journey|journey-lines/.test(rule.selectorText)) {
+          rules.push(rule.cssText);
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try { keep(sheet.cssRules); } catch { /* A cross-origin sheet has no journey rules. */ }
+    }
+    journeyStyle = rules.join("\n").replace(/<\//g, "<\\/");
+    return journeyStyle;
+  };
+
+  // The two layers of the print (owner 2026-12-14: lines and halftone apart), drawn on the device from the live vector at the
+  // box size, never shipped as bitmaps: the full print, and the lines with every fill turned to paper so a front block
+  // still hides the lines behind it.
+  const plateJourneyArt = async (thumb) => {
+    const art = tramJourneyArt(thumb);
+    if (!art) return null;
+    const { svg, defs, scale } = art;
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    const density = Math.min(devicePixelRatio, 2) * scale;
+    // Drawn about 2000 px on the long side, like the approved plates, then scaled down to the box: small dots blend into
+    // the smooth tone steps the owner approved (owner 2026-12-14: keep the look of the baked plates).
+    const fine = Math.max(density, 2000 / Math.max(width, height));
+    const css = journeyRules();
+    const look = getComputedStyle(thumb);
+    const vars = [...new Set(css.match(/--[\w-]+/g))].map((name) => [name, look.getPropertyValue(name).trim()])
+      .filter(([, value]) => value).map(([name, value]) => `${name}:${value}`).join(";").replace(/"/g, "'");
+    const sheet = svg === defs ? " about-journey__sheet-svg" : "";
+    // The approved 2020 plate was drawn outside the thumb, with the board's base pen (3.6), not the thumb's 7.33: keep it.
+    const frame = svg === defs ? "" : `<g class="about-journey__thumb"><g data-journey-art="${defs.getAttribute("data-journey-art")}">`;
+    // A whole drawing parses and rasterises as one main-thread task far over a frame budget on a phone: cut it into pieces of
+    // about CHUNK characters, in paint order, and paint them one by one onto the layer with a break between. A group too big
+    // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
+    // carries copies of what it references (clip paths and the paths they use) in its own defs.
+    const CHUNK = 12000;
+    // Every piece carries all dot screens and gradients: CSS fills (the 2020 parts) reference them by id from any piece.
+    const paints = "pattern, linearGradient, radialGradient";
+    const shared = [...defs.children].filter((node) => node.tagName === "defs").map((node) => node.outerHTML).join("")
+      + [...defs.querySelectorAll(paints)].filter((node) => !node.closest("defs")).map((node) => node.outerHTML).join("")
+      // Screens that page CSS names but this svg lacks (the 2020 thumb's live in the stage drawing).
+      + [...new Set([...css.matchAll(/url\("?#([\w-]+)/g)].map((match) => match[1]))]
+        .filter((id) => !defs.querySelector(`[id="${id}"]`)).map((id) => document.getElementById(id)?.outerHTML ?? "").join("");
+    const units = [];
+    const split = (node, wrap) => {
+      for (const child of node.children) {
+        if (child.tagName === "defs" || child.matches(paints)) continue;
+        if (child.tagName === "g" && child.outerHTML.length > CHUNK) split(child, [...wrap, child]);
+        else units.push(wrap.reduceRight((html, group) => {
+          const open = /** @type {Element} */ (group.cloneNode(false)).outerHTML.replace(/<\/g>$/, "");
+          return `${open}${html}</g>`;
+        }, child.outerHTML));
+      }
+    };
+    split(defs, []);
+    const pieces = [];
+    for (const html of units) {
+      if (!pieces.length || pieces.at(-1).length + html.length > CHUNK) pieces.push(html);
+      else pieces[pieces.length - 1] += html;
+    }
+    const referenced = (html) => {
+      let extra = "";
+      const seen = new Set();
+      for (let pending = html; pending;) {
+        let next = "";
+        for (const [, id] of pending.matchAll(/(?:href="#|url\(#)([^")]+)/g)) {
+          if (seen.has(id) || html.includes(`id="${id}"`) || shared.includes(`id="${id}"`)) continue;
+          seen.add(id);
+          const node = defs.querySelector(`[id="${CSS.escape(id)}"]`);
+          if (node) next += node.outerHTML;
+        }
+        extra += next;
+        pending = next;
+      }
+      return extra;
+    };
+    const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
+    const draw = async (lines) => {
+      const layer = document.createElement("canvas");
+      layer.width = Math.round(width * fine);
+      layer.height = Math.round(height * fine);
+      const ctx = layer.getContext("2d");
+      if (!ctx) throw new Error("No canvas");
+      for (const piece of pieces) {
+        // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
+        const body = (html) => (lines ? html.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)") : html);
+        // Ancestor classes on groups, not on the root: the page's layout rules for them must not move the image.
+        const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${layer.width}" height="${layer.height}"`
+          + ` viewBox="${x} ${y} ${width} ${height}" style="${vars}"><style>${css}</style>${shared}<defs>${body(referenced(piece))}</defs>`
+          + `<g class="about-journey">${frame}<g class="${lines ? "journey-lines-only" : ""}${sheet}">`
+          + `${body(piece)}</g>${frame ? "</g></g>" : ""}</g></svg>`;
+        const image = new Image();
+        image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
+        await image.decode().finally(() => URL.revokeObjectURL(image.src));
+        ctx.drawImage(image, 0, 0, layer.width, layer.height);
+        await pause();
+      }
+      const shown = document.createElement("canvas");
+      shown.width = Math.round(width * density);
+      shown.height = Math.round(height * density);
+      const out = shown.getContext("2d");
+      if (!out) throw new Error("No canvas");
+      out.imageSmoothingQuality = "high";
+      out.drawImage(layer, 0, 0, shown.width, shown.height);
+      layer.width = layer.height = 0;
+      return shown;
+    };
+    return { full: await draw(false), lines: await draw(true) };
+  };
+
+  // Draw the layers two screens ahead of the section and again when a box changes size (rotation, resize). Keep the SVG as a fallback
+  // and as the geometry source for the moving mask.
+  const prepareJourneyPrints = (journey, state) => {
+    // The on-screen scale each thumb's layers were drawn at: a resize that keeps it (within 1%) keeps the layers.
+    const drawnAt = new WeakMap();
+    const scaleOf = (thumb) => {
+      const svg = thumb.querySelector(":scope > svg");
+      const rect = svg?.getBoundingClientRect();
+      return svg && rect ? Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height) : 0;
+    };
+    const refresh = async (thumb) => {
+      drawnAt.set(thumb, scaleOf(thumb));
+      const plate = await plateJourneyArt(thumb).catch(() => null);
+      if (!plate || state.abort.signal.aborted) return;
+      // At rest the thumb shows the full print layer itself: painting the vector image costs far more on a phone.
+      plate.full.className = "about-journey__plate";
+      thumb.querySelector(":scope > .about-journey__plate")?.remove();
+      thumb.prepend(plate.full);
+      journeyPlates.set(thumb, plate);
+    };
+    let timer = 0;
+    const resized = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(async () => {
+        for (const thumb of journey.querySelectorAll(".about-journey__thumb")) {
+          const was = drawnAt.get(thumb);
+          const now = scaleOf(thumb);
+          if (was === undefined || !(now > 0) || Math.abs(now / was - 1) < 0.01) continue;
+          await refresh(thumb);
+        }
+      }, 200);
+    });
+    // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
+    // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
+    const idle = () => new Promise((done) => {
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
+      else setTimeout(done, 50);
+    });
+    // In page order, but a milestone about to print jumps the queue: a print that starts before its layers are drawn
+    // runs on the single-layer fallback mask for its whole pass (2020: the parts' holes then showed only with the dots).
+    const queue = [...journey.querySelectorAll(".about-journey__thumb")];
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      while (queue.length) {
+        await idle();
+        if (state.abort.signal.aborted) return;
+        const thumb = /** @type {Element} */ (queue.shift());
+        await refresh(thumb);
+        resized.observe(thumb);
+      }
+      running = false;
+    };
+    const plates = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      plates.disconnect();
+      run();
+    }, { rootMargin: "200% 0px" });
+    plates.observe(journey);
+    state.observers.push(plates, resized);
+    state.abort.signal.addEventListener("abort", () => clearTimeout(timer));
+    return {
+      /** @param {Element | undefined} thumb */
+      want: (thumb) => {
+        const at = thumb ? queue.indexOf(thumb) : -1;
+        if (at > 0) queue.unshift(...queue.splice(at, 1));
+      },
+    };
+  };
+
+  // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
+  const printJourneyArt = (thumb, box) => {
+    const svg = thumb.querySelector("svg");
+    const source = svg.querySelector("use")?.href.baseVal;
+    const drawing = source ? document.getElementById(source.slice(1)) : svg;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx || !drawing) return;
+    const { x, y, width, height } = svg.viewBox.baseVal;
+    // Only the temporary mask is resolution-limited. The ink stays at full resolution.
+    const density = Math.min(devicePixelRatio, 2, 768 / Math.max(box.width, box.height));
+    canvas.width = Math.round(box.width * density);
+    canvas.height = Math.round(box.height * density);
+    const scale = Math.min(canvas.width / width, canvas.height / height);
+    const view = new DOMMatrix().translate((canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2)
+      .scale(scale, scale).translate(-x, -y);
+    ctx.lineJoin = ctx.lineCap = "round";
+    const pen = parseFloat(getComputedStyle(drawing).getPropertyValue("--art-k")) || 1;
+    // Lines draw first, then the halftone fills in, the two phases overlapping (owner 2026-12-14). Progress runs linearly
+    // in time; each line and each block eases in its own window, staggered along the light from top left, so no phase
+    // pops. LINES ends after HALFTONE starts.
+    const LINES = [0, 0.62];
+    const HALFTONE = [0.5, 0.94];
+    const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
+    const windowed = (local, at, span) => ease((local - at * (1 - span)) / span);
+    // The eraser follows each line's own pen (owner 2026-12-14: no halftone dots along the lines while they draw), a
+    // hair wider for antialiasing; a fill-only path that shares its outline keeps the widest pen of the two.
+    const seen = new Map();
+    const shapes = [];
+    const base = drawing.getCTM();
+    for (const node of drawing.querySelectorAll(source ? ".about-journey__ln" : "g path")) {
+      const d = node.getAttribute("d");
+      if (!d) continue;
+      const look = getComputedStyle(node);
+      // Chrome reports a calc() pen as "calc(1.29px)": read the number inside.
+      const stroke = look.stroke === "none" ? 0 : Number(/[\d.]+/.exec(look.strokeWidth)?.[0]) || 0;
+      const known = seen.get(d);
+      if (known) {
+        known.pen = Math.max(known.pen, stroke);
+        continue;
+      }
+      // A moving group (the 2006 stamp rests lifted) draws its paths away from their d: follow its offset.
+      const nodeCtm = node.getCTM();
+      const offset = base && nodeCtm ? base.inverse().multiply(nodeCtm) : new DOMMatrix();
+      const path = new Path2D();
+      path.addPath(new Path2D(d), offset);
+      // Place along the light, top left to bottom right: both phases sweep the same way.
+      const own = node.getBBox();
+      const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
+      const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
+      const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      seen.set(d, shape);
+      shapes.push(shape);
+    }
+    // Each block prints in through an ordered screen (owner 2026-12-14 picked it from four options): level n of 16 opens
+    // n cells of a 4x4 Bayer matrix.
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const screens = Array.from({ length: 17 }, (_, level) => {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 4;
+      const t = tile.getContext("2d");
+      if (t) BAYER.forEach((rank, i) => { if (rank < level) t.fillRect(i % 4, Math.floor(i / 4), 1, 1); });
+      return ctx.createPattern(tile, "repeat");
+    });
+    // Paints a block's print share t (0 to 1) onto c through the screen; with destination-out it erases the mask, with
+    // source-over it marks where the print shows through.
+    const erase = (shape, t, c = ctx, m = view, s = scale) => {
+      const pattern = screens[Math.round(t * 16)];
+      pattern?.setTransform(new DOMMatrix().scale(Math.max(1, 1.9 * pen * s)));
+      c.save();
+      c.resetTransform();
+      c.fillStyle = pattern ?? "#000";
+      c.setTransform(m);
+      c.fill(shape.path, "evenodd");
+      c.restore();
+    };
+    // Two layers when both plates are decoded (owner 2026-12-14): the lines plate shows through the strokes as they
+    // draw, so no dot can appear beside a line and the plate's own paper fills hide what lies behind; the full print then
+    // shows through the halftone fills. The canvas paints both over paper and leaves when the print is complete.
+    const { full: plate, lines } = journeyPlates.get(thumb) ?? {};
+    if (plate && lines) {
+      const sharp = Math.min(devicePixelRatio, 2);
+      canvas.width = Math.round(box.width * sharp);
+      canvas.height = Math.round(box.height * sharp);
+      const fit = Math.min(canvas.width / width, canvas.height / height);
+      const frame = new DOMMatrix().translate((canvas.width - width * fit) / 2, (canvas.height - height * fit) / 2)
+        .scale(fit, fit).translate(-x, -y);
+      const layer = () => {
+        const c = document.createElement("canvas");
+        c.width = canvas.width;
+        c.height = canvas.height;
+        return /** @type {CanvasRenderingContext2D} */ (c.getContext("2d"));
+      };
+      const ink = layer();
+      const tone = layer();
+      // The dashed seam of milestone 9 stays off the lines layer and draws last of all the lines, dash by dash from its top
+      // (owner 2026-12-14), so no line shows a piece of it early.
+      const seam = drawing.querySelector(".about-journey__ln--fk.about-journey__ln--w0");
+      const dashes = (seam?.getAttribute("d")?.match(/M[^M]+/g) ?? []).map((part) => new Path2D(part));
+      const seamInk = seam ? getComputedStyle(seam).fill : "";
+      ink.lineJoin = ink.lineCap = "round";
+      // The 2020 sheet is drawn 2.52x larger than the 1000-unit drawings.
+      ink.lineWidth = 6 * pen * (source ? 1 : 2.52);
+      thumb.append(canvas);
+      const seek = (progress) => {
+        const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+        for (const c of [ink, tone]) {
+          c.resetTransform();
+          c.globalCompositeOperation = "source-over";
+          c.clearRect(0, 0, canvas.width, canvas.height);
+          c.setTransform(frame);
+        }
+        if (drawn >= 1) {
+          ink.drawImage(lines, x, y, width, height);
+        } else {
+          for (const shape of shapes) {
+            const t = windowed(drawn, shape.at, 0.55);
+            if (t <= 0 || !shape.pen) continue;
+            ink.setLineDash([shape.length * t, shape.length]);
+            ink.stroke(shape.path);
+          }
+          ink.setLineDash([]);
+          ink.globalCompositeOperation = "source-in";
+          ink.drawImage(lines, x, y, width, height);
+        }
+        const shown = Math.round(dashes.length * windowed(drawn, 1, 0.2));
+        ink.globalCompositeOperation = "source-over";
+        ink.fillStyle = seamInk;
+        for (const dash of dashes.slice(0, shown)) ink.fill(dash);
+        const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
+        if (filled > 0) {
+          for (const shape of shapes) {
+            if (!shape.closed) continue;
+            const t = windowed(filled, shape.at, 0.5);
+            if (t > 0) erase(shape, t, tone, frame, fit);
+          }
+          tone.globalCompositeOperation = "source-in";
+          tone.drawImage(plate, x, y, width, height);
+        }
+        ctx.resetTransform();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(ink.canvas, 0, 0);
+        ctx.drawImage(tone.canvas, 0, 0);
+      };
+      return { seek, layered: true, remove: () => canvas.remove() };
+    }
+    // The line layer once drawing ends, so the halftone phase does not redraw every line.
+    let drawnLayer = null;
+    thumb.append(canvas);
+    // Each frame repaints from paper: lines in drawing order, each closed shape first laid in white (a temporary fill, owner
+    // 2026-12-14) so a front shape hides the lines behind it while it draws; the halftone then erases those fills.
+    const seek = (progress) => {
+      ctx.resetTransform();
+      ctx.globalCompositeOperation = "source-over";
+      if (progress >= LINES[1] && drawnLayer) {
+        ctx.drawImage(drawnLayer, 0, 0);
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(view);
+        const drawn = (progress - LINES[0]) / (LINES[1] - LINES[0]);
+        for (const shape of shapes) {
+          const t = windowed(drawn, shape.at, 0.55);
+          if (t <= 0) continue;
+          if (shape.closed) {
+            ctx.globalCompositeOperation = "source-over";
+            ctx.fill(shape.path, "evenodd");
+          }
+          if (!shape.pen) continue;
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = shape.pen + 0.6 * pen;
+          ctx.setLineDash([shape.length * t, shape.length]);
+          ctx.stroke(shape.path);
+        }
+        ctx.setLineDash([]);
+        if (progress >= LINES[1]) {
+          drawnLayer = document.createElement("canvas");
+          drawnLayer.width = canvas.width;
+          drawnLayer.height = canvas.height;
+          drawnLayer.getContext("2d")?.drawImage(canvas, 0, 0);
+        }
+      }
+      ctx.setTransform(view);
+      ctx.globalCompositeOperation = "destination-out";
+      const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
+      if (filled > 0) for (const shape of shapes) {
+        if (!shape.closed) continue;
+        const t = windowed(filled, shape.at, 0.5);
+        if (t > 0) erase(shape, t);
+      }
+      canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
+    };
+    return { seek, layered: false, remove: () => canvas.remove() };
+  };
+
+  const journeyWindow = /** @type {typeof window & {
+   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string },
+   *   TruongThinhTokens: { DUR: Record<string, number>, CURVE: Record<string, number[]> },
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number, headerBottom(): number }
+   * }} */ (window);
+
+  // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
+  // feel like scrolling; the drawings and text appear as the user scrolls). The section grows to a scroll track and each
+  // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
+  // gesture, or Page Up / Page Down, glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on
+  // the rail jump to theirs.
+  // Up to 980px the milestones become a swipe strip, one milestone per swipe, with the year marks in a strip above
+  // (owner 2026-12-13: redesign the timeline on phones). Otherwise each milestone rises and prints in from its position.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
-    if (!journey || !window.matchMedia("(min-width: 981px)").matches) return;
+    if (!journey) return;
+    const layers = "IntersectionObserver" in window ? prepareJourneyPrints(journey, state) : null;
+    const desktop = journeyWindow.TruongThinhEnv.desktop;
+    const landscape = window.matchMedia("(orientation: landscape)");
+    const reduced = journeyWindow.TruongThinhEnv.reducedMotion;
+    const thumbs = [...journey.querySelectorAll(".about-journey__thumb")];
+    const copies = [...journey.querySelectorAll(".about-journey__copy")];
     const items = [...journey.querySelectorAll(".about-journey__item")];
     const years = items.map((item) => item.querySelector(".about-journey__year"));
     const nodes = [...journey.querySelectorAll(".about-journey__node")];
     const rail = journey.querySelector(".about-journey__rail");
     const fill = rail.querySelector(".about-journey__rail-fill");
     const list = journey.querySelector(".about-journey__list");
-    const pageY = () => window.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
+    const pageY = () => journeyWindow.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
+    const clamp = (n) => Math.max(0, Math.min(1, n));
+    // Pinned track: one step per milestone; the first starts rising while the section is half a viewport away.
+    const STEP = 0.8;
+    const LEAD = 0.5;
+    const FADE = 0.15;
+    // A milestone is settled once its print and text are complete.
+    const SETTLE = FADE + 0.7;
+    // A step glides on the site's card beat (--dur-card, --ease: an ease-out, so it answers the gesture at once).
+    const { DUR, CURVE } = journeyWindow.TruongThinhTokens;
+    const GLIDE = DUR.card;
+    const EASE_OUT = CURVE.standard;
+    // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
+    // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
+    const PRINT = { duration: 2.2, ease: "none", delay: DUR.base / 1000 };
+    let pinned = false;
+    let start = 0;
     let marks = [];
-    let centers = [];
-    let target = -1;
-    const update = () => {
-      const line = pageY() + window.innerHeight * 0.55;
-      const next = marks.filter((mark) => mark < line).length - 1;
+    let prints = [];
+    let target = -2;
+    let railStart = 0;
+    let railEnd = 0;
+    let length = 0;
+    let shown = -2;
+    let onScreen = false;
+    let carousel = false;
+    let lastStop = -1;
+    let wasLandscape = landscape.matches;
+    let announce = 0;
+    // Swipe strip semantics (modern-web-guidance carousel): a focusable track, numbered slides, and a polite status that
+    // names the milestone once the swipe settles. Words follow the page language.
+    const english = () => journeyWindow.TruongThinhEnv.locale() === "en";
+    const status = document.createElement("p");
+    status.className = "sr-only";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    // After a tap or a rotation, a card whose top hides under the header and year strip is scrolled into view below them.
+    const revealCard = () => {
+      const below = index.getBoundingClientRect().bottom;
+      const top = list.getBoundingClientRect().top;
+      if (top < below || top > window.innerHeight * 0.5) window.scrollBy({ top: top - below - 8, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
+    };
+    const setStrip = (on) => {
+      if (on) {
+        list.tabIndex = 0;
+        list.setAttribute("role", "group");
+        list.setAttribute("aria-label", journey.getAttribute("aria-label") ?? "");
+        items.forEach((item, i) => {
+          item.setAttribute("role", "group");
+          item.setAttribute("aria-roledescription", english() ? "milestone" : "mốc");
+          item.setAttribute("aria-label", `${i + 1} / ${items.length}`);
+        });
+      } else {
+        for (const name of ["tabindex", "role", "aria-label"]) list.removeAttribute(name);
+        items.forEach((item) => ["role", "aria-roledescription", "aria-label"].forEach((name) => item.removeAttribute(name)));
+      }
+    };
+    // One milestone at a time (pinned or strip): the others are inert, so neither focus nor a pointer lands on a hidden
+    // one; the shown text box is a named, focusable region so a keyboard can scroll it. The status names it after a step.
+    years.forEach((year, i) => { year.id ||= `about-journey-year-${i + 1}`; });
+    const setShown = (next) => {
+      const steps = pinned || carousel;
+      items.forEach((item, i) => {
+        const on = !steps || i === next || next < 0;
+        item.inert = !on;
+        const copy = copies[i];
+        if (steps && i === next) {
+          copy.tabIndex = 0;
+          copy.setAttribute("role", "region");
+          copy.setAttribute("aria-labelledby", years[i].id);
+        } else {
+          copy.removeAttribute("tabindex");
+          copy.removeAttribute("role");
+          copy.removeAttribute("aria-labelledby");
+        }
+      });
+      if (steps && status.previousElementSibling !== list) list.after(status);
+      if (!steps) status.remove();
+    };
+    // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
+    const markStops = (current) => {
+      stops.forEach((stop, i) => {
+        // aria-current needs a token: an empty value reads as false.
+        if (i === current) stop.setAttribute("aria-current", "step");
+        else stop.removeAttribute("aria-current");
+        stop.classList.toggle("is-on", i < current);
+      });
+      if (current === lastStop) return;
+      const first = lastStop < 0;
+      lastStop = current;
+      clearTimeout(announce);
+      if (!first) announce = window.setTimeout(() => { status.textContent = stops[current].textContent.trim(); }, 300);
+      if (!carousel) return;
+      // The entry, not the button: the button's offsetParent is its positioned entry, so its offsetLeft is 0.
+      const entry = stops[current].parentElement;
+      index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
+    };
+    let tween;
+    const paint = (i, progress) => {
+      const print = prints[i];
+      if (progress === print.progress) return;
+      print.progress = progress;
+      thumbs[i].classList.toggle("is-queued", progress === 0);
+      // A milestone about to print, then the one after it, get their layers first.
+      if (progress === 0) {
+        layers?.want(thumbs[i + 1]);
+        layers?.want(thumbs[i]);
+      }
+      if (progress === 0 || progress === 1) {
+        print.mask?.remove();
+        print.mask = null;
+      } else {
+        // A print begun on the fallback mask moves to its own layers as soon as they are drawn.
+        if (print.mask && !print.mask.layered && journeyPlates.has(thumbs[i])) {
+          print.mask.remove();
+          print.mask = null;
+        }
+        print.mask ??= printJourneyArt(thumbs[i], print.box);
+        print.mask?.seek(progress);
+      }
+    };
+    const show = (i, text, progress) => {
+      const print = prints[i];
+      if (text !== print.text) {
+        print.text = text;
+        const delay = `${-700 * text}ms`;
+        years[i].style.setProperty("--rise-offset", delay);
+        copies[i].style.setProperty("--rise-offset", delay);
+      }
+      paint(i, progress);
+    };
+    // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
+    // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
+    // word ("Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
+    // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
+    // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
+    // ends, or at once when the next step starts, so steps never stack.
+    let rolling = [];
+    let resetTimer = 0;
+    const settleRoll = () => {
+      const done = rolling;
+      rolling = [];
+      done.forEach(({ year, layer, runs }) => {
+        runs.forEach((run) => run.cancel());
+        layer.remove();
+        year.classList.remove("is-rolling");
+      });
+    };
+    const rollYear = (year, from, to, dir) => {
+      const span = year.firstElementChild;
+      const box = span.getBoundingClientRect();
+      const style = getComputedStyle(span);
+      const node = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text == null ? {} : { textContent: text });
+      const runs = [];
+      const timing = (delay, duration = 450) => ({ duration, delay, easing: "cubic-bezier(0.3, 0.1, 0.2, 1)", fill: "both" });
+      const swap = (a, b) => {
+        if (a === b) return document.createTextNode(b);
+        const slot = node("span", "about-journey__odo-swap");
+        const old = slot.appendChild(node("span", "", a));
+        const neu = slot.appendChild(node("span", "", b));
+        runs.push(old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-100 * dir}%)`, opacity: 0 }], timing(120)));
+        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
+        return slot;
+      };
+      const split = (text) => text.match(/^(.*?)(\d{4})$/);
+      const a = split(from);
+      const b = split(to);
+      const visual = node("span", "about-journey__odo");
+      visual.setAttribute("aria-hidden", "true");
+      if (!a || !b) visual.append(swap(from, to));
+      else {
+        visual.append(swap(a[1], b[1]));
+        [...b[2]].forEach((digit, k) => {
+          const passed = [Number(a[2][k])];
+          while (passed.at(-1) !== Number(digit)) passed.push((passed.at(-1) + (dir > 0 ? 1 : 9)) % 10);
+          const column = visual.appendChild(node("span", "about-journey__odo-col"));
+          const strip = column.appendChild(node("span"));
+          (dir > 0 ? passed : passed.toReversed()).forEach((value) => strip.append(node("span", "", String(value))));
+          const n = passed.length - 1;
+          if (!n) return;
+          const end = `translateY(${(-100 * n) / (n + 1)}%)`;
+          runs.push(strip.animate(dir > 0 ? [{ transform: "none" }, { transform: end }] : [{ transform: end }, { transform: "none" }],
+            timing(120 + (3 - k) * 60, 500 + n * 70)));
+        });
+      }
+      const layer = node("span", "about-journey__odo-layer");
+      // Longhands, not the font shorthand: with tabular digits the shorthand reads back empty and the layer fell back to 16px.
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
+        fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight, fontVariantNumeric: style.fontVariantNumeric,
+        letterSpacing: style.letterSpacing, color: style.color });
+      layer.append(visual);
+      document.body.append(layer);
+      year.classList.add("is-rolling");
+      const entry = { year, layer, runs };
+      rolling.push(entry);
+      Promise.all(runs.map((run) => run.finished)).then(() => {
+        if (!rolling.includes(entry)) return;
+        rolling = rolling.filter((other) => other !== entry);
+        layer.remove();
+        year.classList.remove("is-rolling");
+      }, () => {});
+    };
+    // Pinned: one milestone is shown at a time. CSS moves the old one out and the new text in along the screen's axis, in
+    // the timeline's direction (detail.css); the year rolls and the drawing prints in here. Milestones out of view reset,
+    // so coming back replays them.
+    const showPinned = (next, still, draws) => {
+      if (next === shown) return;
+      settleRoll();
+      const from = shown;
+      const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
+      journey.style.setProperty("--dir", String(dir));
+      journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
+      if (pinned && !still && from >= 0 && next >= 0) {
+        const old = years[from].textContent.trim();
+        const neu = years[next].textContent.trim();
+        if (old !== neu) rollYear(years[next], old, neu, dir);
+      }
+      shown = next;
+      tween?.kill();
+      items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
+      setShown(next);
+      // The leaving drawing keeps its print while it fades and moves back (380ms); the others reset at once, so coming back
+      // replays them.
+      clearTimeout(resetTimer);
+      prints.forEach((_, i) => { if (i !== next && i !== from) paint(i, still ? 1 : 0); });
+      if (from >= 0 && from !== next) resetTimer = window.setTimeout(() => { if (shown !== from) paint(from, still ? 1 : 0); }, still ? 0 : 400);
+      if (next < 0) return;
+      const gsap = /** @type {any} */ (window).gsap;
+      if (!draws || !gsap) {
+        paint(next, 1);
+        return;
+      }
+      paint(next, 0);
+      const state = { p: 0 };
+      // A step prints at once, so the new drawing starts while the old one fades; the first milestone keeps its short wait.
+      tween = gsap.to(state, { p: 1, ...PRINT, delay: from >= 0 ? 0 : PRINT.delay, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
+    };
+    const setCurrent = (next) => {
       if (next === target) return;
       target = next;
       items.forEach((item, index) => item.classList.toggle("is-current", index === Math.max(target, 0)));
       nodes.forEach((node, index) => node.classList.toggle("is-on", index <= target));
-      paintRail();
     };
-    // The rail starts at the first year's centre and runs on past today to the end of the list, fading out as the future
-    // (owner 2026-11-28); the fill ends at the current year's node.
-    let length = 0;
-    const paintRail = () => {
-      fill.style.setProperty("--about-journey-progress", (length > 0 ? (centers[Math.max(target, 0)] - centers[0]) / length : 0).toFixed(5));
+    const update = () => {
+      if (!prints.length) return;
+      const box = journey.getBoundingClientRect();
+      onScreen = box.bottom > 0 && box.top < window.innerHeight;
+      const y = pageY();
+      const height = window.innerHeight;
+      const still = reduced.matches || document.body.classList.contains("motion-paused");
+      const draws = !still && !!window.Path2D;
+      if (pinned) {
+        // The nearest settled milestone is shown; none until the section is half a step from its first one.
+        const at = (y - start) / (height * STEP) - SETTLE;
+        const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
+        // The first milestone plays as soon as the stage comes into view, so the rail never stands over an empty stage
+        // (owner 2026-12-14); before that nothing is shown, so it still plays in front of the reader.
+        const entering = list.getBoundingClientRect().top < height * 0.75;
+        showPinned(entering ? current : -1, still, draws);
+        journey.classList.toggle("is-still", still);
+        fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
+        setCurrent(current);
+        markStops(current);
+        return;
+      }
+      // Phones: the milestones sit side by side in a swipe strip and play like a pinned step (owner 2026-12-13: keep the swipe,
+      // add the desktop motion): the card swiped in raises its title and text and prints its drawing on the site's beats,
+      // once the strip is on screen.
+      if (carousel) {
+        const current = Math.min(prints.length - 1, Math.max(0, Math.round(list.scrollLeft / Math.max(1, list.clientWidth))));
+        showPinned(list.getBoundingClientRect().top > height * 0.85 ? -1 : current, still, draws);
+        journey.classList.toggle("is-still", still);
+        // The strip is as tall as the card in view, so a short card leaves no gap below it.
+        const tall = `${items[current].offsetHeight}px`;
+        if (list.style.height !== tall) list.style.height = tall;
+        setCurrent(current);
+        markStops(current);
+        return;
+      }
+      const line = y + height * 0.55;
+      prints.forEach((print, i) => show(i,
+        still ? 1 : clamp((y + height * 0.91 - marks[i]) / (height * 0.42)),
+        draws ? clamp((y + height * 0.96 - print.top) / (height * 0.64)) : 1));
+      if (!desktop.matches) return;
+      fill.style.transform = `scaleY(${clamp((Math.min(line, railEnd) - railStart) / length)})`;
+      setCurrent(marks.filter((mark) => mark < line).length - 1);
     };
+    // Pin only when every milestone's text fits the stage; the drawings are capped to it in CSS.
+    // Year to end of text of the tallest milestone (offsets ignore the rise transform).
+    const tallestText = () => Math.max(...items.map((_, i) => copies[i].offsetTop + copies[i].offsetHeight - years[i].offsetTop));
+    // Every title starts at one spot, set so the tallest text block is centred in the given height (owner 2026-12-13: keep
+    // the text block as near the vertical centre as possible, at the same place for every milestone).
+    const centreText = (height) => {
+      journey.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
+    };
+    const pin = (height, phone = false) => {
+      journey.classList.add("is-pinned");
+      journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
+      // Phones lay out their own stage; a title offset left by the strip (centred on a taller card) would push the landscape
+      // milestone down onto the year marks.
+      if (phone) {
+        journey.style.removeProperty("--about-journey-text-top");
+        return true;
+      }
+      const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
+      if (stage > 0 && tallestText() <= stage) {
+        centreText(stage);
+        return true;
+      }
+      journey.classList.remove("is-pinned");
+      journey.style.removeProperty("--about-journey-track");
+      return false;
+    };
+    // Where a year's ink starts below its milestone's top edge: the padding, the half-leading and the font's space above
+    // the digits (a dated year, not a label with marks above its letters).
+    let inkPen;
+    const yearInkTop = () => {
+      const span = years[1].firstElementChild;
+      const style = getComputedStyle(span);
+      inkPen ??= document.createElement("canvas").getContext("2d");
+      inkPen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const m = inkPen.measureText(span.textContent.trim());
+      const leading = (parseFloat(style.lineHeight) - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+      return parseFloat(getComputedStyle(items[1]).paddingTop) + leading + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
+    };
+    let measuredWidth = 0;
     const measure = () => {
+      const height = window.innerHeight;
+      // A rotation can switch between the vertical and the horizontal timeline: remember where the reader was.
+      // Whether it was on screen comes from the last scroll update: by now the new size has already reflowed the page.
+      const before = { pinned, carousel, at: Math.max(0, target), seen: onScreen, width: measuredWidth };
+      measuredWidth = window.innerWidth;
+      // Phones keep the header on screen: everything sticky in the timeline starts under it.
+      const stripTop = !desktop.matches ? Math.ceil(journeyWindow.TruongThinhMotion?.headerBottom() ?? 0) : 0;
+      journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
+      // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
+      // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
+      // offsetLeft/offsetTop ignore the slide transform. Landscape (owner 2026-12-14) puts the year strip at the stage bottom beside
+      // the buttons instead: the stage runs down to their bottom line and the strip keeps clear of their column.
+      const across = !desktop.matches && landscape.matches;
+      const buttons = /** @type {HTMLElement | null} */ (!desktop.matches ? document.querySelector(".floating-cta") : null);
+      const bottom = !buttons ? 0 : Math.max(0, Math.ceil(height - buttons.offsetTop - (across ? buttons.offsetHeight : 0)));
+      journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
+      journey.style.setProperty("--about-journey-cluster", `${buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0}px`);
+      // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
+      // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
+      // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
+      // falls back to the strip).
+      // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar: 210px
+      // down to the buttons' bottom line holds the strip and about 150px of milestone.
+      journey.classList.toggle("is-across", across);
+      // Phones show marks only; the year stays the button's name, read but not shown (desktop shows it beside the mark).
+      index.querySelectorAll(".about-journey__stop-label").forEach((label) => label.classList.toggle("sr-only", !desktop.matches));
+      const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
+      pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
+      // Landscape (owner 2026-12-19): the strip's marks end as far above the screen bottom as the year's ink starts below the
+      // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
+      if (pinned && across) journey.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
+      if (!pinned) {
+        journey.classList.remove("is-pinned");
+        journey.style.removeProperty("--about-journey-track");
+      }
+      const wasCarousel = carousel;
+      carousel = !desktop.matches && !pinned;
+      journey.classList.toggle("is-carousel", carousel);
+      setStrip(carousel);
+      if (!pinned && !carousel) setShown(-1);
+      // Re-measuring keeps the last milestone, so a swipe after a resize is still announced.
+      if (carousel !== wasCarousel) lastStop = -1;
+      // A rotation keeps the old scroll offset: put the card back under the strip when the timeline is on screen.
+      const turned = carousel && wasCarousel && landscape.matches !== wasLandscape;
+      wasLandscape = landscape.matches;
+      // The pinned rail keeps the marks inside the list; the phone strip puts them above it.
+      if (carousel) {
+        // Moving the strip in the DOM would reset its scroll, so move it only when it is not in place.
+        if (index.nextElementSibling !== list) list.before(index);
+        // Landscape phones put the drawing beside the text; the card fills the screen under the sticky strip.
+        if (landscape.matches) {
+          // The zones win over size: on the smallest landscape screens the card shrinks rather than slide under them.
+          const card = Math.max(60, height - stripTop - bottom - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 8);
+          journey.style.setProperty("--about-journey-card-h", `${card}px`);
+          centreText(card);
+        }
+      } else {
+        // First in the list: screen readers and Tab meet the year marks before the milestones they lead to.
+        if (list.firstElementChild !== index) list.prepend(index);
+        list.style.removeProperty("height");
+      }
+      items.forEach((item) => item.classList.remove("is-shown"));
+      tween?.kill();
+      shown = -2;
       const y = pageY();
       const box = list.getBoundingClientRect();
+      start = journey.getBoundingClientRect().top + y - height * LEAD;
       const boxes = years.map((year) => year.getBoundingClientRect());
       marks = boxes.map((b) => b.top + y);
-      centers = boxes.map((b) => b.top + b.height / 2 - box.top);
-      length = box.height - centers[0];
-      rail.style.setProperty("--about-journey-rail-top", `${centers[0].toFixed(1)}px`);
-      rail.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
-      rail.style.setProperty("--about-journey-rail-tail", `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
-      paintRail();
+      const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
+      if (pinned) {
+        const style = getComputedStyle(list);
+        const tail = parseFloat(style.paddingBottom);
+        // Portrait phones (owner 2026-12-14): the first mark sits as far under the header as the last one sits above the screen
+        // bottom; the stage starts at the header and stops `bottom` px above the screen bottom. Measured equal, the top band
+        // still read as tighter (header rule, drawing top), so the whole bar sits 8px lower, the spacing unchanged (owner
+        // 2026-12-20: the gap looked uneven to the eye).
+        const portrait = !desktop.matches && !landscape.matches;
+        const top = portrait ? Math.max(parseFloat(style.paddingTop), bottom + tail) : parseFloat(style.paddingTop);
+        railStart = top + (portrait ? 8 : 0);
+        length = Math.max(1, list.clientHeight - top - tail);
+      } else {
+        railStart = centers[0] + box.top + y;
+        railEnd = centers.at(-1) + box.top + y;
+        length = Math.max(1, box.height - centers[0]);
+      }
+      const next = thumbs.map((thumb) => {
+        const rect = thumb.getBoundingClientRect();
+        return { box: rect, top: rect.top + y };
+      });
+      prints.forEach((print) => print.mask?.remove());
+      prints = next;
+      target = -2;
+      journey.classList.toggle("is-armed", desktop.matches);
+      list.style.setProperty("--about-journey-rail-top", `${(pinned ? railStart : centers[0]).toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-height", `${length.toFixed(1)}px`);
+      list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
+      if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
+      copies.forEach((_, i) => syncCopy(i));
+      // Switching timelines keeps the same milestone in view; so does turning the phone while both sides pin, since the
+      // pinned track scales with the screen height (a width change: the browser bars only change the height).
+      const turnedPinned = pinned && before.pinned && before.width > 0 && before.width !== measuredWidth;
+      if (before.seen && (before.pinned !== pinned || before.carousel !== carousel || turnedPinned)) {
+        if (pinned) window.scrollTo({ top: settleY(before.at), behavior: "instant" });
+        else if (carousel) {
+          list.scrollLeft = before.at * list.clientWidth;
+          window.scrollTo({ top: index.getBoundingClientRect().top + window.scrollY - stripTop, behavior: "instant" });
+          // The header and strip settle a frame later after a rotation: place the card under them again then.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            const gap = list.getBoundingClientRect().top - index.getBoundingClientRect().bottom;
+            window.scrollTo({ top: index.getBoundingClientRect().top + window.scrollY - stripTop, behavior: "instant" });
+            if (gap < 0) revealCard();
+          }));
+        }
+      }
     };
-    journey.classList.add("is-armed");
+
     const { signal } = state.abort;
+    const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
+    let busyUntil = 0;
+    const go = (i, duration = GLIDE) => {
+      busyUntil = performance.now() + duration;
+      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration, EASE_OUT);
+    };
+    // The year marks on the rail: built from the headings so each locale keeps its own words.
+    const index = document.createElement("ol");
+    index.className = "about-journey__index";
+    const stops = years.map((year, i) => {
+      const entry = document.createElement("li");
+      entry.style.setProperty("--i", String(i / (years.length - 1)));
+      const stop = document.createElement("button");
+      stop.type = "button";
+      stop.className = "about-journey__stop";
+      // The label is a child so phones can keep it for screen readers only (marks only, owner 2026-12-14).
+      stop.append(Object.assign(document.createElement("span"), { className: "about-journey__stop-label", textContent: year.textContent.trim() }));
+      stop.addEventListener("click", () => {
+        if (carousel) {
+          list.scrollTo({ left: i * list.clientWidth, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
+          revealCard();
+          return;
+        }
+        const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
+        go(i, Math.min(1100, GLIDE + 70 * Math.abs(i - from)));
+      }, { signal });
+      entry.append(stop);
+      index.append(entry);
+      return stop;
+    });
+    list.append(index);
+    // legacy-scan-exempt scrollspy/js: the strip's scroll drives the print mask and the card height, not only the marks; scroll-target-group is not Baseline.
+    list.addEventListener("scroll", update, { passive: true, signal });
+    // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
+    // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
+    let gestureUntil = 0;
+    let lastDelta = 0;
+    let lastClaim = 0;
+    let pace = 0;
+    const step = (down) => {
+      const y = pageY();
+      const height = window.innerHeight;
+      const top = start + LEAD * height;
+      if (down ? y >= settleY(items.length - 1) - 2 || y < top - height * 0.25
+        : y <= settleY(0) + 2 || y > start + STEP * items.length * height + height * 0.25) return false;
+      const at = (y - start) / (height * STEP) - SETTLE;
+      // Near a settled point (or the tail of a glide into it) count from that milestone; between two, go to the next one.
+      const near = Math.round(at);
+      const next = Math.abs(at - near) < 0.25 ? near + (down ? 1 : -1) : down ? Math.ceil(at) : Math.floor(at);
+      go(Math.max(0, Math.min(items.length - 1, next)));
+      return true;
+    };
+    // Inertia decays, so once the glide is over a wheel delta that grows again is a new gesture even without a pause.
+    // A gesture ends after a pause of 140ms, or of nearly twice its own event spacing when the events come slower (a busy
+    // device paints slowly and its input arrives further apart), up to 260ms, so a slow stream still moves one milestone.
+    const claim = (event, down, delta = 0) => {
+      if (!pinned) return;
+      const now = performance.now();
+      const fresh = now >= busyUntil && delta > lastDelta * 1.5 + 4;
+      lastDelta = delta;
+      const busy = !fresh && now < Math.max(busyUntil, gestureUntil);
+      const gap = now - lastClaim;
+      lastClaim = now;
+      pace = busy ? (pace ? pace * 0.6 + gap * 0.4 : gap) : 0;
+      if (busy || step(down)) {
+        gestureUntil = now + Math.min(260, Math.max(140, pace * 1.8));
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    let textUntil = 0;
+    window.addEventListener("wheel", (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) return;
+      const now = performance.now();
+      // Same rule for the wheel: a gesture that starts on scrollable text stays with the text until it pauses.
+      if (now < textUntil || (now >= Math.max(busyUntil, gestureUntil) && pinned && textCanScroll(event.target, event.deltaY > 0))) {
+        textUntil = now + 140;
+        return;
+      }
+      claim(event, event.deltaY > 0, Math.abs(event.deltaY));
+    }, { capture: true, passive: false, signal });
+    // Page Up and Page Down step one milestone too (owner 2026-12-13); fields and the open menu keep their keys.
+    window.addEventListener("keydown", (event) => {
+      if (!pinned || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== "PageDown" && event.key !== "PageUp") return;
+      if (document.body.classList.contains("menu-open")
+        || /** @type {Element} */ (event.target).closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+      if (performance.now() < busyUntil || step(event.key === "PageDown")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, { capture: true, signal });
+    // A gesture that starts in the shown milestone's text scrolls that text while it can go further that way; only the next
+    // gesture, once the text is at its end, steps the milestone (owner 2026-12-13). Elsewhere a gesture steps at once.
+    const textCanScroll = (target, down) => {
+      const copy = /** @type {HTMLElement | null} */ (target?.closest?.(".about-journey__item.is-shown .about-journey__copy"));
+      if (!copy || copy.scrollHeight <= copy.clientHeight + 1) return false;
+      return down ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 0;
+    };
+    let finger;
+    let touchTarget;
+    let owner;
+    let lastFinger = 0;
+    let fingerX = 0;
+    window.addEventListener("touchstart", (event) => {
+      finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      fingerX = event.touches[0]?.clientX ?? 0;
+      lastFinger = finger ?? 0;
+      touchTarget = event.target;
+      owner = undefined;
+    }, { passive: true, signal });
+    window.addEventListener("touchmove", (event) => {
+      if (finger === undefined || owner === "text") return;
+      const y = event.touches[0].clientY;
+      // Past either end, a gesture that began on text stays latched to that text by the browser: move the page with the finger.
+      if (owner === "page") {
+        if (event.cancelable) event.preventDefault();
+        window.scrollBy(0, lastFinger - y);
+        lastFinger = y;
+        return;
+      }
+      // A move the browser already scrolls (a fling under way) cannot be cancelled: leave it alone.
+      if (!event.cancelable) return;
+      const dy = finger - y;
+      const dx = fingerX - event.touches[0].clientX;
+      // On the horizontal timeline a sideways swipe steps too: leftwards to the next milestone.
+      if (owner === undefined && pinned && journey.classList.contains("is-across") && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 12) {
+        owner = "step";
+        claim(event, dx > 0);
+        return;
+      }
+      if (Math.abs(dy) < 12) return;
+      if (owner === undefined) owner = pinned && textCanScroll(touchTarget, dy > 0) ? "text" : "step";
+      if (owner === "step") {
+        claim(event, dy > 0);
+        const onText = pinned && touchTarget?.closest?.(".about-journey__copy");
+        if (!event.defaultPrevented && onText) {
+          owner = "page";
+          lastFinger = y;
+        }
+      }
+    }, { capture: true, passive: false, signal });
+    // The text boxes reuse the Primary description's scroll box (owner 2026-12-14): fading edges and a draggable bar on
+    // hover. The module loads with the page's other masonry code; until then the boxes scroll plainly.
+    const bars = copies.map((copy) => {
+      const bar = document.createElement("span");
+      bar.className = "about-journey__copy-bar";
+      bar.setAttribute("aria-hidden", "true");
+      bar.hidden = true;
+      copy.after(bar);
+      return bar;
+    });
+    const thumbs2 = bars.map(() => 0);
+    let scrollBox;
+    const syncCopy = (i) => {
+      if (!scrollBox) return;
+      const copy = copies[i];
+      bars[i].style.setProperty("--bar-top", `${copy.offsetTop}px`);
+      bars[i].style.setProperty("--bar-height", `${copy.offsetHeight}px`);
+      thumbs2[i] = scrollBox.syncScrollBox(copy, bars[i]);
+    };
+    // A served path, not a source path: the type check cannot follow it (like the masonry runtime above).
+    const scrollBoxUrl = "/masonry/scroll-box.mjs";
+    import(scrollBoxUrl).then((module) => {
+      if (signal.aborted) return;
+      scrollBox = module;
+      copies.forEach((copy, i) => {
+        copy.addEventListener("scroll", () => syncCopy(i), { passive: true, signal });
+        module.dragScrollBar(copy, bars[i], () => thumbs2[i], signal);
+        syncCopy(i);
+      });
+    }).catch(() => { /* The text still scrolls without the fades and bar. */ });
+    reduced.addEventListener("change", measure, { signal });
+    const pauseObserver = new MutationObserver(update);
+    pauseObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    state.observers.push(pauseObserver);
+    desktop.addEventListener("change", measure, { signal });
+    window.addEventListener("resize", measure, { signal });
     window.addEventListener("site:scroll", update, { signal });
+    // legacy-scan-exempt scrollspy/js: page scroll drives the print mask, the text rise and the pinned steps, not only the marks; scroll-target-group is not Baseline.
     window.addEventListener("scroll", update, { passive: true, signal });
-    const observer = new ResizeObserver(measure);
-    observer.observe(journey);
+    // The phone strip sets its own height per card; only a width change re-measures it (a height change would restart the
+    // card's motion).
+    let listWidth = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (carousel && width === listWidth) return;
+      listWidth = width;
+      measure();
+    });
+    observer.observe(list);
     state.observers.push(observer);
-    signal.addEventListener("abort", () => journey.classList.remove("is-armed"), { once: true });
+    signal.addEventListener("abort", () => {
+      prints.forEach((print) => print.mask?.remove());
+      tween?.kill();
+      clearTimeout(announce);
+      setStrip(false);
+      bars.forEach((bar) => bar.remove());
+      items.forEach((item) => { item.inert = false; });
+      status.remove();
+      index.remove();
+      journey.classList.remove("is-armed", "is-pinned", "is-carousel", "is-across");
+    }, { once: true });
   };
 
   const mount = (
@@ -453,15 +1511,7 @@
     if (gsap && !reduceMotion) {
       state.gsapContext = gsap.context(() => {
         // Without SplitText the text stays as is and fully visible; media and hero motion still run.
-        const splitRoute = Boolean(SplitText) && new Set([
-          "advertising-products",
-          "projects",
-          "residential",
-          "commercial",
-          "news",
-          "project",
-          "privacy",
-        ]).has(container.dataset.barbaNamespace);
+        const splitRoute = Boolean(SplitText) && routes.split.has(container.dataset.barbaNamespace);
         const lineGroups = splitRoute ? selectAll("[data-motion-lines]") : [];
         const wordGroups = splitRoute ? selectAll("[data-motion-words]") : [];
         const fadeItems = selectAll("[data-motion-fade]");
@@ -935,7 +1985,7 @@
   const rebuildSplitText = () => activePage?.rebuildSplitText?.();
   const rearmMotion = (root) => activePage?.rearmMotion?.(root);
 
-  window.TruongThinhDetail = { mount, revertSplitText, rebuildSplitText, rearmMotion, ensureAdvertisingDependencies, loadAdvertisingCatalog, unmount };
+  window.TruongThinhDetail = { routes, mount, revertSplitText, rebuildSplitText, rearmMotion, ensureAdvertisingDependencies, loadAdvertisingCatalog, unmount };
   if (document.documentElement.classList.contains("motion-fallback")) {
     mount(undefined, { settled: true });
   }

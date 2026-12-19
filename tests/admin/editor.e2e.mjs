@@ -133,8 +133,8 @@ try {
   await page.reload();
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
   assert.deepEqual(await rowNames(page, "projects"), moved);
-  // The record opened last opens again, once its record request answers.
-  await page.waitForFunction(() => globalThis.document.querySelector("#record-name")?.textContent.endsWith("Bếp"));
+  // The record opened last opens again. The rows render before the record does: its name reads "Đang tải" until it loads.
+  await page.locator("#record-name").filter({ hasText: /Bếp$/ }).waitFor();
   assert.match(await page.textContent("#record-name"), /Bếp$/);
   // A filter turns dragging off.
   await page.locator(".seg", { hasText: "Nháp" }).click();

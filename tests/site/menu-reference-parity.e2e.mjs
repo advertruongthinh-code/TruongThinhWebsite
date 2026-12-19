@@ -43,7 +43,8 @@ try {
       assert.equal(m.title, '28.8px'); assert.equal(m.overflow, false, `${locale}/${width} overflow`);
       assert.ok(m.navBottom <= 911, 'menu scroll area inside viewport');
       if (width <= 578) { assert.notEqual(m.label, 'none'); assert.ok(m.cta.y > m.lang.y + m.lang.h - 1); }
-      else if (width <= 960) assert.equal(m.ctaDisplay, 'none');
+      // Owner 2026-12-14: landscape phones and tablets keep the Zalo button, icon only, between the languages and close.
+      else if (width <= 960) { assert.equal(m.ctaDisplay, 'flex'); assert.equal(m.label, 'none'); assert.ok(m.cta.x >= m.lang.right - 1 && m.cta.right <= m.close.x + 1, `${locale}/${width} Zalo beside close`); }
       else assert.ok(m.close.x - m.cta.right > 30, 'CTA has separate space before close');
       results.push({ locale, width, ...m });
     }

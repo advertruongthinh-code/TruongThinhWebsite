@@ -1,6 +1,6 @@
 # Khối trang công trình và News
 
-Nguồn: `scripts/site/blocks.mjs`; CSS `.blk`, `.project-hero` (dùng chung `.hero` trong `detail.css`), `.blk-title`, `.blk-paragraph`, `.blk-image`, `.blk-image-text`, `.blk-pair`, `.blk-facts`, `.blk-quote`, `.blk-contact`, `.blk-cta`, `.blk-projects`, `.blk-news-cards`, `.blk-banners`; spec [layout-library R1](../../../docs/specs/layout-library.md#r1-danh-mục-khối), [projects R1, R3](../../../docs/specs/projects.md#r1-dải-công-trình-trên-trang-nhà-ở-và-kinh-doanh), [news R3](../../../docs/specs/news.md#r3-trang-bài).
+Nguồn: `scripts/site/blocks.mjs`; CSS `.blk`, `.project-hero` (dùng chung `.hero` trong `detail.css`), `.blk-title`, `.blk-paragraph`, `.blk-image`, `.blk-image-text`, `.blk-pair`, `.blk-facts`, `.blk-quote`, `.blk-contact`, `.blk-cta`, `.blk-projects`, `.blk-news-cards`, `.blk-banners`; spec [layout-library R1](../../../docs/designs/site/layout-library.md#r1-danh-mục-khối), [projects R1, R3](../../../docs/designs/site/projects.md#r1-dải-công-trình-trên-trang-nhà-ở-và-kinh-doanh), [news R3](../../../docs/designs/site/news.md#r3-trang-bài).
 
 Bộ khối dựng trang chi tiết công trình, bài News và dải công trình trên trang Nhà ở, Kinh doanh. Mỗi khối là một
 `section.blk` cách nhau `section-gap`; dữ liệu khối nằm ở JSON, cùng dữ liệu ra cùng HTML. Preview dựng từ dữ liệu cố
@@ -17,17 +17,12 @@ dẫn, liên hệ nhanh, dải công trình, CTA mũi tên, thẻ News liên qua
 | Ảnh (`media-single`) | Một ảnh: `wide`, `left-2-3`, `right-2-3`, `left-1-2`, `right-1-2` | `wide` rộng 1370px | Mọi vị trí rộng 360px |
 | Cặp ảnh (`media-pair`) | Hai ảnh `equal`, `left-large`, `right-large` | Gap 40px; `left-large` 2:1. Trang công trình như Espacio: tràn mép, hai nửa bằng nhau gap 35px, ảnh nhỏ của `left-large`/`right-large` rộng 60% canh giữa | Một cột tràn mép 390px, gap 16px |
 | Trích dẫn (`quote`) | `blockquote` cột phải, không thụt dòng, `cite` màu `muted` | Chữ 19.44px/1.55, cột tối đa 576px | 18px |
-| Liên hệ nhanh (`contact-quick`) | Tiêu đề nét 400 trái, nút Zalo nền mực phải | Tiêu đề 64px; nút 14px 600, cao 52px | Tiêu đề 40px, 32px khi hai chữ cuối dài hơn 15 ký tự ([hero-typography R7](../../../docs/specs/hero-typography.md#r7-không-chữ-mồ-côi-không-dấu-cuối-dòng-chốt)); nút xuống dưới |
+| Liên hệ nhanh (`contact-quick`) | Tiêu đề nét 400 trái, nút Zalo nền mực phải | Tiêu đề 64px; nút 14px 600, cao 52px | Tiêu đề 40px, 32px khi hai chữ cuối dài hơn 15 ký tự ([hero-typography R7](../../../docs/designs/site/hero-typography.md#r7-không-chữ-mồ-côi-không-dấu-cuối-dòng-chốt)); nút xuống dưới |
 | CTA mũi tên (`cta-arrow`) | Chữ hoa 15px 700 canh giữa, mũi tên 144 × 40px; trang News và công trình 16px 600, mũi tên 200 × 44px | Rê chuột: mũi tên trượt 0.75rem `0.4s` | Như PC; mũi tên trang News và công trình 150 × 33px |
-| Dải công trình (`project-slider`) | Thẻ dọc so le cao thấp, dùng ở trang chủ, Residential, Commercial và trang công trình; tên chữ hoa dưới ảnh, track cuộn ngang snap. Trên trang công trình có tiêu đề nghiêng canh giữa "Công trình khác" như Espacio "Other projects" | Thẻ 302.4px, 4 thẻ một màn; tiêu đề 64px nét 300 nghiêng | Thẻ 296.4px; trang công trình thẻ 200 × 300px, gap 15px, thẻ chẵn thấp 120px, tiêu đề 40px |
-| Tin khác (`news-cards`) | Tiêu đề căn giữa, 3 thẻ như dải News trang chủ ([NewsList](../NewsList/README.md)); không ghim `newsIds` thì build chọn cùng nhóm trước, rồi bài liên quan nhất ([news R3](../../../docs/specs/news.md#r3-trang-bài)) | Tiêu đề 64px; 3 cột 410px, gap 70px | Tiêu đề 40px; một cột, gap 30px |
+| Dải công trình (`project-slider`) | Thẻ dọc so le cao thấp, dùng ở trang chủ, Residential, Commercial và trang công trình; tên chữ hoa dưới ảnh, track cuộn ngang snap. Trên trang công trình có tiêu đề nghiêng canh giữa "Công trình khác" như Espacio "Other projects" | Mọi dải công trình (cả trang công trình), PC có chuột từ 1024px, một bố cục chung (owner 2026-12-15; `css-page-scoped-blocks.test.mjs` chặn selector `[data-barba-namespace]` mới trên `.blk-*`): thẻ 300 × 420px (tới 1200px 300 × 400px), gap 70px (50px), thẻ chẵn thấp 180px (120px), dải từ gutter tới mép phải cửa sổ, thẻ cuối bị cắt như Espacio (owner 2026-12-15); màn cảm ứng và tới 1023px mọi trang dùng chung token `--strip-card` 200px, `--strip-gap` 50px, `--strip-drop` 120px, ảnh cao 300px, chỉ thẻ trọn (owner 2026-12-14, 2026-12-19: cả trang công trình); tên cách ảnh 15px mọi trang; tiêu đề 64px nét 300 nghiêng | Điện thoại dọc và ngang: gap 15px, dải tới mép, hé thẻ kế; tiêu đề 40px |
+| Tin khác (`news-cards`) | Tiêu đề căn giữa, 3 thẻ như dải News trang chủ ([NewsList](../NewsList/README.md)); không ghim `newsIds` thì build chọn cùng nhóm trước, rồi bài liên quan nhất ([news R3](../../../docs/designs/site/news.md#r3-trang-bài)) | Tiêu đề 64px; 3 cột 410px, gap 70px | Tiêu đề 40px; một cột, gap 30px |
 | Banner (`banner-links`) | 1 tới 3 ảnh có tiêu đề, bấm sang trang khác | 1, 2 hoặc 3 cột | Một cột |
 
 Khoảng cách giữa khối 90px trên PC, 30px trên phone; lề 35px PC, 15px phone. Hero và đầu bài News nền tối
 (`data-header-tone="inverse"`), các khối còn lại nền giấy, header đậm. Ảnh hiện dần khi tải xong
 ([Motion](../../motion.md#ảnh-trong-card)); thứ tự khối trên phone giống PC.
-
-## Chú thích thuật ngữ
-
-- **Khối**: một section dựng từ một mục dữ liệu JSON, có kiểu (`type`) và schema riêng.
-- **Snap**: cuộn ngang dừng đúng mép thẻ.

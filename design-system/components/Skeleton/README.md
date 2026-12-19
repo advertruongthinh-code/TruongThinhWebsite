@@ -1,6 +1,6 @@
 # Skeleton cuối masonry
 
-Nguồn: `src/site/masonry/skeleton-flow.mjs`, `src/site/masonry/skeleton-flow-worker.mjs`; CSS `.masonry-grid__cta-frame`; spec [Skeleton](../../../docs/specs/advertising-skeleton.md).
+Nguồn: `src/site/masonry/skeleton-flow.mjs`, `src/site/masonry/skeleton-flow-worker.mjs`; CSS `.masonry-grid__cta-frame`; spec [Skeleton](../../../docs/designs/site/advertising-skeleton.md).
 
 Phần kết trang Advertising: các khung rỗng nối tiếp từ đáy ảnh thật mỗi cột,
 CTA "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" nằm trên. Runtime
@@ -32,7 +32,7 @@ CTA "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" nằm trên
   phía trên để dấu dòng đầu không bị cắt khi CTA chỉ cao bằng chữ (chữ 200%,
   xoay ngang). Card cuối mỗi cột
   kéo tới đáy batch, ngay trên footer, không mỏng hơn `0.25` bề rộng card
-  ([CTA giữa viewport](../../../docs/specs/advertising-cta-center-parallax.md)).
+  ([CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md)).
 
 - [Kính](../Glass/README.md) dạng cung phủ batch làm nền cho CTA: card phía trên
   vẫn nét, nhòe tăng dần vào cụm CTA, đáy batch trắng tuyệt đối.
@@ -52,8 +52,3 @@ Chi tiết chuyển động ở [Motion](../../motion.md#skeleton-tiếp-nối) 
 
 Lúc khung chờ ảnh (card PC, primary PC) sang ảnh, canvas Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, không Kính (owner 2026-11-12,
 xem [Ảnh trong card](../../motion.md#ảnh-trong-card)). Khung batch vào viewport chỉ mờ dần `0.6s`, không Kính.
-
-## Chú thích thuật ngữ
-
-- **Skeleton**: khung giữ chỗ không có nội dung.
-- **CTA**: lời kêu gọi liên hệ.

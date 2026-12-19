@@ -54,25 +54,25 @@ const SSR_CMS_HYDRATION_CASES = [
   {
     route: "/advertising-products/",
     locale: "vi",
-    title: "Sản phẩm Quảng cáo — Trường Thịnh",
+    title: "Sản phẩm Quảng cáo | Trường Thịnh",
     description:
-      "Công trình quảng cáo Trường Thịnh: khảo sát, tư vấn, sản xuất và lắp đặt kiosk, xe bán hàng, bảng hiệu và hộp đèn.",
+      "Sản phẩm quảng cáo Trường Thịnh gồm bảng hiệu, hộp đèn, chữ nổi, LED, kệ trưng bày, xe bán hàng và in ấn. Phục vụ Vĩnh Long, Cần Thơ, Đồng Tháp và miền Tây.",
     heroTitle: "để thương hiệu luôn trong tầm mắt",
     navigationLabel: "Sản phẩm Quảng cáo",
   },
   {
     route: "/en/advertising-products/",
     locale: "en",
-    title: "Advertising products — Trường Thịnh",
+    title: "Advertising products | Trường Thịnh",
     description:
-      "Trường Thịnh advertising projects: survey, consultation, production and installation of kiosks, mobile retail carts, signage and light boxes.",
+      "Trường Thịnh advertising products cover signage, light boxes, raised letters, displays, retail carts and print. Serving Vĩnh Long, Cần Thơ, Đồng Tháp and the Mekong Delta.",
     heroTitle: "Keep your brand always in sight",
     navigationLabel: "Advertising products",
   },
   {
     route: "/en/about/",
     locale: "en",
-    title: "About — Trường Thịnh",
+    title: "About | Trường Thịnh",
     description: "Trường Thịnh experience, workshop, and way of working.",
     requiresStaticFallbackMismatch: true,
   },
@@ -322,10 +322,10 @@ function assertPersistentNavigationContracts() {
     assert(
       headerBrand &&
         headerBrand.includes(
-          'aria-label="TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO — Trang chủ"',
+          'aria-label="TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO, trang chủ"',
         ) &&
         headerBrand.includes(
-          'data-en-aria-label="TRƯỜNG THỊNH INTERIORS · ADVERTISING — Home"',
+          'data-en-aria-label="TRƯỜNG THỊNH INTERIORS · ADVERTISING, home"',
         ) &&
         /<svg class="brand-lockup" viewBox="[^"]*594[^"]*" aria-hidden="true" data-parity-media>[\s\S]*?<g class="brand-lockup__geometry" fill="currentColor">[\s\S]*?<\/svg>/.test(
           headerBrand,
@@ -374,7 +374,7 @@ function assertPersistentNavigationContracts() {
 
   const motionSource = fs.readFileSync(path.join(root, "motion.js"), "utf8");
   const finishCloseSource = motionSource.match(
-    /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n  \};/,
+    /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n {2}\};/,
   )?.[1] ?? "";
   assert(
     /const introOffset = heroIntroPending && index === 0 \? 1 : 0;/.test(
@@ -537,7 +537,7 @@ function assertPersistentNavigationContracts() {
       /\.desktop-nav\.is-space-hidden\s*\{[^}]*visibility:\s*hidden;[^}]*pointer-events:\s*none;/.test(styleSource) &&
       !/grid-template-rows:\s*repeat\(2, auto\);/.test(styleSource) &&
       /const measureDesktopNav = \(\) => \{[\s\S]*?desktopNav\.inert = hidden;/.test(motionSource) &&
-      /@media \(max-width:\s*750px\)[\s\S]*?\.site-header\s*\{[\s\S]*?width:\s*calc\(100% - 40px\);[\s\S]*?padding:\s*15px 20px 0;[\s\S]*?grid-template-columns:\s*var\(--brand-header-track-width\) minmax\(0, 1fr\) 65px;[\s\S]*?grid-template-rows:\s*var\(--header-row-height\);[\s\S]*?column-gap:\s*15px;[\s\S]*?\.desktop-nav ul\s*\{\s*display:\s*none;/.test(
+      /@media \(max-width:\s*750px\)[\s\S]*?\.site-header\s*\{[\s\S]*?width:\s*calc\(100% - 40px\);[\s\S]*?padding:\s*var\(--header-collapsed-pad\) 20px 0;[\s\S]*?grid-template-columns:\s*var\(--brand-header-track-width\) minmax\(0, 1fr\) 65px;[\s\S]*?grid-template-rows:\s*var\(--header-row-height\);[\s\S]*?column-gap:\s*15px;[\s\S]*?\.desktop-nav ul\s*\{\s*display:\s*none;/.test(
         styleSource,
       ) &&
       /@media \(max-width:\s*680px\)[\s\S]*?\.menu-button\s*\{[\s\S]*?gap:\s*normal 30px;/.test(
@@ -546,7 +546,7 @@ function assertPersistentNavigationContracts() {
       /\.site-header\s*\{[\s\S]*?border-bottom:\s*0 solid transparent;/.test(
         styleSource,
       ) &&
-      /\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;/.test(
+      /\.site-header::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;[\s\S]*?opacity:\s*0;[\s\S]*?\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{\s*opacity:\s*1;/.test(
         styleSource,
       ),
     "The header separation, gutter, or 750/960/1200 breakpoint contract drifted",
@@ -571,7 +571,7 @@ function assertPersistentNavigationContracts() {
         styleSource,
       ) &&
       // brand.md Motion: each strip flips around its own axis parallel to the left edge, only transform and opacity.
-      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* 80;/.test(
+      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(
         motionSource,
       ) &&
       !/clipPath/.test(motionSource) &&
@@ -640,9 +640,11 @@ function assertPersistentNavigationContracts() {
       /scrollY - directionStartY > 150/.test(motionSource) &&
       // Scrolling up does not reveal the header on PC (owner 2026-11-22); touch screens keep it shown (owner 2026-11-29).
       !/directionStartY - scrollY > 150/.test(motionSource) &&
-      /const isMiddle =\s*scrollY > window\.innerHeight \* 0\.5 &&\s*scrollY < pageHeight - window\.innerHeight \* 1\.25;/.test(
+      // The middle zone is defined once (headerZone, DRY step 3) and the PC header reads it.
+      /const headerZone = \(y, pageHeight = document\.documentElement\.scrollHeight\) =>\s*\(y > window\.innerHeight \* 0\.5 && y < pageHeight - window\.innerHeight \* 1\.25 \? "middle" : "edge"\);/.test(
         motionSource,
       ) &&
+      /const isMiddle = headerZone\(scrollY, pageHeight\) === "middle";/.test(motionSource) &&
       /const headerHoverMedia = window\.matchMedia\(\s*"\(any-hover: hover\) and \(any-pointer: fine\)"\s*,?\s*\);/.test(
         motionSource,
       ) &&
@@ -655,11 +657,13 @@ function assertPersistentNavigationContracts() {
   assert(
     !/\.language-toggle\s*\{/.test(styleSource) &&
       /header\.querySelector\("#header-logo"\)/.test(motionSource) &&
-      // Logo text, nav and hamburger snap while scrolling; only a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966).
-      /const colorHeader = \(color\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n  \};/.test(
+      // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966);
+      // collapse and open crossfade them with the background over a fifth of the beat (owner 2026-12-13).
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
         motionSource,
       ) &&
-      /const colorHeader = \(color\) => \{[\s\S]*?if \(headerColorTween && hasGsap && !reduceMotion\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n  \};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && env\.animate\(\)\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /headerColorTween = true;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
       (motionSource.match(/headerColorTween = true/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&
@@ -668,7 +672,7 @@ function assertPersistentNavigationContracts() {
       ) &&
       /header\.querySelectorAll\("\.menu-button line"\)/.test(motionSource) &&
       // brand.md Motion: each strip flips around its own axis parallel to the left edge, only transform and opacity.
-      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* 80;/.test(
+      /band\.style\.perspectiveOrigin = origin;[\s\S]*?const turn = \(angle\) => `rotate3d\(0\.5, -0\.866, 0, \$\{angle\}deg\)`;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(
         motionSource,
       ) &&
       !/clipPath/.test(motionSource) &&
@@ -740,7 +744,7 @@ function assertPersistentNavigationContracts() {
       motionSource.includes("const setReducedMenuState = (opened) => {") &&
       (motionSource.match(/setReducedMenuState\(false\);/g) ?? []).length >= 2 &&
       (motionSource.match(/setReducedMenuState\(true\);/g) ?? []).length === 1 &&
-      /if \(reduceMotion\)\s*\{[\s\S]*?setReducedMenuState\(false\);[\s\S]*?\}\s*else if \(!hasGsap\)/.test(finishCloseSource),
+      /if \(env\.reduced\(\)\)\s*\{[\s\S]*?setReducedMenuState\(false\);[\s\S]*?\}\s*else if \(!hasGsap\)/.test(finishCloseSource),
     "Full-menu descendant targets or relative GSAP sequence drifted from the live contract",
   );
 
@@ -1117,7 +1121,7 @@ async function assertDirectRouteContracts(page) {
   );
   assert(
     contracts.brandLabel ===
-      "TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO — Trang chủ",
+      "TRƯỜNG THỊNH NỘI THẤT · QUẢNG CÁO, trang chủ",
     `Header brand label is ${JSON.stringify(contracts.brandLabel)}`,
   );
   assert(
@@ -1963,7 +1967,8 @@ async function runHeaderParityChecks() {
         const expectedPadding = desktop
           ? [35, 35, 0, 35]
           : mobile
-            ? (viewport.width < 340 ? [15, 15, 0, 15] : [15, 20, 0, 20]) // sides 20px from 340px, owner 2026-11-30
+            ? // Top 20px like the 20px side (owner 2026-12-13, #1430); sides 20px from 340px, 15px below (owner 2026-11-30).
+              (viewport.width < 340 ? [20, 15, 0, 15] : [20, 20, 0, 20])
             : [25, 25, 0, 25];
         const expectedBrandTrack = expectedBrandHeaderTrackWidth(viewport.width);
         const expectedHeaderRow = desktop
@@ -2031,9 +2036,9 @@ async function runHeaderParityChecks() {
         );
         const expectedBrandWidth = expectedBrandHeaderWidth(viewport.width);
         const expectedBrandHeight = expectedBrandHeaderHeight(viewport.width);
-        // The logo hugs the top edge of the padding area; on phones from 340px the sides are 20px, the top 15px (owner 2026-11-30).
+        // The logo hugs the top edge of the padding area: phone top 20px (#1430), sides 20px from 340px, 15px below (owner 2026-11-30).
         const expectedBrandX = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
-        const expectedBrandY = desktop ? 35 : mobile ? 15 : 25;
+        const expectedBrandY = desktop ? 35 : mobile ? expectedPadding[0] : 25;
         // When the nav is hidden by R2 (is-space-hidden), only the logo and the menu button remain.
         const navShown = !mobile && !expanded.navHidden;
         const brandClearance = navShown
@@ -2102,8 +2107,9 @@ async function runHeaderParityChecks() {
           };
         });
         const collapsedSide = desktop ? 35 : mobile ? (viewport.width < 340 ? 15 : 20) : 25;
+        const collapsedPad = mobile ? 20 : 10;
         const collapsedHeaderHeight = mobile
-          ? 70.640625
+          ? 90.640625
           : 81.390625;
         assert(
           collapsed.classes.includes("is-collapsed") &&
@@ -2112,7 +2118,8 @@ async function runHeaderParityChecks() {
             Math.abs(collapsed.lockup[1] - 49.641) <= 0.1 &&
             collapsed.padding.every(
               (value, index) =>
-                Math.abs(value - ([10, collapsedSide, 10, collapsedSide][index])) <=
+                // --header-collapsed-pad: 20px on phones (#1430), 10px above.
+                Math.abs(value - ([collapsedPad, collapsedSide, collapsedPad, collapsedSide][index])) <=
                 1,
             ) &&
             collapsed.background === "rgb(255, 255, 255)" &&
@@ -2293,13 +2300,14 @@ async function runHeaderParityChecks() {
         (frame) =>
           frame.values.every((value) => value === "rgb(47, 47, 47)"),
       );
-      // Owner 2026-11-09: lockup, text, nav and hamburger change color in the same frame, no tween, right as the 0.3s FLIP beat starts
-      // (first frame after scrolling), with the same white background.
+      // Lockup, text, nav and hamburger start changing color in the same frame right as the collapse beat starts (owner 2026-11-09), then
+      // crossfade with the background over a fifth of the beat, at most 0.45s / 5 (owner 2026-12-13, #1468).
       assert(
         firstChanged >= 0 &&
           Math.max(...changed) === firstChanged &&
-          settled === firstChanged &&
-          trace[firstChanged].time < 100,
+          settled >= firstChanged &&
+          trace[firstChanged].time < 100 &&
+          trace[settled].time - trace[firstChanged].time <= 150,
         `Header tone tween drifted: ${JSON.stringify({ changed, settled, at: trace[firstChanged]?.time })}`,
       );
       assertDiagnostics(diagnostics);
@@ -2622,7 +2630,9 @@ async function runPersistentBarbaNavigationChecks() {
           window.__ttHeaderTrace = [];
           const header = document.querySelector("[data-site-header]");
           header.style.transitionDuration = "0s";
-          header.classList.add("is-hidden");
+          // A scrolled-away header is clicked only when the mouse at the top edge brings it back (forceShow); without it the
+          // header stays hidden under the veil by design (logo-route-crossfade R7, #1574).
+          header.classList.add("is-hidden", "forceShow");
           void header.offsetHeight;
           header.style.removeProperty("transition-duration");
           document.addEventListener(
@@ -4515,8 +4525,12 @@ async function runMenuChecks() {
         const expectedMenuHeight = desktopLogo ? 67.515625 : 59.578125;
         // `.brand` aligns to start in the header row (style.css), so the lockup sits above the top padding.
         const headerPadding = desktopLogo ? 35 : viewport.width <= 750 ? 15 : 25;
-        // Phones from 340px: header sides 20px, top 15px (owner 2026-11-30).
-        const expectedHeaderPosition = [viewport.width <= 750 && viewport.width >= 340 ? 20 : headerPadding, headerPadding];
+        // Phones: top 20px (owner 2026-12-13, #1430); sides 20px from 340px, 15px below (owner 2026-11-30).
+        const phoneHeader = viewport.width <= 750;
+        const expectedHeaderPosition = [
+          phoneHeader && viewport.width >= 340 ? 20 : headerPadding,
+          phoneHeader ? 20 : headerPadding,
+        ];
         const expectedMenuPosition = [desktopLogo ? 35 : 25, desktopLogo ? 35 : 25];
         assert(
           menuContract.brandParity.header.pathCount === 4 &&
@@ -5743,7 +5757,7 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               const kickerMatrix = matrix(kicker);
               const wrapperMatrix = matrix(wrapper);
               const elapsed = performance.now() - startedAt;
-              trace.samples.push({
+              const latest = {
                 elapsed,
                 filterOpacities: filters.map((filter) =>
                   Number.parseFloat(getComputedStyle(filter).opacity),
@@ -5761,8 +5775,16 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
                   Number.parseFloat(getComputedStyle(word).opacity),
                 ),
                 wrapperScale: wrapperMatrix?.a || 1,
-              });
-              if (elapsed < 3_200) requestAnimationFrame(sample);
+              };
+              trace.samples.push(latest);
+              // Sample until the entrance has settled, not for a fixed 3.2s from DOMContentLoaded: a loaded 2-core runner starts
+              // the timeline a few hundred ms later and the fixed window cut the last filter short of opacity 1. The 10s cap
+              // keeps an entrance that never finishes red.
+              const settled = latest.motionReady && latest.filterOpacities.length === 7
+                && [...latest.filterOpacities, ...latest.wordOpacities].every((opacity) => opacity >= 0.999)
+                && latest.filterTransforms.every((offset) => Math.abs(offset) <= 0.05)
+                && Math.abs(latest.kickerX) <= 0.05 && latest.wrapperScale <= 1.001;
+              if (elapsed < 3_200 || (!settled && elapsed < 10_000)) requestAnimationFrame(sample);
               else trace.done = true;
             };
             requestAnimationFrame(sample);
@@ -5774,7 +5796,7 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
       await page.waitForFunction(
         () => Reflect.get(window, "__ttAdvertisingHeroTextTrace")?.done,
         null,
-        { timeout: 8_000 },
+        { timeout: 15_000 },
       );
       const trace = await page.evaluate(
         () => Reflect.get(window, "__ttAdvertisingHeroTextTrace").samples,
@@ -5915,9 +5937,6 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
             const kicker = element.querySelector(".hero-kicker");
             const kickerRect = rect(kicker);
             const filtersRect = rect(element.querySelector(".project-filters"));
-            const scrollCue = element.querySelector(".detail-index-hero__scroll");
-            // Masonry pages drop the "Cuộn xuống" cue (owner 2026-11-18).
-            const scrollRect = scrollCue && rect(scrollCue);
             const gridRect = rect(document.querySelector("[data-project-grid]"));
             // A multi-media card prepends the next media's hidden layer while it loads (media-card R4 slideshow, owner 2026-11-13).
             const firstImageRect = rect(
@@ -5953,7 +5972,6 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               headingLineCount: lineRects.length,
               headingText: normalize(heading.textContent),
               kickerText: normalize(kicker.textContent),
-              hasScrollCue: Boolean(scrollCue),
               letterSpacing: Number.parseFloat(getComputedStyle(heading).letterSpacing),
               titleAlignment:
                 textRects.length === 2 &&
@@ -6020,7 +6038,6 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
           // Only "tầm mắt" / "sight" is italic, and every italic hero part is bold 600 (owner 2026-11-22).
           assert(hero.strongLineStyle?.lineStyle === "normal" && hero.strongLineStyle?.fontStyle === "italic" && hero.strongLineStyle?.fontWeight === "600" && hero.strongLineStyle?.accentText === (locale === "en" ? "sight" : "tầm mắt"), `${locale} ${viewport.width}x${viewport.height}: hero emphasis is not only the bold italic last words ${JSON.stringify(hero.strongLineStyle)}`);
           assert(hero.filterBorders.every((border) => border === "none") && hero.activeUnderlineVisible, `${locale} ${viewport.width}x${viewport.height}: filters are not plain text controls with an active underline`);
-          assert(!hero.hasScrollCue, `${locale} ${viewport.width}x${viewport.height}: masonry pages drop the scroll cue (owner 2026-11-18)`);
           assert(hero.filtersAreLower && hero.gridGutterMatches && hero.noHorizontalOverflow, `${locale} ${viewport.width}x${viewport.height}: lower filter rhythm, grid gutter, or horizontal bounds failed`);
           const kioskFilter = page.locator('[data-masonry-filter="displays-booths"]');
           await kioskFilter.focus();
@@ -6121,7 +6138,6 @@ async function runAdvertisingGridFocusedChecks() {
                 const images = [...media.querySelectorAll("img")];
                 return images.length - new Set(images.map((image) => image.dataset.masonryMediaItem ?? image.currentSrc)).size;
               })() : 0,
-              backplates: media?.querySelectorAll(".masonry-card__backplate").length ?? 0,
               fitMode: media?.getAttribute("data-media-fit"),
             };
           });
@@ -6178,7 +6194,7 @@ async function runAdvertisingGridFocusedChecks() {
             Math.abs(tile.mediaWidth - expected.pixelWidth) <= 0.05 && Math.abs(tile.mediaHeight - expected.mediaPixelHeight) <= 0.05 &&
             Math.abs(tile.mediaWidth / (tile.mediaHeight + (expected.mediaBleed ?? 0)) - expected.card.media.width / expected.card.media.height) <= 0.01 &&
             Math.abs(tile.height - tile.mediaHeight) <= 0.05 &&
-            tile.images >= 1 && tile.duplicateImages === 0 && tile.backplates === 0 && tile.fitMode === null &&
+            tile.images >= 1 && tile.duplicateImages === 0 && tile.fitMode === null &&
             Math.abs(tile.visualLeft - tile.left) <= 0.05 && Math.abs(tile.visualTop - tile.top) <= 0.05);
         });
         assert(!drifted, `${width}px runtime geometry drifted from the replayed cache layout: ${JSON.stringify({ tile: drifted, expected: drifted && expectedById.get(drifted.id) && (({ x, y, pixelWidth, pixelHeight, mediaPixelHeight, mediaBleed }) => ({ x, y, pixelWidth, pixelHeight, mediaPixelHeight, mediaBleed }))(expectedById.get(drifted.id)) })}`);
@@ -7111,14 +7127,22 @@ async function runAdvertisingMediaFocusedChecks() {
         const slide = (animation) => animation.transitionProperty
           ? ["color", "background-color"].includes(animation.transitionProperty) && Boolean(animation.effect?.target?.closest?.(".card-media__pill"))
           : animation.effect?.getKeyframes().every((frame) => Object.keys(frame).every((key) => keyframeKeys.has(key)));
+        // A card that replaces a temp card of a fast or far scroll (loading-glass R10) fades its loaded media in over 0.6s: the R3
+        // exception, not an entrance replay. A loaded 2-core runner gets there on this jump back to the top; a fast machine mounts directly.
+        // 600ms is GHOST_FADE_MS (masonry/mount-budget.mjs).
+        const ghostFade = (animation) => Boolean(current?.masonryGhost?.isConnected) && image && animation.effect?.target === image
+          && animation.effect.getTiming().duration === 600 && animation.effect.getTiming().delay === 0
+          && JSON.stringify(animation.effect.getKeyframes().map(({ opacity }) => opacity)) === JSON.stringify(["0", "1"]);
         const running = current?.getAnimations({ subtree: true })
           .filter((animation) => animation.playState === "running" && !slide(animation));
+        const ghostFades = running?.filter(ghostFade) ?? [];
         return {
+          ghostFades: ghostFades.length,
           oldConnected: window.__ttAdvertisingOneShotNode?.isConnected,
           sameNode: current === window.__ttAdvertisingOneShotNode,
           ready: image?.classList.contains("is-masonry-media-ready"),
           opacity: image ? Number.parseFloat(getComputedStyle(image).opacity) : -1,
-          runningAnimations: running?.length ?? -1,
+          runningAnimations: running ? running.length - ghostFades.length : -1,
           animations: running
             ?.map((animation) => `${animation.animationName || animation.transitionProperty}:${animation.effect?.target?.className}`),
         };
@@ -7126,7 +7150,7 @@ async function runAdvertisingMediaFocusedChecks() {
       // loading-glass R3, masonry R8: a card whose image already loaded shows the image immediately on re-attach, without rerunning the entrance effect.
       assert(
         !replay.oldConnected && !replay.sameNode && replay.ready &&
-          replay.opacity >= 0.999 && replay.runningAnimations === 0,
+          (replay.ghostFades > 0 || replay.opacity >= 0.999) && replay.runningAnimations === 0,
         `Virtual remount replayed its media entrance instead of showing it at once: ${JSON.stringify(replay)}`,
       );
       await page.waitForFunction(
@@ -7317,7 +7341,6 @@ async function runAdvertisingThreeThousandCardProbe() {
             renderedRatio: bounds.width / bounds.height,
             layoutSpan: Number(tile.dataset.masonrySpan),
             fitAttribute: media.getAttribute("data-media-fit"),
-            backplates: media.querySelectorAll(".masonry-card__backplate").length,
             foregrounds: media.querySelectorAll(".masonry-card__foreground").length,
             foregroundAlt: foreground?.alt,
             foregroundFit: foreground ? getComputedStyle(foreground).objectFit : null,
@@ -7325,7 +7348,7 @@ async function runAdvertisingThreeThousandCardProbe() {
         });
       }, artifact);
       assert(composition.every((entry) => entry.layoutSpan === 1 && Math.abs(entry.renderedRatio - entry.expectedRatio) <= 0.01), `one-column media geometry drift: ${JSON.stringify(composition)}`);
-      assert(composition.every((entry) => entry.fitAttribute === null && entry.backplates === 0 && entry.foregrounds === 1 && entry.foregroundAlt === "Mẫu kiểm tra ảo hóa"), `natural media gained legacy canvas treatment: ${JSON.stringify(composition)}`);
+      assert(composition.every((entry) => entry.fitAttribute === null && entry.foregrounds === 1 && entry.foregroundAlt === "Mẫu kiểm tra ảo hóa"), `natural media gained legacy canvas treatment: ${JSON.stringify(composition)}`);
       const initialGeometryHeight = await page.locator("[data-project-grid]").evaluate((grid) => Number.parseFloat(grid.style.height));
       assert(initialGeometryHeight > 200_000, `3000-card injection did not reach runtime: grid height ${initialGeometryHeight}`);
       const deepLayout = await browseLayout(page, "all", await page.evaluate(() => document.documentElement.clientWidth));
@@ -7960,10 +7983,6 @@ async function runGalleryCheck() {
           Math.abs(heights[0] - 720) <= 1 &&
           layout.every((item) => item.ratioDrift < 0.01 && Math.abs(item.captionGap - 10) <= 1),
         `Gallery images are not equal height, true ratio and captioned below: ${JSON.stringify(layout)}`,
-      );
-      assert(
-        (await page.locator("[data-gallery-prev], [data-gallery-next]").count()) === 0,
-        "Gallery still renders prev/next buttons",
       );
 
       await track.evaluate((element) => {
@@ -9232,11 +9251,10 @@ async function runHeroCarouselLifecycleCheck() {
       const diagnostics = monitorPage(page);
       await gotoRoute(page, "/about/");
       const state = await page.locator(".about-hero").evaluate((hero) => ({
-        chapterCount: hero.querySelectorAll(".about-hero__chapters").length,
         scrollCueCount: hero.querySelectorAll("[data-scroll-cue]").length,
       }));
       assert(
-        state.chapterCount === 0 && state.scrollCueCount === 1,
+        state.scrollCueCount === 1,
         `About hero chapter/cue contract drifted: ${JSON.stringify(state)}`,
       );
       assertDiagnostics(diagnostics);
@@ -10009,7 +10027,6 @@ async function runHomeMotionRegressionCheck() {
         return {
           paper: getComputedStyle(document.body).backgroundColor,
           fontFamily: getComputedStyle(document.body).fontFamily,
-          hasFooterBrand: Boolean(document.querySelector(".footer-brand")),
           masks: masks.map((mask) => {
             const fontSize = Number.parseFloat(
               getComputedStyle(mask.firstElementChild || mask).fontSize,
@@ -10062,7 +10079,6 @@ async function runHomeMotionRegressionCheck() {
               .scrollDirection,
           },
           hero: {
-            hasIndex: Boolean(document.querySelector(".hero-index")),
             hasKicker: Boolean(document.querySelector(".hero-kicker")),
             sources: [...document.querySelectorAll(".hero-slide img")].map(
               // currentSrc is the runtime AVIF/WebP variant (media-delivery R1); compare the authored src.
@@ -10095,7 +10111,6 @@ async function runHomeMotionRegressionCheck() {
         contract.fontFamily.includes("Plus Jakarta Sans"),
         `Primary font changed: ${contract.fontFamily}`,
       );
-      assert(!contract.hasFooterBrand, "Footer brand is still rendered");
       assert(
         contract.portalSubtitleCount === 3,
         `Home service portal subtitle count changed: ${contract.portalSubtitleCount}`,
@@ -10119,7 +10134,6 @@ async function runHomeMotionRegressionCheck() {
           contract.routeShell.brandLockup[1] === 68,
         `Route veil can hide the persistent site header: ${JSON.stringify(contract.routeShell)}`,
       );
-      assert(!contract.hero.hasIndex, "Home hero still has the retired slide index");
       assert(!contract.hero.hasKicker, "Home hero still has the retired kicker");
       // The hero image list is cross-checked by qa:content against the slides array (content-independent-tests R2); here only check the invariant:
       // every slide received a content image src, no duplicates.
@@ -10169,6 +10183,7 @@ async function runHomeMotionRegressionCheck() {
         contract.media.length === require(path.join(SITE_ROOT, "content", "home-projects.json")).length &&
           contract.media.every(
             // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
+            // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
             ({ overflow, height }) =>
               (overflow === "hidden" || overflow === "clip") && Math.abs(height - 420) <= 1,
           ),
@@ -10436,7 +10451,7 @@ async function runSharedMediaHoverPortalChecks() {
         const diagnostics = monitorPage(page);
         await gotoRoute(page, route);
         // Gallery has no zoom (detail-pages R7, runGalleryCheck).
-        const triggers = page.locator(".detail-duo figure, .detail-cta");
+        const triggers = page.locator(".detail-cta");
         const count = await triggers.count();
         // Every detail page dropped the duo (Residential and Commercial in 29a144f7, About in its redesign); only the CTA zooms.
         assert(count === 1, `Expected 1 CTA hover target on ${route}, got ${count}`);
@@ -10613,7 +10628,7 @@ function assertBrandShellSourceContracts() {
     "Header brand bbox and independent Espacio row-height matrices drifted",
   );
   assert(
-    /const delay = \(bands\.length - 1 - index\) \* 80;/.test(motionSource) &&
+    /const stagger = 50;[\s\S]*?const delay = \(bands\.length - 1 - index\) \* stagger;/.test(motionSource) &&
       !/\.brand-lockup__mark path\s*\{[\s\S]*?transition:\s*fill|is-brand-color-reset/.test(
         styleSource,
       ) &&
@@ -10634,14 +10649,14 @@ function assertBrandShellSourceContracts() {
       /classList\.toggle\(\s*"is-logo-ink"\s*,\s*collapsed\s*\)/.test(
         motionSource,
       ) &&
-      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*0\.3,[\s\S]*?ease:\s*"expo\.out"/.test(
+      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*headerBeatNow,[\s\S]*?ease:\s*"expo\.out"/.test(
         motionSource,
       ) &&
       /if \(collapsedChanged\)[\s\S]*?playHeaderLockupScaleMotion\(logoBeforeRect\)/.test(
         motionSource,
       ) &&
       !/killTweensOf\(logoTarget\)/.test(motionSource),
-    "Header/menu mark color must use the selected band flip sequence without dead variants while preserving 0.3s lockup scale",
+    "Header/menu mark color must use the selected band flip sequence without dead variants while the lockup scale runs on the scroll-speed header beat",
   );
 }
 
@@ -11160,7 +11175,7 @@ async function runBrandColorMotionCheck() {
           "rgb(229, 9, 127)",
           "rgb(0, 160, 227)",
         ];
-        // Each strip flips from black to CMYK, cyan first, black finishing last at 0.68s, then the flip layer is removed. Sample once the
+        // Each strip flips from black to CMYK, cyan first, black finishing last at 0.41s (owner 2026-12-13, #1418), then the flip layer is removed. Sample once the
         // animation is attached: a busy runner has a frame where the flip layer is built but the animation is not yet attached (totals 0).
         const flipping = trace.find(
           ({ fills, front, back, totals }) =>
@@ -11171,10 +11186,10 @@ async function runBrandColorMotionCheck() {
         );
         const settled = trace.at(-1);
         assert(
-          JSON.stringify(flipping?.totals) === JSON.stringify([680, 600, 520, 440]) &&
+          JSON.stringify(flipping?.totals) === JSON.stringify([410, 360, 310, 260]) &&
             settled.front.length === 0 &&
             JSON.stringify(settled.fills) === JSON.stringify(cmyk),
-          `Direct white-surface mark did not flip black to CMYK in 0.68s: ${JSON.stringify({ flipping, settled })}`,
+          `Direct white-surface mark did not flip black to CMYK in 0.41s:${JSON.stringify({ flipping, settled })}`,
         );
         assertDiagnostics(diagnostics);
       },
@@ -12304,8 +12319,9 @@ async function runFooterRuntimeChecks() {
                    item.label &&
                    item.svg &&
                    item.viewBox === "0 0 24 24" &&
-                   Math.abs(item.width - (viewport.width <= 750 ? 28 : 36)) <= 0.1 &&
-                   Math.abs(item.height - (viewport.width <= 750 ? 28 : 36)) <= 0.1 &&
+                   // Round icon (owner 2026-12-13): a 38px disc with 6px padding leaves a 26px glyph box.
+                   Math.abs(item.width - 26) <= 0.1 &&
+                   Math.abs(item.height - 26) <= 0.1 &&
                    !item.hasStroke,
               ) &&
               state.fullWidthLines.some(
@@ -12527,7 +12543,7 @@ async function runReducedMotionChecks() {
         await smokePage(page, route, viewport);
         const state = await page.evaluate(() => ({
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          hiddenRevealCount: [...document.querySelectorAll("[data-detail-reveal], .reveal")]
+          hiddenRevealCount: [...document.querySelectorAll(".reveal")]
             .filter((element) => {
               const style = getComputedStyle(element);
               return style.visibility === "hidden" || Number(style.opacity) === 0;
@@ -13004,11 +13020,24 @@ async function runP13NavbarChecks() {
         await touchSwipe(fromY, toY);
       } else {
         await page.mouse.move(5, 700);
-        // Locomotive moves 43px per wheel turn regardless of delta (scroll-feel R1).
-        const repetitions = Math.ceil(distance / 43);
-        for (let index = 0; index < repetitions; index += 1) {
-          await page.mouse.wheel(0, direction === "down" ? distance : -distance);
+        // Wheel in small steps until the page has moved `distance`, then let the smooth scroll settle. A fixed number of turns
+        // lands in different places per platform: Locomotive's wheel step is 2.5 times longer on Windows (virtual-scroll
+        // mouseMultiplier 1 there, 0.4 elsewhere), so the Windows runner scrolled 1725px down for 650 and stayed mid-page.
+        const logical = () => page.evaluate(() => Reflect.get(window, "TruongThinhMotion").getLogicalScroll());
+        const sign = direction === "down" ? 1 : -1;
+        const start = await logical();
+        for (let index = 0; index < 80; index += 1) {
+          const now = await logical();
+          if (sign * (now - start) >= distance || (sign < 0 && now <= 0)) break;
+          await page.mouse.wheel(0, sign * 40);
           await page.waitForTimeout(50);
+        }
+        let last = await logical();
+        for (let index = 0; index < 30; index += 1) {
+          await page.waitForTimeout(100);
+          const now = await logical();
+          if (Math.abs(now - last) < 0.5) break;
+          last = now;
         }
       }
     };
@@ -13027,7 +13056,8 @@ async function runP13NavbarChecks() {
       { timeout: 4_000 },
     );
     const down = await snapshot();
-    await physicalScroll("up", 220);
+    // Back up to the top zone (under 0.5 x viewport), where shell R3 shows the header again; scrolling up mid-page does not.
+    await physicalScroll("up", 300);
     // Advertising detail with a mouse: the header scrolls away with the page and scrolling up mid-page does not show it
     // (site-shell R3, owner 2026-11-23); touch keeps the shared behaviour.
     const scrollAway = alwaysCollapsed && !touch;

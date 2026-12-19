@@ -1,6 +1,6 @@
-// CI evidence for tier 3 (agent-rule-verification-roles.md, ops#9 PR3g, owner 2026-11-30): a ready PR that changes
+// CI evidence for UI changes (#1296 PR3g, owner 2026-11-30): a ready PR that changes
 // src/site/ gets screenshots of the main routes at every SWEEP_WIDTHS width, taken by CI from the PR's own build, so the
-// "Ảnh QA" evidence exists for the exact commit instead of being declared. Sideways overflow fails, as in qa:shots.
+// screenshot evidence exists for the exact commit instead of being declared. Sideways overflow fails, as in qa:shots.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { withPreview } from "./suites.mjs";

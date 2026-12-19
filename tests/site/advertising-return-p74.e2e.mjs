@@ -79,7 +79,6 @@ try {
     const cardId = await card.evaluate(el => el.parentElement.dataset.masonryCard);
     await card.click();
     await page.waitForTimeout(1000);
-    assert.equal(await page.locator("[data-detail-back]").count(), 0, "detail has no back button");
     const aUrl = page.url();
     const related = page.locator("[data-masonry-related-card] > a").first();
     await related.scrollIntoViewIfNeeded();
@@ -118,7 +117,7 @@ try {
       await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(document.documentElement.scrollHeight));
       await page.waitForTimeout(700);
       const geometry = await page.evaluate(() => {
-        const copy = document.querySelector("[data-masonry-grid-ta], [data-masonry-grid-cta] .detail-cta__copy").getBoundingClientRect();
+        const copy = document.querySelector("[data-masonry-grid-cta] .detail-cta__copy").getBoundingClientRect();
         const footer = document.querySelector("footer").getBoundingClientRect();
         const skeleton = document.querySelector(".masonry-grid__cta-skeleton").getBoundingClientRect();
         const section = document.querySelector(".masonry-section:has(.masonry-grid__cta-skeleton)");

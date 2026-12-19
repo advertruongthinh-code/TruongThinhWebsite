@@ -3,7 +3,7 @@
 import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
-import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, routeLocale } from "./lib-pure.mjs";
+import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
 import { layoutErrors } from "../../src/cms/layouts.mjs";
 import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 
@@ -40,14 +40,6 @@ const jsonLd = (kind, page) => localizedLd((locale) => {
   ];
 });
 
-// Each anchor in the frame page must match exactly the expected number of times; if the frame changes the build stops instead of emitting a page missing SEO.
-const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
-  const count = typeof pattern === "string" ? html.split(pattern).length - 1 : (html.match(new RegExp(pattern.source, `${pattern.flags}g`)) ?? []).length;
-  if (count !== expected) throw new Error(`frame template anchor "${name}" matched ${count} times`);
-  if (!expected) return html;
-  return typeof pattern === "string" ? html.replaceAll(pattern, replacement) : html.replace(pattern, replacement);
-};
-
 // News article head (news R3) like an Espacio article (measured 2026-11-11): white, centred "Tin tức / group" crumb, large left title,
 // centred date matching the JSON-LD datePublished.
 const articleHead = (page) => {
@@ -57,8 +49,8 @@ const articleHead = (page) => {
     '<header class="blk blk-article-head blk-article-head--post section-gap" data-header-tone="ink">',
     // Opening motion like Espacio (owner 2026-11-14): the crumb rises line by line at once, the title 0.3s later, the date fades word by word at 0.9s.
     // The group label links to the group page: group pages have no filter chip on the list page (news R2, owner 2026-11-09).
-    `  <p class="blk-article-head__crumb" data-motion-lines><a class="blk-article-head__news" href="/news/" data-en-href="/en/news/" data-en="News">Tin tức</a><span class="blk-article-head__slash" aria-hidden="true">/</span><a class="blk-article-head__group" href="/news/${page.group}/" data-en-href="/en/news/${groupSlug(page.group, "en")}/" data-en="${escapeHtml(group.en)}">${escapeHtml(group.vi)}</a></p>`,
-    `  <h1 class="blk-article-head__title" data-motion-lines data-motion-delay="0.3" data-en="${escapeHtml(page.title.en)}">${escapeHtml(page.title.vi)}</h1>`,
+    `  <p class="blk-article-head__crumb" data-motion-lines>${localized("a", { vi: "Tin tức", en: "News" }, ' class="blk-article-head__news" href="/news/" data-en-href="/en/news/"')}<span class="blk-article-head__slash" aria-hidden="true">/</span>${localized("a", group, ` class="blk-article-head__group" href="/news/${page.group}/" data-en-href="/en/news/${groupSlug(page.group, "en")}/"`)}</p>`,
+    `  ${localized("h1", page.title, ' class="blk-article-head__title" data-motion-lines data-motion-delay="0.3"')}`,
     `  <p class="blk-article-head__date" data-motion-words data-motion-delay="0.9"><time datetime="${page.published}">${day}/${month}/${year}</time></p>`,
     "</header>\n",
   ].join("\n");
@@ -68,20 +60,18 @@ export const renderBlockPage = (kind, template, page, ctx) => {
   const frame = KINDS[kind].frame(page);
   const head = [
     // Search title (projects R3): optional `seoTitle` puts the type keyword first; the h1 keeps the display name.
-    `<title data-en="${escapeHtml((page.seoTitle ?? page.title).en)} — Trường Thịnh">${escapeHtml((page.seoTitle ?? page.title).vi)} — Trường Thịnh</title>`,
+    titleTag(page.seoTitle ?? page.title),
     ...alternateLinks(pageHref(kind, "vi", page), pageHref(kind, "en", page)),
-    `<meta property="og:image" content="${absoluteSrc(page.cover.src, PUBLIC_ORIGIN)}" />`,
+    ogImageTag(page.cover.src),
     jsonLd(kind, page),
   ].join("\n    ");
-  const heroScript = /<script>\s*\/\/ detail-pages R5:[\s\S]*?<\/script>\s*/;
   return [
-    // Drop the hero slide-picker script of the sector page: block-built pages have no slideshow. The About page has no such script.
-    [heroScript, "", "hero slide script", heroScript.test(template) ? 1 : 0],
+    // Drop the hero preload call of the sector page: block-built pages have no slideshow. The About page has no such call.
+    [/<script>preloadHero\([^)]*\);<\/script>\s*/, "", "hero preload", frame === "about" ? 0 : 1],
     [/<title\b[^>]*>[\s\S]*?<\/title>/, () => head, "title"],
-    [/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/, (_match, before, middle) => `${before}${escapeHtml(page.description.vi)}${middle}${escapeHtml(page.description.en)}"`, "meta description"],
+    descriptionPatch(page.description),
     [`data-barba-namespace="${frame}"`, `data-barba-namespace="${KINDS[kind].namespace}"`, "namespace"],
-    [`href="/${frame}/" data-language-option="vi"`, `href="${pageHref(kind, "vi", page)}" data-language-option="vi"`, "language vi"],
-    [`href="/en/${frame}/" data-language-option="en"`, `href="${pageHref(kind, "en", page)}" data-language-option="en"`, "language en"],
+    ...languageLinks(`/${frame}/`, pageHref(kind, "vi", page), pageHref(kind, "en", page)),
     // A project page belongs to Projects, not to its sector frame: move the navbar mark and the menu mark to Projects;
     // like an advertising card detail, the underline stays hidden until hover (owner 2026-11-13, detail.css `is-project-detail`).
     ...(kind === "projects" ? [
@@ -138,7 +128,7 @@ const newsCard = (post, variant = "") => {
   return [
     `<a class="blk-news-card${NEWS_CARD_VARIANT[variant] ?? ""}" href="${pageHref("news", "vi", post)}" data-en-href="${pageHref("news", "en", post)}">`,
     `<span class="blk-news-card__media"><img src="${post.cover.src}" width="${post.cover.width}" height="${post.cover.height}" alt="${escapeHtml(post.cover.altVi)}" data-en-alt="${escapeHtml(post.cover.altEn)}" ${loading} /></span>`,
-    `<span class="blk-news-card__title"><span class="blk-news-card__text" data-en="${escapeHtml(post.title.en)}">${escapeHtml(post.title.vi)}</span></span>`,
+    `<span class="blk-news-card__title">${localized("span", post.title, ' class="blk-news-card__text"')}</span>`,
     "</a>",
   ].join("");
 };
@@ -167,21 +157,21 @@ export const renderHomeNews = (news) => {
 // List page frame (News, Projects) built on the About page: SEO head, namespace, language-switch link, h1 and filter row.
 const renderListFrame = (template, { paths, title, kicker, h1, description, namespace, filterLabel, chips, body, noindex = false, image, ld }) => {
   const head = [
-    `<title data-en="${escapeHtml(title.en)} — Trường Thịnh">${escapeHtml(title.vi)} — Trường Thịnh</title>`,
+    titleTag(title),
     ...alternateLinks(paths.vi, `/en${paths.en}`),
     ...(noindex ? ['<meta name="robots" content="noindex, follow" />'] : []),
-    ...(image ? [`<meta property="og:image" content="${absoluteSrc(image, PUBLIC_ORIGIN)}" />`] : []),
+    ...(image ? [ogImageTag(image)] : []),
     ...(ld ? [ld] : []),
   ].join("\n    ");
-  const chipLinks = chips.map(({ href, enHref, label, current }) => `<a class="blk-news-filter__chip" ${hrefAttrs(href, enHref)}${current ? ' aria-current="true"' : ""} data-en="${escapeHtml(label.en)}">${escapeHtml(label.vi)}</a>`).join("");
+  const chipLinks = chips.map(({ href, enHref, label, current }) => localized("a", label, ` class="blk-news-filter__chip" ${hrefAttrs(href, enHref)}${current ? ' aria-current="true"' : ""}`)).join("");
   const main = [
     // White head with a small kicker over a large centred title and centred filters like Espacio /en/news (owner 2026-11-14).
     // Opening motion: the kicker and title block zooms from 1.1 to 1 in 2.5s while both fade in word by word after 0.6s.
     '<header class="blk blk-article-head blk-article-head--list section-gap" data-header-tone="ink">',
     '  <div class="blk-article-head__titles" data-motion-hero-wrapper-zoom>',
-    `  <p class="blk-article-head__kicker" data-motion-words data-motion-delay="0.6" data-en="${escapeHtml(kicker.en)}">${escapeHtml(kicker.vi)}</p>`,
+    `  ${localized("p", kicker, ' class="blk-article-head__kicker" data-motion-words data-motion-delay="0.6"')}`,
     // Espacio fills the title to the column width (fillText); --chars-vi/--chars-en let CSS size each locale's title the same way.
-    `  <h1 class="blk-article-head__title" data-motion-words data-motion-delay="0.6" style="--chars-vi: ${[...h1.vi].length}; --chars-en: ${[...h1.en].length}" data-en="${escapeHtml(h1.en)}">${escapeHtml(h1.vi)}</h1>`,
+    `  ${localized("h1", h1, ` class="blk-article-head__title" data-motion-words data-motion-delay="0.6" style="--chars-vi: ${[...h1.vi].length}; --chars-en: ${[...h1.en].length}"`)}`,
     "  </div>",
     `  <nav class="blk-news-filter" aria-label="${escapeHtml(filterLabel.vi)}" data-en-aria-label="${escapeHtml(filterLabel.en)}">${chipLinks}</nav>`,
     "</header>",
@@ -189,10 +179,9 @@ const renderListFrame = (template, { paths, title, kicker, h1, description, name
   ].join("\n");
   return [
     [/<title\b[^>]*>[\s\S]*?<\/title>/, () => head, "title"],
-    [/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/, (_match, before, middle) => `${before}${escapeHtml(description.vi)}${middle}${escapeHtml(description.en)}"`, "meta description"],
+    descriptionPatch(description),
     ['data-barba-namespace="about"', `data-barba-namespace="${namespace}"`, "namespace"],
-    ['href="/about/" data-language-option="vi"', `href="${paths.vi}" data-language-option="vi"`, "language vi"],
-    ['href="/en/about/" data-language-option="en"', `href="/en${paths.en}" data-language-option="en"`, "language en"],
+    ...languageLinks("/about/", paths.vi, `/en${paths.en}`),
     // Drop the menu's aria-current before inserting the page body, because the pagination bar also uses aria-current="page".
     [' aria-current="page"', "", "menu current page"],
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => `<main id="noi-dung">\n${main}\n      </main>`, "main"],

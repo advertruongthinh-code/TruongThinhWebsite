@@ -5,6 +5,7 @@
 // stylesheet, an empty same-origin shell for the preview iframe and the list of content files in the repo.
 // The public site is built from .site-output and never contains admin files.
 import { existsSync } from "node:fs";
+import { headInlineSource } from "../site/head-inline-source.mjs";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -117,7 +118,7 @@ export async function buildAdmin() {
   const frames = [...new Set([...SECTORS, ...Object.values(KINDS).map((kind) => kind.frame({ sector: SECTORS[0] }))])];
   await mkdir(path.join(admin, "pages/frames"), { recursive: true });
   for (const frame of frames) await writeFile(path.join(admin, "pages/frames", `${frame}.html`), readPageSource(`${frame}/index.html`));
-  await cp(path.join(root, "src/site/head-inline.js"), path.join(admin, "head-inline.js"));
+  await writeFile(path.join(admin, "head-inline.js"), headInlineSource());
   // Content files the repo build has, like the build's existsSync: the preview picks only variants that exist.
   const files = (await readdir(path.join(site, "assets/content"), { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile())

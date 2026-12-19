@@ -1,7 +1,7 @@
 name: Deploy demo
 
-# Deploy staging, or the live site from release.yml (docs/specs/static-release.md R11). Reading build-info.json, the snapshot
-# and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (docs/operations/pc-ci.md):
+# Deploy staging, or the live site from release.yml (docs/designs/shared/static-release.md R11). Reading build-info.json, the snapshot
+# and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (scripts/tooling/pc-ci/README.md):
 # - unset: ci.yml calls this workflow (jobs deploy-demo, content-deploy) after CI is green on main; the push, schedule and
 #   dispatch runs below skip their deploy job;
 # - set (CI on the PC): a push to main that changes a site file deploys here on GitHub's runner, a weekly run ships lockfile
@@ -42,11 +42,18 @@ on:
 permissions:
   contents: read
 
+# Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
+# the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # Batched mode: deploy only when a site file changed since the commit staging runs.
   changed:
     if: github.event.schedule == '0 */6 * * *' && vars.STAGING_DEPLOY == 'batched' && vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       site: ${{ steps.diff.outputs.changed }}
@@ -55,7 +62,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - id: diff
@@ -78,7 +85,7 @@ jobs:
       && (inputs.target != '' || (vars.CI_RUNNER != '' && github.ref == 'refs/heads/main'
       && (github.event_name != 'push' || vars.STAGING_DEPLOY != 'batched')
       && (github.event.schedule != '0 */6 * * *' || vars.STAGING_DEPLOY == 'batched'))) }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 15
     # One queue per target, so a staging deploy never replaces a pending production release. Job level: a run whose deploy
     # job is skipped never enters the queue, so it cannot cancel a pending deploy.
@@ -122,7 +129,7 @@ jobs:
           git checkout --detach "$commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: pnpm
@@ -134,7 +141,7 @@ jobs:
           CMS_ACCESS_CLIENT_SECRET: ${{ secrets.CMS_ACCESS_CLIENT_SECRET }}
           TT_BUILD_COMMIT: ${{ steps.ref.outputs.commit }}
         run: node scripts/cms/fetch-snapshot.mjs
-      # The Cloudflare token reaches only the search index (Workers AI) and the deploy (ops#69 PR-0).
+      # The Cloudflare token reaches only the search index (Workers AI) and the deploy (#1357 PR-0).
       - if: steps.snapshot.outputs.skip != 'true'
         env:
           TT_CONTENT_DIR: ${{ steps.snapshot.outputs.content_dir }}

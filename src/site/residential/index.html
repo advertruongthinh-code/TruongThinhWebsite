@@ -1,41 +1,16 @@
 <!doctype html>
 <html lang="vi">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- shell:head -->
     <meta
       name="description"
       content="Trường Thịnh thiết kế, sản xuất và thi công nội thất nhà phố, căn hộ và homestay theo nhịp sống thật."
       data-en-content="Trường Thịnh designs, manufactures, and builds residential interiors for townhouses, apartments and homestays around real daily life."
     />
-    <meta name="theme-color" content="#ffffff" />
     <!-- shell:boot -->
-    <script>
-      // detail-pages R5: pick the first hero slide right in the head then preload, like the home hero (page-home R3).
-      (() => {
-        const slides = /* hero-slides-data:residential */;
-        const first = Math.floor(Math.random() * slides.length);
-        // [image URL without ".webp", width]: a repo path or a media origin URL (cms-plan part 2 K4); variants share the name rule.
-        const [path, width] = slides[first];
-        document.documentElement.dataset.heroFirst = first;
-        // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the img's WebP.
-        // Phone (the first source media) only gets WebP up to 960, not the original (owner 2026-11-07).
-        const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;
-        const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
-          rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
-          imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
-            ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
-        }));
-        if (phone) return preload("webp", [240, 480, 960]);
-        const probe = new Image();
-        probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
-        probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
-        probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
-      })();
-    </script>
-    <title data-en="Residential spaces — Trường Thịnh">
-      Không gian Nhà ở — Trường Thịnh
+    <script>preloadHero(/* hero-slides-data:residential */);</script>
+    <title data-en="Residential spaces | Trường Thịnh">
+      Không gian Nhà ở | Trường Thịnh
     </title>
     <!-- shell:styles -->
   </head>
@@ -44,13 +19,7 @@
     data-detail-hero-profile="words-09"
     data-barba="wrapper"
   >
-    <!-- shell:route-veil -->
-
-    <!-- shell:header -->
-
-    <!-- shell:floating-cta -->
-
-    <!-- shell:menu -->
+    <!-- shell:chrome -->
 
     <div
       class="page-shell"
@@ -177,9 +146,9 @@
           </h2>
           <p data-slot="note.body">
             <span
-              data-en="Handover is only the beginning. We advise you carefully from the start and build every detail with care, so years later your home still looks and works as well as on day one."
+              data-en="Our work does not stop at handover. We advise carefully from the start and finish every detail well, so your home still works and looks great years later."
             >
-              Ngày bàn giao chỉ là khởi đầu. Chúng tôi tư vấn kỹ từ đầu và thi công chỉn chu đến từng chi tiết, để nhiều năm sau ngôi nhà vẫn bền đẹp như ngày đầu.
+              Bàn giao nhà chưa phải là xong. Chúng tôi tư vấn kỹ và thi công cẩn thận từng chi tiết, để nhiều năm sau nhà vẫn bền đẹp như lúc mới nhận.
             </span>
           </p>
         </section>
@@ -690,8 +659,8 @@
             </span>
             <span class="detail-line">
               <span
-                ><em data-slot="vat-lieu.text-2" data-motion-line-source data-en="that work with us"
-                  >đi cùng chúng tôi</em
+                ><em data-slot="vat-lieu.text-2" data-motion-line-source data-en="we trust"
+                  >chúng tôi tin dùng</em
                 ></span
               >
             </span>
@@ -705,9 +674,9 @@
         >
           <p data-slot="note-2.body">
             <span
-              data-en="Panels, surfaces and furniture hardware come from suppliers we have worked with for years: moisture-resistant boards for kitchens and bathrooms, soft-close hinges and runners for every door and drawer. Each one is chosen for the way you use it every day."
+              data-en="Panels, surfaces and furniture hardware come from suppliers we have worked with for years. Kitchens and bathrooms get moisture-resistant boards, and every door and drawer gets soft-close hinges and runners. Each one is chosen for how you use it daily."
             >
-              Ván gỗ, bề mặt và phụ kiện nội thất được chọn từ những nhà cung cấp chúng tôi đã dùng lâu năm: ván chịu ẩm cho bếp và phòng tắm, bản lề và ray giảm chấn cho từng cánh tủ, ngăn kéo. Mỗi thứ đều được chọn cho cách bạn dùng mỗi ngày.
+              Ván gỗ, bề mặt và phụ kiện nội thất đều lấy từ những nhà cung cấp chúng tôi đã dùng lâu năm. Bếp và phòng tắm dùng ván chịu ẩm, còn từng cánh tủ và ngăn kéo lắp bản lề, ray giảm chấn. Mỗi thứ đều chọn cho cách bạn dùng mỗi ngày.
             </span>
           </p>
           <div class="supplier-marquee">
@@ -797,7 +766,7 @@
                   ><span data-slot="loai-hinh.text-4" class="portal-line" data-en="Every metre">Gọn gàng</span><span data-slot="loai-hinh.text-5" class="portal-line" data-en="put to good use">từng mét vuông</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="loai-hinh.text-6" class="portal-subtitle" data-en="Ceiling-high cabinets, multi-use furniture and storage measured to what you own, so a small apartment stays tidy, flexible and personal.">Tủ kịch trần, nội thất đa năng và khoang lưu trữ đo theo đồ thật, để căn hộ nhỏ vẫn gọn gàng, linh hoạt và mang dấu ấn gia chủ.</span></p
+                  ><span data-slot="loai-hinh.text-6" class="portal-subtitle" data-en="Ceiling-high cabinets and multi-use furniture with storage measured to what you own keep a small apartment tidy and adaptable to you.">Tủ kịch trần và nội thất đa năng chia khoang đo theo đồ thật, giúp căn hộ nhỏ gọn gàng, linh hoạt theo ý chủ nhà.</span></p
                 >
               </div>
             </article>
@@ -812,12 +781,12 @@
               />
               <span class="portal-shade" aria-hidden="true"></span>
               <div class="portal-copy commitment-copy">
-                <h3 class="commitment-title">Homestay</h3>
+                <h3 data-slot="loai-hinh.title-4" class="commitment-title" data-en="Homestay">Homestay</h3>
                 <p class="portal-title-mask commitment-lead"
                   ><span data-slot="loai-hinh.text-7" class="portal-line" data-en="A place with">Bản sắc riêng</span><span data-slot="loai-hinh.text-8" class="portal-line" data-en="its own character">để khách quay lại</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="loai-hinh.text-9" class="portal-subtitle" data-en="Furniture tells the story of the place, with moisture-resistant materials that clean easily between guests and last through year-round stays.">Nội thất kể câu chuyện của vùng đất, vật liệu chịu ẩm, dễ vệ sinh giữa các lượt khách và đủ bền cho nhịp lưu trú quanh năm.</span></p
+                  ><span data-slot="loai-hinh.text-9" class="portal-subtitle" data-en="Furniture reflects the local character, with moisture-resistant materials that clean easily between guests and hold up to year-round stays.">Nội thất giữ nét riêng của vùng đất, dùng vật liệu chịu ẩm, dễ vệ sinh giữa các lượt khách và đủ bền khi đón khách quanh năm.</span></p
                 >
               </div>
             </article>
@@ -854,7 +823,7 @@
                   ><span data-slot="hang-muc.text-1" class="portal-line" data-en="An easy kitchen">Bếp gọn tay</span><span data-slot="hang-muc.text-2" class="portal-line" data-en="for daily cooking">nấu ăn nhẹ nhàng</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="hang-muc.text-3" class="portal-subtitle" data-en="Counter height and the wash, cook, store flow are set for the person who cooks; moisture-resistant boards, soft-close runners and surfaces that wipe clean after every meal.">Chiều cao mặt bếp, luồng rửa, nấu, cất được tính theo người đứng bếp; ván chịu ẩm, ray giảm chấn và bề mặt dễ lau sau mỗi bữa.</span></p
+                  ><span data-slot="hang-muc.text-3" class="portal-subtitle" data-en="Counter height and the wash, cook, store flow fit the person who cooks. We use moisture-resistant boards, soft-close runners and surfaces that wipe clean after every meal.">Chiều cao mặt bếp cùng luồng rửa, nấu, cất tính theo người đứng bếp. Tủ dùng ván chịu ẩm, ray giảm chấn và mặt dễ lau sau mỗi bữa.</span></p
                 >
               </div>
             </article>
@@ -874,7 +843,7 @@
                   ><span data-slot="hang-muc.text-4" class="portal-line" data-en="Zones planned">Chia khoang</span><span data-slot="hang-muc.text-5" class="portal-line" data-en="to what you own">theo đồ thật</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="hang-muc.text-6" class="portal-subtitle" data-en="We measure what you own before planning the inside: long and short hanging, drawers, shoe shelves, with lighting and vents so the wardrobe stays dry and easy to search.">Đo đồ đang có trước khi chia ngăn: treo dài, treo ngắn, ngăn kéo, kệ giày, thêm đèn và khe thoáng để tủ luôn khô, dễ tìm.</span></p
+                  ><span data-slot="hang-muc.text-6" class="portal-subtitle" data-en="We measure what you own before laying out long and short hanging, drawers and shoe shelves. Lighting and vents keep the wardrobe dry and easy to search.">Đo đồ đang có rồi mới chia ngăn treo dài, treo ngắn, ngăn kéo, kệ giày. Tủ thêm đèn và khe thoáng để luôn khô, dễ tìm.</span></p
                 >
               </div>
             </article>

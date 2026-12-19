@@ -1,6 +1,6 @@
 # Primary ảnh Advertising
 
-Nguồn: `src/site/masonry/detour-path.mjs`; CSS `.detail-view__primary`; spec [Detail](../../../docs/specs/advertising-detail.md).
+Nguồn: `src/site/masonry/detour-path.mjs`; CSS `.detail-view__primary`; spec [Detail](../../../docs/designs/site/advertising-detail.md).
 
 Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, mô tả và CTA trao
 đổi. [Suggestion](../Suggestion/README.md) là card ghim đầu related, không nằm trong primary. Markup khung tĩnh trong `advertising-products/index.html`
@@ -67,7 +67,7 @@ không có hàng này. Catalog hiện chưa có card nào như vậy, nên previ
   không blur. Nút tiếng và thanh âm lượng ẩn khi item ghi không có tiếng, nút
   `Xem lớn hơn` ẩn khi item là video.
 
-Rule đầy đủ: [detail](../../../docs/specs/advertising-detail.md).
+Rule đầy đủ: [detail](../../../docs/designs/site/advertising-detail.md).
 
 Đổi ảnh diễn ra tại chính khung ảnh: ảnh đang tải mang
 [skeleton](../Skeleton/README.md), ảnh có sẵn crossfade từ ảnh đang xem
@@ -76,10 +76,3 @@ Rule đầy đủ: [detail](../../../docs/specs/advertising-detail.md).
 Đổi ảnh trên PC: ảnh giải mã xong thì Flow hóa kính mờ của chính ảnh (bản ảnh 20px phóng bậc ba B-spline, màn trắng mỏng, sạn mịn) trong 45% đầu rồi kính mờ tan ra ảnh nét, `0.6s`, như
 [Media card](../MediaCard/README.md); kính mờ đặt đúng chỗ ảnh nằm, vùng dư phủ như nền mờ. Không Kính (owner 2026-11-12). Điện thoại không có skeleton: khung ảnh đang tải mang
 lớp màu đổi qua 4 màu chủ đạo của ảnh (`data-media-wait="colors"`, như card, [MediaCard](../MediaCard/README.md)), ảnh và nền vùng dư hiện `0.45s` trên lớp màu rồi lớp màu bị gỡ.
-
-## Chú thích thuật ngữ
-
-- **Primary**: ảnh đang được xem chi tiết.
-- **Solver**: thuật toán xếp vị trí ảnh.
-- **Thumbnail**: ảnh nhỏ đại diện một media, bấm để chọn media đó.
-- **Poster**: ảnh tĩnh hiện thay video khi video chưa phát.

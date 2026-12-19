@@ -25,13 +25,13 @@ test("taxonomy R4, R5: one page per cluster and per product that meets the thres
 test("taxonomy R4: the EN product page has title, meta, canonical, hreflang, an h1 with the product name, an intro and links to every page", async () => {
   const html = await read("en/advertising-products/printing-decals/office-printing/index.html");
   assert.match(html, /<html[^>]*lang="en"/);
-  assert.match(html, /<title[^>]*>Business cards, flyers and catalogues — Trường Thịnh<\/title>/);
-  assert.match(html, /<meta\s+name="description"\s+content="Business cards, flyers, brochures, catalogues/);
+  assert.match(html, /<title[^>]*>Business cards, flyers and catalogues | Trường Thịnh<\/title>/);
+  assert.match(html, /<meta\s+name="description"\s+content="Office printing for shops and businesses, including business cards/);
   assert.match(html, /<link rel="canonical" href="https:\/\/truongthinhads.vn\/en\/advertising-products\/printing-decals\/office-printing\/"/);
   assert.match(html, /<link rel="alternate" hreflang="vi" href="https:\/\/truongthinhads.vn\/advertising-products\/in-an-decal\/in-an-van-phong\/" \/>/);
   assert.match(html, /<link rel="alternate" hreflang="x-default" href="https:\/\/truongthinhads.vn\/advertising-products\/in-an-decal\/in-an-van-phong\/" \/>/);
   const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1];
-  assert.match(noscript, /<p[^>]*>Business cards, flyers, brochures, catalogues/);
+  assert.match(noscript, /<p[^>]*>Office printing for shops and businesses, including business cards/);
   for (const page of ADVERTISING_PAGES) assert.match(noscript, new RegExp(`href="/en/advertising-products/${page.en}/"`), page.filter);
   // The only h1 is the page's keyword name (owner 2026-11-15); the kicker keeps the root page's fixed text (owner 2026-11-08).
   assert.deepEqual([...html.matchAll(/<h1\b[^>]*>([^<]*)<\/h1>/g)].map((match) => match[1]), ["Business cards, flyers and catalogues"], "the only h1 is the page name");

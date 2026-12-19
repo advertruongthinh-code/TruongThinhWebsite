@@ -1,10 +1,12 @@
-// merge-gate (docs/operations/pc-ci.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
-// CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml. merge-gate.ps1 runs one round a minute from a
+// merge-gate (scripts/tooling/pc-ci/README.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
+// CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml; on a public repo it runs beside them. merge-gate.ps1 runs one round a minute from a
 // pinned copy (E:\tt-ci\bin\<sha>\, install-tasks.ps1) with the token tt-pc-gate in GH_TOKEN. A round:
-//   1. stops when the repo is not private, CI_RUNNER is empty or E:\tt-ci\gate\stopped exists;
+//   1. stops when the repo is private and CI_RUNNER is empty, or E:\tt-ci\gate\stopped exists. A public repo keeps it
+//      running: Automerge merges with GITHUB_TOKEN, which can never merge a PR that changes .github/workflows/ (403,
+//      no workflows permission), while tt-pc-gate can (it merged #1384, a ci.yml change);
 //   2. checks the first-parent chain of main since the last verified commit; a foreign commit creates `stopped`;
 //   3. once a day after 07:00 Vietnam time reads the account's billing usage and updates the issue "Ngân sách Actions";
-//   4. reads open PRs with an ETag; gates a new <pr>:<base>:<head> (hold, type:task, display status owner-gate) into
+//   4. reads open PRs with an ETag; gates a new <pr>:<base>:<head> (type:task, display status owner-gate; never hold) into
 //      gated.json; merges a PR gated in an earlier round whose static-release and qa-docs are green, after reading it again.
 // --dry-run skips step 1, gates in memory and writes nothing: it prints "would gate" and "would merge".
 // Only node: modules and relative files: the closure is pinned without node_modules (scripts/ci/import-closure.mjs).
@@ -14,7 +16,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { actionsMinutes, budgetBody, budgetSearch, budgetTitle, forecast } from './budget.mjs';
 import { importClosure } from './import-closure.mjs';
-import { gate, listPrFiles } from './owner-gate.mjs';
+import { jobsOfRuns, mainChainErrors, runsPath } from './main-chain.mjs';
+import { gate } from './owner-gate.mjs';
 
 export const REQUIRED = ['static-release', 'qa-docs'];
 const ICT = 7 * 3600e3; // Vietnam time, no daylight saving.
@@ -23,11 +26,12 @@ const KEEP_MERGED = 500;
 export const gateKey = (pr) => `${pr.number}:${pr.base.ref}:${pr.head.sha}`;
 const hasLabel = (pr, name) => pr.labels.some((l) => l.name === name);
 
-// Placeholder until scripts/ci/main-chain.mjs (design step 1, mainChainErrors(commits, known, lookup)) is on main: it fails
-// closed, so a real round never merges without the chain check. Wiring it is one import in place of this function.
-/** @type {(commits: object[], known: Set<string>, lookup: (sha: string) => Promise<object[]>) => Promise<string[]>} */
-export const mainChainErrorsPendingStep1 = async () =>
-  ['main-chain.mjs (design step 1) is not on main yet: merge-gate cannot verify main and does not merge'];
+// The main guard of design step 1 (scripts/ci/main-chain.mjs) on the commits merge-gate walked: every commit since
+// lastVerified is one this process merged or the merge commit of a merged PR whose head had static-release and qa-docs green.
+// `get(path)` is a GET under /repos/<owner>/<repo> resolving to the parsed JSON. Returns one line per offending commit.
+/** @type {(commits: { sha: string }[], known: Set<string>, get: (path: string) => Promise<any>) => Promise<string[]>} */
+export const mainChainCheck = async (commits, known, get) =>
+  (await mainChainErrors(commits.map((c) => c.sha), known, get)).map(({ sha, reason }) => `${sha.slice(0, 12)}: ${reason}`);
 
 // One PR: gate it, merge it, or wait. `checks` maps a check name to the conclusion of its latest run on the head.
 export function decide({ pr, repo, gated, checks, roundStart }) {
@@ -42,13 +46,8 @@ export function decide({ pr, repo, gated, checks, roundStart }) {
   return { action: 'merge', reason: 'gated in an earlier round, checks green' };
 }
 
-// Latest run per check name (ids grow with each run). Only runs made by GitHub Actions count; a check run of another app
-// with the same name does not.
-const latestChecks = (runs) => {
-  const latest = {};
-  for (const run of runs.filter((c) => c.app?.slug === 'github-actions').sort((a, b) => a.id - b.id)) latest[run.name] = run.conclusion;
-  return latest;
-};
+// Latest job per check name (job ids grow with each run); the Actions API lists only GitHub Actions jobs (main-chain.mjs).
+const latestChecks = (jobs) => Object.fromEntries(jobs.map((job) => [job.name, job.conclusion]));
 const slim = (pr) => ({
   number: pr.number, draft: pr.draft, updated_at: pr.updated_at, labels: pr.labels.map(({ name }) => ({ name })),
   head: { sha: pr.head.sha, ref: pr.head.ref, repo: { full_name: pr.head.repo?.full_name } }, base: { ref: pr.base.ref },
@@ -64,9 +63,12 @@ export async function runRound(ctx) {
   };
   if (!dryRun) {
     if (store.exists('stopped')) return log('stopped: the file gate\\stopped exists; investigate main, then delete it');
-    if (!(await must('GET', r)).data.private) return log('repo is not private: Automerge merges');
-    const runner = await api('GET', `${r}/actions/variables/CI_RUNNER`);
-    if (runner.status !== 200 || !runner.data?.value) return log('CI_RUNNER is empty: Automerge merges');
+    // Public: Automerge cannot merge workflow changes, so this process gates and merges too; a PR both try to merge
+    // is merged once, and the other attempt is refused and logged.
+    if ((await must('GET', r)).data.private) {
+      const runner = await api('GET', `${r}/actions/variables/CI_RUNNER`);
+      if (runner.status !== 200 || !runner.data?.value) return log('CI_RUNNER is empty: Automerge merges');
+    }
   }
   if (!(await checkMain({ ...ctx, must, r }))) return;
   if (!dryRun) await budgetRound({ ...ctx, must, r }).catch((error) => log(`budget: ${error.message}`));
@@ -107,13 +109,11 @@ async function onePr(ctx) {
   let decision = decide({ pr, repo, gated, checks, roundStart: now });
   if (decision.action === 'gate') {
     const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
-    const files = await listPrFiles(async (query) => (await must('GET', `${r}/pulls/${pr.number}/files${query}`)).data);
-    const result = gate(details, files);
+    const result = gate(details);
     const key = gateKey(pr);
     if (dryRun) {
-      log(`would gate #${pr.number} ${key}: ${result.reason}${result.needsHold ? ' (hold)' : ''}`);
+      log(`would gate #${pr.number} ${key}: ${result.reason}`);
       // Nothing persists between dry-run rounds: judge the merge now, as if the gate came from an earlier round.
-      if (result.needsHold) return;
       decision = decide({ pr, repo, gated: { [key]: { at: -Infinity } }, checks, roundStart: now });
     } else {
       if (result.add.length) await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: result.add } });
@@ -132,13 +132,19 @@ async function onePr(ctx) {
   }
   await merge(ctx);
 }
-// Check runs of a head, read every round with an ETag (a 304 is free), so a re-run that turns red is seen.
+// Check results of a head: its workflow runs, read every round with an ETag (a 304 is free, and a re-run changes the list),
+// then the jobs of each run when the list changed.
 async function readChecks({ api, r, cache, sha }) {
   const cached = cache.checks[sha];
-  const res = await api('GET', `${r}/commits/${sha}/check-runs?per_page=100`, { etag: cached?.etag });
+  const res = await api('GET', `${r}${runsPath(sha)}`, { etag: cached?.etag });
   if (res.status === 304 && cached) return cached.map;
-  if (res.status >= 300) throw new Error(`GET check-runs ${sha}: HTTP ${res.status}`);
-  const map = latestChecks(res.data.check_runs);
+  if (res.status >= 300) throw new Error(`GET actions runs ${sha}: HTTP ${res.status}`);
+  const get = async (path) => {
+    const jobs = await api('GET', `${r}${path}`);
+    if (jobs.status >= 300) throw new Error(`GET ${path}: HTTP ${jobs.status}`);
+    return jobs.data;
+  };
+  const map = latestChecks(await jobsOfRuns(res.data.workflow_runs, get));
   cache.checks[sha] = { etag: res.etag, map };
   return map;
 }
@@ -160,7 +166,7 @@ async function merge({ store, dryRun, log, must, r, repo, pr }) {
 
 // Design "Bảo vệ main" 2-3: every commit on main's first-parent chain since lastVerified is a merge this process made or the
 // merge commit of a green PR; otherwise create `stopped` and merge nothing until an agent has looked.
-async function checkMain({ store, dryRun, log, must, r, api, chainErrors = mainChainErrorsPendingStep1 }) {
+async function checkMain({ store, dryRun, log, must, r, chainErrors = mainChainCheck }) {
   const merged = store.read('merged.json', { shas: [] });
   const head = (await must('GET', `${r}/commits/main`)).data.sha;
   if (!merged.lastVerified) {
@@ -169,14 +175,8 @@ async function checkMain({ store, dryRun, log, must, r, api, chainErrors = mainC
   }
   if (head === merged.lastVerified) return true;
   const chain = await firstParentChain({ must, r, head, stop: merged.lastVerified });
-  const lookup = async (sha) => {
-    const pulls = (await must('GET', `${r}/commits/${sha}/pulls`)).data;
-    return Promise.all(pulls.map(async (pull) => ({
-      number: pull.number, merged_at: pull.merged_at, merge_commit_sha: pull.merge_commit_sha, head: pull.head.sha,
-      checks: latestChecks((await api('GET', `${r}/commits/${pull.head.sha}/check-runs?per_page=100`)).data?.check_runs ?? []),
-    })));
-  };
-  const errors = chain ? await chainErrors(chain, new Set(merged.shas), lookup)
+  const get = async (path) => (await must('GET', `${r}${path}`)).data;
+  const errors = chain ? await chainErrors(chain, new Set(merged.shas), get)
     : [`${merged.lastVerified} is not on the first-parent chain of main (history rewritten?)`];
   if (errors.length) {
     for (const error of errors) log(`main: ${error}`);

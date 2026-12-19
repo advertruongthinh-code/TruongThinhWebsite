@@ -1,0 +1,552 @@
+---
+title: CMS bố cục
+status: planned
+source:
+  - src/admin/dock/**
+  - src/admin/popout.html
+tests:
+  - tests/admin/editor.e2e.mjs
+updated: 2026-12-15
+---
+
+# CMS bố cục
+
+## Mục đích
+
+Owner 2026-12-14 yêu cầu bố cục CMS có đủ các tính năng sau của [Dockview](https://dockview.dev):
+
+- nhóm mép (edge group);
+- cửa sổ rời;
+- dock vào mép: chỉ một số panel, mỗi panel chỉ một số mép (gói trả phí, tự làm);
+- mép tự ẩn (gói trả phí, tự làm): nay thay bằng ba trạng thái mép như sidebar của claude.ai (R5, owner 2026-12-15, theo claude.ai);
+- phóng to group, chỉ group workspace;
+- tràn tab nâng cao (gói trả phí, tự làm);
+- tab ghim, chỉ group workspace (gói trả phí, tự làm);
+- watermark;
+- lịch sử bố cục (gói trả phí, tự làm);
+- tab group;
+- menu chuột phải;
+- sắp lại tab có chuyển động;
+- chia mép trái, mép dưới thành nhiều nhóm và kéo vạch chia để ẩn, như claude.ai (R15, owner 2026-12-15).
+
+Phần thuộc gói trả phí `dockview-enterprise` tự làm trên API miễn phí của `dockview`, không mua gói (owner 2026-12-14).
+
+Spec này giữ panel, group và hành vi của dock. Giao diện từng phần của Dockview ở
+[design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); phím ở
+[bảng phím](cms-keymap.md#r2-bảng-phím); canvas trong panel Bài ở [canvas xem thử](cms-viewports.md); cách lưu bố cục ở
+[tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục). Khi code xong, R1 tới R6 và R11 của spec này thay
+[dock R1 tới R4](cms-dock.md#r1-ghim-tab). Các ngưỡng tự thu của [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép) đọc
+như sau: 170px và 120px là cỡ tối thiểu của mép, kéo nhỏ hơn thì mép tắt hẳn, không về dải (R5). Hai câu "dải icon trái
+luôn còn" và "Ctrl+B thu mép trái, không ẩn dải icon" của [dock R2](cms-dock.md#r2-workspace-và-nhóm-mép) thôi hiệu lực
+(R1). Câu "Không chia trong mép" của dock R2 thôi hiệu lực với mép trái và mép dưới; mép phải vẫn không chia (R15, owner
+2026-12-15). Toolbar xem trước của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước) do
+[thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng) thay, trừ nút định dạng chữ của
+editor R5: chỗ của chúng quyết ở đợt sửa chữ tại chỗ ([canvas xem thử, Gate còn mở](cms-viewports.md#gate-còn-mở)).
+
+[Dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace) (tab bản ghi) vẫn có hiệu lực, đọc như sau với bố cục mới: "Chia
+phải", "Chia dưới" nằm trong mục "Chuyển tới" (R10); các tab của cùng một bản ghi dùng chung một canvas
+([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) và một nháp; panel "Còn thiếu" nay là "Kiểm tra
+hiển thị"; không có thanh đáy (owner 2026-12-14 hoãn thanh trạng thái).
+
+## Hành vi
+
+### R1. Ba loại group
+
+Dock có ba loại group. Mọi luật bên dưới đọc loại group từ đây.
+
+| Loại group | Ở đâu | Chứa | Chia | Phóng to | Ghim tab | Tab group | Ra cửa sổ rời | Thu thành dải, tắt hẳn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Group workspace | Vùng giữa | Panel chính (R2) | Có, thành nhiều group | Có | Có | Có | Có | Không |
+| Nhóm mép | Mép trái, phải, dưới | Panel phụ (R3) | Mép trái, mép dưới: có, tới 3 nhóm mép trong một mép (R15); mép phải: không, một nhóm mép. Mỗi nhóm mép mỗi lúc hiện một panel | Không | Không | Không | Không | Có, theo cả mép, không theo từng nhóm (R5) |
+| Cửa sổ rời | Cửa sổ trình duyệt riêng | Một panel chính có `popout` (R12) | Không | Không | Không | Không | Đang là cửa sổ rời | Không |
+
+Không có mép trên: thanh trên là khung cố định. Nhóm mép không có panel thì không chiếm chỗ. Nút Cài đặt và nút Đăng
+xuất ở đáy dải icon mép trái ([editor R1](cms-editor.md#r1-khung-làm-việc)) ẩn theo dải khi mép trái tắt hẳn, như nút tài
+khoản của claude.ai; lúc đó Cài đặt mở bằng phím, Đăng xuất hiện lại khi mép trái mở hoặc về dải (agent đề xuất). Group
+workspace nhỏ nhất 320 x
+200 px; kéo đường chia không cho nhỏ hơn. Đóng tab cuối của một group workspace thì group đó gộp vào group bên cạnh.
+
+```gherkin
+Given workspace có hai group, group phải chỉ còn một tab
+When người dùng đóng tab đó
+Then workspace còn một group và mép trái, phải, dưới không đổi
+```
+
+### R2. Panel chính
+
+Panel chính chỉ nằm trong group workspace hoặc cửa sổ rời. `panels.ts` là bảng duy nhất mô tả panel; bảng dưới là các
+dòng `kind: 'main'` của nó. Cột Số bản là trường `single`, cột Ra cửa sổ rời là trường `popout`, cột Làm mới là trường
+`reload` (R10).
+
+| Panel | id | Nội dung | Số bản | Ra cửa sổ rời | Làm mới |
+| --- | --- | --- | --- | --- | --- |
+| Bài | `record` | Một bản ghi (bài, card, trang chuẩn, dữ liệu chung) với canvas các viewport ([canvas xem thử](cms-viewports.md)) | Một tab mỗi bản ghi, trừ khi chia (R10) | Có, khi spike B0 xác nhận khung xem thử trong cửa sổ rời lấy được dữ liệu xem thử | Tải lại các khung xem thử; nháp giữ nguyên |
+| Viewport riêng | `viewport` | Một viewport tách khỏi canvas của bản ghi ([canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng)) | Nhiều | Như Bài | Tải lại khung xem thử |
+| Media | `media-manager` | Lưới toàn bộ media, upload, chi tiết ([media](cms-editor-media.md)) | Một | Có | Tải lại danh sách media |
+| So sánh | `compare` | Thay đổi chờ phát hành, nút Phát hành, quay về bản trước; chỉ có khi lệnh Phát hành của [editor vận hành R2](cms-editor-ops.md#r2-phát-hành-lên-site-chính) đã có code | Một | Không | Tải lại danh sách thay đổi |
+| Cài đặt | `settings` | Cá nhân, Tài khoản, Phím tắt, Profile màn hình ([tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Một | Không | Không |
+
+[CẦN LÀM RÕ: khung xem thử lấy dữ liệu qua `window.TTPreview` của trang cha; trong cửa sổ rời trang cha đổi và khung tải
+lại. Spike B0 thử đọc qua `window.opener`; chưa qua thì Bài và Viewport riêng có `popout: false`.]
+
+- Tên tab của Bài là tên bản ghi. Tab tạm, tab giữ, chấm chưa lưu và việc mở lại bản ghi đã có tab theo
+  [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace).
+- Viewport riêng chỉ mở từ canvas ("Mở thành panel"); tên tab là "Viewport: " và tên profile. Vòng đời của nó ở
+  [canvas R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).
+- Panel một bản đã mở thì lệnh mở chỉ chọn tab đó. Panel mới mở vào group workspace đang chọn.
+
+```gherkin
+Given Cài đặt đang mở ở group trái của workspace
+When người dùng chọn group phải rồi bấm nút Cài đặt
+Then group trái có tab "Cài đặt" được chọn và group phải không thêm tab nào
+```
+
+### R3. Panel phụ và mép được phép
+
+Panel phụ chỉ nằm trong nhóm mép, chỉ ở các mép trong cột Mép được phép (trường `edges`); cột Mép mặc định là trường
+`homeEdge`; cột Thẻ nổi là trường `peek` (R5). Panel phụ không có nút đóng và không có lệnh đóng.
+
+| Panel | id | Nội dung | Mép được phép | Mép mặc định | Lúc đầu | Thẻ nổi |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nội dung | `content` | Danh sách bản ghi theo nhóm nội dung | Trái, phải | Trái | Panel đang hiện của mép trái; mép mở | Có |
+| Media chọn nhanh | `media-picker` | Lưới nhỏ để kéo ảnh vào trường ảnh của Thuộc tính | Trái, phải, dưới | Trái | Sau Nội dung | Không |
+| Thuộc tính | `props` | Trường của bản ghi hoặc chỗ đang chọn | Phải, trái | Phải | Panel đang hiện của mép phải; mép mở | Không |
+| Nháp | `drafts` | Thay đổi chưa lưu của mình | Phải, trái | Phải | Sau Thuộc tính | Có |
+| Kiểm tra hiển thị | `checks` | Chỗ còn thiếu và lỗi theo viewport của bản ghi đang mở | Dưới, phải | Dưới | Panel đang hiện của mép dưới; mép thu về dãy tab | Có |
+| Trạng thái | `status` | Staging và site chính đang ở bản nào, lần dựng gần nhất | Dưới | Dưới | Sau Kiểm tra hiển thị | Không |
+| Nhật ký | `log` | Ai làm gì, lúc nào | Dưới | Dưới | Sau Trạng thái | Có |
+| Thùng rác | `trash` | Bản ghi đã xóa trong 30 ngày | Dưới, trái | Dưới | Sau Nhật ký | Có |
+
+Media có hai panel: Media ở workspace để quản lý (R2), Media chọn nhanh ở mép để kéo ảnh vào bản ghi (owner chọn phương
+án A, 2026-12-14). Thứ tự trong cột Lúc đầu là thứ tự tab trong mép. Tab ở mép trái, phải là icon; tab ở mép dưới là
+icon kèm chữ; kéo một panel giữa mép bên và mép dưới thì tab đổi dạng theo
+[design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview).
+
+```gherkin
+Given bố cục mặc định
+When người dùng mở menu chuột phải của icon "Nháp" ở mép phải, chọn "Chuyển tới"
+Then menu con chỉ có "Mép trái"
+```
+
+### R4. Kéo thả và dock vào mép
+
+- Panel chính thả được vào group workspace: thả lên dãy tab hoặc vùng giữa của group thì thành tab; thả vào một nửa của
+  group (trên, dưới, trái, phải) thì group chia đôi ở đó và tab nằm ở nửa mới (owner 2026-12-15, theo claude.ai).
+- Mỗi vạch chia mang tên hai vùng hai bên: "Đổi cỡ" rồi tên các tab bên này, "và", tên các tab bên kia, ví dụ "Đổi cỡ
+  Nội dung và Bảng hiệu A, Media"; phía mép dùng tên panel đang hiện (owner 2026-12-15, theo claude.ai).
+- Panel phụ thả được vào dãy tab của một mép có trong `edges` của nó. Mép đang trống mà được phép thì hiện vùng thả dọc
+  theo cạnh cửa sổ trong lúc kéo. Kéo trong cùng mép thì đổi thứ tự tab. Thả vào một nửa của nhóm mép ở mép trái, mép
+  dưới thì chia mép đó theo R15.
+- Panel phụ không thả được vào workspace; panel chính không thả được vào mép.
+- Trong lúc kéo, chỉ chỗ thả hợp lệ với panel đang kéo sáng lên. Thả ở chỗ không hợp lệ thì panel về chỗ cũ.
+- Mục "Chuyển tới" của menu chuột phải (R10) làm cùng việc mà không cần kéo, trừ việc chia mép: panel chuyển tới một mép
+  thì vào nhóm mép đầu tiên của mép đó (trên cùng hoặc trái cùng) (agent đề xuất). Menu cũng chỉ liệt kê chỗ hợp lệ.
+- Tab đổi chỗ trong dãy tab có chuyển động theo dòng "Sắp lại tab" của
+  [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); người dùng bật giảm chuyển động thì đổi chỗ
+  tức thì ([design system R11](cms-ui-system.md#r11-trạng-thái-focus-và-chuyển-động)).
+
+```gherkin
+Given bố cục mặc định
+When người dùng kéo tab "Nháp" về phía mép dưới rồi thả
+Then trong lúc kéo mép dưới không sáng và "Nháp" về lại mép phải
+When người dùng kéo tab "Nháp" sang mép trái
+Then mép trái có thêm tab icon "Nháp" và mép phải còn "Thuộc tính"
+When người dùng kéo tab "Media chọn nhanh" vào giữa workspace
+Then không chỗ nào trong workspace sáng và "Media chọn nhanh" về lại mép cũ
+```
+
+### R5. Ba trạng thái của mép
+
+Mép trái, phải và dưới có ba trạng thái như sidebar của claude.ai (owner 2026-12-15, theo claude.ai). Không có nút ghim,
+không có lệnh tự ẩn, không có panel trượt: kéo mép là cách tắt hẳn, nút và phím là cách thu về dải.
+
+| Trạng thái | Vào bằng | Trông thế nào |
+| --- | --- | --- |
+| Mở | Phím của mép, bấm icon ở dải, bấm vùng mép khi mép tắt hẳn | Dải icon và panel; panel đẩy workspace hẹp lại; kéo vạch chia để đổi cỡ |
+| Thu về dải | Nút "Thu mép" ở đầu panel mép, bấm icon của một panel đang hiện, phím của mép | Mép trái, phải còn dải icon; mép dưới còn dãy tab chỉ có tên tab |
+| Tắt hẳn | Thả vạch chia khi mép nhỏ hơn cỡ tối thiểu (mép trái, dưới: thả trong trạng thái sắp ẩn của R15), phím của mép | Rộng 0, chỉ còn một vùng mép mảnh; rê vào vùng mép hiện tooltip "Kéo để đổi cỡ, bấm để mở"; bấm thì mở, kéo thì mở theo cỡ kéo |
+
+- Cỡ của mép khi mở: mép trái, phải từ 170px tới 560px; mép dưới từ 120px tới 60% chiều cao cửa sổ. Mức tối thiểu là
+  ngưỡng của [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép); mức tối đa (agent đề xuất). Mép phải giữ luật cũ: kéo
+  hoặc dùng phím trên vạch chia nhỏ hơn mức tối thiểu thì tắt hẳn, không có trạng thái sắp ẩn. Mép trái, mép dưới tắt
+  hẳn bằng kéo hoặc phím theo R15.
+- Phím của mép ([bảng phím](cms-keymap.md#r2-bảng-phím)) đổi giữa Mở và trạng thái thu người dùng chọn lần cuối cho mép
+  đó: thu bằng nút hoặc bấm icon của một panel đang hiện là chọn dải, kéo tới tắt hẳn là chọn tắt hẳn. Mỗi mép nhớ lựa
+  chọn này riêng, lưu cùng bố cục (R14); lúc đầu là dải. Mở lại thì mép về cỡ trước lần thu, với đúng các nhóm mép và cỡ
+  của chúng (R15).
+- Rê hoặc focus icon ở dải thì hiện tooltip tên panel và phím của mép.
+- Khi mép đang thu về dải, panel có `peek: true` (R3) hiện thẻ nổi thay cho tooltip: thẻ nằm cạnh dải, đè lên workspace, không đẩy bố cục. Đầu thẻ
+  là tên panel và phím của mép; dưới là tối đa 8 dòng đầu của panel (agent đề xuất). Bấm một dòng thì làm như bấm dòng
+  đó trong panel. Thẻ đóng khi chuột rời cả icon lẫn thẻ, khi nhấn Esc hoặc bấm ra ngoài; mỗi lúc chỉ một thẻ.
+- Bấm icon ở dải thì mép mở với panel đó. Chọn panel phụ ở chuyển tab nhanh (R7) cũng mở mép, kể cả khi mép tắt hẳn.
+- Mép dưới làm như mép trái, phải: dạng thu là dãy tab của nó; thẻ nổi hiện phía trên dãy tab.
+- Luật "mở một mép mà workspace quá hẹp thì mép bên kia tự thu" của dock R3 đưa mép bên kia về dải.
+
+[CẦN LÀM RÕ: nhóm mép của Dockview có giữ panel khi rộng 0 mà không dựng lại không, và thẻ nổi đọc dòng từ store của
+panel hay phải dựng panel; spike B0 thử.]
+
+```gherkin
+Given mép trái mở rộng 280px, trạng thái thu chọn lần cuối là dải
+When người dùng kéo vạch chia của mép trái còn 150px rồi thả
+Then mép trái tắt hẳn, chỉ còn vùng mép, và workspace rộng ra
+When người dùng nhấn Ctrl+B hai lần
+Then mép trái mở lại rộng 280px rồi tắt hẳn
+When người dùng bấm vùng mép trái rồi bấm nút "Thu mép"
+Then mép trái còn dải icon
+When người dùng rê chuột lên icon "Nội dung"
+Then một thẻ nổi liệt kê các dòng đầu của Nội dung hiện cạnh dải và bề rộng workspace không đổi
+```
+
+### R6. Tab ghim
+
+Chỉ tab của group workspace ghim được; tab ở mép và tab ở cửa sổ rời không ghim được (owner 2026-12-14: tab ghim không
+cho nhóm mép).
+
+- Ghim bằng mục "Ghim tab" của menu chuột phải hoặc phím ghim tab của [bảng phím](cms-keymap.md#r2-bảng-phím). Bỏ ghim
+  bằng cùng mục (lúc đó ghi "Bỏ ghim tab") hoặc cùng phím. Tab ghim không có nút đóng.
+- Tab ghim đứng đầu group, trước mọi tab thường. Kéo tab thường lên trước các tab ghim thì nó bị đẩy về sau tab ghim
+  cuối.
+- Ghim một tab tạm thì nó thành tab giữ.
+- Tab ghim không bị đóng bởi phím đóng tab, "Đóng các tab khác" hay "Đóng tất cả"; muốn đóng
+  thì bỏ ghim trước.
+- Tab ghim không nằm trong tab group (R9): ghim một tab thì tab đó rời tab group.
+- Tab ghim đưa ra cửa sổ rời thì thôi ghim.
+- Trạng thái ghim nằm trong `params.pinned` của panel (R14).
+
+```gherkin
+Given group workspace có ba tab "A", "B", "C", tab "C" đang chọn
+When người dùng ghim tab "C" rồi chọn "Đóng tất cả" ở menu chuột phải của tab "A"
+Then group chỉ còn tab ghim "C", đứng đầu group
+```
+
+### R7. Tràn tab và chuyển tab nhanh
+
+Hai đường tới một tab bị khuất, cùng một danh sách tab có ô tìm (owner 2026-12-14):
+
+- Tràn tab: khi dãy tab ngang của một group không đủ chỗ (group workspace, từng nhóm mép của mép dưới), tab thừa bị ẩn và một
+  nút mũi tên hiện ngay sau tab cuối. Bấm nút mở danh sách chỉ các tab của group đó, theo thứ tự trên dãy tab; đầu danh
+  sách là ô tìm có focus sẵn, gõ thì lọc theo tên tab (owner 2026-12-14). Bấm một dòng thì tới tab đó; bấm nút đóng của
+  dòng thì đóng tab mà danh sách vẫn mở. Dòng của panel phụ và tab ghim không có nút đóng.
+- Chuyển tab nhanh: phím chuyển tab nhanh của [bảng phím](cms-keymap.md#r2-bảng-phím) mở cùng danh sách đó nhưng gồm mọi
+  tab của mọi group (workspace, mép, cửa sổ rời), tab mới dùng đứng trước. Mũi tên và Enter để chọn, Esc để đóng. Chọn tab
+  của panel phụ thì mép đó mở (R5). Đây là đường tới mọi tab bằng bàn phím, vì module đi bằng phím
+  của Dockview thuộc gói trả phí.
+- Danh sách mở trong cửa sổ có focus lúc bấm phím hoặc nút. Phím bấm trong cửa sổ rời và trong khung xem thử đi theo
+  [bảng phím R1](cms-keymap.md#r1-luật-chung).
+
+[CẦN LÀM RÕ: chọn ở chuyển tab nhanh một tab đang ở cửa sổ rời có đưa được cửa sổ đó lên trước không; spike B0 thử.]
+
+```gherkin
+Given group workspace có mười hai tab và dãy tab chỉ đủ chỗ cho năm
+When người dùng bấm nút mũi tên sau tab cuối và gõ "bảng"
+Then danh sách chỉ còn các tab của group đó có chữ "bảng" trong tên
+When người dùng nhấn Esc rồi nhấn phím chuyển tab nhanh, gõ "Nhật ký" và Enter
+Then mép dưới mở và panel Nhật ký được chọn
+```
+
+### R8. Phóng to group
+
+Chỉ group workspace phóng to được; nhóm mép và cửa sổ rời không có lệnh này.
+
+- Phóng to bằng nút phóng to ở bên phải dãy tab, mục "Phóng to group" của menu chuột phải hoặc phím phóng to group của
+  [bảng phím](cms-keymap.md#r2-bảng-phím). Bấm đúp tab không phóng to, vì bấm đúp tab tạm là giữ tab
+  ([dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace)).
+- Group phóng to phủ hết vùng workspace; các mép giữ nguyên. Cùng nút, mục (lúc đó ghi "Hiện lại bố cục") hoặc phím
+  thì trả group về cỡ cũ. Esc cũng trả về, như Expand của claude.ai (owner 2026-12-15, theo claude.ai), khi không còn thứ
+  nổi nào để đóng, focus không ở ô nhập và canvas không còn vùng chọn để bỏ ([bảng phím R1](cms-keymap.md#r1-luật-chung)).
+- Mở một tab vào group workspace khác, hoặc kéo tab ra khỏi group đang phóng to, thì group thôi phóng to.
+
+```gherkin
+Given workspace có hai group, mép trái mở
+When người dùng chọn "Phóng to group" ở menu chuột phải của một tab group phải
+Then group phải phủ hết vùng workspace, mép trái vẫn mở và nút phóng to ghi "Hiện lại bố cục"
+When người dùng nhấn Esc khi focus ở tab đó
+Then workspace hiện lại hai group như trước
+Given group phải đang phóng to với một tab Bài, canvas của nó có focus và có hai viewport trong vùng chọn
+When người dùng nhấn Esc hai lần
+Then lần đầu bỏ vùng chọn và group vẫn phóng to, lần hai workspace hiện lại hai group
+```
+
+### R9. Tab group
+
+Người dùng tự gom tab, tự đặt tên và màu (owner chọn phương án A, 2026-12-14). Chỉ có ở group workspace.
+
+- Mục "Thêm vào nhóm tab" của menu chuột phải mở menu con: "Nhóm mới", các tab group đang có trong group đó (nhóm hiện
+  tại có dấu chọn), và "Bỏ khỏi nhóm" khi tab đang trong một tab group.
+- "Nhóm mới" tạo một chip trước tab, tên mặc định "Nhóm" kèm số thứ tự, ô tên có focus sẵn để đổi; màu là màu đầu tiên
+  chưa dùng ở group đó trong sáu màu của [design system R9](cms-ui-system.md#r9-theme-dockview); đủ sáu màu rồi thì quay
+  lại từ màu đầu.
+- Bấm chip thì thu hoặc mở các tab của tab group. Menu chuột phải của chip: Đổi tên, Màu (sáu màu), Bỏ nhóm (tab còn
+  lại), Đóng các tab trong nhóm.
+- Kéo một tab sang group khác hoặc đưa tab ra cửa sổ rời thì tab rời tab group. Tab group không còn tab thì mất.
+- Tab ghim không vào tab group (R6).
+- Tab group lưu cùng bố cục (R14).
+
+[CẦN LÀM RÕ: bản miễn phí của Dockview cho kéo tab vào, ra một tab group trong cùng group thế nào; spike B0 thử.]
+
+```gherkin
+Given group workspace có tab "A", "B", "C"
+When người dùng chuột phải tab "A", chọn "Thêm vào nhóm tab" rồi "Nhóm mới", gõ "Công trình"
+And chuột phải tab "B", chọn "Thêm vào nhóm tab" rồi "Công trình"
+Then chip "Công trình" đứng trước "A" và "B"
+When người dùng bấm chip "Công trình"
+Then "A" và "B" ẩn, dãy tab còn chip và "C"
+```
+
+### R10. Menu chuột phải
+
+Mọi menu chuột phải của dock dùng component menu chung của CMS, không dùng menu của Dockview. Danh sách mục theo `kind`
+của panel đọc từ `panels.ts`.
+
+Dấu "·" là vạch chia giữa hai cụm; "›" là mục có menu con; chữ trong ngoặc là chữ tắt của mục (L, N, R: agent đề xuất).
+
+| Chỗ bấm | Mục |
+| --- | --- |
+| Tab của group workspace | Đóng tab, Đóng các tab khác, Đóng tất cả · Làm mới (L) · Ghim tab, Phóng to group, Thêm vào nhóm tab › (N) · Sắp lại › (Sang trái, Sang phải), Chuyển tới › (Trái, Phải, Trên, Dưới, Chia phải, Chia dưới, từng group workspace khác), Mở thành cửa sổ riêng (R) |
+| Tab của cửa sổ rời | Đóng tab · Làm mới (L) · Đưa về cửa sổ chính |
+| Icon ở dải mép trái, phải, hoặc tab ở mép dưới | Chuyển tới › (các mép được phép khác của panel đó) |
+| Chip của tab group | Đổi tên, Màu ›, Bỏ nhóm, Đóng các tab trong nhóm |
+
+Menu tab theo menu tab của panel bên trên claude.ai (owner 2026-12-15, theo claude.ai):
+
+- "Làm mới" chạy việc ở cột Làm mới của R2.
+- "Trái", "Phải", "Trên", "Dưới" chuyển tab sang group mới ở phía đó, như kéo tab vào nửa đó của group (R4). "Chia
+  phải", "Chia dưới" mở thêm tab của cùng bản ghi ở group mới bên phải hoặc bên dưới, theo
+  [dock R5](cms-dock.md#r5-tab-bản-ghi-trong-workspace).
+- Mục không áp dụng được cho chỗ bấm này thì không có trong menu, không làm mờ: ví dụ "Sang trái" ở tab đầu, "Làm mới" và
+  "Mở thành cửa sổ riêng" ở tab Cài đặt, "Chia phải" ở tab không phải Bài. Menu không còn mục nào thì không mở.
+- Mục ghi bên phải chữ tắt của nó, hoặc phím lấy từ [bảng phím](cms-keymap.md#r2-bảng-phím); khi menu mở, nhấn chữ hoặc
+  phím đó thì chạy mục ([bảng phím R1](cms-keymap.md#r1-luật-chung)).
+- Mọi lớp nổi của CMS (menu, popover, danh sách tab, thẻ nổi của dải) đóng khi người dùng bấm vào một khung xem thử: trang cha
+  không nhận cú bấm đó, nên CMS đóng lớp nổi khi cửa sổ mất focus vào một khung.
+
+```gherkin
+Given bố cục mặc định, workspace có tab "Cài đặt" đứng đầu group
+When người dùng chuột phải tab "Cài đặt"
+Then menu không có "Làm mới", "Sang trái" và "Mở thành cửa sổ riêng"
+When người dùng chuột phải icon "Thuộc tính" ở mép phải
+Then menu chỉ có "Chuyển tới", không có "Phóng to group" và "Ghim tab"
+When người dùng chuột phải một tab Bài rồi nhấn L
+Then menu đóng và các khung xem thử của tab đó tải lại
+```
+
+### R11. Lịch sử bố cục
+
+- Mỗi thay đổi bố cục là một bước: thêm, đóng, di chuyển, sắp lại, ghim tab, chia, ẩn một nhóm mép (R15), mở, thu về dải hoặc tắt hẳn một mép,
+  kéo đổi cỡ, tạo, sửa, bỏ tab group, áp "Bố cục mặc định" hoặc một bố cục có tên.
+- Thay đổi cách nhau dưới 400 ms gộp thành một bước. Giữ tối đa 25 bước.
+- Không tạo bước: đổi tab hoặc group đang chọn, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
+  sổ rời, đổi cỡ cửa sổ. Vì vậy ghim và tab group mà tab mất khi đưa ra cửa sổ rời (R6, R9) không về khi hoàn tác.
+- Hoàn tác và làm lại bố cục chỉ qua phím của [bảng phím](cms-keymap.md#r2-bảng-phím); khác hoàn tác nội dung.
+- Hoàn tác không mở hay đóng cửa sổ rời; panel đang ở cửa sổ rời đứng yên.
+- Hoàn tác có thể dựng lại panel. Panel lấy lại vị trí cuộn, ô tìm và chỗ đang chọn từ store theo id panel; khung xem
+  thử dựng lại và cuộn về chỗ cũ như [canvas R1](cms-viewports.md#r1-canvas-và-viewport).
+- Lịch sử nằm trong bộ nhớ của trang; tải lại CMS thì lịch sử trống.
+
+[CẦN LÀM RÕ: `fromJSON` của Dockview có để yên panel đang ở cửa sổ rời khi hoàn tác không; spike B0 thử.]
+
+```gherkin
+Given bố cục mặc định
+When người dùng kéo "Nháp" sang mép trái, rồi kéo vạch chia của mép phải tới khi mép phải tắt hẳn
+And nhấn phím hoàn tác bố cục hai lần
+Then "Nháp" về mép phải và mép phải mở với cỡ như trước
+```
+
+### R12. Cửa sổ rời
+
+Luật gốc ở [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): panel chính tách ra cửa sổ trình duyệt riêng, đóng cửa
+sổ hoặc tải lại CMS thì panel về chỗ cũ. Spec này thêm:
+
+- Chỉ panel có `popout: true` (R2). Mở bằng mục "Mở thành cửa sổ riêng" của menu chuột phải; mỗi lần mở là một cửa sổ
+  mới. Cửa sổ rời là một trang trống cùng origin, chứa đúng một panel: không thả thêm tab vào, không tràn tab, không tab
+  ghim, không tab group, không phóng to, không mép.
+- Đầu cửa sổ rời có tên panel và nút "Đưa về cửa sổ chính".
+- Panel về chỗ cũ khi đóng cửa sổ rời, bấm "Đưa về cửa sổ chính" hoặc tải lại CMS; chỗ cũ không còn thì về group
+  workspace đang chọn. Bố cục lưu server ghi panel ở chỗ cũ (R14).
+- Cửa sổ rời dùng cùng mã phiên với cửa sổ chính ([tài khoản R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) và có bộ nghe
+  phím riêng ([bảng phím R1](cms-keymap.md#r1-luật-chung)).
+- Trình duyệt chặn cửa sổ mới thì panel ở yên và CMS báo cần cho phép cửa sổ bật lên.
+
+[CẦN LÀM RÕ: cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không; spike B0 thử.]
+
+```gherkin
+Given cửa sổ rời đã được phép, panel Media đang mở ở group workspace
+When người dùng chuột phải tab "Media", chọn "Mở thành cửa sổ riêng"
+Then một cửa sổ mới hiện panel Media và group workspace không còn tab đó
+When người dùng đóng cửa sổ đó
+Then tab "Media" về lại group workspace cũ
+```
+
+### R13. Watermark
+
+Luật gốc ở [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): workspace trống hiện dấu logo mờ và câu "Chọn một trang
+ở panel Nội dung để mở"; tải lại vẫn trống. Spec này thêm:
+
+- Bên dưới câu đó là danh sách các panel mở được, như panel bên trống của claude.ai (owner 2026-12-15, theo claude.ai):
+  Nội dung, Media, Nháp, Cài đặt, rồi Tạo bài mới, Chuyển tab nhanh và Bảng phím tắt (các dòng: agent đề xuất). Tên panel lấy từ `panels.ts`; phím lấy từ
+  [bảng phím](cms-keymap.md#r2-bảng-phím) nếu lệnh có phím, không viết lại ở chỗ khác. Bấm một dòng thì mở panel đó (panel
+  phụ: mở mép của nó) hoặc chạy lệnh đó.
+- Không có dòng mẹo đổi theo nhịp.
+
+```gherkin
+Given workspace có một tab
+When người dùng đóng tab đó
+Then giữa workspace có dấu logo, câu "Chọn một trang ở panel Nội dung để mở" và dòng "Cài đặt" kèm phím Ctrl+,
+When người dùng bấm dòng "Media"
+Then panel Media mở ở group workspace
+```
+
+### R14. Bố cục mặc định và lưu
+
+Bố cục mặc định dựng từ `panels.ts`: workspace một group (trống, trừ lần đầu dùng CMS); mỗi mép một nhóm mép; mỗi panel phụ ở mép mặc định,
+theo thứ tự và trạng thái cột Lúc đầu của R3; trạng thái thu chọn lần cuối của mọi mép là dải (R5); mép trái mở rộng 280 px, mép phải 380 px; cửa sổ hẹp theo [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép).
+
+Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố cục đang dùng lưu trên server trong
+`account_prefs.workspace`, tự lưu sau thay đổi cuối; bố cục cũ trong `localStorage` không chuyển. Dạng lưu:
+
+| Khóa | Nội dung |
+| --- | --- |
+| `v` | Số dạng lưu; chỉ đổi khi dạng lưu đổi, thêm bớt panel không đổi `v` |
+| `dockview` | Bản major.minor của Dockview đã ghi `layout` |
+| `layout` | `toJSON()` của Dockview, gồm các nhóm mép và cỡ của chúng (R15), kèm `params.pinned` của từng panel (R6) và tab group (R9) |
+| `edges` | Trạng thái của từng mép (mở, dải, tắt hẳn) và trạng thái thu chọn lần cuối (R5) |
+| `canvas` | Bố cục canvas theo loại nội dung ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)) |
+
+- Trước khi lưu, panel đang ở cửa sổ rời được ghi vào group cũ của nó, nên tải lại hay lỗi trang vẫn còn tab đó.
+- Đọc bố cục: panel lạ thì bỏ, kể cả id panel của bản cũ; panel Viewport riêng thì bỏ, viewport của nó ở trên canvas
+  ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); panel phụ thiếu về mép mặc định; panel chính thiếu thì không
+  mở; panel phụ ở mép không được phép, hoặc panel chính ở mép, thì về mép mặc định hoặc group workspace; mép có nhiều nhóm
+  mép hơn mức tối đa của R15 thì các nhóm thừa gộp vào nhóm đứng trước chúng.
+- Khác bản major.minor của Dockview thì `layout` về Mặc định; `edges` và `canvas` giữ nguyên.
+- Bố cục có tên giữ cả `edges`, vì đó là một phần của khung.
+- Server từ chối lần lưu, hoặc dạng lưu vượt giới hạn của [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục), thì CMS
+  giữ bố cục đã lưu được lần cuối, hiện một thông báo không chặn thao tác, và không gửi thân vượt giới hạn.
+
+```gherkin
+Given bố cục đã lưu có panel "Nháp" ở mép dưới
+When người dùng mở CMS
+Then "Nháp" nằm ở mép phải, các panel khác giữ chỗ đã lưu
+```
+
+### R15. Chia mép trái, mép dưới và kéo để ẩn
+
+Mép trái và mép dưới chia được thành nhiều nhóm mép, và mọi vạch chia của hai mép này kéo được để ẩn, như panel bên của
+claude.ai (owner 2026-12-15, theo claude.ai). Mép phải không chia và giữ luật tắt hẳn của R5. Panel phụ vẫn chỉ vào mép,
+panel chính vẫn không vào mép (R4).
+
+Chia mép:
+
+- Thả tab của một panel phụ vào một nửa của nhóm mép thì nhóm đó chia đôi và tab nằm ở nửa mới, như chia workspace ở
+  R4. Mép trái xếp các nhóm từ trên xuống nên chỉ có nửa trên, nửa dưới; mép dưới xếp các nhóm từ trái sang phải nên chỉ
+  có nửa trái, nửa phải.
+- Mỗi mép có tối đa 3 nhóm mép. Nhóm mép trong mép trái cao tối thiểu 120px; nhóm mép trong mép dưới rộng tối thiểu
+  170px (agent đề xuất cả ba số). Mép đã đủ 3 nhóm, hoặc nhóm không đủ chỗ cho hai nửa đạt cỡ tối thiểu, thì hai nửa
+  không sáng khi kéo; thả vào dãy tab vẫn được.
+- Mỗi nhóm mép có dãy tab và đầu panel riêng. Nhóm mép mất tab cuối vì tab bị kéo đi thì nhóm đó mất, nhóm bên cạnh
+  chiếm chỗ. Mép chỉ còn một nhóm thì trở lại một dãy tab như trước.
+- Vạch chia giữa hai nhóm mép đổi cỡ hai nhóm, mang tên theo R4, ví dụ "Đổi cỡ Nội dung và Media chọn nhanh".
+- Thu về dải, tắt hẳn, phím của mép và thẻ nổi (R5) tính theo cả mép, không theo từng nhóm: nút "Thu mép" ở nhóm nào
+  cũng thu cả mép. Ở dải, mỗi panel giữ icon của nó; panel đang hiện ở nhóm nào cũng được đánh dấu đang mở. Dạng thu của
+  mép dưới là một dãy tab gồm mọi tab của mép, theo thứ tự các nhóm.
+
+Kéo để ẩn:
+
+- Áp cho vạch chia giữa mép trái hoặc mép dưới và workspace, và vạch chia giữa hai nhóm mép. Kéo làm một vùng (cả mép,
+  hoặc một nhóm mép) nhỏ hơn cỡ tối thiểu của nó thì vạch vào trạng thái sắp ẩn; vùng đó đứng ở cỡ tối thiểu, không co
+  thêm theo con trỏ (agent đề xuất). Kéo ngược lại quá cỡ tối thiểu trước khi thả thì về đổi cỡ thường.
+- Thả trong trạng thái sắp ẩn:
+  - ở vạch giữa mép và workspace: mép tắt hẳn (R5); mở lại thì về đúng các nhóm và cỡ cũ;
+  - ở vạch giữa hai nhóm mép: nhóm sắp ẩn mất, các tab của nó nối vào sau các tab của nhóm bên kia vạch, không tab nào
+    bị đóng; nhóm bên kia giữ panel đang hiện và chiếm chỗ (agent đề xuất thứ tự nối).
+- Phím (agent đề xuất): focus vào vạch chia, Mũi tên đổi cỡ và dừng ở cỡ tối thiểu, không ẩn. Shift+Mũi tên về phía một
+  vùng thì ẩn ngay vùng đó, như thả trong trạng thái sắp ẩn; Shift+Mũi tên về phía workspace không làm gì. Ví dụ: ở vạch
+  giữa mép trái và workspace, Shift+Mũi tên trái tắt hẳn mép trái; ở vạch giữa hai nhóm xếp chồng, Shift+Mũi tên lên ẩn
+  nhóm trên. Sau đó focus về tab đang hiện của nhóm nhận tab, hoặc về group workspace đang chọn khi mép tắt hẳn.
+- Giao diện của trạng thái sắp ẩn ở [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview).
+
+[CẦN LÀM RÕ: nhóm mép của Dockview có chia được thành nhiều group trong một mép không, và có báo sự kiện khi kéo vạch
+chia qua cỡ tối thiểu không; spike B0 thử.]
+
+```gherkin
+Given bố cục mặc định, cửa sổ cao 900px, mép trái mở với tab "Nội dung" và "Media chọn nhanh"
+When người dùng kéo tab "Media chọn nhanh" vào nửa dưới của nhóm mép trái rồi thả
+Then mép trái có hai nhóm xếp chồng, nhóm dưới chỉ có "Media chọn nhanh"
+When người dùng kéo vạch chia giữa hai nhóm xuống tới khi nhóm dưới thấp hơn 120px
+Then vạch ở trạng thái sắp ẩn và nhóm dưới đứng ở cao 120px
+When người dùng kéo vạch lên lại quá 120px
+Then vạch về đổi cỡ thường
+When người dùng kéo xuống lại rồi thả trong trạng thái sắp ẩn
+Then mép trái còn một nhóm có tab "Nội dung" và "Media chọn nhanh"
+When người dùng focus vạch chia giữa mép trái và workspace rồi nhấn Shift+Mũi tên trái
+Then mép trái tắt hẳn và focus về group workspace đang chọn
+```
+
+## Giao diện và dữ liệu
+
+| Loại | Tên | Vai trò |
+| --- | --- | --- |
+| File | `src/admin/dock/panels.ts` | Bảng panel duy nhất: `{ id, kind: 'main' \| 'edge', edges, homeEdge, popout, single, reload, peek, icon, title }` (R2, R3). Luật thả, menu chuột phải, dải icon mép, thẻ nổi, danh sách tab, watermark và bố cục mặc định đọc từ bảng này |
+| File | `src/admin/dock/controller.ts` | Luật thả theo `kind` và `edges` (R4), ba trạng thái của mép (R5), chia mép và kéo để ẩn (R15), tab ghim (R6), phóng to chỉ cho group workspace (R8), lịch sử bố cục (R11), cửa sổ rời (R12) |
+| File | `src/admin/dock/layout.ts` | Bố cục mặc định, đọc và ghi dạng lưu (R14) |
+| File | `src/admin/dock/tab-menu.ts` | Mục menu chuột phải theo chỗ bấm và `kind`, bỏ mục không áp dụng được (R10) |
+| Component | `src/admin/dock/TabList.tsx` | Một danh sách tab có ô tìm, vẽ bằng `ui/Menu.tsx`; phạm vi một group (tràn tab) hoặc mọi group (chuyển tab nhanh); thứ tự trên dãy tab hoặc mới dùng trước (R7) |
+| Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true`, và vùng mép khi mép tắt hẳn (R5) |
+| Component | `src/admin/dock/EdgeHeader.tsx` | Đầu panel mép: tên panel, nút riêng của panel, nút "Thu mép" (R5) |
+| Component | `src/admin/dock/Watermark.tsx` | Watermark (R13) |
+| File | `src/admin/popout.html`, `src/admin/dock/PopoutBar.tsx` | Trang của cửa sổ rời và dải đầu của nó (R12) |
+| Data | `layout`, `edges` của `account_prefs.workspace` | Dạng lưu (R14) |
+
+## UI
+
+Mọi phần nhìn thấy của dock (dãy tab, tab ghim, chip tab group, nút tràn tab, danh sách tab, dải icon mép, đầu panel
+mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp ẩn, vùng thả, menu chuột phải, watermark, cửa sổ rời) theo
+[design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); spec này không giữ luật giao diện.
+
+## Kiểm tra
+
+| R | Test hoặc command |
+| --- | --- |
+| R1, R2, R3 | chưa có test; cần test đơn vị cho `panels.ts` (mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng), e2e gộp group khi đóng tab cuối, mở lại panel một bản đã có tab |
+| R4 | `tests/admin/editor.e2e.mjs` có ca chặn thả giữa workspace và mép của `dock-tools.js`; cần thêm test đơn vị luật thả theo `edges` và e2e kéo "Nháp" về mép dưới không nhận |
+| R5 | chưa có test; cần e2e kéo mép nhỏ hơn cỡ tối thiểu thì tắt hẳn, phím của mép nhớ trạng thái thu chọn lần cuối, bấm vùng mép thì mở, thẻ nổi không đổi bề rộng workspace và Esc đóng thẻ |
+| R6 | `tests/admin/editor.e2e.mjs` có ca ghim của `dock-tools.js`; cần thêm: ghim ở tab mép và tab cửa sổ rời bị từ chối, "Đóng tất cả" bỏ qua tab ghim |
+| R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
+| R8, R9, R10 | chưa có test; cần e2e phóng to rồi Esc trả về, tạo và thu tab group, menu của tab mép không có "Phóng to group", "Ghim tab", menu của tab đầu không có "Sang trái", nhấn chữ tắt khi menu mở thì chạy mục, "Chia phải" mở thêm tab cùng bản ghi, bấm vào khung xem thử thì menu đóng |
+| R11 | `tests/admin/editor.e2e.mjs` có ca hoàn tác bố cục; cần thêm: gộp dưới 400 ms, 25 bước, tắt hẳn một mép là một bước, hoàn tác giữ vị trí cuộn của khung xem thử |
+| R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
+| R13 | chưa có test; cần e2e đóng hết tab workspace thì thấy watermark có câu hướng dẫn và danh sách panel kèm phím, bấm một dòng thì panel mở |
+| R14 | chưa có test; cần e2e bố cục có panel ở mép không được phép về mép mặc định, bố cục giữ sau khi tải lại, `prefs-set` trả lỗi thì bố cục đang dùng không đổi |
+| R15 | chưa có test; cần e2e thả tab vào nửa dưới của nhóm mép trái thì chia, mép đủ 3 nhóm thì nửa không sáng, kéo qua cỡ tối thiểu thì sắp ẩn và kéo lại thì hủy, thả thì tab gộp vào nhóm bên kia, Shift+Mũi tên trên vạch thì ẩn, mép phải không chia |
+
+## Gate còn mở
+
+- Các dòng CẦN LÀM RÕ ở R2, R5, R7, R9, R11, R12, R15 chờ spike B0 của plan #1304; kết quả ghi vào spec này trước khi làm phần
+  đó.
+- Chưa có code: mọi luật của spec này. Đóng theo các bước bố cục của card #1510 (bảng panel, ba trạng thái của mép, danh sách tab,
+  tab group, cửa sổ rời).
+
+## Chú thích thuật ngữ
+
+- **Group**: một khung chứa các tab trong Dockview.
+- **Group workspace**: group ở vùng giữa, chứa panel chính, chia được thành nhiều group.
+- **Mép**: vùng bám cạnh trái, phải hoặc dưới của cửa sổ, chứa một hoặc vài nhóm mép; cả mép thu được thành dải icon
+  hoặc dãy tab, hoặc tắt hẳn.
+- **Nhóm mép (edge group)**: group nằm trong một mép, có dãy tab riêng; mép trái và mép dưới có tới 3 nhóm, mép phải có
+  một.
+- **Sắp ẩn**: trạng thái của vạch chia khi kéo một vùng nhỏ hơn cỡ tối thiểu; thả lúc đó thì vùng ẩn.
+- **Dải icon**: cột icon của mép trái hoặc mép phải; mỗi icon là một panel phụ.
+- **Panel chính**: panel chỉ nằm trong group workspace hoặc cửa sổ rời.
+- **Panel phụ**: panel chỉ nằm trong nhóm mép.
+- **Mép tắt hẳn**: mép rộng 0, chỉ còn vùng mép để bấm mở hoặc kéo ra.
+- **Vùng mép**: dải mảnh ở cạnh cửa sổ của một mép đang tắt hẳn.
+- **Thẻ nổi của dải**: thẻ hiện cạnh dải khi rê lên icon của panel danh sách, đè lên workspace, liệt kê các dòng đầu.
+- **Tab ghim**: tab giữ đầu group, không bị đóng nhầm.
+- **Tab tạm**: tab mở bằng một lần bấm, bị thay khi mở bản ghi khác.
+- **Tab giữ**: tab không bị thay khi mở bản ghi khác.
+- **Tab group**: các tab trong một group gom sau một chip có tên và màu, thu gọn được.
+- **Tràn tab**: các tab không đủ chỗ trên dãy tab, mở được qua nút mũi tên.
+- **Chuyển tab nhanh**: danh sách tìm mọi tab của mọi group bằng bàn phím.
+- **Cửa sổ rời (popout)**: cửa sổ trình duyệt riêng chứa một panel tách khỏi cửa sổ chính.
+- **Bố cục có tên**: khung bố cục người dùng lưu dưới một tên trong Cài đặt để áp lại sau ([tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục)).
+- **Watermark**: nội dung hiện ở workspace khi không có tab nào.
+- **Spike B0**: bước thử kỹ thuật của plan chuyển CMS sang React (#1304), không gộp code.

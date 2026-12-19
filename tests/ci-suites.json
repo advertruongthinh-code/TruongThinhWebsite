@@ -1,5 +1,5 @@
 {
-  "ignore": ["docs/**", "research/**", "*.md"],
+  "ignore": ["docs/**", "research/**", "*.md", "src/**/README.md"],
   "fastOnly": [
     "AGENTS.md",
     "eslint.config.mjs",
@@ -10,6 +10,7 @@
     "design-system/**",
     "scripts/docs/**",
     "tests/tooling/**",
+    "tests/site/selector-producers.mjs",
     "src/worker/**",
     "src/admin/**",
     "scripts/cms/**",
@@ -32,7 +33,8 @@
     ".github/workflows/nightly-report.yml",
     ".github/dependabot.yml",
     ".claude/**",
-    ".impeccable/**"
+    ".impeccable/**",
+    ".mwgrc"
   ],
   "shared": [
     "src/site/motion.js",
@@ -58,6 +60,7 @@
       "specs": ["static-release", "cms", "cms-editor"],
       "tests": [
         "pnpm qa:static",
+        "node scripts/ci/audit.mjs",
         "node --test tests/tooling/*.test.mjs",
         "node --test tests/search/*.test.mjs",
         "node scripts/site/build-image-variants.mjs --check",
@@ -75,25 +78,35 @@
       ]
     },
     "shell": {
+      "smoke": "node tests/site/shared-header-single-line.e2e.mjs",
       "specs": ["site-shell", "phone-header-scroll"],
       "tests": [
         "node tests/site/phone-header-scroll.e2e.mjs",
+        "node tests/site/phone-header-balance.e2e.mjs", "node tests/site/header-clearance.e2e.mjs",
         "node tests/site/shared-header-menu-route-close.e2e.mjs",
         "node tests/site/shared-header-bottom-p7-1.e2e.mjs",
         "node tests/site/shared-header-detail-scroll.e2e.mjs",
         "node tests/site/shared-header-locale.e2e.mjs",
         "node tests/site/shared-header-menu-p7.e2e.mjs",
         "node tests/site/shared-header-single-line.e2e.mjs",
-        "node tests/site/menu-reference-parity.e2e.mjs",
-        "node tests/site/layout-sweep.e2e.mjs"
+        "node tests/site/menu-reference-parity.e2e.mjs"
+      ]
+    },
+    "pages": {
+      "specs": ["site-shell", "page-home", "detail-pages", "layout-library", "projects", "news", "advertising-detail"],
+      "tests": [
+        "node tests/site/page-invariants.e2e.mjs",
+        "PAGE_SWEEP_SHARD=auto node tests/site/page-invariants.e2e.mjs"
       ]
     },
     "route": {
+      "smoke": "node tests/site/not-found-routes.e2e.mjs",
       "specs": ["site-shell", "logo-route-crossfade", "static-release"],
       "tests": [
         "node tests/site/logo-route-crossfade.e2e.mjs",
         "node tests/site/not-found-routes.e2e.mjs",
         "node tests/site/route-veil-header.e2e.mjs",
+        "node tests/site/route-header-state.e2e.mjs",
         "node tests/site/route-early-navigation.e2e.mjs",
         "node tests/site/projects-back-scroll.e2e.mjs",
         "node tests/site/reduced-motion-live.e2e.mjs",
@@ -102,6 +115,7 @@
       ]
     },
     "header": {
+      "smoke": "TT_E2E_LOCALE_MODES_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "phone-header-scroll"],
       "tests": [
         "TT_E2E_HEADER_GEOMETRY_ONLY=1 node tests/site/site.e2e.cjs",
@@ -111,14 +125,17 @@
       ]
     },
     "brand": {
+      "smoke": "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "logo-route-crossfade"],
       "tests": [
         "TT_E2E_BRAND_COLOR_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_BRAND_HEADER_BBOX_ONLY=1 node tests/site/site.e2e.cjs",
-        "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs"
+        "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs",
+        "TT_E2E_BRAND_LOCKUP_ONLY=1 node tests/site/site.e2e.cjs"
       ]
     },
     "shell-motion": {
+      "smoke": "TT_E2E_FAILOPEN_BFCACHE_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "logo-route-crossfade"],
       "tests": [
         "TT_E2E_MENU_ONLY=1 node tests/site/site.e2e.cjs",
@@ -131,16 +148,20 @@
       ]
     },
     "scroll": {
+      "smoke": "node tests/site/middle-autoscroll.e2e.mjs",
       "specs": ["scroll-feel"],
       "tests": [
         "node tests/site/scroll-feel.e2e.mjs",
-        "node tests/site/middle-autoscroll.e2e.mjs"
+        "node tests/site/middle-autoscroll.e2e.mjs",
+        "node --test tests/site/autoscroll-origin-spacing.e2e.mjs"
       ]
     },
     "footer": {
+      "smoke": "TT_E2E_FOOTER_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "page-home", "detail-pages", "advertising-cta-center-parallax"],
       "tests": [
         "node tests/site/footer-consistency.e2e.mjs",
+        "node tests/site/zalo-disc-size.e2e.mjs",
         "TT_E2E_FOOTER_ONLY=1 node tests/site/site.e2e.cjs"
       ]
     },
@@ -152,10 +173,14 @@
         "node tests/site/orphan-words.e2e.mjs",
         "node tests/site/hero-text-shadow.e2e.mjs",
         "node tests/site/hero-motion.e2e.mjs",
+        "node tests/site/motion-toggle-hidden.e2e.mjs",
         "node tests/site/text-mask-hidden.e2e.mjs",
         "TT_E2E_HERO_INTRO_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_HERO_CONTINUITY_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_PORTAL_ONLY=1 node tests/site/site.e2e.cjs",
+        "node tests/site/home-commitments-layout.e2e.mjs",
+        "node tests/site/home-fixed-frames.e2e.mjs",
+        "node tests/site/project-strip-whole-cards.e2e.mjs",
         "TT_E2E_SCROLL_CUE_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_WHEEL_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_P5_MEDIA_HOVER_ONLY=1 node tests/site/site.e2e.cjs",
@@ -163,6 +188,7 @@
       ]
     },
     "detail-pages": {
+      "smoke": "node tests/site/about-journey.e2e.mjs",
       "specs": ["detail-pages"],
       "tests": [
         "TT_E2E_RESIDENTIAL_HERO_ONLY=1 node tests/site/site.e2e.cjs",
@@ -172,10 +198,14 @@
         "TT_E2E_BOOT_RACE_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FULL_FAILURES_ONLY=1 node tests/site/site.e2e.cjs",
         "node tests/site/cta-title-punctuation.e2e.mjs",
-        "node tests/site/about-journey.e2e.mjs"
+        "node tests/site/about-journey.e2e.mjs",
+        "node tests/site/about-journey-phone.e2e.mjs",
+        "node tests/site/about-journey-motion.e2e.mjs",
+        "node tests/site/hero-fit-screen.e2e.mjs"
       ]
     },
     "block-pages": {
+      "smoke": "node tests/site/home-news-layout.e2e.mjs",
       "specs": ["layout-library", "projects", "news"],
       "tests": ["node tests/site/block-pages.e2e.mjs", "node tests/site/news-head-motion.e2e.mjs", "node tests/site/home-news-layout.e2e.mjs", "node tests/site/home-news-rotation.e2e.mjs", "node tests/site/gallery-fill.e2e.mjs",
         "node tests/site/project-hero-motion.e2e.mjs"]
@@ -222,6 +252,7 @@
       ]
     },
     "adv-load": {
+      "smoke": "node tests/site/frost-glass-smooth.e2e.mjs",
       "specs": ["advertising-masonry", "advertising-skeleton", "advertising-cta-center-parallax"],
       "tests": [
         "TT_E2E_ADVERTISING_DEFAULT_ONLY=1 node tests/site/site.e2e.cjs",
@@ -240,6 +271,7 @@
       ]
     },
     "adv-detail": {
+      "smoke": "node tests/site/advertising-full-span-p72.e2e.mjs",
       "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
       "tests": [
         "node tests/site/advertising-full-span-p72.e2e.mjs",
@@ -273,32 +305,24 @@
       "tests": ["node tests/site/advertising-photo-transitions.e2e.mjs"]
     },
     "adv-primary": {
+      "smoke": "node tests/site/advertising-detail-breadcrumb.e2e.mjs",
       "specs": ["advertising-detail"],
       "tests": ["node tests/site/advertising-primary-p14.e2e.mjs", "node tests/site/advertising-detail-breadcrumb.e2e.mjs"]
     },
     "adv-view-1": {
+      "smoke": "PHOTO_VIEW_QUICK=1 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs",
       "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
-      "tests": ["PHOTO_VIEW_SHARD=1/6 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
+      "tests": ["PHOTO_VIEW_SHARD=1/3 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
     },
     "adv-view-2": {
+      "smoke": "PHOTO_VIEW_QUICK=1 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs",
       "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
-      "tests": ["PHOTO_VIEW_SHARD=2/6 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
+      "tests": ["PHOTO_VIEW_SHARD=2/3 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
     },
     "adv-view-3": {
+      "smoke": "PHOTO_VIEW_QUICK=1 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs",
       "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
-      "tests": ["PHOTO_VIEW_SHARD=3/6 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
-    },
-    "adv-view-4": {
-      "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
-      "tests": ["PHOTO_VIEW_SHARD=4/6 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
-    },
-    "adv-view-5": {
-      "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
-      "tests": ["PHOTO_VIEW_SHARD=5/6 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
-    },
-    "adv-view-6": {
-      "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
-      "tests": ["PHOTO_VIEW_SHARD=6/6 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
+      "tests": ["PHOTO_VIEW_SHARD=3/3 PHOTO_VIEW_ENGINES=chromium node tests/site/detail-view.e2e.mjs"]
     },
     "media": {
       "specs": ["media-delivery", "loading-glass-and-page-entry", "glass-surface", "media-card", "page-home", "detail-pages", "progressive-loading"],
@@ -306,6 +330,7 @@
         "node tests/site/image-format-fallback.e2e.mjs", "node tests/site/media-sweep-contained.e2e.mjs"]
     },
     "media-card": {
+      "smoke": "node tests/site/site-media-card-media-text.e2e.mjs",
       "specs": ["media-card", "glass-surface"],
       "tests": [
         "node tests/site/glass-surface.e2e.mjs",
@@ -328,19 +353,18 @@
       ]
     },
     "search": {
+      "smoke": "node tests/site/search-note-color.e2e.mjs",
       "specs": ["advertising-search"],
       "tests": ["node --test tests/search/*.test.mjs", "node tests/site/advertising-search.e2e.mjs", "node tests/site/advertising-search-slow.e2e.mjs", "node tests/site/advertising-offer-cta.e2e.mjs",
         "node tests/site/search-note-color.e2e.mjs"]
     }
   },
   "manual": {
-    "tests/site/advertising-continuation.e2e.mjs": "FPS và WebGL cần GPU thật",
+    "tests/site/advertising-continuation.e2e.mjs": "FPS và WebGL cần GPU thật; đỏ ở CTA 360x800, card #1422",
     "tests/site/mobile-layout-parity.e2e.mjs": "ma trận 660 ca, ba engine",
-    "tests/site/mobile-viewport-stability.e2e.mjs": "ba engine, đo trên PC",
-    "tests/site/scrollbar-parity.e2e.mjs": "ba engine và Chrome, Edge cài trên máy",
-    "tests/site/site-media-card-playback.e2e.mjs": "phát video thật, chạy ở phiên PC",
+    "tests/site/mobile-viewport-stability.e2e.mjs": "ba engine, đo trên PC; đỏ ở nút viewer, card #1423",
+    "tests/site/scrollbar-parity.e2e.mjs": "ba engine và Chrome, Edge cài trên máy; Firefox đỏ, card #1424",
     "tests/site/site.e2e.cjs TT_E2E_ADVERTISING_CAROUSEL_ONLY": "trùng TT_E2E_ADVERTISING_COMPATIBILITY_ONLY (cùng gọi runAdvertisingCompatibilityChecks)",
-    "tests/site/site.e2e.cjs TT_E2E_BRAND_LOCKUP_ONLY": "runner WSL render chữ Việt lệch 0.62-0.74px; xanh trên cloud và Chrome Windows (đo 2026-10-14)",
     "tests/site/site.e2e.cjs TT_E2E_HEADER_ONLY": "trùng HEADER_GEOMETRY, FRAGMENT, M1, HISTORY, MENU, REDUCED, HERO_CONTINUITY (gọi lại đúng các hàm đó)",
     "tests/site/site.e2e.cjs TT_E2E_LOCALE_ONLY": "trùng FRAGMENT và LOCALE_MODES",
     "tests/site/site.e2e.cjs TT_E2E_LOCALE_SCROLL_ONLY": "trùng FRAGMENT (cùng gọi runLanguageScrollRetentionCheck)",

@@ -4,7 +4,7 @@ import test from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fileImageCheck } from "../../scripts/site/content-files.mjs";
-import { BLOCK_TYPES, duplicatePageFields, renderBlocks, validateBlockPage } from "../../scripts/site/blocks.mjs";
+import { BLOCK_TYPES, duplicatePageFields, newsTeaser, renderBlocks, validateBlockPage } from "../../scripts/site/blocks.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/site");
 const photo = { src: "/assets/content/projects/thiet-ke-quan-cafe-ban-go.webp", width: 2304, height: 3072, altVi: "Quán cà phê nhà phố", altEn: "Shophouse café" };
@@ -66,7 +66,8 @@ test("validator reports every rule broken, not only the first", async () => {
   page.blocks[5].images = [photo];
   page.blocks[10].projectIds = ["missing"];
   page.blocks[11].hrefVi = "javascript:alert(1)";
-  page.blocks.push({ id: "odd", type: "marquee" });
+  // An unknown type on purpose; any keeps its error out of type-diff, whose union text changes with the file set.
+  page.blocks.push(/** @type {any} */ ({ id: "odd", type: "marquee" }));
   const errors = await validateBlockPage(page, ctx);
   for (const rule of [/blocks\[1\]\.text: missing EN text/, /blocks\[2\]\.text: paragraph counts/, /duplicate block id title/, /position: must be/, /images: needs 2 to 2/, /id missing not found/, /hrefVi: invalid link/, /unknown block type marquee/]) {
     assert.ok(errors.some((error) => rule.test(error)), `missing ${rule}`);
@@ -134,6 +135,14 @@ test("image size must match the real file", async () => {
   const page = fixture();
   page.cover = { ...photo, width: 100 };
   assert.ok((await validateBlockPage(page, ctx)).some((error) => /cover: width\/height must be 2304x3072/.test(error)));
+});
+
+test("an image focal point becomes object-position and must be 0-100", async () => {
+  assert.match(newsTeaser({ ...other, cover: { ...photo2, focal: { x: 72, y: 40 } } }), /style="object-position: 72% 40%"/);
+  assert.doesNotMatch(newsTeaser(other), /object-position/);
+  const page = fixture();
+  page.cover = { ...photo, focal: { x: 120, y: 50 } };
+  assert.ok((await validateBlockPage(page, ctx)).some((error) => /cover: focal x and y must be 0-100/.test(error)));
 });
 
 test("duplicate page id or slug in one file is reported", () => {

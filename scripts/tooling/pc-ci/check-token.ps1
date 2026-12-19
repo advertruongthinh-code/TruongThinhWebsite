@@ -1,4 +1,4 @@
-# Checks the two PC tokens have exactly the access the design asks (docs/operations/pc-ci.md "Token", design step 5).
+# Checks the two PC tokens have exactly the access the design asks (scripts/tooling/pc-ci/README.md "Token", design step 5).
 # Prints one PASS or FAIL line per check, never a token value; exits 1 on any FAIL so the owner fixes that token.
 # The registration-token request creates a token GitHub expires after one hour; nothing is registered.
 #   pwsh -File scripts\tooling\pc-ci\check-token.ps1 [-Name tt-pc-runner|tt-pc-gate]
@@ -35,7 +35,7 @@ if ($Name -in 'tt-pc-gate', 'all') {
     $repos = @($usage.Body.usageItems | Where-Object { $_.product -eq 'actions' } | ForEach-Object { ($_.repositoryName -split '/')[-1] } | Sort-Object -Unique)
     $billing = $usage.Status -eq 200 -and ($repos -contains 'TruongThinhWebsite') -and ($repos -contains 'PrintWork')
     if (-not $billing) { $failed++ }
-    Write-Host ('{0} tt-pc-gate billing usage: HTTP {1}, Actions repos: {2}. Without it: ACTIONS_READ_TOKEN fallback (pc-ci.md)' -f ($(if ($billing) { 'PASS' } else { 'FAIL' })), $usage.Status, ($repos -join ', '))
+    Write-Host ('{0} tt-pc-gate billing usage: HTTP {1}, Actions repos: {2}. Without it: ACTIONS_READ_TOKEN fallback (scripts/tooling/pc-ci/README.md)' -f ($(if ($billing) { 'PASS' } else { 'FAIL' })), $usage.Status, ($repos -join ', '))
 }
 if ($failed) { Write-Host "$failed check(s) failed; fix the token permissions named above."; exit 1 }
 Write-Host 'All token checks passed.'

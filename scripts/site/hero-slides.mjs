@@ -20,7 +20,8 @@ export async function heroSlideErrors(slide, at, checkImage) {
   if (typeof slide.altVi !== "string" || typeof slide.altEn !== "string" || !slide.altVi.trim() !== !slide.altEn.trim()) errors.push(`${at}: altVi and altEn must both be empty or both set`);
   // The image check insists on non-empty alts, so give it placeholders: the alt rule is checked above.
   errors.push(...await checkImage({ ...slide, altVi: "-", altEn: "-" }, at));
-  if (!isPoint(slide.focal)) errors.push(`${at}: focal x and y must be 0-100`);
+  // A present focal is range-checked by the image check; a slide must have one.
+  if (slide.focal === undefined) errors.push(`${at}: focal x and y must be 0-100`);
   const move = slide.phoneMove;
   if (!MOVES.includes(move?.kind)) errors.push(`${at}: phoneMove.kind must be ${MOVES.join(" or ")}`);
   else if (move.kind === "pan") {

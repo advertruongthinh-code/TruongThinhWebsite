@@ -1,4 +1,4 @@
-// POST /api/admin/draft-put?type=&id=&rev=&baseVersion=&changes= (docs/specs/cms-account.md R5): the caller's unsaved draft of one
+// POST /api/admin/draft-put?type=&id=&rev=&baseVersion=&changes= (docs/designs/cms/cms-account.md R5): the caller's unsaved draft of one
 // record, compare-and-set on rev (0 = new draft). The body is the raw draft JSON: the Worker never parses it (CPU), D1 checks it.
 // 409 stale is the normal answer of a lost race and has no audit row.
 import { ID, OPEN_TYPES, SINGLETON_TYPES } from "../../cms/contract.mjs";

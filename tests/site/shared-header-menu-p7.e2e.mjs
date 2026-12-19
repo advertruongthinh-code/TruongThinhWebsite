@@ -10,7 +10,7 @@ const expectedCopy = {
   en: "Talk to us on Zalo",
 };
 const headerHeights = width => width <= 750
-  ? { top: 72.59375, collapsed: 70.640625 }
+  ? { top: 77.59375, collapsed: 90.640625 }
   : width <= 960
     ? { top: 85.390625, collapsed: 81.390625 }
     : width <= 1200
@@ -184,7 +184,8 @@ try {
         const close = await box(page, "#site-menu [data-menu-close]");
         const homeCta = await box(page, "#site-menu .menu-appointment");
         const homeCtaVisible = await visible(page, "#site-menu .menu-appointment");
-        const shouldShowCta = width <= 578 || width >= 961;
+        // Owner 2026-12-14: the menu keeps its Zalo button at every width (icon only from 579 to 960px, between languages and close).
+        const shouldShowCta = true;
         const expectedFocusOrder = ["brand", "language-vi", "language-en",
           ...(shouldShowCta ? ["cta"] : []), "close"];
         const domFocusOrder = await focusOrder(page);
