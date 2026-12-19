@@ -1,4 +1,4 @@
-// Type gate (docs/specs/ci-test-suites.md R14): run `tsc --noEmit -p` on jsconfig.json and every tsconfig.json of HEAD, in
+// Type gate (docs/designs/shared/ci-test-suites.md R14): run `tsc --noEmit -p` on jsconfig.json and every tsconfig.json of HEAD, in
 // clean checkouts of the merge base and of HEAD, and block only errors HEAD adds. Errors compare by file, code and message
 // (then by file and code, see newErrors), not line, so an old error that moved does not block, and a base error in a file the branch renamed counts under the new
 // name. Both sides use HEAD's configs and HEAD's tsc, so only the code differs; a project the base lacks (this PR, a new

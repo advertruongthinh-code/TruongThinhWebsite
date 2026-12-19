@@ -1,10 +1,10 @@
-// Card and commit rules (ops#67): the closing-keyword check of qa:docs and the checklist tick of card.mjs.
+// Card and commit rules (#1355): the closing-keyword check of qa:docs and the checklist tick of card.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closesErrors } from "../../scripts/docs/agents-rules.mjs";
 import { tickBody } from "../../scripts/tooling/card.mjs";
 
-// Owner 2026-12-10 (ops#81): a card has one checklist, `## Tiến độ`, with the technical steps.
+// Owner 2026-12-10 (#1369): a card has one checklist, `## Tiến độ`, with the technical steps.
 const progress = "## Tiến độ\n- [ ] Dời spec\n- [ ] Sửa link\n";
 
 test("tickBody ticks one box and refuses ambiguous or missing ones", () => {

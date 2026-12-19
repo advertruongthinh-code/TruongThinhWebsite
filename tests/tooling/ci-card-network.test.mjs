@@ -1,4 +1,4 @@
-// issue-tracking.md rules 5 and 6: card-report and nightly-card read and write the cards (issues of this repository) through
+// AGENTS.md "Card, label, board": card-report and nightly-card read and write the cards (issues of this repository) through
 // the GitHub API. Each script runs as a child process against a local mock of the API; the tests assert the requests made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -46,12 +46,22 @@ test("card-report lists merged PRs without a card link and reads no card", async
     return null;
   });
   assert.match(stdout, /Cần backfill: #2\n/);
-  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "plans and ticks on cards are not checked (owner 2026-12-10, ops#77)");
+  assert.ok(!seen.some((r) => r.url.startsWith(OPS)), "plans and ticks on cards are not checked (owner 2026-12-10, #1365)");
   assert.equal(status, 1);
 });
 
+test("card-report does not list a Markdown-only PR as missing its card", async (t) => {
+  const { status, stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
+    if (url.startsWith("/search/issues")) return [200, { items: [{ number: 6, title: "notes", body: "no card" }] }];
+    if (url.startsWith("/repos/o/r/pulls/6/files")) return [200, [{ filename: "docs/reference/partners.md" }]];
+    return null;
+  });
+  assert.match(stdout, /Cần backfill: không\n/);
+  assert.equal(typeof status, "number");
+});
+
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
-// nightly-report.yml reads the scheduled ci.yml run of the night (docs/operations/pc-ci.md); its jobs carry the suites.
+// nightly-report.yml reads the scheduled ci.yml run of the night (scripts/tooling/pc-ci/README.md); its jobs carry the suites.
 const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
 
 test("nightly-card comments on the open issue when red and opens none", async (t) => {
@@ -101,7 +111,7 @@ test("nightly-card writes the card with the workflow's own token, no second secr
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues`), "an empty OPS_TOKEN no longer skips the card");
 });
 
-// issue-tracking.md rule 4 (owner 2026-12-01, ops#28): a merged PR closes its card, unless the card still has unticked steps.
+// AGENTS.md "Card, label, board" (owner 2026-12-01, #1316): a merged PR closes its card, unless the card still has unticked steps.
 const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
   if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc1234", html_url: PR_URL, body }];
@@ -190,7 +200,7 @@ test("close-card closes the moved card of an old ops Card: link, never the issue
   assert.ok(!seen.some((r) => r.url.startsWith(`${OPS}/issues/${old}/`) || r.url === `${OPS}/issues/${old}`), "the old number is never read");
 });
 
-// The nightly main audit (design ops#63, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is an
+// The nightly main audit (design #1351, "Bảo vệ main" 6) runs first in sweep-cards; a main whose newest commit is an
 // old valid merge gives it nothing to check.
 const quietMain = (routes) => (method, url) => mainRoutes({ main: at("m0", OLD) }, ...valid("m0"))(method, url) ?? routes(method, url);
 

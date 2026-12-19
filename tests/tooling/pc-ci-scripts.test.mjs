@@ -1,4 +1,4 @@
-// The PC runner scripts (docs/operations/pc-ci.md "Runner trên PC") are mostly only parsed here, never run: they register
+// The PC runner scripts (scripts/tooling/pc-ci/README.md "Runner trên PC") are mostly only parsed here, never run: they register
 // runners, create Windows users and read DPAPI tokens. PowerShell files must parse; check-isolation.ps1 runs as the current
 // user against temporary folders. Pure rules they share are tested in pick-repo.test.mjs.
 import assert from "node:assert/strict";
@@ -14,7 +14,8 @@ const has = (cmd) => spawnSync(cmd, ["--version"], { encoding: "utf8" }).status 
 
 test("the runner script set is complete", () => {
   for (const name of ["install-tasks.ps1", "new-ci-user.ps1", "build-runtime.ps1", "check-isolation.ps1", "runner-slot.ps1",
-    "merge-gate.ps1", "store-token.ps1", "check-token.ps1", "pc-ci.psm1", "pick-repo.mjs", "pick-job.mjs"]) assert.ok(files.includes(name), name);
+    "merge-gate.ps1", "store-token.ps1", "check-token.ps1", "pc-ci.psm1", "pick-repo.mjs", "pick-job.mjs", "register-tasks.ps1",
+    "start-limited.ps1"]) assert.ok(files.includes(name), name);
 });
 
 test("every PowerShell file parses", { skip: !has("pwsh") && "pwsh not installed" }, () => {
@@ -70,12 +71,21 @@ test("CheckOnly stops before credentials or registration when the runtime is mis
 // The owner chose a standing runner on his own account (2026-12-12): the installer schedules only the serve loop, never
 // elevated, and the loop asks pick-job.mjs before it registers a runner for a job's own label.
 test("slots require an explicit mode and the installer schedules only the non-elevated serve loop", () => {
+  const register = readFileSync(join(DIR, "register-tasks.ps1"), "utf8");
+  assert.doesNotMatch(register, /RunLevel Highest|Register-ScheduledTask .*TT CI slot/i);
+  assert.match(register, /Register-ScheduledTask -Force -TaskName "TT CI runner \$n" -Action \(& \$action 'runner-slot\.ps1' "-Slot \$n -CurrentUser -Serve"\)/);
+  assert.match(register, /foreach \(\$n in 1\.\.\$Slots\)/);
+  // No window on the owner's desktop (2026-12-12): every task runs in session 0 as S4U, and each action starts its script
+  // through start-limited.ps1, because S4U gets the full administrator token.
+  assert.match(register, /-LogonType S4U -RunLevel Limited/);
+  assert.equal((register.match(/Register-ScheduledTask /g) ?? []).length, (register.match(/-Principal \$principal/g) ?? []).length);
+  assert.match(register, /-Execute \$Pwsh -Argument "-NoProfile -NonInteractive -File `"\$limited`" -Script \$file/);
+  const limited = readFileSync(join(DIR, "start-limited.ps1"), "utf8");
+  assert.match(limited, /SaferLevelNormalUser = 0x20000/);
+  assert.match(limited, /"S-1-16-8192"/);
   const installer = readFileSync(join(DIR, "install-tasks.ps1"), "utf8");
-  assert.doesNotMatch(installer, /RunLevel Highest|Register-ScheduledTask .*TT CI slot/i);
-  assert.match(installer, /Register-ScheduledTask -Force -TaskName "TT CI runner \$n" -Action \(& \$action 'runner-slot\.ps1' "-Slot \$n -CurrentUser -Serve"\)/);
-  assert.match(installer, /foreach \(\$n in 1\.\.\$slots\)/);
-  // No visible window: the tasks start pwsh through a headless console host.
-  assert.match(installer, /-Execute \$conhost -Argument "--headless/);
+  assert.doesNotMatch(installer, /Register-ScheduledTask|conhost/);
+  assert.match(installer, /Start-Process -FilePath \$pwsh -Verb RunAs .*register-tasks\.ps1/s);
   const script = readFileSync(join(DIR, "runner-slot.ps1"), "utf8");
   assert.doesNotMatch(script, /Stop-SlotProcesses|Remove-OfflineRunners/);
   assert.match(script, /if \(\$Serve -and \(\$CheckOnly -or -not \$CurrentUser\)\) \{ throw/);

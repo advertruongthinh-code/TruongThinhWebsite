@@ -1,10 +1,12 @@
-// merge-gate (docs/operations/pc-ci.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
-// CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml. merge-gate.ps1 runs one round a minute from a
+// merge-gate (scripts/tooling/pc-ci/README.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
+// CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml; on a public repo it runs beside them. merge-gate.ps1 runs one round a minute from a
 // pinned copy (E:\tt-ci\bin\<sha>\, install-tasks.ps1) with the token tt-pc-gate in GH_TOKEN. A round:
-//   1. stops when the repo is not private, CI_RUNNER is empty or E:\tt-ci\gate\stopped exists;
+//   1. stops when the repo is private and CI_RUNNER is empty, or E:\tt-ci\gate\stopped exists. A public repo keeps it
+//      running: Automerge merges with GITHUB_TOKEN, which can never merge a PR that changes .github/workflows/ (403,
+//      no workflows permission), while tt-pc-gate can (it merged #1384, a ci.yml change);
 //   2. checks the first-parent chain of main since the last verified commit; a foreign commit creates `stopped`;
 //   3. once a day after 07:00 Vietnam time reads the account's billing usage and updates the issue "Ngân sách Actions";
-//   4. reads open PRs with an ETag; gates a new <pr>:<base>:<head> (hold, type:task, display status owner-gate) into
+//   4. reads open PRs with an ETag; gates a new <pr>:<base>:<head> (type:task, display status owner-gate; never hold) into
 //      gated.json; merges a PR gated in an earlier round whose static-release and qa-docs are green, after reading it again.
 // --dry-run skips step 1, gates in memory and writes nothing: it prints "would gate" and "would merge".
 // Only node: modules and relative files: the closure is pinned without node_modules (scripts/ci/import-closure.mjs).
@@ -15,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { actionsMinutes, budgetBody, budgetSearch, budgetTitle, forecast } from './budget.mjs';
 import { importClosure } from './import-closure.mjs';
 import { jobsOfRuns, mainChainErrors, runsPath } from './main-chain.mjs';
-import { gate, listPrFiles } from './owner-gate.mjs';
+import { gate } from './owner-gate.mjs';
 
 export const REQUIRED = ['static-release', 'qa-docs'];
 const ICT = 7 * 3600e3; // Vietnam time, no daylight saving.
@@ -61,9 +63,12 @@ export async function runRound(ctx) {
   };
   if (!dryRun) {
     if (store.exists('stopped')) return log('stopped: the file gate\\stopped exists; investigate main, then delete it');
-    if (!(await must('GET', r)).data.private) return log('repo is not private: Automerge merges');
-    const runner = await api('GET', `${r}/actions/variables/CI_RUNNER`);
-    if (runner.status !== 200 || !runner.data?.value) return log('CI_RUNNER is empty: Automerge merges');
+    // Public: Automerge cannot merge workflow changes, so this process gates and merges too; a PR both try to merge
+    // is merged once, and the other attempt is refused and logged.
+    if ((await must('GET', r)).data.private) {
+      const runner = await api('GET', `${r}/actions/variables/CI_RUNNER`);
+      if (runner.status !== 200 || !runner.data?.value) return log('CI_RUNNER is empty: Automerge merges');
+    }
   }
   if (!(await checkMain({ ...ctx, must, r }))) return;
   if (!dryRun) await budgetRound({ ...ctx, must, r }).catch((error) => log(`budget: ${error.message}`));
@@ -104,13 +109,11 @@ async function onePr(ctx) {
   let decision = decide({ pr, repo, gated, checks, roundStart: now });
   if (decision.action === 'gate') {
     const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
-    const files = await listPrFiles(async (query) => (await must('GET', `${r}/pulls/${pr.number}/files${query}`)).data);
-    const result = gate(details, files);
+    const result = gate(details);
     const key = gateKey(pr);
     if (dryRun) {
-      log(`would gate #${pr.number} ${key}: ${result.reason}${result.needsHold ? ' (hold)' : ''}`);
+      log(`would gate #${pr.number} ${key}: ${result.reason}`);
       // Nothing persists between dry-run rounds: judge the merge now, as if the gate came from an earlier round.
-      if (result.needsHold) return;
       decision = decide({ pr, repo, gated: { [key]: { at: -Infinity } }, checks, roundStart: now });
     } else {
       if (result.add.length) await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: result.add } });

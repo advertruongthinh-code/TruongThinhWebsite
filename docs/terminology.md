@@ -10,7 +10,7 @@ gãy link và lịch sử.
 | masonry | Bố cục card Advertising kiểu Pinterest: cột đều, card cao theo tỷ lệ media, xếp so le. Gồm masonry chính của trang Advertising và related masonry dưới detail. | grid, lưới, lưới organic, organic grid, Pinterest grid khi nói về bố cục này |
 | grid | Bố cục cột/hàng đều, ví dụ project grid 4/3/2/1, menu group, CSS grid. | masonry cho bố cục cột đều |
 | card | Một phần tử trong masonry hoặc grid. | tile, item khi nói về phần tử hiển thị |
-| media-card | Card có identity, một hoặc nhiều media và đích detail, theo [spec media-card](specs/media-card.md). | card đa media khác tên |
+| media-card | Card có identity, một hoặc nhiều media và đích detail, theo [spec media-card](designs/site/media-card.md). | card đa media khác tên |
 | detail | View một card Advertising tại trang card `p/<id>` (trước đây query `?photo=`), gồm primary và related. | photo view, trang ảnh |
 | primary | Vùng media chính và thông tin trong detail. | Không có tên thay thế đang dùng |
 | related | Masonry card liên quan dưới primary. | ảnh liên quan, masonry ảnh liên quan khi nói về thành phần |
@@ -25,9 +25,3 @@ gãy link và lịch sử.
 - Code và selector: `masonry-grid-v18`, `[data-project-grid]`,
   `[data-masonry-card]`.
 - Report, verification và archive có ngày giữ nguyên chữ gốc.
-
-## Chú thích thuật ngữ
-
-- **Nguồn chuẩn**: tài liệu quyết định nội dung được chấp nhận khi có mâu thuẫn.
-- **Selector**: chuỗi CSS hoặc attribute dùng để chọn phần tử trong source.
-- **Capability**: module tính năng có tên riêng trong capability map.

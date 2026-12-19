@@ -1,6 +1,6 @@
 name: Card sweep
 
-# Nightly tidy of the backlog (issue-tracking.md rule 8, ops#32): strips status labels from closed cards, closes cards whose
+# Nightly tidy of the backlog (AGENTS.md "Card, label, board", #1320): strips status labels from closed cards, closes cards whose
 # PR merged, nudges cards that sat in progress for a week. Runs main's code only; the cards are issues of this repository.
 on:
   schedule:
@@ -22,7 +22,7 @@ concurrency:
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash

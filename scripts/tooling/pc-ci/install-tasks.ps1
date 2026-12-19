@@ -1,5 +1,5 @@
 # Pins the PC scripts and merge-gate's import closure from a reviewed commit, then registers the Windows tasks
-# (docs/operations/pc-ci.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
+# (scripts/tooling/pc-ci/README.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
 # change the code that holds the PC tokens. Run from a checkout of the repo:
 #   pwsh -File scripts\tooling\pc-ci\install-tasks.ps1 -Commit <merge sha> [-NoTasks]
 param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit, [switch]$NoTasks)
@@ -12,7 +12,7 @@ $root = Get-TtCiRoot
 $token = Read-PcToken -Name tt-pc-gate
 
 # 1. The commit is merged work on main: an ancestor of origin/main, the merge commit of a merged PR whose head had
-#    static-release and qa-docs green (no review line since ops#81).
+#    static-release and qa-docs green (no review line since #1369).
 git -C $repoDir fetch origin main | Out-Null
 git -C $repoDir merge-base --is-ancestor $Commit origin/main
 if ($LASTEXITCODE) { throw "$Commit is not on origin/main." }
@@ -37,10 +37,10 @@ tar -xf (Join-Path $stage 'all.tar') -C $stage
 $closure = node (Join-Path $stage 'scripts\ci\import-closure.mjs') --root $stage --no-packages scripts/ci/merge-gate.mjs | ConvertFrom-Json
 if ($LASTEXITCODE) { throw 'merge-gate.mjs imports an npm package or an unresolved file: not pinned.' }
 
-# 3. Copy only scripts/tooling/pc-ci and the closure, then check the copy loads.
+# 3. Copy only scripts/tooling/pc-ci, the closure and the data files it reads next to itself, then check the copy loads.
 $bin = Join-Path $root "bin\$Commit"
 Remove-Item -Recurse -Force $bin -ErrorAction SilentlyContinue
-$paths = @('scripts/tooling/pc-ci') + @($closure.files)
+$paths = @('scripts/tooling/pc-ci') + @($closure.files) + @($closure.data)
 git -C $repoDir archive --format=tar -o (Join-Path $stage 'pinned.tar') $Commit -- @paths
 New-Item -ItemType Directory -Force $bin | Out-Null
 tar -xf (Join-Path $stage 'pinned.tar') -C $bin
@@ -64,42 +64,31 @@ Get-ChildItem (Join-Path $root 'bin') -Directory | Where-Object { $_.Name -match
 Write-TtCiLog install "pinned $Commit (PR #$($pr.number), $($closure.files.Count) closure files)"
 if ($NoTasks) { return }
 
-# 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit, never elevated: the merge gate
-#    and one serve loop per slot of config.json (runner-slot.ps1 -Slot <n> -CurrentUser -Serve), which take only the owner's
-#    ci.yml and docs.yml jobs, in parallel.
+# 4. Tasks for the current user, at logon, restarted after a minute on failure, no time limit, never elevated, in session 0
+#    (register-tasks.ps1): the merge gate and one serve loop per slot of config.json (runner-slot.ps1 -Slot <n> -CurrentUser
+#    -Serve), which take only the owner's ci.yml and docs.yml jobs, in parallel.
 $pc = Join-Path $bin 'scripts\tooling\pc-ci'
-$settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
-$logon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 # Task Scheduler does not search the user's PATH: a bare pwsh.exe fails with 0x80070002. PowerShell 7 from the Store starts
 # through the user's app execution alias; an installed copy is used when there is one.
 $pwsh = @((Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'), (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\WindowsApps\pwsh.exe')) |
     Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 if (-not $pwsh) { throw 'PowerShell 7 not found.' }
-# No window: the Store pwsh ignores -WindowStyle Hidden in a task, so a headless console host starts it. Output goes to the
-# log files under E:\tt-ci only.
-$conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
-$action = { param($file, $arguments) New-ScheduledTaskAction -Execute $conhost -Argument "--headless `"$pwsh`" -NoProfile -File `"$(Join-Path $pc $file)`" $arguments" }
-Register-ScheduledTask -Force -TaskName 'TT CI merge gate' -Action (& $action 'merge-gate.ps1' '') -Trigger $logon -Settings $settings | Out-Null
 $slots = [int](Read-TtCiConfig).slots
-$runners = foreach ($n in 1..$slots) {
-    New-Item -ItemType Directory -Force (Join-Path $root "slot$n") | Out-Null
-    Register-ScheduledTask -Force -TaskName "TT CI runner $n" -Action (& $action 'runner-slot.ps1' "-Slot $n -CurrentUser -Serve") -Trigger $logon -Settings $settings | Out-Null
-    "TT CI runner $n"
-}
-# The single-slot task of the first PC pin, and slots above the configured count.
-foreach ($task in @(Get-ScheduledTask -TaskName 'TT CI runner*' -ErrorAction SilentlyContinue)) {
-    if ($task.TaskName -notin $runners) { Stop-ScheduledTask -TaskName $task.TaskName -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $task.TaskName -Confirm:$false }
-}
-$weekly = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am
-Register-ScheduledTask -Force -TaskName 'TT CI runtime' -Action (& $action 'build-runtime.ps1' '') -Trigger $weekly -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) | Out-Null
-# The WSL design's image task, if an earlier pin registered it.
-if (Get-ScheduledTask -TaskName 'TT CI image' -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName 'TT CI image' -Confirm:$false }
+foreach ($n in 1..$slots) { New-Item -ItemType Directory -Force (Join-Path $root "slot$n") | Out-Null }
+# Registering an S4U task needs an administrator: only that one pinned script runs elevated (a UAC prompt unless the PC
+# elevates administrators without asking), and it writes its errors to install.log.
+$register = Start-Process -FilePath $pwsh -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList @(
+    '-NoProfile', '-NonInteractive', '-File', "`"$(Join-Path $pc 'register-tasks.ps1')`"", '-Pwsh', "`"$pwsh`"", '-Slots', $slots, '-User', "`"$env:USERDOMAIN\$env:USERNAME`"")
+if ($register.ExitCode) { throw "register-tasks.ps1 failed ($($register.ExitCode)); see $(Join-Path $root 'logs\install.log')." }
+$runners = 1..$slots | ForEach-Object { "TT CI runner $_" }
 # Restart the loops on the new pin. A job running in an old loop is cut off; GitHub marks it failed and a re-run picks it up.
-# Stopping a task ends its headless console host, not always the pwsh loop under it, and a loop started by hand holds the same
-# mutex: every merge-gate and serve loop process is stopped first, or the new one exits as "already running".
+# Stopping a task ends start-limited.ps1, not the loop it started (nor, on earlier pins, the loop under the headless console
+# host), and a loop started by hand holds the same mutex: every merge-gate and serve loop process, in any session, is stopped
+# first, or the new one exits as "already running". The launchers run with the full token and refuse this non-elevated kill;
+# Stop-ScheduledTask has already ended them.
 foreach ($task in @('TT CI merge gate') + @($runners)) { Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue }
 Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" |
-    Where-Object { $_.CommandLine -match 'pc-ci\\(merge-gate\.ps1|runner-slot\.ps1 .*-Serve)' } |
-    ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }
+    Where-Object { $_.CommandLine -match 'pc-ci\\(start-limited\.ps1"? -Script )?(merge-gate\.ps1|runner-slot\.ps1"? .*-Serve)' } |
+    ForEach-Object { taskkill /PID $_.ProcessId /T /F 2>$null | Out-Null }
 foreach ($task in @('TT CI merge gate') + @($runners)) { Start-ScheduledTask -TaskName $task }
 Write-TtCiLog install "merge gate and $slots runner slot(s) restarted, weekly runtime registered"

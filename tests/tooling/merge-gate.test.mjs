@@ -1,4 +1,4 @@
-// merge-gate (docs/operations/pc-ci.md, static-release R10): the Windows process that gates and merges PRs once CI runs on the
+// merge-gate (scripts/tooling/pc-ci/README.md, static-release R10): the Windows process that gates and merges PRs once CI runs on the
 // PC. Cases come from automerge.test.mjs and owner-gate.test.mjs. Each round runs against an in-memory GitHub and an
 // in-memory state folder; the tests assert the API calls and the files written, not the source text.
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ const pull = (extra = {}) => ({
 function fakeGitHub(options = {}) {
   const s = {
     private: true, runner: '["self-hosted","tt-pc"]', head: MAIN, etag: '"e1"', pulls: [pull()],
-    checks: { [HEAD]: GREEN }, files: [{ filename: "docs/specs/x.md" }], reread: (pr) => pr,
+    checks: { [HEAD]: GREEN }, files: [{ filename: "docs/designs/site/x.md" }], reread: (pr) => pr,
     commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ...options,
   };
   const calls = [];
@@ -159,11 +159,10 @@ test("the latest run of a check decides: a re-run that turned green merges", asy
   assert.equal(merges.length, 1);
 });
 
-test("a PR touching .github/ gets hold and is not merged", async () => {
-  const { gh, merges, store } = await twoRounds({ files: [{ filename: ".github/workflows/ci.yml" }] });
-  assert.deepEqual(gh.named("POST", /\/issues\/12\/labels$/)[0].body, { labels: ["hold"] });
-  assert.equal(merges.length, 0);
-  assert.ok(store.files["gated.json"][gateKey(pull())], "gated; the live hold label keeps it from merging");
+test("a PR touching .github/ gets no hold and merges once green (hold comes only from the owner)", async () => {
+  const { gh, merges } = await twoRounds({ files: [{ filename: ".github/workflows/ci.yml" }] });
+  assert.equal(gh.named("POST", /\/issues\/12\/labels$/).length, 0);
+  assert.equal(merges.length, 1);
 });
 
 test("a PR without a type:* label gets type:task", async () => {
@@ -178,14 +177,23 @@ test("the owner-gate status is written for display only", async () => {
   assert.equal(status[0].body.context, "owner-gate");
 });
 
-test("public repo, empty CI_RUNNER or the stopped file: nothing is gated or merged", async () => {
-  for (const [options, files] of [[{ private: false }, VERIFIED], [{ runner: "" }, VERIFIED], [{}, { ...VERIFIED, stopped: "" }]]) {
+test("private repo with empty CI_RUNNER, or the stopped file: nothing is gated or merged", async () => {
+  for (const [options, files] of [[{ runner: "" }, VERIFIED], [{}, { ...VERIFIED, stopped: "" }]]) {
     const gh = fakeGitHub(options);
     const store = memStore(files);
     await round(gh, store, T0);
     await round(gh, store, T1);
     assert.equal(gh.calls.filter((c) => c.method !== "GET").length, 0, JSON.stringify(options));
     assert.equal(store.files["gated.json"], undefined);
+  }
+});
+
+// Automerge merges with GITHUB_TOKEN, which GitHub refuses for a PR that changes .github/workflows/ (403, no workflows
+// permission): on a public repo merge-gate still gates and merges, CI_RUNNER set or not.
+test("public repo: a green PR touching a workflow is gated, then merged, with or without CI_RUNNER", async () => {
+  for (const runner of ['["self-hosted","tt-pc"]', ""]) {
+    const { merges } = await twoRounds({ private: false, runner, files: [{ filename: ".github/workflows/ci.yml" }] });
+    assert.equal(merges.length, 1, `runner ${JSON.stringify(runner)}`);
   }
 });
 
@@ -260,11 +268,11 @@ test("--dry-run on a public repo with empty CI_RUNNER still decides and writes n
   assert.deepEqual(store.files, before);
 });
 
-test("--dry-run reports would gate with hold for an owner-review PR and no would merge", async () => {
+test("--dry-run gates a CMS PR without hold and reports would merge", async () => {
   const gh = fakeGitHub({ files: [{ filename: "src/worker/a.js" }] });
   const log = await round(gh, memStore(VERIFIED), T0, { dryRun: true });
-  assert.ok(log.some((line) => /would gate #12 .*hold/.test(line)), log.join("\n"));
-  assert.ok(!log.some((line) => /would merge/.test(line)));
+  assert.ok(log.some((line) => /would gate #12 /.test(line) && !/hold/.test(line)), log.join("\n"));
+  assert.ok(log.some((line) => /would merge #12/.test(line)), log.join("\n"));
 });
 
 test("decide: the pure rule for one PR", () => {
@@ -273,7 +281,7 @@ test("decide: the pure rule for one PR", () => {
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: {}, checks: green, roundStart: T1 }).action, "gate");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T1 } }, checks: green, roundStart: T1 }).action, "wait");
-  // The live label decides: hold removed by the agent once the work is done (AGENTS.md) lets a PR gated with hold merge.
+  // The live label decides: a PR the owner put on hold waits, and merges once the owner removes it.
   assert.equal(decide({ pr: pull({ labels: [{ name: "hold" }] }), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "wait");
   assert.equal(decide({ pr: pull(), repo: "o/r", gated: { [key]: { at: T0 } }, checks: green, roundStart: T1 }).action, "merge");
   assert.equal(gateKey(pull()), `12:main:${HEAD}`);

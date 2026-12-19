@@ -1,6 +1,6 @@
 # Suggestion "Có thể bạn thích"
 
-Nguồn: `src/site/masonry/suggestion-slideshow.mjs`, `src/site/masonry/push-rotator.mjs` (lõi đồng hồ, sóng, đẩy ngang); CSS `.detail-view__suggestion`; spec [Detail](../../../docs/specs/advertising-detail.md).
+Nguồn: `src/site/masonry/suggestion-slideshow.mjs`, `src/site/masonry/push-rotator.mjs` (lõi đồng hồ, sóng, đẩy ngang); CSS `.detail-view__suggestion`; spec [Detail](../../../docs/designs/site/advertising-detail.md).
 
 Danh sách tối đa bốn nút gợi ý nhóm sản phẩm cùng loại, là card ghim đầu
 related cạnh [Primary](../Primary/README.md): bốn cột thì đầu cột 4 ngang đỉnh
@@ -27,8 +27,3 @@ chuỗi ảnh nền.
 
 Preview chụp tại một thời điểm của chuỗi ảnh nên ảnh nền có thể khác lần chụp
 sau.
-
-## Chú thích thuật ngữ
-
-- **Tag**: nhãn phân loại sản phẩm trong một nhóm.
-- **Cover crop**: cắt ảnh cho phủ kín khung.

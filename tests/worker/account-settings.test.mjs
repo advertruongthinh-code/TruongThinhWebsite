@@ -1,4 +1,4 @@
-// One editing place, settings, layouts and server drafts (docs/specs/cms-account.md R3 to R5), on the seeded fake D1 with the dev login.
+// One editing place, settings, layouts and server drafts (docs/designs/cms/cms-account.md R3 to R5), on the seeded fake D1 with the dev login.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { route } from "../../src/worker/router.mjs";

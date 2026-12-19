@@ -14,7 +14,8 @@ const infoWithinCap = (geometry, viewportHeight) => geometry.descriptionHeight +
 
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url), "utf8");
 const [runtime, index, css, siteCss, prepare, sharedScripts] = await Promise.all([
-  read("src/site/masonry/runtime.mjs"),
+  // The description scroll box moved to scroll-box.mjs (shared with the About timeline, 2026-12-14); read both as the runtime.
+  Promise.all(["src/site/masonry/runtime.mjs", "src/site/masonry/scroll-box.mjs"].map(read)).then((sources) => sources.join("\n")),
   read("src/site/head-inline.js").then((inline) => `${readPageSource("advertising-products/index.html")}\n${inline}`),
   read("src/site/detail.css"),
   read("src/site/style.css"),

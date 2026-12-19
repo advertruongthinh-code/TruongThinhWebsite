@@ -119,15 +119,3 @@ thương hiệu (`-11`).
   [vongxoaytrungthuong.com](https://vongxoaytrungthuong.com/quay-sampling-nhua-lap-rap-nhan-hang-da-thao-lien),
   [boothsamplingluudong.com](https://boothsamplingluudong.com/ke-sampling-nhua-design-quang-cao-theo-yeu-cau-gia-si),
   [quaybanhangdidonggiare.com](https://quaybanhangdidonggiare.com/dat-quay-nhua-cho-pg-sampling-quang-cao-san-pham-gia-re-nhieu-mau-chon)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **Decal**: màng dán in hoặc cắt chữ, dán lên kính, mica, alu.
-- **Header**: bảng tên trên đỉnh quầy hoặc kệ.
-- **Backwall**: vách sau quầy hoặc kiosk.
-- **Sampling, tasting**: phát hoặc cho khách nếm mẫu sản phẩm.
-- **MDF, HDF, MFC**: ván gỗ công nghiệp từ sợi gỗ (MDF, HDF mật độ cao hơn) hoặc dăm gỗ phủ melamine (MFC).
-- **Laminate, veneer, melamine**: lớp phủ bề mặt ván: tấm nhựa ép, lát gỗ mỏng, giấy tẩm keo.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

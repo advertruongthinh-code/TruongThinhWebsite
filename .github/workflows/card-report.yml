@@ -1,6 +1,6 @@
 name: Card report
 
-# issue-tracking.md rule 5: each night list PRs merged in the last 24 hours without a card link; red means the coordinator fixes them.
+# AGENTS.md "Card, label, board": each night list PRs merged in the last 24 hours without a card link; red means the coordinator fixes them.
 on:
   schedule:
     - cron: "0 19 * * *"
@@ -9,13 +9,13 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  # Artifact storage, red runs on main and the budget issue (docs/operations/pc-ci.md "Ngân sách").
+  # Artifact storage, red runs on main and the budget issue (scripts/tooling/pc-ci/README.md "Ngân sách").
   actions: read
   issues: read
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash
@@ -25,10 +25,16 @@ jobs:
     runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
+      # Full commit history without file contents: the stale table counts commits per path.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
+      # Docs whose source changed five or more times since the doc did (docs-system.md R4): a table in the run summary, never red.
+      - run: node scripts/docs/stale-docs.mjs --min 5 >> "$GITHUB_STEP_SUMMARY"
       - run: node scripts/ci/card-report.mjs
         env:
           GH_TOKEN: ${{ github.token }}

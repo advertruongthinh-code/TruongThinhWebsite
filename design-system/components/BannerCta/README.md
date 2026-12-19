@@ -1,12 +1,12 @@
 # Banner CTA
 
-Nguồn: CSS `.legacy-closer`, `.legacy-copy`, `.detail-cta`; spec [Ba trang con](../../../docs/specs/detail-pages.md).
+Nguồn: CSS `.legacy-closer`, `.legacy-copy`, `.detail-cta`; spec [Ba trang con](../../../docs/designs/site/detail-pages.md).
 
 Khối "Giữ nghề. Không ngừng làm mới." cuối trang chủ, cả khối dẫn sang About.
 Rule chữ CTA chung (tiêu đề, nhãn nút, hover) dùng cho cả `.detail-cta` của Nhà ở,
-Kinh doanh, Giới thiệu và CTA Advertising ([trang con R10](../../../docs/specs/detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng)).
+Kinh doanh, Giới thiệu và CTA Advertising ([trang con R10](../../../docs/designs/site/detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng)).
 Markup `section.legacy-closer` trong `src/site/index.html`; số đo và hành vi
-đầy đủ ở [cảm giác cuộn R5](../../../docs/specs/scroll-feel.md#r5-khối-giữ-nghề-theo-banner-cta-của-espacio).
+đầy đủ ở [cảm giác cuộn R5](../../../docs/designs/site/scroll-feel.md#r5-khối-giữ-nghề-theo-banner-cta-của-espacio).
 
 ## Cấu trúc
 
@@ -25,9 +25,9 @@ Markup `section.legacy-closer` trong `src/site/index.html`; số đo và hành v
   kể cả dấu nằm giữa khối. CTA Advertising giữ cỡ riêng nhỏ hơn
   (`min(clamp(2.5rem, 4.5vw, 5rem), 14svh)`) để cụm CTA và Kính không phủ hết batch.
 - CTA Advertising có khe thanh tìm kiếm `[data-search-dock]` ngay dưới tiêu đề, cao cố định 50px; thanh tìm kiếm tự chuyển vào khe
-  ([masonry-live-layout R6](../../../docs/specs/masonry-live-layout.md#r6-chế-độ-tìm-kiếm)). CTA trang Công trình không có khe.
+  ([masonry-live-layout R6](../../../docs/designs/site/masonry-live-layout.md#r6-chế-độ-tìm-kiếm)). CTA trang Công trình không có khe.
   Link "Trao đổi ý tưởng" (`.legacy-link`) nằm dưới khe, cách khe `--masonry-cta-link-gap` để khoảng trên và dưới thanh bằng nhau
-  theo mắt; cụm tiêu đề và thanh đặt ở tâm thị giác khi cuộn tới cuối ([Thanh tìm kiếm R4](../../../docs/specs/search-bar.md#r4-khe-cta)).
+  theo mắt; cụm tiêu đề và thanh đặt ở tâm thị giác khi cuộn tới cuối ([Thanh tìm kiếm R4](../../../docs/designs/site/search-bar.md#r4-khe-cta)).
 - Nhãn nút `.legacy-link` + `.portal-subtitle` ("VỀ CHÚNG TÔI", "GỌI ZALO TƯ VẤN"):
   16px, viết hoa, không mũi tên; subtitle (nếu có) nằm trên tiêu đề. CTA trang con
   đặt nét chữ nhìn thấy của tiêu đề (không tính dấu) đúng tâm khối theo chiều
@@ -43,8 +43,3 @@ Markup `section.legacy-closer` trong `src/site/index.html`; số đo và hành v
   sau 0.3s.
 
 Preview hiện trạng thái cuối, không motion.
-
-## Chú thích thuật ngữ
-
-- **CTA**: call to action, khối kêu gọi khách đi tiếp.
-- **Gutter**: khoảng trống hai bên khối.

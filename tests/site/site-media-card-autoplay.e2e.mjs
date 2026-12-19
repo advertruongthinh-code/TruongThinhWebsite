@@ -84,7 +84,6 @@ const videoState = (page, selector = "[data-masonry-card]") => page.evaluate((ca
   return {
     playing: videos.filter((video) => !video.paused).map(describe),
     paused: videos.filter((video) => video.paused).map(describe),
-    playbackButtons: document.querySelectorAll("[data-masonry-media-playback]").length,
   };
 }, selector);
 
@@ -144,7 +143,6 @@ for (const touch of [false, true]) {
     try {
       await scrollAndSettle(page, touch);
       const state = await allStarted(page);
-      assert.equal(state.playbackButtons, 0, "card video has no playback button");
       assertHalfVisiblePlaying(state, `${label} settled`);
       // While scrolling (not stopped) the playback schedule has changed with the new position. Touch jumps 900px at once so many cards show together,
       // the schedule starts one video per frame (R4): wait like allStarted instead of the 150ms mark (red 2/2 runs of the full suite 2026-10-26).

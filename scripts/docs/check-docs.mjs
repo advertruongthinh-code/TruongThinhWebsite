@@ -1,9 +1,12 @@
-// Docs gate (docs/specs/docs-system.md R4): links, byte budget, spec ownership and code-spec sync.
+// Docs gate (docs/designs/shared/docs-system.md R4): links, byte budget, spec ownership and code-spec sync.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, matchesGlob } from 'node:path';
+import { declaredSuites, sharedFiles } from '../ci/suites.mjs';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, specSourceErrors, ssotPathErrors } from './agents-rules.mjs';
+import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
+import { commitsBehind } from './stale-docs.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -64,11 +67,9 @@ for (const file of files) {
   });
 }
 
-// Byte budget for files an agent loads on trigger (docs/specs/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
+// Byte budget for files an agent loads on trigger (docs/designs/shared/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
-  [/^AGENTS\.md$/, 6000],
-  [/^docs\/operations\/agent-rule-ad-images\.md$/, 24000],
-  [/^docs\/operations\/agent-rule-/, 8000],
+  [/^AGENTS\.md$/, 20000],
   [/^docs\/reference\//, 24000],
 ];
 for (const file of files) {
@@ -77,28 +78,26 @@ for (const file of files) {
   if (bytes > max) errors.push(`${file}: ${bytes} bytes, over the ${max} limit`);
 }
 
-// A spec owns source files through the `source:` globs in its frontmatter.
+// A spec, docs/hooks.md, a scripts/ README or the architecture page owns source files through the `source:` globs in its frontmatter.
 const specs = files
-  .filter((f) => f.startsWith('docs/specs/') && !f.endsWith('_template.md'))
-  .map((file) => {
-    const block = readFileSync(file, 'utf8').match(/^source:\n((?:\s+- .+\n)+)/m);
-    return { file, globs: block ? block[1].split('\n').filter(Boolean).map((l) => l.replace(/^\s+- /, '').trim()) : [] };
-  })
+  .filter(isSynced)
+  .map((file) => ({ file, globs: sourceGlobs(file) }))
   .filter((s) => s.globs.length);
 const owners = (path) => specs.filter((s) => s.globs.some((g) => matchesGlob(path, g)));
 
-// Every non-media file in src/site/ belongs to a spec.
+// Every non-media file in src/ and the site's build and search scripts belongs to a spec.
 const MEDIA = /\.(avif|jxl|webp|jpe?g|png|gif|svg|mp4|webm|woff2?|ico)$/i;
-const unowned = git('ls-files', 'src/site').split('\n').filter((f) => f && !MEDIA.test(f) && !owners(f).length);
-if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/site/ not owned by any spec: ${unowned.join(', ')}`);
+// Directory READMEs document the code (R12) and belong to no spec.
+const unowned = git('ls-files', 'src', 'scripts/search', 'scripts/site').split('\n').filter((f) => f && !MEDIA.test(f) && !f.endsWith('/README.md') && !owners(f).length);
+if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/, scripts/search/ or scripts/site/ not owned by any spec: ${unowned.join(', ')}`);
+
+const WAIVER_CAP = 5;
 
 // Sync runs on pull requests: CI sets DOCS_BASE to the base commit and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
 // A local run without DOCS_BASE checks against origin/main, so the gap shows before the push, not as a red PR.
 // The PR description is read through the API at run time, not from the event: a re-run after editing the description reads the new text.
 // A local run without PR_NUMBER reads PR_BODY.
 const originMain = () => { try { return git('rev-parse', '--verify', '-q', 'origin/main').trim(); } catch { return ''; } };
-let pngAdded = [];
-let pngBody = '';
 const docsBase = process.env.DOCS_BASE ?? (process.env.CI ? '' : originMain());
 if (docsBase) {
   const { PR_NUMBER, GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
@@ -114,12 +113,21 @@ if (docsBase) {
   // messages before the PR exists, and a rewritten description cannot drop them.
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
-  // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card. A local run without PR_NUMBER or PR_BODY skips it.
-  if ((PR_NUMBER || process.env.PR_BODY) && !CARD_LINE.test(body)) {
+  // Card gate (docs-system.md R4, AGENTS.md "Card, label, board"): every PR names its card, light work excepted. A local run without
+  // PR_NUMBER or PR_BODY skips it. Without rename detection, so a spec moved out of docs/designs/ still counts.
+  const light = isLightChange(git('diff', '--name-only', '--no-renames', base).split('\n').filter(Boolean));
+  if ((PR_NUMBER || process.env.PR_BODY) && !light && !CARD_LINE.test(body)) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${CARD_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
   }
+  // Suite gate (ci-test-suites.md R4): a shared file runs only smoke on the PR, so the PR names the suites it affects.
+  const shared = sharedFiles(changed);
+  const suiteLine = declaredSuites(body);
+  if ((PR_NUMBER || process.env.PR_BODY) && !botPr && shared.length && !suiteLine.valid) {
+    const unknown = suiteLine.unknown.length ? ` (unknown suite: ${suiteLine.unknown.join(', ')})` : '';
+    errors.push(`suite: ${shared.join(', ')} is shared by every CI suite, so the PR runs only smoke${unknown}; add a line, alone and unformatted, to the PR description or a commit message: Suite: <ids from tests/ci-suites.json, comma-separated> (run in full) or Suite: không - <lý do>`);
+  }
   // New Markdown names on the branch (R11); on PRs no closing keyword and no emoji in the description. The PR form itself
-  // is not checked (owner 2026-12-10, ops#77).
+  // is not checked (owner 2026-12-10, #1365).
   errors.push(...markdownNameErrors(git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(Boolean)));
   if ((PR_NUMBER || process.env.PR_BODY) && !botPr) errors.push(...closesErrors([prBody, ...git('log', '--format=%B%x00', `${mergeBase}..HEAD`).split('\0')]));
   if (PR_NUMBER || process.env.PR_BODY) errors.push(...bodyEmojiErrors(prBody));
@@ -130,19 +138,31 @@ if (docsBase) {
   errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
   for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
-  const locked = changed.filter((f) => /^docs\/specs\/.*\.md$|^tests\/.*\.(m?js|cjs|tsx?)$/.test(f));
-  errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(git('diff', '-U0', base, '--', file)) })), body));
-  pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
-  pngBody = body;
+  // A moved spec or test is diffed against its old path, so a move alone drops no sentence or assertion.
+  const renamed = new Map(git('diff', '--name-status', '-M', '--diff-filter=R', base).split('\n').filter(Boolean)
+    .map((line) => line.split('\t')).map(([, from, to]) => [to, from]));
+  const movedAway = new Set(renamed.values());
+  const locked = changed.filter((f) => !movedAway.has(f) && /^docs\/designs\/.*\.md$|^tests\/.*\.(m?js|cjs|tsx?)$/.test(f));
+  const lockDiff = (file) => (renamed.has(file) ? git('diff', '-U0', '-M', base, '--', renamed.get(file), file) : git('diff', '-U0', base, '--', file));
+  errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(lockDiff(file)) })), body));
   const waived = /^Spec: không đổi - (?!<)\S/m.test(body);
   // Owners once per file: a PR renaming thousands of image variants otherwise runs owners() per spec per file (minutes).
   const changedOwners = new Map(changed.map((f) => [f, owners(f)]));
   for (const spec of specs) {
-    const touched = changed.filter((f) => f !== spec.file && changedOwners.get(f).includes(spec));
-    if (touched.length && !changed.includes(spec.file) && !waived) {
+    // A directory README under src/ follows its own gate (R12), not the spec sync.
+    const touched = changed.filter((f) => f !== spec.file && !/^src\/.*README\.md$/.test(f) && changedOwners.get(f).includes(spec));
+    if (!touched.length || changed.includes(spec.file)) continue;
+    if (!waived) {
       errors.push(`sync: ${touched.join(', ')} changed but ${spec.file} did not; update the spec or add this line, alone and unformatted, to a commit message on this branch or the PR body: Spec: không đổi - <lý do>`);
+      continue;
     }
+    // Waiver cap (docs-system R4): counted at the merge base, so the PR's own commits never block it.
+    const behind = commitsBehind(git, spec.file, spec.globs, mergeBase);
+    if (behind >= WAIVER_CAP) errors.push(`sync cap: ${spec.file} is ${behind} source commits behind (cap ${WAIVER_CAP}), so "Spec: không đổi" does not cover it; update that doc in this PR`);
   }
+  // README gate (docs-system R12): source changed under a folder with a README needs that README or a waiver line.
+  const readmes = new Set(git('ls-files', 'src').split('\n').filter((f) => f.endsWith('/README.md')));
+  errors.push(...readmeDriftErrors(changed, readmes, body));
   // Component gate (design-system.md R6): the first `Nguồn:` line of a component README lists files and CSS selectors; a PR that changes
   // them without editing that README needs a `Design System: không đổi - <lý do>` line in the PR description or a commit message.
   // The selector of the rule enclosing each changed CSS line, both added lines (new file) and removed lines (base file): removing or renaming a rule
@@ -172,16 +192,23 @@ if (docsBase) {
 
 // AGENTS.md rules on every tracked file (R11): no emoji, English code comments, no CMS code in the static site.
 const tracked = git('ls-files').split('\n').filter((f) => f && existsSync(f));
+// A `source:` glob that matches no tracked file is a stale line: the code it named moved or was deleted. A planned
+// spec names code that does not exist yet.
+for (const { file, globs } of specs) {
+  if (/^status: planned$/m.test(readFileSync(file, 'utf8'))) continue;
+  for (const glob of globs.filter((g) => !tracked.some((f) => matchesGlob(f, g)))) errors.push(`source: ${file} lists ${glob}, which matches no tracked file`);
+}
+// The same for a spec's `tests:` entries: a renamed or deleted test leaves the spec pointing nowhere.
+for (const file of files.filter(isSpec)) {
+  if (/^status: planned$/m.test(readFileSync(file, 'utf8'))) continue;
+  for (const glob of testGlobs(file).filter((g) => !tracked.some((f) => matchesGlob(f, g)))) errors.push(`tests: ${file} lists ${glob}, which matches no tracked file`);
+}
 const readText = (f) => readFileSync(f, 'utf8');
 errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
-errors.push(...specSourceErrors(specs, tracked));
 // SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live in the ops repository's issues.
 errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText), ...ssotPathErrors(tracked));
-// PR workflows read no secret once the repo is private (docs/operations/pc-ci.md "Secret").
+// PR workflows read no secret once the repo is private (scripts/tooling/pc-ci/README.md "Secret").
 errors.push(...secretWorkflowErrors(tracked, readText));
-
-// Site image masters and their AI PNG originals (agent-rule-ad-images.md "PNG gốc").
-errors.push(...pngOriginErrors(git('ls-files', 'src/site/assets/content').split('\n').filter(isImageMaster), pngAdded, existsSync('docs/operations/png-goc.csv') ? readText('docs/operations/png-goc.csv') : '', pngBody));
 
 // Design drift (design-system.md R1.2): every custom property in the top :root block of style.css has a token with the same name and value.
 const tokens = JSON.parse(readFileSync('design-system/tokens.json', 'utf8'));

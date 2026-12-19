@@ -1,7 +1,7 @@
-// AGENTS.md rules a machine can check (docs/specs/docs-system.md R11). Pure functions: callers pass file lists and a reader.
+// AGENTS.md rules a machine can check (docs/designs/shared/docs-system.md R11). Pure functions: callers pass file lists and a reader.
 // Repo paths are POSIX on every OS (git output), so a Windows run (PC runner) resolves them the same way.
 import { readFileSync } from 'node:fs';
-import { matchesGlob, posix } from 'node:path';
+import { posix } from 'node:path';
 import { SECRET_FILE } from '../tooling/pre-tool-guard.mjs';
 
 export * from './issue-pr-rules.mjs';
@@ -71,15 +71,6 @@ export function commentLanguageErrors(files, read) {
   return errors;
 }
 
-// Every `source:` glob of a spec names at least one tracked file, so a rename cannot drop a file out of its spec's sync gate
-// (docs-system.md R11). SPEC_SOURCE_PLANNED lists globs for folders a spec plans before they exist.
-const SPEC_SOURCE_PLANNED = ['src/admin/media/**'];
-export function specSourceErrors(specs, tracked) {
-  return specs.flatMap(({ file, globs }) => globs
-    .filter((glob) => !SPEC_SOURCE_PLANNED.includes(glob) && !tracked.some((f) => matchesGlob(f, glob)))
-    .map((glob) => `spec source: ${file} lists source "${glob}" but no tracked file matches it; fix the glob after a rename or move`));
-}
-
 // The static site never loads CMS code: src/site and the site build (scripts/site) may not import src/worker, src/admin or
 // src/db. The shared core src/cms runs in the browser, the Worker and Node, so it imports none of those and no node: module
 // (CMS React design, ops#16).
@@ -98,7 +89,7 @@ export function cmsImportErrors(files, read) {
 }
 
 // New Markdown files carry a descriptive slug: lowercase words joined by hyphens, no code prefix (F1, R4, P13) and no date.
-const UPPER_NAMES = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md', 'SKILL.md', 'STATE.md', 'DESIGN.md', 'PRODUCT.md', 'TOOLING.md', 'CHANGELOG.md']);
+const UPPER_NAMES = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md', 'SKILL.md', 'STATE.md', 'DESIGN.md', 'PRODUCT.md', 'TOOLING.md', 'CHANGELOG.md', 'SITEMAP.md']);
 export function markdownNameErrors(addedFiles) {
   const errors = [];
   for (const file of addedFiles.filter((f) => f.endsWith('.md'))) {
@@ -111,37 +102,11 @@ export function markdownNameErrors(addedFiles) {
   return errors;
 }
 
-// Every site image master has a row in docs/operations/png-goc.csv naming the approved AI PNG it came from
-// (agent-rule-ad-images.md "PNG gốc"). Old rows may leave png empty (known gap from the audit); a master added
-// by this branch needs png and sha256, unless the PR states why it has no AI PNG.
-const SIZE_VARIANT = /-(240|480|960|1600)\.webp$/;
-export const isImageMaster = (f) => /^src\/site\/assets\/content\/.+\.(webp|jpg|png)$/.test(f) && !SIZE_VARIANT.test(f);
-export const masterKey = (f) => f.replace(/^src\/site\/assets\/content\//, '').replace(/\.(webp|jpg|png)$/, '');
-
-export function pngOriginErrors(masters, addedMasters, csvText, body) {
-  const rows = new Map(csvText.split('\n').slice(1).filter(Boolean).map((line) => {
-    const [anh, png = '', sha256 = ''] = line.split(',');
-    return [anh, { png, sha256 }];
-  }));
-  const errors = [];
-  for (const key of new Set(masters.map(masterKey))) {
-    if (!rows.has(key)) errors.push(`png goc: ${key} has no row in docs/operations/png-goc.csv (anh,png,sha256)`);
-  }
-  const waived = /^PNG gốc: không có - (?!<)\S/m.test(body);
-  for (const key of new Set(addedMasters.map(masterKey))) {
-    const row = rows.get(key);
-    if (row && !(row.png && /^[0-9a-f]{64}$/.test(row.sha256)) && !waived) {
-      errors.push(`png goc: new image ${key} needs the approved AI PNG path and its sha256 in docs/operations/png-goc.csv, or this line in the PR body: PNG gốc: không có - <lý do>`);
-    }
-  }
-  return errors;
-}
-
 // SSoT (AGENTS.md "SSoT"): this repository holds the product only. Decisions (ADR) and work state live in the ops repository's issues.
-const OFF_SSOT = [/^docs\/decisions\//, /^docs\/STATE\.md$/];
+const OFF_SSOT = [/^docs\/decisions\//, /^docs\/STATE\.md$/, /^docs\/operations\//];
 export function ssotPathErrors(files) {
   return files.filter((f) => OFF_SSOT.some((re) => re.test(f)))
-    .map((f) => `ssot: ${f} belongs in an issue of the ops repository (ADR, work state), not in this repository (AGENTS.md SSoT)`);
+    .map((f) => `ssot: ${f} belongs in an issue of the ops repository (ADR, work state), not in this repository; rules go in AGENTS.md, runbooks in the README next to their code (AGENTS.md SSoT)`);
 }
 
 // Secrets never enter Git: env files, keytabs, private keys, real databases (AGENTS.md SSoT).
@@ -170,7 +135,7 @@ export function secretTextErrors(files, read) {
   return errors;
 }
 
-// Secrets without environments (docs/operations/pc-ci.md "Secret"): a private repo on GitHub Free ignores environment
+// Secrets without environments (scripts/tooling/pc-ci/README.md "Secret"): a private repo on GitHub Free ignores environment
 // secrets, so any job can read every repo secret. A workflow triggered by pull_request or pull_request_target names no
 // secret; of those workflows only ci.yml may pass `secrets: inherit` (its content-deploy job and the old deploy jobs).
 // Fails safe: comments drop out, any form of the `on:` block (map at any indent, flow style, list) with a pull_request
@@ -182,16 +147,14 @@ export function secretWorkflowErrors(files, read) {
   for (const file of files.filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f))) {
     const code = read(file).replace(/(^|\s)#.*$/gm, '$1');
     if (!hasPrTrigger(code)) continue;
-    const fail = (what) => errors.push(`secret rule: ${file} runs on pull_request and ${what}; move that job to a workflow without a PR trigger (docs/operations/pc-ci.md)`);
+    const fail = (what) => errors.push(`secret rule: ${file} runs on pull_request and ${what}; move that job to a workflow without a PR trigger (scripts/tooling/pc-ci/README.md)`);
     for (const name of new Set([...code.matchAll(/\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]))) fail(`names secrets.${name}`);
     if (/\bsecrets\b(?!\.[A-Za-z_]|:)/.test(code)) fail('reads secrets as a whole or by index');
     if (file !== '.github/workflows/ci.yml' && /\bsecrets:\s*inherit\b/.test(code)) fail('passes secrets: inherit; only ci.yml may');
   }
   return errors;
 }
-// Paths whose PR gets the hold label (Owner gate, static-release R10, owner 2026-12-10 ops#77): CMS code, workflows and the
-// files that guard secrets or the gate itself. The agent removes hold itself once the work is done; no review is needed.
-export const OWNER_REVIEW = /^(src\/(worker|admin|db|cms)\/|scripts\/cms\/|\.github\/workflows\/|\.codex\/|(wrangler[^/]*\.toml|\.claude\/settings\.json|\.agents\/hooks\.json|scripts\/ci\/(owner-gate|merge-gate)\.mjs|scripts\/docs\/(agents-rules|check-docs)\.mjs|scripts\/tooling\/pc-ci\/[^/]+\.(psm?1|mjs)|\.worktreeinclude|scripts\/tooling\/pre-tool-guard\.mjs)$)/;
+
 // Debt markers (docs-system.md R11): a comment that starts with the marker word,
 // old style included, written as `<marker> <limit>, <when to come back>`. Only comment lines of code files count.
 const MARKER = /^(?:\/\/|\/\*+|\*|#|<!--)?\s*(shortcut|ponytail):\s*(.*)$/;
@@ -215,14 +178,19 @@ export function debtMarkerErrors(files, read, added) {
   return errors;
 }
 
-// Cards are issues of this repository (docs/operations/issue-tracking.md). A PR names its card with a line
+// Cards are issues of this repository (AGENTS.md "Card, label, board"). A PR names its card with a line
 // `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
 export const CARD_REPO = 'advertruongthinh-code/TruongThinhWebsite';
 // Until 2026-12-12 cards lived in a separate ops repository (owner: "Chuyển rồi xóa"); every card moved here with a new
 // number. OPS_CARD_MAP maps each old number to the new one, so an `ops#<n>` note or an old `Card:` link still resolves.
-export const OPS_CARD_MAP = JSON.parse(readFileSync(new URL('../../docs/operations/ops-card-map.json', import.meta.url), 'utf8'));
+export const OPS_CARD_MAP = JSON.parse(readFileSync(new URL('../../scripts/docs/ops-card-map.json', import.meta.url), 'utf8'));
 const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
 const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
+// Light work needs no card (AGENTS.md "Mức việc", owner 2026-12-15): Markdown only, outside specs, runbooks, the Design
+// System, product truth, agent rules and published content under src/. An empty list is not light. Case is ignored: the
+// PC's file system would load `.Claude/` as `.claude/`.
+const HEAVIER_DOC = /^docs\/hooks\.md$|^scripts\/.+\/README\.md$|^tests\/README\.md$|^(docs\/designs|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
+export const isLightChange = (files) => files.length > 0 && files.every((f) => f.endsWith('.md') && !HEAVIER_DOC.test(f));
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 
 // The issue number of the PR's `Card:` line (close-card.mjs), or null for `Card: chờ tạo`. An old ops link gives the moved
@@ -238,11 +206,14 @@ export function cardId(body) {
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
-// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`.
+// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
+// in the agent chat (owner 2026-12-13) `Owner đổi: chat <date> "<his words verbatim>"`.
 // Sentences are compared whole and trimmed, so a moved sentence or a re-indented assertion passes.
 const OWNER_DATE = /owner[^)\n]{0,40}?20\d\d-\d\d-\d\d/i;
 const ASSERTION = /\b(assert(\.\w+)?|expect)\s*\(/;
 const sentences = (lines) => new Set(lines.flatMap((l) => l.split(/(?<=[.;:])\s+/)).map((s) => s.trim()).filter(Boolean));
+// Link targets are paths, not the owner's words: a sentence whose only change is where a link points (a moved file) is kept.
+const unlinked = (sentence) => sentence.replace(/\]\([^)\s]*\)/g, '](...)');
 
 export function diffLines(diff) {
   const removed = [];
@@ -258,20 +229,20 @@ export function diffLines(diff) {
 }
 
 export function ownerLockErrors(diffs, body) {
-  if (/^Owner đổi: https?:\/\/\S+/m.test(body)) return [];
+  if (/^Owner đổi: (https?:\/\/\S+|chat 20\d\d-\d\d-\d\d "[^"\n]+")/m.test(body)) return [];
   const errors = [];
   for (const { file, removed, added } of diffs) {
-    if (/^docs\/specs\/.*\.md$/.test(file)) {
-      const kept = sentences(added);
+    if (/^docs\/designs\/.*\.md$/.test(file)) {
+      const kept = new Set([...sentences(added)].map(unlinked));
       for (const s of sentences(removed)) {
-        if (OWNER_DATE.test(s) && !kept.has(s)) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
+        if (OWNER_DATE.test(s) && !kept.has(unlinked(s))) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
       }
     } else if (/^tests\/.*\.(m?js|cjs|tsx?)$/.test(file)) {
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));
       if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}`);
     }
   }
-  const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>';
+  const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>, or for an ok in chat: Owner đổi: chat <YYYY-MM-DD> "<his words verbatim>"';
   return errors.map((e) => e + ask);
 }
 

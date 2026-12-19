@@ -1,4 +1,4 @@
-// Build DESIGN.md and the .impeccable/design.json sidecar for Impeccable from design-system/ (docs/specs/design-system.md R4).
+// Build DESIGN.md and the .impeccable/design.json sidecar for Impeccable from design-system/ (docs/designs/shared/design-system.md R4).
 // Usage: node scripts/docs/build-design-md.mjs [--check]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';

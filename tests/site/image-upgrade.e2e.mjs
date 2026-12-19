@@ -27,10 +27,22 @@ try {
   // Static page: the hero shows the frame-fit version first, when scrolling stops it switches to the original, and the original loads exactly once.
   {
     const { page, originals } = await open();
-    await page.goto(`${base}/residential/`, { waitUntil: "load" });
     const hero = ".detail-hero .hero-slide.is-active img";
-    await page.waitForFunction((selector) => document.querySelector(selector)?.closest(".is-media-settled"), hero);
-    assert.match(await pathOf(page, hero), VARIANT, "hero shows its fitted variant first");
+    // Read the source in the frame the hero settles (rAF polling): on an idle machine the upgrade can land before a separate read.
+    const settledSource = async () => (await page.waitForFunction((selector) => {
+      const image = /** @type {HTMLImageElement | null} */ (document.querySelector(selector));
+      return image?.closest(".is-media-settled") && image.currentSrc ? new URL(image.currentSrc).pathname : null;
+    }, hero)).jsonValue();
+    // The hero slide is random. A photo with no variant as wide as the 1440px frame (homestay-tran-go-ban-an-dai is 1536px, widest
+    // variant 960) fits with its original, so it has nothing to upgrade: load again until the hero starts on a variant.
+    const shownFirst = [];
+    for (let attempt = 0; attempt < 6 && !VARIANT.test(shownFirst.at(-1) ?? ""); attempt += 1) {
+      // Only the kept load counts for "the original loads exactly once".
+      originals.length = 0;
+      await page.goto(`${base}/residential/`, { waitUntil: "load" });
+      shownFirst.push(await settledSource());
+    }
+    assert.match(shownFirst.at(-1), VARIANT, `hero shows its fitted variant first ${JSON.stringify(shownFirst)}`);
     // A slow link makes the original arrive in many chunks, so a partial copy can show before the end (R10).
     await (await page.context().newCDPSession(page)).send("Network.emulateNetworkConditions",
       { offline: false, latency: 20, downloadThroughput: 300_000, uploadThroughput: 300_000 });
@@ -64,7 +76,9 @@ try {
     }
     const idle = await page.evaluate(() => window.__upgradeTrace);
     assert.ok(idle.every((ms) => ms >= 200), `an image upgraded while the page scrolled ${JSON.stringify(idle)}`);
-    await page.evaluate(() => scrollTo(0, 0));
+    // Back to the top through the smooth scroll: a native scrollTo leaves Locomotive's logical scroll where the wheel took it, and on Windows
+    // (wheel step 2.5 times longer) that is past the hero, so the hero never came back on screen to upgrade.
+    await page.evaluate(() => Reflect.get(window, "TruongThinhMotion")?.setLogicalScroll?.(0) || scrollTo(0, 0));
     await page.waitForFunction((selector) => {
       const image = document.querySelector(selector);
       // A streamed original ends as a whole copy in a blob (R10).

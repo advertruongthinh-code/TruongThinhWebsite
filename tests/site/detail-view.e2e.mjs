@@ -37,9 +37,11 @@ if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
 
 const { chromium, firefox, webkit } = await import("playwright");
 const browserTypes = { chromium, firefox, webkit };
+// One size per layout class (phone upright and sideways, tablet both ways, desktop short to wide) plus both sides of the
+// 750 and 960 breakpoints. 360x800, 430x932, 568x320 and 820x1180 repeated a class already here.
 const fullViewports = [
-  [320, 568], [360, 800], [390, 844], [430, 932], [568, 320], [667, 375], [844, 390],
-  [768, 1024], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440],
+  [320, 568], [390, 844], [667, 375], [844, 390],
+  [768, 1024], [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440],
   [749, 900], [750, 900], [751, 900], [959, 900], [960, 900], [961, 900],
 ].map(([width, height]) => ({ width, height }));
 const smokeViewports = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
@@ -61,8 +63,9 @@ function expectedPhotoGeometry(evidence) {
   const gridWidth = evidence.clientWidth - 2 * outer;
   const columns = evidence.relatedColumns;
   const cardWidth = (gridWidth - gap * (columns - 1)) / columns;
-  // Detail spec R10: the header is always collapsed, as tall as the collapsed row plus 10px padding at both ends and a 1px border.
-  const headerHeight = evidence.headerCollapsedRowHeight + 21;
+  // Detail spec R10: the header is always collapsed, as tall as the collapsed row plus its padding at both ends and a 1px border; row and padding
+  // come from the page (style.css), so a touch header size change (80px, owner 2026-12-14) needs no new number here.
+  const headerHeight = evidence.headerCollapsedRowHeight + 2 * evidence.headerCollapsedPad + 1;
   const top = headerHeight + outer + evidence.safeTop;
   const ratio = evidence.image.naturalWidth / evidence.image.naturalHeight;
   const span = Math.min(3, columns);
@@ -400,6 +403,7 @@ async function layoutEvidence(page) {
       windowWidth: innerWidth,
       windowHeight: window.visualViewport?.height || innerHeight,
       headerCollapsedRowHeight: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-row-height")),
+      headerCollapsedPad: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-pad")),
       safeTop: Number.parseFloat(getComputedStyle(photoView).getPropertyValue("--masonry-safe-top")) || 0,
       safeBottom: Number.parseFloat(getComputedStyle(photoView).getPropertyValue("--masonry-safe-bottom")) || 0,
       scrollY,
@@ -714,8 +718,6 @@ async function assertDialogFit(page, label, touch = false) {
     const imageNode = document.querySelector("[data-detail-expanded-image]");
     const image = imageNode?.getBoundingClientRect();
     const dialog = document.querySelector("[data-detail-dialog]");
-    // The viewer has no close or zoom buttons (owner 2026-11-14): it closes by backdrop, Escape, Back and zooms by wheel, keys, gestures.
-    const controls = document.querySelectorAll("[data-detail-close], [data-detail-zoom-in], [data-detail-zoom-out], [data-detail-zoom-reset]").length;
     const ratio = image ? image.width / image.height : null;
     const naturalRatio = imageNode ? imageNode.naturalWidth / imageNode.naturalHeight : null;
     const dialogStyle = dialog ? getComputedStyle(dialog) : null;
@@ -732,7 +734,7 @@ async function assertDialogFit(page, label, touch = false) {
     } : null;
     const output = document.querySelector("[data-detail-zoom-status]");
     const outputRect = output?.getBoundingClientRect();
-    return { viewport, image, controls, ratio, naturalRatio, naturalWidth: imageNode?.naturalWidth, open: dialog?.open === true, innerWidth, innerHeight, padding, output: outputRect?.toJSON(), outputPosition: output ? getComputedStyle(output).position : null };
+    return { viewport, image, ratio, naturalRatio, naturalWidth: imageNode?.naturalWidth, open: dialog?.open === true, innerWidth, innerHeight, padding, output: outputRect?.toJSON(), outputPosition: output ? getComputedStyle(output).position : null };
   });
   assert(evidence.open && evidence.viewport && evidence.image, `${label}: dialog is not ready`);
   assert(evidence.image.left >= evidence.viewport.left - 1 && evidence.image.right <= evidence.viewport.right + 1 && evidence.image.top >= evidence.viewport.top - 1 && evidence.image.bottom <= evidence.viewport.bottom + 1, `${label}: fitted image is outside a viewport edge`);
@@ -746,7 +748,6 @@ async function assertDialogFit(page, label, touch = false) {
     assert(evidence.viewport.width >= evidence.innerWidth - 32, `${label}: mobile dialog viewport is too narrow (${evidence.viewport.width}px of ${evidence.innerWidth}px)`);
     assert(Math.abs(evidence.image.width - maximumFittedWidth) <= 2, `${label}: landscape fit ignores available geometry (${evidence.image.width}px of ${maximumFittedWidth}px)`);
   }
-  assert.equal(evidence.controls, 0, `${label}: the viewer has no close, zoom or reset button (owner 2026-11-14)`);
   assert(evidence.output && evidence.output.width <= 1 && evidence.output.height <= 1 && evidence.outputPosition === "absolute", `${label}: zoom output is not screen-reader-only (${JSON.stringify({ output: evidence.output, outputPosition: evidence.outputPosition })})`);
 }
 

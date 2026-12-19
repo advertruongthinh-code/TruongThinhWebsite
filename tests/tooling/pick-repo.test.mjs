@@ -1,4 +1,4 @@
-// runner-slot.ps1 asks pick-repo.mjs which repository gets the next JIT runner (docs/operations/pc-ci.md "Runner trên PC"):
+// runner-slot.ps1 asks pick-repo.mjs which repository gets the next JIT runner (scripts/tooling/pc-ci/README.md "Runner trên PC"):
 // the repo whose oldest queued job matches that repo's runner labels. Pure function, then the CLI the slot calls.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

@@ -1,8 +1,8 @@
 name: Nightly report
 
-# The nightly suites run in ci.yml (schedule 02:00 Vietnam time), on the PC once CI_RUNNER is set (docs/operations/pc-ci.md).
+# The nightly suites run in ci.yml (schedule 02:00 Vietnam time), on the PC once CI_RUNNER is set (scripts/tooling/pc-ci/README.md).
 # This workflow holds the two nightly jobs that read secrets, so no workflow with a pull_request trigger names a secret
-# (docs/operations/pc-ci.md "Secret"). Schedule only: 06:00 Vietnam time, after the PC finished the nightly run.
+# (scripts/tooling/pc-ci/README.md "Secret"). Schedule only: 06:00 Vietnam time, after the PC finished the nightly run.
 on:
   schedule:
     - cron: "0 23 * * *"
@@ -12,7 +12,7 @@ permissions:
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash
@@ -43,6 +43,10 @@ jobs:
     permissions:
       contents: read
       actions: read
+      # Reads the flaky annotations of red suite jobs (spec ci-test-suites R9).
+      checks: read
+      # Reads the files of the PRs merged since a red suite last passed (suspects, spec ci-test-suites R9).
+      pull-requests: read
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -1,9 +1,9 @@
 import { EASE, DUR } from "./masonry/motion-tokens.mjs";
-import { FINISH_ON_PAUSE, mountPushRotator, pushSlide, PUSH_TIMING } from "./masonry/push-rotator.mjs";
+import { FINISH_ON_PAUSE, mountPushRotator, PUSH_TIMING } from "./masonry/push-rotator.mjs";
 // Home page News rotation (news R4, owner 2026-11-29): the build deals every post of the home set into 3 cells; this module shuffles the
 // set once per mount into a deck, shows the first 3 in the 3 cells and, when the set has more than 3 posts, turns each cell to the next
 // free post of the deck every 8s in the suggestion wave. Hover, keyboard focus or a finger on a post pauses that cell only.
-// A turn (motion B, owner 2026-12-01): the cover pushes inside its frame; the old text fades out and lifts, then after the push the new
+// A turn (motion B, owner 2026-12-01; upward push owner 2026-12-13): the cover pushes up inside its frame, with the rising text; the old text fades out and lifts, then after the push the new
 // group and title rise 60px and fade in, the title 0.1s later. The cells keep their height by CSS, so nothing here measures.
 const VISIBLE = 3;
 const HOLD = 8000;
@@ -57,7 +57,10 @@ const setIdle = (post, idle) => {
 // finishes the whole turn rather than holding it, so a paused cell shows one post, its cover with its own text.
 const turnAnimations = (incoming, shown) => {
   const cover = post => post?.querySelector(".home-news__media img");
-  const { animation, pushOut } = pushSlide(cover(incoming), cover(shown), 1, "translate");
+  // The push timing of the shared core, on the vertical axis: the new cover enters from the bottom edge, the old one recedes 35% up and fades.
+  // translate, not transform, keeps the hover zoom.
+  const animation = cover(incoming).animate([{ translate: "0 100%" }, { translate: "0 0" }], PUSH_TIMING);
+  const pushOut = cover(shown)?.animate([{ translate: "0 0", opacity: 1 }, { translate: "0 -35%", opacity: 0.4 }], PUSH_TIMING);
   const out = shown?.querySelector(".home-news__text").animate(
     [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: `0 ${-LIFT}px` }],
     { duration: DUR.base, easing: EASE.standard, fill: "forwards" },

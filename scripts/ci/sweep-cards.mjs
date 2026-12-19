@@ -1,4 +1,4 @@
-// Nightly card sweep (issue-tracking.md rule 8, ops#32): keeps the backlog tidy without anyone remembering to.
+// Nightly card sweep (AGENTS.md "Card, label, board", #1320): keeps the backlog tidy without anyone remembering to.
 // 1. A closed card loses its state labels (a card closed by hand keeps them; "issue closed is done").
 // 2. A merged PR whose card is still open gets the Card close treatment again (a merge that predates the workflow or
 //    a dispatch that failed); closeFor is idempotent, so a card already closed or already commented is left alone.
@@ -6,7 +6,7 @@
 //    itself refreshes the card, so it repeats at most once per STALE_DAYS. A card waiting for the owner is not nudged.
 // 4. Lists open cards without a type:* label or with a label name that is not ASCII (report only, numbers only).
 // Runs from .github/workflows/card-sweep.yml with the workflow's own token (issues: write); logs only issue numbers.
-// Before the cards: the main audit (design ops#63, "Bảo vệ main" 6) checks main's first-parent
+// Before the cards: the main audit (design #1351, "Bảo vệ main" 6) checks main's first-parent
 // commits of the last AUDIT_HOURS with mainChainErrors; a commit that breaks the rule makes the run red.
 import { pathToFileURL } from "node:url";
 import { CARD_REPO } from "../docs/agents-rules.mjs";

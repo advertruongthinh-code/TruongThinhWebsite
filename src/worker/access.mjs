@@ -1,5 +1,5 @@
-// Cloudflare Access calls of the admin Worker: the app policy kept in sync with the accounts table (docs/specs/cms.md R2, CMS plan P7)
-// and the session revoke of a kicked account (docs/specs/cms-account.md R2).
+// Cloudflare Access calls of the admin Worker: the app policy kept in sync with the accounts table (docs/designs/cms/cms.md R2, CMS plan P7)
+// and the session revoke of a kicked account (docs/designs/cms/cms-account.md R2).
 // The token has "Access: Apps and Policies Write" and "Access: Organizations Revoke"; the Worker touches only the policy named by
 // its secrets and revokes sessions only through revoke_user.
 // PUT replaces the whole policy: send every field read back except the read-only ones, so no setting is reset.

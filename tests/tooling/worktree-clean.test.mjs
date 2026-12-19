@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { cleanWorktrees, formatReport, main, runGit } from "../../scripts/tooling/worktree-clean.mjs";
+import { cleanWorktrees, formatReport, main, pruneMergedBranches, runGit, sweepOrphans } from "../../scripts/tooling/worktree-clean.mjs";
+import { createWorktree, folderName, parseArgs } from "../../scripts/tooling/worktree-new.mjs";
 
 // Inside a Git hook GIT_DIR and GIT_INDEX_FILE point at the real repository: without this, `git init` in a fixture
 // rewrites its config (once left the real repository with core.bare=true).
@@ -414,4 +415,55 @@ test("a real run prints at most 10 lines, removals first", () => {
 test("the repository config of this checkout is not bare after the fixtures ran", () => {
   const repo = dirname(dirname(dirname(script)));
   assert.equal(execFileSync("git", ["-C", repo, "config", "--get", "core.bare"], { encoding: "utf8" }).trim(), "false");
+});
+
+test("merged local branches with no worktree are deleted; unmerged or checked-out ones stay", (t) => {
+  const box = fixture(t);
+  const done = box.worktree("feat/done");
+  box.git(box.root, "worktree", "remove", done);
+  box.mergeBranch("feat/done");
+  box.git(box.root, "push", "-q", "origin", "main");
+  box.worktree("feat/busy");
+  box.mergeBranch("feat/busy");
+  box.git(box.root, "push", "-q", "origin", "main");
+  const wip = box.worktree("feat/wip");
+  box.git(box.root, "worktree", "remove", wip);
+  assert.deepEqual(pruneMergedBranches({ cwd: box.root, dryRun: true }), ["feat/done"]);
+  assert.ok(box.branches().includes("feat/done"), "dry run deletes nothing");
+  assert.deepEqual(pruneMergedBranches({ cwd: box.root }), ["feat/done"]);
+  const left = box.branches();
+  assert.ok(!left.includes("feat/done") && left.includes("feat/busy") && left.includes("feat/wip") && left.includes("main"));
+});
+
+test("leftover folders under .claude/worktrees go when only regenerable files remain and they are idle", (t) => {
+  const box = fixture(t);
+  const parent = join(box.root, ".claude", "worktrees");
+  const leftover = join(parent, "old", "node_modules", "pkg");
+  mkdirSync(leftover, { recursive: true });
+  writeFileSync(join(leftover, "index.js"), "x\n");
+  const notes = join(parent, "notes");
+  mkdirSync(notes, { recursive: true });
+  writeFileSync(join(notes, "draft.md"), "only copy\n");
+  const fresh = join(parent, "fresh", "node_modules");
+  mkdirSync(fresh, { recursive: true });
+  const live = box.worktree("claude/live", { dir: join(parent, "live") });
+  for (const dir of [join(parent, "old"), notes]) stamp(dir, Date.now() - 2 * HOUR);
+  backdate(box, live);
+  assert.deepEqual(sweepOrphans({ cwd: box.root, dryRun: true }), ["old"]);
+  assert.deepEqual(sweepOrphans({ cwd: box.root }), ["old"]);
+  assert.equal(existsSync(join(parent, "old")), false);
+  for (const dir of [notes, fresh, live]) assert.ok(existsSync(dir), dir);
+});
+
+test("worktree:new makes the worktree under .claude/worktrees on a new branch and installs there", (t) => {
+  const box = fixture(t);
+  const installed = [];
+  const path = createWorktree(["claude/new-thing", "--base", "main"], { cwd: box.root, install: (dir) => installed.push(dir) });
+  assert.equal(path, join(box.root, ".claude", "worktrees", "new-thing"));
+  assert.deepEqual(installed, [path]);
+  assert.equal(box.git(path, "branch", "--show-current"), "claude/new-thing");
+  assert.throws(() => createWorktree(["claude/new-thing", "--base", "main"], { cwd: box.root, install: () => {} }), /already exists/);
+  assert.equal(folderName("claude/a b:c"), "a-b-c");
+  assert.equal(parseArgs(["x", "--name", "y"]).name, "y");
+  assert.throws(() => parseArgs([]), /usage/);
 });

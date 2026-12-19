@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One command for the agent tool stack (docs/operations/TOOLING.md; design 5.1, plan_con_lai T20). It replaces
+// One command for the agent tool stack (scripts/tooling/README.md; design 5.1, plan_con_lai T20). It replaces
 // bootstrap.ps1, local-setup.ps1, update-tools.ps1, doctor.ps1 and global-mcp.ps1.
 //   node scripts/tooling/setup.mjs            install into this project: .claude/, .agents/, .mcp.json, .tooling/
 //   node scripts/tooling/setup.mjs --check    check the result (scripts/tooling/setup/check.mjs); exit 1 on a failure
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkout, firstLine, readState, resolvePins } from './setup/sources.mjs';
 import { installTarget } from './setup/skills.mjs';
-import { budgetEntries, LIMIT, trimToBudget } from './setup/budget.mjs';
+import { budgetEntries, LIMIT, trimToBudget, writePonytailRule } from './setup/budget.mjs';
 import { installTools, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
 import { runCheck } from './setup/check.mjs';
 
@@ -51,7 +51,8 @@ function installSkills(pins, { cloud }) {
   for (const target of targets(cloud, previous)) {
     if (target.budget) {
       target.trim = (items, stage) => {
-        const result = trimToBudget(budgetEntries(items, stage), LIMIT);
+        const rule = writePonytailRule(stage);
+        const result = trimToBudget([...budgetEntries(items, stage), ...(rule ? [rule] : [])], LIMIT);
         for (const name of result.dropped) rmSync(join(stage, 'skills', name), { recursive: true, force: true });
         record.budget = { ...result, limit: LIMIT };
       };

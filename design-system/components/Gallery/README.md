@@ -1,6 +1,6 @@
 # Gallery ngang
 
-Nguồn: CSS `.detail-gallery`; spec [Ba trang con](../../../docs/specs/detail-pages.md).
+Nguồn: CSS `.detail-gallery`; spec [Ba trang con](../../../docs/designs/site/detail-pages.md).
 
 Dải ảnh cuộn ngang trên trang Residential và Commercial, theo khối "The
 balance within the spaces" của Espacio interior-design. Markup
@@ -24,10 +24,4 @@ balance within the spaces" của Espacio interior-design. Markup
   không nới bề rộng figure, chữ dài xuống dòng.
 - `detail.js` tải Swiper khi gallery gần viewport; mũi tên trái/phải trên
   track chuyển ảnh. Chưa có Swiper thì track cuộn native (touch, bàn phím).
-  Quy tắc thêm, xóa `figure` ở [ba trang con](../../../docs/specs/detail-pages.md#r4-nội-dung-vien-và-hook).
-
-## Chú thích thuật ngữ
-
-- **Scroll snap**: cuộn dừng đúng vào từng item; proximity chỉ hút khi dừng gần.
-- **Native**: dùng tính năng trình duyệt, không cần thư viện.
-- **Chấm động**: dynamic bullets của Swiper, chỉ hiện vài chấm quanh chấm active, chấm xa thu nhỏ.
+  Quy tắc thêm, xóa `figure` ở [ba trang con](../../../docs/designs/site/detail-pages.md#r4-nội-dung-vien-và-hook).

@@ -35,24 +35,25 @@
     "qa:cross-browser": "playwright test tests/site/cross-browser.smoke.spec.cjs",
     "setup": "node scripts/tooling/setup.mjs",
     "setup:check": "node scripts/tooling/setup.mjs --check",
-    "worktree:clean": "node scripts/tooling/worktree-clean.mjs"
+    "worktree:clean": "node scripts/tooling/worktree-clean.mjs",
+    "worktree:new": "node scripts/tooling/worktree-new.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.7",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "playwright": "1.64.1",
     "sharp": "0.35.6",
     "typescript": "7.0.2"
   },
   "dependencies": {
     "@barba/core": "2.10.3",
-    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
-    "dockview": "8.10.0",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "dockview": "8.11.1",
     "gsap": "3.15.1",
-    "hls.js": "1.7.4",
+    "hls.js": "1.7.5",
     "lazysizes": "5.3.2",
     "linkedom": "0.18.15",
     "locomotive-scroll": "4.1.4",

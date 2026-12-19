@@ -5,6 +5,7 @@
 // resolve in the browser), an empty same-origin shell for the preview iframe and the list of content files in the repo.
 // The public site is built from .site-output and never contains admin files.
 import { existsSync } from "node:fs";
+import { headInlineSource } from "../site/head-inline-source.mjs";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,8 +60,8 @@ export async function buildAdmin() {
   await rm(ADMIN_OUTPUT, { recursive: true, force: true });
   // The site's service worker would cache admin responses: the copy leaves it out.
   await cp(site, ADMIN_OUTPUT, { recursive: true, filter: (source) => source !== path.join(site, "sw.js") });
-  // tsconfig.json only drives `pnpm cms:typecheck`; the browser never loads it.
-  await cp(path.join(root, "src/admin"), admin, { recursive: true, filter: (source) => path.basename(source) !== "tsconfig.json" });
+  // tsconfig.json only drives `pnpm cms:typecheck` and directory READMEs document the source (docs-system R12): the browser loads neither.
+  await cp(path.join(root, "src/admin"), admin, { recursive: true, filter: (source) => !["tsconfig.json", "README.md"].includes(path.basename(source)) });
   // The editor opens at the cms root (owner 2026-11-28): its page replaces the site copy's home (the preview reads frames from
   // admin/pages, never the copy's home), <base> keeps its relative URLs under admin/, and old /admin/ links redirect to /.
   const editor = await readFile(path.join(admin, "index.html"), "utf8");
@@ -81,7 +82,7 @@ export async function buildAdmin() {
   const frames = [...new Set([...SECTORS, ...Object.values(KINDS).map((kind) => kind.frame({ sector: SECTORS[0] }))])];
   await mkdir(path.join(admin, "pages/frames"), { recursive: true });
   for (const frame of frames) await writeFile(path.join(admin, "pages/frames", `${frame}.html`), readPageSource(`${frame}/index.html`));
-  await cp(path.join(root, "src/site/head-inline.js"), path.join(admin, "head-inline.js"));
+  await writeFile(path.join(admin, "head-inline.js"), headInlineSource());
   // Content files the repo build has, like the build's existsSync: the preview picks only variants that exist.
   const files = (await readdir(path.join(site, "assets/content"), { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile())

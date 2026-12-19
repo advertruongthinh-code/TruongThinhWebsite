@@ -1,10 +1,10 @@
-// scripts/tooling/setup.mjs (docs/operations/TOOLING.md): installs the agent tool stack into the project from the pinned
+// scripts/tooling/setup.mjs (scripts/tooling/README.md): installs the agent tool stack into the project from the pinned
 // skill sources. Every case runs the real script against a throw-away project whose sources are local Git repositories
 // and whose origin carries a skills-state branch, with SETUP_OFFLINE=1 so no runtime is downloaded.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -215,7 +215,7 @@ test("invocation flags, persona routes, the pinned modern-web-guidance CLI and p
     const adhd = read(join(f.root, ".claude/skills/i-have-adhd/SKILL.md"));
     assert.doesNotMatch(adhd, /disable-model-invocation/);
     assert.doesNotMatch(adhd, /Invoke with \/i-have-adhd;/);
-    // No routing table (owner 2026-12-11, ops#81): setup writes no model or effort, a persona keeps its own or the session's.
+    // No routing table (owner 2026-12-11, #1369): setup writes no model or effort, a persona keeps its own or the session's.
     const reviewer = frontmatter(read(join(f.root, ".claude/agents/code-reviewer.md")));
     assert.doesNotMatch(reviewer, /^(model|effort):/m);
     // A persona never brings its own permission mode (the owner's settings decide).
@@ -655,6 +655,33 @@ test("the token scan reads 1 MB in linear time", async () => {
   }
 });
 
+test("a backup lands in .local/backups of the main checkout and still verifies and restores after its folder moves", () => {
+  const f = backupFixture();
+  try {
+    const run = (env, ...args) => spawnSync(process.execPath, [join(repoRoot, "scripts/tooling/setup/backup.mjs"), ...args], { encoding: "utf8", env });
+    // The fixture's env names the backup base; without it the backup goes under the main checkout.
+    const env = isolatedEnv(f.dir, { SETUP_ROOT: f.repo, HOME: f.home, USERPROFILE: f.home });
+    delete env.SETUP_BACKUP_BASE;
+    ok(run(env, "create", "--paths", f.list, "--id", "t1"));
+    const local = join(f.repo, ".local", "backups", "TruongThinh-Website-backup-t1");
+    assert.ok(existsSync(join(local, "manifest.json")));
+    // A backup made before 2026-12-12 sits next to the main checkout: verify and restore still find it there.
+    renameSync(local, join(f.dir, "TruongThinh-Website-backup-t1"));
+    ok(run(env, "verify", "t1"));
+    // Moved as a whole to another base, every copy is found from its source path.
+    renameSync(join(f.dir, "TruongThinh-Website-backup-t1"), join(f.dir, "moved"));
+    mkdirSync(join(f.dir, "base"));
+    renameSync(join(f.dir, "moved"), join(f.dir, "base", "TruongThinh-Website-backup-t1"));
+    const moved = { ...env, SETUP_BACKUP_BASE: join(f.dir, "base") };
+    ok(run(moved, "verify", "t1"));
+    rmSync(join(f.home, "tool/skills"), { recursive: true });
+    ok(run(moved, "restore", "t1"));
+    assert.equal(read(join(f.home, "tool/skills/a/SKILL.md")), "skill\n");
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("a backup whose manifest cannot be written removes its folder", () => {
   const f = backupFixture();
   try {
@@ -870,4 +897,14 @@ test("patch-graphify-query.ps1 keeps its backup in the folder it is given, never
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// A link to a skill of the same source that setup does not install keeps its text and loses the path, so --check has
+// nothing dangling to warn about; links to installed skills and web links stay.
+test("unlinkSkills drops the path of a sibling skill that is not installed", async () => {
+  const { unlinkSkills } = await import("../../scripts/tooling/setup/skills.mjs");
+  const text = "| Next.js | [nextjs-on-cloudflare skill](../nextjs-on-cloudflare/SKILL.md); [docs](https://x.dev) |\nsee ../gateway-workers/SKILL.md, [web-perf](../web-perf/SKILL.md)";
+  assert.equal(unlinkSkills(text, ["nextjs-on-cloudflare", "gateway-workers"]),
+    "| Next.js | nextjs-on-cloudflare skill; [docs](https://x.dev) |\nsee gateway-workers, [web-perf](../web-perf/SKILL.md)");
+  assert.equal(unlinkSkills(text, []), text);
 });

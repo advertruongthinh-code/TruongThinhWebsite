@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   merge:
-    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate merges instead (docs/operations/pc-ci.md).
+    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate merges instead (scripts/tooling/pc-ci/README.md).
     if: >-
       vars.CI_RUNNER == '' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -94,8 +94,8 @@ jobs:
               // been recorded yet: retry with backoff 10s, 20s, 40s (70s total, under the job's 5-minute timeout).
               let merged = false;
               for (let attempt = 0; attempt < 4 && !merged; attempt++) {
-                // Read the PR again before every attempt. Owner gate adds hold before its run succeeds, so this read, made
-                // after the gate check, sees that label; hold or draft set meanwhile, a new head or a new base stop here.
+                // Read the PR again before every attempt: hold or draft set meanwhile (hold comes only from the owner), a new
+                // head or a new base stop here.
                 const { data: latest } = await github.rest.pulls.get({ owner, repo, pull_number: number });
                 const late = blocker(latest, checked);
                 if (late) {
@@ -124,7 +124,7 @@ jobs:
                 await github.rest.git.deleteRef({ owner, repo, ref: `heads/${pr.head.ref}` })
                   .catch((error) => core.warning(`PR #${number}: could not delete branch: ${error.message}`));
               }
-              // A merge by GITHUB_TOKEN raises no push event: close the PR's card here (ops#28), before the CI dispatch below
+              // A merge by GITHUB_TOKEN raises no push event: close the PR's card here (#1316), before the CI dispatch below
               // so a failed CI dispatch never skips it. Card close runs main's code.
               if (pr.base.ref === context.payload.repository.default_branch) {
                 await github.rest.actions.createWorkflowDispatch({

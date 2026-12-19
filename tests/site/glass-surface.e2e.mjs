@@ -1,4 +1,4 @@
-// Kính in Chromium (docs/specs/glass-surface.md R1-R4, R8): the arc at the end of masonry, even Kính around primary.
+// Kính in Chromium (docs/designs/site/glass-surface.md R1-R4, R8): the arc at the end of masonry, even Kính around primary.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
@@ -192,7 +192,8 @@ try {
     }
   }
   // Photos reveal without Kính (owner 2026-11-12): the primary and cards turn Flow into frosted glass on the Flow canvas instead
-  // (loading-glass-and-page-entry R2, R4), so no reveal Kính attaches while a slow primary, a related photo or Back loads.
+  // (loading-glass-and-page-entry R2, R4); a slow primary, a related photo and Back each still settle. That no reveal Kính comes
+  // back is guarded statically by removed-features.test.mjs.
   {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
@@ -200,12 +201,6 @@ try {
       await page.route("**/*.jxl", async (route) => {
         if (slow) await new Promise((resolve) => setTimeout(resolve, 800));
         await route.continue();
-      });
-      await page.addInitScript(() => {
-        window.__ttRevealGlass = 0;
-        new MutationObserver((records) => records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
-          if (node.matches?.(".glass-surface[data-glass-reveal]") && !node.closest(".masonry-grid__cta-frame[data-masonry-cta-frame]")) window.__ttRevealGlass += 1;
-        }))).observe(document, { childList: true, subtree: true });
       });
       const settled = () => page.waitForFunction(() => {
         const photo = document.querySelector("[data-detail-image]");
@@ -222,7 +217,6 @@ try {
       slow = false;
       await page.goBack();
       await settled();
-      check(await page.evaluate(() => window.__ttRevealGlass) === 0, "a photo reveal attached Kính");
     } finally {
       await page.close();
     }

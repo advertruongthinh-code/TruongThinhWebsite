@@ -1,4 +1,4 @@
-// scripts/cms/write-deploy-marker.mjs (docs/specs/cms-data.md R6, cms-plan Q6) against a fake S3 endpoint, and the SigV4
+// scripts/cms/write-deploy-marker.mjs (docs/designs/cms/cms-data.md R6, cms-plan Q6) against a fake S3 endpoint, and the SigV4
 // signer of scripts/cms/s3-put.mjs against AWS's published example.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

@@ -1,6 +1,6 @@
 # Marquee
 
-Nguồn: CSS `.capability-marquee`, `.client-logo-marquee`; spec [ba trang con R10](../../../docs/specs/detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng), [trang chủ R9](../../../docs/specs/page-home.md#r9-closer-và-marquee-khách-hàng).
+Nguồn: CSS `.capability-marquee`, `.client-logo-marquee`; spec [ba trang con R10](../../../docs/designs/site/detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng), [trang chủ R9](../../../docs/designs/site/page-home.md#r9-closer-và-marquee-khách-hàng).
 
 Dải logo khách hàng chạy ngang vô tận. Preview: dải của trang chủ; About dùng lại cùng partial `client-logos` ngay trên CTA.
 
@@ -12,7 +12,3 @@ Dải logo khách hàng chạy ngang vô tận. Preview: dải của trang chủ
 - Logo lỗi tải không hiện dấu lỗi media ([LoadSweep](../LoadSweep/README.md)).
 
 Reduced motion: hai dải đứng yên.
-
-## Chú thích thuật ngữ
-
-- **Marquee**: dải chữ hoặc logo tự chạy ngang lặp vô tận.

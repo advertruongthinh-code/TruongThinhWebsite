@@ -8,7 +8,7 @@ Node server của repository; không cài hoặc khởi động Wrangler.
 ## Chạy chuẩn
 
 CI chia test thành bộ trong `tests/ci-suites.json`: `pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed`
-chạy các bộ mà thay đổi hiện tại chạm tới ([spec bộ test CI](../docs/specs/ci-test-suites.md)). Test thêm mới
+chạy các bộ mà thay đổi hiện tại chạm tới ([spec bộ test CI](../docs/designs/shared/ci-test-suites.md)). Test thêm mới
 phải vào một bộ, `manual` (kèm lý do) hoặc `pending`.
 
 Scrollbar correction27/09 có focused gate riêng sau build và preview8792:
@@ -23,7 +23,7 @@ Suite mặc định kiểm Chromium/Firefox/WebKit và installed Chrome/Edge; d�
 Suite kiểm desktop input/state, native/reduced/fail-open,
 menu/viewer lock và VI/EN responsive matrix. `PLAYWRIGHT_BROWSERS_PATH` có thể
 trỏ runtime pinned đã cài ở checkout khác. Engine emulation không thay Android
-hoặc iPhone thật; contract nằm trong [shell spec](../docs/specs/site-shell.md). Native width/color
+hoặc iPhone thật; contract nằm trong [shell spec](../docs/designs/site/site-shell.md). Native width/color
 so với unstyled control cùng engine; property không hỗ trợ giữ giá trị rỗng,
 không gọi headless appearance là nghiệm thu native indicator trên thiết bị thật.
 
@@ -58,7 +58,7 @@ input dùng bbox/scroll range, cấm DOM index/offset cố định cho random gr
 Scene qualification bounded8 fresh visits ghi mọi attempt trước input, không
 retry runtime assertion; reverse quan sát sau actual scroll và fade window.
 Current continuation vẫn FAIL tại first-DOM-frame `ready()` predicate;
-[gate skeleton](../docs/specs/advertising-skeleton.md#gate-còn-mở) giữ lỗi này;
+[gate skeleton](../docs/designs/site/advertising-skeleton.md#gate-còn-mở) giữ lỗi này;
 không xem focused FPS/handoff là full PASS.
 
 ```powershell
@@ -127,7 +127,7 @@ Không flag, transition suite kiểm identity/morph, Back giữa animation, ản
 chậm, dependency lỗi; viewer suite kiểm ba engine, viewport 320–2560, fit/
 cover, pan, focus, reduced motion. Đây là browser emulation, không phải phần
 cứng thật. Diễn giải kết quả theo
-[detail spec](../docs/specs/advertising-detail.md).
+[detail spec](../docs/designs/site/advertising-detail.md).
 
 ## Chạy bằng runtime project-local
 
@@ -210,7 +210,7 @@ và Back/Forward/breakpoint. `all` chạy các nhóm cùng nhau. `advertising`,
 `LAYOUT_INTERACTION_WIDTH=390|838`, `LAYOUT_INTERACTION_FONT=16|32` chọn subset;
 result phải ghi selection, không gọi subset là full matrix.
 Rootfont16→32px là fixture,
-không thay setting accessibility/native pinch. [Gate còn mở](../docs/specs/site-shell.md#gate-còn-mở)
+không thay setting accessibility/native pinch. [Gate còn mở](../docs/designs/site/site-shell.md#gate-còn-mở)
 giữ gate thiết bị thật/reference/MCP còn thiếu.
 
 Timestamp directory giữ streaming `observations.jsonl`, final `results.json`,
@@ -233,7 +233,7 @@ node tests/site/mobile-layout-parity.e2e.mjs --phase final --scope all
 
 ## Đo tốc độ tải ảnh
 
-Baseline và candidate của [tải ảnh R7](../docs/specs/media-delivery.md#r7-đo-tốc-độ-và-ngân-sách):
+Baseline và candidate của [tải ảnh R7](../docs/designs/site/media-delivery.md#r7-đo-tốc-độ-và-ngân-sách):
 6 route × VI/EN × `390×844`/`1440×900`, Slow 4G và CPU 4x, mỗi lượt cache tắt.
 
 ```bash
@@ -246,10 +246,36 @@ node tests/site/image-delivery-measure.mjs --base http://127.0.0.1:8792 --runs 1
 Lượt treo quá `120 s` hoặc crash được ghi `failure` cùng request còn treo
 (`pending`), rồi chạy tiếp; `runs.json` lưu sau mỗi lượt, `summary.json` đếm `failed`.
 
-## Chú thích thuật ngữ
+## Android thật qua USB
 
-- **Smoke suite**: nhóm test nhanh cho đường đi và behavior chính.
-- **Trust boundary fixture**: fixture kiểm tra ranh giới input/quyền.
-- **Regression layer**: lớp test lặp lại để phát hiện thay đổi làm hỏng behavior.
-- **Viewport**: vùng browser đang hiển thị.
-- **Env flag**: biến môi trường chọn gate test hẹp.
+Máy đo chuẩn: **Galaxy A05s `SM-A057F`** (Android 15, viewport dọc 411x782, ngang 838x331 CSS px, DPR 2,625; đọc qua
+adb 2026-12-13), nối adb qua PC owner. Số đo cũ ghi A04s `SM-A047F` là máy trước. Mọi số đo, PR, reply ghi đúng tên máy
+đã đo. Emulation trên desktop không thay phép đo trên máy thật; Android đạt không chứng minh iPhone đạt.
+
+### Kết nối
+
+Điện thoại đã bật USB debugging và cho phép PC. `adb` là Platform-Tools cài bằng winget (`Google.PlatformTools`, có trong
+PATH). Chọn serial trạng thái `device`; cổng 9223 là CDP, 8790 là preview local:
+
+```powershell
+adb devices -l
+$s = '<serial>'
+adb -s $s forward tcp:9223 localabstract:chrome_devtools_remote
+adb -s $s reverse --no-rebind tcp:8790 tcp:8790
+Invoke-RestMethod http://127.0.0.1:9223/json/version | Select-Object Browser
+```
+
+Trên phone mở `http://localhost:<cổng preview>/`. Script đo trong `tests/site/` nhận `DEVICE_CDP=http://127.0.0.1:9223`
+(ví dụ `advertising-viewer-touch.e2e.mjs`, `video-delivery-measure.mjs`) và tự chạy cả màn hình dọc lẫn ngang, ghi hướng ở
+mỗi dòng kết quả, xong trả lại cài đặt xoay cũ: [`device-orientation.mjs`](site/device-orientation.mjs).
+Rút cắm USB có thể mất mapping: đọc `forward --list`, `reverse --list`, chỉ tạo lại cái thiếu;
+không dùng `--remove-all`, không nối Chrome desktop giả làm phone.
+
+### Gỡ kết nối
+
+```powershell
+adb -s $s forward --remove tcp:9223
+adb -s $s reverse --remove tcp:8790
+```
+
+Không khóa điện thoại (owner 2026-10-31): giữ `svc power stayon usb`, không gửi phím power, không tắt USB debugging.

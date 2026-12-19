@@ -1,6 +1,6 @@
 name: Skill bump
 
-# docs/operations/TOOLING.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
+# scripts/tooling/README.md: once a day record each skill repository's default-branch HEAD as a candidate and adopt a
 # candidate that has waited 7 days (scripts/ci/skill-bump.mjs). The state file tooling-skills.json lives on the orphan
 # branch skills-state (created on the first run from the seed in skill-bump.mjs); setup.mjs reads it from there
 # and installs only adopted commits. No PR: the job pushes that branch directly.
@@ -17,7 +17,7 @@ concurrency:
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash
@@ -51,5 +51,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "Skill state: adopted and candidate skill commits" \
-            -m "Only tooling-skills.json; written by scripts/ci/skill-bump.mjs on main (docs/operations/TOOLING.md)."
+            -m "Only tooling-skills.json; written by scripts/ci/skill-bump.mjs on main (scripts/tooling/README.md)."
           git push -q origin skills-state

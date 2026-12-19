@@ -164,7 +164,7 @@ test("M01d related uses valid 16:9 cover and leaves primary legacy geometry alon
     `related frame must use 16:9 cover: ${placement.pixelWidth}x${placement.mediaPixelHeight}`);
 });
 
-// Golden: a fixed sample catalog, independent of real photos ([R3 content-independent tests](../../docs/specs/content-independent-tests.md#r3-golden-chỉ-trên-fixture)).
+// Golden: a fixed sample catalog, independent of real photos ([R3 content-independent tests](../../docs/designs/shared/content-independent-tests.md#r3-golden-chỉ-trên-fixture)).
 // The hash changes only on a deliberate layout algorithm change; changing real photos or ratios never touches this test.
 function goldenCatalogFixture() {
   const ratios = [[4, 5], [1, 1], [3, 2], [16, 9], [2, 3], [9, 16], [5, 4], [3, 4]];

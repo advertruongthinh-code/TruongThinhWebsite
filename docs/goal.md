@@ -26,7 +26,7 @@ Product truth nằm ở [PRODUCT.md](../PRODUCT.md).
 
 Ưu tiên stack free hoặc phí thấp. Provider đã chốt: Cloudflare Workers static
 assets cho public, admin Worker sau Access, D1, R2
-([spec CMS](specs/cms.md#r1-ranh-giới-public-và-admin), owner 2026-11-15).
+([spec CMS](designs/cms/cms.md#r1-ranh-giới-public-và-admin), owner 2026-11-15).
 
 Static route luôn là fallback và rollback path; CMS lỗi không được làm mất trang
 public.
@@ -35,8 +35,8 @@ public.
 
 | Phần | Trạng thái | Phạm vi | Nguồn chuẩn |
 | --- | --- | --- | --- |
-| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging lấy bản chụp D1 khi `CMS_SNAPSHOT_URL` có giá trị, site thật dựng từ repo); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](specs/static-release.md) |
-| CMS | Đang chạy, còn phát triển | Admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Access, D1, R2, Cron dựng lại staging sau khi đăng | [Spec CMS](specs/cms.md) |
+| Site public | Đang chạy ở `https://truongthinhads.vn` | Output tĩnh VI/EN trên Workers static assets, GitHub Actions dựng (staging lấy bản chụp D1 khi `CMS_SNAPSHOT_URL` có giá trị, site thật dựng từ repo); chỉ `/api/*` (tìm kiếm) chạy Worker script; trang không đọc D1, Access hay CMS secret | [Static release](designs/shared/static-release.md) |
+| CMS | Đang chạy, còn phát triển | Admin Worker `truong-thinh-admin` ở `cms.truongthinhads.vn` sau Access, D1, R2, Cron dựng lại staging sau khi đăng | [Spec CMS](designs/cms/cms.md) |
 
 Quyết định cũ "phát hành chính thức chỉ sau khi admin và nhân viên CRUD được nội dung" (owner 2026-10-18) đã qua:
 site đã phát hành, CMS đang chạy; bản tĩnh vẫn là fallback và rollback.
@@ -45,7 +45,7 @@ Việc còn mở (owner kiểm nhận giao diện, fact chưa xác minh) đượ
 
 ## Việc CMS còn mở
 
-Mỗi slice CMS còn lại vẫn cần owner duyệt ([spec CMS](specs/cms.md#gate-còn-mở)). Không suy quyền deploy,
+Mỗi slice CMS còn lại vẫn cần owner duyệt ([spec CMS](designs/cms/cms.md#gate-còn-mở)). Không suy quyền deploy,
 nối Wrangler mới hoặc đổi domain từ tài liệu này.
 
 ## Chi phí tham khảo (kiểm 2026-10-03)
@@ -61,8 +61,3 @@ Số liệu từ trang giá chính thức; kiểm lại trước khi dùng cho q
 Các hướng đã xem và không chọn cho CMS: Supabase free tự pause sau một tuần
 không hoạt động; Vercel Hobby chỉ cho dùng phi thương mại; Netlify không có
 database và storage tích hợp.
-
-## Chú thích thuật ngữ
-
-- **Fallback/rollback**: đường quay về output tĩnh khi phần dynamic lỗi.
-- **Revalidate**: kiểm lại với nguồn chính thức tại thời điểm quyết định.

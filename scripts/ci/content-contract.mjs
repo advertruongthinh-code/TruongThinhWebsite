@@ -1,4 +1,4 @@
-// Real-content checks (docs/specs/content-independent-tests.md R2): node scripts/ci/content-contract.mjs
+// Real-content checks (docs/designs/shared/content-independent-tests.md R2): node scripts/ci/content-contract.mjs
 // Advertising, hero slides and the home project strip reuse their validators; HTML and CSS are checked here. Image variants are
 // guarded by scripts/site/build-image-variants.mjs --check, in the same fast suite.
 import { existsSync, readFileSync, readdirSync } from "node:fs";

@@ -50,13 +50,13 @@ try {
     const frame = document.querySelector("[data-detail-view] [data-detail-image]").parentElement;
     const style = getComputedStyle(frame);
     return { vars: [1, 2, 3, 4].map((index) => style.getPropertyValue(`--wait-${index}`).trim()),
-      skeleton: Boolean(frame.querySelector("[data-masonry-loading-skeleton]")), glass: Boolean(frame.querySelector(".glass-surface[data-glass-reveal]")),
+      skeleton: Boolean(frame.querySelector("[data-masonry-loading-skeleton]")),
       src: document.querySelector("[data-detail-image]").getAttribute("src") || "" };
   });
   const phoneKey = waiting.src.split("/").pop().replace(/(?:-(?:240|480|960|1600|2048))?\.\w+$/, "");
   assert.ok(MEDIA_COLORS[phoneKey], `phone primary media has colours: ${waiting.src}`);
   assert.deepEqual(waiting.vars, MEDIA_COLORS[phoneKey].slice(1, 5), "phone primary waits on the image's four colours");
-  assert.deepEqual([waiting.skeleton, waiting.glass], [false, false], "phone primary has no Flow skeleton or Kính");
+  assert.equal(waiting.skeleton, false, "phone primary has no Flow skeleton");
   // While waiting the photo is hidden and unfiltered.
   assert.deepEqual(await phone.evaluate(() => {
     const image = document.querySelector("[data-detail-image]");

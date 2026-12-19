@@ -1,11 +1,49 @@
 // Script inlined into the <head> of every page at build time (prepare-static-assets.mjs replaces <!-- head-inline -->).
 // One source for 6 pages so it does not fragment (progressive-loading R7).
-// The one definition of "reduced motion" and "phone" for every page script and module (masonry/host.mjs falls back
-// to the same queries when this script is absent). Each consumer still reads .matches at its own moment.
-window.TruongThinhEnv = Object.freeze({
-  reducedMotion: matchMedia("(prefers-reduced-motion: reduce)"),
+// The one definition of the environment every page script and module reads (masonry/host.mjs falls back to the same
+// queries when this script is absent). The queries are live: each consumer reads .matches, or calls the helpers, at its
+// own moment, so a reduced-motion setting changed after load counts from the next call.
+// Wrapped so its names stay out of the page's global scope (a classic script's top-level const is shared by every script).
+window.TruongThinhEnv = (() => {
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Kept from the change event: reading .matches in a scroll or frame handler can make the browser recompute styles first.
+let reduced = reducedMotion.matches;
+reducedMotion.addEventListener("change", (event) => { reduced = event.matches; });
+return Object.freeze({
+  reducedMotion,
   phone: matchMedia("(hover: none) and (pointer: coarse)"),
+  // Desktop layout and smooth scroll from this width; Locomotive takes the number.
+  desktopMin: 981,
+  desktop: matchMedia("(min-width: 981px)"),
+  // Script motion plays when GSAP is loaded and the reader has not asked for less motion.
+  reduced: () => reduced,
+  animate: () => typeof (/** @type {any} */ (window)).gsap !== "undefined" && !reduced,
+  scrollBehavior: () => (reduced ? "auto" : "smooth"),
+  locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
 });
+})();
+// page-home R3, detail-pages R5: a hero page calls preloadHero(slides) in its head, after this script and before CSS. It picks the first
+// slide and preloads it, so the image loads in parallel with CSS like a ready-made src; hero-order-inline.js, after .hero-slides, puts
+// that slide first. slides: [image URL without ".webp", width] per slide, a repo path or a media origin URL (cms-plan part 2 K4).
+// Widths: media-src.mjs WEBP_WIDTHS and JXL_WIDTHS (head-inline.test.mjs keeps them equal).
+/** @type {any} */ (window).preloadHero = (slides) => {
+  const first = Math.floor(Math.random() * slides.length);
+  const [path, width] = slides[first];
+  document.documentElement.dataset.heroFirst = String(first);
+  // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the img's WebP.
+  // Phone (the first source media) only gets WebP up to 960, not the original (owner 2026-11-07).
+  const phone = /** @type {any} */ (window).TruongThinhEnv.phone.matches;
+  const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
+    rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
+    imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
+      ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
+  }));
+  if (phone) return preload("webp", [240, 480, 960]);
+  const probe = new Image();
+  probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
+  probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
+  probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
+};
 try {
   // Every direct load (link, reload, Back/Forward) runs the enter phase of route-transition.
   if (!window.TruongThinhEnv.reducedMotion.matches) {
@@ -244,12 +282,63 @@ document.documentElement.classList.add("media-gate");
     [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${needed}px`));
   }));
   const fitted = 'picture > img[loading="lazy"], picture > img[data-srcset]';
+  // Only masonry stays lazy (owner 2026-12-13, media-delivery R4). Other images keep loading="lazy" in the HTML so the first screen loads first
+  // and native lazy waits for layout; once the page has loaded and no visible image is still loading, they switch to eager a few at a time, nearest
+  // the viewport first. Switching all at once filled a 10 Mbps link on the A05s, so a fast scroll met images still queued behind parked carousel slides;
+  // images not switched yet keep native lazy, so whatever the visitor scrolls to still loads at once.
+  const NOT_EAGER = "[data-masonry-item], [data-project-grid], [data-detail-view], [data-detail-dialog]";
+  const EAGER_AT_ONCE = 3;
+  const rest = new Set();
+  const flying = new Set();
+  let restQueued = false;
+  // Pixels outside the viewport; sideways (a parked carousel slide) counts double, the visitor reaches the page below first.
+  const distance = (image) => {
+    const { top, bottom, left, right } = image.getBoundingClientRect();
+    return Math.max(0, top - innerHeight, -bottom) + 2 * Math.max(0, left - innerWidth, -right);
+  };
+  const loadRest = () => {
+    restQueued = false;
+    flying.forEach((image) => (image.complete || !image.isConnected) && flying.delete(image));
+    if (document.readyState !== "complete" || [...document.images].some((node) => !node.complete && visible(node))) return;
+    // No box (display: none): sizes has no laid-out width and would fall back to 100vw, so native lazy loads it once it is shown.
+    rest.forEach((image) => (!image.isConnected || image.complete || !image.getClientRects().length) && rest.delete(image));
+    for (const image of [...rest].sort((a, b) => distance(a) - distance(b))) {
+      if (flying.size >= EAGER_AT_ONCE) break;
+      rest.delete(image);
+      // Eager drops "auto" from sizes (the fallback is 100vw), so pin what auto would give: the laid-out width, or the part shown after a cover crop (R2).
+      // Not capped like fit above and written even if currentSrc already names a variant, so the file is never smaller than native lazy picked.
+      if (image.matches(fitted)) {
+        const { width, height } = image.getBoundingClientRect();
+        const ratio = image.getAttribute("width") / image.getAttribute("height");
+        const shown = Math.ceil(getComputedStyle(image).objectFit === "cover" && ratio > 0 ? Math.max(width, height * ratio) : width);
+        [image, ...image.parentElement.querySelectorAll(":scope > source")].forEach((node) => node.setAttribute("sizes", `${shown}px`));
+      }
+      image.loading = "eager";
+      flying.add(image);
+    }
+  };
+  const scheduleRest = () => {
+    if (restQueued || !rest.size) return;
+    restQueued = true;
+    setTimeout(loadRest);
+  };
+  const queueRest = (image) => {
+    if (image.loading !== "lazy" || image.closest(NOT_EAGER)) return;
+    rest.add(image);
+    scheduleRest();
+  };
+  addEventListener("load", scheduleRest);
+  document.addEventListener("load", scheduleRest, true);
+  document.addEventListener("error", scheduleRest, true);
   // The Barba container is built outside the document, so an image may finish loading before it is attached and the load event never reaches the document;
   // such an image is settled as soon as it is attached.
   // An image with data-src receives src on hydrate (hero slide), so the frame only gets the shimmer then.
   new MutationObserver((records) => records.forEach(({ target, addedNodes }) => (isImage(target) ? markFrame(target) : addedNodes.forEach((node) => node.nodeType === 1
     && [node, ...node.querySelectorAll("img")].forEach((image) => {
-      if (isImage(image)) markFrame(image);
+      if (isImage(image)) {
+        markFrame(image);
+        queueRest(image);
+      }
       if (image.matches(fitted)) fit.observe(image);
       if (isImage(image) && image.complete && image.naturalWidth) {
         watchUpgrade(image);

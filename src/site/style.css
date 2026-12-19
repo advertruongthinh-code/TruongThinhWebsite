@@ -109,6 +109,8 @@
   --brand-menu-height: var(--brand-header-height);
   --header-row-height: 67.515625px;
   --header-collapsed-row-height: 60.390625px;
+  /* Collapsed header padding at top and bottom; motion.js and the masonry runtime read it for the header height. */
+  --header-collapsed-pad: 10px;
   --site-layout-viewport-height: 100vh;
 }
 
@@ -309,24 +311,28 @@ html.route-enter .site-header {
   border-bottom: 0 solid transparent;
   background: transparent;
   color: white;
-  /* Header rhythm: logo FLIP, navbar and background 0.3s; background, border, text (.is-surface, .is-ink) change once, no fade: collapsing
-     happens right at the start of the rhythm, expanding at its end; the mark flips right at the start (owner 2026-11-09, brand.md Motion). */
+  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a fifth of it, at the start
+     when collapsing and at the end when opening (owner 2026-12-13, brand.md Motion). */
   transition: transform 1s cubic-bezier(0, 0, 0.1, 0.99);
 }
 
 /* Header background and border: the ::before layer pulled up off screen, its bottom matching the header bottom. Collapse or expand: motion.js sets
-   --header-surface-shift to the height the header just changed then back to 0 in 0.3s, the background shrinks or grows with the logo and navbar;
-   on expanding the background is kept until the end of the rhythm before turning off; transform only. */
+   --header-surface-shift to the height the header just changed then back to 0 in the beat, the background shrinks or grows with the logo and navbar.
+   .is-surface fades it in or out; motion.js sets --header-fade and --header-fade-delay per change (0s outside the collapse beat). */
 .site-header::before {
   position: absolute;
   z-index: -1;
   top: -100vh;
   right: 0;
-  bottom: 0;
+  bottom: -1px;
   left: 0;
+  border-bottom: 1px solid #d3d3d3;
+  background: var(--white);
   content: "";
+  opacity: 0;
   pointer-events: none;
   transform: translateY(var(--header-surface-shift, 0px));
+  transition: opacity var(--header-fade, 0s) linear var(--header-fade-delay, 0s);
 }
 
 .site-header.is-ink {
@@ -334,21 +340,14 @@ html.route-enter .site-header {
 }
 
 .site-header.is-collapsed {
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--header-collapsed-pad);
+  padding-bottom: var(--header-collapsed-pad);
   grid-template-rows: var(--header-collapsed-row-height);
   border-bottom-width: 1px;
 }
 
 .site-header.is-surface::before {
-  bottom: -1px;
-  border-bottom: 1px solid #d3d3d3;
-  background: var(--white);
-}
-
-/* Opening: the border is gone from the start of the beat, the held background has none (owner 2026-11-15). */
-.site-header.is-surface-held::before {
-  border-bottom-color: transparent;
+  opacity: 1;
 }
 
 .site-header.is-collapsed .brand-lockup {
@@ -584,44 +583,55 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   bottom: calc(35px + var(--search-bar-offset, 0px));
   display: grid;
   box-sizing: content-box;
-  width: auto;
-  height: 25px;
-  padding: 9px;
+  /* A round icon-only button on every device, orientation and size (owner 2026-12-13), 47.6px tall like the first rectangular button
+     (25px icon, 9px padding, 2px border, 47px); the black ring around the 38px disc is the icon's own 3.8px margin plus a 1px border,
+     4.8px or 1/8 of the disc instead of 9.8px or 1/4, so it reads as an edge, not a frame (owner 2026-12-19). */
+  width: 45.6px;
+  height: 45.6px;
+  padding: 0;
   align-items: center;
   justify-items: center;
-  grid-template-columns: 25px 1fr;
+  grid-template-columns: 1fr;
   overflow: hidden;
-  border: 2px solid #000;
+  border: 1px solid #000;
+  border-radius: 50%;
   background: #000;
   color: white;
   font-size: 0.8rem;
   line-height: 1.4;
-  transform: translateX(130%);
+  /* Clears the 35px right gap of the 47.6px button. */
+  transform: translateX(200%);
+  /* Hover (owner 2026-12-14: was not smooth): background and icon colour change together on one site beat; the old list also
+     ran an unnamed "all" transition and a second, shorter one on the icon, so the disc and its backing changed out of step. */
   transition:
     transform 1s var(--ease-float),
-    background var(--dur-base) ease-out,
-    var(--dur-hover) cubic-bezier(0.42, 0, 0.07, 0.99);
+    background-color var(--dur-hover) var(--ease),
+    color var(--dur-hover) var(--ease);
 }
 
-.floating-cta:hover {
-  background: #fff;
-  color: var(--ink);
+@media (hover: hover) {
+  .floating-cta:hover {
+    background: #fff;
+    color: var(--ink);
+  }
 }
 
+/* The Zalo icon draws its disc at 50/60 of the box: a 45.6px box shows a 38px disc, the size of every Zalo and footer icon (owner 2026-12-13). */
 .floating-cta svg {
   grid-column: 1;
   grid-row: 1;
-  width: 25px;
-  height: 25px;
-  transition: color var(--dur-base) ease-out;
+  width: 45.6px;
+  height: 45.6px;
 }
 
+/* The label stays for screen readers only. */
 .floating-cta span {
-  grid-column: 2;
-  grid-row: 1;
-  margin-left: 10px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  transition: color var(--dur-base) ease-out;
 }
 
 .floating-cta.show {
@@ -828,8 +838,12 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
 
 .menu-appointment svg {
   flex-shrink: 0;
-  width: 35px;
-  height: 35px;
+  width: 45.6px;
+  height: 45.6px;
+  /* The disc is drawn 3.8px inside its box; pulling it 4.6px left lets the round edge overshoot the letters' straight left edge by
+     0.8px, so it reads as flush with "TIẾNG VIỆT" above (optical alignment, owner 2026-12-19). The label is already centred on the
+     disc by cap height. */
+  margin-left: -4.6px;
 }
 
 .menu-close {
@@ -1385,6 +1399,13 @@ em {
   box-shadow: 0 0 0 2px var(--blue);
 }
 
+/* Hidden from sight on every page; a keyboard user who tabs to it sees it while it has focus, so motion can still be paused
+   (owner 2026-12-13, WCAG 2.2.2). */
+.motion-toggle:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .motion-toggle svg {
   width: 1rem;
   height: 1rem;
@@ -1756,6 +1777,7 @@ em {
   background: linear-gradient(180deg, var(--media-label-overlay) 35%, rgba(0, 0, 0, 0.72));
 }
 
+/* legacy-scan-exempt dynamic-sibling-styling/css: the CSS sibling index function is Baseline newly (2026-08), below the widely target; these rules are its fallback. */
 .service-portals .service-portal:nth-child(1) {
   --portal-subtitle-delay: 0.3s;
 }
@@ -2056,71 +2078,6 @@ em {
   transform: translateX(0);
 }
 
-.project-card {
-  min-width: 0;
-  margin: 0;
-}
-
-.project-card__media {
-  position: relative;
-  display: block;
-  height: 420px;
-  overflow: hidden;
-}
-
-.project-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--dur-hover) ease-out;
-}
-
-.project-card--low {
-  padding-top: 180px;
-}
-
-.project-card:hover .project-card__media img {
-  transform: scale(1.15);
-}
-
-.project-card figcaption {
-  margin-top: 5px;
-  padding-top: 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  transition: opacity var(--dur-base) ease-out;
-}
-
-@media (hover: hover) and (min-width: 981px) {
-  .project-card figcaption {
-    opacity: 0;
-  }
-
-  .project-card:hover figcaption {
-    opacity: 1;
-  }
-}
-
-.project-card figcaption::before {
-  display: inline-block;
-  width: 0.45rem;
-  height: 0.45rem;
-  margin-right: 0.55rem;
-  content: "";
-  border: 1px solid currentColor;
-}
-
-.project-card:nth-child(3n + 2) figcaption::before {
-  border-color: var(--orange-accent);
-  background: var(--orange-accent);
-}
-
-.project-card:nth-child(3n + 1) figcaption::before {
-  border-color: var(--blue);
-  background: var(--blue);
-}
-
 .legacy-closer {
   position: relative;
   display: flex;
@@ -2283,7 +2240,7 @@ em {
 }
 
 /* A strip 400% of the frame wide slides -75% to 0 so the streak enters from beyond the left edge and exits fully past the right edge; animate transform only.
-   The white strip with 20% center is as wide as the original, 17 raised-cosine color stops so the edge fades out, no break (docs/specs/media-delivery.md R6).
+   The white strip with 20% center is as wide as the original, 17 raised-cosine color stops so the edge fades out, no break (docs/designs/site/media-delivery.md R6).
    A media thumbnail of the primary or viewer strip runs the same streak over its own picture until that media's large file has loaded, then the
    streak crossfades out over the picture (owner 2026-11-14). */
 .media-gate .media-frame:not(.is-media-settled)::before,
@@ -2477,7 +2434,6 @@ em {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   column-gap: 0.65rem;
-  /* From 1440px a text line is 36px tall (1.6rem x 1.4), equal to the social icon. */
   font-size: clamp(1.125rem, 1.8vw, 1.6rem);
   font-weight: 400;
   line-height: 1.4;
@@ -2514,14 +2470,30 @@ em {
   white-space: nowrap;
 }
 
-/* Icon as tall as one text line to center on the first line. */
+/* Round icons, 38px discs centered on the first text line, 26px glyph box (owner 2026-12-13); footer.html nudges each glyph to its optical
+   center. The Zalo icon is its own disc inside a padded viewBox (50/60 of the box), scaled 1.2 so the disc fills the same 38px layout box.
+   The disc keeps its whole 38px in the row: a shorter text line is padded down to its middle instead, so stacked rows leave the same 16px
+   between discs as the social icons (owner 2026-12-14). */
 .footer-icon {
-  width: 1.3em;
-  height: 1.4em;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  margin-block: max(0px, (1lh - 38px) / 2);
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--white);
+}
+
+.footer-hotline .footer-icon {
+  padding: 0;
+  background: none;
   color: var(--muted);
+  transform: scale(1.2);
 }
 
 .footer-contact strong {
+  padding-top: max(0px, (38px - 1lh) / 2);
   font-weight: inherit;
 }
 
@@ -2538,15 +2510,20 @@ em {
 .footer-social-list {
   display: flex;
   align-items: center;
-  gap: 24px;
+  /* 16px keeps the VI address on two lines at 1440px next to the 38px icons. */
+  gap: 16px;
 }
 
 .footer-social {
   display: block;
-  width: 36px;
-  height: 36px;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 6px;
   flex: 0 0 auto;
-  color: var(--ink);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
   cursor: default;
 }
 
@@ -2683,8 +2660,10 @@ em {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  /* Landscape phones and tablets keep the Zalo button (owner 2026-12-14: the landscape menu had none): icon only, beside the close
+     button; the link's aria-label names it. */
   .menu-head {
-    grid-template-columns: 170px minmax(0, 1fr) 50px;
+    grid-template-columns: 170px minmax(0, 1fr) auto 50px;
     row-gap: 25px;
   }
 
@@ -2692,7 +2671,7 @@ em {
     justify-self: center;
   }
 
-  .menu-appointment {
+  .menu-appointment span {
     display: none;
   }
 
@@ -2715,12 +2694,15 @@ em {
     --footer-top-gap: 48px;
     --header-row-height: 57.59375px;
     --header-collapsed-row-height: 49.640625px;
+    /* The logo sits as far from the top as from the 20px side (owner 2026-12-13). */
+    --header-collapsed-pad: 20px;
   }
 
-  /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30). */
+  /* Logo and menu icon 20px from the sides, one step further from the edge (owner 2026-11-30); the logo sits as far from the top as from the left,
+     expanded and collapsed (owner 2026-12-13). */
   .site-header {
     width: calc(100% - 40px);
-    padding: 15px 20px 0;
+    padding: var(--header-collapsed-pad) 20px 0;
     grid-template-columns: var(--brand-header-track-width) minmax(0, 1fr) 65px;
     grid-template-rows: var(--header-row-height);
     column-gap: 15px;
@@ -2744,15 +2726,37 @@ em {
   }
 }
 
-/* Phone portrait and landscape: the page-top header is as tall as the collapsed header, only background, border and color change past 100px;
-   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4). */
-@media (hover: none) and (pointer: coarse) and (max-width: 750px),
-  (hover: none) and (pointer: coarse) and (max-height: 750px) {
+/* Touch screens, phone and tablet, upright or on their side: the page-top header is as tall as the collapsed header, only background, border and color change past 100px;
+   the lockup is the same size so the FLIP scale does not run (phone-header-scroll R4, owner 2026-12-14: one size on every mobile device). */
+@media (hover: none) and (pointer: coarse) {
+  /* Every phone and tablet has one header: the logo sits as far from the left as from the top and bottom, the menu icon as far
+     from the right as from the top and bottom (owner 2026-12-14); a 48px logo row and 15.5px gaps make the header 80px with its border (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px"). */
+  :root {
+    --header-collapsed-row-height: 48px;
+    --header-collapsed-pad: 15.5px;
+  }
+
   .site-header {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    width: calc(100% - 2 * var(--header-collapsed-pad));
+    padding-top: var(--header-collapsed-pad);
+    padding-bottom: var(--header-collapsed-pad);
+    padding-inline: var(--header-collapsed-pad);
     grid-template-rows: var(--header-collapsed-row-height);
     border-bottom: 1px solid transparent;
+  }
+
+  /* The icon ink is 16px tall and centred in a 65px button: shift it so its right gap equals its top and bottom gaps. */
+  .site-header .menu-button svg {
+    position: relative;
+    left: calc(15px - (var(--header-collapsed-row-height) - 16px) / 2);
+  }
+
+  /* Below 340px the logo and menu button keep the old 15px sides so they do not touch. */
+  @media (max-width: 339px) {
+    .site-header {
+      width: calc(100% - 30px);
+      padding-inline: 15px;
+    }
   }
 
   .site-header .brand-lockup {
@@ -2806,18 +2810,6 @@ em {
     scroll-snap-align: center;
   }
 
-  .service-portals {
-    height: auto;
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    gap: 1.25rem;
-  }
-
-  .service-portal {
-    height: 72svh;
-    min-height: 34rem;
-  }
-
   .portal-copy strong {
     font-size: clamp(3.4rem, 8.5vw, 5rem);
   }
@@ -2829,21 +2821,6 @@ em {
   .heritage-image {
     margin-right: 10px;
     margin-left: 10px;
-  }
-
-  .project-card {
-    width: min(70vw, 24rem);
-    flex: 0 0 auto;
-    padding-top: 0;
-    scroll-snap-align: center;
-  }
-
-  .project-card:nth-child(even) {
-    padding-top: 4rem;
-  }
-
-  .project-card__media {
-    height: 26rem;
   }
 
   .footer-intro {
@@ -2861,28 +2838,6 @@ em {
 @media (max-width: 750px) {
   .floating-cta {
     right: 15px;
-    width: 35px;
-    height: 35px;
-    grid-template-columns: 1fr;
-    transform: translateX(150%);
-  }
-
-  .floating-cta span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-
-  .floating-cta svg {
-    width: 35px;
-    height: 35px;
-  }
-
-  .floating-cta:hover {
-    background: #000;
-    color: #fff;
   }
 }
 
@@ -2938,11 +2893,6 @@ em {
     gap: 30px;
   }
 
-  .service-portal {
-    height: 400px;
-    min-height: 0;
-  }
-
   .portal-copy {
     right: 0.75rem;
     left: 0.75rem;
@@ -2995,14 +2945,6 @@ em {
     width: 7.5rem;
   }
 
-  .project-card {
-    width: 76vw;
-  }
-
-  .project-card__media {
-    height: 24rem;
-  }
-
   .capability-marquee {
     height: 130px;
   }
@@ -3022,7 +2964,7 @@ em {
   }
 }
 
-/* Compact footer on phone: smaller text and icons. Phone landscape: address in the top row, the two numbers side by side
+/* Compact footer on phone: smaller text. Phone landscape: address in the top row, the two numbers side by side
    in the bottom row, icons laid out horizontally on the right. Phone portrait: address then two numbers in the left column, icons stacked in the right column. */
 @media (max-width: 750px) {
   .site-footer {
@@ -3034,15 +2976,6 @@ em {
   .footer-office,
   .footer-address {
     font-size: 1.125rem;
-  }
-
-  .footer-social-list {
-    gap: 16px;
-  }
-
-  .footer-social {
-    width: 28px;
-    height: 28px;
   }
 }
 
@@ -3142,6 +3075,13 @@ em {
 }
 
 @media (max-height: 640px) and (orientation: landscape) {
+  /* A phone on its side (or any short landscape window): the hero is exactly one screen like Espacio (owner 2026-12-13). */
+  .hero,
+  .hero[data-hero-intro] {
+    min-height: 0;
+    height: 100svh;
+  }
+
   .site-footer {
     padding-block: 14px;
   }
@@ -3153,6 +3093,18 @@ em {
   .footer-social {
     width: 24px;
     height: 24px;
+    padding: 5px;
+  }
+
+  /* Contact icons shrink with the socials so the footer stays within 38.2% of a short screen. */
+  .footer-icon {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
+
+  .footer-contact strong {
+    padding-top: max(0px, (24px - 1lh) / 2);
   }
 }
 
@@ -3342,7 +3294,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   visibility: visible;
 }
 
-/* "Giữ nghề" block: Espacio banner CTA breakpoints (docs/specs/scroll-feel.md R5). */
+/* "Giữ nghề" block: Espacio banner CTA breakpoints (docs/designs/site/scroll-feel.md R5). */
 @media (max-width: 960px) {
   .legacy-closer {
     min-height: 400px;
@@ -3362,26 +3314,94 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 }
 
-/* Four commitments: two columns up to 1200px so the lead keeps a readable size, one on phone (page-home R5); after the shared portal breakpoints so it wins. */
+/* Portal frames keep a fixed height per breakpoint like Espacio (owner 2026-12-13): 600px above 1200px, 500px to 961px, 400px from 960px;
+   the width follows the column and the image crops around its focal point. From 960px the portals stack in one column. */
 @media (max-width: 1200px) {
-  /* Two rows need their own height; the shared one-row 600px box let them spill over the next block (owner 2026-11-22). */
-  .service-portals--four {
+  .service-portals {
+    height: 500px;
+  }
+}
+
+@media (max-width: 960px) {
+  .service-portals {
     height: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    gap: 1.25rem;
   }
 
-  .service-portals--four .service-portal {
-    height: 34rem;
+  .service-portal {
+    height: 400px;
     min-height: 0;
   }
 }
 
-@media (max-width: 578px) {
+/* Four commitments: two columns up to 1200px so the lead keeps a readable size (page-home R5); after the shared portal breakpoints so it wins. */
+@media (max-width: 1200px) {
+  /* Two rows need their own height; the shared one-row box let them spill over the next block (owner 2026-11-22). */
   .service-portals--four {
-    grid-template-columns: 1fr;
+    height: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The shared 100% row (media-delivery P8) is the one-row box's height; with an auto height it became the whole grid and pushed row 2 out. */
+    grid-template-rows: none;
   }
 
+  /* In the 2 x 2 grid every card is square (owner 2026-12-14) and a size container: a card tall enough shows label, lead and body; a
+     shorter one drops the body, the shortest keeps only the label. Thresholds are the tallest copy measured from 360 to 578px wide
+     (body 257px, label and lead 125px). */
   .service-portals--four .service-portal {
-    height: 400px;
+    height: auto;
+    aspect-ratio: 1;
+    container-type: size;
+  }
+}
+
+/* Phone, upright or on its side: the 2 x 2 grid keeps the home item gap and tighter copy. */
+@media (max-width: 578px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  .service-portals--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .service-portals--four .commitment-copy {
+    padding: 12px;
+  }
+
+  /* Half-width cards: the body keeps a readable 12px instead of shrinking with the card width. */
+  .service-portals--four .commitment-body {
+    min-height: 0;
+    font-size: 0.75rem;
+  }
+}
+
+/* Home on a phone on its side: the three service portals share one row and the four commitments one row of squares, so no block leaves
+   an empty strip at the right that reads as room kept for the floating buttons; only the About timeline keeps clear of them (owner
+   2026-12-15). */
+@media (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  [data-barba-namespace="home"] #dich-vu .service-portals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-barba-namespace="home"] .service-portals--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-height: 265px) {
+  .commitment-body {
+    display: none;
+  }
+
+  .commitment-lead {
+    margin-bottom: 0;
+  }
+}
+
+@container (max-height: 120px) {
+  .commitment-lead {
+    display: none;
+  }
+
+  .commitment-title {
+    margin-bottom: 0;
   }
 }

@@ -144,7 +144,15 @@ export const BUILTIN = ['code-review', 'simplify', 'ship', 'loop', 'schedule', '
 export const mwgCliPath = (root) => posix(join(root, '.tooling', 'node', 'node_modules', 'modern-web-guidance', 'skills', 'modern-web-guidance', 'modern-web.mjs'));
 const LATEST_CLI = /(?:npx(?:\.cmd)? -y |pnpx )modern-web-guidance@latest/g;
 
-function editItem(item, stage, target, context) {
+// A link to a skill of the same source that this setup does not install would dangle: keep the link text, drop the path.
+export function unlinkSkills(text, names) {
+  if (!names.length) return text;
+  const name = `(${names.join('|')})`;
+  return text.replace(new RegExp(`\\[([^\\]]+)\\]\\(\\.\\./${name}/SKILL\\.md\\)`, 'g'), '$1')
+    .replace(new RegExp(`\\.\\./${name}/SKILL\\.md`, 'g'), '$1');
+}
+
+function editItem(item, stage, target, context, installed) {
   const spec = CATALOGUE[item.repo];
   const path = join(stage, item.to);
   const files = statSync(path).isFile() ? [path] : markdownFiles(path);
@@ -158,6 +166,7 @@ function editItem(item, stage, target, context) {
       else if (item.kind === 'agent') text = rewriteEgm(text, target.prefix);
       else if (item.kind === 'docs' || item.kind === 'resources') text = rewriteEgm(text, target.prefix, { bareRefs: false });
     }
+    if (item.kind === 'skill') text = unlinkSkills(text, skillDirs(join(item.checkout, spec.skills)).filter((n) => !installed.has(n)));
     if (spec.pinnedCli) text = text.replace(LATEST_CLI, `node "${mwgCliPath(context.root)}"`);
     if (isSkillFile && spec.selfInvoked) {
       text = removeKey(text, 'disable-model-invocation').replace('Invoke with /i-have-adhd;', 'Use for every response to the owner, or on /i-have-adhd;');
@@ -200,7 +209,8 @@ export function installTarget(sources, target, context) {
     refuseLinks(item.from);
   }
   for (const item of items) cpSync(item.from, join(target.stage, item.to), { recursive: true });
-  for (const item of items) editItem(item, target.stage, target, context);
+  const installed = new Set(items.filter((i) => i.kind === 'skill').map((i) => i.name));
+  for (const item of items) editItem(item, target.stage, target, context, installed);
   stripDefinitions(target.stage);
   if (target.trim) target.trim(items, target.stage);
   const kept = items.filter((item) => existsSync(join(target.stage, item.to)));

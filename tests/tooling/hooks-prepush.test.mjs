@@ -1,4 +1,4 @@
-// HK7 pre-push Git hook (docs/operations/hooks.md#HK7) and its installer: qa:docs and ESLint on changed lines; a failing
+// HK7 pre-push Git hook (docs/hooks.md#HK7) and its installer: qa:docs and ESLint on changed lines; a failing
 // step blocks, a missing step warns and passes.
 import { gitRepo } from "./git-fixture.mjs";
 import assert from "node:assert/strict";
@@ -74,7 +74,7 @@ test("the installed hook runs the branch's pre-push.mjs and passes with a warnin
   assert.equal(ran.status, 1);
   assert.match(ran.stderr, /ran origin url/);
 });
-// Without a ruleset (design ops#63, "Bảo vệ main" 5): any push whose remote ref is main is refused before anything else,
+// Without a ruleset (design #1351, "Bảo vệ main" 5): any push whose remote ref is main is refused before anything else,
 // also a deletion, a local ref outside refs/heads/ and a folder git cannot read (the hook fails open on a throw).
 test("a push to main is refused with the HK3 message, whatever the local side", (t) => {
   const f = fixture(t);
@@ -84,7 +84,7 @@ test("a push to main is refused with the HK3 message, whatever the local side", 
     `HEAD@{1 day ago} ${head} refs/heads/main ${head}`]) {
     const result = prePush({ cwd: f.dir, input: `refs/heads/feature ${head} refs/heads/feature ${ZERO}\n${line}\n` });
     assert.equal(result.code, 1, line);
-    assert.match(result.out.join("\n"), /^Blocked HK3 merge: pushing main skips the PR and the owner gate/m);
+    assert.match(result.out.join("\n"), /^Blocked HK3 merge: pushing main skips the PR and merge-gate/m);
   }
   const outside = mkdtempSync(join(tmpdir(), "tt-prepush-nogit-"));
   t.after(() => rmSync(outside, { recursive: true, force: true }));

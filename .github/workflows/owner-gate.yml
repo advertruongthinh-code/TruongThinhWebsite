@@ -1,24 +1,26 @@
-# Owner gate (static-release R10): a PR that touches an OWNER_REVIEW path (scripts/docs/agents-rules.mjs) gets the hold label
-# and every PR gets the status owner-gate; a PR with no label starting with type: gets type:task (issue-tracking.md
+# Owner gate (static-release R10): every PR gets the status owner-gate and never the hold label (hold comes only from the
+# owner, owner 2026-12-13); a PR with no label starting with type: gets type:task (AGENTS.md "Card, label, board"
 # "Label", same rule as issue-label.yml). pull_request_target runs this file and the checkout from main: no `ref`, so the
 # checkout is GITHUB_SHA of main, never the PR's code. No step interpolates the PR title, body or branch name.
 # Not part of docs.yml: its cancel-in-progress would cancel a run that already holds the write token mid-way.
 # edited runs only when the base branch changed: retargeting a PR to main changes its diff without a new push.
+# unlabeled and ready_for_review run it again so its completion wakes Automerge: a PR already green when hold is removed
+# or the draft ends has no other workflow run left to finish, and would stay open.
 # Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an Actions event policy allows it
-# (static-release R10); without that policy this workflow does not run and no PR gets hold from it.
+# (static-release R10); without that policy this workflow does not run and Automerge merges nothing.
 name: Owner gate
 # Automerge (static-release R10) trusts only a successful run whose run-name names the PR's current base and head.
 run-name: "Owner gate #${{ github.event.pull_request.number }} ${{ github.event.pull_request.base.ref }} ${{ github.event.pull_request.head.sha }}"
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, edited]
+    types: [opened, reopened, synchronize, ready_for_review, edited, unlabeled]
 permissions:
   contents: read
   pull-requests: write
   statuses: write
 jobs:
   owner-gate:
-    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate gates instead (docs/operations/pc-ci.md).
+    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate gates instead (scripts/tooling/pc-ci/README.md).
     if: vars.CI_RUNNER == '' && (github.event.action != 'edited' || github.event.changes.base)
     # Job level: a skipped run (body edit) never enters the group, so it cannot cancel a pending run.
     concurrency:

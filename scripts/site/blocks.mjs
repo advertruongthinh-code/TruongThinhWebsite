@@ -1,7 +1,7 @@
 // Shared block set for project pages and News (layout-library R1, R4): validates JSON data then builds static HTML.
 // VI text goes in the tag, EN goes in data-en like existing pages; the localeHtml build swaps to EN.
 // The same data always yields the same HTML; text is plain text only, all HTML characters are escaped.
-import { IMAGE_SRC, escapeHtml } from "./lib-pure.mjs";
+import { IMAGE_SRC, escapeHtml, image, localized } from "./lib-pure.mjs";
 import { variantKeyOf } from "./media-src.mjs";
 import { resolveLink } from "../../src/cms/links.mjs";
 import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, plainText, sideMarksErrors, typoWarnings } from "../../src/cms/inline-marks.mjs";
@@ -17,7 +17,6 @@ const SAFE_HREF = /^(?:\/[a-z0-9/-]*|https:\/\/zalo\.me\/\d+)$/;
 
 // Text is plain paragraphs split by blank lines; marked text (cms-plan part 2 K2) renders as leaf segments inside the element.
 // Text without marks or breaks keeps the plain path, so existing data renders the same HTML.
-const localized = (tag, text, attributes = "") => `<${tag}${attributes} data-en="${escapeHtml(text.en ?? "")}">${escapeHtml(text.vi)}</${tag}>`;
 const marked = (tag, text, attributes, ctx) => {
   const inner = markedInner(text.vi, text.en, ctx);
   return inner === null ? localized(tag, text, attributes) : `<${tag}${attributes}>${inner}</${tag}>`;
@@ -32,8 +31,6 @@ const localizedParagraphs = (text, ctx, { lists = false } = {}) => {
   const en = paragraphs(text.en);
   return vi.map((part, index) => (lists && listOf(part) ? listHtml(part, en[index] ?? "", ctx) : marked("p", { vi: part, en: en[index] ?? "" }, "", ctx))).join("\n");
 };
-const image = (media, attributes = 'loading="lazy"') =>
-  `<img src="${escapeHtml(media.src)}" width="${media.width}" height="${media.height}" alt="${escapeHtml(media.altVi)}" data-en-alt="${escapeHtml(media.altEn)}" ${attributes} />`;
 // Classes are written out in full so the orphan-selectors test sees where each CSS variant is generated.
 const IMAGE_POSITION = { wide: "blk-image--wide", "left-2-3": "blk-image--left-2-3", "right-2-3": "blk-image--right-2-3", "left-1-2": "blk-image--left-1-2", "right-1-2": "blk-image--right-1-2" };
 const PAIR_LAYOUT = { equal: "blk-pair--equal", "left-large": "blk-pair--left-large", "right-large": "blk-pair--right-large" };
@@ -59,7 +56,7 @@ export const newsTeaser = (post, { idle = false } = {}) => {
     `    <a class="home-news__item" href="/news/${post.slugVi}/"${enHrefAttr(post, "news")}${idle ? " data-idle inert" : ""}>`,
     `      <span class="home-news__media">${image(post.cover)}</span>`,
     '      <span class="home-news__text">',
-    `        ${localized("span", group, ' class="home-news__group"')}`,
+    `        ${localized("span", group, ' class="home-news__group" data-no-tie')}`,
     `        ${localized("span", post.title, ' class="home-news__title"')}`,
     '        <span class="home-news__more" data-en="Read more">Đọc tiếp</span>',
     "      </span>",

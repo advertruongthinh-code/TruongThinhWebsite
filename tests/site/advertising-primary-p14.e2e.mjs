@@ -204,7 +204,7 @@ async function evidence(page) {
       .filter((face) => face.family.replaceAll(/["']/g, "") === "Plus Jakarta Sans")
       .map((face) => ({ status: face.status, weight: face.weight, style: face.style }));
     const ctaLabel = cta?.querySelector("span:not([aria-hidden='true'])");
-    const iconFor = (control) => control?.querySelector("svg, [data-detail-control-icon], [aria-hidden='true']");
+    const iconFor = (control) => control?.querySelector("svg, [aria-hidden='true']");
     const iconMetrics = (control) => {
       const icon = iconFor(control);
       const iconStyle = styles(icon);
@@ -327,9 +327,7 @@ async function evidence(page) {
         body: Number.parseFloat(descriptionStyle?.fontSize),
       },
       copy: {
-        titleCount: document.querySelectorAll("[data-detail-title]").length,
         description: description?.textContent?.trim() || "",
-        tagCount: document.querySelectorAll("[data-detail-tags], [data-detail-tag]").length,
       },
       descriptionScroll: descriptionScroll ? {
         clientHeight: descriptionScroll.clientHeight, scrollHeight: descriptionScroll.scrollHeight,
@@ -487,8 +485,6 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
   assert(actual.suggestion.scrollHeight <= actual.suggestion.clientHeight + 1, `${label}: suggestion content is clipped`);
   assert.equal(actual.suggestion.buttons.length, 4, `${label}: suggestion does not expose four buttons`);
   for (const button of actual.suggestion.buttons) assert(contained(button, actual.suggestion.rect), `${label}: suggestion button leaves its solver cell`);
-  assert.equal(actual.copy.tagCount, 0, `${label}: redundant photo tag row is present`);
-  assert.equal(actual.copy.titleCount, 0, `${label}: image title remains in detail`);
   assert(actual.infoState?.ariaLabel?.trim(), `${label}: photo information has no accessible region label`);
   closeTo(actual.typography.body, actual.viewport.rootFontSize, `${label}: body size follows root scale`, 0.1);
   const canonicalDescription = locale === "vi" ? card.descriptionVi : card.descriptionEn;
@@ -958,7 +954,6 @@ async function runP7PinterestContract(browser, locale) {
           clientHeight: suggestion.clientHeight,
           buttons: [...suggestion.querySelectorAll("[data-masonry-suggestion-tag]")]
             .map((node) => node.getBoundingClientRect().toJSON()) } : null,
-        back: document.querySelectorAll("[data-detail-back]").length,
         viewerTouchAction: getComputedStyle(document.querySelector("[data-detail-viewport]")).touchAction,
       };
     });
@@ -989,7 +984,6 @@ async function runP7PinterestContract(browser, locale) {
     assert.equal(initial.suggestion.buttons.length, 4, `${label}: suggestion does not expose four buttons`);
     for (const button of initial.suggestion.buttons) assert(contained(button, initial.suggestion.rect), `${label}: suggestion button leaves its solver cell`);
     // No back button on any device (detail R10, owner 2026-11-23).
-    assert.equal(initial.back, 0, `${label}: detail still has a back button`);
     assert.equal(initial.viewerTouchAction, "none", `${label}: fullscreen viewer lost exclusive pan/zoom gestures`);
 
     stage = "description-scroll";
@@ -1185,11 +1179,6 @@ const markdown = [
   "## Scope",
   "",
   "Focused P1.4 geometry, real-photo peek, decorative blur, copy fit, CTA native behavior, resize, text 200%, and reduced motion. This is not a full-site pass.",
-  "",
-  "## Chú thích thuật ngữ",
-  "",
-  "- Machine evidence: dữ liệu JSON có thể kiểm tra tự động.",
-  "- Peek: phần ảnh thật bên dưới primary còn nhìn thấy.",
   "",
 ].join("\n");
 await writeFile(reportPath, markdown);

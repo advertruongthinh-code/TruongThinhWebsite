@@ -1,4 +1,4 @@
-// Card board tool (issue-tracking.md "Board"): one command changes a card's labels and its column on the project board.
+// Card board tool (AGENTS.md "Card, label, board"): one command changes a card's labels and its column on the project board.
 // Labels go first through REST because the gates read them. The column needs GraphQL, which a cloud thread cannot call:
 // there the labels change and the tool says the board did not.
 //   node scripts/tooling/card.mjs move <number> <up-next|in-progress|needs-owner|blocked|done>
@@ -87,7 +87,7 @@ function sync(api, numbers, log) {
 
 // A Claude Code plan (~/.claude/plans/*.md) as a card: the first `# ` heading is the title, the paragraph after it the goal,
 // each top-level numbered step (a list item or a heading) one box of `## Tiến độ`. The rest of the plan stays local:
-// a card links, it does not copy (issue-tracking.md rule 2).
+// a card links, it does not copy (AGENTS.md "Card, label, board").
 export function planCard(text) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const head = lines.findIndex((line) => /^# /.test(line));
@@ -135,7 +135,7 @@ export function tickPlan(body, item, { undo = false, quote = "", date = new Date
   return { ...result, comment: quote.trim() && !undo ? `${result.line}: owner ngày ${date}.\n\n${quote.trim().split(/\r?\n/).map((l) => `> ${l}`).join("\n")}` : null };
 }
 
-// One box of `## Tiến độ` ticked as the step is done, so the owner follows progress (owner 2026-12-10, ops#81).
+// One box of `## Tiến độ` ticked as the step is done, so the owner follows progress (owner 2026-12-10, #1369).
 function tick(api, args, log) {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { undo: { type: "boolean" }, quote: { type: "string" } } });
   const [number, item] = positionals;

@@ -12,6 +12,21 @@ export const VIEWPORTS = Object.freeze({
 // Width band every web UI task must check (ci-evidence-shots spec): phone, tablet, laptop, wide PC.
 export const SWEEP_WIDTHS = Object.freeze([384, 768, 1024, 1280, 1440, 1920]);
 
+// Device matrix of the page invariants (ci-test-suites R18): phones upright and sideways, touch tablets both ways, PCs.
+// `name` labels a failure; `rotate` marks the phone page-invariants also turns sideways and back on the same page.
+export const DEVICES = Object.freeze(Object.fromEntries(Object.entries({
+  phoneSmall: { width: 360, height: 800, isMobile: true, hasTouch: true },
+  phoneUpright: { width: 390, height: 844, isMobile: true, hasTouch: true, rotate: true },
+  a04s: { width: 384, height: 724, deviceScaleFactor: 1.875, isMobile: true, hasTouch: true },
+  phoneSideways: { width: 844, height: 390, isMobile: true, hasTouch: true },
+  phoneSmallSideways: { width: 740, height: 360, isMobile: true, hasTouch: true },
+  tabletUpright: { width: 768, height: 1024, isMobile: true, hasTouch: true },
+  tabletSideways: { width: 1024, height: 768, isMobile: true, hasTouch: true },
+  laptop: { width: 1280, height: 800 },
+  desktop: { width: 1440, height: 900 },
+  wide: { width: 1920, height: 1080 },
+}).map(([name, device]) => [name, Object.freeze({ name, ...device })])));
+
 // Viewport for any width: under 600px it is a touch phone (overlay scrollbar, takes no width), like a real device.
 export const viewportAt = (width, height = 900) => (width < 600
   ? { width, height, isMobile: true, hasTouch: true }
@@ -80,7 +95,7 @@ const logicalScroll = (page) => page.evaluate(() => Reflect.get(window, "TruongT
 
 // Scrolls with real wheel input until the page has moved `dy` pixels (negative scrolls up), then waits until the smooth
 // scroll stops. A fixed number of wheel turns lands somewhere else per platform: Locomotive multiplies the wheel delta by
-// 1 on Windows and 0.4 elsewhere (header P1.3, ops#87). Stops early at the top or the end of the page.
+// 1 on Windows and 0.4 elsewhere (header P1.3, #1375). Stops early at the top or the end of the page.
 export async function scrollByDistance(page, dy, { step = 40, maxTurns = 400 } = {}) {
   const sign = Math.sign(dy);
   const start = await logicalScroll(page);

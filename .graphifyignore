@@ -5,6 +5,7 @@ node_modules/**
 .wrangler/**
 .site-output/**
 graphify-out/**
+.local/**
 _temp/**
 test-results/**
 playwright-report/**
@@ -44,3 +45,8 @@ CLAUDE.local.md
 *.ttf
 *.otf
 *.eot
+
+# No structural extractor in graphifyy (HTML, plain text): only an LLM semantic pass could read them, and this
+# repository runs none (scripts/tooling/README.md). Markdown is read structurally on every change.
+*.html
+*.txt

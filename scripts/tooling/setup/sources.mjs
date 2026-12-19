@@ -27,7 +27,7 @@ export const CATALOGUE = {
   // The marketplace manifest of impeccable points at .claude/skills; plugin/ carries the upstream hooks.
   'pbakaus/impeccable': { id: 'impeccable', skills: '.claude/skills', agents: '.claude/agents' },
   'ayghri/i-have-adhd': { id: 'i-have-adhd', skills: 'skills', selfInvoked: true },
-  // The Cloudflare products this repository uses (skill_routing 4.2); add a skill when the repository starts using its product.
+  // The Cloudflare products this repository uses; add a skill when the repository starts using its product.
   'cloudflare/skills': {
     id: 'cloudflare', skills: 'skills',
     include: ['cloudflare', 'wrangler', 'workers-best-practices', 'workers-development', 'workers-profiling', 'cloudflare-one', 'web-perf'],

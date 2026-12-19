@@ -2,8 +2,9 @@
 // path, description) should stay under 20k tokens. Estimate: frontmatter bytes / 4. Over the limit, skills are dropped
 // from the .agents/ install in this order; EGM, the SEO skills and modern-web-guidance are never dropped. The plan's
 // first candidate, impeccable commands, does not apply: .agents/ gets no commands.
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { instructions } from '../hooks/ponytail-ultra.mjs';
 import { frontmatterOf } from './skills.mjs';
 
 export const LIMIT = 20000;
@@ -34,4 +35,16 @@ export function budgetEntries(items, stage) {
     kind: i.kind,
     tokens: estimateTokens(readFileSync(join(stage, i.kind === 'skill' ? `${i.to}/SKILL.md` : i.to), 'utf8')),
   }));
+}
+
+// Antigravity has no session hook that adds context, so ponytail stays on at level ultra (hooks.md HK16) through an
+// always-on rule: rules/ponytail.md, written from the staged SKILL.md the same way the Claude Code hook cuts it. A rule is
+// loaded whole, so all its bytes count in the budget. Returns the budget entry, or null when ponytail is not staged.
+export function writePonytailRule(stage) {
+  const skill = join(stage, 'skills', 'ponytail', 'SKILL.md');
+  if (!existsSync(skill)) return null;
+  const text = `${instructions([skill])}\n`;
+  mkdirSync(join(stage, 'rules'), { recursive: true });
+  writeFileSync(join(stage, 'rules', 'ponytail.md'), text);
+  return { name: 'rules/ponytail.md', kind: 'rule', tokens: Math.ceil(Buffer.byteLength(text, 'utf8') / 4) };
 }

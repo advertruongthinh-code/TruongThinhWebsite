@@ -148,12 +148,3 @@ một xưởng nội thất tấm và bảng hiệu nhỏ: máy chính, kho ván
   [Yellow Pages Việt Nam](https://yellowpages.vn/pdetail/1187784312/huycnc.vn),
   [Yellow Pages Việt Nam](https://yellowpages.vn/pdetail/971163/nammy.com.vn),
   [Trang Vàng Việt Nam](https://trangvangvietnam.com/products/395719918/m%C3%A1y-c%E1%BA%AFt-laser-mica)
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Mica**: tấm nhựa acrylic trong, trắng sữa hoặc màu, cắt CNC làm chữ và mặt hộp đèn.
-- **CNC**: máy cắt, khắc điều khiển số.
-- **MDF, HDF, MFC**: ván gỗ công nghiệp từ sợi gỗ (MDF, HDF mật độ cao hơn) hoặc dăm gỗ phủ melamine (MFC).
-- **Laminate, veneer, melamine**: lớp phủ bề mặt ván: tấm nhựa ép, lát gỗ mỏng, giấy tẩm keo.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

@@ -1,27 +1,33 @@
-// About journey (detail-pages R3, R9): nine milestones beside one sticky drawing per milestone. From 981px with motion each
-// milestone is a stage: when its year passes the line its drawing plays on its own from a white first frame to complete, and
-// scrolling back rewinds it, then the previous drawing shows complete; a drawing never stops halfway (owner 2026-11-24).
-// Each milestone's rail node sits beside its year and scrolls with it (owner 2026-11-24); the rail runs on past today and
-// fades out (owner 2026-11-28). Below 981px each milestone shows its
-// own complete drawing. No kicker in the content (owner 2026-11-24); the page ends with the client logos then the CTA.
+// About R9: from 981px the list pins and each milestone owns one scroll step (owner 2026-12-13); the print mask and the
+// text follow scroll in both directions. Below 981px each milestone shows its own complete drawing in the flow. No kicker in the content (owner 2026-11-24); the page ends with the client logos then the CTA.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey.e2e.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage, viewportAt } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, frames, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions, viewportAt } from "./harness.mjs";
 
+/** @typedef {typeof window & {TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} JourneyWindow */
 const logicalScroll = (page, top) => page.waitForFunction((target) => {
-  const now = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+  const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   if (Math.abs(now - target) < 2) return true;
-  if (!window.TruongThinhMotion?.setLogicalScroll?.(target)) scrollTo({ top: target, behavior: "instant" });
+  if (!/** @type {JourneyWindow} */ (window).TruongThinhMotion?.setLogicalScroll?.(target)) scrollTo({ top: target, behavior: "instant" });
   return false;
 }, top, { polling: 300, timeout: 10_000 });
 
 // Logical scroll that puts the year of milestone n (1-based) at the given share of the viewport height.
 const yearAt = (page, n, share) => page.evaluate(([index, at]) => {
   const year = document.querySelectorAll(".about-journey__year")[index - 1];
-  const now = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+  const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   return Math.round(year.getBoundingClientRect().top + now - innerHeight * at);
 }, [n, share]);
+
+// Logical scroll at step t of milestone n (1-based) on the pinned track: detail.js starts the track half a viewport before
+// the section and gives each milestone 80% of the viewport height.
+const stepAt = (page, n, t) => page.evaluate(([index, at]) => {
+  const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+  const top = document.querySelector(".about-journey").getBoundingClientRect().top + now;
+  return Math.round(top - innerHeight * 0.5 + (index - 1 + at) * innerHeight * 0.8);
+}, [n, t]);
 
 // Milestone n: whether it is current, and its drawing's box against its year's box.
 const milestone = (page, n) => page.evaluate((index) => {
@@ -32,12 +38,342 @@ const milestone = (page, n) => page.evaluate((index) => {
     yearLeft: year.left, yearTop: year.top };
 }, n);
 
-// Per milestone: vertical distance from its node's centre to its year's centre, and the year's top in the viewport.
-const nodes = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__item")].map((item) => {
-  const year = item.querySelector(".about-journey__year").getBoundingClientRect();
-  const node = item.querySelector(".about-journey__node")?.getBoundingClientRect();
-  return { gap: node ? Math.abs(node.top + node.height / 2 - (year.top + year.height / 2)) : Infinity, top: year.top };
-}));
+// Locomotive eases the last pixels of a glide per frame (lerp), so the landing takes as many frames as it takes: on a CPU
+// slowed by TT_CPU_THROTTLE a 1.1s mark jump lands in about 4-5s at 4x. The wait scales with the throttle the harness applies.
+const SETTLE_TIMEOUT = 5000 * Math.max(1, Number(process.env.TT_CPU_THROTTLE) || 1);
+
+// Waits until milestone n (1-based) is current and the page rests on its settled point (step 0.85).
+const settledOn = async (page, n) => {
+  const y = await stepAt(page, n, 0.85);
+  await page.waitForFunction(([index, target]) => {
+    const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll();
+    return Math.abs(now - target) < 3 && document.querySelectorAll(".about-journey__item")[index].classList.contains("is-current");
+  }, [n - 1, y], { timeout: SETTLE_TIMEOUT });
+};
+
+test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to its milestone, the ends scroll on", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, 0.85));
+    await settleTransitions(page);
+    await page.mouse.move(900, 500);
+    await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
+    await settledOn(page, 4);
+    // The logical scroll lands at once; the glide (650ms) swallows wheel input until it ends.
+    await quietFor(page, 700);
+    // A long burst (wheel inertia) still moves one milestone. Inertia comes as one stream the device queues every frame,
+    // however busy the page is, so the twelve ticks go out together; one tick per page round trip (scrollByDistance) spaced
+    // them by the page's own frame time, 200-700ms apart on a 4x slower CPU, which is a row of separate notches instead.
+    const cdp = await context.newCDPSession(page);
+    await Promise.all(Array.from({ length: 12 }, () => cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 900, y: 500, deltaX: 0, deltaY: 120 })));
+    await settledOn(page, 5);
+    await quietFor(page, 700);
+    await scrollByDistance(page, -120, { step: 120, maxTurns: 1 });
+    await settledOn(page, 4);
+    const list = await page.evaluate(() => document.querySelector(".about-journey__list").getBoundingClientRect().top);
+    assert(Math.abs(list) <= 1, `the list stays pinned: ${list}`);
+    await quietFor(page, 700);
+    await page.locator(".about-journey__stop").nth(7).click();
+    await settledOn(page, 8);
+    assert.equal(await page.locator(".about-journey__stop[aria-current]").textContent(), "2021");
+    await quietFor(page, 700);
+    await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
+    await settledOn(page, 9);
+    await quietFor(page, 700);
+    const end = await stepAt(page, 9, 0.85);
+    await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
+    await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() > y + 30, end);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("1440: Page Down and Page Up step one milestone inside the pinned journey and leave it past the last", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, 0.85));
+    await settleTransitions(page);
+    await page.keyboard.press("PageDown");
+    await settledOn(page, 4);
+    await quietFor(page, 700);
+    await page.keyboard.press("PageUp");
+    await settledOn(page, 3);
+    await logicalScroll(page, await stepAt(page, 9, 0.85));
+    await settleTransitions(page);
+    const end = await stepAt(page, 9, 0.85);
+    await page.keyboard.press("PageDown");
+    await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() > y + 200, end);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Owner 2026-12-13 (interview): portrait phones get the vertical timeline. A swipe on the drawing steps one milestone; a
+// swipe in a text that can still scroll scrolls it, and only the next swipe at its end steps; a mark jumps; turning the
+// phone keeps the milestone in the horizontal timeline.
+test("320x568 portrait: swipes step milestones, the text scrolls first, a mark jumps, a rotation keeps the milestone", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { ...viewportAt(320, 568), hasTouch: true, isMobile: true });
+  const errors = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 1, 0.85));
+    await settleTransitions(page);
+    const current = () => page.evaluate(() => [...document.querySelectorAll(".about-journey__item")].findIndex((item) => item.classList.contains("is-current")));
+    const cdp = await context.newCDPSession(page);
+    const swipe = async (selector, dy) => {
+      const point = await page.evaluate((sel) => {
+        const box = document.querySelector(sel).getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      }, selector);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+      for (let k = 1; k <= 8; k++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y - dy * k / 8 }] });
+        await frames(page, 1);
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(".about-journey__item.is-shown .about-journey__thumb", 200);
+    await settledOn(page, 2);
+    await quietFor(page, 700);
+    // 2005 has the longest text: at 320x568 it scrolls inside its box.
+    const copy = ".about-journey__item.is-shown .about-journey__copy";
+    assert.ok(await page.evaluate((sel) => { const c = document.querySelector(sel); return c.scrollHeight > c.clientHeight + 1; }, copy), "the 2005 text overflows its box at 320x568");
+    await swipe(copy, 120);
+    await quietFor(page, 700);
+    assert.equal(await current(), 1, "a swipe in a text that can scroll stays on the milestone");
+    assert.ok(await page.evaluate((sel) => document.querySelector(sel).scrollTop > 0, copy), "and scrolls the text");
+    await page.evaluate((sel) => { const c = document.querySelector(sel); c.scrollTop = c.scrollHeight; }, copy);
+    await swipe(copy, 120);
+    await settledOn(page, 3);
+    await quietFor(page, 700);
+    await swipe(".about-journey__item.is-shown .about-journey__year", -200);
+    await settledOn(page, 2);
+    await quietFor(page, 700);
+    await page.locator(".about-journey__stop").nth(7).tap();
+    await settledOn(page, 8);
+    assert.equal(await page.locator(".about-journey__stop[aria-current='step']").count(), 1);
+    // Turn the phone once the jump has landed (the glide itself takes --dur-card plus the distance). 270px tall leaves too little room
+    // under the 80px touch header to pin, so the timeline falls back to the strip; the pinned landscape case is about-journey-phone.
+    await quietFor(page, 1200);
+    await page.setViewportSize({ width: 568, height: 270 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    await quietFor(page, 1200);
+    assert.equal(await current(), 7, "turning the phone keeps the milestone in the horizontal timeline");
+    const seen = await page.evaluate(() => {
+      const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
+      const card = document.querySelector(".about-journey__item.is-current").getBoundingClientRect();
+      return { strip: strip.top, stripBottom: strip.bottom, top: card.top, bottom: card.bottom, height: innerHeight };
+    });
+    assert(seen.strip >= 0 && seen.top >= seen.stripBottom - 1 && seen.bottom <= seen.height + 1,
+      `after turning the phone the card sits whole under the year strip: ${JSON.stringify(seen)}`);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await quietFor(page, 1200);
+    assert.equal(await current(), 7, "turning back keeps the milestone in the vertical timeline");
+    assert.deepEqual(errors, [], "no console errors while swiping and turning");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("phones: only the shown milestone takes focus, its text is a named scrollable region; a 200% zoom falls back to the strip", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
+    const state = await page.evaluate(() => {
+      const items = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".about-journey__item")]);
+      const copy = /** @type {HTMLElement} */ (items[1].querySelector(".about-journey__copy"));
+      return { inert: items.map((item) => item.inert), tab: copy.tabIndex, role: copy.getAttribute("role"),
+        label: document.getElementById(copy.getAttribute("aria-labelledby") ?? "")?.textContent.trim(),
+        first: document.querySelector(".about-journey__list").firstElementChild.className };
+    });
+    assert.deepEqual(state.inert, [true, false, true, true, true, true, true, true, true], "hidden milestones are inert");
+    assert.equal(state.tab, 0);
+    assert.equal(state.role, "region");
+    assert.equal(state.label, "2005");
+    assert.match(state.first, /about-journey__index/, "the year marks come first in reading order");
+    // About 200% zoom on a 390px phone: too little room to pin.
+    await page.setViewportSize({ width: 195, height: 422 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    // The header lockup already overflows at this width (not this change); the timeline itself must not.
+    const spill = await page.evaluate(() => [...document.querySelectorAll(".about-journey__index, .about-journey__item.is-current, .about-journey__item.is-current *")]
+      .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
+    assert.equal(spill, 0);
+    // Reduced motion at 320px: the static strip's nine labels never widen the page (footer suite, 2026-12-14).
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 912 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("390x844 portrait: a swipe on the last milestone's finished text carries on out of the timeline", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { ...viewportAt(390, 844), hasTouch: true, isMobile: true });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 9, 0.85));
+    await settleTransitions(page);
+    await quietFor(page, 700);
+    const copy = ".about-journey__item.is-shown .about-journey__copy";
+    await page.evaluate((sel) => { const c = document.querySelector(sel); c.scrollTop = c.scrollHeight; }, copy);
+    const before = await page.evaluate(() => scrollY);
+    const cdp = await context.newCDPSession(page);
+    const point = await page.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, copy);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    for (let k = 1; k <= 8; k++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: point.x, y: point.y - 25 * k }] });
+      await frames(page, 1);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForFunction((y) => scrollY > y + 40, before, { timeout: 4000 });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Owner 2026-12-14: no empty stage under the rail while the timeline scrolls into view.
+for (const viewport of [viewportAt(390, 844), VIEWPORTS.desktop]) {
+  test(`${viewport.width}px: the first milestone plays as soon as the stage comes into view`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewport);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      const y = await page.evaluate(() => Math.round(document.querySelector(".about-journey").getBoundingClientRect().top
+        + (/** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - innerHeight * 0.6));
+      await logicalScroll(page, y);
+      await page.waitForFunction(() => document.querySelector(".about-journey__item").classList.contains("is-shown"), null, { timeout: 3000 });
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
+// Owner 2026-12-13: the text block sits as near the vertical centre as it can and at the same place for every milestone,
+// on desktop, portrait phones and landscape phones; landscape phones put the drawing beside the text.
+for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], [915, 412], [568, 320]]) {
+  test(`${width}x${height}: every title starts at one spot, the text block is centred where it fits, nothing spills sideways`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned, .about-journey.is-carousel");
+      const pinned = await page.evaluate(() => document.querySelector(".about-journey").classList.contains("is-pinned"));
+      const spots = [];
+      for (let n = 1; n <= 9; n++) {
+        if (pinned) await logicalScroll(page, await stepAt(page, n, 0.85));
+        else await page.evaluate((i) => { const list = document.querySelector(".about-journey__list"); list.scrollLeft = i * list.clientWidth; }, n - 1);
+        await page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-current"), n - 1);
+        spots.push(await page.evaluate((i) => {
+          const item = document.querySelectorAll(".about-journey__item")[i];
+          const box = item.getBoundingClientRect();
+          const year = /** @type {HTMLElement} */ (item.querySelector(".about-journey__year"));
+          const copy = /** @type {HTMLElement} */ (item.querySelector(".about-journey__copy"));
+          const thumb = item.querySelector(".about-journey__thumb").getBoundingClientRect();
+          // Layout offsets, free of the rise transform.
+          return { year: year.offsetTop, block: copy.offsetTop + copy.offsetHeight - year.offsetTop, itemH: box.height,
+            thumbRight: thumb.right - box.left, yearLeft: year.getBoundingClientRect().left - box.left, thumbH: thumb.height,
+            thumbTop: thumb.top - box.top, itemBottom: box.bottom, itemW: box.width, thumbW: thumb.width,
+            copyScrolls: copy.scrollHeight > copy.clientHeight + 1, copyOverflow: getComputedStyle(copy).overflowY };
+        }, n - 1));
+      }
+      const years = spots.map((s) => s.year);
+      assert(Math.max(...years) - Math.min(...years) <= 1, `every title starts at one spot: ${years}`);
+      const tallest = Math.max(...spots.map((s) => s.block));
+      // Owner 2026-12-13 (interview): on phones each milestone fits one screen; only its text scrolls, inside its own box.
+      const fitsScreen = (s) => s.itemH <= height && (!s.copyScrolls || s.copyOverflow === "auto");
+      if (pinned && width > 980) {
+        const stage = await page.evaluate(() => {
+          const list = document.querySelector(".about-journey__list");
+          const cs = getComputedStyle(list);
+          return list.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        });
+        assert(Math.abs(years[0] + tallest / 2 - stage / 2) <= 2, `the tallest text block is centred on the stage: ${years[0]} + ${tallest}/2 vs ${stage}/2`);
+      } else if (pinned && width > height) {
+        // Owner 2026-12-14: landscape phones pin like desktop and portrait, the year strip across the top.
+        assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
+        assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
+        assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemH, s.copyScrolls]))}`);
+        const across = await page.evaluate(() => {
+          const marks = [...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect());
+          const list = document.querySelector(".about-journey__list").getBoundingClientRect();
+          return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth, listTop: list.top, listBottom: list.bottom,
+            header: document.querySelector(".site-header").getBoundingClientRect().bottom,
+            buttonsLeft: /** @type {HTMLElement | null} */ (document.querySelector(".floating-cta"))?.offsetLeft ?? innerWidth, height: innerHeight };
+        });
+        // Owner 2026-12-14: the strip runs along the stage bottom and stops before the floating buttons.
+        // Owner 2026-12-14: even gaps at both ends (about-journey-phone.e2e.mjs checks them); here only clear of the buttons.
+        assert(across.last <= across.buttonsLeft - 8, `the year strip stops before the buttons: ${JSON.stringify(across)}`);
+        assert(across.listTop >= across.header - 1 && across.listBottom <= across.height, `the stage sits under the header, on screen: ${JSON.stringify(across)}`);
+      } else if (pinned) {
+        assert(height > width, "portrait phones get the vertical timeline");
+        assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait milestones share one drawing box");
+        // Owner 2026-12-14: drawing and text split the stage in two equal rows.
+        assert(spots.every((s) => Math.abs(s.thumbH - (s.itemH - 16) / 2) <= 2), `drawing takes half the stage: ${spots[0].thumbH} of ${spots[0].itemH}`);
+        // Owner 2026-12-14: the timeline stops above the floating contact buttons.
+        const zones = await page.evaluate(() => ({ list: document.querySelector(".about-journey__list").getBoundingClientRect().bottom,
+          buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight,
+          header: document.querySelector(".site-header").getBoundingClientRect().bottom, top: document.querySelector(".about-journey__list").getBoundingClientRect().top }));
+        assert(zones.list <= zones.buttons + 1 && zones.top >= zones.header - 1, `the timeline sits between the header and the buttons: ${JSON.stringify(zones)}`);
+        assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemBottom, s.copyScrolls]))}`);
+        const rail = await page.evaluate(() => {
+          const box = document.querySelector(".about-journey__rail").getBoundingClientRect();
+          const list = document.querySelector(".about-journey__list").getBoundingClientRect();
+          return { left: box.left, height: box.height, list: list.height };
+        });
+        // Owner 2026-12-14: the rail ends sit evenly under the header and above the screen bottom (about-journey-phone.e2e.mjs).
+        assert(rail.left < 24 && rail.height > rail.list * 0.6, `the rail runs down the left edge over most of the stage: ${JSON.stringify(rail)}`);
+      } else {
+        assert(width > height, "landscape phones get the horizontal timeline");
+        assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
+        // Owner 2026-12-14: one row, three columns: the drawing one, the text two.
+        assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
+        const room = await page.evaluate(() => {
+          const bottom = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-bottom"));
+          const strip = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-strip-top"));
+          const index = document.querySelector(".about-journey__index").getBoundingClientRect().height;
+          return { bottom, free: innerHeight - strip - index - bottom };
+        });
+        assert(room.bottom > 0 && spots.every((s) => s.itemH <= room.free), `the card fits between the year strip and the buttons: ${JSON.stringify(room)}`);
+        assert(spots.every((s) => Math.abs(s.thumbTop) <= 1), "the drawing sits at the card top");
+        assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemBottom, s.copyScrolls]))}`);
+        const strip = await page.evaluate(() => {
+          const marks = [...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect());
+          return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth };
+        });
+        assert(strip.first < 24 && strip.last > strip.width - 24, `the year strip spans the screen width: ${JSON.stringify(strip)}`);
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.equal(overflow, 0);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
 
 for (const locale of ["", "en/"]) {
   test(`/${locale}about/ ends with the client logos then the CTA, nine milestones, nine drawings, no kicker`, async () => {
@@ -51,9 +387,9 @@ for (const locale of ["", "en/"]) {
           cta: document.querySelector("#tu-van a")?.dataset.cta, items: document.querySelectorAll(".about-journey__item").length,
           arts: document.querySelectorAll(".about-journey__art[data-journey-art]").length,
           abf: /\bABF\b/.test(document.body.innerHTML), model: /FN-?353/i.test(document.body.innerHTML),
-          years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()),
+          years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()),
           kickers: document.querySelectorAll("main .detail-eyebrow, main [class*='kicker'], #tu-van .detail-cta__copy > p").length,
-          sheetSize: /1220|2440/.test(document.querySelector(".about-journey").textContent) };
+          sheetSize: /1220|2440/.test([...document.querySelectorAll(".about-journey [data-journey-art], .about-journey__item")].map((el) => el.textContent).join(" ")) };
       });
       assert.match(order.last, /\bdetail-cta\b/);
       assert.match(order.before, /\bclient-logo-marquee\b/);
@@ -72,41 +408,305 @@ for (const locale of ["", "en/"]) {
   });
 }
 
-test("1440: each drawing sits beside its year, scrolls with it and is complete; the current milestone follows the scroll", async () => {
+test("1440: the pinned stage shows one milestone at a time, its drawing beside its year and nine year marks on the rail", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
-    await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
-    await logicalScroll(page, await yearAt(page, 2, 0.7));
-    await page.waitForTimeout(500);
-    assert.equal((await milestone(page, 2)).current, false, "the printer waits for its year");
-    const rail = await page.evaluate(() => {
-      const box = document.querySelector(".about-journey__rail").getBoundingClientRect();
-      const year = [...document.querySelectorAll(".about-journey__year")].at(-1).getBoundingClientRect();
-      return { past: box.bottom - (year.top + year.height / 2) };
-    });
-    assert(rail.past > 100, `the rail runs on past today into the future: ${rail.past}`);
-    const before = await nodes(page);
-    assert(before.every((n) => n.gap <= 1), `each node sits beside its year: ${before.map((n) => n.gap.toFixed(1))}`);
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 2, 0.9));
+    await settleTransitions(page);
     const first = await milestone(page, 2);
-    await logicalScroll(page, await yearAt(page, 2, 0.5));
-    await page.waitForTimeout(300);
-    const after = await nodes(page);
-    const second = await milestone(page, 2);
-    assert(after[1].top < before[1].top - 50 && after.every((n) => n.gap <= 1), "the nodes scroll with the milestones");
-    assert(second.current, "the printer is current once its year passes");
-    assert(second.thumbHeight > 200 && second.thumbRight < second.yearLeft, "the drawing sits in the left column beside its year");
+    assert(first.current, "the printer is current during its step");
+    assert(first.thumbHeight > 200 && first.thumbRight < first.yearLeft, "the drawing sits in the left column beside its year");
+    const rail = await page.evaluate(() => {
+      const track = document.querySelector(".about-journey__rail");
+      const middle = document.documentElement.clientWidth / 2;
+      const box = track.getBoundingClientRect();
+      const stops = [...document.querySelectorAll(".about-journey__stop")];
+      // Each mark is the button's last 12px, centred on the rail.
+      const offsets = [box.left + box.width / 2, ...stops.map((stop) => stop.getBoundingClientRect().right - 6)].map((x) => Math.abs(x - middle));
+      const tops = stops.map((stop) => stop.getBoundingClientRect().top + stop.getBoundingClientRect().height / 2);
+      return { offset: Math.max(...offsets), count: stops.length, current: document.querySelector(".about-journey__stop[aria-current]")?.textContent,
+        nodes: [...document.querySelectorAll(".about-journey__node")].filter((node) => getComputedStyle(node).display !== "none").length,
+        span: [tops[0] - box.top, box.bottom - tops.at(-1)], labels: stops.map((stop) => stop.textContent),
+        years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()) };
+    });
+    assert(rail.offset <= 1, `rail and marks stay on the viewport centerline: ${rail.offset}`);
+    assert.equal(rail.count, 9);
+    assert.deepEqual(rail.labels, rail.years, "each mark is labelled with its milestone's heading");
+    assert.equal(rail.current, "2005", "the current milestone's mark is marked");
+    assert.equal(rail.nodes, 0, "the year marks replace the per-milestone nodes");
+    assert(rail.span.every((gap) => Math.abs(gap) <= 1), `the marks run from the rail's top to its bottom: ${rail.span}`);
+    await logicalScroll(page, await stepAt(page, 4, 0.9));
+    await settleTransitions(page);
+    const later = await milestone(page, 4);
+    assert(later.current && !(await milestone(page, 2)).current, "scrolling moves the current milestone");
+    assert(Math.abs(later.yearLeft - first.yearLeft) <= 1 && Math.abs(later.yearTop - first.yearTop) <= 1,
+      `every title sits at the same place (owner 2026-12-13): ${first.yearTop} vs ${later.yearTop}`);
+    const hidden = await page.evaluate(() => {
+      const cs = getComputedStyle(document.querySelectorAll(".about-journey__item")[1]);
+      return { opacity: cs.opacity, pointer: cs.pointerEvents, visibility: cs.visibility };
+    });
+    assert.deepEqual(hidden, { opacity: "0", pointer: "none", visibility: "visible" },
+      "a passed milestone leaves the stage but stays readable to assistive technology");
+    assert.equal(await page.locator(".about-journey__stop[aria-current='step']").count(), 1, "the current mark carries aria-current=step");
     const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
       const cs = getComputedStyle(item); return `${cs.contentVisibility}/${cs.contain}`; }))]);
     assert.deepEqual(contain, ["visible/none"], "no paint containment on the item: the drawing sits outside its box and would be clipped blank (2026-11-30)");
-    assert(Math.abs((second.thumbTop - second.yearTop) - (first.thumbTop - first.yearTop)) <= 1, "the drawing scrolls with its text");
     const still = await page.evaluate(() => {
       const journey = document.querySelector(".about-journey");
       return { inline: [...journey.querySelectorAll("[data-journey-art] *")].filter((el) => el.style.strokeDashoffset || el.style.fillOpacity).length,
         offset: Number(getComputedStyle(journey.querySelector(".about-journey__brush")).strokeDashoffset.match(/-?[\d.]+/)[0]) };
     });
-    assert.deepEqual(still, { inline: 0, offset: 0 }, "no drawing motion: every stroke is complete");
+    assert.deepEqual(still, { inline: 0, offset: 0 }, "the print mask leaves every SVG stroke complete");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("a shown milestone plays on the site's beats: title rises before its text, the print strokes then fills, a return replays it", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    const printer = page.locator('[data-journey-step="2"] .about-journey__thumb');
+    await printer.evaluate((thumb) => {
+      const passes = [];
+      for (const method of ["stroke", "fill"]) {
+        const original = CanvasRenderingContext2D.prototype[method];
+        CanvasRenderingContext2D.prototype[method] = function (...args) {
+          // The two-layer mask strokes and fills off-screen canvases; only one milestone prints at a time.
+          if ((thumb.contains(this.canvas) || !this.canvas.isConnected) && passes.at(-1) !== method) {
+            passes.push(method);
+            thumb.dataset.passes = passes.join(",");
+          }
+          return original.apply(this, args);
+        };
+      }
+    });
+    // Rising: at some frame the title is partly in and ahead of its text (the text starts 0.1s later).
+    const rising = () => printer.evaluate((thumb) => new Promise((resolve) => {
+      const item = thumb.parentElement;
+      const until = performance.now() + 3000;
+      const tick = () => {
+        const year = Number(getComputedStyle(item.querySelector("h3 span")).opacity);
+        const copy = Number(getComputedStyle(item.querySelector("p")).opacity);
+        if (year > copy && year > 0 && year < 1) resolve(true);
+        else if (performance.now() > until) resolve(false);
+        else requestAnimationFrame(tick);
+      };
+      tick();
+    }));
+    const done = () => page.waitForFunction(() => {
+      const item = document.querySelector('[data-journey-step="2"]');
+      return item.classList.contains("is-shown") && !item.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)")
+        && getComputedStyle(item.querySelector("p")).opacity === "1"
+        && document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height > 0;
+    }, null, { timeout: 5000 });
+    await page.waitForSelector(".about-journey.is-pinned");
+    const pending = rising();
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    assert.ok(await pending, "the title rises ahead of its text");
+    await done();
+    // Lines draw first: each closed shape is laid in paper (fill) as its lines start (stroke), then the halftone pass fills.
+    const first = (await printer.getAttribute("data-passes")) ?? "";
+    assert.match(first, /stroke/, "the lines draw");
+    assert.match(first, /fill$/, "the halftone fills last");
+    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-journey-step="2"]')).opacity === "0");
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await done();
+    const again = (await printer.getAttribute("data-passes")) ?? "";
+    assert.ok(again.length > first.length && again.startsWith(first) && /stroke/.test(again.slice(first.length)), "coming back replays the print");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await logicalScroll(page, await yearAt(page, 6, 0.3));
+    assert.equal(await page.locator(".about-journey__thumb canvas:not(.about-journey__plate)").count(), 0);
+    assert.equal(await page.locator('[data-journey-step="6"] .about-journey__thumb svg')
+      .evaluate((svg) => getComputedStyle(svg).opacity), "1");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// The dot pitch on screen of every dot screen, per drawing.
+const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
+  const svg = /** @type {SVGSVGElement} */ (thumb.querySelector(":scope > svg"));
+  const href = svg.querySelector("use")?.href.baseVal;
+  const defs = href ? document.getElementById(href.slice(1))?.closest("svg") : svg;
+  const rect = svg.getBoundingClientRect();
+  const scale = Math.min(rect.width / svg.viewBox.baseVal.width, rect.height / svg.viewBox.baseVal.height);
+  return [...(defs?.querySelectorAll("pattern") ?? [])].filter((p) => p.querySelector("circle")).map((pattern) => {
+    const m = /** @type {SVGPatternElement} */ (pattern).patternTransform.baseVal.consolidate()?.matrix;
+    return /** @type {SVGPatternElement} */ (pattern).width.baseVal.value * Math.hypot(m?.a ?? 1, m?.b ?? 0) * scale;
+  });
+}));
+
+test("the print layers are drawn on the device from the vector, dots follow the box, SVG fallback", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
+  try {
+    const shipped = [];
+    // Each SVG piece the page rasterises stays small, so no single main-thread task parses a whole drawing (the CNC alone
+    // is over 200 000 characters).
+    await page.addInitScript(() => {
+      const make = URL.createObjectURL.bind(URL);
+      const sizes = /** @type {number[]} */ ([]);
+      /** @type {any} */ (window).svgPieces = sizes;
+      URL.createObjectURL = (blob) => {
+        if (blob instanceof Blob && blob.type === "image/svg+xml") sizes.push(blob.size);
+        return make(blob);
+      };
+    });
+    page.on("request", (request) => { if (/\/assets\/journey\/.*\.webp/.test(request.url())) shipped.push(request.url()); });
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    for (const step of [1, 5, 7, 9]) {
+      const thumb = page.locator(`[data-journey-step="${step}"] .about-journey__thumb`);
+      await logicalScroll(page, await stepAt(page, step, 0));
+      await thumb.locator(".about-journey__plate").waitFor({ state: "attached", timeout: 8000 });
+      const [natural, box] = await thumb.evaluate((node) => [
+        /** @type {HTMLCanvasElement} */ (node.querySelector(":scope > .about-journey__plate")).width,
+        node.querySelector(":scope > svg")?.getBoundingClientRect().width ?? 0,
+      ]);
+      assert.ok(natural <= box * 2 + 2 && natural > box * 1.5, `step ${step}: plate ${natural}px for a ${box}px box at DPR 2`);
+      assert.equal(await thumb.locator("svg").isVisible(), false);
+      // The first milestone prints as the stage comes into view, before its layers are waited for: the others print on
+      // the step into them.
+      if (step === 1) continue;
+      await logicalScroll(page, await stepAt(page, step, 0.5));
+      await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 3000 });
+    }
+    assert.deepEqual(shipped, []);
+    const pieces = await page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).svgPieces));
+    assert.ok(pieces.length > 8, `${pieces.length} SVG pieces`);
+    assert.ok(Math.max(...pieces) < 90_000, `largest SVG piece ${Math.max(...pieces)} bytes`);
+    // The dots follow the box like the approved plates (owner 2026-12-14): one pitch for the nine drawings in a layout,
+    // the same share of the box in every layout.
+    const shares = [];
+    for (const size of [VIEWPORTS.desktop, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(size);
+      await page.waitForFunction(() => document.querySelector(".about-journey__thumb svg")?.getBoundingClientRect().width, null, { timeout: 5000 });
+      const pitches = (await tramPitches(page)).flat();
+      // The drawing's own width on screen (the box letterboxes it on a wide, short phone).
+      const box = await page.evaluate(() => {
+        const svg = /** @type {SVGSVGElement} */ (document.querySelector(".about-journey__thumb svg"));
+        const rect = svg.getBoundingClientRect();
+        const { width, height } = svg.viewBox.baseVal;
+        return Math.min(rect.width / width, rect.height / height) * width;
+      });
+      assert.ok(pitches.length > 500);
+      assert.ok(Math.max(...pitches) / Math.min(...pitches) < 1.02, `${size.width}x${size.height}: pitches ${Math.min(...pitches)} to ${Math.max(...pitches)}`);
+      shares.push(pitches[0] / box);
+    }
+    assert.ok(Math.max(...shares) / Math.min(...shares) < 1.02, `pitch per box width ${shares.join(", ")}`);
+    // A device that cannot draw the layers keeps the SVG and the single-layer mask.
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
+    await page.reload({ waitUntil: "load" });
+    await logicalScroll(page, await stepAt(page, 5, 0.5));
+    await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });
+    assert.ok(await page.locator('[data-journey-step="5"] .about-journey__thumb svg').isVisible());
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Tone of each drawing (owner 2026-12-14: keep the look of the approved plates; 2026-12-15: even out how dark the nine
+// print): the mean colour of a 20 x 18 grid over each drawing, from the plates of the evened-out version. A lost screen,
+// a drawing printing darker or lighter, or a changed --art-tone moves it.
+const approvedTone = JSON.parse(readFileSync(new URL("./fixtures/about-journey-approved-tone.json", import.meta.url), "utf8"));
+
+test("the nine drawings keep their reviewed tone on desktop and phone", async () => {
+  const browser = await launchBrowser();
+  try {
+    /** @type {Array<[{ width: number, height: number }, number]>} */
+    const layouts = [[VIEWPORTS.desktop, 2], [{ width: 411, height: 782 }, 2.625]];
+    for (const [size, scale] of layouts) {
+      const { context, page } = await openPage(browser, size, { deviceScaleFactor: scale });
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.evaluate(() => document.querySelector(".about-journey")?.scrollIntoView());
+      await page.waitForFunction(() => document.querySelectorAll(".about-journey__plate").length === 9, null, { timeout: 60_000 });
+      const grids = await page.evaluate(([gx, gy]) => [...document.querySelectorAll(".about-journey__plate")].map((node) => {
+        const plate = /** @type {HTMLCanvasElement} */ (node);
+        const data = plate.getContext("2d")?.getImageData(0, 0, plate.width, plate.height).data ?? new Uint8ClampedArray();
+        const cells = [];
+        for (let y = 0; y < gy; y += 1) for (let x = 0; x < gx; x += 1) {
+          const sum = [0, 0, 0];
+          let count = 0;
+          for (let py = Math.floor((y * plate.height) / gy); py < Math.floor(((y + 1) * plate.height) / gy); py += 1) {
+            for (let px = Math.floor((x * plate.width) / gx); px < Math.floor(((x + 1) * plate.width) / gx); px += 1) {
+              const i = (py * plate.width + px) * 4;
+              const a = data[i + 3] / 255;
+              for (let c = 0; c < 3; c += 1) sum[c] += data[i + c] * a + 255 * (1 - a);
+              count += 1;
+            }
+          }
+          cells.push(...sum.map((value) => value / count));
+        }
+        return cells;
+      }), approvedTone.grid);
+      grids.forEach((cells, i) => {
+        const gaps = cells.map((value, k) => Math.abs(value - approvedTone.figures[i][k]));
+        const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+        assert.ok(mean < 1.5 && Math.max(...gaps) < 12, `${size.width}px, milestone ${i + 1}: mean gap ${mean.toFixed(2)}, worst ${Math.max(...gaps).toFixed(0)}`);
+      });
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("a milestone opened straight after load prints on its own layers, not the fallback mask", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    // The last milestone: in page order its layers would be drawn last.
+    await logicalScroll(page, await stepAt(page, 9, 0.5));
+    // The fallback mask fades itself through its own opacity; the two-layer mask never sets one. Within the lines phase
+    // the print must be on its own layers.
+    await page.waitForFunction(() => {
+      const mask = /** @type {HTMLCanvasElement | null} */ (document.querySelector('[data-journey-step="9"] .about-journey__thumb canvas:not(.about-journey__plate)'));
+      return mask && mask.style.opacity === "";
+    }, null, { timeout: 2500 });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("2020 keeps the board upright and centered under the print mask on desktop and mobile", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  try {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      const thumb = page.locator('[data-journey-step="7"] .about-journey__thumb');
+      // Desktop and portrait phones both pin: step to the 2020 milestone.
+      await page.waitForSelector(".about-journey.is-pinned");
+      await logicalScroll(page, await stepAt(page, 7, 0.5));
+      await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 4000 });
+      const board = await thumb.locator(".about-journey__board").boundingBox();
+      const mask = await thumb.boundingBox();
+      assert.ok(Math.abs(board.height / board.width - 2) < 0.01);
+      // Owner 2026-12-13: the board is sized like the other drawings, so it fills the height of the shared drawing frame (the
+      // box's viewBox fit, as for the other eight), not a taller one. The box itself may be taller than the frame when its
+      // shape is narrower than the frame's 1.1 (phone layouts), so the frame, not the box, is the measure.
+      const frame = await thumb.evaluate((node) => {
+        const svg = /** @type {SVGSVGElement} */ (node.querySelector(":scope > svg"));
+        const rect = svg.getBoundingClientRect();
+        const { width: w, height: h } = svg.viewBox.baseVal;
+        return Math.min(rect.width / w, rect.height / h) * h;
+      });
+      assert.ok(board.height > frame * 0.95 && board.height <= frame + 1, `board at ${width}px: ${board.height}px tall in a ${frame}px frame`);
+      assert.ok(Math.abs(board.x + board.width / 2 - mask.x - mask.width / 2) < 1);
+    }
   } finally {
     await context.close();
     await browser.close();
@@ -120,7 +720,7 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
     await page.setViewportSize({ width: 820, height: 1180 });
-    await page.waitForTimeout(800);
+    await settleTransitions(page);
     const colors = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")]
       .map((item) => getComputedStyle(item).color))]);
     assert.deepEqual(colors, ["rgb(32, 33, 32)"]);
@@ -130,24 +730,59 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
   }
 });
 
-for (const width of [320, 390, 768]) {
-  test(`${width}px: every milestone shows its own complete drawing, nothing overflows`, async () => {
+for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
+  test(`${width}x${height} landscape, reduced motion: every milestone shows its own complete drawing in the static strip, nothing overflows`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, 844));
+    const { context, page } = await openPage(browser, viewportAt(width, height));
     try {
+      // With motion, landscape phones pin (owner 2026-12-14); reduced motion keeps the static swipe strip.
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      // Before the rise, a translated span extends its year's scrollHeight by 60px.
+      // Check each milestone in its actual reading position, after both text layers settle.
+      await page.waitForSelector(".about-journey.is-carousel");
+      // Phones and tablets: a swipe strip with a year strip above it (owner 2026-12-13); each year mark brings its card in.
+      await logicalScroll(page, await yearAt(page, 1, 0.32));
+      for (let n = 1; n <= 9; n++) {
+        // A DOM click: Playwright would first scroll the sticky strip to its static place, moving the page.
+        await page.locator(".about-journey__stop").nth(n - 1).evaluate((stop) => /** @type {HTMLElement} */ (stop).click());
+        // The 2020 sheet is taller, so its year sits lower: read each card with its own year at the reading line.
+        await logicalScroll(page, await yearAt(page, n, 0.32));
+        await page.waitForFunction((index) => {
+          const item = document.querySelectorAll(".about-journey__item")[index];
+          const list = document.querySelector(".about-journey__list");
+          const box = item.getBoundingClientRect();
+          // The strip takes the height of the card in view: a short card leaves no gap under it (owner 2026-12-13).
+          // The strip keeps the current year in view.
+          const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
+          const mark = document.querySelectorAll(".about-journey__index > li")[index].getBoundingClientRect();
+          return mark.left >= strip.left - 1 && mark.right <= strip.right + 1
+            && Math.abs(box.left - list.getBoundingClientRect().left) < 2 && Math.abs(list.getBoundingClientRect().height - box.height) <= 1
+            && document.querySelectorAll(".about-journey__stop")[index].hasAttribute("aria-current")
+            && [...item.querySelectorAll(".about-journey__year > span, .about-journey__copy")].every((node) => getComputedStyle(node).opacity === "1");
+        }, n - 1, { timeout: 5000 });
+      }
+      // The polite status names the milestone once a swipe settles.
+      await page.waitForFunction(() => document.querySelector(".about-journey [role=status]")?.textContent
+        === document.querySelectorAll(".about-journey__year")[8].textContent.trim(), null, { timeout: 3000 });
       const state = await page.evaluate(() => {
         const journey = document.querySelector(".about-journey");
         const thumbs = [...journey.querySelectorAll(".about-journey__item > .about-journey__thumb")]
-          .filter((svg) => getComputedStyle(svg).display !== "none" && svg.getBoundingClientRect().height > 80);
-        const clipped = [...journey.querySelectorAll(".about-journey__year, .about-journey__copy")]
-          .filter((node) => node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1).length;
+          .filter((svg) => getComputedStyle(svg).display !== "none" && svg.getBoundingClientRect().height > 40);
+        // Cards out of view hold their text 60px low (waiting to rise); the card in view must not clip.
+        // The text may scroll in its own box (owner 2026-12-13), so only sideways spill counts for it.
+        const clipped = [...journey.querySelectorAll(".about-journey__item.is-shown .about-journey__year")]
+          .filter((node) => node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1).length
+          + [...journey.querySelectorAll(".about-journey__item.is-shown .about-journey__copy")].filter((node) => node.scrollWidth > node.clientWidth + 1).length;
         const aside = journey.querySelector(".about-journey__aside");
         // The thumbs <use> the stage drawings: those stay rendered and visible (unseen 1px box) so brush clips resolve.
         const stage = [...aside.querySelectorAll("[data-journey-art]")].filter((svg) => getComputedStyle(svg).visibility !== "visible").length;
         return { thumbs: thumbs.length, aside: { width: aside.getBoundingClientRect().width, opacity: getComputedStyle(aside).opacity,
           display: getComputedStyle(aside).display }, stage, armed: journey.classList.contains("is-armed"), clipped,
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          // On the last milestone every segment of the strip line is passed, in the current mark's orange.
+          line: [...journey.querySelectorAll(".about-journey__index > li")].slice(0, -1).map((li) => getComputedStyle(li, "::after").backgroundColor),
+          orange: getComputedStyle(journey.querySelector(".about-journey__stop[aria-current]"), "::before").backgroundColor };
       });
       assert.equal(state.thumbs, 9);
       assert(state.aside.width <= 1 && state.aside.opacity === "0" && state.aside.display !== "none", JSON.stringify(state.aside));
@@ -155,6 +790,41 @@ for (const width of [320, 390, 768]) {
       assert.equal(state.armed, false);
       assert.equal(state.clipped, 0);
       assert.equal(state.overflow, 0);
+      assert(state.line.length === 8 && state.line.every((color) => color === state.orange), JSON.stringify(state.line));
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
+// Owner 2026-12-13: the nine drawings read at about one size and sit at the same place in their box. Ink box = the drawing's
+// geometry mapped to the screen; size = square root of its area. Pinned desktop and the phone list.
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`${width}px: the nine drawings share one size (within 15%) and one centre (within 5% of the box)`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      const ink = await page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
+        const svg = thumb.querySelector("svg");
+        const node = svg.querySelector("use") || svg.querySelector("g");
+        const box = node.getBBox();
+        // Map through the viewBox: offset and scale of a centred meet fit.
+        const vb = svg.viewBox.baseVal;
+        const r = svg.getBoundingClientRect();
+        const s = Math.min(r.width / vb.width, r.height / vb.height);
+        const ox = (r.width - vb.width * s) / 2 - vb.x * s;
+        const oy = (r.height - vb.height * s) / 2 - vb.y * s;
+        const w = box.width * s; const h = box.height * s;
+        return { size: Math.sqrt(w * h), cx: (ox + (box.x + box.width / 2) * s) / r.width, cy: (oy + (box.y + box.height / 2) * s) / r.height };
+      }));
+      assert.equal(ink.length, 9);
+      const sizes = ink.map((d) => d.size);
+      assert.ok(Math.max(...sizes) / Math.min(...sizes) <= 1.15, `sizes ${sizes.map(Math.round)}`);
+      for (const d of ink) {
+        assert.ok(Math.abs(d.cx - 0.5) <= 0.05 && Math.abs(d.cy - 0.5) <= 0.05, `centre ${d.cx.toFixed(3)}, ${d.cy.toFixed(3)}`);
+      }
     } finally {
       await context.close();
       await browser.close();

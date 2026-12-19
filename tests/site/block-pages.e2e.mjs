@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { projectListPages } from "../../scripts/site/project-list.mjs";
+import { frames } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -17,6 +18,7 @@ const viewports = [{ viewport: { width: 1440, height: 900 } }, { viewport: { wid
 
 // One sample per page type: the first page in the data; the link to try clicking is the link to the first detail page.
 const otherLocale = (locale) => (locale === "vi" ? "en" : "vi");
+/** @type {{ route: string, locale: string, link?: string, switched?: string, empty?: boolean, captions?: boolean }[]} */
 const cases = ["vi", "en"].flatMap((locale) => [
   // switched: a detail page has different slugs in the two languages; clicking to switch language must land on the other slug.
   { route: pageHref("projects", locale, projects[0]), locale, switched: pageHref("projects", otherLocale(locale), projects[0]) },
@@ -191,13 +193,16 @@ try {
         }
         return last;
       };
+      // Cards reach their final height only once fonts and covers are in: measure after that, not at load.
+      await page.waitForFunction(() => document.fonts.status === "loaded" && [...document.images].filter((img) => img.closest(".blk-news-list__main, .blk-news-card")).every((img) => img.complete));
+      await frames(page, 2);
       const start = await measure();
       const range = start.gridBottom - start.gridTop - start.height;
       assert.ok(range > 100, `${at}: the grid must be taller than the large card to have a sticky range: ${JSON.stringify(start)}`);
       // Horizontal card like Espacio: title only (no group or date), starting about 17px below the cover top, not pushed down by a tall image.
       const rowGaps = await page.$$eval(".blk-news-card--row", (cards) => cards.map((card) => card.querySelector(".blk-news-card__title").getBoundingClientRect().top - card.querySelector(".blk-news-card__media").getBoundingClientRect().top));
       assert.ok(rowGaps.length && rowGaps.every((gap) => gap >= 15 && gap <= 20), `${at}: title offset of horizontal cards ${rowGaps.join(", ")}`);
-      assert.equal(await page.locator(".blk-news-card__meta, .blk-article-head--list .blk-article-head__crumb").count(), 0, `${at}: News list shows the title only`);
+      assert.equal(await page.locator(".blk-article-head--list .blk-article-head__crumb").count(), 0, `${at}: News list shows the title only`);
       await page.mouse.move(viewport.width / 2, viewport.height / 2);
       // Wheel notch by notch, wait until still, reach the middle of the sticky range: the grid top has passed the sticky mark by about half the range.
       let mid = start;

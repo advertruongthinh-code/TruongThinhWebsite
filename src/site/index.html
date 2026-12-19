@@ -1,53 +1,21 @@
 <!doctype html>
 <html lang="vi">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- shell:head -->
     <meta
       name="description"
       content="Trường Thịnh thiết kế, sản xuất và thi công nội thất nhà ở, nội thất kinh doanh và công trình quảng cáo."
       data-en-content="Trường Thịnh designs, manufactures, and builds residential interiors, commercial interiors and advertising structures."
     />
-    <meta name="theme-color" content="#ffffff" />
     <!-- shell:boot -->
-    <title data-en="Trường Thịnh — 20+ Years of Craft">
-      Trường Thịnh — Hơn 20 năm vững tay nghề
+    <title data-en="Trường Thịnh | 20+ Years of Craft">
+      Trường Thịnh | Hơn 20 năm vững tay nghề
     </title>
-    <script>
-      // page-home R3: pick the first hero slide right in the head, before CSS, then preload so the image loads in parallel with CSS like
-      // a ready-made src; the reorder script after .hero-slides only runs once parsing is done. The URL matches the <picture> the build generates (media-delivery R2).
-      (() => {
-        const slides = /* hero-slides-data:home */;
-        const first = Math.floor(Math.random() * slides.length);
-        // [image URL without ".webp", width]: a repo path or a media origin URL (cms-plan part 2 K4); variants share the name rule.
-        const [path, width] = slides[first];
-        document.documentElement.dataset.heroFirst = first;
-        // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the img's WebP.
-        // Phone (the first source media) only gets WebP up to 960, not the original (owner 2026-11-07).
-        const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;
-        const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
-          rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
-          imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
-            ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
-        }));
-        if (phone) return preload("webp", [240, 480, 960]);
-        const probe = new Image();
-        probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
-        probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
-        probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
-      })();
-    </script>
+    <script>preloadHero(/* hero-slides-data:home */);</script>
     <!-- shell:styles -->
   </head>
   <body data-barba="wrapper">
-    <!-- shell:route-veil -->
-
-    <!-- shell:header -->
-
-    <!-- shell:floating-cta -->
-
-    <!-- shell:menu -->
+    <!-- shell:chrome -->
 
     <div
       class="page-shell"
@@ -414,7 +382,7 @@
                   ><span data-slot="nang-luc.text-4" class="portal-line" data-en="Made in our">Gia công chủ động</span><span data-slot="nang-luc.text-5" class="portal-line" data-en="own workshop">tại xưởng riêng</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="nang-luc.text-6" class="portal-subtitle" data-en="Every product is made and test-assembled in our own workshop, so we stay in control of time, check the quality and keep to schedule.">Các sản phẩm đều được gia công và lắp thử tại xưởng của chúng tôi để chủ động về thời gian, kiểm soát chất lượng và đảm bảo tiến độ.</span></p
+                  ><span data-slot="nang-luc.text-6" class="portal-subtitle" data-en="Every product is made and test-assembled in our own workshop, so we check the quality and keep to schedule.">Sản phẩm đều được gia công và lắp thử tại xưởng của chúng tôi để kiểm soát chất lượng và giữ đúng tiến độ.</span></p
                 >
               </div>
             </article>
@@ -451,10 +419,10 @@
               <div class="portal-copy commitment-copy">
                 <h3 data-slot="nang-luc.title-5" class="commitment-title" data-en="Aftercare">Hậu mãi</h3>
                 <p class="portal-title-mask commitment-lead"
-                  ><span data-slot="nang-luc.text-10" class="portal-line" data-en="Still with you">Đồng hành</span><span data-slot="nang-luc.text-11" class="portal-line" data-en="after handover">sau ngày bàn giao</span></p
+                  ><span data-slot="nang-luc.text-10" class="portal-line" data-en="Still with you">Theo sát</span><span data-slot="nang-luc.text-11" class="portal-line" data-en="after handover">sau ngày bàn giao</span></p
                 >
                 <p class="commitment-body"
-                  ><span data-slot="nang-luc.text-12" class="portal-subtitle" data-en="We maintain, adjust and repair on site whenever you need, so everything we made for you keeps working well and looking good for years.">Bảo trì, căn chỉnh và sửa chữa tận nơi mỗi khi bạn cần, để mọi sản phẩm chúng tôi làm luôn vận hành ổn định, bền đẹp theo năm tháng.</span></p
+                  ><span data-slot="nang-luc.text-12" class="portal-subtitle" data-en="We maintain, adjust and repair on site whenever you need, so everything we made for you keeps working well and looking good for years.">Bảo trì, căn chỉnh và sửa chữa tận nơi mỗi khi bạn cần, để mọi sản phẩm chúng tôi làm luôn dùng tốt và bền đẹp nhiều năm.</span></p
                 >
               </div>
             </article>

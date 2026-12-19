@@ -1,4 +1,4 @@
-// POST /api/admin/account-signout { email } (docs/specs/cms-account.md R2): kicks every session of an account without locking it.
+// POST /api/admin/account-signout { email } (docs/designs/cms/cms-account.md R2): kicks every session of an account without locking it.
 // The owner may kick anyone, staff only themselves. D1 first (the Worker refuses older JWTs at once), then Cloudflare revoke_user;
 // a revoke error answers accessSynced: false and leaves revoke_pending for the Cron retry.
 import { revokeUser } from "../access.mjs";

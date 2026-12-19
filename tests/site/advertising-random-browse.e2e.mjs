@@ -73,8 +73,7 @@ try {
   await page.waitForFunction(() => window.TruongThinhMasonry.getBrowseState().photo === null);
   assert.equal((await read(page)).browse.seed, direct.browse.seed);
   results.push({ case: "photo-back", hero, seed: direct.browse.seed });
-  await page.waitForFunction(() => !document.querySelector("[data-detail-morph]")
-    && getComputedStyle(document.body).overflow !== "hidden");
+  await page.waitForFunction(() => getComputedStyle(document.body).overflow !== "hidden");
   const pendingTarget = await page.evaluate(() => {
     window.__pendingBrowseScrollTime = null;
     window.addEventListener("scroll", () => { window.__pendingBrowseScrollTime = performance.now(); }, { once: true });
@@ -99,11 +98,10 @@ try {
   assert.ok(Math.abs((await read(page)).browse.grid.scrollY - pendingClick.y) <= 2, "photo captures the latest scroll synchronously");
   await page.goBack();
   await page.waitForFunction(y => !window.TruongThinhMasonry.getBrowseState().photo
-    && !document.querySelector("[data-detail-morph]") && Math.abs(scrollY - y) <= 2, pendingClick.y);
+    && Math.abs(scrollY - y) <= 2, pendingClick.y);
   results.push({ case: "pending-scroll-photo-back", ...pendingClick });
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await page.waitForFunction(() => !document.querySelector("[data-detail-morph]")
-    && getComputedStyle(document.documentElement).overflow !== "hidden"
+  await page.waitForFunction(() => getComputedStyle(document.documentElement).overflow !== "hidden"
     && getComputedStyle(document.body).overflow !== "hidden");
   await page.keyboard.press("Control+Home");
   await page.waitForFunction(() => scrollY <= 1);

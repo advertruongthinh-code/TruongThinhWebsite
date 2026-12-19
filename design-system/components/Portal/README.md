@@ -1,6 +1,6 @@
 # Portal
 
-Nguồn: CSS `.service-portals`, `.service-portal`, `.portal-copy`; spec [trang chủ R5](../../../docs/specs/page-home.md#r5-portal-chữ-một-dòng-cùng-cỡ), [ba trang con R8](../../../docs/specs/detail-pages.md#r8-dải-quy-trình-portal-loại-hình).
+Nguồn: CSS `.service-portals`, `.service-portal`, `.portal-copy`; spec [trang chủ R5](../../../docs/designs/site/page-home.md#r5-portal-chữ-một-dòng-cùng-cỡ), [ba trang con R8](../../../docs/designs/site/detail-pages.md#r8-dải-quy-trình-portal-loại-hình).
 
 Card ảnh lớn, hai kiểu theo việc có link hay không (owner 2026-11-22). Markup `section.portal-stage` > `div.service-portals` > card.
 
@@ -14,8 +14,9 @@ Preview: ba lĩnh vực trang chủ, rồi ba loại hình Residential.
 | Viewport | Card | Lưới |
 | --- | --- | --- |
 | 1440 | `410 × 600` | ba cột, gap 70px, rộng tối đa 1570px, đệm ngang 35px |
-| 390 | `360 × 400` | một cột |
-| Bốn cam kết | 1440: bốn cột; tới 1200px hai cột cao 34rem; tới 578px một cột cao 400px | cùng gap, đệm |
+| 1024 | `308 × 500` | ba cột, khung cao 500px từ 1200px (owner 2026-12-13) |
+| 390 | `360 × 400` | một cột từ 960px, khung cao 400px |
+| Bốn cam kết | 1440: bốn cột cao 600px; tới 1200px lưới 2 × 2, card vuông (owner 2026-12-14); điện thoại ngang một hàng bốn card vuông, ba portal dịch vụ cũng một hàng (owner 2026-12-15); đủ cao mới hiện nội dung, thấp nhất chỉ nhãn | gap theo khoảng cách trang chủ |
 
 ## Chữ
 
@@ -27,10 +28,5 @@ Portal có link: ba tầng, canh giữa card, chữ trắng hoa, bóng D ([READM
 - Copy dài thì rút gọn, không thu cỡ chữ.
 
 Ảnh phủ `portal-shade` màu `media-label-overlay` (0.3, như Espacio). Hover và reveal ở [Motion](../../motion.md#hover).
-
-## Chú thích thuật ngữ
-
-- **Portal**: card ảnh lớn; có link thì dẫn sang một trang con.
-- **cqw**: phần trăm bề rộng container (card), để chữ co theo card.
 
 Weight (owner 2026-11-22, 3 mức như Espacio): tiêu đề portal 500, kicker và phụ đề chữ hoa nhỏ 600, chữ thường kiểu câu 400.

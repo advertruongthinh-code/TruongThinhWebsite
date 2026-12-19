@@ -9,7 +9,7 @@ related_targets: ["route:/en", "route:/vi/residential", "route:/en/residential",
 
 Home, Residential, Commercial, About ở VI và EN. Advertising có brief riêng.
 Token, component và motion dùng chung ở [Design System](../../design-system/README.md);
-route và content ở [trang chủ](../../docs/specs/page-home.md) và [ba trang con](../../docs/specs/detail-pages.md).
+route và content ở [trang chủ](../../docs/designs/site/page-home.md) và [ba trang con](../../docs/designs/site/detail-pages.md).
 
 ## Visitor mode
 
@@ -45,8 +45,3 @@ lệ ảnh trong source; accent tiết chế.
 - URL Zalo thật, năm thành lập và warranty chưa xác minh
   ([PRODUCT](../../PRODUCT.md)); không dùng như dữ kiện.
 - Không dùng route legacy làm target mới, không dùng khuôn mặt chưa duyệt.
-
-## Chú thích thuật ngữ
-
-- **Surface brief**: chiến lược riêng của một nhóm route cho Impeccable.
-- **Shell**: header, menu, footer, CTA dùng chung mọi trang.

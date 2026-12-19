@@ -1,7 +1,7 @@
 name: Card close
 
 # A merged PR closes the card (an issue of this repository) in its `Card:` line, or comments when the card still has unticked steps
-# (issue-tracking.md rule 4, ops#28). A merge by hand pushes to main; a merge by Automerge's GITHUB_TOKEN raises no
+# (AGENTS.md "Card, label, board", #1316). A merge by hand pushes to main; a merge by Automerge's GITHUB_TOKEN raises no
 # event, so Automerge dispatches this workflow with the PR number. No pull_request_target (static-release.md): the job
 # only ever runs main's code.
 on:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   close:
-    # Off once CI runs on the PC (repository variable CI_RUNNER set): threads close their card with card.mjs (issue-tracking.md rule 4).
+    # Off once CI runs on the PC (repository variable CI_RUNNER set): threads close their card with card.mjs (AGENTS.md "Card, label, board").
     if: vars.CI_RUNNER == ''
     runs-on: ubuntu-latest
     timeout-minutes: 3

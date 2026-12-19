@@ -66,7 +66,7 @@ Mười hai khách, phần lớn ở Bến Tre.
 - **Thi công theo mẫu chuỗi nhượng quyền:** xe bán hàng lưu động và kiosk làm
   đúng mẫu thiết kế chuỗi giao.
 - **Danh mục sản phẩm:** sáu cụm và các sản phẩm trong `taxonomy.mjs`
-  ([phân loại](docs/specs/advertising-taxonomy.md)); owner sửa dữ liệu, không sửa
+  ([phân loại](docs/designs/site/advertising-taxonomy.md)); owner sửa dữ liệu, không sửa
   code. Dịch vụ thiết kế không thành cụm.
 - **Kỷ niệm chương** (kim loại, gỗ, thủy tinh; in UV hoặc khắc), owner bổ sung
   2026-10-04, là sản phẩm trong cụm Biển văn phòng, bảng tên & kỷ niệm chương.
@@ -115,7 +115,7 @@ Ràng buộc public:
 
 Các nguồn chuẩn đã đọc cho bản ghi này:
 
-- Route và copy contract: `docs/specs/detail-pages.md`.
+- Route và copy contract: `docs/designs/site/detail-pages.md`.
 - Public source: `src/site/`, đặc biệt `src/site/style.css`, các route locale và `src/site/advertising-products/`.
 - Architecture boundary: `docs/architecture.md`.
 - Brand geometry: `design-system/brand.md`; giọng văn: `design-system/content.md`.
@@ -144,12 +144,3 @@ Trạng thái bằng chứng:
 - `prefers-reduced-motion` bỏ transform hoặc autoplay không thiết yếu và không để nội dung bị ẩn.
 - VI/EN giữ cùng ngữ cảnh; mọi hình ảnh và control có alt, label hoặc aria phù hợp ở leaf node.
 - Không dùng nhận diện khuôn mặt làm bằng chứng thương hiệu; ngoại lệ asset đã duyệt phải giữ provenance.
-
-## Chú thích thuật ngữ
-
-- **Lead**: khách hàng tiềm năng được tạo từ trải nghiệm website.
-- **Route**: đường dẫn public tương ứng với một nhóm nội dung.
-- **CTA**: lời kêu gọi hành động, như gọi Zalo hoặc đặt lịch.
-- **Leaf node**: node cuối chứa text hoặc thuộc tính song ngữ.
-- **Canonical**: route hoặc dữ kiện chuẩn được dùng làm nguồn quyết định.
-- **WCAG**: bộ tiêu chuẩn accessibility cho nội dung web.

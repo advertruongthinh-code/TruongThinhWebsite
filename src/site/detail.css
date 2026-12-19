@@ -2,10 +2,6 @@
   background: var(--paper);
 }
 
-.detail-page .detail-hero {
-  min-height: 44rem;
-}
-
 /* Residential and Commercial hero images cut in hard once decoded, like the Espacio hero, dropping the image-wait frame fade.
    The media-gate image-wait frame selector has the same specificity as this one so !important stays. */
 .media-gate .detail-hero .hero-slide img {
@@ -857,10 +853,6 @@
 }
 
 @media (max-width: 680px) {
-  .detail-page .detail-hero {
-    min-height: 42rem;
-  }
-
   .detail-hero .hero-content {
     top: 47%;
   }
@@ -977,8 +969,8 @@
 
 /* Trang About */
 .about-page .about-hero {
-  /* The text-flow hero up to 980px still fills the screen. */
-  min-height: max(46rem, 100svh);
+  /* The text-flow hero up to 980px still fills the screen; the floor is the shared hero floor, like the subpages (owner 2026-12-14). */
+  min-height: max(42rem, 100svh);
 }
 
 .hero-photo,
@@ -1008,27 +1000,43 @@
   text-align: left;
 }
 
-/* About R9 journey: a pinned stage on the left shows one line drawing per milestone (machine or product; 2020 is the cabinet
-   nesting sheet) while nine milestones scroll on the right. From 981px (is-armed) the drawing of the milestone whose year passed
-   the line shows, complete and still (owner 2026-11-30: no drawing motion). The --p calc() rules below read 1 (--p is never
-   set), so every stroke and fill is complete. Below 981px each milestone shows its own drawing (a <use> of the stage drawing,
-   landscape sheet for 2020). Geometry is generated (Library thiet-ke-trang-gioi-thieu/v2/ and nesting/), not hand edited. */
+/* Keep the hero gradients on their own layer while the first prints scroll in. */
+[data-barba-namespace="about"] .hero-shade {
+  will-change: transform;
+}
+
+/* Process-ink preview on white paper. SVG patterns and their outlines share the palette. */
+.about-journey {
+  --print-c: #008fbd;
+  --print-m: #d72e76;
+  --print-y: #dc9100;
+  --print-k: #28282a;
+  /* One tram for all nine drawings (owner 2026-12-14), read by detail.js: dot size as a factor on each drawing's own screen
+     (1 = the approved plates; the nine share one box, so their dots match and follow the box on every screen) and the
+     classic screen angle of each ink in degrees. The tone (dot radius to cell) stays in each drawing's patterns. */
+  --tram-scale: 1;
+  --tram-angle-k: 45;
+  --tram-angle-c: 15;
+  --tram-angle-m: 75;
+  --tram-angle-y: 0;
+}
+
+/* About R9: keep generated strokes complete. Only the paper overlay moves. */
 .about-journey {
   --about-journey-faint: rgba(32, 33, 32, 0.3);
   /* The expanded header (scroll up shows it full height) must never cover the stage. */
   --about-journey-top: calc(35px + var(--header-row-height, 68px) + 24px);
   --about-journey-gap: clamp(2rem, 5vw, 6rem);
   --about-journey-year: clamp(3rem, 6.4vw, 5.75rem);
-  --about-journey-era: clamp(2.25rem, 3.6vw, 3.4rem);
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-  column-gap: var(--about-journey-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: calc(2 * var(--about-journey-gap));
   width: min(calc(100% - 2 * var(--gutter)), 1500px);
   margin-inline: auto;
 }
 
-/* The stage drawings are only the source of the milestone thumbnails (owner 2026-11-30: each drawing scrolls with its text,
-   still): rendered but unseen (not display:none, not visibility:hidden), because the thumbs <use> them and their brush clips
+/* The stage drawings are only the source of the milestone thumbnails (owner 2026-11-30: each drawing scrolls with its text):
+   rendered but unseen (not display:none, not visibility:hidden), because the thumbs <use> them and their brush clips
    and gradients only resolve from a rendered, visible subtree; otherwise colour spills past each shape. */
 .about-journey__aside {
   position: absolute;
@@ -1059,13 +1067,21 @@
   display: block;
   position: absolute;
   top: 0;
-  right: calc(100% + var(--about-journey-gap) + clamp(1.5rem, 3vw, 3rem));
-  width: calc(90% - clamp(1.5rem, 3vw, 3rem));
-  height: min(30rem, 62vh);
+  right: calc(100% + 2 * var(--about-journey-gap));
+  width: 100%;
+  height: var(--journey-art-height);
 }
 
-.about-journey__sheet-svg--landscape {
-  height: auto;
+/* The on-device lines layer (detail.js plateJourneyArt): dots and screened bands off, solid ink fills and the 2020 parts
+   turn to paper so a front block still hides the lines behind it; solid fills come back with the print passes (owner
+   2026-12-14). The strokeless black dashes (fk w0) are the seam of milestone 9: detail.js draws them last of all the lines. */
+.journey-lines-only :is(.about-journey__ht, .about-journey__brush, .about-journey__ln--fk.about-journey__ln--w0) { display: none; }
+.journey-lines-only :is(.about-journey__ln--ink, .about-journey__ln--fk, .about-journey__ln--fd) { fill: var(--paper); }
+.journey-lines-only :is(.about-journey__part, .about-journey__board) { fill: var(--paper) !important; }
+
+.about-journey__ln,
+.about-journey__sheet-svg {
+  paint-order: fill stroke markers;
 }
 
 .about-journey__ln {
@@ -1120,11 +1136,11 @@
 .about-journey__ln--fl { fill: var(--ht-fl, var(--paper)); }
 .about-journey__ln--accent-fill { fill: var(--ht-accent-fill, var(--paper)); }
 .about-journey__ln--ink { fill: var(--art-line, var(--ink)); }
-.about-journey__ln--fk { fill: #2b2a29; }
+.about-journey__ln--fk { fill: var(--print-k); }
 /* CNC 2015 generator kinds (owner-approved review 2026-11-29): dark parts (hose clamps, screen) stay solid like fk;
    w1 is the thin outline, w0 has no outline (chain links, valve levers, small marks). */
-.about-journey__ln--fd { fill: #2b2a29; }
-.about-journey__brush--fd { stroke: #2b2a29; }
+.about-journey__ln--fd { fill: var(--print-k); }
+.about-journey__brush--fd { stroke: var(--print-k); }
 .about-journey__ln--w1 { stroke-width: calc(1.2 * var(--art-k, 1)); }
 .about-journey__ln--w0 { stroke: none; }
 .about-journey__ln--fr,
@@ -1141,8 +1157,8 @@
 }
 
 
-.about-journey__ln--lc { stroke: #00a0e3; stroke-width: 3; }
-.about-journey__ln--lm { stroke: #e5097f; stroke-width: 3; }
+.about-journey__ln--lc,
+.about-journey__ln--lm { stroke: var(--art-accent); stroke-width: calc(3 * var(--art-k, 1)); }
 
 
 
@@ -1172,7 +1188,8 @@
 .about-journey__brush--ink { stroke: var(--art-line, var(--ink)); }
 
 .about-journey__sheet-svg pattern path {
-  stroke: rgba(23, 79, 155, 0.4);
+  stroke: var(--print-k);
+  stroke-opacity: 0.35;
   stroke-width: 2;
 }
 
@@ -1182,7 +1199,7 @@
 
 .about-journey__edge {
   fill: none;
-  stroke: var(--blue);
+  stroke: var(--print-k);
   stroke-width: 3.5;
 }
 
@@ -1191,21 +1208,31 @@
   fill: url("#about-journey-hatch");
 }
 
-.about-journey__sheet-svg--landscape :is(.about-journey__hole, .about-journey__waste) {
-  fill: url("#about-journey-hatch-l");
-}
-
-/* 2020 parts are a blue dot screen on paper, like the other drawings' halftone (owner 2026-11-30: no flat colour). */
+/* The nesting sheet identifies groups of parts by ink. */
 .about-journey__part {
   fill: url(#about-journey-dots);
   fill-rule: evenodd;
-  stroke: var(--blue);
+  stroke: var(--print-k);
   stroke-width: 3.6;
+}
+
+.about-journey__stage:is([data-journey-part="3"], [data-journey-part="4"]) .about-journey__part {
+  fill: url(#about-journey-dots-mid);
+}
+
+.about-journey__stage[data-journey-part="5"] .about-journey__part {
+  fill: url(#about-journey-dots-shade);
+  stroke: var(--print-c);
+}
+
+.about-journey__stage[data-journey-part="2"] .about-journey__part {
+  fill: url(#about-journey-dots-key);
+  stroke: var(--print-y);
 }
 
 .about-journey__groove {
   fill: none;
-  stroke: var(--blue);
+  stroke: var(--print-k);
   stroke-width: 2;
 }
 
@@ -1216,13 +1243,13 @@
 
 .about-journey__drill {
   fill: var(--paper);
-  stroke: var(--blue);
+  stroke: var(--print-k);
   stroke-width: 1.6;
 }
 
 .about-journey__drill-axis {
   fill: none;
-  stroke: var(--blue);
+  stroke: var(--print-k);
   stroke-width: 1;
 }
 
@@ -1251,8 +1278,9 @@
 /* Line weight audit (owner 2026-11-29 23:09): the sheet's viewBox is 2520 tall against the 1000 of the other drawings, so
    it shows at 1/2.52 of their scale. These weights are the other drawings' weights times 2.52, so every drawing reads with the
    same pen on screen: outline 2.4, thin 1.2, accent 3.2. The phone thumbnail keeps its own weights. */
-[data-journey-art="7"] :is(.about-journey__part, .about-journey__edge) { stroke-width: 6.05; }
-[data-journey-art="7"] :is(.about-journey__groove, .about-journey__drill) { stroke-width: 3.02; }
+:is([data-journey-art="7"], .about-journey__thumb .about-journey__sheet-svg) :is(.about-journey__part, .about-journey__edge) { stroke-width: 7.33; }
+:is([data-journey-art="7"], .about-journey__thumb .about-journey__sheet-svg) :is(.about-journey__groove, .about-journey__drill) { stroke-width: 3.66; }
+.about-journey__thumb .about-journey__sheet-svg { --art-k: 1.211; }
 [data-journey-art="7"] .about-journey__drill-axis { stroke-width: 1.5; }
 [data-journey-art="7"] .about-journey__tool { stroke-width: 8.06; }
 
@@ -1262,32 +1290,38 @@
 .about-journey__rail {
   position: absolute;
   top: var(--about-journey-rail-top, 0);
-  left: calc(-1 * var(--about-journey-gap) - 2px);
+  left: calc(-1 * var(--about-journey-gap) - 1px);
   width: 2px;
   height: var(--about-journey-rail-height, 100%);
   background: var(--line);
-  /* Past today the line goes on and fades out: the journey continues (owner 2026-11-28). */
-  mask-image: linear-gradient(#000 calc(100% - 0.6 * var(--about-journey-rail-tail, 0px)), transparent);
+}
+
+/* Fade just the tail with a 1 x 256 white alpha ramp. A live gradient stalled
+   Brave's GPU when the last node entered the viewport at high pixel densities. */
+.about-journey__rail::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(0.6 * var(--about-journey-rail-tail, 0px));
+  background: url("/assets/journey/rail-fade.png") center / 100% 100% no-repeat;
 }
 
 .about-journey__rail-fill {
   position: absolute;
   inset: 0;
   background: var(--orange-accent);
-  transform: scaleY(var(--about-journey-progress, 1));
+  transform: scaleY(0);
   transform-origin: top;
-  transition: transform 0.6s ease;
 }
 
 .about-journey__node {
   position: absolute;
   top: calc(var(--about-journey-year) * 0.61 - 6px);
-  left: calc(-1 * var(--about-journey-gap) - 7px);
+  left: calc(-1 * var(--about-journey-gap) - 6px);
   width: 12px;
   height: 12px;
   border: 2px solid var(--orange-accent);
   background: var(--orange-accent);
-  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .about-journey__list {
@@ -1301,15 +1335,49 @@
 
 .about-journey__item {
   position: relative;
-  min-height: min(30rem, 62vh);
+  --journey-art-height: min(35rem, 62vh);
+  min-height: var(--journey-art-height);
 }
 
 /* Off-screen drawings skip rendering (heavy SVG <use> clones). On the thumb, not the item: content-visibility adds paint
    containment, and from 981px the thumb sits outside its item's box, so on the item it was clipped away (blank drawings). */
 .about-journey__thumb {
+  overflow: clip;
+  color: var(--ink);
+}
+
+.about-journey__thumb > svg {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 30rem;
-  will-change: transform;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.about-journey__thumb canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.about-journey__thumb > .about-journey__plate {
+  object-fit: contain;
+  object-position: center;
+}
+
+.about-journey__thumb > .about-journey__plate + svg {
+  visibility: hidden;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  body:not(.motion-paused) .about-journey__thumb.is-queued > :is(.about-journey__plate, svg) {
+    visibility: hidden;
+  }
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  .about-journey__thumb canvas:not(.about-journey__plate) { display: none; }
 }
 
 .about-journey__year {
@@ -1319,16 +1387,9 @@
   /* Room for the digits' ink and Vietnamese stacked marks ("Hôm nay"). */
   line-height: 1.22;
   letter-spacing: -0.01em;
+  /* Every digit as wide as the others (the font's tnum), so the rolling year keeps its columns still (owner 2026-12-14). */
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* A decade label ("Những năm 2000") is twice as long as a year: smaller so it stays on one line in the column. */
-.about-journey__year--era {
-  font-size: var(--about-journey-era);
-}
-
-.about-journey__year--era + .about-journey__node {
-  top: calc(var(--about-journey-era) * 0.61 - 6px);
 }
 
 /* Without detail.js the rail is not measured. */
@@ -1348,27 +1409,288 @@
   font-weight: 600;
 }
 
-/* Armed (detail.js, from 981px): only the current milestone's drawing shows; the sheet is cut group by group by the 2020 progress.
-   A resize below 981px (tablet turned) drops back to the phone layout: the rules only apply from 981px. */
+/* Home News rise, sampled by scroll position. Keep the year box fixed for rail geometry. */
+/* Rolling year (owner 2026-12-14): detail.js lays this over a step's year (outside the timeline) while its digits roll; the
+   year itself stays put but unseen. Each digit column shows one line and slides through the digits it passes; a word part
+   swaps inside its own slot. */
+.about-journey__odo-layer {
+  position: fixed;
+  font-variant-numeric: tabular-nums;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.about-journey__year.is-rolling > span {
+  visibility: hidden;
+}
+
+.about-journey__odo {
+  display: inline-flex;
+  white-space: pre;
+}
+
+.about-journey__odo-col,
+.about-journey__odo-swap {
+  display: inline-grid;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.about-journey__odo-swap > span,
+.about-journey__odo-col > span {
+  grid-area: 1 / 1;
+}
+
+.about-journey__odo-col > span > span {
+  display: block;
+  height: 1lh;
+}
+
+/* Timeline step entry (owner 2026-12-14): from the future side of the screen's axis, see the pinned journey below. */
+/* Timeline step exit (owner 2026-12-19): the fade (ease-out, 260ms) and the 30px move toward the past (ease-in, 380ms)
+   run as two animations, each on its own curve. */
+@keyframes journey-leave-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes journey-leave-move {
+  from { translate: 0 0; }
+  to { translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px); }
+}
+
+/* It shows only inside its own place, the clip shrinking as it arrives, so text coming from above never crosses the title. */
+@keyframes journey-enter {
+  from {
+    opacity: 0;
+    translate: calc(var(--ax-x) * var(--dir) * 50px) calc(var(--ax-y) * var(--dir) * 50px);
+    clip-path: inset(max(0px, calc(var(--ax-y) * var(--dir) * -50px)) max(0px, calc(var(--ax-x) * var(--dir) * 50px))
+      max(0px, calc(var(--ax-y) * var(--dir) * 50px)) max(0px, calc(var(--ax-x) * var(--dir) * -50px)));
+  }
+
+  to { clip-path: inset(0); }
+}
+
+@keyframes journey-rise {
+  from { opacity: 0; translate: 0 60px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.about-journey__year > span { display: block; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  body:not(.motion-paused) :where(.about-journey__year > span, .about-journey__copy) {
+    animation: journey-rise var(--dur-hover) var(--ease) var(--rise-offset, -700ms) both paused;
+  }
+
+  body:not(.motion-paused) .about-journey__copy {
+    animation-delay: calc(var(--rise-offset, -700ms) + 100ms);
+  }
+}
+
 @media (min-width: 981px) {
-  @media (prefers-reduced-motion: reduce) {
-    .about-journey.is-armed :is(.about-journey__item, .about-journey__rail-fill) {
-      transition: none;
-    }
-  }
-
-  .about-journey.is-armed .about-journey__item {
-    transition: color 0.4s ease;
-  }
-
-  .about-journey.is-armed .about-journey__item:not(.is-current) {
-    color: rgba(32, 33, 32, 0.2);
-  }
-
   .about-journey.is-armed .about-journey__node:not(.is-on) {
     border-color: var(--about-journey-faint);
     background: var(--paper);
   }
+}
+
+/* Pinned journey, every width (owner 2026-12-13: portrait phones get the vertical timeline too; the phone layout overrides
+   follow in the max-width: 980px block). */
+  /* Pinned journey (detail.js adds is-pinned when every milestone fits): the section is the scroll track, the list stays
+     on screen and the milestones share one cell. Locomotive pins the list through data-sticky-column; native scroll uses sticky. */
+  .about-journey.is-pinned {
+    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
+    height: var(--about-journey-track);
+    align-items: start;
+  }
+
+  .about-journey.is-pinned .about-journey__list {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    height: 100vh;
+    padding: var(--about-journey-top) 0 4vh;
+    gap: 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  /* Every milestone fills the stage, so each title sits at the same height (owner 2026-12-13). */
+  .about-journey.is-pinned .about-journey__item {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    min-height: 0;
+    /* detail.js centres the tallest text block; every title starts at that same spot. */
+    padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
+  }
+
+  /* One milestone shows at a time. Motion follows the screen and the timeline (owner 2026-12-14, option A with the rolling
+     year): along X on desktop and landscape phones, Y on portrait phones (--ax-x, --ax-y); detail.js sets --dir to 1 going
+     forward, -1 going back. The old milestone fades out in 380ms (ease-in, about 40% faster than the entry): its text moves
+     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 380ms after
+     the step (once the old text is gone), the description 90ms after the title. The year does not slide: detail.js rolls its digits like an odometer.
+     The new drawing keeps its line-then-print entry, unmoved. The rail fill follows the step glide (--dur-card, --ease).
+     Paused motion swaps at once. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
+  .about-journey {
+    --ax-x: 1;
+    --ax-y: 0;
+    --dir: 1;
+  }
+
+  /* The fade ends 60ms before the new text starts (380ms), so a late frame never shows both texts at once. */
+  .about-journey.is-pinned .about-journey__item {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 320ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  .about-journey.is-pinned .about-journey__item.is-shown {
+    opacity: 1;
+    pointer-events: auto;
+    transition: none;
+  }
+
+  /* transform, not translate: the desktop drawing is placed with translate. */
+  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__thumb {
+    transform: translate(calc(var(--ax-x) * var(--dir) * -20px), calc(var(--ax-y) * var(--dir) * -20px));
+    transition: transform 380ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
+    translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px);
+    animation: none;
+    transition: translate 380ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  /* The leaving text fades as it moves (owner 2026-12-19: it must slide and fade, not stand cut): an animation, not a
+     transition, because the shown text's entry animation ends on it and a transition would not start from there. It is
+     gone by 260ms while the ease-in move is still short (under 10px), so it never reads over the year on the portrait rail. Same
+     choreography on every pose: X for a horizontal strip (desktop, landscape phone), Y for the vertical rail. */
+  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__copy {
+    opacity: 0;
+    animation: journey-leave-fade 260ms cubic-bezier(0, 0, 0.26, 1) both, journey-leave-move 380ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
+  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__year > span {
+    opacity: 0;
+    translate: none;
+    transition: none;
+  }
+
+  .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 1;
+    translate: none;
+    transition: none;
+    /* 380ms: the old text has faded before the new one comes, so the two never show on top of each other. */
+    animation: journey-enter 650ms var(--ease) 380ms both;
+  }
+
+  /* After a step the year rolls (detail.js) instead of sliding; only the first milestone's year comes in with its text. */
+  .about-journey.is-pinned.is-stepped .about-journey__item.is-shown .about-journey__year > span {
+    animation: none;
+  }
+
+  /* p raises the specificity over the :is() rule above. */
+  .about-journey.is-pinned .about-journey__item.is-shown p.about-journey__copy {
+    animation-delay: 470ms;
+  }
+
+
+  .about-journey.is-pinned .about-journey__rail-fill {
+    transition: transform var(--dur-card) var(--ease);
+  }
+
+  .about-journey.is-pinned.is-still :is(.about-journey__item, .about-journey__thumb, .about-journey__year > span, .about-journey__copy, .about-journey__rail-fill) {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
+  .about-journey.is-pinned .about-journey__node {
+    display: none;
+  }
+
+  /* Above the rail and the milestones (the marks come first in the list for reading order). */
+  .about-journey.is-pinned .about-journey__index {
+    z-index: 1;
+    position: absolute;
+    top: var(--about-journey-rail-top, 0);
+    left: calc(-1 * var(--about-journey-gap));
+    height: var(--about-journey-rail-height, 100%);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .about-journey.is-pinned .about-journey__index > li {
+    position: absolute;
+    top: calc(var(--i) * 100%);
+    right: 0;
+  }
+
+  .about-journey.is-pinned .about-journey__stop {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: absolute;
+    top: 0;
+    right: -6px;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    /* Readable at 4.5:1 on paper; the mark itself stays faint. */
+    color: rgba(32, 33, 32, 0.7);
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    translate: 0 -50%;
+    transition: color var(--dur-hover) var(--ease);
+  }
+
+  .about-journey.is-pinned .about-journey__stop::after {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(32, 33, 32, 0.55);
+    background: var(--paper);
+  }
+
+  .about-journey.is-pinned .about-journey__stop:is(:hover, :focus-visible, [aria-current]) {
+    color: var(--ink);
+  }
+
+  .about-journey.is-pinned .about-journey__stop.is-on::after {
+    border-color: var(--orange-accent);
+  }
+
+  .about-journey.is-pinned .about-journey__stop[aria-current]::after {
+    border-color: var(--orange-accent);
+    background: var(--orange-accent);
+  }
+
+  .about-journey.is-pinned .about-journey__thumb {
+    top: 50%;
+    height: min(var(--journey-art-height), var(--about-journey-stage));
+    translate: 0 -50%;
+  }
+
+/* The index exists only once detail.js arms the journey; without a mode class it stays out of view. */
+.about-journey__index {
+  display: none;
+}
+
+.about-journey:is(.is-pinned, .is-carousel) .about-journey__index {
+  display: flex;
+}
+
+.about-journey.is-pinned .about-journey__index {
+  display: block;
 }
 
 @media (max-width: 980px) {
@@ -1387,24 +1709,17 @@
   }
 
   .about-journey__thumb {
-    position: static;
+    position: relative;
+    right: auto;
     width: 100%;
     height: auto;
-    max-height: 19rem;
     margin: 0 0 1.5rem;
   }
 
-  .about-journey__sheet-svg--landscape {
-    max-height: none;
-  }
-
-  /* The landscape sheet is 2550 units across a phone: thicker lines keep the parts readable. */
-  .about-journey__sheet-svg--landscape :is(.about-journey__part, .about-journey__edge) {
-    stroke-width: 5.5;
-  }
-
-  .about-journey__sheet-svg--landscape :is(.about-journey__groove, .about-journey__drill) {
-    stroke-width: 4;
+  .about-journey__thumb > svg {
+    content-visibility: visible;
+    height: auto;
+    max-height: 19rem;
   }
 
   .about-journey__list {
@@ -1417,6 +1732,391 @@
     margin-bottom: 0.6rem;
     white-space: normal;
   }
+
+  /* Portrait phones: the vertical timeline (owner 2026-12-13). The list pins under the phone header and fills the screen;
+     a thin rail with nine unlabelled marks runs down the left edge; each milestone stacks its drawing, its year and its
+     text, and only the text scrolls inside its own box. detail.js pins portrait phones and steps one milestone per swipe. */
+  /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
+  .about-journey.is-pinned {
+    --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
+    display: block;
+  }
+
+  /* Portrait phones step along Y (owner 2026-12-14: the motion follows the screen), the strip too. */
+  .about-journey:is(.is-pinned, .is-carousel):not(.is-across) {
+    --ax-x: 0;
+    --ax-y: 1;
+  }
+
+  .about-journey.is-pinned:not(.is-across) .about-journey__list {
+    top: var(--about-journey-strip-top, 0px);
+    height: var(--about-journey-stage);
+    /* The rail sits near the screen edge, inside the page gutter. */
+    margin-left: calc(0.25rem - var(--gutter));
+    padding: 0.75rem 0 1rem 3rem;
+  }
+
+  .about-journey.is-pinned:not(.is-across) .about-journey__item {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+  }
+
+  /* Drawing and text share the stage half and half (owner 2026-12-14: one column, two equal rows). */
+  .about-journey.is-pinned:not(.is-across) .about-journey__thumb {
+    position: relative;
+    top: auto;
+    right: auto;
+    flex: none;
+    width: 100%;
+    height: calc(50% - 0.5rem);
+    margin: 0 0 1rem;
+    translate: none;
+  }
+
+  .about-journey.is-pinned .about-journey__thumb > svg,
+  .about-journey.is-pinned .about-journey__thumb > .about-journey__sheet-svg {
+    height: 100%;
+    max-height: none;
+  }
+
+  .about-journey.is-pinned .about-journey__thumb > .about-journey__plate {
+    object-position: center;
+  }
+
+  .about-journey.is-pinned .about-journey__year {
+    flex: none;
+  }
+
+  .about-journey.is-pinned .about-journey__copy {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  /* The first and last milestones let a swipe at the text's end carry on out of the timeline. */
+  .about-journey.is-pinned .about-journey__item:is(:first-of-type, :last-of-type) .about-journey__copy {
+    overscroll-behavior-y: auto;
+  }
+
+  .about-journey:is(.is-pinned, .is-carousel) .about-journey__copy:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* The rail sits 22px in from the list edge so a mark's 44px touch target never runs off the screen. */
+  .about-journey.is-pinned:not(.is-across) .about-journey__rail {
+    display: block;
+    left: 17px;
+  }
+
+  .about-journey.is-pinned:not(.is-across) .about-journey__index {
+    left: 18px;
+  }
+
+  /* Marks only: the label is read but not shown (sr-only, detail.js); the padding makes a 44px touch target. */
+  .about-journey.is-pinned:not(.is-across) .about-journey__stop {
+    gap: 0;
+    padding: 16px;
+    right: -22px;
+  }
+
+  /* Phones and tablets (owner 2026-12-13): a swipe strip, one milestone per swipe like one step of the pinned journey, full
+     bleed so the card edges meet the screen; the year marks above it scroll to the current one and jump on tap. */
+  .about-journey.is-carousel .about-journey__list {
+    display: flex;
+    gap: 0;
+    margin-inline: calc(-1 * var(--gutter));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    align-items: flex-start;
+    touch-action: manipulation;
+    transition: height var(--dur-card) var(--ease);
+  }
+
+  .about-journey.is-carousel .about-journey__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .about-journey.is-carousel .about-journey__list:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  /* The card swiped in plays the pinned step's text entry along the strip (X), from the side it was swiped from; cards out
+     of view wait hidden. Paused motion shows every card whole. */
+  .about-journey.is-carousel :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 0;
+    animation: none;
+  }
+
+  .about-journey.is-carousel .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 1;
+    animation: journey-enter 650ms var(--ease) both;
+  }
+
+  /* p raises the specificity over the :is() rule above. */
+  .about-journey.is-carousel .about-journey__item.is-shown p.about-journey__copy {
+    animation-delay: 90ms;
+  }
+
+  .about-journey.is-carousel.is-still .about-journey__item :is(.about-journey__year > span, .about-journey__copy) {
+    opacity: 1;
+    animation: none;
+  }
+
+  .about-journey.is-carousel .about-journey__item {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    padding-inline: var(--gutter);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* Portrait: one drawing box for every card, so each year and text start at the same height. */
+  .about-journey.is-carousel .about-journey__thumb {
+    height: clamp(12rem, 36svh, 19rem);
+  }
+
+  .about-journey.is-carousel .about-journey__thumb > svg,
+  .about-journey.is-carousel .about-journey__thumb > .about-journey__sheet-svg {
+    height: 100%;
+    max-height: none;
+  }
+
+  .about-journey.is-carousel .about-journey__thumb > .about-journey__plate {
+    object-position: center;
+  }
+
+  /* Landscape phones: drawing left, text right, the card fills the screen under the strip (detail.js sets its height and
+     the text start so the tallest text block is centred and every title starts at the same spot). */
+  @media (orientation: landscape) {
+    .about-journey:is(.is-carousel, .is-across) .about-journey__index {
+      margin-bottom: 0.75rem;
+    }
+
+    .about-journey.is-carousel .about-journey__item {
+      display: grid;
+      /* Drawing one part, text two (owner 2026-12-14: one row, three columns). */
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      grid-template-rows: var(--about-journey-text-top, 0px) auto minmax(0, 1fr);
+      column-gap: clamp(1.25rem, 4vw, 2.5rem);
+      /* One screen per milestone: the card is exactly the space under the strip, the text scrolls inside it. */
+      height: var(--about-journey-card-h, auto);
+    }
+
+    .about-journey.is-carousel .about-journey__thumb {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      /* Top, not centre: on a very short screen the text runs past the card, and a centred drawing would sink out of view. */
+      align-self: start;
+      height: var(--about-journey-card-h, 70svh);
+      margin: 0;
+    }
+
+    .about-journey.is-carousel .about-journey__year {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: clamp(2rem, 6vw, 2.75rem);
+    }
+
+    .about-journey.is-carousel .about-journey__copy {
+      grid-column: 2;
+      grid-row: 3;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+    }
+  }
+
+  /* The strip stays under the always-visible phone header while the timeline is on screen. */
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index {
+    position: sticky;
+    /* detail.js measures the phone header, which is always shown there. */
+    top: var(--about-journey-strip-top, 0px);
+    z-index: 2;
+    background: var(--paper);
+    display: flex;
+    gap: 0;
+    margin: 0 calc(-1 * var(--gutter)) 1.5rem;
+    padding: 0.75rem calc(var(--gutter) / 2) 0;
+    list-style: none;
+    /* Nine slots across a 320px screen: a long label must never widen the page. */
+    overflow-x: clip;
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The strip draws the desktop rail across the whole screen width (owner 2026-12-13: the timeline spans the screen):
+     nine equal slots, each mark centred over its label, the line between two marks turns orange once both are passed. */
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index > li {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background: var(--line);
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__index > li:has(> .is-on)::after {
+    background: var(--orange-accent);
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 2px;
+    text-align: center;
+    line-height: 1.2;
+    border: 0;
+    background: none;
+    color: rgba(32, 33, 32, 0.7);
+    font: inherit;
+    font-size: clamp(0.625rem, 2.6vw, 0.75rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop::before {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(32, 33, 32, 0.55);
+    background: var(--paper);
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop.is-on::before {
+    border-color: var(--orange-accent);
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop[aria-current] {
+    color: var(--ink);
+  }
+
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop[aria-current]::before {
+    border-color: var(--orange-accent);
+    background: var(--orange-accent);
+  }
+
+  /* Phone strips show marks only, portrait and landscape (owner 2026-12-14: no milestone labels on phones); the label is
+     read but not shown (sr-only, set by detail.js), so screen readers still hear the year. */
+  .about-journey:is(.is-carousel, .is-across) .about-journey__stop {
+    gap: 0;
+  }
+
+
+  /* The waiting text must not widen the page; clip (not hidden) keeps the pinned list sticky. */
+  .about-journey.is-across {
+    overflow-x: clip;
+  }
+
+  /* Landscape phones pin like the desktop and portrait timelines (owner 2026-12-14: the same behaviour everywhere): the
+     stage stays under the header, the year strip runs along its bottom left of the floating buttons (owner 2026-12-14: strip
+     at the bottom, clear of the buttons), and each step swaps the milestone in place, drawing one part and text two. */
+  .about-journey.is-pinned.is-across .about-journey__list {
+    top: var(--about-journey-strip-top, 0px);
+    height: var(--about-journey-stage);
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0 var(--gutter);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  /* detail.js measures the button column (--about-journey-cluster); the strip ends 10px before it. */
+  .about-journey.is-pinned.is-across .about-journey__index {
+    position: static;
+    grid-area: 2 / 1;
+    align-self: end;
+    height: auto;
+    margin: 0.5rem calc(-1 * var(--gutter)) 0;
+    /* Owner 2026-12-14: as far from the left screen edge as from the right one, the button column included. */
+    padding: 0 calc(var(--about-journey-cluster, 0px) + 10px);
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__index > li {
+    top: auto;
+    right: auto;
+  }
+
+  /* The mark sits at the bottom of its touch area, so the strip's visible edge is the stage's bottom edge (detail.js sets it
+     as far above the screen bottom as the year's ink is below the header, owner 2026-12-19). */
+  .about-journey.is-pinned.is-across .about-journey__stop {
+    top: auto;
+    right: auto;
+    justify-content: flex-end;
+    translate: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__index > li:not(:last-child)::after {
+    top: auto;
+    bottom: 4px;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__stop::after {
+    content: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__rail {
+    display: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__item {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(1.25rem, 4vw, 2.5rem);
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__thumb {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__year {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: clamp(2rem, 6vw, 2.75rem);
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__copy {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
 }
 
 @media (max-width: 1200px) {
@@ -1428,6 +2128,14 @@
 @media (max-width: 980px) {
   .about-page .about-hero .hero-content {
     top: auto;
+  }
+
+  /* Inner pages keep their one-column portals from 980px (the home strip stacks from 960px): their commitment bodies need the width. */
+  .detail-page .service-portals {
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    gap: 1.25rem;
   }
 
   .detail-page .service-portal {
@@ -1461,7 +2169,7 @@
   }
 
   .about-page .about-hero {
-    min-height: max(44rem, 100svh);
+    min-height: max(42rem, 100svh);
   }
 
   .about-hero .hero-photo img {
@@ -1757,7 +2465,7 @@ body.is-masonry-browse .masonry-grid {
   --masonry-cta-frame-opacity: 1;
 }
 
-/* PC media being loaded waits under a Flow frame (docs/specs/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
+/* PC media being loaded waits under a Flow frame (docs/designs/site/loading-glass-and-page-entry.md R1); taps go through to the card and its buttons. */
 .card-media > .masonry-grid__cta-frame {
   z-index: 1;
   inset: 0;
@@ -2040,7 +2748,7 @@ body.is-masonry-browse .masonry-grid {
   contain: strict;
 }
 
-/* Kính (docs/specs/glass-surface.md): one component for every glass surface. Backdrop
+/* Kính (docs/designs/site/glass-surface.md): one component for every glass surface. Backdrop
    blur stacks cumulatively, so step n adds sqrt(L(n)^2 - L(n-1)^2) toward levels 16.07, 57.14 and a ceiling of
    100px (the one band step of the arc on phone: 100px, nth-last-child rule below; the nine steps of the arc on PC are set inline by masonry/glass-surface.mjs
    through --glass-step-blur, winning over these rules); saturate() and brightness() multiply, so each step
@@ -2881,16 +3589,16 @@ body.is-masonry-browse .site-footer {
 
 /* When content remains beyond, the last element in the frame fades to white, once scrolled the first element fades; used for the thumbnail strip and
    the description (owner 2026-10-24), the runtime sets data-fade-start, data-fade-end by scroll position. */
-:is(.detail-view__media-thumbs, .detail-view__description-scroll):is([data-fade-start], [data-fade-end]) {
+:is(.detail-view__media-thumbs, .detail-view__description-scroll, .about-journey__copy):is([data-fade-start], [data-fade-end]) {
   mask-image: linear-gradient(var(--scroll-fade-direction), var(--scroll-fade-from, #000), #000 var(--scroll-fade-size),
     #000 calc(100% - var(--scroll-fade-size)), var(--scroll-fade-to, #000));
 }
 
-:is(.detail-view__media-thumbs, .detail-view__description-scroll)[data-fade-start] {
+:is(.detail-view__media-thumbs, .detail-view__description-scroll, .about-journey__copy)[data-fade-start] {
   --scroll-fade-from: transparent;
 }
 
-:is(.detail-view__media-thumbs, .detail-view__description-scroll)[data-fade-end] {
+:is(.detail-view__media-thumbs, .detail-view__description-scroll, .about-journey__copy)[data-fade-end] {
   --scroll-fade-to: transparent;
 }
 
@@ -2964,7 +3672,14 @@ body.is-masonry-browse .site-footer {
   scrollbar-width: none;
 }
 
-.detail-view__description-bar {
+/* The About timeline text reuses this scroll box (owner 2026-12-14): same fades and bar; detail.js sizes the bar to the text. */
+.about-journey__copy {
+  --scroll-fade-direction: to bottom;
+  --scroll-fade-size: 1lh;
+  scrollbar-width: none;
+}
+
+:is(.detail-view__description-bar, .about-journey__copy-bar) {
   position: absolute;
   top: 0;
   right: 0;
@@ -2975,8 +3690,15 @@ body.is-masonry-browse .site-footer {
   transition: opacity var(--dur-fast) ease-out;
 }
 
-.detail-view__description-bar::before,
-.detail-view__description-bar::after {
+/* Over the timeline text only: detail.js sets the text box's top and height. */
+.about-journey__copy-bar {
+  top: var(--bar-top, 0);
+  bottom: auto;
+  height: var(--bar-height, 0);
+}
+
+:is(.detail-view__description-bar, .about-journey__copy-bar)::before,
+:is(.detail-view__description-bar, .about-journey__copy-bar)::after {
   position: absolute;
   top: 0;
   left: 4px;
@@ -2985,31 +3707,33 @@ body.is-masonry-browse .site-footer {
   content: "";
 }
 
-.detail-view__description-bar::before {
+:is(.detail-view__description-bar, .about-journey__copy-bar)::before {
   bottom: 0;
   background: rgba(32, 33, 32, 0.16);
 }
 
-.detail-view__description-bar::after {
+:is(.detail-view__description-bar, .about-journey__copy-bar)::after {
   height: var(--thumb-height);
   background: rgba(32, 33, 32, 0.6);
   transform: translateY(var(--thumb-top));
 }
 
 .detail-view__description:is(:hover, :has(:focus-visible)) > .detail-view__description-bar,
-.detail-view__description-bar[data-dragging] {
+.about-journey__item:is(:hover, :has(:focus-visible)) > .about-journey__copy-bar,
+:is(.detail-view__description-bar, .about-journey__copy-bar)[data-dragging] {
   opacity: 1;
 }
 
 @media (hover: hover) {
   .detail-view__description:has(> .detail-view__description-bar:not([hidden]))
-    > .detail-view__description-scroll {
+    > .detail-view__description-scroll,
+  .about-journey__item:has(> .about-journey__copy-bar:not([hidden])) > .about-journey__copy {
     padding-right: 16px;
   }
 }
 
 @media (hover: none) {
-  .detail-view__description-bar {
+  :is(.detail-view__description-bar, .about-journey__copy-bar) {
     display: none;
   }
 }
@@ -3887,6 +4611,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   font-size: var(--hero-line-size);
 }
 
+
 /* The kicker sits the same distance from the title glyph top on every hero (hero-typography R2): the shared gap is computed for the tallest stacked accent,
    line 1 has no such accent so --hero-ink-drop (measured by motion.js) is subtracted. */
 .hero > .hero-content > .hero-kicker {
@@ -3951,7 +4676,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   /* Grid hero: top and bottom rows are both 1fr so the title is centered when there is room; when short, the rows stretch to the
      content without overlapping. The top row leaves room for the header and kicker. */
   .hero[data-hero-intro],
-  .about-hero,
+  .about-page .about-hero,
   .detail-page .detail-index-hero {
     --hero-cue-gap: 24px;
     padding-block: 0;
@@ -3959,6 +4684,8 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
     row-gap: 0;
   }
 
+  /* About keeps the subpage cue gap, like Residential and Commercial (owner 2026-12-14: "giống hero các trang con"). */
+  .about-page .about-hero,
   .detail-page .detail-index-hero {
     --hero-cue-gap: 60px;
   }
@@ -3997,6 +4724,13 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
   .detail-index-hero > .hero-browse > .rail-chips {
     height: var(--hero-chip-row);
     align-content: flex-start;
+  }
+}
+
+/* Between phone and desktop the About cue sits 30px from the hero bottom, like the subpage cue (owner 2026-12-14). */
+@media (min-width: 751px) and (max-width: 980px) {
+  .about-page .about-hero {
+    padding-bottom: 30px;
   }
 }
 
@@ -4581,12 +5315,18 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 .blk-projects__track {
+  /* One strip on every page (Home, Residential, Commercial, "Other projects"; duplicate audit pattern A, owner 2026-12-19): 200 x 300px
+     cards, 50px gaps, every second card 120px lower; the rail is as wide as the whole cards that fit, so no card is cut at the frame edge
+     (owner 2026-12-14). Phones keep the next card peeking out below; a PC with a mouse from 1024px has its own Espacio sizes further down. */
+  --strip-card: 200px;
+  --strip-gap: 50px;
+  --strip-drop: 120px;
   display: grid;
-  /* Portrait cards sized like Espacio: 4 cards on a 1440 PC, short cards staggered downward. */
-  grid-auto-columns: clamp(15rem, 21vw, 19rem);
+  max-width: calc(round(down, 100% + var(--strip-gap), var(--strip-card) + var(--strip-gap)) - var(--strip-gap));
+  grid-auto-columns: var(--strip-card);
   grid-auto-flow: column;
   justify-content: start;
-  gap: clamp(1.5rem, 5vw, 4.5rem);
+  gap: var(--strip-gap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -4598,9 +5338,40 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   scroll-snap-align: start;
 }
 
+.blk-projects__card.project-card--low {
+  padding-top: var(--strip-drop);
+}
+
+.blk-projects__card .project-card__media {
+  position: relative;
+  display: block;
+  height: 300px;
+  overflow: hidden;
+}
+
+.blk-projects__card .project-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-hover) ease-out;
+}
+
+.blk-projects__card:hover .project-card__media img {
+  transform: scale(1.15);
+}
+
+/* A phone, upright or on its side, swipes the strip: the next card peeks out (owner 2026-12-15). */
+@media (max-width: 750px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
+  .blk-projects__track {
+    --strip-gap: 15px;
+    max-width: none;
+  }
+}
+
 .blk-projects__name {
   display: block;
-  padding-top: 0.75rem;
+  /* 15px under the picture on every page (owner 2026-12-19). */
+  padding-top: 15px;
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -4670,14 +5441,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .blk-paragraph p,
   .blk-quote p {
     margin-left: 0;
-  }
-
-  .blk-projects__track {
-    grid-auto-columns: 72%;
-  }
-
-  .blk-projects .project-card--low {
-    padding-top: 0;
   }
 
   .blk-cta__arrow {
@@ -4874,9 +5637,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 /* News teasers (home strip news R4, "Other news" news R3) following espaciohomedesign.com (layout-bloque-noticias, measured 2026-11-11 and
-   2026-11-14 from 384 to 1920): content capped at 1500px and centred; 3 columns 70px apart, 50px from 1200px, 2 columns from 960px, 30px from
-   750px, 1 column from 578px; each item a cover column (golden ratio 1fr : 1.618fr) and text 20px apart; the cover keeps at least 1 : 1.618 and stretches when
-   the text is taller. Group 16px bold capitals 15px from the top, title 19.2px regular with 19.2px above and below, "Read more" 12.8px
+   2026-11-14 from 384 to 1920): content capped at 1500px and centred; only two layouts, 1 row of 3 columns or 1 column of 3 rows (owner
+   2026-12-13): 3 columns 70px apart, 1 column from 1200px (narrower 3-column text pushed the EN group and titles out), 30px from 750px; each item a
+   square cover column and text 20px apart, 1fr : 1.5fr (1fr : 2fr in the single column). Group 16px bold capitals 15px from the top, title 19.2px regular 8px under the group and 19.2px above "Read more", "Read more" 12.8px
    semibold. Hover: cover zooms 1.2 in 0.6s, the group gets the 3px underline, "Read more" fades in (0.6s in, 0.3s out). */
 .home-news__grid {
   display: grid;
@@ -4889,9 +5652,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .home-news__item {
   display: grid;
-  /* Golden ratio (owner 2026-11-22): cover : text = 1 : 1.618 and the cover is 1 : 1.618 portrait. */
-  /* minmax(0, ...): the cover's ratio must not set a minimum width for its track, or the three items outgrow the grid. */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+  /* minmax(0, ...): the cover must not set a minimum width for its track, or the three items outgrow the grid. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
   column-gap: 20px;
   color: #222;
   text-decoration: none;
@@ -4900,12 +5662,10 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .home-news__media {
   position: relative;
   overflow: clip;
-  /* Cover at least 1 : 1.618 (owner 2026-11-22), stretched by a taller text block. aspect-ratio, not a ::before spacer: the loading
-     sweep takes the frame's ::before (style.css media-frame) and made the spacer absolute, so the box grew when the image settled. */
-  aspect-ratio: 1 / 1.618;
-  align-self: stretch;
-  /* A definite width keeps the cover in its column: with an auto width the stretched height fed the ratio and widened the cover. */
+  /* Always square (owner 2026-12-13); the image's focal point picks the crop. */
+  align-self: start;
   width: 100%;
+  aspect-ratio: 1;
 }
 
 .home-news__media img {
@@ -4939,7 +5699,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 .home-news__title {
-  margin-block: 1.2rem;
+  /* Close under its group at every width (owner 2026-12-14). */
+  margin-block: 0.5rem 1.2rem;
   font-size: 1.2rem;
   font-weight: 400;
   line-height: 1.4;
@@ -4997,17 +5758,12 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 @media (max-width: 1200px) {
   .home-news__grid {
+    grid-template-columns: 1fr;
     gap: 50px;
-  }
-}
-
-@media (max-width: 960px) {
-  .home-news__grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .home-news__item {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 }
 
@@ -5021,20 +5777,63 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-@media (max-width: 578px) {
-  .home-news__grid {
-    grid-template-columns: 1fr;
+
+/* Home spacing like Espacio's home page (owner 2026-12-13, measured 2026-12-14 from 390 to 1440): blocks are 90px apart, 60px from 960px,
+   30px from 578px; frames inside a block (News, portals, commitments, places) are 70px apart, 50px from 1200px, 30px from 750px; the project
+   strip cards 70px, 50px, then 15px. */
+[data-barba-namespace="home"] {
+  --section-gap: 90px;
+  --home-item-gap: 70px;
+}
+
+[data-barba-namespace="home"] :is(.home-news__grid, .service-portals, .detail-places) {
+  gap: var(--home-item-gap);
+}
+
+@media (max-width: 1200px) {
+  [data-barba-namespace="home"] {
+    --home-item-gap: 50px;
   }
 }
 
-/* Phone: the home block sits 30px under the hero and 30px above the next block like Espacio (measured 2026-11-14, site gap is 64px). */
-@media (max-width: 680px) {
-  .hero:has(+ .home-news) {
-    margin-bottom: 30px;
+@media (max-width: 960px) {
+  [data-barba-namespace="home"] {
+    --section-gap: 60px;
+  }
+}
+
+@media (max-width: 750px) {
+  [data-barba-namespace="home"] {
+    --home-item-gap: 30px;
+  }
+}
+
+@media (max-width: 578px) {
+  [data-barba-namespace="home"] {
+    --section-gap: 30px;
+  }
+}
+
+/* Landscape phones show News like the PC (owner 2026-12-14): three posts in one row, cover left of the text, type and gaps scaled to
+   the narrow cells. :root outranks the home frame gap above. */
+@media (max-width: 1200px) and (max-height: 640px) and (orientation: landscape) {
+  :root .home-news__grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
   }
 
-  .home-news + .section-gap {
-    margin-top: 30px;
+  .home-news__item {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    column-gap: 10px;
+  }
+
+  .home-news__group {
+    margin-top: 0;
+    font-size: 0.75rem;
+  }
+
+  .home-news__title {
+    font-size: 0.875rem;
   }
 }
 
@@ -5172,31 +5971,9 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   text-align: center;
 }
 
-[data-barba-namespace="project"] .blk-projects__name {
-  padding-top: 15px;
-}
-
-@media (max-width: 680px) {
-  [data-barba-namespace="project"] .blk-projects__track {
-    grid-auto-columns: 200px;
-    gap: 15px;
-  }
-
-  [data-barba-namespace="project"] .blk-projects .project-card {
-    width: auto;
-  }
-
-  [data-barba-namespace="project"] .blk-projects .project-card__media {
-    height: 300px;
-  }
-
-  [data-barba-namespace="project"] .blk-projects .project-card--low {
-    padding-top: 120px;
-  }
-}
-
-/* Places block on the Commercial page (detail-pages 9a): Espacio kitchens "showrooms" list. Index line, 300px photo, uppercase name
-   with the shared hover underline, short text; the whole card is the link, the photo zooms on hover. Columns 3 / 2 (<=960) / 1 (<=578). */
+/* Places block on the home page (detail-pages 9a): Espacio kitchens "showrooms" list. Uppercase name with the shared hover underline,
+   short text; the whole card is the link, the photo zooms on hover. The photo keeps the portal heights, 600 / 500 (<=1200) / 400px
+   (<=960), and the cards stack in one column from 960px (owner 2026-12-13). */
 .detail-places {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5218,7 +5995,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .detail-place__media {
   position: relative;
   overflow: hidden;
-  height: 300px;
+  height: 600px;
   background: var(--media-loading-surface);
 }
 
@@ -5283,18 +6060,36 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .detail-places {
     column-gap: 25px;
   }
+
+  .detail-place__media {
+    height: 500px;
+  }
 }
 
 @media (max-width: 960px) {
   .detail-places {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+  }
+
+  .detail-place__media {
+    height: 400px;
   }
 }
 
-@media (max-width: 578px) {
+/* A phone on its side keeps the three place cards in one row, like the service portals (owner 2026-12-15). */
+@media (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
   .detail-places {
-    grid-template-columns: 1fr;
-    column-gap: 15px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A third of the width wraps the address to more lines: smaller name and text keep picture and caption under the header. */
+  .detail-place__name {
+    font-size: 1.25rem;
+  }
+
+  .detail-place__text {
+    margin: 8px 0;
+    font-size: 0.875rem;
   }
 }
 
@@ -5359,29 +6154,43 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-/* Project strips on Home, Residential and Commercial: every frame the same size, four whole cards across a PC so no card is cut
-   at the edge, every second card dropped like Espacio's home slider (180px, 120px from 1200px down, phone included); the rail
-   still scrolls for more (owner 2026-11-22). */
-:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card {
-  width: auto;
-  padding-top: 0;
-}
+/* Every project strip on a PC with a mouse from 1024px (Home, Residential, Commercial and "Other projects" on project pages; one UI for
+   the whole site, owner 2026-12-15; phones, touch tablets and narrower windows keep the rules above, owner 2026-12-19): Espacio's home project slider, measured at 1100, 1280, 1440 and 1920. The rail starts at the page
+   gutter from the window edge at every width (it leaves the 1500px frame) and runs to the right window edge, so the last card in view is
+   cut like Espacio's; 300 x 420px cards, 70px gaps, even cards 180px lower; 300 x 400px, 50px, 120px to 1200px. `:root` outranks the
+   shared rules above. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* The section spans the page so the rail can (a native scrollbar stays outside, unlike 100vw); its centred title stays centred. */
+  :root .blk-projects {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
 
-:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
-  padding-top: 180px;
-}
+  :root .blk-projects__track {
+    --strip-card: 300px;
+    --strip-gap: 70px;
+    --strip-drop: 180px;
+    max-width: none;
+    grid-auto-columns: var(--strip-card);
+    gap: var(--strip-gap);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
 
-@media (max-width: 1200px) {
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
-    padding-top: 120px;
+  :root .blk-projects .project-card__media {
+    height: 420px;
   }
 }
 
-@media (min-width: 981px) {
-  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
-    --strip-gap: clamp(1.5rem, 3vw, 3rem);
-    grid-auto-columns: calc((100% - 3 * var(--strip-gap)) / 4);
-    gap: var(--strip-gap);
+@media (min-width: 1024px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) {
+  :root .blk-projects__track {
+    --strip-gap: 50px;
+    --strip-drop: 120px;
+  }
+
+  :root .blk-projects .project-card__media {
+    height: 400px;
   }
 }
 
@@ -5491,5 +6300,81 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .heritage-montage {
     padding-right: 15px;
     padding-left: 15px;
+  }
+}
+
+/* A phone on its side or any short landscape window keeps the hero one screen tall (style.css); after the phone title rules so it wins, the title caps at 18% of the screen height so
+   two lines, the kicker and the cue fit under the header (owner 2026-12-13). */
+@media (max-height: 640px) and (orientation: landscape) {
+  /* Every page hero, not only home, is exactly one screen on its side (owner 2026-12-14: "Mọi trang vừa màn"); the Advertising
+     index hero keeps its own height because the search bar and rail stack under the title. */
+  .detail-page .detail-hero:not(.detail-index-hero),
+  .about-page .about-hero {
+    min-height: 0;
+    height: 100svh;
+  }
+
+  .hero > .hero-content {
+    --hero-line-size: min(7rem, calc(100cqi / 12.5), calc(100cqi / var(--hero-line-em)), 18svh);
+  }
+
+  .hero > .hero-content > :is(h1, p.hero-title):not(.hero-kicker) > :is(.hero-line-mask, .detail-hero-line-mask) {
+    font-size: min(7rem, calc(100cqi / 12.5), 18svh);
+  }
+
+  .hero > .hero-content > :is(h1, p.hero-title):not(.hero-kicker)[data-hero-fit] > :is(.hero-line-mask, .detail-hero-line-mask) {
+    font-size: var(--hero-line-size);
+  }
+}
+
+/* Phone on its side: the touch header always shows, so every picture, card and frame fits the room under it at least once while
+   scrolling (owner 2026-12-14, B5). The room is the screen minus the header and a 20px breath; square frames give up their square
+   here, and a card with a caption shrinks its picture so picture and caption fit together. */
+@media (max-height: 640px) and (orientation: landscape) {
+  :root {
+    --header-room: calc(100svh - var(--header-collapsed-row-height) - 2 * var(--header-collapsed-pad) - 1px - 20px);
+  }
+
+  :root :is(.service-portal, .detail-cta, .legacy-closer) {
+    min-height: 0;
+    max-height: var(--header-room);
+  }
+
+  :root .detail-gallery {
+    --gallery-image-height: min(var(--header-room) - 3.25rem, max(min(50vw, 45rem), var(--gallery-fill-height)));
+  }
+
+  :root .detail-media {
+    height: var(--header-room);
+    aspect-ratio: auto;
+  }
+
+  /* Caption under the picture: up to about 150px of text in EN. */
+  :root .detail-place__media {
+    height: calc(var(--header-room) - 160px);
+  }
+
+  /* Five process steps: picture on top, about 155px of title and text under it. */
+  :root .detail-process-editorial .editorial-item {
+    --editorial-image-height: calc(var(--header-room) - 175px);
+  }
+
+  :root .blk-projects .project-card__media {
+    height: min(300px, var(--header-room) - 3rem);
+  }
+
+  /* About, Residential and Commercial cards: the lead scales with the screen height so label, lead and body fit the capped frame. */
+  :root :is(.about-page, .detail-page) .service-portal .portal-title-mask {
+    font-size: clamp(1.25rem, 6.5svh, 2.25rem);
+  }
+
+  /* The CTA title scales with the screen height, like the masonry CTA, so title, text and button fit the capped frame. */
+  :root .detail-cta__copy h2 {
+    font-size: clamp(1.3rem, 8svh, 2.5rem);
+  }
+
+  /* One lead paragraph is the only text taller than the room; a smaller size fits it without new copy. */
+  :root .detail-lead__copy {
+    font-size: 1rem;
   }
 }

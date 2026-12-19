@@ -16,7 +16,7 @@ on:
       full:
         type: boolean
         default: false
-      # CMS content build (docs/specs/cms-data.md R6): no code suites, deploys staging only.
+      # CMS content build (docs/designs/cms/cms-data.md R6): no code suites, deploys staging only.
       content:
         type: boolean
         default: false
@@ -27,7 +27,7 @@ on:
 permissions:
   contents: read
 
-# The run blocks are bash. On the PC runner (Windows, docs/operations/pc-ci.md) a run block defaults to PowerShell, so
+# The run blocks are bash. On the PC runner (Windows, scripts/tooling/pc-ci/README.md) a run block defaults to PowerShell, so
 # name bash: the runner puts Git Bash first on PATH and sets PLAYWRIGHT_BROWSERS_PATH to its read-only browsers.
 defaults:
   run:
@@ -42,16 +42,21 @@ concurrency:
 
 # Runner of every job that runs PR code: with the repository variable CI_RUNNER set, the nightly schedule (main's code) and a
 # run that the owner's account started (and, for a PR, a PR the owner opened) ask for the label tt-pc-<run_id>-<attempt>,
-# which only the PC serve loop answers (runner-slot.ps1 -Serve, docs/operations/pc-ci.md); Dependabot and every other actor
+# which only the PC serve loop answers (runner-slot.ps1 -Serve, scripts/tooling/pc-ci/README.md); Dependabot and every other actor
 # stay on ubuntu-latest.
-# Test suites per website part (docs/specs/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
+# Test suites per website part (docs/designs/shared/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
 jobs:
   select:
     if: inputs.content != true
     runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 5
+    # Reads the scheduled runs of ci.yml to find the stable suites a ready PR runs (stable-suites.mjs).
+    permissions:
+      contents: read
+      actions: read
     outputs:
       suites: ${{ steps.select.outputs.suites }}
+      stable: ${{ steps.select.outputs.stable }}
       site: ${{ steps.select.outputs.site }}
     steps:
       # The PR checkout is a merge commit: HEAD^1 is main, so the diff HEAD^1...HEAD is exactly what the PR changed.
@@ -61,14 +66,26 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
+      # Nightly and full dispatch: every suite. Ready PR: fast plus the stable suites R3 picks, or one smoke job when a shared
+      # file picks them all, plus the suites its `Suite:` line names in full; draft PR, push and plain dispatch: fast only (spec R4).
       - id: select
         env:
           FULL: ${{ github.event_name == 'schedule' || inputs.full == true }}
+          DRAFT: ${{ github.event.pull_request.draft == true }}
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           suites=$(node scripts/ci/suites.mjs --select --event "$GITHUB_EVENT_NAME" --base HEAD^1)
+          stable='[]'
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all)
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            stable=$(node scripts/ci/stable-suites.mjs)
+            commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')
+            suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 $([ "$DRAFT" = true ] && echo --draft))
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          echo "stable=$stable" >> "$GITHUB_OUTPUT"
           git diff --quiet HEAD^1 HEAD -- src/site || echo "site=true" >> "$GITHUB_OUTPUT"
 
   suite:
@@ -104,7 +121,12 @@ jobs:
         run: scripts/ci/install-browsers.sh
 
       # The script builds itself, opens a preview on its own free port and cleans up the server.
+      # The smoke job runs the first command of each stable suite (SMOKE_SUITES); other suites ignore it.
+      # The nightly run reruns a red command once to tell flaky from broken (spec R9); the job stays red either way.
       - run: pnpm qa:suite ${{ matrix.suite }}
+        env:
+          SMOKE_SUITES: ${{ needs.select.outputs.stable }}
+          TT_RERUN_RED: ${{ github.event_name == 'schedule' && '1' || '' }}
 
       # Per-command timings (spec R10) to pack jobs and rank flaky tests; upload even when green.
       - name: Upload timing
@@ -160,7 +182,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/ci/red-before.mjs --base HEAD^1
 
-  # UI evidence made by CI (ops#9 PR3g): a ready PR that changes src/site/ gets
+  # UI evidence made by CI (#1296 PR3g): a ready PR that changes src/site/ gets
   # screenshots of the main routes at every sweep width from its own build; sideways overflow fails. Artifact
   # `evidence-shots` holds the PNGs the agent and the owner look at.
   evidence:
@@ -215,6 +237,9 @@ jobs:
       - run: node scripts/tooling/hooks/lint-changed.mjs --base HEAD^1
       - if: ${{ !cancelled() }}
         run: node scripts/ci/type-diff.mjs --base HEAD^1
+      # Legacy web patterns (spec R17): the pinned Modern Web Guidance scan blocks unexempted findings in changed src/site/ files.
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/legacy-scan.mjs --base HEAD^1 --install
 
   # Automerge and Deploy demo read this check; suites that are not selected (skipped) do not count as red. The draft PR run renames
   # the check so Automerge does not merge on a result that covers only the fast suite. If the whole run is cancelled (new push, PR leaves draft) the job is skipped
@@ -235,7 +260,7 @@ jobs:
           case "${{ needs.lint-types.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
   # A CMS content build (admin dispatch with content: true) deploys staging on GitHub's runner, whatever CI_RUNNER says:
-  # no suite runs, the deploy rebuilds the commit staging is running (docs/specs/cms-data.md R6, docs/operations/pc-ci.md).
+  # no suite runs, the deploy rebuilds the commit staging is running (docs/designs/cms/cms-data.md R6, scripts/tooling/pc-ci/README.md).
   content-deploy:
     if: ${{ inputs.content == true && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/deploy-demo.yml
@@ -244,7 +269,7 @@ jobs:
       target: staging
     secrets: inherit
 
-  # Old deploy path, used while the repository variable CI_RUNNER is unset (docs/operations/pc-ci.md, phase A). With CI_RUNNER
+  # Old deploy path, used while the repository variable CI_RUNNER is unset (scripts/tooling/pc-ci/README.md, phase A). With CI_RUNNER
   # set, deploy-demo.yml and deploy-admin.yml trigger themselves on GitHub's runners; design step 9 removes these two jobs.
   # Deploy demo runs only on main (push or Automerge dispatch) when static-release, i.e. the fast suite, is green; the nightly run does not deploy.
   # Deploy only when the fast suite ran (code changed) and static-release is green. Without !cancelled() a skipped job anywhere

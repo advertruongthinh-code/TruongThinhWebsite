@@ -14,43 +14,43 @@ const LEGACY_CATEGORY_TAXONOMY = [
     slug: "kiosk-posm",
     titleVi: "Kiosk & POSM",
     titleEn: "Kiosks & POSM",
-    statementVi: "Điểm chạm thương hiệu gọn, rõ và sẵn sàng vận hành.",
-    statementEn: "Compact brand touchpoints, clear and ready to operate.",
+    statementVi: "Quầy kệ trưng bày gọn gàng, lắp đặt nhanh để dùng ngay.",
+    statementEn: "Compact brand displays that set up fast for daily use.",
   },
   {
     slug: "mobile-retail",
     titleVi: "Xe bán hàng",
     titleEn: "Mobile retail",
-    statementVi: "Quầy bán linh hoạt cho nhịp vận hành ngoài hiện trường.",
-    statementEn: "Flexible retail counters for work in the field.",
+    statementVi: "Quầy bán hàng gọn nhẹ, dễ di chuyển khi bán ngoài trời.",
+    statementEn: "Mobile retail counters built for outdoor selling.",
   },
   {
     slug: "signage-raised-letters",
     titleVi: "Bảng hiệu & chữ nổi",
     titleEn: "Signage & raised letters",
-    statementVi: "Nhận diện đúng vật liệu, đúng tỷ lệ và bền ngoài trời.",
-    statementEn: "Identity made in the right material, at the right scale and built to last outdoors.",
+    statementVi: "Bảng hiệu cân đối mặt tiền, dùng vật liệu chịu nắng mưa.",
+    statementEn: "Signage sized to fit the storefront using materials that hold up outdoors.",
   },
   {
     slug: "office-signs-wayfinding",
     titleVi: "Bảng tên, biển văn phòng & chỉ dẫn",
     titleEn: "Nameplates, office signs & wayfinding",
-    statementVi: "Chỉ dẫn rõ ràng để không gian dễ sử dụng hơn.",
-    statementEn: "Clear guidance that makes a space easier to use.",
+    statementVi: "Biển chỉ dẫn dễ đọc giúp khách tìm đúng lối đi.",
+    statementEn: "Readable signs that help visitors find their way.",
   },
   {
     slug: "led-displays-lightboxes",
     titleVi: "LED, màn hình & hộp đèn",
     titleEn: "LED, displays & light boxes",
-    statementVi: "Ánh sáng và hiển thị được hoàn thiện theo điều kiện lắp đặt.",
-    statementEn: "Light and display systems completed for their installation conditions.",
+    statementVi: "Hộp đèn và bảng LED làm đúng độ sáng cho từng vị trí lắp.",
+    statementEn: "Light boxes and LED signs matched to the lighting at each spot.",
   },
   {
     slug: "print-decals",
     titleVi: "In nhanh, ấn phẩm & decal",
     titleEn: "Quick print, collateral & decals",
-    statementVi: "Ấn phẩm và decal khép vòng nhận diện tại điểm bán.",
-    statementEn: "Print and decals complete brand presence at the point of sale.",
+    statementVi: "Ấn phẩm in và decal giữ màu sắc đồng bộ khắp cửa hàng.",
+    statementEn: "Print and decals keep brand colors consistent in the shop.",
   },
 ];
 
@@ -129,7 +129,7 @@ export const ADVERTISING_CARDS = deepFreeze(compileCards(SOURCE_ADVERTISING_CARD
 // Matches <title> and the kicker of advertising-products/index.html (the advertising-pages test keeps them in sync).
 export const ADVERTISING_ROOT_PAGE = deepFreeze({
   filter: "all", vi: "", en: "", labelVi: "Sản phẩm quảng cáo", labelEn: "Advertising products",
-  titleVi: "Sản phẩm Quảng cáo — Trường Thịnh", titleEn: "Advertising products — Trường Thịnh",
+  titleVi: "Sản phẩm Quảng cáo | Trường Thịnh", titleEn: "Advertising products | Trường Thịnh",
   // The root page hero kicker differs from the page name (owner 2026-11-08); cluster and product pages still take the kicker from labelVi, labelEn.
   kickerVi: "Sản phẩm tiêu biểu", kickerEn: "Our featured products",
 });

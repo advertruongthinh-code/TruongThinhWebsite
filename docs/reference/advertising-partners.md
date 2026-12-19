@@ -185,13 +185,3 @@ công ty này.
   mỹ phẩm theo nhóm dừa; gian trải nghiệm số cho ngân hàng; gian voucher du lịch cho khách sạn.
 - Shop bán lẻ thật chỉ có Siêu thị Dừa. Với các ngành khác, "shop" là sảnh giao dịch, sảnh khám, sảnh lễ
   tân và nhà hàng.
-
-## Chú thích thuật ngữ
-
-- **PGD**: phòng giao dịch, điểm giao dịch nhỏ trực thuộc chi nhánh ngân hàng.
-- **Điểm chạm**: nơi khách hàng gặp thương hiệu, ví dụ mặt tiền, sảnh, quầy, gian hàng.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.
-- **POSM**: vật phẩm trưng bày tại điểm bán.
-- **Culinary**: nguyên liệu nấu ăn, pha chế, khác đồ uống uống liền.
-- **Food court**: khu ẩm thực chung nhiều quầy, khách tự chọn món.
-- **OCOP**: chương trình Mỗi xã một sản phẩm, có xếp hạng sao.

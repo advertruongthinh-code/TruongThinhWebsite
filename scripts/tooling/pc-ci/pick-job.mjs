@@ -1,4 +1,4 @@
-// Which queued job the PC serve loop takes next (docs/operations/pc-ci.md "Runner trên PC"). With CI_RUNNER set, the workflows
+// Which queued job the PC serve loop takes next (scripts/tooling/pc-ci/README.md "Runner trên PC"). With CI_RUNNER set, the workflows
 // of POLICY ask for the label tt-pc-<run_id>-<run_attempt> only for a run of main's code or one the owner's account started
 // (and, for a PR, opened), so a JIT runner registered with that one label can only take a job of that run. This module checks the same rule again on
 // the PC before a runner is registered, because the workflow file at a PR head can say anything.

@@ -25,7 +25,7 @@ for (const sector of SECTORS) test(`${sector} project page carries its own head,
   const project = projects.find((page) => page.sector === sector);
   assert.ok(project, `projects.json has a ${sector} project`);
   const html = renderProjectPage(templateOf(sector), project, ctx);
-  assert.match(html, new RegExp(`<title data-en="${project.seoTitle.en} — Trường Thịnh">${project.seoTitle.vi} — Trường Thịnh</title>`));
+  assert.match(html, new RegExp(`<title data-en="${project.seoTitle.en} | Trường Thịnh">${project.seoTitle.vi} | Trường Thịnh</title>`));
   assert.match(html, new RegExp(`<link rel="canonical" href="https://truongthinhads.vn/projects/${project.slugVi}/" data-en-href="https://truongthinhads.vn/en/projects/${project.slugEn}/" />`));
   assert.match(html, /<link rel="alternate" hreflang="x-default"/);
   // One JSON-LD per locale (bilingual plan QĐ4): the EN one reads the EN title and the EN breadcrumb.
@@ -40,7 +40,7 @@ for (const sector of SECTORS) test(`${sector} project page carries its own head,
   assert.ok(html.includes(`href="/projects/${project.slugVi}/" data-language-option="vi"`));
   assert.ok(html.includes(`href="/en/projects/${project.slugEn}/" data-language-option="en"`));
   assert.ok(html.includes('data-barba-namespace="project"'));
-  assert.ok(!html.includes("detail-pages R5:"), "hero slide script removed");
+  assert.ok(!html.includes("preloadHero("), "hero preload call removed");
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1, "one h1 from the hero block");
   // A project page belongs to Projects: the navbar underlines Projects and the menu marks the Projects group, not the sector frame.
   assert.deepEqual(html.match(/<li class="selected"><a href="[^"]+"/g), ['<li class="selected"><a href="/projects/"']);

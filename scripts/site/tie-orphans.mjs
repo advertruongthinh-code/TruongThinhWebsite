@@ -4,7 +4,8 @@
 // space in VI, EN and the rendered text. A two-word label stays on one line; a separator such as "·" stays with the
 // word after it. A heading that ends with an italic part ties that part to the word before it.
 // Segments of marked text (data-seg) tie their own last words when they are built (inline-marks.mjs), so they are skipped here.
-const TIE_BLOCK = /<([a-z][\w-]*)\b(?![^>]*\bdata-seg\b)([^>]*\bdata-en="[^"]*"[^>]*)>([^<]*)<\/\1>/g;
+// data-no-tie: a News group label wraps instead of poking out of a narrow teaser column (EN "Advertising products", 2026-12-13).
+const TIE_BLOCK = /<([a-z][\w-]*)\b(?![^>]*\bdata-(?:seg|no-tie)\b)([^>]*\bdata-en="[^"]*"[^>]*)>([^<]*)<\/\1>/g;
 const TIE_ITALIC_TAIL = /(<\/span>)\s+(<(i|em)\b(?![^>]*\bdata-seg\b)[^>]*>[^<]*<\/\3>\s*<\/h[1-6]>)/g;
 const tieLastWord = (text) => {
   const [, lead, body, trail] = text.match(/^(\s*)([\s\S]*?)(\s*)$/);

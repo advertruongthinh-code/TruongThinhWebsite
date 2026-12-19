@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Removes the worktrees of merged PRs so parallel local work does not pile up directories. Run it as
-// `pnpm worktree:clean [--dry-run]`; a session-start hook can call it later (it prints at most 10 lines and exits 0).
+// Removes the worktrees of merged PRs and the local branches merged into origin/main, so parallel local work does not
+// pile up. Run it as `pnpm worktree:clean [--dry-run]`; the SessionStart hook HK19 runs it (at most 11 lines, exit 0).
 // It must never delete work: a worktree goes only when its branch has a PR merged into main at the same head commit,
 // no open PR, no uncommitted or untracked file, no ignored file except regenerable ones (allowlist below), and it is not
 // in use. Network or gh errors end the run with one line and exit 0.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, realpathSync, renameSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { mainCheckout } from './setup/mcp.mjs';
@@ -201,6 +201,39 @@ export function cleanWorktrees(options = {}) {
   return { results, error: '' };
 }
 
+// Deletes local branches already merged into origin/main that no worktree has checked out (every commit is in main, so
+// nothing is lost; -D because -d compares with HEAD, which may be another branch). Returns the names deleted or to delete.
+export function pruneMergedBranches({ cwd = process.cwd(), dryRun = false, git: run = runGit } = {}) {
+  const found = mainCheckout(cwd);
+  if (!found) return [];
+  const used = new Set(parseWorktrees(run(found.root, ['worktree', 'list', '--porcelain'])).map((wt) => wt.branch));
+  const names = run(found.root, ['for-each-ref', '--merged', 'origin/main', '--format=%(refname:short)', 'refs/heads'])
+    .split(/\r?\n/).filter((name) => name && name !== 'main' && !used.has(name));
+  if (names.length && !dryRun) run(found.root, ['branch', '-D', ...names]);
+  return names;
+}
+
+// Folders left under .claude/worktrees that are no longer worktrees (git worktree remove keeps ignored node_modules, a removal
+// that failed halfway): deleted when they hold only regenerable files and none changed in the last 30 minutes. HK20 makes
+// every worktree there, so nothing else lives in that folder. Returns the folder names deleted or to delete.
+export function sweepOrphans({ cwd = process.cwd(), dryRun = false, git: run = runGit, now = Date.now() } = {}) {
+  const found = mainCheckout(cwd);
+  if (!found) return [];
+  const parent = join(found.root, '.claude', 'worktrees');
+  if (!existsSync(parent)) return [];
+  // slice(1): the main checkout holds .claude/worktrees itself.
+  const registered = parseWorktrees(run(found.root, ['worktree', 'list', '--porcelain'])).slice(1).map((wt) => wt.path);
+  const fresh = (path) => {
+    try { return statSync(path).mtimeMs > now - RECENT_MS; } catch { return true; }
+  };
+  const names = readdirSync(parent, { withFileTypes: true }).filter((item) => item.isDirectory()).map((item) => item.name)
+    .filter((name) => {
+      const dir = join(parent, name);
+      return !registered.some((path) => inside(path, dir) || inside(dir, path)) && !fresh(dir) && !holdsIrreplaceable(dir);
+    });
+  if (!dryRun) for (const name of names) rmSync(join(parent, name), { recursive: true, force: true });
+  return names;
+}
 // Output lines: removals first. A real run prints at most 10 lines (it goes into the session context); a dry run lists all.
 export function formatReport({ results, error = '' }, { dryRun = false } = {}) {
   const order = { removed: 0, 'would-remove': 0, kept: 1 };
@@ -223,7 +256,18 @@ export function main(argv = process.argv.slice(2), mainOptions = {}) {
   const { log = console.log, ...options } = mainOptions;
   const dryRun = argv.includes('--dry-run');
   for (const line of formatReport(cleanWorktrees({ ...options, dryRun }), { dryRun })) log(line);
-  return 0;
+  try {
+    const names = pruneMergedBranches({ ...options, dryRun });
+    if (names.length) log(`worktree-clean: ${dryRun ? 'would delete' : 'deleted'} ${names.length} merged branches: ${listShort(names)}`);
+  } catch (error) {
+    log(`worktree-clean: branches kept (${oneLine(error)})`);
+  }
+  try {
+    const orphans = sweepOrphans({ ...options, dryRun });
+    if (orphans.length) log(`worktree-clean: ${dryRun ? 'would delete' : 'deleted'} ${orphans.length} leftover folders in .claude/worktrees: ${listShort(orphans)}`);
+  } catch (error) {
+    log(`worktree-clean: leftover folders kept (${oneLine(error)})`);
+  }  return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();

@@ -106,10 +106,3 @@ cho các trang chính.
   chủ thể quan trọng sát biên, bị cắt khi crop giữa trên điện thoại.
 - **Nguồn:** Chưa có tham khảo ngoài (chưa tra được tài liệu nhiếp ảnh kiến trúc chính thức); mục này dựa
   trên nhận xét owner và CSS hero trong `src/site/style.css`, `src/site/detail.css`.
-
-## Chú thích thuật ngữ
-
-- **Nit**: đơn vị độ sáng màn hình.
-- **MDF, HDF, MFC**: ván gỗ công nghiệp từ sợi gỗ (MDF, HDF mật độ cao hơn) hoặc dăm gỗ phủ melamine (MFC).
-- **Laminate, veneer, melamine**: lớp phủ bề mặt ván: tấm nhựa ép, lát gỗ mỏng, giấy tẩm keo.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

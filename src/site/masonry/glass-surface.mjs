@@ -1,6 +1,6 @@
 import { GRAIN_SIZE, grainImages } from "./grain.mjs";
 
-// Kính: one glass component shared by every glass surface (docs/specs/glass-surface.md).
+// Kính: one glass component shared by every glass surface (docs/designs/site/glass-surface.md).
 // The blur steps (increments in detail.css), then a white tint and grain. Levels 16.07, 57.14, 100px (ceiling 100px, owner 06/10); the arc band
 // has nine on PC (ARC_DESKTOP_LEVELS, owner 2026-11-01) and one 100px step on phone (owner 2026-11-23, like PC so the CTA is not noisy over the batch).
 const ARC_STEPS = 3;

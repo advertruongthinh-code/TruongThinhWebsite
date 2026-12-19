@@ -48,9 +48,3 @@ Mỗi họ một file riêng; brief ảnh chỉ nạp họ mình cần.
 | F11. Nội thất kinh doanh | [market/F11-noi-that-kinh-doanh.md](market/F11-noi-that-kinh-doanh.md) |
 | F12. Nhà ở | [market/F12-nha-o.md](market/F12-nha-o.md) |
 | F13. Xưởng | [market/F13-xuong.md](market/F13-xuong.md) |
-
-## Chú thích thuật ngữ
-
-- **Alu**: tấm nhôm nhựa composite, hai lớp nhôm sơn kẹp lõi nhựa, dùng ốp mặt dựng và bảng hiệu.
-- **Pano**: bảng quảng cáo lớn căng bạt hoặc ốp tấm trên khung.
-- **Suy luận**: kết luận rút từ ngành nghề hoặc bối cảnh, chưa có nguồn nói thẳng.

@@ -1,4 +1,4 @@
-# Explicit modes, all as the current user (docs/operations/pc-ci.md "Runner trên PC"):
+# Explicit modes, all as the current user (scripts/tooling/pc-ci/README.md "Runner trên PC"):
 #   -CheckOnly            start the runner once in a fresh folder, no GitHub call;
 #   -CurrentUser -Serve   the serve loop: every 20 seconds take the next queued job that pick-job.mjs accepts (its POLICY
 #                         workflows, label tt-pc-<run>-<attempt>) with a JIT runner for that one label.
@@ -222,8 +222,11 @@ function Invoke-Serve {
     $repo = 'advertruongthinh-code/TruongThinhWebsite'
     $token = Read-PcToken -Name tt-pc-runner
     $pick = Join-Path $PSScriptRoot 'pick-job.mjs'
-    $mutex = [Threading.Mutex]::new($false, "Local\tt-ci-serve-slot$Slot")
-    if (-not $mutex.WaitOne(0)) { throw "A serve loop already runs on slot $Slot." }
+    # Global: the tasks run in session 0 and a loop started by hand in the owner's session must still see them. A loop killed
+    # by install-tasks.ps1 leaves the mutex abandoned: that counts as acquired.
+    $mutex = [Threading.Mutex]::new($false, "Global\tt-ci-serve-slot$Slot")
+    try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
+    if (-not $owned) { throw "A serve loop already runs on slot $Slot." }
     $said = @{}
     $state = ''
     try {

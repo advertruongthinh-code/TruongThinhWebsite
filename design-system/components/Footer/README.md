@@ -1,6 +1,6 @@
 # Footer
 
-Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/specs/site-shell.md).
+Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/designs/site/site-shell.md).
 
 Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ thêm
 lời mời liên hệ và câu tuyên bố display `div.site-invitation` ngay trên footer;
@@ -26,15 +26,15 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
 - Laptop cao 641-799px: đệm dọc 24px để tiêu đề CTA Advertising không bị thu nhỏ.
 - Line-height 1.4, cột cách ít nhất `clamp(32px, 3vw, 64px)`.
 - Địa chỉ cùng cỡ chữ hai số: `clamp(1.125rem, 1.8vw, 1.6rem)`; từ 1440px một
-  dòng cao 36px, bằng icon mạng xã hội. Địa chỉ rộng tối đa 26em (VI hai dòng từ 1440px, EN dài hơn có thể ba dòng), `text-wrap: balance`.
+  dòng cao 36px. Địa chỉ rộng tối đa 26em (VI hai dòng từ 1440px, EN dài hơn có thể ba dòng), `text-wrap: balance`.
 - Hotline (cũng là số Zalo) đứng trước Văn phòng, cùng độ đậm 500, chữ số `tabular-nums`
   nên thẳng hàng. Số màu `ink`, dạng `+84`, link `tel:`, cùng chuỗi ở VI và EN.
   Kéo chuột bôi đen copy được số (`-webkit-user-drag: none`,
   `draggable="false"`); click sau khi bôi đen không mở `tel:`, bấm thường vẫn
   gọi. Hover không có motion hay gạch chân; không dùng `blue` vì blue chỉ dành
   cho `::selection` và indicator route.
-- Dùng icon thay nhãn chữ, inline SVG một màu `muted`, `aria-hidden`, rộng
-  `1.3em`, cao một dòng chữ: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
+- Dùng icon tròn 38px thay nhãn chữ (owner 2026-12-13); đĩa giữ trọn 38px trong hàng, dòng chữ thấp hơn thì đệm xuống giữa đĩa, nên các hàng xếp chồng cách nhau 16px như icon mạng xã hội (owner 2026-12-14; màn ngang thấp icon 24px), glyph trắng khung 26px trong đĩa `muted`, dịch nửa đường từ tâm khung về trọng tâm nét (optical alignment), `aria-hidden`,
+  tâm đĩa trùng tâm dòng chữ đầu; icon Zalo tự là đĩa nên tô `muted`, scale 1.2 để đĩa cũng 38px: ghim bản đồ cho địa chỉ (Remix Icon 4.6.0
   `map-pin-2-fill`); icon Zalo cho Hotline vì đây cũng là số Zalo (bản một
   màu owner chọn 2026-11-30: hình tròn đặc, chữ "Zalo" khoét bằng `mask`; path
   chữ lấy nguyên từ Wikimedia Commons `Icon_of_Zalo.svg`, khớp wordmark chính
@@ -47,14 +47,14 @@ Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã m�
 - Địa chỉ trụ sở theo listing Google Maps, VI và EN (xem
   [Content](../../content.md#song-ngữ-vien)), `text-wrap: balance`; cả khối địa chỉ
   là link mở place trên Google Maps ở tab mới; bôi đen copy được như hai số (click sau khi bôi đen không mở Maps).
-- Ba icon mạng xã hội 36px cách nhau 24px, xếp ngang, theo thứ tự Facebook, TikTok,
-  YouTube (Remix Icon 4.6.0), inline SVG một màu; link lấy từ `contact.json`
+- Ba icon mạng xã hội tròn 38px (glyph trắng trong đĩa `ink`) cách nhau 16px, xếp ngang, theo thứ tự Facebook (chữ f), TikTok,
+  YouTube (Remix Icon 4.6.0); link lấy từ `contact.json`
   (TikTok có link), kênh chưa có URL thì `aria-disabled`, không nhận focus.
 
 ## Footer gọn
 
 Từ 750px trở xuống: địa chỉ và hai số `1.125rem`, cột cách 24px, lề hai bên
-`gutter`, đệm dọc 32px, icon mạng xã hội 28px cách 16px.
+`gutter`, đệm dọc 32px, icon mạng xã hội 38px cách 16px.
 Footer không cao quá 38.2% viewport:
 
 - Dọc: hai cột, địa chỉ (`text-wrap: pretty`) rồi hai số
@@ -64,13 +64,4 @@ Footer không cao quá 38.2% viewport:
 - Floating CTA không hiện ở cuối trang vì lời mời và `.detail-cta` đã có nút
   Zalo, và ẩn khi footer lọt vào viewport (404).
 
-Spec: [CTA giữa viewport](../../../docs/specs/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).
-
-## Chú thích thuật ngữ
-
-- **Display**: cỡ chữ lớn cho tiêu đề và tuyên bố.
-- **Gutter**: lề hai bên trang.
-- **Tabular-nums**: chữ số cùng bề rộng để các số điện thoại thẳng hàng.
-- **Footer gọn**: footer từ 750px trở xuống, hai cột khi dọc, ba cột khi ngang.
-- **Squircle**: hình vuông bo góc mềm như icon app.
-- **Placeholder**: icon giữ chỗ, chưa có link thật.
+Spec: [CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md#r4-footer-ở-cửa-sổ-nhỏ-và-điện-thoại).

@@ -1,7 +1,8 @@
 // setup.mjs --check (plan_notes 1): checks the result of the install, not only that it ran. Fails: a missing or extra
 // invocation flag, a hook definition or persona permissionMode left, a source not pinned or not at its pinned commit, an
-// MCP server that does not start, Claude Code not listing its skills (online), a broken relative path in an installed
-// skill or persona, the pinned modern-web-guidance CLI not matching the skill's --skill-version, a slash command named in
+// MCP server that does not start, an upstream name an agent hook patches gone (HK17, HK18), Claude Code not listing its
+// skills (online), a broken relative path in an installed skill or persona, the pinned modern-web-guidance CLI not
+// matching the skill's --skill-version, a slash command named in
 // a rule with no skill behind it, a name clash. Reports only: files in the managed folders this setup did not install,
 // skills that declare allowed-tools, user-scope duplicates and plugins or marketplaces of setup.retired_marketplaces
 // (until the tool cleanup flips setup.user_duplicates to "fail"), autoCompactWindow other than 1,000,000, effort or model
@@ -11,9 +12,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
 import { BUILTIN, deniedKeyOf, keyValue } from './skills.mjs';
 import { probeMcp } from './mcp.mjs';
+import { serenaLauncher } from '../hooks/serena-remind.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
 
@@ -113,6 +116,17 @@ function listedSkills(root, claudeScript) {
   return { error: 'no system/init event' };
 }
 
+// The selftest of each repo glue around an upstream hook that is installed here: { name, command, args, env, network }.
+export function upstreamHooks(root) {
+  const hooks = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks');
+  const list = [];
+  const python = readJson(join(root, '.tooling', 'current.json'))?.graphifyPython;
+  if (python && existsSync(python)) list.push({ name: 'HK17 graphify_hook.py', command: python, args: [join(hooks, 'graphify_hook.py'), 'selftest'], env: {} });
+  const serena = serenaLauncher(join(root, '.mcp.json'));
+  if (serena) list.push({ name: 'HK18 serena_hook.py', command: serena.command, args: [...serena.prefix, 'python', join(hooks, 'serena_hook.py'), 'selftest'], env: serena.env, network: true });
+  return list;
+}
+
 export async function runCheck({ root, user, versions, offline, claudeScript, env = process.env }) {
   const fails = [];
   const warns = [];
@@ -208,7 +222,7 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   // Slash commands named in the rules.
   if (claudeTarget) {
     const known = new Set([...Object.keys(claudeTarget.skills), ...Object.keys(claudeTarget.commands ?? {}), ...BUILTIN]);
-    const ruleFiles = ['AGENTS.md', ...(existsSync(join(root, 'docs', 'operations')) ? readdirSync(join(root, 'docs', 'operations')).filter((f) => f.endsWith('.md')).map((f) => `docs/operations/${f}`) : [])];
+    const ruleFiles = ['AGENTS.md', 'docs/hooks.md', 'scripts/tooling/README.md'];
     for (const file of ruleFiles.filter((f) => existsSync(join(root, f)))) {
       // Code spans are the odd parts of a line split on backticks; a command span starts with /name (arguments may follow).
       const spans = readFileSync(join(root, file), 'utf8').split('\n').flatMap((line) => line.split('`').filter((_, i) => i % 2));
@@ -241,6 +255,17 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     }
     const probe = await probeMcp(server, { cwd: root });
     (probe.ok ? passes : fails).push(`MCP ${name}: ${probe.ok ? 'started' : probe.detail}`);
+  }
+
+  // HK17 and HK18 patch names inside the pinned graphifyy and serena-agent (hooks/graphify_hook.py, serena_hook.py); a
+  // version bump that drops one fails here instead of turning the hook silently off.
+  for (const hook of upstreamHooks(root)) {
+    if (offline && hook.network) {
+      warns.push(`${hook.name}: not checked (offline)`);
+      continue;
+    }
+    const run = spawnSync(hook.command, hook.args, { cwd: root, env: { ...env, ...hook.env, PYTHONUTF8: '1' }, encoding: 'utf8', timeout: 120000, windowsHide: true });
+    (run.status === 0 ? passes : fails).push(`${hook.name}: ${run.status === 0 ? 'upstream names present' : (run.stdout || run.stderr || `exit ${run.status}`).trim()}`);
   }
 
   // User scope.

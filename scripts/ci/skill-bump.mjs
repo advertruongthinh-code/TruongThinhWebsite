@@ -1,4 +1,4 @@
-// Daily skill bump (docs/operations/TOOLING.md, ops#5). A skill repository's default-branch HEAD becomes the candidate
+// Daily skill bump (scripts/tooling/README.md, #1292). A skill repository's default-branch HEAD becomes the candidate
 // with the date this job first saw it; after 7 days the candidate is adopted only when the GitHub compare API shows it
 // fast-forwards the adopted commit and is still in HEAD's history (no force-push rewrite). The dates come from this
 // job, not from commit metadata the pusher controls. The state file tooling-skills.json lives on the orphan branch
@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 export const MIN_AGE_DAYS = 7;
 // A source the state file does not list yet starts here: the commits main pinned before the self-updating tooling
-// (ops#5), and for the sources added with setup.mjs (ops#54) a default-branch commit at least 7 days old when added.
+// (#1292), and for the sources added with setup.mjs (#1342) a default-branch commit at least 7 days old when added.
 // setup.mjs installs the SEED commit of a source that skills-state does not list yet.
 export const SEED = {
   "ayghri/i-have-adhd": "1ecea1993b7fce257ffbd686c070948b5e07eda6",

@@ -1,4 +1,4 @@
-// POST /api/admin/claim {} (docs/specs/cms-account.md R3): this page becomes the account's one editing place.
+// POST /api/admin/claim {} (docs/designs/cms/cms-account.md R3): this page becomes the account's one editing place.
 // Audited only when it takes the place from another live one; the page then reloads records, drafts and layout.
 import { auditStatement, json } from "../http.mjs";
 import { activeOf, alive, clientOf, nowSeconds } from "../session.mjs";

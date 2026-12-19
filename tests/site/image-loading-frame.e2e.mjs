@@ -291,7 +291,6 @@ try {
     // Reveal Kính (none left on cards and the primary, owner 2026-11-12), the 20px frosted-glass copies the PC reveal makes
     // (loading-glass-and-page-entry R2, R4) and card image blur (progressive-loading R9): record each one.
     await page.evaluate(() => {
-      window.__ttRevealGlass = [];
       window.__ttFrost = [];
       const copy = window.createImageBitmap;
       window.createImageBitmap = function (source, ...rest) {
@@ -304,13 +303,7 @@ try {
         if (!target.style.filter.startsWith("blur(") || oldValue?.includes("blur(")) return;
         window.__ttCardBlur.push(target.closest("[data-masonry-card]")?.dataset.masonryCard);
       })).observe(document.body, { attributes: true, attributeFilter: ["style"], attributeOldValue: true, subtree: true });
-      new MutationObserver((records) => records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
-        if (!node.matches?.(".glass-surface[data-glass-reveal]")) return;
-        // Related cards are also in the photo view; their Kính would be card Kính, not the primary's.
-        window.__ttRevealGlass.push({ host: node.closest("[data-masonry-card], [data-masonry-related-card]") ? "card" : "primary" });
-      }))).observe(document.body, { childList: true, subtree: true });
     });
-    const revealGlass = (host) => page.evaluate((name) => window.__ttRevealGlass.filter((glass) => glass.host === name), host);
     const frostCopies = (host) => page.evaluate((name) => window.__ttFrost.filter((value) => value === name).length, host);
     await page.waitForFunction(() => window.TruongThinhMasonry?.getBrowseState?.()?.seed
       && document.querySelector("[data-masonry-cta-skeleton]")?.dataset.masonryCtaReady === "true");
@@ -378,7 +371,6 @@ try {
         || [...card.querySelectorAll("img")].some((image) => getComputedStyle(image).animationName !== "none")).length), 0,
       `${viewport.width}px: loaded cards stop breathing`);
     // No card wears Kính; a PC card reveals from its Flow frame through frosted glass of its photo, the phone through the color layer.
-    assert.deepEqual(await revealGlass("card"), [], `${viewport.width}px: loading cards wear no Kính`);
     const cardFrost = await frostCopies("card");
     assert.ok(phoneView ? cardFrost === 0 : cardFrost > 0, `${viewport.width}px: ${phoneView ? "phone cards make no" : "PC cards reveal through a"} frosted copy (${cardFrost})`);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-project-grid] img")]
@@ -439,7 +431,7 @@ try {
     const viewer = () => page.evaluate(() => {
       const frame = document.querySelector("[data-detail-image]").parentElement;
       return { photo: window.TruongThinhMasonry.getBrowseState().photo, busy: frame.getAttribute("aria-busy"), skeleton: Boolean(frame.querySelector("[data-masonry-loading-skeleton]")), wait: frame.dataset.mediaWait ?? null,
-        glass: Boolean(frame.querySelector(".glass-surface[data-glass-reveal]")), src: document.querySelector("[data-detail-image]").currentSrc };
+        src: document.querySelector("[data-detail-image]").currentSrc };
     });
     // The Kính reveal belongs to the image; a card opened with video (temporary multi-media) has no image skeleton so pick a card opened with an image.
     await page.locator("[data-masonry-card]:not(:has(video)) a").first().click();
@@ -463,12 +455,11 @@ try {
     await page.waitForTimeout(DELAY + 300);
     const swapped = await viewer();
     assert.equal(swapped.photo, relatedId);
-    assert.deepEqual({ busy: swapped.busy, skeleton: swapped.skeleton, glass: swapped.glass, wait: swapped.wait },
-      { busy: null, skeleton: false, glass: false, wait: null },
-      `${viewport.width}px: earlier photo leaves no stale skeleton or Kính`);
+    assert.deepEqual({ busy: swapped.busy, skeleton: swapped.skeleton, wait: swapped.wait },
+      { busy: null, skeleton: false, wait: null },
+      `${viewport.width}px: earlier photo leaves no stale skeleton`);
     // loading-glass-and-page-entry R4: the PC primary reveals like cards, through frosted glass of its photo on its own shared Flow canvas;
     // the phone primary uses the color layer, then a 0.45 s fade. Neither wears Kính.
-    assert.deepEqual(await revealGlass("primary"), [], `${viewport.width}px: the primary wears no Kính`);
     const primaryFrost = await frostCopies("primary");
     assert.ok(phoneView ? primaryFrost === 0 : primaryFrost > 0, `${viewport.width}px: primary frosted copies ${primaryFrost}`);
     // The copy comes from the 240px background: copying the full-size photo decodes its JXL again on the main thread (owner PC run 8: 59 ms).
@@ -477,7 +468,7 @@ try {
     await page.goBack();
     await page.waitForFunction(id => window.TruongThinhMasonry.getBrowseState().photo === id
       && !document.querySelector("[data-detail-image]").parentElement.hasAttribute("aria-busy"), first.photo);
-    primaryReveals.push({ glass: await revealGlass("primary"), frost: await frostCopies("primary") });
+    primaryReveals.push({ frost: await frostCopies("primary") });
     await page.goBack();
     await page.waitForFunction(() => window.TruongThinhMasonry.getBrowseState().photo === null);
     assert.equal(await page.evaluate(() => document.querySelectorAll("[data-detail-view] [data-masonry-loading-skeleton], [data-detail-view] [data-media-wait]").length), 0,
@@ -487,8 +478,8 @@ try {
     await context.close();
   }
   // Only the PC primary reveals through frosted glass; the phone primary uses the color layer; neither wears Kính.
-  assert.deepEqual(primaryReveals[0], { glass: [], frost: 0 }, "phone primary reveals through no Kính and no frosted glass");
-  assert.ok(primaryReveals[1].glass.length === 0 && primaryReveals[1].frost > 0, `PC primary reveals through frosted glass ${JSON.stringify(primaryReveals[1])}`);
+  assert.deepEqual(primaryReveals[0], { frost: 0 }, "phone primary reveals through no frosted glass");
+  assert.ok(primaryReveals[1].frost > 0, `PC primary reveals through frosted glass ${JSON.stringify(primaryReveals[1])}`);
   // Barba builds the container outside the document: an image that finishes loading before attaching must still settle, with no stuck sweep.
   for (const route of ["/commercial/", "/residential/"]) {
     const { context, page } = await open({ delay: 0, viewport: viewports[1] });
