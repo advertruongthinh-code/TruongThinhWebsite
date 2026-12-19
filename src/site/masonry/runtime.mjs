@@ -1069,7 +1069,7 @@ function surfaceLayoutStatus(grid, layout) {
   delete grid.dataset.masonryLayoutDiagnostic;
 }
 
-/** @param {{ grid: HTMLElement, options: object, compile?: (options?: object) => any }} request */
+/** @param {{ grid: any, options: object, compile?: (options?: object) => any }} request */
 export function compileMasonryGeometry({ grid, options, compile = compileMasonryLayout }) {
   try {
     const layout = compile(options);
