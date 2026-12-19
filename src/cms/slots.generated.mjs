@@ -671,6 +671,10 @@ export const SLOTS = {
       "kind": "media",
       "ratio": 1.5
     },
+    "loai-hinh.title-4": {
+      "kind": "text",
+      "marks": "title"
+    },
     "loai-hinh.text-7": {
       "kind": "text",
       "marks": "small"

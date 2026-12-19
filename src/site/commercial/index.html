@@ -1,39 +1,14 @@
 <!doctype html>
 <html lang="vi">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- shell:head -->
     <meta
       name="description"
       content="Nội thất kinh doanh bố trí hợp lý, vận hành bền bỉ. Trường Thịnh thiết kế, sản xuất và thi công cho shop, showroom, F&amp;B, cafe và văn phòng."
       data-en-content="Commercial interiors laid out well and built to last. Trường Thịnh designs, manufactures and installs for retail, showrooms, F&amp;B, cafés and offices."
     />
-    <meta name="theme-color" content="#ffffff" />
     <!-- shell:boot -->
-    <script>
-      // detail-pages R5: pick the first hero slide right in the head and preload it, like the home hero (page-home R3).
-      (() => {
-        const slides = /* hero-slides-data:commercial */;
-        const first = Math.floor(Math.random() * slides.length);
-        // [image URL without ".webp", width]: a repo path or a media origin URL (cms-plan part 2 K4); variants share the name rule.
-        const [path, width] = slides[first];
-        document.documentElement.dataset.heroFirst = first;
-        // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the WebP of the img.
-        // Phone (the first source media) gets only WebP up to 960, no original (owner 2026-11-07).
-        const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;
-        const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
-          rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
-          imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
-            ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
-        }));
-        if (phone) return preload("webp", [240, 480, 960]);
-        const probe = new Image();
-        probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
-        probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
-        probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
-      })();
-    </script>
+    <script>preloadHero(/* hero-slides-data:commercial */);</script>
     <title data-en="Commercial spaces | Trường Thịnh">
       Không gian Kinh doanh | Trường Thịnh
     </title>
@@ -44,13 +19,7 @@
     data-detail-hero-profile="zoom-09"
     data-barba="wrapper"
   >
-    <!-- shell:route-veil -->
-
-    <!-- shell:header -->
-
-    <!-- shell:floating-cta -->
-
-    <!-- shell:menu -->
+    <!-- shell:chrome -->
 
     <div
       class="page-shell"

@@ -863,6 +863,7 @@
     // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
     // ends, or at once when the next step starts, so steps never stack.
     let rolling = [];
+    let resetTimer = 0;
     const settleRoll = () => {
       const done = rolling;
       rolling = [];
@@ -945,7 +946,11 @@
       tween?.kill();
       items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
       setShown(next);
-      prints.forEach((_, i) => { if (i !== next) paint(i, still ? 1 : 0); });
+      // The leaving drawing keeps its print while it fades and moves back (380ms); the others reset at once, so coming back
+      // replays them.
+      clearTimeout(resetTimer);
+      prints.forEach((_, i) => { if (i !== next && i !== from) paint(i, still ? 1 : 0); });
+      if (from >= 0 && from !== next) resetTimer = window.setTimeout(() => { if (shown !== from) paint(from, still ? 1 : 0); }, still ? 0 : 400);
       if (next < 0) return;
       const gsap = /** @type {any} */ (window).gsap;
       if (!draws || !gsap) {
