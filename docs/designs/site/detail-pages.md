@@ -16,7 +16,7 @@ tests:
   - tests/site/cross-browser.smoke.spec.cjs
   - tests/site/cta-title-punctuation.e2e.mjs
   - tests/site/hero-fit-screen.e2e.mjs
-updated: 2026-11-14
+updated: 2026-12-19
 ---
 
 # Trang Residential, Commercial và About
@@ -139,7 +139,7 @@ Then 8 slide theo thứ tự ngẫu nhiên, slide đầu zoom từ 1.06 và là 
 
 ### R6. Reveal, parallax, đổi ngôn ngữ và vòng đời
 
-Chỉ chạy khi có `motion-enabled` và `detail.js` có GSAP; tách chữ cần thêm SplitText và chỉ áp cho hook khai báo dưới đây (không tách điều hướng, filter, đoạn thân, tiêu đề card, `.sr-only`; hook mới ghi vào spec trước khi làm). Residential, Commercial (và Advertising, danh sách Công trình, trang công trình, News): `[data-motion-lines]`
+Chỉ chạy khi có `motion-enabled` và `detail.js` có GSAP (đọc qua `TruongThinhEnv.animate()`); tách chữ cần thêm SplitText và chỉ áp cho hook khai báo dưới đây (không tách điều hướng, filter, đoạn thân, tiêu đề card, `.sr-only`; hook mới ghi vào spec trước khi làm). Danh sách trang tách chữ nằm một chỗ, `TruongThinhDetail.routes.split` (card #1611). Residential, Commercial (và Advertising, danh sách Công trình, trang công trình, News): `[data-motion-lines]`
 tách dòng trong mask, vào viewport thì trượt `2em → -0.1em` (1,9s, stagger 0,1s); `[data-motion-words]` ngoài hero hiện
 theo từ (1s, stagger 0,2s); trễ theo `data-motion-delay`; tách lại sau `document.fonts.ready` và khi đổi kích thước,
 giữ tiến độ. About không tách chữ: hook chữ trên About không chạy. Cả ba trang: `[data-motion-fade]`, `[data-motion-up]`
