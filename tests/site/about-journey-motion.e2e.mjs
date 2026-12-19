@@ -260,9 +260,10 @@ for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }
               // Its place under the title, the translate taken out (the year above on the rail, beside the drawing on a strip).
               const gap = box.top - y - year.bottom;
               const meets = seen.top < year.bottom - 1 && seen.bottom > year.top && seen.left < year.right && seen.right > year.left;
-              out.push({ t, i, gap: Math.round(gap), meets, x: Math.round(x) });
+              out.push({ t, i, gap: Math.round(gap), meets, x: Math.round(x), shown: item.classList.contains("is-shown"), clip: c });
             });
-            if (performance.now() - start < 1300) requestAnimationFrame(frame);
+            // Long enough for the step to finish: the glide starts it, then the text enters 470ms later over 650ms.
+            if (performance.now() - start < 2000) requestAnimationFrame(frame);
             else done(out);
           };
           document.dispatchEvent(new KeyboardEvent("keydown", { key: press, bubbles: true }));
@@ -270,6 +271,14 @@ for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }
         }), key);
         const crossing = faults.filter((f) => f.meets);
         assert.equal(crossing.length, 0, `${key}: a description meets its year: ${JSON.stringify(crossing.slice(0, 3))}`);
+        // The entering text shows its leading edge first and is never cut there (owner checks the first line): going forward
+        // it comes from the future side, so its past edge (top on the rail, left on a strip) stays whole; going back, the other.
+        const vertical = width < height;
+        const lead = key === "PageDown" ? (vertical ? "t" : "l") : (vertical ? "b" : "r");
+        const entering = faults.filter((f) => f.shown);
+        assert(entering.every((f) => f.clip[lead] < 0.5), `${key}: the entering text is cut on its leading edge: ${JSON.stringify(entering.find((f) => f.clip[lead] >= 0.5))}`);
+        const last = entering.at(-1);
+        assert(last && Object.values(last.clip).every((v) => v < 0.5), `${key}: once in, the text is whole: ${JSON.stringify(last)}`);
         for (const i of new Set(faults.map((f) => f.i))) {
           const gaps = faults.filter((f) => f.i === i).map((f) => f.gap);
           assert(Math.max(...gaps) - Math.min(...gaps) <= 2, `${key}: milestone ${i + 1} text moved off its place under the title: ${[...new Set(gaps)]}`);
