@@ -29,9 +29,7 @@ thêm `-SkipAstRefresh` trước lệnh để không tranh refresh lock; chưa c
 Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
 watcher (`scripts/tooling/hooks/graphify_hook.py watch`) build lại mỗi khi Markdown đổi, không ghi `needs_update`
 (owner 2026-12-13). HTML, `.txt` không có extractor cấu trúc nên nằm trong `.graphifyignore`; repo không chạy semantic
-pipeline (cần API key trả phí hoặc token agent mỗi lần đổi). Agent hook strict: [HK17](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
-Wrapper không còn bước khôi phục semantic cho `.vscode/tasks.json`, `tooling-versions.json` (cần prompt của skill
-Graphify đã gỡ, nên mọi query qua wrapper đều lỗi); hai file đó không có node trong graph.
+pipeline (cần API key trả phí hoặc token agent mỗi lần đổi). Agent hook strict, chỉ nhắc, không chặn (owner 2026-12-19): [HK17](hooks.md#hk17-graphify-trước-khi-đọc-hoặc-tìm-thô).
 
 ## Khắc phục sự cố
 

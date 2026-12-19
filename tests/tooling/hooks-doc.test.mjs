@@ -26,7 +26,6 @@ test("every hook code a message names has a section in hooks.md", () => {
 });
 
 // PrintWork trap 5: Antigravity cuts a rule file past 24,000 bytes. AGENTS.md has its own lower ceiling in qa:docs.
-test("AGENTS.md and the AI media rule files stay under 24,000 bytes", () => {
-  const files = ["AGENTS.md", "design-system/ai-media.md", "design-system/image-series.md"];
-  for (const file of files) assert.ok(statSync(file).size < 24000, `${file}: ${statSync(file).size} bytes`);
+test("AGENTS.md stays under 24,000 bytes", () => {
+  assert.ok(statSync("AGENTS.md").size < 24000, `AGENTS.md: ${statSync("AGENTS.md").size} bytes`);
 });

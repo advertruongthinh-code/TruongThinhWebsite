@@ -30,7 +30,7 @@ hai file này trỏ về `design-system/`, không chép lại. Hành vi từng p
 1. `design-system/` theo cấu trúc `project/` của loại artifact Design System trên claude.ai: `README.md`,
    `tokens.json`, `components/<Tên>/README.md` và `preview.html`, `components/bundle.css`, `components/bundle.js`,
    ảnh preview ở `preview-media/`, các section `*.md` khác (`brand.md`, `motion.md`, `content.md`,
-   `advertising-images.md`, `ai-media.md`, `image-series.md`), `design-system.json`. Không có `assets/`: ảnh nội dung thuộc website, sau này là CMS.
+   `advertising-images.md`), `design-system.json`. Không có `assets/`: ảnh nội dung thuộc website, sau này là CMS.
 2. Giá trị token lấy đúng từ CSS đang chạy (`src/site/style.css`, `detail.css`); không chế giá trị. Check
    design-drift so khối `:root` đầu `style.css` với token cùng tên: thiếu token hoặc khác giá trị thì fail. Biến
    motion không có family token, khai trong `tokens.json` `meta.cssOnly` kèm lý do. Literal rải trong selector không
@@ -146,8 +146,7 @@ claude.ai; có sửa thì đưa ngược vào Git qua PR. CI không publish đư
 agent:
 
 1. `node scripts/docs/stage-design-system.mjs` dựng `.tmp/design-system-publish/project/`: file nhị phân chép
-   nguyên byte, link ra ngoài `design-system/` trỏ GitHub, in danh sách `files`. Rule tạo ảnh AI của agent
-   (`ai-media.md`, `image-series.md`, `UNPUBLISHED` trong script) không publish; link tới chúng trỏ GitHub.
+   nguyên byte, link ra ngoài `design-system/` trỏ GitHub, in danh sách `files`.
 2. Đọc index live (`project/design-system.json`), giữ mọi key, chỉ đổi `lastChange`.
 3. File live không còn trong danh sách stage được gỡ bằng `null` trong cùng lần publish.
 4. Đọc lại artifact sau publish; ghi `lastChange` vào `design-system/design-system.json` qua một PR nhỏ.
@@ -199,7 +198,7 @@ Then check design-system sync fail và nêu README cần cập nhật
 | R2 | Review PR |
 | R3 | `node scripts/docs/build-design-system.mjs --check`; render preview local ở 1440px; owner mở Components |
 | R4 | `node scripts/docs/build-design-md.mjs --check`; `impeccable context`, `impeccable doctor` |
-| R5 | Đọc lại artifact bằng công cụ Artifact sau publish; `tests/tooling/stage-design-system.test.mjs` (rule ảnh AI không vào bản stage) |
+| R5 | Đọc lại artifact bằng công cụ Artifact sau publish; `tests/tooling/stage-design-system.test.mjs` (link ra ngoài `design-system/` trỏ GitHub) |
 | R6 | `pnpm qa:docs` trên PR (design-system sync) |
 
 ## Gate còn mở

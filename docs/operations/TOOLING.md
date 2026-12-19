@@ -42,9 +42,7 @@ Không cài: lifecycle hook của upstream (rule global cấm; ponytail luôn �
 
 ## Hook
 
-Hook của agent, nơi đăng ký và nguyên văn lời chặn: [hooks](hooks.md). Agent chạy `git push` với thời gian chờ lệnh
-600.000 ms vì `pre-push` (HK7) chạy `qa:docs` và ESLint. Graphify tự cài `post-commit`, `post-checkout` của nó
-([graphify](graphify.md)).
+Hook của agent, nơi đăng ký và nguyên văn lời chặn: [hooks](hooks.md); Git hook của Graphify: [graphify](graphify.md).
 
 ## Thread cloud
 
@@ -83,18 +81,11 @@ xem lại patch.
 Modern Web Guidance (owner 2026-11-30): baseline target của site là Baseline Widely available; tính năng mới hơn cần
 fallback ghi trong spec sở hữu.
 
-## Stack AI và media
-
-Owner chốt 2026-10-18. Công cụ tạo ảnh, video, nhạc nằm ở [Tạo media AI](../../design-system/ai-media.md#công-cụ).
-AI agent của thread theo thứ tự fallback: Claude chính chủ, ChatGPT chính chủ, Claude trên kie.ai, ChatGPT trên kie.ai.
-CMS hiện chưa gọi AI (owner 2026-12-05 cho phép về sau, [CMS](../designs/cms/cms.md)). Không ghi API key vào file trong repo,
-log, prompt hay Library.
-
 ## API key
 
 Quy ước owner chốt 2026-10-18:
 
-- Repo secret GitHub là nơi lưu gốc mọi API key, mỗi key một tên viết hoa (`CLOUDFLARE_API_TOKEN`, `KIE_API_KEY`, ...).
+- Repo secret GitHub là nơi lưu gốc mọi API key, mỗi key một tên viết hoa (`CLOUDFLARE_API_TOKEN`, ...).
 - Máy chạy script ngoài Actions giữ bản sao cùng tên: PC là biến môi trường user (owner tự thêm), cloud là secret của cloud
   environment. Đổi key thì sửa repo secret trước, rồi bản sao.
 - Script đọc key từ biến môi trường cùng tên. Agent không in, ghi log, commit hay chép giá trị key, không nhờ owner dán

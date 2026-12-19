@@ -6,7 +6,7 @@ import { declaredSuites, sharedFiles } from '../ci/suites.mjs';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
 import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
 import { commitsBehind } from './stale-docs.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, isLightChange, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -70,8 +70,6 @@ for (const file of files) {
 // Byte budget for files an agent loads on trigger (docs/designs/shared/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
   [/^AGENTS\.md$/, 8000],
-  [/^design-system\/ai-media\.md$/, 24000],
-  [/^design-system\/image-series\.md$/, 8000],
   [/^docs\/reference\//, 24000],
 ];
 for (const file of files) {
@@ -100,8 +98,6 @@ const WAIVER_CAP = 5;
 // The PR description is read through the API at run time, not from the event: a re-run after editing the description reads the new text.
 // A local run without PR_NUMBER reads PR_BODY.
 const originMain = () => { try { return git('rev-parse', '--verify', '-q', 'origin/main').trim(); } catch { return ''; } };
-let pngAdded = [];
-let pngBody = '';
 const docsBase = process.env.DOCS_BASE ?? (process.env.CI ? '' : originMain());
 if (docsBase) {
   const { PR_NUMBER, GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN } = process.env;
@@ -149,8 +145,6 @@ if (docsBase) {
   const locked = changed.filter((f) => !movedAway.has(f) && /^docs\/designs\/.*\.md$|^tests\/.*\.(m?js|cjs|ts)$/.test(f));
   const lockDiff = (file) => (renamed.has(file) ? git('diff', '-U0', '-M', base, '--', renamed.get(file), file) : git('diff', '-U0', base, '--', file));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(lockDiff(file)) })), body));
-  pngAdded = git('diff', '--name-only', '--diff-filter=A', base).split('\n').filter(isImageMaster);
-  pngBody = body;
   const waived = /^Spec: không đổi - (?!<)\S/m.test(body);
   // Owners once per file: a PR renaming thousands of image variants otherwise runs owners() per spec per file (minutes).
   const changedOwners = new Map(changed.map((f) => [f, owners(f)]));
@@ -215,9 +209,6 @@ errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked,
 errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText), ...ssotPathErrors(tracked));
 // PR workflows read no secret once the repo is private (docs/operations/pc-ci.md "Secret").
 errors.push(...secretWorkflowErrors(tracked, readText));
-
-// Site image masters and their AI PNG originals (design-system/ai-media.md "Phóng to").
-errors.push(...pngOriginErrors(git('ls-files', 'src/site/assets/content').split('\n').filter(isImageMaster), pngAdded, existsSync('docs/operations/png-goc.csv') ? readText('docs/operations/png-goc.csv') : '', pngBody));
 
 // Design drift (design-system.md R1.2): every custom property in the top :root block of style.css has a token with the same name and value.
 const tokens = JSON.parse(readFileSync('design-system/tokens.json', 'utf8'));

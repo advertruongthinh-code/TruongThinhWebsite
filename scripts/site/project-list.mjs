@@ -3,15 +3,14 @@
 // is embedded in the page so the runtime changes the filter in place.
 import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/masonry/layout.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
-import { absoluteSrc, siblingSrc } from "./media-src.mjs";
-import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, collectionLd, escapeHtml, groupSlug, homePath, localePrefix, localizedLd, pageNameHeading, phonePacksScript } from "./lib.mjs";
+import { srcsetOf } from "./media-src.mjs";
+import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, pageNameHeading, phonePacksScript, replaceCounted, titleTag } from "./lib.mjs";
 import { hrefAttrs } from "../../src/cms/links.mjs";
 
 // Hero kicker (unchanged for every filter, owner 2026-11-08) and slogan; only the accent word of line two is bold italic (owner 2026-11-08), like the em of the Commercial hero.
 const ROOT_KICKER = { vi: "Công trình tiêu biểu", en: "Our featured projects" };
 const SLOGAN = { first: { vi: "Những công trình", en: "Projects" }, lead: { vi: "truyền", en: "that" }, accent: { vi: "cảm hứng", en: "inspire" } };
 const CTA = [{ vi: "Không gian tiếp theo", en: "The next space" }, { vi: "dành cho bạn", en: "is yours" }];
-const IMAGE_WIDTHS = [240, 480, 960];
 
 // Filter page search title and meta description (SEO keyword map, owner "ok từ khóa" 2026-11-14): one target keyword per page,
 // meta at most 155 characters: type, CNC panel furniture, secondary terms, service area.
@@ -110,20 +109,15 @@ export const buildProjectArtifact = (projects, colors = {}) => {
   };
 };
 
-const srcset = ({ src, width }) => {
-  // R2 variants follow the repo name rule (cms-plan part 2 K4): "-<width>" for every width under the image width.
-  return [...IMAGE_WIDTHS.filter((size) => size < width).map((size) => `${siblingSrc(src, `-${size}`, "webp")} ${size}w`), `${src} ${width}w`].join(", ");
-};
-
 // Static cards in noscript like the Advertising page: without JavaScript projects and links are still visible (SEO); the filter intro
 // rides in the same noscript like the Advertising cluster intro, so crawlers and AI search read it without a visible layout change.
 const noscriptCard = (project) => [
   `<figure class="masonry-static-card"><a href="${pageHref("projects", "vi", project)}" data-en-href="${pageHref("projects", "en", project)}"><div class="masonry-static-card__media">`,
-  `<img src="${project.cover.src}" srcset="${srcset(project.cover)}" sizes="(max-width: 960px) 50vw, 25vw" width="${project.cover.width}" height="${project.cover.height}" loading="lazy" decoding="async" alt="${escapeHtml(project.cover.altVi)}" data-en-alt="${escapeHtml(project.cover.altEn)}" />`,
+  `<img src="${project.cover.src}" srcset="${srcsetOf(project.cover.src, project.cover.width)}" sizes="(max-width: 960px) 50vw, 25vw" width="${project.cover.width}" height="${project.cover.height}" loading="lazy" decoding="async" alt="${escapeHtml(project.cover.altVi)}" data-en-alt="${escapeHtml(project.cover.altEn)}" />`,
   "</div></a></figure>",
 ].join("");
 
-const line = (text, className) => `<span class="detail-hero-line-mask"><span class="${className}" data-motion-word-source data-en="${escapeHtml(text.en)}">${escapeHtml(text.vi)}</span></span>`;
+const line = (text, className) => `<span class="detail-hero-line-mask">${localized("span", text, ` class="${className}" data-motion-word-source`)}</span>`;
 
 // The grid part (grid, batch skeleton, tail CTA) is taken as-is from the Advertising page shell, changing only labels, static cards and CTA text:
 // one masonry DOM contract for both pages; an attribute added on the Advertising page carries over to the Projects page (masonry-reuse step 9).
@@ -132,8 +126,8 @@ const indexSection = (template, projects, intro) => {
   if (sections.length !== 1) throw new Error(`advertising frame anchor "index section" matched ${sections.length} times`);
   return [
     [/aria-label="[^"]*"(\s+)data-en-aria-label="[^"]*"/, (_match, space) => `aria-label="Ảnh công trình"${space}data-en-aria-label="Project photos"`, "index label"],
-    [/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript><p data-en="${escapeHtml(intro.en)}">${escapeHtml(intro.vi)}</p>${projects.map(noscriptCard).join("")}</noscript>`, "noscript"],
-    [/(<h2 id="cta-title" data-motion-lines>)[\s\S]*?(<\/h2>)/, (_match, open, close) => `${open}${CTA.map((text) => `<span data-motion-line-source data-en="${escapeHtml(text.en)}">${escapeHtml(text.vi)}</span>`).join("")}${close}`, "cta title"],
+    [/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript>${localized("p", intro)}${projects.map(noscriptCard).join("")}</noscript>`, "noscript"],
+    [/(<h2 id="cta-title" data-motion-lines>)[\s\S]*?(<\/h2>)/, (_match, open, close) => `${open}${CTA.map((text) => localized("span", text, " data-motion-line-source")).join("")}${close}`, "cta title"],
     // Search runs on the Advertising page only (search plan 0.5): no empty dock slot under the Projects CTA heading.
     [/\s*<div data-search-dock><\/div>/, () => "", "search dock"],
     [/(\s*)<section\s+class="detail-cta"/, (match, space) => `${space}<p class="projects-empty" data-en="Projects in this category are coming soon."${projects.length ? " hidden" : ""}>Công trình loại này đang cập nhật.</p>${match}`, "cta section"],
@@ -149,8 +143,8 @@ const main = ({ filter, projects }, artifact, template) => {
         <section class="hero detail-hero detail-index-hero" id="top" data-header-tone="ink">
           ${pageNameHeading(filter.name)}
           <div class="hero-content" data-motion-hero-wrapper-zoom>
-            <p class="hero-kicker" data-motion-hero-kicker data-en="${ROOT_KICKER.en}">${ROOT_KICKER.vi}</p>
-            <p id="page-title" class="hero-title" data-motion-words data-motion-hero-title>${line(SLOGAN.first, "detail-title__quiet")}<span class="detail-hero-line-mask"><span class="detail-title__quiet" data-motion-word-source><span data-en="${SLOGAN.lead.en}">${SLOGAN.lead.vi}</span> <em data-en="${SLOGAN.accent.en}">${SLOGAN.accent.vi}</em></span></span></p>
+            ${localized("p", ROOT_KICKER, ' class="hero-kicker" data-motion-hero-kicker')}
+            <p id="page-title" class="hero-title" data-motion-words data-motion-hero-title>${line(SLOGAN.first, "detail-title__quiet")}<span class="detail-hero-line-mask"><span class="detail-title__quiet" data-motion-word-source>${localized("span", SLOGAN.lead)} ${localized("em", SLOGAN.accent)}</span></span></p>
           </div>
           <div class="hero-browse">
             <div class="project-filters" role="group" aria-label="Lọc công trình" data-en-aria-label="Filter projects">
@@ -164,20 +158,13 @@ const main = ({ filter, projects }, artifact, template) => {
       </main>`;
 };
 
-// Each shell anchor must match exactly the expected number of times; if the Advertising shell changes, the build stops instead of producing a broken page.
-const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
-  const count = typeof pattern === "string" ? html.split(pattern).length - 1 : (html.match(new RegExp(pattern.source, `${pattern.flags}g`)) ?? []).length;
-  if (count !== expected) throw new Error(`advertising frame anchor "${name}" matched ${count} times`);
-  return typeof pattern === "string" ? html.split(pattern).join(typeof replacement === "function" ? replacement() : replacement) : html.replace(new RegExp(pattern.source, `${pattern.flags}g`), replacement);
-};
-
 // artifact: buildProjectArtifact, identical on every filter page; the runtime changes the filter in place.
 export const renderProjectListPage = (template, listPage, artifact) => {
   const { filter, path: listPath, paths, projects } = listPage;
   const head = [
-    `<title data-en="${escapeHtml(filter.name.en)}${TITLE_SUFFIX}">${escapeHtml(filter.name.vi)}${TITLE_SUFFIX}</title>`,
+    titleTag(filter.name),
     ...alternateLinks(paths.vi, `/en${paths.en}`),
-    ...(projects.length ? [`<meta property="og:image" content="${absoluteSrc(projects[0].cover.src, PUBLIC_ORIGIN)}" />`] : ['<meta name="robots" content="noindex" />']),
+    ...(projects.length ? [ogImageTag(projects[0].cover.src)] : ['<meta name="robots" content="noindex" />']),
     localizedLd((locale) => collectionLd({ path: `${localePrefix(locale)}${paths[locale]}`, name: filter.name[locale], description: filter.description[locale],
       items: projects.map((project) => [project.title[locale], pageHref("projects", locale, project)]),
       crumbs: [["Trường Thịnh", homePath(locale)], [KINDS.projects.parent[locale], `${localePrefix(locale)}/projects/`], ...(filter.slug ? [[filter.label[locale], `${localePrefix(locale)}${paths[locale]}`]] : [])] })),
@@ -185,7 +172,7 @@ export const renderProjectListPage = (template, listPage, artifact) => {
   const { description } = filter;
   return [
     [/<title\b[^>]*>[\s\S]*?<\/title>/, () => head, "title"],
-    [/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/, (_match, before, middle) => `${before}${escapeHtml(description.vi)}${middle}${escapeHtml(description.en)}"`, "meta description"],
+    descriptionPatch(description),
     [/<script>\s*\/\/ Direct entry into detail[\s\S]*?<\/script>\s*/, "", "advertising photo script"],
     ['data-barba-namespace="advertising-products"', 'data-barba-namespace="projects"', "namespace"],
     // Advertising products shell: switch the current navbar and menu item to Projects.
@@ -193,8 +180,7 @@ export const renderProjectListPage = (template, listPage, artifact) => {
     ['<li class="selected">', "<li>", "nav selected"],
     ['<li><a href="/projects/"', '<li class="selected"><a href="/projects/" aria-current="page"', "nav projects"],
     ['class="menu-group__title" href="/projects/"', 'class="menu-group__title" href="/projects/" aria-current="page"', "menu projects"],
-    ['href="/advertising-products/" data-language-option="vi"', `href="${listPath}" data-language-option="vi"`, "language vi"],
-    ['href="/en/advertising-products/" data-language-option="en"', `href="/en${paths.en}" data-language-option="en"`, "language en"],
+    ...languageLinks("/advertising-products/", listPath, `/en${paths.en}`),
     [/<main id="noi-dung">[\s\S]*?<\/main>/, () => main(listPage, artifact, template), "main"],
   ].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), template);
 };

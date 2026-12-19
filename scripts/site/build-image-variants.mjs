@@ -13,11 +13,12 @@ import { promisify } from "node:util";
 import sharp from "sharp";
 import { mediaColors } from "./image-palette.mjs";
 import { readJson, siteRoot as sourceRoot, walk } from "./lib.mjs";
+import { JXL_WIDTHS as JXL_VARIANT_WIDTHS, WEBP_WIDTHS } from "./media-src.mjs";
 import { nonPublicSourceAssets } from "./non-public-source-assets.mjs";
 
-export const VARIANT_WIDTHS = [240, 480, 960];
+export const VARIANT_WIDTHS = WEBP_WIDTHS;
 // null is the original; a size not smaller than the original is dropped (progressive-loading R1).
-export const JXL_WIDTHS = [240, 480, 960, 1600, 2048, null];
+export const JXL_WIDTHS = [...JXL_VARIANT_WIDTHS, null];
 // Frame-fit sizes a large frame shows before it upgrades to the original (progressive-loading R2, R10).
 export const UPGRADE_TIERS = [960, 1600, 2048];
 const arg = (name) => { const index = process.argv.indexOf(`--${name}`); return index > 0 ? process.argv[index + 1] : null; };

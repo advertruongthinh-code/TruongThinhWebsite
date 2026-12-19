@@ -10,7 +10,7 @@ source:
 
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) bắt Graphify, Serena chạy tất định. Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) nhắc dùng Graphify, Serena; từ 2026-12-19 chỉ nhắc, không chặn (đo ở #1365: HK18 chiếm khoảng 9/10 lần chặn). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
 
 ## Nơi đăng ký
 
@@ -111,21 +111,21 @@ Codex chạy cùng script qua `.codex/hooks.json` sau khi owner trust hook một
 
 ## HK17: Graphify trước khi đọc hoặc tìm thô
 
-Hook chính chủ `graphify hook-guard` ở chế độ strict (owner 2026-12-13), qua `scripts/tooling/hooks/graphify-guard.mjs` và `graphify_hook.py`; điều kiện chặn và giới hạn ghi ở đầu hai file đó. Mỗi phiên (subagent dùng chung), lần `Read` đầu một file graph có hoặc lần `Grep` đầu trong project bị chặn một lần; không chặn khi graph cũ, khi có query trong 30 phút (cả MCP), hay khi worktree chưa có graph riêng.
+Hook chính chủ `graphify hook-guard` ở chế độ strict (owner 2026-12-13), qua `scripts/tooling/hooks/graphify-guard.mjs` và `graphify_hook.py`; điều kiện và giới hạn ghi ở đầu hai file đó. Lời chặn của upstream được `upstream-hook.mjs` đổi thành lời nhắc, tool vẫn chạy (owner 2026-12-19, giống PrintWork). Mỗi phiên (subagent dùng chung), lần `Read` đầu một file graph có hoặc lần `Grep` đầu trong project nhận lời nhắc; không nhắc khi graph cũ, khi có query trong 30 phút (cả MCP), hay khi worktree chưa có graph riêng.
 
-| Đoạn chặn | Chặn gì | Làm đúng |
+| Đoạn nhắc | Khi nào | Làm đúng |
 | --- | --- | --- |
-| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Query MCP `graphify` (`query_graph`; `ToolSearch` "graphify" nạp tool) hoặc `scripts/tooling/invoke-graphify.ps1 query`, rồi gọi lại |
+| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Lần sau query MCP `graphify` (`query_graph`; `ToolSearch` "graphify" nạp tool) hoặc `scripts/tooling/invoke-graphify.ps1 query` trước |
 
 Antigravity: `hook-guard gemini` trên `read_file`, chỉ thêm dòng nhắc (chưa thử trong phiên thật). Codex: upstream chỉ có `hook-check` không làm gì, không nối. Cloud: không cài Graphify, hook không in gì.
 
 ## HK18: Serena khi tìm, đọc code liên tiếp
 
-Hook chính chủ `serena-hooks remind` và `cleanup` (oraios/serena, "Optional Hooks"), qua `scripts/tooling/hooks/serena-remind.mjs` và `serena_hook.py`, bằng `uvx` và môi trường của MCP `serena` trong `.mcp.json`. Gọi lại là qua; tối đa một lần chặn mỗi 2 phút; tool symbol của Serena đặt lại bộ đếm. Không dùng `activate`, `auto-approve` (lý do ở đầu `serena-remind.mjs`).
+Hook chính chủ `serena-hooks remind` và `cleanup` (oraios/serena, "Optional Hooks"), qua `scripts/tooling/hooks/serena-remind.mjs` và `serena_hook.py`, bằng `uvx` và môi trường của MCP `serena` trong `.mcp.json`. Lời chặn của upstream được `upstream-hook.mjs` đổi thành lời nhắc, tool vẫn chạy (owner 2026-12-19); tối đa một lời nhắc mỗi 2 phút; tool symbol của Serena đặt lại bộ đếm. Không dùng `activate`, `auto-approve` (lý do ở đầu `serena-remind.mjs`).
 
-| Đoạn chặn | Chặn gì | Làm đúng |
+| Đoạn nhắc | Khi nào | Làm đúng |
 | --- | --- | --- |
-| `Too many consecutive grep calls without using symbolic tools.` | `Grep` (hoặc `grep`, `rg` trong `Bash`) thứ 3 liên tiếp | Dùng `find_symbol`, `get_symbols_overview`, `find_referencing_symbols` của MCP `serena`; cần grep thì gọi lại |
+| `Too many consecutive grep calls without using symbolic tools.` | `Grep` (hoặc `grep`, `rg` trong `Bash`) thứ 3 liên tiếp | Tìm khai báo, nơi gọi thì dùng `find_symbol`, `get_symbols_overview`, `find_referencing_symbols` của MCP `serena`; tìm chuỗi chính xác thì cứ grep |
 | `Too many consecutive read calls of files without using symbolic tools.` | Lần đọc file code thứ 3 liên tiếp | Như trên |
 | `Too many consecutive non-symbolic tool calls (mixed grep and read).` | Lần thứ 4 xen kẽ grep và đọc code | Như trên |
 

@@ -58,11 +58,11 @@ test("serena-remind runs remind before a tool and cleanup at session end only", 
   assert.equal(commandOf(null), null);
 });
 
-test("the shared runner adds the repo note to a deny and fails open on anything else", () => {
+test("the shared runner turns a deny into a nudge with the repo note and fails open on anything else", () => {
   const print = (value, code = 0) => ({ command: process.execPath, args: ["-e", `process.stdout.write(${JSON.stringify(value)}); process.exit(${code})`] });
   const deny = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "graphify strict mode: x" } });
-  const denied = JSON.parse(runUpstream({ ...print(deny), note: "NOTE #HK17" }));
-  assert.equal(denied.hookSpecificOutput.permissionDecisionReason, "graphify strict mode: x\nNOTE #HK17");
+  const nudged = JSON.parse(runUpstream({ ...print(deny), note: "NOTE #HK17" }));
+  assert.deepEqual(nudged.hookSpecificOutput, { hookEventName: "PreToolUse", additionalContext: "graphify strict mode: x\nNOTE #HK17" });
   const nudge = JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: "ctx" } });
   assert.deepEqual(JSON.parse(runUpstream({ ...print(nudge), note: "NOTE" })), JSON.parse(nudge));
   assert.equal(runUpstream({ ...print("Traceback: boom") }), "");
@@ -114,7 +114,7 @@ test("Claude Code, the cloud table and Antigravity send the right calls to each 
   assert.ok(agy.some((h) => h.hooks.some((x) => x.command === "node ../scripts/tooling/hooks/graphify-guard.mjs")));
 });
 
-test("each deny names its hooks.md section", () => {
+test("each nudge names its hooks.md section", () => {
   const doc = readFileSync("docs/operations/hooks.md", "utf8");
   assert.match(GRAPHIFY_NOTE, /docs\/operations\/hooks\.md#HK17$/);
   assert.match(SERENA_NOTE, /docs\/operations\/hooks\.md#HK18$/);
@@ -150,29 +150,31 @@ function graphRepo(t) {
   return repo;
 }
 const decision = (run) => (run.stdout ? JSON.parse(run.stdout).hookSpecificOutput?.permissionDecision ?? "context" : "none");
+// The nudge text that replaced upstream's deny, or "" when the call got none.
+const nudge = (run) => (run.stdout ? JSON.parse(run.stdout).hookSpecificOutput?.additionalContext ?? "" : "");
 
-test("strict hook-guard denies the first Read or Grep per session, then lets the agent through", { skip: noGraphify, timeout: 180000 }, (t) => {
+test("strict hook-guard nudges, never denies, on the first Read or Grep per session", { skip: noGraphify, timeout: 180000 }, (t) => {
   const repo = graphRepo(t);
   const at = (payload) => hook(GUARD, { cwd: repo.dir, ...payload });
   const read = (session, file) => at(pre("Read", { file_path: join(repo.dir, file) }, { session_id: session }));
   const first = read("a", "src/app.mjs");
-  assert.equal(decision(first), "deny", first.stdout);
-  const reason = JSON.parse(first.stdout).hookSpecificOutput.permissionDecisionReason;
+  assert.equal(decision(first), "context", first.stdout);
+  const reason = nudge(first);
   assert.ok(reason.startsWith(GRAPHIFY.deny), reason);
   assert.ok(reason.endsWith(GRAPHIFY_NOTE), reason);
-  assert.notEqual(decision(read("a", "src/app.mjs")), "deny");
-  assert.equal(decision(read("b", "docs/guide.md")), "deny", "Markdown is indexed");
+  assert.ok(!nudge(read("a", "src/app.mjs")).startsWith(GRAPHIFY.deny));
+  assert.ok(nudge(read("b", "docs/guide.md")).startsWith(GRAPHIFY.deny), "Markdown is indexed");
   assert.equal(decision(read("c", "config.json")), "none", "a file type the guard does not watch");
-  assert.equal(decision(at(pre("Grep", { pattern: "render" }, { session_id: "d" }))), "deny");
+  assert.ok(nudge(at(pre("Grep", { pattern: "render" }, { session_id: "d" }))).startsWith(GRAPHIFY.deny));
   const compact = at({ hook_event_name: "SessionStart", source: "compact", session_id: "a" });
   assert.match(JSON.parse(compact.stdout).hookSpecificOutput.additionalContext, /knowledge graph/);
-  assert.equal(decision(read("a", "src/app.mjs")), "deny", "compaction gives the session its one deny back");
+  assert.ok(nudge(read("a", "src/app.mjs")).startsWith(GRAPHIFY.deny), "compaction gives the session its strict nudge back");
   writeFileSync(join(repo.dir, "graphify-out", "needs_update"), "1");
-  assert.notEqual(decision(read("e", "src/app.mjs")), "deny", "a stale graph never blocks");
+  assert.ok(!nudge(read("e", "src/app.mjs")).startsWith(GRAPHIFY.deny), "a stale graph gets no strict nudge");
   rmSync(join(repo.dir, "graphify-out", "needs_update"));
   assert.equal(at({ hook_event_name: "PostToolUse", session_id: "f", tool_name: "mcp__graphify__query_graph", tool_input: {}, tool_response: {} }).stdout, "");
   assert.ok(existsSync(join(repo.dir, "graphify-out", "cache", "last_query_stamp")), "an MCP query writes the query stamp");
-  assert.notEqual(decision(read("g", "src/app.mjs")), "deny", "a recent query counts as orientation");
+  assert.ok(!nudge(read("g", "src/app.mjs")).startsWith(GRAPHIFY.deny), "a recent query counts as orientation");
   const agy = hook(GUARD, { toolCall: { name: "read_file", args: {} } }, { CLAUDE_PROJECT_DIR: repo.dir });
   assert.equal(JSON.parse(agy.stdout).decision, "allow");
 });
@@ -201,20 +203,20 @@ test("the watcher rebuilds the graph when only Markdown changes and never leaves
   assert.equal(selftest.status, 0, selftest.stdout);
 });
 
-test("Serena remind denies the third Grep or code read in a row and cleans up at session end", { skip: serena ? false : "no Serena MCP entry in .mcp.json (CI)", timeout: 300000 }, (t) => {
+test("Serena remind nudges on the third Grep or code read in a row and cleans up at session end", { skip: serena ? false : "no Serena MCP entry in .mcp.json (CI)", timeout: 300000 }, (t) => {
   const repo = gitRepo(t, "tt-hk18-");
   const home = join(repo.dir, ".serena-home");
   const entry = readJson(join(main, ".mcp.json")).mcpServers.serena;
   repo.put(".mcp.json", JSON.stringify({ mcpServers: { serena: { ...entry, env: { ...entry.env, SERENA_HOME: home } } } }));
   const at = (payload) => hook(REMIND, { cwd: repo.dir, ...payload });
   const greps = [1, 2, 3].map(() => at(pre("Grep", { pattern: "x" }, { session_id: "g" })));
-  assert.deepEqual(greps.map(decision), ["none", "none", "deny"]);
-  const reason = JSON.parse(greps[2].stdout).hookSpecificOutput.permissionDecisionReason;
+  assert.deepEqual(greps.map(decision), ["none", "none", "context"]);
+  const reason = nudge(greps[2]);
   assert.ok(reason.startsWith(SERENA.grep), reason);
   assert.ok(reason.endsWith(SERENA_NOTE), reason);
   const reads = [1, 2, 3].map(() => at(pre("Read", { file_path: join(repo.dir, "src", "a.mjs") }, { session_id: "r" })));
-  assert.equal(decision(reads[2]), "deny", "a .mjs read counts as a code read");
-  assert.ok(JSON.parse(reads[2].stdout).hookSpecificOutput.permissionDecisionReason.startsWith(SERENA.read));
+  assert.equal(decision(reads[2]), "context", "a .mjs read counts as a code read");
+  assert.ok(nudge(reads[2]).startsWith(SERENA.read));
   assert.ok(existsSync(join(home, "hook_data", "g")));
   assert.equal(at({ hook_event_name: "SessionEnd", session_id: "g" }).status, 0);
   assert.ok(!existsSync(join(home, "hook_data", "g")), "cleanup drops the session counter");

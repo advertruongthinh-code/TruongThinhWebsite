@@ -151,10 +151,7 @@ Cấu trúc `design-system/`, preview component, `DESIGN.md` cho Impeccable và 
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 8000 (file duy nhất mọi task nạp; owner 2026-12-14), rule media AI `design-system/ai-media.md` 24000,
-  chuỗi ảnh `design-system/image-series.md` 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
-  Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
-  rule media AI gom một file với ngân sách riêng ở trên.
+  `AGENTS.md` 8000 (file duy nhất mọi task nạp; owner 2026-12-14), mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
 
 ### R10. Issues chỉ giữ backlog
 

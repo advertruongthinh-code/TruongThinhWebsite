@@ -3,6 +3,7 @@
 // build HTML. Pure module: no Node built-ins; the caller says which files exist and passes the head script.
 import { htmlElements } from "./html-elements.mjs";
 import { tieOrphans } from "./tie-orphans.mjs";
+import { JXL_WIDTHS, WEBP_WIDTHS, srcsetOf } from "./media-src.mjs";
 
 // Share preview tags (SEO audit 2026-11-15): og:title, og:description, og:url and twitter:card mirror the page's own title,
 // description and canonical, carrying the data-en-* twin so localeHtml switches them with the page language.
@@ -62,8 +63,6 @@ export const embedVietnameseText = (html, filePath) => {
 // <img> stays WebP because Google Images does not index JXL yet. Srcset takes sizes from build-image-variants.mjs. Deferred data-src images
 // get data-srcset, which motion.js copies on hydrate. Images with no JXL on disk, images that already declare srcset, and Advertising images
 // managed by the runtime (the runtime changes their src, which <source> would override) are left unchanged.
-const WEBP_WIDTHS = [240, 480, 960];
-const JXL_WIDTHS = [240, 480, 960, 1600, 2048];
 // Phone gets WebP only, capped at 960, no 4K original (owner 2026-11-07); this <source> comes first so the phone does not consider JXL.
 const PHONE_MEDIA = "(hover: none) and (pointer: coarse)";
 // variantExists(url): whether the variant file exists. The build reads the disk or the R2 manifest (cms-plan part 2 K4); the preview reads repo-files.json.
@@ -73,10 +72,7 @@ const responsivePictures = (html, variantExists) =>
     if (!src || /\s(?:srcset|data-(?:masonry|detail|viewer)-[\w-]+)[\s=/>]/.test(tag) || !variantExists(`${src}.jxl`)) return tag;
     const srcset = `${prefix || ""}srcset`;
     const intrinsic = Number(tag.match(/\swidth="(\d+)"/)?.[1]) || Infinity;
-    const set = (format, widths, original = true) => {
-      const fit = widths.filter((width) => width < intrinsic && variantExists(`${src}-${width}.${format}`));
-      return [...fit.map((width) => `${src}-${width}.${format} ${width}w`), ...(original ? [`${src}.${format} ${intrinsic}w`] : [])].join(", ");
-    };
+    const set = (ext, widths, original = true) => srcsetOf(`${src}.webp`, intrinsic, { ext, widths, exists: variantExists, original });
     const phone = (attributes) => `<source media="${PHONE_MEDIA}" ${attributes}>`;
     if (!Number.isFinite(intrinsic)) return `<picture>${phone(`${srcset}="${src}.webp"`)}<source type="image/jxl" ${srcset}="${src}.jxl">${tag}</picture>`;
     // A lazy image lets the browser use the laid-out width ("auto"); 100vw is the fallback for old browsers.
