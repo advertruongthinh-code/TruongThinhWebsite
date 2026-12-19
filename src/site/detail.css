@@ -2067,10 +2067,18 @@
     right: auto;
   }
 
+  /* The mark sits at the bottom of its touch area, so the strip's visible edge is the stage's bottom edge (detail.js sets it
+     as far above the screen bottom as the year's ink is below the header, owner 2026-12-19). */
   .about-journey.is-pinned.is-across .about-journey__stop {
     top: auto;
     right: auto;
+    justify-content: flex-end;
     translate: none;
+  }
+
+  .about-journey.is-pinned.is-across .about-journey__index > li:not(:last-child)::after {
+    top: auto;
+    bottom: 4px;
   }
 
   .about-journey.is-pinned.is-across .about-journey__stop::after {
