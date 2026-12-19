@@ -229,7 +229,7 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
 // Owner 2026-12-19 (video, portrait phone): the leaving description slid over the year. Every frame of a step forward and
 // back, the text keeps its place under its title (its box only moves by its translate) and no visible part of any text
 // meets the year. Desktop and landscape phones share the horizontal strip's choreography, the portrait rail its own.
-for (const [width, height, touch] of [[390, 844, true], [844, 390, true], [1440, 900, false]]) {
+for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }, { width: 844, height: 390, touch: true }, { width: 1440, height: 900, touch: false }]) {
   test(`${width}x${height}: stepping forward and back, no description crosses the year`, async () => {
     const browser = await launchBrowser();
     const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
@@ -237,7 +237,7 @@ for (const [width, height, touch] of [[390, 844, true], [844, 390, true], [1440,
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => (window.TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
       await shownIs(page, 1);
       await settled(page);
       for (const key of ["PageDown", "PageUp"]) {

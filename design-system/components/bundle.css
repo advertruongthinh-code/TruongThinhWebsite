@@ -4885,8 +4885,16 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 /* Timeline step entry (owner 2026-12-14): from the future side of the screen's axis, see the pinned journey below. */
+/* It shows only inside its own place, the clip shrinking as it arrives, so text coming from above never crosses the title. */
 @keyframes journey-enter {
-  from { opacity: 0; translate: calc(var(--ax-x) * var(--dir) * 50px) calc(var(--ax-y) * var(--dir) * 50px); }
+  from {
+    opacity: 0;
+    translate: calc(var(--ax-x) * var(--dir) * 50px) calc(var(--ax-y) * var(--dir) * 50px);
+    clip-path: inset(max(0px, calc(var(--ax-y) * var(--dir) * -50px)) max(0px, calc(var(--ax-x) * var(--dir) * 50px))
+      max(0px, calc(var(--ax-y) * var(--dir) * 50px)) max(0px, calc(var(--ax-x) * var(--dir) * -50px)));
+  }
+
+  to { clip-path: inset(0); }
 }
 
 @keyframes journey-rise {
@@ -4978,6 +4986,16 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px);
     animation: none;
     transition: translate 380ms cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  /* The leaving text moves 30px toward the past but shows only inside its own place (owner 2026-12-19: on a portrait
+     phone it slid up over the year): the clip grows on the side it moves to, as fast as it moves, so the text slides out of
+     view under its own edge instead of over the title or the drawing. Same choreography on every pose: X for a horizontal
+     strip (desktop, landscape phone), Y for the vertical rail (portrait phone). */
+  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__copy {
+    clip-path: inset(max(0px, calc(var(--ax-y) * var(--dir) * 30px)) max(0px, calc(var(--ax-x) * var(--dir) * -30px))
+      max(0px, calc(var(--ax-y) * var(--dir) * -30px)) max(0px, calc(var(--ax-x) * var(--dir) * 30px)));
+    transition: translate 380ms cubic-bezier(0.4, 0, 1, 1), clip-path 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
