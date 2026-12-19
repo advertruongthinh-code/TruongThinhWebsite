@@ -3,6 +3,7 @@
 // The same data always yields the same HTML; text is plain text only, all HTML characters are escaped.
 import { IMAGE_SRC, escapeHtml, image, localized } from "./lib-pure.mjs";
 import { variantKeyOf } from "./media-src.mjs";
+import { PROJECT_STRIP_COUNT } from "./home-projects.mjs";
 import { resolveLink } from "../../src/cms/links.mjs";
 import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, plainText, sideMarksErrors, typoWarnings } from "../../src/cms/inline-marks.mjs";
 
@@ -260,7 +261,7 @@ const BLOCKS = {
       const variants = ["project-card--high", "project-card--low"];
       // On a project page the strip lists the other projects, so it gets Espacio's centred italic "Other projects" heading.
       const onProjectPage = ctx.projects.has(page.id);
-      const ids = block.projectIds ?? autoProjectIds(ctx, page);
+      const ids = (block.projectIds ?? autoProjectIds(ctx, page)).slice(0, PROJECT_STRIP_COUNT);
       return [
         // The strip slides in from 60px right (Espacio "animate-left"); motion.js adds the horizontal parallax of the home rail to the track.
         '<section class="blk blk-projects section-gap" data-header-tone="ink" data-motion-left>',

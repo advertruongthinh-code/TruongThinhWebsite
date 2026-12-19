@@ -64,7 +64,7 @@ của Claude, owner duyệt từng dòng `[CẦN LÀM RÕ: owner đánh dấu gi
 | `facts-grid` | `layout-bloque-facts` 2, 3, 4 cột | Ô đánh số: nhãn, mô tả | Thông tin công trình, quy trình 6 bước | Giữ |
 | `banner-links` | `layout-bloque-banners` 1, 2, 3 cột | Ảnh, tiêu đề, link | Dẫn sang ba mảng dịch vụ | Giữ |
 | `news-cards` | `layout-bloque-noticias` | 3 bài News tự lấy theo nhóm rồi mức liên quan khi không ghi `newsIds` (`autoNewsIds`, [news R3](news.md#r3-trang-bài)) | Cuối bài News; trang chủ dùng dải News riêng theo Espacio ([news R4](news.md#r4-news-trên-các-trang-khác)) | Giữ |
-| `project-slider` | `layout-slider-proyectos` | Tất cả công trình cùng mảng, tự lấy khi không ghi `projectIds` (`autoProjectIds`) | Residential, Commercial, cuối trang công trình | Giữ |
+| `project-slider` | `layout-slider-proyectos` | 5 công trình đầu cùng mảng theo thứ tự `projects.json`, tự lấy khi không ghi `projectIds` (`autoProjectIds`); mọi dải tối đa 5 thẻ (`PROJECT_STRIP_COUNT`, owner 2026-12-19) | Residential, Commercial, cuối trang công trình | Giữ |
 | `cta-arrow` | `layout-ctas` | Một dòng chữ, link, mũi tên | Xem toàn bộ công trình, xem tất cả News | Giữ |
 | `quote` | `layout-quote` | Trích dẫn, người nói | Bài News | Giữ |
 | `statement` | `layout-bloque-compromiso` | Câu tuyên bố chữ lớn, ảnh | Trang chủ, About | Giữ |
