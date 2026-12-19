@@ -217,6 +217,8 @@ Bất biến khung của bước đổi mốc (owner 2026-12-19, baseline là de
 | J2 | Cú nhảy từ hai mốc trở lên: không khung nào chữ cũ và chữ mới cùng trên 0,1; chữ mới chờ 380ms, lúc chữ cũ đã hết |
 | E3 | Clip chỉ cắt cạnh phía số năm và chỉ phần vượt khe dưới số năm |
 
+Nhãn Những năm 2000 cùng cỡ chữ, độ đậm và letter-spacing với các năm ở mọi khổ màn (owner 2026-12-20: "font size của title (khối timeline) ko đồng đều"). Không đủ một dòng thì xuống dòng (375x812, 1440x900: "Những năm" / "2000"), không thu nhỏ chữ. Khi đổi giữa nhãn và năm, mỗi chữ trượt trong ô cao bằng chính nó; cú nhảy thì nhãn mới chờ 380ms như chữ (J2).
+
 ```gherkin
 Given /about/ ở 1440px
 When năm 2005 vừa qua vạch 55% màn hình rồi dừng cuộn, sau đó cuộn ngược

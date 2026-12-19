@@ -361,6 +361,13 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   };
   const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   const inset = (el) => { const m = getComputedStyle(el).clipPath.match(/inset\(([^)]*)\)/); const [t = 0, r = t, b = t, l = r] = m ? m[1].split(" ").map(parseFloat) : []; return { t, r, b, l }; };
+  // The rolling year as seen: a word swap shows only the visible words, each clipped by its own cell.
+  const words = (layer) => {
+    const cells = [...layer.querySelectorAll(".about-journey__odo-swap > span")];
+    // The part of each visible word inside its cell: the cell clips the word as it slides.
+    const seen = (cell) => { const a = box(cell); const b = box(cell.firstElementChild); return { l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) }; };
+    return cells.length ? cells.filter((cell) => level(cell.firstElementChild) > 0.02).map(seen).filter((q) => q.b - q.t > 1) : [box(layer)];
+  };
   const rolls = [];
   const watch = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((node) => {
     const n = /** @type {Element} */ (node);
@@ -372,7 +379,7 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   const start = performance.now();
   const frame = () => {
     const layer = document.querySelector(".about-journey__odo-layer");
-    frames.push({ t: performance.now() - start, y: /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY, layer: layer ? box(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
+    frames.push({ t: performance.now() - start, y: /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY, layer: layer ? words(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
       const copy = item.querySelector(".about-journey__copy");
       const year = item.querySelector(".about-journey__year > span");
       const thumb = item.querySelector(".about-journey__thumb");
@@ -405,7 +412,7 @@ const checkStep = ({ frames, rolls }, from, to) => {
       if (i !== from && i !== to && (it.copy > ON || it.year > ON || it.thumb > ON)) faults.push(`I4 ${it.text} shows between ${first[from].text} and ${first[to].text} at ${at(f)}`);
       if (it.year > ON && !f.layer && i !== from && i !== to) faults.push(`I5 still year ${it.text} at ${at(f)}`);
     });
-    const years = [f.layer, ...f.items.filter((it) => it.year > ON).map((it) => it.yearBox)].filter(Boolean);
+    const years = [...(f.layer ?? []), ...f.items.filter((it) => it.year > ON).map((it) => it.yearBox)].filter(Boolean);
     for (const it of live) {
       const seen = { l: it.copyBox.l + it.clip.l, t: it.copyBox.t + it.clip.t, r: it.copyBox.r - it.clip.r, b: it.copyBox.b - it.clip.b };
       if (years.some((y) => meets(seen, y))) faults.push(`I3 ${it.text} text meets the year at ${at(f)}`);
@@ -475,10 +482,11 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
       await shownIs(page, 6);
       const faults = [];
       // 2020 > 2021 > 2020 one step each, then by the year marks 2020 > 2005, 2005 > Today, Today > 2021 and 2021 > the 2000s
-      // (owner 2026-12-19: from 2021 the year rolls once to "Những năm 2000" and the text goes there seamlessly).
+      // (owner 2026-12-19: from 2021 the year rolls once to "Những năm 2000" and the text goes there seamlessly), then one step on to 2005:
+      // the decade label is as large as the years (owner 2026-12-20) and may take two lines where 2005 takes one.
       /** @type {[[string, string | number], number, number][]} */
       const steps = [[["key", "PageDown"], 6, 7], [["key", "PageUp"], 7, 6], [["stop", 1], 6, 1], [["stop", 8], 1, 8],
-        [["stop", 7], 8, 7], [["stop", 0], 7, 0]];
+        [["stop", 7], 8, 7], [["stop", 0], 7, 0], [["key", "PageDown"], 0, 1]];
       for (const [act, from, to] of steps) {
         await settled(page);
         faults.push(...checkStep(await recordStep(page, act), from, to).map((f) => `${from + 1}>${to + 1}: ${f}`));
