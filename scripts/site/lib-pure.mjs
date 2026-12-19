@@ -68,10 +68,10 @@ export const image = (media, attributes = 'loading="lazy"') =>
 // so a changed template stops the build instead of emitting a page with a stale title, language link or namespace.
 // A string anchor is literal on both sides; a RegExp anchor replaces every match and its string replacement may use $1.
 export const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
-  const count = typeof pattern === "string" ? html.split(pattern).length - 1 : (html.match(new RegExp(pattern.source, `${pattern.flags}g`)) ?? []).length;
+  const global = typeof pattern === "string" ? null : new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
+  const count = global ? (html.match(global) ?? []).length : html.split(pattern).length - 1;
   if (count !== expected) throw new Error(`frame anchor "${name}" matched ${count} times, expected ${expected}`);
-  if (typeof pattern === "string") return html.replaceAll(pattern, typeof replacement === "function" ? replacement : () => replacement);
-  return html.replace(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`), replacement);
+  return global ? html.replace(global, replacement) : html.replaceAll(pattern, typeof replacement === "function" ? replacement : () => replacement);
 };
 // Patches for replaceCounted, [pattern, replacement, name].
 export const titleTag = ({ vi, en }, suffix = TITLE_SUFFIX) => localized("title", { vi: vi + suffix, en: en + suffix });

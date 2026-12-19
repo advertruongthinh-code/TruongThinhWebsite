@@ -19,9 +19,6 @@ export const srcsetOf = (src, width, { ext = "webp", widths = WEBP_WIDTHS, exist
   ...widths.filter((size) => size < width && exists(siblingSrc(src, `-${size}`, ext))).map((size) => `${siblingSrc(src, `-${size}`, ext)} ${size}w`),
   ...(original ? [`${siblingSrc(src, "", ext)} ${width}w`] : []),
 ].join(", ");
-// Media origin of the snapshot being built (CMS_MEDIA_ORIGIN, no trailing slash); "" for a repo build. Read at call time, so the Worker,
-// which has no process, can import this module.
-export const mediaOrigin = (env = process.env) => (env.CMS_MEDIA_ORIGIN ?? "").replace(/\/+$/, "");
 
 // The manifest of an R2 src from variants.json ({ "<key>": manifest }); a missing one names the key.
 export function manifestOf(src, variants) {
