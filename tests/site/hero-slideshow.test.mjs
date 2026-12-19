@@ -29,6 +29,6 @@ test("the three expanded pages embed the same order script right after .hero-sli
 
 test("preloadHero lives once in head-inline.js, which marks the first slide for hero-order-inline.js", async () => {
   const headInline = await readFile(new URL("../../src/site/head-inline.js", import.meta.url), "utf8");
-  assert.equal(headInline.split("window.preloadHero = (slides) =>").length, 2);
-  assert.equal(headInline.split("dataset.heroFirst = first;").length, 2);
+  assert.equal(headInline.split("(window).preloadHero = (slides) =>").length, 2);
+  assert.equal(headInline.split("dataset.heroFirst = String(first);").length, 2);
 });

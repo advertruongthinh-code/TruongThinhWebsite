@@ -10,13 +10,13 @@ window.TruongThinhEnv = Object.freeze({
 // slide and preloads it, so the image loads in parallel with CSS like a ready-made src; hero-order-inline.js, after .hero-slides, puts
 // that slide first. slides: [image URL without ".webp", width] per slide, a repo path or a media origin URL (cms-plan part 2 K4).
 // Widths: media-src.mjs WEBP_WIDTHS and JXL_WIDTHS (head-inline.test.mjs keeps them equal).
-window.preloadHero = (slides) => {
+/** @type {any} */ (window).preloadHero = (slides) => {
   const first = Math.floor(Math.random() * slides.length);
   const [path, width] = slides[first];
-  document.documentElement.dataset.heroFirst = first;
+  document.documentElement.dataset.heroFirst = String(first);
   // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the img's WebP.
   // Phone (the first source media) only gets WebP up to 960, not the original (owner 2026-11-07).
-  const phone = window.TruongThinhEnv.phone.matches;
+  const phone = /** @type {any} */ (window).TruongThinhEnv.phone.matches;
   const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
     rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
     imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),

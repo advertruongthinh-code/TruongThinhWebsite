@@ -18,7 +18,7 @@ test("built hero pages define preloadHero, call it, then load CSS", async () => 
   for (const page of ["index.html", "residential/index.html", "commercial/index.html"]) {
     const html = await readFile(new URL(`../../.site-output/${page}`, import.meta.url), "utf8");
     const head = html.slice(0, html.indexOf("</head>"));
-    const at = [head.indexOf("window.preloadHero = (slides) =>"), head.indexOf("<script>preloadHero(["), head.search(/<link\s+rel="stylesheet"/)];
+    const at = [head.indexOf("(window).preloadHero = (slides) =>"), head.indexOf("<script>preloadHero(["), head.search(/<link\s+rel="stylesheet"/)];
     assert.ok(at.every((index) => index >= 0) && at[0] < at[1] && at[1] < at[2], `${page}: ${at}`);
   }
 });
