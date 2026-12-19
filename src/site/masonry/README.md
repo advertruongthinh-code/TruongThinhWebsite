@@ -27,8 +27,8 @@ Module theo vai trò và spec sở hữu (theo glob `source:`):
 Export chính:
 
 - `runtime.mjs`: `mountMasonry(container, opts)` trả hàm cleanup, `unmountMasonry`, `preloadMasonry`, `selectRelated`, `selectSuggestions`, `parseBrowseLocation`, `serializeBrowseLocation`, `createBrowseHistoryController`, `writeVisitSeedHandoff`, `consumeVisitSeedHandoff`; gán `window.TruongThinhMasonry` (gồm `mount`, `unmount`, `setResults`, `clearResults`, `offerResults`, `countInScope`, `navigateQuery`, `handlePopState`).
-- `layout.mjs`: `MASONRY_LAYOUT_VERSION`, `compileMasonryLayout`, `validateMasonryCards`, `scheduleRank`, `getVirtualWindow`, `computeDetailGeometry`.
-- `host.mjs`: `createMasonryHost`, `pickMounts`, `env`; `push-rotator.mjs`: `mountPushRotator`, `pushSlide`, `PUSH_TIMING`; `detail-viewer.mjs`: `createDetailViewer`; `glass-surface.mjs`: `createGlassSurface`; `cta-batch.mjs`: `createCtaBatch`.
+- `layout.mjs`: `MASONRY_LAYOUT_VERSION`, `compileMasonryLayout`, `validateMasonryCards`, `scheduleRank`, `getVirtualWindow`, `computeDetailGeometry`, `gridFrame` (bề rộng card của mọi lưới), `layoutMedia` (media bìa).
+- `host.mjs`: `createMasonryHost`, `pickMounts`, `plainLeftClick`, `env`; `push-rotator.mjs`: `mountPushRotator`, `pushSlide`, `PUSH_TIMING`; `detail-viewer.mjs`: `createDetailViewer`; `glass-surface.mjs`: `createGlassSurface`; `cta-batch.mjs`: `createCtaBatch`.
 
 ## Invariants
 

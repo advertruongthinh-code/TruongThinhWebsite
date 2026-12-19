@@ -10,7 +10,7 @@ tests:
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
-updated: 2026-11-16
+updated: 2026-12-19
 ---
 
 # Masonry dùng chung
@@ -57,7 +57,11 @@ card đang dựng, tọa độ, media đang hiện của card nhiều media, car
 (`masonry/mount-budget.mjs`); motion là Web Animations trên tọa độ đã tính
 ([xếp trực tiếp R7](masonry-live-layout.md#r7-trượt-tới-tọa-độ-đã-tính)). Một lượt dựng là `mount(placements, { allowed, render })`, gỡ là
 `release(keep, { queue })` (không gỡ card đang giữ focus), dựng lẻ là `ensure`; motion layout `layoutMotion(instant)`,
-hủy `stopMotion()`. Thứ tự chọn card dựng (`pickMounts`): card bắt buộc, rồi card trong hàng chờ, rồi gần giữa màn hình,
+hủy `stopMotion()`. Hành vi giống nhau ở mọi lưới viết một lần trong sân, lưới chỉ truyền callback: kết thúc motion
+`scheduleSettle(onDone)` (chờ hết slide còn chạy, không cắt giữa chừng), cửa sổ cuộn `scrollWindow` (nới theo bước cuộn), xếp lại thứ
+tự DOM `restoreOrder` (`moveBefore`, card đang reveal không chạy lại hiệu ứng), tọa độ đang thấy `visualCoordinates`, đặt card
+`place`, `placeRendered`, Tab theo thứ tự layout `bindTab` (đưa DOM về thứ tự layout trước khi trình duyệt chuyển focus; card kế
+chưa dựng hoặc đang ẩn trong motion thì hiện rồi focus), dọn `clear()`, `destroy()`. Thứ tự chọn card dựng (`pickMounts`): card bắt buộc, rồi card trong hàng chờ, rồi gần giữa màn hình,
 tối đa theo ngân sách frame; vuốt rất nhanh chỉ dựng card bắt buộc. Vùng dựng, vùng trễ và bàn phím theo
 [masonry R7](advertising-masonry.md#r7-ảo-hóa-và-bàn-phím).
 
@@ -83,14 +87,15 @@ vấn, observer cung và motion vào view tính từ gốc batch nên gắn vào
 
 Hành vi chung kiểm một lần cho cả ba nơi: `masonry-hosts.e2e.mjs` chạy Advertising, Công trình, related
 (`MASONRY_HOSTS` chọn nơi): vuốt nhanh, vùng giữ card, không lên 4K, CTA chưa hiện trước khi
-vào view, F5.
+vào view, F5. Cùng file chạy ca motion cho lưới chính và related (`MASONRY_PARITY=only` chỉ chạy phần này): slide không bị cắt
+giữa chừng, xếp lại DOM không chạy lại animation của card, Tab khi đang motion đi đúng thứ tự layout và không rời lưới.
 
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | DOM hook | `[data-masonry-item]`, `[data-masonry-kind]` | Item masonry ở mọi lưới (R2) |
-| Hàm public | `createMasonryHost`, `pickMounts`, `SLIDE_ID`, `SIZE_ID` (`masonry/host.mjs`) | Sân masonry (R4) |
+| Hàm public | `createMasonryHost`, `pickMounts`, `plainLeftClick`, `SLIDE_ID`, `SIZE_ID` (`masonry/host.mjs`) | Sân masonry (R4) |
 | Hàm public | `createMountBudget`, `createGhostLayer`, `createDetachedCards`, `detachedCapacity`, `colorsPhase`, `setColorWait`, `clearColorWait` (`masonry/mount-budget.mjs`) | Ngân sách dựng, card tạm, hàng chờ LRU, lớp màu chờ ảnh (card tạm cả PC và điện thoại, card chờ trên điện thoại) (R4) |
 | Runtime | `playReveal` (`masonry/runtime.mjs`, nội bộ) | Reveal chung (R5) |
 
