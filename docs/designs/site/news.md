@@ -184,7 +184,7 @@ Danh sách và thẻ bài: [Danh sách News](../../../design-system/components/N
 - Thứ tự (owner 2026-10-26): owner duyệt layout-library, dựng News lên site tĩnh với nội dung trong khối dữ liệu CMS sửa
   được, rồi mới làm CMS; media thiếu tạo bằng ChatGPT qua Codex CLI theo rule tạo ảnh (owner 2026-11-07).
 - Code News làm ở một thread riêng, mở sau khi owner duyệt bộ layout, gate chấm ảnh và rule cho AI tạo ảnh (owner 2026-10-12);
-  rule tạo, chấm ảnh hiện có ở [Tạo media AI](../../../design-system/ai-media.md), cần mở rộng cho ảnh bài viết.
+  rule tạo, chấm ảnh hiện có ở [Tạo media AI](https://github.com/advertruongthinh-code/TruongThinhWebsite/blob/backup/media-rules-20261219/design-system/ai-media.md), cần mở rộng cho ảnh bài viết.
 
 - Tên và slug nhóm, chữ trong đường dẫn: chờ Keyword Planner.
 - Số bài mỗi trang (12) là mặc định của Claude; Espacio để cả 26 bài trên một trang nhưng site mình đăng khoảng 50 bài mỗi tuần.

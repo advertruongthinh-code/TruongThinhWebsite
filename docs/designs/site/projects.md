@@ -34,7 +34,7 @@ Trang Nhà ở và Kinh doanh đang có thêm cuối trang một dải công tr�
 hàng ảnh dọc so le cao thấp, tên công trình dưới ảnh; phone là dải trượt ngang. Phần còn lại của hai trang giữ layout hiện tại. Dải tự lấy tất cả công trình cùng mảng, theo thứ tự
 trong dữ liệu (owner 2026-11-08); bấm ảnh mở trang chi tiết (R3). Dòng mũi tên "Xem các công trình nhà ở" (hoặc kinh doanh) dẫn tới trang lọc cùng mảng (R2). Dải và dòng mũi tên đứng ngay trước CTA `.detail-cta#tu-van`, CTA là khối cuối trang (owner 2026-11-22).
 Nội dung nằm sẵn trong khối dữ liệu CMS sửa được ([layout-library](layout-library.md)); media thiếu tạo bằng ChatGPT qua Codex CLI (owner 2026-11-07)
-theo [Tạo ảnh](../../../design-system/ai-media.md#tạo-ảnh) (owner 2026-10-26).
+theo [Tạo ảnh](https://github.com/advertruongthinh-code/TruongThinhWebsite/blob/backup/media-rules-20261219/design-system/ai-media.md#tạo-ảnh) (owner 2026-10-26).
 
 ```gherkin
 Given dữ liệu có 5 công trình mảng nhà ở
