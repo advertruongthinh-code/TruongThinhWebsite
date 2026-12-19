@@ -585,17 +585,35 @@ export const patchPaths = (patch) => [...text(patch).matchAll(/^[ \t]*\*\*\*[ \t
 // A Codex argv array runs without a shell: its elements are words, so quotes, spaces and empty strings inside them are data.
 // Each word is flattened to a plain token for the shell-word rules; only the script after a shell's -c, -lc, -Command or /c
 // is shell text and kept as it is.
+// The shell may sit behind env, timeout, sudo or xargs, and its flags may be combined (-ec, -lic); the plain join of the
+// words is checked as well, so a shell this misses still meets the rules (security recheck of #1641).
 const SHELL_RUNNER = /(^|[\\/])((ba|z|da|k)?sh|pwsh|powershell|cmd)(\.exe)?$/i;
-const SCRIPT_FLAG = /^(-l?c|-Command|\/c)$/i;
+const SCRIPT_FLAG = /^(-[a-z]*c[a-z]*|-c(o(m(m(a(n(d)?)?)?)?)?)?|\/c)$/i;
 export function argvCommand(argv) {
   const words = argv.map(text);
   const flat = (w) => w.replace(/[\s'"`\\$;&|<>()]/g, '_') || '_';
-  const at = SHELL_RUNNER.test(words[0] ?? '') ? words.findIndex((w, i) => i > 0 && SCRIPT_FLAG.test(w)) : -1;
-  if (at < 0) return words.map(flat).join(' ');
-  return `${words.slice(0, at + 1).map(flat).join(' ')}\n${words.slice(at + 1).join(' ')}`;
+  const shell = words.findIndex((w) => SHELL_RUNNER.test(w));
+  const at = shell < 0 ? -1 : words.findIndex((w, i) => i > shell && SCRIPT_FLAG.test(w));
+  const flatWords = at < 0 ? words.map(flat).join(' ') : `${words.slice(0, at + 1).map(flat).join(' ')}\n${words.slice(at + 1).join(' ')}`;
+  return `${flatWords}\n${words.join(' ')}`;
+}
+
+// Nesting deeper than text() should walk: checked with a loop, so a payload nested thousands deep blocks instead of
+// overflowing the stack (a crash lets the call through).
+const MAX_DEPTH = 50;
+export function tooDeep(value) {
+  const stack = [[value, 0]];
+  while (stack.length) {
+    const [v, depth] = stack.pop();
+    if (!v || typeof v !== 'object') continue;
+    if (depth > MAX_DEPTH) return true;
+    for (const child of Object.values(v)) stack.push([child, depth + 1]);
+  }
+  return false;
 }
 
 export function verdict(payload, { branch = /** @type {((dir?: string) => string) | undefined} */ (undefined) } = {}) {
+  if (tooDeep(payload)) return block('long', `Nested deeper than ${MAX_DEPTH} levels: send flat arguments`);
   const { tool, input } = toolCall(payload);
   // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
   if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');

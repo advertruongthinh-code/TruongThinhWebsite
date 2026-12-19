@@ -346,12 +346,22 @@ test("Codex payloads: argv commands, cmd and apply_patch targets", () => {
   assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "-c", "x.y='", "commit", "--no-verify"] } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "-c", 'x.y="', "commit", "--no-verify", "-m", 'a"b'] } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "commit", "--allow-empty-message", "-m", "", "--no-verify"] } }) ?? "", /^Blocked HK2/);
-  assert.equal(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "commit", "-m", "fix; git reset --hard"] } }), null);
+  // The plain join of argv words is checked too, so a message that reads like a command blocks (the safe direction).
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "commit", "-m", "fix; git reset --hard"] } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["apply_patch", "*** Begin Patch\n*** Update File: .git/config\n*** End Patch"] } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "Bash", tool_input: { command: "apply_patch <<'EOF'\n*** Begin Patch\n*** Add File: .git/hooks/pre-push\n+x\n*** End Patch\nEOF" } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "apply_patch", tool_input: { content: "*** Begin Patch\n*** Update File: .git/config\n*** End Patch" } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "apply_patch", tool_input: { command: "no header here" } }) ?? "", /^Blocked HK2/);
   assert.match(verdict({ tool_name: "write_stdin", tool_input: { chars: "git reset --hard\n" } }) ?? "", /^Blocked HK2/);
+  // Security recheck: a shell behind env, timeout or sudo, combined flags, a secret read inside it, and deep nesting.
+  for (const argv of [["env", "bash", "-c", "git reset --hard"], ["/usr/bin/env", "bash", "-c", "git reset --hard"], ["timeout", "5", "bash", "-c", "git reset --hard"],
+    ["sudo", "sh", "-c", "git push --force origin x"], ["bash", "-ec", "git reset --hard"], ["bash", "-lic", "git reset --hard"]]) {
+    assert.match(verdict({ tool_name: "exec_command", tool_input: { command: argv } }) ?? "", /^Blocked HK2/, argv.join(" "));
+  }
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["env", "bash", "-c", `cat ${env}`] } }) ?? "", /^Blocked HK1/);
+  let deep = []; for (let i = 0; i < 20000; i++) deep = [deep];
+  assert.match(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: "a.txt", cmd: deep } }) ?? "", /^Blocked HK1 guard/);
+  assert.equal(verdict({ tool_name: "Bash", tool_input: { command: 'git commit -m "fix: a; b | c"' } }), null);
 });
 
 // Antigravity wraps MCP tools in call_mcp_tool: the MCP merge rule and the secret path rule see the unwrapped call.
