@@ -285,6 +285,6 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`; `TT_E2E_ADVERTISING
 - Owner xem masonry trên demo: thứ tự ngẫu nhiên, nhịp cao thấp, so le, filter, card hai cột ở lưới chính; VI/EN, desktop và điện thoại. Owner.
 - WebKit headless Linux vẽ `backdrop-filter` của Kính bằng phần mềm nên rAF dừng sau Back; `advertising-random-browse.e2e.mjs`
   tắt nó ở WebKit, CI `adv-browse` chạy WebKit. Safari iPhone thật chưa kiểm ([glass R7](glass-surface.md#r7-hiệu-năng-và-trình-duyệt)).
-- Thư viện ảnh: V6 sai tỷ lệ, COCO và decal lỗi chữ nhỏ; ảnh mới chỉ vào catalog khi owner duyệt đúng file và hash ([QA ảnh](../../../design-system/ai-media.md)). Owner.
+- Thư viện ảnh: V6 sai tỷ lệ, COCO và decal lỗi chữ nhỏ; ảnh mới chỉ vào catalog khi owner duyệt đúng file và hash ([QA ảnh](https://github.com/advertruongthinh-code/TruongThinhWebsite/blob/backup/media-rules-20261219/design-system/ai-media.md)). Owner.
 - Không chặn phát hành. Card nhiều media: runtime hỗ trợ nhưng catalog chưa có card nào; M03–M09 tạm dừng tới khi owner gửi ảnh và video gom
   theo từng sản phẩm ([media-card](media-card.md#gate-còn-mở)). Owner.

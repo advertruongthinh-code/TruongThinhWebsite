@@ -8,6 +8,7 @@ import {
   comparePlacement,
   coordinateKey,
   fnv1a32,
+  gridFrame,
   isWideMedia,
   layoutMedia,
   masonrySpacing,
@@ -23,13 +24,6 @@ export const TRAIL = 3;
 
 // Width band of a packed layout: one per (columns, gap) pair; the runtime packs once per band.
 export const bandKey = (layoutViewportWidth) => `${columnsForWidth(layoutViewportWidth)}:${masonrySpacing(layoutViewportWidth).interCardGap}`;
-
-function frame(layoutViewportWidth) {
-  const columns = columnsForWidth(layoutViewportWidth);
-  const { outer, interCardGap } = masonrySpacing(layoutViewportWidth);
-  const availableWidth = layoutViewportWidth - 2 * outer;
-  return { columns, outer, interCardGap, availableWidth, cardWidth: (availableWidth - interCardGap * (columns - 1)) / columns };
-}
 
 function result(f, placed, columnBottoms, { layoutViewportWidth, filter, settings, source, hash = true }) {
   const placementOrder = placed.map((placement) => placement.card.id);
@@ -49,7 +43,7 @@ function result(f, placed, columnBottoms, { layoutViewportWidth, filter, setting
 // Returns null when the entries do not fit these cards or this geometry; the caller then uses stackLayout.
 export function replayLayout({ entries, cards, layoutViewportWidth, filter = "all", settings, hash }) {
   if (!Array.isArray(entries) || !Array.isArray(cards)) return null;
-  const f = frame(layoutViewportWidth);
+  const f = gridFrame(layoutViewportWidth);
   const { columns, interCardGap: gap, cardWidth } = f;
   const bottoms = Array(columns).fill(0), count = Array(columns).fill(0), trail = Array.from({ length: columns }, () => []);
   const placed = [], seen = new Set();
@@ -105,7 +99,7 @@ export function replayLayout({ entries, cards, layoutViewportWidth, filter = "al
 // Every card one column, in `order` (card objects), into the lowest column: the whole-grid fallback (owner O3 last step, source "stack")
 // and search results in score order (masonry-live-layout R6, source "search").
 export function stackLayout({ order, layoutViewportWidth, filter = "all", settings, source = "stack" }) {
-  const f = frame(layoutViewportWidth);
+  const f = gridFrame(layoutViewportWidth);
   const bottoms = Array(f.columns).fill(0), count = Array(f.columns).fill(0);
   const placed = order.map((card) => {
     const column = bottoms.indexOf(Math.min(...bottoms));

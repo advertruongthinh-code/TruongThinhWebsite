@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isImageMaster, isVietnameseProse, markdownNameErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -42,18 +42,6 @@ test("src/site importing CMS code fails", () => {
 test("new Markdown files need a descriptive lowercase slug", () => {
   const added = ["docs/designs/site/media-card.md", "docs/F1-xe.md", "docs/designs/site/r4-gate.md", "docs/report-2026-11-15.md", "docs/Notes.md", "x/README.md", "docs/designs/shared/_template.md"];
   assert.deepEqual(markdownNameErrors(added).map((e) => e.split(": ")[1]), ["docs/F1-xe.md", "docs/designs/site/r4-gate.md", "docs/report-2026-11-15.md", "docs/Notes.md"]);
-});
-
-test("every site image master has a PNG row; new masters need png and sha256", () => {
-  const dir = "src/site/assets/content/projects/";
-  const files = [`${dir}a.webp`, `${dir}a-480.webp`, `${dir}b.webp`, `${dir}c.jpg`, `${dir}a.avif`].filter(isImageMaster);
-  assert.deepEqual(files, [`${dir}a.webp`, `${dir}b.webp`, `${dir}c.jpg`]);
-  const sha = "a".repeat(64);
-  const csv = `anh,png,sha256\nprojects/a,,\nprojects/b,source-assets/b.png,${sha}\n`;
-  assert.deepEqual(pngOriginErrors(files, [], csv, "").map((e) => e.split(": ")[1].split(" ")[0]), ["projects/c"]);
-  assert.equal(pngOriginErrors([`${dir}a.webp`, `${dir}b.webp`], [`${dir}b.webp`], csv, "").length, 0);
-  assert.equal(pngOriginErrors([`${dir}a.webp`], [`${dir}a.webp`], csv, "").length, 1);
-  assert.equal(pngOriginErrors([`${dir}a.webp`], [`${dir}a.webp`], csv, "PNG gốc: không có - logo vẽ tay").length, 0);
 });
 
 test("ADR and work-state files fail; specs pass", () => {

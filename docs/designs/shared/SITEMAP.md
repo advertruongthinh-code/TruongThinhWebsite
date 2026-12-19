@@ -14,7 +14,7 @@ Lối vào duy nhất từ `AGENTS.md` cùng hai README Hay; mọi tài liệu k
 | Spec theo phần | [site](../site/SITEMAP.md), [CMS](../cms/SITEMAP.md), bảng dưới (dùng chung) |
 | Mục tiêu, kiến trúc, tên gọi, authority map | [Goal](../../goal.md), [Architecture](../../architecture.md), [tên gọi](../../terminology.md), [index](../../index.md#authority-map) |
 | Product, khách hàng | [PRODUCT.md](../../../PRODUCT.md), [reference](../../reference/advertising-partners.md) |
-| Hình thức, token, component, ảnh AI | [Design System](../../../design-system/README.md), [Tạo media AI](../../../design-system/ai-media.md), [chuỗi ảnh](../../../design-system/image-series.md) |
+| Hình thức, token, component | [Design System](../../../design-system/README.md) |
 | Tool, hook, card | [TOOLING](../../operations/TOOLING.md), [hooks](../../operations/hooks.md), [theo dõi việc](../../operations/issue-tracking.md), [Graphify](../../operations/graphify.md) |
 | CI, phát hành, CMS vận hành, thiết bị | [CI trên PC](../../operations/pc-ci.md), [phát hành tĩnh](static-release.md), [runbook CMS](../../operations/cms-storage-runbook.md), [Android thật](../../operations/android-real-device-debugging.md), [test](../../../tests/README.md) |
 

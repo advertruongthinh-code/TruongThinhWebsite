@@ -3,7 +3,7 @@
 Hướng ảnh cho sáu nhóm Advertising: sản phẩm, bối cảnh, góc chụp, chữ và cấu
 tạo phải thấy trong ảnh. Khách hàng, dịch vụ và danh mục ở
 [PRODUCT.md](../PRODUCT.md#khách-hàng-dịch-vụ-và-danh-mục); quy trình tạo
-và duyệt ảnh ở [Tạo media AI](ai-media.md);
+và duyệt ảnh ở [Tạo media AI](https://github.com/advertruongthinh-code/TruongThinhWebsite/blob/backup/media-rules-20261219/design-system/ai-media.md);
 crop và con người ở [Content và media](content.md#crop-và-con-người). Ghi hướng
 ảnh không có nghĩa pool ảnh hiện tại đã đạt.
 

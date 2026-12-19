@@ -23,7 +23,7 @@ assert.match(runtime, /export async function mountMasonry/);
 assert.match(runtime, /import\(["']\.\.\/advertising-products\/catalog-artifact\.mjs["']\)/, "runtime loads output artifact once");
 assert.match(runtime, /from ["']\.\/layout\.mjs["']/, "runtime uses the shared pure layout core");
 assert.match(runtime, /compileMasonryLayout/);
-assert.match(runtime, /getVirtualWindow/);
+assert.match(hostSource, /getVirtualWindow/, "the shared host computes the scroll window");
 assert.match(runtime, /layoutAlgorithmVersion[^\n]*MASONRY_LAYOUT_VERSION/, "runtime fails closed on artifact schema mismatch");
 assert.ok(
   runtime.indexOf("artifact.layoutAlgorithmVersion") < runtime.indexOf("const categories = artifact.categories"),
@@ -563,7 +563,8 @@ assert.ok(
     < motionSource.indexOf("advertising.handlePopState?.("),
   "Barba pointer is synchronized before the query runtime applies destination state",
 );
-assert.match(runtime, /event\.button !== 0 \|\| event\.altKey \|\| event\.ctrlKey \|\| event\.metaKey \|\| event\.shiftKey/, "modified card activations keep native anchor behavior");
+assert.match(hostSource, /plainLeftClick = \(event\) => event\.button === 0 && !event\.altKey && !event\.ctrlKey && !event\.metaKey && !event\.shiftKey/, "modified card activations keep native anchor behavior");
+assert.match(runtime, /!plainLeftClick\(event\)\) return;/, "card clicks go through the shared plain-left-click guard");
 assert.match(runtime, /retainedPhotoIds/, "catalog exposes an explicit bounded retention seam");
 assert.match(detailSource, /getLogicalScroll|TruongThinhMotion/, "Advertising lifecycle receives the narrow logical-scroll facade");
 
