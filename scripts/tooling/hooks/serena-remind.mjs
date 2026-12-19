@@ -2,8 +2,8 @@
 // HK18 (owner 2026-12-13): Serena's own hooks (`serena-hooks`, oraios/serena docs/02-usage/030_clients.md "Optional
 // Hooks") on every session:
 // - PreToolUse Read|Grep|Bash|mcp__serena__*: `remind`. Three Greps, three reads of code files or four of both in a row
-//   without a Serena symbol tool deny the call once; the next call passes, at most one deny per two minutes, and a
-//   Serena symbol tool resets the count.
+//   without a Serena symbol tool get upstream's deny, which upstream-hook.mjs turns into a nudge; at most one per two
+//   minutes, and a Serena symbol tool resets the count.
 // - SessionEnd: `cleanup` drops the session's counter.
 // Not used: `activate` (asks for activate_project, which --project-from-cwd does not expose) and `auto-approve` (it
 // would skip the owner's permission prompt). serena_hook.py adds the JavaScript module extensions to Serena's code
