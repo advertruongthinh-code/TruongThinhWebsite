@@ -69,7 +69,7 @@ footer ([shell R10](site-shell.md#r10-floating-cta-và-footer)); không có lờ
 | 9a | `.portal-stage#hang-muc` (R) | Ba card hạng mục cùng kiểu card cam kết trang chủ (nhãn, lead hai dòng, đoạn mô tả, ảnh dọc): Tủ bếp, Tủ áo, Hoàn thiện (owner 2026-11-17) | Không có: khối "Ghé chúng tôi" (`.detail-heading#ghe-tham` + `.detail-places`, thẻ như showroom Espacio) chuyển lên trang chủ, ngay sau dải công trình (owner 2026-11-22) | ink |
 | 10 | `.detail-cta#tu-van` | "CÓ MỘT NGÔI NHÀ? / Mời chúng tôi đến xem", nút "Gọi Zalo tư vấn" | "CÓ MẶT BẰNG? / Đặt lịch khảo sát" | inverse |
 | 11 | (bỏ) | Dải chữ `.capability-marquee` bỏ khỏi Nhà ở và Kinh doanh (owner 2026-11-22) | Như Residential | |
-| 12 | `.blk-projects` | Card cỡ cố định 200 × 300px, gap 50px từ 751px (owner 2026-12-14: nhiều thẻ trọn hơn, không cắt; trước 300 × 420px như Espacio), card chẵn hạ thấp so le 120px. Dải công trình nhà ở như Espacio `/en/interior-design`, sinh từ `content/projects.json` ([projects R1](projects.md#r1-dải-công-trình-trên-trang-nhà-ở-và-kinh-doanh)) | Dải công trình kinh doanh như `/en/kitchens` | ink |
+| 12 | `.blk-projects` | Card cỡ cố định 200 × 300px, gap 50px từ 751px (owner 2026-12-14: nhiều thẻ trọn hơn, không cắt; trước 300 × 420px như Espacio), card chẵn hạ thấp so le 120px; điện thoại ngang dải chạy tới mép khung, hé thẻ kế như phone dọc (owner 2026-12-15). Dải công trình nhà ở như Espacio `/en/interior-design`, sinh từ `content/projects.json` ([projects R1](projects.md#r1-dải-công-trình-trên-trang-nhà-ở-và-kinh-doanh)) | Dải công trình kinh doanh như `/en/kitchens` | ink |
 
 ```gherkin
 Given output đã build
