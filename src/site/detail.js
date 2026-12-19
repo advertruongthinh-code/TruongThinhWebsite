@@ -858,7 +858,7 @@
     };
     // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
     // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
-    // word ("Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
+    // label with words ("Những năm 2000", "Hôm nay") swaps whole in its slot the same way. The year keeps its final text throughout (so its
     // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
     // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
     // ends, or at once when the next step starts, so steps never stack.
@@ -891,7 +891,9 @@
         runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
         return slot;
       };
-      const split = (text) => text.match(/^(.*?)(\d{4})$/);
+      // Year to year rolls digit by digit; a label with words at either end ("Những năm 2000", "Hôm nay") swaps whole
+      // (owner 2026-12-19).
+      const split = (text) => text.match(/^()(\d{4})$/);
       const a = split(from);
       const b = split(to);
       const visual = node("span", "about-journey__odo");

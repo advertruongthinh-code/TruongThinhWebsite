@@ -4730,7 +4730,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 .about-journey__year {
-  margin: 0 0 1.1rem;
+  margin: 0 0 var(--about-journey-year-gap);
   font-size: var(--about-journey-year);
   font-weight: 500;
   /* Room for the digits' ink and Vietnamese stacked marks ("Hôm nay"). */
@@ -4796,29 +4796,28 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   height: 1lh;
 }
 
-/* Timeline step entry (owner 2026-12-14): from the future side of the screen's axis, see the pinned journey below. */
-/* Timeline step exit (owner 2026-12-19): the fade (ease-out, 260ms) and the 30px move toward the past (ease-in, 380ms)
-   run as two animations, each on its own curve. */
-@keyframes journey-leave-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
+/* Timeline step (owner 2026-12-14, option A): the entering text comes 50px from the future side of the screen's axis, the
+   leaving text goes 30px toward the past (see the pinned journey below). Both distances are registered lengths, so the move
+   and the clip that keeps the text off the year are one value and stay in step frame by frame. */
+@property --journey-in {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
-@keyframes journey-leave-move {
-  from { translate: 0 0; }
-  to { translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px); }
+@property --journey-out {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
-/* It shows only inside its own place, the clip shrinking as it arrives, so text coming from above never crosses the title. */
 @keyframes journey-enter {
   from {
     opacity: 0;
-    translate: calc(var(--ax-x) * var(--dir) * 50px) calc(var(--ax-y) * var(--dir) * 50px);
-    clip-path: inset(max(0px, calc(var(--ax-y) * var(--dir) * -50px)) max(0px, calc(var(--ax-x) * var(--dir) * 50px))
-      max(0px, calc(var(--ax-y) * var(--dir) * 50px)) max(0px, calc(var(--ax-x) * var(--dir) * -50px)));
+    --journey-in: 50px;
   }
 
-  to { clip-path: inset(0); }
+  to { --journey-in: 0px; }
 }
 
 @keyframes journey-rise {
@@ -4877,21 +4876,23 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* One milestone shows at a time. Motion follows the screen and the timeline (owner 2026-12-14, option A with the rolling
      year): along X on desktop and landscape phones, Y on portrait phones (--ax-x, --ax-y); detail.js sets --dir to 1 going
      forward, -1 going back. The old milestone fades out in 380ms (ease-in, about 40% faster than the entry): its text moves
-     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 380ms after
-     the step (once the old text is gone), the description 90ms after the title. The year does not slide: detail.js rolls its digits like an odometer.
+     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 260ms after
+     the step (demo: it starts while the old text fades). The year does not slide: detail.js rolls its digits like an odometer.
      The new drawing keeps its line-then-print entry, unmoved. The rail fill follows the step glide (--dur-card, --ease).
      Paused motion swaps at once. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
   .about-journey {
     --ax-x: 1;
     --ax-y: 0;
     --dir: 1;
+    --about-journey-year-gap: 1.1rem;
   }
 
-  /* The fade ends 60ms before the new text starts (380ms), so a late frame never shows both texts at once. */
+  /* The old milestone (text and drawing) fades out with the demo's curve; the new text starts at 260ms, so at most one
+     text leaves while one comes in, as in the approved demo. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 320ms cubic-bezier(0.4, 0, 1, 1);
+    transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
@@ -4906,33 +4907,32 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     transition: transform 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
-  .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
-    translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px);
-    animation: none;
-    transition: translate 380ms cubic-bezier(0.4, 0, 1, 1);
+  /* One shift along the screen's axis: + toward the future. Text never shows over the year (owner 2026-12-19): only the
+     part that would pass the gap under the year is clipped, on the year's side, so the text fades rather than being cut. */
+  .about-journey:is(.is-pinned, .is-carousel):not(.is-still) :is(.about-journey__year > span, .about-journey__copy) {
+    --journey-shift: calc(var(--dir) * (var(--journey-in) - var(--journey-out)));
+    translate: calc(var(--ax-x) * var(--journey-shift)) calc(var(--ax-y) * var(--journey-shift));
+    clip-path: inset(max(0px, calc(var(--ax-y) * -1 * var(--journey-shift) - var(--about-journey-year-gap))) 0 0 0);
   }
 
-  /* The leaving text fades as it moves (owner 2026-12-19: it must slide and fade, not stand cut): an animation, not a
-     transition, because the shown text's entry animation ends on it and a transition would not start from there. It is
-     gone by 260ms while the ease-in move is still short (under 10px), so it never reads over the year on the portrait rail. Same
-     choreography on every pose: X for a horizontal strip (desktop, landscape phone), Y for the vertical rail. */
+  .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
+    animation: none;
+  }
+
+  /* The leaving text moves 30px toward the past while it fades (ease-in, about 40% faster than the entry). */
   .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__copy {
-    opacity: 0;
-    animation: journey-leave-fade 260ms cubic-bezier(0, 0, 0.26, 1) both, journey-leave-move 380ms cubic-bezier(0.4, 0, 1, 1) both;
+    --journey-out: 30px;
+    transition: --journey-out 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
   .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__year > span {
     opacity: 0;
-    translate: none;
     transition: none;
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
-    opacity: 1;
-    translate: none;
     transition: none;
-    /* 380ms: the old text has faded before the new one comes, so the two never show on top of each other. */
     animation: journey-enter 650ms var(--ease) 380ms both;
   }
 
@@ -4944,6 +4944,12 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* p raises the specificity over the :is() rule above. */
   .about-journey.is-pinned .about-journey__item.is-shown p.about-journey__copy {
     animation-delay: 470ms;
+  }
+
+  /* After a step the new text starts while the old one is still fading (demo: 220ms; 260ms here so the two never both
+     read above 0.3 opacity, owner 2026-12-14). */
+  .about-journey.is-pinned.is-stepped .about-journey__item.is-shown p.about-journey__copy {
+    animation-delay: 260ms;
   }
 
 
@@ -5077,8 +5083,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     gap: 4rem;
   }
 
+  .about-journey {
+    --about-journey-year-gap: 0.6rem;
+  }
+
   .about-journey__year {
-    margin-bottom: 0.6rem;
     white-space: normal;
   }
 

@@ -111,9 +111,9 @@ test("reduced motion: the strip shows every card whole, no text movement", async
   }
 });
 
-// Owner 2026-12-14: the first milestone reads "2000" (no "Những năm"), so every dated milestone has four digits, and the
-// year uses tabular digits: all ten are equally wide, so the rolling columns stay still.
-test("years are four tabular digits, every digit equally wide", async () => {
+// Owner 2026-12-19: the first milestone reads "Những năm 2000" again (a label with words swaps whole, years roll digit by
+// digit); the year uses tabular digits: all ten are equally wide, so the rolling columns stay still.
+test("the first milestone is the 2000s; years use tabular digits, every digit equally wide", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, viewportAt(390, 844));
   try {
@@ -130,8 +130,8 @@ test("years are four tabular digits, every digit equally wide", async () => {
       });
       return { first: year.textContent.trim(), stop: document.querySelector(".about-journey__stop")?.textContent.trim(), widths };
     });
-    assert.equal(state.first, "2000");
-    assert.equal(state.stop, "2000", "the first mark's accessible name");
+    assert.equal(state.first, "Những năm 2000");
+    assert.equal(state.stop, "Những năm 2000", "the first mark's accessible name");
     assert(Math.max(...state.widths) - Math.min(...state.widths) < 0.5, `digit widths ${state.widths.map((w) => w.toFixed(2)).join(" ")}`);
   } finally {
     await context.close();

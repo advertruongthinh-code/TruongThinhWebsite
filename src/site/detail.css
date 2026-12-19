@@ -1028,6 +1028,7 @@
   --about-journey-top: calc(35px + var(--header-row-height, 68px) + 24px);
   --about-journey-gap: clamp(2rem, 5vw, 6rem);
   --about-journey-year: clamp(3rem, 6.4vw, 5.75rem);
+  --about-journey-era: clamp(2.25rem, 3.6vw, 3.4rem);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--about-journey-gap));
@@ -1378,6 +1379,15 @@
 
 @media print, (prefers-reduced-motion: reduce) {
   .about-journey__thumb canvas:not(.about-journey__plate) { display: none; }
+}
+
+/* A decade label ("Những năm 2000", owner 2026-12-19) is far longer than a year: smaller so it stays on one line. */
+.about-journey__year--era {
+  font-size: var(--about-journey-era);
+}
+
+.about-journey__year--era + .about-journey__node {
+  top: calc(var(--about-journey-era) * 0.61 - 6px);
 }
 
 .about-journey__year {
