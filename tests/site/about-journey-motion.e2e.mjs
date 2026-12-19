@@ -361,12 +361,13 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   };
   const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   const inset = (el) => { const m = getComputedStyle(el).clipPath.match(/inset\(([^)]*)\)/); const [t = 0, r = t, b = t, l = r] = m ? m[1].split(" ").map(parseFloat) : []; return { t, r, b, l }; };
-  // The rolling year as seen: a word swap shows only the visible words, each clipped by its own cell.
+  // The rolling year as seen: a word swap shows only the visible words, each clipped by its own cell (a build without cells:
+  // the word itself, so the recording still ends there).
   const words = (layer) => {
     const cells = [...layer.querySelectorAll(".about-journey__odo-swap > span")];
     // The part of each visible word inside its cell: the cell clips the word as it slides.
-    const seen = (cell) => { const a = box(cell); const b = box(cell.firstElementChild); return { l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) }; };
-    return cells.length ? cells.filter((cell) => level(cell.firstElementChild) > 0.02).map(seen).filter((q) => q.b - q.t > 1) : [box(layer)];
+    const seen = (cell) => { const a = box(cell); const b = box(cell.firstElementChild ?? cell); return { l: Math.max(a.l, b.l), t: Math.max(a.t, b.t), r: Math.min(a.r, b.r), b: Math.min(a.b, b.b) }; };
+    return cells.length ? cells.filter((cell) => level(cell.firstElementChild ?? cell) > 0.02).map(seen).filter((q) => q.b - q.t > 1) : [box(layer)];
   };
   const rolls = [];
   const watch = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((node) => {
