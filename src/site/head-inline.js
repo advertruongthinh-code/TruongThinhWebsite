@@ -3,11 +3,13 @@
 // The one definition of the environment every page script and module reads (masonry/host.mjs falls back to the same
 // queries when this script is absent). The queries are live: each consumer reads .matches, or calls the helpers, at its
 // own moment, so a reduced-motion setting changed after load counts from the next call.
+// Wrapped so its names stay out of the page's global scope (a classic script's top-level const is shared by every script).
+window.TruongThinhEnv = (() => {
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 // Kept from the change event: reading .matches in a scroll or frame handler can make the browser recompute styles first.
 let reduced = reducedMotion.matches;
 reducedMotion.addEventListener("change", (event) => { reduced = event.matches; });
-window.TruongThinhEnv = Object.freeze({
+return Object.freeze({
   reducedMotion,
   phone: matchMedia("(hover: none) and (pointer: coarse)"),
   // Desktop layout and smooth scroll from this width; Locomotive takes the number.
@@ -19,6 +21,7 @@ window.TruongThinhEnv = Object.freeze({
   scrollBehavior: () => (reduced ? "auto" : "smooth"),
   locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
 });
+})();
 try {
   // Every direct load (link, reload, Back/Forward) runs the enter phase of route-transition.
   if (!window.TruongThinhEnv.reducedMotion.matches) {
