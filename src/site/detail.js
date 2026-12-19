@@ -875,7 +875,7 @@
         year.classList.remove("is-rolling");
       });
     };
-    const rollYear = (year, from, to, dir) => {
+    const rollYear = (year, from, to, dir, jump) => {
       const span = year.firstElementChild;
       const box = span.getBoundingClientRect();
       const style = getComputedStyle(span);
@@ -884,11 +884,13 @@
       const timing = (delay, duration = 450) => ({ duration, delay, easing: "cubic-bezier(0.3, 0.1, 0.2, 1)", fill: "both" });
       const swap = (a, b) => {
         if (a === b) return document.createTextNode(b);
+        // Each word sits in a cell of its own height: "Những năm 2000" can take two lines where a year takes one, and each
+        // slides only through its own box. On a jump the new one waits until the old text is gone (380ms, as the text does).
         const slot = node("span", "about-journey__odo-swap");
-        const old = slot.appendChild(node("span", "", a));
-        const neu = slot.appendChild(node("span", "", b));
+        const old = slot.appendChild(node("span")).appendChild(node("span", "", a));
+        const neu = slot.appendChild(node("span")).appendChild(node("span", "", b));
         runs.push(old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-100 * dir}%)`, opacity: 0 }], timing(120)));
-        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
+        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(jump ? 380 : 120)));
         return slot;
       };
       // Year to year rolls digit by digit; a label with words at either end ("Những năm 2000", "Hôm nay") swaps whole
@@ -916,7 +918,7 @@
       }
       const layer = node("span", "about-journey__odo-layer");
       // Longhands, not the font shorthand: with tabular digits the shorthand reads back empty and the layer fell back to 16px.
-      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
         fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight, fontVariantNumeric: style.fontVariantNumeric,
         letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);
@@ -945,7 +947,7 @@
       if (pinned && !still && from >= 0 && next >= 0) {
         const old = years[from].textContent.trim();
         const neu = years[next].textContent.trim();
-        if (old !== neu) rollYear(years[next], old, neu, dir);
+        if (old !== neu) rollYear(years[next], old, neu, dir, Math.abs(next - from) > 1);
       }
       shown = next;
       tween?.kill();
