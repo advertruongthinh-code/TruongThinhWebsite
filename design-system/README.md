@@ -15,8 +15,7 @@ cáo. Nền giấy trắng, chữ ink gần đen, khoảng trắng rộng và nh
 - Motion phục vụ nội dung; reduced motion luôn có trạng thái cuối đầy đủ.
 
 Section kèm theo: [Motion](motion.md) (mọi timing), [Brand guideline](brand.md) (câu chuyện, logo),
-[Content và media](content.md) (giọng văn, VI/EN, file ảnh), [Ảnh Advertising](advertising-images.md),
-[Tạo media AI](ai-media.md) (công cụ, brief, duyệt ảnh AI), [chuỗi ảnh một không gian](image-series.md).
+[Content và media](content.md) (giọng văn, VI/EN, file ảnh), [Ảnh Advertising](advertising-images.md).
 
 ## Colors
 
