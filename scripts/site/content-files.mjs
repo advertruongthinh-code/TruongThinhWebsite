@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { KINDS } from "./block-pages.mjs";
 import { readJsonSync, validateImage } from "./lib.mjs";
-import { mediaOrigin, resolveVideoRungs } from "./media-src.mjs";
+import { resolveVideoRungs } from "./media-src.mjs";
 
 // TT_CONTENT_DIR points the build at a projected snapshot (cms R6, Q8); empty (the workflow passes "") means the repo. `||`, not `??`.
 export const contentDirOf = (siteRoot) => process.env.TT_CONTENT_DIR || path.join(siteRoot, "content");
@@ -33,7 +33,9 @@ export const loadVariants = (siteRoot) => {
   const file = path.join(contentDirOf(siteRoot), "variants.json");
   return existsSync(file) ? readJsonSync(file) : {};
 };
-// CMS_MEDIA_ORIGIN is the media origin of the snapshot being built; an R2 src on another origin is an error.
+// Media origin of the snapshot being built (CMS_MEDIA_ORIGIN, no trailing slash); "" for a repo build.
+export const mediaOrigin = () => (process.env.CMS_MEDIA_ORIGIN ?? "").replace(/\/+$/, "");
+// An R2 src on another origin than mediaOrigin() is an error.
 export const fileImageCheck = (siteRoot) => {
   const options = { variants: loadVariants(siteRoot), mediaOrigin: mediaOrigin() };
   return (image, where) => validateImage(image, siteRoot, where, options);

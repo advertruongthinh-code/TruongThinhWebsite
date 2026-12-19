@@ -18,10 +18,10 @@ export const phonePacksScript = (cards, filter) => `<script type="application/js
 
 export const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 export const readJsonSync = (file) => JSON.parse(readFileSync(file, "utf8"));
-// Writes a built file, creating its folder first.
-export const emit = async (file, text) => {
+// Writes a built file, creating its folder first; flush only where main flushed (an fsync per page costs ~25 ms).
+export const emit = async (file, text, { flush = false } = {}) => {
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, text, { encoding: "utf8", flush: true });
+  await writeFile(file, text, { encoding: "utf8", flush });
 };
 
 // Every file under dir, depth first.

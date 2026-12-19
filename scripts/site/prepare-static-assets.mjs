@@ -13,9 +13,9 @@ import { MENU_PAGES, contact, readPageSource } from "./sync-site-menu.mjs";
 import { nonPublicSourceAssets } from "./non-public-source-assets.mjs";
 import { accessLoginLogo } from "./access-login-logo.mjs";
 import { expandHero, validateHeroSlides } from "./hero-slides.mjs";
-import { contentDirOf, fileImageCheck, loadBlockContent, loadVariants, readHeroSources, readRedirects } from "./content-files.mjs";
+import { contentDirOf, fileImageCheck, mediaOrigin as mediaOriginOf, loadBlockContent, loadVariants, readHeroSources, readRedirects } from "./content-files.mjs";
 import { SLOT_PAGES, fillSlots } from "./slots.mjs";
-import { absoluteSrc, hasFile, manifestOf, mediaOrigin as mediaOriginOf, variantKeyOf } from "./media-src.mjs";
+import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs";
 import { validateHomeNews } from "./home-news.mjs";
 import { validateHomeProjects } from "./home-projects.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, newsListPages, newsListSource, pageSource, renderBlockPage, renderHomeNews, renderNewsListPage } from "./block-pages.mjs";
@@ -180,7 +180,7 @@ const renderCompatibilityPage = (category, cluster) => {
   ].join("\n");
 };
 for (const category of ADVERTISING_LEGACY_CATEGORIES) {
-  await emit(path.join(outputRoot, "advertising-products", category.slug, "index.html"), renderCompatibilityPage(category, ADVERTISING_CATEGORIES.find(({ legacySlug }) => legacySlug === category.slug)));
+  await emit(path.join(outputRoot, "advertising-products", category.slug, "index.html"), renderCompatibilityPage(category, ADVERTISING_CATEGORIES.find(({ legacySlug }) => legacySlug === category.slug)), { flush: true });
 }
 
 // Two-tier rail generated from taxonomy.mjs (taxonomy R3): clusters link to cluster pages; product chip rows that meet the chip threshold (R5) come with

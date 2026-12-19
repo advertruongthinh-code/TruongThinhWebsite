@@ -5,6 +5,7 @@ import { replaceCounted } from "../../scripts/site/lib-pure.mjs";
 
 // Duplicate audit pattern E: a build script patches a page template only through replaceCounted, which stops the build when an
 // anchor no longer matches. A bare .replace("<…") or non-global .replace(/<…/) on a template keeps the old markup without a word.
+// Scope: literal string or regex anchors that contain "<"; an anchor held in a const or built with new RegExp is not seen.
 const dir = new URL("../../scripts/site/", import.meta.url);
 
 // Literal first argument of each .replace( / .replaceAll( call: { kind: "string" | "regex", body, flags }.
@@ -13,13 +14,13 @@ const firstArguments = (source) => [...source.matchAll(/\.replace(?:All)?\(\s*/g
   const quote = source[start];
   if (quote === '"' || quote === "'" || quote === "`") {
     let end = start + 1;
-    while (source[end] !== quote) end += source[end] === "\\" ? 2 : 1;
+    while (end < source.length && source[end] !== quote) end += source[end] === "\\" ? 2 : 1;
     return [{ kind: "string", body: source.slice(start + 1, end) }];
   }
   if (quote !== "/") return [];
   let end = start + 1;
   let inClass = false;
-  while (inClass || source[end] !== "/") {
+  while (end < source.length && (inClass || source[end] !== "/")) {
     if (source[end] === "\\") end += 1;
     else if (source[end] === "[") inClass = true;
     else if (source[end] === "]") inClass = false;
