@@ -61,7 +61,7 @@ export const suspectLine = (suite, { since = "", direct = [], shared = [] }) => 
 export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name)).map((job) => job.name).sort();
 
 // The nightly suites run on the PC from ci.yml's schedule (02:00); nightly-report.yml reads that run at 06:00 Vietnam time
-// (docs/operations/pc-ci.md). Green only when the scheduled run of the last 24 hours succeeded and cms-cron is green.
+// (scripts/tooling/pc-ci/README.md). Green only when the scheduled run of the last 24 hours succeeded and cms-cron is green.
 export function nightlyStatus({ run, cmsCron, now = Date.now() }) {
   if (!run || now - Date.parse(run.created_at) > 24 * 3600e3) return { red: true, note: "không có lượt nightly trong 24 giờ (PC tắt?)" };
   if (run.status !== "completed") return { red: true, note: "nightly chưa xong (PC tắt?)" };

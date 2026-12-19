@@ -1,4 +1,4 @@
-// HK7 pre-push Git hook (docs/operations/hooks.md#HK7) and its installer: qa:docs and ESLint on changed lines; a failing
+// HK7 pre-push Git hook (docs/hooks.md#HK7) and its installer: qa:docs and ESLint on changed lines; a failing
 // step blocks, a missing step warns and passes.
 import { gitRepo } from "./git-fixture.mjs";
 import assert from "node:assert/strict";

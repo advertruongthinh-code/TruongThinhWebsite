@@ -17,7 +17,7 @@ export const MESSAGES = {
   missing: 'Warning HK7 pre-push: a step could not run',
   pushMain: GUARD.pushMain,
 };
-const anchor = ' (docs/operations/hooks.md#HK7)';
+const anchor = ' (docs/hooks.md#HK7)';
 
 // One pre-push run. Returns { code, out: [lines] }.
 export function prePush({ cwd = process.cwd(), input = '', env = process.env, now = () => Date.now() } = {}) {

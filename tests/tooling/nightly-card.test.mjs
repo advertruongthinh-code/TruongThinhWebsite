@@ -40,7 +40,7 @@ test("one line per run", () => {
   assert.equal(runLine({ date: "2026-11-23", failed: [], runUrl }), `2026-11-23: xanh lại - ${runUrl}`);
 });
 
-// nightly-report.yml (06:00 Vietnam time) reads the scheduled ci.yml run that the PC ran overnight (docs/operations/pc-ci.md).
+// nightly-report.yml (06:00 Vietnam time) reads the scheduled ci.yml run that the PC ran overnight (scripts/tooling/pc-ci/README.md).
 test("nightlyStatus: green only when the scheduled run of the last 24 hours succeeded and cms-cron is green", async () => {
   const { nightlyStatus } = await import("../../scripts/ci/nightly-card.mjs");
   const now = Date.parse("2026-12-08T23:00:00Z");

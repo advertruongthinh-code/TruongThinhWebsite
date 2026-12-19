@@ -1,4 +1,4 @@
-// Daily skill bump (docs/operations/TOOLING.md, #1292). A skill repository's default-branch HEAD becomes the candidate
+// Daily skill bump (scripts/tooling/README.md, #1292). A skill repository's default-branch HEAD becomes the candidate
 // with the date this job first saw it; after 7 days the candidate is adopted only when the GitHub compare API shows it
 // fast-forwards the adopted commit and is still in HEAD's history (no force-push rewrite). The dates come from this
 // job, not from commit metadata the pusher controls. The state file tooling-skills.json lives on the orphan branch

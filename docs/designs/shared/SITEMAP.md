@@ -15,8 +15,8 @@ Lối vào duy nhất từ `AGENTS.md` cùng hai README Hay; mọi tài liệu k
 | Mục tiêu, kiến trúc, tên gọi, authority map | [Goal](../../goal.md), [Architecture](../../architecture.md), [tên gọi](../../terminology.md), [index](../../index.md#authority-map) |
 | Product, khách hàng | [PRODUCT.md](../../../PRODUCT.md), [reference](../../reference/advertising-partners.md) |
 | Hình thức, token, component | [Design System](../../../design-system/README.md) |
-| Tool, hook, card | [TOOLING](../../operations/TOOLING.md), [hooks](../../operations/hooks.md), [theo dõi việc](../../operations/issue-tracking.md), [Graphify](../../operations/graphify.md) |
-| CI, phát hành, CMS vận hành, thiết bị | [CI trên PC](../../operations/pc-ci.md), [phát hành tĩnh](static-release.md), [runbook CMS](../../operations/cms-storage-runbook.md), [Android thật](../../operations/android-real-device-debugging.md), [test](../../../tests/README.md) |
+| Tool, hook, card | [AGENTS](../../../AGENTS.md), [tooling, Graphify](../../../scripts/tooling/README.md), [hooks](../../hooks.md) |
+| CI, phát hành, CMS vận hành, thiết bị | [CI trên PC](../../../scripts/tooling/pc-ci/README.md), [phát hành tĩnh](static-release.md), [runbook CMS](../../../scripts/cms/README.md), [Android thật](../../../tests/README.md#android-thật-qua-usb), [test](../../../tests/README.md) |
 
 ## Spec dùng chung
 

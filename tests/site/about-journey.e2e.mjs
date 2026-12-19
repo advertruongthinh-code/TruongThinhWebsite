@@ -38,13 +38,17 @@ const milestone = (page, n) => page.evaluate((index) => {
     yearLeft: year.left, yearTop: year.top };
 }, n);
 
+// Locomotive eases the last pixels of a glide per frame (lerp), so the landing takes as many frames as it takes: on a CPU
+// slowed by TT_CPU_THROTTLE a 1.1s mark jump lands in about 4-5s at 4x. The wait scales with the throttle the harness applies.
+const SETTLE_TIMEOUT = 5000 * Math.max(1, Number(process.env.TT_CPU_THROTTLE) || 1);
+
 // Waits until milestone n (1-based) is current and the page rests on its settled point (step 0.85).
 const settledOn = async (page, n) => {
   const y = await stepAt(page, n, 0.85);
   await page.waitForFunction(([index, target]) => {
     const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll();
     return Math.abs(now - target) < 3 && document.querySelectorAll(".about-journey__item")[index].classList.contains("is-current");
-  }, [n - 1, y], { timeout: 5000 });
+  }, [n - 1, y], { timeout: SETTLE_TIMEOUT });
 };
 
 test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to its milestone, the ends scroll on", async () => {
@@ -60,8 +64,11 @@ test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to
     await settledOn(page, 4);
     // The logical scroll lands at once; the glide (650ms) swallows wheel input until it ends.
     await quietFor(page, 700);
-    // A long burst (wheel inertia) still moves one milestone.
-    await scrollByDistance(page, 5000, { step: 120, maxTurns: 12 });
+    // A long burst (wheel inertia) still moves one milestone. Inertia comes as one stream the device queues every frame,
+    // however busy the page is, so the twelve ticks go out together; one tick per page round trip (scrollByDistance) spaced
+    // them by the page's own frame time, 200-700ms apart on a 4x slower CPU, which is a row of separate notches instead.
+    const cdp = await context.newCDPSession(page);
+    await Promise.all(Array.from({ length: 12 }, () => cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 900, y: 500, deltaX: 0, deltaY: 120 })));
     await settledOn(page, 5);
     await quietFor(page, 700);
     await scrollByDistance(page, -120, { step: 120, maxTurns: 1 });
@@ -688,8 +695,16 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       const board = await thumb.locator(".about-journey__board").boundingBox();
       const mask = await thumb.boundingBox();
       assert.ok(Math.abs(board.height / board.width - 2) < 0.01);
-      // Owner 2026-12-13: the board is sized like the other drawings, so it fills the shared box height, not a taller one.
-      assert.ok(board.height > mask.height * 0.9, `board at ${width}px: ${board.height}px tall in a ${mask.height}px box`);
+      // Owner 2026-12-13: the board is sized like the other drawings, so it fills the height of the shared drawing frame (the
+      // box's viewBox fit, as for the other eight), not a taller one. The box itself may be taller than the frame when its
+      // shape is narrower than the frame's 1.1 (phone layouts), so the frame, not the box, is the measure.
+      const frame = await thumb.evaluate((node) => {
+        const svg = /** @type {SVGSVGElement} */ (node.querySelector(":scope > svg"));
+        const rect = svg.getBoundingClientRect();
+        const { width: w, height: h } = svg.viewBox.baseVal;
+        return Math.min(rect.width / w, rect.height / h) * h;
+      });
+      assert.ok(board.height > frame * 0.95 && board.height <= frame + 1, `board at ${width}px: ${board.height}px tall in a ${frame}px frame`);
       assert.ok(Math.abs(board.x + board.width / 2 - mask.x - mask.width / 2) < 1);
     }
   } finally {

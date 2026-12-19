@@ -77,7 +77,7 @@ chủ yếu do owner và agent review tìm ra. Vì vậy:
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
 Mỗi bộ được chọn là một job matrix `fail-fast: false`, tự build và mở preview ở cổng trống; job đỏ đính kèm log và `.tmp/`.
-Runner theo biến `CI_RUNNER` ([CI trên PC](../../operations/pc-ci.md)); concurrency, smoke và cách chạy cụ thể nằm trong
+Runner theo biến `CI_RUNNER` ([CI trên PC](../../../scripts/tooling/pc-ci/README.md)); concurrency, smoke và cách chạy cụ thể nằm trong
 [`ci.yml`](../../../.github/workflows/ci.yml) và [`scripts/ci/stable-suites.mjs`](../../../scripts/ci/stable-suites.mjs).
 
 ```gherkin
@@ -135,7 +135,7 @@ Cơ chế: `TT_RERUN_RED` trong `ci.yml`, `suites.mjs` (`flakyAnnotation`), `nig
 
 Comment của card "Nightly CI đỏ" kèm **PR nghi gây đỏ** cho mỗi bộ đỏ: các PR gộp từ lượt đêm gần nhất bộ đó còn xanh (tìm trong 10 lượt đêm), chia PR chạm file `src/site/` của bộ và PR chạm file dùng chung của site; test, tooling và file không thuộc bộ nào không tính. Không đỏ, chỉ để thread sửa biết xem PR nào trước (`touch`, `suspectLine` trong `nightly-card.mjs`).
 
-`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../operations/issue-tracking.md#rule)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../operations/pc-ci.md#ngân-sách)). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../../AGENTS.md#card-label-board)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#ngân-sách)). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
 
 ### R10. Đo thời gian từng lệnh
 
@@ -241,7 +241,7 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | Script | `scripts/ci/suites.mjs`, `pnpm qa:suite` | Chọn bộ, chạy bộ, đo thời gian; dùng chung local và CI |
 | Script | `scripts/ci/stable-suites.mjs`, `red-before.mjs`, `lint-changed.mjs`, `type-diff.mjs`, `audit.mjs`, `legacy-scan.mjs` | R4, R13, R14, R16, R17 |
 | Helper | `tests/site/harness.mjs` | R12 |
-| Check | `static-release` | Check tổng (R5); `nightly-report.yml` báo lượt đêm đỏ lên card ([theo dõi việc](../../operations/issue-tracking.md#rule)) |
+| Check | `static-release` | Check tổng (R5); `nightly-report.yml` báo lượt đêm đỏ lên card ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
 
 ## Kiểm tra
 

@@ -272,7 +272,7 @@ E2E cần `pnpm dev`, `BASE_URL`; `CASE=<tên>` chạy một ca của `advertisi
 | R6 | `image-loading-frame.e2e.mjs` (P9: đổi ảnh nhanh không để lại skeleton, `aria-busy` cũ; về masonry gỡ skeleton primary); `CASE=delayed-image-resize-latest-wins`; `advertising-remount-no-cache.e2e.mjs` (card bị gỡ không còn `img` đang tải) |
 | R7 | chưa có test |
 | R8 | `advertising-skeleton-slow-network.e2e.mjs` (giảm chuyển động: card chờ dưới khung Flow đứng yên, không ảnh mờ); còn lại chưa có test |
-| R9 | chưa có test; trace Chrome qua CDP trên phone Android ([debug Android](../../operations/android-real-device-debugging.md)) |
+| R9 | chưa có test; trace Chrome qua CDP trên phone Android ([debug Android](../../../tests/README.md#android-thật-qua-usb)) |
 
 ## Gate còn mở
 

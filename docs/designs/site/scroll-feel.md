@@ -168,7 +168,7 @@ chỗ giật. Màn chỉ có video đang phát, không cử chỉ: đạt khi vi
 (`requestVideoFrameCallback`, `getVideoPlaybackQuality`), không chấm fps SurfaceFlinger vì màn chỉ đổi hình theo nhịp clip;
 cử chỉ và hiệu ứng trên màn đó vẫn chấm `60fps`. Gate này thay mọi sàn `30fps` riêng của spec khác; spec khác chỉ link
 về đây. Không hạ độ phân giải hay bỏ hiệu ứng đã duyệt để đạt gate; phải đổi thiết kế thì báo owner kèm số đo trước.
-Đo trên máy thật ([Android thật](../../operations/android-real-device-debugging.md)), vì CDP throttling trên cloud chỉ là
+Đo trên máy thật ([Android thật](../../../tests/README.md#android-thật-qua-usb)), vì CDP throttling trên cloud chỉ là
 ước lượng: cử chỉ thật qua `adb shell input swipe`, nguồn chính `dumpsys SurfaceFlinger --timestats`, phụ là probe rAF và
 long task (`tests/site/scroll-trace.mjs`); `dumpsys gfxinfo` không dùng được vì Chrome vẽ qua surface riêng.
 

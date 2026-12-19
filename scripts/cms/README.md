@@ -1,9 +1,9 @@
 # Runbook kho dữ liệu CMS
 
-Lệnh vận hành D1, R2, Access và Worker admin `truong-thinh-admin` ([cms.md](../designs/cms/cms.md) R1, R2, R6). Mọi lệnh
+Lệnh vận hành D1, R2, Access và Worker admin `truong-thinh-admin` ([cms.md](../../docs/designs/cms/cms.md) R1, R2, R6). Mọi lệnh
 chạy ở gốc repo trên PC của owner, có `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong môi trường; không in hai
 biến đó. File này không ghi email, AUD, id ứng dụng, id chính sách, id tài khoản hay `database_id` (id database chỉ nằm
-trong `wrangler.toml`). Tên binding, biến và secret của Worker: `wrangler.toml` và [cms-data](../designs/cms/cms-data.md).
+trong `wrangler.toml`). Tên binding, biến và secret của Worker: `wrangler.toml` và [cms-data](../../docs/designs/cms/cms-data.md).
 
 ## Đường lùi
 
@@ -15,7 +15,7 @@ dựng từ repo khi biến `CMS_SNAPSHOT_URL` rỗng, nên không đổi. Xóa 
 
 ## Sao lưu và khôi phục
 
-Ba lớp ([cms.md](../designs/cms/cms.md) R6):
+Ba lớp ([cms.md](../../docs/designs/cms/cms.md) R6):
 
 | Lớp | Chạy | Giữ | Nơi |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Lần diễn tập 2026-11-24 khớp mọi bảng, khoảng 12 giây từ lúc t
 
 ## Quay staging về bản cũ
 
-`status.html`, mục "Quay về bản cũ" (chỉ owner): Worker tạm dừng tự đăng rồi gọi `rollback.yml` ([cms-editor-ops](../designs/cms/cms-editor-ops.md)).
+`status.html`, mục "Quay về bản cũ" (chỉ owner): Worker tạm dừng tự đăng rồi gọi `rollback.yml` ([cms-editor-ops](../../docs/designs/cms/cms-editor-ops.md)).
 Xong việc bấm "Tiếp tục đăng". Rollback chỉ đổi staging. Khi `CMS_SNAPSHOT_URL` rỗng, lần merge code kế tiếp deploy từ
 repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen vào) thì bấm lại; đỏ ở bước `grep` là bản chọn đã ra khỏi
 10 deployment gần nhất của Wrangler: chọn bản mới hơn.

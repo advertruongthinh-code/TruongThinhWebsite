@@ -1,4 +1,4 @@
-# Stores a PC token as a DPAPI blob of the current Windows user (docs/operations/pc-ci.md "Token"). The owner pastes the
+# Stores a PC token as a DPAPI blob of the current Windows user (scripts/tooling/pc-ci/README.md "Token"). The owner pastes the
 # fine-grained PAT at the hidden prompt; tokens.mjs pipes it on stdin instead. Same format as the owner's own command:
 #   Read-Host -AsSecureString | ConvertFrom-SecureString | Set-Content "$HOME\.truongthinh\<name>.dpapi"
 #   pwsh -File scripts\tooling\pc-ci\store-token.ps1 -Name tt-pc-runner

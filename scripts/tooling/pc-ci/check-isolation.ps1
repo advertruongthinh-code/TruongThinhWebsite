@@ -1,4 +1,4 @@
-# Runs as a CI user (tt-ci-<n>) before every job (docs/operations/pc-ci.md "Cô lập"): the job must not list any folder in
+# Runs as a CI user (tt-ci-<n>) before every job (scripts/tooling/pc-ci/README.md "Cô lập"): the job must not list any folder in
 # -Denied (the owner's profile and tokens, every other fixed drive root, E:\tt-ci\bin, gate, logs, the other slots) and
 # must write in -Allowed (its own slot). runner-slot.ps1 copies this file into the slot, since the user cannot read
 # E:\tt-ci\bin, and registers no runner unless it exits 0. Prints one line per breach, never file contents.

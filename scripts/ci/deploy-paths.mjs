@@ -1,5 +1,5 @@
 // The files whose change deploys staging (static-release R11) are defined once: on.push.paths of deploy-demo.yml. The batched
-// schedule (docs/operations/pc-ci.md "Ngân sách") and the deploy paths test read that list from here.
+// schedule (scripts/tooling/pc-ci/README.md "Ngân sách") and the deploy paths test read that list from here.
 //   node scripts/ci/deploy-paths.mjs --since <commit>   prints changed=true|false for <commit>..HEAD, also to $GITHUB_OUTPUT
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
