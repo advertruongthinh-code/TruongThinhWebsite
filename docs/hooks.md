@@ -18,7 +18,7 @@ Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook b
 | --- | --- | --- |
 | Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK20 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/ponytail-ultra.mjs`, `hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `SubagentStart` (`hooks/ponytail-ultra.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
 | Git trên PC | HK7 | `pre-push` do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`), chạy `scripts/tooling/hooks/pre-push.mjs` của nhánh đang push |
-| Codex | HK16 | `.codex/hooks.json`: `SessionStart` (`hooks/ponytail-ultra.mjs`); chạy khi owner đã trust hook trong Codex |
+| Codex | HK1-HK3, HK16, HK20 | `.codex/hooks.json`: `SessionStart` (`hooks/ponytail-ultra.mjs`), `PreToolUse` (`pre-tool-guard.mjs --provider codex`: trả JSON `decision: block` như guard của PrintWork; đọc `cmd`, lệnh dạng mảng argv, file trong `apply_patch`); chạy khi owner đã trust hook trong Codex |
 | Antigravity | HK1-HK3, HK16 (rule), HK17 | `.agents/hooks.json` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi bảng hook vào `~/.claude/settings.json` mức user; hook mức user bỏ qua khi `$CLAUDE_PROJECT_DIR/.claude/settings.json` đã gọi cùng script (thread có clone chạy cả hook project), trừ `pre-tool-guard.mjs` luôn chạy; đổi bảng hook thì owner dán lại script vào environment |
 
@@ -36,7 +36,7 @@ Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file t
 | `Blocked HK1 token: the command prints the GitHub token or a stored credential` | `gh auth token`, `gh auth git-credential`, `gh auth status` có `-t` (kể cả trong cụm cờ) hoặc `--show-token`, `git credential fill`/`get`, chữ `oauth_token`, `printenv GH_TOKEN`/`GITHUB_TOKEN`, `$GH_TOKEN` | `gh auth status` không cờ |
 | `Blocked HK1 guard: the command or path is longer than the guard checks in time` | Lệnh và đường dẫn quá 65.536 ký tự | Ghi nội dung dài ra file, truyền đường dẫn |
 
-Guard là lớp phụ; check secret của `qa:docs` mới là gate. Guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy, Grep trong thư mục khác có file bí mật không bị gitignore. Hook có 10 giây, quá giờ thì tool vẫn chạy. Antigravity: guard không khởi động được thì tool vẫn chạy; `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image` không đi qua guard (#1327).
+Guard là lớp phụ; check secret của `qa:docs` mới là gate. Guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy, Grep trong thư mục khác có file bí mật không bị gitignore. Hook có 10 giây, quá giờ thì tool vẫn chạy. Antigravity: guard không khởi động được thì tool vẫn chạy; guard bóc `call_mcp_tool` (`ServerName`, `ToolName`, `Arguments`) thành `mcp__<server>__<tool>` để luật MCP và đường dẫn áp như Claude Code, nhưng bản Antigravity thử ở #1327 chưa gọi hook cho `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image`. Codex: chưa thử trong phiên Codex thật; định dạng trả lời theo guard của PrintWork.
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 

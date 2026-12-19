@@ -293,19 +293,50 @@ test("Serena paths pass through the secret check", () => {
   assert.ok(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: ".env" } }));
 });
 
-// hooks.md: Claude Code and Antigravity call the same guard script (Codex is no longer wired, plan P3).
+// hooks.md: Claude Code, Codex and Antigravity call the same guard script (owner 2026-12-19, like PrintWork).
 test("every agent host calls the same guard", async () => {
   const { readFileSync } = await import("node:fs");
   // Every hook `command` string of a config file that runs the guard.
   const walk = (v) => (Array.isArray(v) ? v.flatMap(walk) : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => (k === "command" ? [x] : walk(x))) : []);
   const commands = (file) => walk(JSON.parse(readFileSync(file, "utf8"))).filter((c) => /pre-tool-guard\.mjs/.test(c));
-  for (const file of [".claude/settings.json", ".agents/hooks.json"]) assert.ok(commands(file).length, file);
+  for (const file of [".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json"]) assert.ok(commands(file).length, file);
+  assert.ok(commands(".codex/hooks.json").every((c) => c.includes("--provider codex")));
   // Each host gets the block in its own format from the same script.
   const run = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs"], { input: JSON.stringify(payload), encoding: "utf8" });
   const secret = ["cat", ".env"].join(" ");
   assert.equal(run({ tool_name: "Bash", tool_input: { command: secret } }).status, 2);
   assert.equal(JSON.parse(run({ toolCall: { name: "run_command", args: { CommandLine: secret } } }).stdout).decision, "deny");
   assert.equal(JSON.parse(run({ toolCall: { name: "call_mcp_tool", args: { CommandLine: "ls" } } }).stdout).decision, "allow");
+  const codex = (payload) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs", "--provider", "codex"], { input: JSON.stringify(payload), encoding: "utf8" });
+  const blocked = codex({ tool_name: "Bash", tool_input: { command: secret } });
+  assert.equal(blocked.status, 0, blocked.stderr);
+  const answer = JSON.parse(blocked.stdout);
+  assert.equal(answer.decision, "block");
+  assert.equal(answer.hookSpecificOutput.permissionDecision, "deny");
+  assert.equal(codex({ tool_name: "Bash", tool_input: { command: "ls" } }).stdout, "");
+});
+
+// Codex: shell commands as `cmd` or an argv array, and apply_patch, go through the same rules.
+test("Codex payloads: argv commands, cmd and apply_patch targets", () => {
+  const env = [".", "env"].join("");
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { cmd: "git push --force origin x" } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "shell", tool_input: { command: ["bash", "-lc", "git reset --hard"] } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "Bash", tool_input: { command: ["gh", "pr", "merge", "12"] } }) ?? "", /^Blocked HK3/);
+  const patch = (file) => ({ tool_name: "apply_patch", tool_input: { command: `*** Begin Patch\n*** Update File: ${file}\n@@\n-a\n+b\n*** End Patch` } });
+  assert.match(verdict(patch(".git/config")) ?? "", /^Blocked HK2/);
+  assert.match(verdict(patch(`src/${env}`)) ?? "", /^Blocked HK1/);
+  assert.match(verdict({ tool_name: "apply_patch", tool_input: "*** Begin Patch\n*** Add File: .git/hooks/pre-push\n+x\n*** End Patch" }) ?? "", /^Blocked HK2/);
+  assert.equal(verdict(patch("src/site/app.js")), null);
+});
+
+// Antigravity wraps MCP tools in call_mcp_tool: the MCP merge rule and the secret path rule see the unwrapped call.
+test("Antigravity call_mcp_tool is unwrapped before the MCP and path rules", () => {
+  const env = [".", "env"].join("");
+  const call = (ServerName, ToolName, Arguments) => ({ toolCall: { name: "call_mcp_tool", args: { ServerName, ToolName, Arguments } } });
+  assert.match(verdict(call("github", "merge_pull_request", "{\"pull_number\": 3}")) ?? "", /^Blocked HK3/);
+  assert.match(verdict(call("serena", "read_file", { relative_path: env })) ?? "", /^Blocked HK1/);
+  assert.equal(verdict(call("serena", "find_symbol", "{\"name_path\": \"x\"}")), null);
+  assert.equal(verdict(call("serena", "find_symbol", "not json")), null);
 });
 
 // hooks.md HK1, the Antigravity probe: the hook starts in `.agents/` and fails open.

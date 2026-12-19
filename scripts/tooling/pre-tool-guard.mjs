@@ -2,7 +2,8 @@
 // Agent pre-tool guard (AGENTS.md SSoT, owner 2026-11-21): blocks reading secret files and history-destroying Git
 // commands before the agent runs them. Best effort only: a script that opens a secret by itself is not seen here;
 // the qa:docs secret checks are the gate. Reads the hook payload on stdin and answers in the caller's format:
-// Claude Code (tool_name/tool_input: exit 2 with the reason on stderr) or Antigravity (toolCall.args: JSON decision).
+// Claude Code (tool_name/tool_input: exit 2 with the reason on stderr), Codex (`--provider codex`: JSON block decision, as
+// PrintWork's guard answers Codex) or Antigravity (toolCall.args: JSON decision).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -551,26 +552,50 @@ export function normalizeTool(name) {
   const m = /^mcp__plugin_([^_]+)_([^_].*?)__(.+)$/.exec(text);
   return m ? `mcp__${m[2]}__${m[3]}` : text;
 }
-const WRITE_TOOLS = /^(Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file)$/;
+const WRITE_TOOLS = /^(Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file|apply_patch|ApplyPatch)$/;
+
+// One tool call as { tool, input } whatever the host. Antigravity wraps MCP tools in call_mcp_tool { ServerName, ToolName,
+// Arguments (JSON text or object) }: unwrapped to mcp__<server>__<tool> so the MCP rules see it like Claude Code's.
+export function toolCall(payload) {
+  let tool = normalizeTool(payload?.tool_name ?? payload?.toolCall?.name ?? '');
+  let input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
+  if (tool === 'call_mcp_tool' && input && typeof input === 'object' && input.ServerName && input.ToolName) {
+    tool = `mcp__${String(input.ServerName).replace(/[^\w-]/g, '_')}__${input.ToolName}`;
+    let args = input.Arguments ?? {};
+    if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
+    input = args && typeof args === 'object' ? args : {};
+  }
+  // Codex apply_patch may send the patch text itself instead of an object.
+  if (typeof input === 'string') input = { patch: input };
+  return { tool, input };
+}
+
+// Files an apply_patch (Codex) touches: the "*** Add|Update|Delete File:" and "*** Move to:" lines of the patch text.
+export const patchPaths = (text) => [...String(text ?? '').matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm)].map((m) => m[1].trim());
 
 export function verdict(payload, { branch = /** @type {((dir?: string) => string) | undefined} */ (undefined) } = {}) {
-  const input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
-  const command = String(input.command || input.CommandLine || '');
+  const { tool, input } = toolCall(payload);
+  const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
+  // Codex sends a shell command as `cmd` or as an argv array (["bash", "-lc", "..."]); apply_patch's text is not a command.
+  const rawCommand = patching ? '' : input.command ?? input.CommandLine ?? input.cmd ?? '';
+  const command = Array.isArray(rawCommand) ? rawCommand.map(String).join(' ') : String(rawCommand || '');
   // Antigravity's file tools name the argument `Path`. A Grep glob, and a Glob pattern, name files like a path does.
-  const tool = normalizeTool(payload?.tool_name ?? payload?.toolCall?.name ?? '');
   // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
   if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
   const searchRoots = [input.path, input.Path].filter(Boolean).map(String);
-  const paths = [input.file_path, ...searchRoots, input.notebook_path, input.relative_path, input.glob, tool === 'Glob' ? input.pattern : null]
+  const patched = patching ? patchPaths(input.patch ?? input.input ?? input.command ?? input.diff ?? '') : [];
+  const paths = [input.file_path, ...searchRoots, input.notebook_path, input.relative_path, input.glob, tool === 'Glob' ? input.pattern : null, ...patched]
     .filter(Boolean).map(String);
   // Raw lengths first: nothing longer is normalized or matched.
   if (command.length + paths.reduce((sum, p) => sum + p.length, 0) > MAX_INSPECTED) {
     return block('long', `Over ${MAX_INSPECTED} characters: put long content in a file (Write tool) and pass its path`);
   }
   if (WRITE_TOOLS.test(tool)) {
-    const file = plainPath(slashed(input.file_path ?? input.notebook_path ?? input.Path ?? ''));
-    const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(payload.transcript_path) ? 'transcript' : null);
-    if (hit) return block(hit);
+    for (const target of patching ? patched : [input.file_path ?? input.notebook_path ?? input.Path ?? '']) {
+      const file = plainPath(slashed(target));
+      const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(payload.transcript_path) ? 'transcript' : null);
+      if (hit) return block(hit);
+    }
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
@@ -623,7 +648,7 @@ export async function sessionVerdict(payload) {
 
 // The answer for one payload: { stdout, stderr, exitCode } in the caller's format. `check` is the rule set (tests replace
 // it to make it fail).
-export async function decide(payload, { check = verdict } = {}) {
+export async function decide(payload, { check = verdict, provider = '' } = {}) {
   let note = '';
   let reason = null;
   // A guard that fails lets the call through with a reminder (docs/hooks.md, Khi hook lỗi).
@@ -644,6 +669,10 @@ export async function decide(payload, { check = verdict } = {}) {
     const answer = reason ? { decision: 'deny', reason } : { decision: 'allow', ...(note && { reason: note }) };
     return { stdout: JSON.stringify(answer), stderr: '', exitCode: 0 };
   }
+  if (reason && provider === 'codex') {
+    const answer = { decision: 'block', reason, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } };
+    return { stdout: JSON.stringify(answer), stderr: '', exitCode: 0 };
+  }
   if (reason) return { stdout: '', stderr: reason, exitCode: 2 };
   // No permissionDecision: "allow" would skip the owner's permission prompt; the reminder only adds context.
   const stdout = note ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: note } }) : '';
@@ -656,7 +685,8 @@ async function main() {
   for await (const chunk of process.stdin) raw += chunk;
   let payload = null;
   try { payload = JSON.parse(raw || 'null'); } catch { /* unreadable payload: allow */ }
-  const { stdout, stderr, exitCode } = await decide(payload);
+  const provider = process.argv.includes('--provider') ? process.argv[process.argv.indexOf('--provider') + 1] : '';
+  const { stdout, stderr, exitCode } = await decide(payload, { provider });
   if (stdout) process.stdout.write(stdout);
   if (stderr) process.stderr.write(stderr);
   process.exitCode = exitCode;
