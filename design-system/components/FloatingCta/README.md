@@ -7,7 +7,7 @@ Nút liên hệ Zalo nổi ở góc phải dưới mọi trang. Markup `a.floati
 
 ## Hành vi
 
-- Nút tròn 57.6px chỉ có icon ở mọi thiết bị, hướng và cỡ màn hình (owner 2026-12-13); nền `cta-black`, viền 2px đen; icon Zalo 45.6px (đĩa hiện 38px như footer và menu) tô `currentColor`, cách viền 4px (hình tròn đặc, chữ "Zalo" gốc khoét rỗng, owner chọn 2026-11-30; nút Zalo trong full menu cùng icon). Chữ "Gọi Zalo tư vấn" chỉ còn cho trình đọc màn hình.
+- Nút tròn 47.6px chỉ có icon ở mọi thiết bị, hướng và cỡ màn hình (owner 2026-12-13), cao bằng nút chữ nhật đầu tiên (47px; owner 2026-12-19); nền `cta-black`, viền 1px đen; icon Zalo 45.6px (đĩa hiện 38px như footer và menu) tô `currentColor`, sát viền, nên vành đen quanh đĩa 4.8px, khoảng 1/8 đĩa (trước 9.8px, 1/4 đĩa, owner 2026-12-19: viền đen quá lớn) (hình tròn đặc, chữ "Zalo" gốc khoét rỗng, owner chọn 2026-11-30; nút Zalo trong full menu cùng icon). Chữ "Gọi Zalo tư vấn" chỉ còn cho trình đọc màn hình.
 - Cách mép 35px, 25px ở `<= 1200px`, 15px ở `<= 750px`.
 - Hiện khi `scrollY` trong một viewport đầu; ngoài đó trượt ra phải
   (`translateX(200%)`). Cuối trang không hiện lại vì lời mời trang chủ và

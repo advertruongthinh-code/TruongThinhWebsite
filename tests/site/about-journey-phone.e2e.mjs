@@ -85,7 +85,8 @@ test("every milestone fits under the touch header, with and without motion", asy
 
 // Owner 2026-12-14: the mark strip sits evenly between its two edges. On its side: the first mark as far from the left screen
 // edge as the last one from the right edge. Upright: the first mark as far under the header as the last one above the screen
-// bottom. Marks are 10px squares centred in their buttons.
+// bottom, then 8px lower (owner 2026-12-20: equal bands looked uneven to the eye), so the band above is 16px taller.
+// Marks are 10px squares centred in their buttons.
 for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [360, 780]]) {
   test(`${width}x${height}: the mark strip sits evenly between its two edges`, async () => {
     const browser = await launchBrowser();
@@ -106,7 +107,8 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [
           ? [marks[0].x - 5, innerWidth - marks.at(-1).x - 5]
           : [marks[0].y - 5 - header, innerHeight - marks.at(-1).y - 5];
       });
-      assert(Math.abs(gaps[0] - gaps[1]) <= 1, `${width}x${height}: edge gaps ${gaps.map((gap) => gap.toFixed(1)).join(" and ")}`);
+      const lower = width > height ? 0 : 16;
+      assert(Math.abs(gaps[0] - gaps[1] - lower) <= 1, `${width}x${height}: edge gaps ${gaps.map((gap) => gap.toFixed(1)).join(" and ")}`);
     } finally {
       await context.close();
       await browser.close();
@@ -155,3 +157,4 @@ test("landscape phones: the band above the year equals the band below the year m
     await browser.close();
   }
 });
+
