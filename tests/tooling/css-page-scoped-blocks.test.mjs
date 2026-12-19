@@ -6,18 +6,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const ALLOWED = new Set([
-  // Temporary: the project strip rules for 1023px and below and touch screens. Merging them changes how phones render, so DRY step 4
-  // does it in its own PR (owner 2026-12-19: the PC card does not touch mobile); remove these entries then.
-  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card',
-  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even)',
-  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media',
-  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track',
-  'detail.css: :root :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media',
-  'detail.css: [data-barba-namespace="project"] .blk-projects .project-card',
-  'detail.css: [data-barba-namespace="project"] .blk-projects .project-card--low',
-  'detail.css: [data-barba-namespace="project"] .blk-projects .project-card__media',
-  'detail.css: [data-barba-namespace="project"] .blk-projects__name',
-  'detail.css: [data-barba-namespace="project"] .blk-projects__track',
   'detail.css: [data-barba-namespace="project"] .blk-title h2',
   'detail.css: [data-barba-namespace="project"] .blk-pair',
   'detail.css: [data-barba-namespace="project"] .blk-pair--right-large .blk-pair__item:nth-child(1)',
