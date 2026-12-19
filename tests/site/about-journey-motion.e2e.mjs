@@ -5,7 +5,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-motion.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, launchBrowser, openPage, viewportAt } from "./harness.mjs";
+import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt } from "./harness.mjs";
 
 // [x, y] of an element's translate, from its computed value ("none", "Xpx" or "Xpx Ypx").
 const shift = (page, i) => page.evaluate((n) => {
@@ -335,6 +335,136 @@ for (const { width, height, touch } of [{ width: 375, height: 812, touch: true }
       fades(series.oldText, "the old text", false);
       fades(series.oldDrawing, "the old drawing", false);
       fades(series.newText, "the new text", true);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
+// Frame invariants against the approved demo (owner 2026-12-19, option A; table in docs/designs/site/detail-pages.md R9).
+// Every animation frame for 1.5s after a step or a jump of several milestones: one text leaves (fading, never cut while it
+// reads) and one comes in; nothing of a milestone in between ever shows; the year rolls once, from the first year to the
+// last; the old drawing fades instead of vanishing. Times count from the frame the shown milestone changes.
+const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((done) => {
+  const journey = document.querySelector(".about-journey");
+  const level = (el) => {
+    let v = 1;
+    for (let n = el; n && n !== journey.parentElement; n = n.parentElement) {
+      const style = getComputedStyle(n);
+      if (style.visibility === "hidden" || style.display === "none") return 0;
+      v *= Number(style.opacity);
+    }
+    return v;
+  };
+  const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+  const inset = (el) => { const m = getComputedStyle(el).clipPath.match(/inset\(([^)]*)\)/); const [t = 0, r = t, b = t, l = r] = m ? m[1].split(" ").map(parseFloat) : []; return { t, r, b, l }; };
+  const rolls = [];
+  const watch = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType === 1 && n.matches(".about-journey__odo-layer")) rolls.push([...n.querySelectorAll(".about-journey__odo-col > span, .about-journey__odo-swap")]
+      .map((s) => ({ swap: s.matches(".about-journey__odo-swap"), digits: [...s.children].map((d) => d.textContent) })));
+  })));
+  watch.observe(document.body, { childList: true });
+  const frames = [];
+  const start = performance.now();
+  const frame = () => {
+    const layer = document.querySelector(".about-journey__odo-layer");
+    frames.push({ t: performance.now() - start, layer: layer ? box(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
+      const copy = item.querySelector(".about-journey__copy");
+      const year = item.querySelector(".about-journey__year > span");
+      const thumb = item.querySelector(".about-journey__thumb");
+      return { shown: item.classList.contains("is-shown"), copy: level(copy), year: level(year), text: year.textContent.trim(),
+        thumb: level(thumb.querySelector(":scope > .about-journey__plate") ?? thumb.querySelector(":scope > svg") ?? thumb),
+        copyBox: box(copy), clip: inset(copy), yearBox: box(year) };
+    }) });
+    if (performance.now() - start < 1500) requestAnimationFrame(frame);
+    else { watch.disconnect(); done({ frames, rolls }); }
+  };
+  requestAnimationFrame(frame);
+  if (kind === "key") document.dispatchEvent(new KeyboardEvent("keydown", { key: value, bubbles: true }));
+  else /** @type {HTMLElement} */ (document.querySelectorAll(".about-journey__stop")[value]).click();
+}), act);
+
+const ON = 0.02;
+const meets = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+const checkStep = ({ frames, rolls }, from, to) => {
+  const faults = [];
+  const at = (f) => `${Math.round(f.t)}ms`;
+  // Sampling sanity: a missed stretch of frames would pass anything.
+  frames.slice(1).forEach((f, k) => { if (f.t - frames[k].t > 150 * cpuThrottle()) faults.push(`no frame for ${Math.round(f.t - frames[k].t)}ms at ${at(f)}`); });
+  const first = frames[0].items;
+  let leaving = 1;
+  for (const f of frames) {
+    const live = f.items.map((it, i) => ({ ...it, i })).filter((it) => it.copy > ON);
+    if (live.length > 2 || live.some((it) => it.i !== from && it.i !== to)) faults.push(`I1 texts shown ${live.map((it) => it.text)} at ${at(f)}`);
+    f.items.forEach((it, i) => {
+      if (i !== from && i !== to && (it.copy > ON || it.year > ON || it.thumb > ON)) faults.push(`I4 ${it.text} shows between ${first[from].text} and ${first[to].text} at ${at(f)}`);
+      if (it.year > ON && !f.layer && i !== from && i !== to) faults.push(`I5 still year ${it.text} at ${at(f)}`);
+    });
+    const years = [f.layer, ...f.items.filter((it) => it.year > ON).map((it) => it.yearBox)].filter(Boolean);
+    for (const it of live) {
+      const seen = { l: it.copyBox.l + it.clip.l, t: it.copyBox.t + it.clip.t, r: it.copyBox.r - it.clip.r, b: it.copyBox.b - it.clip.b };
+      if (years.some((y) => meets(seen, y))) faults.push(`I3 ${it.text} text meets the year at ${at(f)}`);
+      // E3: the clip cuts only what would cross into the year above, nothing on the other sides.
+      const needed = Math.max(0, it.yearBox.b - it.copyBox.t);
+      if (it.clip.t > needed + 2 || it.clip.l > 1 || it.clip.r > 1 || it.clip.b > 1) faults.push(`E3 ${it.text} cut ${JSON.stringify(it.clip)} (needs top ${Math.round(needed)}) at ${at(f)}`);
+    }
+    const out = f.items[from];
+    if (!out.shown) {
+      if (out.copy > leaving + 0.01) faults.push(`I2 leaving text rose to ${out.copy.toFixed(2)} at ${at(f)}`);
+      leaving = Math.min(leaving, out.copy);
+    }
+  }
+  if (frames.at(-1).items[from].copy > ON) faults.push("I2 the leaving text is still there after 1.5s");
+  const want = first[from].text !== first[to].text ? 1 : 0;
+  if (rolls.length !== want) faults.push(`I5 ${rolls.length} year rolls, ${want} expected`);
+  else if (want) {
+    // Read at its start and at its end, the roll spells the first year and the last: each digit column passes the digits
+    // between (its strip runs backwards going back); a word swaps old for new.
+    const forward = to > from;
+    const edge = (end) => rolls[0].map(({ swap, digits }) => (swap ? digits[end ? 1 : 0] : digits.at(end === forward ? -1 : 0))).join("");
+    if (edge(false) !== first[from].text || edge(true) !== first[to].text) faults.push(`I5 the year rolls ${edge(false)} to ${edge(true)}, not ${first[from].text} to ${first[to].text}`);
+  }
+  // Envelope against the demo, from the frame the step switches: the old text and drawing ease out over about 380ms
+  // (demo: text 0.98/0.81/0.53, drawing 0.86/0.60/0.25 at 100/200/300ms); the new text starts at about 220ms and is in by 700ms.
+  const switched = frames.find((f) => !f.items[from].shown);
+  if (!switched) return [...faults, "the step never switched"];
+  const after = (ms) => frames.find((f) => f.t >= switched.t + ms) ?? frames.at(-1);
+  const near = (v, lo, hi, what) => { if (v < lo || v > hi) faults.push(`E1 ${what} ${v.toFixed(2)} outside ${lo}-${hi}`); };
+  near(after(100).items[from].copy, 0.7, 1, "old text at +100ms");
+  near(after(300).items[from].copy, 0.2, 0.8, "old text at +300ms");
+  near(after(100).items[from].thumb, 0.55, 1, "old drawing at +100ms");
+  near(after(300).items[from].thumb, 0, 0.6, "old drawing at +300ms");
+  const vanished = frames.find((f) => f.t >= switched.t && f.items[from].thumb <= ON);
+  if (vanished && vanished.t - switched.t < 200) faults.push(`I6 old drawing gone in ${Math.round(vanished.t - switched.t)}ms`);
+  const shows = frames.find((f) => f.t >= switched.t && f.items[to].copy > ON);
+  const whole = frames.find((f) => f.t >= switched.t && f.items[to].copy > 0.98);
+  if (!shows || shows.t - switched.t < 120 || shows.t - switched.t > 360 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text starts at ${shows ? Math.round(shows.t - switched.t) : "never"}ms (demo 220ms)`);
+  if (!whole || whole.t - switched.t > 950 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text whole at ${whole ? Math.round(whole.t - switched.t) : "never"}ms (demo 700ms)`);
+  return faults;
+};
+
+for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
+  test(`${width}x${height}: steps and jumps match the approved demo frame by frame`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 6.85 * height * 0.8));
+      await shownIs(page, 6);
+      const faults = [];
+      // 2020 > 2021 > 2020 one step each, then 2020 > 2005 and 2005 > Today by the year marks.
+      for (const [act, from, to] of [[["key", "PageDown"], 6, 7], [["key", "PageUp"], 7, 6], [["stop", 1], 6, 1], [["stop", 8], 1, 8]]) {
+        await settled(page);
+        await page.waitForTimeout(2500 * cpuThrottle());
+        faults.push(...checkStep(await recordStep(page, act), from, to).map((f) => `${from + 1}>${to + 1}: ${f}`));
+        await shownIs(page, to);
+      }
+      // First frame of each kind of fault, so every broken invariant shows.
+      const kinds = new Map(faults.map((f) => [f.replace(/ at \d+ms$/, "").replace(/[\d.]+(?=[ ,)}])/g, "#"), f]).reverse());
+      assert.deepEqual([...kinds.values()].reverse(), [], "frame invariants");
     } finally {
       await context.close();
       await browser.close();

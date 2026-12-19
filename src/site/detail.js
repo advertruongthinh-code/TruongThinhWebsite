@@ -864,6 +864,8 @@
     // ends, or at once when the next step starts, so steps never stack.
     let rolling = [];
     let resetTimer = 0;
+    // The milestone a glide heads for, until the scroll lands there (or a touch takes over); then the scroll decides again.
+    const heading = { to: -1, until: 0 };
     const settleRoll = () => {
       const done = rolling;
       rolling = [];
@@ -983,7 +985,12 @@
         // The first milestone plays as soon as the stage comes into view, so the rail never stands over an empty stage
         // (owner 2026-12-14); before that nothing is shown, so it still plays in front of the reader.
         const entering = list.getBoundingClientRect().top < height * 0.75;
-        showPinned(entering ? current : -1, still, draws);
+        // While a glide runs, the milestone it heads for is shown at once: the ones it passes never show, and the year rolls
+        // once from the old year to the new one (owner 2026-12-19, as in the approved demo). The marks follow the scroll.
+        // It lets go once the scroll has settled there (a smooth scroller can trail the glide), or a second after the glide.
+        const now = performance.now();
+        if (heading.to >= 0 && ((current === heading.to && now >= busyUntil) || now >= heading.until)) heading.to = -1;
+        showPinned(entering ? (heading.to >= 0 ? heading.to : current) : -1, still, draws);
         journey.classList.toggle("is-still", still);
         fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
         setCurrent(current);
@@ -1155,9 +1162,14 @@
     const { signal } = state.abort;
     const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
     let busyUntil = 0;
+    let landed = 0;
     const go = (i, duration = GLIDE) => {
       busyUntil = performance.now() + duration;
+      Object.assign(heading, { to: i, until: busyUntil + 1000 });
+      clearTimeout(landed);
+      landed = window.setTimeout(update, duration + 1020);
       journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration, EASE_OUT);
+      update();
     };
     // The year marks on the rail: built from the headings so each locale keeps its own words.
     const index = document.createElement("ol");
@@ -1258,6 +1270,7 @@
     let lastFinger = 0;
     let fingerX = 0;
     window.addEventListener("touchstart", (event) => {
+      heading.to = -1;
       finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
       fingerX = event.touches[0]?.clientX ?? 0;
       lastFinger = finger ?? 0;
