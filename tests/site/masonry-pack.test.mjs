@@ -27,7 +27,7 @@ test("band table matches gridFrame for every width 280-2600", () => {
     assert.ok(cw >= band.cwMin - 1e-9 && cw <= band.cwMax + 1e-9, `${width}px card width ${cw} outside ${key}`);
   }
   // The stored card widths are gridFrame's at the band ends and the scoring width, rounded outward to 0.01.
-  for (const band of LAYOUT_BANDS) {
+  for (const band of /** @type {any[]} */ (LAYOUT_BANDS)) {
     assert.ok(Math.abs(gridFrame(band.minWidth).cardWidth - band.cwMin) < 0.01, `${band.key} cwMin`);
     if (Number.isFinite(band.maxWidth)) assert.ok(Math.abs(gridFrame(band.maxWidth).cardWidth - band.cwMax) < 0.01, `${band.key} cwMax`);
     assert.ok(Math.abs(gridFrame(band.refWidth).cardWidth - band.cwRef) < 0.01, `${band.key} cwRef`);

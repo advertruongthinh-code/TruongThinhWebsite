@@ -64,7 +64,7 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
     pixelHeight: 0,
     // rAF before the motion pass, a scheduled end of the pass, and the time the pass ends at the earliest.
     motionFrame: 0,
-    motionTimer: 0,
+    motionTimer: /** @type {ReturnType<typeof setTimeout> | 0} */ (0),
     motionUntil: 0,
     items,
     // Register a slide or size morph so it can be cancelled and timed without scanning the DOM.
@@ -160,7 +160,7 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
     // The size is the one on screen, a running size morph (scale on the card's child) included.
     visualCoordinates(extra = []) {
       const rootRect = root.getBoundingClientRect();
-      const coordinates = new Map();
+      const coordinates = /** @type {Map<string, { x: number, y: number, w: number, h: number }> & { gridTop?: number }} */ (new Map());
       for (const [id, node] of [...host.rendered, ...extra]) {
         if (node.hidden) continue;
         const rect = node.getBoundingClientRect();
@@ -175,7 +175,7 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
     // Put `ordered` nodes in that DOM order after the placeholder layer, which stays first, below every card. moveBefore keeps a moved
     // card's running animations (reveal fade); insertBefore detaches it, so its opacity jumps to the end. Focus stays where it was.
     restoreOrder(ordered) {
-      const active = root.contains(document.activeElement) ? document.activeElement : null;
+      const active = root.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
       let cursor = root.firstElementChild;
       if (cursor === host.ghosts.layer) cursor = cursor.nextElementSibling;
       for (const node of ordered) {

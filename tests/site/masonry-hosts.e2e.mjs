@@ -98,9 +98,9 @@ const PARITY = {
     change: async (page, step) => {
       if (step) return page.locator("[data-masonry-filter='all']").click();
       const slug = await page.evaluate(() => {
-        const shown = [...document.querySelectorAll("[data-project-grid] [data-masonry-card]:not([hidden])")]
+        const shown = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-project-grid] [data-masonry-card]:not([hidden])"))]
           .filter((node) => node.getBoundingClientRect().top < innerHeight).map((node) => node.dataset.masonryCard);
-        return [...document.querySelectorAll("[data-masonry-filter]")].map((link) => link.dataset.masonryFilter)
+        return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-masonry-filter]"))].map((link) => link.dataset.masonryFilter)
           .find((filter) => filter !== "all" && shown.some((id) => id.startsWith(`${filter}-`)));
       });
       assert.ok(slug, "no category matches a card in view");
@@ -116,10 +116,10 @@ const SLOW = 0.05;
 const LAYOUT_MOTION = ["masonry-slide", "masonry-size", "related-detour"];
 // Runs in the page: whether the grid's running layout animations named `names` are `some` (true) or none (false).
 const hasMotion = ([selector, names, some]) => some === document.getAnimations().some((animation) => names.includes(animation.id)
-  && animation.playState === "running" && document.querySelector(selector)?.contains(animation.effect?.target));
+  && animation.playState === "running" && document.querySelector(selector)?.contains(/** @type {KeyframeEffect} */ (animation.effect)?.target));
 const motionCount = (page, root, ids = LAYOUT_MOTION) => page.evaluate(([selector, names]) => document.getAnimations()
   .filter((animation) => names.includes(animation.id) && animation.playState === "running"
-    && document.querySelector(selector)?.contains(animation.effect?.target)).length, [root, ids]);
+    && document.querySelector(selector)?.contains(/** @type {KeyframeEffect} */ (animation.effect)?.target)).length, [root, ids]);
 // Whether the change started a slide within 15 s.
 const startMotion = async (page, host, step) => {
   await host.change(page, step);
@@ -152,10 +152,10 @@ const armProbes = (page, root) => page.evaluate((selector) => {
     }
   });
   state.observer.observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-  window.__probe = state;
+  Reflect.set(window, "__probe", state);
 }, root);
 const readProbes = (page) => page.evaluate(() => {
-  const { probes, touched, moved, observer } = window.__probe;
+  const { probes, touched, moved, observer } = Reflect.get(window, "__probe");
   observer.disconnect();
   let kept = 0;
   const restarted = [];
@@ -170,12 +170,12 @@ const readProbes = (page) => page.evaluate(() => {
 const focusState = (page, root) => page.evaluate((selector) => {
   const grid = document.querySelector(selector);
   const position = (node) => Number(node?.closest("[data-masonry-item]")?.getAttribute("aria-posinset"));
-  const active = document.activeElement;
+  const active = /** @type {HTMLElement | null} */ (document.activeElement);
   const fresh = !active?.dataset.ttTabbed;
   if (active?.dataset) active.dataset.ttTabbed = "true";
-  const card = active?.closest("[data-masonry-item]");
+  const card = /** @type {HTMLElement | null} */ (active?.closest("[data-masonry-item]"));
   // DOM order as aria-posinset (h: hidden, *: focused), for the failure message.
-  const order = [...grid.querySelectorAll("[data-masonry-item]")].map((node) => `${node.getAttribute("aria-posinset")}${node.hidden ? "h" : ""}${node === card ? "*" : ""}`).join(" ");
+  const order = [.../** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll("[data-masonry-item]"))].map((node) => `${node.getAttribute("aria-posinset")}${node.hidden ? "h" : ""}${node === card ? "*" : ""}`).join(" ");
   return { order, fresh, inside: Boolean(card && grid.contains(card)), shown: Boolean(card && !card.hidden && card.getClientRects().length),
     at: position(active), where: active?.outerHTML.slice(0, 120), suggestion: position(grid.querySelector("[data-masonry-suggestion-tag]")) };
 }, root);
