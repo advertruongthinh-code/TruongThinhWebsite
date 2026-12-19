@@ -219,10 +219,12 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
         if (!item || !root.contains(item)) return;
         const currentIndex = list.findIndex((placement) => placement.card.id === getId(item));
         const nextIndex = currentIndex + (event.shiftKey ? -1 : 1);
-        if (currentIndex < 0 || nextIndex < 0 || nextIndex >= list.length) return;
+        if (currentIndex < 0) return;
+        // Also at either end: the browser then leaves the yard by DOM order, which must be the layout's.
+        restoreOrder();
+        if (nextIndex < 0 || nextIndex >= list.length) return;
         const nextPlacement = list[nextIndex];
         const nextNode = host.rendered.get(nextPlacement.card.id);
-        restoreOrder();
         if (nextNode && !nextNode.hidden) return;
         event.preventDefault();
         focus(nextPlacement);
@@ -231,6 +233,8 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
     // Drop every card, placeholder and queued card, and stop the motion: the yard is empty and ready for a new layout.
     clear() {
       host.stopMotion();
+      // The next window starts fresh: a step measured against the previous visit would stretch it.
+      lastWindowY = undefined;
       host.rendered.forEach((node, id) => detach(id, node, null));
       host.rendered.clear();
       host.detached.clear();

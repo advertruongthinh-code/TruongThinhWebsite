@@ -86,9 +86,10 @@ const coverage = async (page, ms = 300) => {
 
 // Motion parity (masonry R7, host.mjs): the same layout motion cases on the main masonry and on related. Each went red on related
 // while the two grids kept their own copy (it cut slides, reordered with insertBefore, let Tab into a hidden card); Tab also went red
-// on the main masonry, whose DOM order stayed stale for the whole slide.
-// `seed` pins the visit seed, so the cards and suggestion tags are the same every run; the one picked per host makes each case meet
-// its situation (a shown card changing DOM place, the related Tab walk reaching a card hidden in the motion).
+// on the main masonry, whose DOM order stayed stale for the whole slide and whose cards kept in the release zone kept the old layout's
+// aria-posinset.
+// `seed` pins the visit seed, so the cards and suggestion tags are the same every run; the one picked per host made each case red on
+// the old code (a shown card changing DOM place, the Tab walk reaching a card hidden in the motion).
 // `change(page, step)`: step 0 narrows the card set, step 1 widens it back; both run a layout motion.
 const PARITY = {
   // Narrowing to a category slides only the cards of it already on screen: take the first category with a card in view.
@@ -116,12 +117,14 @@ const LAYOUT_MOTION = ["masonry-slide", "masonry-size", "related-detour"];
 const motionCount = (page, root, ids = LAYOUT_MOTION) => page.evaluate(([selector, names]) => document.getAnimations()
   .filter((animation) => names.includes(animation.id) && animation.playState === "running"
     && document.querySelector(selector)?.contains(animation.effect?.target)).length, [root, ids]);
+// Whether the change started a slide within 15 s.
 const startMotion = async (page, host, step) => {
   await host.change(page, step);
   for (let waited = 0; !await motionCount(page, host.root, ["masonry-slide"]); waited += 100) {
-    assert.ok(waited < 15000, `${host.root}: change ${step} started no slide`);
+    if (waited >= 15000) return false;
     await page.waitForTimeout(100);
   }
+  return true;
 };
 const settleMotion = async (page, root) => {
   for (let waited = 0; await motionCount(page, root); waited += 200) {
@@ -173,7 +176,9 @@ const focusState = (page, root) => page.evaluate((selector) => {
   const fresh = !active?.dataset.ttTabbed;
   if (active?.dataset) active.dataset.ttTabbed = "true";
   const card = active?.closest("[data-masonry-item]");
-  return { fresh, inside: Boolean(card && grid.contains(card)), shown: Boolean(card && !card.hidden && card.getClientRects().length),
+  // DOM order as aria-posinset (h: hidden, *: focused), for the failure message.
+  const order = [...grid.querySelectorAll("[data-masonry-item]")].map((node) => `${node.getAttribute("aria-posinset")}${node.hidden ? "h" : ""}${node === card ? "*" : ""}`).join(" ");
+  return { order, fresh, inside: Boolean(card && grid.contains(card)), shown: Boolean(card && !card.hidden && card.getClientRects().length),
     at: position(active), where: active?.outerHTML.slice(0, 120), suggestion: position(grid.querySelector("[data-masonry-suggestion-tag]")) };
 }, root);
 // Tab from the first card while the motion runs: each press moves focus to a new element, in the same card (a card with several
@@ -188,23 +193,23 @@ const tabWalk = async (page, root, presses) => {
   const start = await focusState(page, root);
   let before = start.at;
   for (let index = 0; index < presses; index += 1) {
+    const expected = before + 1 === start.suggestion ? before + 2 : before + 1;
     await page.keyboard.press("Tab");
     const now = await focusState(page, root);
-    const expected = before + 1 === start.suggestion ? before + 2 : before + 1;
     if (!now.inside) return { ok: false, why: `Tab ${index} left the grid from card ${before} to ${now.where}` };
     if (!now.shown) return { ok: false, why: `Tab ${index} focused hidden card ${now.at}` };
     if (!now.fresh) return { ok: false, why: `Tab ${index} from card ${before} moved focus to an element already visited` };
-    if (now.at !== expected && now.at !== before) return { ok: false, why: `Tab ${index} from card ${before} went to ${now.at}, expected ${expected}` };
+    if (now.at !== expected && now.at !== before) return { ok: false, why: `Tab ${index} from card ${before} went to ${now.at}, expected ${expected}; DOM ${now.order}` };
     before = now.at;
   }
   return before - start.at >= presses / 4 ? { ok: true, at: before } : { ok: false, why: `${presses} presses only reached card ${before}` };
 };
-const runParity = async (browser, check) => {
-  for (const id of pick("MASONRY_HOSTS", HOSTS).filter((name) => PARITY[name])) {
-    const host = PARITY[id];
-    const label = `${id} parity`;
-    const { context, page } = await openPage(browser, VIEWPORTS["1920x940"]);
-    await pinBrowseSeed(context, process.env.MASONRY_PARITY_SEED || host.seed);
+// One run of the three cases on one seed. `failures` are real defects; `unproven` lists cases whose situation did not occur.
+const parityOnce = async (browser, host, seed) => {
+  const failures = [];
+  const { context, page } = await openPage(browser, VIEWPORTS["1920x940"]);
+  try {
+    await pinBrowseSeed(context, seed);
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await host.open(page);
@@ -214,26 +219,46 @@ const runParity = async (browser, check) => {
     // 1. Settle: a slide is not cut while it still runs (host.settle waits out the remaining time).
     await armProbes(page, host.root);
     await cdp.send("Animation.setPlaybackRate", { playbackRate: SLOW });
-    await startMotion(page, host, 0);
+    if (!await startMotion(page, host, 0)) return { failures, unproven: ["the first change started no slide"] };
     await page.waitForTimeout(1200);
     const running = await motionCount(page, host.root, ["masonry-slide"]);
-    check(label, running > 0, "slides were cut before they finished (none running 1.2 s into an 8 s slide)");
+    if (!running) failures.push("slides were cut before they finished (none running 1.2 s into an 8 s slide)");
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
     await settleMotion(page, host.root);
     await page.waitForTimeout(800);
     // 2. Reorder: putting cards back in layout order does not restart their animations (reveal fade).
     const probes = await readProbes(page);
-    check(label, probes.kept + probes.restarted.length > 0, "no shown card changed DOM place, the reorder case proved nothing");
-    check(label, !probes.restarted.length, `DOM reorder restarted the animations of ${probes.restarted.length} cards (${probes.restarted.slice(0, 5).join(", ")})`);
+    if (probes.restarted.length) failures.push(`DOM reorder restarted the animations of ${probes.restarted.length} cards (${probes.restarted.slice(0, 5).join(", ")})`);
     // 3. Tab while the motion runs.
     await cdp.send("Animation.setPlaybackRate", { playbackRate: SLOW });
-    await startMotion(page, host, 1);
+    if (!await startMotion(page, host, 1)) return { failures, unproven: ["the second change started no slide"] };
     const walk = await tabWalk(page, host.root, 40);
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
-    check(label, walk.ok, walk.why);
-    check(label, !errors.length, `runtime errors ${JSON.stringify(errors)}`);
-    console.log(`${label}: ${running} slides at 1.2 s, ${probes.kept} moved cards kept their animation, Tab ${walk.ok ? `reached card ${walk.at}` : "red"}`);
+    if (!walk.ok) failures.push(walk.why);
+    if (errors.length) failures.push(`runtime errors ${JSON.stringify(errors)}`);
+    const unproven = probes.kept + probes.restarted.length ? [] : ["no shown card changed DOM place"];
+    console.log(`${host.label} seed ${seed}: ${running} slides at 1.2 s, ${probes.kept} moved cards kept their animation, `
+      + `Tab ${walk.ok ? `reached card ${walk.at}` : "red"}`);
+    return { failures, unproven };
+  } finally {
     await context.close();
+  }
+};
+// A seed fixes the cards and suggestion tags. The first seeds were picked so each case meets its situation; a catalog change may
+// shift that, so the next seed is tried until one does. A defect on any seed fails at once.
+const PARITY_SEEDS = (process.env.MASONRY_PARITY_SEED || "masonry-host-parity,p1,p2,p3,p4").split(",");
+const runParity = async (browser, check) => {
+  for (const id of pick("MASONRY_HOSTS", HOSTS).filter((name) => PARITY[name])) {
+    const host = { ...PARITY[id], label: `${id} parity` };
+    const seeds = [host.seed, ...PARITY_SEEDS.filter((seed) => seed !== host.seed)];
+    let unproven = [];
+    for (const seed of seeds) {
+      const result = await parityOnce(browser, host, seed);
+      result.failures.forEach((failure) => check(host.label, false, `seed ${seed}: ${failure}`));
+      unproven = result.unproven;
+      if (result.failures.length || !unproven.length) break;
+    }
+    check(host.label, !unproven.length, `no seed of ${seeds.join(", ")} proved every case: ${unproven.join("; ")}`);
   }
 };
 

@@ -3868,6 +3868,15 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       node.hidden = false;
     }
     for (const [id, node] of gridHost.rendered) node.hidden = retainCohort && !normalKeep.has(id);
+    // A card shown only because it is still in the release zone keeps the size and aria-posinset of the layout it was built for;
+    // after a filter change that made it announce, and Tab report, its place in the old order. Give it this layout's.
+    for (const [id, node] of gridHost.rendered) {
+      if (node.hidden || node.advertisingSizedBy === geometry) continue;
+      const placement = geometry.placements.find((entry) => entry.card.id === id);
+      if (!placement) continue;
+      sizeNode(node, placement, geometry.placements.length);
+      node.advertisingSizedBy = geometry;
+    }
     // New cards attach at the end of the grid (fragment) so DOM order drifts; removing cards does not. The motion cohort keeps temporary order.
     if (retainCohort) domOrderDirty = true;
     else if (domOrderDirty || created.size) {
@@ -4382,7 +4391,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       suggestionNode.style.transform = "none";
     }
     restoreRelatedDomOrder();
-    // Without motion the position was already written above; skip the motion pass like placeRendered: Masonry used to re-measure every card (getSize)
+    // Without motion the position was already written above; skip the motion pass like gridHost.placeRendered: Masonry used to re-measure every card (getSize)
     // during related scrolling, a long task on an Android phone (decision phone-frame-budget).
     if (!motion) {
       relatedGrid.style.height = `${relatedHost.pixelHeight}px`;
