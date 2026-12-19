@@ -6,7 +6,7 @@ import { declaredSuites, sharedFiles } from '../ci/suites.mjs';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
 import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
 import { commitsBehind } from './stale-docs.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isImageMaster, isLightChange, markdownNameErrors, ownerLockErrors, pngOriginErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -117,8 +117,10 @@ if (docsBase) {
   // messages before the PR exists, and a rewritten description cannot drop them.
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
-  // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card. A local run without PR_NUMBER or PR_BODY skips it.
-  if ((PR_NUMBER || process.env.PR_BODY) && !CARD_LINE.test(body)) {
+  // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card, light work excepted. A local run without
+  // PR_NUMBER or PR_BODY skips it. Without rename detection, so a spec moved out of docs/designs/ still counts.
+  const light = isLightChange(git('diff', '--name-only', '--no-renames', base).split('\n').filter(Boolean));
+  if ((PR_NUMBER || process.env.PR_BODY) && !light && !CARD_LINE.test(body)) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${CARD_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
   }
   // Suite gate (ci-test-suites.md R4): a shared file runs only smoke on the PR, so the PR names the suites it affects.

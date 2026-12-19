@@ -1,7 +1,7 @@
 // Nightly card report (docs/operations/issue-tracking.md rule 5): PRs merged in the last 24 hours without a card link,
 // and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
-import { CARD_LINE } from '../docs/agents-rules.mjs';
+import { CARD_LINE, isLightChange } from '../docs/agents-rules.mjs';
 import { artifactLine, budgetLine, budgetSearch, budgetTitle } from './budget.mjs';
 
 const { GITHUB_API_URL = 'https://api.github.com', GITHUB_REPOSITORY, GH_TOKEN, GITHUB_STEP_SUMMARY, HOURS = '24' } = process.env;
@@ -11,7 +11,16 @@ const res = await fetch(`${GITHUB_API_URL}/search/issues?q=${q}&per_page=100`, {
 if (!res.ok) throw new Error(`card-report: search HTTP ${res.status}`);
 const card = (body) => body?.match(CARD_LINE)?.[1];
 const rows = (await res.json()).items.map((pr) => ({ number: pr.number, title: pr.title, card: card(pr.body), owner: pr.body?.match(/^Owner đổi: (.+)/m)?.[1] }));
-const missing = rows.filter((r) => !r.card || r.card === 'chờ tạo');
+// A light PR (Markdown only, AGENTS.md) needs no card. A list at the API page size may be cut off, so it counts as not light.
+const lightPr = async (number) => {
+  const res = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
+  // An unreadable file list counts as not light: the PR stays listed and the rest of the report still runs.
+  if (!res.ok) return false;
+  const files = await res.json();
+  return files.length < 100 && isLightChange(files.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]));
+};
+const missing = [];
+for (const row of rows.filter((r) => !r.card || r.card === 'chờ tạo')) if (!(await lightPr(row.number))) missing.push(row);
 const table = ['| PR | Card |', '| --- | --- |', ...rows.map((r) => `| #${r.number} ${r.title.replaceAll('|', '/')} | ${r.card ?? 'thiếu'} |`)].join('\n');
 const unlocked = rows.filter((r) => r.owner).map((r) => `- #${r.number}: ${r.owner}`).join('\n') || 'không';
 let report = `## Card của PR merge từ ${since}\n\n${rows.length ? table : 'Không có PR merge.'}\n\nCần backfill: ${missing.map((r) => `#${r.number}`).join(', ') || 'không'}\n\nPR mở khóa quyết định owner (Owner đổi):\n${unlocked}\n`;

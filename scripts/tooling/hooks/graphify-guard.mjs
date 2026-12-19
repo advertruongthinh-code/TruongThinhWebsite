@@ -3,8 +3,8 @@
 // --project --strict` writes) on every session, in strict mode. One script for every event, so the hook table needs no
 // arguments (cloud-setup.sh copies it):
 // - PreToolUse Read|Glob: `hook-guard read`; Bash|Grep: `hook-guard search`. Once per session, the first Read of a file
-//   the graph indexes or the first Grep in the project is denied until the agent queries the graph; later calls get at
-//   most a few context nudges. Never while the graph is stale (graphify-out/needs_update) or a query ran in the last
+//   the graph indexes or the first Grep in the project gets upstream's deny, which upstream-hook.mjs turns into a nudge;
+//   later calls get at most a few context nudges. Never while the graph is stale (graphify-out/needs_update) or a query ran in the last
 //   30 minutes.
 // - SessionStart source compact: `hook-guard compact` gives a compacted session its budget back.
 // - PostToolUse mcp__graphify__* that did not fail: the query stamp, so an MCP query counts as orientation like a CLI
