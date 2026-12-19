@@ -2628,7 +2628,9 @@ async function runPersistentBarbaNavigationChecks() {
           window.__ttHeaderTrace = [];
           const header = document.querySelector("[data-site-header]");
           header.style.transitionDuration = "0s";
-          header.classList.add("is-hidden");
+          // A scrolled-away header is clicked only when the mouse at the top edge brings it back (forceShow); without it the
+          // header stays hidden under the veil by design (logo-route-crossfade R7, #1574).
+          header.classList.add("is-hidden", "forceShow");
           void header.offsetHeight;
           header.style.removeProperty("transition-duration");
           document.addEventListener(

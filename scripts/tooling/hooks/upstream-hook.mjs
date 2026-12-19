@@ -1,6 +1,6 @@
 // Shared runner for hooks that call a tool's own upstream hook command (HK17 Graphify, HK18 Serena). The upstream
-// command reads the payload on stdin and prints its hook JSON; this runner passes both through, points a deny at the
-// repo's tools and its hooks.md row, and fails open: a missing install, a timeout, a crash or output that is not JSON
+// command reads the payload on stdin and prints its hook JSON; this runner passes it through, turns a deny into a nudge
+// (owner 2026-12-19, #1365: these hooks remind, never block) that names the repo's tools and its hooks.md row, and fails open: a missing install, a timeout, a crash or output that is not JSON
 // prints nothing.
 import { spawnSync } from 'node:child_process';
 import { mainCheckout } from '../setup/mcp.mjs';
@@ -23,7 +23,7 @@ export function roots(payload) {
   return { root, main: mainCheckout(root)?.root ?? root };
 }
 
-// Runs one upstream hook command; returns the text to print (may be empty). `note` is appended to a deny reason.
+// Runs one upstream hook command; returns the text to print (may be empty). A deny becomes additionalContext with `note`.
 /** @param {{ command: string, args: string[], cwd?: string, env?: NodeJS.ProcessEnv, input?: string, note?: string, timeout?: number }} run */
 export function runUpstream({ command, args, cwd, env, input, note, timeout = 8000 }) {
   const run = spawnSync(command, args, { cwd, env, input, encoding: 'utf8', timeout, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
@@ -36,6 +36,9 @@ export function runUpstream({ command, args, cwd, env, input, note, timeout = 80
     return '';
   }
   const specific = answer?.hookSpecificOutput;
-  if (note && specific?.permissionDecision === 'deny') specific.permissionDecisionReason = `${specific.permissionDecisionReason}\n${note}`;
+  if (specific?.permissionDecision === 'deny') {
+    const context = [specific.permissionDecisionReason, specific.additionalContext, note].filter(Boolean).join('\n');
+    answer.hookSpecificOutput = { hookEventName: specific.hookEventName, additionalContext: context };
+  }
   return JSON.stringify(answer);
 }

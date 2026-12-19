@@ -10,10 +10,10 @@ source:
 
 Card, branch, PR, dòng `Card:` và `Refs` theo [AGENTS.md](../../AGENTS.md#bắt-đầu); phần dưới chỉ giữ cái AGENTS.md không nói.
 
-1. [Issues của repo này](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) là backlog, mỗi issue một card. ADR, trạng thái làm việc nằm trong issue, không vào file của repo ([docs-system](../designs/shared/docs-system.md#r1-cấu-trúc-tài-liệu)). Số `ops#<số>` cũ tra ở [`ops-card-map.json`](ops-card-map.json).
+1. [Issues của repo này](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) là backlog, mỗi issue một card; việc mức Nhẹ ([AGENTS.md](../../AGENTS.md#routing)) không cần card (owner 2026-12-15). ADR, trạng thái làm việc nằm trong issue, không vào file của repo ([docs-system](../designs/shared/docs-system.md#r1-cấu-trúc-tài-liệu)). Số `ops#<số>` cũ tra ở [`ops-card-map.json`](ops-card-map.json).
 2. Card gồm tiêu đề, label, link PR và một mục `## Tiến độ` chứa các bước dạng ô tick; tick bằng `card.mjs tick` khi bước xong (owner 2026-12-10, #1365, #1369). Không chép spec, evidence hay log vào card; chỉ link. Tìm card cũ trước khi tạo (`gh issue list --search "<từ khóa>"`).
 3. Merge xong, workflow `Card close` (`scripts/ci/close-card.mjs`) đóng card trong dòng `Card:`; card còn ô chưa tick thì chỉ comment. Khi biến repo `CI_RUNNER` có giá trị, `Card close` tắt: thread tự chạy `card.mjs move <số> done` ([pc-ci](pc-ci.md)).
-4. Máy chạy mỗi đêm: `card-report` (PR merge thiếu link card, PR có dòng `Owner đổi:`; kèm bảng doc nghi stale của `scripts/docs/stale-docs.mjs` trong tóm tắt lượt chạy), `nightly-card` (mở hoặc đóng issue "Nightly CI đỏ"), `Card sweep` (`scripts/ci/sweep-cards.mjs`: dọn nhãn card đóng, chạy lại `Card close`, nhắc card đứng quá 7 ngày, kiểm chuỗi merge của `main`). Hành vi chi tiết đọc trong script.
+4. Máy chạy mỗi đêm: `card-report` (PR merge thiếu link card trừ mức Nhẹ, PR có dòng `Owner đổi:`; kèm bảng doc nghi stale của `scripts/docs/stale-docs.mjs` trong tóm tắt lượt chạy), `nightly-card` (mở hoặc đóng issue "Nightly CI đỏ"), `Card sweep` (`scripts/ci/sweep-cards.mjs`: dọn nhãn card đóng, chạy lại `Card close`, nhắc card đứng quá 7 ngày, kiểm chuỗi merge của `main`). Hành vi chi tiết đọc trong script.
 5. Trạng thái chung nằm trong issue ghim "Trạng thái website"; lệch evidence repo thì evidence thắng, sửa issue.
 
 ## Label

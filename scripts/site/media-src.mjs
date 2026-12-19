@@ -11,6 +11,15 @@ export const originOf = (src) => (variantKeyOf(src) ? new URL(src).origin : null
 export const absoluteSrc = (src, publicOrigin) => (variantKeyOf(src) ? src : publicOrigin + src);
 // Same folder, "<name><suffix>.<ext>": siblingSrc("/a/b.webp", "-480", "webp") is "/a/b-480.webp".
 export const siblingSrc = (src, suffix, ext) => src.replace(/\.[a-z0-9]+$/, `${suffix}.${ext}`);
+// Variant widths of every content image: build-image-variants.mjs writes "<name>-<width>.<ext>", pages list them in srcset.
+export const WEBP_WIDTHS = [240, 480, 960];
+export const JXL_WIDTHS = [240, 480, 960, 1600, 2048];
+// srcset of src (any extension) in ext: each width below the image width whose file exists, then the original at its own width.
+/** @type {(src: string, width: number, options?: { ext?: string, widths?: number[], exists?: (url: string) => boolean, original?: boolean }) => string} */
+export const srcsetOf = (src, width, { ext = "webp", widths = WEBP_WIDTHS, exists, original = true } = {}) => [
+  ...widths.filter((size) => size < width && (!exists || exists(siblingSrc(src, `-${size}`, ext)))).map((size) => `${siblingSrc(src, `-${size}`, ext)} ${size}w`),
+  ...(original ? [`${siblingSrc(src, "", ext)} ${width}w`] : []),
+].join(", ");
 
 // The manifest of an R2 src from variants.json ({ "<key>": manifest }); a missing one names the key.
 export function manifestOf(src, variants) {

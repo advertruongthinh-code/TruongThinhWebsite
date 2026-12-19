@@ -108,7 +108,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | --- | --- |
 | ownership | File Git quản lý trong `src/`, `scripts/search/`, `scripts/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
-| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`) mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../operations/issue-tracking.md#rule)) |
+| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`), trừ PR mức Nhẹ (chỉ Markdown ngoài spec, runbook, Design System, `PRODUCT.md`, rule agent, nội dung trong `src/` trừ README; owner 2026-12-15), mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../operations/issue-tracking.md#rule)) |
 | sync cap | Có dòng `Spec: không đổi` nhưng doc bị chạm đã trễ từ 5 commit nguồn tại merge base: PR phải sửa doc đó (owner 2026-12-14, card #1576) |
 | tests | Mục `tests:` của spec không khớp file nào Git quản lý (spec `planned` được miễn) |
 | suite | Chạy trên PR (trừ bot) đổi file `shared` của `tests/ci-suites.json` mà cả mô tả PR lẫn commit message không có dòng `Suite: <id bộ>` hợp lệ hoặc `Suite: không - <lý do>` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)) |
@@ -151,10 +151,7 @@ Cấu trúc `design-system/`, preview component, `DESIGN.md` cho Impeccable và 
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 8000 (file duy nhất mọi task nạp; owner 2026-12-14), rule media AI `design-system/ai-media.md` 24000,
-  chuỗi ảnh `design-system/image-series.md` 8000, mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
-  Ngoại lệ (owner 2026-11-12): mỗi chủ đề một file rule duy nhất, không rải nhiều file, nên
-  rule media AI gom một file với ngân sách riêng ở trên.
+  `AGENTS.md` 8000 (file duy nhất mọi task nạp; owner 2026-12-14), mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
 
 ### R10. Issues chỉ giữ backlog
 

@@ -7,9 +7,6 @@ import { dirname, join, posix } from 'node:path';
 const SRC = 'design-system';
 const OUT = '.tmp/design-system-publish';
 const REPO = 'https://github.com/advertruongthinh-code/TruongThinhWebsite/blob/main';
-// Agent rules for making AI media (PC paths, tool commands) live in design-system/ but are not published; links to them
-// point to GitHub like any file outside design-system/.
-export const UNPUBLISHED = new Set(['ai-media.md', 'image-series.md']);
 
 const walk = (dir) => readdirSync(dir).flatMap((name) => {
   // posix.join so rel always uses '/' on Windows; Node's fs accepts both separators.
@@ -21,13 +18,12 @@ rmSync(OUT, { recursive: true, force: true });
 const staged = [];
 for (const path of walk(SRC)) {
   const rel = posix.relative(SRC, path);
-  if (UNPUBLISHED.has(rel)) continue;
   const out = join(OUT, 'project', rel);
   mkdirSync(dirname(out), { recursive: true });
   if (rel.endsWith('.md')) {
     writeFileSync(out, readFileSync(path, 'utf8').replace(/\]\((?!https?:|#)([^)#]+)(#[^)]*)?\)/g, (whole, link, hash = '') => {
       const target = posix.normalize(posix.join(SRC, posix.dirname(rel), link));
-      return target.startsWith(`${SRC}/`) && !UNPUBLISHED.has(posix.relative(SRC, target)) ? whole : `](${REPO}/${target}${hash})`;
+      return target.startsWith(`${SRC}/`) ? whole : `](${REPO}/${target}${hash})`;
     }));
   } else {
     // Copy raw bytes: WebP images break if read as utf8.
