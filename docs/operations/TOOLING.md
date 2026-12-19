@@ -42,9 +42,7 @@ Không cài: lifecycle hook của upstream (rule global cấm; ponytail luôn �
 
 ## Hook
 
-Hook của agent, nơi đăng ký và nguyên văn lời chặn: [hooks](hooks.md). Agent chạy `git push` với thời gian chờ lệnh
-600.000 ms vì `pre-push` (HK7) chạy `qa:docs` và ESLint. Graphify tự cài `post-commit`, `post-checkout` của nó
-([graphify](graphify.md)).
+Hook của agent, nơi đăng ký và nguyên văn lời chặn: [hooks](hooks.md); Git hook của Graphify: [graphify](graphify.md).
 
 ## Thread cloud
 
