@@ -1,4 +1,4 @@
-// Hosted Actions minutes of the whole account (docs/operations/pc-ci.md "Ngân sách"): the free quota of 2000 Linux minutes a
+// Hosted Actions minutes of the whole account (scripts/tooling/pc-ci/README.md "Ngân sách"): the free quota of 2000 Linux minutes a
 // month is shared by every repository of the owner. merge-gate reads the billing usage once a day, forecasts the month and
 // writes the issue "Ngân sách Actions <YYYY-MM>"; card-report prints its forecast line. Pure functions, node: only.
 export const BUDGET_RED = 1700;
@@ -22,7 +22,7 @@ export function actionsMinutes(items) {
 }
 
 // Forecast of the month in Linux minutes per repository and in total: used / days elapsed x days in month. In the month CI moves
-// to the PC the old rate inflates it; batched staging deploys are on in that window anyway (docs/operations/pc-ci.md).
+// to the PC the old rate inflates it; batched staging deploys are on in that window anyway (scripts/tooling/pc-ci/README.md).
 export function forecast({ now, used = {} }) {
   const day = now.getUTCDate();
   const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
@@ -41,7 +41,7 @@ export const budgetSearch = (repo, title) => `/search/issues?q=${encodeURICompon
 export function budgetBody({ now, used, result }) {
   const rows = Object.keys(result.perRepo).sort().map((repo) => `| ${repo} | ${Math.round(used[repo] ?? 0)} | ${Math.round(result.perRepo[repo])} |`);
   return [
-    `Cập nhật bởi merge-gate lúc ${now.toISOString()} (docs/operations/pc-ci.md, mục Ngân sách).`,
+    `Cập nhật bởi merge-gate lúc ${now.toISOString()} (scripts/tooling/pc-ci/README.md, mục Ngân sách).`,
     '',
     '| Repo | Đã dùng (phút Linux) | Dự báo cả tháng |',
     '| --- | --- | --- |',

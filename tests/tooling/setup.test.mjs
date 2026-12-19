@@ -1,4 +1,4 @@
-// scripts/tooling/setup.mjs (docs/operations/TOOLING.md): installs the agent tool stack into the project from the pinned
+// scripts/tooling/setup.mjs (scripts/tooling/README.md): installs the agent tool stack into the project from the pinned
 // skill sources. Every case runs the real script against a throw-away project whose sources are local Git repositories
 // and whose origin carries a skills-state branch, with SETUP_OFFLINE=1 so no runtime is downloaded.
 import { test } from "node:test";

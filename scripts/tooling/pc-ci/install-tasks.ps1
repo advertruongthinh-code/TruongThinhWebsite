@@ -1,5 +1,5 @@
 # Pins the PC scripts and merge-gate's import closure from a reviewed commit, then registers the Windows tasks
-# (docs/operations/pc-ci.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
+# (scripts/tooling/pc-ci/README.md "Code ghim"). The tasks run only the copy in E:\tt-ci\bin\<sha>\, so a push to main cannot
 # change the code that holds the PC tokens. Run from a checkout of the repo:
 #   pwsh -File scripts\tooling\pc-ci\install-tasks.ps1 -Commit <merge sha> [-NoTasks]
 param([Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}$')][string]$Commit, [switch]$NoTasks)

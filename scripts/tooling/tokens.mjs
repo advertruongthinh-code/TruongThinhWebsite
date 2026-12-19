@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Deterministic token tool for the owner's PC (docs/operations/cms-storage-runbook.md "Token tự động").
+// Deterministic token tool for the owner's PC (scripts/cms/README.md "Token tự động").
 //   pnpm token:setup        store the bootstrap Cloudflare token (template "Create additional tokens") once
 //   pnpm token:roll <name>  create a fresh scoped token, pipe it into its Worker/GitHub targets, delete the old one
 //   pnpm token:list         every Cloudflare user token with its expiry, plus the local registry
@@ -30,7 +30,7 @@ export const TOKENS = {
   },
   // GitHub has no API that creates fine-grained PATs: the owner makes it, the tool fans it out and records the expiry.
   'cms-dispatch': { manual: 'GitHub fine-grained token tt-cms-dispatch', days: 365, worker: ['GITHUB_ACTIONS_TOKEN'] },
-  // PC CI (docs/operations/pc-ci.md "Token"): DPAPI files of this Windows user only, never a GitHub or Worker secret.
+  // PC CI (scripts/tooling/pc-ci/README.md "Token"): DPAPI files of this Windows user only, never a GitHub or Worker secret.
   'tt-pc-runner': { manual: 'GitHub fine-grained token tt-pc-runner (Administration read and write; TruongThinhWebsite, PrintWork)', days: 366, local: 'tt-pc-runner' },
   'tt-pc-gate': { manual: 'GitHub fine-grained token tt-pc-gate (Contents, Pull requests, Issues, Commit statuses RW; Checks, Actions, Variables R; Plan read)', days: 366, local: 'tt-pc-gate' },
 };

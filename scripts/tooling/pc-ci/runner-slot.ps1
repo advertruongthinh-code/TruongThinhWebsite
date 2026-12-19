@@ -1,4 +1,4 @@
-# Explicit modes, all as the current user (docs/operations/pc-ci.md "Runner trên PC"):
+# Explicit modes, all as the current user (scripts/tooling/pc-ci/README.md "Runner trên PC"):
 #   -CheckOnly            start the runner once in a fresh folder, no GitHub call;
 #   -CurrentUser -Serve   the serve loop: every 20 seconds take the next queued job that pick-job.mjs accepts (its POLICY
 #                         workflows, label tt-pc-<run>-<attempt>) with a JIT runner for that one label.

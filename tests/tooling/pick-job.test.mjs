@@ -1,4 +1,4 @@
-// runner-slot.ps1 -Serve asks pick-job.mjs which queued job the PC takes next (docs/operations/pc-ci.md "Runner trên PC"):
+// runner-slot.ps1 -Serve asks pick-job.mjs which queued job the PC takes next (scripts/tooling/pc-ci/README.md "Runner trên PC"):
 // only jobs labelled with their own run's tt-pc label, only runs of ci.yml or docs.yml in this repository that the owner's
 // account started, and for a PR only one the owner opened.
 import assert from "node:assert/strict";

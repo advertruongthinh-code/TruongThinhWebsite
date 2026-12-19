@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // HK15 (owner 2026-12-12): every skill load shows a line to the owner, written by this hook and not by the model.
 // The line is hook `systemMessage`, which Claude Code shows to the user and does not send to the model.
-// Events (docs/operations/hooks.md HK15):
+// Events (docs/hooks.md HK15):
 // - PostToolUse matcher Skill: the session called the Skill tool. Inside a subagent the line lands in the subagent's
 //   own transcript only (trial 2026-12-12), so the parent gets its own line from the Agent case below.
 // - PostToolUse matcher Agent|Task: a subagent finished; one line in the parent for the skills it preloaded through

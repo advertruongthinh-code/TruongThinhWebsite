@@ -12,7 +12,7 @@ export const MARKER = 'scripts/tooling/hooks/install.mjs';
 const OLD = 'ponytail-git-hooks.ps1';
 export const PRE_PUSH = [
   '#!/bin/sh',
-  `# Written by ${MARKER} (setup.mjs): run this branch's pre-push checks (docs/operations/hooks.md#HK7).`,
+  `# Written by ${MARKER} (setup.mjs): run this branch's pre-push checks (docs/hooks.md#HK7).`,
   'f="$(git rev-parse --show-toplevel)/scripts/tooling/hooks/pre-push.mjs"',
   '[ -f "$f" ] && exec node "$f" "$@"',
   'echo "pre-push: $f is not in this branch yet, checks skipped; merge main (CI still runs)" >&2',

@@ -222,7 +222,7 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   // Slash commands named in the rules.
   if (claudeTarget) {
     const known = new Set([...Object.keys(claudeTarget.skills), ...Object.keys(claudeTarget.commands ?? {}), ...BUILTIN]);
-    const ruleFiles = ['AGENTS.md', ...(existsSync(join(root, 'docs', 'operations')) ? readdirSync(join(root, 'docs', 'operations')).filter((f) => f.endsWith('.md')).map((f) => `docs/operations/${f}`) : [])];
+    const ruleFiles = ['AGENTS.md', 'docs/hooks.md', 'scripts/tooling/README.md'];
     for (const file of ruleFiles.filter((f) => existsSync(join(root, f)))) {
       // Code spans are the odd parts of a line split on backticks; a command span starts with /name (arguments may follow).
       const spans = readFileSync(join(root, file), 'utf8').split('\n').flatMap((line) => line.split('`').filter((_, i) => i % 2));

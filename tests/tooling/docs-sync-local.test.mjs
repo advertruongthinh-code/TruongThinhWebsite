@@ -46,28 +46,28 @@ test("local docs gate checks spec sync against origin/main and reads the waiver 
   assert.equal(green.status, 0, green.stderr);
 });
 
-// docs-system.md R4: an operations doc with `source:` joins the same sync gate, and a glob that matches nothing fails.
-test("sync gate covers operations docs and rejects a source glob that matches no file", (t) => {
+// docs-system.md R4: docs/hooks.md and a scripts/ README with `source:` join the same sync gate, and a glob that matches nothing fails.
+test("sync gate covers docs/hooks.md and rejects a source glob that matches no file", (t) => {
   const { root, git, run } = fixture(t);
-  mkdirSync(join(root, "docs/operations"), { recursive: true });
+  mkdirSync(join(root, "docs"), { recursive: true });
   mkdirSync(join(root, "scripts/tooling"), { recursive: true });
   writeFileSync(join(root, "scripts/tooling/guard.mjs"), "export {};\n");
-  writeFileSync(join(root, "docs/operations/hooks.md"), "---\nsource:\n  - scripts/tooling/guard.mjs\n---\n\n# Hooks\n");
+  writeFileSync(join(root, "docs/hooks.md"), "---\nsource:\n  - scripts/tooling/guard.mjs\n---\n\n# Hooks\n");
   git("add", ".");
-  git("commit", "-qm", "operations doc");
+  git("commit", "-qm", "hooks doc");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   writeFileSync(join(root, "scripts/tooling/guard.mjs"), "export const a = 1;\n");
   git("commit", "-qam", "change the guard");
   const red = run();
   assert.equal(red.status, 1);
-  assert.match(red.stderr, /sync: scripts\/tooling\/guard\.mjs changed but docs\/operations\/hooks\.md did not/);
+  assert.match(red.stderr, /sync: scripts\/tooling\/guard\.mjs changed but docs\/hooks\.md did not/);
 
   git("rm", "-q", "scripts/tooling/guard.mjs");
-  writeFileSync(join(root, "docs/operations/hooks.md"), "---\nsource:\n  - scripts/tooling/guard.mjs\n---\n\n# Hooks\n\nGuard removed.\n");
+  writeFileSync(join(root, "docs/hooks.md"), "---\nsource:\n  - scripts/tooling/guard.mjs\n---\n\n# Hooks\n\nGuard removed.\n");
   git("commit", "-qam", "drop the guard, keep the glob");
   const dead = run();
   assert.equal(dead.status, 1);
-  assert.match(dead.stderr, /source: docs\/operations\/hooks\.md lists scripts\/tooling\/guard\.mjs, which matches no tracked file/);
+  assert.match(dead.stderr, /source: docs\/hooks\.md lists scripts\/tooling\/guard\.mjs, which matches no tracked file/);
 });
 
 // docs-system.md R4 stale table: commits to a doc's source after the doc's own last commit, reset when the doc changes.
@@ -145,7 +145,7 @@ test("PR docs gate requires a Card line linking the ops issue", (t) => {
   assert.equal(green.status, 0, green.stderr);
 });
 
-// issue-tracking.md rule 3: when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
+// AGENTS.md "Card, label, board": when the issue cannot be created yet, `Card: chờ tạo` passes and the coordinator backfills.
 test("PR docs gate accepts Card: chờ tạo", (t) => {
   const { run } = fixture(t, { PR_BODY: `Card: chờ tạo\nTên: x; Status: In progress\nRoute: sonnet high\n${SECTIONS}` });
   const result = run();
@@ -240,7 +240,7 @@ test("card gate skips light work only", (t) => {
 test("light change: Markdown outside specs, design system, product truth and agent rules", async () => {
   const { isLightChange } = await import("../../scripts/docs/agents-rules.mjs");
   assert.equal(isLightChange(["docs/reference/partners.md", "src/site/README.md", ".github/ISSUE_TEMPLATE/task.md"]), true);
-  for (const file of ["docs/designs/site/seo.md", "design-system/brand.md", "docs/operations/hooks.md", "docs/architecture.md", "src/site/about/post.md", ".Claude/agents/x.md", "PRODUCT.md", "AGENTS.md", ".claude/skills/a/SKILL.md", "src/site/style.css"]) {
+  for (const file of ["docs/designs/site/seo.md", "design-system/brand.md", "docs/hooks.md", "scripts/tooling/README.md", "tests/README.md", "docs/architecture.md", "src/site/about/post.md", ".Claude/agents/x.md", "PRODUCT.md", "AGENTS.md", ".claude/skills/a/SKILL.md", "src/site/style.css"]) {
     assert.equal(isLightChange(["notes.md", file]), false, file);
   }
   assert.equal(isLightChange([]), false);
@@ -283,4 +283,11 @@ test("gate rejects an unowned file outside src/site and a tests: entry that matc
   assert.equal(red.status, 1);
   assert.match(red.stderr, /ownership: 1 files .* not owned by any spec: src\/search\/rank\.mjs/);
   assert.match(red.stderr, /tests: docs\/designs\/site\/search\.md lists tests\/site\/search\.test\.mjs, which matches no tracked file/);
+});
+
+// docs-system.md R1, R4: docs/hooks.md, the architecture page and READMEs under scripts/ join the sync gate; other READMEs do not.
+test("isSynced: hooks page, architecture page and scripts/ READMEs", async () => {
+  const { isSynced } = await import("../../scripts/docs/design-docs.mjs");
+  for (const file of ["docs/hooks.md", "docs/architecture.md", "scripts/tooling/README.md", "scripts/tooling/pc-ci/README.md", "scripts/cms/README.md"]) assert.equal(isSynced(file), true, file);
+  for (const file of ["scripts/README.md", "tests/README.md", "src/site/README.md", "docs/index.md"]) assert.equal(isSynced(file), false, file);
 });

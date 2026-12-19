@@ -1,6 +1,6 @@
 #!/bin/bash
 # Claude cloud environment setup, run as root before the session. Paste the whole file into the Setup script field,
-# which takes at most 100 lines of 200 bytes (cloud-setup.test.mjs): the why lives in docs/operations/TOOLING.md.
+# which takes at most 100 lines of 200 bytes (cloud-setup.test.mjs): the why lives in scripts/tooling/README.md.
 set -uo pipefail
 ROOT="${CLOUD_SETUP_ROOT:-}"
 # Never touch a real machine by accident (an owner PC, a CI runner as a normal user): stop before the first write.

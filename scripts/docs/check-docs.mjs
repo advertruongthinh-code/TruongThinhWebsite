@@ -69,7 +69,7 @@ for (const file of files) {
 
 // Byte budget for files an agent loads on trigger (docs/designs/shared/docs-system.md R9). Documents have no line limit (owner 2026-12-06).
 const BYTE_BUDGET = [
-  [/^AGENTS\.md$/, 8000],
+  [/^AGENTS\.md$/, 20000],
   [/^docs\/reference\//, 24000],
 ];
 for (const file of files) {
@@ -78,7 +78,7 @@ for (const file of files) {
   if (bytes > max) errors.push(`${file}: ${bytes} bytes, over the ${max} limit`);
 }
 
-// A spec, operations doc or the architecture page owns source files through the `source:` globs in its frontmatter.
+// A spec, docs/hooks.md, a scripts/ README or the architecture page owns source files through the `source:` globs in its frontmatter.
 const specs = files
   .filter(isSynced)
   .map((file) => ({ file, globs: sourceGlobs(file) }))
@@ -113,7 +113,7 @@ if (docsBase) {
   // messages before the PR exists, and a rewritten description cannot drop them.
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
-  // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card, light work excepted. A local run without
+  // Card gate (docs-system.md R4, AGENTS.md "Card, label, board"): every PR names its card, light work excepted. A local run without
   // PR_NUMBER or PR_BODY skips it. Without rename detection, so a spec moved out of docs/designs/ still counts.
   const light = isLightChange(git('diff', '--name-only', '--no-renames', base).split('\n').filter(Boolean));
   if ((PR_NUMBER || process.env.PR_BODY) && !light && !CARD_LINE.test(body)) {
@@ -207,7 +207,7 @@ const readText = (f) => readFileSync(f, 'utf8');
 errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
 // SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live in the ops repository's issues.
 errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText), ...ssotPathErrors(tracked));
-// PR workflows read no secret once the repo is private (docs/operations/pc-ci.md "Secret").
+// PR workflows read no secret once the repo is private (scripts/tooling/pc-ci/README.md "Secret").
 errors.push(...secretWorkflowErrors(tracked, readText));
 
 // Design drift (design-system.md R1.2): every custom property in the top :root block of style.css has a token with the same name and value.

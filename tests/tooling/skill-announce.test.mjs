@@ -1,4 +1,4 @@
-// HK15 (docs/operations/hooks.md): the skill-load line. Payloads are trimmed copies of what Claude Code 2.1.345 sent
+// HK15 (docs/hooks.md): the skill-load line. Payloads are trimmed copies of what Claude Code 2.1.345 sent
 // to the hook on 2026-12-12 (main session Skill call, subagent Skill call, Agent result, typed /skill).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

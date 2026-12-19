@@ -1,4 +1,4 @@
-// The PC runner scripts (docs/operations/pc-ci.md "Runner trên PC") are mostly only parsed here, never run: they register
+// The PC runner scripts (scripts/tooling/pc-ci/README.md "Runner trên PC") are mostly only parsed here, never run: they register
 // runners, create Windows users and read DPAPI tokens. PowerShell files must parse; check-isolation.ps1 runs as the current
 // user against temporary folders. Pure rules they share are tested in pick-repo.test.mjs.
 import assert from "node:assert/strict";

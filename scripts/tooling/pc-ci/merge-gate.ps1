@@ -1,4 +1,4 @@
-# Runs one merge-gate round a minute (docs/operations/pc-ci.md "merge-gate"), from the pinned copy this file sits in:
+# Runs one merge-gate round a minute (scripts/tooling/pc-ci/README.md "merge-gate"), from the pinned copy this file sits in:
 # E:\tt-ci\bin\<sha>\scripts\tooling\pc-ci\merge-gate.ps1. The token tt-pc-gate is decrypted here and handed to the node
 # child in its environment only. No clone, no pnpm install. A named mutex keeps two loops from running at once.
 #   pwsh -File merge-gate.ps1 [-DryRun] [-Once]

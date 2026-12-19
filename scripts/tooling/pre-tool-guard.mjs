@@ -263,9 +263,9 @@ function globRoot(pattern) {
   const wild = segments.findIndex((segment) => /[*?[{]/.test(segment));
   return (wild === -1 ? segments : segments.slice(0, wild)).join('/') || plain.match(/^(?:[a-z]:)?\/?/i)[0];
 }
-// Every block or reminder of a hook starts with its code and ends with its row in docs/operations/hooks.md. Defined
+// Every block or reminder of a hook starts with its code and ends with its row in docs/hooks.md. Defined
 // here because this file must run without the modules of ./hooks/.
-export const hookMessage = (code, prefix, advice) => `${prefix}${advice ? `. ${advice}` : ''} (docs/operations/hooks.md#${code}).`;
+export const hookMessage = (code, prefix, advice) => `${prefix}${advice ? `. ${advice}` : ''} (docs/hooks.md#${code}).`;
 const ASK = 'Ask the owner if this is really needed';
 // The fixed start of every block of this file (tests/tooling/hooks-doc.test.mjs holds each to a row of hooks.md).
 export const MESSAGES = {
@@ -626,7 +626,7 @@ export async function sessionVerdict(payload) {
 export async function decide(payload, { check = verdict } = {}) {
   let note = '';
   let reason = null;
-  // A guard that fails lets the call through with a reminder (docs/operations/hooks.md, Khi hook lỗi).
+  // A guard that fails lets the call through with a reminder (docs/hooks.md, Khi hook lỗi).
   try {
     reason = check(payload);
   } catch (error) {

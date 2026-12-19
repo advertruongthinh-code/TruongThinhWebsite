@@ -3,4 +3,4 @@
 // Commits name the card with `Refs`: `Card close` closes it after the merge, `Closes` would skip that path.
 export const closesErrors = (messages) => messages
   .filter((m) => /(?:^|\s)(close[sd]?|fix(e[sd])?|resolve[sd]?):? +(\S*#\d+|https?:\/\/\S+\/issues\/\d+)/im.test(m))
-  .map(() => 'closing keyword: the PR description or a commit message uses Closes, Fixes or Resolves with an issue; write Refs <card link> (issue-tracking.md)');
+  .map(() => 'closing keyword: the PR description or a commit message uses Closes, Fixes or Resolves with an issue; write Refs <card link> (AGENTS.md)');
