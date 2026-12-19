@@ -1,5 +1,7 @@
 // Pure helpers of scripts/site (cms R7): no Node built-ins, no packages, so the build, the admin Worker and the browser
 // import the same code. File and size checks stay in lib.mjs.
+// media-src.mjs imports this module back; only function bodies use absoluteSrc, so the cycle is safe at load.
+import { absoluteSrc } from "./media-src.mjs";
 
 export const PUBLIC_ORIGIN = "https://truongthinhads.vn";
 // Content images are WebP only, under assets/content, kebab-case path (media-delivery R5).
@@ -55,6 +57,32 @@ export const alternateLinks = (vi, en) => en ? [
 ] : [`<link rel="canonical" href="${absolute(vi)}" />`];
 // Brand suffix of every page title (tab title, og:title); a pipe, not a dash (card #1532).
 export const TITLE_SUFFIX = " | Trường Thịnh";
+
+// Bilingual element: VI text inside, EN in data-en, which localeHtml swaps in on an EN route.
+export const localized = (tag, text, attributes = "") => `<${tag}${attributes} data-en="${escapeHtml(text.en ?? "")}">${escapeHtml(text.vi)}</${tag}>`;
+// Content image with VI and EN alt; a focal point becomes object-position (see isFocal).
+export const image = (media, attributes = 'loading="lazy"') =>
+  `<img src="${escapeHtml(media.src)}" width="${media.width}" height="${media.height}" alt="${escapeHtml(media.altVi)}" data-en-alt="${escapeHtml(media.altEn)}"${media.focal ? ` style="object-position: ${media.focal.x}% ${media.focal.y}%"` : ""} ${attributes} />`;
+
+// Frame patches (build of block, list and card pages from a page template): each anchor must match exactly `expected` times,
+// so a changed template stops the build instead of emitting a page with a stale title, language link or namespace.
+// A string anchor is literal on both sides; a RegExp anchor replaces every match and its string replacement may use $1.
+export const replaceCounted = (html, pattern, replacement, name, expected = 1) => {
+  const count = typeof pattern === "string" ? html.split(pattern).length - 1 : (html.match(new RegExp(pattern.source, `${pattern.flags}g`)) ?? []).length;
+  if (count !== expected) throw new Error(`frame anchor "${name}" matched ${count} times, expected ${expected}`);
+  if (typeof pattern === "string") return html.replaceAll(pattern, typeof replacement === "function" ? replacement : () => replacement);
+  return html.replace(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`), replacement);
+};
+// Patches for replaceCounted, [pattern, replacement, name].
+export const titleTag = ({ vi, en }, suffix = TITLE_SUFFIX) => localized("title", { vi: vi + suffix, en: en + suffix });
+export const ogImageTag = (src) => `<meta property="og:image" content="${absoluteSrc(src, PUBLIC_ORIGIN)}" />`;
+export const descriptionPatch = ({ vi, en }) => [/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/,
+  (_match, before, middle) => `${before}${escapeHtml(vi)}${middle}${escapeHtml(en)}"`, "meta description"];
+// The language switch of a frame page points at the frame's own path (`from`, VI form); a built page points it at its own VI and EN paths.
+export const languageLinks = (from, vi, en) => [
+  [`href="${from}" data-language-option="vi"`, `href="${vi}" data-language-option="vi"`, "language vi"],
+  [`href="/en${from}" data-language-option="en"`, `href="${en}" data-language-option="en"`, "language en"],
+];
 // A page title without the brand suffix is the page's keyword name.
 export const pageName = ({ titleVi, titleEn }) => ({ vi: titleVi.replace(TITLE_SUFFIX, ""), en: titleEn.replace(TITLE_SUFFIX, "") });
 // The page's keyword name as its h1 (media-seo R6): screen readers and search engines read it; the visible kicker and slogan keep their look.

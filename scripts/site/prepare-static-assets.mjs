@@ -15,7 +15,7 @@ import { accessLoginLogo } from "./access-login-logo.mjs";
 import { expandHero, validateHeroSlides } from "./hero-slides.mjs";
 import { contentDirOf, fileImageCheck, loadBlockContent, loadVariants, readHeroSources, readRedirects } from "./content-files.mjs";
 import { SLOT_PAGES, fillSlots } from "./slots.mjs";
-import { absoluteSrc, hasFile, manifestOf, variantKeyOf } from "./media-src.mjs";
+import { absoluteSrc, hasFile, manifestOf, mediaOrigin as mediaOriginOf, variantKeyOf } from "./media-src.mjs";
 import { validateHomeNews } from "./home-news.mjs";
 import { validateHomeProjects } from "./home-projects.mjs";
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, newsListPages, newsListSource, pageSource, renderBlockPage, renderHomeNews, renderNewsListPage } from "./block-pages.mjs";
@@ -23,7 +23,7 @@ import { legacyRedirects, redirectsFile } from "./redirects.mjs";
 import { buildProjectArtifact, projectListPages, projectListSource, renderProjectListPage, renderRedirectPage } from "./project-list.mjs";
 import { renderBlocks } from "./blocks.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
-import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, breadcrumbLd, cardHref, collectionLd, escapeHtml, groupSlug, homePath, localeHtml, localizedLd, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, routeLocale, siteRoot as sourceRoot } from "./lib.mjs";
+import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, groupSlug, homePath, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
@@ -66,7 +66,7 @@ const hero = readHeroSources(sourceRoot);
 await validateHeroSlides(hero.data, fileImageCheck(sourceRoot));
 // Standard pages filled from page-copy.json of the content dir (cms-plan part 2 K7); no file means the pages as written.
 const pageCopyFile = path.join(contentDirOf(sourceRoot), "page-copy.json");
-const pageCopy = existsSync(pageCopyFile) ? JSON.parse(await readFile(pageCopyFile, "utf8")) : {};
+const pageCopy = existsSync(pageCopyFile) ? await readJson(pageCopyFile) : {};
 const slotPageIds = Object.fromEntries(Object.entries(SLOT_PAGES).map(([id, page]) => [page, id]));
 const withSlots = (page, html) => fillSlots(html, pageCopy[slotPageIds[page]], { warn: (message) => console.warn(`${page}: ${message}`) });
 const homeTemplate = withSlots("index.html", readPageSource("index.html"));
@@ -138,8 +138,7 @@ await Promise.all(minifiedFiles.map(async (file) => {
 
 // Compatibility pages redirecting to the new cluster page (static release R7, taxonomy R4, R5).
 const renderCompatibilityPage = (category, cluster) => {
-  const titleVi = escapeHtml(category.titleVi);
-  const titleEn = escapeHtml(category.titleEn);
+  const title = { vi: category.titleVi, en: category.titleEn };
   const statementVi = escapeHtml(category.statementVi);
   const statementEn = escapeHtml(category.statementEn);
   const targetVi = `/advertising-products/${cluster.slugVi}/`;
@@ -150,7 +149,7 @@ const renderCompatibilityPage = (category, cluster) => {
     "<head>",
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-    '  <title data-en="' + titleEn + TITLE_SUFFIX + '">' + titleVi + TITLE_SUFFIX + '</title>',
+    `  ${titleTag(title)}`,
     '  <meta name="description" content="' + statementVi + '" data-en-content="' + statementEn + '">',
     '  <link rel="canonical" href="' + targetVi + '" data-en-href="' + targetEn + '">',
     "  <noscript>",
@@ -172,25 +171,22 @@ const renderCompatibilityPage = (category, cluster) => {
     "</head>",
     "<body>",
     '  <main id="noi-dung" data-masonry-compatibility-route>',
-    '    <h1 data-en="' + titleEn + '">' + titleVi + "</h1>",
-    '    <p data-en="' + statementEn + '">' + statementVi + "</p>",
-    '    <a href="' + targetVi + '" data-en-href="' + targetEn + '" data-en="Open ' + titleEn + '">' + titleVi + "</a>",
+    `    ${localized("h1", title)}`,
+    `    ${localized("p", { vi: category.statementVi, en: category.statementEn })}`,
+    `    ${localized("a", { vi: title.vi, en: `Open ${title.en}` }, ` href="${targetVi}" data-en-href="${targetEn}"`)}`,
     "  </main>",
     "</body>",
     "</html>",
   ].join("\n");
 };
 for (const category of ADVERTISING_LEGACY_CATEGORIES) {
-  const html = renderCompatibilityPage(category, ADVERTISING_CATEGORIES.find(({ legacySlug }) => legacySlug === category.slug));
-  const destination = path.join(outputRoot, "advertising-products", category.slug, "index.html");
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, html, { encoding: "utf8", flush: true });
+  await emit(path.join(outputRoot, "advertising-products", category.slug, "index.html"), renderCompatibilityPage(category, ADVERTISING_CATEGORIES.find(({ legacySlug }) => legacySlug === category.slug)));
 }
 
 // Two-tier rail generated from taxonomy.mjs (taxonomy R3): clusters link to cluster pages; product chip rows that meet the chip threshold (R5) come with
 // the image count of each cluster pre-hidden, and the runtime shows the row of the selected cluster. data-en-href is the EN slug URL.
 const productLink = (chip) =>
-  `<a class="rail-chip" href="/advertising-products/${chip.vi}" data-en-href="/en/advertising-products/${chip.en}" data-masonry-product="${chip.filter}"><span data-en="${escapeHtml(chip.labelEn)}">${escapeHtml(chip.labelVi)}</span><sup>${chip.count}</sup></a>`;
+  `<a class="rail-chip" href="/advertising-products/${chip.vi}" data-en-href="/en/advertising-products/${chip.en}" data-masonry-product="${chip.filter}">${localized("span", { vi: chip.labelVi, en: chip.labelEn })}<sup>${chip.count}</sup></a>`;
 const advertisingIndexPath = path.join(outputRoot, "advertising-products", "index.html");
 // The runtime only learns its child modules after it loads, and the artifact only loads after detail.js: modulepreload
 // folds three network rounds into one (static-release R1). The list is read from the runtime's static imports, so adding or
@@ -200,18 +196,14 @@ const preloadModules = ["/masonry/runtime.mjs", "/advertising-products/catalog-a
   ...new Set([...runtimeSource.matchAll(/from "(\.{1,2}\/[\w/-]+\.mjs)"/g)].map(([, specifier]) => path.posix.join("/masonry", specifier)))];
 await Promise.all(preloadModules.map((href) => readFile(path.join(outputRoot, href))));
 const modulePreloads = preloadModules.map((href) => `<link rel="modulepreload" href="${href}">`).join("");
-const advertisingTemplate = (await readFile(advertisingIndexPath, "utf8")).replace(
-  '<script defer src="/assets/vendor/', (anchor) => modulePreloads + anchor,
-).replace(
-  "<!-- advertising-cluster-filters -->",
-  ADVERTISING_CATEGORIES.map(({ slug, slugVi, slugEn, titleVi, titleEn }) =>
-    `<a class="project-filter" href="/advertising-products/${slugVi}/" data-en-href="/en/advertising-products/${slugEn}/" data-masonry-filter="${slug}" data-en="${escapeHtml(titleEn)}">${escapeHtml(titleVi)}</a>`).join("\n            "),
-).replace(
-  "<!-- advertising-product-chips -->",
-  ADVERTISING_CATEGORIES.map(({ slug, titleVi, titleEn }) =>
+const advertisingTemplate = [
+  ['<script defer src="/assets/vendor/gsap-', (anchor) => modulePreloads + anchor, "module preloads"],
+  ["<!-- advertising-cluster-filters -->", ADVERTISING_CATEGORIES.map(({ slug, slugVi, slugEn, titleVi, titleEn }) =>
+    localized("a", { vi: titleVi, en: titleEn }, ` class="project-filter" href="/advertising-products/${slugVi}/" data-en-href="/en/advertising-products/${slugEn}/" data-masonry-filter="${slug}"`)).join("\n            "), "cluster filters"],
+  ["<!-- advertising-product-chips -->", ADVERTISING_CATEGORIES.map(({ slug, titleVi, titleEn }) =>
     `<div class="rail-chips" role="group" aria-label="${escapeHtml(titleVi)}" data-en-aria-label="${escapeHtml(titleEn)}" data-masonry-chips="${slug}" hidden>`
-    + `${ADVERTISING_PRODUCT_CHIPS.filter(({ cluster }) => cluster === slug).map(productLink).join("")}</div>`).join("\n          "),
-);
+    + `${ADVERTISING_PRODUCT_CHIPS.filter(({ cluster }) => cluster === slug).map(productLink).join("")}</div>`).join("\n          "), "product chips"],
+].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), await readFile(advertisingIndexPath, "utf8"));
 // The marker stays in the template: each cluster and product page gets its own filter, the root page gets "all", card pages none.
 // Advertising list pages (root, cluster, product) as CollectionPage: the cards of that filter, the first cover as share image.
 const cardsOf = (filter) => ADVERTISING_CARDS.filter((card) => filter === "all" || card.clusterIds.includes(filter) || card.productIds.includes(filter));
@@ -229,48 +221,39 @@ const advertisingListHead = (page) => {
   const cards = cardsOf(page.filter);
   return [
     ...alternateLinks(pageHref("vi", page), pageHref("en", page)),
-    `<meta property="og:image" content="${absoluteSrc(cards[0].media.src, PUBLIC_ORIGIN)}" />`,
+    ogImageTag(cards[0].media.src),
     localizedLd((locale) => collectionLd({ path: pageHref(locale, page), name: field(page, "label", locale), description: field(page, "description", locale) ?? field(page, "label", locale),
       items: cards.slice(0, ADVERTISING_LIST_ITEMS).map((card) => [field(card, "title", locale), cardHref(locale, card)]), crumbs: advertisingCrumbs(locale, page) })),
   ];
 };
 // The root and every cluster and product page carry the phone packs of their own filter (masonry-live-layout R3); card pages none.
-const withPhonePacks = (html, filter) => {
-  if (html.split("</main>").length !== 2) throw new Error("advertising template must have exactly one </main> for the phone packs");
-  return html.replace("</main>", () => `${phonePacksScript(gridCards, filter)}\n      </main>`);
-};
-await writeFile(advertisingIndexPath, withPhonePacks(advertisingTemplate.replace(/<\/title>/, () => `</title>\n    ${advertisingListHead(ADVERTISING_ROOT_PAGE).join("\n    ")}`), "all"), "utf8");
+const withPhonePacks = (html, filter) => replaceCounted(html, "</main>", () => `${phonePacksScript(gridCards, filter)}\n      </main>`, "phone packs");
+await writeFile(advertisingIndexPath, withPhonePacks(replaceCounted(advertisingTemplate, "</title>", () => `</title>\n    ${advertisingListHead(ADVERTISING_ROOT_PAGE).join("\n    ")}`, "root list head"), "all"), "utf8");
 
 // Cluster and product pages (taxonomy R4): the root page template, changing title, meta, canonical, hreflang, the selected rail item and
 // noscript (intro, links to every page). The source file is written to both locale directories; the ROUTES loop below translates.
+const pageLink = (page) => localized("a", { vi: page.labelVi, en: page.labelEn }, ` href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}"`);
 const pageLinks = ADVERTISING_PAGES.map((page) =>
-  `<li><a href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}" data-en="${escapeHtml(page.labelEn)}">${escapeHtml(page.labelVi)}</a></li>`).join("");
-const renderAdvertisingPage = (page) => advertisingTemplate
-  .replace(/<title\b[^>]*>[\s\S]*?<\/title>/, [
-    `<title data-en="${escapeHtml(page.titleEn)}">${escapeHtml(page.titleVi)}</title>`,
-    ...advertisingListHead(page),
-  ].join("\n    "))
-  .replace(/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/,
-    (_match, before, middle) => `${before}${escapeHtml(page.descriptionVi)}${middle}${escapeHtml(page.descriptionEn)}"`)
-  // The slogan becomes p.hero-title keeping its look and the kicker keeps the root page fixed text (owner 2026-11-08);
-  // h1 is the page's keyword name (owner 2026-11-15, media-seo R6).
-  .replace(/<h1 id="page-title"([^>]*)>([\s\S]*?)<\/h1>/, '<p id="page-title" class="hero-title"$1>$2</p>')
-  .replace(/(<div class="hero-content"[^>]*>)/, (match) => `${pageNameHeading(pageName(page))}\n          ${match}`)
-  .replace('href="/advertising-products/" data-language-option="vi"', `href="${pageHref("vi", page)}" data-language-option="vi"`)
-  .replace('href="/en/advertising-products/" data-language-option="en"', `href="${pageHref("en", page)}" data-language-option="en"`)
-  .replace(/(data-masonry-filter="all") aria-current="true"/, "$1 aria-current=\"false\"")
-  .replace(`data-masonry-filter="${page.cluster}"`, `data-masonry-filter="${page.cluster}" aria-current="true"`)
-  .replace(`data-masonry-chips="${page.cluster}" hidden`, `data-masonry-chips="${page.cluster}"`)
-  .replaceAll(`data-masonry-product="${page.filter}"`, `data-masonry-product="${page.filter}" aria-current="true"`)
+  `<li>${pageLink(page)}</li>`).join("");
+// The slogan becomes p.hero-title keeping its look (owner 2026-11-08); the h1 is the page's keyword name (media-seo R6).
+const sloganPatch = [/<h1 id="page-title"([^>]*)>([\s\S]*?)<\/h1>/, '<p id="page-title" class="hero-title"$1>$2</p>', "slogan"];
+const renderAdvertisingPage = (page) => [
+  [/<title\b[^>]*>[\s\S]*?<\/title>/, () => [titleTag({ vi: page.titleVi, en: page.titleEn }, ""), ...advertisingListHead(page)].join("\n    "), "title"],
+  descriptionPatch({ vi: page.descriptionVi, en: page.descriptionEn }),
+  // The kicker keeps the root page fixed text (owner 2026-11-08).
+  sloganPatch,
+  [/(<div class="hero-content"[^>]*>)/, (match) => `${pageNameHeading(pageName(page))}\n          ${match}`, "page name"],
+  ...languageLinks("/advertising-products/", pageHref("vi", page), pageHref("en", page)),
+  [/(data-masonry-filter="all") aria-current="true"/, '$1 aria-current="false"', "all filter"],
+  [`data-masonry-filter="${page.cluster}"`, `data-masonry-filter="${page.cluster}" aria-current="true"`, "cluster filter"],
+  [`data-masonry-chips="${page.cluster}" hidden`, `data-masonry-chips="${page.cluster}"`, "cluster chips"],
+  [`data-masonry-product="${page.filter}"`, `data-masonry-product="${page.filter}" aria-current="true"`, "product chip", ADVERTISING_PRODUCT_CHIPS.filter(({ filter }) => filter === page.filter).length],
   // Group and product pages keep the search bar, which searches inside them (search-bar R8, owner 2026-11-23).
-  .replace(/<noscript>[\s\S]*?<\/noscript>/, `<noscript><p data-en="${escapeHtml(page.introEn)}">${escapeHtml(page.introVi)}</p><ul>${pageLinks}</ul></noscript>`);
+  [/<noscript>[\s\S]*?<\/noscript>/, () => `<noscript>${localized("p", { vi: page.introVi, en: page.introEn })}<ul>${pageLinks}</ul></noscript>`, "noscript"],
+].reduce((html, [pattern, replacement, name, expected]) => replaceCounted(html, pattern, replacement, name, expected), advertisingTemplate);
 for (const page of ADVERTISING_PAGES) {
   const html = withPhonePacks(renderAdvertisingPage(page), page.filter);
-  for (const locale of ["vi", "en"]) {
-    const destination = path.join(outputRoot, localePrefix(locale), "advertising-products", page[locale], "index.html");
-    await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, html, "utf8");
-  }
+  for (const locale of ["vi", "en"]) await emit(path.join(outputRoot, localePrefix(locale), "advertising-products", page[locale], "index.html"), html);
 }
 
 // Card page (media-seo R1, R2, R4, R6): the root page template carrying the name, description, all card media in HTML (AI bots do not
@@ -287,13 +270,13 @@ const renderCardStatic = (card) => {
     .map((id) => ADVERTISING_PAGES.find(({ filter }) => filter === id)).filter(Boolean);
   return [
     '<article class="masonry-card-static" data-masonry-card-static>',
-    `<h1 data-en="${escapeHtml(card.titleEn)}">${escapeHtml(card.titleVi)}</h1>`,
-    `<p data-en="${escapeHtml(card.descriptionEn)}">${escapeHtml(card.descriptionVi)}</p>`,
+    localized("h1", { vi: card.titleVi, en: card.titleEn }),
+    localized("p", { vi: card.descriptionVi, en: card.descriptionEn }),
     ...card.mediaItems.map((item) => {
       const [width, height] = mediaSize(item);
       return `<figure><img src="${mediaImage(item)}" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${escapeHtml(item.altVi)}" data-en-alt="${escapeHtml(item.altEn)}" /></figure>`;
     }),
-    `<p>${pages.map((page) => `<a href="${pageHref("vi", page)}" data-en-href="${pageHref("en", page)}" data-en="${escapeHtml(page.labelEn)}">${escapeHtml(page.labelVi)}</a>`).join(" ")}</p>`,
+    `<p>${pages.map(pageLink).join(" ")}</p>`,
     "</article>",
     "<script>document.currentScript.previousElementSibling.hidden = true;</script>",
   ].join("");
@@ -313,35 +296,30 @@ const cardJsonLd = (card) => localizedLd((locale) => {
     })),
   ];
 });
-const renderCardPage = (card) => advertisingTemplate
-    // A direct card page keeps the grid hidden; its cache waits until the grid is needed (runtime preloadMasonry).
-    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/, [
-      `<title data-en="${escapeHtml(card.titleEn)}${TITLE_SUFFIX}">${escapeHtml(card.titleVi)}${TITLE_SUFFIX}</title>`,
-      ...alternateLinks(cardHref("vi", card), cardHref("en", card)),
-      `<meta property="og:image" content="${absoluteSrc(mediaImage(coverOf(card)), PUBLIC_ORIGIN)}" />`,
-      cardJsonLd(card),
-    ].join("\n    "))
-    .replace(/(<meta\s+name="description"\s+content=")[^"]*("\s+data-en-content=")[^"]*"/,
-      (_match, before, middle) => `${before}${escapeHtml(openingOf(card.descriptionVi))}${middle}${escapeHtml(openingOf(card.descriptionEn))}"`)
-    // The slogan becomes p.hero-title keeping its look; h1 is the card name in the static block.
-    .replace(/<h1 id="page-title"([^>]*)>([\s\S]*?)<\/h1>/, '<p id="page-title" class="hero-title"$1>$2</p>')
-    .replace('<main id="noi-dung">', () => `<main id="noi-dung">${renderCardStatic(card)}`)
-    .replace('href="/advertising-products/" data-language-option="vi"', `href="${cardHref("vi", card)}" data-language-option="vi"`)
-    .replace('href="/en/advertising-products/" data-language-option="en"', `href="${cardHref("en", card)}" data-language-option="en"`)
-    .replace('data-barba-namespace="advertising-products"', 'data-barba-namespace="advertising-products" data-search-off');
+// A direct card page keeps the grid hidden; its cache waits until the grid is needed (runtime preloadMasonry).
+const renderCardPage = (card) => [
+  [/<title\b[^>]*>[\s\S]*?<\/title>/, () => [
+    titleTag({ vi: card.titleVi, en: card.titleEn }),
+    ...alternateLinks(cardHref("vi", card), cardHref("en", card)),
+    ogImageTag(mediaImage(coverOf(card))),
+    cardJsonLd(card),
+  ].join("\n    "), "title"],
+  descriptionPatch({ vi: openingOf(card.descriptionVi), en: openingOf(card.descriptionEn) }),
+  // h1 is the card name in the static block.
+  sloganPatch,
+  ['<main id="noi-dung">', () => `<main id="noi-dung">${renderCardStatic(card)}`, "card static"],
+  ...languageLinks("/advertising-products/", cardHref("vi", card), cardHref("en", card)),
+  ['data-barba-namespace="advertising-products"', 'data-barba-namespace="advertising-products" data-search-off', "namespace"],
+].reduce((html, [pattern, replacement, name]) => replaceCounted(html, pattern, replacement, name), advertisingTemplate);
 for (const card of ADVERTISING_CARDS) {
   const html = renderCardPage(card);
-  for (const locale of ["vi", "en"]) {
-    const destination = path.join(outputRoot, localePrefix(locale), "advertising-products", "p", card.id, "index.html");
-    await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, html, "utf8");
-  }
+  for (const locale of ["vi", "en"]) await emit(path.join(outputRoot, localePrefix(locale), "advertising-products", "p", card.id, "index.html"), html);
 }
 // Project pages and News articles built from blocks (projects R3, news R3): content-contract already checked the data in the fast suite.
 const blockContent = loadBlockContent(sourceRoot);
 // Manifests of the R2 images in a projected snapshot (cms-plan part 2 K4); {} for a repo build, which then builds as before.
 const variants = loadVariants(sourceRoot);
-const mediaOrigin = (process.env.CMS_MEDIA_ORIGIN ?? "").replace(/\/+$/, "");
+const mediaOrigin = mediaOriginOf();
 // The runtime colors and the JXL thresholds of R2 images join the committed tables in the output copies only (the sources are
 // written by the manual tool build-image-variants.mjs): colors keyed by variant key, thresholds by pathname without the leading "/".
 if (Object.keys(variants).length) {
@@ -379,36 +357,28 @@ const projectStrips = [
 ];
 for (const { file: page, projectIds, more, path: morePath, pathEn = morePath } of projectStrips) {
   const file = path.join(outputRoot, page);
-  const html = await readFile(file, "utf8");
-  if (!html.includes("<!-- project-strip -->")) throw new Error(`${page} lost <!-- project-strip -->`);
   const cta = { type: "cta-arrow", text: more, hrefVi: morePath, hrefEn: `/en${pathEn}` };
   const strip = projectIds.length ? renderBlocks({ blocks: [{ type: "project-slider", projectIds }, cta] }, blockContext) : "";
-  await writeFile(file, html.replace("<!-- project-strip -->", () => strip), "utf8");
+  await writeFile(file, replaceCounted(await readFile(file, "utf8"), "<!-- project-strip -->", () => strip, `${page} project strip`), "utf8");
 }
 // Home News strip under the hero (news R4).
 {
   const file = path.join(outputRoot, "index.html");
-  const html = await readFile(file, "utf8");
-  if (!html.includes("<!-- home-news -->")) throw new Error("index.html lost <!-- home-news -->");
   const homeNewsErrors = validateHomeNews(blockContent.news);
   if (homeNewsErrors.length) throw new Error(`home news data invalid:\n${homeNewsErrors.join("\n")}`);
-  await writeFile(file, html.replace("<!-- home-news -->", () => renderHomeNews(blockContent.news)), "utf8");
+  await writeFile(file, replaceCounted(await readFile(file, "utf8"), "<!-- home-news -->", () => renderHomeNews(blockContent.news), "home news"), "utf8");
 }
 const frameTemplates = new Map();
 for (const [kind, pages] of Object.entries(blockContent)) {
   for (const page of pages) {
     const frame = KINDS[kind].frame(page);
     if (!frameTemplates.has(frame)) frameTemplates.set(frame, readPageSource(`${frame}/index.html`));
-    const destination = path.join(outputRoot, pageSource(kind, page));
-    await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, renderBlockPage(kind, frameTemplates.get(frame), page, blockContext), "utf8");
+    await emit(path.join(outputRoot, pageSource(kind, page)), renderBlockPage(kind, frameTemplates.get(frame), page, blockContext));
   }
 }
 if (!frameTemplates.has("about")) frameTemplates.set("about", readPageSource("about/index.html"));
 for (const listPage of ["vi", "en"].flatMap((locale) => newsListPages(blockContent.news, locale))) {
-  const destination = path.join(outputRoot, newsListSource(listPage));
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, renderNewsListPage(frameTemplates.get("about"), listPage), "utf8");
+  await emit(path.join(outputRoot, newsListSource(listPage)), renderNewsListPage(frameTemplates.get("about"), listPage));
 }
 // Projects page built on the src shell of the Advertising products page (projects R2).
 const advertisingFrame = readPageSource("advertising-products/index.html");
@@ -426,16 +396,12 @@ const coverColors = Object.fromEntries(await Promise.all(blockContent.projects.m
 })));
 const projectArtifact = buildProjectArtifact(blockContent.projects, coverColors);
 for (const listPage of projectListPages(blockContent.projects)) {
-  const destination = path.join(outputRoot, projectListSource(listPage));
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, renderProjectListPage(advertisingFrame, listPage, projectArtifact), "utf8");
+  await emit(path.join(outputRoot, projectListSource(listPage)), renderProjectListPage(advertisingFrame, listPage, projectArtifact));
 }
 // Moved paths other than merged cards (their compatibility page is written below): a noindex fallback page for the preview
 // server; Cloudflare answers them with a real 301 from _redirects.
 for (const [from, to] of legacyRedirects(blockContent, redirects).filter(([from]) => !from.includes("/advertising-products/p/"))) {
-  const destination = path.join(outputRoot, from, "index.html");
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, renderRedirectPage(to), "utf8");
+  await emit(path.join(outputRoot, from, "index.html"), renderRedirectPage(to));
 }
 await writeFile(path.join(outputRoot, "_redirects"), redirectsFile(blockContent, redirects), "utf8");
 // Image sitemap (media-seo R5): one url per card page, one image:loc per media (video uses its poster).
@@ -473,11 +439,7 @@ for (const [mergedId, coverId] of Object.entries(MERGED_CARD_REDIRECTS)) {
   const cover = cardById.get(coverId);
   const html = renderCompatibilityPage({ titleVi: cover.titleVi, titleEn: cover.titleEn, statementVi: cover.descriptionVi, statementEn: cover.descriptionEn },
     { slugVi: `p/${coverId}`, slugEn: `p/${coverId}` });
-  for (const locale of ["vi", "en"]) {
-    const destination = path.join(outputRoot, localePrefix(locale), "advertising-products", "p", mergedId, "index.html");
-    await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, html, "utf8");
-  }
+  for (const locale of ["vi", "en"]) await emit(path.join(outputRoot, localePrefix(locale), "advertising-products", "p", mergedId, "index.html"), html);
 }
 // One page per card in advertising-cards.json plus one redirect page per merged id (cms-plan part 2 E5).
 const cardPageCount = (await readdir(path.join(outputRoot, "advertising-products", "p"))).length;
@@ -492,16 +454,14 @@ for (const [source, { vi, en }] of localeRoutes) {
   if (!vi || !en) continue;
   const file = path.join(outputRoot, source);
   const html = await readFile(file, "utf8");
-  if (!html.includes('rel="canonical"')) await writeFile(file, html.replace("</title>", () => `</title>\n    ${alternateLinks(vi, en).join("\n    ")}`), "utf8");
+  if (!html.includes('rel="canonical"')) await writeFile(file, replaceCounted(html, "</title>", () => `</title>\n    ${alternateLinks(vi, en).join("\n    ")}`, `${source} canonical`), "utf8");
 }
 await localizeHtmlOutput(outputRoot);
 
 // A VI route now writes over its own source (VI lives at the root), so every source is read before any route is written.
 const sources = new Map(await Promise.all([...new Set(ROUTES.values())].map(async (source) => [source, await readFile(path.join(outputRoot, source), "utf8")])));
 for (const [route, source] of ROUTES) {
-  const destination = path.join(outputRoot, route, "index.html");
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, localeHtml(sources.get(source), routeLocale(route)), "utf8");
+  await emit(path.join(outputRoot, route, "index.html"), localeHtml(sources.get(source), routeLocale(route)));
 }
 
 // Page sitemap (SEO audit 2026-11-15): every indexable route (self canonical, no noindex) except card pages, which

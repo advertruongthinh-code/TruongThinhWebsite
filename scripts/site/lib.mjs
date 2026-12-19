@@ -1,7 +1,7 @@
 // Helpers shared by the scripts in scripts/site (static-release R1). Node built-ins only: the Docs job imports
 // scripts/site without installing node_modules, so sharp is loaded lazily inside validateImage.
-import { existsSync } from "node:fs";
-import { readFile, readdir } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { phonePacks } from "../../src/site/masonry/pack.mjs";
@@ -17,6 +17,12 @@ export const siteRoot = path.join(projectRoot, "src", "site");
 export const phonePacksScript = (cards, filter) => `<script type="application/json" data-phone-packs>${JSON.stringify(phonePacks(cards, filter)).replace(/</g, "\\u003c")}</script>`;
 
 export const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
+export const readJsonSync = (file) => JSON.parse(readFileSync(file, "utf8"));
+// Writes a built file, creating its folder first.
+export const emit = async (file, text) => {
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, text, { encoding: "utf8", flush: true });
+};
 
 // Every file under dir, depth first.
 export const walk = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true })).map((entry) => {
