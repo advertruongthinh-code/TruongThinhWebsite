@@ -291,3 +291,53 @@ for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }
     }
   });
 }
+
+// Owner 2026-12-19 ("các motion vẫn như cũ - vẫn lỗi"): the leaving text and drawing must fade out, not vanish or stand cut,
+// and the new text fade in. Sampled every frame at real speed after a step: the old text and drawing pass through
+// in-between opacities on the way to 0, never brightening, and the new text rises the same way to 1.
+for (const { width, height, touch } of [{ width: 375, height: 812, touch: true }, { width: 844, height: 390, touch: true }, { width: 1440, height: 900, touch: false }]) {
+  test(`${width}x${height}: a step fades the old text and drawing out and the new text in`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await shownIs(page, 1);
+      await settled(page);
+      const series = await page.evaluate(() => new Promise((done) => {
+        const items = [...document.querySelectorAll(".about-journey__item")];
+        const opacity = (el) => { let v = 1; for (let n = el; n && n !== document.body; n = n.parentElement) v *= Number(getComputedStyle(n).opacity); return v; };
+        const out = { oldText: [], oldDrawing: [], newText: [] };
+        let started = 0;
+        const frame = (now) => {
+          if (items[2].classList.contains("is-shown")) {
+            started ||= now;
+            out.oldText.push(opacity(items[1].querySelector(".about-journey__copy")));
+            // The drawing shows only while its print is laid (is-queued hides it).
+            const thumb = items[1].querySelector(".about-journey__thumb");
+            out.oldDrawing.push(thumb.classList.contains("is-queued") ? 0 : opacity(thumb));
+            out.newText.push(opacity(items[2].querySelector(".about-journey__copy")));
+          }
+          if (!started || now - started < 1600) requestAnimationFrame(frame);
+          else done(out);
+        };
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
+        requestAnimationFrame(frame);
+      }));
+      const fades = (values, label, rising) => {
+        const between = values.filter((v) => v > 0.1 && v < 0.9).length;
+        assert(between >= 2, `${label} passes through in-between opacities, got ${values.map((v) => v.toFixed(2)).join(" ")}`);
+        assert(values.every((v, i) => i === 0 || (rising ? v >= values[i - 1] - 0.01 : v <= values[i - 1] + 0.01)), `${label} ${rising ? "only rises" : "only falls"}`);
+        assert(Math.abs(values.at(-1) - (rising ? 1 : 0)) < 0.02, `${label} ends at ${rising ? 1 : 0}`);
+      };
+      fades(series.oldText, "the old text", false);
+      fades(series.oldDrawing, "the old drawing", false);
+      fades(series.newText, "the new text", true);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}

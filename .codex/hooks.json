@@ -12,6 +12,19 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|shell|shell_command|exec_command|write_stdin|Read|read_file|Grep|Glob|Edit|Write|MultiEdit|apply_patch|ApplyPatch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/pre-tool-guard.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/pre-tool-guard.mjs\" --provider codex",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   }
 }

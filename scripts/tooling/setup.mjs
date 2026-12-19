@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One command for the agent tool stack (docs/operations/TOOLING.md; design 5.1, plan_con_lai T20). It replaces
+// One command for the agent tool stack (scripts/tooling/README.md; design 5.1, plan_con_lai T20). It replaces
 // bootstrap.ps1, local-setup.ps1, update-tools.ps1, doctor.ps1 and global-mcp.ps1.
 //   node scripts/tooling/setup.mjs            install into this project: .claude/, .agents/, .mcp.json, .tooling/
 //   node scripts/tooling/setup.mjs --check    check the result (scripts/tooling/setup/check.mjs); exit 1 on a failure

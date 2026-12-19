@@ -1,7 +1,7 @@
 # Tài liệu Trường Thịnh
 
 Bắt đầu bằng issue ghim Trạng thái website trong [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) và card của task, rồi chọn nguồn theo việc cần làm. Git `main` giữ kiến thức
-đã chấp nhận; [Issues](operations/issue-tracking.md) chỉ giữ backlog card. Evidence của mỗi thay đổi
+đã chấp nhận; [Issues](../AGENTS.md#card-label-board) chỉ giữ backlog card. Evidence của mỗi thay đổi
 nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git show <commit>:<path>`.
 
 ## Tìm theo công việc
@@ -17,8 +17,8 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 | Brief ảnh khách hàng | [Hồ sơ 12 đối tác](reference/advertising-partners.md), [sản phẩm BEINCO, Betrimex, Dừa Cửu Long](reference/advertising-client-products.md), [tham khảo thị trường 13 họ sản phẩm](reference/advertising-market-references.md) (mỗi họ một file, chỉ nạp họ cần) |
 | Gate NOT PASS còn mở | Mục "Gate còn mở" của spec sở hữu |
 | Quyết định | ADR là issue label `type:adr`; quyết định đã duyệt nằm trong spec sở hữu |
-| Tool, agent, test | [AGENTS](../AGENTS.md), [TOOLING](operations/TOOLING.md), [chọn skill theo việc](../AGENTS.md#routing), [tests](../tests/README.md), [bộ test CI](designs/shared/ci-test-suites.md), [CI trên PC](operations/pc-ci.md), [test không phụ thuộc nội dung](designs/shared/content-independent-tests.md), [Android thật](operations/android-real-device-debugging.md), [rule hook](operations/hooks.md), [Graphify](operations/graphify.md) |
-| Card, label, board | [Theo dõi việc](operations/issue-tracking.md) |
+| Tool, agent, test | [AGENTS](../AGENTS.md), [tooling, Graphify](../scripts/tooling/README.md), [chọn skill theo việc](../AGENTS.md#routing), [tests](../tests/README.md), [bộ test CI](designs/shared/ci-test-suites.md), [CI trên PC](../scripts/tooling/pc-ci/README.md), [test không phụ thuộc nội dung](designs/shared/content-independent-tests.md), [Android thật](../tests/README.md#android-thật-qua-usb), [rule hook](hooks.md) |
+| Card, label, board | [AGENTS](../AGENTS.md#card-label-board) |
 | Tên gọi | [Tên gọi chuẩn](terminology.md) |
 | Giấy phép bên thứ ba | [Thông báo](third-party-notices.md) |
 | Nguồn ảnh, provenance | Máy owner, ngoài Git (`source-assets/` bị ignore) |

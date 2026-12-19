@@ -1,7 +1,8 @@
 // Shared download queue for card and primary media (media-card R5, owner 2026-11-12). The media being viewed starts first and keeps its own
 // slot; other files wait their turn, nearest first, with at most 2 parallel downloads on a phone and 4 on PC. A started download is never
 // cancelled: it holds its slot until it ends (or stalls, MEDIA_QUEUE_STALL_MS), so files close to done always finish first.
-const PHONE = globalThis.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+// The phone query lives in head-inline.js (TruongThinhEnv); a page without it (tests in Node) counts as PC.
+const PHONE = globalThis.TruongThinhEnv?.phone.matches ?? false;
 export const MEDIA_QUEUE_LIMIT = PHONE ? 2 : 4;
 // A download still running after this long stops holding its slot (it keeps running, never cancelled): a stalled connection held its slot
 // for good, so with every slot stalled the other media of a card waited until F5 (owner 2026-11-17).

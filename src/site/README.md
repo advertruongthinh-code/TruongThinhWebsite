@@ -6,7 +6,7 @@ Nguồn của site public tĩnh truongthinhads.vn. `scripts/site/prepare-static-
 
 - Thư mục trang (`about/`, `commercial/`, `residential/`, `privacy/`, `advertising-products/index.html`, cùng `index.html`, `404.html`) chỉ chứa HTML; `partials/` là mảnh HTML ghép vào trang lúc build; `content/` là dữ liệu JSON; `assets/` là ảnh, font, vendor.
 - Trang public không import code CMS (`src/worker`, `src/admin`, `src/db`); `pnpm qa:docs` chặn việc này. Không dùng D1, Access hay secret.
-- Vào site: `partials/scripts.html` nạp `detail.js` rồi `motion.js` (defer); `head-inline.js` được nhúng inline vào `<head>` mỗi trang lúc build. `motion.js` điều khiển chuyển trang mềm (Barba) và gọi `window.TruongThinhDetail.mount` của `detail.js` cho từng trang; `detail.js` nạp runtime masonry cho trang Advertising và Công trình.
+- Vào site: `partials/scripts.html` nạp `detail.js` rồi `motion.js` (defer); `head-inline.js` được nhúng inline vào `<head>` mỗi trang lúc build; nó định nghĩa `preloadHero(slides)`, trang hero gọi một dòng trước CSS để preload slide đầu. `motion.js` điều khiển chuyển trang mềm (Barba) và gọi `window.TruongThinhDetail.mount` của `detail.js` cho từng trang; `detail.js` nạp runtime masonry cho trang Advertising và Công trình.
 - Hợp đồng từng trang và khối nằm trong [SITEMAP](../../docs/designs/site/SITEMAP.md) (spec sống).
 
 ## Local Interface & Invariants

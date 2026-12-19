@@ -253,7 +253,7 @@ Then mỗi renderer từ 30fps trở lên, không long task trên 50ms
 | R5 | `advertising-skeleton-flow.test.mjs` (mất, khôi phục, destroy, lease; frame tĩnh theo preset và pha); `advertising-skeleton-lifecycle.e2e.mjs` (ngân sách điện thoại, ngang 838px); `advertising-skeleton-slow-network.e2e.mjs` (PC cao 1920x1400: card chờ ảnh đều chạy trên context chung; mở detail từ masonry đã cuộn: Flow chạy, card related tải xong hiện mà không cần cuộn); `frost-glass-smooth.e2e.mjs` (kính mờ lúc đậm nhất không có gãy khúc ở tâm điểm ảnh của bản 20px); `flow-frame-edges.e2e.mjs` (mép khung không có lằn, ngoài khung không có viền) |
 | R6 | `advertising-continuation.e2e.mjs` (`footer-top-gap` 0, đáy batch); `glass-surface.e2e.mjs` |
 | R7 | `advertising-continuation.e2e.mjs` (Flow tĩnh khi giảm chuyển động) |
-| R8 | `advertising-continuation.e2e.mjs` (desktop 1569×912, cần Chrome có GPU); điện thoại chưa có test, đo bằng trace Chrome qua CDP ([debug Android](../../operations/android-real-device-debugging.md)) |
+| R8 | `advertising-continuation.e2e.mjs` (desktop 1569×912, cần Chrome có GPU); điện thoại chưa có test, đo bằng trace Chrome qua CDP ([debug Android](../../../tests/README.md#android-thật-qua-usb)) |
 
 ## Gate còn mở
 

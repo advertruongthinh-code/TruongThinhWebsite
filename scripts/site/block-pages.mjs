@@ -65,10 +65,9 @@ export const renderBlockPage = (kind, template, page, ctx) => {
     ogImageTag(page.cover.src),
     jsonLd(kind, page),
   ].join("\n    ");
-  const heroScript = /<script>\s*\/\/ detail-pages R5:[\s\S]*?<\/script>\s*/;
   return [
-    // Drop the hero slide-picker script of the sector page: block-built pages have no slideshow. The About page has no such script.
-    [heroScript, "", "hero slide script", heroScript.test(template) ? 1 : 0],
+    // Drop the hero preload call of the sector page: block-built pages have no slideshow. The About page has no such call.
+    [/<script>preloadHero\([^)]*\);<\/script>\s*/, "", "hero preload", frame === "about" ? 0 : 1],
     [/<title\b[^>]*>[\s\S]*?<\/title>/, () => head, "title"],
     descriptionPatch(page.description),
     [`data-barba-namespace="${frame}"`, `data-barba-namespace="${KINDS[kind].namespace}"`, "namespace"],

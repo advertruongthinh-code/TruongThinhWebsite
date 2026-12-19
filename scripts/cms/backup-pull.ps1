@@ -1,6 +1,6 @@
 # Weekly copy of the private CMS bucket (D1 exports and media originals) to the owner's PC, then to the NAS
 # (CMS plan Q11, task S5). The read-only R2 token lives in the rclone config on the PC as remote "r2cms", never in the repo.
-# Register once: see docs/operations/cms-storage-runbook.md, section "Sao lưu".
+# Register once: see scripts/cms/README.md, section "Sao lưu".
 param(
   [Parameter(Mandatory = $true)][string]$NasPath,
   [string]$LocalPath = "E:\TruongThinhBackup\cms\originals"

@@ -1,4 +1,4 @@
-// Nightly card report (docs/operations/issue-tracking.md rule 5): PRs merged in the last 24 hours without a card link,
+// Nightly card report (AGENTS.md "Card, label, board"): PRs merged in the last 24 hours without a card link,
 // and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
 import { CARD_LINE, isLightChange } from '../docs/agents-rules.mjs';
@@ -31,7 +31,7 @@ if (GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(GITHUB_STEP_SU
 console.log(report);
 process.exitCode = missing.length || actions.bad ? 1 : 0;
 
-// Hosted Actions on GitHub Free (docs/operations/pc-ci.md "Ngân sách"): artifact storage against 500 MB, red runs on main
+// Hosted Actions on GitHub Free (scripts/tooling/pc-ci/README.md "Ngân sách"): artifact storage against 500 MB, red runs on main
 // (a red staging deploy stays red until a rerun), and the forecast line of the budget issue merge-gate writes.
 async function actionsReport() {
   const api = async (path) => {

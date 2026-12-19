@@ -58,7 +58,7 @@ Nguồn: `package.json`, `pnpm-workspace.yaml`, `wrangler*.toml`, `.github/workf
 | CMS | Cloudflare Worker, D1, R2, Access (`wrangler.toml`, `src/worker/`, `src/db/migrations/`) | Đang chạy, xem [CMS](designs/cms/cms.md) |
 | Test | Playwright 1.64 (Chromium, Firefox, WebKit), `node --test`, contract script `.cjs` | [Bộ test CI](designs/shared/ci-test-suites.md), [tests](../tests/README.md) |
 | CI/CD | GitHub Actions trên `ubuntu-latest`: `ci.yml`, `docs.yml`, `automerge.yml`, `card-close.yml`, `deploy-demo.yml`, `release.yml` | [Gate CI](designs/shared/static-release.md#r10-gate-ci) |
-| Tooling agent | Graphify, Serena, bộ skill (EGM, agent-skills, ponytail) | Ghim bản, skill chờ 7 ngày mới adopt, xem [TOOLING](operations/TOOLING.md) |
+| Tooling agent | Graphify, Serena, bộ skill (EGM, agent-skills, ponytail) | Ghim bản, skill chờ 7 ngày mới adopt, xem [tooling](../scripts/tooling/README.md) |
 
 ## Route canonical
 

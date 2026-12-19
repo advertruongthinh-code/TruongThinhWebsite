@@ -1,4 +1,4 @@
-"""Repo glue around Serena's own hook commands (serena-hooks, docs/operations/hooks.md HK18).
+"""Repo glue around Serena's own hook commands (serena-hooks, docs/hooks.md HK18).
 
 Run inside the pinned serena-agent environment (uvx --from serena-agent==<pin> python serena_hook.py ...):
   serena_hook.py remind|cleanup   the serena-hooks command of that name for Claude Code, payload on stdin

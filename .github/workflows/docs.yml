@@ -14,14 +14,14 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: true
 
-# The run blocks are bash, as in ci.yml: on the PC runner (Windows, docs/operations/pc-ci.md) a run block defaults to PowerShell.
+# The run blocks are bash, as in ci.yml: on the PC runner (Windows, scripts/tooling/pc-ci/README.md) a run block defaults to PowerShell.
 defaults:
   run:
     shell: bash
 
 jobs:
   qa-docs:
-    # Same runner rule as the PR jobs of ci.yml (CI_RUNNER, docs/operations/pc-ci.md): merge-gate and install-tasks.ps1 need
+    # Same runner rule as the PR jobs of ci.yml (CI_RUNNER, scripts/tooling/pc-ci/README.md): merge-gate and install-tasks.ps1 need
     # qa-docs green, so it cannot wait on hosted minutes once CI runs on the PC. Dependabot stays on ubuntu-latest.
     runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}
     timeout-minutes: 8

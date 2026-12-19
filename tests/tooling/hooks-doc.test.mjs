@@ -1,4 +1,4 @@
-// docs/operations/hooks.md is the one place that explains every block and reminder a hook writes (owner 2026-12-06):
+// docs/hooks.md is the one place that explains every block and reminder a hook writes (owner 2026-12-06):
 // each fixed message start exported by a hook script has a row there, each hook code a section, and every rule file an
 // agent loads stays under the size Antigravity reads whole.
 import assert from "node:assert/strict";
@@ -8,13 +8,13 @@ import { test } from "node:test";
 const scripts = ["pre-tool-guard.mjs", "hooks/ultracode.mjs", "hooks/pre-push.mjs", "hooks/skill-announce.mjs", "hooks/ponytail-ultra.mjs",
   "hooks/graphify-guard.mjs", "hooks/serena-remind.mjs"];
 const tables = Object.fromEntries(await Promise.all(scripts.map(async (f) => [f, (await import(`../../scripts/tooling/${f}`)).MESSAGES])));
-const doc = readFileSync("docs/operations/hooks.md", "utf8");
+const doc = readFileSync("docs/hooks.md", "utf8");
 
 test("every fixed block or reminder start of a hook script has its row in hooks.md", () => {
   for (const [file, messages] of Object.entries(tables)) {
     assert.ok(Object.keys(messages ?? {}).length, `${file} exports MESSAGES`);
     for (const [key, text] of Object.entries(messages)) {
-      assert.ok(doc.includes(`\`${text}\``), `${file} ${key}: no row in docs/operations/hooks.md for "${text}"`);
+      assert.ok(doc.includes(`\`${text}\``), `${file} ${key}: no row in docs/hooks.md for "${text}"`);
     }
   }
 });

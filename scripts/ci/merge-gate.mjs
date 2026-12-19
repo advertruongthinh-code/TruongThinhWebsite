@@ -1,4 +1,4 @@
-// merge-gate (docs/operations/pc-ci.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
+// merge-gate (scripts/tooling/pc-ci/README.md "merge-gate", static-release R10): once CI runs on the PC (repository variable
 // CI_RUNNER set) this Windows process replaces owner-gate.yml and automerge.yml; on a public repo it runs beside them. merge-gate.ps1 runs one round a minute from a
 // pinned copy (E:\tt-ci\bin\<sha>\, install-tasks.ps1) with the token tt-pc-gate in GH_TOKEN. A round:
 //   1. stops when the repo is private and CI_RUNNER is empty, or E:\tt-ci\gate\stopped exists. A public repo keeps it

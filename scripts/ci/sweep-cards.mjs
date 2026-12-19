@@ -1,4 +1,4 @@
-// Nightly card sweep (issue-tracking.md rule 8, #1320): keeps the backlog tidy without anyone remembering to.
+// Nightly card sweep (AGENTS.md "Card, label, board", #1320): keeps the backlog tidy without anyone remembering to.
 // 1. A closed card loses its state labels (a card closed by hand keeps them; "issue closed is done").
 // 2. A merged PR whose card is still open gets the Card close treatment again (a merge that predates the workflow or
 //    a dispatch that failed); closeFor is idempotent, so a card already closed or already commented is left alone.

@@ -20,7 +20,7 @@ test("deploy scripts keep their environment flags", () => {
 // The live site builds from the repo with no marker until part 2 adds publishing (docs/designs/cms/cms-data.md R6).
 test("the snapshot and the deploy marker run only for the staging target", () => {
   const workflow = read(".github/workflows/deploy-demo.yml");
-  // A push or schedule run has no inputs: the target falls back to staging (docs/operations/pc-ci.md).
+  // A push or schedule run has no inputs: the target falls back to staging (scripts/tooling/pc-ci/README.md).
   assert.match(workflow, /CMS_SNAPSHOT_URL: \$\{\{ \(inputs\.target \|\| 'staging'\) == 'staging' && vars\.CMS_SNAPSHOT_URL \|\| '' \}\}/);
   assert.match(workflow, /- id: snapshot\n\s+if: env\.CMS_SNAPSHOT_URL != ''/);
   assert.match(workflow, /- if: \(inputs\.target \|\| 'staging'\) == 'staging' && steps\.snapshot\.outputs\.skip != 'true'\n(?:\s+.*\n)+?\s+run: node scripts\/cms\/write-deploy-marker\.mjs/);

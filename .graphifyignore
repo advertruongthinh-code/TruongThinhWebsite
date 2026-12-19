@@ -47,6 +47,6 @@ CLAUDE.local.md
 *.eot
 
 # No structural extractor in graphifyy (HTML, plain text): only an LLM semantic pass could read them, and this
-# repository runs none (docs/operations/graphify.md). Markdown is read structurally on every change.
+# repository runs none (scripts/tooling/README.md). Markdown is read structurally on every change.
 *.html
 *.txt
