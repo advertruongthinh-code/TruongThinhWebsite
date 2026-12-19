@@ -1059,6 +1059,8 @@
       // Landscape phones pin too (owner 2026-12-14: one behaviour on desktop, portrait and landscape), with a lower bar: 210px
       // down to the buttons' bottom line holds the strip and about 150px of milestone.
       journey.classList.toggle("is-across", across);
+      // Phones show marks only; the year stays the button's name, read but not shown (desktop shows it beside the mark).
+      index.querySelectorAll(".about-journey__stop-label").forEach((label) => label.classList.toggle("sr-only", !desktop.matches));
       const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       if (!pinned) {
@@ -1161,7 +1163,8 @@
       const stop = document.createElement("button");
       stop.type = "button";
       stop.className = "about-journey__stop";
-      stop.textContent = year.textContent.trim();
+      // The label is a child so phones can keep it for screen readers only (marks only, owner 2026-12-14).
+      stop.append(Object.assign(document.createElement("span"), { className: "about-journey__stop-label", textContent: year.textContent.trim() }));
       stop.addEventListener("click", () => {
         if (carousel) {
           list.scrollTo({ left: i * list.clientWidth, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
