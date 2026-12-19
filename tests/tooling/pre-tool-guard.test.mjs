@@ -327,6 +327,31 @@ test("Codex payloads: argv commands, cmd and apply_patch targets", () => {
   assert.match(verdict(patch(`src/${env}`)) ?? "", /^Blocked HK1/);
   assert.match(verdict({ tool_name: "apply_patch", tool_input: "*** Begin Patch\n*** Add File: .git/hooks/pre-push\n+x\n*** End Patch" }) ?? "", /^Blocked HK2/);
   assert.equal(verdict(patch("src/site/app.js")), null);
+  // Codex applies indented headers, a later file of several, Move to targets and CRLF patches (code review of #1641).
+  const text = (lines) => ({ tool_name: "apply_patch", tool_input: { command: ["*** Begin Patch", ...lines, "*** End Patch"].join("\r\n") } });
+  assert.match(verdict(text(["  *** Update File: .git/config", "@@", "-a", "+b"])) ?? "", /^Blocked HK2/);
+  assert.match(verdict(text(["\t*** Add File: src/" + env, "+x"])) ?? "", /^Blocked HK1/);
+  assert.match(verdict(text(["*** Add File: src/a.js", "+x", "*** Delete File: src/" + env])) ?? "", /^Blocked HK1/);
+  assert.match(verdict(text(["*** Update File: src/a.js", "*** Move to: .git/hooks/pre-push", "@@", "-a", "+b"])) ?? "", /^Blocked HK2/);
+  // A relative path is read from the folder the patch runs in.
+  assert.match(verdict({ ...text(["*** Update File: config", "@@", "-a", "+b"]), cwd: "E:/repo/.git" }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "apply_patch", cwd: "E:/repo", tool_input: { workdir: ".git", command: "*** Begin Patch\n*** Update File: config\n*** End Patch" } }) ?? "", /^Blocked HK2/);
+  // A command in a later field is still checked when an earlier one is empty.
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: "", cmd: "git reset --hard" } }) ?? "", /^Blocked HK2/);
+  // Security review of #1641: a decoy field, a value String() cannot read, argv words with quotes or empty strings,
+  // apply_patch run from the shell, patch text in content, a patch with no header, and write_stdin.
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: "ls", cmd: "git reset --hard" } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "mcp__github__merge_pull_request", tool_input: { pullNumber: 1, cmd: { toString: 1 } } }) ?? "", /^Blocked HK3/);
+  assert.match(verdict({ tool_name: "mcp__serena__read_file", tool_input: { relative_path: env, cmd: { toString: 1 } } }) ?? "", /^Blocked HK1/);
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "-c", "x.y='", "commit", "--no-verify"] } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "-c", 'x.y="', "commit", "--no-verify", "-m", 'a"b'] } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "commit", "--allow-empty-message", "-m", "", "--no-verify"] } }) ?? "", /^Blocked HK2/);
+  assert.equal(verdict({ tool_name: "exec_command", tool_input: { command: ["git", "commit", "-m", "fix; git reset --hard"] } }), null);
+  assert.match(verdict({ tool_name: "exec_command", tool_input: { command: ["apply_patch", "*** Begin Patch\n*** Update File: .git/config\n*** End Patch"] } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "Bash", tool_input: { command: "apply_patch <<'EOF'\n*** Begin Patch\n*** Add File: .git/hooks/pre-push\n+x\n*** End Patch\nEOF" } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "apply_patch", tool_input: { content: "*** Begin Patch\n*** Update File: .git/config\n*** End Patch" } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "apply_patch", tool_input: { command: "no header here" } }) ?? "", /^Blocked HK2/);
+  assert.match(verdict({ tool_name: "write_stdin", tool_input: { chars: "git reset --hard\n" } }) ?? "", /^Blocked HK2/);
 });
 
 // Antigravity wraps MCP tools in call_mcp_tool: the MCP merge rule and the secret path rule see the unwrapped call.
@@ -337,6 +362,10 @@ test("Antigravity call_mcp_tool is unwrapped before the MCP and path rules", () 
   assert.match(verdict(call("serena", "read_file", { relative_path: env })) ?? "", /^Blocked HK1/);
   assert.equal(verdict(call("serena", "find_symbol", "{\"name_path\": \"x\"}")), null);
   assert.equal(verdict(call("serena", "find_symbol", "not json")), null);
+  // Arguments encoded twice, an empty server name, and arguments that are only text still meet the rules.
+  assert.match(verdict(call("serena", "read_file", JSON.stringify(JSON.stringify({ relative_path: env })))) ?? "", /^Blocked HK1/);
+  assert.match(verdict(call("GitHub", "merge_pull_request", {})) ?? "", /^Blocked HK3/);
+  assert.match(verdict(call("", "x", "git reset --hard")) ?? "", /^Blocked HK2/);
 });
 
 // hooks.md HK1, the Antigravity probe: the hook starts in `.agents/` and fails open.

@@ -291,6 +291,7 @@ export const MESSAGES = {
   pushMain: 'Blocked HK3 merge: pushing main skips the PR and merge-gate',
   visibility: 'Blocked HK3 merge: only the owner changes the repository visibility',
   ownerGate: 'Blocked HK3 merge: only merge-gate and Owner gate write the owner-gate status',
+  patchUnread: 'Blocked HK2 git: an apply_patch with no file header the guard can read may write the Git hooks',
   worktree: 'Blocked HK20 worktree: worktrees are made by pnpm worktree:new under .claude/worktrees',
   transcript: 'Blocked HK11 transcript: session transcripts are written by Claude Code only',
   hookError: 'Reminder hook error: a session hook failed and let the call through',
@@ -554,48 +555,75 @@ export function normalizeTool(name) {
 }
 const WRITE_TOOLS = /^(Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file|apply_patch|ApplyPatch)$/;
 
+// Any agent-sent value as text without throwing: a JSON object like {"toString":1} breaks String() and a crash lets the
+// call through, so objects become their JSON text and arrays their words (security review of #1641).
+export const text = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? v.map(text).join(' ') : v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+
 // One tool call as { tool, input } whatever the host. Antigravity wraps MCP tools in call_mcp_tool { ServerName, ToolName,
-// Arguments (JSON text or object) }: unwrapped to mcp__<server>__<tool> so the MCP rules see it like Claude Code's.
+// Arguments (JSON text, maybe encoded twice, or object) }: unwrapped to mcp__<server>__<tool> so the MCP rules see it like
+// Claude Code's; arguments that are not an object are kept as text for the command rules.
 export function toolCall(payload) {
-  let tool = normalizeTool(payload?.tool_name ?? payload?.toolCall?.name ?? '');
+  let tool = normalizeTool(text(payload?.tool_name ?? payload?.toolCall?.name ?? ''));
   let input = payload?.tool_input ?? payload?.toolCall?.args ?? {};
-  if (tool === 'call_mcp_tool' && input && typeof input === 'object' && input.ServerName && input.ToolName) {
-    tool = `mcp__${String(input.ServerName).replace(/[^\w-]/g, '_')}__${input.ToolName}`;
+  if (tool === 'call_mcp_tool' && input && typeof input === 'object') {
+    const server = text(input.ServerName).toLowerCase().replace(/[^\w-]/g, '_');
+    tool = normalizeTool(`mcp__${server}__${text(input.ToolName)}`);
     let args = input.Arguments ?? {};
-    if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
-    input = args && typeof args === 'object' ? args : {};
+    for (let i = 0; i < 2 && typeof args === 'string'; i++) { try { args = JSON.parse(args); } catch { break; } }
+    input = args && typeof args === 'object' && !Array.isArray(args) ? args : { command: text(args) };
   }
   // Codex apply_patch may send the patch text itself instead of an object.
-  if (typeof input === 'string') input = { patch: input };
+  if (typeof input === 'string' || Array.isArray(input)) input = { patch: text(input) };
+  if (!input || typeof input !== 'object') input = {};
   return { tool, input };
 }
 
-// Files an apply_patch (Codex) touches: the "*** Add|Update|Delete File:" and "*** Move to:" lines of the patch text.
-export const patchPaths = (text) => [...String(text ?? '').matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm)].map((m) => m[1].trim());
+// Files an apply_patch (Codex) touches: the "*** Add|Update|Delete File:" and "*** Move to:" lines of the patch text. Codex
+// accepts a header indented with spaces or tabs, so the guard does too (a context line that looks like one only blocks more).
+export const patchPaths = (patch) => [...text(patch).matchAll(/^[ \t]*\*\*\*[ \t]+(?:(?:Add|Update|Delete)[ \t]+File|Move[ \t]+to):[ \t]*(.+)$/gm)].map((m) => m[1].trim());
+
+// A Codex argv array runs without a shell: its elements are words, so quotes, spaces and empty strings inside them are data.
+// Each word is flattened to a plain token for the shell-word rules; only the script after a shell's -c, -lc, -Command or /c
+// is shell text and kept as it is.
+const SHELL_RUNNER = /(^|[\\/])((ba|z|da|k)?sh|pwsh|powershell|cmd)(\.exe)?$/i;
+const SCRIPT_FLAG = /^(-l?c|-Command|\/c)$/i;
+export function argvCommand(argv) {
+  const words = argv.map(text);
+  const flat = (w) => w.replace(/[\s'"`\\$;&|<>()]/g, '_') || '_';
+  const at = SHELL_RUNNER.test(words[0] ?? '') ? words.findIndex((w, i) => i > 0 && SCRIPT_FLAG.test(w)) : -1;
+  if (at < 0) return words.map(flat).join(' ');
+  return `${words.slice(0, at + 1).map(flat).join(' ')}\n${words.slice(at + 1).join(' ')}`;
+}
 
 export function verdict(payload, { branch = /** @type {((dir?: string) => string) | undefined} */ (undefined) } = {}) {
   const { tool, input } = toolCall(payload);
-  const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
-  // Codex sends a shell command as `cmd` or as an argv array (["bash", "-lc", "..."]); apply_patch's text is not a command.
-  const rawCommand = patching ? '' : input.command ?? input.CommandLine ?? input.cmd ?? '';
-  const command = Array.isArray(rawCommand) ? rawCommand.map(String).join(' ') : String(rawCommand || '');
-  // Antigravity's file tools name the argument `Path`. A Grep glob, and a Glob pattern, name files like a path does.
   // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
   if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
-  const searchRoots = [input.path, input.Path].filter(Boolean).map(String);
-  const patched = patching ? patchPaths(input.patch ?? input.input ?? input.command ?? input.diff ?? '') : [];
+  const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
+  // Every field a host may put a shell command in is checked, not the first one present (an empty decoy hides nothing):
+  // Claude Code `command`, Antigravity `CommandLine`, Codex `cmd` or an argv array, Codex write_stdin `chars`.
+  const command = patching ? '' : [input.command, input.CommandLine, input.cmd, input.chars]
+    .map((v) => (Array.isArray(v) ? argvCommand(v) : text(v))).filter(Boolean).join('\n');
+  // Antigravity's file tools name the argument `Path`. A Grep glob, and a Glob pattern, name files like a path does.
+  const searchRoots = [input.path, input.Path].filter(Boolean).map(text);
+  // Patch paths are relative to the folder Codex runs the patch in (payload cwd, or the tool's workdir): checked as written
+  // and resolved. A shell command can run apply_patch too (Codex intercepts it), so its text is read for patch headers.
+  const patchDir = resolve(text(payload?.cwd) || process.cwd(), text(input.workdir) || '.');
+  const patchText = patching ? [input.patch, input.input, input.command, input.diff, input.content].map(text).join('\n')
+    : [input.command, input.CommandLine, input.cmd, input.chars].map(text).join('\n');
+  const patched = patchPaths(patchText).flatMap((p) => [p, resolve(patchDir, p)]);
+  if (patching && !patched.length) return block('patchUnread');
   const paths = [input.file_path, ...searchRoots, input.notebook_path, input.relative_path, input.glob, tool === 'Glob' ? input.pattern : null, ...patched]
-    .filter(Boolean).map(String);
+    .filter(Boolean).map(text);
   // Raw lengths first: nothing longer is normalized or matched.
   if (command.length + paths.reduce((sum, p) => sum + p.length, 0) > MAX_INSPECTED) {
     return block('long', `Over ${MAX_INSPECTED} characters: put long content in a file (Write tool) and pass its path`);
   }
-  if (WRITE_TOOLS.test(tool)) {
-    for (const target of patching ? patched : [input.file_path ?? input.notebook_path ?? input.Path ?? '']) {
-      const file = plainPath(slashed(target));
-      const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(payload.transcript_path) ? 'transcript' : null);
-      if (hit) return block(hit);
-    }
+  const targets = WRITE_TOOLS.test(tool) && !patching ? [text(input.file_path ?? input.notebook_path ?? input.Path ?? '')] : patched;
+  for (const target of targets) {
+    const file = plainPath(slashed(target));
+    const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(text(payload.transcript_path)) ? 'transcript' : null);
+    if (hit) return block(hit);
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
