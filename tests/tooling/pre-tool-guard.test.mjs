@@ -372,6 +372,8 @@ test("Antigravity call_mcp_tool is unwrapped before the MCP and path rules", () 
   assert.match(verdict(call("serena", "read_file", { relative_path: env })) ?? "", /^Blocked HK1/);
   assert.equal(verdict(call("serena", "find_symbol", "{\"name_path\": \"x\"}")), null);
   assert.equal(verdict(call("serena", "find_symbol", "not json")), null);
+  const nested = `{"relative_path":"a.txt","cmd":${"[".repeat(20000)}${"]".repeat(20000)}}`;
+  assert.match(verdict(call("serena", "read_file", nested)) ?? "", /^Blocked HK1 guard/);
   // Arguments encoded twice, an empty server name, and arguments that are only text still meet the rules.
   assert.match(verdict(call("serena", "read_file", JSON.stringify(JSON.stringify({ relative_path: env })))) ?? "", /^Blocked HK1/);
   assert.match(verdict(call("GitHub", "merge_pull_request", {})) ?? "", /^Blocked HK3/);
