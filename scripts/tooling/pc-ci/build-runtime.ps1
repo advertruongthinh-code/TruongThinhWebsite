@@ -1,4 +1,4 @@
-# Builds what every slot copies or reads (docs/operations/pc-ci.md "Runtime"): the GitHub Actions runner for Windows in
+# Builds what every slot copies or reads (scripts/tooling/pc-ci/README.md "Runtime"): the GitHub Actions runner for Windows in
 # E:\tt-ci\runtime\runner (checked against the SHA-256 its release notes publish) and the Playwright browsers of main's
 # lockfile in E:\tt-ci\runtime\ms-playwright. The CI users only read this folder (new-ci-user.ps1), so a job cannot change
 # what the next job runs. Run from the pinned copy (task "TT CI runtime", Sunday 03:00) or by hand, as the owner:

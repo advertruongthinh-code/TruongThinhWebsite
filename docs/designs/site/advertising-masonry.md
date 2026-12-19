@@ -37,7 +37,7 @@ updated: 2026-11-16
 
 Trang `/advertising-products/` và `/en/advertising-products/` cho khách quét toàn bộ ảnh sản phẩm quảng cáo theo
 sáu cụm, trong một masonry so le có thứ tự ngẫu nhiên theo lượt duyệt. Spec này sở hữu trang, catalog, filter, thứ tự, hình học, ảo hóa và card. Batch skeleton cuối masonry ở [skeleton](advertising-skeleton.md); detail (trang card `p/<id>`) ở
-[detail](advertising-detail.md); header, menu, footer, veil ở [shell](site-shell.md). Phần chung với related và trang Công trình (sân, reveal, item) ở [masonry dùng chung](masonry.md); thuật toán xếp lưới chính ở [masonry xếp trực tiếp](masonry-live-layout.md).
+[detail](advertising-detail.md); header, menu, footer, veil ở [shell](site-shell.md) (trang nguồn giữ mốc `shell:head`, `shell:chrome`, không tự viết charset, viewport, theme-color). Phần chung với related và trang Công trình (sân, reveal, item) ở [masonry dùng chung](masonry.md); thuật toán xếp lưới chính ở [masonry xếp trực tiếp](masonry-live-layout.md).
 
 ## Hành vi
 

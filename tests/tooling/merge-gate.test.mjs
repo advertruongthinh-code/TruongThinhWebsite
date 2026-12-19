@@ -1,4 +1,4 @@
-// merge-gate (docs/operations/pc-ci.md, static-release R10): the Windows process that gates and merges PRs once CI runs on the
+// merge-gate (scripts/tooling/pc-ci/README.md, static-release R10): the Windows process that gates and merges PRs once CI runs on the
 // PC. Cases come from automerge.test.mjs and owner-gate.test.mjs. Each round runs against an in-memory GitHub and an
 // in-memory state folder; the tests assert the API calls and the files written, not the source text.
 import assert from "node:assert/strict";

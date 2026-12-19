@@ -205,7 +205,7 @@ Then không deploy, site giữ bản trước, admin báo id media lỗi
 Sao lưu: D1 Time Travel 7 ngày (suy luận); Cron Trigger hằng ngày export D1 ra R2 private qua REST
 API D1 (token D1 trong secret; suy luận); mỗi tuần một tác vụ hẹn giờ trên PC owner chép export và
 bản gốc media về PC rồi NAS (plan viết, không báo về admin). Admin xem tuổi file export mới nhất trong R2, quá 2 ngày thì
-cảnh báo owner. Diễn tập khôi phục: [runbook lưu trữ CMS](../../operations/cms-storage-runbook.md#diễn-tập-khôi-phục).
+cảnh báo owner. Diễn tập khôi phục: [runbook lưu trữ CMS](../../../scripts/cms/README.md#diễn-tập-khôi-phục).
 
 ### R7. Xem trước gần 1:1 với site
 
@@ -252,7 +252,7 @@ Admin là [editor](cms-editor.md), không thuộc Design System, không đưa to
 | R1 | chưa có; cần: route trang không chạy Worker, trang mở được khi admin tắt |
 | R2, R5 | `node --test tests/worker/auth.test.mjs` kiểm JWT, service token, bootstrap owner, Origin, Content-Type, vai trò, 401 khi đã đá phiên; `node --test tests/worker/accounts.test.mjs` kiểm tài khoản: Access trước khi thêm, 502 không đổi D1, khóa ghi D1 trước, owner cuối 409, giữ quy tắc khác của policy, lệch Access; cần thêm: ma trận quyền, xóa thẳng chỉ owner |
 | R3, R4, R6 | `node --test tests/worker/records.test.mjs` (lưu, version lệch 409, thùng rác, khôi phục, xóa hẳn), `tests/worker/publish.test.mjs` (lưu không gọi GitHub, một lần dựng cho nhiều lần lưu, thử lại, tạm dừng), `tests/worker/rollback.test.mjs` (rollback tạm dừng, `snapshot` 423); cần thêm: dựng lỗi giữ bản cũ |
-| R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../../operations/cms-storage-runbook.md#diễn-tập-khôi-phục) |
+| R6 sao lưu | `node --test tests/worker/backup.test.mjs`; diễn tập khôi phục 2026-11-24 ở [runbook lưu trữ CMS](../../../scripts/cms/README.md#diễn-tập-khôi-phục) |
 | R7 | `tests/admin/preview-parity.test.mjs` (HTML preview bằng HTML build, từng bài News và công trình); cần thêm: slot trang chuẩn và card |
 
 ## Gate còn mở

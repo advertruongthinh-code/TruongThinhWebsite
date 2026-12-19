@@ -1,4 +1,4 @@
-"""Repo glue around Graphify's own agent hook and watcher (docs/operations/hooks.md HK17).
+"""Repo glue around Graphify's own agent hook and watcher (docs/hooks.md HK17).
 
 Run with the Python of the pinned graphifyy install, from the checkout root:
   graphify_hook.py guard <read|search|compact|gemini>  graphify hook-guard in strict mode, payload on stdin

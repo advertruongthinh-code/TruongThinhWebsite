@@ -1,39 +1,14 @@
 <!doctype html>
 <html lang="vi">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- shell:head -->
     <meta
       name="description"
       content="Trường Thịnh thiết kế, sản xuất và thi công nội thất nhà phố, căn hộ và homestay theo nhịp sống thật."
       data-en-content="Trường Thịnh designs, manufactures, and builds residential interiors for townhouses, apartments and homestays around real daily life."
     />
-    <meta name="theme-color" content="#ffffff" />
     <!-- shell:boot -->
-    <script>
-      // detail-pages R5: pick the first hero slide right in the head then preload, like the home hero (page-home R3).
-      (() => {
-        const slides = /* hero-slides-data:residential */;
-        const first = Math.floor(Math.random() * slides.length);
-        // [image URL without ".webp", width]: a repo path or a media origin URL (cms-plan part 2 K4); variants share the name rule.
-        const [path, width] = slides[first];
-        document.documentElement.dataset.heroFirst = first;
-        // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the img's WebP.
-        // Phone (the first source media) only gets WebP up to 960, not the original (owner 2026-11-07).
-        const phone = matchMedia("(hover: none) and (pointer: coarse)").matches;
-        const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
-          rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
-          imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
-            ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
-        }));
-        if (phone) return preload("webp", [240, 480, 960]);
-        const probe = new Image();
-        probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
-        probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
-        probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
-      })();
-    </script>
+    <script>preloadHero(/* hero-slides-data:residential */);</script>
     <title data-en="Residential spaces | Trường Thịnh">
       Không gian Nhà ở | Trường Thịnh
     </title>
@@ -44,13 +19,7 @@
     data-detail-hero-profile="words-09"
     data-barba="wrapper"
   >
-    <!-- shell:route-veil -->
-
-    <!-- shell:header -->
-
-    <!-- shell:floating-cta -->
-
-    <!-- shell:menu -->
+    <!-- shell:chrome -->
 
     <div
       class="page-shell"
@@ -812,7 +781,7 @@
               />
               <span class="portal-shade" aria-hidden="true"></span>
               <div class="portal-copy commitment-copy">
-                <h3 class="commitment-title">Homestay</h3>
+                <h3 data-slot="loai-hinh.title-4" class="commitment-title" data-en="Homestay">Homestay</h3>
                 <p class="portal-title-mask commitment-lead"
                   ><span data-slot="loai-hinh.text-7" class="portal-line" data-en="A place with">Bản sắc riêng</span><span data-slot="loai-hinh.text-8" class="portal-line" data-en="its own character">để khách quay lại</span></p
                 >

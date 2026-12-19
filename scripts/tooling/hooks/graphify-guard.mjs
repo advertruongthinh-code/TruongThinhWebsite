@@ -20,7 +20,7 @@ import { readPayload, roots, runUpstream } from './upstream-hook.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const MESSAGES = { deny: 'graphify strict mode:' };
-export const NOTE = 'In this repo: MCP graphify (query_graph, get_node, shortest_path; ToolSearch "graphify" loads them) or pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/invoke-graphify.ps1 query "<question>". docs/operations/hooks.md#HK17';
+export const NOTE = 'In this repo: MCP graphify (query_graph, get_node, shortest_path; ToolSearch "graphify" loads them) or pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/tooling/invoke-graphify.ps1 query "<question>". docs/hooks.md#HK17';
 const GRAPHIFY_MCP = /^mcp__(plugin_[^_]+_)?graphify__/;
 
 // An MCP result that reports an error (isError, or graphify's "Error executing <tool>:" text).

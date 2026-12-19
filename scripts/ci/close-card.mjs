@@ -1,4 +1,4 @@
-// Close card on merge (issue-tracking.md rule 4, owner 2026-12-01, #1316): a merged PR closes the card named in its
+// Close card on merge (AGENTS.md "Card, label, board", owner 2026-12-01, #1316): a merged PR closes the card named in its
 // `Card:` line (PR description or a commit message). A card with unticked steps is a plan with work left: it gets a comment
 // and stays open. A card someone closed with unticked steps gets a comment saying so (owner 2026-12-06: ticks show
 // progress). Runs from .github/workflows/card-close.yml with PR_NUMBER (Automerge dispatch) or MERGE_SHA (a push to

@@ -26,12 +26,40 @@ test("each DUR value equals its CSS token in milliseconds", () => {
   }
 });
 
-test("masonry scripts do not retype an easing that motion-tokens.mjs owns", () => {
-  const files = readdirSync(masonryDir).filter((name) => name.endsWith(".mjs") && name !== "motion-tokens.mjs");
-  for (const file of files) {
-    const source = readFileSync(new URL(file, masonryDir), "utf8");
+const siteDir = new URL("../../src/site/", import.meta.url);
+// The masonry modules import the tokens; motion.js and detail.js read window.TruongThinhTokens (written at build), home-news.mjs imports.
+const tokenReaders = [
+  ...readdirSync(masonryDir).filter((name) => name.endsWith(".mjs") && name !== "motion-tokens.mjs").map((name) => new URL(name, masonryDir)),
+  ...["motion.js", "detail.js", "home-news.mjs"].map((name) => new URL(name, siteDir)),
+];
+
+test("scripts do not retype an easing that motion-tokens.mjs owns, as a string or as four numbers", () => {
+  for (const url of tokenReaders) {
+    const source = readFileSync(url, "utf8").replace(/\s+/g, "");
+    const file = url.pathname.split("/src/site/")[1];
     for (const [key, value] of Object.entries(EASE)) {
-      assert.ok(!source.replace(/\s+/g, "").includes(value.replace(/\s+/g, "")), `${file} uses EASE.${key} instead of its literal`);
+      const points = value.match(/-?[\d.]+/g).join(",");
+      assert.ok(!source.includes(value.replace(/\s+/g, "")), `${file} uses EASE.${key} instead of its literal`);
+      assert.ok(!source.includes(`[${points}]`), `${file} uses CURVE.${key} instead of [${points}]`);
     }
+  }
+});
+
+// The environment queries are defined once in head-inline.js (TruongThinhEnv); masonry/host.mjs keeps the same queries as its
+// fallback for pages and tests without that script.
+test("no script outside head-inline.js redefines the phone or desktop query", () => {
+  const files = [];
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+    const url = new URL(entry.name + (entry.isDirectory() ? "/" : ""), dir);
+    if (entry.isDirectory()) walk(url);
+    else if (/\.m?js$/.test(entry.name)) files.push(url);
+  });
+  walk(siteDir);
+  for (const url of files) {
+    const file = url.pathname.split("/src/site/")[1];
+    if (file === "head-inline.js" || file === "masonry/host.mjs") continue;
+    const source = readFileSync(url, "utf8");
+    assert.ok(!source.includes('matchMedia("(hover: none)') && !source.includes('matchMedia?.("(hover: none)'), `${file} reads TruongThinhEnv.phone`);
+    assert.ok(!source.includes("(min-width: 981px)"), `${file} reads TruongThinhEnv.desktop`);
   }
 });

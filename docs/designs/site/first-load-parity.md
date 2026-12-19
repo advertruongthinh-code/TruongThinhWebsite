@@ -21,7 +21,7 @@ Chuẩn là chuyển trang mềm (Barba): title đứng yên trong lúc veil ch�
 ### R1. Số đo nghiệm thu
 
 Đo trên demo Cloudflare (không đo localhost, cloud không vào được demo), ở PC Chrome 1440 và phone Android thật nối adb
-([thiết bị](../../operations/android-real-device-debugging.md)). Đo Trang chủ, Residential, Commercial, About và Advertising,
+([thiết bị](../../../tests/README.md#android-thật-qua-usb)). Đo Trang chủ, Residential, Commercial, About và Advertising,
 mỗi trang 5 lượt mở trực tiếp và 5 lượt chuyển mềm. Ghi lại các mốc sau:
 
 - thời điểm chữ hero hiện lần đầu, kể cả nháy;

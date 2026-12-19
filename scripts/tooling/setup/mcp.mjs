@@ -98,7 +98,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
   let uv = 'uv';
   if (host === 'claude') {
     // uv itself: a private venv per version, from the system Python (pip only bootstraps uv; uv applies the age cutoff).
-    // pip checks no hash here: uv==<version> is trusted on the version pin alone (TOOLING.md).
+    // pip checks no hash here: uv==<version> is trusted on the version pin alone (scripts/tooling/README.md).
     step(`uv ${tools.uv}`, () => {
       const dir = uvDir(root, tools);
       if (!existsSync(venvBin(dir, 'uv'))) {

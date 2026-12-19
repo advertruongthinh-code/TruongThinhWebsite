@@ -6,6 +6,8 @@ import { siteRoot } from "./lib.mjs";
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos"];
 const partials = Object.fromEntries(PARTIALS.map((name) => [name, readFileSync(path.join(siteRoot, "partials", `${name}.html`), "utf8").trimEnd()]));
+// Page chrome before the page shell, the same on every page: route veil, header, floating CTA and menu.
+partials.chrome = ["route-veil", "header", "floating-cta", "menu"].map((name) => partials[name]).join("\n\n");
 
 // Head office as Google Maps lists it (owner 2026-11-29): VI and EN text both find it on Maps, the link opens the place itself.
 export const OFFICE = {

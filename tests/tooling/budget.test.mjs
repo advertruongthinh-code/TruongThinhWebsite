@@ -1,4 +1,4 @@
-// Hosted minute budget of the account (docs/operations/pc-ci.md "Ngân sách"): merge-gate converts the billing usage to Linux
+// Hosted minute budget of the account (scripts/tooling/pc-ci/README.md "Ngân sách"): merge-gate converts the billing usage to Linux
 // minutes, forecasts the month and writes the issue that card-report prints; card-report also sums artifact storage.
 import assert from "node:assert/strict";
 import { test } from "node:test";

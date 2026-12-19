@@ -838,6 +838,11 @@
       "ratio": 1.5
     },
     {
+      "id": "loai-hinh.title-4",
+      "kind": "text",
+      "marks": "title"
+    },
+    {
       "id": "loai-hinh.text-7",
       "kind": "text",
       "marks": "small"

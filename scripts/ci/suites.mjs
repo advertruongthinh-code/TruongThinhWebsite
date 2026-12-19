@@ -122,7 +122,7 @@ export async function withPreview(work) {
 }
 
 // The manifest commands use the POSIX `NAME=value command` form, which cmd.exe cannot run: on Windows (the PC runner,
-// docs/operations/pc-ci.md) they run in Git Bash, named by path: a bare `bash` can resolve to the WSL launcher.
+// scripts/tooling/pc-ci/README.md) they run in Git Bash, named by path: a bare `bash` can resolve to the WSL launcher.
 const SHELL = process.platform === "win32" ? process.env.TT_BASH || `${process.env.ProgramFiles || "C:\\Program Files"}\\Git\\bin\\bash.exe` : true;
 
 async function run(suiteIds) {

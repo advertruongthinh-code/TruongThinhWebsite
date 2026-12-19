@@ -1,4 +1,4 @@
-// Phase A of the PC runner (docs/operations/pc-ci.md): the repository variable CI_RUNNER picks the path. Unset, every PR job
+// Phase A of the PC runner (scripts/tooling/pc-ci/README.md): the repository variable CI_RUNNER picks the path. Unset, every PR job
 // runs on ubuntu-latest and Automerge, Owner gate, Card close and the deploy jobs of ci.yml work as before; set, PR jobs run
 // on the PC and the deploy workflows trigger themselves. These checks read the workflow files' job blocks.
 import assert from "node:assert/strict";

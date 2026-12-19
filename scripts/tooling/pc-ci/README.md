@@ -29,7 +29,7 @@ chỉ chạy job `content-deploy`, bất kể biến.
   `tests/tooling/deploy-paths.test.mjs`), lượt hằng tuần, hoặc `gh workflow run deploy-demo.yml`. Chế độ gộp:
   `gh variable set STAGING_DEPLOY --body batched` (lượt 6 giờ một lần), tắt bằng `gh variable delete STAGING_DEPLOY`.
 - Admin (`deploy-admin.yml`): mỗi đêm và khi dispatch. PR đổi code CMS mà owner cần dùng ngay thì sau merge thread chạy
-  `gh workflow run deploy-admin.yml`; merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)).
+  `gh workflow run deploy-admin.yml`; merge vào `main` vốn là đồng ý deploy ([phát hành tĩnh R11](../../../docs/designs/shared/static-release.md#r11-phát-hành-demo-cloudflare)).
 - Release (`release.yml`): job `check-main` đòi lượt `static-release` mới nhất của commit xanh; đỏ thì chờ CI xong rồi chạy lại.
 
 ## Secret

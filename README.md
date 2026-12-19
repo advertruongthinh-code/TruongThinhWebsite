@@ -18,7 +18,7 @@ pnpm dev
 ```
 
 Machine mới hoặc repair agent stack (Claude Code hoặc Codex): xem
-[`docs/operations/TOOLING.md`](docs/operations/TOOLING.md).
+[`scripts/tooling/README.md`](scripts/tooling/README.md).
 
 Mở `http://127.0.0.1:8787/vi/`. Một bước copy nhỏ có allowlist tạo static output
 directory bị Git ignore là `.site-output/`. HTML, CSS, JavaScript và media được
@@ -79,7 +79,7 @@ commit; kiểm bằng `git status --short`, không gắn nhãn tracked vào bả
 ├─ scripts/                         # site build, media, tooling
 ├─ tests/                           # QA trong GitHub; tests/reports/ GENERATED
 ├─ docs/                            # index, goal, architecture.md, terminology,
-│                                   # specs, decisions, operations, reference
+│                                   # specs, hooks.md, reference
 ├─ source-assets/                   # LOCAL: nguồn ảnh/provenance, backup live, ngoài Git
 ├─ research/reference-site/         # RESEARCH: archive cũ local, ngoài Git
 ├─ tasks/                           # plan/checklist đang làm (tạo khi cần), xóa khi xong
@@ -130,4 +130,4 @@ pnpm cms:dev
 ## Agent instruction
 
 - Rule chung cho Claude Code và Codex: [`AGENTS.md`](AGENTS.md). Repo không có `CLAUDE.md`; Claude Code từ v2.1.277 tự đọc `AGENTS.md`.
-- Setup, MCP, watcher và recovery: [`docs/operations/TOOLING.md`](docs/operations/TOOLING.md).
+- Setup, MCP, watcher và recovery: [`scripts/tooling/README.md`](scripts/tooling/README.md).

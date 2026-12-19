@@ -640,9 +640,11 @@ function assertPersistentNavigationContracts() {
       /scrollY - directionStartY > 150/.test(motionSource) &&
       // Scrolling up does not reveal the header on PC (owner 2026-11-22); touch screens keep it shown (owner 2026-11-29).
       !/directionStartY - scrollY > 150/.test(motionSource) &&
-      /const isMiddle =\s*scrollY > window\.innerHeight \* 0\.5 &&\s*scrollY < pageHeight - window\.innerHeight \* 1\.25;/.test(
+      // The middle zone is defined once (headerZone, DRY step 3) and the PC header reads it.
+      /const headerZone = \(y, pageHeight = document\.documentElement\.scrollHeight\) =>\s*\(y > window\.innerHeight \* 0\.5 && y < pageHeight - window\.innerHeight \* 1\.25 \? "middle" : "edge"\);/.test(
         motionSource,
       ) &&
+      /const isMiddle = headerZone\(scrollY, pageHeight\) === "middle";/.test(motionSource) &&
       /const headerHoverMedia = window\.matchMedia\(\s*"\(any-hover: hover\) and \(any-pointer: fine\)"\s*,?\s*\);/.test(
         motionSource,
       ) &&
@@ -661,7 +663,7 @@ function assertPersistentNavigationContracts() {
         motionSource,
       ) &&
       /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && hasGsap && !reduceMotion\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
+      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && env\.animate\(\)\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /headerColorTween = true;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
       (motionSource.match(/headerColorTween = true/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&
@@ -742,7 +744,7 @@ function assertPersistentNavigationContracts() {
       motionSource.includes("const setReducedMenuState = (opened) => {") &&
       (motionSource.match(/setReducedMenuState\(false\);/g) ?? []).length >= 2 &&
       (motionSource.match(/setReducedMenuState\(true\);/g) ?? []).length === 1 &&
-      /if \(reduceMotion\)\s*\{[\s\S]*?setReducedMenuState\(false\);[\s\S]*?\}\s*else if \(!hasGsap\)/.test(finishCloseSource),
+      /if \(env\.reduced\(\)\)\s*\{[\s\S]*?setReducedMenuState\(false\);[\s\S]*?\}\s*else if \(!hasGsap\)/.test(finishCloseSource),
     "Full-menu descendant targets or relative GSAP sequence drifted from the live contract",
   );
 
@@ -10181,8 +10183,9 @@ async function runHomeMotionRegressionCheck() {
         contract.media.length === require(path.join(SITE_ROOT, "content", "home-projects.json")).length &&
           contract.media.every(
             // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
+            // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
             ({ overflow, height }) =>
-              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 300) <= 1,
+              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 420) <= 1,
           ),
         "Project media masks are missing or unequal",
       );

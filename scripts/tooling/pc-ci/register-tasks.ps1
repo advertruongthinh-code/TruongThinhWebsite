@@ -1,4 +1,4 @@
-# Registers the PC CI tasks (docs/operations/pc-ci.md "Không cửa sổ"). install-tasks.ps1 starts this copy from the pinned
+# Registers the PC CI tasks (scripts/tooling/pc-ci/README.md "Không cửa sổ"). install-tasks.ps1 starts this copy from the pinned
 # folder, elevated, because Windows lets only an administrator register a task that runs "whether the user is logged on or
 # not" (logon type S4U). The tasks themselves run as the owner's user in session 0, and start-limited.ps1 runs each script
 # without administrator rights: no window a job opens, a console the runner allocates after it cancels a step included,

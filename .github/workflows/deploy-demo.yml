@@ -1,7 +1,7 @@
 name: Deploy demo
 
 # Deploy staging, or the live site from release.yml (docs/designs/shared/static-release.md R11). Reading build-info.json, the snapshot
-# and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (docs/operations/pc-ci.md):
+# and deploy markers are staging only. Two paths, picked by the repository variable CI_RUNNER (scripts/tooling/pc-ci/README.md):
 # - unset: ci.yml calls this workflow (jobs deploy-demo, content-deploy) after CI is green on main; the push, schedule and
 #   dispatch runs below skip their deploy job;
 # - set (CI on the PC): a push to main that changes a site file deploys here on GitHub's runner, a weekly run ships lockfile
@@ -44,7 +44,7 @@ permissions:
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash

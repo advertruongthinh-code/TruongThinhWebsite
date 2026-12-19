@@ -178,7 +178,7 @@ tên run `CMS content build`, chỉ deploy lên staging, và dựng trên commit
 `CMS_SNAPSHOT_URL` có giá trị thì mọi lần dựng staging lấy bản chụp; lấy không được thì lần dựng lỗi. Đích `production` của `Deploy demo` không lấy bản chụp và không ghi dấu cho tới khi phần 2 thêm chức năng "Phát hành" ([CMS R6](cms.md#r6-xuất-bản-và-rollback)). Trước deploy chạy
 `pnpm qa:content`, build, `pnpm qa:static`. Bản đang chạy có cùng `commit` và `snapshotId` thì bỏ qua deploy. Sau mỗi
 lần deploy staging, job ghi dấu `deploys/<khóa>.json` (version id, commit, `snapshotId`, thời điểm) vào bucket public; admin đọc
-10 dấu gần nhất để hiện trạng thái và cho rollback. Job `content-deploy` của `ci.yml` (không `needs`; runner PC khi `CI_RUNNER` có giá trị và owner chạy trên `main`, không thì runner GitHub) gọi `deploy-demo.yml`; `scripts/ci/staging-commit.sh` đọc `build-info.json` ([CI trên PC](../../operations/pc-ci.md)). Workflow rollback hủy lần deploy đang chạy để chạy ngay. Token deploy
+10 dấu gần nhất để hiện trạng thái và cho rollback. Job `content-deploy` của `ci.yml` (không `needs`; runner PC khi `CI_RUNNER` có giá trị và owner chạy trên `main`, không thì runner GitHub) gọi `deploy-demo.yml`; `scripts/ci/staging-commit.sh` đọc `build-info.json` ([CI trên PC](../../../scripts/tooling/pc-ci/README.md)). Workflow rollback hủy lần deploy đang chạy để chạy ngay. Token deploy
 của CI nằm trong environment GitHub `cloudflare-deploy` chỉ nhánh `main` dùng được, không có quyền D1; migration áp
 bằng tay ở gate. Cron của admin Worker gọi dispatch dựng mỗi phút khi có lần lưu cần dựng; lần dispatch lỗi thì Cron gọi lại mỗi 5 phút.
 

@@ -1,4 +1,4 @@
-// HK16 (docs/operations/hooks.md): ponytail always at level ultra, through the SessionStart and SubagentStart hook,
+// HK16 (docs/hooks.md): ponytail always at level ultra, through the SessionStart and SubagentStart hook,
 // the Codex hook file and the Antigravity rule setup.mjs writes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

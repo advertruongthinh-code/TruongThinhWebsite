@@ -1,4 +1,4 @@
-// issue-tracking.md rules 5 and 6: card-report and nightly-card read and write the cards (issues of this repository) through
+// AGENTS.md "Card, label, board": card-report and nightly-card read and write the cards (issues of this repository) through
 // the GitHub API. Each script runs as a child process against a local mock of the API; the tests assert the requests made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -61,7 +61,7 @@ test("card-report does not list a Markdown-only PR as missing its card", async (
 });
 
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
-// nightly-report.yml reads the scheduled ci.yml run of the night (docs/operations/pc-ci.md); its jobs carry the suites.
+// nightly-report.yml reads the scheduled ci.yml run of the night (scripts/tooling/pc-ci/README.md); its jobs carry the suites.
 const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
 
 test("nightly-card comments on the open issue when red and opens none", async (t) => {
@@ -111,7 +111,7 @@ test("nightly-card writes the card with the workflow's own token, no second secr
   assert.ok(seen.some((r) => r.method === "POST" && r.url === `${OPS}/issues`), "an empty OPS_TOKEN no longer skips the card");
 });
 
-// issue-tracking.md rule 4 (owner 2026-12-01, #1316): a merged PR closes its card, unless the card still has unticked steps.
+// AGENTS.md "Card, label, board" (owner 2026-12-01, #1316): a merged PR closes its card, unless the card still has unticked steps.
 const PR_URL = "https://github.com/o/r/pull/7";
 const merged = (body, commits = []) => (method, url) => {
   if (url === "/repos/o/r/pulls/7") return [200, { number: 7, merged: true, merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc1234", html_url: PR_URL, body }];
