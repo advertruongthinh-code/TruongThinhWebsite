@@ -65,6 +65,35 @@ GitHub trên cloud chỉ có `gh api` REST. Playwright trên cloud cài engine v
 PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright pnpm exec playwright install --with-deps firefox webkit chromium
 ```
 
+## Chọn model
+
+Nguồn của `model` và `model_map` trong [AGENTS.md](../../AGENTS.md#routing). Điểm lấy ngày 2026-12-19:
+[Artificial Analysis](https://artificialanalysis.ai/#capability-indexes) Intelligence Index v5.1 (AA, thấp hơn v5.0.2
+khoảng 3 điểm) và Engineering Index (Eng, mục Capability Indexes, gồm agentic coding và terminal); LiveBench 2.0 (LB,
+chỉ có một mức effort mỗi model).
+
+| Model | Effort | AA | Eng | Phút/task | LB tổng, Coding, Agentic, Browser, Data |
+| --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.5 | max, xhigh, high, medium, low | 55, 54, 48, 45, 32 | 61, 58, 54, 50, 40 | 29, 19, 11, 8, 4 | 82.3, 79.3, 72.8, 88.4, 80.3 |
+| Claude Sonnet 5.5 | max, xhigh, high, medium, low | 52, 46, 38, 28, 23 | 55, 50, 42, 34, 31 | 39, 18, 9, 5, 3 | 75.4, 68.7, 62.5, 89.3, 59.5 |
+| Claude Haiku 5.5 | max, xhigh, high, medium, low | 34, 31, 26, 22, 17 | 39, 36, 32, 29, 25 | 18, 11, 8, 5, 3 | 67.5, 68.8, 47.9, 69.5, 53.1 |
+| GPT-6.2 Sol | max, xhigh, high, medium, low | 54, 52, 51, 48, 36 | 57, 55, 54, 51, 40 | 12, 7, 6, 5, 2 | 80.0, 77.8, 63.6, 88.2, 81.1 |
+| Gemini Helium | xhigh, high, medium, low, minimal | 55, 50, 40, 25, 21 | 59, 55, 47, 34, 29 | 11, 6, 3, 1, 1 | 80.9, 73.8, 72.0, 96.1, 81.9 |
+| Gemini 4 Neon | xhigh, high, medium, low | 59, 57, 51, 39 | 63, 61, 56, 46 | 21, 14, 8, 4 | 85.7, 79.0, 82.6, 95.6, 85.3 |
+
+Cách đọc vào routing:
+
+- `model_map` ghép theo Eng gần nhất: Haiku `medium` (29) với Sol `low`, Helium `low`; Sonnet `high` (42) với Sol `low`,
+  Helium `medium`; Opus `high` (54) với Sol `high`, Helium `high`; Opus `xhigh` (58) với Sol `xhigh`, Neon `high`.
+  ID model của Antigravity chưa đối chiếu với danh sách trong app.
+- Haiku, Sonnet tối đa `high`: Sonnet `xhigh` (Eng 50, 18 phút) bằng Opus `medium` (50, 8 phút), nên lên bậc là đổi sang Opus.
+- Sonnet giữ cho QA trình duyệt, văn phong, docs (LB Browser 89.3, cao hơn Opus); performance dùng Opus vì Sonnet yếu
+  phân tích dữ liệu (LB Data 59.5).
+- Không tự dùng Claude Fable 5.2 (AA 62, $32.6/task), GPT-6.3 Astra (61, $8.1), Gemini 4 Carbon (55, $8.8, kém Helium
+  cùng điểm $3.8). Owner gọi thì dùng.
+
+Cập nhật bảng khi AA hoặc LiveBench đổi phiên bản, hoặc có model mới vào `model_map`.
+
 ## MCP
 
 | MCP | Policy | Mục đích |

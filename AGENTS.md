@@ -35,7 +35,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Routing
 
-Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Gọi subagent hay session con: truyền model và effort theo `model` (`nhỏ:` là khi việc nhỏ). Việc khó hoặc đã sai một lần: lên một bậc effort; Haiku, Sonnet đang `high` thì chuyển Opus `medium`. Không dùng `max`; Haiku, Sonnet không quá `high`.
+Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Subagent, session con: truyền model và effort theo `model` (`nhỏ:` là khi việc nhỏ). Việc khó hoặc đã sai một lần: lên một bậc effort; Haiku, Sonnet đang `high` thì chuyển Opus `medium`. Không dùng `max`, Fable, Astra, Carbon; Haiku, Sonnet tối đa `high`.
 
 ```yaml
 tiers:
@@ -43,8 +43,8 @@ tiers:
   medium: { when: "còn lại", check: "test vùng sửa; từ 2 lát độc lập thì tách author, verifier" }
   heavy: { when: "gate (scripts/ci/, scripts/docs/, tests/ci-suites.json, hook, workflow), migration, auth, deploy, secret", check: "thêm code-reviewer, security-auditor độc lập; draft tới khi xong" }
 
-# Codex, Antigravity: theo PrintWork, chưa đo
-model_map: { haiku: "gpt-6.2-sol low | gemini-4-hydrogen low", sonnet: "gpt-6.2-sol medium | gemini-4-hydrogen high", opus: "gpt-6.2-sol xhigh | gemini-4-neon high" }
+# Codex gpt-6.2-sol | Antigravity (TOOLING.md#chọn-model)
+model_map: { haiku: "low | gemini-helium low", sonnet: "low | gemini-helium medium", opus: "high | gemini-helium high", opus xhigh: "xhigh | gemini-4-neon high" }
 
 work_profiles:
   design: { skills: [egm-brainstorm, egm-draft, egm-review, egm-resolve, planning-and-task-breakdown], tools: [graphify], subagent: persona EGM, model: opus xhigh }
@@ -53,7 +53,7 @@ work_profiles:
   frontend: { skills: [modern-web-guidance, frontend-ui-engineering], new_ui: [impeccable], tools: [serena, chrome-devtools], subagent: accessibility-auditor, model: "opus high | nhỏ: sonnet high" }
   worker_d1_r2: { skills: [workers-best-practices, wrangler, api-and-interface-design, security-and-hardening], tools: [serena, cloudflare], subagent: security-auditor, model: opus high }
   debug: { skills: [debugging-and-error-recovery, browser-testing-with-devtools], tools: [chrome-devtools, playwright, "Android: docs/operations/android-real-device-debugging.md"], model: opus high }
-  performance: { skills: [web-perf, performance-optimization], tools: [devtools-trace, "playwright firefox, webkit", "Android: ca xấu nhất"], subagent: web-performance-auditor, model: sonnet high }
+  performance: { skills: [web-perf, performance-optimization], tools: [devtools-trace, "playwright firefox, webkit", "Android: ca xấu nhất"], subagent: web-performance-auditor, model: opus medium }
   qa: { skills: [test-driven-development, accessibility-engineering], tools: ["qa:suite --changed", playwright], subagent: test-engineer, model: sonnet high }
   refactor: { skills: [code-simplification, deprecation-and-migration], tools: [graphify, serena], model: "opus medium | nhỏ: sonnet high" }
   review: { skills: [ponytail-review, code-review-and-quality], tools: [graphify], subagent: code-reviewer, model: opus high }
