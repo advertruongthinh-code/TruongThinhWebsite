@@ -6,7 +6,7 @@ source:
   - src/admin/editor.css
 tests:
   - tests/admin/editor.e2e.mjs
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # CMS design system
@@ -125,7 +125,7 @@ And font là font hệ thống, không có yêu cầu tải font nào
 ### R4. Khoảng cách, cỡ và bo góc
 
 Thang khoảng cách: 4, 6, 8, 12, 16, 24px. Thang bo góc: 4px (ô chọn, nút 24px), 6px (tooltip, chip, badge), 8px (nút,
-ô nhập, dòng danh sách, tab), 14px (menu, popover, hộp thoại). Vùng chia bằng vạch kéo của Dockview không bo góc.
+ô nhập, dòng danh sách, tab), 14px (menu, popover, hộp thoại), `999px` bo tròn hai đầu (chỉ viên "Ẩn" khi kéo để ẩn, R10). Vùng chia bằng vạch kéo của Dockview không bo góc.
 
 | Thứ | Cỡ |
 | --- | --- |
@@ -152,7 +152,7 @@ lớp nổi có bóng, và chỉ hai mức:
 
 | Mức | Dùng cho | Viền | Bóng (tối) | Bóng (sáng) |
 | --- | --- | --- | --- | --- |
-| Lớp nổi | Menu, popover, hộp thoại, panel trượt ra của mép tự ẩn | vòng trong 1px `--line-soft` | `0 8px 24px rgb(0 0 0 / .32), 0 2px 6px rgb(0 0 0 / .2)` | `0 8px 24px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .08)` |
+| Lớp nổi | Menu, popover, hộp thoại, thẻ nổi của dải mép | vòng trong 1px `--line-soft` | `0 8px 24px rgb(0 0 0 / .32), 0 2px 6px rgb(0 0 0 / .2)` | `0 8px 24px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .08)` |
 | Tooltip | Tooltip | không | `0 2px 8px rgb(0 0 0 / .24)` | `0 2px 8px rgb(0 0 0 / .08)` |
 
 Thứ tự lớp: nội dung, lớp phủ của Dockview (999, giá trị mặc định của thư viện), menu và popover của CMS (2100, giá trị
@@ -214,7 +214,7 @@ Then không còn icon mặc định nào của Dockview
 | --- | --- |
 | Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
-| Menu, popover | Nền `--pop`, bo 14px, lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
+| Menu, popover | Nền `--pop`, bo 14px (đo trên claude.ai 2026-12-15), lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`; chữ tắt hoặc phím của mục canh phải, chữ 13px `--muted`, không khung. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
 | Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px; hiện sau 500 ms, có phím tắt nếu lệnh có |
 | Hộp thoại | Chỉ cho việc khó lùi và xung đột lưu (surface brief). Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
 | Badge | Chữ chú thích, lề 1px 8px, bo 6px, nền mềm của màu báo hoặc `--hover`; luôn có chữ, không chỉ có màu |
@@ -311,17 +311,19 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Tab ghim | Chỉ ở group workspace. Xếp trước các tab thường, chỉ còn icon, rộng 36px; rê hiện tooltip tên; không có nút đóng | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Chip của tab group | Bo 6px, chữ chú thích, nền là màu nhóm pha 14% vào nền, chữ màu nhóm; không có vạch màu dưới các tab trong nhóm (owner 2026-12-14). Sáu màu theo R9 | biến, selector |
 | Tràn tab | Tab giữ bề rộng tự nhiên. Ngay sau tab cuối là một nút mũi tên xuống 28px bo 8px, tô nền `--selected` khi danh sách đang mở. Danh sách là một menu theo R8 rộng 320px, canh mép phải của nút; đầu menu là ô tìm (owner 2026-12-14), không khớp thì một dòng "Không có tab nào khớp". Mỗi dòng: icon 20px, tên tab, dòng phụ 12px `--muted` (loại bài) nếu có, nút đóng 22px ở mép phải; dòng hai dòng chữ cao 44px, dòng một dòng chữ cao 32px; tab đang mở và dòng đang rê có nền `--hover`. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) [CẦN LÀM RÕ: cỡ ước lượng từ ảnh chụp Claude app, đo lại khi dựng] | tự dựng |
-| Chuyển tab nhanh | Vẽ như Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê các tab. Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) | tự dựng |
+| Chuyển tab nhanh | Vẽ như Bảng tìm nhanh của R8: ô tìm, nhóm "Mới dùng" liệt kê các tab, dòng cao 36px. Đáy là dải gợi ý phím như bảng tìm của claude.ai (owner 2026-12-15, theo claude.ai): Đóng (Esc), Chọn (Mũi tên lên, xuống), Mở (Enter). Hành vi ở [bố cục CMS R7](cms-layout.md#r7-tràn-tab-và-chuyển-tab-nhanh) | tự dựng |
 | Sắp lại tab | Tab dịch chỗ trong 160 ms; tab đang kéo mờ 60% | thuộc tính `tabAnimation` của theme, biến |
-| Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn | selector |
-| Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab | selector |
-| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel, kiểu Ẩn cỡ 28px bo 8px. Không có nút ghim ở đầu panel (owner 2026-12-14) Lệnh bật tắt tự ẩn đặt ở menu chuột phải của dải icon mép (owner 2026-12-15), luật ở [bố cục CMS R5](cms-layout.md#r5-mép-tự-ẩn) | tự dựng |
-| Mép tự ẩn | Mép tự ẩn: panel trượt đè lên workspace từ cạnh của nó trong 160 ms, là lớp nổi theo R5, không đẩy bố cục. Mép không tự ẩn: chiếm chỗ và đẩy workspace. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-mép-tự-ẩn) | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
-| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
+| Dải icon của nhóm mép trái, phải | Rộng 52px, nền `--card`, một vạch `--line-soft` phía workspace. Nút 32 x 32px bo 8px xếp dọc, cách nhau 2px, lề trên 4px; các cụm cách nhau 14px. Icon 20px màu `--ink`; rê: nền `--hover`; panel đang mở: nền `--selected`. Không có vạch màu nhấn. Rê hoặc focus một icon: tooltip theo R8 ghi tên panel rồi phím của mép. Mép trái có nhiều nhóm mép thì mỗi nhóm là một cụm, theo thứ tự từ trên xuống; panel đang hiện của mỗi nhóm có nền `--selected` | selector |
+| Nhóm mép dưới | Dãy tab ngang như tab workspace (thanh 44px, tab 32px) nhưng không nút đóng; thu lại còn một dải 28px chỉ có tên tab. Mép dưới có nhiều nhóm mép thì dải thu có mọi tab theo thứ tự nhóm, hai nhóm cách nhau một vạch 1px `--line-soft` cao 16px (agent đề xuất) | selector |
+| Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel rồi nút "Thu mép", kiểu Ẩn cỡ 28px bo 8px; tooltip của nút "Thu mép" có phím của mép. Không có nút ghim ở đầu panel (owner 2026-12-14). Luật ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) | tự dựng |
+| Thẻ nổi của dải | Lớp nổi theo R5, nền `--pop`, bo 14px, rộng 320px, cao theo nội dung tới tối đa 8 dòng; đặt sát cạnh dải về phía workspace, đầu thẻ ngang icon được rê; mép dưới: thẻ ở phía trên dãy tab. Đầu thẻ là tên panel kiểu Tiêu đề panel và phím trong khung `kbd`; dòng theo Dòng danh sách của R8. Hiện và ẩn bằng mờ 120 ms, không đẩy bố cục. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) (agent đề xuất cỡ) | tự dựng |
+| Vùng mép khi mép tắt hẳn | Vùng bắt chuột rộng 12px dọc cạnh cửa sổ, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
+| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
+| Sắp ẩn | Khi kéo vạch chia của mép trái, mép dưới hoặc giữa hai nhóm mép làm một vùng nhỏ hơn cỡ tối thiểu ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)): vạch `--resize` tắt; vùng sắp ẩn phủ một lớp `--danger` pha 12% vào trong suốt (`color-mix(in srgb, var(--danger) 12%, transparent)`); mép trong của vùng, phía giáp vạch chia, có vạch 1px `--danger`; cạnh con trỏ, cách 8px, có viên chữ "Ẩn": nền `--danger`, chữ `--paper`, chữ Chú thích 12px / 16px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột. Chữ `--paper` thay cho chữ trắng: ở theme sáng nó là trắng (7,3:1 trên `#a42528`); ở theme tối `--danger` là hồng nhạt `#f49090`, chữ trắng chỉ 2,3:1 nên dùng `#191919` (7,7:1). Kéo lại quá cỡ tối thiểu thì lớp, vạch đỏ và viên tắt ngay, vạch `--resize` hiện lại | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật, đọc được cỡ vùng trong lúc kéo vạch chia không] |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
-| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; các cụm cách nhau bằng vạch chia. Mục làm mờ: chữ `--muted` mờ 50%, không bấm được. Mục nào có ở chỗ bấm nào, mục nào làm mờ: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
-| Phóng to group | Nút phóng to đổi icon thành "Trả group về cỡ cũ" khi group đang phóng to. Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
-| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là một dòng mẹo chữ thân `--muted` kèm phím tắt trong khung `kbd`, đổi bằng mờ chéo 200 ms, bên dưới các lệnh hay dùng dạng dòng danh sách. Nội dung và nhịp đổi ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
+| Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; chữ tắt hoặc phím canh phải; các cụm cách nhau bằng vạch chia. Không có kiểu mục làm mờ. Mục nào có ở chỗ bấm nào: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
+| Phóng to group | Nút phóng to đổi icon và tooltip thành "Hiện lại bố cục" khi group đang phóng to, như nút "Show session" của claude.ai (owner 2026-12-15, theo claude.ai). Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
+| Watermark | Giữa vùng workspace khi không mở gì: dấu logo Trường Thịnh 48px một màu `--muted` mờ 40%, dưới là câu hướng dẫn chữ thân `--muted`, rồi danh sách panel mở được: mỗi dòng theo Dòng danh sách của R8, tên bên trái, phím trong khung `kbd` canh phải; danh sách rộng 280px, giữa vùng. Không có dòng mẹo đổi theo nhịp (owner 2026-12-15, theo claude.ai). Nội dung ở [bố cục CMS R13](cms-layout.md#r13-watermark) | tự dựng qua `watermarkComponent` |
 | Cửa sổ rời | Cùng `tokens.css` và cùng theme với cửa sổ chính [CẦN LÀM RÕ: thử trên Dockview thật, cửa sổ rời có nhận stylesheet và đổi theme theo cửa sổ chính không]; trên cùng là một dải 36px có tên panel và nút "Đưa về cửa sổ chính" | có sẵn, dải trên tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Thanh cuộn | Mảnh như claude.ai (`scrollbar-width: thin`), không có rãnh nền, tay nắm màu chữ của theme pha 25% vào trong suốt nên tự đổi theo theme (owner 2026-12-14). Không tự vẽ thanh cuộn; tay nắm không đổi màu khi rê vì thuộc tính chuẩn không có trạng thái đó | biến |
 | Tương phản thanh cuộn | Tay nắm tương phản ít nhất 3:1 với nền phía sau ở cả hai theme (WCAG 1.4.11), vì rãnh trong suốt. Màu của dòng trên phải đạt mức này khi đo; không đạt thì tay nắm dùng `--line-strong`. Không cần nhánh `::-webkit-scrollbar` cho trình duyệt có `scrollbar-color` (Chrome, Edge 121+, Firefox, Safari 26.2+) | biến |
@@ -332,6 +334,14 @@ When người dùng nhìn tab của bài đó
 Then tab là viên bo góc có viền mảnh, nền trùng nền workspace, có chấm màu nhấn ở chỗ nút đóng
 When người dùng rê chuột lên tab
 Then chấm đổi thành nút đóng
+```
+
+```gherkin
+Given mép trái mở và người dùng đang kéo vạch chia của nó
+When mép trái nhỏ hơn cỡ tối thiểu
+Then mép trái phủ lớp đỏ nhạt, mép trong có vạch đỏ 1px và cạnh con trỏ có viên "Ẩn"
+When người dùng kéo lại quá cỡ tối thiểu
+Then lớp đỏ, vạch đỏ và viên "Ẩn" mất, vạch kéo màu `--resize` hiện lại
 ```
 
 ```gherkin
@@ -347,9 +357,9 @@ And thả ra thì panel về lại chỗ cũ
   Dockview. Không bỏ viền focus ở bất kỳ chỗ nào. [CẦN LÀM RÕ: thử trên Dockview thật, bản miễn phí có cho phím Tab dừng ở tab và vạch kéo không;
   module `KeyboardNavigation` và `KeyboardDocking` thuộc gói trả phí.]
 - Mọi điều khiển có đủ năm trạng thái: nghỉ, rê, focus, đang nhấn (nền `--selected`), tắt.
-- Chuyển động chỉ để báo thay đổi trạng thái: 120 ms cho rê và nhấn, 160 ms cho tab dịch chỗ và panel trượt, 200 ms cho
+- Chuyển động chỉ để báo thay đổi trạng thái: 120 ms cho rê, nhấn và thẻ nổi của dải, 160 ms cho tab dịch chỗ, 200 ms cho
   mờ chéo; đường cong `ease-out`. Chỉ đổi `opacity` và `transform`.
-- `prefers-reduced-motion: reduce`: bỏ trượt và dịch chỗ, chỉ còn đổi tức thì hoặc mờ 120 ms; watermark không tự đổi mẹo.
+- `prefers-reduced-motion: reduce`: bỏ dịch chỗ, chỉ còn đổi tức thì hoặc mờ 120 ms.
 - Không nhảy bố cục: thứ có thể xuất hiện rồi biến mất (ô báo người khác đang sửa, badge đếm, nút hiện khi rê, thanh cuộn) giữ
   sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
 - Đang tải: khung xám `--hover` đúng cỡ nội dung sẽ hiện; không vòng quay giữa panel.
@@ -369,7 +379,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Field.tsx`, `Badge.tsx`, `DataTable.tsx` | Thành phần dùng chung của R8 |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
-| Component | watermark, đầu panel mép, tab ghim, tràn tab, mép tự ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
+| Component | watermark, đầu panel mép, tab ghim, tràn tab, thẻ nổi của dải, vùng mép khi mép tắt hẳn, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
 
 Thứ tự làm nằm ở [card thiết kế lại CMS](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510).
 
@@ -386,13 +396,13 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | R3, R4, R6 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab và kiểm nút rút về chỉ icon khi hẹp |
 | R5, R8 | chưa có test; cần e2e soát bóng đổ khi không có lớp nổi, và ô nhập lỗi có dòng chữ lỗi |
 | R7 | chưa có test; cần e2e soát không còn icon mặc định của Dockview |
-| R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; và e2e kéo panel vào mép không được phép |
+| R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; e2e kéo panel vào mép không được phép; e2e kéo vạch chia qua cỡ tối thiểu rồi đọc màu lớp, vạch và viên "Ẩn" ở hai theme |
 | R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo người khác đang sửa không làm thanh trên đổi bề rộng |
 
 ## Gate còn mở
 
 - Mọi dòng "CẦN LÀM RÕ: thử trên Dockview thật" chờ spike B0 của plan chuyển React: theme tự đặt class, thay icon mặc
-  định, ẩn ba màu chip, tab ghim, tràn tab, chuyển tab nhanh, mép tự ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
+  định, ẩn ba màu chip, tab ghim, tràn tab, chuyển tab nhanh, vùng mép khi mép tắt hẳn, trạng thái sắp ẩn, dải trên và stylesheet của cửa sổ rời, đi bằng phím trên
   tab và vạch kéo.
 - Chưa có code: mọi luật của spec này.
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,

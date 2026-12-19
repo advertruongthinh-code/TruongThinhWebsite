@@ -282,12 +282,21 @@
     if (!(scale > 0)) return null;
     const look = getComputedStyle(thumb);
     const grow = parseFloat(look.getPropertyValue("--tram-scale")) || 1;
-    for (const pattern of defs.querySelectorAll("pattern")) {
+    // Each drawing's ink share (owner 2026-12-15: even out how dark the nine drawings print): --art-tone scales every dot's
+    // area, keeping the light steps inside the drawing. The 2020 thumb's screens live in its stage drawing.
+    const drawing = href ? document.getElementById(href.slice(1)) : svg;
+    const tone = parseFloat(drawing ? getComputedStyle(drawing).getPropertyValue("--art-tone") : "") || 1;
+    const screens = [...defs.querySelectorAll("pattern")];
+    if (svg === defs) screens.push(...(document.querySelector('[data-journey-art="7"]')?.querySelectorAll("pattern") ?? []));
+    for (const pattern of screens) {
       const dot = pattern.querySelector("circle");
       if (!dot) continue;
       const ink = /--print-(\w)/.exec(dot.getAttribute("fill") ?? "")?.[1];
       const angle = parseFloat(look.getPropertyValue(`--tram-angle-${ink}`)) || 0;
       pattern.setAttribute("patternTransform", `rotate(${angle}) scale(${grow.toFixed(5)})`);
+      dot.dataset.r ??= dot.getAttribute("r") ?? "0";
+      const cell = /** @type {SVGPatternElement} */ (pattern).width.baseVal.value;
+      dot.setAttribute("r", Math.min(cell / 2, Number(dot.dataset.r) * Math.sqrt(tone)).toFixed(3));
     }
     return { svg, defs, scale };
   };
@@ -891,8 +900,9 @@
         });
       }
       const layer = node("span", "about-journey__odo-layer");
-      // The font shorthand resets the numeric variant, so the tabular digits are copied after it.
-      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, font: style.font, fontVariantNumeric: style.fontVariantNumeric,
+      // Longhands, not the font shorthand: with tabular digits the shorthand reads back empty and the layer fell back to 16px.
+      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
+        fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight, fontVariantNumeric: style.fontVariantNumeric,
         letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);
       document.body.append(layer);
@@ -934,7 +944,8 @@
       }
       paint(next, 0);
       const state = { p: 0 };
-      tween = gsap.to(state, { p: 1, ...PRINT, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
+      // A step prints at once, so the new drawing starts while the old one fades; the first milestone keeps its short wait.
+      tween = gsap.to(state, { p: 1, ...PRINT, delay: from >= 0 ? 0 : PRINT.delay, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
     };
     const setCurrent = (next) => {
       if (next === target) return;
@@ -997,7 +1008,12 @@
     const pin = (height, phone = false) => {
       journey.classList.add("is-pinned");
       journey.style.setProperty("--about-journey-track", `${Math.round(height * (STEP * items.length + LEAD))}px`);
-      if (phone) return true;
+      // Phones lay out their own stage; a title offset left by the strip (centred on a taller card) would push the landscape
+      // milestone down onto the year marks.
+      if (phone) {
+        journey.style.removeProperty("--about-journey-text-top");
+        return true;
+      }
       const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
       if (stage > 0 && tallestText() <= stage) {
         centreText(stage);
@@ -1007,11 +1023,13 @@
       journey.style.removeProperty("--about-journey-track");
       return false;
     };
+    let measuredWidth = 0;
     const measure = () => {
       const height = window.innerHeight;
       // A rotation can switch between the vertical and the horizontal timeline: remember where the reader was.
       // Whether it was on screen comes from the last scroll update: by now the new size has already reflowed the page.
-      const before = { pinned, carousel, at: Math.max(0, target), seen: onScreen };
+      const before = { pinned, carousel, at: Math.max(0, target), seen: onScreen, width: measuredWidth };
+      measuredWidth = window.innerWidth;
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
       const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
       const stripTop = !desktop.matches && header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
@@ -1100,8 +1118,10 @@
       update();
       if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
       copies.forEach((_, i) => syncCopy(i));
-      // Switching timelines keeps the same milestone in view.
-      if (before.seen && (before.pinned !== pinned || before.carousel !== carousel)) {
+      // Switching timelines keeps the same milestone in view; so does turning the phone while both sides pin, since the
+      // pinned track scales with the screen height (a width change: the browser bars only change the height).
+      const turnedPinned = pinned && before.pinned && before.width > 0 && before.width !== measuredWidth;
+      if (before.seen && (before.pinned !== pinned || before.carousel !== carousel || turnedPinned)) {
         if (pinned) window.scrollTo({ top: settleY(before.at), behavior: "instant" });
         else if (carousel) {
           list.scrollLeft = before.at * list.clientWidth;
@@ -1153,6 +1173,8 @@
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
     let lastDelta = 0;
+    let lastClaim = 0;
+    let pace = 0;
     const step = (down) => {
       const y = pageY();
       const height = window.innerHeight;
@@ -1167,14 +1189,19 @@
       return true;
     };
     // Inertia decays, so once the glide is over a wheel delta that grows again is a new gesture even without a pause.
+    // A gesture ends after a pause of 140ms, or of nearly twice its own event spacing when the events come slower (a busy
+    // device paints slowly and its input arrives further apart), up to 260ms, so a slow stream still moves one milestone.
     const claim = (event, down, delta = 0) => {
       if (!pinned) return;
       const now = performance.now();
       const fresh = now >= busyUntil && delta > lastDelta * 1.5 + 4;
       lastDelta = delta;
       const busy = !fresh && now < Math.max(busyUntil, gestureUntil);
+      const gap = now - lastClaim;
+      lastClaim = now;
+      pace = busy ? (pace ? pace * 0.6 + gap * 0.4 : gap) : 0;
       if (busy || step(down)) {
-        gestureUntil = now + 140;
+        gestureUntil = now + Math.min(260, Math.max(140, pace * 1.8));
         event.preventDefault();
         event.stopPropagation();
       }

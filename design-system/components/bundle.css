@@ -4932,8 +4932,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* One milestone shows at a time. Motion follows the screen and the timeline (owner 2026-12-14, option A with the rolling
      year): along X on desktop and landscape phones, Y on portrait phones (--ax-x, --ax-y); detail.js sets --dir to 1 going
      forward, -1 going back. The old milestone fades out in 380ms (ease-in, about 40% faster than the entry): its text moves
-     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 220ms after
-     the step, the description 90ms after the title. The year does not slide: detail.js rolls its digits like an odometer.
+     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 380ms after
+     the step (once the old text is gone), the description 90ms after the title. The year does not slide: detail.js rolls its digits like an odometer.
      The new drawing keeps its line-then-print entry, unmoved. The rail fill follows the step glide (--dur-card, --ease).
      Paused motion swaps at once. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
   .about-journey {
@@ -4976,7 +4976,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
     translate: none;
     transition: none;
-    animation: journey-enter 650ms var(--ease) 220ms both;
+    /* 380ms: the old text has faded before the new one comes, so the two never show on top of each other. */
+    animation: journey-enter 650ms var(--ease) 380ms both;
   }
 
   /* After a step the year rolls (detail.js) instead of sliding; only the first milestone's year comes in with its text. */
@@ -4986,7 +4987,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 
   /* p raises the specificity over the :is() rule above. */
   .about-journey.is-pinned .about-journey__item.is-shown p.about-journey__copy {
-    animation-delay: 310ms;
+    animation-delay: 470ms;
   }
 
 
