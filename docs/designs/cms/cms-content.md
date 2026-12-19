@@ -6,7 +6,7 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-06
+updated: 2026-12-19
 ---
 
 # Nội dung CMS
@@ -116,6 +116,8 @@ rồi đặt từng media vào khung bằng cách kéo, phóng; CMS chỉ lưu c
 [masonry xếp trực tiếp R3](../site/masonry-live-layout.md#r3-worker-và-luồng-chính)). Thứ tự đó tính từ danh sách card, nên mỗi
 lần dựng tạo lại mọi trang lưới cùng dữ liệu card trong cùng lần dựng; preview không có phần này. Không có trường span
 (card chiếm mấy cột).
+
+Script đầu trang (thông số chuyển động cùng `head-inline.js`) do một hàm dựng (`scripts/site/head-inline-source.mjs`): bản dựng trang và preview của CMS dùng chung, nên HTML preview khớp HTML đã dựng (card #1611).
 
 | Trường | Card Advertising | Card công trình |
 | --- | --- | --- |
