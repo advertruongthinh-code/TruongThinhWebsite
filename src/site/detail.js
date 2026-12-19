@@ -941,6 +941,7 @@
       const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
       journey.style.setProperty("--dir", String(dir));
       journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
+      journey.classList.toggle("is-jump", from >= 0 && next >= 0 && Math.abs(next - from) > 1);
       if (pinned && !still && from >= 0 && next >= 0) {
         const old = years[from].textContent.trim();
         const neu = years[next].textContent.trim();

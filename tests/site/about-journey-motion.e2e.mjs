@@ -372,7 +372,7 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   const start = performance.now();
   const frame = () => {
     const layer = document.querySelector(".about-journey__odo-layer");
-    frames.push({ t: performance.now() - start, layer: layer ? box(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
+    frames.push({ t: performance.now() - start, y: /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY, layer: layer ? box(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
       const copy = item.querySelector(".about-journey__copy");
       const year = item.querySelector(".about-journey__year > span");
       const thumb = item.querySelector(".about-journey__thumb");
@@ -443,12 +443,27 @@ const checkStep = ({ frames, rolls }, from, to) => {
   if (vanished && vanished.t - switched.t < 200) faults.push(`I6 old drawing gone in ${Math.round(vanished.t - switched.t)}ms`);
   const shows = frames.find((f) => f.t >= switched.t && f.items[to].copy > ON);
   const whole = frames.find((f) => f.t >= switched.t && f.items[to].copy > 0.98);
-  if (!shows || shows.t - switched.t < 120 || shows.t - switched.t > 420 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text starts at ${shows ? Math.round(shows.t - switched.t) : "never"}ms (demo 220ms)`);
-  if (!whole || whole.t - switched.t > 950 * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text whole at ${whole ? Math.round(whole.t - switched.t) : "never"}ms (demo 700ms)`);
+  // A jump of several milestones waits for the old text to go (J2), so its new text starts later than a step's.
+  const jump = Math.abs(to - from) > 1;
+  const [early, late, full] = jump ? [300, 560, 1070] : [120, 420, 950];
+  if (!shows || shows.t - switched.t < early || shows.t - switched.t > late * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text starts at ${shows ? Math.round(shows.t - switched.t) : "never"}ms (demo 220ms)`);
+  if (!whole || whole.t - switched.t > full * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text whole at ${whole ? Math.round(whole.t - switched.t) : "never"}ms (demo 700ms)`);
+  if (jump) {
+    // Owner 2026-12-20 ("Rời ngay khi bấm"): on a jump the old text leaves on the click, not when the glide lands. J1: the
+    // first frame after the click has switched, and the old text is gone before the scroll stops. J2: the old and new texts
+    // never both read above 0.1.
+    if (switched !== frames[0]) faults.push(`J1 the old text waits ${Math.round(switched.t - frames[0].t)}ms after the click`);
+    const stops = frames.findLast((f, k) => k > 0 && Math.abs(f.y - frames[k - 1].y) > 0.5) ?? frames[0];
+    const gone = frames.find((f) => f.items[from].copy <= ON);
+    if (!gone || gone.t > stops.t) faults.push(`J1 the old text is gone at ${gone ? Math.round(gone.t) : "never"}ms, the scroll stops at ${Math.round(stops.t)}ms`);
+    const both = frames.find((f) => f.items[from].copy > 0.1 && f.items[to].copy > 0.1);
+    if (both) faults.push(`J2 old ${both.items[from].copy.toFixed(2)} and new ${both.items[to].copy.toFixed(2)} text at ${at(both)}`);
+  }
+
   return faults;
 };
 
-for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
+for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
   test(`${width}x${height}: steps and jumps match the approved demo frame by frame`, async () => {
     const browser = await launchBrowser();
     const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
