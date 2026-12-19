@@ -40,7 +40,7 @@ for (const sector of SECTORS) test(`${sector} project page carries its own head,
   assert.ok(html.includes(`href="/projects/${project.slugVi}/" data-language-option="vi"`));
   assert.ok(html.includes(`href="/en/projects/${project.slugEn}/" data-language-option="en"`));
   assert.ok(html.includes('data-barba-namespace="project"'));
-  assert.ok(!html.includes("detail-pages R5:"), "hero slide script removed");
+  assert.ok(!html.includes("preloadHero("), "hero preload call removed");
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1, "one h1 from the hero block");
   // A project page belongs to Projects: the navbar underlines Projects and the menu marks the Projects group, not the sector frame.
   assert.deepEqual(html.match(/<li class="selected"><a href="[^"]+"/g), ['<li class="selected"><a href="/projects/"']);
