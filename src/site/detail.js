@@ -264,7 +264,7 @@
     activePage = undefined;
   };
 
-  // Until when the layers wait (performance.now() ms): a gesture on the timeline pushes it on.
+  // Until when the layers wait (performance.now() ms): a gesture on the timeline or a running print pushes it on.
   const journeyQuiet = { at: 0 };
 
   /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
@@ -857,6 +857,8 @@
           print.mask.remove();
           print.mask = null;
         }
+        // A running print holds the other drawings' layers, unless it still waits for its own.
+        if (journeyPlates.has(thumbs[i])) journeyQuiet.at = Math.max(journeyQuiet.at, performance.now() + 150);
         print.mask ??= printJourneyArt(thumbs[i], print.box);
         print.mask?.seek(progress);
       }
