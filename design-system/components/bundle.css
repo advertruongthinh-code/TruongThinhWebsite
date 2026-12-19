@@ -2019,6 +2019,71 @@ em {
   transform: translateX(0);
 }
 
+.project-card {
+  min-width: 0;
+  margin: 0;
+}
+
+.project-card__media {
+  position: relative;
+  display: block;
+  height: 420px;
+  overflow: hidden;
+}
+
+.project-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-hover) ease-out;
+}
+
+.project-card--low {
+  padding-top: 180px;
+}
+
+.project-card:hover .project-card__media img {
+  transform: scale(1.15);
+}
+
+.project-card figcaption {
+  margin-top: 5px;
+  padding-top: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  transition: opacity var(--dur-base) ease-out;
+}
+
+@media (hover: hover) and (min-width: 981px) {
+  .project-card figcaption {
+    opacity: 0;
+  }
+
+  .project-card:hover figcaption {
+    opacity: 1;
+  }
+}
+
+.project-card figcaption::before {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.55rem;
+  content: "";
+  border: 1px solid currentColor;
+}
+
+.project-card:nth-child(3n + 2) figcaption::before {
+  border-color: var(--orange-accent);
+  background: var(--orange-accent);
+}
+
+.project-card:nth-child(3n + 1) figcaption::before {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
 .legacy-closer {
   position: relative;
   display: flex;
@@ -2764,6 +2829,21 @@ em {
     margin-left: 10px;
   }
 
+  .project-card {
+    width: min(70vw, 24rem);
+    flex: 0 0 auto;
+    padding-top: 0;
+    scroll-snap-align: center;
+  }
+
+  .project-card:nth-child(even) {
+    padding-top: 4rem;
+  }
+
+  .project-card__media {
+    height: 26rem;
+  }
+
   .footer-intro {
     grid-template-columns: 1fr;
   }
@@ -2884,6 +2964,14 @@ em {
 
   .story-link svg {
     width: 7.5rem;
+  }
+
+  .project-card {
+    width: 76vw;
+  }
+
+  .project-card__media {
+    height: 24rem;
   }
 
   .capability-marquee {
@@ -8625,50 +8713,16 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   translate: 0.75rem 0;
 }
 
-/* Project strip, one UI on every page that has it (page-home R8, owner 2026-12-15): Home, Residential, Commercial and "Other projects".
-   Tokens: card width, gap, picture height and the drop of every second card. Below the PC layout the rail is as wide as the whole cards
-   that fit, so no card is cut at the frame edge (owner 2026-12-14); the phone keeps the next-card peek (rule below). */
 .blk-projects__track {
-  --strip-card: 200px;
-  --strip-gap: 50px;
-  --strip-h: 300px;
-  --strip-drop: 120px;
   display: grid;
-  grid-auto-columns: var(--strip-card);
+  /* Portrait cards sized like Espacio: 4 cards on a 1440 PC, short cards staggered downward. */
+  grid-auto-columns: clamp(15rem, 21vw, 19rem);
   grid-auto-flow: column;
   justify-content: start;
-  gap: var(--strip-gap);
-  max-width: calc(round(down, 100% + var(--strip-gap), var(--strip-card) + var(--strip-gap)) - var(--strip-gap));
+  gap: clamp(1.5rem, 5vw, 4.5rem);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-}
-
-.blk-projects .project-card {
-  min-width: 0;
-  margin: 0;
-}
-
-.blk-projects .project-card:nth-child(even) {
-  padding-top: var(--strip-drop);
-}
-
-.blk-projects .project-card__media {
-  position: relative;
-  display: block;
-  height: var(--strip-h);
-  overflow: hidden;
-}
-
-.blk-projects .project-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform var(--dur-hover) ease-out;
-}
-
-.blk-projects .project-card:hover .project-card__media img {
-  transform: scale(1.15);
 }
 
 .blk-projects__card {
@@ -8679,7 +8733,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .blk-projects__name {
   display: block;
-  padding-top: 15px;
+  padding-top: 0.75rem;
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -8749,6 +8803,14 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   .blk-paragraph p,
   .blk-quote p {
     margin-left: 0;
+  }
+
+  .blk-projects__track {
+    grid-auto-columns: 72%;
+  }
+
+  .blk-projects .project-card--low {
+    padding-top: 0;
   }
 
   .blk-cta__arrow {
@@ -9269,7 +9331,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
-/* "Other projects": centred italic heading over the strip. */
+/* "Other projects": centred italic heading over the strip; phone cards 200 x 300 with every second card 120px lower. */
 .blk-projects__title {
   margin: 0 0 35px;
   font-size: clamp(2.5rem, 4.45vw, 4rem);
@@ -9277,6 +9339,29 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-weight: 400;
   line-height: 1.4;
   text-align: center;
+}
+
+[data-barba-namespace="project"] .blk-projects__name {
+  padding-top: 15px;
+}
+
+@media (max-width: 680px) {
+  [data-barba-namespace="project"] .blk-projects__track {
+    grid-auto-columns: 200px;
+    gap: 15px;
+  }
+
+  [data-barba-namespace="project"] .blk-projects .project-card {
+    width: auto;
+  }
+
+  [data-barba-namespace="project"] .blk-projects .project-card__media {
+    height: 300px;
+  }
+
+  [data-barba-namespace="project"] .blk-projects .project-card--low {
+    padding-top: 120px;
+  }
 }
 
 /* Places block on the home page (detail-pages 9a): Espacio kitchens "showrooms" list. Uppercase name with the shared hover underline,
@@ -9462,19 +9547,47 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* Project strips on Home, Residential and Commercial: fixed card sizes like Espacio's home slider (owner 2026-12-13), 300 x 420px above
+   1200px, 300 x 400px to 961px, 200 x 300px from 960px; every second card dropped (180px, 120px from 1200px down, phone included);
+   the rail scrolls for more. */
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card {
+  width: auto;
+  padding-top: 0;
+}
+
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even) {
+  padding-top: 120px;
+}
+
+/* The rail is as wide as the whole cards that fit, so no card is cut at the frame edge (owner report 2026-12-14); the phone rail keeps the
+   peek of the next card as its swipe hint. One 200 x 300 card and a 50px gap at every width from 751px, so a PC frame shows five or six
+   whole cards (owner 2026-12-14: "nhiều thẻ trọn hơn, không cắt"). */
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
+  --strip-card: 200px;
+  --strip-gap: 50px;
+  max-width: calc(round(down, 100% + var(--strip-gap), var(--strip-card) + var(--strip-gap)) - var(--strip-gap));
+  grid-auto-columns: var(--strip-card);
+  gap: var(--strip-gap);
+}
+
+:is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+  height: 300px;
+}
+
 /* A phone on its side swipes like an upright phone: the next card peeks out instead of an empty strip at the right edge (owner 2026-12-15). */
 @media (max-width: 750px), (max-width: 960px) and (max-height: 640px) and (orientation: landscape) {
-  .blk-projects__track {
+  :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track {
     --strip-gap: 15px;
     max-width: none;
   }
 }
 
 /* Every project strip on a PC with a mouse from 1024px (Home, Residential, Commercial and "Other projects" on project pages; one UI for
-   the whole site, owner 2026-12-15): Espacio's home project slider, measured at 1100, 1280, 1440 and 1920. The rail starts at the page
+   the whole site, owner 2026-12-15; phones, touch tablets and narrower windows keep the rules above, owner 2026-12-19): Espacio's home project slider, measured at 1100, 1280, 1440 and 1920. The rail starts at the page
    gutter from the window edge at every width (it leaves the 1500px frame) and runs to the right window edge, so the last card in view is
-   cut like Espacio's; 300 x 420px cards, 70px gaps, even cards 180px lower; 300 x 400px, 50px, 120px to 1200px. */
-@media (min-width: 1024px) and (hover: hover) {
+   cut like Espacio's; 300 x 420px cards, 70px gaps, even cards 180px lower; 300 x 400px, 50px, 120px to 1200px. `:root` outranks the
+   per-page rules above. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   /* The section spans the page so the rail can (a native scrollbar stays outside, unlike 100vw); its centred title stays centred. */
   :root .blk-projects {
     width: auto;
@@ -9482,22 +9595,39 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     margin-inline: 0;
   }
 
-  .blk-projects__track {
+  :root .blk-projects__track {
     --strip-card: 300px;
     --strip-gap: 70px;
-    --strip-h: 420px;
     --strip-drop: 180px;
     max-width: none;
+    grid-auto-columns: var(--strip-card);
+    gap: var(--strip-gap);
     padding-inline: var(--gutter);
     scroll-padding-inline: var(--gutter);
   }
+
+  :root .blk-projects .project-card {
+    width: auto;
+    padding-top: 0;
+  }
+
+  :root .blk-projects .project-card:nth-child(even) {
+    padding-top: var(--strip-drop);
+  }
+
+  :root .blk-projects .project-card__media {
+    height: 420px;
+  }
 }
 
-@media (min-width: 1024px) and (max-width: 1200px) and (hover: hover) {
-  .blk-projects__track {
+@media (min-width: 1024px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) {
+  :root .blk-projects__track {
     --strip-gap: 50px;
-    --strip-h: 400px;
     --strip-drop: 120px;
+  }
+
+  :root .blk-projects .project-card__media {
+    height: 400px;
   }
 }
 
@@ -9666,8 +9796,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
     --editorial-image-height: calc(var(--header-room) - 175px);
   }
 
-  :root .blk-projects__track {
-    --strip-h: min(300px, var(--header-room) - 3rem);
+  :root :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media {
+    height: min(300px, var(--header-room) - 3rem);
   }
 
   /* About, Residential and Commercial cards: the lead scales with the screen height so label, lead and body fit the capped frame. */

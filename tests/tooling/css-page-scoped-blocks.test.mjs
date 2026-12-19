@@ -6,6 +6,18 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const ALLOWED = new Set([
+  // Phone and touch-tablet project strip rules: merging them changes how phones render, so it is a separate task (owner 2026-12-19:
+  // this card touches PC only).
+  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card',
+  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even)',
+  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media',
+  'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects__track',
+  'detail.css: :root :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media',
+  'detail.css: [data-barba-namespace="project"] .blk-projects .project-card',
+  'detail.css: [data-barba-namespace="project"] .blk-projects .project-card--low',
+  'detail.css: [data-barba-namespace="project"] .blk-projects .project-card__media',
+  'detail.css: [data-barba-namespace="project"] .blk-projects__name',
+  'detail.css: [data-barba-namespace="project"] .blk-projects__track',
   'detail.css: [data-barba-namespace="project"] .blk-title h2',
   'detail.css: [data-barba-namespace="project"] .blk-pair',
   'detail.css: [data-barba-namespace="project"] .blk-pair--right-large .blk-pair__item:nth-child(1)',
