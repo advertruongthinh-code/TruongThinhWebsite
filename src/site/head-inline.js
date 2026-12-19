@@ -1,10 +1,18 @@
 // Script inlined into the <head> of every page at build time (prepare-static-assets.mjs replaces <!-- head-inline -->).
 // One source for 6 pages so it does not fragment (progressive-loading R7).
-// The one definition of "reduced motion" and "phone" for every page script and module (masonry/host.mjs falls back
-// to the same queries when this script is absent). Each consumer still reads .matches at its own moment.
+// The one definition of the environment every page script and module reads (masonry/host.mjs falls back to the same
+// queries when this script is absent). The queries are live: each consumer reads .matches, or calls the helpers, at its
+// own moment, so a reduced-motion setting changed after load counts from the next call.
 window.TruongThinhEnv = Object.freeze({
   reducedMotion: matchMedia("(prefers-reduced-motion: reduce)"),
   phone: matchMedia("(hover: none) and (pointer: coarse)"),
+  // Desktop layout and smooth scroll from this width; Locomotive takes the number.
+  desktopMin: 981,
+  desktop: matchMedia("(min-width: 981px)"),
+  // Script motion plays when GSAP is loaded and the reader has not asked for less motion.
+  animate: () => typeof window.gsap !== "undefined" && !window.TruongThinhEnv.reducedMotion.matches,
+  scrollBehavior: () => (window.TruongThinhEnv.reducedMotion.matches ? "auto" : "smooth"),
+  locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
 });
 try {
   // Every direct load (link, reload, Back/Forward) runs the enter phase of route-transition.

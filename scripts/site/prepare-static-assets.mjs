@@ -6,6 +6,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { MERGED_CARD_REDIRECTS } from "../../src/site/advertising-products/media-manifest.mjs";
+import { DUR, EASE } from "../../src/site/masonry/motion-tokens.mjs";
 import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES, ADVERTISING_LEGACY_CATEGORIES, ADVERTISING_PAGES, ADVERTISING_PRODUCT_CHIPS, ADVERTISING_ROOT_PAGE, buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
 import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
 import "./sync-brand-lockup.mjs";
@@ -450,7 +451,11 @@ await writeFile(path.join(outputRoot, "sitemap-advertising.xml"), [
 ].join("\n"), "utf8");
 
 // Shared <head> script for every page, a single source (progressive-loading R7).
-const headInline = `<script>\n${await readFile(path.join(sourceRoot, "head-inline.js"), "utf8")}</script>`;
+// The motion tokens ride along for the classic scripts (motion.js, detail.js), which cannot import motion-tokens.mjs; CURVE holds
+// each easing's four points for APIs that take numbers (Locomotive's scrollTo).
+const CURVE = Object.fromEntries(Object.entries(EASE).map(([key, value]) => [key, value.match(/-?[\d.]+/g).map(Number)]));
+const tokensScript = `window.TruongThinhTokens = Object.freeze(${JSON.stringify({ DUR, EASE, CURVE })});\n`;
+const headInline = `<script>\n${tokensScript}${await readFile(path.join(sourceRoot, "head-inline.js"), "utf8")}</script>`;
 // An R2 image (cms-plan part 2 K4) reads which variants exist from its manifest instead of the disk; the markup is the same.
 const variantExists = (url) => hasFile(url, variants, (file) => existsSync(path.join(outputRoot, file)));
 const localizeHtmlOutput = async (directory) => {

@@ -1,4 +1,12 @@
 (() => {
+  // Route namespaces by what they run, one list for detail.js and motion.js (TruongThinhDetail.routes): the masonry catalog
+  // (Advertising products, Projects), the pages whose text splits into lines and words, and those whose scroll cue splits.
+  const catalog = ["advertising-products", "projects"];
+  const routes = Object.freeze({
+    catalog: new Set(catalog),
+    split: new Set([...catalog, "residential", "commercial", "news", "project", "privacy"]),
+    cueSplit: new Set([...catalog, "residential", "commercial", "project"]),
+  });
   const directContainer = document.querySelector('[data-barba="container"]');
   const navigationType = window.performance?.getEntriesByType?.("navigation")?.[0]?.type;
   const nativeState = window.history.state;
@@ -11,7 +19,7 @@
     delete cleanedState.ttAdvertisingHistoryFallback;
     try { window.history.replaceState(cleanedState, "", window.location.href); } catch { /* History cleanup is optional. */ }
   }
-  if (["advertising-products", "projects"].includes(directContainer?.dataset.barbaNamespace)
+  if (routes.catalog.has(directContainer?.dataset.barbaNamespace)
     && (navigationType === "back_forward" || historyFallback)) {
     window.__ttBrowseStartupHistory = {
       navigationType,
@@ -21,7 +29,7 @@
   }
 
   // Page that runs the advertising masonry runtime: Advertising products and Projects (projects R2, same hero, motion, grid).
-  const isCatalogNamespace = (namespace) => namespace === "advertising-products" || namespace === "projects";
+  const isCatalogNamespace = (namespace) => routes.catalog.has(namespace);
   let activePage;
   let advertisingCarouselModulesPromise;
   let advertisingCarouselStylePromise;
@@ -690,8 +698,9 @@
   };
 
   const journeyWindow = /** @type {typeof window & {
-   *   TruongThinhEnv: { reducedMotion: MediaQueryList },
-   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number }
+   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string },
+   *   TruongThinhTokens: { DUR: Record<string, number>, CURVE: Record<string, number[]> },
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number, headerBottom(): number }
    * }} */ (window);
 
   // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
@@ -705,7 +714,7 @@
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
     const layers = "IntersectionObserver" in window ? prepareJourneyPrints(journey, state) : null;
-    const desktop = window.matchMedia("(min-width: 981px)");
+    const desktop = journeyWindow.TruongThinhEnv.desktop;
     const landscape = window.matchMedia("(orientation: landscape)");
     const reduced = journeyWindow.TruongThinhEnv.reducedMotion;
     const thumbs = [...journey.querySelectorAll(".about-journey__thumb")];
@@ -725,11 +734,12 @@
     // A milestone is settled once its print and text are complete.
     const SETTLE = FADE + 0.7;
     // A step glides on the site's card beat (--dur-card, --ease: an ease-out, so it answers the gesture at once).
-    const GLIDE = 400;
-    const EASE_OUT = [0, 0, 0.26, 1];
+    const { DUR, CURVE } = journeyWindow.TruongThinhTokens;
+    const GLIDE = DUR.card;
+    const EASE_OUT = CURVE.standard;
     // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
     // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
-    const PRINT = { duration: 2.2, ease: "none", delay: 0.3 };
+    const PRINT = { duration: 2.2, ease: "none", delay: DUR.base / 1000 };
     let pinned = false;
     let start = 0;
     let marks = [];
@@ -746,7 +756,7 @@
     let announce = 0;
     // Swipe strip semantics (modern-web-guidance carousel): a focusable track, numbered slides, and a polite status that
     // names the milestone once the swipe settles. Words follow the page language.
-    const english = () => document.documentElement.lang.startsWith("en");
+    const english = () => journeyWindow.TruongThinhEnv.locale() === "en";
     const status = document.createElement("p");
     status.className = "sr-only";
     status.setAttribute("role", "status");
@@ -755,7 +765,7 @@
     const revealCard = () => {
       const below = index.getBoundingClientRect().bottom;
       const top = list.getBoundingClientRect().top;
-      if (top < below || top > window.innerHeight * 0.5) window.scrollBy({ top: top - below - 8, behavior: reduced.matches ? "auto" : "smooth" });
+      if (top < below || top > window.innerHeight * 0.5) window.scrollBy({ top: top - below - 8, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
     };
     const setStrip = (on) => {
       if (on) {
@@ -810,7 +820,7 @@
       if (!carousel) return;
       // The entry, not the button: the button's offsetParent is its positioned entry, so its offsetLeft is 0.
       const entry = stops[current].parentElement;
-      index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: reduced.matches ? "auto" : "smooth" });
+      index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
     };
     let tween;
     const paint = (i, progress) => {
@@ -1031,8 +1041,7 @@
       const before = { pinned, carousel, at: Math.max(0, target), seen: onScreen, width: measuredWidth };
       measuredWidth = window.innerWidth;
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
-      const header = /** @type {HTMLElement | null} */ (document.querySelector(".site-header"));
-      const stripTop = !desktop.matches && header ? Math.ceil(header.getBoundingClientRect().bottom) : 0;
+      const stripTop = !desktop.matches ? Math.ceil(journeyWindow.TruongThinhMotion?.headerBottom() ?? 0) : 0;
       journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
       // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
@@ -1155,7 +1164,7 @@
       stop.textContent = year.textContent.trim();
       stop.addEventListener("click", () => {
         if (carousel) {
-          list.scrollTo({ left: i * list.clientWidth, behavior: reduced.matches ? "auto" : "smooth" });
+          list.scrollTo({ left: i * list.clientWidth, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
           revealCard();
           return;
         }
@@ -1476,15 +1485,7 @@
     if (gsap && !reduceMotion) {
       state.gsapContext = gsap.context(() => {
         // Without SplitText the text stays as is and fully visible; media and hero motion still run.
-        const splitRoute = Boolean(SplitText) && new Set([
-          "advertising-products",
-          "projects",
-          "residential",
-          "commercial",
-          "news",
-          "project",
-          "privacy",
-        ]).has(container.dataset.barbaNamespace);
+        const splitRoute = Boolean(SplitText) && routes.split.has(container.dataset.barbaNamespace);
         const lineGroups = splitRoute ? selectAll("[data-motion-lines]") : [];
         const wordGroups = splitRoute ? selectAll("[data-motion-words]") : [];
         const fadeItems = selectAll("[data-motion-fade]");
@@ -1958,7 +1959,7 @@
   const rebuildSplitText = () => activePage?.rebuildSplitText?.();
   const rearmMotion = (root) => activePage?.rearmMotion?.(root);
 
-  window.TruongThinhDetail = { mount, revertSplitText, rebuildSplitText, rearmMotion, ensureAdvertisingDependencies, loadAdvertisingCatalog, unmount };
+  window.TruongThinhDetail = { routes, mount, revertSplitText, rebuildSplitText, rearmMotion, ensureAdvertisingDependencies, loadAdvertisingCatalog, unmount };
   if (document.documentElement.classList.contains("motion-fallback")) {
     mount(undefined, { settled: true });
   }

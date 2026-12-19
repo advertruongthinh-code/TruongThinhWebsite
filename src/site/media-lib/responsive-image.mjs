@@ -7,7 +7,8 @@ export const mediaColorKey = (src) => /\/v\/([0-9a-f]{32})\//.exec(src ?? "")?.[
 const isContent = (src) => /^(\/assets\/content\/.+|https:\/\/[a-z0-9.-]+\/v\/[0-9a-f]{32}\/[a-z0-9.-]+)\.webp$/.test(src || "");
 // Phone uses WebP only, capped at size 960, and never loads the 4K original (owner 2026-11-07): the A04s decodes WebP 480 in 17ms, JXL in 47ms.
 // Same media query as the build's phone <source> (prepare-static-assets.mjs) and the <head> script.
-const PHONE = globalThis.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+// The phone query lives in head-inline.js (TruongThinhEnv); a page without it (tests in Node) counts as PC.
+const PHONE = globalThis.TruongThinhEnv?.phone.matches ?? false;
 const PHONE_MAX = 960;
 let format = PHONE ? "webp" : "jxl";
 let formatProbe;

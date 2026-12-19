@@ -3,7 +3,7 @@
 export const EASE = {
   // --ease
   standard: "cubic-bezier(0, 0, 0.26, 1)",
-  // --ease-expo-out
+  // --ease-expo-out. GSAP's "expo.out" (motion.js) is a different, steeper curve; the two are not interchangeable.
   expoOut: "cubic-bezier(0.16, 1, 0.3, 1)",
   // --ease-card
   card: "cubic-bezier(0.65, 0, 0.35, 1)",

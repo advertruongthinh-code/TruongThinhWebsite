@@ -1,9 +1,11 @@
 (() => {
-  const reduceMotionQuery = window.TruongThinhEnv.reducedMotion;
-  const reduceMotion = reduceMotionQuery.matches;
+  const env = window.TruongThinhEnv;
+  // Motion tokens from masonry/motion-tokens.mjs, written into the head at build (prepare-static-assets.mjs).
+  const tokens = window.TruongThinhTokens;
+  const reduceMotionQuery = env.reducedMotion;
   const { gsap, SplitText } = window;
   const hasGsap = typeof gsap !== "undefined";
-  const smoothMedia = window.matchMedia("(min-width: 981px)");
+  const smoothMedia = env.desktop;
   // Unique id per mount: when Barba switches pages, the old (hidden) container is still in the DOM with the News grid.
   let stickyScopeCount = 0;
   const headerHoverMedia = window.matchMedia(
@@ -12,7 +14,12 @@
   const header = document.querySelector("[data-site-header]");
   const routeVeil = document.querySelector(".route-veil");
   const floatingCta = document.querySelector(".floating-cta");
-  const phoneQuery = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const phoneQuery = env.phone;
+  // Header zones (site-shell R3), one definition: the header's bottom edge in the viewport, and the middle of the page where
+  // scrolling down hides the PC header (from half a screen down to 1.25 screens before the end).
+  const headerBottom = () => header.offsetTop + header.offsetHeight;
+  const headerZone = (y, pageHeight = document.documentElement.scrollHeight) =>
+    (y > window.innerHeight * 0.5 && y < pageHeight - window.innerHeight * 1.25 ? "middle" : "edge");
   // The masonry grid's top in page coordinates (offsetTop ignores Locomotive's transform), read again after a layout change.
   let masonryGridTop;
   // The scroll that puts the masonry grid's top one outer margin under the header (search-bar R9). On PC the header comes back going up
@@ -25,15 +32,13 @@
       for (let node = grid; node; node = node.offsetParent) masonryGridTop += node.offsetTop;
     }
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
-    const headerBottom = header.offsetTop + header.offsetHeight;
     const top = masonryGridTop - outer;
     // Touch screens keep the header shown (owner 2026-11-29, site-shell R3): leave room for it.
-    if (phoneQuery.matches) return Math.max(0, top - headerBottom);
+    if (phoneQuery.matches) return Math.max(0, top - headerBottom());
     // PC (mouse): going up does not bring the header back in the middle zone (owner 2026-11-22), so leave room for it only
     // where it will show; guessing "up = header back" left a header-tall gap on the first press (owner 2026-11-28).
-    const middle = (y) => y > innerHeight * 0.5 && y < document.documentElement.scrollHeight - innerHeight * 1.25;
-    const shown = !middle(top) || (!header.classList.contains("is-hidden") && top - from <= 150);
-    return Math.max(0, shown ? top - headerBottom : top);
+    const shown = headerZone(top) === "edge" || (!header.classList.contains("is-hidden") && top - from <= 150);
+    return Math.max(0, shown ? top - headerBottom() : top);
   };
   const dialog = document.querySelector("#site-menu");
   const openButton = document.querySelector("[data-menu-open]");
@@ -148,7 +153,7 @@
       progress === 1 ? 1 : 1 - 2 ** (-10 * progress),
     );
   }
-  if (hasGsap && !reduceMotion) {
+  if (env.animate()) {
     document.documentElement.classList.add("motion-enabled");
   }
   const markMotionReady = () =>
@@ -538,7 +543,7 @@
     const texts = header.querySelectorAll("#header-logo, .desktop-nav a, .menu-button");
     const lines = header.querySelectorAll(".menu-button line");
     if (hasGsap) gsap.killTweensOf([...texts, ...lines], "color,stroke");
-    if (headerColorTween && hasGsap && !reduceMotion) {
+    if (headerColorTween && env.animate()) {
       gsap.to(texts, { color, duration: headerBeat, ease: "expo.out" });
       gsap.to(lines, { stroke: color, duration: headerBeat, ease: "expo.out" });
       return;
@@ -557,7 +562,7 @@
    */
   function playHeaderLockupScaleMotion(beforeRect) {
     if (
-      reduceMotion ||
+      env.reducedMotion.matches ||
       !hasGsap ||
       !(headerLogo instanceof HTMLElement) ||
       !beforeRect
@@ -601,7 +606,7 @@
     [...header.querySelectorAll(".desktop-nav, [data-menu-open] svg")].filter((el) => el instanceof Element);
 
   function playHeaderSlideMotion(before) {
-    if (reduceMotion || !hasGsap || !before) return;
+    if (!env.animate() || !before) return;
     before.forEach(([el, top]) => {
       const dy = top - el.getBoundingClientRect().top;
       if (Math.abs(dy) < 0.5) return;
@@ -627,7 +632,7 @@
     header.style.removeProperty("--header-surface-shift");
     const from = heightBefore + extraBefore - header.offsetHeight;
     const to = header.classList.contains("is-collapsed") ? 0 : surfaceExtra();
-    if (reduceMotion || Math.abs(from - to) < 0.5) return;
+    if (env.reducedMotion.matches || Math.abs(from - to) < 0.5) return;
     headerSurfaceTween = gsap.fromTo(
       header,
       { "--header-surface-shift": `${from}px` },
@@ -729,7 +734,7 @@
     // and navbar (playHeaderSurfaceMotion). Open: they hold while the background grows, then fade out over the last fifth; the mark flips as the fade
     // starts so it never turns white on white (owner 2026-12-13). Phone has no resize, so the fade runs at once both ways.
     const surfaceMoves = collapsedChanged && Math.abs(heightBefore - /** @type {HTMLElement} */ (header).offsetHeight) >= 0.5;
-    const fade = collapsedChanged && hasGsap && !reduceMotion && !routeTransitionActive
+    const fade = collapsedChanged && env.animate() && !routeTransitionActive
       ? { duration: headerBeatNow / 5, delay: !collapsed && surfaceMoves ? (headerBeatNow * 4) / 5 : 0 }
       : null;
     paintHeaderSurface(ink, collapsed, fade);
@@ -789,9 +794,7 @@
     } else {
       header.classList.remove("is-scroll-away");
       header.style.removeProperty("transform");
-      const isMiddle =
-        scrollY > window.innerHeight * 0.5 &&
-        scrollY < pageHeight - window.innerHeight * 1.25;
+      const isMiddle = headerZone(scrollY, pageHeight) === "middle";
       if (!isMiddle) header.classList.remove("is-hidden");
       const direction =
         scrollY > lastScrollY + 1
@@ -1007,7 +1010,7 @@
     headerMarkPaths.forEach((path) => path.style.removeProperty("fill"));
     const target = headerMarkPaths.map((path) => getComputedStyle(path).fill);
     const same = (colors) => colors.every((color, index) => color === target[index]);
-    if (leading?.from && rise && !tween && !reduceMotion) {
+    if (leading?.from && rise && !tween && !env.reducedMotion.matches) {
       // Direction change within beat 1, flip layer not yet built: back to the color at beat entry, the mark just tweens back to the same text, no flip;
       // to a different color, treat beat 1 as not having run and flip from the old color.
       if (same(leading.from)) tween = { duration: headerBeat, ease: "expo.out" };
@@ -1017,7 +1020,7 @@
     const backward = className === "is-brand-inverse";
     // Mid-flip and the target is one end of the flip pass: run forward or rewind from where it stands (if the target is approaching, keep flipping).
     // To a third color: the running pass finishes flipping, then flips on to that color after the header beat of this change.
-    if (flipping && rise && !tween && !reduceMotion) {
+    if (flipping && rise && !tween && !env.reducedMotion.matches) {
       const rate = same(flipping.back) ? 1 : same(flipping.front) ? -1 : 0;
       if (rate) runHeaderMarkFlip(flipping, rate);
       else flipping.next = { target, at: performance.now() + headerMarkLeadFor * 1000, backward };
@@ -1026,7 +1029,7 @@
     // Page transition or immediate draw while flipping: the old layer is the currently displayed face of each strip.
     if (flipping) from = readFlipFaces();
     stopHeaderMarkFlip();
-    if (tween && hasGsap && !reduceMotion && headerMark) {
+    if (tween && env.animate() && headerMark) {
       // Same color means no motion. A linear fill tween between two solid colors of the same shape is exactly a crossfade of two layers.
       if (same(from)) return;
       gsap.fromTo(
@@ -1036,7 +1039,7 @@
       );
       return;
     }
-    if (!rise || reduceMotion || !headerMark || !(headerLogo instanceof HTMLElement)) return;
+    if (!rise || env.reducedMotion.matches || !headerMark || !(headerLogo instanceof HTMLElement)) return;
     // Mark already the right color (for example CMYK when clicking a link on a white background): no flip.
     if (same(from)) return;
     // Beat 1: the mark keeps its old color; beat 2: the header is visually done, the strips flip straight to the target color.
@@ -1092,7 +1095,7 @@
     // A header scrolled away (not forced into view by the mouse or focus) stays hidden while the veil covers and slides in
     // with its own transition when the veil opens (playRouteEnter), like Espacio (owner 2026-12-14, logo-route-crossfade R7).
     // Without the veil (reduced motion, no GSAP) nothing would slide it back in, so it shows at once as before.
-    if (hasGsap && !reduceMotion && header.classList.contains("is-hidden")
+    if (env.animate() && header.classList.contains("is-hidden")
       && !header.classList.contains("forceShow") && !header.matches(":focus-within")) return;
     header.style.transitionDuration = "0s";
     header.classList.remove("is-hidden");
@@ -1199,19 +1202,21 @@
     getLogicalScroll: getPageScroll,
     getViewportMetrics,
     masonryTop,
+    headerBottom,
+    headerZone,
     // Glides the page to y on the card curve (search-bar R9: to the grid top after a search). Native scroll (phones) has no duration
     // option, so it is tweened here; a touch, wheel or key stops it. A caller may pass its own curve (About journey: ease-out,
     // so a step answers the gesture at once); native scroll then eases out too.
-    glideTo(y, duration = 600, easing) {
+    glideTo(y, duration = tokens.DUR.hover, easing) {
       const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
       if (pageState?.smoothScroll) {
-        pageState.smoothScroll.scrollTo(target, { duration: reduceMotion ? 0 : duration, easing: easing ?? [0.65, 0, 0.35, 1], disableLerp: reduceMotion });
+        pageState.smoothScroll.scrollTo(target, { duration: env.reducedMotion.matches ? 0 : duration, easing: easing ?? tokens.CURVE.card, disableLerp: env.reducedMotion.matches });
         return;
       }
       cancelAnimationFrame(glideFrame);
       glideStop?.abort();
       const from = window.scrollY;
-      if (reduceMotion || Math.abs(target - from) < 1) {
+      if (env.reducedMotion.matches || Math.abs(target - from) < 1) {
         window.scrollTo({ top: target, behavior: "instant" });
         return;
       }
@@ -1269,7 +1274,7 @@
 
   const initSmoothScroll = (state, scrollY) => {
     if (
-      reduceMotion ||
+      env.reducedMotion.matches ||
       !smoothMedia.matches ||
       document.body.classList.contains("menu-open") ||
       typeof window.LocomotiveScroll === "undefined"
@@ -1291,7 +1296,7 @@
       lerp: 0.085,
       multiplier: 0.9,
       smartphone: { smooth: false },
-      tablet: { smooth: false, breakpoint: 981 },
+      tablet: { smooth: false, breakpoint: env.desktopMin },
     });
     // Locomotive 4.1.4 drops the keyboard's start timestamp and only sets a flag for stop().
     const smooth = state.smoothScroll;
@@ -1504,12 +1509,12 @@
       if (!(target instanceof HTMLElement)) return;
       if (state.smoothScroll) {
         state.smoothScroll.scrollTo(target, {
-          duration: reduceMotion ? 0 : 900,
-          disableLerp: reduceMotion,
+          duration: env.reducedMotion.matches ? 0 : 900,
+          disableLerp: env.reducedMotion.matches,
         });
       } else {
         target.scrollIntoView({
-          behavior: reduceMotion ? "auto" : "smooth",
+          behavior: env.scrollBehavior(),
           block: "start",
         });
       }
@@ -1540,20 +1545,20 @@
       );
     };
     const clientLogoObserver =
-      clientLogoTrack && !reduceMotion
+      clientLogoTrack && !env.reducedMotion.matches
         ? new IntersectionObserver(([entry]) => {
             clientLogoInView = entry.isIntersecting;
             syncClientLogoMotion();
           })
         : null;
     clientLogoObserver?.observe(clientLogoTrack);
-    if (!hasGsap || reduceMotion) {
+    if (!env.animate()) {
       state.container.querySelector("[data-motion-toggle]")?.setAttribute("hidden", "");
       // Watch live preference changes so CSS and the motion runtime continue without a reload.
       const syncReducedPause = () =>
         document.body.classList.toggle(
           "motion-paused",
-          !hasGsap || reduceMotionQuery.matches,
+          !env.animate(),
         );
       syncReducedPause();
       reduceMotionQuery.addEventListener("change", syncReducedPause, {
@@ -1595,13 +1600,7 @@
       const heroShade = state.hero?.querySelector(".hero-shade");
       const motionToggle = state.container.querySelector("[data-motion-toggle]");
       const scrollCueLabel = scrollCue?.querySelector("[data-scroll-cue-label]");
-      const splitCueRoute = new Set([
-        "advertising-products",
-        "projects",
-        "residential",
-        "commercial",
-        "project",
-      ]).has(state.container.dataset.barbaNamespace);
+      const splitCueRoute = window.TruongThinhDetail?.routes.cueSplit.has(state.container.dataset.barbaNamespace);
       let scrollCueTimeline;
       const buildScrollCueTimeline = () => {
         if (!(scrollCueLabel instanceof HTMLElement)) return;
@@ -2060,7 +2059,7 @@
   };
 
   const setReducedMenuState = (opened) => {
-    if (!reduceMotion) return;
+    if (!env.reducedMotion.matches) return;
     const setMotion = (elements, opacity, transform) => {
       elements.filter(Boolean).forEach((element) => {
         element.style.opacity = String(opacity);
@@ -2116,12 +2115,12 @@
     showHeader();
     if (pageState?.smoothScroll) {
       pageState.smoothScroll.start();
-    } else if (pageState && smoothMedia.matches && !reduceMotion) {
+    } else if (pageState && smoothMedia.matches && !env.reducedMotion.matches) {
       const scrollY = pageState.smoothScrollY;
       initSmoothScroll(pageState, scrollY);
       setPageScroll(pageState, scrollY);
     }
-    if (reduceMotion) {
+    if (env.reducedMotion.matches) {
       setReducedMenuState(false);
     } else if (!hasGsap) {
       dialog.querySelectorAll(".menu-shutters i").forEach((shutter) => {
@@ -2147,7 +2146,7 @@
     document.body.classList.remove("menu-open");
     dialog.classList.remove("is-active");
     openButton.setAttribute("aria-expanded", "false");
-    if (!hasGsap || reduceMotion) {
+    if (!env.animate()) {
       finishClose(restoreFocus);
       return menuClosePromise || Promise.resolve();
     }
@@ -2245,7 +2244,7 @@
     openButton.setAttribute("aria-expanded", "true");
     showHeader();
     pageState?.smoothScroll?.stop();
-    if (!hasGsap || reduceMotion) {
+    if (!env.animate()) {
       dialog.querySelectorAll(".menu-shutters i").forEach((shutter) => {
         shutter.style.height = "100vh";
       });
@@ -2265,7 +2264,7 @@
       transformOrigin: (index) => pageOrigins[index],
     });
   };
-  if (hasGsap && !reduceMotion) {
+  if (env.animate()) {
     requestIdle(buildMenuTimeline);
   }
 
@@ -2321,7 +2320,7 @@
     inkRouteHeader();
     pageState?.smoothScroll?.stop();
     const fade = new Promise((resolve) => {
-      if (!hasGsap || reduceMotion) {
+      if (!env.animate()) {
         setRouteVeil(1);
         resolve();
         return;
@@ -2342,7 +2341,7 @@
   const coverRouteFromMenu = () => {
     const covered = coverRoute();
     const closing = closeMenu(false);
-    if (dialog.open && hasGsap && !reduceMotion && menuTimeline) {
+    if (dialog.open && env.animate() && menuTimeline) {
       const contentGone = new Promise((resolve) => window.gsap.delayedCall(
         // timeScale() is negative while the timeline is reversing.
         Math.max(0, menuTimeline.time() - menuTimeline.labels.content) / Math.abs(menuTimeline.timeScale()),
@@ -2359,7 +2358,7 @@
 
   // cover: the coverRoute count this reveal belongs to; the direct-load reveal passes the count from before any soft route.
   const playRouteEnter = async (cover = routeCoverCount) => {
-    if (!hasGsap || reduceMotion) {
+    if (!env.animate()) {
       clearRouteEntry();
       return;
     }
@@ -2637,7 +2636,7 @@
       // Owner 2026-11-10: do not show the old-language header when the menu closes back on the veil; the reloaded destination page shows the new header.
       // replace() removes the old page from history so bfcache does not return the hidden header.
       header.style.visibility = "hidden";
-      await (reduceMotion ? closeMenu(false) : coverRouteFromMenu());
+      await (env.reducedMotion.matches ? closeMenu(false) : coverRouteFromMenu());
 
       const url = new URL(window.location.href);
       const suffix = url.pathname.replace(/^\/(?:vi|en)(?=\/|$)/, "") || "/";
@@ -3185,7 +3184,7 @@
                   hardNavigate(fallbackUrl.href);
                   return;
                 }
-                if (["advertising-products", "projects"].includes(data.next.container.dataset.barbaNamespace)) {
+                if (window.TruongThinhDetail?.routes.catalog.has(data.next.container.dataset.barbaNamespace)) {
                   try {
                     await window.TruongThinhDetail?.ensureAdvertisingDependencies?.(data.next.url.href);
                   } catch (error) {
