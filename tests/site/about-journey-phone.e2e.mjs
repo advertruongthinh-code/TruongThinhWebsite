@@ -113,3 +113,45 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [
     }
   });
 }
+
+// Owner 2026-12-19 (landscape phone, milestone 2006): the band from the header to the year's ink and the band from the
+// year marks' ink to the screen bottom are equal (within 2px), the lower one made smaller. Measured on pixels, as seen.
+test("landscape phones: the band above the year equals the band below the year marks", async () => {
+  const sharp = (await import("sharp")).default;
+  const browser = await launchBrowser();
+  try {
+    const bands = [];
+    for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
+      const { context, page } = await openPage(browser, viewportAt(width, height));
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
+      await page.evaluate(() => {
+        const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
+        scrollTo(0, top - innerHeight * 0.5 + 2.85 * innerHeight * 0.8);
+      });
+      await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[2].classList.contains("is-shown"));
+      await page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer") && document.getAnimations().every((run) => run.playState !== "running"
+        || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey__item.is-shown :is(.about-journey__year, .about-journey__copy)")));
+      const box = await page.evaluate(() => {
+        const year = document.querySelectorAll(".about-journey__year")[2].getBoundingClientRect();
+        const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
+        return { header: Math.ceil(document.querySelector(".site-header").getBoundingClientRect().bottom),
+          year: [Math.ceil(year.left), Math.floor(year.right)], strip: [Math.ceil(strip.left), Math.floor(strip.right)] };
+      });
+      const { data, info } = await sharp(await page.screenshot()).raw().toBuffer({ resolveWithObject: true });
+      const ink = (y, [x0, x1]) => {
+        for (let x = x0; x < x1; x++) { const o = (y * info.width + x) * info.channels; if (data[o] + data[o + 1] + data[o + 2] < 3 * 225) return true; }
+        return false;
+      };
+      let top = box.header + 1;
+      while (top < height && !ink(top, box.year)) top++;
+      let bottom = height - 1;
+      while (bottom > top && !ink(bottom, box.strip)) bottom--;
+      bands.push({ size: `${width}x${height}`, above: top - box.header, below: height - 1 - bottom });
+      await context.close();
+    }
+    assert(bands.every((b) => Math.abs(b.above - b.below) <= 2), `bands above the year and below the marks: ${JSON.stringify(bands)}`);
+  } finally {
+    await browser.close();
+  }
+});
