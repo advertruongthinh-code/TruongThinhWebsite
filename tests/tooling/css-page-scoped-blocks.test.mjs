@@ -6,8 +6,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const ALLOWED = new Set([
-  // Phone and touch-tablet project strip rules: merging them changes how phones render, so it is a separate task (owner 2026-12-19:
-  // this card touches PC only).
+  // Temporary: the project strip rules for 1023px and below and touch screens. Merging them changes how phones render, so DRY step 4
+  // does it in its own PR (owner 2026-12-19: the PC card does not touch mobile); remove these entries then.
   'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card',
   'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card:nth-child(even)',
   'detail.css: :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"]) .blk-projects .project-card__media',
