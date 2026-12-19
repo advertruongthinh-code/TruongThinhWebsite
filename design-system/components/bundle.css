@@ -4968,6 +4968,11 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   .about-journey.is-pinned.is-stepped .about-journey__item.is-shown p.about-journey__copy {
     animation-delay: 260ms;
   }
+  /* A jump of several milestones: the old text leaves on the click and the new one waits until it is gone (380ms), so the
+     two never read together while the page glides there (owner 2026-12-20: "Rời ngay khi bấm"). */
+  .about-journey.is-pinned.is-jump .about-journey__item.is-shown p.about-journey__copy {
+    animation-delay: 380ms;
+  }
 
 
   .about-journey.is-pinned .about-journey__rail-fill {
