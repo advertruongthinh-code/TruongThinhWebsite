@@ -1038,6 +1038,18 @@
       journey.style.removeProperty("--about-journey-track");
       return false;
     };
+    // Where a year's ink starts below its milestone's top edge: the padding, the half-leading and the font's space above
+    // the digits (a dated year, not a label with marks above its letters).
+    let inkPen;
+    const yearInkTop = () => {
+      const span = years[1].firstElementChild;
+      const style = getComputedStyle(span);
+      inkPen ??= document.createElement("canvas").getContext("2d");
+      inkPen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const m = inkPen.measureText(span.textContent.trim());
+      const leading = (parseFloat(style.lineHeight) - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+      return parseFloat(getComputedStyle(items[1]).paddingTop) + leading + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent;
+    };
     let measuredWidth = 0;
     const measure = () => {
       const height = window.innerHeight;
@@ -1068,6 +1080,9 @@
       index.querySelectorAll(".about-journey__stop-label").forEach((label) => label.classList.toggle("sr-only", !desktop.matches));
       const roomy = window.innerWidth >= 300 && height - stripTop - bottom >= (across ? 210 : 340);
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
+      // Landscape (owner 2026-12-19): the strip's marks end as far above the screen bottom as the year's ink starts below the
+      // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
+      if (pinned && across) journey.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
       if (!pinned) {
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
