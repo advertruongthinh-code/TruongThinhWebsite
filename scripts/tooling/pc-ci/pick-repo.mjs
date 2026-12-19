@@ -1,4 +1,4 @@
-// Which repository gets the next JIT runner of a PC slot (docs/operations/pc-ci.md "Runner trên PC"): the one whose oldest
+// Which repository gets the next JIT runner of a PC slot (scripts/tooling/pc-ci/README.md "Runner trên PC"): the one whose oldest
 // queued job asks only for labels that repo's runner has. runner-slot.ps1 pipes { "<owner/repo>": [jobs] } as JSON on stdin
 // (jobs of queued and in_progress runs, from GET /actions/runs/{id}/jobs) and reads one line: the repo and, after a tab, the
 // labels to ask the JIT config for as JSON (include self-hosted explicitly); the website when no job waits.

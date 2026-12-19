@@ -48,8 +48,9 @@ docs/designs/site/<capability>.md spec sống của site public, một file mộ
 docs/designs/cms/<capability>.md  spec sống của CMS
 docs/designs/shared/<capability>.md spec dùng chung (docs, Design System, CI, phát hành)
 docs/designs/*/SITEMAP.md         chỉ mục spec của từng thư mục (chuẩn EGM)
-docs/operations/*.md              runbook: tooling, release, thiết bị, theo dõi việc
+docs/hooks.md                     lời chặn của hook (mỗi HKn một mục)
 src/**/README.md                  README Peanuts, Hay cạnh code (R12)
+scripts/**/README.md, tests/README.md  runbook cạnh code: tooling, CI trên PC, CMS, thiết bị
 ```
 
 ```gherkin
@@ -108,7 +109,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | --- | --- |
 | ownership | File Git quản lý trong `src/`, `scripts/search/`, `scripts/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
-| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`), trừ PR mức Nhẹ (chỉ Markdown ngoài spec, runbook, Design System, `PRODUCT.md`, rule agent, nội dung trong `src/` trừ README; owner 2026-12-15), mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../operations/issue-tracking.md#rule)) |
+| card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`), trừ PR mức Nhẹ (chỉ Markdown ngoài spec, runbook, Design System, `PRODUCT.md`, rule agent, nội dung trong `src/` trừ README; owner 2026-12-15), mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
 | sync cap | Có dòng `Spec: không đổi` nhưng doc bị chạm đã trễ từ 5 commit nguồn tại merge base: PR phải sửa doc đó (owner 2026-12-14, card #1576) |
 | tests | Mục `tests:` của spec không khớp file nào Git quản lý (spec `planned` được miễn) |
 | suite | Chạy trên PR (trừ bot) đổi file `shared` của `tests/ci-suites.json` mà cả mô tả PR lẫn commit message không có dòng `Suite: <id bộ>` hợp lệ hoặc `Suite: không - <lý do>` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)) |
@@ -124,7 +125,7 @@ Then check sync fail và nêu tên spec cần cập nhật
 ```
 
 Spec tham gia ownership và sync qua glob `source:`; `_template.md`, `SITEMAP.md` không tham gia; ownership chỉ quét
-`src/site/`. File trong `docs/operations/` và `docs/architecture.md` có `source:` cũng vào cổng sync (không vào
+`src/site/`. `docs/hooks.md`, `docs/architecture.md` và README dưới `scripts/` có `source:` cũng vào cổng sync (không vào
 ownership). Glob `source:` không khớp file nào thì `qa:docs` đỏ, trừ spec `planned`.
 
 Dòng miễn không chứng minh doc còn đúng. `node scripts/docs/stale-docs.mjs --min 5` in các doc có từ 5 commit vào source kể
@@ -145,22 +146,21 @@ Cấu trúc `design-system/`, preview component, `DESIGN.md` cho Impeccable và 
 
 - Trạng thái làm việc (phase, việc đang làm, blocker, next action) nằm ở issue ghim Trạng thái website, không trong file của repo.
 - `docs/index.md`: bảng "việc cần làm" -> file.
-- `AGENTS.md` và `docs/operations/` cập nhật path mới; living-docs
-  gate trỏ tới `pnpm qa:docs` thay vì checklist chữ. `docs/operations/` chỉ giữ kiến thức miền và runbook
-  (ảnh AI, hook, CI trên PC, CMS, tool); quy trình làm việc không có file riêng (owner 2026-12-10, #1365).
+- `AGENTS.md` giữ rule, routing, card và tool theo kiểu PrintWork, không link runbook; runbook nằm ở README cạnh code,
+  lời chặn hook ở `docs/hooks.md`; không còn `docs/operations/` (owner 2026-12-19).
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 8000 (file duy nhất mọi task nạp; owner 2026-12-14), mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
+  `AGENTS.md` 20000 (file duy nhất mọi task nạp, dưới mức 24000 mà Antigravity cắt; owner 2026-12-19), mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
 
 ### R10. Issues chỉ giữ backlog
 
-Card, label và board theo [theo dõi việc](../../operations/issue-tracking.md#rule); issue không chứa spec nháp hay evidence.
+Card, label và board theo [theo dõi việc](../../../AGENTS.md#card-label-board); issue không chứa spec nháp hay evidence.
 
 ### R11. Rule AGENTS.md máy kiểm được
 
 Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, không chỉ thêm chữ (owner 2026-11-15). `pnpm qa:docs` chạy
-các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../operations/hooks.md)):
+các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../hooks.md)):
 
 PR bỏ hoặc viết lại câu spec có ngày owner, hay xóa assertion test, cần lời owner: dòng `Owner đổi: <link>` hoặc, khi owner duyệt trong chat agent, `Owner đổi: chat <ngày> "<lời owner nguyên văn>"` (owner 2026-12-13); `card-report` liệt kê các dòng này để điều phối đối chiếu.
 

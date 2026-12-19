@@ -1,4 +1,4 @@
-# Creates the local Windows users that run CI jobs (docs/operations/pc-ci.md "Người dùng CI"): tt-ci-1 .. tt-ci-<Slots>,
+# Creates the local Windows users that run CI jobs (scripts/tooling/pc-ci/README.md "Người dùng CI"): tt-ci-1 .. tt-ci-<Slots>,
 # standard accounts in the group tt-ci, hidden from the sign-in screen. Each password is random, never shown, and stored
 # only as a DPAPI file of the owner ($HOME\.truongthinh\tt-ci-<n>.dpapi) that runner-slot.ps1 reads.
 # Folder access: the group tt-ci is denied every fixed drive except the system drive (E:\ grants Authenticated Users

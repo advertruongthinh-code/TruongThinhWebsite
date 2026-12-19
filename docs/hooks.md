@@ -10,7 +10,7 @@ source:
 
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) nhắc dùng Graphify, Serena; từ 2026-12-19 chỉ nhắc, không chặn (đo ở #1365: HK18 chiếm khoảng 9/10 lần chặn). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/operations/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu; HK15 và HK16 chỉ báo hoặc thêm context, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) nhắc dùng Graphify, Serena; từ 2026-12-19 chỉ nhắc, không chặn (đo ở #1365: HK18 chiếm khoảng 9/10 lần chặn). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
 
 ## Nơi đăng ký
 

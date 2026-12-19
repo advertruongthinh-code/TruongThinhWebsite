@@ -7,9 +7,9 @@ export const DESIGN_AREAS = ['site', 'cms', 'shared'];
 // A spec is a Markdown file directly in an area folder; SITEMAP.md and _template.md are not specs.
 export const isSpec = (file) => /^docs\/designs\/(site|cms|shared)\/[^/]+\.md$/.test(file) && !/\/(SITEMAP|_template)\.md$/.test(file);
 
-// The sync gate also covers operations docs and the architecture page that list `source:` globs; they are not specs
+// The sync gate also covers docs/hooks.md, the architecture page and READMEs under scripts/ that list `source:` globs; they are not specs
 // (no ownership of src/site/, no CI suite).
-export const isSynced = (file) => isSpec(file) || /^docs\/(operations\/[^/]+|architecture)\.md$/.test(file);
+export const isSynced = (file) => isSpec(file) || (/^docs\/(hooks|architecture)\.md$/.test(file) || /^scripts\/.+\/README\.md$/.test(file));
 
 // Path of a spec from its bare name (tests/ci-suites.json lists names), or undefined.
 export const specPath = (name) => DESIGN_AREAS.map((area) => `docs/designs/${area}/${name}.md`).find((path) => existsSync(path));

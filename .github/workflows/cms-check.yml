@@ -9,7 +9,7 @@ permissions:
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash

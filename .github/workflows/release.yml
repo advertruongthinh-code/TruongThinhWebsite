@@ -10,14 +10,14 @@ permissions:
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop
-# (docs/operations/pc-ci.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
+# (scripts/tooling/pc-ci/README.md); anything else stays on ubuntu-latest. Run blocks are bash, so they also run in Git Bash on the PC.
 defaults:
   run:
     shell: bash
 
 jobs:
   # Once CI runs on the PC the check after a merge can still be running or waiting for the PC: release only a commit whose
-  # latest static-release run on main is green (docs/operations/pc-ci.md). Skipped runs (a CMS content build) do not count.
+  # latest static-release run on main is green (scripts/tooling/pc-ci/README.md). Skipped runs (a CMS content build) do not count.
   check-main:
     if: github.ref == 'refs/heads/main'
     runs-on: ${{ vars.CI_RUNNER != '' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'issues' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner) && format('tt-pc-{0}-{1}', github.run_id, github.run_attempt) || 'ubuntu-latest' }}

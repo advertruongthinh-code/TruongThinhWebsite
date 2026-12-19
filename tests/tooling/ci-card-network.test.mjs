@@ -61,7 +61,7 @@ test("card-report does not list a Markdown-only PR as missing its card", async (
 });
 
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
-// nightly-report.yml reads the scheduled ci.yml run of the night (docs/operations/pc-ci.md); its jobs carry the suites.
+// nightly-report.yml reads the scheduled ci.yml run of the night (scripts/tooling/pc-ci/README.md); its jobs carry the suites.
 const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
 
 test("nightly-card comments on the open issue when red and opens none", async (t) => {

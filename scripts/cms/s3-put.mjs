@@ -1,5 +1,5 @@
 // One S3 PutObject with AWS Signature Version 4, for R2's S3 API: no AWS CLI and no SDK, so it runs on the PC runner too
-// (docs/operations/pc-ci.md). Path-style URL <endpoint>/<bucket>/<key>, unsigned headers kept to the ones S3 needs.
+// (scripts/tooling/pc-ci/README.md). Path-style URL <endpoint>/<bucket>/<key>, unsigned headers kept to the ones S3 needs.
 // node: modules only.
 import { createHash, createHmac } from "node:crypto";
 

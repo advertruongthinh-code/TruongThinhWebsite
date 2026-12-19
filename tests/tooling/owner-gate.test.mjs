@@ -106,7 +106,7 @@ test("a failed label request fails the job and writes no status", async (t) => {
   assert.equal(statuses.length, 0);
 });
 
-// merge-gate calls the same rule in memory (docs/operations/pc-ci.md): gate(pr) decides labels and the reason.
+// merge-gate calls the same rule in memory (scripts/tooling/pc-ci/README.md): gate(pr) decides labels and the reason.
 test("gate(): type:task when no type label, never hold", async () => {
   const { gate } = await import("../../scripts/ci/owner-gate.mjs");
   const pr = (labels) => ({ labels: labels.map((name) => ({ name })) });

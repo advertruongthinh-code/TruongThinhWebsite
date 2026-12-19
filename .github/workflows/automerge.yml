@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   merge:
-    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate merges instead (docs/operations/pc-ci.md).
+    # Off once CI runs on the PC (repository variable CI_RUNNER set): merge-gate merges instead (scripts/tooling/pc-ci/README.md).
     if: >-
       vars.CI_RUNNER == '' &&
       github.event.workflow_run.conclusion == 'success' &&

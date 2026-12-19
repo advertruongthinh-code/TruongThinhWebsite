@@ -1,4 +1,4 @@
-# Starts a pinned PC CI script without administrator rights and waits for it (docs/operations/pc-ci.md "Không cửa sổ").
+# Starts a pinned PC CI script without administrator rights and waits for it (scripts/tooling/pc-ci/README.md "Không cửa sổ").
 # The tasks run as S4U, which gets the owner's full token: Windows splits an administrator's token only at an interactive
 # logon. This drops it to what a standard user has (the Safer "Normal User" level: Administrators deny-only, no admin
 # privileges, medium integrity), then runs the script with that token, so the serve loop, the runner and every job stay

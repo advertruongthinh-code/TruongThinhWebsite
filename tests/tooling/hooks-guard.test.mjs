@@ -1,4 +1,4 @@
-// Hooks that block a tool call (docs/operations/hooks.md HK1-HK3, HK11): token printing, Git commands that skip hooks or
+// Hooks that block a tool call (docs/hooks.md HK1-HK3, HK11): token printing, Git commands that skip hooks or
 // rewrite history, merging without the owner and ultracode without the owner's words. Every case is a violation or a valid call from plan_notes.md section 6 or a review of
 // PR #1253.
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ const shell = (command, ctx) => verdict({ tool_name: "Bash", tool_input: { comma
 /** @param {string} name */
 const onBranch = (name) => ({ branch: () => name });
 /** @param {string} code */
-const anchor = (code) => new RegExp(`docs/operations/hooks\\.md#${code}\\b`);
+const anchor = (code) => new RegExp(`docs/hooks\\.md#${code}\\b`);
 /** @param {string} code @param {string[]} commands @param {string} [branch] */
 const blocks = (code, commands, branch = "claude/x") => {
   for (const c of commands) {
@@ -322,7 +322,7 @@ test("Write and Edit cannot reach the git config files under another spelling (s
   assert.equal(verdict({ tool_name: "Write", tool_input: { file_path: "E:/repo/docs/gitconfig.md", content: "x" } }), null);
 });
 
-// docs/operations/hooks.md "Khi hook lỗi": a guard that fails lets the call through with a reminder and a log line.
+// docs/hooks.md "Khi hook lỗi": a guard that fails lets the call through with a reminder and a log line.
 test("a failing guard passes the call with a reminder and a hook-errors.log line, for Claude Code and Antigravity (code review M5)", async (t) => {
   const { decide } = await import("../../scripts/tooling/pre-tool-guard.mjs");
   const dir = mkdtempSync(join(tmpdir(), "tt-hooks-fail-"));

@@ -1,0 +1,91 @@
+---
+source:
+  - scripts/tooling/setup.mjs
+  - scripts/tooling/setup/**
+  - scripts/tooling/*graphify*
+  - scripts/tooling/hooks/graphify*
+  - scripts/tooling/cloud-setup.sh
+  - tooling-versions.json
+---
+
+# scripts/tooling
+
+Cài, kiểm, cập nhật bộ tool của agent; hook; Graphify; thread cloud. Rule và routing ở [AGENTS.md](../../AGENTS.md), lời
+chặn của hook ở [hooks](../../docs/hooks.md), CI trên PC ở [pc-ci](pc-ci/README.md).
+
+## Cài và cập nhật
+
+Máy mới, repair, hoặc sau khi `main` đổi `tooling-versions.json`, chạy ở checkout chính:
+
+```powershell
+corepack enable
+node scripts/tooling/setup.mjs            # thêm --skip-browsers khi browser engine đã có
+node scripts/tooling/setup.mjs --check
+```
+
+`setup.mjs` cài skill, persona, lệnh, MCP (`.mcp.json`), Graphify, Serena, Playwright browser, dependency (`pnpm install
+--frozen-lockfile`) và Git hook vào thư mục project; mọi đường dẫn cài bị ignore. Việc nó sửa trong file chép, điều
+`--check` kiểm và nguồn nào góp gì nằm trong `setup.mjs`, `setup/sources.mjs`. Sau khi chạy, mở session mới để host nhận
+skill và MCP. Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`: cùng bộ skill, khác đường dẫn
+EGM và lệnh nên không gộp bằng link.
+
+Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
+phần còn thiếu (lý do ghi trong file đó).
+
+Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
+adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản adopted, `--check` lỗi thì tự cài lại bản cũ.
+
+`cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
+và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
+
+Không cài: lifecycle hook của upstream (ponytail luôn ở `ultra` qua hook riêng HK16; ngoại lệ owner 2026-12-13: graphify
+`hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
+
+## Graphify
+
+Chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, cài vào `.tooling/venv-graphify-<bản>`),
+không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
+
+```powershell
+& ".\scripts\tooling\invoke-graphify.ps1" query "specific architecture question"
+& ".\scripts\tooling\invoke-graphify.ps1" path "source" "target"
+& ".\scripts\tooling\invoke-graphify.ps1" explain "node"
+```
+
+Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự build graph trong sandbox, không commit
+`graphify-out/`. Wrapper chặn query khi structural refresh lỗi. Watcher đang chạy và đã xử lý save gần nhất thì thêm
+`-SkipAstRefresh` để không tranh refresh lock.
+
+Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
+watcher (`hooks/graphify_hook.py watch`) build lại khi Markdown đổi (owner 2026-12-13). HTML, `.txt` nằm trong
+`.graphifyignore`; repo không chạy semantic pipeline (cần API key trả phí hoặc token agent mỗi lần đổi).
+
+Khắc phục:
+
+- Thiếu executable: `node scripts/tooling/setup.mjs` ở checkout chính.
+- Git hook: `pwsh -NoProfile -File scripts/tooling/graphify-git-hooks.ps1 -Action status` phải có `post-commit: installed`,
+  `post-checkout: installed`, `merge driver: registered`; thiếu thì `-Action install`. Không sửa tay `.git/hooks/`.
+- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17`); `needs_update` còn thì watcher cũ đang chạy, dừng PID
+  đó để launcher MCP bật watcher mới; chạy tay `watch-graphify.ps1`. Log Git hook: `%USERPROFILE%\.cache\graphify-rebuild.log`.
+- Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.
+
+## Thread cloud
+
+Owner dán nguyên file `cloud-setup.sh` vào ô **Setup script** của cloud environment, hoặc nhờ agent dán bằng tool
+`update_environment`. Script chạy bằng root trước phiên, có thể trước khi clone repo, và luôn exit 0; kết quả từng bước ghi
+vào `/opt/agent-tools/setup.log`. Bốn bước: (1) runtime `uv` và Python cho Serena; (2) hook scope user cho mọi sự kiện của
+`.claude/settings.json`, vì thread Projects (thử ngày 2026-12-06) chỉ chạy hook scope user; (3) `core.hooksPath` toàn cục
+với `pre-push` gọi `hooks/pre-push.mjs` của repo; (4) `setup.mjs --cloud` trong mỗi clone dưới `/home/user` (cài bộ skill
+thành plugin scope user, không cài Graphify). Logic cài nằm ở `setup.mjs`, nên đổi ở đó không cần dán lại; đổi bảng hook
+trong script thì dán lại.
+
+Ô Setup script nhận tối đa 100 dòng, mỗi dòng tối đa 200 byte, không ký tự điều khiển trừ tab;
+`tests/tooling/cloud-setup.test.mjs` kiểm. Script chỉ giữ chú thích ngắn, lý do ghi ở mục này. Biến cho test:
+`CLOUD_SETUP_ROOT` thêm tiền tố cho mọi đường dẫn máy, `CLOUD_SETUP_OFFLINE=1` bỏ bước cài qua mạng; thiếu
+`CLOUD_SETUP_ROOT` thì script chỉ chạy trên Linux bằng root.
+
+GitHub trên cloud chỉ có `gh api` REST. Playwright trên cloud cài engine vào cache user:
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright pnpm exec playwright install --with-deps firefox webkit chromium
+```

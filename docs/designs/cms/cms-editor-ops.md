@@ -208,4 +208,4 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 
 - Phát hành và rollback site chính chạm Cloudflare: task của phần 2 chạy sau gate owner duyệt như mọi task deploy.
 - Tới khi CMS bật hẳn, site chính vẫn phát hành bằng "ok phát hành" theo [phát hành tĩnh](../shared/static-release.md).
-- `release.yml` hiện chạy job `check-main` trước khi deploy: lượt `static-release` mới nhất của commit phải xanh ([CI trên PC](../../operations/pc-ci.md#deploy)). Input `commit`, `snapshot_id` của R2 thêm vào cùng workflow này ở phần 2.
+- `release.yml` hiện chạy job `check-main` trước khi deploy: lượt `static-release` mới nhất của commit phải xanh ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#deploy)). Input `commit`, `snapshot_id` của R2 thêm vào cùng workflow này ở phần 2.

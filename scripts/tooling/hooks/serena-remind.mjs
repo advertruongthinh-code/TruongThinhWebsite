@@ -20,7 +20,7 @@ export const MESSAGES = {
   read: 'Too many consecutive read calls of files without using symbolic tools.',
   mixed: 'Too many consecutive non-symbolic tool calls (mixed grep and read).',
 };
-export const NOTE = 'Serena here: MCP serena find_symbol, get_symbols_overview, find_referencing_symbols. docs/operations/hooks.md#HK18';
+export const NOTE = 'Serena here: MCP serena find_symbol, get_symbols_overview, find_referencing_symbols. docs/hooks.md#HK18';
 
 export function commandOf(payload) {
   const event = payload?.hook_event_name;

@@ -27,7 +27,7 @@ on:
 permissions:
   contents: read
 
-# The run blocks are bash. On the PC runner (Windows, docs/operations/pc-ci.md) a run block defaults to PowerShell, so
+# The run blocks are bash. On the PC runner (Windows, scripts/tooling/pc-ci/README.md) a run block defaults to PowerShell, so
 # name bash: the runner puts Git Bash first on PATH and sets PLAYWRIGHT_BROWSERS_PATH to its read-only browsers.
 defaults:
   run:
@@ -42,7 +42,7 @@ concurrency:
 
 # Runner of every job that runs PR code: with the repository variable CI_RUNNER set, the nightly schedule (main's code) and a
 # run that the owner's account started (and, for a PR, a PR the owner opened) ask for the label tt-pc-<run_id>-<attempt>,
-# which only the PC serve loop answers (runner-slot.ps1 -Serve, docs/operations/pc-ci.md); Dependabot and every other actor
+# which only the PC serve loop answers (runner-slot.ps1 -Serve, scripts/tooling/pc-ci/README.md); Dependabot and every other actor
 # stay on ubuntu-latest.
 # Test suites per website part (docs/designs/shared/ci-test-suites.md): select suites, run in parallel, aggregate into the static-release check.
 jobs:
@@ -260,7 +260,7 @@ jobs:
           case "${{ needs.lint-types.result }}" in success|skipped) ;; *) exit 1 ;; esac
 
   # A CMS content build (admin dispatch with content: true) deploys staging on GitHub's runner, whatever CI_RUNNER says:
-  # no suite runs, the deploy rebuilds the commit staging is running (docs/designs/cms/cms-data.md R6, docs/operations/pc-ci.md).
+  # no suite runs, the deploy rebuilds the commit staging is running (docs/designs/cms/cms-data.md R6, scripts/tooling/pc-ci/README.md).
   content-deploy:
     if: ${{ inputs.content == true && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/deploy-demo.yml
@@ -269,7 +269,7 @@ jobs:
       target: staging
     secrets: inherit
 
-  # Old deploy path, used while the repository variable CI_RUNNER is unset (docs/operations/pc-ci.md, phase A). With CI_RUNNER
+  # Old deploy path, used while the repository variable CI_RUNNER is unset (scripts/tooling/pc-ci/README.md, phase A). With CI_RUNNER
   # set, deploy-demo.yml and deploy-admin.yml trigger themselves on GitHub's runners; design step 9 removes these two jobs.
   # Deploy demo runs only on main (push or Automerge dispatch) when static-release, i.e. the fast suite, is green; the nightly run does not deploy.
   # Deploy only when the fast suite ran (code changed) and static-release is green. Without !cancelled() a skipped job anywhere

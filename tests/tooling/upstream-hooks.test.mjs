@@ -1,4 +1,4 @@
-// HK17 (Graphify hook-guard, strict) and HK18 (Serena remind), docs/operations/hooks.md. The first part needs no
+// HK17 (Graphify hook-guard, strict) and HK18 (Serena remind), docs/hooks.md. The first part needs no
 // install: event routing, the shared runner, fail-open paths and the hook tables. The second part runs the pinned
 // upstream packages of this PC (skipped where .tooling has none, as on CI) against a throwaway repository, so a version
 // bump that changes the deny text or the patched names fails here.
@@ -115,9 +115,9 @@ test("Claude Code, the cloud table and Antigravity send the right calls to each 
 });
 
 test("each nudge names its hooks.md section", () => {
-  const doc = readFileSync("docs/operations/hooks.md", "utf8");
-  assert.match(GRAPHIFY_NOTE, /docs\/operations\/hooks\.md#HK17$/);
-  assert.match(SERENA_NOTE, /docs\/operations\/hooks\.md#HK18$/);
+  const doc = readFileSync("docs/hooks.md", "utf8");
+  assert.match(GRAPHIFY_NOTE, /docs\/hooks\.md#HK17$/);
+  assert.match(SERENA_NOTE, /docs\/hooks\.md#HK18$/);
   assert.match(doc, /^## HK17:/m);
   assert.match(doc, /^## HK18:/m);
 });

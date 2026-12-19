@@ -1,4 +1,4 @@
-# Checks the two PC tokens have exactly the access the design asks (docs/operations/pc-ci.md "Token", design step 5).
+# Checks the two PC tokens have exactly the access the design asks (scripts/tooling/pc-ci/README.md "Token", design step 5).
 # Prints one PASS or FAIL line per check, never a token value; exits 1 on any FAIL so the owner fixes that token.
 # The registration-token request creates a token GitHub expires after one hour; nothing is registered.
 #   pwsh -File scripts\tooling\pc-ci\check-token.ps1 [-Name tt-pc-runner|tt-pc-gate]

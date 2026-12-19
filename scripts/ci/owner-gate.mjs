@@ -3,7 +3,7 @@
 // the owner, or from an agent the owner asked to hold that PR (owner 2026-12-13); a PR that carries hold is not merged.
 // Runs from .github/workflows/owner-gate.yml (pull_request_target, code of main) with PR_NUMBER. Any API error throws
 // first, so a failed run leaves no status. The log carries the PR number only.
-// gate() is the rule itself; merge-gate (docs/operations/pc-ci.md) calls it once CI runs on the PC.
+// gate() is the rule itself; merge-gate (scripts/tooling/pc-ci/README.md) calls it once CI runs on the PC.
 import { pathToFileURL } from "node:url";
 import { request } from "./nightly-card.mjs";
 

@@ -40,7 +40,7 @@ test('a failed push deletes the new token and keeps the old one', async () => {
   assert.deepEqual(cf.calls.slice(-1), ['DELETE /user/tokens/new']);
 });
 
-// Private repo on GitHub Free ignores environment secrets (docs/operations/pc-ci.md): ci-deploy sets both copies.
+// Private repo on GitHub Free ignores environment secrets (scripts/tooling/pc-ci/README.md): ci-deploy sets both copies.
 test('ci-deploy copies the seed token permissions, sets the repo and env secrets and never deletes the seed', async () => {
   const cf = fakeCloudflare([{ id: 'seed', name: 'Edit Cloudflare Workers' }]);
   const runs = [];

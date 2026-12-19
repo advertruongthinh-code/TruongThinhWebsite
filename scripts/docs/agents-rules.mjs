@@ -130,7 +130,7 @@ export function secretTextErrors(files, read) {
   return errors;
 }
 
-// Secrets without environments (docs/operations/pc-ci.md "Secret"): a private repo on GitHub Free ignores environment
+// Secrets without environments (scripts/tooling/pc-ci/README.md "Secret"): a private repo on GitHub Free ignores environment
 // secrets, so any job can read every repo secret. A workflow triggered by pull_request or pull_request_target names no
 // secret; of those workflows only ci.yml may pass `secrets: inherit` (its content-deploy job and the old deploy jobs).
 // Fails safe: comments drop out, any form of the `on:` block (map at any indent, flow style, list) with a pull_request
@@ -142,7 +142,7 @@ export function secretWorkflowErrors(files, read) {
   for (const file of files.filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f))) {
     const code = read(file).replace(/(^|\s)#.*$/gm, '$1');
     if (!hasPrTrigger(code)) continue;
-    const fail = (what) => errors.push(`secret rule: ${file} runs on pull_request and ${what}; move that job to a workflow without a PR trigger (docs/operations/pc-ci.md)`);
+    const fail = (what) => errors.push(`secret rule: ${file} runs on pull_request and ${what}; move that job to a workflow without a PR trigger (scripts/tooling/pc-ci/README.md)`);
     for (const name of new Set([...code.matchAll(/\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1]))) fail(`names secrets.${name}`);
     if (/\bsecrets\b(?!\.[A-Za-z_]|:)/.test(code)) fail('reads secrets as a whole or by index');
     if (file !== '.github/workflows/ci.yml' && /\bsecrets:\s*inherit\b/.test(code)) fail('passes secrets: inherit; only ci.yml may');
@@ -173,18 +173,18 @@ export function debtMarkerErrors(files, read, added) {
   return errors;
 }
 
-// Cards are issues of this repository (docs/operations/issue-tracking.md). A PR names its card with a line
+// Cards are issues of this repository (AGENTS.md "Card, label, board"). A PR names its card with a line
 // `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
 export const CARD_REPO = 'advertruongthinh-code/TruongThinhWebsite';
 // Until 2026-12-12 cards lived in a separate ops repository (owner: "Chuyển rồi xóa"); every card moved here with a new
 // number. OPS_CARD_MAP maps each old number to the new one, so an `ops#<n>` note or an old `Card:` link still resolves.
-export const OPS_CARD_MAP = JSON.parse(readFileSync(new URL('../../docs/operations/ops-card-map.json', import.meta.url), 'utf8'));
+export const OPS_CARD_MAP = JSON.parse(readFileSync(new URL('../../scripts/docs/ops-card-map.json', import.meta.url), 'utf8'));
 const OPS_REPO = 'advertruongthinh-code/TruongThinhWebsite-ops';
 const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
 // Light work needs no card (AGENTS.md "Mức việc", owner 2026-12-15): Markdown only, outside specs, runbooks, the Design
 // System, product truth, agent rules and published content under src/. An empty list is not light. Case is ignored: the
 // PC's file system would load `.Claude/` as `.claude/`.
-const HEAVIER_DOC = /^(docs\/(designs|operations)|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
+const HEAVIER_DOC = /^docs\/hooks\.md$|^scripts\/.+\/README\.md$|^(docs\/designs|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
 export const isLightChange = (files) => files.length > 0 && files.every((f) => f.endsWith('.md') && !HEAVIER_DOC.test(f));
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 

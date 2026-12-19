@@ -143,7 +143,7 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   const reindented = { file: "tests/a.test.mjs", removed: ["  assert.equal(a, 1);"], added: ["      assert.equal(a, 1);"] };
   assert.deepEqual(ownerLockErrors([reindented], ""), []);
   // Files outside docs/designs and tests are not checked.
-  assert.deepEqual(ownerLockErrors([{ file: "docs/operations/issue-tracking.md", removed: ["Một câu (owner 2026-11-13)."], added: [] }], ""), []);
+  assert.deepEqual(ownerLockErrors([{ file: "scripts/tooling/README.md", removed: ["Một câu (owner 2026-11-13)."], added: [] }], ""), []);
 });
 
 test("unified diff with -U0 splits into removed and added lines", () => {
@@ -159,7 +159,7 @@ test("emoji in the PR description fails, dingbats included", () => {
   assert.deepEqual(bodyEmojiErrors("Card: x\nGenerated with Claude Code -> done"), []);
 });
 
-// Secret rule without environments (docs/operations/pc-ci.md, private repo on Free): a workflow with a pull_request or
+// Secret rule without environments (scripts/tooling/pc-ci/README.md, private repo on Free): a workflow with a pull_request or
 // pull_request_target trigger names no secret (docs.yml no longer reads OPS_TOKEN_READ, ops#77), and only ci.yml of
 // those may pass `secrets: inherit`.
 test("secretWorkflowErrors: the real workflows pass", () => {

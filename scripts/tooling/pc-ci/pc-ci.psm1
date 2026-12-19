@@ -1,4 +1,4 @@
-# Shared helpers of the PC runner scripts (docs/operations/pc-ci.md "Runner trên PC"). Tokens and the passwords of the CI
+# Shared helpers of the PC runner scripts (scripts/tooling/pc-ci/README.md "Runner trên PC"). Tokens and the passwords of the CI
 # users are DPAPI blobs written by ConvertFrom-SecureString without a key (store-token.ps1, new-ci-user.ps1, or the owner's
 # own command); they are decrypted only inside the calling process and never reach a job.
 Set-StrictMode -Version Latest
@@ -21,7 +21,7 @@ function Read-TtCiConfig {
 function Read-PcToken {
     param([Parameter(Mandatory)][ValidateSet('tt-pc-runner', 'tt-pc-gate')][string]$Name, [string]$Dir = $script:TokenDir)
     $file = Join-Path $Dir "$Name.dpapi"
-    if (-not (Test-Path $file)) { throw "No token file for $Name; the owner runs store-token.ps1 -Name $Name (docs/operations/pc-ci.md)." }
+    if (-not (Test-Path $file)) { throw "No token file for $Name; the owner runs store-token.ps1 -Name $Name (scripts/tooling/pc-ci/README.md)." }
     $secure = Get-Content -Raw $file | ForEach-Object { $_.Trim() } | ConvertTo-SecureString
     [System.Net.NetworkCredential]::new('', $secure).Password
 }
@@ -39,7 +39,7 @@ function Invoke-GitHub {
 # The CI user of a slot (new-ci-user.ps1): a standard local account in the group tt-ci, password from its DPAPI file.
 function Get-SlotCredential([int]$Slot) {
     $file = Join-Path $script:TokenDir "tt-ci-$Slot.dpapi"
-    if (-not (Test-Path $file)) { throw "No password file for tt-ci-$Slot; the owner runs new-ci-user.ps1 (docs/operations/pc-ci.md)." }
+    if (-not (Test-Path $file)) { throw "No password file for tt-ci-$Slot; the owner runs new-ci-user.ps1 (scripts/tooling/pc-ci/README.md)." }
     [pscredential]::new("$env:COMPUTERNAME\tt-ci-$Slot", ((Get-Content -Raw $file).Trim() | ConvertTo-SecureString))
 }
 

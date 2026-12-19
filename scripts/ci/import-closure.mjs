@@ -1,9 +1,9 @@
-// Static import closure of one or more entry files (docs/operations/pc-ci.md): relative `import ... from`, `export ... from`,
+// Static import closure of one or more entry files (scripts/tooling/pc-ci/README.md): relative `import ... from`, `export ... from`,
 // bare `import '...'`, `import('...')` with a literal and `require('...')`, followed file by file. Builtins (node:fs, path)
 // are dropped; any other specifier is an npm package and is reported, not followed. Used by the deploy paths test and by
 // install-tasks.ps1, which pins merge-gate.mjs with its closure and stops when a package or an unresolved import shows up.
 // `data` lists the files a module of the closure reads next to itself, `new URL('<relative path>', import.meta.url)`, that
-// exist as files (agents-rules.mjs reads docs/operations/ops-card-map.json): install-tasks.ps1 pins them too.
+// exist as files (agents-rules.mjs reads scripts/docs/ops-card-map.json): install-tasks.ps1 pins them too.
 //   node scripts/ci/import-closure.mjs [--root <dir>] [--no-packages] <entry>...
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
