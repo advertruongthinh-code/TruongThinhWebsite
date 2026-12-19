@@ -222,6 +222,30 @@ test("docs gate fails a new debt marker without its come-back condition", (t) =>
   assert.match(green.stderr, /WARN debt marker: scripts\/x\.mjs/, "a PR touching a file with a marker is warned");
 });
 
+// AGENTS.md "Mức việc": a Markdown-only change needs no card; code, a spec or an agent rule file still does.
+test("card gate skips light work only", (t) => {
+  const { root, git, run } = fixture(t, { PR_BODY: "no card here" });
+  writeFileSync(join(root, "notes.md"), "# Notes\n");
+  git("add", ".");
+  git("commit", "-qm", "notes");
+  const light = run();
+  assert.equal(light.status, 0, light.stderr);
+
+  writeFileSync(join(root, "AGENTS.md"), "# Agents\n");
+  git("add", ".");
+  git("commit", "-qm", "agent rules");
+  assert.match(run().stderr, /card: the PR description/);
+});
+
+test("light change: Markdown outside specs, design system, product truth and agent rules", async () => {
+  const { isLightChange } = await import("../../scripts/docs/agents-rules.mjs");
+  assert.equal(isLightChange(["docs/reference/partners.md", "src/site/README.md", ".github/ISSUE_TEMPLATE/task.md"]), true);
+  for (const file of ["docs/designs/site/seo.md", "design-system/brand.md", "docs/operations/hooks.md", "docs/architecture.md", "src/site/about/post.md", ".Claude/agents/x.md", "PRODUCT.md", "AGENTS.md", ".claude/skills/a/SKILL.md", "src/site/style.css"]) {
+    assert.equal(isLightChange(["notes.md", file]), false, file);
+  }
+  assert.equal(isLightChange([]), false);
+});
+
 // docs-system.md R4: a waiver stops covering a doc that is already 5 source commits behind at the merge base.
 test("waiver cap: Spec: không đổi is refused for a doc 5 source commits behind", (t) => {
   const { root, git, run } = fixture(t);

@@ -24,7 +24,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
           buttons: (({ offsetLeft: left, offsetTop: top }) => ({ left, top }))(document.querySelector(".floating-cta")),
           header: document.querySelector(".site-header").getBoundingClientRect().bottom, first: document.querySelector(".about-journey__index > li").getBoundingClientRect().left, last: marks.at(-1).right,
           slot: Math.min(...[...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect().width)), tap: Math.min(...marks.map((r) => r.height)), height: innerHeight,
-          sizes: [...new Set([...document.querySelectorAll(".about-journey__stop")].map((stop) => getComputedStyle(stop).fontSize))],
+          labels: [...new Set([...document.querySelectorAll(".about-journey__stop")].map((stop) => stop.firstElementChild?.className))],
           overflow: document.documentElement.scrollWidth - innerWidth };
       });
       const json = JSON.stringify(state);
@@ -34,7 +34,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
       assert(state.last <= state.buttons.left - 8, `year strip clear of the buttons: ${json}`);
       assert(state.slot >= 44 && state.tap >= 44, `nine marks wide enough to tap: ${json}`);
       // Owner 2026-12-14: no milestone labels on phones (the step motion is in about-journey-motion.e2e.mjs).
-      assert.deepEqual(state.sizes, ["0px"], "landscape marks carry no visible labels");
+      assert.deepEqual(state.labels, ["about-journey__stop-label sr-only"], "landscape marks carry no visible labels");
       assert.equal(state.overflow, 0, "the waiting text never widens the page");
     } finally {
       await context.close();
@@ -50,8 +50,8 @@ test("384px portrait with reduced motion: the static strip shows marks only", as
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-carousel", { timeout: 10_000 });
-    const sizes = await page.evaluate(() => [...document.querySelectorAll(".about-journey__stop")].map((stop) => getComputedStyle(stop).fontSize));
-    assert.deepEqual([...new Set(sizes)], ["0px"], "labels stay as accessible names, not visible words");
+    const labels = await page.evaluate(() => [...document.querySelectorAll(".about-journey__stop")].map((stop) => stop.firstElementChild?.className));
+    assert.deepEqual([...new Set(labels)], ["about-journey__stop-label sr-only"], "labels stay as accessible names, not visible words");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   } finally {
     await context.close();
