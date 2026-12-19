@@ -1144,9 +1144,12 @@
         const style = getComputedStyle(list);
         const tail = parseFloat(style.paddingBottom);
         // Portrait phones (owner 2026-12-14): the first mark sits as far under the header as the last one sits above the screen
-        // bottom; the stage starts at the header and stops `bottom` px above the screen bottom.
-        const top = !desktop.matches && !landscape.matches ? Math.max(parseFloat(style.paddingTop), bottom + tail) : parseFloat(style.paddingTop);
-        railStart = top;
+        // bottom; the stage starts at the header and stops `bottom` px above the screen bottom. Measured equal, the top band
+        // still read as tighter (header rule, drawing top), so the whole bar sits 8px lower, the spacing unchanged (owner
+        // 2026-12-20: the gap looked uneven to the eye).
+        const portrait = !desktop.matches && !landscape.matches;
+        const top = portrait ? Math.max(parseFloat(style.paddingTop), bottom + tail) : parseFloat(style.paddingTop);
+        railStart = top + (portrait ? 8 : 0);
         length = Math.max(1, list.clientHeight - top - tail);
       } else {
         railStart = centers[0] + box.top + y;

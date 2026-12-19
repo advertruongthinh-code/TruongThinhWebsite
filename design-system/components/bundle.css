@@ -530,21 +530,23 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   bottom: calc(35px + var(--search-bar-offset, 0px));
   display: grid;
   box-sizing: content-box;
-  /* A round icon-only button on every device, orientation and size; the Zalo disc sits 4px inside the border (owner 2026-12-13). */
+  /* A round icon-only button on every device, orientation and size (owner 2026-12-13), 47.6px tall like the first rectangular button
+     (25px icon, 9px padding, 2px border, 47px); the black ring around the 38px disc is the icon's own 3.8px margin plus a 1px border,
+     4.8px or 1/8 of the disc instead of 9.8px or 1/4, so it reads as an edge, not a frame (owner 2026-12-19). */
   width: 45.6px;
   height: 45.6px;
-  padding: 4px;
+  padding: 0;
   align-items: center;
   justify-items: center;
   grid-template-columns: 1fr;
   overflow: hidden;
-  border: 2px solid #000;
+  border: 1px solid #000;
   border-radius: 50%;
   background: #000;
   color: white;
   font-size: 0.8rem;
   line-height: 1.4;
-  /* Clears the 35px right gap of the 57.6px button. */
+  /* Clears the 35px right gap of the 47.6px button. */
   transform: translateX(200%);
   /* Hover (owner 2026-12-14: was not smooth): background and icon colour change together on one site beat; the old list also
      ran an unnamed "all" transition and a second, shorter one on the icon, so the disc and its backing changed out of step. */
@@ -785,6 +787,10 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
   flex-shrink: 0;
   width: 45.6px;
   height: 45.6px;
+  /* The disc is drawn 3.8px inside its box; pulling it 4.6px left lets the round edge overshoot the letters' straight left edge by
+     0.8px, so it reads as flush with "TIẾNG VIỆT" above (optical alignment, owner 2026-12-19). The label is already centred on the
+     disc by cap height. */
+  margin-left: -4.6px;
 }
 
 .menu-close {
@@ -4731,7 +4737,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 /* A decade label ("Những năm 2000", owner 2026-12-19) is far longer than a year: smaller so it stays on one line. */
-.about-journey__year--era {
+/* Two classes: the base year rule below sets the size too. */
+.about-journey__year.about-journey__year--era {
   font-size: var(--about-journey-era);
 }
 
