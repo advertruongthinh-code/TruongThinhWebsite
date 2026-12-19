@@ -38,13 +38,17 @@ const milestone = (page, n) => page.evaluate((index) => {
     yearLeft: year.left, yearTop: year.top };
 }, n);
 
+// Locomotive eases the last pixels of a glide per frame (lerp), so the landing takes as many frames as it takes: on a CPU
+// slowed by TT_CPU_THROTTLE a 1.1s mark jump lands in about 4-5s at 4x. The wait scales with the throttle the harness applies.
+const SETTLE_TIMEOUT = 5000 * Math.max(1, Number(process.env.TT_CPU_THROTTLE) || 1);
+
 // Waits until milestone n (1-based) is current and the page rests on its settled point (step 0.85).
 const settledOn = async (page, n) => {
   const y = await stepAt(page, n, 0.85);
   await page.waitForFunction(([index, target]) => {
     const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll();
     return Math.abs(now - target) < 3 && document.querySelectorAll(".about-journey__item")[index].classList.contains("is-current");
-  }, [n - 1, y], { timeout: 5000 });
+  }, [n - 1, y], { timeout: SETTLE_TIMEOUT });
 };
 
 test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to its milestone, the ends scroll on", async () => {
@@ -60,8 +64,11 @@ test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to
     await settledOn(page, 4);
     // The logical scroll lands at once; the glide (650ms) swallows wheel input until it ends.
     await quietFor(page, 700);
-    // A long burst (wheel inertia) still moves one milestone.
-    await scrollByDistance(page, 5000, { step: 120, maxTurns: 12 });
+    // A long burst (wheel inertia) still moves one milestone. Inertia comes as one stream the device queues every frame,
+    // however busy the page is, so the twelve ticks go out together; one tick per page round trip (scrollByDistance) spaced
+    // them by the page's own frame time, 200-700ms apart on a 4x slower CPU, which is a row of separate notches instead.
+    const cdp = await context.newCDPSession(page);
+    await Promise.all(Array.from({ length: 12 }, () => cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 900, y: 500, deltaX: 0, deltaY: 120 })));
     await settledOn(page, 5);
     await quietFor(page, 700);
     await scrollByDistance(page, -120, { step: 120, maxTurns: 1 });
