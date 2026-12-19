@@ -6,6 +6,28 @@ window.TruongThinhEnv = Object.freeze({
   reducedMotion: matchMedia("(prefers-reduced-motion: reduce)"),
   phone: matchMedia("(hover: none) and (pointer: coarse)"),
 });
+// page-home R3, detail-pages R5: a hero page calls preloadHero(slides) in its head, after this script and before CSS. It picks the first
+// slide and preloads it, so the image loads in parallel with CSS like a ready-made src; hero-order-inline.js, after .hero-slides, puts
+// that slide first. slides: [image URL without ".webp", width] per slide, a repo path or a media origin URL (cms-plan part 2 K4).
+// Widths: media-src.mjs WEBP_WIDTHS and JXL_WIDTHS (head-inline.test.mjs keeps them equal).
+/** @type {any} */ (window).preloadHero = (slides) => {
+  const first = Math.floor(Math.random() * slides.length);
+  const [path, width] = slides[first];
+  document.documentElement.dataset.heroFirst = String(first);
+  // Preload exactly the <picture> candidate that will be chosen: JXL if the browser can decode a 1x1 image, otherwise the img's WebP.
+  // Phone (the first source media) only gets WebP up to 960, not the original (owner 2026-11-07).
+  const phone = /** @type {any} */ (window).TruongThinhEnv.phone.matches;
+  const preload = (format, widths) => document.head.append(Object.assign(document.createElement("link"), {
+    rel: "preload", as: "image", type: `image/${format}`, href: `${path}.${format}`, imageSizes: "100vw",
+    imageSrcset: [...widths.filter((size) => size < width).map((size) => `${path}-${size}.${format} ${size}w`),
+      ...(phone && width > 960 ? [] : [`${path}.${format} ${width}w`])].join(", "),
+  }));
+  if (phone) return preload("webp", [240, 480, 960]);
+  const probe = new Image();
+  probe.addEventListener("load", () => preload("jxl", [240, 480, 960, 1600, 2048]));
+  probe.addEventListener("error", () => preload("webp", [240, 480, 960]));
+  probe.src = "data:image/jxl;base64,/woAEBAJCAQBACwASxiLFcJJQR6A/gA=";
+};
 try {
   // Every direct load (link, reload, Back/Forward) runs the enter phase of route-transition.
   if (!window.TruongThinhEnv.reducedMotion.matches) {
