@@ -225,3 +225,69 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
     await browser.close();
   }
 });
+
+// Owner 2026-12-19 (video, portrait phone): the leaving description slid over the year. Every frame of a step forward and
+// back, the text keeps its place under its title (its box only moves by its translate) and no visible part of any text
+// meets the year. Desktop and landscape phones share the horizontal strip's choreography, the portrait rail its own.
+for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }, { width: 844, height: 390, touch: true }, { width: 1440, height: 900, touch: false }]) {
+  test(`${width}x${height}: stepping forward and back, no description crosses the year`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await shownIs(page, 1);
+      await settled(page);
+      for (const key of ["PageDown", "PageUp"]) {
+        const faults = await page.evaluate((press) => new Promise((done) => {
+          const out = [];
+          const start = performance.now();
+          const shift = (el) => { const v = getComputedStyle(el).translate; const [x = 0, y = 0] = v === "none" ? [] : v.split(" ").map(parseFloat); return { x, y }; };
+          const inset = (el) => { const m = getComputedStyle(el).clipPath.match(/inset\(([^)]*)\)/); const [t = 0, r = t, b = t, l = r] = m ? m[1].split(" ").map(parseFloat) : []; return { t, r, b, l }; };
+          const opacity = (el) => { let v = 1; for (let n = el; n && n !== document.body; n = n.parentElement) v *= Number(getComputedStyle(n).opacity); return v; };
+          const frame = () => {
+            const t = Math.round(performance.now() - start);
+            [...document.querySelectorAll(".about-journey__item")].forEach((item, i) => {
+              const copy = item.querySelector(".about-journey__copy");
+              if (opacity(copy) < 0.02) return;
+              const year = item.querySelector(".about-journey__year").getBoundingClientRect();
+              const box = copy.getBoundingClientRect();
+              const { x, y } = shift(copy);
+              const c = inset(copy);
+              const seen = { top: box.top + c.t, bottom: box.bottom - c.b, left: box.left + c.l, right: box.right - c.r };
+              // Its place under the title, the translate taken out (the year above on the rail, beside the drawing on a strip).
+              const gap = box.top - y - year.bottom;
+              const meets = seen.top < year.bottom - 1 && seen.bottom > year.top && seen.left < year.right && seen.right > year.left;
+              out.push({ t, i, gap: Math.round(gap), meets, x: Math.round(x), shown: item.classList.contains("is-shown"), clip: c });
+            });
+            // Long enough for the step to finish: the glide starts it, then the text enters 470ms later over 650ms.
+            if (performance.now() - start < 2000) requestAnimationFrame(frame);
+            else done(out);
+          };
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: press, bubbles: true }));
+          requestAnimationFrame(frame);
+        }), key);
+        const crossing = faults.filter((f) => f.meets);
+        assert.equal(crossing.length, 0, `${key}: a description meets its year: ${JSON.stringify(crossing.slice(0, 3))}`);
+        // The entering text shows its leading edge first and is never cut there (owner checks the first line): going forward
+        // it comes from the future side, so its past edge (top on the rail, left on a strip) stays whole; going back, the other.
+        const vertical = width < height;
+        const lead = key === "PageDown" ? (vertical ? "t" : "l") : (vertical ? "b" : "r");
+        const entering = faults.filter((f) => f.shown);
+        assert(entering.every((f) => f.clip[lead] < 0.5), `${key}: the entering text is cut on its leading edge: ${JSON.stringify(entering.find((f) => f.clip[lead] >= 0.5))}`);
+        const last = entering.at(-1);
+        assert(last && Object.values(last.clip).every((v) => v < 0.5), `${key}: once in, the text is whole: ${JSON.stringify(last)}`);
+        for (const i of new Set(faults.map((f) => f.i))) {
+          const gaps = faults.filter((f) => f.i === i).map((f) => f.gap);
+          assert(Math.max(...gaps) - Math.min(...gaps) <= 2, `${key}: milestone ${i + 1} text moved off its place under the title: ${[...new Set(gaps)]}`);
+        }
+        await settled(page);
+      }
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
