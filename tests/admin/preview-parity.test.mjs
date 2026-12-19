@@ -8,13 +8,14 @@ import { previewContext, renderPreview } from "../../src/cms/preview-data.mjs";
 import { KINDS, pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";
+import { headInlineSource } from "../../scripts/site/head-inline-source.mjs";
 import { contact, readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 
 const out = ".site-output";
 
 test("the preview HTML equals the built HTML of every post and project", { skip: !existsSync(path.join(out, "index.html")) && "site not built" }, () => {
   const content = loadBlockContent(siteRoot);
-  const headInline = `<script>\n${readFileSync(path.join(siteRoot, "head-inline.js"), "utf8")}</script>`;
+  const headInline = `<script>\n${headInlineSource()}</script>`;
   const finish = { hasFile: (url) => existsSync(path.join(out, url)), mediaOrigin: "", headInline };
   let compared = 0;
   for (const [type, kind, pages] of [["news", "news", content.news], ["project", "projects", content.projects]]) {
