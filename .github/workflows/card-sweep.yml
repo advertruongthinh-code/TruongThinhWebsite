@@ -1,6 +1,6 @@
 name: Card sweep
 
-# Nightly tidy of the backlog (issue-tracking.md rule 8, #1320): strips status labels from closed cards, closes cards whose
+# Nightly tidy of the backlog (AGENTS.md "Card, label, board", #1320): strips status labels from closed cards, closes cards whose
 # PR merged, nudges cards that sat in progress for a week. Runs main's code only; the cards are issues of this repository.
 on:
   schedule:

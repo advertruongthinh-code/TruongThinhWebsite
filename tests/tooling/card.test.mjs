@@ -1,4 +1,4 @@
-// issue-tracking.md "Board": scripts/tooling/card.mjs changes a card's labels (REST) and its board column (GraphQL) in one
+// AGENTS.md "Card, label, board": scripts/tooling/card.mjs changes a card's labels (REST) and its board column (GraphQL) in one
 // command. gh is injected: the fake records every call, so the tests assert what would be written.
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";

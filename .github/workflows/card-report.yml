@@ -1,6 +1,6 @@
 name: Card report
 
-# issue-tracking.md rule 5: each night list PRs merged in the last 24 hours without a card link; red means the coordinator fixes them.
+# AGENTS.md "Card, label, board": each night list PRs merged in the last 24 hours without a card link; red means the coordinator fixes them.
 on:
   schedule:
     - cron: "0 19 * * *"

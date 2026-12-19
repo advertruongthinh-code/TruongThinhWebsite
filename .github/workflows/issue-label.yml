@@ -1,6 +1,6 @@
 name: Issue label
 
-# issue-tracking.md "Label" (owner 2026-12-06: every issue carries an English label): an issue opened without a type:*
+# AGENTS.md "Card, label, board" (owner 2026-12-06: every issue carries an English label): an issue opened without a type:*
 # label gets type:task. The ops repository runs the same file. No checkout and no third-party action; the issue title and
 # body are never read, only its number and label names.
 on:

@@ -113,7 +113,7 @@ if (docsBase) {
   // messages before the PR exists, and a rewritten description cannot drop them.
   const body = `${prBody}\n${git('log', '--format=%B', `${mergeBase}..HEAD`)}`;
   const changed = git('diff', '--name-only', base).split('\n').filter(Boolean);
-  // Card gate (docs-system.md R4, issue-tracking.md): every PR names its card, light work excepted. A local run without
+  // Card gate (docs-system.md R4, AGENTS.md "Card, label, board"): every PR names its card, light work excepted. A local run without
   // PR_NUMBER or PR_BODY skips it. Without rename detection, so a spec moved out of docs/designs/ still counts.
   const light = isLightChange(git('diff', '--name-only', '--no-renames', base).split('\n').filter(Boolean));
   if ((PR_NUMBER || process.env.PR_BODY) && !light && !CARD_LINE.test(body)) {

@@ -54,7 +54,7 @@ không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 
 Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự build graph trong sandbox, không commit
 `graphify-out/`. Wrapper chặn query khi structural refresh lỗi. Watcher đang chạy và đã xử lý save gần nhất thì thêm
-`-SkipAstRefresh` để không tranh refresh lock.
+`-SkipAstRefresh` để không tranh refresh lock; chưa chắc watcher đã xử lý thì không dùng.
 
 Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
 watcher (`hooks/graphify_hook.py watch`) build lại khi Markdown đổi (owner 2026-12-13). HTML, `.txt` nằm trong

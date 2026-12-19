@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng (`src/worker/`, `src/admin/`, `src/db/`). Áp dụng cho Claude Code, Codex, Antigravity. Ưu tiên khi mâu thuẫn: lời owner trong chat > file này > spec `docs/designs/` > suy luận của agent (nói rõ là suy luận). Rule đáng giữ thì thành check (CI, `qa:docs`) hoặc hook; mã `HKn` sau một rule là hook chặn nó, lời chặn và cách làm đúng ở [hooks](docs/hooks.md).
+Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng (`src/worker/`, `src/admin/`, `src/db/`). Áp dụng cho Claude Code, Codex, Antigravity. Ưu tiên khi mâu thuẫn: lời owner trong chat > file này > spec `docs/designs/` > suy luận của agent (nói rõ là suy luận). Rule đáng giữ thì thành check (CI, `qa:docs`) hoặc hook; mã `HKn` sau một rule là hook chặn hoặc nhắc rule đó; lời hook và cách làm đúng ở [hooks](docs/hooks.md). Hook chỉ nhắc (HK15-HK19) thì cân nhắc đổi cách làm.
 
 ## Bắt đầu
 
-- Việc, trạng thái: [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website). Mỗi việc một card, một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
+- Việc, trạng thái: [Issues](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues) (issue ghim Trạng thái website). Mỗi việc một card (trừ việc `qa:docs` miễn card, xem tier `light`), một branch, một PR có dòng `Card: <link>` (hoặc `Card: chờ tạo`); commit ghi `Refs`, không `Closes`.
 - Code: README cạnh code, lối vào [site](src/site/README.md), [CMS](src/worker/README.md), [tooling](scripts/tooling/README.md). Spec, Design System: [bản đồ tài liệu](docs/designs/shared/SITEMAP.md). Design System lệch code thì code thắng, sửa Design System cùng PR.
 
 | Việc | Lệnh |
@@ -39,11 +39,11 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Routing
 
-Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Subagent, session con: truyền model và effort theo nền tảng đang chạy (`nhỏ:` là khi việc nhỏ). Việc khó hoặc đã sai một lần: lên một bậc effort; Haiku, Sonnet đang `high` thì chuyển Opus `medium`. Không dùng `max`; Haiku, Sonnet tối đa `high` (Sonnet `xhigh` bằng Opus `medium` về điểm nhưng chậm gấp đôi). Không tự dùng Claude Fable, GPT-6.3 Astra, Gemini 4 Carbon (đắt hơn model cùng điểm); owner gọi thì dùng.
+Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Subagent, session con: truyền model và effort theo nền tảng đang chạy (`nhỏ:` là khi việc nhỏ). Việc khó hoặc đã sai một lần: lên một bậc effort; Haiku, Sonnet đang `high` thì chuyển Opus `medium`. Không dùng `max`; Haiku, Sonnet tối đa `high` (Sonnet `xhigh` Eng 50, 18 phút/task; Opus `medium` Eng 50, 8 phút). Không tự dùng Claude Fable ($32.6/task AA), GPT-6.3 Astra ($8.1), Gemini 4 Carbon ($8.8, Helium cùng AA 55 chỉ $3.8); owner gọi thì dùng.
 
 ```yaml
 tiers:
-  light: { when: "chỉ *.md ngoài AGENTS.md, docs/designs/, design-system/, .claude/, .agents/", check: "pnpm qa:docs" }
+  light: { when: "chỉ *.md mà isLightChange nhận (HEAVIER_DOC trong scripts/docs/agents-rules.mjs); không cần card", check: "pnpm qa:docs" }
   medium: { when: "còn lại", check: "test vùng sửa; từ 2 lát độc lập thì tách author, verifier" }
   heavy: { when: "gate (scripts/ci/, scripts/docs/, tests/ci-suites.json, hook, workflow), migration, auth, deploy, secret", check: "thêm code-reviewer, security-auditor độc lập; draft tới khi xong" }
 
@@ -82,16 +82,16 @@ Cách đọc: code theo Eng; UI theo LB Design (Helium yếu nhất 76.0 nên fr
 ## Tool, MCP, hook
 
 - Skill: Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`; không commit bản cài. Skill theo commit `adopted` của từng nguồn (workflow `skill-bump.yml`, chờ 7 ngày); runtime, CLI ghim trong `tooling-versions.json`; dependency, GitHub Actions qua Dependabot (cooldown 7 ngày).
-- MCP bắt buộc (owner 2026-10-31): Graphify, Serena, Chrome DevTools (`--headless`, không cướp focus trên PC; QA gate vẫn là Playwright). Cloudflare API tùy chọn, chỉ quyền đọc.
+- MCP bắt buộc (owner 2026-10-31): Graphify, Serena, Chrome DevTools (`--headless`, không cướp focus trên PC; QA gate vẫn là Playwright). Cloudflare API tùy chọn (`mcp.cloudflare.enabled`), owner đăng nhập OAuth, chỉ tick quyền đọc.
 - Baseline target của site là Baseline Widely available; tính năng mới hơn cần fallback ghi trong spec sở hữu (owner 2026-11-30).
 - Hook đăng ký ở `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, Git `pre-push`; thread cloud qua `scripts/tooling/cloud-setup.sh` ([tooling](scripts/tooling/README.md)). Thêm hoặc đổi lời chặn thì sửa [hooks](docs/hooks.md) cùng PR (`tests/tooling/hooks-doc.test.mjs`).
 
 ## Card, label, board
 
-- Mỗi issue một card, trừ việc mà `qa:docs` miễn card (chỉ `*.md` ngoài các path heavier). ADR, trạng thái nằm trong issue, không vào file của repo. Tìm card cũ trước khi tạo (`gh issue list --search "<từ khóa>"`).
+- Mỗi issue một card, trừ việc tier `light`. ADR, trạng thái nằm trong issue, không vào file của repo; issue ghim Trạng thái lệch evidence repo thì evidence thắng, sửa issue. Tìm card cũ trước khi tạo (`gh issue list --search "<từ khóa>"`).
 - Card gồm tiêu đề, label, link PR và một mục `## Tiến độ` dạng ô tick; tick bằng `card.mjs tick` ngay khi bước xong. Không chép spec, evidence, log vào card; chỉ link.
-- Label, cột board, trạng thái bằng tiếng Anh; tiêu đề, thân card tiếng Việt. Mỗi issue và PR có đúng một `type:plan|task|bug|qa|adr`; trạng thái `status:up-next|in-progress|blocked`; `needs:owner` đi cùng `status:in-progress`. Label là nguồn chuẩn, cột Status của board [Roadmap](https://github.com/users/advertruongthinh-code/projects/3) là bản hiển thị (`scripts/ci/card-states.mjs`).
-- Merge xong, `Card close` đóng card trong dòng `Card:` (card còn ô chưa tick thì chỉ comment). Mỗi đêm `card-report`, `nightly-card`, `Card sweep` báo PR thiếu card, CI đêm đỏ, card đứng quá 7 ngày. Số `ops#<số>` cũ tra ở `scripts/docs/ops-card-map.json`.
+- Label, cột board, trạng thái bằng tiếng Anh; tiêu đề, thân card tiếng Việt. Mỗi issue và PR có đúng một `type:plan|task|bug|qa|adr`; trạng thái `status:up-next|in-progress|blocked`; `needs:owner` đi cùng `status:in-progress`. Thiếu `type:*` thì `merge-gate`, `Owner gate`, `Issue label` gắn `type:task`; card CI đêm có `nightly-ci`, `priority:P1`; mẫu card ở `.github/ISSUE_TEMPLATE/`. Label là nguồn chuẩn, cột Status của board [Roadmap](https://github.com/users/advertruongthinh-code/projects/3) là bản hiển thị (`scripts/ci/card-states.mjs`); thread cloud đổi được label, không đổi được cột: chạy `card.mjs sync` trên PC sau.
+- Merge xong, `Card close` đóng card trong dòng `Card:` (card còn ô chưa tick thì chỉ comment); khi biến repo `CI_RUNNER` có giá trị, thread tự chạy `card.mjs move <số> done`. Mỗi đêm `card-report`, `nightly-card`, `Card sweep` báo PR thiếu card, CI đêm đỏ, card đứng quá 7 ngày. Số `ops#<số>` cũ tra ở `scripts/docs/ops-card-map.json`.
 
 ## Routing theo path
 
@@ -103,7 +103,7 @@ Cách đọc: code theo Eng; UI theo LB Design (Helium yếu nhất 76.0 nên fr
 
 - `main` giữ sản phẩm, contract; Issues giữ backlog, ADR, trạng thái; `.tmp/` chỉ chứa output của script, hook, test; script nháp của agent nằm ở scratchpad của session. Evidence nằm trong mô tả PR.
 - Nháp skill EGM ở `.dev/docs/<chủ đề>/`, không commit; spec đã duyệt ở `docs/designs/`; runbook ở README cạnh code.
-- Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; đổi code có README cạnh nó thì sửa README hoặc ghi `README: không đổi - <lý do>`.
+- Đổi file thuộc `source:` của spec thì sửa spec cùng PR hoặc ghi `Spec: không đổi - <lý do>`; README dưới `scripts/` có `source:` nên theo cùng cổng đó; đổi code dưới `src/` thì sửa README cạnh nó hoặc ghi `README: không đổi - <lý do>`.
 - Code viết tiếng Anh; Markdown tiếng Việt đủ dấu.
 
 EGM artifact directory: .dev/docs

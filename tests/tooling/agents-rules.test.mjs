@@ -45,7 +45,7 @@ test("new Markdown files need a descriptive lowercase slug", () => {
 });
 
 test("ADR and work-state files fail; specs pass", () => {
-  assert.deepEqual(ssotPathErrors(["docs/decisions/x.md", "docs/STATE.md", "docs/designs/site/seo.md"]).length, 2);
+  assert.deepEqual(ssotPathErrors(["docs/decisions/x.md", "docs/STATE.md", "docs/operations/x.md", "docs/designs/site/seo.md"]).length, 3);
 });
 
 test("secret files fail, .env.example and SQL migrations pass", () => {

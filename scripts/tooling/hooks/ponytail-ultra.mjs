@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // HK16 (owner 2026-12-13, "trong project này luôn bật ponytail ultra"): every session and every subagent starts with the
 // ponytail ruleset at level ultra, put in context by this hook, not by the model choosing the skill. Upstream turns the
-// mode on through its own lifecycle hooks, which this repository does not run (TOOLING.md "Không cài"), so this is the
+// mode on through its own lifecycle hooks, which this repository does not run (scripts/tooling/README.md "Không cài"), so this is the
 // project's copy of that step: the pinned SKILL.md that setup.mjs installs, cut to ultra the way upstream does
 // (filterSkillBodyForMode in dietrichgebert/ponytail hooks/ponytail-instructions.js). No mode tracker: always ultra.
 // Events: SessionStart (startup|resume|clear|compact) and SubagentStart in Claude Code; SessionStart in Codex, which

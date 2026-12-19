@@ -151,7 +151,7 @@ Cấu trúc `design-system/`, preview component, `DESIGN.md` cho Impeccable và 
 - Ngân sách context: một task nạp trang Trạng thái + card + `AGENTS.md` + một rule module + một spec,
   không nạp cả thư mục. File `docs/reference/` chia theo họ
   sản phẩm để brief chỉ nạp họ cần. Ngân sách byte trong `check-docs.mjs`:
-  `AGENTS.md` 20000 (file duy nhất mọi task nạp, dưới mức 24000 mà Antigravity cắt; owner 2026-12-19), mỗi file `docs/reference/` 24000; vượt thì tách, không nới số.
+  `AGENTS.md` 20000 (file duy nhất mọi task nạp; owner 2026-12-19 bảo hấp thụ `docs/operations/` vào AGENTS.md, agent chọn 20000 như PrintWork, dưới mức 24000 mà Antigravity cắt), mỗi file `docs/reference/` 24000; vượt thì tách.
 
 ### R10. Issues chỉ giữ backlog
 

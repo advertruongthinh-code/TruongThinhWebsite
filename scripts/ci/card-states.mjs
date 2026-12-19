@@ -1,4 +1,4 @@
-// Card states (issue-tracking.md "Board"): the labels of each state and its column on the project board, defined once.
+// Card states (AGENTS.md "Card, label, board"): the labels of each state and its column on the project board, defined once.
 // Lives under scripts/ci because card-sweep runs it with the write token.
 export const STATES = {
   "up-next": { column: "Up next", labels: ["status:up-next"] },

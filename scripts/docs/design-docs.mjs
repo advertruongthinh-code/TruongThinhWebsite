@@ -9,7 +9,7 @@ export const isSpec = (file) => /^docs\/designs\/(site|cms|shared)\/[^/]+\.md$/.
 
 // The sync gate also covers docs/hooks.md, the architecture page and READMEs under scripts/ that list `source:` globs; they are not specs
 // (no ownership of src/site/, no CI suite).
-export const isSynced = (file) => isSpec(file) || (/^docs\/(hooks|architecture)\.md$/.test(file) || /^scripts\/.+\/README\.md$/.test(file));
+export const isSynced = (file) => isSpec(file) || /^docs\/(hooks|architecture)\.md$/.test(file) || /^scripts\/.+\/README\.md$/.test(file);
 
 // Path of a spec from its bare name (tests/ci-suites.json lists names), or undefined.
 export const specPath = (name) => DESIGN_AREAS.map((area) => `docs/designs/${area}/${name}.md`).find((path) => existsSync(path));
