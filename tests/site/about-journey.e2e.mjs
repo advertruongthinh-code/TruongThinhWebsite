@@ -688,8 +688,16 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       const board = await thumb.locator(".about-journey__board").boundingBox();
       const mask = await thumb.boundingBox();
       assert.ok(Math.abs(board.height / board.width - 2) < 0.01);
-      // Owner 2026-12-13: the board is sized like the other drawings, so it fills the shared box height, not a taller one.
-      assert.ok(board.height > mask.height * 0.9, `board at ${width}px: ${board.height}px tall in a ${mask.height}px box`);
+      // Owner 2026-12-13: the board is sized like the other drawings, so it fills the height of the shared drawing frame (the
+      // box's viewBox fit, as for the other eight), not a taller one. The box itself may be taller than the frame when its
+      // shape is narrower than the frame's 1.1 (phone layouts), so the frame, not the box, is the measure.
+      const frame = await thumb.evaluate((node) => {
+        const svg = /** @type {SVGSVGElement} */ (node.querySelector(":scope > svg"));
+        const rect = svg.getBoundingClientRect();
+        const { width: w, height: h } = svg.viewBox.baseVal;
+        return Math.min(rect.width / w, rect.height / h) * h;
+      });
+      assert.ok(board.height > frame * 0.95 && board.height <= frame + 1, `board at ${width}px: ${board.height}px tall in a ${frame}px frame`);
       assert.ok(Math.abs(board.x + board.width / 2 - mask.x - mask.width / 2) < 1);
     }
   } finally {
