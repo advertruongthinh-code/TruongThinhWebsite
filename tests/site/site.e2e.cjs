@@ -744,7 +744,7 @@ function assertPersistentNavigationContracts() {
       motionSource.includes("const setReducedMenuState = (opened) => {") &&
       (motionSource.match(/setReducedMenuState\(false\);/g) ?? []).length >= 2 &&
       (motionSource.match(/setReducedMenuState\(true\);/g) ?? []).length === 1 &&
-      /if \(env\.reducedMotion\.matches\)\s*\{[\s\S]*?setReducedMenuState\(false\);[\s\S]*?\}\s*else if \(!hasGsap\)/.test(finishCloseSource),
+      /if \(env\.reduced\(\)\)\s*\{[\s\S]*?setReducedMenuState\(false\);[\s\S]*?\}\s*else if \(!hasGsap\)/.test(finishCloseSource),
     "Full-menu descendant targets or relative GSAP sequence drifted from the live contract",
   );
 

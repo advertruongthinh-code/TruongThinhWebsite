@@ -562,7 +562,7 @@
    */
   function playHeaderLockupScaleMotion(beforeRect) {
     if (
-      env.reducedMotion.matches ||
+      env.reduced() ||
       !hasGsap ||
       !(headerLogo instanceof HTMLElement) ||
       !beforeRect
@@ -632,7 +632,7 @@
     header.style.removeProperty("--header-surface-shift");
     const from = heightBefore + extraBefore - header.offsetHeight;
     const to = header.classList.contains("is-collapsed") ? 0 : surfaceExtra();
-    if (env.reducedMotion.matches || Math.abs(from - to) < 0.5) return;
+    if (env.reduced() || Math.abs(from - to) < 0.5) return;
     headerSurfaceTween = gsap.fromTo(
       header,
       { "--header-surface-shift": `${from}px` },
@@ -1010,7 +1010,7 @@
     headerMarkPaths.forEach((path) => path.style.removeProperty("fill"));
     const target = headerMarkPaths.map((path) => getComputedStyle(path).fill);
     const same = (colors) => colors.every((color, index) => color === target[index]);
-    if (leading?.from && rise && !tween && !env.reducedMotion.matches) {
+    if (leading?.from && rise && !tween && !env.reduced()) {
       // Direction change within beat 1, flip layer not yet built: back to the color at beat entry, the mark just tweens back to the same text, no flip;
       // to a different color, treat beat 1 as not having run and flip from the old color.
       if (same(leading.from)) tween = { duration: headerBeat, ease: "expo.out" };
@@ -1020,7 +1020,7 @@
     const backward = className === "is-brand-inverse";
     // Mid-flip and the target is one end of the flip pass: run forward or rewind from where it stands (if the target is approaching, keep flipping).
     // To a third color: the running pass finishes flipping, then flips on to that color after the header beat of this change.
-    if (flipping && rise && !tween && !env.reducedMotion.matches) {
+    if (flipping && rise && !tween && !env.reduced()) {
       const rate = same(flipping.back) ? 1 : same(flipping.front) ? -1 : 0;
       if (rate) runHeaderMarkFlip(flipping, rate);
       else flipping.next = { target, at: performance.now() + headerMarkLeadFor * 1000, backward };
@@ -1039,7 +1039,7 @@
       );
       return;
     }
-    if (!rise || env.reducedMotion.matches || !headerMark || !(headerLogo instanceof HTMLElement)) return;
+    if (!rise || env.reduced() || !headerMark || !(headerLogo instanceof HTMLElement)) return;
     // Mark already the right color (for example CMYK when clicking a link on a white background): no flip.
     if (same(from)) return;
     // Beat 1: the mark keeps its old color; beat 2: the header is visually done, the strips flip straight to the target color.
@@ -1210,13 +1210,13 @@
     glideTo(y, duration = tokens.DUR.hover, easing) {
       const target = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
       if (pageState?.smoothScroll) {
-        pageState.smoothScroll.scrollTo(target, { duration: env.reducedMotion.matches ? 0 : duration, easing: easing ?? tokens.CURVE.card, disableLerp: env.reducedMotion.matches });
+        pageState.smoothScroll.scrollTo(target, { duration: env.reduced() ? 0 : duration, easing: easing ?? tokens.CURVE.card, disableLerp: env.reduced() });
         return;
       }
       cancelAnimationFrame(glideFrame);
       glideStop?.abort();
       const from = window.scrollY;
-      if (env.reducedMotion.matches || Math.abs(target - from) < 1) {
+      if (env.reduced() || Math.abs(target - from) < 1) {
         window.scrollTo({ top: target, behavior: "instant" });
         return;
       }
@@ -1274,7 +1274,7 @@
 
   const initSmoothScroll = (state, scrollY) => {
     if (
-      env.reducedMotion.matches ||
+      env.reduced() ||
       !smoothMedia.matches ||
       document.body.classList.contains("menu-open") ||
       typeof window.LocomotiveScroll === "undefined"
@@ -1509,8 +1509,8 @@
       if (!(target instanceof HTMLElement)) return;
       if (state.smoothScroll) {
         state.smoothScroll.scrollTo(target, {
-          duration: env.reducedMotion.matches ? 0 : 900,
-          disableLerp: env.reducedMotion.matches,
+          duration: env.reduced() ? 0 : 900,
+          disableLerp: env.reduced(),
         });
       } else {
         target.scrollIntoView({
@@ -1545,7 +1545,7 @@
       );
     };
     const clientLogoObserver =
-      clientLogoTrack && !env.reducedMotion.matches
+      clientLogoTrack && !env.reduced()
         ? new IntersectionObserver(([entry]) => {
             clientLogoInView = entry.isIntersecting;
             syncClientLogoMotion();
@@ -2059,7 +2059,7 @@
   };
 
   const setReducedMenuState = (opened) => {
-    if (!env.reducedMotion.matches) return;
+    if (!env.reduced()) return;
     const setMotion = (elements, opacity, transform) => {
       elements.filter(Boolean).forEach((element) => {
         element.style.opacity = String(opacity);
@@ -2115,12 +2115,12 @@
     showHeader();
     if (pageState?.smoothScroll) {
       pageState.smoothScroll.start();
-    } else if (pageState && smoothMedia.matches && !env.reducedMotion.matches) {
+    } else if (pageState && smoothMedia.matches && !env.reduced()) {
       const scrollY = pageState.smoothScrollY;
       initSmoothScroll(pageState, scrollY);
       setPageScroll(pageState, scrollY);
     }
-    if (env.reducedMotion.matches) {
+    if (env.reduced()) {
       setReducedMenuState(false);
     } else if (!hasGsap) {
       dialog.querySelectorAll(".menu-shutters i").forEach((shutter) => {
@@ -2636,7 +2636,7 @@
       // Owner 2026-11-10: do not show the old-language header when the menu closes back on the veil; the reloaded destination page shows the new header.
       // replace() removes the old page from history so bfcache does not return the hidden header.
       header.style.visibility = "hidden";
-      await (env.reducedMotion.matches ? closeMenu(false) : coverRouteFromMenu());
+      await (env.reduced() ? closeMenu(false) : coverRouteFromMenu());
 
       const url = new URL(window.location.href);
       const suffix = url.pathname.replace(/^\/(?:vi|en)(?=\/|$)/, "") || "/";

@@ -4,6 +4,9 @@
 // queries when this script is absent). The queries are live: each consumer reads .matches, or calls the helpers, at its
 // own moment, so a reduced-motion setting changed after load counts from the next call.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Kept from the change event: reading .matches in a scroll or frame handler can make the browser recompute styles first.
+let reduced = reducedMotion.matches;
+reducedMotion.addEventListener("change", (event) => { reduced = event.matches; });
 window.TruongThinhEnv = Object.freeze({
   reducedMotion,
   phone: matchMedia("(hover: none) and (pointer: coarse)"),
@@ -11,8 +14,9 @@ window.TruongThinhEnv = Object.freeze({
   desktopMin: 981,
   desktop: matchMedia("(min-width: 981px)"),
   // Script motion plays when GSAP is loaded and the reader has not asked for less motion.
-  animate: () => typeof (/** @type {any} */ (window)).gsap !== "undefined" && !reducedMotion.matches,
-  scrollBehavior: () => (reducedMotion.matches ? "auto" : "smooth"),
+  reduced: () => reduced,
+  animate: () => typeof (/** @type {any} */ (window)).gsap !== "undefined" && !reduced,
+  scrollBehavior: () => (reduced ? "auto" : "smooth"),
   locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
 });
 try {
