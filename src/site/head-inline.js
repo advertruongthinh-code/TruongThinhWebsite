@@ -3,15 +3,16 @@
 // The one definition of the environment every page script and module reads (masonry/host.mjs falls back to the same
 // queries when this script is absent). The queries are live: each consumer reads .matches, or calls the helpers, at its
 // own moment, so a reduced-motion setting changed after load counts from the next call.
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 window.TruongThinhEnv = Object.freeze({
-  reducedMotion: matchMedia("(prefers-reduced-motion: reduce)"),
+  reducedMotion,
   phone: matchMedia("(hover: none) and (pointer: coarse)"),
   // Desktop layout and smooth scroll from this width; Locomotive takes the number.
   desktopMin: 981,
   desktop: matchMedia("(min-width: 981px)"),
   // Script motion plays when GSAP is loaded and the reader has not asked for less motion.
-  animate: () => typeof window.gsap !== "undefined" && !window.TruongThinhEnv.reducedMotion.matches,
-  scrollBehavior: () => (window.TruongThinhEnv.reducedMotion.matches ? "auto" : "smooth"),
+  animate: () => typeof (/** @type {any} */ (window)).gsap !== "undefined" && !reducedMotion.matches,
+  scrollBehavior: () => (reducedMotion.matches ? "auto" : "smooth"),
   locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
 });
 try {

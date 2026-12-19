@@ -1,7 +1,7 @@
 (() => {
   const env = window.TruongThinhEnv;
   // Motion tokens from masonry/motion-tokens.mjs, written into the head at build (prepare-static-assets.mjs).
-  const tokens = window.TruongThinhTokens;
+  const tokens = /** @type {any} */ (window).TruongThinhTokens;
   const reduceMotionQuery = env.reducedMotion;
   const { gsap, SplitText } = window;
   const hasGsap = typeof gsap !== "undefined";
@@ -1600,7 +1600,7 @@
       const heroShade = state.hero?.querySelector(".hero-shade");
       const motionToggle = state.container.querySelector("[data-motion-toggle]");
       const scrollCueLabel = scrollCue?.querySelector("[data-scroll-cue-label]");
-      const splitCueRoute = window.TruongThinhDetail?.routes.cueSplit.has(state.container.dataset.barbaNamespace);
+      const splitCueRoute = /** @type {any} */ (window).TruongThinhDetail?.routes.cueSplit.has(state.container.dataset.barbaNamespace);
       let scrollCueTimeline;
       const buildScrollCueTimeline = () => {
         if (!(scrollCueLabel instanceof HTMLElement)) return;
@@ -3184,7 +3184,7 @@
                   hardNavigate(fallbackUrl.href);
                   return;
                 }
-                if (window.TruongThinhDetail?.routes.catalog.has(data.next.container.dataset.barbaNamespace)) {
+                if (/** @type {any} */ (window).TruongThinhDetail?.routes.catalog.has(data.next.container.dataset.barbaNamespace)) {
                   try {
                     await window.TruongThinhDetail?.ensureAdvertisingDependencies?.(data.next.url.href);
                   } catch (error) {
