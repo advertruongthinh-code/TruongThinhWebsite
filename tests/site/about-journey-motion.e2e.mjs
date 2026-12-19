@@ -362,7 +362,8 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   const box = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   const inset = (el) => { const m = getComputedStyle(el).clipPath.match(/inset\(([^)]*)\)/); const [t = 0, r = t, b = t, l = r] = m ? m[1].split(" ").map(parseFloat) : []; return { t, r, b, l }; };
   const rolls = [];
-  const watch = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => {
+  const watch = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((node) => {
+    const n = /** @type {Element} */ (node);
     if (n.nodeType === 1 && n.matches(".about-journey__odo-layer")) rolls.push([...n.querySelectorAll(".about-journey__odo-col > span, .about-journey__odo-swap")]
       .map((s) => ({ swap: s.matches(".about-journey__odo-swap"), digits: [...s.children].map((d) => d.textContent) })));
   })));
@@ -460,14 +461,16 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
       const faults = [];
       // 2020 > 2021 > 2020 one step each, then by the year marks 2020 > 2005, 2005 > Today, Today > 2021 and 2021 > the 2000s
       // (owner 2026-12-19: from 2021 the year rolls once to "Những năm 2000" and the text goes there seamlessly).
-      for (const [act, from, to] of [[["key", "PageDown"], 6, 7], [["key", "PageUp"], 7, 6], [["stop", 1], 6, 1], [["stop", 8], 1, 8],
-        [["stop", 7], 8, 7], [["stop", 0], 7, 0]]) {
+      /** @type {[[string, string | number], number, number][]} */
+      const steps = [[["key", "PageDown"], 6, 7], [["key", "PageUp"], 7, 6], [["stop", 1], 6, 1], [["stop", 8], 1, 8],
+        [["stop", 7], 8, 7], [["stop", 0], 7, 0]];
+      for (const [act, from, to] of steps) {
         await settled(page);
         faults.push(...checkStep(await recordStep(page, act), from, to).map((f) => `${from + 1}>${to + 1}: ${f}`));
         await shownIs(page, to);
       }
       // First frame of each kind of fault, so every broken invariant shows.
-      const kinds = new Map(faults.map((f) => [f.replace(/ at \d+ms$/, "").replace(/[\d.]+(?=[ ,)}])/g, "#"), f]).reverse());
+      const kinds = new Map(faults.map((f) => /** @type {[string, string]} */ ([f.replace(/ at \d+ms$/, "").replace(/[\d.]+(?=[ ,)}])/g, "#"), f])).reverse());
       assert.deepEqual([...kinds.values()].reverse(), [], "frame invariants");
     } finally {
       await context.close();

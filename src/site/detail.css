@@ -1382,7 +1382,8 @@
 }
 
 /* A decade label ("Những năm 2000", owner 2026-12-19) is far longer than a year: smaller so it stays on one line. */
-.about-journey__year--era {
+/* Two classes: the base year rule below sets the size too. */
+.about-journey__year.about-journey__year--era {
   font-size: var(--about-journey-era);
 }
 
