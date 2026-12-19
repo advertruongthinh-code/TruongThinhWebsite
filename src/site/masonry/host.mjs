@@ -1,5 +1,6 @@
 // Masonry yard (masonry-reuse step 7): state built from one grid's scroll window. The main masonry (Advertising, Projects)
 // and the related one in detail are two instances, so the build budget, placeholder cards and LRU queue are written only once (advertising-masonry R7).
+import { getVirtualWindow } from "./layout.mjs";
 import { createDetachedCards, createGhostLayer, createMountBudget, detachedCapacity } from "./mount-budget.mjs";
 import { DUR } from "./motion-tokens.mjs";
 
@@ -9,6 +10,9 @@ export const env = globalThis.TruongThinhEnv ?? {
   get reducedMotion() { return matchMedia("(prefers-reduced-motion: reduce)"); },
   get phone() { return matchMedia("(hover: none) and (pointer: coarse)"); },
 };
+
+// A plain left click (no modifier key): the only click a masonry handles itself; the others keep the browser's own new tab or window.
+export const plainLeftClick = (event) => event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 
 // Which cards are really built this frame: required cards always build; the rest are queued cards first (reattaching is cheaper than
 // building new), then those nearest the screen center first, up to `quota` cards. A very fast swipe (`fast`) builds only required cards.
@@ -38,6 +42,7 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
   const items = () => [...(root?.children ?? [])].flatMap((child) => (child.matches(itemSelector) ? [child] : [...child.querySelectorAll(itemSelector)]));
   // Running slides and size morphs, kept in a set: scanning getAnimations() between left/top writes forces a style update per card.
   const motions = new Set();
+  let lastWindowY;
   const cancelMotions = (keep = () => false) => motions.forEach((animation) => {
     if (keep(animation)) return;
     motions.delete(animation);
@@ -57,9 +62,10 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
     ghostFrame: 0,
     // Yard height from layout, written as the root height by a motion pass.
     pixelHeight: 0,
-    // rAF before the motion pass and a scheduled end of the pass.
+    // rAF before the motion pass, a scheduled end of the pass, and the time the pass ends at the earliest.
     motionFrame: 0,
-    motionTimer: 0,
+    motionTimer: /** @type {ReturnType<typeof setTimeout> | 0} */ (0),
+    motionUntil: 0,
     items,
     // Register a slide or size morph so it can be cancelled and timed without scanning the DOM.
     track(animation) {
@@ -108,7 +114,139 @@ export function createMasonryHost(root, { create, attach = () => {}, detach, wai
       if (host.motionTimer) clearTimeout(host.motionTimer);
       host.motionFrame = 0;
       host.motionTimer = 0;
+      host.motionUntil = 0;
       host.cancelTransitions();
+    },
+    // Start the end of a motion pass `duration` from now; `onDone` runs once the pass is over (settle).
+    scheduleSettle(onDone, duration = DUR.card) {
+      host.motionUntil = performance.now() + duration;
+      if (host.motionTimer) clearTimeout(host.motionTimer);
+      host.motionTimer = setTimeout(() => host.settle(onDone), duration);
+    },
+    // End of a motion pass: wait until `motionUntil`, then for the slides still running. Rasterizing a new region after a long scroll
+    // holds the frame, so a slide starts late against the schedule; cutting it then makes the card stand still and jump to its place
+    // (masonry R6). A hidden tab runs no frames: place at once. Then stop the motions and run `onDone` with no timer pending.
+    settle(onDone) {
+      host.motionTimer = 0;
+      if (performance.now() < host.motionUntil) {
+        host.motionTimer = setTimeout(() => host.settle(onDone), Math.max(0, host.motionUntil - performance.now()));
+        return;
+      }
+      const remaining = document.hidden ? 0 : host.remainingMotion();
+      if (remaining > 0) {
+        host.motionUntil = performance.now() + remaining;
+        host.motionTimer = setTimeout(() => host.settle(onDone), remaining);
+        return;
+      }
+      host.motionUntil = 0;
+      host.cancelTransitions();
+      onDone();
+    },
+    // Write a card's left/top only when they change: a scroll pass rewrites every mounted card.
+    place(node, { x, y }) {
+      const left = `${x}px`;
+      const top = `${y}px`;
+      if (node.style.left !== left) node.style.left = left;
+      if (node.style.top !== top) node.style.top = top;
+    },
+    // Instant layout: every built card at its target (the scroll frame and the Back task skip the motion pass, decision phone-frame-budget).
+    placeRendered() {
+      for (const [id, node] of host.rendered) {
+        const position = host.positions.get(id);
+        if (position) host.place(node, position);
+      }
+    },
+    // Where the shown cards stand now relative to the yard, mid-slide included; `extra` adds `[id, node]` pairs outside `rendered`.
+    // The size is the one on screen, a running size morph (scale on the card's child) included.
+    visualCoordinates(extra = []) {
+      const rootRect = root.getBoundingClientRect();
+      const coordinates = /** @type {Map<string, { x: number, y: number, w: number, h: number }> & { gridTop?: number }} */ (new Map());
+      for (const [id, node] of [...host.rendered, ...extra]) {
+        if (node.hidden) continue;
+        const rect = node.getBoundingClientRect();
+        const link = node.firstElementChild;
+        const scaleY = link?.offsetHeight ? link.getBoundingClientRect().height / link.offsetHeight : 1;
+        coordinates.set(id, { x: rect.left - rootRect.left, y: rect.top - rootRect.top,
+          w: link?.getBoundingClientRect().width || rect.width, h: node.offsetHeight * scaleY });
+      }
+      coordinates.gridTop = rootRect.top;
+      return coordinates;
+    },
+    // Put `ordered` nodes in that DOM order after the placeholder layer, which stays first, below every card. moveBefore keeps a moved
+    // card's running animations (reveal fade); insertBefore detaches it, so its opacity jumps to the end. Focus stays where it was.
+    restoreOrder(ordered) {
+      const active = root.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
+      let cursor = root.firstElementChild;
+      if (cursor === host.ghosts.layer) cursor = cursor.nextElementSibling;
+      for (const node of ordered) {
+        if (node === cursor) {
+          cursor = cursor.nextElementSibling;
+          continue;
+        }
+        // moveBefore needs both ends connected; a node not yet in the document goes in with insertBefore.
+        (root.isConnected && node.isConnected && root.moveBefore ? root.moveBefore : root.insertBefore).call(root, node, cursor);
+      }
+      if (active?.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+    },
+    // The scroll window over `layout` (R7): cards build within one viewport of the screen and, with `hysteresis`, go only beyond two.
+    // Smooth scroll (Locomotive, from 981px) moves the page after this frame's pass, so the window paints one scroll step behind; a
+    // long frame makes that step longer than the overscan and opens a gap. With `hysteresis` the window stretches ahead by the last
+    // step, up to two viewports. `scrollY` is the page scroll the yard is read at, `visible` the visible viewport. Reading the rect is
+    // one forced layout per frame, kept: a cache by scroll drifts while the scrollbar is dragged.
+    scrollWindow(layout, { scrollY, visible, hysteresis = false }) {
+      const gridTop = root.getBoundingClientRect().top + scrollY;
+      const scrollTop = Math.max(0, scrollY + visible.top - gridTop);
+      const step = hysteresis && lastWindowY !== undefined ? scrollY - lastWindowY : 0;
+      lastWindowY = scrollY;
+      const lead = Math.max(-2 * visible.height, Math.min(2 * visible.height, step));
+      const windowed = getVirtualWindow(layout, {
+        scrollTop: scrollTop + Math.min(0, lead),
+        viewportHeight: visible.height + Math.abs(lead),
+        overscan: visible.height,
+        releaseOverscan: hysteresis ? visible.height * 2 : visible.height,
+      });
+      // Yard-relative bottom of the visible region (scrollTop clamps at the yard top).
+      return { ...windowed, scrollTop, visibleBottom: scrollY + visible.top + visible.height - gridTop };
+    },
+    // Tab walks the yard in layout order (`placements()`), cards outside the window included. The DOM is put in layout order first
+    // (`restoreOrder`), so the browser's own Tab reaches a next card already shown; a next card not built yet, or hidden in the motion
+    // cohort, is shown and focused by `focus(placement)`.
+    bindTab({ placements, restoreOrder, focus, signal }) {
+      root?.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        const list = placements();
+        const item = list && event.target instanceof Element ? event.target.closest(itemSelector) : null;
+        if (!item || !root.contains(item)) return;
+        const currentIndex = list.findIndex((placement) => placement.card.id === getId(item));
+        const nextIndex = currentIndex + (event.shiftKey ? -1 : 1);
+        if (currentIndex < 0) return;
+        // Also at either end: the browser then leaves the yard by DOM order, which must be the layout's.
+        restoreOrder();
+        if (nextIndex < 0 || nextIndex >= list.length) return;
+        const nextPlacement = list[nextIndex];
+        const nextNode = host.rendered.get(nextPlacement.card.id);
+        if (nextNode && !nextNode.hidden) return;
+        event.preventDefault();
+        focus(nextPlacement);
+      }, { signal });
+    },
+    // Drop every card, placeholder and queued card, and stop the motion: the yard is empty and ready for a new layout.
+    clear() {
+      host.stopMotion();
+      // The next window starts fresh: a step measured against the previous visit would stretch it.
+      lastWindowY = undefined;
+      host.rendered.forEach((node, id) => detach(id, node, null));
+      host.rendered.clear();
+      host.detached.clear();
+      host.ghosts.clear();
+      host.positions.clear();
+    },
+    // Unmount: stop the motion and the build pass, drop the queue and the placeholder layer. The cards go with the page.
+    destroy() {
+      host.stopMotion();
+      host.cancelGhosts();
+      host.detached.clear();
+      host.ghosts.destroy();
     },
     // Placeholder cards still waiting to build: schedule a build pass on the next frame, do not build all in one frame.
     scheduleGhosts(render) {
