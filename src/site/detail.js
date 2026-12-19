@@ -348,7 +348,7 @@
     // about CHUNK characters, in paint order, and paint them one by one onto the layer with a break between. A group too big
     // for one piece is split into its children, each wrapped in a shallow copy of the group (clip, transform, class). A piece
     // carries copies of what it references (clip paths and the paths they use) in its own defs.
-    const CHUNK = 12000;
+    const CHUNK = 6000;
     // A piece carries only the screens and clips it names (copied by referenced() below), plus the screens page CSS names
     // (the 2020 parts): parsing every screen of the drawing again for each piece cost more than the piece itself.
     const paints = "pattern, linearGradient, radialGradient";
@@ -387,7 +387,7 @@
       }
       return extra;
     };
-    // A piece waits for a quiet moment: never during a wheel, swipe or key gesture on the timeline, whose frames it would stretch.
+    // A piece waits for a quiet moment: never during a wheel, tap, swipe or key gesture on the timeline, whose frames it would stretch.
     const pause = async () => {
       do await new Promise((done) => { window.setTimeout(done, 16); });
       while (performance.now() < journeyQuiet.at);
@@ -476,15 +476,12 @@
         if (state.abort.signal.aborted) return;
         const thumb = /** @type {Element} */ (queue.shift());
         await refresh(thumb);
-        // The mask's measurements too, now rather than on the frame the milestone changes.
-        await idle();
-        measureJourneyArt(thumb);
         resized.observe(thumb);
       }
       running = false;
     };
     const hold = () => { journeyQuiet.at = performance.now() + 700; };
-    for (const type of ["wheel", "touchmove", "keydown"]) journey.addEventListener(type, hold, { passive: true, signal: state.abort.signal });
+    for (const type of ["wheel", "pointerdown", "touchmove", "keydown"]) journey.addEventListener(type, hold, { passive: true, signal: state.abort.signal });
     const plates = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       plates.disconnect();
@@ -505,8 +502,8 @@
   /** @type {WeakMap<Element, Array<{ path: Path2D, length: number, at: number, box: object, closed: boolean, pen: number }>>} */
   const journeyShapes = new WeakMap();
 
-  // The mask's geometry of one drawing, measured once (at idle, prepareJourneyPrints): reading the style, box and length of
-  // every path is the costly part of a new mask, and it would land on the frame a milestone changes.
+  // The mask's geometry of one drawing, measured once: reading the style, box and length of every path is the costly part of
+  // a new mask, so a milestone printed again reuses it.
   const measureJourneyArt = (thumb) => {
     const svg = thumb.querySelector("svg");
     const source = svg.querySelector("use")?.href.baseVal;
