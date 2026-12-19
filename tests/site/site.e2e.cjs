@@ -10181,8 +10181,9 @@ async function runHomeMotionRegressionCheck() {
         contract.media.length === require(path.join(SITE_ROOT, "content", "home-projects.json")).length &&
           contract.media.every(
             // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
+            // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
             ({ overflow, height }) =>
-              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 300) <= 1,
+              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 420) <= 1,
           ),
         "Project media masks are missing or unequal",
       );
