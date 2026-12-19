@@ -9600,6 +9600,55 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   }
 }
 
+/* Every project strip on a PC with a mouse from 1024px (Home, Residential, Commercial and "Other projects" on project pages; one UI for
+   the whole site, owner 2026-12-15; phones, touch tablets and narrower windows keep the rules above, owner 2026-12-19): Espacio's home project slider, measured at 1100, 1280, 1440 and 1920. The rail starts at the page
+   gutter from the window edge at every width (it leaves the 1500px frame) and runs to the right window edge, so the last card in view is
+   cut like Espacio's; 300 x 420px cards, 70px gaps, even cards 180px lower; 300 x 400px, 50px, 120px to 1200px. `:root` outranks the
+   per-page rules above. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* The section spans the page so the rail can (a native scrollbar stays outside, unlike 100vw); its centred title stays centred. */
+  :root .blk-projects {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  :root .blk-projects__track {
+    --strip-card: 300px;
+    --strip-gap: 70px;
+    --strip-drop: 180px;
+    max-width: none;
+    grid-auto-columns: var(--strip-card);
+    gap: var(--strip-gap);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+
+  :root .blk-projects .project-card {
+    width: auto;
+    padding-top: 0;
+  }
+
+  :root .blk-projects .project-card:nth-child(even) {
+    padding-top: var(--strip-drop);
+  }
+
+  :root .blk-projects .project-card__media {
+    height: 420px;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) {
+  :root .blk-projects__track {
+    --strip-gap: 50px;
+    --strip-drop: 120px;
+  }
+
+  :root .blk-projects .project-card__media {
+    height: 400px;
+  }
+}
+
 /* Espacio type scale and frame (owner 2026-11-22, measured on espaciohomedesign.com at 1920, 1440, 1100, 900, 700 and 384).
    Espacio sets section titles in silka-regular, body in silka-regular, card names and banner titles in silka-medium and small
    labels in silka-semibold; mapped to Plus Jakarta Sans 400, 400, 500 and 600. Section titles 64px, 56px from 1200px, 48px from
