@@ -74,7 +74,7 @@
         "TT_E2E_STATIC_ONLY=1 node tests/site/site.e2e.cjs",
         "node --test tests/admin/*.test.mjs",
         "pnpm cms:typecheck",
-        "node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs"
+        "node scripts/cms/build-admin.mjs && pnpm qa:admin"
       ]
     },
     "shell": {

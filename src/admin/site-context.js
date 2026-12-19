@@ -1,7 +1,7 @@
 // What the preview and the Còn thiếu panel read once per session (cms-editor R3): published News and projects (`context`), the contact
 // record, the frame pages, the files the repo build has and the shared head script. Cached; `refreshContext` after a save.
 import { call } from "./api.js";
-import { IMAGE_SRC, imageFieldErrors } from "./lib/scripts/site/lib-pure.mjs";
+import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 
 const VARIANT_SRC = /^\/v\/[0-9a-f]{32}\/[a-z0-9-]+\.webp$/;
 
