@@ -1,9 +1,9 @@
 // Shared matrix for every place that has masonry (masonry-reuse step 2, owner approved 2026-11-09): the same scenario runs on the Advertising
 // masonry, the Projects masonry and related at detail. A fix in one place that the others do not get turns the matrix red there.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/masonry-hosts.e2e.mjs
-// MASONRY_HOSTS=advertising,related and MASONRY_VIEWPORTS=1920x940 run a subset.
+// MASONRY_HOSTS=advertising,related and MASONRY_VIEWPORTS=1920x940 run a subset; MASONRY_PARITY=only runs only the motion parity cases.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed } from "./harness.mjs";
 const VARIANT = /-(?:240|480|960|1600|2048)\.(?:jxl|webp)$/;
 
 const detailReady = (page) => page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true"
@@ -84,11 +84,163 @@ const coverage = async (page, ms = 300) => {
   return page.evaluate(() => { window.__masonry.running = false; return window.__masonry.frames; });
 };
 
+// Motion parity (masonry R7, host.mjs): the same layout motion cases on the main masonry and on related. Each went red on related
+// while the two grids kept their own copy (it cut slides, reordered with insertBefore, let Tab into a hidden card); Tab also went red
+// on the main masonry, whose DOM order stayed stale for the whole slide.
+// `change(page, step)`: step 0 narrows the card set, step 1 widens it back; both run a layout motion.
+const PARITY = {
+  // Narrowing to a category slides only the cards of it already on screen: take the first category with a card in view.
+  advertising: { root: "[data-project-grid]",
+    open: (page) => HOSTS.advertising.open(page),
+    change: async (page, step) => {
+      if (step) return page.locator("[data-masonry-filter='all']").click();
+      const slug = await page.evaluate(() => {
+        const shown = [...document.querySelectorAll("[data-project-grid] [data-masonry-card]:not([hidden])")]
+          .filter((node) => node.getBoundingClientRect().top < innerHeight).map((node) => node.dataset.masonryCard);
+        return [...document.querySelectorAll("[data-masonry-filter]")].map((link) => link.dataset.masonryFilter)
+          .find((filter) => filter !== "all" && shown.some((id) => id.startsWith(`${filter}-`)));
+      });
+      assert.ok(slug, "no category matches a card in view");
+      return page.locator(`[data-masonry-filter='${slug}']`).click();
+    } },
+  // The same suggestion tag twice: on, then off.
+  related: { root: "[data-detail-related-grid]",
+    open: (page) => HOSTS.related.open(page),
+    change: (page) => page.locator("[data-detail-related-grid] [data-masonry-suggestion-tag]").first().click() },
+};
+// Animations run 20x slower (CDP timeline rate), so a 0.4 s slide lasts 8 s of wall time; timers keep real time.
+const SLOW = 0.05;
+const LAYOUT_MOTION = ["masonry-slide", "masonry-size", "related-detour"];
+const motionCount = (page, root, ids = LAYOUT_MOTION) => page.evaluate(([selector, names]) => document.getAnimations()
+  .filter((animation) => names.includes(animation.id) && animation.playState === "running"
+    && document.querySelector(selector)?.contains(animation.effect?.target)).length, [root, ids]);
+const startMotion = async (page, host, step) => {
+  await host.change(page, step);
+  for (let waited = 0; !await motionCount(page, host.root, ["masonry-slide"]); waited += 100) {
+    assert.ok(waited < 15000, `${host.root}: change ${step} started no slide`);
+    await page.waitForTimeout(100);
+  }
+};
+const settleMotion = async (page, root) => {
+  for (let waited = 0; await motionCount(page, root); waited += 200) {
+    assert.ok(waited < 30000, `${root}: layout motion still running after 30 s`);
+    await page.waitForTimeout(200);
+  }
+};
+// Every shown card gets a child running a long CSS animation. A card the DOM pass detaches (insertBefore) restarts it; one moved
+// with moveBefore keeps the same animation, as it keeps its reveal fade.
+const armProbes = (page, root) => page.evaluate((selector) => {
+  const grid = document.querySelector(selector);
+  if (!document.querySelector("#tt-probe-style")) {
+    document.head.insertAdjacentHTML("beforeend", "<style id='tt-probe-style'>.tt-probe{position:absolute;width:0;height:0;pointer-events:none;"
+      + "animation:tt-probe 600s linear}@keyframes tt-probe{to{opacity:.5}}</style>");
+  }
+  const state = { probes: new Map(), touched: new Set(), moved: new Set() };
+  for (const card of grid.querySelectorAll("[data-masonry-item]")) {
+    if (card.hidden) continue;
+    const probe = card.querySelector(".tt-probe") || card.appendChild(Object.assign(document.createElement("i"), { className: "tt-probe" }));
+    state.probes.set(card, probe.getAnimations()[0]);
+  }
+  // A card hidden or shown on the way (motion cohort) restarts its animations through display: none; those are left out.
+  state.observer = new MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === "attributes") state.touched.add(record.target);
+      else for (const node of record.removedNodes) if (state.probes.has(node)) state.moved.add(node);
+    }
+  });
+  state.observer.observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  window.__probe = state;
+}, root);
+const readProbes = (page) => page.evaluate(() => {
+  const { probes, touched, moved, observer } = window.__probe;
+  observer.disconnect();
+  let kept = 0;
+  const restarted = [];
+  for (const card of moved) {
+    if (!card.isConnected || card.hidden || touched.has(card)) continue;
+    if (card.querySelector(".tt-probe")?.getAnimations()[0] === probes.get(card)) kept += 1;
+    else restarted.push(card.dataset.masonryItem);
+  }
+  return { kept, restarted };
+});
+// Where focus is: its card's layout position (aria-posinset) and a mark set on the focused element, to tell a press that moved nothing.
+const focusState = (page, root) => page.evaluate((selector) => {
+  const grid = document.querySelector(selector);
+  const position = (node) => Number(node?.closest("[data-masonry-item]")?.getAttribute("aria-posinset"));
+  const active = document.activeElement;
+  const fresh = !active?.dataset.ttTabbed;
+  if (active?.dataset) active.dataset.ttTabbed = "true";
+  const card = active?.closest("[data-masonry-item]");
+  return { fresh, inside: Boolean(card && grid.contains(card)), shown: Boolean(card && !card.hidden && card.getClientRects().length),
+    at: position(active), where: active?.outerHTML.slice(0, 120), suggestion: position(grid.querySelector("[data-masonry-suggestion-tag]")) };
+}, root);
+// Tab from the first card while the motion runs: each press moves focus to a new element, in the same card (a card with several
+// media has its media buttons) or the next card in layout order (related skips its pinned suggestion); never a hidden card or
+// outside the grid.
+const tabWalk = async (page, root, presses) => {
+  await page.evaluate((selector) => {
+    const position = (node) => Number(node.closest("[data-masonry-item]").getAttribute("aria-posinset"));
+    [...document.querySelector(selector).querySelectorAll("[data-masonry-item]:not([hidden]) > a")]
+      .sort((a, b) => position(a) - position(b))[0].focus({ preventScroll: true });
+  }, root);
+  const start = await focusState(page, root);
+  let before = start.at;
+  for (let index = 0; index < presses; index += 1) {
+    await page.keyboard.press("Tab");
+    const now = await focusState(page, root);
+    const expected = before + 1 === start.suggestion ? before + 2 : before + 1;
+    if (!now.inside) return { ok: false, why: `Tab ${index} left the grid from card ${before} to ${now.where}` };
+    if (!now.shown) return { ok: false, why: `Tab ${index} focused hidden card ${now.at}` };
+    if (!now.fresh) return { ok: false, why: `Tab ${index} from card ${before} moved focus to an element already visited` };
+    if (now.at !== expected && now.at !== before) return { ok: false, why: `Tab ${index} from card ${before} went to ${now.at}, expected ${expected}` };
+    before = now.at;
+  }
+  return before - start.at >= presses / 4 ? { ok: true, at: before } : { ok: false, why: `${presses} presses only reached card ${before}` };
+};
+const runParity = async (browser, check) => {
+  for (const id of pick("MASONRY_HOSTS", HOSTS).filter((name) => PARITY[name])) {
+    const host = PARITY[id];
+    const label = `${id} parity`;
+    const { context, page } = await openPage(browser, VIEWPORTS["1920x940"]);
+    // A pinned seed: the same first card and suggestion tags every run; with "p1" the related Tab walk meets a card hidden in the motion.
+    await pinBrowseSeed(context, process.env.MASONRY_PARITY_SEED || "p1");
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await host.open(page);
+    await page.waitForTimeout(1500);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Animation.enable");
+    // 1. Settle: a slide is not cut while it still runs (host.settle waits out the remaining time).
+    await armProbes(page, host.root);
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: SLOW });
+    await startMotion(page, host, 0);
+    await page.waitForTimeout(1200);
+    const running = await motionCount(page, host.root, ["masonry-slide"]);
+    check(label, running > 0, "slides were cut before they finished (none running 1.2 s into an 8 s slide)");
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await settleMotion(page, host.root);
+    await page.waitForTimeout(800);
+    // 2. Reorder: putting cards back in layout order does not restart their animations (reveal fade).
+    const probes = await readProbes(page);
+    check(label, probes.kept + probes.restarted.length > 0, "no shown card changed DOM place, the reorder case proved nothing");
+    check(label, !probes.restarted.length, `DOM reorder restarted the animations of ${probes.restarted.length} cards (${probes.restarted.slice(0, 5).join(", ")})`);
+    // 3. Tab while the motion runs.
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: SLOW });
+    await startMotion(page, host, 1);
+    const walk = await tabWalk(page, host.root, 40);
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    check(label, walk.ok, walk.why);
+    check(label, !errors.length, `runtime errors ${JSON.stringify(errors)}`);
+    console.log(`${label}: ${running} slides at 1.2 s, ${probes.kept} moved cards kept their animation, Tab ${walk.ok ? `reached card ${walk.at}` : "red"}`);
+    await context.close();
+  }
+};
+
 const browser = await launchBrowser();
 const failures = [];
 const check = (label, ok, detail) => { if (!ok) failures.push(`${label}: ${detail}`); };
 try {
-  for (const viewportId of pick("MASONRY_VIEWPORTS", VIEWPORTS)) {
+  for (const viewportId of process.env.MASONRY_PARITY === "only" ? [] : pick("MASONRY_VIEWPORTS", VIEWPORTS)) {
     for (const hostId of pick("MASONRY_HOSTS", HOSTS)) {
       const host = HOSTS[hostId];
       const label = `${hostId} ${viewportId}`;
@@ -230,6 +382,7 @@ try {
       await context.close();
     }
   }
+  await runParity(browser, check);
   assert.deepEqual(failures, [], `masonry matrix red:\n${failures.join("\n")}`);
   console.log("PASS masonry hosts");
 } finally {
