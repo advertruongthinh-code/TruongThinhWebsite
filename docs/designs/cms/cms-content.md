@@ -172,7 +172,7 @@ Trang chủ, Nhà ở, Kinh doanh, About là layout chuẩn (owner 2026-11-15): 
 sẵn (`page-copy`), không thêm khối mới. Xóa nội dung một slot thì slot hiện placeholder: chữ mẫu lorem ipsum và media
 `placeholder-ngang` hoặc `placeholder-doc` theo khung, tới khi điền lại. Layout đã làm lại theo Espacio (PR #978,
 2026-11-22): slot lấy theo section và hook của [trang chủ](../site/page-home.md) và [trang chi tiết](../site/detail-pages.md); số portal,
-số mục quy trình là layout, không sửa được qua CMS. Advertising
+số mục quy trình là layout, không sửa được qua CMS; chữ trên mỗi portal là slot (tiêu đề thẻ Homestay ở Nhà ở có slot `loai-hinh.title-4` từ card #1604). Advertising
 giữ layout hiện tại, sửa nội dung qua card (R4).
 
 ```gherkin
