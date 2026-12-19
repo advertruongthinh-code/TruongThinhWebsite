@@ -865,7 +865,7 @@
     let rolling = [];
     let resetTimer = 0;
     // The milestone a glide heads for, until the scroll lands there (or a touch takes over); then the scroll decides again.
-    const heading = { to: -1, until: 0 };
+    const heading = { to: -1, gap: 0, still: 0 };
     const settleRoll = () => {
       const done = rolling;
       rolling = [];
@@ -989,9 +989,14 @@
         const entering = list.getBoundingClientRect().top < height * 0.75;
         // While a glide runs, the milestone it heads for is shown at once: the ones it passes never show, and the year rolls
         // once from the old year to the new one (owner 2026-12-19, as in the approved demo). The marks follow the scroll.
-        // It lets go once the scroll has settled there (a smooth scroller can trail the glide), or a second after the glide.
-        const now = performance.now();
-        if (heading.to >= 0 && ((current === heading.to && now >= busyUntil) || now >= heading.until)) heading.to = -1;
+        // After the glide it lets go once the scroll is there, or once three checks in a row find it no closer (a smooth
+        // scroller can trail the glide; a busy device stalls it, and a stall counts once, so it never lets go early).
+        if (heading.to >= 0) {
+          const gap = Math.abs(at - heading.to);
+          if (gap < heading.gap - 0.001) Object.assign(heading, { gap, still: 0 });
+          else if (performance.now() >= busyUntil) heading.still += 1;
+          if (performance.now() >= busyUntil && (current === heading.to || heading.still >= 3)) heading.to = -1;
+        }
         showPinned(entering ? (heading.to >= 0 ? heading.to : current) : -1, still, draws);
         journey.classList.toggle("is-still", still);
         fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
@@ -1167,9 +1172,13 @@
     let landed = 0;
     const go = (i, duration = GLIDE) => {
       busyUntil = performance.now() + duration;
-      Object.assign(heading, { to: i, until: busyUntil + 1000 });
+      Object.assign(heading, { to: i, gap: Infinity, still: 0 });
       clearTimeout(landed);
-      landed = window.setTimeout(update, duration + 1020);
+      const check = () => {
+        update();
+        if (heading.to >= 0 && pinned) landed = window.setTimeout(check, 150);
+      };
+      landed = window.setTimeout(check, duration + 50);
       journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration, EASE_OUT);
       update();
     };

@@ -128,7 +128,9 @@ test("the first milestone is the 2000s; years use tabular digits, every digit eq
         probe.remove();
         return width;
       });
-      return { first: year.textContent.trim(), stop: document.querySelector(".about-journey__stop")?.textContent.trim(), widths };
+      // The page may glue the words with a no-break space; compare words, not spaces.
+      const words = (text) => text?.trim().replace(/\s+/g, " ");
+      return { first: words(year.textContent), stop: words(document.querySelector(".about-journey__stop")?.textContent), widths };
     });
     assert.equal(state.first, "Những năm 2000");
     assert.equal(state.stop, "Những năm 2000", "the first mark's accessible name");
@@ -455,10 +457,11 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
       await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 6.85 * height * 0.8));
       await shownIs(page, 6);
       const faults = [];
-      // 2020 > 2021 > 2020 one step each, then 2020 > 2005 and 2005 > Today by the year marks.
-      for (const [act, from, to] of [[["key", "PageDown"], 6, 7], [["key", "PageUp"], 7, 6], [["stop", 1], 6, 1], [["stop", 8], 1, 8]]) {
+      // 2020 > 2021 > 2020 one step each, then by the year marks 2020 > 2005, 2005 > Today, Today > 2021 and 2021 > the 2000s
+      // (owner 2026-12-19: from 2021 the year rolls once to "Những năm 2000" and the text goes there seamlessly).
+      for (const [act, from, to] of [[["key", "PageDown"], 6, 7], [["key", "PageUp"], 7, 6], [["stop", 1], 6, 1], [["stop", 8], 1, 8],
+        [["stop", 7], 8, 7], [["stop", 0], 7, 0]]) {
         await settled(page);
-        await page.waitForTimeout(2500 * cpuThrottle());
         faults.push(...checkStep(await recordStep(page, act), from, to).map((f) => `${from + 1}>${to + 1}: ${f}`));
         await shownIs(page, to);
       }
