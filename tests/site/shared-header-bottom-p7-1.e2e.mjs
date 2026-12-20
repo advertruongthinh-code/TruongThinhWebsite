@@ -80,7 +80,8 @@ try {
         await scrollTo(page, middle + 370);
         await scrollTo(page, middle + 350);
         await scrollTo(page, middle + 150);
-        // site-shell R3: scrolling up does not reveal the header (owner 2026-11-22).
+        // site-shell R3: scrolling up does not reveal the header (owner 2026-11-22); a late reveal shows within the window.
+        await quietFor(page, 500);
         assert(await headerOffNow(page), `${label}: upward scroll in the middle zone keeps the header off screen`);
         if (SOFT) assert(await page.locator("[data-site-header]").evaluate(node => node.classList.contains("is-hidden")),
           `${label}: upward scroll in the middle zone must keep the header hidden`);

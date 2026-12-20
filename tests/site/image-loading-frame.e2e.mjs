@@ -262,7 +262,7 @@ try {
     assert.ok(frames.length > 0, `${route}: has overlay frames to test load errors`);
     // Hard (behaviour): every image that failed to load is hidden, so no broken-image icon shows in the frame.
     const broken = await page.evaluate(() => [...document.querySelectorAll(".hero-slide.is-active, .hero-photo, .service-portal, .detail-cta, .legacy-closer")]
-      .flatMap(frame => [...frame.querySelectorAll("img")].filter(image => image.complete && image.naturalWidth === 0)
+      .flatMap(frame => [...frame.querySelectorAll("img")].filter(image => image.complete && image.currentSrc && image.naturalWidth === 0)
         .map(image => ({ frame: frame.className.split(" ")[0], shown: image.checkVisibility({ opacityProperty: true, visibilityProperty: true }) }))));
     assert.ok(broken.length > 0, `${route}: the aborted images reached the overlay frames`);
     assert.deepEqual(broken.filter(item => item.shown), [], `${route}: a failed image is hidden, no broken-image icon shows`);

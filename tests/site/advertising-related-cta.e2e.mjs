@@ -266,14 +266,20 @@ try {
   tagged.on("pageerror", (error) => errors.push(`tag change: ${error.message}`));
   await tagged.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
   await ready(tagged);
-  const tag = await tagged.$eval("[data-masonry-suggestion-tag]", (node) => node.dataset.masonrySuggestionTag);
+  const tag = await tagged.$eval("[data-masonry-suggestion-tag]:not([aria-pressed='true'])", (node) => node.dataset.masonrySuggestionTag);
+  // The related layout as ids and boxes, to wait until the tag change has re-laid it out (reduced motion runs no animation to wait on).
+  const layout = () => tagged.evaluate(() => JSON.stringify([...document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])")]
+    .map((node) => { const r = node.getBoundingClientRect(); return [node.dataset.masonryRelatedCard || node.dataset.masonryCtaFrame, Math.round(r.left), Math.round(r.top)]; })));
+  const before = await layout();
   await tagged.locator(`[data-masonry-suggestion-tag="${tag}"]`).dispatchEvent("click");
   await tagged.waitForFunction((id) => document.querySelector(`[data-masonry-suggestion-tag="${id}"]`)?.getAttribute("aria-pressed") === "true", tag, { timeout: 5_000 });
+  for (let tries = 0; tries < 300 && (await layout()) === before; tries += 1) await tagged.evaluate(() => new Promise(requestAnimationFrame));
   await untilSettled(tagged, "[data-detail-view]");
   const placed = await tagged.evaluate(() => {
     const p = document.querySelector("[data-detail-primary]").getBoundingClientRect();
-    const boxes = [...document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])")];
-    const over = boxes.map((node) => node.getBoundingClientRect()).filter((r) =>
+    const boxes = [...document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])")]
+      .map((node) => node.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    const over = boxes.filter((r) =>
       Math.min(r.right, p.right) - Math.max(r.left, p.left) > 0.5 && Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) > 0.5);
     return { count: boxes.length, over: over.length };
   });
