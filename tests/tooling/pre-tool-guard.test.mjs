@@ -270,7 +270,7 @@ test("every command-running tool passes through the guard", async () => {
     assert.equal(run.status, 2, JSON.stringify(tool_input));
   }
   // The cloud setup writes the same hooks into ~/.claude/settings.json (tests/tooling/cloud-setup.test.mjs).
-  for (const tool of ["MultiEdit", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "Agent", "Task", "mcp__ccd_pr__set_auto_merge",
+  for (const tool of ["MultiEdit", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "Agent", "Task", "mcp__ccd_session__start_session", "mcp__ccd_session_mgmt__set_session_model", "mcp__ccd_pr__set_auto_merge",
     "mcp__plugin_probe-mcp_serena__find_symbol", "mcp__plugin_graphify_graphify__query_graph"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
   }
@@ -430,6 +430,11 @@ test("HK21 blocks a banned model asked by a spawn, a Workflow or an agent CLI", 
   model({ tool_name: "Workflow", tool_input: { script: "agent('x', { model: 'claude-fable-5-2' })" } });
   model({ tool_name: "Workflow", tool_input: { script: "x", args: { opts: { model: "fable" } } } });
   model({ tool_name: "Workflow", tool_input: { script: "const models = ['claude-opus-5-5', 'claude-fable-5-2'];" } });
+  model({ tool_name: "mcp__ccd_session__start_session", tool_input: { initiation: "user_asked", model: "claude-fable-5-2" } });
+  model({ tool_name: "mcp__ccd_session_mgmt__set_session_model", tool_input: { session_id: "self", model: "claude-fable-5-2" } });
+  for (const c of ["cmd /c codex exec -m gpt-6.3-astra x", "cmd.exe /C claude -p x --model fable"]) assert.match(bash(c) ?? "", /^Blocked HK21/, c);
+  // Paths and file names are no model id.
+  assert.equal(verdict({ tool_name: "Workflow", tool_input: { script: "read('docs/fable.md'); read('notes/carbon/x')" } }), null);
   for (const c of ["claude -p hi --model fable", "codex exec -m gpt-6.3-astra x", "gemini --model=gemini-4-carbon -p x"]) assert.match(bash(c) ?? "", /^Blocked HK21/, c);
   for (const payload of [{ tool_name: "Agent", tool_input: { model: "opus" } }, { tool_name: "Agent", tool_input: { subagent_type: "fork", model: "fable" } },
     { tool_name: "Workflow", tool_input: { script: "agent('write about the carbon cycle and a fable')" } }]) assert.equal(verdict(payload), null, JSON.stringify(payload));
@@ -468,6 +473,19 @@ test("HK21 reads the model a spawn would run on: agent file, CLAUDE_CODE_SUBAGEN
   assert.match(await spawn({ subagent_type: "fork", model: "opus" }) ?? "", /^Blocked HK21/, "a fork runs on the parent's model");
   assert.match(await spawn({ subagent_type: "general-purpose" }) ?? "", /^Blocked HK21/, "no model inherits the parent's");
   assert.equal(await spawn({ subagent_type: "general-purpose", model: "sonnet" }), null);
+  // A desktop session started as a fork or without a model runs on the caller's model.
+  const start = async (tool_input) => (await sessionVerdict({ tool_name: "mcp__ccd_session__start_session", tool_input, transcript_path: transcript })).block ?? null;
+  assert.match(await start({ initiation: "user_asked", prompt: "x" }) ?? "", /^Blocked HK21/);
+  assert.match(await start({ context: "fork", model: "claude-sonnet-5-5" }) ?? "", /^Blocked HK21/);
+  assert.equal(await start({ initiation: "user_asked", model: "claude-sonnet-5-5" }), null);
+  // Every model line of the agent file counts as written: a comment, quotes or a quoted key hide nothing.
+  parent("claude-opus-5-5");
+  for (const line of ["model: fable # cheap", "model: \"fable\" # x", "\"model\": fable"]) {
+    writeFileSync(join(dir, ".claude", "agents", "odd.md"), `---\nname: odd\n${line}\n---\n`);
+    assert.match(await spawn({ subagent_type: "odd" }) ?? "", /^Blocked HK21/, line);
+  }
+  writeFileSync(join(dir, ".claude", "agents", "odd.md"), "---\nname: odd\nmodel: \"inherit\" # parent\n---\n");
+  assert.equal(await spawn({ subagent_type: "odd" }), null, "inherit with quotes and a comment takes the parent's model");
   const unreadable = await sessionVerdict({ tool_name: "Agent", tool_input: { subagent_type: "fork" }, transcript_path: join(dir, "missing.jsonl") });
   assert.equal(unreadable.block, undefined, "unreadable: allow");
 });
@@ -475,7 +493,7 @@ test("HK21 reads the model a spawn would run on: agent file, CLAUDE_CODE_SUBAGEN
 // HK22: another agent CLI starts only after the owner line "duyệt gọi CLI", until a revoke line.
 test("HK22 blocks agent CLIs at command position until the owner approves, and a revoke line ends it", async (t) => {
   for (const c of ["codex exec 'fix x'", "claude -p hi", "claude --print hi", "gemini -p x", "agy chat", "timeout 60 gemini x", "bash -c \"codex exec x\"",
-    "& C:\\bin\\codex.exe exec x"]) {
+    "& C:\\bin\\codex.exe exec x", "cmd /c codex exec x", "cmd.exe /C gemini -p x", "codex e x", "claude -dp hi"]) {
     assert.match(bash(c) ?? "", /^Blocked HK22 CLI/, c);
   }
   for (const c of ["grep gemini docs", "git commit -m \"codex exec\"", "claude --version", "codex --help", "echo agy", "agy models", "gemini --version"]) {

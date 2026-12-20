@@ -307,10 +307,14 @@ const MODEL_ADVICE = 'Pass model opus, sonnet or haiku (or a Codex, Gemini model
 // HK22 owner lines, lowercase: the first grants, the others take the grant back.
 const CLI_LINES = ['duyệt gọi cli', 'dừng gọi cli', 'tắt gọi cli', 'hủy gọi cli', 'huỷ gọi cli', 'không duyệt gọi cli'];
 // Codex lists spawn_agent in a "collaboration" namespace, so a prefixed name counts too.
-const SPAWN_TOOLS = /^(Agent|Task|invoke_subagent)$|spawn_agent$/;
-// A quoted model string in a Workflow script or its args ('claude-fable-5-2', "fable"): a piece between two quote marks
-// with no whitespace. Prose naming a model has spaces around it. A split, not a regex, so it stays linear.
-const quotedModel = (value) => text(value).split(/["'`]/).some((piece, i, all) => i > 0 && i < all.length - 1 && !/\s/.test(piece) && BANNED_MODEL.test(piece));
+// The desktop app's session tools start or switch a whole session (start_session, set_session_model).
+const START_SESSION = 'mcp__ccd_session__start_session';
+const SPAWN_TOOLS = /^(Agent|Task|invoke_subagent|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__set_session_model)$|spawn_agent$/;
+// A quoted model id in a Workflow script or its args ('claude-fable-5-2', "fable"): a piece between two quote marks made
+// of word characters, dots and dashes only, so prose, paths and file names (fable.md) are no model. A split and
+// single-class tests, so it stays linear.
+const quotedModel = (value) => text(value).split(/["'`]/)
+  .some((piece, i, all) => i > 0 && i < all.length - 1 && /^[\w.-]+$/.test(piece) && !/\.md$/i.test(piece) && BANNED_MODEL.test(piece));
 // Info calls of gemini and agy start no agent (AGENTS.md routing reads `agy models`).
 const CLI_INFO = new Set(['--version', '-v', '--help', '-h', 'models']);
 
@@ -531,22 +535,23 @@ function commandRuleHit(command, branch) {
   return protectedWrite(command);
 }
 // HK21, HK22: a command that starts another agent CLI (codex exec, claude -p/--print, gemini, agy), named at command
-// position (after runners, VAR=x, options and numbers such as a timeout). 'model' when its -m/--model names a banned
+// position (after runners, VAR=x, options, cmd switches such as /c and numbers such as a timeout); codex e is codex exec,
+// and claude -p may sit in a cluster (-dp). 'model' when its -m/--model names a banned
 // model, else 'cli', else null.
 function agentCliHit(command) {
   let hit = null;
   for (const args of commandArgs(command)) {
-    const at = args.findIndex((w) => !isRunner(w) && !/^(\w+=|-|\d)/.test(w));
+    const at = args.findIndex((w) => !isRunner(w) && !/^(\w+=|-|\d|\/[a-z]$)/i.test(w));
     const name = baseName(args[at] ?? '').replace(/\.(cmd|ps1|bat)$/, '');
     const rest = args.slice(at + 1);
     const info = rest.length > 0 && rest.every((w) => CLI_INFO.has(w));
-    if (!(((name === 'gemini' || name === 'agy') && !info) || (name === 'claude' && rest.some((w) => w === '-p' || w === '--print')) || (name === 'codex' && rest.includes('exec')))) continue;
+    if (!(((name === 'gemini' || name === 'agy') && !info) || (name === 'claude' && rest.some((w) => w === '--print' || /^-[a-z]*p/i.test(w))) || (name === 'codex' && rest.some((w) => w === 'exec' || w === 'e')))) continue;
     if (rest.some((w, i) => (w === '-m' || w === '--model') && BANNED_MODEL.test(rest[i + 1] ?? ''))) return 'model';
     hit = 'cli';
   }
   return hit;
 }
-const block =(key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
+const block = (key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
 // Name rules read the command as written and in its plain spellings.
 /** @type {Array<[RegExp, string]>} */
 const NAME_RULES = [
@@ -727,13 +732,18 @@ export function hookFailed(code, error, payload) {
   return text;
 }
 
-// The model frontmatter of the agent definition <type>.md, project agents first; '' when none.
+// The model frontmatter of the agent definition <type>.md, project agents first; '' when none. A plugin agent (plugin:name)
+// is not looked up: it falls back to CLAUDE_CODE_SUBAGENT_MODEL, then the parent's model.
 function agentModel(type, root) {
   if (!/^[\w-]+$/.test(type)) return '';
   for (const dir of [join(root, '.claude', 'agents'), join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'agents')]) {
     let head;
     try { head = readFileSync(join(dir, `${type}.md`), 'utf8').replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]; } catch { continue; }
-    const model = head?.match(/^model\s*:\s*['"]?([^'"\r\n#]*?)['"]?\s*$/m)?.[1];
+    // Every model line counts as written (a comment, quotes or a quoted key do not hide a banned name).
+    const lines = head?.split(/\r?\n/).filter((l) => /^["']?model["']?\s*:/.test(l)) ?? [];
+    const banned = lines.find((l) => BANNED_MODEL.test(l));
+    if (banned) return banned.trim();
+    const model = (lines[0] ?? '').replace(/^["']?model["']?\s*:/, '').replace(/#.*$/, '').trim().replace(/^["']|["']$/g, '');
     if (model) return model;
   }
   return '';
@@ -746,9 +756,11 @@ export async function sessionVerdict(payload) {
   // A spawn runs on: the model param (checked in verdict()), else its agent file, else CLAUDE_CODE_SUBAGENT_MODEL, else the
   // parent's model (the Agent tool's own order); a fork and model: inherit always take the parent's, read from the caller's
   // own transcript. Unreadable: allow.
-  if (tool === 'Agent' || tool === 'Task') {
-    const fork = input.subagent_type === 'fork';
-    let model = fork ? '' : text(input.model) || agentModel(text(input.subagent_type), projectRoot(payload)) || process.env.CLAUDE_CODE_SUBAGENT_MODEL || '';
+  // start_session: a fork, or a fresh session with no model, runs on the caller's model.
+  if (tool === 'Agent' || tool === 'Task' || tool === START_SESSION) {
+    const fork = input.subagent_type === 'fork' || input.context === 'fork';
+    let model = fork ? '' : text(input.model) || (tool === START_SESSION ? ''
+      : agentModel(text(input.subagent_type), projectRoot(payload)) || process.env.CLAUDE_CODE_SUBAGENT_MODEL || '');
     if (!model || model === 'inherit') {
       try {
         const { latestModel, ownTranscript } = await import('./hooks/transcript.mjs');

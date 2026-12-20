@@ -6,7 +6,11 @@
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {
-        "matcher": "MultiEdit|NotebookEdit|Workflow|Agent|Task|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*",
+        "matcher": "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
+      },
+      {
+        "matcher": "Agent|Task|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {

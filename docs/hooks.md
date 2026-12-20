@@ -16,7 +16,7 @@ Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook b
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK22 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, gồm `Agent`, `Task`, `Workflow`; `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK22 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, gồm `Agent`, `Task`, `Workflow`, `start_session`, `set_session_model`; `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
 | Git trên PC | HK7 | `pre-push` do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`), chạy `scripts/tooling/hooks/pre-push.mjs` của nhánh đang push |
 | Codex | HK1-HK3, HK16, HK20-HK22 | `.codex/hooks.json`: `PreToolUse` (`pre-tool-guard.mjs --provider codex`: trả JSON `decision: block` như guard của PrintWork; đọc `cmd`, lệnh dạng mảng argv, file trong `apply_patch`, `spawn_agent`); chạy khi owner đã trust hook trong Codex |
 | Antigravity | HK1-HK3, HK16 (rule), HK17, HK21 (`invoke_subagent`), HK22 | `.agents/hooks.json` |
@@ -102,7 +102,7 @@ Giới hạn (2026-12-12): skill của subagent chạy nền chỉ hiện khi su
 
 ## HK16: ponytail khi sửa code
 
-Owner 2026-12-13: "trong project này luôn bật ponytail ultra"; từ #1666 (2026-12-20) chỉ nạp khi sửa code, không nạp sẵn đầu phiên. `pre-tool-guard.mjs` gọi `scripts/tooling/hooks/ponytail-ultra.mjs`: lần `Write`, `Edit`, `MultiEdit`, `NotebookEdit` (Codex: `Edit`, `Write`, `apply_patch`) đầu tiên lên file không phải `*.md` bị chặn tới khi transcript của chính agent (subagent: `<transcript>/subagents/agent-<id>.jsonl`), sau lần compact cuối, có `Read` file `ponytail/SKILL.md` hoặc `Skill` `ponytail` (Codex: lệnh có đường dẫn đó). Owner gõ dòng `tắt ponytail` thì tắt, `bật ponytail` thì bật lại; dòng gần nhất thắng. Test `tests/tooling/ponytail-ultra.test.mjs`.
+Owner 2026-12-13: "trong project này luôn bật ponytail ultra"; từ #1666 (2026-12-20) chỉ nạp khi sửa code, không nạp sẵn đầu phiên. `pre-tool-guard.mjs` gọi `scripts/tooling/hooks/ponytail-ultra.mjs`: lần `Write`, `Edit`, `MultiEdit`, `NotebookEdit` (Codex: `Edit`, `Write`, `apply_patch`) đầu tiên lên file không phải `*.md` bị chặn tới khi transcript của chính agent (subagent: `<transcript>/subagents/agent-<id>.jsonl`), sau lần compact cuối, có `Read` file `ponytail/SKILL.md`, `Skill` `ponytail` hoặc owner gõ `/ponytail` (Codex: lệnh có đường dẫn đó). Owner gõ dòng `tắt ponytail` thì tắt, `bật ponytail` thì bật lại; dòng gần nhất thắng. Test `tests/tooling/ponytail-ultra.test.mjs`.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
@@ -147,23 +147,23 @@ Owner 2026-12-13: mọi worktree agent tạo nằm trong `.claude/worktrees/` đ
 
 ## HK21: subagent không chạy Fable, Astra, Carbon
 
-Owner 2026-12-20: subagent không được chạy với model có tên chứa `fable`, `astra`, `carbon` (không phân biệt hoa thường); agent owner tự mở thì được. Không có câu owner nào mở khóa. Model của một lần spawn: tham số `model`; không có thì `model:` trong frontmatter `.claude/agents/<loại>.md` (repo rồi `~/.claude/agents/`); rồi biến `CLAUDE_CODE_SUBAGENT_MODEL`; rồi model của agent cha (model của lượt assistant gần nhất trong transcript của agent gọi). `subagent_type: fork` và `model: inherit` luôn lấy model cha. Thứ tự giữa biến `CLAUDE_CODE_SUBAGENT_MODEL` và tham số `model` chưa kiểm được, nên biến đó mang model cấm thì mọi `Agent`, `Task` đều bị chặn.
+Owner 2026-12-20: subagent không được chạy với model có tên chứa `fable`, `astra`, `carbon` (không phân biệt hoa thường); agent owner tự mở thì được. Không có câu owner nào mở khóa. Model của một lần spawn: tham số `model`; không có thì `model:` trong frontmatter `.claude/agents/<loại>.md` (repo rồi `~/.claude/agents/`); rồi biến `CLAUDE_CODE_SUBAGENT_MODEL`; rồi model của agent cha (model của lượt assistant gần nhất trong transcript của agent gọi). `subagent_type: fork` và `model: inherit` luôn lấy model cha. Mọi dòng `model` của frontmatter được so nguyên văn (comment, nháy, khóa trong nháy không che được tên cấm). Loại subagent dựng sẵn không có file agent (như `Explore`) và agent của plugin (`plugin:tên`, không tra file) rơi về model cha: trong phiên Fable owner tự mở, lời gọi bị chặn trừ khi truyền `model`. Thứ tự giữa biến `CLAUDE_CODE_SUBAGENT_MODEL` và tham số `model` chưa kiểm được, nên biến đó mang model cấm thì mọi `Agent`, `Task` đều bị chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK21 model: subagents never run on Fable, Astra or Carbon` | `Agent`, `Task` (Claude Code), `spawn_agent` (Codex, trường `model`), `invoke_subagent` (Antigravity, `Model`, `Subagents[].Model`) có model cấm; fork khi agent cha đang chạy model cấm; `Workflow` có chuỗi không dấu cách nằm trong nháy mang tên model cấm (`'claude-fable-5-2'`, `"fable"`); `claude -p`, `codex exec`, `gemini`, `agy` kèm `-m`/`--model` cấm | Truyền `model` khác (Opus, Sonnet, Haiku, model Codex hay Gemini ngoài danh sách) |
+| `Blocked HK21 model: subagents never run on Fable, Astra or Carbon` | `Agent`, `Task` (Claude Code), `spawn_agent` (Codex, trường `model`), `invoke_subagent` (Antigravity, `Model`, `Subagents[].Model`), `start_session` và `set_session_model` của app desktop có model cấm; `start_session` dạng fork hoặc không có `model` khi agent gọi đang chạy model cấm; fork khi agent cha đang chạy model cấm; `Workflow` có chuỗi trong nháy trông như mã model (chỉ chữ, số, `.`, `-`, `_`; không phải tệp `.md`) mang tên cấm (`'claude-fable-5-2'`, `"fable"`); `claude -p`, `codex exec`, `gemini`, `agy` kèm `-m`/`--model` cấm | Truyền `model` khác (Opus, Sonnet, Haiku, model Codex hay Gemini ngoài danh sách) |
 
 Transcript không đọc được thì cho qua. Codex, Antigravity chỉ đọc tham số model, không suy model cha. File agent tìm theo tên file `<loại>.md`, không theo `name:` trong frontmatter. Không bắt: `codex exec -c model=...`, model đặt trong file cấu hình của CLI.
 
 ## HK22: gọi CLI agent khác cần owner duyệt
 
-Owner 2026-12-20. Lệnh shell khởi động agent khác ở vị trí lệnh (sau `timeout`, `env`, `bash -c`...): `codex exec`, `claude -p`/`--print`, `gemini`, `agy`; chỉ xem thông tin (`agy models`, `gemini --version`, `--help`) thì được. Qua khi owner đã gõ một dòng đúng `duyệt gọi CLI` (không phân biệt hoa thường, dòng riêng, không nằm trong đoạn dán); có hiệu lực tới khi owner gõ dòng `dừng gọi CLI`, `tắt gọi CLI`, `hủy gọi CLI` hoặc `không duyệt gọi CLI`. Luật này chạy sau mọi luật khác của guard, nên lệnh đã duyệt vẫn bị HK1-HK3, HK21 chặn.
+Owner 2026-12-20. Lệnh shell khởi động agent khác ở vị trí lệnh (sau `timeout`, `env`, `bash -c`, `cmd /c`...): `codex exec` (cả `codex e`), `claude -p`/`--print` (cả cụm cờ như `-dp`), `gemini`, `agy`; chỉ xem thông tin (`agy models`, `gemini --version`, `--help`) thì được. Qua khi owner đã gõ một dòng đúng `duyệt gọi CLI` (không phân biệt hoa thường, dòng riêng, không nằm trong đoạn dán); có hiệu lực tới khi owner gõ dòng `dừng gọi CLI`, `tắt gọi CLI`, `hủy gọi CLI` hoặc `không duyệt gọi CLI`. Luật này chạy sau mọi luật khác của guard, nên lệnh đã duyệt vẫn bị HK1-HK3, HK21 chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
 | `Blocked HK22 CLI: starting another agent CLI needs the owner line "duyệt gọi CLI"` | Gọi CLI agent khác khi chưa có dòng duyệt, hoặc dòng thu hồi mới hơn | Làm trong phiên hiện tại (subagent), hoặc xin owner gõ `duyệt gọi CLI` |
 
-Giới hạn: chỉ đọc transcript Claude Code (Codex, Antigravity không mở được); dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `npx`, `pnpm dlx` hoặc script không bị thấy.
+HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`), `Start-Process`, `npx`, `node cli.js` hay CLI agent khác không bị thấy. Giới hạn: chỉ đọc transcript Claude Code (Codex, Antigravity không mở được); dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `npx`, `pnpm dlx` hoặc script không bị thấy.
 
 ## Khi hook lỗi hoặc vắng
 

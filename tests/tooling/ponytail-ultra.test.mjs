@@ -67,6 +67,8 @@ test("HK16: a code edit waits for a read of ponytail/SKILL.md since the last com
   assert.ok(blocked.includes(skill), "the message names the file to read");
   assert.equal(gate([owner("x"), call("Read", { file_path: "E:\\repo\\.claude\\skills\\ponytail\\SKILL.md" })]), null);
   assert.equal(gate([owner("x"), call("Skill", { skill: "ponytail" })]), null);
+  assert.equal(gate([owner("<command-name>/ponytail</command-name><command-args>ultra</command-args>")]), null, "the owner typed /ponytail");
+  assert.ok(gate([owner("<command-name>/ponytail-review</command-name>")]), "another ponytail command is no read");
   assert.equal(gate([owner("x"), codexCall("Get-Content .agents/skills/ponytail/SKILL.md")]), null, "Codex reads it through the shell");
   assert.ok(gate([owner("x"), call("Grep", { pattern: "ponytail/SKILL.md" })]), "naming the file in another tool is no read");
   assert.ok(gate([call("Skill", { skill: "ponytail" }), boundary, owner("x")]), "a compaction resets the read");

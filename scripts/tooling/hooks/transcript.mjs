@@ -4,6 +4,8 @@
 import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
+// shortcut: records older than the last 16 MB are never read (an owner switch or skill read typed earlier is lost and
+// must be repeated); upgrade to a full backward scan if long sessions lose switches often.
 export const TAILS = [2 * 1024 * 1024, 16 * 1024 * 1024];
 
 // The last `bytes` of the file as parsed records; a first line cut in half is dropped. Throws when the file is unreadable.

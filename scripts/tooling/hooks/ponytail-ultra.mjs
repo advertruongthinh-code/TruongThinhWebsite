@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hookMessage } from '../pre-tool-guard.mjs';
-import { fromTail, ownerLineIn, ownTranscript } from './transcript.mjs';
+import { fromTail, ownerLineIn, ownTranscript, textOf } from './transcript.mjs';
 
 export const MODE = 'ultra';
 export const MESSAGES = {
@@ -72,13 +72,15 @@ const SKILL_PATH = /ponytail[\\/]+SKILL\.md/i;
 // Claude Code: Read of the skill file or Skill ponytail; Codex: any call naming the file (it reads skills through the shell).
 const readsSkill = ([name, input]) => (name === 'Skill' ? /(^|:)ponytail$/.test(String(input?.skill ?? ''))
   : name === 'Read' ? SKILL_PATH.test(String(input?.file_path ?? '')) : name === '' && SKILL_PATH.test(String(input ?? '')));
+// The owner typed /ponytail: the skill text came in with it.
+const typedSkill = (r) => r?.type === 'user' && /<command-name>\/ponytail<\/command-name>/.test(textOf(r));
 const compaction = (r) => r?.subtype === 'compact_boundary' || r?.type === 'compacted';
 const KNOWN = new Set(['user', 'assistant', 'response_item', 'session_meta']);
 
 // true: read since the last compaction; false or undefined: not read; null: no record of a known shape (allow).
 export const skillRead = (file) => fromTail(file, (records) => {
   for (let i = records.length - 1; i >= 0; i--) {
-    if (callsOf(records[i]).some(readsSkill)) return true;
+    if (typedSkill(records[i]) || callsOf(records[i]).some(readsSkill)) return true;
     if (compaction(records[i])) return false;
   }
   return records.some((r) => KNOWN.has(r?.type)) ? undefined : null;
