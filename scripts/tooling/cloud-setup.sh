@@ -31,15 +31,13 @@ const table = [
   ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "Agent|Task|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)", "pre-tool-guard.mjs", 10],
-  ["PreToolUse", "Read|Glob|Bash|Grep", "hooks/graphify-guard.mjs", 10],
-  ["PreToolUse", "Read|Grep|Bash|mcp__(plugin_[^_]+_)?serena__.*", "hooks/serena-remind.mjs", 10],
-  ["SessionStart", "compact", "hooks/graphify-guard.mjs", 10],
   ["SessionStart", "startup", "worktree-clean.mjs", 20],
+  ["SessionStart", "startup|resume", "hooks/handoff.mjs", 20],
+  ["Stop", null, "hooks/handoff.mjs", 10],
+  ["PreCompact", null, "hooks/handoff.mjs", 10],
   ["PostToolUse", "Skill|Agent|Task", "hooks/skill-announce.mjs", 5],
-  ["PostToolUse", "mcp__(plugin_[^_]+_)?graphify__.*", "hooks/graphify-guard.mjs", 10],
   ["UserPromptExpansion", null, "hooks/skill-announce.mjs", 5],
   ["MessageDisplay", null, "hooks/skill-announce.mjs", 5],
-  ["SessionEnd", null, "hooks/serena-remind.mjs", 10],
 ];
 // Rerun: drop the entries any earlier version wrote under every event; an event left empty goes.
 const ours = (h) => /scripts\/tooling\/|pre-tool-guard/.test(JSON.stringify(h));

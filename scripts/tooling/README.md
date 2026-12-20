@@ -51,8 +51,14 @@ adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản ad
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
 và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
 
-Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; ngoại lệ owner 2026-12-13: graphify
-`hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
+Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; graphify `hook-guard`,
+`serena-hooks` bỏ từ #1671, Graphify và Serena chỉ là rule trong `AGENTS.md`), statusline ponytail, bước per-repo
+`graphify claude install`.
+
+## Handoff
+
+`node scripts/tooling/handoff.mjs save --done "<đã xong>" --next "<bước tiếp>"` ghi ghi chú của nhánh vào `.dev/handoff/` của
+checkout chính và sửa một comment trên card; `overview`, `resume`, `status`. Hook và cổng sửa tệp heavy: [HK23](../../docs/hooks.md#hk23-ghi-chú-handoff-trước-khi-sửa-tệp-heavy).
 
 ## Graphify
 

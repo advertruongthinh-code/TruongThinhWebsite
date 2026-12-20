@@ -110,6 +110,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | ownership | File Git quản lý trong `src/`, `scripts/search/`, `scripts/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
 | card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`), trừ PR mức Nhẹ (chỉ Markdown ngoài spec, runbook, Design System, `PRODUCT.md`, rule agent, nội dung trong `src/` trừ README; owner 2026-12-15), mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
+| done | Mô tả PR hoặc commit message có dòng `Done: <chữ ô>; <chữ ô>` (hoặc `Done: none`) mà một mục khớp 0 hoặc nhiều ô chưa tick của card trong dòng `Card:` (đọc card thật qua API, bỏ dấu câu, backtick, hoa thường; #1668); thiếu dòng `Card:` cũng fail; chạy local không có `GH_TOKEN` chỉ cảnh báo |
 | sync cap | Có dòng `Spec: không đổi` nhưng doc bị chạm đã trễ từ 5 commit nguồn tại merge base: PR phải sửa doc đó (owner 2026-12-14, card #1576) |
 | tests | Mục `tests:` của spec không khớp file nào Git quản lý (spec `planned` được miễn) |
 | suite | Chạy trên PR (trừ bot) đổi file `shared` của `tests/ci-suites.json` mà cả mô tả PR lẫn commit message không có dòng `Suite: <id bộ>` hợp lệ hoặc `Suite: không - <lý do>` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)) |
@@ -163,6 +164,10 @@ Mỗi lần sửa agent mà rule đó máy kiểm được thì thêm check, kh�
 các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo vệ sản phẩm, dữ liệu, secret; hình thức PR, card và plan không có check (owner 2026-12-10, #1365). Hook `scripts/tooling/pre-tool-guard.mjs` chặn agent đọc secret, force-push trước khi chạy lệnh (lớp phụ, [rule hook](../../hooks.md)):
 
 PR bỏ hoặc viết lại câu spec có ngày owner, hay xóa assertion test, cần lời owner: dòng `Owner đổi: <link>` hoặc, khi owner duyệt trong chat agent, `Owner đổi: chat <ngày> "<lời owner nguyên văn>"` (owner 2026-12-13); `card-report` liệt kê các dòng này để điều phối đối chiếu.
+
+Từ #1668, assertion bị sửa cũng bị khóa: dòng assertion cũ không còn nguyên văn (bỏ thụt lề) trong file mà file vẫn thêm assertion khác cần dòng `Test đổi: <lý do>`, trừ test gate trong `tests/tooling/` cần `Owner đổi:`; xóa assertion mà không thêm vẫn chỉ mở bằng `Owner đổi:`; `Test đổi:` không mở khóa câu spec. Dòng `Done:` là ngoại lệ có check của card (bảng R4); mục khớp ô có chữ owner bị từ chối, ô đó tick bằng `card.mjs tick --quote`.
+
+Ratchet test bỏ qua (#1671): nhánh không được thêm test `skip`, `todo` (trong file test) hay dấu nợ `shortcut:` (trong code) nhiều hơn số bỏ đi, trừ khi mô tả PR hoặc commit có dòng `Skip: <lý do>` (`skipRatchetErrors`).
 
 Mỗi check là một hàm `*Errors` trong `scripts/docs/agents-rules.mjs`; lời lỗi nêu điều kiện fail và dòng miễn (nếu có), test trong `tests/tooling/agents-rules.test.mjs`.
 

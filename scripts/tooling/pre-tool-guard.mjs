@@ -271,6 +271,7 @@ export const hookMessage = (code, prefix, advice) => `${prefix}${advice ? `. ${a
 const ASK = 'Ask the owner if this is really needed';
 // The fixed start of every block of this file (tests/tooling/hooks-doc.test.mjs holds each to a row of hooks.md).
 export const MESSAGES = {
+  handoff: 'Blocked HK23 handoff: save a handoff note before the first edit of a heavy-tier file',
   long: 'Blocked HK1 guard: the command or path is longer than the guard checks in time',
   secretName: 'Blocked HK1 secret: the command names a secret file',
   shortName: 'Blocked HK1 secret: the command names a file by an 8.3 short name',
@@ -779,6 +780,14 @@ export async function sessionVerdict(payload) {
       const reason = ponytailVerdict(payload);
       if (reason) return { block: reason };
     } catch { /* HK16 fails open */ }
+  }
+  // HK23: the first edit of a heavy-tier file waits for a handoff note of its branch (scripts/tooling/handoff.mjs).
+  if (targets.some(Boolean)) {
+    try {
+      const [{ isHeavyFile }, { gateReason }] = await Promise.all([import('../docs/agents-rules.mjs'), import('./handoff.mjs')]);
+      const reason = targets.filter(Boolean).map((f) => gateReason(f, text(payload?.cwd) || process.cwd(), isHeavyFile)).find(Boolean);
+      if (reason) return { block: hookMessage('HK23', MESSAGES.handoff, `${reason}; run node scripts/tooling/handoff.mjs save --done "<what is done>" --next "<next step>" in that worktree, then edit again`) };
+    } catch { /* HK23 fails open */ }
   }
   if (tool === 'Workflow') {
     try {

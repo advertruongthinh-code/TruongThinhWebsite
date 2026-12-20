@@ -20,7 +20,6 @@ on:
       - "scripts/site/**"
       - "scripts/search/**"
       - "scripts/ci/content-contract.mjs"
-      - "tests/site/site-static-contract.cjs"
       - "scripts/tooling/serve-static-parity.mjs"
       - "wrangler.static.toml"
       - ".github/workflows/deploy-demo.yml"

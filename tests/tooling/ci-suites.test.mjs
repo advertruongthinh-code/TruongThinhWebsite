@@ -5,25 +5,59 @@ import test from "node:test";
 import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
 import { plan } from "../../scripts/ci/red-before.mjs";
 
-const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length);
-const commands = Object.values(manifest.suites).flatMap((suite) => suite.tests);
+const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
+const commandsIn = (soft) => Object.values(manifest.suites).filter((suite) => Boolean(suite.soft) === soft).flatMap((suite) => suite.tests);
+const commands = commandsIn(false);
+const softCommands = commandsIn(true);
+// site.e2e.cjs modes that run only in the soft gate: they assert colour or type/motion baselines only, and every page they
+// open is checked for runtime errors by hard commands elsewhere.
+const SOFT_ONLY_MODES = ["TT_E2E_BRAND_COLOR_ONLY"];
 
-test("every e2e file belongs in exactly one place: suite, manual or pending", () => {
+test("every e2e file belongs in exactly one place: suite, manual or pending; a soft suite may run a hard file again with TT_SOFT=1", () => {
   const files = readdirSync("tests/site").filter((f) => /\.(e2e|spec)\.c?m?js$/.test(f)).map((f) => `tests/site/${f}`);
   const site = "tests/site/site.e2e.cjs";
+  // Shards of the same file (`*_SHARD=k/n`) count as one command.
+  const placesIn = (list, file) => new Set(list.filter((cmd) => cmd.includes(file)).map((cmd) => cmd.replace(/\w+_SHARD=\S+ /, ""))).size;
   for (const file of files.filter((f) => f !== site)) {
-    // Shards of the same file (`*_SHARD=k/n`) count as one command.
-    const inSuites = new Set(commands.filter((cmd) => cmd.includes(file)).map((cmd) => cmd.replace(/\w+_SHARD=\S+ /, ""))).size;
+    const inSuites = placesIn(commands, file);
     const places = (inSuites ? 1 : 0) + (file in manifest.manual) + manifest.pending.includes(file);
     assert.equal(places, 1, `${file}: ${places} places`);
-    assert.ok(inSuites <= 1, `${file} is in ${inSuites} commands`);
+    assert.ok(inSuites <= 1 && placesIn(softCommands, file) <= 1, `${file} is in more than one command of one gate`);
+  }
+  // tests/site/soft/ holds files that are all baseline (owner-approved px, type, colour, motion): soft suites only.
+  const softFiles = readdirSync("tests/site/soft").filter((f) => /\.(e2e|spec)\.c?m?js$/.test(f)).map((f) => `tests/site/soft/${f}`);
+  for (const file of softFiles) {
+    assert.equal(placesIn(commands, file), 0, `${file} is soft only, yet a hard suite runs it`);
+    assert.equal(placesIn(softCommands, file), 1, `${file}: not in exactly one soft command`);
+  }
+  assert.ok(!commands.some((cmd) => cmd.includes("tests/site/soft/")), "a hard suite runs a file under tests/site/soft/");
+  // A hard file that keeps owner baselines under `if (SOFT)` also runs in a soft suite, or those baselines never run. A manual
+  // file runs by hand only (TT_SOFT=1 there).
+  for (const file of files.filter((f) => f !== site && placesIn(commands, f) && /\bSOFT\b/.test(readFileSync(f, "utf8")))) {
+    assert.equal(placesIn(softCommands, file), 1, `${file} reads SOFT but no soft suite runs it`);
+  }
+  for (const file of readdirSync("tests/site").filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/site/${f}`)) {
+    if (/\bSOFT\b/.test(readFileSync(file, "utf8"))) assert.equal(placesIn(softCommands, file), 1, `${file} reads SOFT but is not in exactly one soft command`);
   }
   // site.e2e.cjs splits by mode: each mode in the source appears exactly once in a suite, manual or pending command.
-  const entries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];
+  // A mode runs in one hard command, or (owner baseline) only in one soft command; a hard mode that keeps baselines under
+  // `if (SOFT)` may also run in one soft command.
+  const hardEntries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];
+  const countOf = (list, mode) => list.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
+  const softOnly = [];
   for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
-    const count = entries.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
-    assert.equal(count, 1, `${mode}: ${count} places`);
+    const [hard, soft] = [countOf(hardEntries, mode), countOf(softCommands, mode)];
+    assert.ok(soft <= 1 && (hard === 1 || (hard === 0 && soft === 1)), `${mode}: ${hard} hard and ${soft} soft places`);
+    if (hard === 0) softOnly.push(mode);
   }
+  assert.deepEqual(softOnly.sort(), SOFT_ONLY_MODES, "a site.e2e.cjs mode with no hard command must be in SOFT_ONLY_MODES (and only those)");
+});
+
+test("R20: a soft command runs only files under tests/site/, and fast is never soft", () => {
+  for (const cmd of softCommands) {
+    assert.ok(/^(\w+=[\w.,:/-]+ )*node (--test )?tests\/site\/[\w./*-]+( tests\/site\/[\w./*-]+)*$/.test(cmd) && !cmd.includes(".."), `soft command runs something outside tests/site/: ${cmd}`);
+  }
+  assert.ok(!manifest.suites.fast.soft, "the fast suite is never soft");
 });
 
 test("select suites by the files a PR changes", () => {
@@ -31,10 +65,11 @@ test("select suites by the files a PR changes", () => {
   assert.deepEqual(select(["AGENTS.md"]), ["fast"]);
   assert.deepEqual(select(["src/site/style.css"]), all);
   // The shared footer, the media frame and the page invariants also guard the home and detail pages.
-  assert.deepEqual(select(["src/site/index.html"]), ["fast", "pages", "footer", "home", "media"]);
-  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media"]);
+  assert.deepEqual(select(["src/site/index.html"]), ["fast", "pages", "footer", "home", "media", "motion"]);
+  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media", "motion"]);
   assert.deepEqual(select(["src/site/masonry/skeleton-flow.mjs"]), ["fast", "adv-load", "masonry-hosts"]);
   assert.deepEqual(select(["tests/site/not-found-routes.e2e.mjs"]), ["fast", "route"]);
+  assert.deepEqual(select(["tests/site/soft/glass-surface.e2e.mjs"]), ["fast"], "a soft baseline file gates nothing beyond fast (R20)");
   assert.deepEqual(select(["src/site/new-page/index.html"]), all);
   // Main: a merge with only docs runs no suite; a merge with code runs them all.
   assert.deepEqual(select(["docs/index.md"], "push"), []);
@@ -149,4 +184,25 @@ test("R4: qa:suite --changed runs the PR's set when a Suite: line names suites",
   assert.deepEqual(localSuites(all, "Suite: header"), ["fast", "smoke", "header"]);
   assert.deepEqual(localSuites(all, "Suite: không - chỉ đổi comment"), ["fast", "smoke"]);
   assert.deepEqual(localSuites(all, ""), all);
+});
+
+test("R20: soft suites run nightly only, report, and never count as red", async () => {
+  const { softIds } = await import("../../scripts/ci/suites.mjs");
+  const { softReport, MARKER } = await import("../../scripts/ci/soft-report.mjs");
+  const { redSuites } = await import("../../scripts/ci/nightly-card.mjs");
+  assert.ok(softIds.length > 0 && softIds.every((id) => !all.includes(id)), "soft suites are not hard suites");
+  assert.ok(!select(["src/site/style.css"]).some((id) => softIds.includes(id)), "no PR selects a soft suite");
+  assert.ok(!all.some((id) => id.startsWith("soft")), "a hard suite named soft* would be hidden from nightly reds");
+  const [shell, detail] = ["soft-shell", "soft-detail"].map((id) => manifest.suites[id].tests[0]);
+  const report = softReport([{ suite: "soft-shell", cmd: shell, status: 0 }, { suite: "soft-detail", cmd: detail, status: 1, rerunStatus: 1 },
+    { suite: "soft-shell", cmd: "node x | @someone", status: 1 }], "", ["soft-shell", "soft-detail", "soft-advertising"]);
+  assert.ok(report.startsWith(MARKER) && /1 lệnh lệch baseline, 1 bộ không chạy/.test(report), report);
+  assert.match(report, /\| soft-detail \| FAIL \|/);
+  assert.match(report, /\| soft-advertising \| KHÔNG CHẠY \|/, "a suite with no timings is reported, never counted as a match");
+  assert.ok(!report.includes("@someone"), "a command outside the manifest is not printed");
+  assert.match(softReport([], "", ["soft-shell"]), /1 bộ không chạy/, "no artifact at all is not a match");
+  assert.deepEqual(redSuites([{ name: "soft soft-detail", conclusion: "failure" }, { name: "soft-report", conclusion: "failure" }, { name: "home", conclusion: "failure" }]), ["home"]);
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+  const release = ci.slice(ci.indexOf("\n  static-release:"));
+  assert.ok(!/needs: \[[^\]]*\bsoft\b/.test(release.split("\n").find((line) => line.includes("needs:"))), "static-release does not wait for the soft gate");
 });

@@ -93,7 +93,7 @@ dòng thuộc [hero-typography](hero-typography.md).
 | R | Test hoặc command |
 | --- | --- |
 | R1, R3 | chưa có script; đo qua CDP trên demo từ phiên PC |
-| R2 | `node tests/site/first-load-parity.e2e.mjs`: ghi opacity chữ hero theo frame, so mở trực tiếp với chuyển mềm ở 1440 và 390 |
+| R2 | chưa có test |
 
 ## Gate còn mở
 

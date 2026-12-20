@@ -1,4 +1,5 @@
 import { GRAIN_SIZE, grainImages } from "./grain.mjs";
+import { env } from "./host.mjs";
 
 // Kính: one glass component shared by every glass surface (docs/designs/site/glass-surface.md).
 // The blur steps (increments in detail.css), then a white tint and grain. Levels 16.07, 57.14, 100px (ceiling 100px, owner 06/10); the arc band
@@ -71,10 +72,7 @@ function makeGrain() {
     if (greyUrl && whiteUrl) applyGrain(greyUrl, whiteUrl);
   });
 }
-const makeGrainLater = () => {
-  if (globalThis.requestIdleCallback) requestIdleCallback(makeGrain, { timeout: 1000 });
-  else setTimeout(makeGrain);
-};
+const makeGrainLater = () => env.tick.idle(makeGrain, 1000);
 
 // The grain is drawn once per page, in a Worker (A04s: 50-60ms of canvas work and garbage on the main thread); the glass shows without grain
 // until it arrives.

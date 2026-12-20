@@ -1,7 +1,8 @@
 // Shared masonry yard (masonry-reuse step 7): the order in which cards are picked to be really built in one frame.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { pickMounts } from "../../src/site/masonry/host.mjs";
+import { env, pickMounts } from "../../src/site/masonry/host.mjs";
 
 const distance = (id) => ({ a: 30, b: 10, c: 20, d: 5 })[id];
 
@@ -51,4 +52,30 @@ test("mount shows ghosts for cards not allowed, reattaches queued cards and rele
   assert.equal(host.ghosts.has("c"), false, "the mounted card takes its ghost");
   host.release(new Set(), { queue: false });
   assert.equal(host.detached.has("b"), false, "a scope change does not queue");
+});
+
+// tick.idle (card #1678): requestIdleCallback with the timeout; without it a task `fallback` ms later and no deadline, or nothing
+// when fallback is null. The host fallback must stay the same code as head-inline.js, which pages run.
+test("tick.idle uses idle callbacks, else a timed task, and is the same code as head-inline.js", async () => {
+  // The locale line and the tick functions, frame to the end of idle.
+  const shared = (source) => [source.match(/locale: \(\) => .*$/m)?.[0],
+    source.slice(source.indexOf("frame: () =>"), source.indexOf("},", source.indexOf("idle: (run")))];
+  assert.deepEqual(shared(readFileSync(new URL("../../src/site/masonry/host.mjs", import.meta.url), "utf8")),
+    shared(readFileSync(new URL("../../src/site/head-inline.js", import.meta.url), "utf8")));
+  const calls = [];
+  globalThis.requestIdleCallback = (run, options) => { calls.push(options); return 7; };
+  globalThis.cancelIdleCallback = (id) => calls.push(`cancel ${id}`);
+  env.tick.idle(() => {}, 250)();
+  env.tick.idle(() => {}, undefined, null);
+  assert.deepEqual(calls, [{ timeout: 250 }, "cancel 7", { timeout: undefined }]);
+  delete globalThis.requestIdleCallback;
+  delete globalThis.cancelIdleCallback;
+  const args = await new Promise((resolve) => env.tick.idle((...given) => resolve(given), 250, 5));
+  assert.deepEqual(args, [], "the fallback task passes no deadline");
+  let ran = false;
+  env.tick.idle(() => { ran = true; }, 250, null);
+  env.tick.idle(() => { ran = true; }, 250, 0)();
+  // A task queued after the cancelled one: that one would have run first.
+  await new Promise((resolve) => env.tick.idle(resolve, 250, 1));
+  assert.equal(ran, false, "null skips the work, and the cancel clears the timer");
 });

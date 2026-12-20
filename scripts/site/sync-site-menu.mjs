@@ -10,7 +10,7 @@ import { escapeHtml, readJsonSync, siteRoot } from "./lib.mjs";
 import { PUBLIC_ORIGIN, ldScript, localized, replaceCounted } from "./lib-pure.mjs";
 import { hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
 import { fillClientLogos } from "./client-logos.mjs";
-import { OFFICE, renderShell } from "./shell.mjs";
+import { OFFICE, renderDataParts, renderShell } from "./shell.mjs";
 import { fillContact } from "./slots.mjs";
 
 export const MENU_PAGES = ["index.html", "residential/index.html", "commercial/index.html", "advertising-products/index.html", "about/index.html", "privacy/index.html", "404.html"];
@@ -96,7 +96,7 @@ export const officeLd = () => ldScript([{
 
 // Source page (path relative to src/site) with the shell, menu and navbar list rendered in place of their markers.
 export const readPageSource = (relativePath) => {
-  const source = fillClientLogos(fillContact(renderShell(readFileSync(path.join(siteRoot, relativePath), "utf8"), relativePath), contact), clientLogos, relativePath);
+  const source = fillClientLogos(fillContact(renderShell(renderDataParts(readFileSync(path.join(siteRoot, relativePath), "utf8")), relativePath), contact), clientLogos, relativePath);
   if (!navMarker.test(source)) throw new Error(`${relativePath} is missing <!-- menu-nav -->`);
   if (!desktopMarker.test(source)) throw new Error(`${relativePath} is missing <!-- desktop-nav -->`);
   // A page's own group title carries a static aria-current; pages built from blocks remove it in block-pages.

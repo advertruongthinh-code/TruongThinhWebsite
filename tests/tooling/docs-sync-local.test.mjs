@@ -217,6 +217,9 @@ test("docs gate fails a new debt marker without its come-back condition", (t) =>
   assert.match(red.stderr, /debt marker: scripts\/x\.mjs:1/);
   writeFileSync(join(root, "scripts/x.mjs"), `// ${marker}, add one when the CDN starts failing\nexport const x = 1;\n`);
   git("commit", "-qam", "condition");
+  // The skip ratchet (#1671) still counts the new marker until a commit says why.
+  assert.match(run().stderr, /skip ratchet: this branch adds 1 more/);
+  git("commit", "-q", "--allow-empty", "-m", "why\n\nSkip: no retry until the CDN fails");
   const green = run();
   assert.equal(green.status, 0, green.stderr);
   assert.match(green.stderr, /WARN debt marker: scripts\/x\.mjs/, "a PR touching a file with a marker is warned");

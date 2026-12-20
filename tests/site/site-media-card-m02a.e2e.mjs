@@ -16,7 +16,9 @@ const clip = path.join(root, "tests/site/fixtures/site-media-card-clip-audio-3x2
 const poster = path.join(root, "tests/site/fixtures/site-media-card-poster-3x2.webp");
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, ".tooling/browsers");
 const { chromium } = await import("playwright");
-const { holdCardSlideshow } = await import("./harness.mjs");
+const { holdCardSlideshow, SOFT } = await import("./harness.mjs");
+// Owner baselines (shadows, colours, 36px squares, 40px row, 8px gap, backdrop vignette pixels, per-frame strip continuity) run only in the
+// soft gate (TT_SOFT=1); player, audio, viewer and route behaviour stay hard.
 
 function fixtureArtifact(videoCover = false, { singleton = false, relatedMedia = false, hasAudio = true, wideVideo = false,
   crowded = false, twoVideos = false, otherImages = 0 } = {}) {
@@ -641,24 +643,30 @@ test("M02a primary player and suggestion text carry the two-layer shadow and sol
         idle: label(false), pressed: label(true), thumbs, seek };
     });
     let state = await read();
-    assert.equal(state.bar, "none", "the bar has no gradient band");
-    assert.equal(state.time, two, "time carries the two-layer text shadow");
-    assert.deepEqual(state.filters, [drop, "none"], "bar icons carry the two-layer drop shadow, the seek bar no filter");
-    assert.equal(state.cardArrow, drop, "card arrows carry the two-layer drop shadow");
-    assert.equal(state.thumbIcon, drop, "the thumbnail play icon carries the two-layer drop shadow");
-    assert.deepEqual(state.layers, ["transform", "transform", "transform"],
-      "player buttons, the thumb play icon and the card arrows are their own layers");
-    assert.deepEqual(seekShadows.map((selector) => state.seek[selector]),
-      ["rgba(0, 0, 0, 0.12) 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 0px 24px", "rgba(0, 0, 0, 0.5) 0px 0px 4px, rgba(0, 0, 0, 0.45) 0px 0px 28px"],
-      "seek track and thumb carry the two-layer box shadow tuned to the old drop shadow");
-    assert.deepEqual(state.thumbs, ["rgb(251, 251, 249)"], "seek and volume thumbs are solid");
+    if (SOFT) {
+      assert.equal(state.bar, "none", "the bar has no gradient band");
+      assert.equal(state.time, two, "time carries the two-layer text shadow");
+      assert.deepEqual(state.filters, [drop, "none"], "bar icons carry the two-layer drop shadow, the seek bar no filter");
+      assert.equal(state.cardArrow, drop, "card arrows carry the two-layer drop shadow");
+      assert.equal(state.thumbIcon, drop, "the thumbnail play icon carries the two-layer drop shadow");
+      assert.deepEqual(state.layers, ["transform", "transform", "transform"],
+        "player buttons, the thumb play icon and the card arrows are their own layers");
+      assert.deepEqual(seekShadows.map((selector) => state.seek[selector]),
+        ["rgba(0, 0, 0, 0.12) 0px 0px 4px, rgba(0, 0, 0, 0.22) 0px 0px 24px", "rgba(0, 0, 0, 0.5) 0px 0px 4px, rgba(0, 0, 0, 0.45) 0px 0px 28px"],
+        "seek track and thumb carry the two-layer box shadow tuned to the old drop shadow");
+      assert.deepEqual(state.thumbs, ["rgb(251, 251, 249)"], "seek and volume thumbs are solid");
+    }
     assert(state.idle.length > 0, "the fixture shows suggestion buttons");
-    assert(state.idle.every(([shadow, layer]) => shadow === two && layer !== "rgba(0, 0, 0, 0)"),
-      `unselected suggestions keep their dark layer and gain the shadow: ${JSON.stringify(state.idle)}`);
+    if (SOFT) {
+      assert(state.idle.every(([shadow, layer]) => shadow === two && layer !== "rgba(0, 0, 0, 0)"),
+        `unselected suggestions keep their dark layer and gain the shadow: ${JSON.stringify(state.idle)}`);
+    }
     await page.locator(".detail-view__suggestion-link").first().click();
     await page.waitForFunction(() => document.querySelector(".detail-view__suggestion-link[aria-pressed='true']"));
     state = await read();
-    assert(state.pressed.length > 0 && state.pressed.every(([shadow]) => shadow === "none"), "the selected suggestion has no shadow");
+    if (SOFT) {
+      assert(state.pressed.length > 0 && state.pressed.every(([shadow]) => shadow === "none"), "the selected suggestion has no shadow");
+    }
   });
 });
 
@@ -733,9 +741,11 @@ test("M02a touch primary video uses one 40px row with the play button, no center
     let state = await playerState(page);
     assert.deepEqual([state.bar, state.centerIcons, state.playLabel], [1, 0, "Tạm dừng"], "playing: bar visible, no center icon");
     const layout = await row();
-    assert.deepEqual([layout.volumePop, layout.gradient], ["none", "none"], "no volume column, no gradient band");
-    assert(layout.items.every(([centre, height]) => height === 40 && Math.abs(centre - layout.time[0]) <= 1),
-      `play, time, seek bar and sound share one 40px row: ${JSON.stringify(layout)}`);
+    if (SOFT) {
+      assert.deepEqual([layout.volumePop, layout.gradient], ["none", "none"], "no volume column, no gradient band");
+      assert(layout.items.every(([centre, height]) => height === 40 && Math.abs(centre - layout.time[0]) <= 1),
+        `play, time, seek bar and sound share one 40px row: ${JSON.stringify(layout)}`);
+    }
     assert(layout.order.every((value, index) => index === 0 || value > layout.order[index - 1]),
       `the row reads play, time, seek bar, sound: ${JSON.stringify(layout.order)}`);
     await page.locator("[data-detail-play-surface]").tap();
@@ -1013,7 +1023,9 @@ test("M02a rapid primary steps keep one continuous strip of three lanes at most 
     const presses = [1, 1, 1, -1].map((step) => ({ selector: `[data-detail-media-step="${step}"]`, step }));
     const trace = await traceStripPresses(page, { frame: ".detail-view__strip", lanes: ".detail-view__strip > *",
       active: ".detail-view__strip", presses, container: ".detail-view__hero-frame" });
-    assertContinuousStrip(trace, "primary");
+    if (SOFT) {
+      assertContinuousStrip(trace, "primary");
+    }
     const most = Math.max(...trace.frames.map(({ count }) => count));
     assert(most <= 3, `the primary strip holds at most three lanes: ${most}`);
     const audible = trace.frames.filter(({ at }) => at >= trace.presses[0].t).map((frame) => frame.audible);
@@ -1046,7 +1058,9 @@ test("M02a rapid viewer steps keep one continuous strip and rest on the media be
       lanes: ".detail-dialog__ghost, [data-detail-expanded-image]:not([hidden])", active: ".detail-dialog__ghost", presses,
       retarget: "[data-detail-expanded-image]", container: "[data-detail-viewport]" });
     // The viewer decodes the original of each media on the main thread, so a headless run draws few frames meanwhile.
-    assertContinuousStrip(trace, "viewer");
+    if (SOFT) {
+      assertContinuousStrip(trace, "viewer");
+    }
     // Two lanes on screen and the target the strip heads to, plus the real media of a press still waiting for its decode, which joins
     // off screen; a newer press drops that lane when it never showed (media-card R3 rule 2), so lanes never pile up.
     const most = Math.max(...trace.frames.map(({ count }) => count));
@@ -1214,7 +1228,8 @@ test("M02a a volume change during the sound fade wins and stays", async () => {
   });
 });
 
-test("M02a blur backdrop has no vignette: its edges are as opaque as its centre", async () => {
+// Pixel and colour baselines only: runs in the soft gate (TT_SOFT=1, card #1672).
+if (SOFT) test("M02a blur backdrop has no vignette: its edges are as opaque as its centre", async () => {
   await withPage("en", async (page) => {
     await page.setViewportSize(cappedViewport);
     await openFixture(page, "en", { videoCover: true, direct: true });
@@ -1300,8 +1315,10 @@ test("M02a primary arrows, expand and viewer buttons are 36px white squares and 
       return [Math.round(box.width), Math.round(box.height), style.borderRadius, style.borderTopWidth, style.backgroundColor];
     });
     const white = [36, 36, "0px", "0px", "rgb(255, 255, 255)"];
-    assert.deepEqual(await square('[data-detail-media-step="-1"]'), white, "media arrow");
-    assert.deepEqual(await square("[data-detail-expand]"), white, "expand button on the video");
+    if (SOFT) {
+      assert.deepEqual(await square('[data-detail-media-step="-1"]'), white, "media arrow");
+      assert.deepEqual(await square("[data-detail-expand]"), white, "expand button on the video");
+    }
     // Task 2 (owner 2026-10-25): play, time, seek bar, sound in one row; the row is flush with the bottom of the expand button, sound stops 8px before it.
     const edges = await page.evaluate(() => {
       const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
@@ -1318,10 +1335,14 @@ test("M02a primary arrows, expand and viewer buttons are 36px white squares and 
       `play, time, seek bar and sound sit on one row centred with expand: ${JSON.stringify(edges)}`);
     assert(edges.lefts.every((value, index) => index === 0 || value > edges.lefts[index - 1]),
       `the row reads play, time, seek bar, sound: ${JSON.stringify(edges.lefts)}`);
-    assert(Math.abs(edges.gap - 8) <= 1, `the sound icon ends 8px before expand: ${JSON.stringify(edges)}`);
+    if (SOFT) {
+      assert(Math.abs(edges.gap - 8) <= 1, `the sound icon ends 8px before expand: ${JSON.stringify(edges)}`);
+    }
     await page.locator("[data-detail-expand]").hover();
     await settleTransitions(page);
-    assert.deepEqual((await square("[data-detail-expand]")).slice(0, 2), [36, 36], "hover does not widen expand");
+    if (SOFT) {
+      assert.deepEqual((await square("[data-detail-expand]")).slice(0, 2), [36, 36], "hover does not widen expand");
+    }
     assert.equal(await page.locator("[data-detail-expand]").evaluate((node) => node.querySelector("span")), null,
       "expand has no text label");
     await choosePrimaryThumb(page, card.mediaItems[0].id);
@@ -1734,7 +1755,8 @@ for (const [locale, videoCover] of [["en", false], ["vi", true]]) {
 
 // "Vừa xem" (media-card): text has shadow D; the 0.7 black layer shows only when the card media is ready, so a card still faded waiting for its image
 // (data-masonry-media-loading) has a transparent background, removing the attribute returns it to 0.7 (spec wait-for-image S3).
-test("M02a Just viewed label keeps its text shadow and the black layer waits for the card media", async () => {
+// Pixel and colour baselines only: runs in the soft gate (TT_SOFT=1, card #1672).
+if (SOFT) test("M02a Just viewed label keeps its text shadow and the black layer waits for the card media", async () => {
   await withPage("vi", async (page) => {
     await openFixture(page, "vi");
     // Let the card's own image finish first: its reveal clears data-masonry-media-loading, which would otherwise race

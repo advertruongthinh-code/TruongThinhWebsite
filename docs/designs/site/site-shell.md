@@ -11,14 +11,13 @@ source:
   - src/site/head-inline.js
 tests:
   - tests/site/site.e2e.cjs
-  - tests/site/site-static-contract.cjs
   - tests/site/shared-header-*.mjs
   - tests/site/menu-reference-parity.e2e.mjs
   - tests/site/scrollbar-parity.e2e.mjs
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/mobile-*.mjs
   - tests/site/cross-browser.smoke.spec.cjs
-  - tests/site/logo-route-crossfade.e2e.mjs
+  - tests/site/soft/logo-route-crossfade.e2e.mjs
   - tests/site/advertising-route-preload.e2e.mjs
   - tests/site/reduced-motion-live.e2e.mjs
   - tests/site/route-veil-header.e2e.mjs
@@ -26,7 +25,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # Shell website
@@ -67,7 +66,7 @@ Then nav có inert và aria-hidden, header một hàng, logo và nút menu vẫn
 Header chỉ ẩn trong vùng `0.5 × viewport < scrollY < pageHeight - 1.25 × viewport`
 ([motion](../../../design-system/motion.md#shell)): trong vùng, cuộn xuống quá 150px tính từ chỗ đổi
 chiều thì header `is-hidden`, cuộn lên không làm hiện (owner 2026-11-22); ngoài vùng (đầu và cuối trang) hiện
-ngay. Menu mở hoặc `pageshow` thì header hiện; đang chuyển route thì header hiện, trừ khi lúc bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi trượt vào ([logo đổi màu R7](logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil), theo Espacio, owner 2026-12-14). Chuột thật (`any-hover: hover`
+ngay. Menu mở thì header hiện; trang về từ bfcache giữ header như lúc rời, kể cả đang ẩn vì cuộn (card #1658); đang chuyển route thì header hiện, trừ khi lúc bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi trượt vào ([logo đổi màu R7](logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil), theo Espacio, owner 2026-12-14). Chuột thật (`any-hover: hover`
 và `any-pointer: fine`) lên vùng 350px trên cùng màn hình thì header hiện; focus trong header cũng
 giữ hiện. Màn cảm ứng (`(hover: none) and (pointer: coarse)`, mọi cỡ) không theo R3: header luôn hiện, logo đưa về đầu trang rồi về trang chủ ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
@@ -145,7 +144,7 @@ settled, nối menu mở, đóng, Escape tối thiểu; CSS fallback ẩn veil, 
 Veil che cả header từ khung đầu; mount xong và `document.fonts.ready` xong ([tải theo nấc R4](progressive-loading.md#r4-tầng-tải-trang-và-lúc-veil-mở)) thì veil mờ như chuyển trang (`playRouteEnter`), rồi intro header chạy một lần
 (WAAPI trên compositor, `linear()` lấy mẫu `power4.out`, để long task lúc mount không làm logo khựng),
 kết thúc đúng trạng thái theo vị trí cuộn (quá 100px là `is-collapsed`, R2), cùng entrance. Route mềm giữ header trên veil.
-Mạng chậm giữ veil tới khi mount xong, không mốc thời gian từ `<head>`. Trang từ bfcache: đóng menu, gỡ veil.
+Mạng chậm giữ veil tới khi mount xong, không mốc thời gian từ `<head>`. Trang từ bfcache: đóng menu, gỡ veil; route mềm còn dở lúc rời (Barba còn `isRunning`) thì chạy tiếp tới trang đích, không gỡ giữa chừng (card #1658).
 
 ```gherkin
 Given motion.js không tải được
@@ -228,7 +227,7 @@ Then không có tràn ngang, chữ bị cắt hay header chồng tiêu đề
 
 `prefers-reduced-motion: reduce`: không veil, không smooth scroll, không FLIP lockup, màu header
 đổi ngay, menu không timeline, CSS rút animation và transition về 0,01ms, `scroll-behavior: auto`. Menu, route, đổi ngôn ngữ, scroll và history vẫn chạy đủ. Đổi preference khi trang mở: `motion-paused` (hero, logo chạy) theo ngay; menu, veil chuyển trang, header theo preference từ lần tải trang kế (`motion.js` đọc một lần lúc load).
-Media query reduced motion và phone định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry đọc từ đó.
+Media query reduced motion và phone, ngôn ngữ trang (`locale()`) và các hàm chờ (`tick.frame`, `tick.task`, `tick.idle`: lúc rảnh, chậm nhất `timeout`; trình duyệt không có idle callback chạy sau `fallback` ms) định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry, search đọc từ đó, module masonry qua `masonry/host.mjs`.
 
 ```gherkin
 Given trình duyệt bật reduced motion
@@ -263,15 +262,15 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `pnpm qa:static` (gồm khối media không bôi đen), `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
-| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY`, `TT_E2E_BRAND_COLOR_ONLY`, `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY`, `shared-header-single-line.e2e.mjs` |
-| R3 | `shared-header-bottom-p7-1.e2e.mjs`, `TT_E2E_HEADER_GEOMETRY_ONLY` |
-| R4 | `menu-reference-parity.e2e.mjs`, `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs`, `shared-header-menu-route-close.e2e.mjs`, `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
+| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `shared-header-single-line.e2e.mjs` |
+| R3 | `shared-header-bottom-p7-1.e2e.mjs` (header trên màn ở đáy và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
+| R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
-| R7 | `route-veil-header.e2e.mjs` (header dưới veil, intro kết thúc đúng trạng thái thu gọn), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |
+| R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
-| R10 | `footer-consistency.e2e.mjs`, `TT_E2E_FOOTER_ONLY`, `shared-header-menu-p7.test.mjs` |
+| R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY`, `shared-header-menu-p7.test.mjs` |
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
 | R12 | `mobile-layout-parity.e2e.mjs --scope matrix` (22 × 5 × 2 cỡ chữ × 3 engine = 660 ca) |
 | R13 | `TT_E2E_REDUCED_ONLY`, `cross-browser.smoke.spec.cjs`; `reduced-motion-live.e2e.mjs` (đổi reduced motion khi trang đang mở thì dừng hoặc chạy lại, không reload) |

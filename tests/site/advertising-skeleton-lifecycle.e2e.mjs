@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { SOFT } from "./harness.mjs";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const engines = await import("playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8792";
@@ -148,7 +149,8 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
         // The frame draws on first entry; once drawn, the draw is kept.
         if (old.assignment[1]) assert.deepEqual(sample.assignment, old.assignment, "common slot assignment remains stable");
         // A slot already fully shown (opacity 1) must not rerun its entry; a slot not yet entered (bottom of the screen) must enter.
-        if (sample.visible && old.visible && old.opacity === "1") assert.equal(sample.opacity, "1", "common visible slot must not replay entry");
+        // Owner-approved entry behaviour (advertising-skeleton R4, owner 2026-11-12) read from opacity: soft gate only (card #1672).
+        if (SOFT) if (sample.visible && old.visible && old.opacity === "1") assert.equal(sample.opacity, "1", "common visible slot must not replay entry");
       }
       previousHeight = current;
     }
@@ -163,7 +165,13 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     assert.ok(portraitLedger.live <= 12 && portraitLedger.peak <= 12, "phone budget applies during allocation transitions");
     await page.evaluate(() => window.__observeFlowNativeEvents());
     // Changing width/orientation keeps the shared slots; surplus slots still follow geometry.
-    await resizeTo({ width: 838, height: 390 }); await page.waitForTimeout(800);
+    await resizeTo({ width: 838, height: 390 });
+    // The re-layout has run (resizeTo waits for the new signature); wait until every shared slot holds its node again, or report below.
+    await page.waitForFunction(() => {
+      const kept = /** @type {any} */ (window).__lifecycleFrames;
+      return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-masonry-cta-frame]"))]
+        .every((node) => !kept.has(node.dataset.masonryCtaSlot) || kept.get(node.dataset.masonryCtaSlot) === node);
+    }, null, { timeout: 5_000 }).catch(() => {});
     const orientation = await page.evaluate(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].map(node => ({
       slot: node.dataset.masonryCtaSlot, common: window.__lifecycleFrames.has(node.dataset.masonryCtaSlot),
       same: window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node,

@@ -13,7 +13,7 @@ source:
   - src/site/advertising-products/photo-tags.mjs
 tests:
   - tests/site/advertising-products-layout.test.mjs
-  - tests/site/advertising-products-lifecycle.test.mjs
+  - tests/site/soft/advertising-products-lifecycle.test.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
   - tests/site/advertising-products-media.test.mjs
@@ -267,18 +267,18 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`; `TT_E2E_ADVERTISING
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `advertising-products-static.test.mjs` (markup, noscript, CTA); `advertising-no-titles.e2e.mjs` |
+| R1 | `advertising-products-static.test.mjs` (markup, noscript, CTA); `advertising-no-titles.e2e.mjs` (mỗi card một tên ẩn khỏi trình đọc màn hình, tên related có id riêng; soft: opacity, vị trí tên, cao tile) |
 | R2 | `advertising-products-media.test.mjs` (pool, provenance); `advertising-products-layout.test.mjs` (rank); `pnpm prepare:site` (preflight) |
 | R3 | `advertising-random-browse.e2e.mjs` (thứ tự, vị trí nút, EN, slug cũ và mới); `advertising-products-media.test.mjs` (cụm, sản phẩm, slug); `advertising-hero-once.e2e.mjs` (click trước runtime, mười vòng); `TT_E2E_ADVERTISING_RAPID_FILTER_ONLY`, `_HISTORY_ONLY` |
 | R4 | `advertising-products-random-order.test.mjs` (seed, history, handoff, reload); `advertising-random-browse.e2e.mjs`; `advertising-route-footer-p75.e2e.mjs` (route mới, F5) |
-| R5 | `advertising-products-layout.test.mjs` (cột, lề, khoảng giữa mọi filter ở 320–2560px; biên 1.618, solver related một cột, card tạm hai cột); `advertising-one-column.test.mjs` (dựng lại luật một cột của solver và related); `advertising-skeleton-flow.test.mjs` (batch dưới card hai cột); `advertising-products-static.test.mjs` (CSS) |
-| R6 | `advertising-one-column.test.mjs` (so le 10%, dự phòng của related); `advertising-products-layout.test.mjs` (hash, nhịp gạch, organic); `node tests/site/advertising-solver-report.mjs`; `TT_E2E_ADVERTISING_GRID_ONLY`; bố cục lưới chính: [xếp trực tiếp](masonry-live-layout.md#kiểm-tra) |
+| R5 | `advertising-products-layout.test.mjs` (cột, lề, khoảng giữa mọi filter ở 320–2560px; biên 1.618, solver related một cột, card tạm hai cột); `advertising-one-column.test.mjs` (dựng lại luật một cột của solver và related); `advertising-skeleton-logic.test.mjs` (batch dưới card hai cột); `advertising-products-static.test.mjs` (CSS) |
+| R6 | `advertising-one-column.test.mjs` (so le 10%, dự phòng của related); `advertising-products-layout.test.mjs` (nhịp gạch, organic; hash: soft); `node tests/site/advertising-solver-report.mjs`; `TT_E2E_ADVERTISING_GRID_ONLY`; bố cục lưới chính: [xếp trực tiếp](masonry-live-layout.md#kiểm-tra) |
 | R7 | `advertising-products-layout.test.mjs` (`getVirtualWindow`, 3.000 card); `TT_E2E_ADVERTISING_KEYBOARD_ONLY`, `_3K_ONLY`; `masonry-first-build.e2e.mjs` (lần dựng đầu chia task) |
 | R8 | `advertising-card-interactions.e2e.mjs`; `advertising-no-titles.e2e.mjs`; `TT_E2E_ADVERTISING_MEDIA_ENTRANCE_ONLY` |
 | R9 | `advertising-hero-once.e2e.mjs`; `TT_E2E_ADVERTISING_HERO_ONLY` |
 | R10 | `advertising-products-lifecycle.test.mjs` (phụ thuộc tùy chọn, bắt buộc); `TT_E2E_ADVERTISING_DIRECT_FAILURE_ONLY` |
 | R11 | `advertising-route-footer-p75.e2e.mjs`; xem [skeleton](advertising-skeleton.md#kiểm-tra) |
-| R12 | `advertising-card-interactions.e2e.mjs` (ca giảm chuyển động); chưa có test reduced motion cho đổi filter |
+| R12 | chưa có test (`advertising-card-interactions.e2e.mjs` không còn ca giảm chuyển động); chưa có test reduced motion cho đổi filter |
 
 ## Gate còn mở
 

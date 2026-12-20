@@ -3,6 +3,7 @@ title: Trang chủ
 status: live
 source:
   - src/site/index.html
+  - src/site/partials/portal-cards.json
   - src/site/content/client-logos.json
   - src/site/content/home-projects.json
   - scripts/site/home-projects.mjs
@@ -19,7 +20,6 @@ tests:
   - tests/site/mobile-layout-parity.e2e.mjs
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/hero-slideshow.test.mjs
-  - tests/site/hero-motion.e2e.mjs
   - tests/site/home-projects.test.mjs
 updated: 2026-11-12
 ---
@@ -123,6 +123,11 @@ theo chiều dọc. Cỡ chữ theo bề rộng card (container query) nên ba p
 trò. Toàn site chung token chữ portal: `--portal-title-size` weight 500, `--portal-kicker-size`, `--portal-subtitle-size` weight 600; mọi portal không link trên site (cam kết trang chủ, loại hình và hạng mục trang con) là portal cam kết, không biến thể khác (owner 2026-11-22); portal cam kết theo ảnh mẫu owner 2026-11-16: chữ góc dưới trái, tiêu đề nhãn nhỏ in hoa, phụ đề lớn đúng hai dòng soạn sẵn không tự xuống dòng (không tách từ ghép), nội dung tối đa 34ch, giữ chỗ năm dòng khi các card đứng cạnh nhau để tiêu đề ngang hàng; nền dưới đậm dần tới đen 0.72. Mỗi vai trò một dòng, không tràn, cách mép card ít nhất 8px ở VI, EN, 320 tới 1920px, chữ gốc 200%;
 không ép bằng `scaleX` hay `textLength`. Khung cao cố định theo mốc như Espacio (owner 2026-12-13), bề ngang theo cột, ảnh cắt quanh điểm giữ: ba cột cao 600px, tới 1200px cao 500px, từ 960px một cột cao 400px. Cam kết trang chủ bốn cột cao 600px; tới 1200px lưới 2 × 2, mọi card vuông (owner 2026-12-14), kể cả phone dọc; điện thoại ngang (tới 960px, cao tới 640px) ba portal `#dich-vu` và ba thẻ `#ghe-tham` chung một hàng (thẻ `#ghe-tham` chữ nhỏ hơn để vừa dưới header), bốn cam kết một hàng card vuông, dải công trình hé thẻ kế như phone dọc, để không khối nào chừa khoảng trống bên phải như đang né cụm nút nổi; chỉ timeline About né nút (owner 2026-12-15); mỗi card là container: đủ cao thì hiện nhãn, phụ đề và nội dung (nội dung 12px), thấp hơn thì bỏ nội dung, thấp nhất chỉ còn nhãn. Vào viewport: dòng tiêu đề trượt lên trong mask, trễ theo cột, phụ đề hiện sau. Hover
 hoặc focus portal dịch vụ gạch chân phụ đề.
+
+Card cam kết của trang chủ, Residential, Commercial, About sinh từ một hàm `portalCards` (`scripts/site/blocks.mjs`): trang giữ
+`section`, `h2` và khung `.service-portals`, dãy card là marker `<!-- portal-cards:NAME -->`; ảnh, alt, tiêu đề, hai dòng dẫn,
+đoạn VI/EN nằm ở `src/site/partials/portal-cards.json`. Khóa slot đánh theo thứ tự card: card N có `image-N`, `title-(N+1)`,
+`text-(3N-2)` tới `text-3N`.
 
 ```gherkin
 Given /en/ ở 320px, cỡ chữ gốc 200%
@@ -269,13 +274,13 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 | --- | --- |
 | R1 | `TT_E2E_PORTAL_ONLY` (số portal, ảnh portal Advertising); smoke `pnpm qa:site`; thứ tự section và một `h1` chưa có test riêng |
 | R2 | `static-locales.test.mjs`; `TT_E2E_HERO_INTRO_ONLY` (chữ hero VI, EN) |
-| R3 | `TT_E2E_HERO_CONTINUITY_ONLY` (ảnh đầu khác slide 0, thứ tự xáo, preload khớp ảnh đầu với `Math.random` stub), `hero-slideshow.test.mjs` (Nhà ở, Kinh doanh cùng script), `hero-motion.e2e.mjs` (slide hero zoom 1,06 về 1 không lia, scale không tăng trong cùng slide, PC và A04s), `TT_E2E_WHEEL_ONLY` (parallax hero); `footer-consistency.e2e.mjs` (nút dừng không chồng floating CTA, 320×568 tới 1440×900); bấm nút dừng chưa có test |
+| R3 | `TT_E2E_HERO_CONTINUITY_ONLY` (ảnh đầu khác slide 0, thứ tự xáo, preload khớp ảnh đầu với `Math.random` stub), `hero-slideshow.test.mjs` (Nhà ở, Kinh doanh cùng script), `TT_E2E_WHEEL_ONLY` (parallax hero); `footer-consistency.e2e.mjs` (nút dừng không chồng floating CTA, 320×568 tới 1440×900); bấm nút dừng chưa có test |
 | R4 | `TT_E2E_HERO_INTRO_ONLY`, `TT_E2E_SCROLL_CUE_ONLY` (12/13, xem Gate) |
 | R5 | `TT_E2E_PORTAL_ONLY` (14 bề rộng × VI, EN, chữ 200%) |
 | R6 | `TT_E2E_P5_MEDIA_HOVER_ONLY` (portal và gallery, duo, CTA ba trang con) |
 | R7 | `mobile-layout-parity.e2e.mjs` (chữ không cắt); `hero-typography.e2e.mjs` (clip-path không cắt nét bốn chữ nối `.heritage-text--minor`, 390 tới 1440px, VI và EN); khoảng thở ảnh chưa có test |
 | R8 | `home-projects.test.mjs` (validate, card link VI/EN, dòng xem tất cả), `project-strip-whole-cards.e2e.mjs` (PC 1024 tới 1920: biên, cỡ thẻ, gap, so le, dải tới mép phải; tới 1023px không thẻ nào bị cắt), `home-fixed-frames.e2e.mjs` (cỡ thẻ), `TT_E2E_WHEEL_ONLY` (dải), `mobile-layout-parity.e2e.mjs` (control trong rail tới được) |
-| R9 | `pnpm qa:client-assets`, `client-logo-marquee.e2e.cjs` |
+| R9 | `pnpm qa:client-assets`, `client-logo-marquee.e2e.cjs` (hai nhóm 12 logo, không tràn ngang, mọi pha phủ kín màn); `is-running` và khe nối 0,5px chưa có test |
 | R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (hero, hero reduced, portal, closer), `image-loading-frame.e2e.mjs` |
 | R11 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY` (kiểm trên Residential) |
 | R12 | `TT_E2E_REDUCED_ONLY`, `TT_E2E_HERO_INTRO_ONLY` (ca reduced), `client-logo-marquee.e2e.cjs` (reduced) |

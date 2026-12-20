@@ -24,7 +24,7 @@ function fakeGitHub(options = {}) {
   const s = {
     private: true, runner: '["self-hosted","tt-pc"]', head: MAIN, etag: '"e1"', pulls: [pull()],
     checks: { [HEAD]: GREEN }, files: [{ filename: "docs/designs/site/x.md" }], reread: (pr) => pr,
-    commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ...options,
+    commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ciRuns: /** @type {object[] | undefined} */ (undefined), event: /** @type {string | undefined} */ (undefined), attempt: /** @type {number | undefined} */ (undefined), ...options,
   };
   const calls = [];
   /** @param {string} method @param {string} path @param {{ body?: any, etag?: string }} [options] */
@@ -40,16 +40,22 @@ function fakeGitHub(options = {}) {
     if (method === "GET" && p === "/repos/o/r/pulls") {
       return etag === s.etag ? { status: 304, data: null, etag } : { status: 200, data: s.pulls, etag: s.etag };
     }
-    // One workflow run per head (its id is the SHA); its jobs are the checks of that head. The Actions API lists only
-    // GitHub Actions jobs, so a check of another app never appears there.
+    // Two workflow runs per head, ci.yml and docs.yml (ids <sha>_ci, <sha>_docs); a check is a job of its `path`, by default
+    // its own workflow (qa-docs in docs.yml, the rest in ci.yml). The Actions API lists only GitHub Actions jobs, so a
+    // check of another app never appears there.
     if (method === "GET" && p === "/repos/o/r/actions/runs") {
       const sha = new URL(path, "http://x").searchParams.get("head_sha") ?? "";
-      const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}"`;
-      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? [{ id: sha }] : [] }, etag: tag };
+      const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}-${s.attempt ?? 1}"`;
+      const runs = ["ci", "docs"].map((wf) => ({ id: `${sha}_${wf}`, run_attempt: s.attempt ?? 1, path: `.github/workflows/${wf}.yml`, event: s.event ?? "pull_request" }));
+      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? runs : [] }, etag: tag };
     }
-    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)\/jobs$/))) {
-      return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions") } };
+    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)_(ci|docs)\/jobs$/))) {
+      const where = (c) => c.path ?? (c.name === "qa-docs" ? "docs" : "ci");
+      return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions" && where(c) === m[2]) } };
     }
+    if (method === "POST" && p === "/graphql") return { status: 200, data: { data: {} } };
+    if (method === "GET" && p === "/repos/o/r/actions/workflows/ci.yml/runs") return { status: 200, data: { workflow_runs: s.ciRuns ?? [] } };
+    if (method === "POST" && /^\/repos\/o\/r\/issues\/\d+\/comments$/.test(p)) return { status: 201, data: {} };
     if (method === "GET" && /^\/repos\/o\/r\/pulls\/\d+\/files$/.test(p)) {
       const page = Number(new URL(path, "http://x").searchParams.get("page") ?? 1);
       return { status: 200, data: page === 1 ? s.files : [] };
@@ -341,4 +347,89 @@ test("decide: a draft or a fork waits even when gated and green", () => {
   const gated = { [gateKey(pull())]: { at: T0 } };
   assert.equal(decide({ pr: pull({ draft: true }), repo: "o/r", gated, checks: green, roundStart: T1 }).action, "wait");
   assert.equal(decide({ pr: pull({ head: { sha: HEAD, ref: "x", repo: { full_name: "f/r" } } }), repo: "o/r", gated, checks: green, roundStart: T1 }).action, "wait");
+});
+
+test("static-release counts only from ci.yml and qa-docs only from docs.yml (#1668)", async () => {
+  const forged = [{ ...check("static-release"), path: "docs" }, { ...check("qa-docs"), path: "ci" }];
+  const { merges } = await twoRounds({ checks: { [HEAD]: forged } });
+  assert.equal(merges.length, 0);
+});
+
+test("GitHub auto-merge on a PR is turned off, even on a held PR; --dry-run only says so", async () => {
+  const held = pull({ auto_merge: { merge_method: "merge" }, node_id: "PR_x", labels: [{ name: "type:task" }, { name: "hold" }] });
+  const { gh, merges } = await twoRounds({ pulls: [held] });
+  const off = gh.named("POST", /^\/graphql$/);
+  assert.equal(off.length, 1, "disabled once: the cached PR remembers it");
+  assert.match(off[0].body.query, /disablePullRequestAutoMerge/);
+  assert.equal(off[0].body.variables.id, "PR_x");
+  assert.equal(merges.length, 0);
+  const dry = fakeGitHub({ pulls: [held] });
+  const log = await round(dry, memStore(VERIFIED), T0, { dryRun: true });
+  assert.equal(dry.named("POST", /^\/graphql$/).length, 0);
+  assert.ok(log.some((line) => /would disable auto-merge on #12/.test(line)), log.join("\n"));
+});
+
+test("after its own merge merge-gate runs close-card for the PR; a close-card error is logged, not thrown", async () => {
+  const closed = [];
+  const { merges } = await twoRounds({}, { closeCard: async (number) => { closed.push(number); return `PR #${number}: card #5 closed`; } });
+  assert.equal(merges.length, 1);
+  assert.deepEqual(closed, [12]);
+  const gh = fakeGitHub();
+  const store = memStore(VERIFIED);
+  const extra = { closeCard: async () => { throw new Error("HTTP 502"); } };
+  await round(gh, store, T0, extra);
+  const log = await round(gh, store, T1, extra);
+  assert.ok(log.some((line) => /close-card: #12: HTTP 502/.test(line)), log.join("\n"));
+});
+
+test("CI red 3 times in a row on a PR: one comment and needs:owner; a cancelled run neither counts nor breaks the streak", async () => {
+  const runOf = (conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` });
+  const red = [check("static-release", "failure"), check("qa-docs")];
+  const streak = ["failure", "cancelled", "failure", "failure"].map(runOf);
+  const { gh, merges } = await twoRounds({ checks: { [HEAD]: red }, ciRuns: streak });
+  assert.equal(merges.length, 0);
+  const comments = gh.named("POST", /\/issues\/12\/comments$/);
+  assert.equal(comments.length, 1, "asked once, not every round");
+  assert.match(comments[0].body.body, /đỏ 3 lần liên tiếp.*runs\/0.*runs\/2.*runs\/3/);
+  assert.ok(gh.named("POST", /\/issues\/12\/labels$/).some((c) => c.body.labels.includes("needs:owner")));
+  assert.match(gh.named("GET", /\/workflows\/ci\.yml\/runs/)[0].path, /branch=claude%2Fx&event=pull_request&status=completed/);
+  for (const ciRuns of [["failure", "success", "failure", "failure"].map(runOf), ["failure", "failure"].map(runOf)]) {
+    const other = await twoRounds({ checks: { [HEAD]: red }, ciRuns });
+    assert.equal(other.gh.named("POST", /\/comments$/).length, 0, JSON.stringify(ciRuns));
+  }
+  const asked = await twoRounds({ checks: { [HEAD]: red }, ciRuns: streak, pulls: [pull({ labels: [{ name: "type:task" }, { name: "needs:owner" }] })] });
+  assert.equal(asked.gh.named("GET", /\/workflows\/ci\.yml\/runs/).length, 0, "already waiting on the owner");
+});
+
+test("CI red streak also counts a draft PR, whose summary check is static-release-draft", async () => {
+  const red = [check("static-release-draft", "failure"), check("qa-docs")];
+  const ciRuns = ["failure", "failure", "failure"].map((conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` }));
+  const { gh } = await twoRounds({ checks: { [HEAD]: red }, ciRuns, pulls: [pull({ draft: true })] });
+  assert.equal(gh.named("POST", /\/issues\/12\/comments$/).length, 1);
+});
+
+test("checks of a workflow_dispatch run do not count: a dispatch on the branch runs the branch's code", async () => {
+  const { merges } = await twoRounds({ event: "workflow_dispatch" });
+  assert.equal(merges.length, 0);
+});
+
+test("close-card runs only for a merge into main", async () => {
+  const closed = [];
+  const { merges } = await twoRounds({ pulls: [pull({ base: { ref: "release" } })] }, { closeCard: async (n) => { closed.push(n); return ""; } });
+  assert.equal(merges.length, 1);
+  assert.deepEqual(closed, []);
+});
+
+test("CI red streak is read again when the head's latest ci.yml run changes (a re-run), not every round", async () => {
+  const runOf = (conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` });
+  const gh = fakeGitHub({ checks: { [HEAD]: [check("static-release", "failure"), check("qa-docs")] }, ciRuns: ["failure", "failure"].map(runOf) });
+  const store = memStore(VERIFIED);
+  await round(gh, store, T0);
+  await round(gh, store, T1);
+  await round(gh, store, T1 + 60_000);
+  assert.equal(gh.named("GET", /\/workflows\/ci\.yml\/runs/).length, 1, "same run: read once");
+  gh.s.ciRuns = ["failure", "failure", "failure"].map(runOf);
+  gh.s.attempt = 2;
+  await round(gh, store, T1 + 120_000);
+  assert.equal(gh.named("POST", /\/issues\/12\/comments$/).length, 1, "the re-run made it three");
 });

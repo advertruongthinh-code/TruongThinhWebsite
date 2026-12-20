@@ -30,8 +30,6 @@ const shuffle = (items) => {
   return result;
 };
 
-const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-
 // The incoming cover loads at the shown cover's width (eager drops "auto" from sizes) and must be decoded and settled by the media gate
 // (head-inline.js) before the push, so the frame shows no loading sweep while it slides in.
 async function readyPost(post, width) {
@@ -43,7 +41,7 @@ async function readyPost(post, width) {
   await image.decode();
   for (let frames = 0; frame && frame.classList.contains("media-frame") && !frame.classList.contains("is-media-settled"); frames += 1) {
     if (frames > 30) throw new Error("cover did not settle");
-    await nextFrame();
+    await globalThis.TruongThinhEnv.tick.frame();
   }
 }
 
