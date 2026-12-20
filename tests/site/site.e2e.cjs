@@ -3603,7 +3603,18 @@ async function runHistoryNavigationChecks() {
             new PageTransitionEvent("pageshow", { persisted: false }),
           );
         });
-        await page.waitForTimeout(120);
+        // pageshow leaves the header to updateHeader on the next frame, so it slides back in: wait for the end state, not a fixed delay.
+        await page
+          .waitForFunction(() => {
+            const header = document.querySelector("[data-site-header]");
+            return (
+              header &&
+              !header.classList.contains("is-collapsed") &&
+              !header.classList.contains("is-hidden") &&
+              header.getBoundingClientRect().top >= -1
+            );
+          }, null, { timeout: 3000 })
+          .catch(() => {});
         await expectExpandedVisible("Non-persisted pageshow at top");
         await setScroll(900);
         const firstResidentialLink = await findRouteLink(
