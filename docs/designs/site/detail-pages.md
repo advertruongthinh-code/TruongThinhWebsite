@@ -293,12 +293,12 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 | R1 | `static-locales.test.mjs`, `cross-browser.smoke.spec.cjs` (ba route VI); head chưa có test riêng |
 | R2 | `assertPersistentNavigationContracts`, `TT_E2E_RESIDENTIAL_HERO_ONLY`, `TT_E2E_COMMERCIAL_HERO_ONLY` (đỏ, xem Gate); thứ tự khối chưa có test |
 | R3 | `TT_E2E_DETAIL_HERO_ONLY` (một cue, không chapter; đỏ, xem Gate); thứ tự khối chưa có test |
-| R4 | `mobile-layout-parity.e2e.mjs --scope residential-commercial`, `home-about`; `TT_E2E_ESPACIO_TYPE_MOTION_ONLY`; node lá, heading chưa có test |
-| R5 | `TT_E2E_DETAIL_HERO_ONLY` (zoom About, Advertising; Residential, Commercial có slideshow và nút dừng), `TT_E2E_HERO_CONTINUITY_ONLY` (xáo, preload, crossfade), `hero-slideshow.test.mjs` (script giống trang chủ), `footer-consistency.e2e.mjs` (nút dừng không chồng CTA), hai flag hero ở R2, `TT_E2E_WHEEL_ONLY` (`.hero-slides`), `cross-browser.smoke.spec.cjs` (tiêu đề Advertising qua 1024px) |
+| R4 | `mobile-layout-parity.e2e.mjs --scope residential-commercial`, `home-about`; `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (soft: cỡ chữ, độ đậm); node lá, heading chưa có test |
+| R5 | `TT_E2E_DETAIL_HERO_ONLY` (zoom About, Advertising; Residential, Commercial có slideshow và nút dừng), `TT_E2E_HERO_CONTINUITY_ONLY` (xáo, preload, crossfade), `hero-slideshow.test.mjs` (script giống trang chủ), `footer-consistency.e2e.mjs` (nút dừng không chồng CTA), hai flag hero ở R2, `TT_E2E_WHEEL_ONLY` (`.hero-slides`) |
 | R6 | `TT_E2E_LOCALE_SCROLL_ONLY` (Residential), `TT_E2E_WHEEL_ONLY` (parallax About) |
 | R7 | `runGalleryCheck` trong `TT_E2E_M1_ONLY` (cao, tỷ lệ, caption, kéo chuột, chấm, không zoom); `mobile-layout-parity.e2e.mjs` ca `reduced` (mục rail 10 và 18 vào đúng khung), ca `text200` và `fallback` (caption không vượt track) |
-| R8 | `mobile-layout-parity.e2e.mjs`, `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (dải quy trình) |
-| R9 | `about-journey.e2e.mjs`, `about-journey-phone.e2e.mjs`, `about-journey-motion.e2e.mjs`, `about-halftone.test.mjs`, `mobile-layout-parity.e2e.mjs --scope home-about` |
+| R8 | `mobile-layout-parity.e2e.mjs`, `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (dải quy trình; soft: cỡ chữ, độ đậm) |
+| R9 | `about-journey.e2e.mjs` (hành vi: ghim, bước, cuộn hai chiều; soft: px, tông, nhịp in), `about-journey-phone.e2e.mjs`, `about-journey-motion.e2e.mjs`, `about-halftone.test.mjs`, `mobile-layout-parity.e2e.mjs --scope home-about` |
 | R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (CTA Commercial, hero About), `image-loading-frame.e2e.mjs`, `TT_E2E_P5_MEDIA_HOVER_ONLY` (hover); marquee chưa có test |
 | R11 | `TT_E2E_FAILOPEN_ONLY` (Residential), `runNoScriptHeroCheck` trong `TT_E2E_M1_ONLY`, `cross-browser.smoke.spec.cjs`; `TT_E2E_REDUCED_ONLY` chưa đếm `[data-motion-*]` |
 

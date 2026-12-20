@@ -2,12 +2,15 @@
 // the shared section.hero with the project name as kicker above a 1-3 line tagline, a CTA 32px under the title that scrolls to the Zalo block,
 // the hero photo zooming 1.2 to 1, words fading in, kicker sliding in, CTA fading in last; facts rise in one by one, the strip slides in from the right.
 // The browser samples every frame from the first paint, so the test checks the whole motion, not only the last state.
+// Hard gate: the project name is the h1, kicker and CTA end visible, the page keeps the screen width, the CTA brings the Zalo block
+// on screen, no page error. Geometry, type size and motion samples are owner-approved baselines in the soft gate (card #1672).
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
+import { SOFT } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -42,6 +45,18 @@ const sampler = () => {
   requestAnimationFrame(tick);
 };
 
+// The opening motion has ended: the tagline words are split (unless motion is reduced), kicker, CTA and words are no longer
+// fully transparent, no GSAP tween on the hero is still to run and no finite CSS or Web animation inside it (the photo zoom) is running.
+const heroSettled = (reduce) => {
+  const hero = document.querySelector(".project-hero");
+  const words = hero ? [...hero.querySelectorAll(".hero-title .motion-word")] : [];
+  if (!hero || (!reduce && !words.length)) return false;
+  if (![...hero.querySelectorAll(".hero-kicker, .hero-cta"), ...words].every((node) => node.checkVisibility({ opacityProperty: true }))) return false;
+  const tweens = /** @type {any} */ (window).gsap?.getTweensOf([hero, ...hero.querySelectorAll("*")]) ?? [];
+  return !tweens.some((tween) => tween.progress() < 1) && !hero.getAnimations({ subtree: true })
+    .some((run) => run.playState === "running" && run.effect?.getComputedTiming().iterations !== Infinity);
+};
+
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
 const failures = [];
 try {
@@ -49,13 +64,15 @@ try {
     const phone = viewport.width < 600;
     const at = `${href} ${viewport.width}px ${reducedMotion}`;
     const context = await browser.newContext({ viewport, isMobile: phone, hasTouch: phone, reducedMotion });
+    if (SOFT) {
     await context.addInitScript(sampler);
+    }
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
       await page.goto(`${origin}${href}`, { waitUntil: "load" });
-      await page.waitForTimeout(4500);
+      await page.waitForFunction(heroSettled, reducedMotion === "reduce", { timeout: 10_000 });
       const hero = await page.evaluate(() => {
         const rect = (element) => element.getBoundingClientRect();
         const kicker = document.querySelector(".project-hero .hero-kicker");
@@ -80,15 +97,16 @@ try {
       });
       assert.equal(hero.kickerTag, "H1", `${at}: project name is the h1`);
       assert.equal(hero.kickerText, project.title.vi, `${at}: kicker is the project name`);
+      assert.ok(hero.kickerVisible && hero.kickerAboveTitle, `${at}: kicker shows above the tagline, also on phone`);
+      assert.equal(hero.viewportWidth, viewport.width, `${at}: page does not grow wider than the screen`);
+      assert.equal(hero.ctaEnd, 1, `${at}: CTA ends visible`);
+      if (SOFT) {
       assert.equal(hero.kickerSize, "16px", `${at}: kicker 16px`);
       assert.equal(hero.kickerCase, "uppercase", `${at}: kicker capitals`);
-      assert.ok(hero.kickerVisible && hero.kickerAboveTitle, `${at}: kicker shows above the tagline, also on phone`);
       near(hero.ctaGap, 32, `${at}: CTA under the title`, 6);
       near(hero.ctaCenter, 0, `${at}: CTA centred (page ${hero.viewportWidth}px)`, 2);
-      assert.equal(hero.viewportWidth, viewport.width, `${at}: page does not grow wider than the screen`);
       assert.equal(hero.ctaSize, "16px", `${at}: CTA 16px`);
       assert.ok(Math.abs(hero.zoomEnd - 1.005) < 0.01, `${at}: photo settles near scale 1, got ${hero.zoomEnd}`);
-      assert.equal(hero.ctaEnd, 1, `${at}: CTA ends visible`);
       if (reducedMotion === "no-preference") {
         const samples = hero.samples;
         assert.ok(samples.zoom > 1.19, `${at}: photo starts at 1.2 ${JSON.stringify(samples)}`);
@@ -98,10 +116,15 @@ try {
       } else {
         assert.ok(hero.samples.word === 1 && hero.samples.cta === 1, `${at}: reduced motion shows the final state at once ${JSON.stringify(hero.samples)}`);
       }
+      }
 
       // The CTA scrolls to the Zalo block.
       await page.click(".project-hero .hero-cta");
-      await page.waitForTimeout(2000);
+      // Wait for the scroll to bring the block on screen; on timeout the assertion below reports where it stopped.
+      await page.waitForFunction((height) => {
+        const { top, bottom } = document.getElementById("lien-he").getBoundingClientRect();
+        return top >= -2 && bottom <= height;
+      }, viewport.height, { timeout: 8_000 }).catch(() => {});
       // The CTA block closes the page above the footer (owner 2026-11-22), so the Zalo block may sit at the page end
       // and cannot reach the top; it must be fully on screen.
       const contact = await page.evaluate(() => {
@@ -110,6 +133,7 @@ try {
       });
       assert.ok(contact.top >= -2 && contact.bottom <= viewport.height, `${at}: CTA brings the Zalo block on screen ${JSON.stringify(contact)}`);
 
+      if (SOFT) {
       if (reducedMotion === "no-preference") {
         // Body motion: scroll through the page so the facts and the strip enter the viewport.
         await page.mouse.move(viewport.width / 2, viewport.height / 2);
@@ -127,6 +151,7 @@ try {
         assert.ok(body.samples.fact > 50, `${at}: facts rise 60px ${JSON.stringify(body.samples)}`);
         assert.ok(body.samples.strip > 50, `${at}: strip slides in from 60px right ${JSON.stringify(body.samples)}`);
         assert.ok(body.factEnd < 1 && body.stripVisible, `${at}: facts and strip end in place`);
+      }
       }
       assert.deepEqual(errors, [], `${at}: no page errors`);
     } catch (error) {

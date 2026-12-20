@@ -1,8 +1,10 @@
 // hero-typography R7: no text block inside <main> ends on a line holding a single word, and no page scrolls sideways
 // because of the tied words. One page per template, VI and EN, 384 to 1920.
+// Hard gate (card #1672): no sideways scroll. The single-word scan is the owner's R7 baseline (2026-11-14) and runs only with TT_SOFT=1.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { SOFT } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -83,8 +85,10 @@ try {
       // Harness fix only: the rule checked (hero-typography R7) is unchanged.
       await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load().catch(() => {}))).then(() => document.fonts.ready));
       const { found, tooWide, overflow } = await page.evaluate(scan);
+      if (SOFT) {
       for (const item of found) failures.push(`${width} ${route}: one word on the last line of ${item}`);
       for (const item of tooWide) failures.push(`${width} ${route}: last two words wider than the column, lower the type size: ${item}`);
+      }
       if (overflow > 1) failures.push(`${width} ${route}: page scrolls sideways by ${overflow}px`);
     }
   }

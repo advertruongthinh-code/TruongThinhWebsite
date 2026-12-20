@@ -32,6 +32,21 @@ export const TEST_PATTERN_BANS = [
   },
 ];
 
+// Hard browser tests assert behaviour, not styling (owner Testing Contract, ci-test-suites R15): reading computed CSS is an
+// error outside the harness, owner baselines under `if (SOFT)` or `if (SOFT && ...)` and files in tests/site/soft/. Like every
+// rule here it blocks changed lines only (lint-changed.mjs), so reads on untouched lines stay until the line is edited.
+// Exported for its test.
+const softBranch = "IfStatement[test.name='SOFT'] > .consequent, IfStatement[test.operator='&&'][test.left.name='SOFT'] > .consequent";
+const outsideSoft = (selector) => `${selector}:not(${softBranch.split(", ").map((branch) => `${branch} ${selector}`).join(", ")})`;
+export const CSS_READ_BANS = [
+  "CallExpression[callee.name='getComputedStyle']",
+  "CallExpression[callee.property.name='getComputedStyle']",
+  "CallExpression[callee.property.name='toHaveCSS']",
+].map((selector) => ({
+  selector: outsideSoft(selector),
+  message: "Reads computed CSS: assert behaviour instead (isShown, horizontalOverflow, assertHealthy from harness.mjs); an owner-approved style baseline goes under if (SOFT) or in tests/site/soft/.",
+}));
+
 export default [
   {
     ignores: [
@@ -58,6 +73,13 @@ export default [
     ignores: ["tests/site/harness.mjs"],
     rules: {
       "no-restricted-syntax": ["error", ...TEST_PATTERN_BANS],
+    },
+  },
+  {
+    files: ["tests/site/**/*.{js,mjs,cjs}"],
+    ignores: ["tests/site/harness.mjs", "tests/site/soft/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...TEST_PATTERN_BANS, ...CSS_READ_BANS],
     },
   },
 ];

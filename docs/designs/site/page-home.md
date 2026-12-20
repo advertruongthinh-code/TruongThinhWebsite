@@ -274,7 +274,7 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 | R6 | `TT_E2E_P5_MEDIA_HOVER_ONLY` (portal và gallery, duo, CTA ba trang con) |
 | R7 | `mobile-layout-parity.e2e.mjs` (chữ không cắt); `hero-typography.e2e.mjs` (clip-path không cắt nét bốn chữ nối `.heritage-text--minor`, 390 tới 1440px, VI và EN); khoảng thở ảnh chưa có test |
 | R8 | `home-projects.test.mjs` (validate, card link VI/EN, dòng xem tất cả), `project-strip-whole-cards.e2e.mjs` (PC 1024 tới 1920: biên, cỡ thẻ, gap, so le, dải tới mép phải; tới 1023px không thẻ nào bị cắt), `home-fixed-frames.e2e.mjs` (cỡ thẻ), `TT_E2E_WHEEL_ONLY` (dải), `mobile-layout-parity.e2e.mjs` (control trong rail tới được) |
-| R9 | `pnpm qa:client-assets`, `client-logo-marquee.e2e.cjs` |
+| R9 | `pnpm qa:client-assets`, `client-logo-marquee.e2e.cjs` (hai nhóm 12 logo, không tràn ngang, mọi pha phủ kín màn); `is-running` và khe nối 0,5px chưa có test |
 | R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (hero, hero reduced, portal, closer), `image-loading-frame.e2e.mjs` |
 | R11 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY` (kiểm trên Residential) |
 | R12 | `TT_E2E_REDUCED_ONLY`, `TT_E2E_HERO_INTRO_ONLY` (ca reduced), `client-logo-marquee.e2e.cjs` (reduced) |

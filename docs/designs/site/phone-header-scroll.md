@@ -76,4 +76,4 @@ Then không khối nào cao hơn chiều cao màn trừ header
 
 | R | Test hoặc command |
 | --- | --- |
-| R1–R4 | `tests/site/phone-header-scroll.e2e.mjs`: touch 412×915, 915×412 và 1194×834 trang Advertising: không có nút về đầu trang, header hiện đủ sau từng lần cuộn, chạm logo về đầu trang rồi về `/`, cỡ header và logo trên điện thoại trước sau 100px; 1440px chuột theo Shell R3 |
+| R1–R4 | `tests/site/phone-header-scroll.e2e.mjs`: touch 412×915, 915×412 và 1194×834 trang Advertising: không có nút về đầu trang, header hiện đủ sau từng lần cuộn, chạm logo về đầu trang rồi về `/`, cỡ header và logo trên điện thoại trước sau 100px (soft); 1440px chuột theo Shell R3 (header ra, vào màn; soft: class ẩn, chiều cao thu gọn) |

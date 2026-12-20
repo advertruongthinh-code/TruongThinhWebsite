@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import test from "node:test";
 import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 
@@ -53,11 +51,4 @@ test("all source routes share one menu Zalo href", () => {
   const hrefs = sources.map(({ source }) => attribute(element(source, "menu-appointment"), "href"));
   assert.equal(new Set(hrefs).size, 1, `menu hrefs differ: ${JSON.stringify(hrefs)}`);
   assert.equal(hrefs[0], "https://zalo.me/0949131050", "P7 must preserve the existing Zalo href");
-});
-
-test("Advertising does not add a route-specific menu CTA hide", () => {
-  const css = fs.readFileSync(path.resolve("src/site/detail.css"), "utf8");
-  const routeSpecificHide = /body\.is-(?:masonry-browse|detail)[^{]*\.menu-appointment\s*\{[^}]*display\s*:\s*none/i;
-  assert.equal(routeSpecificHide.test(css), false,
-    "Advertising browse/photo must keep the shared menu CTA visibility contract");
 });

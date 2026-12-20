@@ -1,10 +1,12 @@
 // About R9: from 981px the list pins and each milestone owns one scroll step (owner 2026-12-13); the print mask and the
 // text follow scroll in both directions. Below 981px each milestone shows its own complete drawing in the flow. No kicker in the content (owner 2026-11-24); the page ends with the client logos then the CTA.
+// Pinning and stepping exist only with motion, so the tests open with MOTION. Owner-approved px geometry, tone, print beats and
+// computed styles run only in the soft gate (TT_SOFT=1, card #1672).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey.e2e.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BASE_URL, VIEWPORTS, frames, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions, viewportAt, MOTION } from "./harness.mjs";
+import { BASE_URL, SOFT, VIEWPORTS, frames, isShown, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions, viewportAt, MOTION } from "./harness.mjs";
 
 /** @typedef {typeof window & {TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} JourneyWindow */
 const logicalScroll = (page, top) => page.waitForFunction((target) => {
@@ -301,7 +303,9 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
         }, n - 1));
       }
       const years = spots.map((s) => s.year);
+      if (SOFT) {
       assert(Math.max(...years) - Math.min(...years) <= 1, `every title starts at one spot: ${years}`);
+      }
       const tallest = Math.max(...spots.map((s) => s.block));
       // Owner 2026-12-13 (interview): on phones each milestone fits one screen; only its text scrolls, inside its own box.
       const fitsScreen = (s) => s.itemH <= height && (!s.copyScrolls || s.copyOverflow === "auto");
@@ -311,11 +315,15 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           const cs = getComputedStyle(list);
           return list.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
         });
+        if (SOFT) {
         assert(Math.abs(years[0] + tallest / 2 - stage / 2) <= 2, `the tallest text block is centred on the stage: ${years[0]} + ${tallest}/2 vs ${stage}/2`);
+        }
       } else if (pinned && width > height) {
         // Owner 2026-12-14: landscape phones pin like desktop and portrait, the year strip across the top.
+        if (SOFT) {
         assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
         assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
+        }
         assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemH, s.copyScrolls]))}`);
         const across = await page.evaluate(() => {
           const marks = [...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect());
@@ -330,9 +338,11 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
         assert(across.listTop >= across.header - 1 && across.listBottom <= across.height, `the stage sits under the header, on screen: ${JSON.stringify(across)}`);
       } else if (pinned) {
         assert(height > width, "portrait phones get the vertical timeline");
+        if (SOFT) {
         assert(new Set(spots.map((s) => Math.round(s.thumbH))).size === 1, "portrait milestones share one drawing box");
         // Owner 2026-12-14: drawing and text split the stage in two equal rows.
         assert(spots.every((s) => Math.abs(s.thumbH - (s.itemH - 16) / 2) <= 2), `drawing takes half the stage: ${spots[0].thumbH} of ${spots[0].itemH}`);
+        }
         // Owner 2026-12-14: the timeline stops above the floating contact buttons.
         const zones = await page.evaluate(() => ({ list: document.querySelector(".about-journey__list").getBoundingClientRect().bottom,
           buttons: document.querySelector(".floating-cta")?.getBoundingClientRect().top ?? innerHeight,
@@ -345,26 +355,34 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
           return { left: box.left, height: box.height, list: list.height };
         });
         // Owner 2026-12-14: the rail ends sit evenly under the header and above the screen bottom (about-journey-phone.e2e.mjs).
+        if (SOFT) {
         assert(rail.left < 24 && rail.height > rail.list * 0.6, `the rail runs down the left edge over most of the stage: ${JSON.stringify(rail)}`);
+        }
       } else {
         assert(width > height, "landscape phones get the horizontal timeline");
+        if (SOFT) {
         assert(spots.every((s) => s.thumbRight <= s.yearLeft), "landscape phones put the drawing beside the text");
         // Owner 2026-12-14: one row, three columns: the drawing one, the text two.
         assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
+        }
         const room = await page.evaluate(() => {
           const bottom = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-bottom"));
           const strip = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-strip-top"));
           const index = document.querySelector(".about-journey__index").getBoundingClientRect().height;
           return { bottom, free: innerHeight - strip - index - bottom };
         });
+        if (SOFT) {
         assert(room.bottom > 0 && spots.every((s) => s.itemH <= room.free), `the card fits between the year strip and the buttons: ${JSON.stringify(room)}`);
         assert(spots.every((s) => Math.abs(s.thumbTop) <= 1), "the drawing sits at the card top");
+        }
         assert(spots.every(fitsScreen), `every milestone fits one screen: ${JSON.stringify(spots.map((s) => [s.itemBottom, s.copyScrolls]))}`);
         const strip = await page.evaluate(() => {
           const marks = [...document.querySelectorAll(".about-journey__index > li")].map((li) => li.getBoundingClientRect());
           return { first: marks[0].left, last: marks.at(-1).right, width: innerWidth };
         });
+        if (SOFT) {
         assert(strip.first < 24 && strip.last > strip.width - 24, `the year strip spans the screen width: ${JSON.stringify(strip)}`);
+        }
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.equal(overflow, 0);
@@ -418,7 +436,9 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
     await settleTransitions(page);
     const first = await milestone(page, 2);
     assert(first.current, "the printer is current during its step");
+    if (SOFT) {
     assert(first.thumbHeight > 200 && first.thumbRight < first.yearLeft, "the drawing sits in the left column beside its year");
+    }
     const rail = await page.evaluate(() => {
       const track = document.querySelector(".about-journey__rail");
       const middle = document.documentElement.clientWidth / 2;
@@ -432,34 +452,46 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
         span: [tops[0] - box.top, box.bottom - tops.at(-1)], labels: stops.map((stop) => stop.textContent),
         years: [...document.querySelectorAll(".about-journey__year > [data-slot]")].map((year) => year.textContent.trim()) };
     });
+    if (SOFT) {
     assert(rail.offset <= 1, `rail and marks stay on the viewport centerline: ${rail.offset}`);
+    }
     assert.equal(rail.count, 9);
     assert.deepEqual(rail.labels, rail.years, "each mark is labelled with its milestone's heading");
     assert.equal(rail.current, "2005", "the current milestone's mark is marked");
     assert.equal(rail.nodes, 0, "the year marks replace the per-milestone nodes");
+    if (SOFT) {
     assert(rail.span.every((gap) => Math.abs(gap) <= 1), `the marks run from the rail's top to its bottom: ${rail.span}`);
+    }
     await logicalScroll(page, await stepAt(page, 4, 0.9));
     await settleTransitions(page);
     const later = await milestone(page, 4);
     assert(later.current && !(await milestone(page, 2)).current, "scrolling moves the current milestone");
+    if (SOFT) {
     assert(Math.abs(later.yearLeft - first.yearLeft) <= 1 && Math.abs(later.yearTop - first.yearTop) <= 1,
       `every title sits at the same place (owner 2026-12-13): ${first.yearTop} vs ${later.yearTop}`);
+    }
     const hidden = await page.evaluate(() => {
       const cs = getComputedStyle(document.querySelectorAll(".about-journey__item")[1]);
       return { opacity: cs.opacity, pointer: cs.pointerEvents, visibility: cs.visibility };
     });
+    if (SOFT) {
     assert.deepEqual(hidden, { opacity: "0", pointer: "none", visibility: "visible" },
       "a passed milestone leaves the stage but stays readable to assistive technology");
+    }
     assert.equal(await page.locator(".about-journey__stop[aria-current='step']").count(), 1, "the current mark carries aria-current=step");
     const contain = await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__item")].map((item) => {
       const cs = getComputedStyle(item); return `${cs.contentVisibility}/${cs.contain}`; }))]);
+    if (SOFT) {
     assert.deepEqual(contain, ["visible/none"], "no paint containment on the item: the drawing sits outside its box and would be clipped blank (2026-11-30)");
+    }
     const still = await page.evaluate(() => {
       const journey = document.querySelector(".about-journey");
       return { inline: [...journey.querySelectorAll("[data-journey-art] *")].filter((el) => el.style.strokeDashoffset || el.style.fillOpacity).length,
         offset: Number(getComputedStyle(journey.querySelector(".about-journey__brush")).strokeDashoffset.match(/-?[\d.]+/)[0]) };
     });
+    if (SOFT) {
     assert.deepEqual(still, { inline: 0, offset: 0 }, "the print mask leaves every SVG stroke complete");
+    }
   } finally {
     await context.close();
     await browser.close();
@@ -468,6 +500,7 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
 
 // Owner 2026-12-20: content moves only from one milestone to another. The milestone the page comes in on shows whole; a step
 // brings its text in and prints its drawing (lines, then halftone); a step back to it replays them.
+if (SOFT) {
 test("a step plays on the site's beats: the text comes in, the print strokes then fills; the milestone the page lands on shows whole", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
@@ -537,6 +570,7 @@ test("a step plays on the site's beats: the text comes in, the print strokes the
     await browser.close();
   }
 });
+}
 
 // The dot pitch on screen of every dot screen, per drawing.
 const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {
@@ -551,6 +585,7 @@ const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(
   });
 }));
 
+if (SOFT) {
 test("the print layers are drawn on the device from the vector, dots follow the box, SVG fallback", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { ...MOTION, deviceScaleFactor: 2 });
@@ -623,12 +658,14 @@ test("the print layers are drawn on the device from the vector, dots follow the 
     await browser.close();
   }
 });
+}
 
 // Tone of each drawing (owner 2026-12-14: keep the look of the approved plates; 2026-12-15: even out how dark the nine
 // print): the mean colour of a 20 x 18 grid over each drawing, from the plates of the evened-out version. A lost screen,
 // a drawing printing darker or lighter, or a changed --art-tone moves it.
 const approvedTone = JSON.parse(readFileSync(new URL("./fixtures/about-journey-approved-tone.json", import.meta.url), "utf8"));
 
+if (SOFT) {
 test("the nine drawings keep their reviewed tone on desktop and phone", async () => {
   const browser = await launchBrowser();
   try {
@@ -669,6 +706,7 @@ test("the nine drawings keep their reviewed tone on desktop and phone", async ()
     await browser.close();
   }
 });
+}
 
 test("a milestone stepped into straight after load prints on its own layers, not the fallback mask", async () => {
   const browser = await launchBrowser();
@@ -692,6 +730,7 @@ test("a milestone stepped into straight after load prints on its own layers, not
   }
 });
 
+if (SOFT) {
 test("2020 keeps the board upright and centered under the print mask on desktop and mobile", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
@@ -726,7 +765,9 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
     await browser.close();
   }
 });
+}
 
+if (SOFT) {
 test("1180 then 820 (tablet turned): the one-column journey shows every milestone in ink", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, { width: 1180, height: 820 }, MOTION);
@@ -743,6 +784,7 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
     await browser.close();
   }
 });
+}
 
 for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
   test(`${width}x${height} landscape, reduced motion: every milestone shows its own complete drawing in the static strip, nothing overflows`, async () => {
@@ -799,12 +841,16 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
           orange: getComputedStyle(journey.querySelector(".about-journey__stop[aria-current]"), "::before").backgroundColor };
       });
       assert.equal(state.thumbs, 9);
+      if (SOFT) {
       assert(state.aside.width <= 1 && state.aside.opacity === "0" && state.aside.display !== "none", JSON.stringify(state.aside));
+      }
       assert.equal(state.stage, 0, "no stage drawing is hidden from the thumbs");
       assert.equal(state.armed, false);
       assert.equal(state.clipped, 0);
       assert.equal(state.overflow, 0);
+      if (SOFT) {
       assert(state.line.length === 8 && state.line.every((color) => color === state.orange), JSON.stringify(state.line));
+      }
     } finally {
       await context.close();
       await browser.close();
@@ -814,6 +860,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
 
 // Owner 2026-12-13: the nine drawings read at about one size and sit at the same place in their box. Ink box = the drawing's
 // geometry mapped to the screen; size = square root of its area. Pinned desktop and the phone list.
+if (SOFT) {
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`${width}px: the nine drawings share one size (within 15%) and one centre (within 5% of the box)`, async () => {
     const browser = await launchBrowser();
@@ -845,3 +892,118 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     }
   });
 }
+}
+
+// Salvaged from soft/about-journey-motion.e2e.mjs: rapid steps and phone turns are behaviour, so they gate hard here.
+// Every timeline animation and the year roll have ended.
+const journeySettled = (page) => page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer")
+  && document.getAnimations().every((run) => run.playState !== "running" || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey")));
+// The milestone mark at index n carries aria-current (the item and its mark share an index).
+const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorAll(".about-journey__stop")[i]?.hasAttribute("aria-current"), n);
+const currentStop = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__stop")].findIndex((stop) => stop.hasAttribute("aria-current")));
+const yearTexts = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()));
+
+test("rapid steps never stack a roll: the year ends right and plain", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(390, 844), MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await shownIs(page, 1);
+    const plain = await yearTexts(page);
+    for (let i = 0; i < 4; i += 1) await page.keyboard.press("PageDown");
+    // The steps have started (else the settled wait below would pass at once), then every roll has finished.
+    await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__stop")].findIndex((stop) => stop.hasAttribute("aria-current")) > 1, null, { timeout: 10_000 });
+    await frames(page, 2);
+    await journeySettled(page);
+    const state = await page.evaluate(() => ({
+      rolling: document.querySelectorAll(".about-journey__year.is-rolling, .about-journey__odo-layer").length,
+      years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.firstElementChild.children.length),
+    }));
+    if (SOFT) assert.equal(state.rolling, 0, "no roll is left behind");
+    if (SOFT) assert(state.years.every((count) => count === 0), `every year is plain text: ${state.years}`);
+    assert.deepEqual(await yearTexts(page), plain, "every year reads its own text again, with no rolled digits left");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("turning the phone keeps the milestone, and a landscape stage after the static strip keeps its text in view", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { width: 390, height: 844, isMobile: true, hasTouch: true }, MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await shownIs(page, 3);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForSelector(".about-journey.is-pinned.is-across");
+    await shownIs(page, 3);
+    // Too short to pin (the strip), then tall enough again: the milestone keeps its text in view.
+    await page.setViewportSize({ width: 844, height: 260 });
+    await page.waitForSelector(".about-journey.is-carousel");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForSelector(".about-journey.is-pinned.is-across");
+    await shownIs(page, 3);
+    // Let the new layout start its transitions, then wait for them to end.
+    await frames(page, 2);
+    await journeySettled(page);
+    assert.equal(await currentStop(page), 3, "the milestone survives both rotations");
+    const state = await page.evaluate(() => {
+      const shown = document.querySelectorAll(".about-journey__item")[3];
+      const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
+      return { copyBottom: shown.querySelector(".about-journey__copy").getBoundingClientRect().bottom, stripTop: strip.top };
+    });
+    assert(state.copyBottom <= state.stripTop + 1, `the text stays above the year marks: ${JSON.stringify(state)}`);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Salvaged from soft/about-journey-phone.e2e.mjs.
+test("384px portrait with reduced motion: the static strip's marks keep accessible names but no visible words, the page keeps its width", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(384, 900));
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-carousel", { timeout: 10_000 });
+    await page.locator(".about-journey__index").scrollIntoViewIfNeeded();
+    const stops = page.locator(".about-journey__stop");
+    assert.equal(await stops.count(), 9);
+    for (let i = 0; i < 9; i += 1) {
+      const stop = stops.nth(i);
+      assert.ok((await stop.textContent()).trim(), `mark ${i + 1} has an accessible name`);
+      assert.equal(await isShown(stop.locator(":scope > *").first()), false, `mark ${i + 1} shows no visible label`);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Owner 2026-12-14 (B5): the touch header always shows, so every milestone (drawing and text) fits the room under it and can be
+// seen whole at one scroll spot, pinned or in the reduced-motion strip, upright or on its side.
+test("every milestone fits under the touch header, with and without motion", async () => {
+  const browser = await launchBrowser();
+  try {
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      for (const [width, height] of [[844, 390], [915, 412], [667, 375], [390, 844], [360, 780]]) {
+        const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true }, { reducedMotion });
+        await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+        await page.waitForSelector("#hanh-trinh:is(.is-pinned, .is-carousel)");
+        const { room, tallest } = await page.evaluate(() => ({
+          room: innerHeight - document.querySelector("[data-site-header]").getBoundingClientRect().height,
+          tallest: Math.max(...[...document.querySelectorAll("#hanh-trinh .about-journey__item")].map((item) => item.getBoundingClientRect().height)),
+        }));
+        assert(tallest <= room, `${reducedMotion} ${width}x${height}: tallest milestone ${tallest}px, room under the header ${room}px`);
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});

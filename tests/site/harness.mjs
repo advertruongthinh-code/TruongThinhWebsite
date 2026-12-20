@@ -105,25 +105,57 @@ export async function horizontalOverflow(page) {
 }
 
 // True when the element has a box inside the viewport, is not hidden or fully transparent (itself or an ancestor), is the
-// topmost thing at the centre of its visible part (or contains it), so a click lands on it, and some text or media inside it is
-// on screen and not transparent, so a person sees it: an entrance that never ran leaves only transparent content, while a
-// hover-only label over visible content still counts. A block with no text or media counts as its own content. Says nothing
-// about how it looks. An element with pointer-events: none at the centre is skipped by elementFromPoint, so such an element
-// reads as not shown. SHOWN is the same check as an init script (window.__isShown) for a test that polls it inside the page.
+// topmost thing at the centre of its visible part (or contains it), so a click lands on it, and some text or media inside it
+// (an element, or a background image) is on screen, not clipped away by an ancestor that hides overflow and not transparent,
+// so a person sees it: an entrance that never ran leaves only transparent content or text still below its line mask, while a
+// hover-only label over visible content still counts. One piece of visible content is enough: a section whose heading shows
+// while its cards never faded in reads as shown. A block with no text or media counts as its own content. Says nothing about
+// how it looks. An element with pointer-events: none at the centre is skipped by elementFromPoint, so such an element reads as
+// not shown. SHOWN is the same check as an init script (window.__isShown) for a test that polls it inside the page.
 const shownInPage = (element) => {
   const seen = (node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   // Wider than 1px: a visually hidden label (1px, clipped) is not something a person sees.
   const onScreen = (rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
-  const box = element.getBoundingClientRect();
+  // Styles read once per call: the walk below visits each ancestor once per content node.
+  const styles = new Map();
+  const styleOf = (node) => styles.get(node) ?? styles.set(node, getComputedStyle(node)).get(node);
+  // The part of a node left after every ancestor that hides overflow and contains it (a carousel track, a line mask) clips
+  // it. A fixed node escapes every such ancestor, an absolute one those below its positioned containing block, unless a
+  // transform-like property, filter, backdrop-filter, perspective, contain, container-type or will-change makes an ancestor its
+  // containing block.
+  const visible = (node) => {
+    let { left, top, right, bottom } = node.getBoundingClientRect();
+    let position = styleOf(node).position;
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const style = styleOf(parent);
+      const contains = [style.transform, style.translate, style.rotate, style.scale, style.filter, style.backdropFilter, style.perspective].some((value) => value && value !== "none")
+        || /paint|layout|strict|content/.test(style.contain) || /size/.test(style.containerType) || /transform|translate|rotate|scale|filter|perspective/.test(style.willChange);
+      if ((position === "fixed" || (position === "absolute" && style.position === "static")) && !contains) continue;
+      position = style.position === "fixed" || style.position === "absolute" ? style.position : "static";
+      if (style.display === "contents" || (style.overflowX === "visible" && style.overflowY === "visible")) continue;
+      const clip = parent.getBoundingClientRect();
+      if (style.overflowX !== "visible") [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+      if (style.overflowY !== "visible") [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+  const box = visible(element);
   if (!onScreen(box) || !seen(element)) return false;
   // Centre of the part inside the viewport: a tall block half scrolled past is still shown.
   const x = (Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2;
   const y = (Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2;
   const hit = document.elementFromPoint(x, y);
   if (!hit || !(element === hit || element.contains(hit))) return false;
-  const content = [element, ...element.querySelectorAll("*")].filter((node) => /^(img|video|canvas|svg|picture|iframe)$/i.test(node.tagName)
-    || [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim()));
-  return !content.length || content.some((node) => onScreen(node.getBoundingClientRect()) && seen(node));
+  let content = false;
+  for (const node of [element, ...element.querySelectorAll("*")]) {
+    if (node.closest("noscript, template, script, style")) continue;
+    if (!/^(img|video|canvas|svg|picture|iframe)$/i.test(node.tagName)
+      && ![...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim())
+      && !/url\(/.test(styleOf(node).backgroundImage)) continue;
+    content = true;
+    if (onScreen(visible(node)) && seen(node)) return true;
+  }
+  return !content;
 };
 export const isShown = (locator) => locator.evaluate(shownInPage);
 export const SHOWN = `window.__isShown = ${shownInPage.toString()};`;

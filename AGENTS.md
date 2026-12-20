@@ -37,6 +37,11 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 - Trước khi xóa: kiểm nơi dùng và target, không xóa hàng loạt; file `untracked` không phải file thừa, không stage hàng loạt.
 - `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs` và ESLint dòng đổi (HK7).
 
+## Hiến pháp test
+
+- Test hard chỉ kiểm build, lỗi JS runtime và `console.error`, luồng tương tác chính, nội dung chính hiển thị, không tràn ngang; không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation, DOM snapshot (owner 2026-12-20, card #1672).
+- Baseline owner đã duyệt nằm ở `tests/site/soft/` hoặc sau `if (SOFT)`, chỉ chạy đêm (và lượt CI dispatch `full`), không làm đỏ CI ([ci-test-suites](docs/designs/shared/ci-test-suites.md) R20). ESLint chặn chờ cứng và đọc CSS trên dòng đổi của test hard (R15).
+
 ## Routing
 
 Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Subagent, session con: truyền model và effort theo nền tảng đang chạy (`nhỏ:` là khi việc nhỏ). Việc khó hoặc đã sai một lần: lên một bậc effort. Không dùng `max`. Routing tự động không chọn Sonnet, Haiku (Claude hay trong Antigravity): Opus `low` gần bằng Sonnet `high` về điểm (Eng 40 với 42) mà không phải đổi model; owner chỉ định Sonnet, Haiku thì dùng (owner 2026-12-20). Không tự dùng Claude Fable ($32.6/task AA), GPT-6.3 Astra ($8.1), Gemini 4 Carbon ($8.8, Helium cùng AA 55 chỉ $3.8); owner gọi thì dùng.

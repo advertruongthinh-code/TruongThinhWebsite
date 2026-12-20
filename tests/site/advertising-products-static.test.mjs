@@ -6,6 +6,8 @@ import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 import { ADVERTISING_CATEGORIES, ADVERTISING_PAGES, buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
 import { MASONRY_LAYOUT_VERSION, columnsForWidth, compileMasonryLayout } from "../../src/site/masonry/layout.mjs";
 import { bandKey } from "../../src/site/masonry/replay.mjs";
+// Regexes over CSS and build-script source break on any refactor: owner baselines, soft gate only (card #1672).
+import { SOFT } from "./harness.mjs";
 
 // Info stays within 28% of the viewport, unless primary fills its height cap: a short image leaves that space to a long
 // description (advertising-detail R2, owner 2026-11-22).
@@ -49,15 +51,15 @@ assert.deepEqual([...builtIndex.matchAll(/data-masonry-filter="([^"]+)"/g)].map(
 assert.doesNotMatch(builtIndex, /<picture>(?:(?!<\/picture>)[\s\S])*?<img\b[^>]*\sdata-(?:masonry|detail|viewer)-/,
   "runtime-owned images are not wrapped in <picture> by the build");
 // The only exception: choosing and shuffling the home hero slides (page-home R3), not a grid.
-assert.doesNotMatch(sharedScripts.replace("const first = Math.floor(Math.random() * slides.length);", "")
+if (SOFT) assert.doesNotMatch(sharedScripts.replace("const first = Math.floor(Math.random() * slides.length);", "")
   .replace("[slide.dataset.slide === first ? -1 : Math.random(), slide]", ""),
   /Math\.random|random-order|shuffle/, "grid routes outside Advertising are never randomized");
 assert.equal((index.match(/<noscript>/g) || []).length, 1, "no-JS fallback remains available");
-assert.match(css, /@media \(scripting: none\) \{\s*\.project-grid > noscript \{\s*display: contents;/,
+if (SOFT) assert.match(css, /@media \(scripting: none\) \{\s*\.project-grid > noscript \{\s*display: contents;/,
   "no-JS fallback markup never renders as text while JavaScript loads the catalog");
-assert.match(prepare, /buildAdvertisingArtifact\(\)/, "prepare step builds the output artifact");
-assert.match(prepare, /catalog-artifact\.mjs/, "artifact is output-only");
-assert.match(prepare, /runtimeSource\.matchAll\(\/from[\s\S]*rel="modulepreload"/, "Advertising pages preload every static runtime import (static-release R1)");
+if (SOFT) assert.match(prepare, /buildAdvertisingArtifact\(\)/, "prepare step builds the output artifact");
+if (SOFT) assert.match(prepare, /catalog-artifact\.mjs/, "artifact is output-only");
+if (SOFT) assert.match(prepare, /runtimeSource\.matchAll\(\/from[\s\S]*rel="modulepreload"/, "Advertising pages preload every static runtime import (static-release R1)");
 assert.match(builtIndex, /rel="modulepreload" href="\/masonry\/replay\.mjs"/, "the layout replay is preloaded with the runtime");
 assert.match(builtIndex, /rel="modulepreload" href="\/masonry\/pack\.mjs"/, "the live packer is preloaded with the runtime (masonry-live-layout R1)");
 assert.ok(prepare.indexOf("const artifact = buildAdvertisingArtifact();") < prepare.indexOf("await rm(outputRoot"), "artifact validation precedes destructive output cleanup");

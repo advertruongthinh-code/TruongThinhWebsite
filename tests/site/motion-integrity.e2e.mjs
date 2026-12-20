@@ -51,7 +51,9 @@ try {
           // holds the rest of it, so keep wheeling until the page has not moved for three gestures in a row.
           let box = await block.boundingBox();
           if (!box || box.height < 2) continue;
-          for (let turn = 0, still = 0; turn < 40 && still < 3; turn += 1) {
+          // Enough quarter-screen turns for the distance to the block, plus room for overshoot and timeline steps.
+          const turns = Math.ceil(Math.abs(box.y) / (viewport.height / 4)) + 20;
+          for (let turn = 0, still = 0; turn < turns && still < 3; turn += 1) {
             const top = Math.max(box.y, 0);
             const bottom = Math.min(box.y + box.height, viewport.height);
             const middle = (top + bottom) / 2 - viewport.height / 2;
