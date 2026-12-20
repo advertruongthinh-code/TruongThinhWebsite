@@ -273,6 +273,7 @@ test("owner-only skills get the Codex policy, and --check fails without it, the 
     const claude = join(f.dir, "fake-claude.mjs");
     write(claude, read(claude).replace('readdirSync(dir) : []', 'readdirSync(dir).filter((n) => n !== "ponytail") : []'));
     ok(f.run("--check"));
+    /** @type {[string, string, RegExp][]} */
     const breaks = [
       [".agents/skills/egm-draft/agents/openai.yaml", "interface:\n  allow_implicit_invocation: false\n", /egm-draft is owner-only/],
       [".claude/settings.json", "{}", /skillOverrides lacks "user-invocable-only" for: ponytail,/],
