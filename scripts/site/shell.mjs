@@ -5,10 +5,14 @@ import path from "node:path";
 import { galleryTrack, portalCards } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
 
-const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos"];
-const partials = Object.fromEntries(PARTIALS.map((name) => [name, readFileSync(path.join(siteRoot, "partials", `${name}.html`), "utf8").trimEnd()]));
+const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos", "editorial-digits"];
 // Page chrome before the page shell, the same on every page: route veil, header, floating CTA and menu.
-partials.chrome = ["route-veil", "header", "floating-cta", "menu"].map((name) => partials[name]).join("\n\n");
+const CHROME = ["route-veil", "header", "floating-cta", "menu"];
+// Each partial is read at its first marker, so main's src/site, which lacks a partial added later, still builds in red-before.
+const partials = {};
+const partial = (name) => (partials[name] ??= name === "chrome"
+  ? CHROME.map(partial).join("\n\n")
+  : readFileSync(path.join(siteRoot, "partials", `${name}.html`), "utf8").trimEnd());
 
 // Head office as Google Maps lists it (owner 2026-11-29): VI and EN text both find it on Maps, the link opens the place itself.
 export const OFFICE = {
@@ -28,15 +32,16 @@ const office = { ...zalo, officeVi: OFFICE.address.vi, officeEn: OFFICE.address.
 const home = { ...office, extraScripts: "", logoVi: ", về trang chủ", logoEn: ", go to homepage", ctaKey: "floating" };
 const project = { ctaAriaVi: "Trao đổi công trình qua Zalo", ctaAriaEn: "Discuss your project on Zalo", ctaKey: "floating-project" };
 // Values copied as they were in each page before the shell existed (nav and Zalo labels differ by page on purpose).
+// digitPrefix: the page prefix of the editorial number sprite ids (partials/editorial-digits.html), which the page's own <use> refer to.
 // The floating CTA's link and text come from contact.json by ctaKey (K8); its aria-label stays per page, and an empty
 // one follows the button text.
 export const SHELL_PAGES = {
   "index.html": { ...home, route: "", navVi: "Điều hướng chính", navEn: "Primary navigation", logoVi: ", về đầu trang", logoEn: ", back to top", ctaAriaVi: "", ctaAriaEn: "" },
-  "residential/index.html": { ...home, route: "residential/", navVi: "Điều hướng trang nội thất nhà ở", navEn: "Residential spaces navigation", ctaAriaVi: "Gọi Zalo tư vấn nội thất nhà ở", ctaAriaEn: "Discuss home interiors on Zalo" },
-  "commercial/index.html": { ...home, route: "commercial/", navVi: "Điều hướng trang nội thất kinh doanh", navEn: "Commercial spaces navigation", ctaAriaVi: "Gọi Zalo tư vấn nội thất kinh doanh", ctaAriaEn: "Discuss commercial interiors on Zalo" },
+  "residential/index.html": { ...home, route: "residential/", digitPrefix: "residential", navVi: "Điều hướng trang nội thất nhà ở", navEn: "Residential spaces navigation", ctaAriaVi: "Gọi Zalo tư vấn nội thất nhà ở", ctaAriaEn: "Discuss home interiors on Zalo" },
+  "commercial/index.html": { ...home, route: "commercial/", digitPrefix: "commercial", navVi: "Điều hướng trang nội thất kinh doanh", navEn: "Commercial spaces navigation", ctaAriaVi: "Gọi Zalo tư vấn nội thất kinh doanh", ctaAriaEn: "Discuss commercial interiors on Zalo" },
   "advertising-products/index.html": { ...home, ...project, route: "advertising-products/", navVi: "Điều hướng công trình và sản phẩm", navEn: "Projects and products navigation", logoEn: ", back to home", ctaKey: "floating-advertising",
     extraScripts: '\n<script defer src="/assets/vendor/lazysizes-5.3.2.min.js"></script>' },
-  "about/index.html": { ...home, ...project, route: "about/", navVi: "Điều hướng trang giới thiệu", navEn: "About page navigation" },
+  "about/index.html": { ...home, ...project, route: "about/", digitPrefix: "about", navVi: "Điều hướng trang giới thiệu", navEn: "About page navigation" },
   "privacy/index.html": { ...home, ...project, route: "privacy/", navVi: "Điều hướng trang chính sách bảo mật", navEn: "Privacy policy navigation" },
   "404.html": { ...home, ...project, route: "", navVi: "Điều hướng chính", navEn: "Primary navigation" },
 };
@@ -45,8 +50,8 @@ export const renderShell = (source, pageId) => {
   const params = SHELL_PAGES[pageId];
   if (!params) throw new Error(`${pageId} has no shell row`);
   return source.replace(/^( *)<!-- shell:([a-z-]+) -->/gm, (_match, indent, name) => {
-    if (!(name in partials)) throw new Error(`${pageId}: unknown shell marker ${name}`);
-    return partials[name]
+    if (name !== "chrome" && !PARTIALS.includes(name)) throw new Error(`${pageId}: unknown shell marker ${name}`);
+    return partial(name)
       .replace(/\{\{(\w+)\}\}/g, (_key, key) => {
         if (!(key in params)) throw new Error(`${pageId}: shell key ${key} missing`);
         return params[key];

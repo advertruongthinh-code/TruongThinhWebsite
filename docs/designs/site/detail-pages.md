@@ -183,7 +183,7 @@ And thả tay hút về ảnh kế, chấm thứ hai active, không dragstart; b
 ### R8. Dải quy trình, portal loại hình
 
 Dải `.editorial-strip.detail-process-editorial` là `region` focus được, gắn nhãn bằng tiêu đề quy trình: năm
-`article.editorial-item`, mỗi bước một chữ số SVG (sprite trong trang), ảnh trong khung `.editorial-media`, `h3` cân dòng,
+`article.editorial-item`, mỗi bước một chữ số SVG (`<use>` trỏ tới sprite một bản ở `src/site/partials/editorial-digits.html`, trang giữ mốc `<!-- shell:editorial-digits -->`, id symbol theo tiền tố trang `digitPrefix` trong `SHELL_PAGES`), ảnh trong khung `.editorial-media`, `h3` cân dòng,
 đoạn; năm bước luôn cùng một hàng (owner): năm cột, mỗi bước ảnh trên, chữ và chữ số dưới; tới 980px thành rail vuốt ngang (scroll snap), tới 680px chữ số nhạt hơn để không tranh với chữ. `.portal-stage`: ba
 `article.service-portal` không link, là card cam kết của [trang chủ R5](page-home.md#r5-portal-chữ-một-dòng-cùng-cỡ) (owner 2026-11-22: portal không link luôn dùng card này), ảnh không zoom khi hover (owner 2026-11-22);
 tới 1200px khung cao 500px như portal trang chủ (owner 2026-12-13); tới 980px một cột cao tối thiểu `max(72% --site-layout-viewport-height, 34rem)`, tới 680px tối thiểu 400px.
