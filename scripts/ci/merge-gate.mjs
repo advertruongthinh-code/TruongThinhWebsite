@@ -20,6 +20,7 @@ import { importClosure } from './import-closure.mjs';
 import { closeFor } from './close-card.mjs';
 import { jobsOfRuns, mainChainErrors, REQUIRED_CHECKS, runsPath } from './main-chain.mjs';
 import { gate } from './owner-gate.mjs';
+import { fallbackRound } from './runner-fallback.mjs';
 
 const ICT = 7 * 3600e3; // Vietnam time, no daylight saving.
 const KEEP_MERGED = 500;
@@ -330,6 +331,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       closeCard: (number) => closeFor(number, { GITHUB_REPOSITORY: repo, GH_TOKEN: process.env.GH_TOKEN }),
       pin: process.env.TT_CI_PIN, closureRoot: resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
     };
+    // Before runRound: a private repo with CI_RUNNER empty ends runRound early, and that is exactly when GitHub refuses jobs.
+    await fallbackRound(ctx).catch((error) => log(`fallback: ${error.message}`));
     await runRound(ctx);
   }
 }

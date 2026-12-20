@@ -32,7 +32,7 @@ export const TOKENS = {
   'cms-dispatch': { manual: 'GitHub fine-grained token tt-cms-dispatch', days: 365, worker: ['GITHUB_ACTIONS_TOKEN'] },
   // PC CI (scripts/tooling/pc-ci/README.md "Token"): DPAPI files of this Windows user only, never a GitHub or Worker secret.
   'tt-pc-runner': { manual: 'GitHub fine-grained token tt-pc-runner (Administration read and write; TruongThinhWebsite, PrintWork)', days: 366, local: 'tt-pc-runner' },
-  'tt-pc-gate': { manual: 'GitHub fine-grained token tt-pc-gate (Contents, Pull requests, Issues, Commit statuses RW; Checks, Actions, Variables R; Plan read)', days: 366, local: 'tt-pc-gate' },
+  'tt-pc-gate': { manual: 'GitHub fine-grained token tt-pc-gate (Contents, Pull requests, Issues, Commit statuses, Actions, Variables RW; Checks R; Plan read)', days: 366, local: 'tt-pc-gate' },
 };
 
 export async function cf(token, path, { method = 'GET', body, fetchImpl = fetch } = {}) {
