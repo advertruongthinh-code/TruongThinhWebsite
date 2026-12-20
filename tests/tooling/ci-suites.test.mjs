@@ -127,6 +127,12 @@ test("R1: a smoke command runs a test file of its own suite", () => {
   }
 });
 
+test("R4: the smoke job installs Chromium only, so no smoke command asks for another engine", () => {
+  // shortcut: reads the command text only, so a script defaulting to WebKit (detail-view, random-browse) passes unpinned, scan file defaults if one turns the smoke job red.
+  const other = commandsOf("smoke").filter(({ cmd }) => /webkit|firefox|--project=(?!chromium)/i.test(cmd));
+  assert.deepEqual(other.map(({ suite, cmd }) => `${suite}: ${cmd}`), [], "give the suite a Chromium `smoke` command in tests/ci-suites.json");
+});
+
 test("R9: a red command green on its rerun reads FLAKY and still counts as red", async () => {
   const { resultOf, flakyAnnotation } = await import("../../scripts/ci/suites.mjs");
   assert.equal(resultOf({ status: 0 }), "PASS");
