@@ -44,6 +44,13 @@ Thời lượng và đường cong lặp lại khai một lần ở `:root` củ
 | `--dur-card` | `400ms` | Trượt `margin-bottom`, mũi tên CTA, card đổi vị trí hoặc kích thước trên masonry; mọi chuyển động của [thanh tìm kiếm](components/SearchBar/README.md) cùng `ease` (owner 2026-11-23) |
 | `--dur-fade` | `450ms` | `media-fade-in`, card tạm hiện dần |
 | `--dur-hover` | `600ms` | Zoom ảnh hover, reveal, nền badge, card hiện ảnh (`--media-hover-duration` trỏ về đây) |
+| `--hover-zoom-sm` | `1.1` | Phóng ảnh khi rê chuột: BannerCta, card danh sách tin (rê hoặc focus) |
+| `--hover-zoom-md` | `1.15` | Phóng ảnh khi rê chuột: `.media-hover-zoom` (rê hoặc focus), card tĩnh Sản phẩm quảng cáo, card dự án |
+| `--hover-zoom-lg` | `1.2` | Phóng ảnh khi rê chuột: tin trang chủ (rê hoặc focus) |
+
+Ba mức phóng giữ nguyên giá trị cũ, chờ owner chọn một (#1677); CSS đọc `scale(var(--hover-zoom-*))`. Zoom vào của
+hero (`1.2`), khung đầu slideshow điện thoại (`1.1`, khớp tween trong `motion.js`) và cỡ icon footer (`1.2`) là vai trò
+khác, giữ literal. `tests/site/css-tokens.test.mjs` chặn gõ lại các giá trị có token.
 
 Script masonry không gõ lại các giá trị trên: `src/site/masonry/motion-tokens.mjs` export `EASE` và `DUR` với đúng
 chuỗi của token, và `tests/site/motion-tokens.test.mjs` so từng giá trị với `:root`. Riêng đường cong đẩy ngang
