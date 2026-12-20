@@ -62,10 +62,15 @@ jobs:
               const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
               // GitHub's own auto-merge ignores hold and merges after the thread stopped (static-release R10): turn it off,
               // held or not.
+              // Fails closed: a PR whose auto-merge stays on is skipped and the run goes red.
               if (pr.auto_merge) {
-                await github.graphql('mutation($id:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$id}){clientMutationId}}', { id: pr.node_id })
-                  .then(() => core.warning(`PR #${number}: GitHub auto-merge was on, turned it off.`),
-                    (error) => core.warning(`PR #${number}: could not turn GitHub auto-merge off: ${error.message}`));
+                try {
+                  await github.graphql('mutation($id:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$id}){clientMutationId}}', { id: pr.node_id });
+                  core.warning(`PR #${number}: GitHub auto-merge was on, turned it off.`);
+                } catch (error) {
+                  core.setFailed(`PR #${number}: could not turn GitHub auto-merge off, not merged: ${error.message}`);
+                  continue;
+                }
               }
               const early = blocker(pr);
               if (early) {
@@ -75,14 +80,16 @@ jobs:
               const checked = { sha: pr.head.sha, base: pr.base.ref };
               const { sha } = checked;
               if (run.event === 'pull_request' && run.head_sha !== sha) continue;
-              const jobs = [];
-              const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner, repo, head_sha: sha, per_page: 100 });
-              for (const ran of runs.filter((r) => r.head_sha === sha && Object.values(required).includes(r.path))) {
-                const listed = await github.paginate(github.rest.actions.listJobsForWorkflowRun, { owner, repo, run_id: ran.id, per_page: 100 });
-                jobs.push(...listed.map((job) => ({ ...job, path: ran.path })));
+              // Only the latest pull_request run of each workflow on this head decides: a workflow_dispatch runs the branch's
+              // code, and an older green run does not outvote a newer red one.
+              const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner, repo, head_sha: sha, event: 'pull_request', per_page: 100 });
+              let green = true;
+              for (const [name, path] of Object.entries(required)) {
+                const latest = runs.filter((r) => r.head_sha === sha && r.event === 'pull_request' && r.path === path).sort((a, b) => b.id - a.id)[0];
+                const listed = latest ? await github.paginate(github.rest.actions.listJobsForWorkflowRun, { owner, repo, run_id: latest.id, per_page: 100 }) : [];
+                const job = listed.filter((j) => j.name === name).sort((a, b) => b.id - a.id)[0];
+                if (job?.conclusion !== 'success') green = false;
               }
-              const green = Object.entries(required).every(([name, path]) =>
-                jobs.some((job) => job.name === name && job.path === path && job.conclusion === 'success'));
               if (!green) {
                 core.info(`PR #${number}: required checks not green yet (${Object.keys(required).join(', ')}).`);
                 continue;

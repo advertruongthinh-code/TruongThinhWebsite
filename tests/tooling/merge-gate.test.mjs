@@ -24,7 +24,7 @@ function fakeGitHub(options = {}) {
   const s = {
     private: true, runner: '["self-hosted","tt-pc"]', head: MAIN, etag: '"e1"', pulls: [pull()],
     checks: { [HEAD]: GREEN }, files: [{ filename: "docs/designs/site/x.md" }], reread: (pr) => pr,
-    commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ciRuns: /** @type {object[] | undefined} */ (undefined), ...options,
+    commits: /** @type {object[] | null} */ (null), pullsOf: /** @type {Record<string, object[]> | undefined} */ (undefined), conflict: /** @type {number[]} */ ([]), ciRuns: /** @type {object[] | undefined} */ (undefined), event: /** @type {string | undefined} */ (undefined), attempt: /** @type {number | undefined} */ (undefined), ...options,
   };
   const calls = [];
   /** @param {string} method @param {string} path @param {{ body?: any, etag?: string }} [options] */
@@ -45,8 +45,8 @@ function fakeGitHub(options = {}) {
     // check of another app never appears there.
     if (method === "GET" && p === "/repos/o/r/actions/runs") {
       const sha = new URL(path, "http://x").searchParams.get("head_sha") ?? "";
-      const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}"`;
-      const runs = ["ci", "docs"].map((wf) => ({ id: `${sha}_${wf}`, path: `.github/workflows/${wf}.yml` }));
+      const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}-${s.attempt ?? 1}"`;
+      const runs = ["ci", "docs"].map((wf) => ({ id: `${sha}_${wf}`, run_attempt: s.attempt ?? 1, path: `.github/workflows/${wf}.yml`, event: s.event ?? "pull_request" }));
       return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? runs : [] }, etag: tag };
     }
     if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)_(ci|docs)\/jobs$/))) {
@@ -406,4 +406,30 @@ test("CI red streak also counts a draft PR, whose summary check is static-releas
   const ciRuns = ["failure", "failure", "failure"].map((conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` }));
   const { gh } = await twoRounds({ checks: { [HEAD]: red }, ciRuns, pulls: [pull({ draft: true })] });
   assert.equal(gh.named("POST", /\/issues\/12\/comments$/).length, 1);
+});
+
+test("checks of a workflow_dispatch run do not count: a dispatch on the branch runs the branch's code", async () => {
+  const { merges } = await twoRounds({ event: "workflow_dispatch" });
+  assert.equal(merges.length, 0);
+});
+
+test("close-card runs only for a merge into main", async () => {
+  const closed = [];
+  const { merges } = await twoRounds({ pulls: [pull({ base: { ref: "release" } })] }, { closeCard: async (n) => { closed.push(n); return ""; } });
+  assert.equal(merges.length, 1);
+  assert.deepEqual(closed, []);
+});
+
+test("CI red streak is read again when the head's latest ci.yml run changes (a re-run), not every round", async () => {
+  const runOf = (conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` });
+  const gh = fakeGitHub({ checks: { [HEAD]: [check("static-release", "failure"), check("qa-docs")] }, ciRuns: ["failure", "failure"].map(runOf) });
+  const store = memStore(VERIFIED);
+  await round(gh, store, T0);
+  await round(gh, store, T1);
+  await round(gh, store, T1 + 60_000);
+  assert.equal(gh.named("GET", /\/workflows\/ci\.yml\/runs/).length, 1, "same run: read once");
+  gh.s.ciRuns = ["failure", "failure", "failure"].map(runOf);
+  gh.s.attempt = 2;
+  await round(gh, store, T1 + 120_000);
+  assert.equal(gh.named("POST", /\/issues\/12\/comments$/).length, 1, "the re-run made it three");
 });

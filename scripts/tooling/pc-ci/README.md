@@ -15,7 +15,7 @@ tiết nằm trong workflow và script; trang này chỉ giữ cách chọn đư
 | Biến | Job PR của `ci.yml`, `docs.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
 | Rỗng (hiện nay: repo public từ 2026-12-12) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị (ví dụ `pc`; khi repo private lại) | Runner PC cho lượt owner tạo, `ubuntu-latest` cho Dependabot | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy (mục [Deploy](#deploy)) | `merge-gate` chạy `close-card.mjs` sau mỗi lần merge; `card-close.yml` cũng chạy khi push `main` |
+| Có giá trị (ví dụ `pc`; khi repo private lại) | Runner PC cho lượt owner tạo, `ubuntu-latest` cho Dependabot | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy (mục [Deploy](#deploy)) | `merge-gate` chạy `close-card.mjs` sau mỗi lần merge của nó (`card-close.yml` tắt); merge tay thì `Card sweep` đóng card ban đêm |
 
 Bật đường PC: `gh variable set CI_RUNNER --body pc` (vòng phục vụ PC phải đang chạy). Quay lại: `gh variable delete CI_RUNNER`.
 Workflow có điều kiện `vars.CI_RUNNER == ''` chỉ chạy ở đường đầu. Lần dựng nội dung CMS (`ci.yml` với `content: true`)

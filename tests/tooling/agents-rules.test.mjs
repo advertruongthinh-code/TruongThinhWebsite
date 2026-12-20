@@ -143,6 +143,10 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   assert.deepEqual(ownerLockErrors([rewritten], "Test đổi: kiểm size thay cờ shown"), []);
   assert.equal(ownerLockErrors([rewritten], "Test đổi: <lý do>").length, 1, "a template placeholder is no reason");
   assert.equal(ownerLockErrors([spec], "Test đổi: x").length, 1, "Test đổi does not unlock a spec sentence");
+  assert.match(ownerLockErrors([dropped], "Test đổi: x")[0], /deletes assertions and adds none/, "a pure deletion needs Owner đổi");
+  const gateTest = { ...rewritten, file: "tests/tooling/merge-gate.test.mjs" };
+  assert.match(ownerLockErrors([gateTest], "Test đổi: x")[0], /a gate test needs Owner đổi/);
+  assert.deepEqual(ownerLockErrors([gateTest], 'Owner đổi: chat 2026-12-20 "ok"'), []);
   const reindented = { file: "tests/a.test.mjs", removed: ["  assert.equal(a, 1);"], added: ["      assert.equal(a, 1);"] };
   assert.deepEqual(ownerLockErrors([reindented], ""), []);
   // Files outside docs/designs and tests are not checked.

@@ -40,7 +40,7 @@ const notRegistered = Object.assign(new Error("Required status check \"qa-docs\"
 // Fake client: records every call; list endpoints filter like the GitHub API does for the parameters they receive.
 // `pr` is one override or a list of overrides, one per pulls.get call (the last one repeats). `mergeErrors` are thrown
 // by pulls.merge in order, then it succeeds.
-function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], statuses = [], mergeErrors = [] } = {}) {
+function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], statuses = [], mergeErrors = [], ciRuns = null, graphqlError = null } = {}) {
   const calls = [];
   const record = (name, result) => async (params) => {
     calls.push({ name, params });
@@ -83,10 +83,10 @@ function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], st
         // workflow (qa-docs in docs.yml, the rest in ci.yml).
         listWorkflowRunsForRepo: record("actions.listWorkflowRunsForRepo", (p) => ({
           workflow_runs: p.head_sha === pullAt(0).head.sha
-            ? ["ci", "docs"].map((wf) => ({ id: wf, head_sha: p.head_sha, path: `.github/workflows/${wf}.yml` })) : [],
+            ? (ciRuns ?? ["ci", "docs"].map((wf) => ({ id: wf, event: "pull_request", path: `.github/workflows/${wf}.yml` }))).map((r) => ({ head_sha: p.head_sha, ...r })) : [],
         })),
         listJobsForWorkflowRun: record("actions.listJobsForWorkflowRun", (p) => ({
-          jobs: checks.filter((c) => (c.path ?? (c.name === "qa-docs" ? "docs" : "ci")) === p.run_id),
+          jobs: checks.filter((c) => (c.run ?? c.path ?? (c.name === "qa-docs" ? "docs" : "ci")) === p.run_id),
         })),
       },
       git: { deleteRef: record("git.deleteRef", {}) },
@@ -97,6 +97,7 @@ function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], st
     },
     graphql: async (query, variables) => {
       calls.push({ name: "graphql", params: { query, ...variables } });
+      if (graphqlError) throw graphqlError;
       return {};
     },
   };
@@ -117,10 +118,11 @@ function contextFor({ event = "pull_request", headSha = HEAD, title = "CI", pull
 async function run(clientOptions, contextOptions) {
   const { github, calls } = fakeGithub(clientOptions);
   const warnings = [];
-  const core = { info() {}, warning(message) { warnings.push(message); } };
+  const failed = [];
+  const core = { info() {}, warning(message) { warnings.push(message); }, setFailed(message) { failed.push(message); } };
   await merge(github, contextFor(contextOptions), core, noWait);
   const named = (name) => calls.filter((call) => call.name === name);
-  return { calls, named, merges: named("pulls.merge"), warnings };
+  return { calls, named, merges: named("pulls.merge"), warnings, failed };
 }
 
 test("1: pull_request run, static-release, qa-docs and a successful Owner gate run on the head merge with that sha", async () => {
@@ -263,4 +265,21 @@ test("11: GitHub auto-merge on the PR is turned off, also when the PR is held", 
   assert.equal(off[0].params.id, "PR_x");
   assert.equal(merges.length, 0);
   assert.equal((await run()).named("graphql").length, 0, "nothing to turn off");
+});
+
+test("12: a static-release from a workflow_dispatch run does not count, and the latest pull_request run of each workflow decides", async () => {
+  const dispatch = [{ id: "ci", event: "workflow_dispatch", path: ".github/workflows/ci.yml" }, { id: "docs", event: "pull_request", path: ".github/workflows/docs.yml" }];
+  assert.equal((await run({ ciRuns: dispatch })).merges.length, 0);
+  const rerun = [
+    { id: 1, event: "pull_request", path: ".github/workflows/ci.yml" }, { id: 2, event: "pull_request", path: ".github/workflows/ci.yml" },
+    { id: 3, event: "pull_request", path: ".github/workflows/docs.yml" },
+  ];
+  const checks = [{ ...check("static-release"), run: 1 }, { ...check("static-release", "failure"), run: 2 }, { ...check("qa-docs"), run: 3 }];
+  assert.equal((await run({ ciRuns: rerun, checks })).merges.length, 0, "an older green run does not outvote the newer red one");
+});
+
+test("13: GitHub auto-merge that cannot be turned off fails the run and skips the PR", async () => {
+  const { merges, failed } = await run({ pr: { auto_merge: { merge_method: "merge" }, node_id: "PR_x" }, graphqlError: new Error("FORBIDDEN") });
+  assert.equal(merges.length, 0);
+  assert.match(failed[0], /#12: could not turn GitHub auto-merge off, not merged: FORBIDDEN/);
 });

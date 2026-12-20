@@ -72,7 +72,7 @@ test("card-report edits its one marked comment on the status issue and labels it
     if (url.startsWith("/search/issues")) return [200, { items: [{ number: 1, title: "x", body: `Card: https://github.com${OPS.replace("/repos", "")}/issues/5` }] }];
     if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs?event=schedule")) return [200, { workflow_runs: [{ created_at: old }] }];
     if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return [200, { workflow_runs: [{ conclusion: "success" }, { conclusion: "failure" }, { conclusion: "success" }, { conclusion: "cancelled" }] }];
-    if (url.startsWith("/repos/o/r/issues/1325/comments") && method === "GET") return [200, [{ id: 3, body: "other" }, { id: 4, body: "<!-- daily-report -->\nold" }]];
+    if (url.startsWith("/repos/o/r/issues/1325/comments") && method === "GET") return [200, [{ id: 3, body: "<!-- daily-report -->\nfake", user: { login: "someone" } }, { id: 4, body: "<!-- daily-report -->\nold", user: { login: "github-actions[bot]" } }]];
     if (url === "/repos/o/r/issues/1325") return [200, { labels: [] }];
     if (method !== "GET") return [200, {}];
     return null;
@@ -191,7 +191,9 @@ test("close-card: Done: ticks and reports x/y, a mismatch ticks nothing and asks
   const mismatch = cardAction(open("- [ ] a x\n- [ ] a y"), pr, [], ["a", "zzz"]);
   assert.equal(mismatch.label, "status:needs-update");
   assert.equal(mismatch.body, undefined, "nothing ticked");
-  assert.match(mismatch.comment, /found 2.*found 0/);
+  assert.match(mismatch.comment, /`a` matches 2 unticked boxes; `zzz` matches 0/);
+  const quoted = cardAction(open("- [ ] a"), pr, [], ["`z` [x](http://evil)"]);
+  assert.match(quoted.comment, /`z \[x\]\(http:\/\/evil\)` matches 0/, "PR text reaches the card only inside a code span");
   const rerun = cardAction(open("- [x] a\n- [ ] b"), pr, [], ["a"]);
   assert.equal(rerun.label, undefined);
   assert.equal(rerun.body, null, "nothing new to write");
@@ -344,7 +346,7 @@ const mainRoutes = (commits, pulls = {}, checks = {}) => (method, url) => {
   m = /^\/repos\/o\/r\/commits\/([^/?]+)\/pulls$/.exec(url);
   if (m) return [200, pulls[m[1]] ?? []];
   m = /^\/repos\/o\/r\/actions\/runs\?head_sha=([^&]+)/.exec(url);
-  if (m) return [200, { workflow_runs: ["ci", "docs"].map((wf) => ({ id: `${m[1]}.${wf}`, path: `.github/workflows/${wf}.yml` })) }];
+  if (m) return [200, { workflow_runs: ["ci", "docs"].map((wf) => ({ id: `${m[1]}.${wf}`, path: `.github/workflows/${wf}.yml`, event: "pull_request" })) }];
   m = /^\/repos\/o\/r\/actions\/runs\/([^/?]+)\.(ci|docs)\/jobs/.exec(url);
   if (m) return [200, { jobs: (checks[m[1]] ?? []).filter((name) => (name === "qa-docs" ? "docs" : "ci") === m[2]).map((name, i) => ({ id: i + 1, name, conclusion: "success" })) }];
   return null;
@@ -393,4 +395,20 @@ test("sweep-cards goes red when the audit cannot read main, naming the permissio
     url === "/repos/o/r/commits/main" ? [403, { message: "Resource not accessible by integration" }] : null, noCards));
   assert.equal(status, 1);
   assert.match(stdout, /Main audit could not run.*actions: read/);
+});
+
+test("close-card reads the card again right before ticking, so an edit made meanwhile is kept (#1668)", async (t) => {
+  let reads = 0;
+  const route = (method, url) => {
+    if (method === "GET" && url === `${OPS}/issues/5`) {
+      reads += 1;
+      return [200, { number: 5, state: "open", labels: [], body: reads === 1 ? "- [ ] a\n- [ ] b" : "- [ ] a\n- [ ] b\n- [ ] c mới" }];
+    }
+    if (method === "GET" && url.startsWith(`${OPS}/issues/5/comments`)) return [200, []];
+    if (method !== "GET" && url.startsWith(`${OPS}/issues/5`)) return [200, {}];
+    return null;
+  };
+  const { seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(route, merged(`x\n${CARD}\nDone: a`)));
+  assert.equal(seen.find((r) => r.method === "PATCH").body.body, "- [x] a\n- [ ] b\n- [ ] c mới");
+  assert.ok(seen.some((r) => r.method === "POST" && /\(1\/3\)/.test(r.body?.body ?? "")));
 });

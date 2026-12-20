@@ -165,7 +165,7 @@ các check trong `scripts/docs/agents-rules.mjs`. Check chỉ giữ thứ bảo 
 
 PR bỏ hoặc viết lại câu spec có ngày owner, hay xóa assertion test, cần lời owner: dòng `Owner đổi: <link>` hoặc, khi owner duyệt trong chat agent, `Owner đổi: chat <ngày> "<lời owner nguyên văn>"` (owner 2026-12-13); `card-report` liệt kê các dòng này để điều phối đối chiếu.
 
-Từ #1668, assertion bị sửa cũng tính như bị xóa: dòng assertion cũ không còn nguyên văn (bỏ thụt lề) trong file cần dòng `Test đổi: <lý do>` hoặc `Owner đổi:`; `Test đổi:` không mở khóa câu spec. Dòng `Done:` là ngoại lệ có check của card (bảng R4).
+Từ #1668, assertion bị sửa cũng bị khóa: dòng assertion cũ không còn nguyên văn (bỏ thụt lề) trong file mà file vẫn thêm assertion khác cần dòng `Test đổi: <lý do>`, trừ test gate trong `tests/tooling/` cần `Owner đổi:`; xóa assertion mà không thêm vẫn chỉ mở bằng `Owner đổi:`; `Test đổi:` không mở khóa câu spec. Dòng `Done:` là ngoại lệ có check của card (bảng R4); mục khớp ô có chữ owner bị từ chối, ô đó tick bằng `card.mjs tick --quote`.
 
 Mỗi check là một hàm `*Errors` trong `scripts/docs/agents-rules.mjs`; lời lỗi nêu điều kiện fail và dòng miễn (nếu có), test trong `tests/tooling/agents-rules.test.mjs`.
 

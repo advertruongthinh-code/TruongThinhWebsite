@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { firstParentChain, mainChainErrors } from "../../scripts/ci/main-chain.mjs";
 
 // A fake GitHub API under /repos/<owner>/<repo>: commits with their first parent, PRs by merge commit, checks by head.
-function api({ commits = {}, pulls = {}, checks = {} }) {
+function api({ commits = {}, pulls = {}, checks = {}, dispatched = new Set() }) {
   const seen = [];
   const lookup = async (path) => {
     seen.push(path);
@@ -16,7 +16,7 @@ function api({ commits = {}, pulls = {}, checks = {} }) {
     // { name: [conclusion, ...] }. A job runs in its own workflow (qa-docs in docs.yml, the rest in ci.yml); `name@ci` or
     // `name@docs` puts it in the other one.
     m = /^\/actions\/runs\?head_sha=([^&]+)&per_page=100$/.exec(path);
-    if (m) return { workflow_runs: checks[m[1]] ? ["ci", "docs"].map((wf) => ({ id: `${m[1]}.${wf}`, path: `.github/workflows/${wf}.yml` })) : [] };
+    if (m) return { workflow_runs: checks[m[1]] ? ["ci", "docs"].map((wf) => ({ id: `${m[1]}.${wf}`, path: `.github/workflows/${wf}.yml`, event: dispatched.has(m[1]) ? "workflow_dispatch" : "pull_request" })) : [] };
     m = /^\/actions\/runs\/([^/?]+)\.(ci|docs)\/jobs\?per_page=100$/.exec(path);
     if (m) {
       let id = 0;
@@ -43,6 +43,11 @@ test("a static-release or qa-docs job from another workflow file does not count 
   const { lookup } = api({ pulls: { m1: merged("m1", "h1") }, checks: { h1: forged } });
   const [error] = await mainChainErrors(["m1"], new Set(), lookup);
   assert.match(error.reason, /no green static-release, qa-docs/);
+});
+
+test("a green static-release from a workflow_dispatch run does not count: it runs the branch's code", async () => {
+  const { lookup } = api({ pulls: { m1: merged("m1", "h1") }, checks: { h1: green }, dispatched: new Set(["h1"]) });
+  assert.match((await mainChainErrors(["m1"], new Set(), lookup))[0].reason, /no green static-release, qa-docs/);
 });
 
 test("a direct commit under a valid merge at HEAD is caught, and the walk does not stop at the valid HEAD", async () => {

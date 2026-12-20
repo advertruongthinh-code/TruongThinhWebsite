@@ -120,7 +120,8 @@ async function onePr(ctx) {
   }
   const checks = await readChecks({ api, r, cache, sha: pr.head.sha });
   // A draft PR's summary check is static-release-draft (ci.yml).
-  if ([checks['static-release'], checks['static-release-draft']].includes('failure') && cache.red?.[pr.number] !== pr.head.sha) await redStreak(ctx);
+  const ciRun = cache.checks[pr.head.sha]?.ci ?? pr.head.sha;
+  if ([checks['static-release'], checks['static-release-draft']].includes('failure') && cache.red?.[pr.number] !== ciRun) await redStreak({ ...ctx, ciRun });
   let decision = decide({ pr, repo, gated, checks, roundStart: now });
   if (decision.action === 'gate') {
     const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
@@ -149,15 +150,15 @@ async function onePr(ctx) {
 }
 // CI red three times in a row on one PR means stop and ask the owner (AGENTS.md "Nguyên tắc làm việc"): comment once and add
 // needs:owner. Cancelled and skipped runs (a newer push) neither count nor break the streak.
-// shortcut: read once per red head, so a re-run of the same head turning red again is not counted; widen if re-runs matter.
-async function redStreak({ dryRun, log, must, r, pr, cache }) {
-  cache.red = { ...cache.red, [pr.number]: pr.head.sha };
+// Read again only when the latest ci.yml run of the head (id and attempt) changed since the last look.
+async function redStreak({ dryRun, log, must, r, pr, cache, ciRun }) {
+  cache.red = { ...cache.red, [pr.number]: ciRun };
   if (hasLabel(pr, 'needs:owner') || pr.head.repo?.full_name !== r.slice('/repos/'.length)) return;
   const listed = (await must('GET', `${r}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(pr.head.ref)}&event=pull_request&status=completed&per_page=20`)).data.workflow_runs;
   const last = listed.filter((run) => !['cancelled', 'skipped'].includes(run.conclusion)).slice(0, 3);
   if (last.length < 3 || last.some((run) => run.conclusion !== 'failure')) return;
   if (dryRun) return log(`would ask the owner on #${pr.number}: CI red 3 times in a row`);
-  const body = `CI (\`static-release\`) đỏ 3 lần liên tiếp trên PR này (${last.map((run) => run.html_url).join(', ')}): dừng sửa, hỏi owner (AGENTS.md "Nguyên tắc làm việc"). merge-gate đã gắn \`needs:owner\`.`;
+  const body = `CI đỏ 3 lần liên tiếp trên PR này (${last.map((run) => run.html_url).join(', ')}): dừng sửa, hỏi owner (AGENTS.md "Nguyên tắc làm việc"). merge-gate đã gắn \`needs:owner\`.`;
   await must('POST', `${r}/issues/${pr.number}/comments`, { body: { body } });
   await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: ['needs:owner'] } });
   log(`#${pr.number}: CI red 3 times in a row, asked the owner`);
@@ -176,7 +177,8 @@ async function readChecks({ api, r, cache, sha }) {
     return jobs.data;
   };
   const map = latestChecks(await jobsOfRuns(res.data.workflow_runs, get));
-  cache.checks[sha] = { etag: res.etag, map };
+  const ci = res.data.workflow_runs.filter((run) => run.path === '.github/workflows/ci.yml').sort((a, b) => b.id - a.id)[0];
+  cache.checks[sha] = { etag: res.etag, map, ci: ci && `${ci.id}:${ci.run_attempt ?? 1}` };
   return map;
 }
 
@@ -194,7 +196,7 @@ async function merge({ store, dryRun, log, must, r, repo, pr, closeCard }) {
   await must('DELETE', `${r}/git/refs/heads/${encodeURIComponent(pr.head.ref).replaceAll('%2F', '/')}`)
     .catch((error) => log(`#${pr.number}: branch not deleted: ${error.message}`));
   // A merge by this process is the merge step that ticks the PR's Done: boxes and closes its card (close-card.mjs).
-  if (closeCard) log(`close-card: ${await closeCard(pr.number).catch((error) => `#${pr.number}: ${error.message}`)}`);
+  if (closeCard && pr.base.ref === 'main') log(`close-card: ${await closeCard(pr.number).catch((error) => `#${pr.number}: ${error.message}`)}`);
 }
 
 // Design "Bảo vệ main" 2-3: every commit on main's first-parent chain since lastVerified is a merge this process made or the

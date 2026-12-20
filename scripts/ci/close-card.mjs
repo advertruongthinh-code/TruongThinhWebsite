@@ -22,8 +22,10 @@ export function cardAction(card, pr, comments = [], done = null) {
   let ticked = null;
   if (done?.length && card.state === "open") {
     const result = tickDone(body, done, { again: true });
-    if (result.errors.length) {
-      return { close: false, label: "status:needs-update", comment: `${merged}; dòng Done: không khớp card nên không tick ô nào (${result.errors.join("; ")}). Sửa card hoặc tick bằng card.mjs tick, rồi gỡ status:needs-update.` };
+    if (result.failed.length) {
+      // The PR's words reach the card as code spans only: this comment is written with the owner's account on the PC.
+      const items = result.failed.map(({ item, reason }) => `\`${item.replaceAll("`", "")}\` ${reason}`).join("; ");
+      return { close: false, label: "status:needs-update", comment: `${merged}; dòng Done: của PR không khớp card nên không tick ô nào (${items}). Sửa card hoặc tick bằng card.mjs tick, rồi gỡ status:needs-update.` };
     }
     if (result.body !== body) ticked = body = result.body;
   }
@@ -51,10 +53,16 @@ export async function closeFor(number, env) {
   const card = await onCard("").catch((error) => (console.warn(`close-card: PR #${number}: card #${id} unreadable: ${error.message}`), null));
   // Only comments since the merge can mention it, so a card with hundreds of older comments is still read in one page.
   const since = `/comments?per_page=100&since=${encodeURIComponent(pr.merged_at)}`;
-  const action = card && cardAction(card, pr, card.state === "open" || openSteps(card.body) ? await onCard(since) : [], doneItems(text));
+  const done = doneItems(text);
+  let action = card && cardAction(card, pr, card.state === "open" || openSteps(card.body) ? await onCard(since) : [], done);
   if (!action) return `PR #${number}: card #${id} left as it is`;
-  // Tick and close first, then say so: a failed write never leaves a comment claiming it.
-  if (action.body) await onCard("", { method: "PATCH", body: { body: action.body } });
+  // Tick and close first, then say so: a failed write never leaves a comment claiming it. The body is read again right
+  // before the write, so an edit made meanwhile is ticked too, not overwritten.
+  if (action.body) {
+    const fresh = await onCard("");
+    if (fresh.body !== card.body) action = cardAction(fresh, pr, [], done) ?? action;
+    if (action.body) await onCard("", { method: "PATCH", body: { body: action.body } });
+  }
   if (action.label) await onCard("/labels", { method: "POST", body: { labels: [action.label] } });
   if (action.close) {
     await onCard("", { method: "PATCH", body: { state: "closed", state_reason: "completed" } });

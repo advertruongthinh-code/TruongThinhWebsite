@@ -62,8 +62,12 @@ test("Done: lines name boxes loosely; tickDone ticks them in turn and reports ze
   assert.deepEqual(doneItems("Done: Sửa `a.mjs`; viết test \r\nbody\nDone: viết test"), ["Sửa `a.mjs`", "viết test"]);
   const body = "- [ ] Sửa `merge-gate.mjs`: chỉ tin ci.yml\n- [ ] Viết test\n- [ ] Viết test lại\n- [x] Xong";
   assert.match(tickBody(body, "sửa merge-gate.mjs chỉ tin ci yml").body, /- \[x\] Sửa `merge-gate\.mjs`/, "punctuation, backticks, case ignored");
-  assert.deepEqual(tickDone(body, ["Viết test", "zzz", "Xong"]).errors.map((e) => e.match(/found \d/)[0]), ["found 2", "found 0", "found 0"]);
+  assert.deepEqual(tickDone(body, ["Viết test", "zzz", "Xong"]).failed.map((f) => f.reason.match(/matches \d/)[0]), ["matches 2", "matches 0", "matches 0"]);
   assert.deepEqual(tickDone(body, ["Xong"], { again: true }).errors, [], "the merge step accepts a box it ticked already");
   assert.deepEqual(tickDone(body, ["Viết test lại", "Viết test"]).errors, [], "in turn: the second item finds one box left");
   assert.deepEqual(tickDone(body, ["..."]).errors.length, 1, "an item of punctuation only names no box");
+  assert.match(tickBody("- [ ] Sticky header\n- [ ] tick bằng card.mjs", "tick").body, /- \[ \] Sticky header\n- \[x\] tick/, "whole words: tick is not Sticky");
+  const owner = tickDone("- [ ] Owner duyệt ảnh\n- [ ] Viết code", ["owner duyệt ảnh", "Viết code"]);
+  assert.match(owner.failed[0].reason, /names the owner.*--quote/);
+  assert.equal(owner.body, "- [ ] Owner duyệt ảnh\n- [x] Viết code", "the owner box stays unticked");
 });

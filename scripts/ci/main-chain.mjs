@@ -16,10 +16,11 @@ export const runsPath = (sha) => `/actions/runs?head_sha=${sha}&per_page=100`;
 export const jobsPath = (runId) => `/actions/runs/${runId}/jobs?per_page=100`;
 
 // Every job of the latest attempt of each run in `runs` (a workflow_runs list), oldest first (job ids grow with each run),
-// minus a required check's job from a workflow other than its own.
+// minus a required check's job from a workflow other than its own or from a run that is not a pull_request run (a
+// workflow_dispatch of a branch runs that branch's code and could report a green static-release). Every caller reads PR heads.
 export async function jobsOfRuns(runs, lookup) {
   const jobs = [];
-  const trusted = (job, run) => !Object.hasOwn(REQUIRED_WORKFLOW, job.name) || REQUIRED_WORKFLOW[job.name] === run.path;
+  const trusted = (job, run) => !Object.hasOwn(REQUIRED_WORKFLOW, job.name) || (REQUIRED_WORKFLOW[job.name] === run.path && run.event === "pull_request");
   for (const run of runs) jobs.push(...(await lookup(jobsPath(run.id))).jobs.filter((job) => trusted(job, run)));
   return jobs.sort((a, b) => a.id - b.id);
 }
