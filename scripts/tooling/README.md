@@ -32,8 +32,9 @@ EGM và lệnh nên không gộp bằng link.
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
 
-Codex nạp MCP từ `.codex/config.toml` của project (Git bỏ qua), kể cả trong worktree và thư mục con (thử Codex 0.177.1,
-2026-12-20): `setup.mjs` sinh file này từ cùng dữ liệu `.mcp.json`, gồm Graphify và Serena `--context codex`; `--check`
+Codex nạp MCP từ `.codex/config.toml` của project (Git bỏ qua), cả từ thư mục con và trong worktree có file đó (thử Codex
+0.177.1, 2026-12-20); worktree của Claude Code nhận bản chép qua `.worktreeinclude`, worktree tạo bằng `pnpm worktree:new`
+hay Codex thì không. `setup.mjs` sinh file này từ cùng dữ liệu `.mcp.json`, gồm Graphify và Serena `--context codex`; `--check`
 báo lỗi khi file thiếu hoặc lệch và khởi động thử Serena bản Codex.
 
 Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
