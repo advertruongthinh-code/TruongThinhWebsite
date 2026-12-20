@@ -150,6 +150,22 @@ const renderVideo = (block, ctx) => [
   "</section>",
 ].join("\n");
 
+// Gallery track of the media-carousel block and of the Residential and Commercial galleries (partials/galleries.json): a labelled
+// region that takes focus (detail.js steps it with the arrow keys), with Swiper's dots inside it like Espacio and hidden from
+// screen readers. slot names the page-copy keys <slot>.image-N and <slot>.caption-N (cms-plan part 2 K7).
+const GALLERY_LABEL = { vi: "Bộ sưu tập ảnh", en: "Image gallery" };
+export const galleryTrack = ({ images, label, slot = "" }) => {
+  const slotOf = (name, index) => (slot ? ` data-slot="${slot}.${name}-${index + 1}"` : "");
+  return [
+    `<div class="detail-gallery__track" data-gallery-track role="region" tabindex="0" aria-label="${escapeHtml(label.vi)}" data-en-aria-label="${escapeHtml(label.en)}">`,
+    '  <div class="detail-gallery__slides">',
+    ...images.map((media, index) => `    <figure class="detail-gallery__item"><div class="detail-gallery__media">${image(media, `loading="lazy" data-motion-media${slotOf("image", index)}`)}</div>${media.caption ? localized("figcaption", media.caption, slotOf("caption", index)) : ""}</figure>`),
+    "  </div>",
+    '  <div class="detail-gallery__pagination" data-gallery-pagination aria-hidden="true"></div>',
+    "</div>",
+  ];
+};
+
 const BLOCKS = {
   "hero-project": {
     lines: { tagline: [1, 3] },
@@ -222,12 +238,7 @@ const BLOCKS = {
     // Summed image ratio and gap count let CSS grow the row height when the images are too few to fill the track (detail-pages R7).
     render: (block) => [
       `<section class="detail-gallery blk-gallery section-gap" style="--gallery-ratio: ${block.images.reduce((sum, media) => sum + media.width / media.height, 0).toFixed(4)}; --gallery-gaps: ${block.images.length - 1}" data-gallery data-header-tone="ink">`,
-      '  <div class="detail-gallery__track" data-gallery-track>',
-      '    <div class="detail-gallery__slides">',
-      ...block.images.map((media) => `      <figure class="detail-gallery__item"><div class="detail-gallery__media">${image(media, 'loading="lazy" data-motion-media')}</div></figure>`),
-      "    </div>",
-      "  </div>",
-      '  <div class="detail-gallery__pagination" data-gallery-pagination></div>',
+      ...galleryTrack({ images: block.images, label: GALLERY_LABEL }).map((line) => `  ${line}`),
       "</section>",
     ].join("\n"),
   },
