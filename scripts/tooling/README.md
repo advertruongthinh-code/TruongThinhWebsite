@@ -29,6 +29,14 @@ node scripts/tooling/setup.mjs --check
 skill và MCP. Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`: cùng bộ skill, khác đường dẫn
 EGM và lệnh nên không gộp bằng link.
 
+Skill chỉ owner gọi (`OWNER_ONLY` trong `setup/skills.mjs`, [routing](../../AGENTS.md#routing)): Claude Code ẩn với model qua
+`skillOverrides` `user-invocable-only` trong `.claude/settings.json`, vẫn giữ `/tên`; Codex qua `agents/openai.yaml` có
+`policy: allow_implicit_invocation: false` mà `setup.mjs` ghi cho các skill đó và mọi skill EGM. Antigravity quét thẳng
+`.agents/skills/*/SKILL.md`; theo tài liệu `agy-customizations`, `skills.json` chỉ lọc (`include_only`, `exclude`) các thư
+mục nó khai báo, không lọc thư mục quét thẳng, và không có chế độ chỉ owner gọi, nên ở Antigravity các skill này vẫn tự nạp
+được. `--check` lỗi khi skill trong danh sách thiếu override hoặc policy, hoặc `.codex/hooks.json`, `.agents/hooks.json`
+không chạy `pre-tool-guard.mjs`.
+
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
 

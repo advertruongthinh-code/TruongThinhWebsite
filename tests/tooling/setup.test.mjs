@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { OWNER_ONLY } from "../../scripts/tooling/setup/skills.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SETUP = join(repoRoot, "scripts", "tooling", "setup.mjs");
@@ -40,6 +41,7 @@ function commit(dir, files) {
 const EGM = {
   ".claude-plugin/plugin.json": JSON.stringify({ name: "egm", hooks: { Stop: [] } }),
   "skills/egm-draft/SKILL.md": "---\nname: egm-draft\ndisable-model-invocation: true\ndescription: Drafts a design.\n---\nRead ${CLAUDE_PLUGIN_ROOT}/docs/claude.md, then resources/execution_instructions.md and agents/synthesizer.md.\n",
+  "skills/egm-draft/agents/openai.yaml": "interface:\n  display_name: \"EGM Draft\"\n",
   "skills/egm-in-chat/SKILL.md": "---\nname: egm-in-chat\ndescription: Codex only.\n---\nbody\n",
   "agents/synthesizer.md": "---\nname: egm-synthesizer\ndescription: Aggregates findings.\n---\nFollow resources/execution_instructions.md.\n",
   "docs/claude.md": "Plugin root: ${CLAUDE_PLUGIN_ROOT}/docs\n",
@@ -115,6 +117,10 @@ function fixture({ extraUrls = {}, setup } = {}) {
   write(join(root, "tooling-versions.json"), JSON.stringify({ repository_urls: { ...urls, ...extraUrls }, ...(setup && { setup }) }, null, 2));
   write(join(root, ".gitignore"), ".tooling/\n.claude/skills/\n.claude/agents/\n.claude/commands/\n.claude/docs/\n.claude/resources/\n.agents/skills/\n.agents/agents/\n.agents/docs/\n.agents/resources/\n.mcp.json\n");
   write(join(root, "AGENTS.md"), "Run `/review` before a PR.\n");
+  write(join(root, ".claude/settings.json"), JSON.stringify({ skillOverrides: Object.fromEntries(OWNER_ONLY.map((n) => [n, "user-invocable-only"])) }));
+  const guard = JSON.stringify({ hooks: [{ command: "node scripts/tooling/pre-tool-guard.mjs" }] });
+  write(join(root, ".codex/hooks.json"), guard);
+  write(join(root, ".agents/hooks.json"), guard);
   git(root, "add", "-A");
   git(root, "commit", "-qm", "project");
   git(root, "remote", "add", "origin", origin);
@@ -249,6 +255,35 @@ test("--check passes on a fresh install, and fails when a flag is removed", () =
     const file = join(f.root, ".claude/skills/egm-draft/SKILL.md");
     write(file, read(file).replace("disable-model-invocation: true\n", ""));
     failed(f.run("--check"), /egm-draft/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("owner-only skills get the Codex policy, and --check fails without it, the Claude override or the guard in a hooks file", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    const policy = (name) => read(join(f.root, `.agents/skills/${name}/agents/openai.yaml`));
+    assert.match(policy("ponytail"), /^policy:\n {2}allow_implicit_invocation: false$/m);
+    assert.match(policy("egm-draft"), /^interface:\n {2}display_name: "EGM Draft"\npolicy:\n {2}allow_implicit_invocation: false\n$/, "an upstream file keeps its keys");
+    assert.equal(existsSync(join(f.root, ".agents/skills/modern-web-guidance/agents")), false, "other skills stay implicit");
+    assert.equal(existsSync(join(f.root, ".claude/skills/ponytail/agents")), false, "Claude Code uses skillOverrides");
+    // The listing may leave a user-invocable-only skill out.
+    const claude = join(f.dir, "fake-claude.mjs");
+    write(claude, read(claude).replace('readdirSync(dir) : []', 'readdirSync(dir).filter((n) => n !== "ponytail") : []'));
+    ok(f.run("--check"));
+    const breaks = [
+      [".agents/skills/egm-draft/agents/openai.yaml", "interface: {}\n", /egm-draft is owner-only/],
+      [".claude/settings.json", "{}", /skillOverrides lacks "user-invocable-only" for: ponytail,/],
+      [".agents/hooks.json", "{}", /\.agents\/hooks\.json does not run/],
+    ];
+    for (const [file, text, pattern] of breaks) {
+      const before = read(join(f.root, file));
+      write(join(f.root, file), text);
+      failed(f.run("--check"), pattern);
+      write(join(f.root, file), before);
+    }
   } finally {
     f.cleanup();
   }
