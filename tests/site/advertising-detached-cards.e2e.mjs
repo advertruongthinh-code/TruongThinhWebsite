@@ -64,7 +64,9 @@ async function scenario(label, fixture) {
           if (rect.bottom <= 0 || rect.top >= innerHeight) continue;
           probe.reused.add(node.dataset.masonryCard);
           const image = [...node.querySelectorAll(".masonry-card__foreground")].find((layer) => !layer.hidden);
-          const blank = !image?.classList.contains("is-masonry-media-ready") || Number.parseFloat(getComputedStyle(image).opacity) < 0.999;
+          // Blank: no decoded picture (image pixels, a video frame or poster), or the layer is hidden or transparent.
+          const decoded = image && (image.tagName === "VIDEO" ? image.readyState >= 2 || Boolean(image.poster) : image.complete && image.naturalWidth > 0);
+          const blank = !decoded || !image.checkVisibility({ opacityProperty: true, visibilityProperty: true });
           const moving = node.getAnimations({ subtree: true }).some((animation) => animation.playState === "running");
           if (blank || moving) probe.violations.push({ id: node.dataset.masonryCard, blank, moving });
         }

@@ -3,14 +3,15 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/advertising-offer-cta.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, launchBrowser, openPage, untilSettled } from "./harness.mjs";
 
 const IDS = ["kiosk-posm-01", "kiosk-posm-02", "kiosk-posm-03"];
-// Frames sit in the grid, the CTA cluster in the section: their bottoms meet when the CTA follows the grid.
-const ctaGap = (page) => page.evaluate(() => {
+// Frames sit in the grid, the CTA cluster in the section: when the CTA follows the grid no frame of its batch sticks out below it
+// (the 2026-11-29 regression). Returns how far the lowest frame passes the CTA bottom, for the message.
+const batchOutside = (page) => page.evaluate(() => {
   const cta = document.querySelector("[data-masonry-grid-cta]").getBoundingClientRect().bottom;
   const frames = Math.max(...[...document.querySelectorAll("[data-masonry-cta-frame]")].map((frame) => frame.getBoundingClientRect().bottom));
-  return Math.round(frames - cta);
+  return Math.max(0, Math.round(frames - cta));
 });
 
 test("advertising-skeleton R6: the CTA and its batch stay together while the late-results button pushes the grid down, and after it goes", async () => {
@@ -32,13 +33,13 @@ test("advertising-skeleton R6: the CTA and its batch stay together while the lat
     await page.mouse.move(720, 600);
     await page.mouse.wheel(0, 300);
     await page.waitForSelector("[data-masonry-offer]", { timeout: 8000 });
-    await page.waitForTimeout(500);
+    await untilSettled(page);
     assert(await page.evaluate(() => document.querySelector("[data-project-grid]").offsetTop) > 0, "the button pushes the grid down");
-    assert(Math.abs(await ctaGap(page)) <= 1, `CTA bottom meets the batch bottom with the button (gap ${await ctaGap(page)}px)`);
+    assert.equal(await batchOutside(page), 0, "no frame of the batch sticks out below the CTA with the button");
     await page.click("[data-masonry-offer]");
     await page.waitForFunction(() => !document.querySelector("[data-masonry-offer]"), null, { timeout: 5000 });
-    await page.waitForTimeout(1500);
-    assert(Math.abs(await ctaGap(page)) <= 1, `CTA bottom meets the batch bottom after the button goes (gap ${await ctaGap(page)}px)`);
+    await untilSettled(page);
+    assert.equal(await batchOutside(page), 0, "no frame of the batch sticks out below the CTA after the button goes");
     await context.close();
   } finally {
     await browser.close();

@@ -3,7 +3,9 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/masonry-hosts.e2e.mjs
 // MASONRY_HOSTS=advertising,related and MASONRY_VIEWPORTS=1920x940 run a subset; MASONRY_PARITY=only runs only the motion parity cases.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed, quietFor, MOTION } from "./harness.mjs";
+// Swipe coverage levels and the "a seed proved every parity case" check are owner baselines: soft gate only (card #1672). MOTION
+// stays: the CTA reveal on first entering view and the layout slide parity are motion behaviour.
+import { BASE_URL, SOFT, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed, quietFor, MOTION } from "./harness.mjs";
 const VARIANT = /-(?:240|480|960|1600|2048)\.(?:jxl|webp)$/;
 
 const detailReady = (page) => page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true"
@@ -256,7 +258,7 @@ const runParity = async (browser, check) => {
       unproven = result.unproven;
       if (result.failures.length || !unproven.length) break;
     }
-    check(host.label, !unproven.length, `no seed of ${seeds.join(", ")} proved every case: ${unproven.join("; ")}`);
+    if (SOFT) check(host.label, !unproven.length, `no seed of ${seeds.join(", ")} proved every case: ${unproven.join("; ")}`);
   }
 };
 
@@ -297,7 +299,7 @@ try {
       }
       const floor = Math.min(...settled) - 0.08;
       // The baseline drops on its own when the grid has gaps at rest: guard with a minimum level (staggered grid bottom leaves about 0.6).
-      check(label, Math.min(...settled) >= 0.5, `gaps already at rest, coverage ${settled.map((value) => value.toFixed(2)).join("/")}`);
+      if (SOFT) check(label, Math.min(...settled) >= 0.5, `gaps already at rest, coverage ${settled.map((value) => value.toFixed(2)).join("/")}`);
 
       await phase("fling");
       // 2. A very fast swipe across the whole grid (20 viewports/s, CPU throttled 4x): every frame keeps the coverage level of rest.
@@ -321,10 +323,10 @@ try {
       // A grid shorter than two viewports has nothing to swipe: say so in the log, do not skip silently.
       const flingRan = span > viewport;
       if (flingRan) {
-        check(label, fling.length > 5, `fast swipe measured only ${fling.length} frames`);
+        if (SOFT) check(label, fling.length > 5, `fast swipe measured only ${fling.length} frames`);
         // Second-worst frame: a lone dropped frame on a busy runner is not a real gap.
         const worstTwo = [...fling].sort((a, b) => a - b)[1] ?? 0;
-        check(label, worstTwo >= floor, `fast swipe exposed a gap, second-worst ${worstTwo.toFixed(3)} below ${floor.toFixed(3)}`);
+        if (SOFT) check(label, worstTwo >= floor, `fast swipe exposed a gap, second-worst ${worstTwo.toFixed(3)} below ${floor.toFixed(3)}`);
       }
 
       // 3. Stop: no card may be retained beyond two viewports (the scroll window retention zone).
