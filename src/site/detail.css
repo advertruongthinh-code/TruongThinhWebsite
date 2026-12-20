@@ -1025,6 +1025,25 @@
   pointer-events: none;
 }
 
+/* The drawings hold about 14,000 SVG nodes (sources and <use> copies) and use none of the values detail.js measures: they
+   restart them here, so setting one on the timeline restyles a few hundred boxes instead of every node (card #1698: 0.3s
+   per write on a 412px phone). A new value measured at runtime and set on the timeline, its list or its items goes here. */
+.about-journey__aside,
+.about-journey__thumb > svg {
+  --about-journey-strip-top: initial;
+  --about-journey-bottom: initial;
+  --about-journey-cluster: initial;
+  --about-journey-track: initial;
+  --about-journey-text-top: initial;
+  --about-journey-card-h: initial;
+  --about-journey-stage: initial;
+  --about-journey-fit: initial;
+  --about-journey-rail-top: initial;
+  --about-journey-rail-height: initial;
+  --about-journey-rail-tail: initial;
+  --dir: initial;
+}
+
 .about-journey__frame {
   position: relative;
   height: 100%;
@@ -1683,9 +1702,10 @@
 }
 
 @media not all and (min-width: 981px) {
+  /* One column; block in every mode, so pinning (or not) never rebuilds the drawings' layout (card #1698). */
   .about-journey {
     position: relative;
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
   }
 
   .about-journey__rail,
@@ -1731,7 +1751,6 @@
   /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
   .about-journey.is-pinned {
     --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
-    display: block;
   }
 
 
