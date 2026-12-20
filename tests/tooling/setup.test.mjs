@@ -254,6 +254,25 @@ test("--check passes on a fresh install, and fails when a flag is removed", () =
   }
 });
 
+test("--check fails when .codex/config.toml is missing or stale, and ignores the UV_EXCLUDE_NEWER cutoff", () => {
+  const f = fixture();
+  try {
+    const versionsFile = join(f.root, "tooling-versions.json");
+    write(versionsFile, JSON.stringify({ ...JSON.parse(read(versionsFile)), tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.13.15" } }));
+    ok(f.run());
+    ok(f.run("--check"));
+    const file = join(f.root, ".codex/config.toml");
+    write(file, read(file).replace(/^UV_EXCLUDE_NEWER = .*$/m, 'UV_EXCLUDE_NEWER = "2000-01-01T00:00:00Z"'));
+    ok(f.run("--check"));
+    write(file, read(file).replace('"codex"', '"claude-code"'));
+    failed(f.run("--check"), /\.codex\/config\.toml is out of date/);
+    rmSync(file);
+    failed(f.run("--check"), /\.codex\/config\.toml is missing/);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("--check fails when a relative path in an installed skill is broken", () => {
   const f = fixture();
   try {

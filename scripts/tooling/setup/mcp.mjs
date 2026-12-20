@@ -65,8 +65,9 @@ export function codexServers(root, versions) {
   };
 }
 
-// JSON strings and string arrays are valid TOML basic strings and arrays.
-export const codexToml = (servers) => Object.entries(servers).map(([name, s]) => [
+// JSON.stringify of a path or version is a valid TOML basic string (a lone surrogate would not be; none occurs here).
+export const CODEX_HEADER = '# Written by scripts/tooling/setup.mjs from tooling-versions.json; every run overwrites it. Own settings: ~/.codex/config.toml.\n';
+export const codexToml = (servers) => CODEX_HEADER + Object.entries(servers).map(([name, s]) => [
   `[mcp_servers.${name}]`, `command = ${JSON.stringify(s.command)}`, `args = ${JSON.stringify(s.args ?? [])}`,
   ...(s.env ? [`[mcp_servers.${name}.env]`, ...Object.entries(s.env).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)] : []),
 ].join('\n')).join('\n\n') + '\n';

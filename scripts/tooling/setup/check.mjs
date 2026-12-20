@@ -264,8 +264,8 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     // UV_EXCLUDE_NEWER is the 7-day cutoff at write time, so it differs on every run.
     const stable = (toml) => toml?.replace(/^UV_EXCLUDE_NEWER = .*$/gm, '');
     const have = existsSync(codexFile) ? readFileSync(codexFile, 'utf8') : null;
-    if (stable(have) !== stable(codexToml(codex))) fails.push(`.codex/config.toml is ${have === null ? 'missing' : 'out of date'}: run node scripts/tooling/setup.mjs`);
-    else if (offline) warns.push('Codex MCP serena: start not checked (offline)');
+    if (stable(have) !== stable(codexToml(codex))) fails.push(`.codex/config.toml is ${have === null ? 'missing' : 'out of date'}: run node scripts/tooling/setup.mjs in the main checkout (a worktree gets its copy through .worktreeinclude)`);
+    else if (codex.serena && offline) warns.push('Codex MCP serena: start not checked (offline)');
     else if (codex.serena) {
       const probe = await probeMcp(codex.serena, { cwd: root });
       (probe.ok ? passes : fails).push(`Codex MCP serena (--context codex): ${probe.ok ? 'started' : probe.detail}`);

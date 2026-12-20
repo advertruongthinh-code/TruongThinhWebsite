@@ -82,7 +82,8 @@ jobs:
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             stable=$(node scripts/ci/stable-suites.mjs)
             commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')
-            suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 $([ "$DRAFT" = true ] && echo --draft))
+            draft=(); if [ "$DRAFT" = true ]; then draft=(--draft); fi
+            suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 "${draft[@]}")
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
           echo "stable=$stable" >> "$GITHUB_OUTPUT"
@@ -228,8 +229,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      # Workflow lint: actionlint release binary pinned by SHA-256 (checksums.txt of the release); shellcheck runs where installed.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/tooling/hooks/lint-changed.mjs --base HEAD^1
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/type-diff.mjs --base HEAD^1
+      # Legacy web patterns (spec R17): the pinned Modern Web Guidance scan blocks unexempted findings in changed src/site/ files.
+      - if: ${{ !cancelled() }}
+        run: node scripts/ci/legacy-scan.mjs --base HEAD^1 --install
+      # Workflow lint: actionlint release binary pinned by SHA-256 (checksums.txt of the release). shellcheck and pyflakes are off: the PC
+      # runner has neither, and a check that runs on one runner only lets a finding merge there and fail the next ubuntu PR.
       - name: actionlint
+        if: ${{ !cancelled() }}
         shell: pwsh
         env:
           ACTIONLINT_VERSION: '1.7.12'
@@ -246,20 +261,8 @@ jobs:
           if ($actual -ne $sha) { throw "SHA-256 mismatch for ${archive}: expected $sha, got $actual" }
           if ($IsWindows) { Expand-Archive -LiteralPath $file -DestinationPath $dir -Force }
           else { tar -xzf $file -C $dir $bin; if ($LASTEXITCODE -ne 0) { throw "could not extract $archive" } }
-          & (Join-Path $dir $bin) -color
+          & (Join-Path $dir $bin) -color -shellcheck= -pyflakes=
           if ($LASTEXITCODE -ne 0) { throw "actionlint failed ($LASTEXITCODE)" }
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: node scripts/tooling/hooks/lint-changed.mjs --base HEAD^1
-      - if: ${{ !cancelled() }}
-        run: node scripts/ci/type-diff.mjs --base HEAD^1
-      # Legacy web patterns (spec R17): the pinned Modern Web Guidance scan blocks unexempted findings in changed src/site/ files.
-      - if: ${{ !cancelled() }}
-        run: node scripts/ci/legacy-scan.mjs --base HEAD^1 --install
 
   # Automerge and Deploy demo read this check; suites that are not selected (skipped) do not count as red. The draft PR run renames
   # the check so Automerge does not merge on a result that covers only the fast suite. If the whole run is cancelled (new push, PR leaves draft) the job is skipped
