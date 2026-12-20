@@ -89,6 +89,7 @@ export async function runRound(ctx) {
   const keep = (map, keys) => Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => keys.has(key)));
   const gated = keep(store.read('gated.json', {}), new Set(pulls.map(gateKey)));
   cache.checks = keep(cache.checks, new Set(pulls.map((pr) => pr.head.sha)));
+  cache.red = keep(cache.red, new Set(pulls.map((pr) => String(pr.number))));
   const said = cache.said ?? {};
   cache.said = {};
   // One PR's failure (a merge conflict answered 405, a moved head 409) is logged; the other PRs and the state still go on.
@@ -118,6 +119,7 @@ async function onePr(ctx) {
     }
   }
   const checks = await readChecks({ api, r, cache, sha: pr.head.sha });
+  if (checks['static-release'] === 'failure' && cache.red?.[pr.number] !== pr.head.sha) await redStreak(ctx);
   let decision = decide({ pr, repo, gated, checks, roundStart: now });
   if (decision.action === 'gate') {
     const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
@@ -144,6 +146,22 @@ async function onePr(ctx) {
   }
   await merge(ctx);
 }
+// CI red three times in a row on one PR means stop and ask the owner (AGENTS.md "Nguyên tắc làm việc"): comment once and add
+// needs:owner. Cancelled and skipped runs (a newer push) neither count nor break the streak.
+// shortcut: read once per red head, so a re-run of the same head turning red again is not counted; widen if re-runs matter.
+async function redStreak({ dryRun, log, must, r, pr, cache }) {
+  cache.red = { ...cache.red, [pr.number]: pr.head.sha };
+  if (hasLabel(pr, 'needs:owner') || pr.head.repo?.full_name !== r.slice('/repos/'.length)) return;
+  const listed = (await must('GET', `${r}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(pr.head.ref)}&event=pull_request&status=completed&per_page=20`)).data.workflow_runs;
+  const last = listed.filter((run) => !['cancelled', 'skipped'].includes(run.conclusion)).slice(0, 3);
+  if (last.length < 3 || last.some((run) => run.conclusion !== 'failure')) return;
+  if (dryRun) return log(`would ask the owner on #${pr.number}: CI red 3 times in a row`);
+  const body = `CI (\`static-release\`) đỏ 3 lần liên tiếp trên PR này (${last.map((run) => run.html_url).join(', ')}): dừng sửa, hỏi owner (AGENTS.md "Nguyên tắc làm việc"). merge-gate đã gắn \`needs:owner\`.`;
+  await must('POST', `${r}/issues/${pr.number}/comments`, { body: { body } });
+  await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: ['needs:owner'] } });
+  log(`#${pr.number}: CI red 3 times in a row, asked the owner`);
+}
+
 // Check results of a head: its workflow runs, read every round with an ETag (a 304 is free, and a re-run changes the list),
 // then the jobs of each run when the list changed.
 async function readChecks({ api, r, cache, sha }) {

@@ -185,6 +185,10 @@ const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
 // System, product truth, agent rules and published content under src/. An empty list is not light. Case is ignored: the
 // PC's file system would load `.Claude/` as `.claude/`.
 const HEAVIER_DOC = /^docs\/hooks\.md$|^scripts\/.+\/README\.md$|^tests\/README\.md$|^(docs\/designs|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
+// Heavy tier (AGENTS.md Routing `tiers.heavy`): gates, hooks, workflows, migrations, auth, deploy and secret handling. The
+// handoff gate (HK23) and its Stop reminder use it.
+const HEAVY_FILE = /^(scripts\/(ci|docs)\/|tests\/ci-suites\.json$|\.github\/workflows\/|scripts\/tooling\/(hooks\/|pc-ci\/|pre-tool-guard\.mjs$|cloud-setup\.sh$)|\.(claude|codex|agents)\/(settings|hooks)\.json$|src\/db\/migrations\/|src\/worker\/auth\.mjs$|wrangler[^/]*\.toml$|scripts\/cms\/[^/]*deploy)/i;
+export const isHeavyFile = (file) => HEAVY_FILE.test(file);
 export const isLightChange = (files) => files.length > 0 && files.every((f) => f.endsWith('.md') && !HEAVIER_DOC.test(f));
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 

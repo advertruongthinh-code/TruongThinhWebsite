@@ -54,6 +54,8 @@ function fakeGitHub(options = {}) {
       return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions" && where(c) === m[2]) } };
     }
     if (method === "POST" && p === "/graphql") return { status: 200, data: { data: {} } };
+    if (method === "GET" && p === "/repos/o/r/actions/workflows/ci.yml/runs") return { status: 200, data: { workflow_runs: s.ciRuns ?? [] } };
+    if (method === "POST" && /^\/repos\/o\/r\/issues\/\d+\/comments$/.test(p)) return { status: 201, data: {} };
     if (method === "GET" && /^\/repos\/o\/r\/pulls\/\d+\/files$/.test(p)) {
       const page = Number(new URL(path, "http://x").searchParams.get("page") ?? 1);
       return { status: 200, data: page === 1 ? s.files : [] };
@@ -378,4 +380,23 @@ test("after its own merge merge-gate runs close-card for the PR; a close-card er
   await round(gh, store, T0, extra);
   const log = await round(gh, store, T1, extra);
   assert.ok(log.some((line) => /close-card: #12: HTTP 502/.test(line)), log.join("\n"));
+});
+
+test("CI red 3 times in a row on a PR: one comment and needs:owner; a cancelled run neither counts nor breaks the streak", async () => {
+  const runOf = (conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` });
+  const red = [check("static-release", "failure"), check("qa-docs")];
+  const streak = ["failure", "cancelled", "failure", "failure"].map(runOf);
+  const { gh, merges } = await twoRounds({ checks: { [HEAD]: red }, ciRuns: streak });
+  assert.equal(merges.length, 0);
+  const comments = gh.named("POST", /\/issues\/12\/comments$/);
+  assert.equal(comments.length, 1, "asked once, not every round");
+  assert.match(comments[0].body.body, /đỏ 3 lần liên tiếp.*runs\/0.*runs\/2.*runs\/3/);
+  assert.ok(gh.named("POST", /\/issues\/12\/labels$/).some((c) => c.body.labels.includes("needs:owner")));
+  assert.match(gh.named("GET", /\/workflows\/ci\.yml\/runs/)[0].path, /branch=claude%2Fx&event=pull_request&status=completed/);
+  for (const ciRuns of [["failure", "success", "failure", "failure"].map(runOf), ["failure", "failure"].map(runOf)]) {
+    const other = await twoRounds({ checks: { [HEAD]: red }, ciRuns });
+    assert.equal(other.gh.named("POST", /\/comments$/).length, 0, JSON.stringify(ciRuns));
+  }
+  const asked = await twoRounds({ checks: { [HEAD]: red }, ciRuns: streak, pulls: [pull({ labels: [{ name: "type:task" }, { name: "needs:owner" }] })] });
+  assert.equal(asked.gh.named("GET", /\/workflows\/ci\.yml\/runs/).length, 0, "already waiting on the owner");
 });

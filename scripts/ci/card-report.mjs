@@ -1,8 +1,10 @@
-// Nightly card report (AGENTS.md "Card, label, board"): PRs merged in the last 24 hours without a card link,
+// Nightly card report (AGENTS.md "Card, label, board"): PRs merged in the last 24 hours without a card link, the daily
+// report on the status issue (daily-report.mjs),
 // and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
 import { CARD_LINE, isLightChange } from '../docs/agents-rules.mjs';
 import { artifactLine, budgetLine, budgetSearch, budgetTitle } from './budget.mjs';
+import { dailyBody, MARK, nightlyStale, STALE, STATUS_ISSUE } from './daily-report.mjs';
 
 const { GITHUB_API_URL = 'https://api.github.com', GITHUB_REPOSITORY, GH_TOKEN, GITHUB_STEP_SUMMARY, HOURS = '24' } = process.env;
 const since = new Date(Date.now() - Number(HOURS) * 3600e3).toISOString();
@@ -63,5 +65,31 @@ async function actionsReport() {
     const line = budgetLine(found.find((issue) => issue.title === title) ?? null, now);
     return { bad: Number(/\(đỏ/.test(line)), text: line };
   });
-  return { bad: storage.bad + red.bad + budget.bad, text: `\n${storage.text}\n\n${red.text}\n\n${budget.text}\n` };
+  const daily = await part(() => dailyReport(api, repo));
+  return { bad: storage.bad + red.bad + budget.bad + daily.bad, text: `\n${storage.text}\n\n${red.text}\n\n${budget.text}\n\n${daily.text}\n` };
+}
+
+// The marked comment on the status issue (daily-report.mjs), edited in place, and its `stale` label.
+async function dailyReport(api, repo) {
+  const send = async (method, path, body) => {
+    const res = await fetch(`${GITHUB_API_URL}${path}`, { method, headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json', 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    if (!res.ok) throw new Error(`card-report: ${method} ${path} HTTP ${res.status}`);
+  };
+  const runs = (await api(`${repo}/actions/workflows/ci.yml/runs?status=completed&created=${encodeURIComponent(`>=${since}`)}&per_page=100`)).workflow_runs;
+  const queue = (await api(`/search/issues?q=${encodeURIComponent(`repo:${GITHUB_REPOSITORY} is:open label:"needs:owner"`)}&per_page=50`)).items;
+  const nightlyAt = (await api(`${repo}/actions/workflows/ci.yml/runs?event=schedule&per_page=1`)).workflow_runs[0]?.created_at;
+  const body = dailyBody({ date: new Date().toISOString().slice(0, 10), merged: rows, runs, queue, nightlyAt });
+  const issue = `${repo}/issues/${STATUS_ISSUE}`;
+  let comment;
+  for (let page = 1; page <= 10 && !comment; page++) {
+    const batch = await api(`${issue}/comments?per_page=100&page=${page}`);
+    comment = batch.find((c) => c.body?.startsWith(MARK));
+    if (batch.length < 100) break;
+  }
+  await (comment ? send('PATCH', `${repo}/issues/comments/${comment.id}`, { body }) : send('POST', `${issue}/comments`, { body }));
+  const stale = nightlyStale(nightlyAt);
+  const labelled = (await api(issue)).labels.some((l) => l.name === STALE);
+  if (stale && !labelled) await send('POST', `${issue}/labels`, { labels: [STALE] });
+  if (!stale && labelled) await send('DELETE', `${issue}/labels/${STALE}`);
+  return { bad: Number(stale), text: `Issue trạng thái #${STATUS_ISSUE}: báo cáo ngày ${comment ? 'đã sửa' : 'đã thêm'}${stale ? '; không có nightly trong 48 giờ (stale)' : ''}` };
 }

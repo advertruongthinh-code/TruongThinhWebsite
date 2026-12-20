@@ -65,6 +65,37 @@ const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { na
 // nightly-report.yml reads the scheduled ci.yml run of the night (scripts/tooling/pc-ci/README.md); its jobs carry the suites.
 const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
 
+test("card-report edits its one marked comment on the status issue and labels it stale without a nightly in 48 hours (#1668)", async (t) => {
+  const old = new Date(Date.now() - 50 * 3600e3).toISOString();
+  const { stdout, seen } = await runScript(t, "card-report.mjs", {}, (method, url) => {
+    if (url.startsWith("/search/issues") && url.includes("needs%3Aowner")) return [200, { items: [{ number: 40, title: "Duyệt ảnh" }] }];
+    if (url.startsWith("/search/issues")) return [200, { items: [{ number: 1, title: "x", body: `Card: https://github.com${OPS.replace("/repos", "")}/issues/5` }] }];
+    if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs?event=schedule")) return [200, { workflow_runs: [{ created_at: old }] }];
+    if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return [200, { workflow_runs: [{ conclusion: "success" }, { conclusion: "failure" }, { conclusion: "success" }, { conclusion: "cancelled" }] }];
+    if (url.startsWith("/repos/o/r/issues/1325/comments") && method === "GET") return [200, [{ id: 3, body: "other" }, { id: 4, body: "<!-- daily-report -->\nold" }]];
+    if (url === "/repos/o/r/issues/1325") return [200, { labels: [] }];
+    if (method !== "GET") return [200, {}];
+    return null;
+  });
+  const patch = seen.find((r) => r.method === "PATCH");
+  assert.equal(patch?.url, "/repos/o/r/issues/comments/4", "the marked comment is edited, not a new one");
+  assert.match(patch.body.body, /^<!-- daily-report -->\n[\s\S]*#1 x[\s\S]*2\/3 lượt \(67%\)[\s\S]*#40 Duyệt ảnh[\s\S]*stale/);
+  assert.ok(!seen.some((r) => r.method === "POST" && r.url.endsWith("/1325/comments")));
+  assert.deepEqual(seen.find((r) => r.method === "POST" && r.url.endsWith("/1325/labels"))?.body, { labels: ["stale"] });
+  assert.match(stdout, /không có nightly trong 48 giờ/);
+});
+
+test("daily report: green rate over finished runs, stale after 48 hours", async () => {
+  const { dailyBody, nightlyStale } = await import("../../scripts/ci/daily-report.mjs");
+  const now = Date.parse("2026-12-20T00:00:00Z");
+  assert.equal(nightlyStale("2026-12-18T01:00:00Z", now), false);
+  assert.equal(nightlyStale("2026-12-17T23:00:00Z", now), true);
+  assert.equal(nightlyStale(undefined, now), true);
+  const body = dailyBody({ date: "2026-12-20", merged: [], runs: [], queue: [], nightlyAt: "2026-12-19T19:00:00Z", now });
+  assert.match(body, /PR đã merge trong 24 giờ: không\n- CI xanh: không có lượt nào xong\n- Chờ owner \(needs:owner\): không/);
+  assert.doesNotMatch(body, /stale/);
+});
+
 test("nightly-card comments on the open issue when red and opens none", async (t) => {
   const { seen, status } = await runScript(t, "nightly-card.mjs", { CMS_CRON: "success", GITHUB_RUN_ID: "8" }, (method, url) => {
     if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return scheduled("failure");
