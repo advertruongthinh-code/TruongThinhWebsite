@@ -3,7 +3,7 @@
 // The About timeline and the news list have their own layouts (About session) and are left out.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/header-clearance.e2e.mjs
 import assert from "node:assert/strict";
-import { BASE_URL, SHOWN, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, SHOWN, frames, launchBrowser, openPage } from "./harness.mjs";
 
 const pages = ["/", "/about/", "/residential/", "/commercial/", "/en/", "/en/about/", "/projects/can-ho-go-soi/", "/news/chon-tu-bep/", "/privacy/"];
 const browser = await launchBrowser();
@@ -33,17 +33,37 @@ try {
     await context.close();
   }
   // A photo detail has no hero, so its header stays collapsed and the primary photo sits right under it (advertising-detail R10):
-  // after scrolling down and back to the top the photo is still shown, never under the header.
+  // after scrolling down and back to the top the photo is still shown below the header; back on the masonry at the top the
+  // tall header returns on PC. Runs with reduced motion (openPage default); the old test ran with motion.
   for (const viewport of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 1440, height: 900 }]) {
     const { context, page } = await openPage(browser, viewport);
     await context.addInitScript(SHOWN);
     await page.goto(`${BASE_URL}/advertising-products/?category=kiosk-posm&photo=kiosk-posm-07`, { waitUntil: "load" });
     await page.waitForFunction(() => /** @type {HTMLElement | null} */ (document.querySelector("[data-detail-view]"))?.dataset.detailLayout);
-    for (const top of [400, 0]) await page.evaluate((y) => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(y), top);
+    const label = `${viewport.width}x${viewport.height}`;
+    // Native scroll (reduced motion has no smooth scroller); a short page stops at its end.
+    const scrollTo = async (y) => {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await page.waitForFunction((top) => Math.abs(scrollY - Math.min(top, document.documentElement.scrollHeight - innerHeight)) < 2, y);
+      await frames(page, 2);
+    };
+    await scrollTo(400);
+    await scrollTo(0);
     // The photo settles a moment after the scroll lands: wait for the state, at most 10s.
-    const shown = await page.waitForFunction(() => /** @type {any} */ (window).TruongThinhMotion.getLogicalScroll() === 0
-      && /** @type {any} */ (window).__isShown(document.querySelector("[data-detail-hero]")), null, { timeout: 10_000 }).then(() => true, () => false);
-    assert.ok(shown, `${viewport.width}x${viewport.height}: the detail photo is under the header, not hidden by it`);
+    const shown = await page.waitForFunction(() => /** @type {any} */ (window).__isShown(document.querySelector("[data-detail-hero]")), null, { timeout: 10_000 }).then(() => true, () => false);
+    assert.ok(shown, `${label}: the detail photo is shown after scrolling down and back to the top`);
+    const box = (selector) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), selector);
+    const [header, hero] = [await box("[data-site-header]"), await box("[data-detail-hero]")];
+    assert.ok(header.bottom <= hero.top + 1, `${label}: the header covers the top of the detail photo ${JSON.stringify({ header, hero })}`);
+    // The touch header keeps one height on both views (only its surface changes), so the tall header returns on PC only.
+    if (!viewport.isMobile) {
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !new URL(location.href).searchParams.has("photo"));
+      await scrollTo(0);
+      const restored = await page.waitForFunction((height) => document.querySelector("[data-site-header]").getBoundingClientRect().height > height + 1,
+        header.height, { timeout: 10_000 }).then(() => true, () => false);
+      assert.ok(restored, `${label}: the masonry at the top restores the tall header`);
+    }
     await context.close();
   }
   console.log("header-clearance e2e PASS");
