@@ -217,6 +217,7 @@ test("5: a draft PR is not merged", async () => {
 test("6: a pull_request_target Owner gate run finds its PR from the run-name and reads checks on the PR head", async () => {
   const { named, merges } = await run({}, { event: "pull_request_target", title: gateTitle(), pullRequests: [] });
   assert.deepEqual([...new Set(named("pulls.get").map((call) => call.params.pull_number))], [12]);
+  assert.ok(named("checks.listForRef").every((call) => call.params.ref === HEAD), "checks read on the PR head");
   assert.ok(named("actions.listWorkflowRunsForRepo").every((call) => call.params.head_sha === HEAD), "checks read on the PR head");
   assert.ok(named("actions.listWorkflowRunsForRepo").length, "checks read");
   assert.equal(merges.length, 1);
