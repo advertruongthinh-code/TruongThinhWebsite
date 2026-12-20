@@ -26,6 +26,8 @@
   --media-control-hover: #ddd;
   --media-control-active: #c6c6c6;
   --gutter: 35px;
+  /* Content frame of every block between the hero and the footer (Espacio, owner 2026-11-22). */
+  --frame: 1500px;
   --section-gap: 90px;
   --footer-top-gap: 64px;
   --ease: cubic-bezier(0, 0, 0.26, 1);
@@ -462,17 +464,46 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   outline-offset: 1px;
 }
 
-.desktop-nav a::after {
+/* Sliding underline, one rule for every link that draws it (DRY step 4): hidden at scaleX(0) from the right, each component's
+   hover or current rule scales it to 1 from the left. --ul-h and --ul-bottom set a thinner or lower line. */
+.desktop-nav a::after,
+.menu-language button::after,
+.menu-language a::after,
+.menu-group__title > span::before,
+.menu-option::before,
+#dich-vu .portal-subtitle::after,
+.legacy-link .portal-subtitle::after,
+.detail-view__suggestion-label > span::after,
+.blk-article-head--list .blk-news-filter__chip::before,
+.blk-article-head__news::before,
+.home-news__group::before,
+.hero-cta::before,
+.detail-place__name::after {
   position: absolute;
   right: 0;
-  bottom: -4px;
+  bottom: var(--ul-bottom, -4px);
   left: 0;
-  height: 3px;
+  height: var(--ul-h, 3px);
   content: "";
+  pointer-events: none;
   transform: scaleX(0);
   transform-origin: right center;
   background: currentColor;
   transition: transform var(--dur-base) var(--ease-underline);
+}
+
+/* These lines stay part of their link's hit area, as before the shared rule. */
+.desktop-nav a::after,
+#dich-vu .portal-subtitle::after,
+.legacy-link .portal-subtitle::after,
+.detail-view__suggestion-label > span::after,
+.detail-place__name::after {
+  pointer-events: inherit;
+}
+
+.detail-place__name {
+  --ul-h: 2px;
+  --ul-bottom: 0px;
 }
 
 .desktop-nav a:hover::after {
@@ -726,21 +757,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   opacity: 0.45;
 }
 
-.menu-language button::after,
-.menu-language a::after {
-  position: absolute;
-  right: 0;
-  bottom: -4px;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-}
-
 .menu-language button.is-active,
 .menu-language a.is-active,
 html[lang="vi"] .menu-language [data-language-option="vi"],
@@ -985,20 +1001,6 @@ html.motion-enabled .site-menu:not(.is-active) .menu-close__icon {
   max-width: 100%;
 }
 
-.menu-group__title > span::before {
-  position: absolute;
-  right: 0;
-  bottom: -4px;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-}
-
 .menu-group__title:hover > span::before,
 .menu-group__title[aria-current="page"] > span::before,
 .menu-group__title.is-active > span::before {
@@ -1027,20 +1029,6 @@ html.motion-enabled .site-menu:not(.is-active) .menu-close__icon {
   font-weight: 600;
   line-height: max(22.4px, 1.3em);
   text-transform: uppercase;
-}
-
-.menu-option::before {
-  position: absolute;
-  right: 0;
-  bottom: -4px;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
 }
 
 .menu-option:hover::before,
@@ -1837,21 +1825,6 @@ em {
   position: relative;
 }
 
-#dich-vu .portal-subtitle::after,
-.legacy-link .portal-subtitle::after,
-.detail-view__suggestion-label > span::after {
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-}
-
 #dich-vu .service-portal:hover .portal-subtitle::after,
 #dich-vu .service-portal:focus-visible .portal-subtitle::after,
 .legacy-closer:hover .portal-subtitle::after,
@@ -2037,7 +2010,7 @@ em {
 .legacy-closer {
   position: relative;
   display: flex;
-  width: min(calc(100% - 70px), 1500px);
+  width: min(calc(100% - 70px), var(--frame));
   /* min-height: the block is as tall as its text when there is no JS fit (scroll-feel R5). */
   min-height: 600px;
   padding-block: 30px;
@@ -3389,31 +3362,18 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 
 
 .residential-hero .hero-content,
-.project-hero .hero-content {
+.project-hero .hero-content,
+.commercial-hero .hero-content {
   width: min(80%, 62.5rem);
   text-align: left;
 }
-
-.residential-hero .hero-kicker,
-.project-hero .hero-kicker {
-  padding-left: 0.5rem;
-  margin: 0 0 clamp(1.5rem, 3.8vh, 2.2rem);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-
-
-
-
 
 .commercial-hero .hero-content {
   top: 51%;
-  width: min(80%, 62.5rem);
-  text-align: left;
 }
 
+.residential-hero .hero-kicker,
+.project-hero .hero-kicker,
 .commercial-hero .hero-kicker {
   padding-left: 0.5rem;
   margin: 0 0 clamp(1.5rem, 3.8vh, 2.2rem);
@@ -3421,11 +3381,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   font-weight: 600;
   line-height: 1.4;
 }
-
-
-
-
-
 
 .detail-title__quiet,
 .detail-title__strong {
@@ -3482,7 +3437,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 .detail-places,
 .masonry-section,
 .detail-cta {
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
   margin-inline: auto;
 }
 
@@ -3743,9 +3698,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 .detail-gallery > h2,
 .detail-lead__title {
   margin: 0;
-  font-size: clamp(2.5rem, 4.45vw, 4rem);
-  font-weight: 400;
-  line-height: 1.1;
 }
 
 .detail-gallery > h2 {
@@ -3848,8 +3800,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 
 .detail-heading h2 {
   margin-top: 0.5rem;
-  font-size: clamp(3rem, 5.8vw, 6.8rem);
-  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -4145,7 +4095,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 .masonry-section {
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
 }
 
 .project-grid {
@@ -4228,7 +4178,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 
   .residential-hero .hero-kicker,
-  .project-hero .hero-kicker {
+  .project-hero .hero-kicker,
+  .commercial-hero .hero-kicker {
     padding-left: 0;
     margin-bottom: 1.5rem;
     font-size: 1rem;
@@ -4240,10 +4191,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   }
 
   .commercial-hero .hero-kicker {
-    padding-left: 0;
-    margin-bottom: 1.5rem;
     font-size: 0.875rem;
-    text-align: center;
   }
 
   .detail-media {
@@ -4260,8 +4208,6 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 
   .detail-heading h2 {
     margin-top: 1rem;
-    /* Two tied last words ("finished home") fit the 384px column (hero-typography R7). */
-    font-size: 3rem;
   }
 
   .detail-cta {
@@ -4398,7 +4344,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--about-journey-gap));
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
   margin-inline: auto;
 }
 
@@ -8257,7 +8203,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
 /* Project and News page blocks (layout-library R1, scripts/site/blocks.mjs). Learns the layout of Espacio's /en/projects/ child pages,
    following the site's text, color and spacing; same width frame as the detail blocks. */
 .blk {
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
   margin-inline: auto;
 }
 
@@ -8350,23 +8296,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* Espacio coolLink: a 3px line 4px under the text grows from the left on hover, retracts to the right; the current chip keeps it. */
 .blk-article-head--list .blk-news-filter__chip[aria-current="true"] {
   text-decoration: none;
-}
-
-.blk-article-head--list .blk-news-filter__chip::before,
-.blk-article-head__news::before,
-.home-news__group::before,
-.hero-cta::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -4px;
-  width: 100%;
-  height: 3px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-  pointer-events: none;
 }
 
 .blk-article-head--list .blk-news-filter__chip:hover::before,
@@ -8471,9 +8400,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .blk-contact__title {
   margin: 0;
   max-width: 22ch;
-  font-size: clamp(2.25rem, 4.45vw, 4rem);
-  font-weight: 400;
-  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -9034,7 +8960,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 70px;
-  max-width: calc(1500px + 2 * var(--gutter));
+  max-width: calc(var(--frame) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -9353,10 +9279,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* "Other projects": centred italic heading over the strip; phone cards 200 x 300 with every second card 120px lower. */
 .blk-projects__title {
   margin: 0 0 35px;
-  font-size: clamp(2.5rem, 4.45vw, 4rem);
   font-style: italic;
-  font-weight: 400;
-  line-height: 1.4;
   text-align: center;
 }
 
@@ -9404,19 +9327,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-weight: 500;
   line-height: 1.4;
   text-transform: uppercase;
-}
-
-.detail-place__name::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  content: "";
-  transform: scaleX(0);
-  transform-origin: right center;
-  background: currentColor;
-  transition: transform var(--dur-base) var(--ease-underline);
 }
 
 @media (hover: hover) and (pointer: fine) {

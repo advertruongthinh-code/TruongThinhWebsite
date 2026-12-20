@@ -79,6 +79,8 @@
   --media-control-hover: #ddd;
   --media-control-active: #c6c6c6;
   --gutter: 35px;
+  /* Content frame of every block between the hero and the footer (Espacio, owner 2026-11-22). */
+  --frame: 1500px;
   --section-gap: 90px;
   --footer-top-gap: 64px;
   --ease: cubic-bezier(0, 0, 0.26, 1);
@@ -515,17 +517,46 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   outline-offset: 1px;
 }
 
-.desktop-nav a::after {
+/* Sliding underline, one rule for every link that draws it (DRY step 4): hidden at scaleX(0) from the right, each component's
+   hover or current rule scales it to 1 from the left. --ul-h and --ul-bottom set a thinner or lower line. */
+.desktop-nav a::after,
+.menu-language button::after,
+.menu-language a::after,
+.menu-group__title > span::before,
+.menu-option::before,
+#dich-vu .portal-subtitle::after,
+.legacy-link .portal-subtitle::after,
+.detail-view__suggestion-label > span::after,
+.blk-article-head--list .blk-news-filter__chip::before,
+.blk-article-head__news::before,
+.home-news__group::before,
+.hero-cta::before,
+.detail-place__name::after {
   position: absolute;
   right: 0;
-  bottom: -4px;
+  bottom: var(--ul-bottom, -4px);
   left: 0;
-  height: 3px;
+  height: var(--ul-h, 3px);
   content: "";
+  pointer-events: none;
   transform: scaleX(0);
   transform-origin: right center;
   background: currentColor;
   transition: transform var(--dur-base) var(--ease-underline);
+}
+
+/* These lines stay part of their link's hit area, as before the shared rule. */
+.desktop-nav a::after,
+#dich-vu .portal-subtitle::after,
+.legacy-link .portal-subtitle::after,
+.detail-view__suggestion-label > span::after,
+.detail-place__name::after {
+  pointer-events: inherit;
+}
+
+.detail-place__name {
+  --ul-h: 2px;
+  --ul-bottom: 0px;
 }
 
 .desktop-nav a:hover::after {
@@ -779,21 +810,6 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   opacity: 0.45;
 }
 
-.menu-language button::after,
-.menu-language a::after {
-  position: absolute;
-  right: 0;
-  bottom: -4px;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-}
-
 .menu-language button.is-active,
 .menu-language a.is-active,
 html[lang="vi"] .menu-language [data-language-option="vi"],
@@ -1038,20 +1054,6 @@ html.motion-enabled .site-menu:not(.is-active) .menu-close__icon {
   max-width: 100%;
 }
 
-.menu-group__title > span::before {
-  position: absolute;
-  right: 0;
-  bottom: -4px;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-}
-
 .menu-group__title:hover > span::before,
 .menu-group__title[aria-current="page"] > span::before,
 .menu-group__title.is-active > span::before {
@@ -1080,20 +1082,6 @@ html.motion-enabled .site-menu:not(.is-active) .menu-close__icon {
   font-weight: 600;
   line-height: max(22.4px, 1.3em);
   text-transform: uppercase;
-}
-
-.menu-option::before {
-  position: absolute;
-  right: 0;
-  bottom: -4px;
-  left: 0;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
 }
 
 .menu-option:hover::before,
@@ -1890,21 +1878,6 @@ em {
   position: relative;
 }
 
-#dich-vu .portal-subtitle::after,
-.legacy-link .portal-subtitle::after,
-.detail-view__suggestion-label > span::after {
-  position: absolute;
-  bottom: -4px;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: currentColor;
-  content: "";
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-}
-
 #dich-vu .service-portal:hover .portal-subtitle::after,
 #dich-vu .service-portal:focus-visible .portal-subtitle::after,
 .legacy-closer:hover .portal-subtitle::after,
@@ -2090,7 +2063,7 @@ em {
 .legacy-closer {
   position: relative;
   display: flex;
-  width: min(calc(100% - 70px), 1500px);
+  width: min(calc(100% - 70px), var(--frame));
   /* min-height: the block is as tall as its text when there is no JS fit (scroll-feel R5). */
   min-height: 600px;
   padding-block: 30px;
