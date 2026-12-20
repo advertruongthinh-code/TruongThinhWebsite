@@ -4,7 +4,7 @@ import { SOFT, launchBrowser, scrollByDistance } from "./harness.mjs";
 
 const origin = process.env.BASE_URL || "http://127.0.0.1:8787";
 const browser = await launchBrowser();
-/** @typedef {typeof window & {__routeFrames: Array<{path: string, veil: number, top: number, bottom: number, moving: boolean, flip: boolean}>, TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} RouteWindow */
+/** @typedef {typeof window & {__routeFrames: Array<{path: string, veil: number, top: number, bottom: number, moving: boolean, flip?: boolean}>, TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} RouteWindow */
 
 // Hard gate: end states on screen. Frame-by-frame veil/slide sampling is the owner baseline (soft).
 // logo-route-crossfade R7, Shell R6: the header keeps the state it had at the click while the veil covers. A header
@@ -15,7 +15,8 @@ const record = page => page.evaluate(() => {
   const frames = /** @type {RouteWindow} */ (window).__routeFrames = [];
   const tick = () => {
     const rect = header.getBoundingClientRect();
-    frames.push({ path: location.pathname, veil: Number(getComputedStyle(veil).opacity), top: rect.top, bottom: rect.bottom, moving: document.body.classList.contains("is-transitioning"), flip: Boolean(header.querySelector(".brand-lockup__mark-flip")) });
+    frames.push({ path: location.pathname, veil: Number(getComputedStyle(veil).opacity), top: rect.top, bottom: rect.bottom, moving: document.body.classList.contains("is-transitioning") });
+    frames.at(-1).flip = Boolean(header.querySelector(".brand-lockup__mark-flip"));
     if (frames.length < 600) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
