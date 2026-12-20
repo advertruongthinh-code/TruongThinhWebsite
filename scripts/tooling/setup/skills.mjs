@@ -146,11 +146,21 @@ export const OWNER_ONLY = ['ponytail', 'interview-me', 'test-driven-development'
   'deprecation-and-migration', 'idea-refine', 'performance-optimization'];
 export const ownerOnly = (name, repo) => OWNER_ONLY.includes(name) || Boolean(CATALOGUE[repo]?.egm);
 
-// Codex runs a skill implicitly unless its agents/openai.yaml says otherwise; keeps the rest of an upstream file.
+// Codex runs a skill implicitly unless the top-level policy block of its agents/openai.yaml says otherwise. The block is
+// the indented and blank lines after a bare "policy:" line; the same key under another block (interface:) does not count.
+const POLICY_BLOCK = /^policy:[ \t]*\r?\n((?:[ \t]+.*(?:\r?\n|$)|[ \t]*\r?\n)*)/m;
+const IMPLICIT = /^([ \t]+)allow_implicit_invocation:.*$/m;
+export const implicitDenied = (text) => /^[ \t]+allow_implicit_invocation:[ \t]*false[ \t]*$/m.test(text.match(POLICY_BLOCK)?.[1] ?? '');
+// Sets that policy and keeps the rest of an upstream file; an inline policy value (policy: {}) is replaced.
 export function denyImplicit(text) {
-  if (/^\s+allow_implicit_invocation:/m.test(text)) return text.replace(/^(\s+allow_implicit_invocation:).*$/m, '$1 false');
-  if (/^policy:/m.test(text)) return text.replace(/^policy:.*$/m, 'policy:\n  allow_implicit_invocation: false');
-  return `${text}${text && !text.endsWith('\n') ? '\n' : ''}policy:\n  allow_implicit_invocation: false\n`;
+  const block = text.match(POLICY_BLOCK);
+  if (block) {
+    const indent = block[1].match(/^([ \t]+)\S/m)?.[1] ?? '  ';
+    const body = IMPLICIT.test(block[1]) ? block[1].replace(IMPLICIT, '$1allow_implicit_invocation: false') : `${indent}allow_implicit_invocation: false\n${block[1]}`;
+    return `${text.slice(0, block.index)}policy:\n${body}${text.slice(block.index + block[0].length)}`;
+  }
+  const rest = text.replace(/^policy:.*(\r?\n|$)/m, '');
+  return `${rest}${rest && !rest.endsWith('\n') ? '\n' : ''}policy:\n  allow_implicit_invocation: false\n`;
 }
 
 // ---- edits ---------------------------------------------------------------------------------------------------------

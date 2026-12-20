@@ -422,7 +422,7 @@ test("HK20: raw git worktree add and move are blocked; listing, removing and pnp
 
 // HK21 (owner 2026-12-20): no subagent runs on Fable, Astra or Carbon; no owner line lifts it.
 test("HK21 blocks a banned model asked by a spawn, a Workflow or an agent CLI", () => {
-  const model = (payload) => assert.match(verdict(payload) ?? "", /^Blocked HK21: Fable, Astra and Carbon are blocked for subagents \(docs\/hooks\.md#HK21\)\.$/, JSON.stringify(payload));
+  const model = (payload) => assert.match(verdict(payload) ?? "", /^Blocked HK21: Fable, Astra and Carbon are blocked for subagents\.$/, JSON.stringify(payload));
   model({ tool_name: "Agent", tool_input: { subagent_type: "general-purpose", model: "claude-fable-5-2" } });
   model({ tool_name: "spawn_agent", tool_input: { model: "gpt-6.3-astra" } });
   model({ tool_name: "collaboration.spawn_agent", tool_input: { model: "GPT-6.3-Astra" } });

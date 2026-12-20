@@ -15,7 +15,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
-import { BUILTIN, deniedKeyOf, keyValue, OWNER_ONLY, ownerOnly } from './skills.mjs';
+import { BUILTIN, deniedKeyOf, implicitDenied, keyValue, OWNER_ONLY, ownerOnly } from './skills.mjs';
 import { codexServers, codexToml, probeMcp } from './mcp.mjs';
 import { serenaLauncher } from '../hooks/serena-remind.mjs';
 
@@ -184,8 +184,8 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       if (spec.selfInvoked && flag !== null) fails.push(`${host}: ${name} must self-invoke but has disable-model-invocation`);
       frontmatter(`skill ${name}`, text);
       const policy = join(base, 'skills', name, 'agents', 'openai.yaml');
-      if (host === 'agents' && ownerOnly(name, repo) && !(existsSync(policy) && /^\s+allow_implicit_invocation:\s*false\s*$/m.test(readFileSync(policy, 'utf8')))) {
-        fails.push(`${host}: ${name} is owner-only but ${target.base}/skills/${name}/agents/openai.yaml lacks allow_implicit_invocation: false; run setup.mjs`);
+      if (host === 'agents' && ownerOnly(name, repo) && !(existsSync(policy) && implicitDenied(readFileSync(policy, 'utf8')))) {
+        fails.push(`${host}: ${name} is owner-only but ${target.base}/skills/${name}/agents/openai.yaml lacks policy: allow_implicit_invocation: false; run setup.mjs`);
       }
       paths(`${target.base}/skills/${name}/SKILL.md`, text, dirname(file), repo);
     }
@@ -243,7 +243,11 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   const unset = OWNER_ONLY.filter((name) => overrides[name] !== 'user-invocable-only');
   if (unset.length) fails.push(`.claude/settings.json skillOverrides lacks "user-invocable-only" for: ${unset.join(', ')}`);
   for (const file of ['.codex/hooks.json', '.agents/hooks.json']) {
-    if (!JSON.stringify(readJson(join(root, file)) ?? '').includes('scripts/tooling/pre-tool-guard.mjs')) fails.push(`${file} does not run scripts/tooling/pre-tool-guard.mjs`);
+    // Codex nests PreToolUse under hooks, Antigravity under a named group; an entry elsewhere (PostToolUse) does not count.
+    const groups = Object.values(readJson(join(root, file)) ?? {});
+    const runs = groups.some((group) => Array.isArray(group?.PreToolUse) && group.PreToolUse.some((entry) =>
+      (Array.isArray(entry?.hooks) ? entry.hooks : []).some((hook) => String(hook?.command ?? '').includes('scripts/tooling/pre-tool-guard.mjs'))));
+    if (!runs) fails.push(`${file} has no PreToolUse hook that runs scripts/tooling/pre-tool-guard.mjs`);
   }
 
   // Skills the host actually loads.
@@ -253,7 +257,8 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   if (listed.offline) warns.push('skills Claude Code loads: not listed (offline)');
   else if (listed.error) (offline ? warns : fails).push(`could not list the skills Claude Code loads: ${listed.error}`);
   else if (claudeTarget) {
-    // shortcut: owner-only skills are not required in the listing (untried, HK22), require them once a listing shows them.
+    // The claude.exe settings schema: user-invocable-only "hides it from the model but keeps /name"; no listing was run (HK22).
+    // shortcut: owner-only skills skip the listing check, require them once a listing shows they are still listed.
     const absent = Object.keys(claudeTarget.skills).filter((name) => !listed.skills.includes(name) && !OWNER_ONLY.includes(name));
     if (absent.length) fails.push(`Claude Code does not load: ${absent.join(', ')}`);
     else passes.push(`Claude Code loads all ${Object.keys(claudeTarget.skills).length} project skills`);

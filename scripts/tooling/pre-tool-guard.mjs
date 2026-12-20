@@ -550,7 +550,8 @@ function agentCliHit(command) {
   }
   return hit;
 }
-const block = (key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
+// HK21 says only that the three models are blocked (owner 2026-12-20): no advice, no doc link.
+const block = (key, advice = ASK) => (key === 'model' ? `${MESSAGES.model}.` : hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice));
 // Name rules read the command as written and in its plain spellings.
 /** @type {Array<[RegExp, string]>} */
 const NAME_RULES = [
