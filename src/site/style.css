@@ -68,6 +68,9 @@
   --ink: #202120;
   --muted: #6c6c68;
   --line: rgba(32, 33, 32, 0.18);
+  /* Espacio dark text (header on a words-06 hero, menu close icon, news and project links) and its light divider line. */
+  --ink-soft: #2f2f2f;
+  --rule: #d3d3d3;
   --blue: #174f9b;
   --orange: #a34119;
   --orange-accent: #d85d2b;
@@ -99,6 +102,11 @@
   --media-hover-duration: var(--dur-hover);
   --media-hover-easing: ease-out;
   --media-hover-transform: transform var(--media-hover-duration) var(--media-hover-easing);
+  /* Image zoom on hover or focus, read as scale(var(--hover-zoom-*)); three values kept as they are until the owner picks one (#1677).
+     Hero entrance, phone slideshow first frame and the footer icon size are other roles and keep their own scale. */
+  --hover-zoom-sm: 1.1;
+  --hover-zoom-md: 1.15;
+  --hover-zoom-lg: 1.2;
   --tracking-display: 0.001px;
   /* Shared CTA heading size: "Giữ nghề", child page CTA, Advertising CTA (detail-pages R10). */
   --cta-title-size: clamp(3.2rem, 6vw, 7rem);
@@ -109,6 +117,8 @@
   /* Two-layer text shadow D on images with white text (hero-typography R6); reach is the outer halo radius used to widen the mask. */
   --text-shadow-d: 0 0 2px rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 0, 0, 0.4);
   --text-shadow-reach: 12px;
+  /* The same two layers as --text-shadow-d, written as a filter for svg icons. */
+  --shadow-d-filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
   /* Light streak with a white 20% center, 17 raised-cosine color stops; shared by the image frame and the suggestion button (media-delivery R6). */
   --media-sweep-gradient: linear-gradient(120deg, transparent 45%, rgb(255 255 255 / 0.76%) 45.625%, rgb(255 255 255 / 2.93%) 46.25%, rgb(255 255 255 / 6.17%) 46.875%, rgb(255 255 255 / 10%) 47.5%, rgb(255 255 255 / 13.83%) 48.125%, rgb(255 255 255 / 17.07%) 48.75%, rgb(255 255 255 / 19.24%) 49.375%, rgb(255 255 255 / 20%) 50%, rgb(255 255 255 / 19.24%) 50.625%, rgb(255 255 255 / 17.07%) 51.25%, rgb(255 255 255 / 13.83%) 51.875%, rgb(255 255 255 / 10%) 52.5%, rgb(255 255 255 / 6.17%) 53.125%, rgb(255 255 255 / 2.93%) 53.75%, rgb(255 255 255 / 0.76%) 54.375%, transparent 55%);
   --word-spacing-body: 0.1em;
@@ -337,7 +347,7 @@ html.route-enter .site-header {
   right: 0;
   bottom: -1px;
   left: 0;
-  border-bottom: 1px solid #d3d3d3;
+  border-bottom: 1px solid var(--rule);
   background: var(--white);
   content: "";
   opacity: 0;
@@ -901,7 +911,7 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
   height: 100%;
   overflow: visible;
   fill: none;
-  stroke: #2f2f2f;
+  stroke: var(--ink-soft);
   stroke-width: 3;
 }
 
@@ -1642,12 +1652,12 @@ em {
 
 @media (hover: hover) and (pointer: fine) {
   .media-hover-zoom-trigger:not([aria-pressed="true"]):hover .media-hover-zoom {
-    transform: scale(1.15);
+    transform: scale(var(--hover-zoom-md));
   }
 }
 
 .media-hover-zoom-trigger:not([aria-pressed="true"]):focus-visible .media-hover-zoom {
-  transform: scale(1.15);
+  transform: scale(var(--hover-zoom-md));
 }
 
 .service-portal > img,
@@ -2094,7 +2104,7 @@ em {
 
 .legacy-closer:hover > img,
 .legacy-closer:hover > picture > img {
-  transform: scale(1.1);
+  transform: scale(var(--hover-zoom-sm));
 }
 
 .legacy-shade {
@@ -3236,7 +3246,7 @@ html.motion-fallback .site-header .menu-button line {
 }
 
 html.motion-fallback body[data-detail-hero-profile="words-06"] .site-header {
-  color: #2f2f2f;
+  color: var(--ink-soft);
 }
 
 html.motion-fallback body:not([data-detail-hero-profile="words-06"])

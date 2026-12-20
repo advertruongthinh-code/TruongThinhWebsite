@@ -12,6 +12,11 @@
         "name": "text-shadow-reach",
         "value": "12px",
         "purpose": "Bán kính quầng ngoài của text-shadow-d; mask chữ nới clip-path bằng giá trị này để quầng không bị cắt."
+      },
+      {
+        "name": "shadow-d-filter",
+        "value": "drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4))",
+        "purpose": "Bóng D hai lớp của text-shadow-d viết dạng filter cho icon svg: nút bước ảnh trên card, nút play video, icon thumbnail viewer."
       }
     ],
     "motion": [
@@ -94,6 +99,21 @@
         "name": "media-hover-transform",
         "value": "transform var(--media-hover-duration) var(--media-hover-easing)",
         "purpose": "Composite transition ghép từ hai biến motion trên."
+      },
+      {
+        "name": "hover-zoom-sm",
+        "value": "1.1",
+        "purpose": "Phóng ảnh khi rê chuột 1.1; xem motion.md mục Token motion."
+      },
+      {
+        "name": "hover-zoom-md",
+        "value": "1.15",
+        "purpose": "Phóng ảnh khi rê chuột 1.15; xem motion.md mục Token motion."
+      },
+      {
+        "name": "hover-zoom-lg",
+        "value": "1.2",
+        "purpose": "Phóng ảnh khi rê chuột 1.2; xem motion.md mục Token motion."
       }
     ],
     "breakpoints": [

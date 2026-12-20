@@ -808,7 +808,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .masonry-static-card:hover img {
-    transform: scale(1.15);
+    transform: scale(var(--hover-zoom-md));
   }
 }
 
@@ -3080,7 +3080,7 @@ body.is-masonry-browse .site-footer {
 .masonry-card > .detail-view__media-step svg {
   width: 16px;
   height: 16px;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+  filter: var(--shadow-d-filter);
 }
 
 @media (hover: hover) {
@@ -3162,7 +3162,7 @@ body.is-masonry-browse .site-footer {
    video dropped 8 frames every 8 s, 0 after removing the bar and icon shadows. The icon button is its own layer (will-change) so the icon shadow paints once,
    not repainted with the seek bar or time (owner 2026-10-26 chose "Giữ bóng, tách lớp"). */
 .video-player__button svg {
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+  filter: var(--shadow-d-filter);
 }
 
 .video-player__bar {
@@ -3645,7 +3645,7 @@ body.is-masonry-browse .site-footer {
   width: 20px;
   height: 20px;
   fill: #fff;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+  filter: var(--shadow-d-filter);
   transform: translate(-50%, -50%);
 }
 
@@ -4943,7 +4943,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .blk-article-head--list .blk-news-filter__chip {
   position: relative;
   margin: 15px 25px;
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -5335,7 +5335,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 .blk-projects__card:hover .project-card__media img {
-  transform: scale(1.15);
+  transform: scale(var(--hover-zoom-md));
 }
 
 /* A phone, upright or on its side, swipes the strip: the next card peeks out (owner 2026-12-15). */
@@ -5506,13 +5506,13 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .blk-news-list .blk-news-card:hover img,
 .blk-news-list .blk-news-card:focus-visible img {
-  transform: scale(1.1);
+  transform: scale(var(--hover-zoom-sm));
 }
 
 /* Espacio card titles: 20.8px regular, line-height 1.4, 0.83em above and below; the large card 48px (32px phone) line-height 1.3. */
 .blk-news-list .blk-news-card__title {
   margin-block: 0.83em;
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1.3rem;
   font-weight: 400;
   line-height: 1.4;
@@ -5657,7 +5657,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .home-news__item:hover .home-news__media img,
 .home-news__item:focus-visible .home-news__media img {
-  transform: scale(1.2);
+  transform: scale(var(--hover-zoom-lg));
 }
 
 .home-news__text {
@@ -5669,7 +5669,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   position: relative;
   left: 0.13em;
   margin-top: 15px;
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
@@ -5817,7 +5817,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 /* News and project "see all" link like Espacio: the link 16px semibold capitals with a 200px arrow (150px phone). */
 :is([data-barba-namespace="news"], [data-barba-namespace="project"]) .blk-cta__link {
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -5857,7 +5857,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   gap: 15px;
   padding: 0 35px 90px;
   border-top: 0;
-  border-right: 1px solid #d3d3d3;
+  border-right: 1px solid var(--rule);
 }
 
 [data-barba-namespace="project"] .blk-facts__item:last-child {
@@ -5902,7 +5902,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   [data-barba-namespace="project"] .blk-facts__item {
     padding: 45px 15px;
     border-right: 0;
-    border-bottom: 1px solid #d3d3d3;
+    border-bottom: 1px solid var(--rule);
     text-align: center;
   }
 
