@@ -220,3 +220,18 @@ test("mark errors carry the block field and the kind of text slot", async () => 
   assert.ok(errors.some((error) => error.startsWith("sample.blocks[8].items[0].label:") && error.includes("not allowed")), errors.join("\n"));
   assert.ok(errors.some((error) => error.startsWith("sample.blocks[11].text:") && error.includes("not allowed")), errors.join("\n"));
 });
+
+test("the media-carousel block and the Residential, Commercial galleries share one track: a labelled focusable region, dots inside it hidden", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { readPageSource } = await import("../../scripts/site/sync-site-menu.mjs");
+  const block = renderBlocks({ blocks: [{ type: "media-carousel", images: [photo, photo2] }] }, {});
+  for (const html of [block, readPageSource("residential/index.html"), readPageSource("commercial/index.html")]) {
+    const track = html.match(/<div class="detail-gallery__track"[\s\S]*?<div class="detail-gallery__pagination"[^>]*><\/div>\s*<\/div>/);
+    assert.ok(track, "the dots sit inside the track");
+    assert.match(track[0], /^<div class="detail-gallery__track" data-gallery-track role="region" tabindex="0" aria-label="[^"]+" data-en-aria-label="[^"]+">/);
+    assert.match(track[0], /data-gallery-pagination aria-hidden="true"/);
+  }
+  // Hand-written gallery tracks must not come back: a page gallery is a <!-- gallery:NAME --> marker.
+  const pages = readdirSync(siteRoot, { recursive: true }).filter((file) => file.endsWith(".html"));
+  for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /detail-gallery__(track|item)/, file);
+});
