@@ -466,7 +466,9 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
   }
 });
 
-test("a shown milestone plays on the site's beats: title rises before its text, the print strokes then fills, a return replays it", async () => {
+// Owner 2026-12-20: content moves only from one milestone to another. The milestone the page comes in on shows whole; a step
+// brings its text in and prints its drawing (lines, then halftone); a step back to it replays them.
+test("a step plays on the site's beats: the text comes in, the print strokes then fills; the milestone the page lands on shows whole", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop);
   try {
@@ -486,14 +488,13 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
         };
       }
     });
-    // Rising: at some frame the title is partly in and ahead of its text (the text starts 0.1s later).
+    // Coming in: at some frame the new text is partly in.
     const rising = () => printer.evaluate((thumb) => new Promise((resolve) => {
       const item = thumb.parentElement;
       const until = performance.now() + 3000;
       const tick = () => {
-        const year = Number(getComputedStyle(item.querySelector("h3 span")).opacity);
         const copy = Number(getComputedStyle(item.querySelector("p")).opacity);
-        if (year > copy && year > 0 && year < 1) resolve(true);
+        if (copy > 0 && copy < 1) resolve(true);
         else if (performance.now() > until) resolve(false);
         else requestAnimationFrame(tick);
       };
@@ -506,9 +507,15 @@ test("a shown milestone plays on the site's beats: title rises before its text, 
         && document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height > 0;
     }, null, { timeout: 5000 });
     await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 1, 0.85));
+    await page.waitForFunction(() => document.querySelector('[data-journey-step="1"]').classList.contains("is-shown"));
+    assert.deepEqual(await page.evaluate(() => {
+      const item = document.querySelector('[data-journey-step="1"]');
+      return { masked: !!item.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)"), copy: getComputedStyle(item.querySelector("p")).opacity };
+    }), { masked: false, copy: "1" }, "the milestone the page lands on shows whole, its drawing printed");
     const pending = rising();
     await logicalScroll(page, await stepAt(page, 2, 0.85));
-    assert.ok(await pending, "the title rises ahead of its text");
+    assert.ok(await pending, "a step brings the new text in");
     await done();
     // Lines draw first: each closed shape is laid in paper (fill) as its lines start (stroke), then the halftone pass fills.
     const first = (await printer.getAttribute("data-passes")) ?? "";
@@ -605,6 +612,9 @@ test("the print layers are drawn on the device from the vector, dots follow the 
     await page.setViewportSize(VIEWPORTS.desktop);
     await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
     await page.reload({ waitUntil: "load" });
+    // The page lands on 2012 whole; the step to 2015 prints (owner 2026-12-20: only a step moves a milestone).
+    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await page.waitForFunction(() => document.querySelector('[data-journey-step="4"]').classList.contains("is-shown"));
     await logicalScroll(page, await stepAt(page, 5, 0.5));
     await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });
     assert.ok(await page.locator('[data-journey-step="5"] .about-journey__thumb svg').isVisible());
@@ -660,13 +670,15 @@ test("the nine drawings keep their reviewed tone on desktop and phone", async ()
   }
 });
 
-test("a milestone opened straight after load prints on its own layers, not the fallback mask", async () => {
+test("a milestone stepped into straight after load prints on its own layers, not the fallback mask", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    // The last milestone: in page order its layers would be drawn last.
+    // The last milestone: in page order its layers would be drawn last. The page lands on 2021 whole, then steps to it.
+    await logicalScroll(page, await stepAt(page, 8, 0.85));
+    await page.waitForFunction(() => document.querySelector('[data-journey-step="8"]').classList.contains("is-shown"));
     await logicalScroll(page, await stepAt(page, 9, 0.5));
     // The fallback mask fades itself through its own opacity; the two-layer mask never sets one. Within the lines phase
     // the print must be on its own layers.
@@ -688,8 +700,10 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       const thumb = page.locator('[data-journey-step="7"] .about-journey__thumb');
-      // Desktop and portrait phones both pin: step to the 2020 milestone.
+      // Desktop and portrait phones both pin: land on 2017, then step to the 2020 milestone.
       await page.waitForSelector(".about-journey.is-pinned");
+      await logicalScroll(page, await stepAt(page, 6, 0.85));
+      await page.waitForFunction(() => document.querySelector('[data-journey-step="6"]').classList.contains("is-shown"));
       await logicalScroll(page, await stepAt(page, 7, 0.5));
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 4000 });
       const board = await thumb.locator(".about-journey__board").boundingBox();
