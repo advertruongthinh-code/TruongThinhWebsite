@@ -620,7 +620,16 @@ test("M02a primary player and suggestion text carry the two-layer shadow and sol
       // A button carrying an icon with drop-shadow is its own layer so the shadow draws once (owner 2026-10-26 "Giữ bóng, tách lớp").
       const tileStep = rules.find((rule) => rule.selectorText === ".masonry-card > .detail-view__media-step");
       // The card arrow and the play thumbnail icon use the same two-layer drop-shadow D (S4); the card chevron is read from the rule because it shows only on hover.
-      const dropOf = (selector) => rules.find((rule) => rule.selectorText === selector)?.style.filter;
+      // The rule reads the --shadow-d-filter token, so its declared value is resolved on a probe element and compared as computed.
+      const dropOf = (selector) => {
+        const declared = rules.find((rule) => rule.selectorText === selector)?.style.filter;
+        if (!declared) return declared;
+        const probe = document.body.appendChild(document.createElement("span"));
+        probe.style.filter = declared;
+        const computed = getComputedStyle(probe).filter;
+        probe.remove();
+        return computed;
+      };
       const layers = [style(".video-player__button").willChange,
         getComputedStyle(document.querySelector(".detail-view__media-thumbs svg").parentElement).willChange,
         tileStep?.style.willChange];
