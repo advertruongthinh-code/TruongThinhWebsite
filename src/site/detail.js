@@ -739,7 +739,7 @@
     const EASE_OUT = CURVE.standard;
     // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
     // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
-    const PRINT = { duration: 2.2, ease: "none", delay: DUR.base / 1000 };
+    const PRINT = { duration: 2.2, ease: "none" };
     let pinned = false;
     let start = 0;
     let marks = [];
@@ -866,6 +866,8 @@
     let resetTimer = 0;
     // The milestone a glide heads for, until the scroll lands there (or a touch takes over); then the scroll decides again.
     const heading = { to: -1, gap: 0, idle: 0, seen: 0 };
+    // The page's own scroll: where it was and when it last moved (a scrollbar drag holds the milestone until it stops).
+    const drift = { y: 0, moved: 0, timer: 0 };
     const settleRoll = () => {
       const done = rolling;
       rolling = [];
@@ -960,14 +962,15 @@
       if (from >= 0 && from !== next) resetTimer = window.setTimeout(() => { if (shown !== from) paint(from, still ? 1 : 0); }, still ? 0 : 400);
       if (next < 0) return;
       const gsap = /** @type {any} */ (window).gsap;
-      if (!draws || !gsap) {
+      // The milestone the page comes in on shows printed; only a step prints the new drawing (owner 2026-12-20).
+      if (!draws || !gsap || from < 0) {
         paint(next, 1);
         return;
       }
       paint(next, 0);
       const state = { p: 0 };
-      // A step prints at once, so the new drawing starts while the old one fades; the first milestone keeps its short wait.
-      tween = gsap.to(state, { p: 1, ...PRINT, delay: from >= 0 ? 0 : PRINT.delay, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
+      // A step prints at once, so the new drawing starts while the old one fades.
+      tween = gsap.to(state, { p: 1, ...PRINT, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
     };
     const setCurrent = (next) => {
       if (next === target) return;
@@ -987,9 +990,9 @@
         // The nearest settled milestone is shown; none until the section is half a step from its first one.
         const at = (y - start) / (height * STEP) - SETTLE;
         const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
-        // The first milestone plays as soon as the stage comes into view, so the rail never stands over an empty stage
-        // (owner 2026-12-14); before that nothing is shown, so it still plays in front of the reader.
-        const entering = list.getBoundingClientRect().top < height * 0.75;
+        // The milestone the page comes in on shows whole as soon as the stage is on screen, from above or below (owner
+        // 2026-12-20: content moves only from one milestone to another), so the rail never stands over an empty stage.
+        const entering = list.getBoundingClientRect().top < height && box.bottom > 0;
         // While a glide runs, the milestone it heads for is shown at once: the ones it passes never show, and the year rolls
         // once from the old year to the new one (owner 2026-12-19, as in the approved demo). The marks follow the scroll.
         // After the glide it lets go once the scroll is there, or once the scroll has come no closer for 600ms of running
@@ -1004,7 +1007,19 @@
           else if (now >= busyUntil && frame < 100) heading.idle += frame;
           if (now >= busyUntil && (current === heading.to || heading.idle >= 600 || now >= busyUntil + 3000)) heading.to = -1;
         }
-        showPinned(entering ? (heading.to >= 0 ? heading.to : current) : -1, still, draws);
+        // A scroll of its own (a scrollbar drag, a smooth scroller catching up) is one jump to where it stops (owner
+        // 2026-12-20): while it moves the shown milestone stays, so none in between shows and no two texts stack.
+        const now = performance.now();
+        if (Math.abs(y - drift.y) > 0.5) Object.assign(drift, { y, moved: now });
+        let next = entering ? (heading.to >= 0 ? heading.to : current) : -1;
+        if (heading.to < 0 && shown >= 0 && next >= 0 && next !== shown && now - drift.moved < 250) {
+          next = shown;
+          clearTimeout(drift.timer);
+          drift.timer = window.setTimeout(update, 260);
+        }
+        // The rolling year is laid over the page: once the stage itself moves (the page leaves the timeline), it settles.
+        if (rolling.some(({ year, layer }) => Math.abs(year.firstElementChild.getBoundingClientRect().top - parseFloat(layer.style.top)) > 1)) settleRoll();
+        showPinned(next, still, draws);
         journey.classList.toggle("is-still", still);
         fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
         setCurrent(current);
@@ -1016,7 +1031,7 @@
       // once the strip is on screen.
       if (carousel) {
         const current = Math.min(prints.length - 1, Math.max(0, Math.round(list.scrollLeft / Math.max(1, list.clientWidth))));
-        showPinned(list.getBoundingClientRect().top > height * 0.85 ? -1 : current, still, draws);
+        showPinned(list.getBoundingClientRect().top > height ? -1 : current, still, draws);
         journey.classList.toggle("is-still", still);
         // The strip is as tall as the card in view, so a short card leaves no gap below it.
         const tall = `${items[current].offsetHeight}px`;

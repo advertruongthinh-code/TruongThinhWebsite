@@ -24,7 +24,8 @@ const moving = (page, i) => page.waitForFunction((n) => document.querySelectorAl
 
 const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-shown"), n);
 
-for (const [width, height, axis] of [[390, 844, 1], [844, 390, 0], [1366, 768, 0]]) {
+// Every screen steps along X like the desktop (owner 2026-12-20: "mọi thiết bị trượt ngang như PC").
+for (const [width, height, axis] of [[390, 844, 0], [844, 390, 0], [1366, 768, 0]]) {
   test(`${width}x${height}: a step moves along ${axis ? "Y" : "X"} in the timeline's direction and the year rolls to plain text`, async () => {
     const browser = await launchBrowser();
     const { context, page } = await openPage(browser, viewportAt(width, height));
@@ -32,7 +33,7 @@ for (const [width, height, axis] of [[390, 844, 1], [844, 390, 0], [1366, 768, 0
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
       await shownIs(page, 1);
       await settled(page);
       const years = await page.evaluate(() => [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()));
@@ -141,6 +142,115 @@ test("the first milestone is the 2000s; years use tabular digits, every digit eq
   }
 });
 
+// Owner 2026-12-20 (video: the scrollbar dragged through the timeline left the rolling year over other sections and stacked
+// texts): a milestone's content moves only when the timeline steps from one milestone to another. The milestone the page
+// comes in on shows whole at once, drawing printed, from above or below; a scrollbar drag through the milestones is one
+// jump to where it stops; nothing of the timeline stays on screen outside it.
+const watchDrag = (page) => page.evaluate(() => {
+  const journey = document.querySelector(".about-journey");
+  const list = journey.querySelector(".about-journey__list");
+  const level = (el) => { let v = 1; for (let n = el; n && n !== journey.parentElement; n = n.parentElement) v *= Number(getComputedStyle(n).opacity); return v; };
+  const frames = [];
+  const start = performance.now();
+  /** @type {any} */ (window).__drag = frames;
+  /** @type {any} */ (window).__dragStop = false;
+  const frame = () => {
+    const layer = document.querySelector(".about-journey__odo-layer")?.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    frames.push({ t: performance.now() - start, seen: box.bottom > 0 && box.top < innerHeight, layers: document.querySelectorAll(".about-journey__odo-layer").length,
+      stray: !!layer && (layer.top < box.top - 1 || layer.bottom > box.bottom + 1),
+      items: [...journey.querySelectorAll(".about-journey__item")].map((item) => ({ shown: item.classList.contains("is-shown"),
+        copy: level(item.querySelector(".about-journey__copy")), year: level(item.querySelector(".about-journey__year > span")),
+        masked: !!item.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)") })) });
+    if (!(/** @type {any} */ (window).__dragStop)) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+});
+const stopDrag = (page) => page.evaluate(() => { /** @type {any} */ (window).__dragStop = true; return /** @type {any} */ (window).__drag; });
+// Native scroll positions, as a scrollbar drag gives them: the milestone at stop i (fractions between).
+const stopY = (page, i) => page.evaluate((k) => {
+  const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
+  return Math.round(top - innerHeight * 0.5 + (k + 0.85) * innerHeight * 0.8);
+}, i);
+
+for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
+  const open = (browser) => openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+
+  test(`${width}x${height}: coming in from above or below shows the milestone whole at once, no motion`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await open(browser);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      const faults = [];
+      for (const [from, to, name] of [[-3, 0, "from above"], [14, 8, "from below"]]) {
+        await page.evaluate((y) => scrollTo(0, y), await stopY(page, from));
+        await page.waitForFunction(() => ![...document.querySelectorAll(".about-journey__item")].some((item) => item.classList.contains("is-shown")));
+        await watchDrag(page);
+        await page.evaluate((y) => scrollTo(0, y), await stopY(page, to));
+        // Watch 1.2s of frames from the one that shows it: a print would be under way by then.
+        await page.waitForFunction((i) => {
+          const frames = /** @type {any} */ (window).__drag;
+          const shown = frames.find((f) => f.items[i].shown);
+          return shown && frames.at(-1).t - shown.t > 1200;
+        }, to);
+        const frames = await stopDrag(page);
+        const first = frames.find((f) => f.items[to].shown);
+        if (!first) { faults.push(`${name}: milestone ${to} never shows`); continue; }
+        const it = first.items[to];
+        if (it.copy < 0.99 || it.year < 0.99) faults.push(`${name}: text comes in (copy ${it.copy.toFixed(2)}, year ${it.year.toFixed(2)}) when it should show whole`);
+        if (frames.some((f) => f.t >= first.t && f.items[to].masked)) faults.push(`${name}: the drawing prints instead of showing whole`);
+      }
+      assert.deepEqual(faults, []);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+
+  test(`${width}x${height}: a scrollbar drag through the milestones is one jump, and nothing stays behind when it leaves`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await open(browser);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      await page.evaluate((y) => scrollTo(0, y), await stopY(page, 1));
+      await shownIs(page, 1);
+      await settled(page);
+      await watchDrag(page);
+      // Drag from 2005 to 2021 a move every two frames, let it land, then on out below the timeline.
+      const drag = (from, to) => page.evaluate(async ([a, b]) => {
+        const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
+        for (let k = a; k <= b; k += 0.25) {
+          scrollTo(0, Math.round(top - innerHeight * 0.5 + (k + 0.85) * innerHeight * 0.8));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }
+        /** @type {any} */ (window).__dragEnd = performance.now();
+      }, [from, to]);
+      const after = (ms) => page.waitForFunction((wait) => performance.now() - /** @type {any} */ (window).__dragEnd > wait, ms);
+      await drag(1.25, 7);
+      await shownIs(page, 7);
+      await settled(page);
+      await drag(7.25, 11);
+      await after(800);
+      const frames = await stopDrag(page);
+      const faults = new Set();
+      for (const f of frames) {
+        const live = f.items.map((it, i) => (it.copy > 0.02 ? i : -1)).filter((i) => i >= 0);
+        if (f.seen && live.some((i) => i !== 1 && i !== 7)) faults.add(`a milestone in between shows (${live})`);
+        if (f.seen && live.length > 2) faults.add(`${live.length} texts at once`);
+        if (f.layers > 1) faults.add(`${f.layers} rolling years at once`);
+        if (f.stray) faults.add("the rolling year sits outside the timeline");
+      }
+      if (!frames.some((f) => f.items[7].shown)) faults.add("the drag never lands on 2021");
+      assert.deepEqual([...faults], []);
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
 // Owner 2026-12-20: every milestone title one size and one line ("đừng làm chữ to tới nỗi phải nhảy xuống hàng"), at most the
 // year size the page had before (48px on phones, 44px landscape, 92px on desktop).
 test("every milestone title takes one size and one line, no larger than the years were", async () => {
@@ -180,7 +290,7 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
       await shownIs(page, 1);
       await settled(page);
       const samples = await page.evaluate(() => new Promise((done) => {
