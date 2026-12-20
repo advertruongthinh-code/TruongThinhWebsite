@@ -16,12 +16,12 @@ const { chromium } = await import("playwright");
 const { SOFT, settleTransitions, untilSettled } = await import("./harness.mjs");
 // Shown grid cards are exactly (or only) the expected ids: the filter has finished repacking the grid.
 const gridShows = (page, ids, exact) => page.waitForFunction(([wanted, all]) => {
-  const shown = [...document.querySelectorAll(".masonry-grid [data-masonry-card]")].map((node) => node.dataset.masonryCard);
+  const shown = [...document.querySelectorAll(".masonry-grid [data-masonry-card]")].map((node) => /** @type {HTMLElement} */ (node).dataset.masonryCard);
   return shown.length && shown.every((id) => wanted.includes(id)) && (!all || shown.length === wanted.length);
 }, [[...ids], exact]);
 // The element's box holds still for 5 frames in a row (an entrance that moves it has finished).
 const boxStill = (page, selector) => page.waitForFunction((sel) => {
-  const state = window.__ttBox ||= {};
+  const state = /** @type {any} */ (window).__ttBox ||= {};
   const box = JSON.stringify(document.querySelector(sel)?.getBoundingClientRect());
   const entry = state[sel] ||= { last: "", still: 0 };
   entry.still = box && box === entry.last ? entry.still + 1 : 0;

@@ -21,7 +21,7 @@ try {
     const focused = await read();
     assert.ok(focused.focused, `/${route}: Tab reaches the pause button ${JSON.stringify(focused)}`);
     // Hard check: the focused button comes on screen (throws on timeout).
-    await page.waitForFunction(() => window.__isShown(document.querySelector("[data-motion-toggle]")), null, { timeout: 3_000 });
+    await page.waitForFunction(() => /** @type {any} */ (window).__isShown(document.querySelector("[data-motion-toggle]")), null, { timeout: 3_000 });
     if (SOFT) assert.ok(focused.focused && focused.opacity === "1", `/${route}: Tab reaches the pause button and shows it ${JSON.stringify(focused)}`);
     await page.keyboard.press("Enter");
     assert.equal((await read()).pressed, "true", `/${route}: Enter pauses motion`);

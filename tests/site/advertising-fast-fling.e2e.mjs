@@ -170,7 +170,7 @@ try {
 
   // Images already present: jump straight to the section just viewed, and placeholders turning into real cards fade the image in over 0.6s
   // (an owner-tuned duration: soft gate only).
-  let crossfades = "not measured";
+  /** @type {any} */ let crossfades = "not measured";
   if (SOFT) {
     const back = start + 6 * viewport;
     await scrollTo(page, back);
@@ -180,7 +180,7 @@ try {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.evaluate(() => { window.__probe.crossfades = 0; window.__probe.running = true; });
     await scrollTo(page, back);
-    await page.waitForFunction(() => window.__probe.crossfades > 0, null, { timeout: 2500 }).catch(() => {});
+    await page.waitForFunction(() => /** @type {any} */ (window).__probe.crossfades > 0, null, { timeout: 2500 }).catch(() => {});
     crossfades = await page.evaluate(() => window.__probe.crossfades);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     assert.ok(crossfades > 0, "cached image fades in over 0.6s when a ghost becomes a real card");

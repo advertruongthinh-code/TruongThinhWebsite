@@ -166,7 +166,7 @@ try {
         assert.ok(log.every(({ image }) => Math.abs(image) < 1), `${check}: the cover stays in place: ${JSON.stringify(log.find(({ image }) => Math.abs(image) >= 1))}`);
       }
       }
-      if (pauseAt > 900) {
+      if (Number(pauseAt) > 900) {
         assert.ok(log.every(({ title }) => title > 0.99), `${check}: the title stays shown`);
       }
     } finally {

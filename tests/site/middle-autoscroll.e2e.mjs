@@ -48,14 +48,14 @@ try {
   assert.ok(point, "a blank point exists on the home page");
 
   // Sticky mode: release immediately, the page scrolls toward the mouse.
-  await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
+  await page.evaluate(() => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(0));
   await rest(page);
   await page.mouse.move(point.x, point.y);
   await page.mouse.down({ button: "middle" });
   await page.mouse.up({ button: "middle" });
   assert.equal(await origin(page), 1, "sticky press shows the origin icon");
   await page.mouse.move(point.x, point.y + 116);
-  await page.waitForFunction(() => window.TruongThinhMotion.getLogicalScroll() > 800, null, { timeout: 10_000 });
+  await page.waitForFunction(() => /** @type {any} */ (window).TruongThinhMotion.getLogicalScroll() > 800, null, { timeout: 10_000 });
   const cursor = await page.evaluate(() => document.documentElement.dataset.autoscroll);
   assert.equal(cursor, "down", "cursor points down");
 
@@ -76,7 +76,7 @@ try {
   await page.mouse.move(holdPoint.x, holdPoint.y);
   await page.mouse.down({ button: "middle" });
   await page.mouse.move(holdPoint.x, holdPoint.y - 116, { steps: 4 });
-  await page.waitForFunction((from) => window.TruongThinhMotion.getLogicalScroll() < from - 200, stopped, { timeout: 5_000 }).catch(() => {});
+  await page.waitForFunction((from) => /** @type {any} */ (window).TruongThinhMotion.getLogicalScroll() < from - 200, stopped, { timeout: 5_000 }).catch(() => {});
   const held = await scrollY(page);
   assert.ok(held < stopped - 200, `hold-drag scrolls up, ${stopped} -> ${held}`);
   await page.mouse.up({ button: "middle" });

@@ -32,8 +32,8 @@ try {
       await gridReady(page);
       await untilSettled(page);
       const target = await page.evaluate(() => Math.round((document.documentElement.scrollHeight - innerHeight) * 0.4));
-      await page.evaluate((y) => window.TruongThinhMotion.setLogicalScroll(y), target);
-      await page.waitForFunction((y) => Math.abs(window.TruongThinhMotion.getLogicalScroll() - y) <= 2, target);
+      await page.evaluate((y) => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(y), target);
+      await page.waitForFunction((y) => Math.abs(/** @type {any} */ (window).TruongThinhMotion.getLogicalScroll() - y) <= 2, target);
       await untilSettled(page);
       const card = await page.evaluate(() => {
         const cards = [...document.querySelectorAll("[data-masonry-item]")]
@@ -60,9 +60,9 @@ try {
       await page.waitForURL((url) => url.pathname === "/projects/", { timeout: 10000 });
       await gridReady(page);
       // Wait for the restore to land; on timeout the asserts below report where it ended.
-      await page.waitForFunction(([href, y, top]) => {
+      await page.waitForFunction((/** @type {any[]} */ [href, y, top]) => {
         const card = [...document.querySelectorAll("[data-masonry-item]")].find((node) => node.querySelector("a")?.getAttribute("href") === href);
-        return card && Math.abs((window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - y) <= 2 && Math.abs(card.getBoundingClientRect().top - top) <= 2;
+        return card && Math.abs((/** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - y) <= 2 && Math.abs(card.getBoundingClientRect().top - top) <= 2;
       }, [card.href, before.y, before.top], { timeout: 10000 }).catch(() => {});
       await untilSettled(page);
       // A restore that lands and then jumps must fail: nothing may move during the window.

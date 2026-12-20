@@ -6,12 +6,12 @@ const { SOFT } = await import("./harness.mjs");
 // State waits instead of fixed sleeps: the photo view has mounted, or the grid is back and the logical scroll has held still
 // for 5 frames in a row (smooth scroll and scroll restore are done).
 const detailOpen = (page) => page.waitForFunction(() => /\/p\/[^/]+\/$/.test(location.pathname)
-  && document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true");
+  && /** @type {HTMLElement | null} */ (document.querySelector("[data-detail-view]"))?.dataset.masonryDetailReady === "true");
 const scrollStill = async (page) => {
-  await page.evaluate(() => { window.__ttScroll = { last: NaN, still: 0 }; });
+  await page.evaluate(() => { /** @type {any} */ (window).__ttScroll = { last: NaN, still: 0 }; });
   await page.waitForFunction(() => {
-    const state = window.__ttScroll ||= { last: NaN, still: 0 };
-    const y = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+    const state = /** @type {any} */ (window).__ttScroll ||= { last: NaN, still: 0 };
+    const y = /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
     state.still = Math.abs(y - state.last) < 0.5 ? state.still + 1 : 0;
     state.last = y;
     return state.still >= 5;
@@ -23,12 +23,12 @@ const scrollToY = async (page, y) => {
   await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter")
     && !document.body.classList.contains("is-transitioning"));
   const start = await page.evaluate((target) => {
-    const from = window.TruongThinhMotion.getLogicalScroll();
-    window.TruongThinhMotion.setLogicalScroll(target);
+    const from = /** @type {any} */ (window).TruongThinhMotion.getLogicalScroll();
+    /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(target);
     return from;
   }, y);
   await page.waitForFunction(([from, target]) => {
-    const now = window.TruongThinhMotion.getLogicalScroll();
+    const now = /** @type {any} */ (window).TruongThinhMotion.getLogicalScroll();
     return Math.abs(now - target) < 1 || Math.abs(now - from) >= 1;
   }, [start, y]);
   await scrollStill(page);
@@ -82,7 +82,7 @@ try {
           const watch = (end) => {
             if (getComputedStyle(logo).transform !== "none") window.__logoMoved = true;
             if (performance.now() < end) requestAnimationFrame(() => watch(end));
-            else window.__logoWatched = true;
+            else /** @type {any} */ (window).__logoWatched = true;
           };
           requestAnimationFrame(() => watch(performance.now() + 700));
         });
@@ -91,7 +91,7 @@ try {
       else await page.evaluate(() => document.querySelector('.desktop-nav a[href*="advertising-products"]').click());
       await gridBack(page);
       if (SOFT) {
-        await page.waitForFunction(() => window.__logoWatched);
+        await page.waitForFunction(() => /** @type {any} */ (window).__logoWatched);
         assert.equal(await page.evaluate(() => window.__logoMoved), false, `${width} ${via}: collapsed header replayed the logo FLIP`);
       }
       const after = await page.evaluate(read);
@@ -163,9 +163,9 @@ try {
       let previous;
       for (let run = 0; run < 2; run++) {
         await page.goto(`${base}/advertising-products/`, { waitUntil: "networkidle" });
-        await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
+        await page.waitForFunction(() => /** @type {any} */ (window).TruongThinhMasonry?.getAdapter?.());
         await scrollStill(page);
-        await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(document.documentElement.scrollHeight));
+        await page.evaluate(() => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(document.documentElement.scrollHeight));
         await scrollStill(page);
         const geometry = await page.evaluate(() => {
           const copy = document.querySelector("[data-masonry-grid-cta] .detail-cta__copy").getBoundingClientRect();
@@ -220,10 +220,10 @@ try {
     await page.setViewportSize({ width: 800, height: 900 });
     const fresh = await browser.newPage({ viewport: { width: 800, height: 900 } });
     await fresh.goto(`${base}/advertising-products/`, { waitUntil: "networkidle" });
-    await fresh.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
+    await fresh.waitForFunction(() => /** @type {any} */ (window).TruongThinhMasonry?.getAdapter?.());
     // Fresh layout done: the column count holds for 5 frames in a row.
     await fresh.waitForFunction(() => {
-      const state = window.__ttColumns ||= { last: -1, still: 0 };
+      const state = /** @type {any} */ (window).__ttColumns ||= { last: -1, still: 0 };
       const grid = [...document.querySelectorAll("[data-masonry-card]:not([hidden])")].map((node) => node.getBoundingClientRect()).filter((rect) => rect.width);
       const now = new Set(grid.map((rect) => Math.round(rect.left))).size;
       state.still = now && now === state.last ? state.still + 1 : 0;

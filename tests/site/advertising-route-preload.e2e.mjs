@@ -20,7 +20,7 @@ try {
         const veil = document.querySelector(".route-veil");
         const watch = () => {
           // The route script writes the veil opacity inline (GSAP or style) as it covers; full opacity is the moment it covers.
-          if (window.__veilCovered === undefined && Number(veil.style.opacity) >= 1) window.__veilCovered = performance.now();
+          if (window.__veilCovered === undefined && Number(/** @type {HTMLElement} */ (veil).style.opacity) >= 1) window.__veilCovered = performance.now();
           if (document.body.classList.contains("is-transitioning") || window.__veilCovered === undefined) setTimeout(watch, 8);
         };
         // Timer instead of rAF: headless produces no frames when the screen does not change, so rAF misses the moment of waiting on the network.

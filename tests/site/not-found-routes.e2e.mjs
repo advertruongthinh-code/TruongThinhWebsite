@@ -21,7 +21,7 @@ try {
       await page.goto(`${baseUrl}${locale === "en" ? "/en" : ""}/khong-co-trang-nay/`);
       await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready")
         && !document.documentElement.classList.contains("route-enter"), null, { timeout: 12_000 });
-      await page.locator(`a[href="${target}"]`).first().evaluate((link) => link.click());
+      await page.locator(`a[href="${target}"]`).first().evaluate((link) => /** @type {HTMLElement} */ (link).click());
       await page.waitForFunction(() => !document.querySelector('[data-barba-namespace="not-found"]')
         && !document.body.classList.contains("is-transitioning"), null, { timeout: 8000 })
         .catch(() => assert.fail(`${target}: route from 404 did not finish`));

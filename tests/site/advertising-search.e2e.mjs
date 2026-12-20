@@ -736,9 +736,9 @@ for (const viewport of [WIDE, PHONE]) {
         // Hard gate: the glide comes to rest (two equal reads 150 ms apart) with the grid's top shown just under the header; the exact
         // outer-margin stop is the soft baseline.
         const reachGrid = SOFT ? atGridTop : () => page.waitForFunction(() => {
-          const y = window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
-          const still = window.__ttGlideY === y;
-          window.__ttGlideY = y;
+          const y = /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+          const still = /** @type {any} */ (window).__ttGlideY === y;
+          /** @type {any} */ (window).__ttGlideY = y;
           const grid = document.querySelector("[data-project-grid]").getBoundingClientRect().top;
           const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
           return still && grid >= header - 2 && grid <= header + innerHeight / 4;

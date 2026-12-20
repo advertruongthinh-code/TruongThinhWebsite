@@ -613,7 +613,7 @@ async function activateWithoutViewer(page, context, action, externalRequests, la
       }, { once: true });
     });
     await cta.click({ modifiers: ["Control"] });
-    await page.waitForFunction(() => window.__adP14ModifiedClick);
+    await page.waitForFunction(() => /** @type {any} */ (window).__adP14ModifiedClick);
     const event = await page.evaluate(() => window.__adP14ModifiedClick);
     assert.deepEqual(event, { ctrlKey: true, metaKey: false, button: 0, defaultPrevented: false },
       `${label}: modified click was intercepted`);

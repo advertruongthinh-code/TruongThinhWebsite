@@ -43,7 +43,7 @@ try {
     assert.ok(closed.veil >= 0.999, `menu closed before the veil covered (opacity ${closed.veil})`);
   }
   await page.waitForURL(`${origin}/residential/`);
-  assert.equal(await page.locator("#site-menu").evaluate((dialog) => dialog.open), false, "menu stays closed after the route lands");
+  assert.equal(await page.locator("#site-menu").evaluate((dialog) => /** @type {HTMLDialogElement} */ (dialog).open), false, "menu stays closed after the route lands");
   if (SOFT) await reopenHidden(page);
   if (SOFT) console.log(`[shared-header-menu-route-close] closed ${Math.round(closed.ms)}ms after tap, veil ${closed.veil}; reopen hidden`);
   else console.log("[shared-header-menu-route-close] menu closed after tap and the route landed");
