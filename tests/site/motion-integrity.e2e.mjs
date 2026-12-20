@@ -1,6 +1,8 @@
 // Motion integrity (card #1672): the one hard suite that runs with motion on. On each main page type, at phone, touch tablet
 // and PC, the page loads with no runtime fault, never scrolls sideways, and every main block is shown and clickable once real
 // wheel input has scrolled it into view and its entrance has finished. Nothing here reads timing, geometry or style values.
+//   node tests/site/motion-integrity.e2e.mjs                       every page below
+//   MI_ROUTES=/about/,/news/<slug>/ node tests/site/...           only those routes (exact paths), to reproduce one failure
 import assert from "node:assert/strict";
 import { BASE_URL, INTEGRITY_VIEWPORTS, MOTION, SHOWN, assertHealthy, horizontalOverflow, launchBrowser, openPage, scrollByDistance } from "./harness.mjs";
 import { readFileSync } from "node:fs";

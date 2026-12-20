@@ -29,7 +29,8 @@ test("every e2e file belongs in exactly one place: suite, manual or pending; a s
   }
   assert.ok(!commands.some((cmd) => cmd.includes("tests/site/soft/")), "a hard suite runs a file under tests/site/soft/");
   // site.e2e.cjs splits by mode: each mode in the source appears exactly once in a suite, manual or pending command.
-  const entries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];  // soft reruns of a mode do not count
+  // A mode runs in one hard command, or (owner baseline) in one soft command: a whole mode moves between the gates.
+  const entries = [...commands, ...softCommands, ...Object.keys(manifest.manual), ...manifest.pending];
   for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
     const count = entries.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
     assert.equal(count, 1, `${mode}: ${count} places`);

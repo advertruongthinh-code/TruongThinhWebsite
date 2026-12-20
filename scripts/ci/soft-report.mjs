@@ -1,6 +1,7 @@
 // Soft gate report (card #1672, ci-test-suites R20): the nightly soft job's timings become one table in the job summary and
 // one comment on the pinned status issue, edited in place each night. A soft red never turns CI red.
-// node scripts/ci/soft-report.mjs <dir of suite-timing json>   -> summary; with GH_TOKEN, GITHUB_REPOSITORY also the comment
+// node scripts/ci/soft-report.mjs <dir of suite-timing json>   -> job summary; the nightly schedule (GITHUB_EVENT_NAME=schedule,
+// GH_TOKEN, GITHUB_REPOSITORY) also edits the comment, so a branch's full dispatch never overwrites main's nightly report.
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,5 +44,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const body = softReport(timings, runUrl);
   console.log(body);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
-  if (process.env.GH_TOKEN && process.env.GITHUB_REPOSITORY) await upsertComment(body);
+  if (process.env.GITHUB_EVENT_NAME === "schedule" && process.env.GH_TOKEN && process.env.GITHUB_REPOSITORY) await upsertComment(body);
 }
