@@ -3234,13 +3234,16 @@
     "pageshow",
     (event) => {
       releaseHeaderInteractionState();
-      if (event.persisted) {
+      // A soft route frozen into bfcache resumes on its own; clearing it would kill the veil tween Barba's leave() still awaits,
+      // leaving the old page under the new URL with links dead (card 1658). Reset only when no transition runs or hardNavigate left the page.
+      if (event.persisted && (hardFallbackPending || !/** @type {any} */ (window).barba?.transitions?.isRunning)) {
         hardFallbackPending = false;
         routeInFlight = false;
-        finishClose(false);
+        if (dialog.hasAttribute("open") || document.body.classList.contains("menu-open")) finishClose(false);
         clearRouteEntry();
       }
-      showHeader();
+      // No forced showHeader() (also inside finishClose without a menu): updateHeader (via requestLayoutUpdate) restores the header
+      // for its zone, and a forced show made a scrolled-away PC header drop in on a bfcache Back (card 1658).
       requestLayoutUpdate();
     },
     { signal: runtimeAbort.signal },

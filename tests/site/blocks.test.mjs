@@ -4,7 +4,7 @@ import test from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fileImageCheck } from "../../scripts/site/content-files.mjs";
-import { BLOCK_TYPES, duplicatePageFields, newsTeaser, renderBlocks, validateBlockPage } from "../../scripts/site/blocks.mjs";
+import { BLOCK_TYPES, duplicatePageFields, newsTeaser, portalCards, renderBlocks, validateBlockPage } from "../../scripts/site/blocks.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/site");
 const photo = { src: "/assets/content/projects/thiet-ke-quan-cafe-ban-go.webp", width: 2304, height: 3072, altVi: "Quán cà phê nhà phố", altEn: "Shophouse café" };
@@ -234,4 +234,16 @@ test("the media-carousel block and the Residential, Commercial galleries share o
   // Hand-written gallery tracks must not come back: a page gallery is a <!-- gallery:NAME --> marker.
   const pages = readdirSync(siteRoot, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".html"));
   for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /detail-gallery__(track|item)/, file);
+});
+
+test("commitment and typology cards come from portalCards: page-copy keys by card number, no hand-written card in a page", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const card = { ...photo, title: t("Tư vấn", "Consultation"), lead: [t("Lắng nghe", "We listen"), t("và chốt", "and plan")], body: t("Khảo sát", "Survey") };
+  const html = portalCards({ slot: "nang-luc", cards: [card, card] }).join("\n");
+  assert.deepEqual([...html.matchAll(/data-slot="nang-luc\.([a-z]+-\d+)"/g)].map((match) => match[1]),
+    ["image-1", "title-2", "text-1", "text-2", "text-3", "image-2", "title-3", "text-4", "text-5", "text-6"]);
+  assert.match(html, /<h3 data-slot="nang-luc\.title-2" class="commitment-title" data-en="Consultation">Tư vấn<\/h3>/);
+  // Hand-written cards must not come back: a page's cards are a <!-- portal-cards:NAME --> marker.
+  const pages = readdirSync(siteRoot, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".html"));
+  for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /<article class="service-portal"/, file);
 });
