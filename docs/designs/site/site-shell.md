@@ -26,7 +26,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # Shell website
@@ -67,7 +67,7 @@ Then nav có inert và aria-hidden, header một hàng, logo và nút menu vẫn
 Header chỉ ẩn trong vùng `0.5 × viewport < scrollY < pageHeight - 1.25 × viewport`
 ([motion](../../../design-system/motion.md#shell)): trong vùng, cuộn xuống quá 150px tính từ chỗ đổi
 chiều thì header `is-hidden`, cuộn lên không làm hiện (owner 2026-11-22); ngoài vùng (đầu và cuối trang) hiện
-ngay. Menu mở hoặc `pageshow` thì header hiện; đang chuyển route thì header hiện, trừ khi lúc bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi trượt vào ([logo đổi màu R7](logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil), theo Espacio, owner 2026-12-14). Chuột thật (`any-hover: hover`
+ngay. Menu mở thì header hiện; trang về từ bfcache giữ header như lúc rời, kể cả đang ẩn vì cuộn (card #1658); đang chuyển route thì header hiện, trừ khi lúc bấm header đang ẩn vì cuộn: header giữ ẩn tới khi veil mở rồi trượt vào ([logo đổi màu R7](logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil), theo Espacio, owner 2026-12-14). Chuột thật (`any-hover: hover`
 và `any-pointer: fine`) lên vùng 350px trên cùng màn hình thì header hiện; focus trong header cũng
 giữ hiện. Màn cảm ứng (`(hover: none) and (pointer: coarse)`, mọi cỡ) không theo R3: header luôn hiện, logo đưa về đầu trang rồi về trang chủ ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
@@ -145,7 +145,7 @@ settled, nối menu mở, đóng, Escape tối thiểu; CSS fallback ẩn veil, 
 Veil che cả header từ khung đầu; mount xong và `document.fonts.ready` xong ([tải theo nấc R4](progressive-loading.md#r4-tầng-tải-trang-và-lúc-veil-mở)) thì veil mờ như chuyển trang (`playRouteEnter`), rồi intro header chạy một lần
 (WAAPI trên compositor, `linear()` lấy mẫu `power4.out`, để long task lúc mount không làm logo khựng),
 kết thúc đúng trạng thái theo vị trí cuộn (quá 100px là `is-collapsed`, R2), cùng entrance. Route mềm giữ header trên veil.
-Mạng chậm giữ veil tới khi mount xong, không mốc thời gian từ `<head>`. Trang từ bfcache: đóng menu, gỡ veil.
+Mạng chậm giữ veil tới khi mount xong, không mốc thời gian từ `<head>`. Trang từ bfcache: đóng menu, gỡ veil; route mềm còn dở lúc rời (Barba còn `isRunning`) thì chạy tiếp tới trang đích, không gỡ giữa chừng (card #1658).
 
 ```gherkin
 Given motion.js không tải được
@@ -228,7 +228,7 @@ Then không có tràn ngang, chữ bị cắt hay header chồng tiêu đề
 
 `prefers-reduced-motion: reduce`: không veil, không smooth scroll, không FLIP lockup, màu header
 đổi ngay, menu không timeline, CSS rút animation và transition về 0,01ms, `scroll-behavior: auto`. Menu, route, đổi ngôn ngữ, scroll và history vẫn chạy đủ. Đổi preference khi trang mở: `motion-paused` (hero, logo chạy) theo ngay; menu, veil chuyển trang, header theo preference từ lần tải trang kế (`motion.js` đọc một lần lúc load).
-Media query reduced motion và phone định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry đọc từ đó.
+Media query reduced motion và phone, ngôn ngữ trang (`locale()`) và các hàm chờ (`tick.frame`, `tick.task`, `tick.idle`: lúc rảnh, chậm nhất `timeout`; trình duyệt không có idle callback chạy sau `fallback` ms) định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry, search đọc từ đó, module masonry qua `masonry/host.mjs`.
 
 ```gherkin
 Given trình duyệt bật reduced motion

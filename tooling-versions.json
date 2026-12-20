@@ -17,14 +17,14 @@
     }
   },
   "tools": {
-    "uv": "0.13.10",
+    "uv": "0.13.15",
     "python": "3.13",
-    "graphifyy": "0.9.123",
+    "graphifyy": "0.9.129",
     "serena-agent": "2.1.0",
     "npm": {
-      "chrome-devtools-mcp": "1.14.0",
+      "chrome-devtools-mcp": "1.16.0",
       "modern-web-guidance": "1.0.2",
-      "impeccable": "4.12.0"
+      "impeccable": "4.13.11"
     }
   },
   "mcp": {

@@ -136,7 +136,8 @@ Cơ chế: `TT_RERUN_RED` trong `ci.yml`, `suites.mjs` (`flakyAnnotation`), `nig
 
 Comment của card "Nightly CI đỏ" kèm **PR nghi gây đỏ** cho mỗi bộ đỏ: các PR gộp từ lượt đêm gần nhất bộ đó còn xanh (tìm trong 10 lượt đêm), chia PR chạm file `src/site/` của bộ và PR chạm file dùng chung của site; test, tooling và file không thuộc bộ nào không tính. Không đỏ, chỉ để thread sửa biết xem PR nào trước (`touch`, `suspectLine` trong `nightly-card.mjs`).
 
-`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../../AGENTS.md#card-label-board)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#ngân-sách)). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../../AGENTS.md#card-label-board)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#ngân-sách)). Ngoài issue trạng thái #1325 (đoạn dưới), không đọc issue; ô tick trên card chỉ có cổng `Done:` của `qa:docs` ([docs-system R4](docs-system.md#r4-đổi-code-là-đổi-spec)). `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+Từ #1668, `card-report` còn sửa một comment có dấu `<!-- daily-report -->` trên issue trạng thái #1325 (PR merge trong 24 giờ, tỉ lệ lượt `ci.yml` xanh, hàng chờ `needs:owner`; `scripts/ci/daily-report.mjs`) và gắn nhãn `stale` cho #1325 khi không có lượt `ci.yml` theo lịch trong 48 giờ (gỡ khi có lại; lúc đó run đỏ). `merge-gate` comment và gắn `needs:owner` cho PR có 3 lượt `ci.yml` đỏ liên tiếp (lượt hủy không tính).
 
 ### R10. Đo thời gian từng lệnh
 
@@ -181,6 +182,10 @@ Job `lint-types` (mỗi lượt `pull_request`) chỉ chặn lỗi PR thêm: ESL
 ([`lint-changed.mjs`](../../../scripts/tooling/hooks/lint-changed.mjs), cấu hình `eslint.config.mjs`) và lỗi `tsc` mới so
 với merge base ([`type-diff.mjs`](../../../scripts/ci/type-diff.mjs), dự án `jsconfig.json` và mọi `tsconfig.json`). Lỗi cũ
 dọn ở card riêng.
+
+Bước cuối của job chạy actionlint (bản release ghim theo SHA-256 trong `ci.yml`) trên mọi workflow và chặn mọi lỗi, không
+chỉ lỗi PR thêm. shellcheck và pyflakes tắt (`-shellcheck= -pyflakes=`): runner PC không có hai tool đó, và kiểm chỉ chạy
+trên một runner thì lỗi lọt ở runner kia.
 
 ```gherkin
 Given PR sửa một dòng của file có lỗi no-undef cũ ở dòng khác

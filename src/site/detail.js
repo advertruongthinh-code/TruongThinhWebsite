@@ -209,6 +209,17 @@
     return advertisingCarouselModulesPromise;
   };
 
+  // What the two Swipers share (detail-pages R7). The slide gap (10px, 20px from 600px) stays with each: Swiper takes it per
+  // breakpoint and the two lay their breakpoints out differently. It is not read from --gallery-gap (detail.css): CSS holds only the
+  // current value, and between 599 and 600px (zoom) its max-width: 599px and Swiper's min-width: 600px disagree.
+  const swiperBase = (reduceMotion, pagination) => ({
+    slidesPerView: "auto",
+    speed: reduceMotion ? 0 : 500,
+    grabCursor: true,
+    watchOverflow: true,
+    pagination: { el: pagination, clickable: true },
+  });
+
   const mountAdvertisingDetailCarousels = (container, state, reduceMotion) => {
     const sections = [...container.querySelectorAll("[data-masonry-carousel]")];
     if (!sections.length) return Promise.resolve();
@@ -229,23 +240,16 @@
           image.draggable = false;
         });
         const carousel = new Swiper(viewport, {
+          ...swiperBase(reduceMotion, pagination),
           modules: [Mousewheel, Pagination, A11y],
-          slidesPerView: "auto",
           autoHeight: true,
-          speed: reduceMotion ? 0 : 500,
           spaceBetween: 10,
           breakpoints: {
             600: { spaceBetween: 20 },
           },
-          grabCursor: true,
-          watchOverflow: true,
           mousewheel: {
             forceToAxis: true,
             releaseOnEdges: true,
-          },
-          pagination: {
-            el: pagination,
-            clickable: true,
           },
           a11y: {
             enabled: true,
@@ -462,10 +466,7 @@
     });
     // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
     // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
-    const idle = () => new Promise((done) => {
-      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
-      else setTimeout(done, 50);
-    });
+    const idle = () => new Promise((done) => journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 1500, 50));
     // In page order, but a milestone about to print jumps the queue: a print that starts before its layers are drawn
     // runs on the single-layer fallback mask for its whole pass (2020: the parts' holes then showed only with the dots).
     const queue = [...journey.querySelectorAll(".about-journey__thumb")];
@@ -698,7 +699,8 @@
   };
 
   const journeyWindow = /** @type {typeof window & {
-   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string },
+   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string,
+   *     tick: { idle(run: () => void, timeout?: number, fallback?: number | null): () => void } },
    *   TruongThinhTokens: { DUR: Record<string, number>, CURVE: Record<string, number[]> },
    *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number, headerBottom(): number }
    * }} */ (window);
@@ -1475,8 +1477,7 @@
           const loadSearch = () => !abort.signal.aborted && import("/advertising-products/search.mjs")
             .then((search) => !abort.signal.aborted && search.mount(container, { signal: abort.signal, softNavigation }))
             .catch(() => {});
-          if (window.requestIdleCallback) window.requestIdleCallback(loadSearch, { timeout: 1500 });
-          else setTimeout(loadSearch, 200);
+          journeyWindow.TruongThinhEnv.tick.idle(loadSearch, 1500, 200);
           return result;
         });
     }
@@ -1992,25 +1993,18 @@
             .then(({ Mousewheel, Pagination, Swiper }) => {
               if (abort.signal.aborted) return;
               state.carousels.add(new Swiper(track, {
+                ...swiperBase(reduceMotion, gallery.querySelector("[data-gallery-pagination]")),
                 modules: [Mousewheel, Pagination],
                 wrapperClass: "detail-gallery__slides",
                 slideClass: "detail-gallery__item",
-                speed: reduceMotion ? 0 : 500,
-                slidesPerView: "auto",
                 breakpoints: {
                   120: { spaceBetween: 10, pagination: { dynamicBullets: true } },
                   600: { spaceBetween: 20 },
                 },
-                grabCursor: true,
                 // The whole track (gap under the caption, dot row) accepts drag, not just the image wrapper: dragging from there does not select the caption text.
                 touchEventsTarget: "container",
                 edgeSwipeDetection: true,
-                watchOverflow: true,
                 mousewheel: { forceToAxis: true },
-                pagination: {
-                  el: gallery.querySelector("[data-gallery-pagination]"),
-                  clickable: true,
-                },
               }));
             })
             // Swiper failed to load: keep the track natively scrollable.

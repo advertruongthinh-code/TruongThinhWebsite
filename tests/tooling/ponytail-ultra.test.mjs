@@ -1,16 +1,13 @@
-// HK16 (docs/hooks.md): ponytail always at level ultra, through the SessionStart and SubagentStart hook,
-// the Codex hook file and the Antigravity rule setup.mjs writes.
+// HK16 (docs/hooks.md): ponytail ultra only for code. The guard gates the first code edit on a read of the skill; the
+// Antigravity rule setup.mjs writes stays always on.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { FALLBACK, filterForMode, HEADER, output } from "../../scripts/tooling/hooks/ponytail-ultra.mjs";
+import { FALLBACK, filterForMode, HEADER, instructions, ponytailVerdict } from "../../scripts/tooling/hooks/ponytail-ultra.mjs";
 import { writePonytailRule } from "../../scripts/tooling/setup/budget.mjs";
 
-const SCRIPT = "scripts/tooling/hooks/ponytail-ultra.mjs";
-const run = (input) => spawnSync(process.execPath, [SCRIPT], { input, encoding: "utf8", timeout: 5000 });
 const temp = (t) => {
   const dir = mkdtempSync(join(tmpdir(), "tt-ponytail-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -39,53 +36,60 @@ test("the filter keeps ultra, drops the lite and full rows and examples, the fro
   assert.match(body, /- Full: a rule bullet/);
 });
 
-test("SessionStart and SubagentStart get the ultra ruleset as additionalContext", (t) => {
-  const skill = join(temp(t), "SKILL.md");
-  writeFileSync(skill, SKILL);
-  for (const payload of [{ hook_event_name: "SessionStart", source: "startup" }, { hook_event_name: "SessionStart", source: "compact" },
-    { hook_event_name: "SubagentStart", agent_id: "a1", agent_type: "general-purpose" }]) {
-    const out = output(payload, [skill]);
-    assert.deepEqual(Object.keys(out), ["hookSpecificOutput"]);
-    assert.equal(out.hookSpecificOutput.hookEventName, payload.hook_event_name);
-    const context = out.hookSpecificOutput.additionalContext;
-    assert.ok(context.startsWith("PONYTAIL MODE ACTIVE — level: ultra\n"), context.slice(0, 60));
-    assert.doesNotMatch(context, LITE_OR_FULL);
-  }
-  assert.equal(output({ hook_event_name: "PostToolUse" }, [skill]), null);
-});
-
 test("no readable SKILL.md: the short ultra fallback", (t) => {
-  const context = output({ hook_event_name: "SessionStart" }, [join(temp(t), "missing.md")]).hookSpecificOutput.additionalContext;
-  assert.equal(context, `${HEADER}\n\n${FALLBACK}`);
-  assert.match(context, /level: ultra/);
+  assert.equal(instructions([join(temp(t), "missing.md")]), `${HEADER}\n\n${FALLBACK}`);
 });
 
-test("the script run as a hook: ultra on both events; bad input exits 0 silently; never a decision", () => {
-  for (const event of ["SessionStart", "SubagentStart"]) {
-    const result = run(JSON.stringify({ hook_event_name: event }));
-    assert.equal(result.status, 0, result.stderr);
-    const out = JSON.parse(result.stdout);
-    assert.match(out.hookSpecificOutput.additionalContext, /^PONYTAIL MODE ACTIVE — level: ultra/);
-    assert.doesNotMatch(out.hookSpecificOutput.additionalContext, LITE_OR_FULL);
+test("no session hook puts ponytail in context any more (#1666): the guard gates code edits instead", () => {
+  for (const file of [".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", "scripts/tooling/cloud-setup.sh"]) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /ponytail-ultra|SubagentStart/, file);
   }
-  for (const input of ["", "not json", '{"hook_event_name":"Sess', JSON.stringify({ hook_event_name: "Stop" })]) {
-    const result = run(input);
-    assert.equal(result.status, 0, input);
-    assert.equal(result.stdout, "", input);
-  }
-  assert.doesNotMatch(readFileSync(SCRIPT, "utf8"), /decision|"block"|'block'|process\.exit\((?!0\))|exitCode/);
 });
 
-test("Claude Code, the cloud setup and Codex wire the hook with a 10 s timeout", () => {
-  const { hooks } = JSON.parse(readFileSync(".claude/settings.json", "utf8"));
-  const wired = (all) => Object.entries(all).flatMap(([event, entries]) => entries
-    .filter((e) => e.hooks.some((h) => h.command.includes("hooks/ponytail-ultra.mjs")))
-    .map((e) => [event, e.matcher ?? null, Math.max(...e.hooks.map((h) => h.timeout))]));
-  assert.deepEqual(wired(hooks), [["SessionStart", "startup|resume|clear|compact", 10], ["SubagentStart", null, 10]]);
-  assert.deepEqual(wired(JSON.parse(readFileSync(".codex/hooks.json", "utf8")).hooks), [["SessionStart", "startup|resume|clear|compact", 10]]);
-  const cloud = readFileSync("scripts/tooling/cloud-setup.sh", "utf8");
-  assert.match(cloud, /\["SessionStart", "startup\|resume\|clear\|compact", "hooks\/ponytail-ultra\.mjs", 10\]/);
-  assert.match(cloud, /\["SubagentStart", null, "hooks\/ponytail-ultra\.mjs", 10\]/);
+// Transcript records as Claude Code and Codex write them (shapes read from real files, 2026-12-20).
+const owner = (text) => ({ type: "user", origin: { kind: "human" }, message: { role: "user", content: text } });
+const call = (name, input) => ({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name, input }] } });
+const codexCall = (input) => ({ type: "response_item", payload: { type: "custom_tool_call", name: "exec", input } });
+const boundary = { type: "system", subtype: "compact_boundary" };
+
+test("HK16: a code edit waits for a read of ponytail/SKILL.md since the last compaction; owner switch; fails open", (t) => {
+  const dir = temp(t);
+  const skill = join(dir, "SKILL.md");
+  writeFileSync(skill, SKILL);
+  const session = join(dir, "s.jsonl");
+  const write = (file, records) => writeFileSync(file, records.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  const gate = (records, payload = {}) => {
+    write(session, records);
+    return ponytailVerdict({ transcript_path: session, ...payload }, [skill]);
+  };
+  const blocked = gate([owner("sửa code")]);
+  assert.match(blocked ?? "", /^Blocked HK16 ponytail: .*docs\/hooks\.md#HK16\)\.$/);
+  assert.ok(blocked.includes(skill), "the message names the file to read");
+  assert.equal(gate([owner("x"), call("Read", { file_path: "E:\\repo\\.claude\\skills\\ponytail\\SKILL.md" })]), null);
+  assert.equal(gate([owner("x"), call("Skill", { skill: "ponytail" })]), null);
+  assert.equal(gate([owner("<command-name>/ponytail</command-name><command-args>ultra</command-args>")]), null, "the owner typed /ponytail");
+  assert.ok(gate([owner("<command-name>/ponytail-review</command-name>")]), "another ponytail command is no read");
+  assert.equal(gate([owner("x"), codexCall("Get-Content .agents/skills/ponytail/SKILL.md")]), null, "Codex reads it through the shell");
+  assert.ok(gate([owner("x"), call("Grep", { pattern: "ponytail/SKILL.md" })]), "naming the file in another tool is no read");
+  assert.ok(gate([call("Skill", { skill: "ponytail" }), boundary, owner("x")]), "a compaction resets the read");
+  assert.ok(gate([{ type: "compacted" }, codexCall("x")]), "a Codex compaction too");
+  // Owner switch: the latest of "tắt ponytail" / "bật ponytail" typed as a line wins.
+  assert.equal(gate([owner("Tắt ponytail")]), null);
+  assert.ok(gate([owner("tắt ponytail"), owner("bật ponytail")]));
+  assert.ok(gate([owner("đừng tắt ponytail nhé")]), "only a whole line counts");
+  // A subagent: its own transcript holds the read; owner lines still come from the session's.
+  const own = join(dir, "s", "subagents", "agent-a1.jsonl");
+  mkdirSync(join(dir, "s", "subagents"), { recursive: true });
+  write(own, [call("Read", { file_path: "/x/ponytail/SKILL.md" })]);
+  assert.equal(gate([owner("x")], { agent_id: "a1" }), null);
+  write(own, [call("Bash", { command: "ls" })]);
+  assert.ok(gate([owner("x"), call("Skill", { skill: "ponytail" })], { agent_id: "a1" }), "the parent's read does not count");
+  // Fails open: no installed skill, no transcript, a transcript of no known shape.
+  write(session, [owner("x")]);
+  assert.equal(ponytailVerdict({ transcript_path: session }, [join(dir, "missing.md")]), null);
+  assert.equal(ponytailVerdict({}, [skill]), null);
+  assert.equal(gate([{ kind: "other" }]), null);
+  assert.equal(gate([owner("x")], { agent_id: "missing" }), null, "a subagent with no file of its own");
 });
 
 test("setup.mjs writes the Antigravity rule from the staged skill and counts all its bytes in the budget", (t) => {

@@ -1,23 +1,29 @@
-#!/usr/bin/env node
-// HK16 (owner 2026-12-13, "trong project này luôn bật ponytail ultra"): every session and every subagent starts with the
-// ponytail ruleset at level ultra, put in context by this hook, not by the model choosing the skill. Upstream turns the
-// mode on through its own lifecycle hooks, which this repository does not run (scripts/tooling/README.md "Không cài"), so this is the
-// project's copy of that step: the pinned SKILL.md that setup.mjs installs, cut to ultra the way upstream does
-// (filterSkillBodyForMode in dietrichgebert/ponytail hooks/ponytail-instructions.js). No mode tracker: always ultra.
-// Events: SessionStart (startup|resume|clear|compact) and SubagentStart in Claude Code; SessionStart in Codex, which
-// reads the same output. The hook never blocks: a missing SKILL.md gives the short fallback, any error prints nothing.
-import { readFileSync } from 'node:fs';
+// HK16 (owner 2026-12-13 "luôn bật ponytail ultra"; since #1666 only for code): the ponytail ruleset at level ultra.
+// - Claude Code, Codex: pre-tool-guard.mjs calls ponytailVerdict() before a write tool touches a file that is not *.md;
+//   the call is refused until the agent's own transcript shows, after its last compaction, that it read ponytail/SKILL.md
+//   (or called Skill ponytail). Nothing is put in context up front, so work that edits no code spends no tokens on it.
+// - Antigravity: its guard payload has no transcript, so setup.mjs still writes the always-on rule rules/ponytail.md from
+//   instructions() (setup/budget.mjs), cut to ultra the way upstream does (filterSkillBodyForMode in
+//   dietrichgebert/ponytail hooks/ponytail-instructions.js).
+// Fails open: no installed SKILL.md, no transcript, a transcript in a shape it does not know, or any error lets the write
+// through. Shell commands that write files are not seen (docs/hooks.md HK16).
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { hookMessage } from '../pre-tool-guard.mjs';
+import { fromTail, ownerLineIn, ownTranscript, textOf } from './transcript.mjs';
 
 export const MODE = 'ultra';
-export const MESSAGES = { active: 'PONYTAIL MODE ACTIVE — level:' };
+export const MESSAGES = {
+  active: 'PONYTAIL MODE ACTIVE — level:',
+  gate: 'Blocked HK16 ponytail: read the ponytail skill before the first code edit',
+};
 export const HEADER = `${MESSAGES.active} ${MODE}`;
 const MODES = ['lite', 'full', 'ultra'];
 // The skill as setup.mjs installs it in the clone this script sits in (Claude Code, then Antigravity and Codex), then in
 // the user-scope plugin of a cloud thread (setup.mjs --cloud).
-const SKILL_FILES = [
+export const SKILL_FILES = [
   ...['.claude/skills/ponytail/SKILL.md', '.agents/skills/ponytail/SKILL.md'].map((path) => fileURLToPath(new URL(`../../../${path}`, import.meta.url))),
   join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills', 'truongthinh-website', 'skills', 'ponytail', 'SKILL.md'),
 ];
@@ -57,20 +63,37 @@ export function instructions(files = SKILL_FILES) {
   return `${HEADER}\n\n${FALLBACK}`;
 }
 
-// The hook output for one payload, or null for an event this hook does not serve.
-export function output(payload, files) {
-  const event = payload?.hook_event_name;
-  if (event !== 'SessionStart' && event !== 'SubagentStart') return null;
-  return { hookSpecificOutput: { hookEventName: event, additionalContext: instructions(files) } };
-}
+// The tool calls of one transcript record as [tool name, input]: Claude Code assistant tool_use blocks, Codex
+// response_item *_call payloads (name '', input as text; shapes read from a real rollout, 2026-12-20).
+const callsOf = (r) => (r?.type === 'assistant' && Array.isArray(r.message?.content)
+  ? r.message.content.filter((b) => b?.type === 'tool_use').map((b) => [b.name, b.input])
+  : r?.type === 'response_item' && /_call$/.test(String(r.payload?.type)) ? [['', r.payload.input ?? r.payload.arguments]] : []);
+const SKILL_PATH = /ponytail[\\/]+SKILL\.md/i;
+// Claude Code: Read of the skill file or Skill ponytail; Codex: any call naming the file (it reads skills through the shell).
+const readsSkill = ([name, input]) => (name === 'Skill' ? /(^|:)ponytail$/.test(String(input?.skill ?? ''))
+  : name === 'Read' ? SKILL_PATH.test(String(input?.file_path ?? '')) : name === '' && SKILL_PATH.test(String(input ?? '')));
+// The owner typed /ponytail: the skill text came in with it.
+const typedSkill = (r) => r?.type === 'user' && /<command-name>\/ponytail<\/command-name>/.test(textOf(r));
+const compaction = (r) => r?.subtype === 'compact_boundary' || r?.type === 'compacted';
+const KNOWN = new Set(['user', 'assistant', 'response_item', 'session_meta']);
 
-async function main() {
-  let raw = '';
-  for await (const chunk of process.stdin) raw += chunk;
-  const out = output(JSON.parse(raw || 'null'));
-  if (out) process.stdout.write(JSON.stringify(out));
-}
+// true: read since the last compaction; false or undefined: not read; null: no record of a known shape (allow).
+export const skillRead = (file) => fromTail(file, (records) => {
+  for (let i = records.length - 1; i >= 0; i--) {
+    if (typedSkill(records[i]) || callsOf(records[i]).some(readsSkill)) return true;
+    if (compaction(records[i])) return false;
+  }
+  return records.some((r) => KNOWN.has(r?.type)) ? undefined : null;
+});
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(() => {}).finally(() => process.exit(0));
+// The block for a code edit, or null. Owner lines come from the session transcript (a subagent's file holds none).
+export function ponytailVerdict(payload, files = SKILL_FILES) {
+  const skill = files.find((f) => existsSync(f));
+  const own = ownTranscript(payload);
+  // A subagent whose own file is not found reads into a file this cannot see: allow rather than lock it out.
+  if (!skill || !own || ((payload.agent_id || payload.agent_type) && own === payload.transcript_path)) return null;
+  const read = skillRead(own);
+  if (read || read === null) return null;
+  if (ownerLineIn(payload.transcript_path, ['tắt ponytail', 'bật ponytail']) === 'tắt ponytail') return null;
+  return hookMessage('HK16', MESSAGES.gate, `Read ${skill}, then edit again; *.md files need no read`);
 }

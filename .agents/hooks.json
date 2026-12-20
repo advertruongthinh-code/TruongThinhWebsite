@@ -6,13 +6,5 @@
         "hooks": [{ "type": "command", "command": "node ../scripts/tooling/pre-tool-guard.mjs", "timeout": 10 }]
       }
     ]
-  },
-  "truongthinh-graphify-guard": {
-    "PreToolUse": [
-      {
-        "matcher": "read_file",
-        "hooks": [{ "type": "command", "command": "node ../scripts/tooling/hooks/graphify-guard.mjs", "timeout": 10 }]
-      }
-    ]
   }
 }

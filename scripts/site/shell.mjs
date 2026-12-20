@@ -2,6 +2,7 @@
 // src/site/partials/NAME.html in their place, filling {{key}} from the page's row in SHELL_PAGES.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { galleryTrack, portalCards } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos"];
@@ -53,3 +54,15 @@ export const renderShell = (source, pageId) => {
       .split("\n").map((line) => (line ? indent + line : line)).join("\n");
   });
 };
+
+// Page parts filled from data: <!-- gallery:NAME --> becomes the Residential or Commercial gallery track the media-carousel block
+// also uses (partials/galleries.json), <!-- portal-cards:NAME --> a run of commitment or typology cards (partials/portal-cards.json).
+// Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
+// Each file is read at its first marker: a source tree without markers (main's src/site/ in red-before) builds without it.
+const DATA_PARTS = { gallery: { file: "galleries.json", render: galleryTrack }, "portal-cards": { file: "portal-cards.json", render: portalCards } };
+const partData = {};
+export const renderDataParts = (source) => source.replace(/^( *)<!-- (gallery|portal-cards):([a-z-]+) -->/gm, (_match, indent, kind, name) => {
+  partData[kind] ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", DATA_PARTS[kind].file), "utf8"));
+  if (!partData[kind][name]) throw new Error(`unknown ${kind} ${name}`);
+  return DATA_PARTS[kind].render(partData[kind][name]).map((line) => indent + line).join("\n");
+});

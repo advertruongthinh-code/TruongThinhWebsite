@@ -13,7 +13,6 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
-  checks: read
 
 jobs:
   merge:
@@ -56,9 +55,23 @@ jobs:
               if (checked && pr.base.ref !== checked.base) return `base changed from ${checked.base}`;
               return '';
             };
-            const required = ['static-release', 'qa-docs'];
+            // Each required check counts only from its own workflow file (#1668, REQUIRED_WORKFLOW in scripts/ci/main-chain.mjs):
+            // a job of the same name in another workflow does not count, and neither does a check run of another app.
+            const required = { 'static-release': '.github/workflows/ci.yml', 'qa-docs': '.github/workflows/docs.yml' };
             for (const number of numbers) {
               const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              // GitHub's own auto-merge ignores hold and merges after the thread stopped (static-release R10): turn it off,
+              // held or not.
+              // Fails closed: a PR whose auto-merge stays on is skipped and the run goes red.
+              if (pr.auto_merge) {
+                try {
+                  await github.graphql('mutation($id:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$id}){clientMutationId}}', { id: pr.node_id });
+                  core.warning(`PR #${number}: GitHub auto-merge was on, turned it off.`);
+                } catch (error) {
+                  core.setFailed(`PR #${number}: could not turn GitHub auto-merge off, not merged: ${error.message}`);
+                  continue;
+                }
+              }
               const early = blocker(pr);
               if (early) {
                 core.info(`PR #${number}: ${early}.`);
@@ -67,11 +80,18 @@ jobs:
               const checked = { sha: pr.head.sha, base: pr.base.ref };
               const { sha } = checked;
               if (run.event === 'pull_request' && run.head_sha !== sha) continue;
-              const runs = await github.paginate(github.rest.checks.listForRef, { owner, repo, ref: sha });
-              const green = required.every((name) =>
-                runs.some((check) => check.name === name && check.conclusion === 'success'));
+              // Only the latest pull_request run of each workflow on this head decides: a workflow_dispatch runs the branch's
+              // code, and an older green run does not outvote a newer red one.
+              const runs = await github.paginate(github.rest.actions.listWorkflowRunsForRepo, { owner, repo, head_sha: sha, event: 'pull_request', per_page: 100 });
+              let green = true;
+              for (const [name, path] of Object.entries(required)) {
+                const latest = runs.filter((r) => r.head_sha === sha && r.event === 'pull_request' && r.path === path).sort((a, b) => b.id - a.id)[0];
+                const listed = latest ? await github.paginate(github.rest.actions.listJobsForWorkflowRun, { owner, repo, run_id: latest.id, per_page: 100 }) : [];
+                const job = listed.filter((j) => j.name === name).sort((a, b) => b.id - a.id)[0];
+                if (job?.conclusion !== 'success') green = false;
+              }
               if (!green) {
-                core.info(`PR #${number}: required checks not green yet (${required.join(', ')}).`);
+                core.info(`PR #${number}: required checks not green yet (${Object.keys(required).join(', ')}).`);
                 continue;
               }
               // Owner gate writes the owner-gate status, but any workflow with statuses: write could write that context too.

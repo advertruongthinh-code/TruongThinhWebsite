@@ -1,0 +1,427 @@
+{
+  "residential": {
+    "slot": "cong-trinh",
+    "label": {
+      "vi": "Bộ sưu tập nội thất nhà ở",
+      "en": "Gallery of residential interiors"
+    },
+    "images": [
+      {
+        "src": "/assets/content/projects/thiet-ke-noi-that-nha-ong.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Thiết kế nội thất nhà ống: sofa, tủ TV gỗ sồi và cầu thang",
+        "altEn": "Narrow townhouse with sofa, oak TV wall and stair under a skylight",
+        "caption": {
+          "vi": "Nhà ống · Toàn cảnh",
+          "en": "Tube house · Overview"
+        }
+      },
+      {
+        "src": "/assets/content/projects/loi-vao-nha-ong-tu-giay.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Lối vào nhà ống với tủ giày gỗ sồi kịch trần và bậc ngồi",
+        "altEn": "Narrow-house entry with full-height oak shoe cabinet and a bench seat",
+        "caption": {
+          "vi": "Nhà ống · Lối vào",
+          "en": "Tube house · Entry"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-bep-go-soi-nha-ong.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Tủ bếp gỗ sồi nhà ống, ốp tường đá travertine và lò nướng âm",
+        "altEn": "Narrow-house oak kitchen with travertine backsplash and built-in oven",
+        "caption": {
+          "vi": "Nhà ống · Bếp",
+          "en": "Tube house · Kitchen"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-ngu-nha-pho-go-soi.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Phòng ngủ nhà phố ốp tủ gỗ sồi kịch trần, đèn hắt đầu giường",
+        "altEn": "Townhouse bedroom with a full-height oak panel wall and lit headboard niche",
+        "caption": {
+          "vi": "Nhà ống · Phòng ngủ",
+          "en": "Tube house · Bedroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-thay-do-go-soi.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Phòng thay đồ với hai dãy tủ áo gỗ sồi có đèn LED",
+        "altEn": "Walk-in closet lined with oak wardrobes and LED-lit hanging rails",
+        "caption": {
+          "vi": "Nhà ống · Tủ áo",
+          "en": "Tube house · Wardrobe"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-tam-tu-lavabo-go-soi.webp",
+        "width": 2304,
+        "height": 3072,
+        "altVi": "Phòng tắm có giếng trời, tủ lavabo gỗ sồi treo và mặt đá",
+        "altEn": "Skylit bathroom with a wall-hung oak vanity and stone basin top",
+        "caption": {
+          "vi": "Nhà ống · Phòng tắm",
+          "en": "Tube house · Bathroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-go-soi-bac-travertine.webp",
+        "width": 3072,
+        "height": 2304,
+        "altVi": "Cận cảnh tủ gỗ sồi treo trên bậc đá travertine có đèn hắt",
+        "altEn": "Close-up of floating oak cabinets above a lit travertine plinth",
+        "caption": {
+          "vi": "Nhà ống · Chi tiết hoàn thiện",
+          "en": "Tube house · Finishing detail"
+        }
+      },
+      {
+        "src": "/assets/content/projects/noi-that-nha-pho-gieng-troi.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Nhà phố có giếng trời giữa nhà, tủ TV gỗ óc chó kịch trần",
+        "altEn": "Townhouse living area with central planted lightwell and walnut TV wall",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Toàn cảnh",
+          "en": "Single-storey light-well house · Overview"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-giay-ke-tran-loi-vao.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Lối vào với tủ giày gỗ óc chó kịch trần và bậc ngồi treo",
+        "altEn": "Entryway with floor-to-ceiling walnut shoe cabinets and a floating bench",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Lối vào",
+          "en": "Single-storey light-well house · Entry"
+        }
+      },
+      {
+        "src": "/assets/content/projects/bep-go-oc-cho-gieng-troi.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Bếp một hàng tủ dưới gỗ óc chó, vách kính nhìn ra giếng trời",
+        "altEn": "Single-wall kitchen with walnut base units and glass wall onto a planted lightwell",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Bếp",
+          "en": "Single-storey light-well house · Kitchen"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-ngu-vach-go-oc-cho.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Phòng ngủ ốp vách gỗ óc chó đèn hắt, cửa sổ lớn nhìn cây",
+        "altEn": "Bedroom with backlit walnut headboard wall and a large window onto greenery",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Phòng ngủ",
+          "en": "Single-storey light-well house · Bedroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-ao-go-toi-mau.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Tủ áo gỗ tối màu kịch trần với ngăn kéo và kệ đèn hắt",
+        "altEn": "Dark wood floor-to-ceiling wardrobe with drawers and lit shelves",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Tủ áo",
+          "en": "Single-storey light-well house · Wardrobe"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-tam-lavabo-go-oc-cho.webp",
+        "width": 2304,
+        "height": 3072,
+        "altVi": "Phòng tắm tường đá mài với tủ lavabo treo gỗ óc chó hai ngăn",
+        "altEn": "Terrazzo bathroom with a wall-hung two-drawer walnut vanity",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Phòng tắm",
+          "en": "Single-storey light-well house · Bathroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-tivi-go-oc-cho.webp",
+        "width": 3072,
+        "height": 2304,
+        "altVi": "Cận cảnh tủ thấp gỗ óc chó tay nắm âm trên sàn đá mài",
+        "altEn": "Close-up of a walnut low cabinet with recessed pulls on terrazzo",
+        "caption": {
+          "vi": "Nhà giếng trời 1 tầng · Chi tiết hoàn thiện",
+          "en": "Single-storey light-well house · Finishing detail"
+        }
+      },
+      {
+        "src": "/assets/content/projects/thiet-ke-homestay-nha-vuon.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Homestay nhà vườn mái ngói bên rạch, hiên gỗ dài và cửa chớp xanh",
+        "altEn": "Tile-roofed garden homestay on stilts by a canal with a long wooden veranda",
+        "caption": {
+          "vi": "Homestay bên rạch · Ngoại thất",
+          "en": "Canal-side homestay · Exterior"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-sinh-hoat-homestay-sofa-may.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Phòng sinh hoạt homestay với sofa gỗ mây, cửa xếp mở ra hiên",
+        "altEn": "Homestay lounge with rattan wood sofas and folding doors to the veranda",
+        "caption": {
+          "vi": "Homestay bên rạch · Sinh hoạt chung",
+          "en": "Canal-side homestay · Lounge"
+        }
+      },
+      {
+        "src": "/assets/content/projects/hien-go-homestay-ven-rach.webp",
+        "width": 3072,
+        "height": 1725,
+        "altVi": "Hiên gỗ homestay dọc rạch với lan can gỗ và chậu cây đất nung",
+        "altEn": "Homestay wooden veranda along the canal with terracotta planters",
+        "caption": {
+          "vi": "Homestay bên rạch · Hiên nhìn ra rạch",
+          "en": "Canal-side homestay · Canal deck"
+        }
+      },
+      {
+        "src": "/assets/content/projects/thiet-ke-homestay-bep-an.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Bếp homestay với tủ gỗ cánh mây, bàn ăn gỗ nhìn ra rạch",
+        "altEn": "Homestay kitchen with rattan-front wood cabinets and a dining table by the river",
+        "caption": {
+          "vi": "Homestay bên rạch · Bếp gia đình",
+          "en": "Canal-side homestay · Family kitchen"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-ngu-homestay-vach-may.webp",
+        "width": 3072,
+        "height": 2304,
+        "altVi": "Phòng ngủ homestay với giường gỗ, đầu giường ốp mây, cửa ra hiên",
+        "altEn": "Homestay guest bedroom with wood bed, rattan headboard and veranda doors",
+        "caption": {
+          "vi": "Homestay bên rạch · Phòng ngủ",
+          "en": "Canal-side homestay · Guest room"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-ao-go-canh-may.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Tủ áo gỗ cánh mây không tay nắm trong phòng ngủ homestay",
+        "altEn": "Handle-less rattan-front wood wardrobe in a homestay bedroom",
+        "caption": {
+          "vi": "Homestay bên rạch · Tủ áo",
+          "en": "Canal-side homestay · Wardrobe"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-tam-homestay-gach-nung.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Phòng tắm homestay ốp gạch nung, vách kính và tủ lavabo cánh mây",
+        "altEn": "Homestay bathroom with terracotta tiles, glass shower and rattan vanity",
+        "caption": {
+          "vi": "Homestay bên rạch · Phòng tắm",
+          "en": "Canal-side homestay · Bathroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-go-canh-may-homestay.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Cận cảnh tủ gỗ cánh mây đan cạnh cửa chớp gỗ xanh",
+        "altEn": "Close-up of a woven rattan wood cabinet by green louvred doors",
+        "caption": {
+          "vi": "Homestay bên rạch · Chi tiết hoàn thiện",
+          "en": "Canal-side homestay · Finishing detail"
+        }
+      },
+      {
+        "src": "/assets/content/projects/bep-nha-pho-tu-xanh-xam.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Bếp nhà phố tủ xanh xám, kệ gỗ sồi, đảo bếp và giếng trời",
+        "altEn": "Townhouse kitchen with sage-grey cabinets, oak shelves, an island and rear courtyard",
+        "caption": {
+          "vi": "Nhà phố ba tầng · Bếp",
+          "en": "Three-storey townhouse · Kitchen"
+        }
+      },
+      {
+        "src": "/assets/content/projects/cau-thang-go-soi-tu-gam.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Cầu thang gỗ sồi cạnh vách bê tông, gầm thang đóng tủ ngăn kéo",
+        "altEn": "Oak staircase beside a raw concrete wall with drawers built under the steps",
+        "caption": {
+          "vi": "Nhà phố ba tầng · Cầu thang",
+          "en": "Three-storey townhouse · Staircase"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-khach-nha-pho-tu-tivi.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Phòng khách nhà phố sofa xám, tủ tivi xanh xám kịch trần",
+        "altEn": "Townhouse living room with a grey sofa and full-height sage-grey TV wall unit",
+        "caption": {
+          "vi": "Nhà phố ba tầng · Phòng khách",
+          "en": "Three-storey townhouse · Living room"
+        }
+      },
+      {
+        "src": "/assets/content/projects/phong-ngu-vach-tu-xanh-xam.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Phòng ngủ vách tủ xanh xám kịch trần, hốc gỗ sồi đèn hắt",
+        "altEn": "Bedroom with a full-height sage-grey cabinet wall, strip lighting and oak niches",
+        "caption": {
+          "vi": "Nhà phố ba tầng · Phòng ngủ",
+          "en": "Three-storey townhouse · Bedroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-ao-kich-tran-xanh-xam.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Tủ áo kịch trần cánh xanh xám, ruột gỗ sồi có đèn LED",
+        "altEn": "Full-height sage-grey wardrobe opened to an oak interior with LED lighting",
+        "caption": {
+          "vi": "Nhà phố ba tầng · Tủ áo",
+          "en": "Three-storey townhouse · Wardrobe"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-lavabo-treo-tuong-go-soi.webp",
+        "width": 2304,
+        "height": 3072,
+        "altVi": "Tủ lavabo gỗ sồi treo tường, mặt đá giả bê tông, chậu sứ",
+        "altEn": "Wall-hung oak vanity with a concrete-look top and white ceramic basin",
+        "caption": {
+          "vi": "Nhà phố ba tầng · Phòng tắm",
+          "en": "Three-storey townhouse · Bathroom"
+        }
+      }
+    ]
+  },
+  "commercial": {
+    "slot": "cong-trinh",
+    "label": {
+      "vi": "Bộ sưu tập không gian kinh doanh",
+      "en": "Gallery of commercial spaces"
+    },
+    "images": [
+      {
+        "src": "/assets/content/projects/cua-hang-giay-ke-xanh-dam.webp",
+        "width": 3072,
+        "height": 2456,
+        "altVi": "Cửa hàng giày túi với kệ xanh đậm đèn hắt và đôn đất nung",
+        "altEn": "Shoe and bag store with navy lit shelving and terracotta stools",
+        "caption": {
+          "vi": "Shop & showroom",
+          "en": "Retail & showroom"
+        }
+      },
+      {
+        "src": "/assets/content/projects/thiet-ke-quan-cafe-ban-go.webp",
+        "width": 2304,
+        "height": 3072,
+        "altVi": "Quán cafe với bàn gỗ, ghế bành và quầy bar sáng đèn phía sau",
+        "altEn": "Cafe interior with wooden tables, lounge chairs and a lit coffee bar",
+        "caption": {
+          "vi": "Cafe phục vụ",
+          "en": "Service café"
+        }
+      },
+      {
+        "src": "/assets/content/projects/van-phong-thiet-ke-ban-dai.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Văn phòng thiết kế với bàn làm việc dài và kệ gỗ đèn hắt",
+        "altEn": "Design studio office with long drawing table and lit wooden bookshelves",
+        "caption": {
+          "vi": "Văn phòng sáng tạo",
+          "en": "Creative office"
+        }
+      },
+      {
+        "src": "/assets/content/projects/van-phong-ke-go-canh-vang.webp",
+        "width": 3072,
+        "height": 2304,
+        "altVi": "Văn phòng thiết kế với kệ gỗ cánh vàng, bàn tròn và ghế mây",
+        "altEn": "Design office with yellow-door wooden shelving, round table and rattan chairs",
+        "caption": {
+          "vi": "Văn phòng thiết kế",
+          "en": "Design studio"
+        }
+      },
+      {
+        "src": "/assets/content/projects/thiet-ke-shop-thoi-trang.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Mặt tiền shop thời trang nữ với bảng hiệu chữ nổi sáng đèn",
+        "altEn": "Women's fashion boutique storefront with an illuminated letter sign",
+        "caption": {
+          "vi": "Mặt tiền thương mại",
+          "en": "Commercial storefront"
+        }
+      },
+      {
+        "src": "/assets/content/projects/shop-the-thao-tuong-giay.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Shop thể thao tường giày đèn hắt, bàn trưng bày gỗ, kệ bóng",
+        "altEn": "Sports store with lit shoe wall, wooden display table and ball racks",
+        "caption": {
+          "vi": "Shop thể thao",
+          "en": "Sports shop"
+        }
+      },
+      {
+        "src": "/assets/content/projects/shop-hoa-tuoi-quay-xanh.webp",
+        "width": 1536,
+        "height": 1024,
+        "altVi": "Shop hoa tươi, bục trưng hoa tròn, quầy xanh lá và tủ mát kính",
+        "altEn": "Flower shop with round display podiums, green fluted counter and glass cooler",
+        "caption": {
+          "vi": "Shop hoa tươi",
+          "en": "Flower shop"
+        }
+      },
+      {
+        "src": "/assets/content/projects/cua-hang-kinh-mat-ke-go.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Cửa hàng kính mắt, kệ gỗ đèn hắt và bàn trưng bày giữa",
+        "altEn": "Optical store with lit wooden wall displays and a central eyewear table",
+        "caption": {
+          "vi": "Cửa hàng kính mắt",
+          "en": "Optical shop"
+        }
+      },
+      {
+        "src": "/assets/content/projects/tiem-may-ao-dai-ke-vai.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Tiệm may áo dài, kệ vải gỗ đèn hắt, bàn cắt, giá treo",
+        "altEn": "Ao dai tailor shop with lit wooden fabric shelves, cutting table and brass rails",
+        "caption": {
+          "vi": "Tiệm may áo dài",
+          "en": "Ao dai tailor shop"
+        }
+      }
+    ]
+  }
+}

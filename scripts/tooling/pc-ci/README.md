@@ -15,7 +15,7 @@ tiết nằm trong workflow và script; trang này chỉ giữ cách chọn đư
 | Biến | Job PR của `ci.yml`, `docs.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
 | Rỗng (hiện nay: repo public từ 2026-12-12) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị (ví dụ `pc`; khi repo private lại) | Runner PC cho lượt owner tạo, `ubuntu-latest` cho Dependabot | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy (mục [Deploy](#deploy)) | Thread tự `card.mjs move <số> done` |
+| Có giá trị (ví dụ `pc`; khi repo private lại) | Runner PC cho lượt owner tạo, `ubuntu-latest` cho Dependabot | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy (mục [Deploy](#deploy)) | `merge-gate` chạy `close-card.mjs` sau mỗi lần merge của nó (`card-close.yml` tắt); merge tay thì `Card sweep` đóng card ban đêm |
 
 Bật đường PC: `gh variable set CI_RUNNER --body pc` (vòng phục vụ PC phải đang chạy). Quay lại: `gh variable delete CI_RUNNER`.
 Workflow có điều kiện `vars.CI_RUNNER == ''` chỉ chạy ở đường đầu. Lần dựng nội dung CMS (`ci.yml` với `content: true`)
@@ -43,8 +43,9 @@ Repo private trên Free bỏ qua environment secret, nên job đọc secret mứ
 
 `scripts/ci/merge-gate.mjs`, chạy mỗi phút từ bản ghim trên PC: kiểm chuỗi cha của `main` (`scripts/ci/main-chain.mjs`;
 sai thì tạo `E:\tt-ci\gate\stopped` và ngừng merge tới khi agent điều tra, xóa file), gắn `type:task` bằng `gate()` của
-`scripts/ci/owner-gate.mjs` (không bao giờ gắn `hold`, owner 2026-12-13), rồi merge PR có `static-release` và `qa-docs`
-xanh, không draft, không `hold`. Repo public thì nó chạy cạnh Automerge để gộp PR sửa `.github/workflows/` (token của
+`scripts/ci/owner-gate.mjs` (không bao giờ gắn `hold`, owner 2026-12-13), rồi merge PR có `static-release` (từ `ci.yml`) và `qa-docs`
+(từ `docs.yml`) xanh, không draft, không `hold`, và chạy `scripts/ci/close-card.mjs` cho PR vừa merge; PR bật auto-merge
+gốc của GitHub thì tắt (#1668). Repo public thì nó chạy cạnh Automerge để gộp PR sửa `.github/workflows/` (token của
 Automerge không có quyền `workflows`); repo private mà `CI_RUNNER` rỗng thì thoát. `--dry-run` in việc sẽ làm mà không ghi gì.
 
 ## Ngân sách

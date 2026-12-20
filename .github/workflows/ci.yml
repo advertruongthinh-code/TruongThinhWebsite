@@ -83,7 +83,8 @@ jobs:
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             stable=$(node scripts/ci/stable-suites.mjs)
             commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')
-            suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 $([ "$DRAFT" = true ] && echo --draft))
+            draft=(); if [ "$DRAFT" = true ]; then draft=(--draft); fi
+            suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 "${draft[@]}")
           elif [ "$suites" != "[]" ]; then suites='["fast"]'; fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
           echo "stable=$stable" >> "$GITHUB_OUTPUT"
@@ -309,6 +310,28 @@ jobs:
       # Legacy web patterns (spec R17): the pinned Modern Web Guidance scan blocks unexempted findings in changed src/site/ files.
       - if: ${{ !cancelled() }}
         run: node scripts/ci/legacy-scan.mjs --base HEAD^1 --install
+      # Workflow lint: actionlint release binary pinned by SHA-256 (checksums.txt of the release). shellcheck and pyflakes are off: the PC
+      # runner has neither, and a check that runs on one runner only lets a finding merge there and fail the next ubuntu PR.
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          ACTIONLINT_VERSION: '1.7.12'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:ACTIONLINT_VERSION
+          if ($IsWindows) { $archive = "actionlint_${ver}_windows_amd64.zip"; $sha = '6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9'; $bin = 'actionlint.exe' }
+          else { $archive = "actionlint_${ver}_linux_amd64.tar.gz"; $sha = '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'; $bin = 'actionlint' }
+          $dir = Join-Path $env:RUNNER_TEMP "actionlint-$ver"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $file = Join-Path $dir $archive
+          Invoke-WebRequest -Uri "https://github.com/rhysd/actionlint/releases/download/v${ver}/${archive}" -OutFile $file
+          $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $sha) { throw "SHA-256 mismatch for ${archive}: expected $sha, got $actual" }
+          if ($IsWindows) { Expand-Archive -LiteralPath $file -DestinationPath $dir -Force }
+          else { tar -xzf $file -C $dir $bin; if ($LASTEXITCODE -ne 0) { throw "could not extract $archive" } }
+          & (Join-Path $dir $bin) -color -shellcheck= -pyflakes=
+          if ($LASTEXITCODE -ne 0) { throw "actionlint failed ($LASTEXITCODE)" }
 
   # Automerge and Deploy demo read this check; suites that are not selected (skipped) do not count as red. The draft PR run renames
   # the check so Automerge does not merge on a result that covers only the fast suite. If the whole run is cancelled (new push, PR leaves draft) the job is skipped

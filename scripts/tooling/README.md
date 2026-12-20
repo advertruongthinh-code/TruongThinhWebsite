@@ -29,8 +29,21 @@ node scripts/tooling/setup.mjs --check
 skill và MCP. Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`: cùng bộ skill, khác đường dẫn
 EGM và lệnh nên không gộp bằng link.
 
+Skill chỉ owner gọi (`OWNER_ONLY` trong `setup/skills.mjs`, [routing](../../AGENTS.md#routing)): Claude Code ẩn với model qua
+`skillOverrides` `user-invocable-only` trong `.claude/settings.json`, vẫn giữ `/tên`; Codex qua `agents/openai.yaml` có
+`policy: allow_implicit_invocation: false` mà `setup.mjs` ghi cho các skill đó và mọi skill EGM. Antigravity quét thẳng
+`.agents/skills/*/SKILL.md`; theo tài liệu `agy-customizations`, `skills.json` chỉ lọc (`include_only`, `exclude`) các thư
+mục nó khai báo, không lọc thư mục quét thẳng, và không có chế độ chỉ owner gọi, nên ở Antigravity các skill này vẫn tự nạp
+được. `--check` lỗi khi skill trong danh sách thiếu override hoặc policy, hoặc `.codex/hooks.json`, `.agents/hooks.json`
+không chạy `pre-tool-guard.mjs`.
+
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
+
+Codex nạp MCP từ `.codex/config.toml` của project (Git bỏ qua), cả từ thư mục con và trong worktree có file đó (thử Codex
+0.177.1, 2026-12-20); worktree của Claude Code nhận bản chép qua `.worktreeinclude`, worktree tạo bằng `pnpm worktree:new`
+hay Codex thì không. `setup.mjs` sinh file này từ cùng dữ liệu `.mcp.json`, gồm Graphify và Serena `--context codex`; `--check`
+báo lỗi khi file thiếu hoặc lệch và khởi động thử Serena bản Codex.
 
 Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
 adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản adopted, `--check` lỗi thì tự cài lại bản cũ.
@@ -38,8 +51,14 @@ adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản ad
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
 và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
 
-Không cài: lifecycle hook của upstream (ponytail luôn ở `ultra` qua hook riêng HK16; ngoại lệ owner 2026-12-13: graphify
-`hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
+Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; graphify `hook-guard`,
+`serena-hooks` bỏ từ #1671, Graphify và Serena chỉ là rule trong `AGENTS.md`), statusline ponytail, bước per-repo
+`graphify claude install`.
+
+## Handoff
+
+`node scripts/tooling/handoff.mjs save --done "<đã xong>" --next "<bước tiếp>"` ghi ghi chú của nhánh vào `.dev/handoff/` của
+checkout chính và sửa một comment trên card; `overview`, `resume`, `status`. Hook và cổng sửa tệp heavy: [HK23](../../docs/hooks.md#hk23-ghi-chú-handoff-trước-khi-sửa-tệp-heavy).
 
 ## Graphify
 
@@ -65,6 +84,9 @@ Khắc phục:
 - Thiếu executable: `node scripts/tooling/setup.mjs` ở checkout chính.
 - Git hook: `pwsh -NoProfile -File scripts/tooling/graphify-git-hooks.ps1 -Action status` phải có `post-commit: installed`,
   `post-checkout: installed`, `merge driver: registered`; thiếu thì `-Action install`. Không sửa tay `.git/hooks/`.
+- Rebuild chạy nền: hook upstream bỏ qua worktree phụ (chỉ checkout chính rebuild); trong một checkout, Git hook và
+  watcher dùng chung khóa `graphify-out/.rebuild.lock` của `graphifyy`, tiến trình không lấy được khóa ghi thay đổi vào
+  `.pending_changes` cho tiến trình đang giữ khóa, nên repo không thêm khóa riêng.
 - Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17`); `needs_update` còn thì watcher cũ đang chạy, dừng PID
   đó để launcher MCP bật watcher mới; chạy tay `watch-graphify.ps1`. Log Git hook: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.

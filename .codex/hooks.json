@@ -1,27 +1,50 @@
 {
   "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/ponytail-ultra.mjs\"",
-            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/ponytail-ultra.mjs\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
-        "matcher": "Bash|shell|shell_command|exec_command|write_stdin|Read|read_file|Grep|Glob|Edit|Write|MultiEdit|apply_patch|ApplyPatch|mcp__.*",
+        "matcher": "Bash|shell|shell_command|exec_command|write_stdin|Read|read_file|Grep|Glob|Edit|Write|MultiEdit|apply_patch|ApplyPatch|.*spawn_agent|mcp__.*",
         "hooks": [
           {
             "type": "command",
             "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/pre-tool-guard.mjs\" --provider codex",
             "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/pre-tool-guard.mjs\" --provider codex",
             "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "timeout": 10
           }
         ]
       }

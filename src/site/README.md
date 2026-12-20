@@ -4,7 +4,7 @@
 
 Nguồn của site public tĩnh truongthinhads.vn. `scripts/site/prepare-static-assets.mjs` build `src/site/` thành `.site-output/`, rồi Cloudflare Workers static assets phục vụ (`wrangler.static.toml`; đặc tả phát hành ở [static-release](../../docs/designs/shared/static-release.md)). Không sửa `.site-output/`.
 
-- Thư mục trang (`about/`, `commercial/`, `residential/`, `privacy/`, `advertising-products/index.html`, cùng `index.html`, `404.html`) chỉ chứa HTML; `partials/` là mảnh HTML ghép vào trang lúc build; `content/` là dữ liệu JSON; `assets/` là ảnh, font, vendor.
+- Thư mục trang (`about/`, `commercial/`, `residential/`, `privacy/`, `advertising-products/index.html`, cùng `index.html`, `404.html`) chỉ chứa HTML; `partials/` là mảnh HTML ghép vào trang lúc build (cùng `galleries.json`, dữ liệu gallery Residential, Commercial thay marker `<!-- gallery:NAME -->`, và `portal-cards.json`, dữ liệu card cam kết thay marker `<!-- portal-cards:NAME -->`); `content/` là dữ liệu JSON; `assets/` là ảnh, font, vendor.
 - Trang public không import code CMS (`src/worker`, `src/admin`, `src/db`); `pnpm qa:docs` chặn việc này. Không dùng D1, Access hay secret.
 - Vào site: `partials/scripts.html` nạp `detail.js` rồi `motion.js` (defer); `head-inline.js` được nhúng inline vào `<head>` mỗi trang lúc build; nó định nghĩa `preloadHero(slides)`, trang hero gọi một dòng trước CSS để preload slide đầu. `motion.js` điều khiển chuyển trang mềm (Barba) và gọi `window.TruongThinhDetail.mount` của `detail.js` cho từng trang; `detail.js` nạp runtime masonry cho trang Advertising và Công trình.
 - Hợp đồng từng trang và khối nằm trong [SITEMAP](../../docs/designs/site/SITEMAP.md) (spec sống).
@@ -26,7 +26,7 @@ Cùng thư mục còn `_headers` (header bảo mật và cache, thuộc [static-
 
 Invariants:
 
-- Global do các file này đặt: `window.TruongThinhEnv` (`head-inline.js`), `window.TruongThinhMotion` (`motion.js`), `window.TruongThinhDetail` (`detail.js`); masonry đọc `TruongThinhEnv`, `motion.js` gọi `TruongThinhDetail` và `TruongThinhMasonry`.
+- Global do các file này đặt: `window.TruongThinhEnv` (`head-inline.js`: truy vấn môi trường, `locale()`, hàm chờ `tick`), `window.TruongThinhMotion` (`motion.js`), `window.TruongThinhDetail` (`detail.js`); masonry đọc `TruongThinhEnv`, `motion.js` gọi `TruongThinhDetail` và `TruongThinhMasonry`.
 - Fail-open: mount lỗi thì `motion.js` gọi `hardNavigate` (tải đầy đủ trang) và đặt `html.motion-fallback`; GSAP, SplitText lỗi chỉ cảnh báo, chữ vẫn hiện; thiếu Swiper thì carousel cuộn native (`data-masonry-carousel-state="native"`).
 - `detail.js` gọi `unmount` trước mỗi `mount`; mọi listener, observer, frame của một trang gỡ qua `AbortController` khi unmount.
 - `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; chỉ masonry và detail view giữ lazy, ảnh khác chuyển eager từng 3 ảnh, gần viewport trước, khi trang đã `load` và ảnh trong viewport tải xong; `sw.js` được `_headers` đặt `no-cache`.

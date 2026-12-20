@@ -7,13 +7,14 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { PLACEHOLDER_IMAGES, PLACEHOLDER_TEXT, SLOT_ID, SLOT_PAGES, fillSlots, slotIds, slotValues, slotsOf } from "../../scripts/site/slots.mjs";
+import { renderDataParts } from "../../scripts/site/shell.mjs";
 import { shapeErrors } from "../../src/cms/contract.mjs";
 import { mediaRefs } from "../../src/cms/media-ref.mjs";
 import { filesToRecords, snapshotToFiles } from "../../src/cms/projection.mjs";
 
 const root = new URL("../../", import.meta.url);
 const fixture = JSON.parse(readFileSync(new URL("tests/site/fixtures/slots.json", root), "utf8"));
-const page = (id) => readFileSync(new URL(`src/site/${SLOT_PAGES[id]}`, root), "utf8");
+const page = (id) => renderDataParts(readFileSync(new URL(`src/site/${SLOT_PAGES[id]}`, root), "utf8"));
 const home = page("home");
 
 test("every page in the fixture has unique slot keys of the form <section>.<name>", () => {
