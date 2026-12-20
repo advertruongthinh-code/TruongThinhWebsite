@@ -466,7 +466,7 @@
     });
     // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
     // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
-    const idle = () => new Promise((done) => window.TruongThinhEnv.tick.idle(() => done(undefined), 1500, 50));
+    const idle = () => new Promise((done) => journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 1500, 50));
     // In page order, but a milestone about to print jumps the queue: a print that starts before its layers are drawn
     // runs on the single-layer fallback mask for its whole pass (2020: the parts' holes then showed only with the dots).
     const queue = [...journey.querySelectorAll(".about-journey__thumb")];
@@ -699,7 +699,8 @@
   };
 
   const journeyWindow = /** @type {typeof window & {
-   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string },
+   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string,
+   *     tick: { idle(run: () => void, timeout?: number, fallback?: number | null): () => void } },
    *   TruongThinhTokens: { DUR: Record<string, number>, CURVE: Record<string, number[]> },
    *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number, headerBottom(): number }
    * }} */ (window);
@@ -1476,7 +1477,7 @@
           const loadSearch = () => !abort.signal.aborted && import("/advertising-products/search.mjs")
             .then((search) => !abort.signal.aborted && search.mount(container, { signal: abort.signal, softNavigation }))
             .catch(() => {});
-          window.TruongThinhEnv.tick.idle(loadSearch, 1500, 200);
+          journeyWindow.TruongThinhEnv.tick.idle(loadSearch, 1500, 200);
           return result;
         });
     }
