@@ -74,7 +74,7 @@ try {
       await page.goBack();
       await page.waitForFunction(() => document.querySelector('[data-barba-namespace="not-found"]')
         && !document.body.classList.contains("is-transitioning"), null, { timeout: 8000 });
-      assert.equal(await page.evaluate(() => window.__sameDocument === true), true, `${target}: Back to 404 stays a soft route`);
+      assert.equal(await page.evaluate(() => /** @type {any} */ (window).__sameDocument === true), true, `${target}: Back to 404 stays a soft route`);
       if (SOFT) {
         const back = await page.evaluate(() => ({ sameDocument: window.__sameDocument === true, ...window.__back }));
         assert.deepEqual(back, { sameDocument: true, veil: 1, minLogoScale: 1 }, `${target}: Back to 404`);

@@ -167,8 +167,11 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     // Changing width/orientation keeps the shared slots; surplus slots still follow geometry.
     await resizeTo({ width: 838, height: 390 });
     // The re-layout has run (resizeTo waits for the new signature); wait until every shared slot holds its node again, or report below.
-    await page.waitForFunction(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].every((node) => !window.__lifecycleFrames.has(node.dataset.masonryCtaSlot)
-      || window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node), null, { timeout: 5_000 }).catch(() => {});
+    await page.waitForFunction(() => {
+      const kept = /** @type {any} */ (window).__lifecycleFrames;
+      return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-masonry-cta-frame]"))]
+        .every((node) => !kept.has(node.dataset.masonryCtaSlot) || kept.get(node.dataset.masonryCtaSlot) === node);
+    }, null, { timeout: 5_000 }).catch(() => {});
     const orientation = await page.evaluate(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].map(node => ({
       slot: node.dataset.masonryCtaSlot, common: window.__lifecycleFrames.has(node.dataset.masonryCtaSlot),
       same: window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node,
