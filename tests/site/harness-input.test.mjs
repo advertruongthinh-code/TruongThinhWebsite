@@ -122,6 +122,12 @@ test("openPage reduces motion unless MOTION is passed; integrity helpers see fau
     await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<section id="card" style="position:fixed;top:420px;left:0;width:200px;height:100px">
       <p style="margin:0">seen</p><span style="position:absolute;inset:0;opacity:0">hover label</span></section>`));
     assert.equal(await isShown(page.locator("#card")), true, "a hover-only transparent label over visible text does not hide the block");
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<h2 id="masked" style="position:fixed;top:540px;left:0;margin:0">
+      <span style="display:block;overflow:hidden;height:20px"><span style="display:block;transform:translateY(110%)">line</span></span></h2>`));
+    assert.equal(await isShown(page.locator("#masked")), false, "text still below its line mask (reveal never ran) is not shown");
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<a id="photo" href="#" style="position:fixed;top:600px;left:0;width:120px;height:80px;
+      background:url('data:image/gif;base64,R0lGODlhAQABAAAAACw=')"><span style="opacity:0">caption on hover</span><noscript>x</noscript></a>`));
+    assert.equal(await isShown(page.locator("#photo")), true, "a background-image card with a hover-only caption is shown");
     await styleOf("#free", "position:fixed;top:200px;left:0;opacity:0");
     assert.equal(await isShown(page.locator("#free")), false, "a transparent button is not shown");
     await assertHealthy(page, health);

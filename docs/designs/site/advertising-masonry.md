@@ -278,7 +278,7 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`; `TT_E2E_ADVERTISING
 | R9 | `advertising-hero-once.e2e.mjs`; `TT_E2E_ADVERTISING_HERO_ONLY` |
 | R10 | `advertising-products-lifecycle.test.mjs` (phụ thuộc tùy chọn, bắt buộc); `TT_E2E_ADVERTISING_DIRECT_FAILURE_ONLY` |
 | R11 | `advertising-route-footer-p75.e2e.mjs`; xem [skeleton](advertising-skeleton.md#kiểm-tra) |
-| R12 | `advertising-card-interactions.e2e.mjs` (ca giảm chuyển động); chưa có test reduced motion cho đổi filter |
+| R12 | chưa có test (`advertising-card-interactions.e2e.mjs` không còn ca giảm chuyển động); chưa có test reduced motion cho đổi filter |
 
 ## Gate còn mở
 
