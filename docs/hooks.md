@@ -24,7 +24,7 @@ Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook b
 
 ## HK1: không đọc secret, không in token
 
-Tầng: hook agent. Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file trong lệnh và đường dẫn của tool đọc, sửa, tìm.
+Tầng: hook agent; qa:docs-CI là gate secret. Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file trong lệnh và đường dẫn của tool đọc, sửa, tìm.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Vẫn cho qua (như trước đại tu): `git clean -fdx`, `git checkout -- .`, 
 
 ## HK3: không tự gộp PR
 
-Tầng: hook agent; merge workflow (`merge-gate`) phát hiện. Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
+Tầng: hook agent, pre-push (push `main`); merge workflow (`merge-gate`) phát hiện. Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
