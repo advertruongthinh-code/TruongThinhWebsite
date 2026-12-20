@@ -174,6 +174,10 @@ export function writeJson(file, value) {
 // ---- start check -----------------------------------------------------------------------------------------------------
 
 // Start one stdio server and wait for its answer to `initialize`. Resolves { ok, detail }.
+/**
+ * @param {{ command: string, args?: string[], env?: Record<string, string> }} server
+ * @param {{ timeoutMs?: number, cwd?: string }} [options]
+ */
 export function probeMcp(server, { timeoutMs = 120000, cwd } = {}) {
   return new Promise((resolve) => {
     let child;
