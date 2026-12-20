@@ -11,7 +11,6 @@ source:
   - src/site/head-inline.js
 tests:
   - tests/site/site.e2e.cjs
-  - tests/site/site-static-contract.cjs
   - tests/site/shared-header-*.mjs
   - tests/site/menu-reference-parity.e2e.mjs
   - tests/site/scrollbar-parity.e2e.mjs

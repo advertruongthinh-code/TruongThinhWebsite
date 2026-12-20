@@ -13172,7 +13172,8 @@ async function main() {
   const brandShellOnly = process.env.TT_E2E_BRAND_SHELL_ONLY === "1";
   const espacioTypeMotionOnly =
     process.env.TT_E2E_ESPACIO_TYPE_MOTION_ONLY === "1";
-  if (process.env.TT_E2E_STATIC_ONLY === "1") {
+  // `--static` is the same mode for pnpm qa:static, which cannot set an environment variable on Windows.
+  if (process.env.TT_E2E_STATIC_ONLY === "1" || process.argv.includes("--static")) {
     if (brandShellOnly) {
       assertBrandShellSourceContracts();
     } else if (espacioTypeMotionOnly) {

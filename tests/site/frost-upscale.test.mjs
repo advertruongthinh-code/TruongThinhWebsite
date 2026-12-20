@@ -18,7 +18,7 @@ test("flat colour stays flat and alpha stays opaque", () => {
 });
 
 test("rows bend smoothly at the copy's pixel centres", () => {
-  // Upscale 4x then stretch linearly 5x more, as CSS does over a 400px lane, and bound bend/slope like frost-glass-smooth.e2e.mjs.
+  // Upscale 4x then stretch linearly 5x more, as CSS does over a 400px lane, and bound bend/slope.
   const out = bsplineUpscale(copy, 20, 30, 4);
   let slope = 0;
   let bend = 0;

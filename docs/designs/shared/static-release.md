@@ -25,7 +25,6 @@ tests:
   - tests/site/advertising-products-detail-routes.test.mjs
   - tests/site/advertising-products-static.test.mjs
   - tests/site/advertising-pages.test.mjs
-  - tests/site/site-static-contract.cjs
   - tests/site/cross-browser.smoke.spec.cjs
   - tests/site/client-logo-assets-contract.cjs
   - tests/site/orphan-selectors.test.mjs
@@ -283,7 +282,7 @@ Không có UI riêng; giao diện trang thuộc spec capability và [Design Syst
 | --- | --- |
 | R1 | `pnpm prepare:site`; loại template và đồng bộ lockup chưa có test riêng |
 | R2 | `tests/site/advertising-products-static.test.mjs` |
-| R3 | `tests/site/access-login-logo.test.mjs` (file logo Access); phần còn lại chưa có test |
+| R3 | Chưa có test (màu logo Access là hình thức, không vào hard gate, card #1672) |
 | R4 | `pnpm qa:static` (không host ngoài, thứ tự vendor); preload, subset font chưa có test |
 | R5 | `tests/site/static-locales.test.mjs` |
 | R6 | chưa có test |

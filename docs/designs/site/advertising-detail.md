@@ -13,13 +13,10 @@ tests:
   - tests/site/advertising-single-related.e2e.mjs
   - tests/site/advertising-suggestion-conditional.e2e.mjs
   - tests/site/advertising-suggestion-info.e2e.mjs
-  - tests/site/advertising-suggestion-wave.e2e.mjs
   - tests/site/advertising-suggestion-layout.e2e.mjs
   - tests/site/soft/advertising-suggestion-motion.e2e.mjs
-  - tests/site/advertising-slideshow-p75.e2e.mjs
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs
-  - tests/site/advertising-photo-header.e2e.mjs
 updated: 2026-11-23
 ---
 
@@ -263,13 +260,13 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. `CASE=<tên>` chạ
 | R3 | `advertising-suggestion-info.e2e.mjs` (vùng cuộn khi chữ 200%); `advertising-primary-p14.e2e.mjs` (CTA, chữ vừa, cuộn tới cuối); `site-media-card-m02a.e2e.mjs` (thanh hover, mép mờ, cảm ứng không thanh) |
 | R4 | `CASE=delayed-image-resize-latest-wins`; test của [loading glass](loading-glass-and-page-entry.md#kiểm-tra) |
 | R5 | `advertising-suggestion-layout.e2e.mjs` (bốn chỗ); `advertising-suggestion-conditional.e2e.mjs` (split, pinterest, resize); `advertising-suggestion-info.e2e.mjs`; `CASE=related-suggestions-replace-state` |
-| R6 | `advertising-slideshow-p75.e2e.mjs`; `advertising-suggestion-motion.e2e.mjs`; `advertising-suggestion-wave.e2e.mjs` (412×780, nút dưới mép màn hình); `advertising-products-random-order.test.mjs` (`mountSuggestionSlides`) |
+| R6 | `advertising-suggestion-motion.e2e.mjs` (soft gate); `advertising-products-random-order.test.mjs` (`mountSuggestionSlides`) |
 | R7 | `advertising-products-random-order.test.mjs`, `advertising-products-static.test.mjs` (pool, seed); `advertising-one-column.test.mjs`; `advertising-single-related.e2e.mjs`; `CASE=related-selected-card-shuffle-cleanup`, `p13-position-stuffing-and-remount`, `related-tap-defers-related`; `pnpm qa:related-scroll` (giả lập và Android qua adb) |
 | R8 | `advertising-products-history.test.mjs` (history controller); `CASE=m02b-entry-media-and-scroll-back-forward`, `m02b-related-history-just-viewed-and-scroll`, `history-entry-scroll-offscreen-morph`, `history-grid-scrollbar-resize`, `rapid-related-and-back-mid-morph` |
 | R9 | `PHOTO_VIEW_CONTROLS_ONLY=1 node tests/site/detail-view.e2e.mjs` (gồm `viewer:resize-focus`); `CASE=viewer-control-affordances`, `viewer-backdrop-swipe-stays-open`, `viewer-morph-lock-handoff`, `morph-backdrop-lifecycle`; `site-media-card-m02a.e2e.mjs`: khung primary dưới viewer ảnh và video chỉ còn zoom blur, đóng thì media hiện lại |
-| R10 | `advertising-products-history.test.mjs` (`returnToGrid`, `escapeDirectPhoto`); `CASE=navbar-keeps-picked-group node tests/site/advertising-photo-transitions.e2e.mjs`; `advertising-return-p74.e2e.mjs`; `advertising-photo-header.e2e.mjs` (header thu gọn, 390px và 1440px); `TT_E2E_P13_NAVBAR_ONLY=1 node tests/site/site.e2e.cjs` |
+| R10 | `advertising-products-history.test.mjs` (`returnToGrid`, `escapeDirectPhoto`); `CASE=navbar-keeps-picked-group node tests/site/advertising-photo-transitions.e2e.mjs`; `advertising-return-p74.e2e.mjs`; `header-clearance.e2e.mjs` (ảnh primary của photo detail không bị header che, 390px và 1440px); `TT_E2E_P13_NAVBAR_ONLY=1 node tests/site/site.e2e.cjs` |
 | R11 | `CASE=active-photo-locale-switch` |
-| R12 | `advertising-primary-p14.e2e.mjs` (reduced motion); `advertising-slideshow-p75.e2e.mjs`; `advertising-suggestion-motion.e2e.mjs` |
+| R12 | `advertising-primary-p14.e2e.mjs` (reduced motion); `reduced-motion-live.e2e.mjs` (bật reduced motion lúc trang mở thì slideshow gợi ý dừng); `advertising-suggestion-motion.e2e.mjs` |
 
 ## Gate còn mở
 

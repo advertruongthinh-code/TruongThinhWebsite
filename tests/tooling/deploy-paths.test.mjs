@@ -10,7 +10,7 @@ import { importClosure } from "../../scripts/ci/import-closure.mjs";
 import { DEPLOY_WORKFLOW, deployPaths, siteChanged } from "../../scripts/ci/deploy-paths.mjs";
 
 const ENTRIES = ["scripts/site/prepare-static-assets.mjs", "scripts/search/build-index.mjs", "scripts/ci/content-contract.mjs",
-  "tests/site/site-static-contract.cjs", "src/search/worker.mjs"];
+  "tests/site/site.e2e.cjs", "src/search/worker.mjs"];
 const globs = deployPaths(readFileSync(DEPLOY_WORKFLOW, "utf8"));
 
 test("the push filter lists the site globs and leaves out package files", () => {

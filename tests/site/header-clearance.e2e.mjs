@@ -3,7 +3,7 @@
 // The About timeline and the news list have their own layouts (About session) and are left out.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/header-clearance.e2e.mjs
 import assert from "node:assert/strict";
-import { BASE_URL, launchBrowser } from "./harness.mjs";
+import { BASE_URL, isShown, launchBrowser, openPage } from "./harness.mjs";
 
 const pages = ["/", "/about/", "/residential/", "/commercial/", "/en/", "/en/about/", "/projects/can-ho-go-soi/", "/news/chon-tu-bep/", "/privacy/"];
 const browser = await launchBrowser();
@@ -30,6 +30,18 @@ try {
       assert.deepEqual(hidden, [], `${width}x${height} ${route}: every block fits under the touch header`);
       await page.close();
     }
+    await context.close();
+  }
+  // A photo detail has no hero, so its header stays collapsed and the primary photo sits right under it (advertising-detail R10):
+  // after scrolling down and back to the top the photo is still shown, never under the header.
+  for (const viewport of [{ width: 390, height: 844, isMobile: true, hasTouch: true }, { width: 1440, height: 900 }]) {
+    const { context, page } = await openPage(browser, viewport);
+    await page.goto(`${BASE_URL}/advertising-products/?category=kiosk-posm&photo=kiosk-posm-07`, { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.detailLayout);
+    for (const top of [400, 0]) await page.evaluate((y) => window.TruongThinhMotion.setLogicalScroll(y), top);
+    const hero = page.locator("[data-detail-hero]");
+    await page.waitForFunction((element) => window.TruongThinhMotion.getLogicalScroll() === 0 && element.getBoundingClientRect().top >= 0, await hero.elementHandle());
+    assert.ok(await isShown(hero), `${viewport.width}x${viewport.height}: the detail photo is under the header, not hidden by it`);
     await context.close();
   }
   console.log("header-clearance e2e PASS");

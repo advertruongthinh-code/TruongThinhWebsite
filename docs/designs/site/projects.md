@@ -12,7 +12,6 @@ tests:
   - tests/site/block-pages.test.mjs
   - tests/site/block-pages.e2e.mjs
   - tests/site/project-hero-motion.e2e.mjs
-  - tests/site/gallery-fill.e2e.mjs
 updated: 2026-11-29
 ---
 
