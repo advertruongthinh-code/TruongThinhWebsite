@@ -30,8 +30,11 @@ test("every hook code a message names has a section in hooks.md", () => {
 test("hook codes, hooks.md sections and their layers match both ways", () => {
   const sections = [...doc.matchAll(/^## (HK\d+):.*\n\n(.*)/gm)];
   for (const [, code, first] of sections) assert.match(first, /^Tầng: /, `${code}: start the section with "Tầng: <layer>."`);
-  for (const code of new Set(readFileSync("AGENTS.md", "utf8").match(/HK\d+/g))) assert.ok(sections.some(([, c]) => c === code), `AGENTS.md cites ${code}, docs/hooks.md has no section`);
-  const cited = execFileSync("git", ["grep", "-h", "-o", "-w", "-E", "HK[0-9]+", "--", ".", ":!docs/hooks.md", ":!tests/tooling/hooks-doc.test.mjs"], { encoding: "utf8" }).split("\n");
+  // A range `HK19-HK22` cites every code in between.
+  const codes = (text) => [...text.matchAll(/HK(\d+)(?:-HK(\d+))?/g)].flatMap(([, a, b = a]) => Array.from({ length: Math.max(0, b - a) + 1 }, (_, i) => `HK${+a + i}`));
+  for (const code of new Set(codes(readFileSync("AGENTS.md", "utf8")))) assert.ok(sections.some(([, c]) => c === code), `AGENTS.md cites ${code}, docs/hooks.md has no section`);
+  const cited = codes(execFileSync("git", ["grep", "--untracked", "-h", "-o", "-E", "\\bHK[0-9]+(-HK[0-9]+)?\\b", "--", ".", ":!docs/hooks.md", ":!tests/tooling/hooks-doc.test.mjs"], { encoding: "utf8" }));
+  assert.deepEqual(codes("HK1-HK3, HK7"), ["HK1", "HK2", "HK3", "HK7"]);
   for (const [, code] of sections) assert.ok(cited.includes(code), `${code} has a section in docs/hooks.md but nothing else cites it`);
 });
 
