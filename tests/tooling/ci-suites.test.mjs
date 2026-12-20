@@ -55,7 +55,7 @@ test("every e2e file belongs in exactly one place: suite, manual or pending; a s
 
 test("R20: a soft command runs only files under tests/site/, and fast is never soft", () => {
   for (const cmd of softCommands) {
-    assert.ok(/^(\w+=\S+ )*node (--test )?tests\/site\/[\w./*-]+( tests\/site\/[\w./*-]+)*$/.test(cmd) && !cmd.includes(".."), `soft command runs something outside tests/site/: ${cmd}`);
+    assert.ok(/^(\w+=[\w.,:/-]+ )*node (--test )?tests\/site\/[\w./*-]+( tests\/site\/[\w./*-]+)*$/.test(cmd) && !cmd.includes(".."), `soft command runs something outside tests/site/: ${cmd}`);
   }
   assert.ok(!manifest.suites.fast.soft, "the fast suite is never soft");
 });

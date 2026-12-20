@@ -4,7 +4,7 @@ import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
 const { planDetourPath } = await import("../../src/site/masonry/detour-path.mjs");
-const { SOFT, pinBrowseSeed } = await import("./harness.mjs");
+const { SOFT, pinBrowseSeed, untilSettled } = await import("./harness.mjs");
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";
 
 const ready = (page) => page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true"
@@ -260,6 +260,26 @@ try {
     }
     await reduced.close();
   }
+
+  // Hard (behaviour, R10 end state): once a tag change settles, no batch frame or related card sits over the primary photo.
+  const tagged = await browser.newPage({ viewport: { width: 1569, height: 912 }, reducedMotion: "reduce" });
+  tagged.on("pageerror", (error) => errors.push(`tag change: ${error.message}`));
+  await tagged.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
+  await ready(tagged);
+  const tag = await tagged.$eval("[data-masonry-suggestion-tag]", (node) => node.dataset.masonrySuggestionTag);
+  await tagged.locator(`[data-masonry-suggestion-tag="${tag}"]`).dispatchEvent("click");
+  await tagged.waitForFunction((id) => document.querySelector(`[data-masonry-suggestion-tag="${id}"]`)?.getAttribute("aria-pressed") === "true", tag, { timeout: 5_000 });
+  await untilSettled(tagged, "[data-detail-view]");
+  const placed = await tagged.evaluate(() => {
+    const p = document.querySelector("[data-detail-primary]").getBoundingClientRect();
+    const boxes = [...document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])")];
+    const over = boxes.map((node) => node.getBoundingClientRect()).filter((r) =>
+      Math.min(r.right, p.right) - Math.max(r.left, p.left) > 0.5 && Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) > 0.5);
+    return { count: boxes.length, over: over.length };
+  });
+  assert.ok(placed.count > 0, `tag ${tag}: no batch frame or related card to place`);
+  assert.equal(placed.over, 0, `tag ${tag}: a batch frame or related card sits over the primary photo after the tag change`);
+  await tagged.close();
   assert.deepEqual(errors, []);
   console.log("related CTA: detail and masonry share a single CTA");
 } finally {

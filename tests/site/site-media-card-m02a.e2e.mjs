@@ -1220,7 +1220,7 @@ test("M02a a volume change during the sound fade wins and stays", async () => {
 });
 
 // Pixel and colour baselines only: runs in the soft gate (TT_SOFT=1, card #1672).
-test("M02a blur backdrop has no vignette: its edges are as opaque as its centre", { skip: !SOFT }, async () => {
+if (SOFT) test("M02a blur backdrop has no vignette: its edges are as opaque as its centre", async () => {
   await withPage("en", async (page) => {
     await page.setViewportSize(cappedViewport);
     await openFixture(page, "en", { videoCover: true, direct: true });
@@ -1747,7 +1747,7 @@ for (const [locale, videoCover] of [["en", false], ["vi", true]]) {
 // "Vừa xem" (media-card): text has shadow D; the 0.7 black layer shows only when the card media is ready, so a card still faded waiting for its image
 // (data-masonry-media-loading) has a transparent background, removing the attribute returns it to 0.7 (spec wait-for-image S3).
 // Pixel and colour baselines only: runs in the soft gate (TT_SOFT=1, card #1672).
-test("M02a Just viewed label keeps its text shadow and the black layer waits for the card media", { skip: !SOFT }, async () => {
+if (SOFT) test("M02a Just viewed label keeps its text shadow and the black layer waits for the card media", async () => {
   await withPage("vi", async (page) => {
     await openFixture(page, "vi");
     // Let the card's own image finish first: its reveal clears data-masonry-media-loading, which would otherwise race

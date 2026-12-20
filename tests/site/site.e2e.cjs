@@ -2400,7 +2400,12 @@ async function runHeaderParityChecks() {
         "A real top-region PointerEvent did not force-show the header",
       );
       const headerBox = () => page.locator("[data-site-header]").evaluate((element) => element.getBoundingClientRect().toJSON());
-      assert(Math.abs((await headerBox()).top) <= 1, "Moving the pointer to the top region did not show the header");
+      // Waits for the header to reach a place, so a slower transition cannot be read mid-way.
+      const headerReaches = (shown) => page.waitForFunction((want) => {
+        const box = document.querySelector("[data-site-header]").getBoundingClientRect();
+        return want ? Math.abs(box.top) <= 1 : box.bottom <= 1;
+      }, shown, { timeout: 5_000 }).then(() => true, () => false);
+      assert(await headerReaches(true), "Moving the pointer to the top region did not show the header");
       await page.mouse.move(100, 700);
       await page.waitForTimeout(1_050);
       if (SOFT) assert(
@@ -2411,7 +2416,7 @@ async function runHeaderParityChecks() {
         ),
         "Leaving the pointer force-show region did not restore the hidden state",
       );
-      assert((await headerBox()).bottom <= 1, "Leaving the pointer top region did not hide the header again");
+      assert(await headerReaches(false), "Leaving the pointer top region did not hide the header again");
       for (let index = 0; index < 3; index += 1) {
         await page.mouse.wheel(0, -100);
         await page.waitForTimeout(70);

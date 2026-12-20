@@ -121,13 +121,15 @@ const shownInPage = (element) => {
   const styleOf = (node) => styles.get(node) ?? styles.set(node, getComputedStyle(node)).get(node);
   // The part of a node left after every ancestor that hides overflow and contains it (a carousel track, a line mask) clips
   // it. A fixed node escapes every such ancestor, an absolute one those below its positioned containing block, unless a
-  // transform, filter or contain makes an ancestor its containing block.
+  // transform-like property, filter, backdrop-filter, perspective, contain, container-type or will-change makes an ancestor its
+  // containing block.
   const visible = (node) => {
     let { left, top, right, bottom } = node.getBoundingClientRect();
     let position = styleOf(node).position;
     for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
       const style = styleOf(parent);
-      const contains = style.transform !== "none" || style.filter !== "none" || /paint|layout|strict|content/.test(style.contain);
+      const contains = [style.transform, style.translate, style.rotate, style.scale, style.filter, style.backdropFilter, style.perspective].some((value) => value && value !== "none")
+        || /paint|layout|strict|content/.test(style.contain) || /size/.test(style.containerType) || /transform|translate|rotate|scale|filter|perspective/.test(style.willChange);
       if ((position === "fixed" || (position === "absolute" && style.position === "static")) && !contains) continue;
       position = style.position === "fixed" || style.position === "absolute" ? style.position : "static";
       if (style.display === "contents" || (style.overflowX === "visible" && style.overflowY === "visible")) continue;

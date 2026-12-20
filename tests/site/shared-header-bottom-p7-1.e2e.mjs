@@ -20,9 +20,14 @@ async function scrollTo(page, target) {
 }
 
 // On-screen checks are the hard gate; the is-hidden/is-collapsed class checks are the owner baseline (soft).
-const headerShown = page => isShown(page.locator("[data-site-header]"));
-const headerOff = page => page.locator("[data-site-header]").evaluate(node => node.getBoundingClientRect().bottom <= 1);
+// headerOff and headerShown wait up to 5s for the header to get there; headerOffNow reads once, for "stays hidden".
 const HEADER_OFF = () => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1;
+const headerOffNow = page => page.evaluate(HEADER_OFF);
+const headerOff = page => page.waitForFunction(HEADER_OFF, null, { timeout: 5_000 }).then(() => true, () => false);
+const headerShown = async page => {
+  await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().top >= -1, null, { timeout: 5_000 }).catch(() => {});
+  return isShown(page.locator("[data-site-header]"));
+};
 
 // Advertising restores history scroll when the catalog mounts; scroll only after that.
 const catalogSettled = page => page.waitForFunction(() => {
@@ -76,7 +81,7 @@ try {
         await scrollTo(page, middle + 350);
         await scrollTo(page, middle + 150);
         // site-shell R3: scrolling up does not reveal the header (owner 2026-11-22).
-        assert(await headerOff(page), `${label}: upward scroll in the middle zone keeps the header off screen`);
+        assert(await headerOffNow(page), `${label}: upward scroll in the middle zone keeps the header off screen`);
         if (SOFT) assert(await page.locator("[data-site-header]").evaluate(node => node.classList.contains("is-hidden")),
           `${label}: upward scroll in the middle zone must keep the header hidden`);
         await scrollTo(page, 0);
@@ -110,7 +115,7 @@ try {
       // site-shell R3: scrolling up in the middle zone keeps the header hidden (owner 2026-11-22).
       // It must not come back during the window.
       await quietFor(page, 1_000);
-      assert(await headerOff(page), `${label}: upward wheel in the middle zone keeps the header off screen`);
+      assert(await headerOffNow(page), `${label}: upward wheel in the middle zone keeps the header off screen`);
       if (SOFT) assert(await page.locator("[data-site-header]").evaluate(node => node.classList.contains("is-hidden")),
         `${label}: upward wheel in the middle zone must keep the header hidden`);
       for (let index = 0; index < 8; index += 1) await page.mouse.wheel(0, 600);
