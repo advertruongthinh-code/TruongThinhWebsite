@@ -28,12 +28,21 @@ test("every e2e file belongs in exactly one place: suite, manual or pending; a s
     assert.equal(placesIn(softCommands, file), 1, `${file}: not in exactly one soft command`);
   }
   assert.ok(!commands.some((cmd) => cmd.includes("tests/site/soft/")), "a hard suite runs a file under tests/site/soft/");
+  // A hard file that keeps owner baselines under `if (SOFT)` also runs in a soft suite, or those baselines never run.
+  for (const file of files.filter((f) => f !== site && /\bSOFT\b/.test(readFileSync(f, "utf8")))) {
+    assert.equal(placesIn(softCommands, file), 1, `${file} reads SOFT but no soft suite runs it`);
+  }
+  for (const file of readdirSync("tests/site").filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/site/${f}`)) {
+    if (/\bSOFT\b/.test(readFileSync(file, "utf8"))) assert.ok(softCommands.some((cmd) => cmd.includes(file)), `${file} reads SOFT but no soft suite runs it`);
+  }
   // site.e2e.cjs splits by mode: each mode in the source appears exactly once in a suite, manual or pending command.
-  // A mode runs in one hard command, or (owner baseline) in one soft command: a whole mode moves between the gates.
-  const entries = [...commands, ...softCommands, ...Object.keys(manifest.manual), ...manifest.pending];
+  // A mode runs in one hard command, or (owner baseline) only in one soft command; a hard mode that keeps baselines under
+  // `if (SOFT)` may also run in one soft command.
+  const hardEntries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];
+  const countOf = (list, mode) => list.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
   for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
-    const count = entries.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
-    assert.equal(count, 1, `${mode}: ${count} places`);
+    const [hard, soft] = [countOf(hardEntries, mode), countOf(softCommands, mode)];
+    assert.ok(soft <= 1 && (hard === 1 || (hard === 0 && soft === 1)), `${mode}: ${hard} hard and ${soft} soft places`);
   }
 });
 

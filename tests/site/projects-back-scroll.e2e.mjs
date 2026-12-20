@@ -4,6 +4,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/projects-back-scroll.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
+import { quietFor, untilSettled } from "./harness.mjs";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8787";
@@ -29,9 +30,11 @@ try {
     try {
       await page.goto(`${base}/projects/`, { waitUntil: "load" });
       await gridReady(page);
-      await page.waitForTimeout(800);
-      await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(Math.round((document.documentElement.scrollHeight - innerHeight) * 0.4)));
-      await page.waitForTimeout(1200);
+      await untilSettled(page);
+      const target = await page.evaluate(() => Math.round((document.documentElement.scrollHeight - innerHeight) * 0.4));
+      await page.evaluate((y) => window.TruongThinhMotion.setLogicalScroll(y), target);
+      await page.waitForFunction((y) => Math.abs(window.TruongThinhMotion.getLogicalScroll() - y) <= 2, target);
+      await untilSettled(page);
       const card = await page.evaluate(() => {
         const cards = [...document.querySelectorAll("[data-masonry-item]")]
           .map((node) => ({ rect: node.getBoundingClientRect(), href: node.querySelector("a")?.getAttribute("href") }))
@@ -51,12 +54,19 @@ try {
       } else {
         await page.waitForFunction(() => !window.barba?.transitions?.isRunning
           && !document.body.classList.contains("is-transitioning"), null, { timeout: 15000 });
-        await page.waitForTimeout(500);
+        await untilSettled(page);
       }
       await page.goBack();
       await page.waitForURL((url) => url.pathname === "/projects/", { timeout: 10000 });
       await gridReady(page);
-      await page.waitForTimeout(2500);
+      // Wait for the restore to land; on timeout the asserts below report where it ended.
+      await page.waitForFunction(([href, y, top]) => {
+        const card = [...document.querySelectorAll("[data-masonry-item]")].find((node) => node.querySelector("a")?.getAttribute("href") === href);
+        return card && Math.abs((window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - y) <= 2 && Math.abs(card.getBoundingClientRect().top - top) <= 2;
+      }, [card.href, before.y, before.top], { timeout: 10000 }).catch(() => {});
+      await untilSettled(page);
+      // A restore that lands and then jumps must fail: nothing may move during the window.
+      await quietFor(page, 1000);
       const after = await page.evaluate(read, card.href);
       assert(Math.abs(after.y - before.y) <= 2, `scroll ${before.y} -> ${after.y}`);
       assert(after.top !== null && Math.abs(after.top - before.top) <= 2, `card top ${before.top} -> ${after.top}`);

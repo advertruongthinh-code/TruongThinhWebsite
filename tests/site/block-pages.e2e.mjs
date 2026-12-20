@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { projectListPages } from "../../scripts/site/project-list.mjs";
-import { frames } from "./harness.mjs";
+import { SOFT, frames } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -129,9 +129,14 @@ try {
         assert.ok(grid.cards.length > 0, `${at}: no project cards yet`);
         for (const card of grid.cards) {
           assert.equal(card.text, titles[card.id], `${at}: card name ${card.id} follows the language`);
+          assert.ok(card.hidden === "true" && card.label, `${at}: name ${card.id} is the link name, hidden from the tree as a duplicate: ${JSON.stringify(card)}`);
+          // Owner-approved card geometry, skeleton stride and hover/touch shade states are soft-gate baselines (card #1672).
+          if (SOFT) {
           assert.ok(card.inside && card.flush && card.hidden === "true" && card.label,
             `${at}: name ${card.id} is inside the media, the card is exactly as tall as the media, it is the link name: ${JSON.stringify(card)}`);
+          }
         }
+        if (SOFT) {
         assert.ok(grid.strides.every((stride) => Math.abs(stride - grid.gap) <= 0.5),
           `${at}: batch skeleton leaves no room for the name: ${JSON.stringify(grid)}`);
         const card = page.locator("[data-masonry-card]").first();
@@ -146,6 +151,7 @@ try {
           assert.deepEqual(await shownState(), { title: "1", band: "1", shade: true, zoom: 1 }, `${at}: hover shows the name and the Pinterest dark layer together`);
         } else {
           assert.deepEqual(await shownState(), { title: "0", band: "0", shade: true, zoom: 1 }, `${at}: touch shows no name and no dark layer`);
+        }
         }
       }
       if (switched && options.viewport.width > 960) {
@@ -201,7 +207,9 @@ try {
       assert.ok(range > 100, `${at}: the grid must be taller than the large card to have a sticky range: ${JSON.stringify(start)}`);
       // Horizontal card like Espacio: title only (no group or date), starting about 17px below the cover top, not pushed down by a tall image.
       const rowGaps = await page.$$eval(".blk-news-card--row", (cards) => cards.map((card) => card.querySelector(".blk-news-card__title").getBoundingClientRect().top - card.querySelector(".blk-news-card__media").getBoundingClientRect().top));
+      if (SOFT) {
       assert.ok(rowGaps.length && rowGaps.every((gap) => gap >= 15 && gap <= 20), `${at}: title offset of horizontal cards ${rowGaps.join(", ")}`);
+      }
       assert.equal(await page.locator(".blk-article-head--list .blk-article-head__crumb").count(), 0, `${at}: News list shows the title only`);
       await page.mouse.move(viewport.width / 2, viewport.height / 2);
       // Wheel notch by notch, wait until still, reach the middle of the sticky range: the grid top has passed the sticky mark by about half the range.

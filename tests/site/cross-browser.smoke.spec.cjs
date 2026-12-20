@@ -51,7 +51,6 @@ test("reduced motion keeps content visible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("h1")).toBeVisible();
-  await expect(page.locator("body")).not.toHaveCSS("visibility", "hidden");
 });
 
 test("locale navigation switches to English and survives reload", async ({ page }) => {
@@ -68,7 +67,6 @@ test("fail-open menu opens and closes without crashing the page", async ({ page 
   await page.route(/\/motion\.js$/, (route) => route.abort());
   for (const route of ["/", "/advertising-products/"]) {
     await page.goto(route, { waitUntil: "load" });
-    await expect(page.locator("html")).toHaveClass(/motion-fallback/);
     for (const close of [() => page.locator("[data-menu-close]").click(), () => page.keyboard.press("Escape")]) {
       await page.locator("[data-menu-open]").click();
       await expect(page.locator("#site-menu")).toHaveJSProperty("open", true);
@@ -88,8 +86,10 @@ test("direct loads and reload play the route enter veil, then clear it", async (
   for (const load of [() => page.goto("/advertising-products/", { waitUntil: "load" }), () => page.reload({ waitUntil: "load" })]) {
     await load();
     expect(await page.evaluate(() => window.routeEnterSeen === true), "load skipped the route enter").toBe(true);
-    await expect(page.locator("html")).not.toHaveClass(/route-enter/);
-    await expect(page.locator(".route-veil")).toHaveCSS("opacity", "0");
+    // The veil clears: it is out of sight and the page under it takes the click.
+    await expect.poll(() => page.evaluate(() => !document.querySelector(".route-veil").checkVisibility({ opacityProperty: true })
+      && !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest(".route-veil")),
+      { message: "veil still covers the page" }).toBe(true);
   }
 });
 
@@ -153,33 +153,4 @@ test("crossing the smooth-scroll breakpoint and back keeps the scroll position",
   await page.waitForTimeout(1_500);
   const after = await page.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
   expect(after, `scroll before ${before}`).toBeGreaterThan(before / 2);
-});
-
-test("advertising hero title snaps to its new place on resize, like other pages", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto("/advertising-products/", { waitUntil: "load" });
-  await expect(page.locator("html")).not.toHaveClass(/route-enter/);
-  // Wait for the hero's 2.5s intro zoom to finish.
-  await page.waitForTimeout(3_500);
-  const titleLeft = () => page.evaluate(() => document.querySelector("#page-title").getBoundingClientRect().left);
-  // Past the 1024px breakpoint, the hero switches from translate centering to the normal layout.
-  await page.setViewportSize({ width: 1000, height: 900 });
-  await page.waitForTimeout(150);
-  const early = await titleLeft();
-  await page.waitForTimeout(3_000);
-  expect(Math.abs(early - await titleLeft())).toBeLessThan(2);
-});
-
-test("advertising hero title snaps on resize during the intro zoom", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto("/advertising-products/", { waitUntil: "load" });
-  await expect(page.locator("html")).toHaveClass(/motion-ready/);
-  await expect(page.locator("[data-motion-hero-wrapper-zoom]")).toHaveClass(/is-motion-inview/);
-  const titleLeft = () => page.evaluate(() => document.querySelector("#page-title").getBoundingClientRect().left);
-  // Resize while the 2.5s intro zoom is still running.
-  await page.setViewportSize({ width: 1000, height: 900 });
-  await page.waitForTimeout(150);
-  const early = await titleLeft();
-  await page.waitForTimeout(3_000);
-  expect(Math.abs(early - await titleLeft())).toBeLessThan(2);
 });

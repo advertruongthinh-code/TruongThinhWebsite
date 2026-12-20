@@ -112,7 +112,6 @@
       "smoke": "TT_E2E_LOCALE_MODES_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "phone-header-scroll"],
       "tests": [
-        "TT_E2E_HEADER_GEOMETRY_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_HISTORY_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_LOCALE_MODES_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_P13_NAVBAR_ONLY=1 node tests/site/site.e2e.cjs"
@@ -122,8 +121,6 @@
       "smoke": "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "logo-route-crossfade"],
       "tests": [
-        "TT_E2E_BRAND_COLOR_ONLY=1 node tests/site/site.e2e.cjs",
-        "TT_E2E_BRAND_HEADER_BBOX_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_BRAND_LOCKUP_ONLY=1 node tests/site/site.e2e.cjs"
       ]
@@ -137,7 +134,6 @@
         "TT_E2E_REDUCED_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FAILOPEN_BFCACHE_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_REAL_BFCACHE_ONLY=1 node tests/site/site.e2e.cjs",
-        "TT_E2E_ESPACIO_TYPE_MOTION_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FRAGMENT_ONLY=1 node tests/site/site.e2e.cjs"
       ]
     },
@@ -335,6 +331,10 @@
         "node tests/site/soft/project-strip-whole-cards.e2e.mjs",
         "node tests/site/soft/about-journey-phone.e2e.mjs",
         "node tests/site/soft/about-journey-motion.e2e.mjs",
+        "TT_E2E_HEADER_GEOMETRY_ONLY=1 node tests/site/site.e2e.cjs",
+        "TT_E2E_BRAND_COLOR_ONLY=1 node tests/site/site.e2e.cjs",
+        "TT_E2E_BRAND_HEADER_BBOX_ONLY=1 node tests/site/site.e2e.cjs",
+        "TT_E2E_ESPACIO_TYPE_MOTION_ONLY=1 node tests/site/site.e2e.cjs",
         "node --test tests/site/soft/*.test.mjs"
       ]
     },
@@ -342,6 +342,7 @@
       "soft": true,
       "specs": ["advertising-detail", "advertising-skeleton", "glass-surface", "media-card", "media-delivery"],
       "tests": [
+        "TT_E2E_ADVERTISING_PROOF_ONLY=1 node tests/site/site.e2e.cjs",
         "node tests/site/soft/advertising-full-span-p72.e2e.mjs",
         "node tests/site/soft/advertising-media-edge.e2e.mjs",
         "node tests/site/soft/advertising-primary-edge.e2e.mjs",
@@ -353,6 +354,50 @@
         "node tests/site/soft/primary-flow-zoom-blur.e2e.mjs",
         "node tests/site/soft/site-media-card-pill-tone.e2e.mjs",
         "node tests/site/soft/media-sweep-contained.e2e.mjs"
+      ]
+    },
+    "soft-pages": {
+      "soft": true,
+      "specs": ["detail-pages", "layout-library", "projects", "news", "site-shell", "page-home", "advertising-cta-center-parallax", "advertising-search"],
+      "tests": [
+        "node tests/site/about-journey.e2e.mjs",
+        "node tests/site/block-pages.e2e.mjs",
+        "node tests/site/footer-consistency.e2e.mjs",
+        "node tests/site/hero-fit-screen.e2e.mjs",
+        "node tests/site/hero-typography.e2e.mjs",
+        "node tests/site/home-news-layout.e2e.mjs",
+        "node tests/site/home-news-rotation.e2e.mjs",
+        "node tests/site/news-head-motion.e2e.mjs",
+        "node tests/site/orphan-words.e2e.mjs",
+        "node tests/site/project-hero-motion.e2e.mjs",
+        "node tests/site/search-note-color.e2e.mjs"
+      ]
+    },
+    "soft-header": {
+      "soft": true,
+      "specs": ["site-shell", "phone-header-scroll", "page-home", "logo-route-crossfade", "static-release"],
+      "tests": [
+        "node tests/site/menu-reference-parity.e2e.mjs",
+        "node tests/site/motion-toggle-hidden.e2e.mjs",
+        "node tests/site/phone-header-scroll.e2e.mjs",
+        "node tests/site/route-header-state.e2e.mjs",
+        "node tests/site/shared-header-bottom-p7-1.e2e.mjs",
+        "node tests/site/shared-header-detail-scroll.e2e.mjs",
+        "node tests/site/shared-header-menu-p7.e2e.mjs",
+        "node tests/site/shared-header-menu-route-close.e2e.mjs"
+      ]
+    },
+    "soft-media": {
+      "soft": true,
+      "specs": ["media-delivery", "loading-glass-and-page-entry", "glass-surface", "media-card", "page-home", "detail-pages", "progressive-loading", "video-delivery"],
+      "tests": [
+        "node tests/site/image-loading-frame.e2e.mjs",
+        "node tests/site/site-media-card-m01b.e2e.mjs",
+        "node tests/site/site-media-card-m02a.e2e.mjs",
+        "node tests/site/site-media-card-r6.e2e.mjs",
+        "node tests/site/site-media-card-slideshow.e2e.mjs",
+        "node tests/site/site-media-card-wait.e2e.mjs",
+        "node --test tests/site/frost-upscale.test.mjs"
       ]
     },
     "soft-detail": {

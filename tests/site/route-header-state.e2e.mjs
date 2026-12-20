@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import process from "node:process";
-import { launchBrowser, scrollByDistance } from "./harness.mjs";
+import { SOFT, launchBrowser, scrollByDistance } from "./harness.mjs";
 
 const origin = process.env.BASE_URL || "http://127.0.0.1:8787";
 const browser = await launchBrowser();
 /** @typedef {typeof window & {__routeFrames: Array<{path: string, veil: number, top: number, bottom: number, moving: boolean}>, TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} RouteWindow */
 
+// Hard gate: end states on screen. Frame-by-frame veil/slide sampling is the owner baseline (soft).
 // logo-route-crossfade R7, Shell R6: the header keeps the state it had at the click while the veil covers. A header
 // scrolled away stays off screen and slides in as the veil opens (Espacio, owner 2026-12-14); a header in view stays in view.
 const record = page => page.evaluate(() => {
@@ -40,7 +41,7 @@ const scrollAway = async page => {
   await page.evaluate(() => /** @type {RouteWindow} */ (window).TruongThinhMotion.setLogicalScroll(1000));
   await page.mouse.move(720, 600);
   await scrollByDistance(page, 1600);
-  await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"), null, { timeout: 12_000 });
+  if (SOFT) await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"), null, { timeout: 12_000 });
   await page.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
 };
 
@@ -53,14 +54,16 @@ try {
     await scrollAway(page);
     const run = await route(page, '[data-barba="container"] a[href="/residential/"]', "/residential/");
     const covering = run.filter(frame => frame.moving && frame.veil > 0.02 && frame.veil < 0.98 && frame.path === "/residential/");
-    const firstOpen = run.findIndex((frame, index) => index > 0 && frame.veil < run[index - 1].veil);
-    assert(firstOpen > 0, `veil never opened: ${JSON.stringify(run.slice(-3))}`);
-    const covered = run.findIndex(frame => frame.veil >= 0.999);
-    assert(covered > 0, "veil never covered");
-    const beforeCovered = run.slice(0, covered + 1);
-    assert(beforeCovered.every(frame => frame.bottom <= 1), `scrolled-away header showed while the veil covered: ${JSON.stringify(beforeCovered.find(frame => frame.bottom > 1))}`);
-    assert(covering.length > 0, "the covering phase was never sampled");
-    assert(run.some(frame => frame.top < -1 && frame.bottom > 1), "header must slide in, not snap");
+    if (SOFT) {
+      const firstOpen = run.findIndex((frame, index) => index > 0 && frame.veil < run[index - 1].veil);
+      assert(firstOpen > 0, `veil never opened: ${JSON.stringify(run.slice(-3))}`);
+      const covered = run.findIndex(frame => frame.veil >= 0.999);
+      assert(covered > 0, "veil never covered");
+      const beforeCovered = run.slice(0, covered + 1);
+      assert(beforeCovered.every(frame => frame.bottom <= 1), `scrolled-away header showed while the veil covered: ${JSON.stringify(beforeCovered.find(frame => frame.bottom > 1))}`);
+      assert(covering.length > 0, "the covering phase was never sampled");
+      assert(run.some(frame => frame.top < -1 && frame.bottom > 1), "header must slide in, not snap");
+    }
     assert(Math.abs(run.at(-1).top) <= 1, `header ends in view: ${JSON.stringify(run.at(-1))}`);
 
     // Back from a scrolled-away header: same as a click, there is no click to pin it first.
@@ -74,9 +77,12 @@ try {
       return last.length === 2 && last.every(frame => Math.abs(frame.top) <= 1);
     }, null, { timeout: 5_000 });
     const back = await frames(page);
-    const backCovered = back.findIndex(frame => frame.veil >= 0.999);
-    assert(backCovered > 0, "Back: veil never covered");
-    assert(back.slice(0, backCovered + 1).every(frame => frame.bottom <= 1), `Back: scrolled-away header showed while the veil covered: ${JSON.stringify(back.find(frame => frame.bottom > 1))}`);
+    assert(Math.abs(back.at(-1).top) <= 1, `Back: header ends in view: ${JSON.stringify(back.at(-1))}`);
+    if (SOFT) {
+      const backCovered = back.findIndex(frame => frame.veil >= 0.999);
+      assert(backCovered > 0, "Back: veil never covered");
+      assert(back.slice(0, backCovered + 1).every(frame => frame.bottom <= 1), `Back: scrolled-away header showed while the veil covered: ${JSON.stringify(back.find(frame => frame.bottom > 1))}`);
+    }
     await page.close();
   }
   {
