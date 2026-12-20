@@ -546,7 +546,7 @@ function assertPersistentNavigationContracts() {
       /\.site-header\s*\{[\s\S]*?border-bottom:\s*0 solid transparent;/.test(
         styleSource,
       ) &&
-      /\.site-header::before\s*\{[\s\S]*?border-bottom:\s*1px solid #d3d3d3;[\s\S]*?opacity:\s*0;[\s\S]*?\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{\s*opacity:\s*1;/.test(
+      /\.site-header::before\s*\{[\s\S]*?border-bottom:\s*1px solid var\(--rule\);[\s\S]*?opacity:\s*0;[\s\S]*?\.site-header\.is-collapsed\s*\{[\s\S]*?border-bottom-width:\s*1px;[\s\S]*?\.site-header\.is-surface::before\s*\{\s*opacity:\s*1;/.test(
         styleSource,
       ),
     "The header separation, gutter, or 750/960/1200 breakpoint contract drifted",
@@ -725,7 +725,7 @@ function assertPersistentNavigationContracts() {
       /\.menu-nav\s*\{[\s\S]*?z-index:\s*10;[\s\S]*?opacity:\s*0;/.test(styleSource) &&
       /\.menu-language\s*\{[\s\S]*?width:\s*max-content;[\s\S]*?overflow:\s*hidden;/.test(styleSource) &&
       /\.menu-close__icon\s*\{[\s\S]*?position:\s*relative;[\s\S]*?display:\s*block;[\s\S]*?width:\s*25px;[\s\S]*?height:\s*25px;[\s\S]*?overflow:\s*visible;[\s\S]*?transition:\s*none;/.test(styleSource) &&
-      /\.menu-close__icon svg\s*\{[\s\S]*?stroke:\s*#2f2f2f;[\s\S]*?stroke-width:\s*3;/.test(styleSource) &&
+      /\.menu-close__icon svg\s*\{[\s\S]*?stroke:\s*var\(--ink-soft\);[\s\S]*?stroke-width:\s*3;/.test(styleSource) &&
       /\.menu-close__icon svg line\s*\{[\s\S]*?transform-origin:\s*center;[\s\S]*?transition:\s*transform var\(--dur-base\) ease-out;/.test(styleSource) &&
       /\.menu-close:hover \.menu-close__icon svg line\s*\{[\s\S]*?transform:\s*rotate\(90deg\);/.test(styleSource) &&
       !/\.menu-close:hover \.menu-close__icon\s*\{/.test(styleSource) &&
