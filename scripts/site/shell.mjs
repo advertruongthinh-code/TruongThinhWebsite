@@ -2,7 +2,7 @@
 // src/site/partials/NAME.html in their place, filling {{key}} from the page's row in SHELL_PAGES.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { galleryTrack, portalCards } from "./blocks.mjs";
+import { galleryTrack, portalCards, renderBlocks } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos", "editorial-digits"];
@@ -61,13 +61,22 @@ export const renderShell = (source, pageId) => {
 };
 
 // Page parts filled from data: <!-- gallery:NAME --> becomes the Residential or Commercial gallery track the media-carousel block
-// also uses (partials/galleries.json), <!-- portal-cards:NAME --> a run of commitment or typology cards (partials/portal-cards.json).
+// also uses (partials/galleries.json), <!-- portal-cards:NAME --> a run of commitment or typology cards (partials/portal-cards.json),
+// <!-- blocks:NAME --> a text page's sections in the News block set (partials/NAME.json, { blocks }, through renderBlocks).
 // Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
 // Each file is read at its first marker: a source tree without markers (main's src/site/ in red-before) builds without it.
-const DATA_PARTS = { gallery: { file: "galleries.json", render: galleryTrack }, "portal-cards": { file: "portal-cards.json", render: portalCards } };
 const partData = {};
-export const renderDataParts = (source) => source.replace(/^( *)<!-- (gallery|portal-cards):([a-z-]+) -->/gm, (_match, indent, kind, name) => {
-  partData[kind] ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", DATA_PARTS[kind].file), "utf8"));
-  if (!partData[kind][name]) throw new Error(`unknown ${kind} ${name}`);
-  return DATA_PARTS[kind].render(partData[kind][name]).map((line) => indent + line).join("\n");
-});
+const readPart = (file) => (partData[file] ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", file), "utf8")));
+const entry = (file, kind, name) => {
+  const data = readPart(file)[name];
+  if (!data) throw new Error(`unknown ${kind} ${name}`);
+  return data;
+};
+const DATA_PARTS = {
+  gallery: (name) => galleryTrack(entry("galleries.json", "gallery", name)),
+  "portal-cards": (name) => portalCards(entry("portal-cards.json", "portal-cards", name)),
+  // No link context: text with page: or contact: links stays in the page (the privacy rights paragraph and its data-channel numbers).
+  blocks: (name) => renderBlocks(readPart(`${name}.json`), {}).split("\n"),
+};
+export const renderDataParts = (source) => source.replace(/^( *)<!-- (gallery|portal-cards|blocks):([a-z-]+) -->/gm, (_match, indent, kind, name) =>
+  DATA_PARTS[kind](name).map((line) => indent + line).join("\n"));
