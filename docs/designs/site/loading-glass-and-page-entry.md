@@ -4,14 +4,14 @@ status: live
 source: []
 tests:
   - tests/site/image-loading-frame.e2e.mjs
-  - tests/site/advertising-skeleton-slow-network.e2e.mjs
+  - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/advertising-photo-transitions.e2e.mjs
   - tests/site/advertising-reveal-offscreen.e2e.mjs
   - tests/site/advertising-remount-no-cache.e2e.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
-  - tests/site/advertising-media-edge.e2e.mjs
-  - tests/site/primary-flow-zoom-blur.e2e.mjs
+  - tests/site/soft/advertising-media-edge.e2e.mjs
+  - tests/site/soft/primary-flow-zoom-blur.e2e.mjs
 updated: 2026-11-13
 ---
 

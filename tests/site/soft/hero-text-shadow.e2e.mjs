@@ -1,7 +1,7 @@
 // hero-typography R6: white text on an image has a two-layer D shadow, the mask is widened for the 12px halo (hero shadow since owner 2026-11-01); ink text
 // on paper (Advertising products hero) has no shadow.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "../harness.mjs";
 
 const SHADOW_D = "rgba(0, 0, 0, 0.5) 0px 0px 2px, rgba(0, 0, 0, 0.4) 0px 0px 12px";
 const withShadow = [

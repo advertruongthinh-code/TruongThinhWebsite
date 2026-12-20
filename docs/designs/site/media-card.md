@@ -11,7 +11,7 @@ tests:
   - tests/site/site-media-card-r6.e2e.mjs
   - tests/site/site-media-card-m02a.e2e.mjs
   - tests/site/site-media-card-media-text.e2e.mjs
-  - tests/site/site-media-card-pill-tone.e2e.mjs
+  - tests/site/soft/site-media-card-pill-tone.e2e.mjs
   - tests/site/site-media-card-autoplay.e2e.mjs
   - tests/site/site-media-card-wait.e2e.mjs
   - tests/site/site-media-card-slideshow.e2e.mjs

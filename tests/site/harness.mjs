@@ -101,17 +101,21 @@ export async function horizontalOverflow(page) {
   return page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
 }
 
-// True when the element has a box inside the viewport and is the topmost thing at its centre, so a person sees it and a
-// click lands on it. Says nothing about how it looks.
-export const isShown = (locator) => locator.evaluate((element) => {
+// True when the element has a box inside the viewport, is not hidden or fully transparent (itself or an ancestor), and is the
+// topmost thing at the centre of its visible part, so a person sees it and a click lands on it. Says nothing about how it looks. SHOWN is the same
+// check as an init script (window.__isShown) for a test that polls it inside the page.
+const shownInPage = (element) => {
   const box = element.getBoundingClientRect();
-  if (!box.width || !box.height) return false;
-  const x = Math.min(Math.max(box.left + box.width / 2, 0), innerWidth - 1);
-  const y = Math.min(Math.max(box.top + box.height / 2, 0), innerHeight - 1);
+  if (!box.width || !box.height || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
   if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) return false;
+  // Centre of the part inside the viewport: a tall block half scrolled past is still shown.
+  const x = (Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2;
+  const y = (Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2;
   const hit = document.elementFromPoint(x, y);
   return Boolean(hit && (element === hit || element.contains(hit)));
-});
+};
+export const isShown = (locator) => locator.evaluate(shownInPage);
+export const SHOWN = `window.__isShown = ${shownInPage.toString()};`;
 
 // One CDP call per page, shared: the context "page" event and openPage both wait for the same call, so the page openPage
 // returns is already slowed.

@@ -5,7 +5,7 @@ source: []
 tests:
   - tests/site/media-seo.test.mjs
   - tests/site/site-media-card-contract.test.mjs
-  - tests/site/advertising-products-lifecycle.test.mjs
+  - tests/site/soft/advertising-products-lifecycle.test.mjs
 updated: 2026-11-29
 ---
 

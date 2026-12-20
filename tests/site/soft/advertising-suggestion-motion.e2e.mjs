@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
-import { ADVERTISING_TAG_REGISTRY } from "../../src/site/advertising-products/photo-tags.mjs";
+import { ADVERTISING_CARDS } from "../../../src/site/advertising-products/catalog.mjs";
+import { ADVERTISING_TAG_REGISTRY } from "../../../src/site/advertising-products/photo-tags.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, ".tooling/browsers");
 
@@ -18,7 +18,7 @@ const previousWindow = globalThis.window;
 Object.defineProperty(globalThis, "window", { configurable: true, writable: true, value: {} });
 let selectSuggestions;
 try {
-  ({ selectSuggestions } = await import("../../src/site/masonry/runtime.mjs"));
+  ({ selectSuggestions } = await import("../../../src/site/masonry/runtime.mjs"));
 } finally {
   Object.defineProperty(globalThis, "window", { configurable: true, writable: true, value: previousWindow });
 }

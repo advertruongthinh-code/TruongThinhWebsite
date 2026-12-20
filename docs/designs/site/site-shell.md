@@ -18,7 +18,7 @@ tests:
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/mobile-*.mjs
   - tests/site/cross-browser.smoke.spec.cjs
-  - tests/site/logo-route-crossfade.e2e.mjs
+  - tests/site/soft/logo-route-crossfade.e2e.mjs
   - tests/site/advertising-route-preload.e2e.mjs
   - tests/site/reduced-motion-live.e2e.mjs
   - tests/site/route-veil-header.e2e.mjs

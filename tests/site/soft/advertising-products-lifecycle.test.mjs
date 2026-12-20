@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const runtime = await readFile(new URL("../../src/site/masonry/runtime.mjs", import.meta.url), "utf8");
-const hostSource = await readFile(new URL("../../src/site/masonry/host.mjs", import.meta.url), "utf8");
-const detailSource = await readFile(new URL("../../src/site/detail.js", import.meta.url), "utf8");
-const motionSource = await readFile(new URL("../../src/site/motion.js", import.meta.url), "utf8");
-const viewerSource = await readFile(new URL("../../src/site/masonry/detail-viewer.mjs", import.meta.url), "utf8");
+const runtime = await readFile(new URL("../../../src/site/masonry/runtime.mjs", import.meta.url), "utf8");
+const hostSource = await readFile(new URL("../../../src/site/masonry/host.mjs", import.meta.url), "utf8");
+const detailSource = await readFile(new URL("../../../src/site/detail.js", import.meta.url), "utf8");
+const motionSource = await readFile(new URL("../../../src/site/motion.js", import.meta.url), "utf8");
+const viewerSource = await readFile(new URL("../../../src/site/masonry/detail-viewer.mjs", import.meta.url), "utf8");
 
 assert.match(detailSource, /import\("\/assets\/vendor\/swiper-14\.4\.0\/swiper\.mjs"\)/, "detail runtime loads the pinned Swiper core only for carousel routes");
 for (const moduleName of ["mousewheel", "pagination", "a11y"]) {
@@ -115,7 +115,7 @@ try {
     parseBrowseLocation,
     readBrowseHistoryState,
     serializeBrowseLocation,
-  } = await import("../../src/site/masonry/runtime.mjs"));
+  } = await import("../../../src/site/masonry/runtime.mjs"));
 } finally {
   Object.defineProperty(globalThis, "window", { configurable: true, writable: true, value: previousWindow });
 }

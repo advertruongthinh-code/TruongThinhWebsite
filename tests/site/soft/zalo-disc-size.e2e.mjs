@@ -4,7 +4,7 @@
 // left edge by under 1.5px (optical alignment).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/zalo-disc-size.e2e.mjs
 import assert from "node:assert/strict";
-import { BASE_URL as base, launchBrowser } from "./harness.mjs";
+import { BASE_URL as base, launchBrowser } from "../harness.mjs";
 const browser = await launchBrowser();
 try {
   for (const [width, height] of [[1440, 900], [390, 844]]) {

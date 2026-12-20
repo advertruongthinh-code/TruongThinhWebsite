@@ -58,7 +58,9 @@ export const suspectLine = (suite, { since = "", direct = [], shared = [] }) => 
   return `- ${suite}: ${parts.length ? parts.join("; ") : "không PR nào chạm file của suite (nghi chập chờn hoặc môi trường)"} (gộp sau đêm xanh ${since})`;
 };
 
-export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name)).map((job) => job.name).sort();
+// Soft gate jobs ("soft <suite>", card #1672) report owner baselines and never count as red.
+export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name) && !/^soft[ -]/.test(job.name))
+  .map((job) => job.name).sort();
 
 // The nightly suites run on the PC from ci.yml's schedule (02:00); nightly-report.yml reads that run at 06:00 Vietnam time
 // (scripts/tooling/pc-ci/README.md). Green only when the scheduled run of the last 24 hours succeeded and cms-cron is green.

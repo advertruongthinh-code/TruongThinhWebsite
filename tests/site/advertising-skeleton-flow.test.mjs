@@ -42,7 +42,7 @@ assert.doesNotMatch(surfaceRule, /\banimation\b/i,
   "R6 forbids floating, scale, and hover-like skeleton surface motion");
 assert.doesNotMatch(flowRule, /\bfilter\s*:/i,
   "R6 forbids a local blur/filter on each skeleton card");
-// R8-R10 glass moved to the shared Kính component: tests/site/glass-surface.test.mjs.
+// R8-R10 glass moved to the shared Kính component: tests/site/soft/glass-surface.test.mjs.
 assert.doesNotMatch(detailCss, /@keyframes\s+advertising-skeleton-float/i,
   "R6 removes the legacy floating skeleton keyframes");
 

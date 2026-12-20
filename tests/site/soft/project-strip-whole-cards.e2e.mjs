@@ -6,7 +6,7 @@
 // is as wide as the whole cards that fit, so no card shows a cut sliver (owner 2026-12-14, 2026-12-19).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/project-strip-whole-cards.e2e.mjs
 import assert from "node:assert/strict";
-import { BASE_URL, launchBrowser } from "./harness.mjs";
+import { BASE_URL, launchBrowser } from "../harness.mjs";
 
 const browser = await launchBrowser();
 try {

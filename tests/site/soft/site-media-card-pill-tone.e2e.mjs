@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { MEDIA_COLORS } from "../../src/site/media-lib/colors.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
+import { ADVERTISING_CATALOG_ARTIFACT } from "../../../.site-output/advertising-products/catalog-artifact.mjs";
+import { MEDIA_COLORS } from "../../../src/site/media-lib/colors.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "../harness.mjs";
 
 // media-card R2 (owner 2026-11-13): a card's pill takes the tone of the area under it in the media shown (a video's poster): over a dark area
 // (pill luminance below 20) it turns light, over a light area it stays charcoal, and changing media fades between the two in 0.3s.

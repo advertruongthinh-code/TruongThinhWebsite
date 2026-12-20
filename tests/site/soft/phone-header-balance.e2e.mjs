@@ -2,7 +2,7 @@
 // after scrolling and is 80px tall (owner 2026-12-14); the logo sits as far from the left as from the top, the menu icon ink as far from the right as from the top.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/phone-header-balance.e2e.mjs
 import assert from "node:assert/strict";
-import { BASE_URL, launchBrowser } from "./harness.mjs";
+import { BASE_URL, launchBrowser } from "../harness.mjs";
 
 const browser = await launchBrowser();
 try {

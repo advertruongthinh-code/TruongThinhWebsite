@@ -17,6 +17,7 @@ tests:
   - tests/tooling/test-pattern-lint.test.mjs
   - tests/site/harness-input.test.mjs
   - tests/site/page-invariants.e2e.mjs
+  - tests/site/motion-integrity.e2e.mjs
   - tests/tooling/audit.test.mjs
   - tests/site/live-selectors.test.mjs
   - tests/site/removed-features.test.mjs
@@ -236,6 +237,19 @@ Given một PR thêm lại data-glass-reveal vào src/site
 Then removed-features đỏ với lý do "photos reveal through frosted glass on the Flow canvas"
 ```
 
+### R20. Hard gate và soft gate
+
+Card #1672 (owner duyệt Pha 2 ngày 2026-12-20). Hard gate chỉ kiểm hành vi và toàn vẹn runtime: build, lỗi JS và `console.error`, request cùng origin dưới 400, ảnh đã tải có `naturalWidth` lớn hơn 0, luồng tương tác chính, nội dung chính hiện ra, không tràn ngang (390x844, 768x1024, 1440x900, đã ẩn thanh cuộn). Hard gate không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation hay DOM snapshot.
+
+Baseline owner đã duyệt (px, chữ, màu, nhịp motion) chạy ở soft gate: bộ có `"soft": true` trong manifest, chỉ chạy ở lượt đêm và dispatch `full` với `TT_SOFT=1`. File chỉ chứa baseline nằm ở `tests/site/soft/`; file vừa có hành vi vừa có baseline giữ ở `tests/site/` và đặt assertion baseline sau `if (SOFT)` của harness, bộ soft chạy lại file đó. Soft gate không làm đỏ CI: job `soft` continue on error, `static-release` không chờ nó, `nightly-card` bỏ qua job `soft <bộ>`; `soft-report.mjs` ghi bảng kết quả vào job summary và sửa một comment trên issue #1325. Không PR nào chọn bộ soft.
+
+Trang mở với `reducedMotion: "reduce"` (R12); bộ `motion` (`motion-integrity.e2e.mjs`) là bộ hard duy nhất chạy có motion: tràn ngang, lỗi runtime, và mọi khối chính của `main` hiện ra, bấm được sau khi lăn chuột tới.
+
+```gherkin
+Given lượt đêm có soft-detail lệch baseline primary height 749px so với 739.99px
+Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft-detail FAIL
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -243,7 +257,8 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | Data | `tests/ci-suites.json` | Bộ, spec, lệnh test, phân loại file |
 | Script | `scripts/ci/suites.mjs`, `pnpm qa:suite` | Chọn bộ, chạy bộ, đo thời gian; dùng chung local và CI |
 | Script | `scripts/ci/stable-suites.mjs`, `red-before.mjs`, `lint-changed.mjs`, `type-diff.mjs`, `audit.mjs`, `legacy-scan.mjs` | R4, R13, R14, R16, R17 |
-| Helper | `tests/site/harness.mjs` | R12 |
+| Helper | `tests/site/harness.mjs` | R12, R20 |
+| Script | `scripts/ci/soft-report.mjs` | Báo cáo soft gate (R20) |
 | Check | `static-release` | Check tổng (R5); `nightly-report.yml` báo lượt đêm đỏ lên card ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
 
 ## Kiểm tra
@@ -259,6 +274,7 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | R17 | `tests/tooling/legacy-scan.test.mjs` |
 | R18 | Bộ `pages`; đỏ trước: `footer { width: 130vw }` trong `style.css` |
 | R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` |
+| R20 | `tests/tooling/ci-suites.test.mjs`, bộ `motion`; lượt đêm có job `soft` và comment trên #1325 |
 
 ## Gate còn mở
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
+import { ADVERTISING_CATALOG_ARTIFACT } from "../../../.site-output/advertising-products/catalog-artifact.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "../harness.mjs";
 
 // advertising-detail R9, media-card R6 (owner 2026-11-13): on PC the primary's loading Flow runs only inside the media's contain box, and the
 // zoom blur in the spare area blurs that running Flow, as it blurs a playing video; a strip lane still loading shows its Flow there too.

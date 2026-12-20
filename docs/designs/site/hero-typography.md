@@ -4,7 +4,7 @@ status: live
 source: []
 tests:
   - tests/site/hero-typography.e2e.mjs
-  - tests/site/hero-text-shadow.e2e.mjs
+  - tests/site/soft/hero-text-shadow.e2e.mjs
   - tests/site/text-mask-hidden.e2e.mjs
   - tests/site/orphan-words.e2e.mjs
 updated: 2026-11-23
@@ -203,7 +203,7 @@ kết quả trên PC và phone và duyệt; sau đó republish theo
 | R1, R3 | `tests/site/hero-typography.e2e.mjs`: số dòng từ Range rects, nét bị cắt (ảnh có và không clip), hai dòng chồng pixel, cuộn ngang; 12 bề rộng, VI và EN; thêm ảnh có và không clip-path của chữ nối heritage ([page-home R7](page-home.md#r7-heritage-montage)) |
 | R2 | Cùng test (cỡ và vị trí qua số dòng, tràn); bảng số đo espacio qua phiên PC còn mở |
 | R4 | Cùng test: baseline mọi đoạn văn ở 390 và 1440 |
-| R6 | `tests/site/hero-text-shadow.e2e.mjs`: text-shadow hai lớp ở portal, "Giữ nghề", CTA có ảnh, hero bốn trang (tiêu đề, chữ CUỘN) cũng có bóng; none ở hero và CTA lưới Sản phẩm quảng cáo; clip-path mask nới 12px; ảnh trước/sau trên PC và phone trong mô tả PR |
+| R6 | `tests/site/soft/hero-text-shadow.e2e.mjs`: text-shadow hai lớp ở portal, "Giữ nghề", CTA có ảnh, hero bốn trang (tiêu đề, chữ CUỘN) cũng có bóng; none ở hero và CTA lưới Sản phẩm quảng cáo; clip-path mask nới 12px; ảnh trước/sau trên PC và phone trong mô tả PR |
 | R7 | `tests/site/orphan-words.e2e.mjs`: Range rects mọi khối chữ trong main, 19 trang mẫu VI/EN, 7 bề rộng, không cuộn ngang; `tests/site/blocks.test.mjs` (tagline), `pnpm qa:content` (HTML) |
 | R6 (dòng ẩn) | `tests/site/text-mask-hidden.e2e.mjs`: mọi dòng chưa reveal nằm dưới mép clip-path, mép dưới không nới lúc ẩn, reveal xong mở lại; 5 trang, 1440 và 390, VI và EN |
 

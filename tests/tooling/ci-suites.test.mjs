@@ -5,21 +5,31 @@ import test from "node:test";
 import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
 import { plan } from "../../scripts/ci/red-before.mjs";
 
-const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length);
-const commands = Object.values(manifest.suites).flatMap((suite) => suite.tests);
+const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
+const commandsIn = (soft) => Object.values(manifest.suites).filter((suite) => Boolean(suite.soft) === soft).flatMap((suite) => suite.tests);
+const commands = commandsIn(false);
+const softCommands = commandsIn(true);
 
-test("every e2e file belongs in exactly one place: suite, manual or pending", () => {
+test("every e2e file belongs in exactly one place: suite, manual or pending; a soft suite may run a hard file again with TT_SOFT=1", () => {
   const files = readdirSync("tests/site").filter((f) => /\.(e2e|spec)\.c?m?js$/.test(f)).map((f) => `tests/site/${f}`);
   const site = "tests/site/site.e2e.cjs";
+  // Shards of the same file (`*_SHARD=k/n`) count as one command.
+  const placesIn = (list, file) => new Set(list.filter((cmd) => cmd.includes(file)).map((cmd) => cmd.replace(/\w+_SHARD=\S+ /, ""))).size;
   for (const file of files.filter((f) => f !== site)) {
-    // Shards of the same file (`*_SHARD=k/n`) count as one command.
-    const inSuites = new Set(commands.filter((cmd) => cmd.includes(file)).map((cmd) => cmd.replace(/\w+_SHARD=\S+ /, ""))).size;
+    const inSuites = placesIn(commands, file);
     const places = (inSuites ? 1 : 0) + (file in manifest.manual) + manifest.pending.includes(file);
     assert.equal(places, 1, `${file}: ${places} places`);
-    assert.ok(inSuites <= 1, `${file} is in ${inSuites} commands`);
+    assert.ok(inSuites <= 1 && placesIn(softCommands, file) <= 1, `${file} is in more than one command of one gate`);
   }
+  // tests/site/soft/ holds files that are all baseline (owner-approved px, type, colour, motion): soft suites only.
+  const softFiles = readdirSync("tests/site/soft").filter((f) => /\.(e2e|spec)\.c?m?js$/.test(f)).map((f) => `tests/site/soft/${f}`);
+  for (const file of softFiles) {
+    assert.equal(placesIn(commands, file), 0, `${file} is soft only, yet a hard suite runs it`);
+    assert.equal(placesIn(softCommands, file), 1, `${file}: not in exactly one soft command`);
+  }
+  assert.ok(!commands.some((cmd) => cmd.includes("tests/site/soft/")), "a hard suite runs a file under tests/site/soft/");
   // site.e2e.cjs splits by mode: each mode in the source appears exactly once in a suite, manual or pending command.
-  const entries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];
+  const entries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];  // soft reruns of a mode do not count
   for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
     const count = entries.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
     assert.equal(count, 1, `${mode}: ${count} places`);
@@ -31,8 +41,8 @@ test("select suites by the files a PR changes", () => {
   assert.deepEqual(select(["AGENTS.md"]), ["fast"]);
   assert.deepEqual(select(["src/site/style.css"]), all);
   // The shared footer, the media frame and the page invariants also guard the home and detail pages.
-  assert.deepEqual(select(["src/site/index.html"]), ["fast", "pages", "footer", "home", "media"]);
-  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media"]);
+  assert.deepEqual(select(["src/site/index.html"]), ["fast", "pages", "footer", "home", "media", "motion"]);
+  assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media", "motion"]);
   assert.deepEqual(select(["src/site/masonry/skeleton-flow.mjs"]), ["fast", "adv-load", "masonry-hosts"]);
   assert.deepEqual(select(["tests/site/not-found-routes.e2e.mjs"]), ["fast", "route"]);
   assert.deepEqual(select(["src/site/new-page/index.html"]), all);
@@ -149,4 +159,18 @@ test("R4: qa:suite --changed runs the PR's set when a Suite: line names suites",
   assert.deepEqual(localSuites(all, "Suite: header"), ["fast", "smoke", "header"]);
   assert.deepEqual(localSuites(all, "Suite: không - chỉ đổi comment"), ["fast", "smoke"]);
   assert.deepEqual(localSuites(all, ""), all);
+});
+
+test("R20: soft suites run nightly only, report, and never count as red", async () => {
+  const { softIds } = await import("../../scripts/ci/suites.mjs");
+  const { softReport, MARKER } = await import("../../scripts/ci/soft-report.mjs");
+  const { redSuites } = await import("../../scripts/ci/nightly-card.mjs");
+  assert.ok(softIds.length > 0 && softIds.every((id) => !all.includes(id)), "soft suites are not hard suites");
+  assert.ok(!select(["src/site/style.css"]).some((id) => softIds.includes(id)), "no PR selects a soft suite");
+  const report = softReport([{ suite: "soft-shell", cmd: "node a", status: 0 }, { suite: "soft-detail", cmd: "node b", status: 1, rerunStatus: 1 }]);
+  assert.ok(report.startsWith(MARKER) && /1 lệnh lệch baseline/.test(report) && /\| soft-detail \| FAIL \|/.test(report));
+  assert.deepEqual(redSuites([{ name: "soft soft-detail", conclusion: "failure" }, { name: "home", conclusion: "failure" }]), ["home"]);
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+  const release = ci.slice(ci.indexOf("\n  static-release:"));
+  assert.ok(!/needs: \[[^\]]*\bsoft\b/.test(release.split("\n").find((line) => line.includes("needs:"))), "static-release does not wait for the soft gate");
 });

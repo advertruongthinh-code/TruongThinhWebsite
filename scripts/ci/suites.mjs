@@ -2,7 +2,8 @@
 // node scripts/ci/suites.mjs --select [--event <event name>] [--base <ref>]  -> JSON of suite ids for the matrix
 // node scripts/ci/suites.mjs <id>        -> build, open preview on a free port, run the suite's commands
 // node scripts/ci/suites.mjs --changed   -> run the suites a PR against origin/main would run (Suite: line from commit messages)
-// node scripts/ci/suites.mjs --all       -> JSON of every suite for the nightly run
+// node scripts/ci/suites.mjs --all       -> JSON of every hard suite for the nightly run
+// node scripts/ci/suites.mjs --soft      -> JSON of the soft suites (owner baselines, nightly only, never red: card #1672)
 // node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
 // node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
@@ -13,7 +14,10 @@ import { fileURLToPath } from "node:url";
 import { sourceGlobs, specPath } from "../docs/design-docs.mjs";
 
 export const manifest = JSON.parse(readFileSync(new URL("../../tests/ci-suites.json", import.meta.url), "utf8"));
-const ids = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length);
+// A suite with `"soft": true` holds owner-approved baselines (px, type, colour, motion timing): the nightly soft job runs it
+// with TT_SOFT=1 and reports it; it never turns CI red, and no PR selects it.
+const ids = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
+export const softIds = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && manifest.suites[id].soft);
 
 // `source:` globs in spec frontmatter, read through the same module as scripts/docs/check-docs.mjs.
 const specSources = (spec) => {
@@ -135,7 +139,8 @@ async function run(suiteIds) {
         for (const { cmd } of commandsOf(id, smoke)) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
-          const exec = () => spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl } }).status;
+          const soft = softIds.includes(id) ? { TT_SOFT: "1" } : {};
+          const exec = () => spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl, ...soft } }).status;
           const timing = { suite: id, cmd, status: exec() };
           // The nightly run reruns a red command once (TT_RERUN_RED=1): green the second time marks it flaky, still red.
           if (timing.status !== 0 && process.env.TT_RERUN_RED === "1") {
@@ -172,6 +177,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const changed = (base) => execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
   if (args[0] === "--all") {
     console.log(JSON.stringify(ids));
+  } else if (args[0] === "--soft") {
+    console.log(JSON.stringify(softIds));
   } else if (args[0] === "--pr") {
     const stable = JSON.parse(flag("--stable", "[]"));
     // PR_TEXT: the PR description and its commit messages (ci.yml select job).
@@ -185,7 +192,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const suiteIds = args[0] === "--changed"
       ? localSuites(select(changed("origin/main")), execFileSync("git", ["log", "--format=%B", "origin/main..HEAD"], { encoding: "utf8" }))
       : args;
-    const unknown = suiteIds.filter((id) => id !== "smoke" && !ids.includes(id));
+    const unknown = suiteIds.filter((id) => id !== "smoke" && !ids.includes(id) && !softIds.includes(id));
     if (!suiteIds.length) {
       console.log(args[0] === "--changed" ? "no suite selected for these changes" : `usage: suites.mjs <${ids.join("|")}> | --changed | --select`);
       process.exit(0);

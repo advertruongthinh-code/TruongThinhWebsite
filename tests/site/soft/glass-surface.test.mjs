@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import { ARC_DESKTOP_BITE, ARC_DESKTOP_LEVELS, arcGlassGeometry, desktopArcSteps } from "../../src/site/masonry/glass-surface.mjs";
-import { GRAIN_SIZE, grainImages } from "../../src/site/masonry/grain.mjs";
+import { ARC_DESKTOP_BITE, ARC_DESKTOP_LEVELS, arcGlassGeometry, desktopArcSteps } from "../../../src/site/masonry/glass-surface.mjs";
+import { GRAIN_SIZE, grainImages } from "../../../src/site/masonry/grain.mjs";
 
-const read = (file) => readFile(new URL(`../../src/site/${file}`, import.meta.url), "utf8");
+const read = (file) => readFile(new URL(`../../../src/site/${file}`, import.meta.url), "utf8");
 const css = (await read("detail.css")) + (await read("style.css"));
 const runtime = await read("masonry/runtime.mjs");
 const ctaBatch = await read("masonry/cta-batch.mjs");

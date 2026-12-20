@@ -4,7 +4,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-phone.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, launchBrowser, openPage, viewportAt, MOTION } from "./harness.mjs";
+import { BASE_URL, launchBrowser, openPage, viewportAt, MOTION } from "../harness.mjs";
 
 for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
   test(`${width}x${height} landscape: the timeline pins under the header, the year strip at the stage bottom clear of the buttons`, async () => {

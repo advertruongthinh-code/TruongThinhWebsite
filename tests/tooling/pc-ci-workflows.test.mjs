@@ -94,11 +94,11 @@ test("the old merge and card path runs only while CI_RUNNER is unset", () => {
 test("artifacts: evidence and failure files kept 3 days, timings 7, and a full artifact store never fails a job", () => {
   const { text } = workflow("ci.yml");
   const uploads = text.split(/\n {6}- /).filter((step) => step.includes("actions/upload-artifact"));
-  assert.equal(uploads.length, 3);
+  assert.equal(uploads.length, 4);
   for (const step of uploads) {
     assert.match(step, /continue-on-error: true/);
     const days = Number(step.match(/retention-days: (\d+)/)[1]);
-    assert.equal(days, /suite-timing/.test(step) ? 7 : 3, step);
+    assert.equal(days, /(suite|soft)-timing/.test(step) ? 7 : 3, step);
   }
 });
 

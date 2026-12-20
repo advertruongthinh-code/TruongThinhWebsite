@@ -6,7 +6,7 @@ source:
   - src/site/masonry/push-rotator.mjs
 tests:
   - tests/site/advertising-photo-layout.test.mjs
-  - tests/site/advertising-full-span-p72.e2e.mjs
+  - tests/site/soft/advertising-full-span-p72.e2e.mjs
   - tests/site/advertising-primary-p14.e2e.mjs
   - tests/site/advertising-detail-breadcrumb.e2e.mjs
   - tests/site/advertising-single-related.e2e.mjs
@@ -14,7 +14,7 @@ tests:
   - tests/site/advertising-suggestion-info.e2e.mjs
   - tests/site/advertising-suggestion-wave.e2e.mjs
   - tests/site/advertising-suggestion-layout.e2e.mjs
-  - tests/site/advertising-suggestion-motion.e2e.mjs
+  - tests/site/soft/advertising-suggestion-motion.e2e.mjs
   - tests/site/advertising-slideshow-p75.e2e.mjs
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs

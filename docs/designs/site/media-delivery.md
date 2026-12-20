@@ -8,7 +8,7 @@ source:
   - src/site/assets/content/jxl-thresholds.json
 tests:
   - tests/site/image-loading-frame.e2e.mjs
-  - tests/site/media-sweep-contained.e2e.mjs
+  - tests/site/soft/media-sweep-contained.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-delivery-measure.mjs
 updated: 2026-12-13

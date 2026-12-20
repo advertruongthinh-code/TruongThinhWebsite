@@ -8,11 +8,11 @@ source:
 tests:
   - tests/site/advertising-skeleton-flow.test.mjs
   - tests/site/advertising-skeleton-lifecycle.e2e.mjs
-  - tests/site/advertising-skeleton-slow-network.e2e.mjs
+  - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/advertising-continuation.e2e.mjs
   - tests/site/media-colors.test.mjs
-  - tests/site/advertising-primary-flow-colors.e2e.mjs
-  - tests/site/flow-frame-edges.e2e.mjs
+  - tests/site/soft/advertising-primary-flow-colors.e2e.mjs
+  - tests/site/soft/flow-frame-edges.e2e.mjs
 updated: 2026-11-13
 ---
 

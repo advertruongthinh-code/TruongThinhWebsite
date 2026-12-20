@@ -13,7 +13,7 @@ source:
   - src/site/advertising-products/photo-tags.mjs
 tests:
   - tests/site/advertising-products-layout.test.mjs
-  - tests/site/advertising-products-lifecycle.test.mjs
+  - tests/site/soft/advertising-products-lifecycle.test.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
   - tests/site/advertising-products-media.test.mjs

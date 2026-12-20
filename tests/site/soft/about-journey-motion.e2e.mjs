@@ -5,7 +5,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-motion.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt, MOTION } from "./harness.mjs";
+import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt, MOTION } from "../harness.mjs";
 
 // [x, y] of an element's translate, from its computed value ("none", "Xpx" or "Xpx Ypx").
 const shift = (page, i) => page.evaluate((n) => {

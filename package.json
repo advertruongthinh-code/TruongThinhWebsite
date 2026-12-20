@@ -24,7 +24,7 @@
     "qa:suite": "node scripts/ci/suites.mjs",
     "qa:related-scroll": "node tests/site/related-scroll-device.mjs",
     "qa:scroll-trace": "node tests/site/scroll-trace.mjs",
-    "qa:release-regressions": "node --test --test-concurrency=1 tests/site/static-locales.test.mjs tests/site/advertising-full-span-p72.e2e.mjs tests/site/advertising-no-titles.e2e.mjs tests/site/advertising-suggestion-conditional.e2e.mjs tests/site/advertising-suggestion-info.e2e.mjs tests/site/shared-header-bottom-p7-1.e2e.mjs tests/site/shared-header-single-line.e2e.mjs tests/site/reduced-motion-live.e2e.mjs tests/site/shared-header-locale.e2e.mjs",
+    "qa:release-regressions": "node --test --test-concurrency=1 tests/site/static-locales.test.mjs tests/site/soft/advertising-full-span-p72.e2e.mjs tests/site/advertising-no-titles.e2e.mjs tests/site/advertising-suggestion-conditional.e2e.mjs tests/site/advertising-suggestion-info.e2e.mjs tests/site/shared-header-bottom-p7-1.e2e.mjs tests/site/shared-header-single-line.e2e.mjs tests/site/reduced-motion-live.e2e.mjs tests/site/shared-header-locale.e2e.mjs",
     "qa:client-assets": "node tests/site/client-logo-assets-contract.cjs",
     "qa:site": "node tests/site/site.e2e.cjs",
     "qa:worker": "node --test tests/worker/*.test.mjs",

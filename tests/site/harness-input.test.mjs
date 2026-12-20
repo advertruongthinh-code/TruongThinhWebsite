@@ -113,6 +113,8 @@ test("openPage reduces motion unless MOTION is passed; integrity helpers see fau
     assert.equal(await isShown(page.locator("#under")), false, "a covered button is not shown");
     await page.evaluate(() => { document.querySelector("#free").style.cssText = "position:fixed;top:200px;left:0"; });
     assert.equal(await isShown(page.locator("#free")), true, "an uncovered button in view is shown");
+    await page.evaluate(() => { document.querySelector("#free").style.opacity = "0"; });
+    assert.equal(await isShown(page.locator("#free")), false, "a transparent button is not shown");
     await assertHealthy(page, health);
     await page.evaluate(() => console.error("boom"));
     await assert.rejects(assertHealthy(page, health), /console\.error: boom/);

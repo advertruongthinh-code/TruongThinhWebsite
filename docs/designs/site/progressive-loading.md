@@ -9,7 +9,7 @@ tests:
   - tests/site/image-reveal-complete.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-format-fallback.e2e.mjs
-  - tests/site/advertising-skeleton-slow-network.e2e.mjs
+  - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
 updated: 2026-12-13

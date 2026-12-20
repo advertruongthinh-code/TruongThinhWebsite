@@ -4,7 +4,7 @@
 // square cards (owner 2026-12-14); a short landscape screen caps every frame to the room under the touch header (owner 2026-12-14, B5).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/home-fixed-frames.e2e.mjs
 import assert from "node:assert/strict";
-import { BASE_URL, launchBrowser } from "./harness.mjs";
+import { BASE_URL, launchBrowser } from "../harness.mjs";
 
 /** @type {Array<[number, number, boolean, number, [number, number], boolean]>} */
 const CASES = [

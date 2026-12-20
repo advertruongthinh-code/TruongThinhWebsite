@@ -3,7 +3,7 @@ title: Cảm giác cuộn chung theo trang chủ
 status: live
 source: []
 tests:
-  - tests/site/scroll-feel.e2e.mjs
+  - tests/site/soft/scroll-feel.e2e.mjs
   - tests/site/middle-autoscroll.e2e.mjs
   - tests/site/autoscroll-origin-spacing.e2e.mjs
   - tests/site/scroll-trace.mjs
@@ -199,10 +199,10 @@ làm tròn theo pixel màn hình, nên không răng cưa ở tỉ lệ 100%, 125
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `tests/site/scroll-feel.e2e.mjs` (trang chủ, ba trang con, Advertising, lọc nhóm ở 1440px; 40 nấc lăn không frame nào nhảy) |
+| R1 | `tests/site/soft/scroll-feel.e2e.mjs` (trang chủ, ba trang con, Advertising, lọc nhóm ở 1440px; 40 nấc lăn không frame nào nhảy) |
 | R2 | `pnpm qa:scroll-trace -- --headed --trace` trên PC của owner (`CHROME_CHANNEL=chrome`); trên cloud chỉ là mốc tương đối |
-| R3, R4 | `tests/site/scroll-feel.e2e.mjs` (`data-scroll-speed` từng trang, hero không lộ mép ở 5 vị trí cuộn) |
-| R5 | `tests/site/scroll-feel.e2e.mjs` (11 bề rộng, VI, EN: cao, gutter, khoảng dưới, cỡ chữ, link) |
+| R3, R4 | `tests/site/soft/scroll-feel.e2e.mjs` (`data-scroll-speed` từng trang, hero không lộ mép ở 5 vị trí cuộn) |
+| R5 | `tests/site/soft/scroll-feel.e2e.mjs` (11 bề rộng, VI, EN: cao, gutter, khoảng dưới, cỡ chữ, link) |
 | R6 | `tests/site/middle-autoscroll.e2e.mjs` (1440px: chế độ dính, nhấn giữ kéo, vận tốc ở 116px và 216px theo công thức Chrome, icon bám pixel ở DPR 1, 1.25, 1.5, dừng bằng lăn, nút, phím; link, viewer, menu, 390px, giảm chuyển động không bắt đầu) |
 | R6 | `tests/site/autoscroll-origin-spacing.e2e.mjs` (bốn khoảng trống của biểu tượng bằng nhau, sai lệch tối đa 0,5 đơn vị viewBox) |
 | R7 | Máy thật qua `adb`: `dumpsys SurfaceFlinger --timestats`, `tests/site/scroll-trace.mjs`; không chạy được trên cloud |

@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../../src/site/about/index.html", import.meta.url), "utf8");
-const css = readFileSync(new URL("../../src/site/detail.css", import.meta.url), "utf8");
+const html = readFileSync(new URL("../../../src/site/about/index.html", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../src/site/detail.css", import.meta.url), "utf8");
 const art = (n) => html.match(new RegExp(`<svg class="about-journey__art[^"]*"[^>]*data-journey-art="${n}"[^>]*>([\\s\\S]*?)</svg>\\n`))[1];
 
 for (const n of [1, 2, 3, 4, 5, 6, 8, 9]) {
