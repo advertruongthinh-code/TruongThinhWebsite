@@ -7,6 +7,7 @@ import test from "node:test";
 
 const FILES = ["style.css", "detail.css"];
 const TOKENS = ["ink-soft", "rule", "shadow-d-filter", "hover-zoom-sm", "hover-zoom-md", "hover-zoom-lg"];
+/** @type {[string, RegExp][]} */
 const BANNED = [
   ["ink-soft", /#2f2f2f\b/gi],
   ["rule", /#d3d3d3\b/gi],
