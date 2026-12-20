@@ -268,7 +268,7 @@ try {
   await ready(tagged);
   const tag = await tagged.$eval("[data-masonry-suggestion-tag]:not([aria-pressed='true'])", (node) => node.dataset.masonrySuggestionTag);
   // The related layout as ids and boxes, to wait until the tag change has re-laid it out (reduced motion runs no animation to wait on).
-  const layout = () => tagged.evaluate(() => JSON.stringify([...document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])")]
+  const layout = () => tagged.evaluate(() => JSON.stringify([.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])"))]
     .map((node) => { const r = node.getBoundingClientRect(); return [node.dataset.masonryRelatedCard || node.dataset.masonryCtaFrame, Math.round(r.left), Math.round(r.top)]; })));
   const before = await layout();
   await tagged.locator(`[data-masonry-suggestion-tag="${tag}"]`).dispatchEvent("click");
