@@ -40,16 +40,20 @@ function fakeGitHub(options = {}) {
     if (method === "GET" && p === "/repos/o/r/pulls") {
       return etag === s.etag ? { status: 304, data: null, etag } : { status: 200, data: s.pulls, etag: s.etag };
     }
-    // One workflow run per head (its id is the SHA); its jobs are the checks of that head. The Actions API lists only
-    // GitHub Actions jobs, so a check of another app never appears there.
+    // Two workflow runs per head, ci.yml and docs.yml (ids <sha>_ci, <sha>_docs); a check is a job of its `path`, by default
+    // its own workflow (qa-docs in docs.yml, the rest in ci.yml). The Actions API lists only GitHub Actions jobs, so a
+    // check of another app never appears there.
     if (method === "GET" && p === "/repos/o/r/actions/runs") {
       const sha = new URL(path, "http://x").searchParams.get("head_sha") ?? "";
       const tag = `"c${sha}-${JSON.stringify(s.checks[sha] ?? []).length}"`;
-      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? [{ id: sha }] : [] }, etag: tag };
+      const runs = ["ci", "docs"].map((wf) => ({ id: `${sha}_${wf}`, path: `.github/workflows/${wf}.yml` }));
+      return etag === tag ? { status: 304, data: null, etag } : { status: 200, data: { workflow_runs: s.checks[sha] ? runs : [] }, etag: tag };
     }
-    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)\/jobs$/))) {
-      return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions") } };
+    if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/runs\/(\w+)_(ci|docs)\/jobs$/))) {
+      const where = (c) => c.path ?? (c.name === "qa-docs" ? "docs" : "ci");
+      return { status: 200, data: { jobs: (s.checks[m[1]] ?? []).filter((c) => c.app.slug === "github-actions" && where(c) === m[2]) } };
     }
+    if (method === "POST" && p === "/graphql") return { status: 200, data: { data: {} } };
     if (method === "GET" && /^\/repos\/o\/r\/pulls\/\d+\/files$/.test(p)) {
       const page = Number(new URL(path, "http://x").searchParams.get("page") ?? 1);
       return { status: 200, data: page === 1 ? s.files : [] };
@@ -341,4 +345,37 @@ test("decide: a draft or a fork waits even when gated and green", () => {
   const gated = { [gateKey(pull())]: { at: T0 } };
   assert.equal(decide({ pr: pull({ draft: true }), repo: "o/r", gated, checks: green, roundStart: T1 }).action, "wait");
   assert.equal(decide({ pr: pull({ head: { sha: HEAD, ref: "x", repo: { full_name: "f/r" } } }), repo: "o/r", gated, checks: green, roundStart: T1 }).action, "wait");
+});
+
+test("static-release counts only from ci.yml and qa-docs only from docs.yml (#1668)", async () => {
+  const forged = [{ ...check("static-release"), path: "docs" }, { ...check("qa-docs"), path: "ci" }];
+  const { merges } = await twoRounds({ checks: { [HEAD]: forged } });
+  assert.equal(merges.length, 0);
+});
+
+test("GitHub auto-merge on a PR is turned off, even on a held PR; --dry-run only says so", async () => {
+  const held = pull({ auto_merge: { merge_method: "merge" }, node_id: "PR_x", labels: [{ name: "type:task" }, { name: "hold" }] });
+  const { gh, merges } = await twoRounds({ pulls: [held] });
+  const off = gh.named("POST", /^\/graphql$/);
+  assert.equal(off.length, 1, "disabled once: the cached PR remembers it");
+  assert.match(off[0].body.query, /disablePullRequestAutoMerge/);
+  assert.equal(off[0].body.variables.id, "PR_x");
+  assert.equal(merges.length, 0);
+  const dry = fakeGitHub({ pulls: [held] });
+  const log = await round(dry, memStore(VERIFIED), T0, { dryRun: true });
+  assert.equal(dry.named("POST", /^\/graphql$/).length, 0);
+  assert.ok(log.some((line) => /would disable auto-merge on #12/.test(line)), log.join("\n"));
+});
+
+test("after its own merge merge-gate runs close-card for the PR; a close-card error is logged, not thrown", async () => {
+  const closed = [];
+  const { merges } = await twoRounds({}, { closeCard: async (number) => { closed.push(number); return `PR #${number}: card #5 closed`; } });
+  assert.equal(merges.length, 1);
+  assert.deepEqual(closed, [12]);
+  const gh = fakeGitHub();
+  const store = memStore(VERIFIED);
+  const extra = { closeCard: async () => { throw new Error("HTTP 502"); } };
+  await round(gh, store, T0, extra);
+  const log = await round(gh, store, T1, extra);
+  assert.ok(log.some((line) => /close-card: #12: HTTP 502/.test(line)), log.join("\n"));
 });

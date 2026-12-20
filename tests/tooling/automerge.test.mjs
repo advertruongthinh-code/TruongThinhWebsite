@@ -79,12 +79,25 @@ function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], st
             && (!p.status || p.status === run.conclusion || p.status === run.status)),
         })),
         createWorkflowDispatch: record("actions.createWorkflowDispatch", {}),
+        // Two workflow runs on the head, ci.yml and docs.yml; a check is a job of its `path` run, by default its own
+        // workflow (qa-docs in docs.yml, the rest in ci.yml).
+        listWorkflowRunsForRepo: record("actions.listWorkflowRunsForRepo", (p) => ({
+          workflow_runs: p.head_sha === pullAt(0).head.sha
+            ? ["ci", "docs"].map((wf) => ({ id: wf, head_sha: p.head_sha, path: `.github/workflows/${wf}.yml` })) : [],
+        })),
+        listJobsForWorkflowRun: record("actions.listJobsForWorkflowRun", (p) => ({
+          jobs: checks.filter((c) => (c.path ?? (c.name === "qa-docs" ? "docs" : "ci")) === p.run_id),
+        })),
       },
       git: { deleteRef: record("git.deleteRef", {}) },
     },
     paginate: async (method, params) => {
       const { data } = await method(params);
-      return Array.isArray(data) ? data : (data.check_runs ?? data.workflow_runs ?? data.statuses ?? []);
+      return Array.isArray(data) ? data : (data.check_runs ?? data.workflow_runs ?? data.jobs ?? data.statuses ?? []);
+    },
+    graphql: async (query, variables) => {
+      calls.push({ name: "graphql", params: { query, ...variables } });
+      return {};
     },
   };
   return { github, calls };
@@ -202,7 +215,8 @@ test("5: a draft PR is not merged", async () => {
 test("6: a pull_request_target Owner gate run finds its PR from the run-name and reads checks on the PR head", async () => {
   const { named, merges } = await run({}, { event: "pull_request_target", title: gateTitle(), pullRequests: [] });
   assert.deepEqual([...new Set(named("pulls.get").map((call) => call.params.pull_number))], [12]);
-  assert.ok(named("checks.listForRef").every((call) => call.params.ref === HEAD), "checks read on the PR head");
+  assert.ok(named("actions.listWorkflowRunsForRepo").every((call) => call.params.head_sha === HEAD), "checks read on the PR head");
+  assert.ok(named("actions.listWorkflowRunsForRepo").length, "checks read");
   assert.equal(merges.length, 1);
   assert.equal(merges[0].params.sha, HEAD);
 });
@@ -233,4 +247,20 @@ test("9: removing a label or leaving draft reruns Owner gate, whose completion w
   const types = /pull_request_target:\s*\n\s*types: \[([^\]]*)\]/.exec(read("owner-gate.yml"))?.[1].split(/,\s*/) ?? [];
   for (const type of ["unlabeled", "ready_for_review"]) assert.ok(types.includes(type), `owner-gate.yml runs on ${type}`);
   assert.match(read("automerge.yml"), /workflow_run:\s*\n\s*workflows: \[[^\]]*Owner gate[^\]]*\]\s*\n\s*types: \[completed\]/);
+});
+
+test("10: static-release counts only from ci.yml and qa-docs only from docs.yml; check runs of other apps do not count (#1668)", async () => {
+  const forged = [{ ...check("static-release"), path: "docs" }, { ...check("qa-docs"), path: "ci" }];
+  assert.equal((await run({ checks: forged })).merges.length, 0);
+  assert.equal((await run({ checks: [check("static-release"), { ...check("qa-docs"), path: "other" }] })).merges.length, 0);
+});
+
+test("11: GitHub auto-merge on the PR is turned off, also when the PR is held", async () => {
+  const { named, merges } = await run({ pr: { auto_merge: { merge_method: "merge" }, node_id: "PR_x", labels: [{ name: "hold" }] } });
+  const off = named("graphql");
+  assert.equal(off.length, 1);
+  assert.match(off[0].params.query, /disablePullRequestAutoMerge/);
+  assert.equal(off[0].params.id, "PR_x");
+  assert.equal(merges.length, 0);
+  assert.equal((await run()).named("graphql").length, 0, "nothing to turn off");
 });

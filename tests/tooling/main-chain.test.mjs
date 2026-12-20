@@ -12,13 +12,17 @@ function api({ commits = {}, pulls = {}, checks = {} }) {
     seen.push(path);
     let m = /^\/commits\/([^/?]+)\/pulls$/.exec(path);
     if (m) return pulls[m[1]] ?? [];
-    // One workflow run per head (its id is the SHA) whose jobs carry the check results: { name: [conclusion, ...] }.
+    // Two workflow runs per head, ci.yml and docs.yml (ids <sha>.ci, <sha>.docs), whose jobs carry the check results:
+    // { name: [conclusion, ...] }. A job runs in its own workflow (qa-docs in docs.yml, the rest in ci.yml); `name@ci` or
+    // `name@docs` puts it in the other one.
     m = /^\/actions\/runs\?head_sha=([^&]+)&per_page=100$/.exec(path);
-    if (m) return { workflow_runs: checks[m[1]] ? [{ id: m[1] }] : [] };
-    m = /^\/actions\/runs\/([^/?]+)\/jobs\?per_page=100$/.exec(path);
+    if (m) return { workflow_runs: checks[m[1]] ? ["ci", "docs"].map((wf) => ({ id: `${m[1]}.${wf}`, path: `.github/workflows/${wf}.yml` })) : [] };
+    m = /^\/actions\/runs\/([^/?]+)\.(ci|docs)\/jobs\?per_page=100$/.exec(path);
     if (m) {
       let id = 0;
-      return { jobs: Object.entries(checks[m[1]] ?? {}).flatMap(([name, all]) => all.map((conclusion) => ({ id: ++id, name, conclusion }))) };
+      const where = (key) => key.split("@")[1] ?? (key === "qa-docs" ? "docs" : "ci");
+      return { jobs: Object.entries(checks[m[1]] ?? {}).filter(([key]) => where(key) === m[2])
+        .flatMap(([key, all]) => all.map((conclusion) => ({ id: ++id, name: key.split("@")[0], conclusion }))) };
     }
     m = /^\/commits\/([^/?]+)$/.exec(path);
     if (m && commits[m[1]]) return commits[m[1]];
@@ -32,6 +36,13 @@ const green = { "static-release": ["success"], "qa-docs": ["failure", "success"]
 test("a chain of merges whose PR heads had both checks green passes", async () => {
   const { lookup } = api({ pulls: { m2: merged("m2", "h2"), m1: merged("m1", "h1") }, checks: { h2: green, h1: green } });
   assert.deepEqual(await mainChainErrors(["m2", "m1"], new Set(), lookup), []);
+});
+
+test("a static-release or qa-docs job from another workflow file does not count (#1668)", async () => {
+  const forged = { "static-release@docs": ["success"], "qa-docs@ci": ["success"] };
+  const { lookup } = api({ pulls: { m1: merged("m1", "h1") }, checks: { h1: forged } });
+  const [error] = await mainChainErrors(["m1"], new Set(), lookup);
+  assert.match(error.reason, /no green static-release, qa-docs/);
 });
 
 test("a direct commit under a valid merge at HEAD is caught, and the walk does not stop at the valid HEAD", async () => {

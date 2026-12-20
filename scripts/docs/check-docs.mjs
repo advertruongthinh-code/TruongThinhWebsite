@@ -6,7 +6,8 @@ import { declaredSuites, sharedFiles } from '../ci/suites.mjs';
 import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
 import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
 import { commitsBehind } from './stale-docs.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { tickDone } from '../tooling/card.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, cardId, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, doneItems, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -118,6 +119,24 @@ if (docsBase) {
   const light = isLightChange(git('diff', '--name-only', '--no-renames', base).split('\n').filter(Boolean));
   if ((PR_NUMBER || process.env.PR_BODY) && !light && !CARD_LINE.test(body)) {
     errors.push(`card: the PR description or a commit message on this branch has no line, alone and unformatted: Card: https://github.com/${CARD_REPO}/issues/<number> (or Card: chờ tạo when the issue cannot be created yet)`);
+  }
+  // Done gate (#1668): each item of a `Done:` line names exactly one unticked box of the live card, which only the merge
+  // step ticks. Needs a token: a local run without GH_TOKEN (pre-push) only warns, CI checks it.
+  const done = doneItems(body);
+  if (done?.length) {
+    const id = cardId(body);
+    if (!id) errors.push('done: a Done: line names boxes of a card, so the branch needs a Card: link to that card');
+    else if (!GH_TOKEN) console.warn(`WARN done: no GH_TOKEN, so the Done: line is not checked against card #${id}; CI checks it`);
+    else {
+      const res = await fetch(`${GITHUB_API_URL ?? 'https://api.github.com'}/repos/${CARD_REPO}/issues/${id}`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
+      if (!res.ok) errors.push(`done: cannot read card #${id}, HTTP ${res.status}`);
+      else {
+        const card = (await res.json()).body ?? '';
+        for (const error of tickDone(card.replace(/\r\n/g, '\n'), done).errors) {
+          errors.push(`done: card #${id}: ${error.replace(/^card: /, '')}; each Done: item names one unticked box (punctuation, backticks and case ignored), and only the merge step ticks it`);
+        }
+      }
+    }
   }
   // Suite gate (ci-test-suites.md R4): a shared file runs only smoke on the PR, so the PR names the suites it affects.
   const shared = sharedFiles(changed);

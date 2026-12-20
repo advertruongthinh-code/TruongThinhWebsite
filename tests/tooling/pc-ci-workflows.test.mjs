@@ -84,11 +84,12 @@ test("ci.yml: a CMS content run skips the suites and deploys staging through con
   assert.equal(jobs["nightly-card"], undefined);
 });
 
-test("the old merge and card path runs only while CI_RUNNER is unset", () => {
-  for (const name of ["automerge.yml", "owner-gate.yml", "card-close.yml"]) {
+test("the old merge path runs only while CI_RUNNER is unset; Card close runs on both paths (#1668)", () => {
+  for (const name of ["automerge.yml", "owner-gate.yml"]) {
     const { jobs } = workflow(name);
     for (const [id, job] of Object.entries(jobs)) assert.match(job.if, OLD_PATH, `${name} ${id}`);
   }
+  assert.ok(Object.values(workflow("card-close.yml").jobs).every((job) => !job.if), "a merge-gate merge pushes to main and closes the card");
 });
 
 test("artifacts: evidence and failure files kept 3 days, timings 7, and a full artifact store never fails a job", () => {

@@ -201,7 +201,7 @@ export function cardId(body) {
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
-// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
+// or rewrites a test assertion (unless a line `Test đổi: <reason>` says why, #1668), needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
 // in the agent chat (owner 2026-12-13) `Owner đổi: chat <date> "<his words verbatim>"`.
 // Sentences are compared whole and trimmed, so a moved sentence or a re-indented assertion passes.
 const OWNER_DATE = /owner[^)\n]{0,40}?20\d\d-\d\d-\d\d/i;
@@ -232,9 +232,10 @@ export function ownerLockErrors(diffs, body) {
       for (const s of sentences(removed)) {
         if (OWNER_DATE.test(s) && !kept.has(unlinked(s))) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
       }
-    } else if (/^tests\/.*\.(m?js|cjs|ts)$/.test(file)) {
+    } else if (/^tests\/.*\.(m?js|cjs|ts)$/.test(file) && !/^Test đổi: (?!<)\S/m.test(body)) {
+      // A rewritten assertion can be a weaker one (#1668): any assertion line not re-added verbatim needs a reason.
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));
-      if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}`);
+      if (gone.length) errors.push(`owner lock: ${file} deletes or rewrites assertions: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}; if the test changed on purpose add the line: Test đổi: <lý do>`);
     }
   }
   const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>, or for an ok in chat: Owner đổi: chat <YYYY-MM-DD> "<his words verbatim>"';

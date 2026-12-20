@@ -118,15 +118,36 @@ function create(api, args, log) {
   column(api, issue, "up-next", log);
 }
 
-// The body with the one matching box ticked (or unticked). Throws unless exactly one box matches. NFC on both sides: a
-// box typed with combining marks still matches.
+// Box text compared loosely, so a Done: line typed by hand still names its box (#1668): NFC (a box typed with combining
+// marks still matches), punctuation and backticks dropped, spacing and case ignored.
+const boxKey = (text) => text.normalize("NFC").replace(/[\p{P}`]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
+
+// The body with the one matching box ticked (or unticked). Throws unless exactly one box matches.
 export function tickBody(body, item, undo = false) {
   const lines = body.normalize("NFC").split("\n");
   const from = undo ? /^\s*[-*] \[[xX]\] / : /^\s*[-*] \[ \] /;
-  const hits = lines.map((line, i) => (from.test(line) && line.includes(item.normalize("NFC")) ? i : -1)).filter((i) => i >= 0);
+  const key = boxKey(item);
+  const hits = lines.map((line, i) => (key && from.test(line) && boxKey(line.replace(from, "")).includes(key) ? i : -1)).filter((i) => i >= 0);
   if (hits.length !== 1) throw new Error(`card: expected one ${undo ? "ticked" : "unticked"} box containing "${item}", found ${hits.length}`);
   lines[hits[0]] = lines[hits[0]].replace(undo ? /\[[xX]\]/ : /\[ \]/, undo ? "[ ]" : "[x]");
   return { body: lines.join("\n"), line: lines[hits[0]].trim() };
+}
+
+// The items of a Done: line (doneItems) ticked one after another; errors holds one line per item that names no single
+// unticked box. `again` (the merge step) also accepts an item whose one box is ticked already: merge-gate and the
+// push-triggered Card close may both run for one merge.
+export function tickDone(body, items, { again = false } = {}) {
+  const errors = [];
+  for (const item of items) {
+    try {
+      body = tickBody(body, item).body;
+    } catch (error) {
+      let ticked = false;
+      try { ticked = again && /found 0$/.test(error.message) && Boolean(tickBody(body, item, true)); } catch { /* not ticked either */ }
+      if (!ticked) errors.push(error.message);
+    }
+  }
+  return { body, errors };
 }
 
 // tickBody plus the optional owner quote: the result carries the dated comment to post, or null.

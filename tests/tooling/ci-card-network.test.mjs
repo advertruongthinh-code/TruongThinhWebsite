@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { cardAction } from "../../scripts/ci/close-card.mjs";
 import { OPS_CARD_MAP } from "../../scripts/docs/agents-rules.mjs";
 
 // Cards are issues of the site repository since the move from the ops repository (owner 2026-12-12).
@@ -137,6 +138,33 @@ test("close-card closes the card of a PR merged by a push to main, then drops it
   assert.deepEqual(seen.find((r) => r.method === "PATCH").body, { state: "closed", state_reason: "completed" });
   assert.ok(seen.some((r) => r.method === "POST" && r.body.body.includes(PR_URL) && /abc1234/.test(r.body.body)));
   assert.ok(!seen.some((r) => r.url.includes("/pulls/8")), "an unmerged PR of the commit is skipped");
+});
+
+test("close-card ticks the boxes of the Done: line in the PR or a commit, then closes the card with no box left (#1668)", async (t) => {
+  const body = "## Tiến độ\r\n- [x] a\r\n- [ ] Sửa `merge-gate.mjs`\r\n- [ ] Viết test";
+  const { status, seen } = await runScript(t, "close-card.mjs", { PR_NUMBER: "7" }, both(card({ body }), merged(`x\n${CARD}\nDone: sửa merge-gate.mjs`, ["y\n\nDone: VIẾT TEST."])));
+  assert.equal(status, 0);
+  const writes = seen.filter((r) => r.method !== "GET");
+  assert.deepEqual(writes.map((r) => `${r.method} ${r.url.replace(OPS, "")}`), ["PATCH /issues/5", "PATCH /issues/5", "POST /issues/5/comments"], "tick, close, then say so");
+  assert.equal(writes[0].body.body, "## Tiến độ\n- [x] a\n- [x] Sửa `merge-gate.mjs`\n- [x] Viết test");
+  assert.deepEqual(writes[1].body, { state: "closed", state_reason: "completed" });
+});
+
+test("close-card: Done: ticks and reports x/y, a mismatch ticks nothing and asks for an update, a second run accepts its own ticks", () => {
+  const pr = { html_url: PR_URL, merge_commit_sha: "abc1234" };
+  const open = (body) => ({ number: 5, state: "open", body, labels: [] });
+  const partial = cardAction(open("- [ ] a\n- [ ] b\n- [ ] c"), pr, [], ["a"]);
+  assert.equal(partial.body, "- [x] a\n- [ ] b\n- [ ] c");
+  assert.match(partial.comment, /còn 2 bước chưa tick \(1\/3\)/);
+  assert.equal(partial.close, false);
+  const mismatch = cardAction(open("- [ ] a x\n- [ ] a y"), pr, [], ["a", "zzz"]);
+  assert.equal(mismatch.label, "status:needs-update");
+  assert.equal(mismatch.body, undefined, "nothing ticked");
+  assert.match(mismatch.comment, /found 2.*found 0/);
+  const rerun = cardAction(open("- [x] a\n- [ ] b"), pr, [], ["a"]);
+  assert.equal(rerun.label, undefined);
+  assert.equal(rerun.body, null, "nothing new to write");
+  assert.equal(cardAction(open("- [x] a"), pr, [], []).close, true, "Done: none closes as before");
 });
 
 test("close-card keeps a card with unticked steps open, and a re-run adds no second comment", async (t) => {
@@ -277,7 +305,7 @@ test("sweep-cards clears needs:owner on closed cards, never nudges a card waitin
   assert.doesNotMatch(stdout, /#1[45]|ops#|documentation|chờ duyệt/, "numbers only in the log");
 });
 
-// Commits of a fake main: each with its committer date and first parent; PRs by merge commit; green jobs by head (one workflow run per head, its id is the SHA).
+// Commits of a fake main: each with its committer date and first parent; PRs by merge commit; green jobs by head (a ci.yml and a docs.yml run per head, ids <sha>.ci and <sha>.docs; qa-docs runs in docs.yml).
 const recent = new Date(Date.now() - 3600e3).toISOString();
 const mainRoutes = (commits, pulls = {}, checks = {}) => (method, url) => {
   let m = /^\/repos\/o\/r\/commits\/([^/?]+)$/.exec(url);
@@ -285,9 +313,9 @@ const mainRoutes = (commits, pulls = {}, checks = {}) => (method, url) => {
   m = /^\/repos\/o\/r\/commits\/([^/?]+)\/pulls$/.exec(url);
   if (m) return [200, pulls[m[1]] ?? []];
   m = /^\/repos\/o\/r\/actions\/runs\?head_sha=([^&]+)/.exec(url);
-  if (m) return [200, { workflow_runs: [{ id: m[1] }] }];
-  m = /^\/repos\/o\/r\/actions\/runs\/([^/?]+)\/jobs/.exec(url);
-  if (m) return [200, { jobs: (checks[m[1]] ?? []).map((name, i) => ({ id: i + 1, name, conclusion: "success" })) }];
+  if (m) return [200, { workflow_runs: ["ci", "docs"].map((wf) => ({ id: `${m[1]}.${wf}`, path: `.github/workflows/${wf}.yml` })) }];
+  m = /^\/repos\/o\/r\/actions\/runs\/([^/?]+)\.(ci|docs)\/jobs/.exec(url);
+  if (m) return [200, { jobs: (checks[m[1]] ?? []).filter((name) => (name === "qa-docs" ? "docs" : "ci") === m[2]).map((name, i) => ({ id: i + 1, name, conclusion: "success" })) }];
   return null;
 };
 const at = (sha, date, parent) => ({ sha, commit: { committer: { date } }, parents: parent ? [{ sha: parent }] : [] });

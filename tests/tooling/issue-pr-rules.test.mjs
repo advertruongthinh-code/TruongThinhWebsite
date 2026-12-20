@@ -1,8 +1,8 @@
 // Card and commit rules (#1355): the closing-keyword check of qa:docs and the checklist tick of card.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closesErrors } from "../../scripts/docs/agents-rules.mjs";
-import { tickBody } from "../../scripts/tooling/card.mjs";
+import { closesErrors, doneItems } from "../../scripts/docs/agents-rules.mjs";
+import { tickBody, tickDone } from "../../scripts/tooling/card.mjs";
 
 // Owner 2026-12-10 (#1369): a card has one checklist, `## Tiến độ`, with the technical steps.
 const progress = "## Tiến độ\n- [ ] Dời spec\n- [ ] Sửa link\n";
@@ -54,4 +54,16 @@ test("round 4: a closing keyword is refused anywhere in the text", () => {
   assert.equal(closesErrors(["- Closes advertruongthinh-code/TruongThinhWebsite-ops#67"]).length, 1);
   assert.equal(closesErrors(["This PR closes #67 when merged"]).length, 1);
   assert.deepEqual(closesErrors(["Refs advertruongthinh-code/TruongThinhWebsite-ops#67; the word disclosed #3 is no keyword"]), []);
+});
+
+test("Done: lines name boxes loosely; tickDone ticks them in turn and reports zero or several matches (#1668)", () => {
+  assert.equal(doneItems("Card: x\nno done line"), null);
+  assert.deepEqual(doneItems("Done: none"), []);
+  assert.deepEqual(doneItems("Done: Sửa `a.mjs`; viết test \r\nbody\nDone: viết test"), ["Sửa `a.mjs`", "viết test"]);
+  const body = "- [ ] Sửa `merge-gate.mjs`: chỉ tin ci.yml\n- [ ] Viết test\n- [ ] Viết test lại\n- [x] Xong";
+  assert.match(tickBody(body, "sửa merge-gate.mjs chỉ tin ci yml").body, /- \[x\] Sửa `merge-gate\.mjs`/, "punctuation, backticks, case ignored");
+  assert.deepEqual(tickDone(body, ["Viết test", "zzz", "Xong"]).errors.map((e) => e.match(/found \d/)[0]), ["found 2", "found 0", "found 0"]);
+  assert.deepEqual(tickDone(body, ["Xong"], { again: true }).errors, [], "the merge step accepts a box it ticked already");
+  assert.deepEqual(tickDone(body, ["Viết test lại", "Viết test"]).errors, [], "in turn: the second item finds one box left");
+  assert.deepEqual(tickDone(body, ["..."]).errors.length, 1, "an item of punctuation only names no box");
 });
