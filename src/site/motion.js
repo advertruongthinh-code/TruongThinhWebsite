@@ -3247,10 +3247,10 @@
       releaseHeaderInteractionState();
       // A soft route frozen into bfcache resumes on its own; clearing it would kill the veil tween Barba's leave() still awaits,
       // leaving the old page under the new URL with links dead (card 1658). Reset only when no transition runs or hardNavigate left the page.
-      if (event.persisted && (hardFallbackPending || !window.barba?.transitions?.isRunning)) {
+      if (event.persisted && (hardFallbackPending || !/** @type {any} */ (window).barba?.transitions?.isRunning)) {
         hardFallbackPending = false;
         routeInFlight = false;
-        if (dialog.open || document.body.classList.contains("menu-open")) finishClose(false);
+        if (dialog.hasAttribute("open") || document.body.classList.contains("menu-open")) finishClose(false);
         clearRouteEntry();
       }
       // No forced showHeader() (also inside finishClose without a menu): updateHeader (via requestLayoutUpdate) restores the header
