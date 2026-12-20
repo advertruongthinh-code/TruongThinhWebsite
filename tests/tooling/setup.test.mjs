@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { denyImplicit, implicitDenied, OWNER_ONLY } from "../../scripts/tooling/setup/skills.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SETUP = join(repoRoot, "scripts", "tooling", "setup.mjs");
@@ -40,6 +41,7 @@ function commit(dir, files) {
 const EGM = {
   ".claude-plugin/plugin.json": JSON.stringify({ name: "egm", hooks: { Stop: [] } }),
   "skills/egm-draft/SKILL.md": "---\nname: egm-draft\ndisable-model-invocation: true\ndescription: Drafts a design.\n---\nRead ${CLAUDE_PLUGIN_ROOT}/docs/claude.md, then resources/execution_instructions.md and agents/synthesizer.md.\n",
+  "skills/egm-draft/agents/openai.yaml": "interface:\n  display_name: \"EGM Draft\"\n  allow_implicit_invocation: false\n",
   "skills/egm-in-chat/SKILL.md": "---\nname: egm-in-chat\ndescription: Codex only.\n---\nbody\n",
   "agents/synthesizer.md": "---\nname: egm-synthesizer\ndescription: Aggregates findings.\n---\nFollow resources/execution_instructions.md.\n",
   "docs/claude.md": "Plugin root: ${CLAUDE_PLUGIN_ROOT}/docs\n",
@@ -115,6 +117,10 @@ function fixture({ extraUrls = {}, setup } = {}) {
   write(join(root, "tooling-versions.json"), JSON.stringify({ repository_urls: { ...urls, ...extraUrls }, ...(setup && { setup }) }, null, 2));
   write(join(root, ".gitignore"), ".tooling/\n.claude/skills/\n.claude/agents/\n.claude/commands/\n.claude/docs/\n.claude/resources/\n.agents/skills/\n.agents/agents/\n.agents/docs/\n.agents/resources/\n.mcp.json\n");
   write(join(root, "AGENTS.md"), "Run `/review` before a PR.\n");
+  write(join(root, ".claude/settings.json"), JSON.stringify({ skillOverrides: Object.fromEntries(OWNER_ONLY.map((n) => [n, "user-invocable-only"])) }));
+  const pre = { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "node scripts/tooling/pre-tool-guard.mjs" }] }] };
+  write(join(root, ".codex/hooks.json"), JSON.stringify({ hooks: pre }));
+  write(join(root, ".agents/hooks.json"), JSON.stringify({ "project-guard": pre }));
   git(root, "add", "-A");
   git(root, "commit", "-qm", "project");
   git(root, "remote", "add", "origin", origin);
@@ -252,6 +258,48 @@ test("--check passes on a fresh install, and fails when a flag is removed", () =
   } finally {
     f.cleanup();
   }
+});
+
+test("owner-only skills get the Codex policy, and --check fails without it, the Claude override or the guard in a hooks file", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    const policy = (name) => read(join(f.root, `.agents/skills/${name}/agents/openai.yaml`));
+    assert.match(policy("ponytail"), /^policy:\n {2}allow_implicit_invocation: false$/m);
+    assert.match(policy("egm-draft"), /^interface:\n {2}display_name: "EGM Draft"\n {2}allow_implicit_invocation: false\npolicy:\n {2}allow_implicit_invocation: false\n$/, "the key under interface: does not count; upstream keys stay");
+    assert.equal(existsSync(join(f.root, ".agents/skills/modern-web-guidance/agents")), false, "other skills stay implicit");
+    assert.equal(existsSync(join(f.root, ".claude/skills/ponytail/agents")), false, "Claude Code uses skillOverrides");
+    // The listing may leave a user-invocable-only skill out.
+    const claude = join(f.dir, "fake-claude.mjs");
+    write(claude, read(claude).replace('readdirSync(dir) : []', 'readdirSync(dir).filter((n) => n !== "ponytail") : []'));
+    ok(f.run("--check"));
+    /** @type {[string, string, RegExp][]} */
+    const breaks = [
+      [".agents/skills/egm-draft/agents/openai.yaml", "interface:\n  allow_implicit_invocation: false\n", /egm-draft is owner-only/],
+      [".claude/settings.json", "{}", /skillOverrides lacks "user-invocable-only" for: ponytail,/],
+      [".agents/hooks.json", "{}", /\.agents\/hooks\.json has no PreToolUse hook/],
+      [".codex/hooks.json", JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ command: "node scripts/tooling/pre-tool-guard.mjs" }] }], note: "scripts/tooling/pre-tool-guard.mjs" } }), /\.codex\/hooks\.json has no PreToolUse hook/],
+    ];
+    for (const [file, text, pattern] of breaks) {
+      const before = read(join(f.root, file));
+      write(join(f.root, file), text);
+      failed(f.run("--check"), pattern);
+      write(join(f.root, file), before);
+    }
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("the Codex policy sits in the top-level policy block: added, flipped from true, merged into an existing block", () => {
+  const added = "policy:\n  allow_implicit_invocation: false\n";
+  assert.equal(denyImplicit(""), added);
+  assert.equal(denyImplicit("policy:\n  allow_implicit_invocation: true\ninterface:\n  x: 1\n"), "policy:\n  allow_implicit_invocation: false\ninterface:\n  x: 1\n");
+  assert.equal(denyImplicit("policy:\n    products: [a]\n"), "policy:\n    allow_implicit_invocation: false\n    products: [a]\n");
+  assert.equal(denyImplicit("policy: {}\n"), added);
+  assert.equal(implicitDenied("interface:\n  allow_implicit_invocation: false\n"), false);
+  assert.equal(implicitDenied("policy:\n  allow_implicit_invocation: true\n"), false);
+  for (const text of ["", "policy:\n  allow_implicit_invocation: true\n", "interface:\n  allow_implicit_invocation: false\n"]) assert.ok(implicitDenied(denyImplicit(text)), text);
 });
 
 test("--check fails when .codex/config.toml is missing or stale, and ignores the UV_EXCLUDE_NEWER cutoff", () => {

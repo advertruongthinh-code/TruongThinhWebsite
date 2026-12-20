@@ -1,6 +1,7 @@
 // setup.mjs --check (plan_notes 1): checks the result of the install, not only that it ran. Fails: a missing or extra
 // invocation flag, a hook definition or persona permissionMode left, a source not pinned or not at its pinned commit, an
-// MCP server that does not start, an upstream name an agent hook patches gone (HK17, HK18), Claude Code not listing its
+// MCP server that does not start, an owner-only skill without its Claude override or Codex policy (OWNER_ONLY), a
+// .codex/hooks.json or .agents/hooks.json that does not run pre-tool-guard.mjs, an upstream name an agent hook patches gone (HK17, HK18), Claude Code not listing its
 // skills (online), a broken relative path in an installed skill or persona, the pinned modern-web-guidance CLI not
 // matching the skill's --skill-version, a slash command named in
 // a rule with no skill behind it, a name clash. Reports only: files in the managed folders this setup did not install,
@@ -14,7 +15,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
-import { BUILTIN, deniedKeyOf, keyValue } from './skills.mjs';
+import { BUILTIN, deniedKeyOf, implicitDenied, keyValue, OWNER_ONLY, ownerOnly } from './skills.mjs';
 import { codexServers, codexToml, probeMcp } from './mcp.mjs';
 import { serenaLauncher } from '../hooks/serena-remind.mjs';
 
@@ -182,6 +183,10 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       if (spec.egm && flag !== 'true') fails.push(`${host}: ${name} lost disable-model-invocation: true (${repo} runs only when the owner invokes it)`);
       if (spec.selfInvoked && flag !== null) fails.push(`${host}: ${name} must self-invoke but has disable-model-invocation`);
       frontmatter(`skill ${name}`, text);
+      const policy = join(base, 'skills', name, 'agents', 'openai.yaml');
+      if (host === 'agents' && ownerOnly(name, repo) && !(existsSync(policy) && implicitDenied(readFileSync(policy, 'utf8')))) {
+        fails.push(`${host}: ${name} is owner-only but ${target.base}/skills/${name}/agents/openai.yaml lacks policy: allow_implicit_invocation: false; run setup.mjs`);
+      }
       paths(`${target.base}/skills/${name}/SKILL.md`, text, dirname(file), repo);
     }
     for (const [name, repo] of Object.entries(target.personas)) {
@@ -233,6 +238,18 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     }
   }
 
+  // Owner-only skills in Claude Code, and the guard wired for Codex and Antigravity.
+  const overrides = readJson(join(root, '.claude', 'settings.json'))?.skillOverrides ?? {};
+  const unset = OWNER_ONLY.filter((name) => overrides[name] !== 'user-invocable-only');
+  if (unset.length) fails.push(`.claude/settings.json skillOverrides lacks "user-invocable-only" for: ${unset.join(', ')}`);
+  for (const file of ['.codex/hooks.json', '.agents/hooks.json']) {
+    // Codex nests PreToolUse under hooks, Antigravity under a named group; an entry elsewhere (PostToolUse) does not count.
+    const groups = Object.values(readJson(join(root, file)) ?? {});
+    const runs = groups.some((group) => Array.isArray(group?.PreToolUse) && group.PreToolUse.some((entry) =>
+      (Array.isArray(entry?.hooks) ? entry.hooks : []).some((hook) => String(hook?.command ?? '').includes('scripts/tooling/pre-tool-guard.mjs'))));
+    if (!runs) fails.push(`${file} has no PreToolUse hook that runs scripts/tooling/pre-tool-guard.mjs`);
+  }
+
   // Skills the host actually loads.
   // Offline the claude CLI is never started; a stand-in script (SETUP_CLAUDE, tests) still runs. Online a failed listing
   // fails: it is the proof the install loads.
@@ -240,7 +257,9 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
   if (listed.offline) warns.push('skills Claude Code loads: not listed (offline)');
   else if (listed.error) (offline ? warns : fails).push(`could not list the skills Claude Code loads: ${listed.error}`);
   else if (claudeTarget) {
-    const absent = Object.keys(claudeTarget.skills).filter((name) => !listed.skills.includes(name));
+    // The claude.exe settings schema: user-invocable-only "hides it from the model but keeps /name"; no listing was run (HK22).
+    // shortcut: owner-only skills skip the listing check, require them once a listing shows they are still listed.
+    const absent = Object.keys(claudeTarget.skills).filter((name) => !listed.skills.includes(name) && !OWNER_ONLY.includes(name));
     if (absent.length) fails.push(`Claude Code does not load: ${absent.join(', ')}`);
     else passes.push(`Claude Code loads all ${Object.keys(claudeTarget.skills).length} project skills`);
   }

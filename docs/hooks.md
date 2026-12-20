@@ -10,7 +10,7 @@ source:
 
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược hoặc tốn tiền: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu, subagent chạy model đắt (HK21), gọi CLI agent khác khi owner chưa duyệt (HK22); HK16 chặn lần sửa code đầu tiên tới khi agent đọc skill ponytail; HK15 chỉ báo, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) nhắc dùng Graphify, Serena; từ 2026-12-19 chỉ nhắc, không chặn (đo ở #1365: HK18 chiếm khoảng 9/10 lần chặn). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`. Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược hoặc tốn tiền: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu, subagent chạy model đắt (HK21), gọi CLI agent khác khi owner chưa duyệt (HK22); HK16 chặn lần sửa code đầu tiên tới khi agent đọc skill ponytail; HK15 chỉ báo, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) nhắc dùng Graphify, Serena; từ 2026-12-19 chỉ nhắc, không chặn (đo ở #1365: HK18 chiếm khoảng 9/10 lần chặn). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`, trừ HK21 chỉ báo ba model bị chặn (owner 2026-12-20). Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
 
 ## Nơi đăng ký
 
@@ -106,7 +106,7 @@ Owner 2026-12-13: "trong project này luôn bật ponytail ultra"; từ #1666 (2
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK16 ponytail: read the ponytail skill before the first code edit` | Sửa file không phải `*.md` khi chưa đọc skill từ lần compact cuối | Đọc đúng file lời chặn ghi (hoặc gọi `Skill` `ponytail`), rồi sửa lại |
+| `Blocked HK16 ponytail: read the ponytail skill before the first code edit` | Sửa file không phải `*.md` khi chưa đọc skill từ lần compact cuối | Đọc đúng file lời chặn ghi (skill chỉ owner gọi nên agent không gọi `Skill` `ponytail`), rồi sửa lại |
 | `PONYTAIL MODE ACTIVE — level:` | Đầu rule `.agents/rules/ponytail.md` của Antigravity | Làm theo rule ponytail ultra |
 
 Cho qua khi: chưa cài `SKILL.md`, không có transcript, transcript không ở dạng Claude Code hay Codex, subagent không tìm thấy file transcript riêng. Lệnh shell ghi file (`>`, `Set-Content`) không qua cổng này. Antigravity không gửi transcript cho guard nên vẫn dùng rule `.agents/rules/ponytail.md` do `setup.mjs` sinh (luôn bật). Codex chưa thử trong phiên thật; `tắt ponytail` chỉ đọc được từ transcript Claude Code.
@@ -151,7 +151,7 @@ Owner 2026-12-20: subagent không được chạy với model có tên chứa `f
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK21 model: subagents never run on Fable, Astra or Carbon` | `Agent`, `Task` (Claude Code), `spawn_agent` (Codex, trường `model`), `invoke_subagent` (Antigravity, `Model`, `Subagents[].Model`), `start_session` và `set_session_model` của app desktop có model cấm; `start_session` dạng fork hoặc không có `model` khi agent gọi đang chạy model cấm; fork khi agent cha đang chạy model cấm; `Workflow` có chuỗi trong nháy trông như mã model (chỉ chữ, số, `.`, `-`, `_`; không phải tệp `.md`) mang tên cấm (`'claude-fable-5-2'`, `"fable"`); `claude -p`, `codex exec`, `gemini`, `agy` kèm `-m`/`--model` cấm | Truyền `model` khác (Opus, Sonnet, Haiku, model Codex hay Gemini ngoài danh sách) |
+| `Blocked HK21: Fable, Astra and Carbon are blocked for subagents` | `Agent`, `Task` (Claude Code), `spawn_agent` (Codex, trường `model`), `invoke_subagent` (Antigravity, `Model`, `Subagents[].Model`), `start_session` và `set_session_model` của app desktop có model cấm; `start_session` dạng fork hoặc không có `model` khi agent gọi đang chạy model cấm; fork khi agent cha đang chạy model cấm; `Workflow` có chuỗi trong nháy trông như mã model (chỉ chữ, số, `.`, `-`, `_`; không phải tệp `.md`) mang tên cấm (`'claude-fable-5-2'`, `"fable"`); `claude -p`, `codex exec`, `gemini`, `agy` kèm `-m`/`--model` cấm | Lời chặn chỉ báo ba model bị chặn (owner 2026-12-20), không gợi ý model khác |
 
 Transcript không đọc được thì cho qua. Codex, Antigravity chỉ đọc tham số model, không suy model cha. File agent tìm theo tên file `<loại>.md`, không theo `name:` trong frontmatter. Không bắt: `codex exec -c model=...`, model đặt trong file cấu hình của CLI.
 

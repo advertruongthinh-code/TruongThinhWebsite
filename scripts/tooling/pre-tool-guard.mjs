@@ -297,13 +297,12 @@ export const MESSAGES = {
   transcript: 'Blocked HK11 transcript: session transcripts are written by Claude Code only',
   hookError: 'Reminder hook error: a session hook failed and let the call through',
   hk11Error: 'Blocked HK11 ultracode: the hook could not read the owner\'s latest message',
-  model: 'Blocked HK21 model: subagents never run on Fable, Astra or Carbon',
+  model: 'Blocked HK21: Fable, Astra and Carbon are blocked for subagents',
   cli: 'Blocked HK22 CLI: starting another agent CLI needs the owner line "duyệt gọi CLI"',
 };
 // HK21 (owner 2026-12-20): a model whose name holds one of these never runs a subagent, whatever the owner writes; an
 // agent the owner opens is not a spawn and is not seen here.
 export const BANNED_MODEL = /fable|astra|carbon/i;
-const MODEL_ADVICE = 'Pass model opus, sonnet or haiku (or a Codex, Gemini model outside the list) explicitly';
 // HK22 owner lines, lowercase: the first grants, the others take the grant back.
 const CLI_LINES = ['duyệt gọi cli', 'dừng gọi cli', 'tắt gọi cli', 'hủy gọi cli', 'huỷ gọi cli', 'không duyệt gọi cli'];
 // Codex lists spawn_agent in a "collaboration" namespace, so a prefixed name counts too.
@@ -551,7 +550,8 @@ function agentCliHit(command) {
   }
   return hit;
 }
-const block = (key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
+// HK21 says only that the three models are blocked (owner 2026-12-20): no advice, no doc link.
+const block = (key, advice = ASK) => (key === 'model' ? `${MESSAGES.model}.` : hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice));
 // Name rules read the command as written and in its plain spellings.
 /** @type {Array<[RegExp, string]>} */
 const NAME_RULES = [
@@ -660,14 +660,14 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   // and Subagents[].Model); a fork ignores it and runs on the parent's model (sessionVerdict). Never lifted.
   if (SPAWN_TOOLS.test(tool) && input.subagent_type !== 'fork') {
     const asked = [input.model, input.Model, ...(Array.isArray(input.Subagents) ? input.Subagents.flatMap((s) => [s?.Model, s?.model]) : [])];
-    if (asked.some((m) => BANNED_MODEL.test(text(m)))) return block('model', MODEL_ADVICE);
+    if (asked.some((m) => BANNED_MODEL.test(text(m)))) return block('model', '');
   }
   // Whether CLAUDE_CODE_SUBAGENT_MODEL beats the model param is not verified (the Agent tool text says no), so a banned
   // value blocks every spawn.
   if ((tool === 'Agent' || tool === 'Task') && BANNED_MODEL.test(process.env.CLAUDE_CODE_SUBAGENT_MODEL ?? '')) {
-    return block('model', 'CLAUDE_CODE_SUBAGENT_MODEL names a banned model: ask the owner to change it');
+    return block('model', '');
   }
-  if (tool === 'Workflow' && Object.values(input).some(quotedModel)) return block('model', MODEL_ADVICE);
+  if (tool === 'Workflow' && Object.values(input).some(quotedModel)) return block('model', '');
   const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
   // Every field a host may put a shell command in is checked, not the first one present (an empty decoy hides nothing):
   // Claude Code `command`, Antigravity `CommandLine`, Codex `cmd` or an argv array, Codex write_stdin `chars`.
@@ -697,7 +697,7 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
   const agentCli = command ? agentCliHit(command) : null;
-  if (agentCli === 'model') return block('model', MODEL_ADVICE);
+  if (agentCli === 'model') return block('model', '');
   const rule = command ? commandRuleHit(command, branch ?? currentBranch(payload)) : null;
   if (rule) return block(rule, rule === 'worktree' ? 'Run pnpm worktree:new <branch> [--base <ref>]; it prints the path' : ASK);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
@@ -767,7 +767,7 @@ export async function sessionVerdict(payload) {
         model = ownTranscript(payload) ? latestModel(ownTranscript(payload)) : '';
       } catch { model = ''; }
     }
-    if (BANNED_MODEL.test(model)) return { block: block('model', `${MODEL_ADVICE}; this spawn would run on ${model}`) };
+    if (BANNED_MODEL.test(model)) return { block: block('model', '') };
   }
   // The first edit of a file that is not *.md (Claude Code, Codex write tools).
   const patching = /^(apply_patch|ApplyPatch)$/.test(tool);

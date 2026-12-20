@@ -39,7 +39,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Routing
 
-Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Subagent, session con: truyền model và effort theo nền tảng đang chạy (`nhỏ:` là khi việc nhỏ). Việc khó hoặc đã sai một lần: lên một bậc effort. Không dùng `max`. Routing tự động không chọn Sonnet, Haiku (Claude hay trong Antigravity): Opus `low` gần bằng Sonnet `high` về điểm (Eng 40 với 42) mà không phải đổi model; owner chỉ định Sonnet, Haiku thì dùng (owner 2026-12-20). Subagent không được chạy với Claude Fable ($32.6/task AA), GPT-6.3 Astra ($8.1), Gemini 4 Carbon ($8.8, Helium cùng AA 55 chỉ $3.8), hook chặn (HK21); agent owner tự mở thì được. Gọi CLI agent khác (`codex exec`, `claude -p`, `gemini`, `agy`) cần owner gõ dòng `duyệt gọi CLI` (HK22).
+Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Skill chỉ owner gọi (`OWNER_ONLY` trong `scripts/tooling/setup/skills.mjs`; Claude `skillOverrides`, Codex `allow_implicit_invocation: false`, Antigravity không chặn được): agent đọc thẳng `.claude/skills/<tên>/SKILL.md` (Codex, Antigravity: `.agents/skills/`) chỉ khi profile của việc đang làm có tên skill đó hoặc owner gọi tên; ponytail nạp qua HK16. Subagent, session con: truyền model và effort theo nền tảng đang chạy. Effort: chọn mức mà tăng effort nữa chỉ thêm ít điểm nhưng tốn nhiều thời gian (bảng dưới, AA 2026-12-20): Opus `medium` mặc định, `high` cho review, QA, `xhigh` cho security, design, không dùng `low`; Sol `high` mặc định, `xhigh` chỉ security; Neon `high`, `xhigh` cho security, design; Helium `low` hoặc `medium` cho tìm kiếm, SEO, việc cơ học, `high` cho implement rẻ. Trần: Opus `xhigh`, Sol `xhigh`, Neon `xhigh`, Helium `high`. Việc khó hoặc đã sai một lần: lên một bậc effort, không vượt trần. Subagent không chạy Fable, Astra, Carbon (HK21). Gọi CLI agent khác (`codex exec`, `claude -p`, `gemini`, `agy`) cần owner gõ dòng `duyệt gọi CLI` (HK22).
 
 ```yaml
 tiers:
@@ -49,33 +49,33 @@ tiers:
 
 # claude: model effort | codex: effort của gpt-6.2-sol | antigravity: ID trong `agy models`
 work_profiles:
-  design: { skills: [egm-brainstorm, egm-draft, egm-review, egm-resolve, planning-and-task-breakdown], tools: [graphify], subagent: persona EGM, claude: opus xhigh, codex: xhigh, antigravity: gemini-4-neon-xhigh }
+  design: { skills: [egm-brainstorm, egm-draft, egm-review, egm-resolve, planning-and-task-breakdown], tools: [graphify], subagent: persona EGM, claude: opus xhigh, codex: high, antigravity: gemini-4-neon-xhigh }
   review_design: { skills: [egm-review], tools: [graphify, serena], subagent: persona EGM, claude: opus high, codex: high, antigravity: gemini-4-neon-high }
-  implement: { skills: [incremental-implementation, test-driven-development], small: [egm-lite], tools: [serena], claude: "opus medium | nhỏ: opus low", codex: "medium | nhỏ: low", antigravity: "gemini-helium-high | nhỏ: gemini-helium-medium" }
-  frontend: { skills: [modern-web-guidance, frontend-ui-engineering], new_ui: [impeccable], tools: [serena, chrome-devtools], subagent: accessibility-auditor, claude: "opus high | nhỏ: opus medium", codex: high, antigravity: "gemini-4-neon-high | nhỏ: gemini-4-neon-medium" }
-  worker_d1_r2: { skills: [workers-best-practices, wrangler, api-and-interface-design, security-and-hardening], tools: [serena, cloudflare], subagent: security-auditor, claude: opus high, codex: high, antigravity: gemini-4-neon-high }
-  debug: { skills: [debugging-and-error-recovery, browser-testing-with-devtools], tools: [chrome-devtools, playwright, "Android: tests/README.md"], claude: opus high, codex: high, antigravity: gemini-4-neon-high }
-  performance: { skills: [web-perf, performance-optimization], tools: [devtools-trace, "playwright firefox, webkit", "Android: ca xấu nhất"], subagent: web-performance-auditor, claude: opus medium, codex: medium, antigravity: gemini-helium-high }
-  qa: { skills: [test-driven-development, accessibility-engineering], tools: ["qa:suite --changed", playwright], subagent: test-engineer, claude: opus medium, codex: medium, antigravity: gemini-helium-high }
-  refactor: { skills: [code-simplification, deprecation-and-migration], tools: [graphify, serena], claude: "opus medium | nhỏ: opus low", codex: "medium | nhỏ: low", antigravity: "gemini-helium-high | nhỏ: gemini-helium-medium" }
+  implement: { skills: [incremental-implementation, test-driven-development], small: [egm-lite], tools: [serena], claude: opus medium, codex: high, antigravity: gemini-helium-high }
+  frontend: { skills: [modern-web-guidance, frontend-ui-engineering], new_ui: [impeccable], tools: [serena, chrome-devtools], subagent: accessibility-auditor, claude: opus medium, codex: high, antigravity: gemini-4-neon-high }
+  worker_d1_r2: { skills: [workers-best-practices, wrangler, api-and-interface-design, security-and-hardening], tools: [serena, cloudflare], subagent: security-auditor, claude: opus medium, codex: high, antigravity: gemini-4-neon-high }
+  debug: { skills: [debugging-and-error-recovery, browser-testing-with-devtools], tools: [chrome-devtools, playwright, "Android: tests/README.md"], claude: opus medium, codex: high, antigravity: gemini-4-neon-high }
+  performance: { skills: [web-perf, performance-optimization], tools: [devtools-trace, "playwright firefox, webkit", "Android: ca xấu nhất"], subagent: web-performance-auditor, claude: opus medium, codex: high, antigravity: gemini-helium-high }
+  qa: { skills: [test-driven-development, accessibility-engineering], tools: ["qa:suite --changed", playwright], subagent: test-engineer, claude: opus high, codex: high, antigravity: gemini-helium-high }
+  refactor: { skills: [code-simplification, deprecation-and-migration], tools: [graphify, serena], claude: opus medium, codex: high, antigravity: gemini-helium-high }
   review: { skills: [ponytail-review, code-review-and-quality], tools: [graphify], subagent: code-reviewer, claude: opus high, codex: high, antigravity: gemini-4-neon-high }
   security: { skills: [security-and-hardening], tools: [graphify, serena], subagent: security-auditor, claude: opus xhigh, codex: xhigh, antigravity: gemini-4-neon-xhigh }
-  docs: { skills: [egm-draft, egm-bootstrap, egm-drift-report], tools: [qa:docs, "stale-docs.mjs --min 5"], subagent: persona EGM, claude: opus medium, codex: medium, antigravity: gemini-4-neon-medium }
-  seo: { skills: [seo, schema, ai-seo], claude: opus low, codex: low, antigravity: gemini-helium-medium }
-  research: { tools: [web-search], claude: opus high, codex: high, antigravity: gemini-4-neon-high }
-  search: { tools: [graphify, serena], subagent: Explore, claude: opus low, codex: low, antigravity: gemini-helium-low }
+  docs: { skills: [egm-draft, egm-bootstrap, egm-drift-report], tools: [qa:docs, "stale-docs.mjs --min 5"], subagent: persona EGM, claude: opus medium, codex: high, antigravity: gemini-4-neon-high }
+  seo: { skills: [seo, schema, ai-seo], claude: opus medium, codex: high, antigravity: gemini-helium-medium }
+  research: { tools: [web-search], claude: opus medium, codex: high, antigravity: gemini-4-neon-high }
+  search: { tools: [graphify, serena], subagent: Explore, claude: opus medium, codex: high, antigravity: gemini-helium-low }
 ```
 
-Điểm 2026-12-19, nguồn chọn model ở trên. AA: [Artificial Analysis](https://artificialanalysis.ai/#capability-indexes) Intelligence Index v5.1 theo effort (thấp hơn v5.0.2 khoảng 3 điểm); Eng, Strat: Engineering Index theo effort, Strategy & Ops Index ở mức cao nhất (mục Capability Indexes; AA không có index Design, Browser). LB: [LiveBench 2.0](https://livebench.ai/) tổng / Agentic / Design / Coding / Browser / Data / Research / Reasoning, một mức effort mỗi model.
+Điểm 2026-12-19, thời gian mỗi task 2026-12-20, nguồn chọn model ở trên. AA: [Artificial Analysis](https://artificialanalysis.ai/#capability-indexes) Intelligence Index v5.1 theo effort (thấp hơn v5.0.2 khoảng 3 điểm); Phút, $: thời gian, chi phí AA chạy một task theo effort (2026-12-20, — là chưa ghi); Eng, Strat: Engineering Index theo effort, Strategy & Ops Index ở mức cao nhất (mục Capability Indexes; AA không có index Design, Browser). LB: [LiveBench 2.0](https://livebench.ai/) tổng / Agentic / Design / Coding / Browser / Data / Research / Reasoning, một mức effort mỗi model.
 
-| Model (effort) | AA | Eng | Strat | LB |
-| --- | --- | --- | --- | --- |
-| Opus 5.5 (max/xhigh/high/medium/low) | 55/54/48/45/32 | 61/58/54/50/40 | 61 | 82.3 / 72.8 / 84.5 / 79.3 / 88.4 / 80.3 / 88.9 / 92.2 |
-| GPT-6.2 Sol (max/xhigh/high/medium/low) | 54/52/51/48/36 | 57/55/54/51/40 | 59 | 80.0 / 63.6 / 83.8 / 77.8 / 88.2 / 81.1 / 90.1 / 90.6 |
-| Gemini Helium (xhigh/high/medium/low) | 55/50/40/25 | 59/55/47/34 | 66 | 80.9 / 72.0 / 76.0 / 73.8 / 96.1 / 81.9 / 91.4 / 90.2 |
-| Gemini 4 Neon (xhigh/high/medium/low) | 59/57/51/39 | 63/61/56/46 | 68 | 85.7 / 82.6 / 81.7 / 79.0 / 95.6 / 85.3 / 94.5 / 89.6 |
+| Model (effort) | AA | Phút/task | $/task | Eng | Strat | LB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.5 (max/xhigh/high/medium/low) | 55/54/48/45/32 | 28.9/18.8/11.2/8.2/3.6 | 12.22/—/—/—/— | 61/58/54/50/40 | 61 | 82.3 / 72.8 / 84.5 / 79.3 / 88.4 / 80.3 / 88.9 / 92.2 |
+| GPT-6.2 Sol (max/xhigh/high/medium/low) | 54/52/51/48/36 | 11.7/7.3/6.2/4.5/2.3 | 1.14/—/—/—/— | 57/55/54/51/40 | 59 | 80.0 / 63.6 / 83.8 / 77.8 / 88.2 / 81.1 / 90.1 / 90.6 |
+| Gemini Helium (xhigh/high/medium/low) | 55/50/40/25 | 11.2/6.6/3.0/1.1 | 3.80/2.28/—/— | 59/55/47/34 | 66 | 80.9 / 72.0 / 76.0 / 73.8 / 96.1 / 81.9 / 91.4 / 90.2 |
+| Gemini 4 Neon (xhigh/high/medium/low) | 59/57/51/39 | 20.9/14.1/7.8/3.5 | 7.52/—/—/— | 63/61/56/46 | 68 | 85.7 / 82.6 / 81.7 / 79.0 / 95.6 / 85.3 / 94.5 / 89.6 |
 
-Cách đọc: code theo Eng; UI theo LB Design (Helium yếu nhất 76.0 nên frontend Antigravity dùng Neon); QA trình duyệt theo LB Browser (Helium 96.1); performance theo LB Data; research theo LB Research (Neon 94.5). Sonnet 5.5 (AA max 52, LB 75.4) và Haiku 5.5 (AA max 34, LB 67.5) không vào routing nên không có hàng. Cập nhật bảng khi AA hoặc LiveBench đổi phiên bản, hoặc thêm model.
+Cách đọc: code theo Eng; UI theo LB Design (Helium yếu nhất 76.0 nên frontend Antigravity dùng Neon); QA trình duyệt theo LB Browser (Helium 96.1); performance theo LB Data; research theo LB Research (Neon 94.5). Cập nhật bảng khi AA hoặc LiveBench đổi phiên bản, hoặc thêm model.
 
 ## Tool, MCP, hook
 
