@@ -10,21 +10,21 @@ source:
 
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược hoặc tốn tiền: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu, subagent chạy model đắt (HK21), gọi CLI agent khác khi owner chưa duyệt (HK22); HK16 chặn lần sửa code đầu tiên tới khi agent đọc skill ponytail; HK15 chỉ báo, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại). HK17, HK18 (owner 2026-12-13) nhắc dùng Graphify, Serena; từ 2026-12-19 chỉ nhắc, không chặn (đo ở #1365: HK18 chiếm khoảng 9/10 lần chặn). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`, trừ HK21 chỉ báo ba model bị chặn (owner 2026-12-20). Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược hoặc tốn tiền: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu, subagent chạy model đắt (HK21), gọi CLI agent khác khi owner chưa duyệt (HK22); HK16 chặn lần sửa code đầu tiên tới khi agent đọc skill ponytail; HK15, HK19 chỉ báo, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại; HK17, HK18 nhắc Graphify, Serena bỏ từ #1671 vì mỗi `Read`, `Grep`, `Bash` tốn thêm 1-3 tiến trình, nay chỉ là rule trong `AGENTS.md`). Mỗi mục `## HKn:` mở đầu bằng `Tầng:` (hook agent, pre-push, qa:docs-CI, merge workflow, nightly). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`, trừ HK21 chỉ báo ba model bị chặn (owner 2026-12-20). Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
 
 ## Nơi đăng ký
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15-HK22 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, gồm `Agent`, `Task`, `Workflow`, `start_session`, `set_session_model`; `hooks/graphify-guard.mjs`, `hooks/serena-remind.mjs`), `SessionStart` (`hooks/graphify-guard.mjs`, `worktree-clean.mjs`), `PostToolUse` (`hooks/skill-announce.mjs`, `hooks/graphify-guard.mjs`), `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`), `SessionEnd` (`hooks/serena-remind.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15, HK16, HK19-HK22 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, gồm `Agent`, `Task`, `Workflow`, `start_session`, `set_session_model`), `SessionStart` (`worktree-clean.mjs`), `PostToolUse`, `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`) |
 | Git trên PC | HK7 | `pre-push` do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`), chạy `scripts/tooling/hooks/pre-push.mjs` của nhánh đang push |
 | Codex | HK1-HK3, HK16, HK20-HK22 | `.codex/hooks.json`: `PreToolUse` (`pre-tool-guard.mjs --provider codex`: trả JSON `decision: block` như guard của PrintWork; đọc `cmd`, lệnh dạng mảng argv, file trong `apply_patch`, `spawn_agent`); chạy khi owner đã trust hook trong Codex |
-| Antigravity | HK1-HK3, HK16 (rule), HK17, HK21 (`invoke_subagent`), HK22 | `.agents/hooks.json` |
+| Antigravity | HK1-HK3, HK16 (rule), HK21 (`invoke_subagent`), HK22 | `.agents/hooks.json` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi bảng hook vào `~/.claude/settings.json` mức user; hook mức user bỏ qua khi `$CLAUDE_PROJECT_DIR/.claude/settings.json` đã gọi cùng script (thread có clone chạy cả hook project), trừ `pre-tool-guard.mjs` luôn chạy; đổi bảng hook thì owner dán lại script vào environment |
 
 ## HK1: không đọc secret, không in token
 
-Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file trong lệnh và đường dẫn của tool đọc, sửa, tìm.
+Tầng: hook agent; qa:docs-CI là gate secret. Hook `PreToolUse` của `scripts/tooling/pre-tool-guard.mjs`. Đọc tên file trong lệnh và đường dẫn của tool đọc, sửa, tìm.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Guard là lớp phụ; check secret của `qa:docs` mới là gate. Guard không
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 
-Cùng hook.
+Tầng: hook agent. Cùng hook.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Vẫn cho qua (như trước đại tu): `git clean -fdx`, `git checkout -- .`, 
 
 ## HK3: không tự gộp PR
 
-Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
+Tầng: hook agent, pre-push (push `main`); merge workflow (`merge-gate`) phát hiện. Cùng hook; matcher có thêm `mcp__ccd_pr__set_auto_merge`.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Các luật trên là lớp chặn phía agent; `merge-gate` (chỉ nó merge) v
 
 ## HK7: pre-push
 
-Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_BODY="(pre-push)"`), rồi ESLint trên dòng đổi (`lint-changed.mjs`). Tổng 8 phút; agent chạy `git push` với thời gian chờ 600.000 ms. CI chạy lại cả hai.
+Tầng: pre-push; qa:docs-CI chạy lại. Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_BODY="(pre-push)"`), rồi ESLint trên dòng đổi (`lint-changed.mjs`). Tổng 8 phút; agent chạy `git push` với thời gian chờ 600.000 ms. CI chạy lại cả hai.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_
 
 ## HK11: ultracode chỉ khi owner yêu cầu
 
-Hook `PreToolUse` matcher `Workflow` (`scripts/tooling/hooks/ultracode.mjs`). Qua khi tin gần nhất của owner có cụm `dùng ultracode` (không phân biệt hoa thường, không sau `đừng`, `không`, `chưa`, `chẳng`); quyền hết ở tin owner kế. Tin của harness, tác vụ nền, peer không tính. Hook lỗi thì chặn.
+Tầng: hook agent. Hook `PreToolUse` matcher `Workflow` (`scripts/tooling/hooks/ultracode.mjs`). Qua khi tin gần nhất của owner có cụm `dùng ultracode` (không phân biệt hoa thường, không sau `đừng`, `không`, `chưa`, `chẳng`); quyền hết ở tin owner kế. Tin của harness, tác vụ nền, peer không tính. Hook lỗi thì chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Hook `PreToolUse` matcher `Workflow` (`scripts/tooling/hooks/ultracode.mjs`). Qu
 
 ## HK15: báo skill vừa nạp
 
-Hook `PostToolUse` matcher `Skill|Agent|Task`, `UserPromptExpansion` và `MessageDisplay` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn; dòng báo hiện cho owner (`systemMessage` trong CLI, `MessageDisplay` dưới câu trả lời trong app desktop), model không nhận. Payload lạ hoặc lỗi thì không in gì; mỗi lần chạy ghi một dòng vào `.tmp/hooks/skill-announce.log`.
+Tầng: hook agent, chỉ báo. Hook `PostToolUse` matcher `Skill|Agent|Task`, `UserPromptExpansion` và `MessageDisplay` của `scripts/tooling/hooks/skill-announce.mjs` (owner 2026-12-12). Không chặn; dòng báo hiện cho owner (`systemMessage` trong CLI, `MessageDisplay` dưới câu trả lời trong app desktop), model không nhận. Payload lạ hoặc lỗi thì không in gì; mỗi lần chạy ghi một dòng vào `.tmp/hooks/skill-announce.log`.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Giới hạn (2026-12-12): skill của subagent chạy nền chỉ hiện khi su
 
 ## HK16: ponytail khi sửa code
 
-Owner 2026-12-13: "trong project này luôn bật ponytail ultra"; từ #1666 (2026-12-20) chỉ nạp khi sửa code, không nạp sẵn đầu phiên. `pre-tool-guard.mjs` gọi `scripts/tooling/hooks/ponytail-ultra.mjs`: lần `Write`, `Edit`, `MultiEdit`, `NotebookEdit` (Codex: `Edit`, `Write`, `apply_patch`) đầu tiên lên file không phải `*.md` bị chặn tới khi transcript của chính agent (subagent: `<transcript>/subagents/agent-<id>.jsonl`), sau lần compact cuối, có `Read` file `ponytail/SKILL.md`, `Skill` `ponytail` hoặc owner gõ `/ponytail` (Codex: lệnh có đường dẫn đó). Owner gõ dòng `tắt ponytail` thì tắt, `bật ponytail` thì bật lại; dòng gần nhất thắng. Test `tests/tooling/ponytail-ultra.test.mjs`.
+Tầng: hook agent. Owner 2026-12-13: "trong project này luôn bật ponytail ultra"; từ #1666 (2026-12-20) chỉ nạp khi sửa code, không nạp sẵn đầu phiên. `pre-tool-guard.mjs` gọi `scripts/tooling/hooks/ponytail-ultra.mjs`: lần `Write`, `Edit`, `MultiEdit`, `NotebookEdit` (Codex: `Edit`, `Write`, `apply_patch`) đầu tiên lên file không phải `*.md` bị chặn tới khi transcript của chính agent (subagent: `<transcript>/subagents/agent-<id>.jsonl`), sau lần compact cuối, có `Read` file `ponytail/SKILL.md`, `Skill` `ponytail` hoặc owner gõ `/ponytail` (Codex: lệnh có đường dẫn đó). Owner gõ dòng `tắt ponytail` thì tắt, `bật ponytail` thì bật lại; dòng gần nhất thắng. Test `tests/tooling/ponytail-ultra.test.mjs`.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
@@ -111,35 +111,13 @@ Owner 2026-12-13: "trong project này luôn bật ponytail ultra"; từ #1666 (2
 
 Cho qua khi: chưa cài `SKILL.md`, không có transcript, transcript không ở dạng Claude Code hay Codex, subagent không tìm thấy file transcript riêng. Lệnh shell ghi file (`>`, `Set-Content`) không qua cổng này. Antigravity không gửi transcript cho guard nên vẫn dùng rule `.agents/rules/ponytail.md` do `setup.mjs` sinh (luôn bật). Codex chưa thử trong phiên thật; `tắt ponytail` chỉ đọc được từ transcript Claude Code.
 
-## HK17: Graphify trước khi đọc hoặc tìm thô
-
-Hook chính chủ `graphify hook-guard` ở chế độ strict (owner 2026-12-13), qua `scripts/tooling/hooks/graphify-guard.mjs` và `graphify_hook.py`; điều kiện và giới hạn ghi ở đầu hai file đó. Lời chặn của upstream được `upstream-hook.mjs` đổi thành lời nhắc, tool vẫn chạy (owner 2026-12-19, giống PrintWork). Mỗi phiên (subagent dùng chung), lần `Read` đầu một file graph có hoặc lần `Grep` đầu trong project nhận lời nhắc; không nhắc khi graph cũ, khi có query trong 30 phút (cả MCP), hay khi worktree chưa có graph riêng.
-
-| Đoạn nhắc | Khi nào | Làm đúng |
-| --- | --- | --- |
-| `graphify strict mode:` | `Read` file graph có hoặc `Grep` đầu phiên khi chưa query graph | Lần sau query MCP `graphify` (`query_graph`; `ToolSearch` "graphify" nạp tool) hoặc `scripts/tooling/invoke-graphify.ps1 query` trước |
-
-Antigravity: `hook-guard gemini` trên `read_file`, chỉ thêm dòng nhắc (chưa thử trong phiên thật). Codex: upstream chỉ có `hook-check` không làm gì, không nối. Cloud: không cài Graphify, hook không in gì.
-
-## HK18: Serena khi tìm, đọc code liên tiếp
-
-Hook chính chủ `serena-hooks remind` và `cleanup` (oraios/serena, "Optional Hooks"), qua `scripts/tooling/hooks/serena-remind.mjs` và `serena_hook.py`, bằng `uvx` và môi trường của MCP `serena` trong `.mcp.json`. Lời chặn của upstream được `upstream-hook.mjs` đổi thành lời nhắc, tool vẫn chạy (owner 2026-12-19); tối đa một lời nhắc mỗi 2 phút; tool symbol của Serena đặt lại bộ đếm. Không dùng `activate`, `auto-approve` (lý do ở đầu `serena-remind.mjs`).
-
-| Đoạn nhắc | Khi nào | Làm đúng |
-| --- | --- | --- |
-| `Too many consecutive grep calls without using symbolic tools.` | `Grep` (hoặc `grep`, `rg` trong `Bash`) thứ 3 liên tiếp | Tìm khai báo, nơi gọi thì dùng `find_symbol`, `get_symbols_overview`, `find_referencing_symbols` của MCP `serena`; tìm chuỗi chính xác thì cứ grep |
-| `Too many consecutive read calls of files without using symbolic tools.` | Lần đọc file code thứ 3 liên tiếp | Như trên |
-| `Too many consecutive non-symbolic tool calls (mixed grep and read).` | Lần thứ 4 xen kẽ grep và đọc code | Như trên |
-
-`.serena/project.yml` không bật language server `python` (cần `uv` trong PATH; một server lỗi làm mọi tool symbol lỗi). Antigravity, Codex: không nối.
-
 ## HK19: dọn worktree, nhánh đã gộp
 
-Owner 2026-12-13: nhánh local đã gộp phải tự xóa. Hook `SessionStart` (`startup`) chạy `scripts/tooling/worktree-clean.mjs` (luật giữ, xóa ở đầu file; test `tests/tooling/worktree-clean.test.mjs`); không chặn. Tay: `pnpm worktree:clean --dry-run`. Thư mục sót trong `.claude/worktrees` không còn là worktree (`git worktree remove` để lại `node_modules`) bị xóa khi chỉ chứa file tái tạo được và không đổi trong 30 phút.
+Tầng: hook agent (`SessionStart`), chỉ báo. Owner 2026-12-13: nhánh local đã gộp phải tự xóa. Hook `SessionStart` (`startup`) chạy `scripts/tooling/worktree-clean.mjs` (luật giữ, xóa ở đầu file; test `tests/tooling/worktree-clean.test.mjs`); không chặn. Tay: `pnpm worktree:clean --dry-run`. Thư mục sót trong `.claude/worktrees` không còn là worktree (`git worktree remove` để lại `node_modules`) bị xóa khi chỉ chứa file tái tạo được và không đổi trong 30 phút.
 
 ## HK20: worktree chỉ tạo bằng `pnpm worktree:new`
 
-Owner 2026-12-13: mọi worktree agent tạo nằm trong `.claude/worktrees/` để HK19 dọn được. `pnpm worktree:new <nhánh> [--base <ref>] [--name <thư mục>]` (`scripts/tooling/worktree-new.mjs`) fetch, tạo nhánh mới từ `origin/main`, cài dependency, in đường dẫn ở dòng cuối. Tool `EnterWorktree` và worktree app tạo cho session không qua lệnh shell nên không bị chặn.
+Tầng: hook agent. Owner 2026-12-13: mọi worktree agent tạo nằm trong `.claude/worktrees/` để HK19 dọn được. `pnpm worktree:new <nhánh> [--base <ref>] [--name <thư mục>]` (`scripts/tooling/worktree-new.mjs`) fetch, tạo nhánh mới từ `origin/main`, cài dependency, in đường dẫn ở dòng cuối. Tool `EnterWorktree` và worktree app tạo cho session không qua lệnh shell nên không bị chặn.
 
 | Đoạn đầu | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -147,7 +125,7 @@ Owner 2026-12-13: mọi worktree agent tạo nằm trong `.claude/worktrees/` đ
 
 ## HK21: subagent không chạy Fable, Astra, Carbon
 
-Owner 2026-12-20: subagent không được chạy với model có tên chứa `fable`, `astra`, `carbon` (không phân biệt hoa thường); agent owner tự mở thì được. Không có câu owner nào mở khóa. Model của một lần spawn: tham số `model`; không có thì `model:` trong frontmatter `.claude/agents/<loại>.md` (repo rồi `~/.claude/agents/`); rồi biến `CLAUDE_CODE_SUBAGENT_MODEL`; rồi model của agent cha (model của lượt assistant gần nhất trong transcript của agent gọi). `subagent_type: fork` và `model: inherit` luôn lấy model cha. Mọi dòng `model` của frontmatter được so nguyên văn (comment, nháy, khóa trong nháy không che được tên cấm). Loại subagent dựng sẵn không có file agent (như `Explore`) và agent của plugin (`plugin:tên`, không tra file) rơi về model cha: trong phiên Fable owner tự mở, lời gọi bị chặn trừ khi truyền `model`. Thứ tự giữa biến `CLAUDE_CODE_SUBAGENT_MODEL` và tham số `model` chưa kiểm được, nên biến đó mang model cấm thì mọi `Agent`, `Task` đều bị chặn.
+Tầng: hook agent. Owner 2026-12-20: subagent không được chạy với model có tên chứa `fable`, `astra`, `carbon` (không phân biệt hoa thường); agent owner tự mở thì được. Không có câu owner nào mở khóa. Model của một lần spawn: tham số `model`; không có thì `model:` trong frontmatter `.claude/agents/<loại>.md` (repo rồi `~/.claude/agents/`); rồi biến `CLAUDE_CODE_SUBAGENT_MODEL`; rồi model của agent cha (model của lượt assistant gần nhất trong transcript của agent gọi). `subagent_type: fork` và `model: inherit` luôn lấy model cha. Mọi dòng `model` của frontmatter được so nguyên văn (comment, nháy, khóa trong nháy không che được tên cấm). Loại subagent dựng sẵn không có file agent (như `Explore`) và agent của plugin (`plugin:tên`, không tra file) rơi về model cha: trong phiên Fable owner tự mở, lời gọi bị chặn trừ khi truyền `model`. Thứ tự giữa biến `CLAUDE_CODE_SUBAGENT_MODEL` và tham số `model` chưa kiểm được, nên biến đó mang model cấm thì mọi `Agent`, `Task` đều bị chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -157,7 +135,7 @@ Transcript không đọc được thì cho qua. Codex, Antigravity chỉ đọc 
 
 ## HK22: gọi CLI agent khác cần owner duyệt
 
-Owner 2026-12-20. Lệnh shell khởi động agent khác ở vị trí lệnh (sau `timeout`, `env`, `bash -c`, `cmd /c`...): `codex exec` (cả `codex e`), `claude -p`/`--print` (cả cụm cờ như `-dp`), `gemini`, `agy`; chỉ xem thông tin (`agy models`, `gemini --version`, `--help`) thì được. Qua khi owner đã gõ một dòng đúng `duyệt gọi CLI` (không phân biệt hoa thường, dòng riêng, không nằm trong đoạn dán); có hiệu lực tới khi owner gõ dòng `dừng gọi CLI`, `tắt gọi CLI`, `hủy gọi CLI` hoặc `không duyệt gọi CLI`. Luật này chạy sau mọi luật khác của guard, nên lệnh đã duyệt vẫn bị HK1-HK3, HK21 chặn.
+Tầng: hook agent. Owner 2026-12-20. Lệnh shell khởi động agent khác ở vị trí lệnh (sau `timeout`, `env`, `bash -c`, `cmd /c`...): `codex exec` (cả `codex e`), `claude -p`/`--print` (cả cụm cờ như `-dp`), `gemini`, `agy`; chỉ xem thông tin (`agy models`, `gemini --version`, `--help`) thì được. Qua khi owner đã gõ một dòng đúng `duyệt gọi CLI` (không phân biệt hoa thường, dòng riêng, không nằm trong đoạn dán); có hiệu lực tới khi owner gõ dòng `dừng gọi CLI`, `tắt gọi CLI`, `hủy gọi CLI` hoặc `không duyệt gọi CLI`. Luật này chạy sau mọi luật khác của guard, nên lệnh đã duyệt vẫn bị HK1-HK3, HK21 chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
@@ -176,7 +154,6 @@ HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`)
 | HK16 | Thiếu `SKILL.md`, transcript hoặc lỗi: cho qua |
 | HK21, HK22 | Transcript không đọc được: HK21 cho qua, HK22 giữ chặn |
 | HK19 | `gh`, mạng lỗi hoặc hết 17 giây: một dòng `worktree-clean:`, không xóa thêm, phiên vẫn chạy |
-| HK17, HK18 | Chưa cài, hết 8 giây hoặc lỗi: không in gì, tool vẫn chạy (Antigravity: `allow`) |
 
 ## Giới hạn đã biết
 

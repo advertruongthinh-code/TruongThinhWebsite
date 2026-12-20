@@ -12,21 +12,9 @@
       {
         "matcher": "Agent|Task|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
-      },
-      {
-        "matcher": "Read|Glob|Bash|Grep",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
-      },
-      {
-        "matcher": "Read|Grep|Bash|mcp__(plugin_[^_]+_)?serena__.*",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/serena-remind.mjs\"", "timeout": 10 }]
       }
     ],
     "SessionStart": [
-      {
-        "matcher": "compact",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
-      },
       {
         "matcher": "startup",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/worktree-clean.mjs\"", "timeout": 20 }]
@@ -36,10 +24,6 @@
       {
         "matcher": "Skill|Agent|Task",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/skill-announce.mjs\"", "timeout": 5 }]
-      },
-      {
-        "matcher": "mcp__(plugin_[^_]+_)?graphify__.*",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
       }
     ],
     "UserPromptExpansion": [
@@ -50,11 +34,6 @@
     "MessageDisplay": [
       {
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/skill-announce.mjs\"", "timeout": 5 }]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/serena-remind.mjs\"", "timeout": 10 }]
       }
     ]
   },

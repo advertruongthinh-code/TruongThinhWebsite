@@ -131,12 +131,6 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
         run(uv, ['venv', '-q', '--python', tools.python, venv], { env });
         run(uv, ['pip', 'install', '-q', '--python', venvBin(venv, 'python'), `graphifyy[all]==${tools.graphifyy}`], { env });
       }
-      // The query stamp patch edits the installed package, so every install applies it (patch-graphify-query.ps1); the
-      // copy of the original module stays in .tooling.
-      if (WIN) {
-        run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', 'patch-graphify-query.ps1'), '-Python', venvBin(venv, 'python'),
-          '-BackupRoot', join(toolingDir(root), 'backups')]);
-      }
       writeJson(join(toolingDir(root), 'current.json'), { graphifyPython: venvBin(venv, 'python'), graphifyExe: venvBin(venv, 'graphify') });
     });
   }
