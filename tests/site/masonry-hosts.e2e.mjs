@@ -3,7 +3,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/masonry-hosts.e2e.mjs
 // MASONRY_HOSTS=advertising,related and MASONRY_VIEWPORTS=1920x940 run a subset; MASONRY_PARITY=only runs only the motion parity cases.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed, quietFor } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS as DEVICES, launchBrowser, openPage, pinBrowseSeed, quietFor, MOTION } from "./harness.mjs";
 const VARIANT = /-(?:240|480|960|1600|2048)\.(?:jxl|webp)$/;
 
 const detailReady = (page) => page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true"
@@ -205,7 +205,7 @@ const tabWalk = async (page, root, presses) => {
 // One run of the three cases on one seed. `failures` are real defects; `unproven` lists cases whose situation did not occur.
 const parityOnce = async (browser, host, seed) => {
   const failures = [];
-  const { context, page } = await openPage(browser, VIEWPORTS["1920x940"]);
+  const { context, page } = await openPage(browser, VIEWPORTS["1920x940"], MOTION);
   try {
     await pinBrowseSeed(context, seed);
     const errors = [];
@@ -268,7 +268,7 @@ try {
     for (const hostId of pick("MASONRY_HOSTS", HOSTS)) {
       const host = HOSTS[hostId];
       const label = `${hostId} ${viewportId}`;
-      const { context, page } = await openPage(browser, VIEWPORTS[viewportId]);
+      const { context, page } = await openPage(browser, VIEWPORTS[viewportId], MOTION);
       await context.addInitScript(firstEntryProbe);
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));

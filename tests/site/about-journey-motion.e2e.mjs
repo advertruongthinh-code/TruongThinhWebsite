@@ -5,7 +5,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-motion.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt } from "./harness.mjs";
+import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt, MOTION } from "./harness.mjs";
 
 // [x, y] of an element's translate, from its computed value ("none", "Xpx" or "Xpx Ypx").
 const shift = (page, i) => page.evaluate((n) => {
@@ -28,7 +28,7 @@ const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorA
 for (const [width, height, axis] of [[390, 844, 0], [844, 390, 0], [1366, 768, 0]]) {
   test(`${width}x${height}: a step moves along ${axis ? "Y" : "X"} in the timeline's direction and the year rolls to plain text`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, height));
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -75,7 +75,7 @@ for (const [width, height, axis] of [[390, 844, 0], [844, 390, 0], [1366, 768, 0
 
 test("rapid steps never stack a roll: the year ends right and plain", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  const { context, page } = await openPage(browser, viewportAt(390, 844), MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -98,7 +98,7 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
 
 test("reduced motion: the strip shows every card whole, no text movement", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  const { context, page } = await openPage(browser, viewportAt(390, 844), MOTION);
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
@@ -116,7 +116,7 @@ test("reduced motion: the strip shows every card whole, no text movement", async
 // digit); the year uses tabular digits: all ten are equally wide, so the rolling columns stay still.
 test("the first milestone is the 2000s; years use tabular digits, every digit equally wide", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  const { context, page } = await openPage(browser, viewportAt(390, 844), MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
@@ -174,7 +174,7 @@ const stopY = (page, i) => page.evaluate((k) => {
 }, i);
 
 for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
-  const open = (browser) => openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+  const open = (browser) => openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height), MOTION);
 
   test(`${width}x${height}: coming in from above or below shows the milestone whole at once, no motion`, async () => {
     const browser = await launchBrowser();
@@ -257,7 +257,7 @@ test("phones upright and on their side give the milestone text one size", async 
   try {
     const sizes = [];
     for (const [width, height] of [[320, 568], [375, 812], [412, 915], [568, 320], [844, 390], [932, 430]]) {
-      const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true });
+      const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true }, MOTION);
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       sizes.push(`${width}x${height} ${await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__copy")].map((copy) => getComputedStyle(copy).fontSize))].join("/"))}`);
@@ -276,7 +276,7 @@ test("every milestone title takes one size and one line, no larger than the year
   try {
     const faults = [];
     for (const [width, height, cap] of [[320, 568, 48], [375, 812, 48], [844, 390, 44], [1280, 800, 81.92], [1440, 900, 92], [1920, 1080, 92]]) {
-      const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+      const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height), MOTION);
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.evaluate(() => document.fonts.ready);
       const titles = await page.evaluate(() => [...document.querySelectorAll(".about-journey__year > span")].map((span) => {
@@ -303,7 +303,7 @@ test("every milestone title takes one size and one line, no larger than the year
 for (const [width, height] of [[390, 844], [844, 390]]) {
   test(`${width}x${height} phone, mid-step: the year rolls at the title's size and place, one text at a time, all in view`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true });
+    const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true }, MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -353,7 +353,7 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
 
 test("turning the phone keeps the milestone, and a landscape stage after the static strip keeps its text in view", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, { width: 390, height: 844, isMobile: true, hasTouch: true });
+  const { context, page } = await openPage(browser, { width: 390, height: 844, isMobile: true, hasTouch: true }, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -390,7 +390,7 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
 for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }, { width: 844, height: 390, touch: true }, { width: 1440, height: 900, touch: false }]) {
   test(`${width}x${height}: stepping forward and back, no description crosses the year`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+    const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -456,7 +456,7 @@ for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }
 for (const { width, height, touch } of [{ width: 375, height: 812, touch: true }, { width: 844, height: 390, touch: true }, { width: 1440, height: 900, touch: false }]) {
   test(`${width}x${height}: a step fades the old text and drawing out and the new text in`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+    const { context, page } = await openPage(browser, touch ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -630,7 +630,7 @@ const checkStep = ({ frames, rolls }, from, to) => {
 for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
   test(`${width}x${height}: steps and jumps match the approved demo frame by frame`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height));
+    const { context, page } = await openPage(browser, width < 981 ? { width, height, isMobile: true, hasTouch: true } : viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -664,7 +664,7 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
 // scroll to arrive instead of counting updates.
 test("1440x900: a real Page Down shows 2021 once even when the glide starts late", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(1440, 900));
+  const { context, page } = await openPage(browser, viewportAt(1440, 900), MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });

@@ -1,7 +1,7 @@
 // Home News rotation (news R4, owner 2026-11-29, motion B 2026-12-01): 3 cells at every width, each turns to the next free post of the shuffled set after 8s
 // in a 0.4s wave, no post in two cells, block height steady; a mouse on one post pauses that cell only; reduced motion only shuffles.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage, trackMotion, viewportAt } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, trackMotion, viewportAt, MOTION } from "./harness.mjs";
 
 const shown = () => [...document.querySelectorAll(".home-news__cell")]
   .map((cell) => [...cell.querySelectorAll(".home-news__item:not([data-idle])")].map((link) => link.getAttribute("href")));
@@ -21,7 +21,7 @@ const watch = (ms) => new Promise((resolve) => {
 const browser = await launchBrowser();
 try {
   for (const [name, viewport] of Object.entries({ desktop: VIEWPORTS.desktop, a04s: VIEWPORTS.a04s })) {
-    const { context, page } = await openPage(browser, viewport);
+    const { context, page } = await openPage(browser, viewport, MOTION);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
@@ -46,7 +46,7 @@ try {
   // The block and its cover frames have their final size from the first frame: without home-news.mjs they match the rotating page,
   // so mounting the rotator moves nothing on a phone (nightly entry and media, owner 2026-12-01).
   for (const width of [320, 390]) {
-    const { context, page } = await openPage(browser, viewportAt(width, 844));
+    const { context, page } = await openPage(browser, viewportAt(width, 844), MOTION);
     try {
       const geometry = () => ({
         block: document.querySelector(".home-news").getBoundingClientRect().height,
@@ -73,7 +73,7 @@ try {
   // Motion B (owner 2026-12-01, upward push 2026-12-13): only the cover pushes up, inside its frame; the old text fades out, then the new group and title rise
   // 60px and fade in after the 0.9s push, the title 0.1s later.
   {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
@@ -120,7 +120,7 @@ try {
   // resuming never replays a part that had already finished.
   for (const [pauseAt, check, how] of [[150, "whole turn shown while paused early", "block"], [500, "text shown while paused", "block"],
     [1100, "no replay after resume", "block"], [300, "a mouse mid turn shows the whole post", "hover"]]) {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
@@ -167,7 +167,7 @@ try {
 
   // A turn readied while the block is paused (the hero pause pressed while the next cover decodes) is dropped: the cell keeps its post.
   {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
@@ -200,7 +200,7 @@ try {
 
   // Idle posts are hidden, so their unloaded covers run no loading sweep (it would cost frames nobody sees on a slow phone).
   {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
@@ -215,7 +215,7 @@ try {
 
   // A mouse on the middle post pauses that cell only.
   {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");
@@ -236,7 +236,7 @@ try {
 
   // Reduced motion: shuffled once, no push.
   {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop, { reducedMotion: "reduce" });
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, { ...MOTION, reducedMotion: "reduce" });
     try {
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForSelector(".home-news__grid[data-rotator]");

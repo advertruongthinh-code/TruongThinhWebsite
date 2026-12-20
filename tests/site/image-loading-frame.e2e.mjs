@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 const output = ".tmp/image-loading-frame";
 const DELAY = 1500;
 const routes = ["/", "/en/", "/residential/", "/en/residential/", "/commercial/", "/en/commercial/", "/about/", "/en/about/"];
@@ -14,7 +14,7 @@ await fs.mkdir(output, { recursive: true });
 const browser = await launchBrowser();
 
 const open = async ({ delay = DELAY, javaScriptEnabled = true, viewport = viewports[0] } = {}) => {
-  const { context, page } = await openPage(browser, viewport, { javaScriptEnabled });
+  const { context, page } = await openPage(browser, viewport, { ...MOTION, javaScriptEnabled });
   const counts = new Map();
   if (delay) await page.route("**/assets/content/**", async route => {
     const url = route.request().url();

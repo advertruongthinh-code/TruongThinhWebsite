@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BASE_URL, VIEWPORTS, frames, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions, viewportAt } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, frames, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions, viewportAt, MOTION } from "./harness.mjs";
 
 /** @typedef {typeof window & {TruongThinhMotion: {getLogicalScroll(): number, setLogicalScroll(y: number): boolean}}} JourneyWindow */
 const logicalScroll = (page, top) => page.waitForFunction((target) => {
@@ -53,7 +53,7 @@ const settledOn = async (page, n) => {
 
 test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to its milestone, the ends scroll on", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -94,7 +94,7 @@ test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to
 
 test("1440: Page Down and Page Up step one milestone inside the pinned journey and leave it past the last", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -121,7 +121,7 @@ test("1440: Page Down and Page Up step one milestone inside the pinned journey a
 // phone keeps the milestone in the horizontal timeline.
 test("320x568 portrait: swipes step milestones, the text scrolls first, a mark jumps, a rotation keeps the milestone", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, { ...viewportAt(320, 568), hasTouch: true, isMobile: true });
+  const { context, page } = await openPage(browser, { ...viewportAt(320, 568), hasTouch: true, isMobile: true }, MOTION);
   const errors = [];
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
@@ -190,7 +190,7 @@ test("320x568 portrait: swipes step milestones, the text scrolls first, a mark j
 
 test("phones: only the shown milestone takes focus, its text is a named scrollable region; a 200% zoom falls back to the strip", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(390, 844));
+  const { context, page } = await openPage(browser, viewportAt(390, 844), MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -228,7 +228,7 @@ test("phones: only the shown milestone takes focus, its text is a named scrollab
 
 test("390x844 portrait: a swipe on the last milestone's finished text carries on out of the timeline", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, { ...viewportAt(390, 844), hasTouch: true, isMobile: true });
+  const { context, page } = await openPage(browser, { ...viewportAt(390, 844), hasTouch: true, isMobile: true }, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -257,7 +257,7 @@ test("390x844 portrait: a swipe on the last milestone's finished text carries on
 for (const viewport of [viewportAt(390, 844), VIEWPORTS.desktop]) {
   test(`${viewport.width}px: the first milestone plays as soon as the stage comes into view`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport);
+    const { context, page } = await openPage(browser, viewport, MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned");
@@ -277,7 +277,7 @@ for (const viewport of [viewportAt(390, 844), VIEWPORTS.desktop]) {
 for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], [915, 412], [568, 320]]) {
   test(`${width}x${height}: every title starts at one spot, the text block is centred where it fits, nothing spills sideways`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, height));
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned, .about-journey.is-carousel");
@@ -378,7 +378,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
 for (const locale of ["", "en/"]) {
   test(`/${locale}about/ ends with the client logos then the CTA, nine milestones, nine drawings, no kicker`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     try {
       await page.goto(`${BASE_URL}/${locale}about/`, { waitUntil: "load" });
       const order = await page.evaluate(() => {
@@ -410,7 +410,7 @@ for (const locale of ["", "en/"]) {
 
 test("1440: the pinned stage shows one milestone at a time, its drawing beside its year and nine year marks on the rail", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -470,7 +470,7 @@ test("1440: the pinned stage shows one milestone at a time, its drawing beside i
 // brings its text in and prints its drawing (lines, then halftone); a step back to it replays them.
 test("a step plays on the site's beats: the text comes in, the print strokes then fills; the milestone the page lands on shows whole", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     const printer = page.locator('[data-journey-step="2"] .about-journey__thumb');
@@ -553,7 +553,7 @@ const tramPitches = (page) => page.evaluate(() => [...document.querySelectorAll(
 
 test("the print layers are drawn on the device from the vector, dots follow the box, SVG fallback", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { ...MOTION, deviceScaleFactor: 2 });
   try {
     const shipped = [];
     // Each SVG piece the page rasterises stays small, so no single main-thread task parses a whole drawing (the CNC alone
@@ -635,7 +635,7 @@ test("the nine drawings keep their reviewed tone on desktop and phone", async ()
     /** @type {Array<[{ width: number, height: number }, number]>} */
     const layouts = [[VIEWPORTS.desktop, 2], [{ width: 411, height: 782 }, 2.625]];
     for (const [size, scale] of layouts) {
-      const { context, page } = await openPage(browser, size, { deviceScaleFactor: scale });
+      const { context, page } = await openPage(browser, size, { ...MOTION, deviceScaleFactor: scale });
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.evaluate(() => document.querySelector(".about-journey")?.scrollIntoView());
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__plate").length === 9, null, { timeout: 60_000 });
@@ -672,7 +672,7 @@ test("the nine drawings keep their reviewed tone on desktop and phone", async ()
 
 test("a milestone stepped into straight after load prints on its own layers, not the fallback mask", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { deviceScaleFactor: 2 });
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, { ...MOTION, deviceScaleFactor: 2 });
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
@@ -694,7 +694,7 @@ test("a milestone stepped into straight after load prints on its own layers, not
 
 test("2020 keeps the board upright and centered under the print mask on desktop and mobile", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 844 });
@@ -729,7 +729,7 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
 
 test("1180 then 820 (tablet turned): the one-column journey shows every milestone in ink", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, { width: 1180, height: 820 });
+  const { context, page } = await openPage(browser, { width: 1180, height: 820 }, MOTION);
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector(".about-journey")?.classList.contains("is-armed"), null, { timeout: 10_000 });
@@ -747,7 +747,7 @@ test("1180 then 820 (tablet turned): the one-column journey shows every mileston
 for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
   test(`${width}x${height} landscape, reduced motion: every milestone shows its own complete drawing in the static strip, nothing overflows`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, height));
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       // With motion, landscape phones pin (owner 2026-12-14); reduced motion keeps the static swipe strip.
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -817,7 +817,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`${width}px: the nine drawings share one size (within 15%) and one centre (within 5% of the box)`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, height));
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       const ink = await page.evaluate(() => [...document.querySelectorAll(".about-journey__thumb")].map((thumb) => {

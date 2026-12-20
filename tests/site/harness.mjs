@@ -49,16 +49,69 @@ export async function launchBrowser({ engine = "chromium", ...options } = {}) {
 // test can be run the way a loaded CI runner or a cheap phone runs it (ci-test-suites R15). Other engines ignore it.
 export const cpuThrottle = () => Number(process.env.TT_CPU_THROTTLE) || 1;
 
+// Viewports of the integrity checks (card #1672): phone, touch tablet, PC.
+export const INTEGRITY_VIEWPORTS = Object.freeze([
+  Object.freeze({ width: 390, height: 844, isMobile: true, hasTouch: true }),
+  Object.freeze({ width: 768, height: 1024, isMobile: true, hasTouch: true }),
+  Object.freeze({ width: 1440, height: 900 }),
+]);
+
+// Pages open with reduced motion (card #1672): animation timing never decides a hard result. A test whose subject is motion
+// passes MOTION (or { ...MOTION, ... }) as the context options.
+export const MOTION = Object.freeze({ reducedMotion: "no-preference" });
+
 // A viewport entry carries the size plus the device options (isMobile, hasTouch, deviceScaleFactor) for the context.
+// `health` collects page errors, console errors and same-origin responses >= 400 from the first request on; assertHealthy reads it.
 export async function openPage(browser, viewport, contextOptions) {
   const { width, height, ...device } = viewport;
-  const context = await browser.newContext({ viewport: { width, height }, ...device, ...contextOptions });
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", ...device, ...contextOptions });
   const chromium = browser.browserType().name() === "chromium";
   if (cpuThrottle() > 1 && chromium) context.on("page", (page) => throttle(page).catch(() => {}));
   const page = await context.newPage();
   if (cpuThrottle() > 1 && chromium) await throttle(page);
-  return { context, page };
+  return { context, page, health: watchHealth(page) };
 }
+
+export function watchHealth(page) {
+  const health = { errors: [], badResponses: [] };
+  page.on("pageerror", (error) => health.errors.push(`pageerror: ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") health.errors.push(`console.error: ${message.text()}`); });
+  page.on("response", (response) => {
+    const url = response.url();
+    if (response.status() >= 400 && new URL(url).origin === new URL(BASE_URL).origin) health.badResponses.push(`${response.status()} ${url}`);
+  });
+  return health;
+}
+
+// Runtime integrity: no page error, no console.error, no same-origin response >= 400, every loaded <img> decoded (naturalWidth > 0).
+// `ignore` drops messages a test provokes on purpose (a mocked 500, say). Chromium logs a failed resource load as a console
+// error too, so an ignored bad response usually needs its console line ignored as well.
+export async function assertHealthy(page, health, { ignore = null } = {}) {
+  const keep = (line) => !ignore || !ignore.test(line);
+  const broken = await page.evaluate(() => [...document.images]
+    .filter((img) => img.complete && img.currentSrc && img.naturalWidth === 0)
+    .map((img) => `broken image: ${img.currentSrc}`));
+  const faults = [...health.errors, ...health.badResponses, ...broken].filter(keep);
+  if (faults.length) throw new Error(`runtime faults on ${page.url()}:\n${faults.join("\n")}`);
+}
+
+// Sideways scroll in px, with scrollbars hidden so a classic Windows scrollbar and a Linux overlay one measure the same.
+export async function horizontalOverflow(page) {
+  await page.addStyleTag({ content: "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}" });
+  return page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
+}
+
+// True when the element has a box inside the viewport and is the topmost thing at its centre, so a person sees it and a
+// click lands on it. Says nothing about how it looks.
+export const isShown = (locator) => locator.evaluate((element) => {
+  const box = element.getBoundingClientRect();
+  if (!box.width || !box.height) return false;
+  const x = Math.min(Math.max(box.left + box.width / 2, 0), innerWidth - 1);
+  const y = Math.min(Math.max(box.top + box.height / 2, 0), innerHeight - 1);
+  if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) return false;
+  const hit = document.elementFromPoint(x, y);
+  return Boolean(hit && (element === hit || element.contains(hit)));
+});
 
 // One CDP call per page, shared: the context "page" event and openPage both wait for the same call, so the page openPage
 // returns is already slowed.

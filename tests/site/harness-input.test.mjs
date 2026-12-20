@@ -2,7 +2,7 @@
 // overflow row while a touch swipe does, and trackMotion scores a snap as 1 and a CSS transition well below it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { launchBrowser, mouseDrag, openPage, scrollByDistance, throttleRate, touchSwipe, trackMotion, untilSettled, VIEWPORTS } from "./harness.mjs";
+import { assertHealthy, horizontalOverflow, isShown, launchBrowser, mouseDrag, openPage, scrollByDistance, throttleRate, touchSwipe, trackMotion, untilSettled, VIEWPORTS, MOTION } from "./harness.mjs";
 
 const ROW = `<div id="row" style="display:flex;gap:8px;width:300px;overflow-x:auto;white-space:nowrap">
   ${Array.from({ length: 20 }, (_, i) => `<button style="flex:none;width:80px;height:40px">${i}</button>`).join("")}</div>
@@ -12,7 +12,7 @@ test("mouseDrag and touchSwipe: only touch scrolls a plain overflow row", async 
   const browser = await launchBrowser();
   try {
     for (const [viewport, swipe, scrolls] of [[VIEWPORTS.desktop, mouseDrag, false], [VIEWPORTS.phone, touchSwipe, true]]) {
-      const { context, page } = await openPage(browser, viewport);
+      const { context, page } = await openPage(browser, viewport, MOTION);
       await page.setContent(ROW);
       await swipe(page, { x: 250, y: 20 }, { x: 50, y: 20 });
       const left = await page.$eval("#row", (row) => row.scrollLeft);
@@ -27,7 +27,7 @@ test("mouseDrag and touchSwipe: only touch scrolls a plain overflow row", async 
 test("trackMotion: a snap scores 1, a transition stays at most 0.5", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     await page.setContent(ROW);
     const morph = await trackMotion(page, "#box", () => page.$eval("#box", (box) => { box.style.width = "400px"; }), 900);
     assert.ok(morph.total >= 299 && morph.jump <= 0.5, `morph ${JSON.stringify({ total: morph.total, jump: morph.jump })}`);
@@ -46,7 +46,7 @@ const TALL = `<div id="tall" style="height:6000px;background:linear-gradient(#ff
 test("scrollByDistance: moves the asked distance with wheel input, either way, and stops at the top", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     await page.setContent(TALL);
     const down = await scrollByDistance(page, 1000);
     assert.ok(down >= 1000 && down < 1200, `down ${down}`);
@@ -63,7 +63,7 @@ test("scrollByDistance: moves the asked distance with wheel input, either way, a
 test("untilSettled: waits out a finite transition and ignores an infinite animation", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     await page.setContent(`${TALL}${ROW}`);
     await page.$eval("#box", (box) => { box.style.width = "400px"; });
     await untilSettled(page);
@@ -80,11 +80,11 @@ test("TT_CPU_THROTTLE applies to every Chromium page of an openPage context befo
   const browser = await launchBrowser();
   try {
     delete process.env.TT_CPU_THROTTLE;
-    const plain = await openPage(browser, VIEWPORTS.desktop);
+    const plain = await openPage(browser, VIEWPORTS.desktop, MOTION);
     assert.equal(await throttleRate(plain.page), 1);
     await plain.context.close();
     process.env.TT_CPU_THROTTLE = "6";
-    const slow = await openPage(browser, VIEWPORTS.desktop);
+    const slow = await openPage(browser, VIEWPORTS.desktop, MOTION);
     assert.equal(await throttleRate(slow.page), 6, "the page openPage returns is throttled");
     const popup = await slow.context.newPage();
     assert.equal(await throttleRate(popup), 6, "a later page of the same context is throttled too");
@@ -93,5 +93,35 @@ test("TT_CPU_THROTTLE applies to every Chromium page of an openPage context befo
     await browser.close();
     if (previous === undefined) delete process.env.TT_CPU_THROTTLE;
     else process.env.TT_CPU_THROTTLE = previous;
+  }
+});
+
+test("openPage reduces motion unless MOTION is passed; integrity helpers see faults, not looks", async () => {
+  const browser = await launchBrowser();
+  try {
+    const reduced = (page) => page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const moving = await openPage(browser, VIEWPORTS.desktop, MOTION);
+    assert.equal(await reduced(moving.page), false, "MOTION keeps motion on");
+    await moving.context.close();
+
+    const { context, page, health } = await openPage(browser, VIEWPORTS.desktop);
+    assert.equal(await reduced(page), true, "the default reduces motion");
+    await page.setContent(`<div style="width:3000px;height:10px"></div><button id="free">a</button>
+      <button id="under">b</button><div style="position:fixed;inset:0 0 auto 0;height:60px;margin-top:10px;background:#000"></div>`);
+    assert(await horizontalOverflow(page) > 1000, "a wide block scrolls sideways");
+    await page.evaluate(() => { document.querySelector("#under").style.cssText = "position:fixed;top:20px;left:0"; });
+    assert.equal(await isShown(page.locator("#under")), false, "a covered button is not shown");
+    await page.evaluate(() => { document.querySelector("#free").style.cssText = "position:fixed;top:200px;left:0"; });
+    assert.equal(await isShown(page.locator("#free")), true, "an uncovered button in view is shown");
+    await assertHealthy(page, health);
+    await page.evaluate(() => console.error("boom"));
+    await assert.rejects(assertHealthy(page, health), /console\.error: boom/);
+    await assertHealthy(page, health, { ignore: /boom/ });
+    await page.setContent(`<img src="data:image/png;base64,AAAA">`);
+    await page.waitForFunction(() => document.images[0].complete);
+    await assert.rejects(assertHealthy(page, health, { ignore: /boom/ }), /broken image/);
+    await context.close();
+  } finally {
+    await browser.close();
   }
 });

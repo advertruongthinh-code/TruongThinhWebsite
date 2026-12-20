@@ -155,7 +155,10 @@ tới chính file đó. Thao tác và motion dùng `mouseDrag`, `touchSwipe`, `t
 | Export | Việc |
 | --- | --- |
 | `BASE_URL`, `VIEWPORTS`, `DEVICES`, `SWEEP_WIDTHS`, `viewportAt` | Cổng preview và các cỡ màn hình chuẩn, đóng băng |
-| `launchBrowser`, `openPage`, `cpuThrottle`, `throttleRate` | Mở trình duyệt, trang; `TT_CPU_THROTTLE` làm chậm CPU (R15) |
+| `launchBrowser`, `openPage`, `cpuThrottle`, `throttleRate` | Mở trình duyệt, trang; trang mở với `reducedMotion: "reduce"`, test có chủ đề là motion truyền `MOTION` (card #1672); `TT_CPU_THROTTLE` làm chậm CPU (R15) |
+| `watchHealth`, `assertHealthy`, `INTEGRITY_VIEWPORTS` | `openPage` trả `health` gom `pageerror`, `console.error`, response cùng origin mã từ 400; `assertHealthy` thêm ảnh đã tải có `naturalWidth` 0; kiểm ở 390x844, 768x1024, 1440x900 |
+| `horizontalOverflow`, `isShown` | Tràn ngang khi đã ẩn thanh cuộn (Windows và Linux đo như nhau); phần tử có hộp trong viewport và nằm trên cùng ở tâm, tức thấy và bấm được |
+| `SOFT` | `TT_SOFT=1`: assertion baseline owner đã duyệt (px, chữ, màu, nhịp motion) chỉ chạy ở soft gate |
 | `frames`, `settleTransitions`, `untilSettled`, `scrollByDistance`, `quietFor` | Chờ theo trạng thái; `quietFor` là chờ cố định duy nhất được phép |
 | `holdCardSlideshow(context)` | Giữ slideshow card ([media-card R4](../site/media-card.md), owner 2026-11-13) đứng yên cho test đổi media bằng tay; slideshow có test riêng (`site-media-card-slideshow.e2e.mjs`) |
 | `mouseDrag`, `touchSwipe`, `trackMotion` | Kéo chuột, vuốt, đo bước nhảy của motion |

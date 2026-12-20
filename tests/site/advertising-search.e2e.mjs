@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
 import { COPY } from "../../src/site/search/bar.mjs";
 import { matchesFilter } from "../../src/site/masonry/layout.mjs";
-import { BASE_URL, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, touchSwipe, viewportAt } from "./harness.mjs";
+import { BASE_URL, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, touchSwipe, viewportAt, MOTION } from "./harness.mjs";
 
 const PAGE = `${BASE_URL}/advertising-products/`;
 const WIDE = { width: 1440, height: 900 };
@@ -22,7 +22,7 @@ const mockApi = (page, { delay = 0, ids = VECTOR_IDS, status = 200 } = {}) => pa
 });
 
 const open = async (browser, viewport = WIDE, url = PAGE, api = { status: 503 }) => {
-  const { context, page } = await openPage(browser, viewport);
+  const { context, page } = await openPage(browser, viewport, MOTION);
   await mockApi(page, api);
   await page.goto(url, { waitUntil: "load" });
   await page.waitForSelector(".search-bar", { timeout: 20000 });

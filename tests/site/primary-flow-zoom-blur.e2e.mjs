@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 // advertising-detail R9, media-card R6 (owner 2026-11-13): on PC the primary's loading Flow runs only inside the media's contain box, and the
 // zoom blur in the spare area blurs that running Flow, as it blurs a playing video; a strip lane still loading shows its Flow there too.
@@ -37,7 +37,7 @@ const liveState = () => {
 
 test("advertising-detail R9 PC 1440: the loading Flow fits the media box and the zoom blur blurs it", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {

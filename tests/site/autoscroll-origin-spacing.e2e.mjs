@@ -2,11 +2,11 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/autoscroll-origin-spacing.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, launchBrowser, openPage, viewportAt } from "./harness.mjs";
+import { BASE_URL, launchBrowser, openPage, viewportAt, MOTION } from "./harness.mjs";
 
 test("autoscroll icon: arrow-dot, dot-arrow, arrow-ring gaps are equal", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(1440, 900));
+  const { context, page } = await openPage(browser, viewportAt(1440, 900), MOTION);
   try {
     await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
     await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready"));

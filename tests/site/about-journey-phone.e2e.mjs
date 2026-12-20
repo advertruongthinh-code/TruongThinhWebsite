@@ -4,12 +4,12 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-phone.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, launchBrowser, openPage, viewportAt } from "./harness.mjs";
+import { BASE_URL, launchBrowser, openPage, viewportAt, MOTION } from "./harness.mjs";
 
 for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
   test(`${width}x${height} landscape: the timeline pins under the header, the year strip at the stage bottom clear of the buttons`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, height));
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
@@ -45,7 +45,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
 
 test("384px portrait with reduced motion: the static strip shows marks only", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewportAt(384, 900));
+  const { context, page } = await openPage(browser, viewportAt(384, 900), MOTION);
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
@@ -90,7 +90,7 @@ test("every milestone fits under the touch header, with and without motion", asy
 for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [360, 780]]) {
   test(`${width}x${height}: the mark strip sits evenly between its two edges`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewportAt(width, height));
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
@@ -124,7 +124,7 @@ test("landscape phones: the band above the year equals the band below the year m
   try {
     const bands = [];
     for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
-      const { context, page } = await openPage(browser, viewportAt(width, height));
+      const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
       await page.evaluate(() => {

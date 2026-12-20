@@ -2,7 +2,7 @@
 // along one axis by 8% of the frame height and its image edge never enters the frame (DRY tasks 0.3, 5.2).
 // Math.random is fixed so the slide order is stable, as in runHeroCrossFadeContinuityChecks in site.e2e.cjs.
 import assert from "node:assert/strict";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 const SAMPLE_MS = 200;
 const DURATION_MS = 7_000;
@@ -27,7 +27,7 @@ const pinOrder = (page) => page.addInitScript(() => {
 const browser = await launchBrowser();
 try {
   for (const name of ["desktop", "a04s"]) {
-    const { context, page } = await openPage(browser, VIEWPORTS[name]);
+    const { context, page } = await openPage(browser, VIEWPORTS[name], MOTION);
     try {
       await pinOrder(page);
       await routeMoves(page, 'data-hero-move="zoom-out"');
@@ -70,7 +70,7 @@ try {
   }
   // Phone only: every slide is rewritten to a straight pan; the first slide is followed for the whole move.
   for (const dir of ["right", "left", "down", "up"]) {
-    const { context, page } = await openPage(browser, VIEWPORTS.a04s);
+    const { context, page } = await openPage(browser, VIEWPORTS.a04s, MOTION);
     try {
       await pinOrder(page);
       await routeMoves(page, `data-hero-move="pan" data-hero-pan-dir="${dir}"`);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 // media-card R4 slideshow (owner 2026-11-13): a card with several media showing more than 1/2 below the navbar stands 4s on an image, then
 // steps forward (wrapping, the first media comes in from the right), onto an image only once it has loaded (it loads during the dwell); cards start on a random phase so they never step
@@ -28,7 +28,7 @@ function slideArtifact() {
 
 async function open(viewport, options = {}) {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, viewport, options);
+  const { page } = await openPage(browser, viewport, { ...MOTION, ...options });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/*slide-wait=*", async (route) => {

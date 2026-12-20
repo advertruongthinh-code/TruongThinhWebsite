@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
 import { MEDIA_COLORS } from "../../src/site/media-lib/colors.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 // media-card R2 (owner 2026-11-13): a card's pill takes the tone of the area under it in the media shown (a video's poster): over a dark area
 // (pill luminance below 20) it turns light, over a light area it stays charcoal, and changing media fades between the two in 0.3s.
@@ -15,7 +15,7 @@ assert(card, "a card whose first media is dark under the pill and second is ligh
 for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true]]) {
   test(`media-card R2 ${label}: the pill follows the tone under it and fades on a media change`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {

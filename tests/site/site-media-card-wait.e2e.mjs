@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 // media-card R3, R5 (owner 2026-11-12): the strip slides at once to a media still loading, which rides in under a wait layer (PC frosted
 // glass, phone color layer) until its file has decoded; the shared queue never runs more than its cap plus the viewed media.
@@ -86,7 +86,7 @@ for (const [label, viewport, touch, userAgent] of [["PC 1440", VIEWPORTS.desktop
   const colorLayer = touch && !userAgent;
   test(`media-card R5 ${label}: the strip slides at once onto a loading media under its wait layer, then shows it`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch, ...(userAgent && { userAgent }) });
+    const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch, ...(userAgent && { userAgent }) });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
@@ -132,7 +132,7 @@ for (const [label, viewport, touch, userAgent] of [["PC 1440", VIEWPORTS.desktop
 
 test("media-card R5: the shared queue never runs more than its cap plus the viewed media", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const { card, live } = await setup(page);
     await card.hover();
@@ -153,7 +153,7 @@ test("media-card R5: the shared queue never runs more than its cap plus the view
 for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true]]) {
   test(`media-card R6 ${label}: primary queues the other media and slides at once onto a loading one under its wait layer`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const requested = new Set();
@@ -233,7 +233,7 @@ async function openSlowPhoto(page, { slowCover = false } = {}) {
 // lane, so the frame never shows bare (grey) mid-slide.
 test("media-card R6 PC 1440: the primary's first-load Flow rides its lane when the viewer slides away", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+  const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -266,7 +266,7 @@ test("media-card R6 PC 1440: the primary's first-load Flow rides its lane when t
 for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], ["phone 390", VIEWPORTS.phone, true]]) {
   test(`media-card R6 ${label}: the viewer slides at once onto a loading media under its wait layer`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {

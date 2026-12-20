@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
 import { CROP_CAP } from "../../src/site/masonry/replay.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage as openHarnessPage, settleTransitions, holdCardSlideshow } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage as openHarnessPage, settleTransitions, holdCardSlideshow, MOTION } from "./harness.mjs";
 // Manual media navigation is under test here: hold the card slideshow (harness holdCardSlideshow).
 const openPage = async (...args) => {
   const opened = await openHarnessPage(...args);
@@ -270,7 +270,7 @@ async function pointerSwipe(link, from, to, y, pointerId) {
 
 async function run(viewport, touch, locale) {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+  const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -425,7 +425,7 @@ test("M01b mobile synthetic card swipe changes media without detail navigation",
 
 test("M01b swipe suppresses its click but permits a fresh pointer tap", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const card = await setup(page, "en");
     const link = card.locator(":scope > a");
@@ -468,7 +468,7 @@ test("M01b swipe suppresses its click but permits a fresh pointer tap", async ()
 
 test("M01b keyboard click after swipe is not suppressed", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const card = await setup(page, "en");
     const link = card.locator(":scope > a");
@@ -493,7 +493,7 @@ test("M01b keyboard click after swipe is not suppressed", async () => {
 
 test("M01b a newer swipe keeps its click guard past an older timeout", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const card = await setup(page, "en");
     const link = card.locator(":scope > a");
@@ -523,7 +523,7 @@ test("M01b a newer swipe keeps its click guard past an older timeout", async () 
 
 test("M01b touch swipe click stays blocked and a new touch tap opens detail", async () => {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, VIEWPORTS.phone);
+  const { context, page } = await openPage(browser, VIEWPORTS.phone, MOTION);
   try {
     const card = await setup(page, "vi");
     const link = card.locator(":scope > a");
@@ -561,7 +561,7 @@ test("M01b touch swipe click stays blocked and a new touch tap opens detail", as
 
 test("M01b synthetic video cover starts muted with poster", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   let releaseVideo = () => {};
   const videoGate = new Promise((resolve) => { releaseVideo = resolve; });
   try {
@@ -615,7 +615,7 @@ test("M01b synthetic video cover starts muted with poster", async () => {
 
 test("M01b explicit singleton video cover renders without a carousel", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const video = fixtureArtifact(true).cards.find((card) => card.id === fixtureId).mediaItems
       .find((media) => media.id === videoId);
@@ -657,7 +657,7 @@ test("M01b explicit singleton video cover renders without a carousel", async () 
 // R5: a card with only a video, where the video and poster both fail: the skeleton does not run forever but shows the error mark; detail does the same.
 test("M01b video-only card with failed video and poster shows the load-error indicator in card and detail", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const video = fixtureArtifact(true).cards.find((card) => card.id === fixtureId).mediaItems
       .find((media) => media.id === videoId);
@@ -681,7 +681,7 @@ test("M01b video-only card with failed video and poster shows the load-error ind
 
 test("M01b explicit singleton nonlegacy image renders without a carousel", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const imageId = `${fixtureId}-synthetic-single-image`;
   try {
     const card = await setupSingleton(page, {
@@ -735,7 +735,7 @@ test("M01b explicit singleton nonlegacy image renders without a carousel", async
 
 test("M01b failed video cover loads its unready image fallback", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -802,7 +802,7 @@ test("M01b failed video cover loads its unready image fallback", async () => {
 
 test("M01b all failed cover assets stop without fallback recursion", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -844,7 +844,7 @@ test("M01b all failed cover assets stop without fallback recursion", async () =>
 
 test("M01b failed next image restores the last valid card image", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const missingId = `${fixtureId}-missing-image`;
   try {
     const artifact = fixtureArtifact();
@@ -894,7 +894,7 @@ test("M01b failed next image restores the last valid card image", async () => {
 
 test("M01b failed video keeps its loaded poster and usable carousel", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -937,7 +937,7 @@ test("M01b failed video keeps its loaded poster and usable carousel", async () =
 
 test("M01b failed video and poster restore the ready image cover", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -975,7 +975,7 @@ test("M01b failed video and poster restore the ready image cover", async () => {
 
 test("M01b stale poster failure does not override a newer image selection", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   let releasePoster = () => {};
   const posterGate = new Promise((resolve) => { releasePoster = resolve; });
   let markProbeStarted = () => {};
@@ -1019,7 +1019,7 @@ test("M01b stale poster failure does not override a newer image selection", asyn
 
 test("M01b stale image error preserves newer selection and failed reselect falls back", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   const missingId = `${fixtureId}-missing-image`;
   let releaseError = () => {};
   const errorGate = new Promise((resolve) => { releaseError = resolve; });
@@ -1083,7 +1083,7 @@ test("M01b stale image error preserves newer selection and failed reselect falls
 
 async function runNumericIndicator(locale, viewport, mobile) {
   const browser = await launchBrowser();
-  const { context, page } = await openPage(browser, viewport, { hasTouch: mobile, isMobile: mobile });
+  const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: mobile, isMobile: mobile });
   try {
     const card = await setupMany(page, locale);
     const count = card.locator("[data-masonry-media-count]");
@@ -1161,7 +1161,7 @@ test("M01b eleven media use numeric navigation on VI mobile", async () => {
 
 test("M01b five media still use dot controls", async () => {
   const browser = await launchBrowser();
-  const { page } = await openPage(browser, VIEWPORTS.desktop);
+  const { page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
   try {
     const artifact = manyImageArtifact();
     artifact.cards.find((card) => card.id === fixtureId).mediaItems.length = 5;
@@ -1184,7 +1184,7 @@ test("M01b hover arrows step card media by position and the card media never zoo
   const browser = await launchBrowser();
   try {
     for (const touch of [false, true]) {
-      const { context, page } = await openPage(browser, touch ? VIEWPORTS.phone : VIEWPORTS.desktop);
+      const { context, page } = await openPage(browser, touch ? VIEWPORTS.phone : VIEWPORTS.desktop, MOTION);
       const artifact = manyImageArtifact();
       const items = artifact.cards.find((card) => card.id === fixtureId).mediaItems;
       items.length = 3;
@@ -1260,7 +1260,7 @@ const recordLayers = (card, ms, action) => card.evaluate(async (node, { ms, acti
 test("M01b hover shows the Pinterest shade at once, hides just viewed, and media change slides as one strip", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     const { card, items } = await setupThree(page);
     // The "Vừa xem" label is attached by masonry when detail closes; the test attaches the exact node the runtime created to measure the hover part.
     await card.locator(".card-media").evaluate((media) => {
@@ -1311,7 +1311,7 @@ for (const reduced of [false, true]) {
   test(`M01b rapid hover steps next x3 then previous settle on the third media${reduced ? " with reduced motion" : ""}`, async () => {
     const browser = await launchBrowser();
     try {
-      const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+      const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1391,7 +1391,7 @@ for (const reduced of [false, true]) {
 test("M01b dot jump then previous turns the strip without bringing back media that left the frame", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await openPage(browser, VIEWPORTS.desktop);
+    const { context, page } = await openPage(browser, VIEWPORTS.desktop, MOTION);
     const { card, items } = await setupThree(page, 5);
     const ids = items.map(({ id }) => id);
     await card.locator(".card-media").hover();
@@ -1452,7 +1452,7 @@ test("M01b dot jump then previous turns the strip without bringing back media th
 test("M01b touch drag moves the strip with the finger, snaps back below half, and commits past half", async () => {
   const browser = await launchBrowser();
   try {
-    const { context, page } = await openPage(browser, VIEWPORTS.phone);
+    const { context, page } = await openPage(browser, VIEWPORTS.phone, MOTION);
     const { card, items } = await setupThree(page);
     const point = await visibleSwipePoints(card);
     assert(point.visible && point.hitsLink, `touch gesture must start on visible card: ${JSON.stringify(point)}`);
