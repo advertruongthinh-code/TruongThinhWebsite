@@ -27,6 +27,13 @@ try {
         const top = document.querySelector(".blk-gallery img").getBoundingClientRect().top + scrollY;
         scrollTo({ top: top - 120, behavior: "instant" });
       });
+      // The smooth scroller can undo the instant jump while it boots: wait until the image's top really sits inside the viewport.
+      await page.waitForFunction(() => {
+        const { top } = document.querySelector(".blk-gallery img").getBoundingClientRect();
+        if (top >= 0 && top < innerHeight - 200) return true;
+        scrollTo({ top: top + scrollY - 120, behavior: "instant" });
+        return false;
+      });
       await page.waitForFunction(() => document.querySelector(".blk-gallery .media-frame")?.classList.contains("is-media-settled"));
       // Let the fade-in finish before comparing pixels.
       await page.waitForTimeout(1200);

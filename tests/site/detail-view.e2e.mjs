@@ -6,6 +6,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
 import streamedOriginal from "./streamed-original.cjs";
+import { SOFT } from "./harness.mjs";
 const { isStreamedOriginalAbort } = streamedOriginal;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -460,6 +461,23 @@ function assertLayout(evidence, label, { initialDirect = false } = {}) {
   const renderedRatio = evidence.image.width / evidence.image.height;
   const intrinsicRatio = evidence.image.naturalWidth / evidence.image.naturalHeight;
   assert(Math.abs(renderedRatio - intrinsicRatio) < 0.02, `${label}: hero ratio ${renderedRatio} differs from intrinsic ${intrinsicRatio}`);
+  if (SOFT) assertBaselineGeometry(evidence, label, expected, intrinsicRatio, { initialDirect });
+  // Detail spec R3: info does not scroll itself; long text scrolls inside the description area.
+  assert(!["auto", "scroll"].includes(evidence.info?.overflowY), `${label}: description has its own scrollbar`);
+  assert.equal(evidence.info?.tabIndex, 0, `${label}: description region is not keyboard focusable`);
+  assert.equal(evidence.info?.role, "region", `${label}: description region role is absent`);
+  assert.equal(evidence.relatedOverlapCount, 0, `${label}: related item overlaps primary`);
+  assert.equal(evidence.visibleCtas, 1, `${label}: expected one visible detail CTA`);
+  assert(evidence.horizontalOverflow <= 1, `${label}: horizontal overflow ${evidence.horizontalOverflow}px`);
+  if (initialDirect) {
+    assert(Math.abs(evidence.scrollY) <= 1 && Math.abs(evidence.logicalScroll) <= 1, `${label}: direct load is not at the logical top`);
+    assert(evidence.frameRect.top >= -1 && evidence.frameRect.bottom <= evidence.windowHeight + 1, `${label}: media frame does not fit the initial viewport`);
+  }
+  return expected;
+}
+
+// Owner-approved layout baseline (detail spec R2, P13): the independent geometry oracle in px. Soft gate only.
+function assertBaselineGeometry(evidence, label, expected, intrinsicRatio, { initialDirect }) {
   assert.equal(evidence.image.objectFit, "contain", `${label}: hero media is not contained`);
   assert.equal(evidence.photoLayout, expected.mode, `${label}: mode differs from detail spec R2`);
   assert.equal(evidence.primarySpan, expected.span, `${label}: span differs from the span-three contract`);
@@ -482,26 +500,16 @@ function assertLayout(evidence, label, { initialDirect = false } = {}) {
     if (evidence.info?.descriptionScrolls) closeTo(evidence.primaryRect.height, expected.heightCap,
       `${label}: a scrolling description past 28% leaves primary short of the height cap`, 1.5);
   }
-  // Detail spec R3: info does not scroll itself; long text scrolls inside the description area.
-  assert(!["auto", "scroll"].includes(evidence.info?.overflowY), `${label}: description has its own scrollbar`);
-  assert.equal(evidence.info?.tabIndex, 0, `${label}: description region is not keyboard focusable`);
-  assert.equal(evidence.info?.role, "region", `${label}: description region role is absent`);
-  assert.equal(evidence.relatedOverlapCount, 0, `${label}: related item overlaps primary`);
-  assert.equal(evidence.visibleCtas, 1, `${label}: expected one visible detail CTA`);
-  assert(evidence.horizontalOverflow <= 1, `${label}: horizontal overflow ${evidence.horizontalOverflow}px`);
   if (expected.mode === "pinterest") {
     assert(evidence.infoRect.top >= evidence.heroRect.bottom + expected.gap - 1, `${label}: pinterest description does not follow the responsive gap`);
   } else {
     assert(evidence.infoRect.left >= evidence.heroRect.right + expected.gap - 1, `${label}: split description does not follow the responsive gap`);
   }
   if (initialDirect) {
-    assert(Math.abs(evidence.scrollY) <= 1 && Math.abs(evidence.logicalScroll) <= 1, `${label}: direct load is not at the logical top`);
     closeTo(evidence.headerRect.height, expected.headerHeight, `${label}: collapsed header shell height`);
     closeTo(evidence.primaryRect.top, expected.top, `${label}: primary visible top`);
     assert(evidence.primaryRect.bottom <= expected.top + Math.max(expected.heightCap, evidence.infoFloor) + 1, `${label}: primary frame exceeds visible viewport cap`);
-    assert(evidence.frameRect.top >= -1 && evidence.frameRect.bottom <= evidence.windowHeight + 1, `${label}: media frame does not fit the initial viewport`);
   }
-  return expected;
 }
 
 function assertP5SharedOuterGap(evidence, label) {

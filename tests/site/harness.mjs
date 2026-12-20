@@ -3,6 +3,10 @@ import path from "node:path";
 
 export const BASE_URL = process.env.BASE_URL || "http://127.0.0.1:8787";
 
+// Soft gate (card #1672): owner-approved baselines (px geometry, type, colour, motion timing) assert only when TT_SOFT=1,
+// which the nightly soft job sets. The hard gate checks behaviour and runtime health only.
+export const SOFT = process.env.TT_SOFT === "1";
+
 export const VIEWPORTS = Object.freeze({
   desktop: Object.freeze({ width: 1440, height: 900 }),
   phone: Object.freeze({ width: 390, height: 844, isMobile: true, hasTouch: true }),
