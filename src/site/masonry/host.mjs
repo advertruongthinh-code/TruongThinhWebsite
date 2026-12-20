@@ -9,6 +9,19 @@ import { DUR } from "./motion-tokens.mjs";
 export const env = globalThis.TruongThinhEnv ?? {
   get reducedMotion() { return matchMedia("(prefers-reduced-motion: reduce)"); },
   get phone() { return matchMedia("(hover: none) and (pointer: coarse)"); },
+  locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
+  tick: {
+    frame: () => new Promise((resolve) => requestAnimationFrame(resolve)),
+    task: () => new Promise((resolve) => setTimeout(resolve)),
+    idle: (run, timeout, fallback = 0) => {
+      if (typeof requestIdleCallback === "function") {
+        const id = requestIdleCallback(run, { timeout });
+        return () => cancelIdleCallback(id);
+      }
+      const timer = fallback === null ? 0 : setTimeout(run, fallback);
+      return () => clearTimeout(timer);
+    },
+  },
 };
 
 // A plain left click (no modifier key): the only click a masonry handles itself; the others keep the browser's own new tab or window.

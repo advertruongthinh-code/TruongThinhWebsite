@@ -420,7 +420,7 @@ export function createDetailViewer({
     } else {
       expandedImage.src = original;
     }
-    expandedImage.alt = document.documentElement.lang === "en" ? record.media.altEn : record.media.altVi;
+    expandedImage.alt = env.locale() === "en" ? record.media.altEn : record.media.altVi;
     expandedImage.width = record.media.width;
     expandedImage.height = record.media.height;
     expandedImage.fetchPriority = "high";
@@ -823,7 +823,7 @@ export function createDetailViewer({
       if (record) expandedImage.dataset.detailId = record.id;
       else delete expandedImage.dataset.detailId;
       if (record && dialog.open) {
-        expandedImage.alt = document.documentElement.lang === "en" ? record.media.altEn : record.media.altVi;
+        expandedImage.alt = env.locale() === "en" ? record.media.altEn : record.media.altVi;
       }
     },
   };

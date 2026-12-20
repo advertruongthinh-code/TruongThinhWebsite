@@ -20,6 +20,21 @@ return Object.freeze({
   animate: () => typeof (/** @type {any} */ (window)).gsap !== "undefined" && !reduced,
   scrollBehavior: () => (reduced ? "auto" : "smooth"),
   locale: () => (document.documentElement.lang.startsWith("en") ? "en" : "vi"),
+  // Waits: the next frame, the next task, and idle(run, timeout, fallback), which runs `run` in an idle period, `timeout` ms at the latest.
+  // Without requestIdleCallback (Safari) `run` gets no deadline and runs a task `fallback` ms later, or never when fallback is null
+  // (work worth doing only at idle). Returns the cancel.
+  tick: Object.freeze({
+    frame: () => new Promise((resolve) => requestAnimationFrame(resolve)),
+    task: () => new Promise((resolve) => setTimeout(resolve)),
+    idle: (run, timeout, fallback = 0) => {
+      if (typeof requestIdleCallback === "function") {
+        const id = requestIdleCallback(run, { timeout });
+        return () => cancelIdleCallback(id);
+      }
+      const timer = fallback === null ? 0 : setTimeout(run, fallback);
+      return () => clearTimeout(timer);
+    },
+  }),
 });
 })();
 // page-home R3, detail-pages R5: a hero page calls preloadHero(slides) in its head, after this script and before CSS. It picks the first

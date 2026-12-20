@@ -82,8 +82,11 @@
     const paths = [...svg.querySelectorAll(".brand-lockup__mark > path")];
     const deviceHeight = brandMarkDeviceHeight.get(svg);
     if (paths.length !== 4 || !deviceHeight) return;
-    // Mark units to device pixels: viewBox height 153.667, mark scale 0.62.
-    const unit = (deviceHeight * 0.62) / 153.667;
+    // Mark units to device pixels: the mark's scale over the viewBox height, read as attribute text because the SVG DOM
+    // (viewBox.baseVal, transform.baseVal) hands both back as float32, which changes the third decimal of the path.
+    const viewHeight = Number(svg.getAttribute("viewBox").trim().split(/[\s,]+/)[3]);
+    const markScale = Number(/scale\(\s*([\d.]+)/.exec(svg.querySelector(".brand-lockup__mark").getAttribute("transform"))[1]);
+    const unit = (deviceHeight * markScale) / viewHeight;
     // The bottom shifts at most half a device pixel to the nearest pixel; keep the height and the original mark width.
     const base = Math.round(deviceHeight);
     const width = (2 * deviceHeight) / Math.sqrt(3);
@@ -1933,18 +1936,13 @@
     };
   };
 
-  const nextTask = () => new Promise((resolve) => setTimeout(resolve));
-
   const unmountPage = ({ keepNativeHidden = false } = {}) => {
     if (!pageState) return;
     const state = pageState;
     state.abort.abort();
     state.motionCleanup?.();
     window.TruongThinhDetail?.unmount();
-    if (state.idleCallback && "cancelIdleCallback" in window) {
-      window.cancelIdleCallback(state.idleCallback);
-    }
-    if (state.heroTimer) window.clearTimeout(state.heroTimer);
+    state.cancelHeroHydrate?.();
     destroySmoothScroll(state, { keepNativeHidden });
     pageState = undefined;
     toneRanges = [];
@@ -2020,7 +2018,7 @@
     state.introStart = introStart;
     await window.TruongThinhDetail?.mount(container, { settled: settledStartup, softNavigation, introStart });
     // Page motion is its own task, not added to the catalog's render task.
-    if (softNavigation) await nextTask();
+    if (softNavigation) await env.tick.task();
     if (
       pageState !== state ||
       state.abort.signal.aborted ||
@@ -2040,17 +2038,7 @@
         })
         .catch((error) => console.error("home-news", error));
     }
-    if ("requestIdleCallback" in window) {
-      state.idleCallback = window.requestIdleCallback(
-        () => hydrateDeferredHeroImages(state),
-        { timeout: 1800 },
-      );
-    } else {
-      state.heroTimer = window.setTimeout(
-        () => hydrateDeferredHeroImages(state),
-        250,
-      );
-    }
+    state.cancelHeroHydrate = env.tick.idle(() => hydrateDeferredHeroImages(state), 1800, 250);
     updateToneRanges();
     updateHeader(state.smoothScrollY);
     scheduleTextMaskMeasurement();
@@ -2210,10 +2198,11 @@
     steps.push(() => { menuTimeline = timeline.timeScale(1.15); });
     return steps;
   };
-  const requestIdle = window.requestIdleCallback?.bind(window) ?? ((run) => window.setTimeout(() => {
+  // Where idle callbacks are missing (Safari, no deadline) a step still gets a 10ms slice: without a deadline buildMenuTimeline finishes at once.
+  const requestIdle = (run) => env.tick.idle((deadline) => {
     const end = performance.now() + 10;
-    run({ timeRemaining: () => end - performance.now() });
-  }));
+    run(deadline ?? { timeRemaining: () => end - performance.now() });
+  });
   // With a deadline: run steps while idle time remains, then continue in the next idle period. Without one: finish now.
   const buildMenuTimeline = (deadline) => {
     if (menuTimeline) return menuTimeline;
@@ -3167,7 +3156,7 @@
                 // during the network wait.
                 await advertisingCatalogLoad;
                 // Unmount runs outside the frame that just ended the veil.
-                await nextTask();
+                await env.tick.task();
                 // The new page re-mounts smooth scroll right after; keep the native scrollbar hidden across the gap (site-shell R9).
                 unmountPage({ keepNativeHidden: true });
                 data.current.container.hidden = true;
@@ -3175,7 +3164,7 @@
               async beforeEnter(data) {
                 // Each heavy step (unmount, document sync, mount) is its own task so there is no long task > 50ms
                 // on Android phones (decision phone-frame-budget).
-                await nextTask();
+                await env.tick.task();
                 if (!syncDocumentState(data.next.html)) {
                   const fallbackUrl = new URL(
                     pendingLocaleNavigation?.url.href || data.next.url.href,
@@ -3193,7 +3182,7 @@
                     return;
                   }
                 }
-                await nextTask();
+                await env.tick.task();
                 const nextUrl = new URL(data.next.url.href, window.location.href);
                 restorePendingLocaleUrl(nextUrl);
                 const scrollY = resolveNextScroll(data);

@@ -1027,12 +1027,12 @@ const packInWorker = (job, s) => new Promise((resolve) => {
 // beats booting Workers (plan, A04s 2026-11-15); a phone's first grid usually comes prebuilt with the page (phonePacks, R3).
 // A background warm (`idle`) packs each candidate in an idle period, so no candidate task lands inside a click (A04s, PR 3 review).
 const usesGridWorkers = (band) => band?.columns > 2;
-const nextIdle = () => new Promise((resolve) => (globalThis.requestIdleCallback ?? setTimeout)(resolve, { timeout: 250 }));
+const nextIdle = () => new Promise((resolve) => env.tick.idle(resolve, 250));
 const packGrid = async (job, { idle = false } = {}) => {
   const candidates = usesGridWorkers(job.band) ? await Promise.all(Array.from({ length: LIVE_CANDIDATES }, (_, s) => packInWorker(job, s))) : [];
   for (let s = 0; s < LIVE_CANDIDATES; s += 1) {
     if (candidates[s]) continue;
-    await (idle ? nextIdle() : new Promise((resolve) => setTimeout(resolve)));
+    await (idle ? nextIdle() : env.tick.task());
     candidates[s] = packCandidate(job, s);
   }
   return bestEntries(candidates);
@@ -1054,8 +1054,6 @@ export const preloadMasonry = () => {
     if (artifact.cards.some((card) => card.mediaItems?.some((item) => item.hlsSrc))) void loadHls();
   }).catch(() => {});
 };
-
-const currentLocale = () => document.documentElement.lang === "en" ? "en" : "vi";
 
 function surfaceLayoutStatus(grid, layout) {
   const diagnosticCode = layout?.diagnostics?.code;
@@ -1896,9 +1894,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const photoView = container.querySelector("[data-detail-view]");
   // On first detail show, Blink lazily parses the CSS declarations matching the photo view inside the card-tap task. Read computed
   // style at idle to parse ahead; first style cost drops about 3x (decision phone-frame-budget).
-  if (photoView?.hidden) globalThis.requestIdleCallback?.(() => {
+  if (photoView?.hidden) env.tick.idle(() => {
     if (photoView.hidden) for (const node of [photoView, ...photoView.querySelectorAll("*")]) getComputedStyle(node).color;
-  });
+  }, undefined, null);
   const photoCanvas = photoView?.querySelector("[data-detail-canvas]");
   const photoPrimary = photoView?.querySelector("[data-detail-primary]");
   const photoImage = photoView?.querySelector("[data-detail-image]");
@@ -2030,7 +2028,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   window.addEventListener("resize", resetVisibleViewport, { signal: controller.signal });
   window.visualViewport?.addEventListener("resize", resetVisibleViewport, { signal: controller.signal });
   window.visualViewport?.addEventListener("scroll", resetVisibleViewport, { signal: controller.signal });
-  let locale = currentLocale();
+  let locale = env.locale();
   const reducedMotionQuery = env.reducedMotion;
   let reduced = reducedMotionQuery.matches;
   const geometries = new Map();
@@ -3187,14 +3185,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       renderer?.stop();
     });
   };
-  let skeletonAssignTimer = 0;
+  let skeletonAssignPending = false;
   const scheduleSkeletonAssign = () => {
-    if (skeletonAssignTimer || controller.signal.aborted) return;
+    if (skeletonAssignPending || controller.signal.aborted) return;
     // Runs at idle after the frame: layout is clean so reading rects forces no style, and the budget fits the frame's idle part
     // instead of a 17ms task wedged between two frames during a fast swipe on an old A05s (decision phone-frame-budget). Always assign at least
     // one frame per pass so it does not hang when idle expires.
     const run = (deadline) => {
-      skeletonAssignTimer = 0;
+      skeletonAssignPending = false;
       if (controller.signal.aborted) return;
       // A PC busy enough that idle times out (tall window, every card waiting) still assigns a full budget: one frame per pass left
       // cards without Flow for seconds. The phone keeps the idle remainder (decision phone-frame-budget).
@@ -3205,7 +3203,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       skeletonAssignIdle = false;
       skeletonAssignBudget = SKELETON_ASSIGN_BUDGET_MS;
     };
-    skeletonAssignTimer = globalThis.requestIdleCallback?.(run, { timeout: 250 }) ?? setTimeout(run);
+    env.tick.idle(run, 250);
+    skeletonAssignPending = true;
   };
   const skeletonObserver = typeof IntersectionObserver === "function"
     ? new IntersectionObserver(syncSkeletonMotion) : null;
@@ -5445,9 +5444,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // Each phase is its own task so no phase blocks input over 50ms on an Android phone (docs/designs/site/advertising-detail.md R7):
   // primary without related, solver warm-up on a few cards, full solver, then mount cards.
   // Restoring scroll needs the full height in one pass.
-  const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+  const nextTask = env.tick.task;
   // A task right after the frame: the dirty style and layout of the previous phase were computed in the frame, not forced again in the mount task.
-  const afterNextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+  const afterNextFrame = () => env.tick.frame().then(env.tick.task);
   // The full related solver is a long task on an Android phone (decision phone-frame-budget): run layoutRelated with a dummy
   // compile, each missing compile is computed on the Worker then rerun; DOM measurement stays on the main thread. Returns false when
   // replaced; on Worker error compile synchronously.
@@ -6118,7 +6117,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { signal: controller.signal });
   addEventListener("languagechange", () => {
     browseHistory.syncHref();
-    const nextLocale = currentLocale();
+    const nextLocale = env.locale();
     if (pendingLocaleSeedHandoff?.locale === nextLocale) pendingLocaleSeedHandoff = null;
     locale = nextLocale;
     gridHost.detached.clear();
