@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
 import { BUILTIN, deniedKeyOf, keyValue } from './skills.mjs';
-import { probeMcp } from './mcp.mjs';
+import { codexServers, codexToml, probeMcp } from './mcp.mjs';
 import { serenaLauncher } from '../hooks/serena-remind.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
@@ -255,6 +255,21 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     }
     const probe = await probeMcp(server, { cwd: root });
     (probe.ok ? passes : fails).push(`MCP ${name}: ${probe.ok ? 'started' : probe.detail}`);
+  }
+
+  // Codex MCP (.codex/config.toml): written by this setup from the same servers; Graphify starts as in .mcp.json above.
+  const codex = codexServers(root, versions);
+  const codexFile = join(root, '.codex', 'config.toml');
+  if (Object.keys(codex).length) {
+    // UV_EXCLUDE_NEWER is the 7-day cutoff at write time, so it differs on every run.
+    const stable = (toml) => toml?.replace(/^UV_EXCLUDE_NEWER = .*$/gm, '');
+    const have = existsSync(codexFile) ? readFileSync(codexFile, 'utf8') : null;
+    if (stable(have) !== stable(codexToml(codex))) fails.push(`.codex/config.toml is ${have === null ? 'missing' : 'out of date'}: run node scripts/tooling/setup.mjs`);
+    else if (offline) warns.push('Codex MCP serena: start not checked (offline)');
+    else if (codex.serena) {
+      const probe = await probeMcp(codex.serena, { cwd: root });
+      (probe.ok ? passes : fails).push(`Codex MCP serena (--context codex): ${probe.ok ? 'started' : probe.detail}`);
+    }
   }
 
   // HK17 and HK18 patch names inside the pinned graphifyy and serena-agent (hooks/graphify_hook.py, serena_hook.py); a

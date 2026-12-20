@@ -474,6 +474,19 @@ test("the MCP probe passes a server that answers initialize and fails one that e
   }
 });
 
+test("the Codex config carries Graphify and Serena from .mcp.json, Serena in the codex context, as TOML", async () => {
+  const { codexServers, codexToml } = await import("../../scripts/tooling/setup/mcp.mjs");
+  const versions = { tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.13.15" }, mcp: { cloudflare: { url: "https://x" } } };
+  const servers = codexServers("C:\\repo", versions);
+  assert.deepEqual(Object.keys(servers), ["graphify", "serena"]);
+  const args = servers.serena.args;
+  assert.equal(args[args.indexOf("--context") + 1], "codex");
+  const toml = codexToml(servers);
+  assert.match(toml, /^\[mcp_servers\.serena\]\ncommand = "C:\/repo\/\.tooling\/uv-0\.13\.15\/.*"\nargs = \[.*"--context","codex".*\]\n\[mcp_servers\.serena\.env\]\n/m);
+  assert.doesNotMatch(toml, /\\/);
+  assert.deepEqual(codexServers("C:\\repo", { ...versions, mcp: { graphify: { enabled: false }, serena: { enabled: false } } }), {});
+});
+
 test("the Antigravity budget drops skills in the planned order and never the protected ones", async () => {
   const { trimToBudget } = await import("../../scripts/tooling/setup/budget.mjs");
   const entry = (name, tokens) => ({ name, tokens });

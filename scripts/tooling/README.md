@@ -32,6 +32,10 @@ EGM và lệnh nên không gộp bằng link.
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
 
+Codex nạp MCP từ `.codex/config.toml` của project (Git bỏ qua), kể cả trong worktree và thư mục con (thử Codex 0.177.1,
+2026-12-20): `setup.mjs` sinh file này từ cùng dữ liệu `.mcp.json`, gồm Graphify và Serena `--context codex`; `--check`
+báo lỗi khi file thiếu hoặc lệch và khởi động thử Serena bản Codex.
+
 Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
 adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản adopted, `--check` lỗi thì tự cài lại bản cũ.
 
@@ -65,6 +69,9 @@ Khắc phục:
 - Thiếu executable: `node scripts/tooling/setup.mjs` ở checkout chính.
 - Git hook: `pwsh -NoProfile -File scripts/tooling/graphify-git-hooks.ps1 -Action status` phải có `post-commit: installed`,
   `post-checkout: installed`, `merge driver: registered`; thiếu thì `-Action install`. Không sửa tay `.git/hooks/`.
+- Rebuild chạy nền: hook upstream bỏ qua worktree phụ (chỉ checkout chính rebuild); trong một checkout, Git hook và
+  watcher dùng chung khóa `graphify-out/.rebuild.lock` của `graphifyy`, tiến trình không lấy được khóa ghi thay đổi vào
+  `.pending_changes` cho tiến trình đang giữ khóa, nên repo không thêm khóa riêng.
 - Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17`); `needs_update` còn thì watcher cũ đang chạy, dừng PID
   đó để launcher MCP bật watcher mới; chạy tay `watch-graphify.ps1`. Log Git hook: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.

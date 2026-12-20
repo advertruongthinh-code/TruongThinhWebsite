@@ -8,3 +8,4 @@
 .claude/docs/
 .claude/references/
 .mcp.json
+.codex/config.toml

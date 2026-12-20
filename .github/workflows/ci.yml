@@ -228,6 +228,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+      # Workflow lint: actionlint release binary pinned by SHA-256 (checksums.txt of the release); shellcheck runs where installed.
+      - name: actionlint
+        shell: pwsh
+        env:
+          ACTIONLINT_VERSION: '1.7.12'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = $env:ACTIONLINT_VERSION
+          if ($IsWindows) { $archive = "actionlint_${ver}_windows_amd64.zip"; $sha = '6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9'; $bin = 'actionlint.exe' }
+          else { $archive = "actionlint_${ver}_linux_amd64.tar.gz"; $sha = '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'; $bin = 'actionlint' }
+          $dir = Join-Path $env:RUNNER_TEMP "actionlint-$ver"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $file = Join-Path $dir $archive
+          Invoke-WebRequest -Uri "https://github.com/rhysd/actionlint/releases/download/v${ver}/${archive}" -OutFile $file
+          $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $sha) { throw "SHA-256 mismatch for ${archive}: expected $sha, got $actual" }
+          if ($IsWindows) { Expand-Archive -LiteralPath $file -DestinationPath $dir -Force }
+          else { tar -xzf $file -C $dir $bin; if ($LASTEXITCODE -ne 0) { throw "could not extract $archive" } }
+          & (Join-Path $dir $bin) -color
+          if ($LASTEXITCODE -ne 0) { throw "actionlint failed ($LASTEXITCODE)" }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:

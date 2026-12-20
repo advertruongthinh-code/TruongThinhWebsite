@@ -55,6 +55,22 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
   return { mcpServers: servers };
 }
 
+// Codex on the PC (.codex/config.toml, Git ignores it): the Graphify and Serena servers of .mcp.json, Serena in its codex
+// context. Codex 0.177 loads the project file from a worktree and its subfolders (trial 2026-12-20).
+export function codexServers(root, versions) {
+  const { graphify, serena } = mcpConfig(root, versions).mcpServers;
+  return {
+    ...(graphify && { graphify }),
+    ...(serena && { serena: { ...serena, args: serena.args.map((arg, i, all) => (all[i - 1] === '--context' ? 'codex' : arg)) } }),
+  };
+}
+
+// JSON strings and string arrays are valid TOML basic strings and arrays.
+export const codexToml = (servers) => Object.entries(servers).map(([name, s]) => [
+  `[mcp_servers.${name}]`, `command = ${JSON.stringify(s.command)}`, `args = ${JSON.stringify(s.args ?? [])}`,
+  ...(s.env ? [`[mcp_servers.${name}.env]`, ...Object.entries(s.env).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)] : []),
+].join('\n')).join('\n\n') + '\n';
+
 function chromeDevtoolsEntry(root) {
   const pkg = join(nodeToolsDir(root), 'node_modules', 'chrome-devtools-mcp');
   try {
