@@ -3041,7 +3041,7 @@
     };
   }, { capture: true, signal: runtimeAbort.signal });
   // Mount and Barba read layout; after the first frame that layout is done, so this script is still a short task.
-  const afterFirstFrame = new Promise((resolve) => window.requestAnimationFrame(() => setTimeout(resolve)));
+  const afterFirstFrame = env.tick.frame().then(env.tick.task);
   if (enteredViaRoute) prepareRouteDestination(directContainer);
   const directCover = routeCoverCount;
   const directMount = afterFirstFrame.then(() => mountPage(directContainer, {

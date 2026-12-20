@@ -62,7 +62,7 @@ test("no script outside head-inline.js redefines an environment query, the local
     assert.ok(!source.includes('matchMedia("(hover: none)') && !source.includes('matchMedia?.("(hover: none)'), `${file} reads TruongThinhEnv.phone`);
     assert.ok(!source.includes("(min-width: 981px)"), `${file} reads TruongThinhEnv.desktop`);
     assert.ok(!source.includes("requestIdleCallback"), `${file} waits through TruongThinhEnv.tick.idle`);
-    assert.ok(!/\.lang(\.startsWith\(|\s*[!=]==?\s*)["']en["']/.test(source), `${file} reads TruongThinhEnv.locale()`);
+    assert.ok(!/\.lang(\.startsWith\(|\s*[!=]==?\s*)["']en["']|["']en["']\s*[!=]==?\s*[\w.]*\.lang\b/.test(source), `${file} reads TruongThinhEnv.locale()`);
   }
 });
 

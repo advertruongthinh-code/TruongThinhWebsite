@@ -57,9 +57,11 @@ test("mount shows ghosts for cards not allowed, reattaches queued cards and rele
 // tick.idle (card #1678): requestIdleCallback with the timeout; without it a task `fallback` ms later and no deadline, or nothing
 // when fallback is null. The host fallback must stay the same code as head-inline.js, which pages run.
 test("tick.idle uses idle callbacks, else a timed task, and is the same code as head-inline.js", async () => {
-  const body = (source) => source.slice(source.indexOf("idle: (run"), source.indexOf("},", source.indexOf("idle: (run")));
-  assert.equal(body(readFileSync(new URL("../../src/site/masonry/host.mjs", import.meta.url), "utf8")),
-    body(readFileSync(new URL("../../src/site/head-inline.js", import.meta.url), "utf8")));
+  // The locale line and the tick functions, frame to the end of idle.
+  const shared = (source) => [source.match(/locale: \(\) => .*$/m)?.[0],
+    source.slice(source.indexOf("frame: () =>"), source.indexOf("},", source.indexOf("idle: (run")))];
+  assert.deepEqual(shared(readFileSync(new URL("../../src/site/masonry/host.mjs", import.meta.url), "utf8")),
+    shared(readFileSync(new URL("../../src/site/head-inline.js", import.meta.url), "utf8")));
   const calls = [];
   globalThis.requestIdleCallback = (run, options) => { calls.push(options); return 7; };
   globalThis.cancelIdleCallback = (id) => calls.push(`cancel ${id}`);
