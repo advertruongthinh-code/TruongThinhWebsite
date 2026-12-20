@@ -11,7 +11,8 @@ export const MESSAGES = {
   stop: "Reminder HK23 handoff: uncommitted heavy-tier files are newer than the handoff note",
 };
 
-// The hook's stdout for one payload ('' for nothing).
+// The hook's stdout for one payload ('' for nothing). `run` replaces gh in tests.
+/** @param {any} payload @param {{ codex?: boolean, run?: (cwd: string, ...args: string[]) => string }} [options] */
 export function answer(payload, { codex = false, run } = {}) {
   const dir = payload.cwd || payload.workspace?.current_dir || process.cwd();
   const event = payload.hook_event_name;
