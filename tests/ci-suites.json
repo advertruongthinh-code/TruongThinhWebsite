@@ -233,6 +233,7 @@
     },
     "adv-browse": {
       "specs": ["advertising-masonry"],
+      "smoke": "node tests/site/advertising-hero-once.e2e.mjs",
       "tests": [
         "RANDOM_BROWSE_ENGINES=chromium,webkit node tests/site/advertising-random-browse.e2e.mjs",
         "node tests/site/advertising-hero-once.e2e.mjs",
