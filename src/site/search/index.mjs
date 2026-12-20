@@ -34,7 +34,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
     document.head.lastChild.dataset.searchStyle = "";
   }
-  const locale = document.documentElement.lang === "en" ? "en" : "vi";
+  const locale = globalThis.TruongThinhEnv.locale();
   const copy = COPY[locale];
   const { bar, form, input, clearText, liveNode, imageButton, thumb, replaceButton, removeButton, chips, hint, note: noteNode } = createBar(copy);
   // Outside the bar, so the bar has one input.

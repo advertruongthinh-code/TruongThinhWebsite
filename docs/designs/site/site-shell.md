@@ -26,7 +26,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # Shell website
@@ -228,7 +228,7 @@ Then không có tràn ngang, chữ bị cắt hay header chồng tiêu đề
 
 `prefers-reduced-motion: reduce`: không veil, không smooth scroll, không FLIP lockup, màu header
 đổi ngay, menu không timeline, CSS rút animation và transition về 0,01ms, `scroll-behavior: auto`. Menu, route, đổi ngôn ngữ, scroll và history vẫn chạy đủ. Đổi preference khi trang mở: `motion-paused` (hero, logo chạy) theo ngay; menu, veil chuyển trang, header theo preference từ lần tải trang kế (`motion.js` đọc một lần lúc load).
-Media query reduced motion và phone định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry đọc từ đó.
+Media query reduced motion và phone, ngôn ngữ trang (`locale()`) và các hàm chờ (`tick.frame`, `tick.task`, `tick.idle`: lúc rảnh, chậm nhất `timeout`; trình duyệt không có idle callback chạy sau `fallback` ms) định nghĩa một lần ở `window.TruongThinhEnv` (`head-inline.js`); shell, detail, masonry, search đọc từ đó, module masonry qua `masonry/host.mjs`.
 
 ```gherkin
 Given trình duyệt bật reduced motion

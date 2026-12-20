@@ -156,7 +156,8 @@ export function createClient(ui) {
   const warm = () => {
     if (warming) return;
     warming = warmIndex(artifact, locale);
-    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(() => fn({ timeRemaining: () => 8 }), 16));
+    // Where idle callbacks are missing (Safari, no deadline): 16ms later with a constant 8ms deadline, as before (the loop then builds it all in that task).
+    const idle = (fn) => globalThis.TruongThinhEnv.tick.idle((deadline) => fn(deadline ?? { timeRemaining: () => 8 }), undefined, 16);
     const step = (deadline) => {
       while (deadline.timeRemaining() > 4) {
         if (ui.signal?.aborted) return;

@@ -11,7 +11,7 @@ tests:
   - tests/site/media-sweep-contained.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-12-13
+updated: 2026-12-20
 ---
 
 # Tải ảnh nội dung
@@ -177,7 +177,8 @@ nên chưa có vệt. Ảnh nền hero, CTA, portal, closer dùng cùng cổng n
 
 Nghe `load`, `error` ở capture phase trong script inline đầu `<head>` (nguồn duy nhất `src/site/head-inline.js`, build thay `<!-- head-inline -->`
 của mọi trang), đăng ký trước khi trình duyệt parse ảnh nên không sót event, kể cả ảnh Barba chèn sau. Script thêm class lên `<html>`;
-CSS chỉ ẩn ảnh khi có class này, nên không JavaScript thì ảnh hiện như thường (không vệt chặn).
+CSS chỉ ẩn ảnh khi có class này, nên không JavaScript thì ảnh hiện như thường (không vệt chặn). Script này cũng định nghĩa
+`window.TruongThinhEnv` (truy vấn môi trường, `locale()`, hàm chờ `tick`; [site-shell](site-shell.md)).
 
 Nút suggestion detail dùng cùng vệt thay thanh chạy đáy ([detail R6](advertising-detail.md#r6-slideshow-suggestion)) qua `data-media-frame` trên nút, không CSS vệt riêng; nút đang bật (`aria-pressed="true"`) có một rule ghi đè tắt vệt.
 

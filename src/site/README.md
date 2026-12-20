@@ -26,7 +26,7 @@ Cùng thư mục còn `_headers` (header bảo mật và cache, thuộc [static-
 
 Invariants:
 
-- Global do các file này đặt: `window.TruongThinhEnv` (`head-inline.js`), `window.TruongThinhMotion` (`motion.js`), `window.TruongThinhDetail` (`detail.js`); masonry đọc `TruongThinhEnv`, `motion.js` gọi `TruongThinhDetail` và `TruongThinhMasonry`.
+- Global do các file này đặt: `window.TruongThinhEnv` (`head-inline.js`: truy vấn môi trường, `locale()`, hàm chờ `tick`), `window.TruongThinhMotion` (`motion.js`), `window.TruongThinhDetail` (`detail.js`); masonry đọc `TruongThinhEnv`, `motion.js` gọi `TruongThinhDetail` và `TruongThinhMasonry`.
 - Fail-open: mount lỗi thì `motion.js` gọi `hardNavigate` (tải đầy đủ trang) và đặt `html.motion-fallback`; GSAP, SplitText lỗi chỉ cảnh báo, chữ vẫn hiện; thiếu Swiper thì carousel cuộn native (`data-masonry-carousel-state="native"`).
 - `detail.js` gọi `unmount` trước mỗi `mount`; mọi listener, observer, frame của một trang gỡ qua `AbortController` khi unmount.
 - `head-inline.js` không nâng cấp ảnh trên điện thoại và nâng từng ảnh một khi trang rảnh; chỉ masonry và detail view giữ lazy, ảnh khác chuyển eager từng 3 ảnh, gần viewport trước, khi trang đã `load` và ảnh trong viewport tải xong; `sw.js` được `_headers` đặt `no-cache`.
