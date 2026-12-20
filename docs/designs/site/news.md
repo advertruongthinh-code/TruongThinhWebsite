@@ -176,7 +176,7 @@ Danh sách và thẻ bài: [Danh sách News](../../../design-system/components/N
 | R | Test hoặc command |
 | --- | --- |
 | R2, R3 | `node --test tests/site/block-pages.test.mjs tests/site/blocks.test.mjs` (R3: tự lấy 3 bài); `node scripts/ci/suites.mjs block-pages` (thẻ lớn dính khi lăn wheel) |
-| R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, chiều cao không JS bằng khi xoay ở 320 và 390, motion B, dừng cả khối giữa lượt thì ô hiện trọn bài mới và không chạy lại phần đã xong, dừng từng ô khi rê chuột, giảm chuyển động); `tests/site/block-pages.test.mjs` (3 ô, bài chờ) |
+| R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (không tràn; soft: lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, chiều cao không JS bằng khi xoay ở 320 và 390, motion B (soft), dừng cả khối giữa lượt thì ô hiện trọn bài mới và không chạy lại phần đã xong, dừng từng ô khi rê chuột, giảm chuyển động); `tests/site/block-pages.test.mjs` (3 ô, bài chờ) |
 | R1, R5 | chưa có test; viết khi owner mở slice code |
 
 ## Gate còn mở

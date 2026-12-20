@@ -52,4 +52,4 @@ Export chính:
 
 - Run: `pnpm qa:suite adv-grid`, `adv-load`, `adv-detail`, `adv-related`, `adv-viewer`, `masonry-hosts` (xem `tests/ci-suites.json`).
 - Run: `node --test tests/site/masonry-pack.test.mjs tests/site/masonry-replay.test.mjs tests/site/masonry-layout-fuzz.test.mjs tests/site/masonry-host.test.mjs`
-- Run: `node --test tests/site/advertising-mount-budget.test.mjs tests/site/advertising-detour-path.test.mjs tests/site/advertising-skeleton-flow.test.mjs tests/site/soft/glass-surface.test.mjs tests/site/push-rotator.test.mjs tests/site/motion-tokens.test.mjs`
+- Run: `node --test tests/site/advertising-mount-budget.test.mjs tests/site/advertising-detour-path.test.mjs tests/site/advertising-skeleton-logic.test.mjs tests/site/soft/glass-surface.test.mjs tests/site/push-rotator.test.mjs tests/site/motion-tokens.test.mjs`

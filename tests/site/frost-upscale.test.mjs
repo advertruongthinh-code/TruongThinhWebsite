@@ -1,7 +1,11 @@
 // Strip-lane frost upscale (media-card R5, owner option B 2026-11-13): the 20px copy drawn 4 times larger by a cubic B-spline is round
 // (no kinks at the copy's pixel centres), keeps flat colour flat, and is cheap enough to run mid-slide.
+// Hard gate (card #1672): flat colour and opaque alpha. The roundness metric and the wall-clock budget are owner option B baselines
+// that run only with TT_SOFT=1 (the timing one also flakes on a loaded runner).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import { SOFT } from "./harness.mjs";
 
 import { bsplineUpscale } from "../../src/site/masonry/skeleton-flow.mjs";
 
@@ -17,8 +21,9 @@ test("flat colour stays flat and alpha stays opaque", () => {
   assert.ok(bsplineUpscale(copy, 20, 30, 4).filter((_, index) => index % 4 === 3).every((value) => value === 255));
 });
 
+if (SOFT) {
 test("rows bend smoothly at the copy's pixel centres", () => {
-  // Upscale 4x then stretch linearly 5x more, as CSS does over a 400px lane, and bound bend/slope like frost-glass-smooth.e2e.mjs.
+  // Upscale 4x then stretch linearly 5x more, as CSS does over a 400px lane, and bound bend/slope.
   const out = bsplineUpscale(copy, 20, 30, 4);
   let slope = 0;
   let bend = 0;
@@ -46,3 +51,4 @@ test("upscale stays well under one frame", () => {
   assert.ok(each < 4, `${each.toFixed(2)}ms per upscale`);
   console.log(`frost-upscale: ${each.toFixed(2)}ms per 20x30 copy`);
 });
+}

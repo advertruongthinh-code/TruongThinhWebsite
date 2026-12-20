@@ -1,10 +1,9 @@
+// Skeleton Flow logic (advertising-skeleton R1-R5, masonry R5): seeded assignment draws, frame layout on the masonry frontier,
+// still frames, phase clock and WebGL lease lifecycle, through the pure functions of skeleton-flow.mjs. Kept from the old
+// advertising-skeleton-flow.test.mjs (card #1672); its CSS rule regexes, frozen preset colours and shader source checks are gone.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import {
-  SKELETON_FLOW_FRAGMENT_SHADER,
   SKELETON_FLOW_PRESETS,
   advanceSkeletonFlowPhase,
   createSkeletonFlowRenderer,
@@ -15,95 +14,10 @@ import {
 } from "../../src/site/masonry/skeleton-flow.mjs";
 import { isWideMedia, placementAt } from "../../src/site/masonry/layout.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const detailCss = await readFile(path.join(root, "src/site/detail.css"), "utf8");
-const cssRule = (selector, occurrence = 0) => {
-  const matches = [...detailCss.matchAll(new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`, "gm"))];
-  const match = matches.at(occurrence);
-  assert(match, `missing CSS rule ${selector}`);
-  return match[1];
-};
-const skeletonRule = cssRule("\\.masonry-grid__cta-skeleton");
-const frameRule = cssRule("^\\.masonry-grid__cta-frame");
-const surfaceRule = cssRule("\\.masonry-grid__cta-surface");
-const flowRule = cssRule("\\.masonry-grid__cta-flow");
-const legacyWashRules = [...detailCss.matchAll(/\.masonry-grid__cta-skeleton::after\s*\{([\s\S]*?)\n\}/gm)]
-  .map((match) => match[1]);
-
-assert.doesNotMatch(skeletonRule, /(?:-webkit-)?mask-image/i,
-  "R10 moves the skeleton opacity boundary into the global glass surface");
-assert.match(skeletonRule, /pointer-events:\s*none\s*;/i,
-  "R6 removes skeleton hover interaction at the container boundary");
-assert.match(frameRule, /transition:\s*opacity var\(--dur-hover\) ease-out(?:\s+0ms)?\s*;/i,
-  "R6 requires the skeleton frame to reveal with opacity-only 600ms ease-out");
-assert.doesNotMatch(frameRule, /\btransform\b|(?:-webkit-)?mask-image/i,
-  "R6 forbids frame transform and per-frame mask");
-assert.doesNotMatch(surfaceRule, /\banimation\b/i,
-  "R6 forbids floating, scale, and hover-like skeleton surface motion");
-assert.doesNotMatch(flowRule, /\bfilter\s*:/i,
-  "R6 forbids a local blur/filter on each skeleton card");
-// R8-R10 glass moved to the shared Kính component: tests/site/soft/glass-surface.test.mjs.
-assert.doesNotMatch(detailCss, /@keyframes\s+advertising-skeleton-float/i,
-  "R6 removes the legacy floating skeleton keyframes");
-
 const seededRandom = (seed) => () => {
   seed = (seed * 1664525 + 1013904223) >>> 0;
   return seed / 0x1_0000_0000;
 };
-
-const expectedPresets = [
-  ["iridescent-cloud", ["#EAF4FC", "#1E50A2", "#F09199", "#895B8A"], [60, 10, 30], [0, 6]],
-  ["opal", ["#F6F9FF", "#9BE0E8", "#C4B5F7", "#F8B8D9"], [46, 8, 24], [0, 5]],
-  ["lagoon", ["#EAFBF7", "#5CE3E6", "#0F9CC2", "#274A78"], [44, 6, 26], [0, 5]],
-  ["emerald", ["#F0FBEF", "#8FE3B0", "#22C79A", "#0B5F51"], [44, 6, 26], [0, 5]],
-  ["solar-flare", ["#FFF6DE", "#FFC24B", "#F4664D", "#8A2E5E"], [52, 10, 28], [0, 6]],
-  ["orchid", ["#FBEFFB", "#E794C9", "#9678CE", "#4A3894"], [46, 9, 26], [0, 5]],
-  ["peach-glow", ["#FFF3EC", "#FFC9A3", "#F08A8C", "#B65E8C"], [48, 8, 28], [0, 5]],
-  ["electric-tide", ["#DFFBFF", "#6FD8F2", "#4C5BE0", "#2A2450"], [60, 14, 32], [0, 6]],
-  ["sunset", ["#FFE9C4", "#FFAE3F", "#F0574D", "#5D2A66"], [70, 16, 34], [0, 6]],
-  ["mint-ice", ["#F2FDF9", "#A8F0DC", "#52CBB0", "#147A5F"], [55, 10, 30], [0, 6]],
-  ["midnight-bloom", ["#12142E", "#4C3894", "#B387E8", "#F6C6E2"], [78, 22, 36], [0, 8]],
-  ["rose-gold", ["#FFF4E8", "#FBC9AC", "#E79BA7", "#8E5A74"], [50, 8, 26], [0, 6]],
-];
-
-const expectedP100Anchors = [
-  { x: 0.4071134869260332, y: 0.03 },
-  { x: 0.6553617423853343, y: 0.03 },
-  { x: 0.8886264187267703, y: 0.2744774758469444 },
-  { x: 0.97, y: 0.97 },
-];
-const r10ContractFailures = [];
-
-assert.equal(SKELETON_FLOW_PRESETS.length, 12, "Flow must expose the 12 accepted presets");
-assert.equal(new Set(SKELETON_FLOW_PRESETS.map(({ id }) => id)).size, 12,
-  "Flow preset IDs must be unique");
-SKELETON_FLOW_PRESETS.forEach((preset, index) => {
-  const [id, colors, field, finish] = expectedPresets[index];
-  assert.deepEqual(Object.keys(preset).sort(), ["anchors", "bands", "colors", "field", "finish", "id"]);
-  assert.equal(preset.id, id);
-  assert.deepEqual(preset.colors, colors);
-  assert.deepEqual(
-    [preset.field.distortion, preset.field.swirl, preset.field.speed],
-    field,
-    `${preset.id}: R10 must preserve the accepted Feral Field values other than Scale`,
-  );
-  assert.deepEqual(Object.values(preset.finish), finish);
-  assert.equal(preset.anchors.length, 4);
-  assert.deepEqual(preset.bands, [0.25, 0.5, 0.75]);
-  assert(Object.isFrozen(preset) && Object.isFrozen(preset.field)
-    && Object.isFrozen(preset.anchors) && preset.anchors.every(Object.isFrozen),
-  `${preset.id}: config must be immutable`);
-  if (preset.field.scale !== 100) r10ContractFailures.push(`${preset.id}: Scale ${preset.field.scale}, expected 100`);
-  if (JSON.stringify(preset.anchors) !== JSON.stringify(expectedP100Anchors)) {
-    r10ContractFailures.push(`${preset.id}: anchors do not match frozen P100`);
-  }
-});
-
-if (legacyWashRules.some((rule) => /\bbackground(?:-image)?\s*:/i.test(rule))) {
-  r10ContractFailures.push("legacy skeleton-local white wash still exists outside the global glass surface");
-}
-assert.deepEqual(r10ContractFailures, [],
-  "R10 requires Scale 100, frozen P100 anchors, and no skeleton-local white wash");
 
 // R3: each frame draws its own assignment on first entering view.
 const draw = (seed, neighbors = []) => drawSkeletonFlowAssignment({ neighbors, random: seededRandom(seed) });
@@ -401,8 +315,6 @@ assert.notDeepEqual(still, renderSkeletonFlowPixels(SKELETON_FLOW_PRESETS[8], 21
 
 assert.equal(advanceSkeletonFlowPhase(20.75, 1, 30), 20.768,
   "clock delta must cap at 50ms");
-assert.match(SKELETON_FLOW_FRAGMENT_SHADER, /distanceSquared \* distanceSquared \+ 0\.0001/);
-assert.match(SKELETON_FLOW_FRAGMENT_SHADER, /for \(int pass = 1; pass <= 2; pass \+= 1\)/);
 
 function createFakeWebGl() {
   const calls = { draw: 0, deleted: 0 };

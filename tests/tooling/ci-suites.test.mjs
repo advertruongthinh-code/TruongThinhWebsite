@@ -9,6 +9,9 @@ const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].test
 const commandsIn = (soft) => Object.values(manifest.suites).filter((suite) => Boolean(suite.soft) === soft).flatMap((suite) => suite.tests);
 const commands = commandsIn(false);
 const softCommands = commandsIn(true);
+// site.e2e.cjs modes that run only in the soft gate: they assert colour or type/motion baselines only, and every page they
+// open is checked for runtime errors by hard commands elsewhere.
+const SOFT_ONLY_MODES = ["TT_E2E_BRAND_COLOR_ONLY"];
 
 test("every e2e file belongs in exactly one place: suite, manual or pending; a soft suite may run a hard file again with TT_SOFT=1", () => {
   const files = readdirSync("tests/site").filter((f) => /\.(e2e|spec)\.c?m?js$/.test(f)).map((f) => `tests/site/${f}`);
@@ -28,13 +31,33 @@ test("every e2e file belongs in exactly one place: suite, manual or pending; a s
     assert.equal(placesIn(softCommands, file), 1, `${file}: not in exactly one soft command`);
   }
   assert.ok(!commands.some((cmd) => cmd.includes("tests/site/soft/")), "a hard suite runs a file under tests/site/soft/");
-  // site.e2e.cjs splits by mode: each mode in the source appears exactly once in a suite, manual or pending command.
-  // A mode runs in one hard command, or (owner baseline) in one soft command: a whole mode moves between the gates.
-  const entries = [...commands, ...softCommands, ...Object.keys(manifest.manual), ...manifest.pending];
-  for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
-    const count = entries.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
-    assert.equal(count, 1, `${mode}: ${count} places`);
+  // A hard file that keeps owner baselines under `if (SOFT)` also runs in a soft suite, or those baselines never run. A manual
+  // file runs by hand only (TT_SOFT=1 there).
+  for (const file of files.filter((f) => f !== site && placesIn(commands, f) && /\bSOFT\b/.test(readFileSync(f, "utf8")))) {
+    assert.equal(placesIn(softCommands, file), 1, `${file} reads SOFT but no soft suite runs it`);
   }
+  for (const file of readdirSync("tests/site").filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/site/${f}`)) {
+    if (/\bSOFT\b/.test(readFileSync(file, "utf8"))) assert.equal(placesIn(softCommands, file), 1, `${file} reads SOFT but is not in exactly one soft command`);
+  }
+  // site.e2e.cjs splits by mode: each mode in the source appears exactly once in a suite, manual or pending command.
+  // A mode runs in one hard command, or (owner baseline) only in one soft command; a hard mode that keeps baselines under
+  // `if (SOFT)` may also run in one soft command.
+  const hardEntries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];
+  const countOf = (list, mode) => list.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
+  const softOnly = [];
+  for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
+    const [hard, soft] = [countOf(hardEntries, mode), countOf(softCommands, mode)];
+    assert.ok(soft <= 1 && (hard === 1 || (hard === 0 && soft === 1)), `${mode}: ${hard} hard and ${soft} soft places`);
+    if (hard === 0) softOnly.push(mode);
+  }
+  assert.deepEqual(softOnly.sort(), SOFT_ONLY_MODES, "a site.e2e.cjs mode with no hard command must be in SOFT_ONLY_MODES (and only those)");
+});
+
+test("R20: a soft command runs only files under tests/site/, and fast is never soft", () => {
+  for (const cmd of softCommands) {
+    assert.ok(/^(\w+=[\w.,:/-]+ )*node (--test )?tests\/site\/[\w./*-]+( tests\/site\/[\w./*-]+)*$/.test(cmd) && !cmd.includes(".."), `soft command runs something outside tests/site/: ${cmd}`);
+  }
+  assert.ok(!manifest.suites.fast.soft, "the fast suite is never soft");
 });
 
 test("select suites by the files a PR changes", () => {

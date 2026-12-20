@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import fs from "node:fs";
+import { SOFT } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -82,6 +83,20 @@ try {
             socialsRight: footer.querySelector(".footer-socials").getBoundingClientRect().right,
           };
         });
+        assert.equal(result.width, width);
+        if (SOFT) assert.equal(result.lockups, 0);
+        if (SOFT) assert.deepEqual(result.children, ["footer-address", "footer-hotline", "footer-office", "footer-socials"]);
+        // The hotline opens Zalo (owner 2026-11-29); the landline still calls.
+        assert.deepEqual(result.phones, [["https://zalo.me/0949131050", "+84 949 131 050"], ["tel:+842753813753", "+84 275 381 3753"]]);
+        assert.equal(result.invitation, 0);
+        assert.deepEqual(result.socials, ["facebook", "tiktok", "youtube"]);
+        assert.equal(result.icons, 3);
+        assert.ok(result.address.startsWith("E16 Đường Cảnh Quan"));
+        // The address opens the office's own Google Maps place (owner 2026-11-29).
+        assert.deepEqual(result.addressLink, ["https://www.google.com/maps?cid=6639589751384683438", "_blank"]);
+        assert.equal(result.overflow, false, JSON.stringify({ width, route, locale }));
+        // Owner-approved footer geometry, type and spacing baselines run only in the soft gate (card #1672).
+        if (SOFT) {
         // Advertising browse drops the gap above the footer: its skeleton batch fills that space.
         const expectedTopGap = result.advertisingBrowse ? 0 : width <= 750 ? 48 : 64;
         const expectedHeight = expectedHeights[locale] ??= result.height;
@@ -90,9 +105,7 @@ try {
         // right margin equals left margin, normal screens pad vertically from 40px. Columns spread evenly: left edge to address equals
         // right edge after social links; address has the same font size as the two numbers; dragging the mouse can select the numbers (links do not drag away).
         // Short landscape windows use 24px icons so the footer does not exceed 38.2% of the viewport.
-        assert.equal(result.width, width);
         assert.equal(result.borderTop, "1px");
-        assert.equal(result.lockups, 0);
         assert.deepEqual(result.weights, ["400", "400"]);
         const [padTop, padRight, padLeft] = result.padding;
         assert.equal(padRight, padLeft, JSON.stringify({ width, route, result }));
@@ -104,18 +117,9 @@ try {
         assert.ok(Math.abs(result.topGap - expectedTopGap) <= 1,
           JSON.stringify({ width, route, locale, result, expectedTopGap }));
         assert.equal(result.marginTop, expectedTopGap);
-        assert.deepEqual(result.children, ["footer-address", "footer-hotline", "footer-office", "footer-socials"]);
-        // The hotline opens Zalo (owner 2026-11-29); the landline still calls.
-        assert.deepEqual(result.phones, [["https://zalo.me/0949131050", "+84 949 131 050"], ["tel:+842753813753", "+84 275 381 3753"]]);
-        assert.equal(result.invitation, 0);
-        assert.deepEqual(result.socials, ["facebook", "tiktok", "youtube"]);
         assert.equal(result.socialSize, height <= 640 && width > height ? 24 : 38);
         assert.ok(result.labelWidth <= 1, "icons replace visible footer labels");
-        assert.equal(result.icons, 3);
-        assert.ok(result.address.startsWith("E16 Đường Cảnh Quan"));
-        // The address opens the office's own Google Maps place (owner 2026-11-29).
-        assert.deepEqual(result.addressLink, ["https://www.google.com/maps?cid=6639589751384683438", "_blank"]);
-        assert.equal(result.overflow, false, JSON.stringify({ width, route, locale }));
+        }
         // The page end already has the page Zalo button (invitation, .detail-cta), so the floating CTA does not reappear.
         // Skip Advertising: browse appends a batch when scrolling to the end, and the photo view has its own CTA rule.
         const ctaShownAtEnd = !route.startsWith("advertising-products") && await page.evaluate(async () => {
