@@ -6,7 +6,7 @@ tests:
   - tests/site/soft/logo-route-crossfade.e2e.mjs
   - tests/site/soft/brand-mark-flip.e2e.mjs
   - tests/site/route-header-state.e2e.mjs
-updated: 2026-12-14
+updated: 2026-12-21
 ---
 
 # Logo đổi màu khi chuyển trang
@@ -111,6 +111,26 @@ Given / ở đầu trang, 1440px hoặc 412×915
 When click Residential
 Then opacity của cụm logo giữ 1 suốt lúc veil phủ và mở
 And mark, chữ, mục menu và hamburger không có opacity riêng
+```
+
+### R8. Header trượt vào từ top trên PC: mark crossfade
+
+Ngoại lệ của kiểu lật ở R1, R2 (owner 2026-12-21, như Espacio): từ 981px, khi header giữ ẩn suốt lúc veil phủ và trượt
+xuống lúc veil mở (ngoại lệ thứ hai của R7), mark không lật dải mà đổi màu dần (crossfade fill từng dải) `0.3s expo.out`
+sang tone trang đích, cùng nhịp đổi màu chữ. Chữ, nav, hamburger vẫn đổi như R1, R2. Header đang hiện lúc bấm, điện thoại
+(dưới 981px), cuộn trong trang và lần vẽ đầu giữ kiểu lật như cũ. Xong lần chuyển trang (veil mở hết) thì về kiểu lật.
+
+```gherkin
+Given / ở 1440×900 đã cuộn tới giữa trang, header is-hidden, mark CMYK
+When click link Residential trong trang, chờ veil mở xong
+Then không có lớp lật .brand-lockup__mark-flip nào trong lúc header trượt vào
+And fill các dải mark đổi dần từ CMYK sang trắng trong khoảng 0.3s, kết thúc is-brand-inverse
+```
+
+```gherkin
+Given /projects/ ở đầu trang 1440×900, header đang hiện, mark CMYK
+When click Residential, chờ veil mở xong
+Then mark lật sang trắng bằng lớp lật như R2
 ```
 
 ## Hiệu năng
