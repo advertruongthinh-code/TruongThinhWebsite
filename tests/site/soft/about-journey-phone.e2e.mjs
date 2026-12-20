@@ -1,7 +1,7 @@
 // About R9 on phones (owner 2026-12-14): landscape pins like desktop and portrait, with the year strip along the stage
 // bottom clear of the floating buttons; the static strip that reduced motion uses on a portrait phone shows marks only, so its labels never break into
 // orphan words or widen the page. Short on purpose: the full journey suite runs longer than red-before's per-file cap.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-phone.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/soft/about-journey-phone.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BASE_URL, launchBrowser, openPage, viewportAt, MOTION } from "../harness.mjs";

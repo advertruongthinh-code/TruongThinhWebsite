@@ -467,6 +467,10 @@ function assertLayout(evidence, label, { initialDirect = false } = {}) {
   assert.equal(evidence.info?.tabIndex, 0, `${label}: description region is not keyboard focusable`);
   assert.equal(evidence.info?.role, "region", `${label}: description region role is absent`);
   assert.equal(evidence.relatedOverlapCount, 0, `${label}: related item overlaps primary`);
+  // The description never covers the photo, whatever the layout; where exactly it sits is the soft baseline.
+  const { heroRect: hero, infoRect: info } = evidence;
+  assert(info.bottom <= hero.top + 1 || info.top >= hero.bottom - 1 || info.right <= hero.left + 1 || info.left >= hero.right - 1,
+    `${label}: description overlaps the photo`);
   assert.equal(evidence.visibleCtas, 1, `${label}: expected one visible detail CTA`);
   assert(evidence.horizontalOverflow <= 1, `${label}: horizontal overflow ${evidence.horizontalOverflow}px`);
   if (initialDirect) {

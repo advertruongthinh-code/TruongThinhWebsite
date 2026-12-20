@@ -4,7 +4,7 @@
 // Collapse and expand: logo, navbar and background run together on the scroll-speed beat, expo.out. Background, border and text crossfade over a fifth
 // of the beat (owner 2026-12-13): collapse fades in at the start while the background shrinks and flips the mark at once; expand holds them while the
 // background grows, fades out in the last fifth and flips the mark as the fade starts.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/brand-mark-flip.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/brand-mark-flip.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ADVERTISING_CATALOG_ARTIFACT } from "../../../.site-output/advertising-products/catalog-artifact.mjs";
 import { MEDIA_COLORS } from "../../../src/site/media-lib/colors.mjs";
 import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "../harness.mjs";
+// The built catalog, loaded by URL: it exists only after prepare:site, so the type check (a clean checkout) does not resolve it.
+const { ADVERTISING_CATALOG_ARTIFACT } = await import(new URL("../../../.site-output/advertising-products/catalog-artifact.mjs", import.meta.url).href);
 
 // media-card R2 (owner 2026-11-13): a card's pill takes the tone of the area under it in the media shown (a video's poster): over a dark area
 // (pill luminance below 20) it turns light, over a light area it stays charcoal, and changing media fades between the two in 0.3s.

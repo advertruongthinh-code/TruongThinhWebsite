@@ -35,6 +35,8 @@ export function select(files, event = "pull_request") {
   const picked = new Set(["fast"]);
   for (const file of code) {
     if (any(file, manifest.fastOnly)) continue;
+    // A soft baseline file (R20) gates nothing: it needs only the fast suite, never every hard suite as an unowned file.
+    if (file.startsWith("tests/site/soft/")) continue;
     if (any(file, manifest.shared)) return ids;
     const hits = ids.filter((id) => {
       const suite = manifest.suites[id];
@@ -139,7 +141,7 @@ async function run(suiteIds) {
         for (const { cmd } of commandsOf(id, smoke)) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
-          const soft = softIds.includes(id) ? { TT_SOFT: "1" } : {};
+          const soft = { TT_SOFT: softIds.includes(id) ? "1" : "0" }; // a TT_SOFT=1 left in the shell must not reach a hard suite
           const exec = () => spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl, ...soft } }).status;
           const timing = { suite: id, cmd, status: exec() };
           // The nightly run reruns a red command once (TT_RERUN_RED=1): green the second time marks it flaky, still red.

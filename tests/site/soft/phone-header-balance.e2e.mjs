@@ -1,6 +1,6 @@
 // Touch header (phone-header-scroll R4, owner 2026-12-14): on every phone and tablet, upright or on its side, the header keeps one size at the top and
 // after scrolling and is 80px tall (owner 2026-12-14); the logo sits as far from the left as from the top, the menu icon ink as far from the right as from the top.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/phone-header-balance.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/phone-header-balance.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "../harness.mjs";
 

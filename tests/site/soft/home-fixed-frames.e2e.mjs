@@ -2,7 +2,7 @@
 // 600px above 1200px, 500px to 961px, 400px from 960px; project cards are 200x300 on touch screens and up to 1023px, 300x420 (300x400 to 1200px) on a PC with a mouse like Espacio (owner 2026-12-15); from 960px the three-image
 // blocks stack in one column; a short landscape screen gets a one-screen hero; on a phone the four commitments sit in 2 rows of 2
 // square cards (owner 2026-12-14); a short landscape screen caps every frame to the room under the touch header (owner 2026-12-14, B5).
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/home-fixed-frames.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/home-fixed-frames.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "../harness.mjs";
 

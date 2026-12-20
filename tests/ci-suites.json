@@ -376,7 +376,11 @@
     },
     "motion": {
       "specs": ["site-shell", "page-home", "detail-pages", "advertising-masonry", "projects", "news"],
-      "tests": ["node tests/site/motion-integrity.e2e.mjs"]
+      "tests": [
+        "MI_SHARD=1/3 node tests/site/motion-integrity.e2e.mjs",
+        "MI_SHARD=2/3 node tests/site/motion-integrity.e2e.mjs",
+        "MI_SHARD=3/3 node tests/site/motion-integrity.e2e.mjs"
+      ]
     },
     "search": {
       "smoke": "node tests/site/search-note-color.e2e.mjs",

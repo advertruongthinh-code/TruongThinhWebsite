@@ -2,7 +2,7 @@
 // 1. A loaded image covers the frame exactly, even when the file still loading rounds pixels to a skewed ratio (480w: 437x245 of a 3065x1725 frame).
 // 2. A card waiting to load: on PC the Flow frame fills the media box and the image is hidden, unfiltered; on the phone the color layer fills the frame
 //    and the image is hidden. Neither blurs, so no edge band can show.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-media-edge.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/advertising-media-edge.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");

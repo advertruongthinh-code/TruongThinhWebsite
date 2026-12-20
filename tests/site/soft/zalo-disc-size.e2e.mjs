@@ -2,7 +2,7 @@
 // boxes are 45.6px and the footer box is 38px scaled 1.2. The floating CTA is a round icon-only button at every size, 47.6px tall like
 // the first rectangular button, with a black ring of 1/8 of the disc (owner 2026-12-19); the menu disc overshoots the language row's
 // left edge by under 1.5px (optical alignment).
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/zalo-disc-size.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/zalo-disc-size.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL as base, launchBrowser } from "../harness.mjs";
 const browser = await launchBrowser();

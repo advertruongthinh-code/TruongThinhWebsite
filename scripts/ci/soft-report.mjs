@@ -47,7 +47,7 @@ async function upsertComment(body) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2];
   // No artifact at all (every soft job failed before uploading): every suite is reported as not run.
-  const timings = !existsSync(dir) ? [] : readdirSync(dir, { recursive: true }).filter((file) => file.endsWith(".json"))
+  const timings = !existsSync(dir) ? [] : readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".json"))
     .flatMap((file) => JSON.parse(readFileSync(path.join(dir, file), "utf8")));
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : "";
   const body = softReport(timings, runUrl);

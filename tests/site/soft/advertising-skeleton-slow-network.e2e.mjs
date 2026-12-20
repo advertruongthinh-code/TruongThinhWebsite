@@ -1,7 +1,7 @@
 // Card waiting for its image on a slow network (progressive-loading R9): on PC the image stays hidden under a Flow frame in its 4 colors, drawn on the grid's
 // shared canvas, and shows through Glass once loaded; on the phone a flat layer cycles through the image's 4 dominant colors and the image fades in once loaded.
 // Card images are held 8s like Slow 3G.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-skeleton-slow-network.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");

@@ -3,7 +3,7 @@
 // Needs a running site (pnpm dev, or BASE_URL). Files: <out>/<label>-<route slug>-<width>.png, default out .tmp/qa-shots.
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { BASE_URL, SWEEP_WIDTHS, launchBrowser, openPage, settleTransitions, viewportAt } from "../../tests/site/harness.mjs";
+import { BASE_URL, MOTION, SWEEP_WIDTHS, launchBrowser, openPage, settleTransitions, viewportAt } from "../../tests/site/harness.mjs";
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
@@ -25,7 +25,7 @@ let overflowing = 0;
 try {
   for (const route of routes) {
     for (const width of widths) {
-      const { context, page } = await openPage(browser, viewportAt(width));
+      const { context, page } = await openPage(browser, viewportAt(width), MOTION); // evidence shots show the site with motion, as before
       await page.goto(new URL(route, BASE_URL).href, { waitUntil: "networkidle" });
       await settleTransitions(page);
       // Intro motion (hero reveal) runs as finite animations: wait for them, capped so a slow page still gets shot.

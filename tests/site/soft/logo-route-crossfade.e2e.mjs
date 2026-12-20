@@ -1,6 +1,6 @@
 // Click: text tweens to bold and the mark flips to CMYK; destination mount: text tweens and the mark flips to the destination page color; no minimum
 // covered time; the logo cluster stays visible above the veil (docs/designs/site/logo-route-crossfade.md R1-R7).
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/logo-route-crossfade.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/logo-route-crossfade.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";

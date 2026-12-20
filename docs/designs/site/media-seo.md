@@ -5,7 +5,7 @@ source: []
 tests:
   - tests/site/media-seo.test.mjs
   - tests/site/site-media-card-contract.test.mjs
-  - tests/site/soft/advertising-products-lifecycle.test.mjs
+  - tests/site/advertising-products-history.test.mjs
 updated: 2026-11-29
 ---
 
@@ -134,7 +134,7 @@ R7 đổi cách hiện mô tả trong detail (`detail.css`, hàng bullet treo đ
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R6 | `media-seo.test.mjs` (head trang card); `advertising-products-lifecycle.test.mjs` (parse, serialize path) |
+| R1, R6 | `media-seo.test.mjs` (head trang card); `advertising-products-history.test.mjs` (parse, serialize path) |
 | R1 runtime | e2e detail đọc URL path: `advertising-card-interactions`, `advertising-photo-transitions`, `shared-header-locale` |
 | R2, R4 | `media-seo.test.mjs` (HTML thô, JSON-LD); Rich Results Test trên demo sau khi deploy |
 | R3 | `site-media-card-contract.test.mjs` (alt trùng) |

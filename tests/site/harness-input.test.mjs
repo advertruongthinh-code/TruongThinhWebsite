@@ -109,11 +109,20 @@ test("openPage reduces motion unless MOTION is passed; integrity helpers see fau
     await page.setContent(`<div style="width:3000px;height:10px"></div><button id="free">a</button>
       <button id="under">b</button><div style="position:fixed;inset:0 0 auto 0;height:60px;margin-top:10px;background:#000"></div>`);
     assert(await horizontalOverflow(page) > 1000, "a wide block scrolls sideways");
-    await page.evaluate(() => { document.querySelector("#under").style.cssText = "position:fixed;top:20px;left:0"; });
+    const styleOf = (selector, css) => page.evaluate(([at, text]) => {
+      /** @type {HTMLElement} */ (document.querySelector(at)).style.cssText = text;
+    }, [selector, css]);
+    await styleOf("#under", "position:fixed;top:20px;left:0");
     assert.equal(await isShown(page.locator("#under")), false, "a covered button is not shown");
-    await page.evaluate(() => { document.querySelector("#free").style.cssText = "position:fixed;top:200px;left:0"; });
+    await styleOf("#free", "position:fixed;top:200px;left:0");
     assert.equal(await isShown(page.locator("#free")), true, "an uncovered button in view is shown");
-    await page.evaluate(() => { document.querySelector("#free").style.opacity = "0"; });
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend",
+      `<section id="block" style="position:fixed;top:300px;left:0;width:200px;height:100px"><p style="height:100px;margin:0;opacity:0">x</p></section>`));
+    assert.equal(await isShown(page.locator("#block")), false, "a block whose content is still transparent (no entrance yet) is not shown");
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<section id="card" style="position:fixed;top:420px;left:0;width:200px;height:100px">
+      <p style="margin:0">seen</p><span style="position:absolute;inset:0;opacity:0">hover label</span></section>`));
+    assert.equal(await isShown(page.locator("#card")), true, "a hover-only transparent label over visible text does not hide the block");
+    await styleOf("#free", "position:fixed;top:200px;left:0;opacity:0");
     assert.equal(await isShown(page.locator("#free")), false, "a transparent button is not shown");
     await assertHealthy(page, health);
     await page.evaluate(() => console.error("boom"));

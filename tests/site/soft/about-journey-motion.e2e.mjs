@@ -2,7 +2,7 @@
 // phones, X on landscape phones and desktop) in the timeline's direction: going forward the old text leaves toward the past
 // (up or left) and the new text comes from the future (below or right); going back reverses both. The year rolls and ends
 // as plain text; reduced motion has no movement.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-motion.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/soft/about-journey-motion.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt, MOTION } from "../harness.mjs";

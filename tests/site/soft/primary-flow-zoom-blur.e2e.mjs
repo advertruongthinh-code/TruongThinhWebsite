@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ADVERTISING_CATALOG_ARTIFACT } from "../../../.site-output/advertising-products/catalog-artifact.mjs";
 import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "../harness.mjs";
+// The built catalog, loaded by URL: it exists only after prepare:site, so the type check (a clean checkout) does not resolve it.
+const { ADVERTISING_CATALOG_ARTIFACT } = await import(new URL("../../../.site-output/advertising-products/catalog-artifact.mjs", import.meta.url).href);
 
 // advertising-detail R9, media-card R6 (owner 2026-11-13): on PC the primary's loading Flow runs only inside the media's contain box, and the
 // zoom blur in the spare area blurs that running Flow, as it blurs a playing video; a strip lane still loading shows its Flow there too.
-// Run: pnpm dev, then node --test tests/site/primary-flow-zoom-blur.e2e.mjs
+// Run: pnpm dev, then node --test tests/site/soft/primary-flow-zoom-blur.e2e.mjs
 const fixtureId = "signage-raised-letters-01";
 const DELAY_MS = 4_000;
 // The second media arrives much later, so the strip rides onto it while it still loads.

@@ -3,7 +3,7 @@
 // upscale left a 1-2px band on all four edges where the still image under the canvas showed through, and a faint fringe outside.
 // PC cards wait under Flow while their images are held; the test compares each edge pixel row with the row 3px inside, and the row just
 // outside with the page background.
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/flow-frame-edges.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/flow-frame-edges.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");

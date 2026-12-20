@@ -4,7 +4,7 @@
 // and even cards 180px lower (300 x 400px, 50px, 120px to 1200px).
 // Up to 1023px from 751px every page, project pages included, shows the same 200 x 300px cards, 50px gaps and 120px drops, and the rail
 // is as wide as the whole cards that fit, so no card shows a cut sliver (owner 2026-12-14, 2026-12-19).
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/project-strip-whole-cards.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/project-strip-whole-cards.e2e.mjs
 import assert from "node:assert/strict";
 import { BASE_URL, launchBrowser } from "../harness.mjs";
 

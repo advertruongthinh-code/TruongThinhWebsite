@@ -1,6 +1,6 @@
 // The primary image-wait Flow carries the image's own 4 colors, the batch below the CTA keeps the preset (advertising-skeleton R3, owner 2026-10-31).
 // On the phone (A04s viewport) the primary waits on the same 4 colors as a flat layer instead, then the photo fades in over 600ms (progressive-loading R9).
-// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/advertising-primary-flow-colors.e2e.mjs
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/advertising-primary-flow-colors.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

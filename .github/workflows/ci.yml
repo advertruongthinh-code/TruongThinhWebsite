@@ -79,7 +79,7 @@ jobs:
         run: |
           suites=$(node scripts/ci/suites.mjs --select --event "$GITHUB_EVENT_NAME" --base HEAD^1)
           stable='[]'
-          if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all); echo "soft=$(node scripts/ci/suites.mjs --soft)" >> "$GITHUB_OUTPUT"
+          if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all); soft=$(node scripts/ci/suites.mjs --soft); echo "soft=$soft" >> "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             stable=$(node scripts/ci/stable-suites.mjs)
             commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')

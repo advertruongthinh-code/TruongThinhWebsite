@@ -46,6 +46,7 @@ test("select suites by the files a PR changes", () => {
   assert.deepEqual(select(["src/site/residential/index.html"]), ["fast", "pages", "footer", "detail-pages", "entry", "media", "motion"]);
   assert.deepEqual(select(["src/site/masonry/skeleton-flow.mjs"]), ["fast", "adv-load", "masonry-hosts"]);
   assert.deepEqual(select(["tests/site/not-found-routes.e2e.mjs"]), ["fast", "route"]);
+  assert.deepEqual(select(["tests/site/soft/glass-surface.e2e.mjs"]), ["fast"], "a soft baseline file gates nothing beyond fast (R20)");
   assert.deepEqual(select(["src/site/new-page/index.html"]), all);
   // Main: a merge with only docs runs no suite; a merge with code runs them all.
   assert.deepEqual(select(["docs/index.md"], "push"), []);

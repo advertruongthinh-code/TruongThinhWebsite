@@ -243,7 +243,7 @@ Card #1672 (owner duyệt Pha 2 ngày 2026-12-20). Hard gate chỉ kiểm hành 
 
 Baseline owner đã duyệt (px, chữ, màu, nhịp motion) chạy ở soft gate: bộ có `"soft": true` trong manifest, chỉ chạy ở lượt đêm và dispatch `full` với `TT_SOFT=1`. File chỉ chứa baseline nằm ở `tests/site/soft/`; file vừa có hành vi vừa có baseline giữ ở `tests/site/` và đặt assertion baseline sau `if (SOFT)` của harness, bộ soft chạy lại file đó. Soft gate không làm đỏ CI: job `soft` continue on error, `static-release` không chờ nó, `nightly-card` bỏ qua job `soft <bộ>`; `soft-report.mjs` ghi bảng kết quả vào job summary và sửa một comment trên issue #1325. Không PR nào chọn bộ soft.
 
-Trang mở với `reducedMotion: "reduce"` (R12); bộ `motion` (`motion-integrity.e2e.mjs`) là bộ hard duy nhất chạy có motion: tràn ngang, lỗi runtime, và mọi khối chính của `main` hiện ra, bấm được sau khi lăn chuột tới.
+Trang mở với `reducedMotion: "reduce"` (R12); bộ `motion` (`motion-integrity.e2e.mjs`) là bộ hard duy nhất quét mọi loại trang chính với motion bật (file hard nào có motion là chủ đề, như slideshow hay timeline About, vẫn truyền `MOTION`): tràn ngang, lỗi runtime, và mọi khối chính của `main` hiện ra, bấm được sau khi lăn chuột tới (ít nhất nửa khối vào khung nhìn; mỗi lần lăn là một cử chỉ riêng). Bộ chạy một shard mỗi khổ (`MI_SHARD=k/3`) để lượt chạy lại khi đỏ vừa timeout của job.
 
 ```gherkin
 Given lượt đêm có soft-detail lệch baseline primary height 749px so với 739.99px
