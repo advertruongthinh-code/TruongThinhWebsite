@@ -55,6 +55,23 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
   return { mcpServers: servers };
 }
 
+// Codex on the PC (.codex/config.toml, Git ignores it): the Graphify and Serena servers of .mcp.json, Serena in its codex
+// context. Codex 0.177 loads the project file from a worktree and its subfolders (trial 2026-12-20).
+export function codexServers(root, versions) {
+  const { graphify, serena } = mcpConfig(root, versions).mcpServers;
+  return {
+    ...(graphify && { graphify }),
+    ...(serena && { serena: { ...serena, args: serena.args.map((arg, i, all) => (all[i - 1] === '--context' ? 'codex' : arg)) } }),
+  };
+}
+
+// JSON.stringify of a path or version is a valid TOML basic string (a lone surrogate would not be; none occurs here).
+export const CODEX_HEADER = '# Written by scripts/tooling/setup.mjs from tooling-versions.json; every run overwrites it. Own settings: ~/.codex/config.toml.\n';
+export const codexToml = (servers) => CODEX_HEADER + Object.entries(servers).map(([name, s]) => [
+  `[mcp_servers.${name}]`, `command = ${JSON.stringify(s.command)}`, `args = ${JSON.stringify(s.args ?? [])}`,
+  ...(s.env ? [`[mcp_servers.${name}.env]`, ...Object.entries(s.env).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)] : []),
+].join('\n')).join('\n\n') + '\n';
+
 function chromeDevtoolsEntry(root) {
   const pkg = join(nodeToolsDir(root), 'node_modules', 'chrome-devtools-mcp');
   try {
@@ -157,6 +174,10 @@ export function writeJson(file, value) {
 // ---- start check -----------------------------------------------------------------------------------------------------
 
 // Start one stdio server and wait for its answer to `initialize`. Resolves { ok, detail }.
+/**
+ * @param {{ command: string, args?: string[], env?: Record<string, string> }} server
+ * @param {{ timeoutMs?: number, cwd?: string }} [options]
+ */
 export function probeMcp(server, { timeoutMs = 120000, cwd } = {}) {
   return new Promise((resolve) => {
     let child;

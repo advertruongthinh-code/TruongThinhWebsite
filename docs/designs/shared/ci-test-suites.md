@@ -178,6 +178,10 @@ Job `lint-types` (mỗi lượt `pull_request`) chỉ chặn lỗi PR thêm: ESL
 với merge base ([`type-diff.mjs`](../../../scripts/ci/type-diff.mjs), dự án `jsconfig.json` và mọi `tsconfig.json`). Lỗi cũ
 dọn ở card riêng.
 
+Bước cuối của job chạy actionlint (bản release ghim theo SHA-256 trong `ci.yml`) trên mọi workflow và chặn mọi lỗi, không
+chỉ lỗi PR thêm. shellcheck và pyflakes tắt (`-shellcheck= -pyflakes=`): runner PC không có hai tool đó, và kiểm chỉ chạy
+trên một runner thì lỗi lọt ở runner kia.
+
 ```gherkin
 Given PR sửa một dòng của file có lỗi no-undef cũ ở dòng khác
 When job lint-types chạy

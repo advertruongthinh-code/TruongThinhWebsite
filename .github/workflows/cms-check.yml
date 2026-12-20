@@ -32,7 +32,7 @@ jobs:
               "$CMS_ADMIN_ORIGIN/api/admin/snapshot?$1" | tee -a codes.txt
           }
           # Reads the paged snapshot three times: the index, every page of every type, the index again.
-          for round in 1 2 3; do
+          for _ in 1 2 3; do
             get ""
             cp body.json index.json
             # node, not jq: the PC runner (Git Bash) has no jq.
