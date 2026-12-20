@@ -166,6 +166,36 @@ export const galleryTrack = ({ images, label, slot = "" }) => {
   ];
 };
 
+// Commitment and typology cards of the Home, Residential, Commercial and About pages (partials/portal-cards.json): image, title,
+// a two-line lead and a body. Card N takes the page-copy keys <slot>.image-N, <slot>.title-(N+1) (title-1 is the section heading)
+// and <slot>.text-(3N-2) to text-3N.
+export const portalCards = ({ slot, cards }) => cards.flatMap((card, index) => {
+  const key = (name, number) => ` data-slot="${slot}.${name}-${number}"`;
+  const [first, second] = card.lead;
+  return [
+    '<article class="service-portal">',
+    `  <img${key("image", index + 1)}`,
+    `    src="${escapeHtml(card.src)}"`,
+    `    width="${card.width}"`,
+    `    height="${card.height}"`,
+    `    alt="${escapeHtml(card.altVi)}"`,
+    `    data-en-alt="${escapeHtml(card.altEn)}"`,
+    '    loading="lazy"',
+    "  />",
+    '  <span class="portal-shade" aria-hidden="true"></span>',
+    '  <div class="portal-copy commitment-copy">',
+    `    ${localized("h3", card.title, `${key("title", index + 2)} class="commitment-title"`)}`,
+    '    <p class="portal-title-mask commitment-lead"',
+    `      >${localized("span", first, `${key("text", 3 * index + 1)} class="portal-line"`)}${localized("span", second, `${key("text", 3 * index + 2)} class="portal-line"`)}</p`,
+    "    >",
+    '    <p class="commitment-body"',
+    `      >${localized("span", card.body, `${key("text", 3 * index + 3)} class="portal-subtitle"`)}</p`,
+    "    >",
+    "  </div>",
+    "</article>",
+  ];
+});
+
 const BLOCKS = {
   "hero-project": {
     lines: { tagline: [1, 3] },

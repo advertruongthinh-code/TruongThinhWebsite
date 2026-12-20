@@ -4,7 +4,7 @@
 //   node scripts/cms/assign-slots.mjs --check  fails when a page's data-slot keys differ from the fixture.
 // Keys live in the HTML after the first run: a new section sets its own data-slot and updates the fixture in the same PR.
 import { readFileSync, writeFileSync } from "node:fs";
-import { renderGalleries } from "../site/shell.mjs";
+import { renderDataParts } from "../site/shell.mjs";
 import { SLOT_PAGES, slotIds, slotsOf } from "../site/slots.mjs";
 
 const root = new URL("../../", import.meta.url);
@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 
 if (args[0] === "--check") {
   const errors = Object.entries(fixture).flatMap(([id, expected]) => {
-    const actual = JSON.stringify(slotsOf(renderGalleries(read(`src/site/${SLOT_PAGES[id]}`))));
+    const actual = JSON.stringify(slotsOf(renderDataParts(read(`src/site/${SLOT_PAGES[id]}`))));
     return actual === JSON.stringify(expected) ? [] : [`${SLOT_PAGES[id]}: data-slot keys differ from ${fixtureFile}`];
   });
   if (errors.length) {

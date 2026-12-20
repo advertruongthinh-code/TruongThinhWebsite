@@ -3,6 +3,7 @@ title: Trang chủ
 status: live
 source:
   - src/site/index.html
+  - src/site/partials/portal-cards.json
   - src/site/content/client-logos.json
   - src/site/content/home-projects.json
   - scripts/site/home-projects.mjs
@@ -123,6 +124,11 @@ theo chiều dọc. Cỡ chữ theo bề rộng card (container query) nên ba p
 trò. Toàn site chung token chữ portal: `--portal-title-size` weight 500, `--portal-kicker-size`, `--portal-subtitle-size` weight 600; mọi portal không link trên site (cam kết trang chủ, loại hình và hạng mục trang con) là portal cam kết, không biến thể khác (owner 2026-11-22); portal cam kết theo ảnh mẫu owner 2026-11-16: chữ góc dưới trái, tiêu đề nhãn nhỏ in hoa, phụ đề lớn đúng hai dòng soạn sẵn không tự xuống dòng (không tách từ ghép), nội dung tối đa 34ch, giữ chỗ năm dòng khi các card đứng cạnh nhau để tiêu đề ngang hàng; nền dưới đậm dần tới đen 0.72. Mỗi vai trò một dòng, không tràn, cách mép card ít nhất 8px ở VI, EN, 320 tới 1920px, chữ gốc 200%;
 không ép bằng `scaleX` hay `textLength`. Khung cao cố định theo mốc như Espacio (owner 2026-12-13), bề ngang theo cột, ảnh cắt quanh điểm giữ: ba cột cao 600px, tới 1200px cao 500px, từ 960px một cột cao 400px. Cam kết trang chủ bốn cột cao 600px; tới 1200px lưới 2 × 2, mọi card vuông (owner 2026-12-14), kể cả phone dọc; điện thoại ngang (tới 960px, cao tới 640px) ba portal `#dich-vu` và ba thẻ `#ghe-tham` chung một hàng (thẻ `#ghe-tham` chữ nhỏ hơn để vừa dưới header), bốn cam kết một hàng card vuông, dải công trình hé thẻ kế như phone dọc, để không khối nào chừa khoảng trống bên phải như đang né cụm nút nổi; chỉ timeline About né nút (owner 2026-12-15); mỗi card là container: đủ cao thì hiện nhãn, phụ đề và nội dung (nội dung 12px), thấp hơn thì bỏ nội dung, thấp nhất chỉ còn nhãn. Vào viewport: dòng tiêu đề trượt lên trong mask, trễ theo cột, phụ đề hiện sau. Hover
 hoặc focus portal dịch vụ gạch chân phụ đề.
+
+Card cam kết của trang chủ, Residential, Commercial, About sinh từ một hàm `portalCards` (`scripts/site/blocks.mjs`): trang giữ
+`section`, `h2` và khung `.service-portals`, dãy card là marker `<!-- portal-cards:NAME -->`; ảnh, alt, tiêu đề, hai dòng dẫn,
+đoạn VI/EN nằm ở `src/site/partials/portal-cards.json`. Khóa slot đánh theo thứ tự card: card N có `image-N`, `title-(N+1)`,
+`text-(3N-2)` tới `text-3N`.
 
 ```gherkin
 Given /en/ ở 320px, cỡ chữ gốc 200%
