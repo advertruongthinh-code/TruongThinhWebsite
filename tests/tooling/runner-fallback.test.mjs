@@ -17,7 +17,7 @@ function fakeGitHub(options = {}) {
   const s = {
     vars: /** @type {Record<string, string>} */ ({}), status: 201,
     runs: [{ id: 50, run_attempt: 1, path: ".github/workflows/ci.yml", conclusion: "failure", head_branch: "claude/x", workflow_id: 7 }],
-    jobs: [refusedJob, realRed], notes: { 11: BILL, 12: "Process completed with exit code 1.", 13: LOSS }, newest: 50, ...options,
+    jobs: [refusedJob, realRed], notes: { 11: BILL, 12: "Process completed with exit code 1.", 13: LOSS }, newest: 50, checks: 200, badRun: 0, private: true, ...options,
   };
   const calls = [];
   const api = async (method, path, { body } = {}) => {
@@ -25,9 +25,10 @@ function fakeGitHub(options = {}) {
     let m;
     if (method !== "GET") calls.push({ method, path: p, body });
     if (method === "GET" && (m = p.match(/^\/repos\/o\/r\/actions\/variables\/(\w+)$/))) return s.vars[m[1]] ? { status: 200, data: { value: s.vars[m[1]] } } : { status: 404, data: {} };
-    if (method === "GET" && p === "/repos/o/r/actions/runs") return { status: 200, data: { workflow_runs: s.runs } };
-    if (method === "GET" && /\/actions\/runs\/\d+\/attempts\/\d+\/jobs$/.test(p)) return { status: 200, data: { jobs: s.jobs } };
-    if (method === "GET" && (m = p.match(/\/check-runs\/(\d+)\/annotations$/))) return { status: 200, data: [{ message: s.notes[m[1]] ?? "" }] };
+    if (method === "GET" && p === "/repos/o/r") return { status: 200, data: { private: s.private } };
+    if (method === "GET" && p === "/repos/o/r/actions/runs") return { status: 200, data: { workflow_runs: s.runs.map((run) => ({ head_repository: { full_name: "o/r" }, actor: { login: "o" }, triggering_actor: { login: "o" }, ...run })) } };
+    if (method === "GET" && (m = p.match(/\/actions\/runs\/(\d+)\/attempts\/\d+\/jobs$/))) return Number(m[1]) === s.badRun ? { status: 502, data: null } : { status: 200, data: { jobs: s.jobs } };
+    if (method === "GET" && (m = p.match(/\/check-runs\/(\d+)\/annotations$/))) return s.checks === 200 ? { status: 200, data: [{ message: s.notes[m[1]] ?? "" }] } : { status: s.checks, data: {} };
     if (method === "GET" && /\/actions\/workflows\/\d+\/runs$/.test(p)) return { status: 200, data: { workflow_runs: [{ id: s.newest }] } };
     if (method === "POST" && p === "/repos/o/r/actions/variables") { if (s.status < 400) s.vars[body.name] = body.value; return { status: s.status, data: {} }; }
     if (method === "PATCH" && (m = p.match(/variables\/(\w+)$/))) { s.vars[m[1]] = body.value; return { status: 204, data: null }; }
@@ -36,7 +37,7 @@ function fakeGitHub(options = {}) {
     throw new Error(`unexpected ${method} ${p}`);
   };
   const files = {};
-  const store = { read: (name, fallback) => files[name] ?? fallback, write: (name, data) => { files[name] = data; } };
+  const store = { read: (name, fallback) => files[name] ?? fallback, write: (name, data) => { files[name] = data; }, exists: (name) => name in files };
   const logs = [];
   return { s, calls, files, ctx: { api, store, now: DEC, repo: "o/r", log: (line) => logs.push(line) }, logs };
 }
@@ -103,13 +104,66 @@ test("a new month removes the fallback's CI_RUNNER but never one the owner set",
   assert.deepEqual(owner.calls, []);
 });
 
-test("--dry-run writes nothing and a token without rights fails with the hint", async () => {
+test("a token that cannot read annotations still sees a never-started job as refused, never a lost runner", async () => {
+  const { s, ctx } = fakeGitHub({ checks: 403 });
+  await fallbackRound(ctx);
+  assert.deepEqual(s.vars, { CI_RUNNER_SINCE: "2026-12", CI_RUNNER: "pc" });
+  const lost = fakeGitHub({ checks: 403, vars: { CI_RUNNER: "pc" }, jobs: [lostJob], runs: [{ id: 60, run_attempt: 1, path: ".github/workflows/ci.yml", conclusion: "cancelled", head_branch: "main", workflow_id: 7 }] });
+  await fallbackRound(lost.ctx);
+  assert.deepEqual(lost.calls, []);
+});
+
+test("a run that fails to read is logged and the runs after it still go on", async () => {
+  const run = (id) => ({ id, run_attempt: 1, path: ".github/workflows/ci.yml", conclusion: "failure", head_branch: "main", workflow_id: 7 });
+  const { calls, files, logs, ctx } = fakeGitHub({ runs: [run(49), run(50)], badRun: 49 });
+  await fallbackRound(ctx);
+  assert.ok(calls.some((c) => c.path === "/repos/o/r/actions/runs/50/rerun-failed-jobs"));
+  assert.ok(logs.some((line) => line.startsWith("fallback: run 49: GET")));
+  assert.deepEqual(files["fallback.json"], { seen: ["50:1"] }, "run 49 is tried again next round");
+});
+
+test("CI_RUNNER the owner set stays as it is and a refused run is still re-run", async () => {
+  const { s, calls, ctx } = fakeGitHub({ vars: { CI_RUNNER: "pc" } });
+  await fallbackRound(ctx);
+  assert.deepEqual(s.vars, { CI_RUNNER: "pc" });
+  assert.deepEqual(calls.map((c) => c.path), ["/repos/o/r/actions/runs/50/rerun-failed-jobs"]);
+});
+
+test("a public repo, a fork run or another actor's run changes nothing", async () => {
+  const fork = { id: 50, run_attempt: 1, path: ".github/workflows/ci.yml", conclusion: "failure", head_branch: "x", workflow_id: 7 };
+  for (const options of [
+    { private: false },
+    { runs: [{ ...fork, head_repository: { full_name: "evil/r" } }] },
+    { runs: [{ ...fork, actor: { login: "evil" } }] },
+    { runs: [{ ...fork, triggering_actor: { login: "evil" } }] },
+  ]) {
+    const { calls, ctx } = fakeGitHub(options);
+    await fallbackRound(ctx);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("a job that only prints the lost-runner phrase is not re-run", async () => {
+  const { calls, ctx } = fakeGitHub({ vars: { CI_RUNNER: "pc" }, jobs: [lostJob], notes: { 13: "build log: lost communication with the server" }, runs: [{ id: 60, run_attempt: 1, path: ".github/workflows/ci.yml", conclusion: "cancelled", head_branch: "main", workflow_id: 7 }] });
+  await fallbackRound(ctx);
+  assert.deepEqual(calls, []);
+});
+
+test("the gate's stopped file stops the fallback too", async () => {
+  const { calls, files, ctx } = fakeGitHub();
+  files.stopped = "";
+  await fallbackRound(ctx);
+  assert.deepEqual(calls, []);
+});
+
+test("--dry-run writes nothing and a token without rights logs the hint", async () => {
   const dry = fakeGitHub();
   await fallbackRound({ ...dry.ctx, dryRun: true });
   assert.deepEqual(dry.calls, []);
   assert.deepEqual(dry.files, {});
   assert.ok(dry.logs.some((line) => line.includes("would POST /repos/o/r/actions/runs/50/rerun-failed-jobs")));
   const denied = fakeGitHub({ status: 403 });
-  await assert.rejects(fallbackRound(denied.ctx), /HTTP 403 \(GH_TOKEN needs Variables and Actions write, card #1670\)/);
-  assert.deepEqual(denied.files, {}, "an unhandled run is tried again next round");
+  await fallbackRound(denied.ctx);
+  assert.ok(denied.logs.some((line) => /HTTP 403 \(GH_TOKEN needs Variables and Actions write, card #1670\)/.test(line)));
+  assert.deepEqual(denied.files, { "fallback.json": { seen: [] } }, "an unhandled run is tried again next round");
 });

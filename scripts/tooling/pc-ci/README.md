@@ -24,7 +24,8 @@ chỉ chạy job `content-deploy`, bất kể biến.
 ## Fallback khi GitHub từ chối
 
 Học theo `runner-fallback.yml` của PrintWork (#1670). Mỗi vòng `merge-gate` chạy `scripts/ci/runner-fallback.mjs` trước khi
-gate, kể cả khi repo private mà `CI_RUNNER` rỗng:
+gate. Bước này chỉ chạy khi repo private (kể cả khi `CI_RUNNER` rỗng) và chỉ xét run của chính repo do owner kích (cùng luật
+`refusal()` trong `pick-job.mjs`):
 
 - Run `ci.yml` hay `docs.yml` có job hỏng mà không có runner, không có bước nào, và annotation nói về billing, spending
   limit hay quota: đặt `CI_RUNNER_SINCE=<tháng UTC>` rồi `CI_RUNNER=pc`, sau đó chạy lại các job hỏng (tối đa tới lượt 3). Lượt
@@ -33,8 +34,14 @@ gate, kể cả khi repo private mà `CI_RUNNER` rỗng:
   có `CI_RUNNER_SINCE`) thì không động tới.
 - Job trên PC mất runner giữa chừng (annotation `lost communication`, `shutdown signal`): chạy lại một lần.
 
-Token `tt-pc-gate` cần thêm quyền Variables và Actions (ghi) của repo này; owner tạo lại token. Thiếu quyền thì vòng ghi
-`HTTP 403` kèm lời nhắc vào `gate.log`, không làm gì khác. Kiểm thật khi repo chuyển private: card #1673.
+Token `tt-pc-gate` cần quyền ghi Variables và Actions của repo này (`scripts/tooling/tokens.mjs`); owner sửa quyền token.
+Quyền ghi này cũng cho token dispatch workflow (kể cả `release.yml`) và đổi biến repo, nên lộ token trên PC là rủi ro lớn hơn.
+Thiếu quyền ghi thì vòng ghi `HTTP 403` kèm lời nhắc vào `gate.log` và thử lại vòng sau. Không đọc được annotation thì job chưa
+chạy bước nào vẫn tính là bị từ chối, còn job mất runner thì bỏ qua. File `stopped` dừng cả bước này.
+
+Giới hạn, kiểm thật khi repo chuyển private (card #1673): lượt chạy lại giữ `github.actor` của lượt đầu, nên run do
+`github-actions[bot]` kích (Automerge) vẫn chạy trên GitHub và bị từ chối tiếp; owner đặt `CI_RUNNER` bằng tay trong tháng
+fallback đã bật thì sang tháng vẫn bị xóa (xóa luôn `CI_RUNNER_SINCE` để giữ).
 
 ## Deploy
 
