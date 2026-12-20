@@ -32,10 +32,10 @@ typography:
     letterSpacing: "0.001px"
   section-heading:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
-    fontSize: "clamp(3rem, 5.8vw, 6.8rem)"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "0.001px"
+    fontSize: "64px"
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "normal"
   footer-statement:
     fontFamily: "\"Plus Jakarta Sans\", Arial, sans-serif"
     fontSize: "clamp(2.8rem, 4.5vw, 5.4rem)"
@@ -98,6 +98,7 @@ typography:
     letterSpacing: "normal"
 spacing:
   gutter: "35px"
+  frame: "1500px"
   section-gap: "90px"
   footer-top-gap: "64px"
 rounded:
