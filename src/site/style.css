@@ -1,3 +1,12 @@
+/* Breakpoint table, the one place the site's widths are decided (DRY step 4, pattern B; tests/tooling/css-breakpoints.test.mjs):
+     phone       max-width: 578px  | min-width: 579px
+     tablet      max-width: 750px  | min-width: 751px
+     stack       max-width: 960px  | min-width: 961px
+     desktop JS  not all and (min-width: 981px) | min-width: 981px  (TruongThinhEnv.desktop in head-inline.js; the "not" form leaves
+                 no gap at a fractional width such as 980.5px under browser zoom, where max-width: 980px and min-width: 981px both fail)
+     PC mouse    max-width: 1023px | min-width: 1024px (with hover: hover and pointer: fine where the rule is for a mouse)
+     wide        max-width: 1200px | min-width: 1201px
+   A width outside the table needs a reason in that test's exception list, which may only shrink. */
 /* Plus Jakarta Sans variable, self-hosted (OFL), copied from @fontsource-variable by prepare-static-assets. The later-declared face wins when unicode-range overlaps: vietnamese comes after latin-ext so Vietnamese text does not pull in the latin-ext file. */
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -114,7 +123,7 @@
   --site-layout-viewport-height: 100vh;
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   :root { --site-layout-viewport-height: 100svh; }
 }
 
@@ -1300,7 +1309,7 @@ em {
   display: inline-block;
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   .hero[data-hero-intro],
   .about-hero {
     height: auto;
@@ -2776,7 +2785,7 @@ em {
   }
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   .hero {
     min-height: 38rem;
   }
