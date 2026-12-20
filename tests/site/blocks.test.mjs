@@ -232,6 +232,6 @@ test("the media-carousel block and the Residential, Commercial galleries share o
     assert.match(track[0], /data-gallery-pagination aria-hidden="true"/);
   }
   // Hand-written gallery tracks must not come back: a page gallery is a <!-- gallery:NAME --> marker.
-  const pages = readdirSync(siteRoot, { recursive: true }).filter((file) => file.endsWith(".html"));
+  const pages = readdirSync(siteRoot, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".html"));
   for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /detail-gallery__(track|item)/, file);
 });

@@ -57,8 +57,10 @@ export const renderShell = (source, pageId) => {
 
 // Residential and Commercial galleries: <!-- gallery:NAME --> becomes the track the media-carousel block also uses, filled from
 // partials/galleries.json. Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
-const galleries = JSON.parse(readFileSync(path.join(siteRoot, "partials", "galleries.json"), "utf8"));
+// Read at the first marker: a source tree without markers (main's src/site/ in red-before) builds without the file.
+let galleries;
 export const renderGalleries = (source) => source.replace(/^( *)<!-- gallery:([a-z-]+) -->/gm, (_match, indent, name) => {
+  galleries ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", "galleries.json"), "utf8"));
   if (!galleries[name]) throw new Error(`unknown gallery ${name}`);
   return galleryTrack(galleries[name]).map((line) => indent + line).join("\n");
 });

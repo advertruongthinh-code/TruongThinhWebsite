@@ -154,7 +154,7 @@ const renderVideo = (block, ctx) => [
 // region that takes focus (detail.js steps it with the arrow keys), with Swiper's dots inside it like Espacio and hidden from
 // screen readers. slot names the page-copy keys <slot>.image-N and <slot>.caption-N (cms-plan part 2 K7).
 const GALLERY_LABEL = { vi: "Bộ sưu tập ảnh", en: "Image gallery" };
-export const galleryTrack = ({ images, label, slot }) => {
+export const galleryTrack = ({ images, label, slot = "" }) => {
   const slotOf = (name, index) => (slot ? ` data-slot="${slot}.${name}-${index + 1}"` : "");
   return [
     `<div class="detail-gallery__track" data-gallery-track role="region" tabindex="0" aria-label="${escapeHtml(label.vi)}" data-en-aria-label="${escapeHtml(label.en)}">`,
