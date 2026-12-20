@@ -20,13 +20,15 @@ function project(t) {
 // A fake gh: the card body, the marked comment (none at first, then id 55), and every call recorded.
 function fakeGh({ cards = [], prs = [] } = {}) {
   const calls = [];
-  let comment = "";
+  // Someone else's comment with the same marker is never edited.
+  let comments = [JSON.stringify([9, "other", "<!-- handoff:claude/x -->\nnot mine"])];
   const run = (cwd, ...args) => {
     calls.push(args);
     if (args[0] === "issue") return JSON.stringify(cards);
     if (args[0] === "pr") return JSON.stringify(prs);
-    if (args.includes("--jq")) return comment;
-    if (args.includes("-X")) { comment = "55"; return "{}"; }
+    if (args[1] === "user") return "me";
+    if (args.includes("--jq")) return comments.join("\n");
+    if (args.includes("-X")) { comments = [...comments, JSON.stringify([55, "me", "<!-- handoff:claude/x -->\nmine"])]; return "{}"; }
     return JSON.stringify({ body: "- [x] a\n- [ ] b\n- [ ] c" });
   };
   return { run, calls };
@@ -58,6 +60,8 @@ test("HK23: a heavy-tier edit waits for a saved note of its branch; an automatic
   const writes = gh.calls.filter((args) => args.includes("-X"));
   assert.deepEqual(writes.map((args) => args[2]), ["POST", "PATCH"], "one comment, edited the second time");
   assert.match(writes[1].at(-1), /^body=<!-- handoff:claude\/x -->/);
+  assert.match(writes[1][3], /issues\/comments\/55$/, "its own comment, not another account's with the same marker");
+  assert.ok(!gh.calls.some((args) => args.some((a) => /select|startswith/.test(a))), "no branch name inside a jq program");
   assert.match(resume(repo.dir), /card #7 1\/3[\s\S]*Tiếp: docs/);
   assert.equal(status(repo.dir), "#7 1/3");
   assert.throws(() => save(repo.dir, { done: "x" }, { run: gh.run }), /needs --done/);
@@ -86,16 +90,18 @@ test("overview: cards in progress, worktrees, notes; a note whose PR merged or w
   assert.match(offline, /gh không đọc được[\s\S]*Ghi chú claude\/x/);
 });
 
-test("hooks: SessionStart context, PreCompact auto note, Stop asks once for a save when heavy files changed, statusLine", (t) => {
+test("hooks: SessionStart context, PreCompact auto note, Stop says once per session (then every 30 minutes) when heavy files changed, statusLine", (t) => {
   const repo = project(t);
   const gh = fakeGh();
   assert.equal(answer({ hook_event_name: "Stop", cwd: repo.dir }), "", "nothing changed");
   repo.put("scripts/ci/x.mjs", "change\n");
-  const stop = JSON.parse(answer({ hook_event_name: "Stop", cwd: repo.dir }));
-  assert.equal(stop.decision, "block");
-  assert.match(stop.reason, /^Reminder HK23 handoff: .*scripts\/ci\/x\.mjs/);
-  assert.ok(JSON.parse(answer({ hook_event_name: "Stop", cwd: repo.dir, stop_hook_active: true })).systemMessage, "the second stop only says it");
-  assert.ok(JSON.parse(answer({ hook_event_name: "Stop", cwd: repo.dir }, { codex: true })).systemMessage, "Codex: a message only");
+  const now = Date.now();
+  const stop = JSON.parse(answer({ hook_event_name: "Stop", cwd: repo.dir, session_id: "s1" }, { now }));
+  assert.equal(stop.decision, undefined, "a stop is never held");
+  assert.match(stop.systemMessage, /^Reminder HK23 handoff: .*scripts\/ci\/x\.mjs/);
+  assert.equal(answer({ hook_event_name: "Stop", cwd: repo.dir, session_id: "s1" }, { now: now + 60_000 }), "", "once per session");
+  assert.ok(answer({ hook_event_name: "Stop", cwd: repo.dir, session_id: "s2" }, { now }), "another session is told");
+  assert.ok(answer({ hook_event_name: "Stop", cwd: repo.dir, session_id: "s1" }, { now: now + 31 * 60_000 }), "again after 30 minutes");
   utimesSync(join(repo.dir, "scripts/ci/x.mjs"), new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
   save(repo.dir, { done: "x", next: "y" }, { run: gh.run });
   assert.equal(answer({ hook_event_name: "Stop", cwd: repo.dir }), "", "saved after the change");

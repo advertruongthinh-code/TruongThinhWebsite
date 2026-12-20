@@ -78,7 +78,10 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
     try {
       const repo = `repos/${CARD_REPO}/issues/${note.card}`;
       note.progress = progress(JSON.parse(run(at.top, "api", repo)).body);
-      const id = run(at.top, "api", `${repo}/comments`, "--paginate", "--jq", `.[] | select(.body | startswith("${MARK(note.branch)}")) | .id`).split("\n")[0];
+      // Only this account's own marked comment is edited; the filter runs here, so no branch name reaches a jq program.
+      const me = run(at.top, "api", "user", "--jq", ".login");
+      const id = run(at.top, "api", `${repo}/comments`, "--paginate", "--jq", ".[] | [.id, .user.login, .body] | @json").split("\n").filter(Boolean)
+        .map((line) => JSON.parse(line)).find(([, login, text]) => login === me && String(text).startsWith(MARK(note.branch)))?.[0];
       const body = `body=${commentBody(note)}`;
       if (id) run(at.top, "api", "-X", "PATCH", `repos/${CARD_REPO}/issues/comments/${id}`, "-f", body);
       else run(at.top, "api", "-X", "POST", `${repo}/comments`, "-f", body);
@@ -104,14 +107,16 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
   try {
     const cards = JSON.parse(run(at.top, "issue", "list", "--repo", CARD_REPO, "--label", "status:in-progress", "--state", "open", "--limit", "20", "--json", "number,title,body"));
     if (cards.length) lines.push(`Card đang làm: ${few(cards.map((c) => `#${c.number} ${progress(c.body)} ${c.title.slice(0, 40)}`))}`);
-    prs = JSON.parse(run(at.top, "pr", "list", "--repo", CARD_REPO, "--state", "all", "--limit", "100", "--json", "number,state,headRefName,body"));
+    prs = JSON.parse(run(at.top, "pr", "list", "--repo", CARD_REPO, "--state", "all", "--limit", "100", "--json", "number,state,headRefName"));
   } catch { lines.push("(gh không đọc được: chỉ ghi chú local)"); }
   // gh lists the newest PR first: the first one per branch is its current PR.
   const prOf = (branch) => prs?.find((p) => p.headRefName === branch);
   const branches = git(at.top, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("branch refs/heads/")).map((l) => l.slice(18));
   const tree = branches.filter((b) => b !== "main").map((b) => {
+    // PR bodies are not listed (they make gh slow at session start): the card comes from the branch's note.
     const pr = prOf(b);
-    return `${b}${pr ? ` → PR #${pr.number} ${pr.state.toLowerCase()}${cardId(pr.body ?? "") ? ` → card #${cardId(pr.body ?? "")}` : ""}` : ""}`;
+    const card = readNote(at.notes, b)?.card;
+    return `${b}${pr ? ` → PR #${pr.number} ${pr.state.toLowerCase()}` : ""}${card ? ` → card #${card}` : ""}`;
   });
   if (tree.length) lines.push(`Worktree: ${few(tree)}`);
   const notes = existsSync(at.notes) ? readdirSync(at.notes).filter((f) => f.endsWith(".json")) : [];

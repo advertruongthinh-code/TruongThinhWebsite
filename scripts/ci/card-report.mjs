@@ -6,6 +6,8 @@ import { CARD_LINE, isLightChange } from '../docs/agents-rules.mjs';
 import { artifactLine, budgetLine, budgetSearch, budgetTitle } from './budget.mjs';
 import { dailyBody, MARK, nightlyStale, STALE, STATUS_ISSUE } from './daily-report.mjs';
 
+const BOT = 'github-actions[bot]';
+
 const { GITHUB_API_URL = 'https://api.github.com', GITHUB_REPOSITORY, GH_TOKEN, GITHUB_STEP_SUMMARY, HOURS = '24' } = process.env;
 const since = new Date(Date.now() - Number(HOURS) * 3600e3).toISOString();
 const q = encodeURIComponent(`repo:${GITHUB_REPOSITORY} is:pr is:merged merged:>=${since}`);
@@ -69,7 +71,8 @@ async function actionsReport() {
   return { bad: storage.bad + red.bad + budget.bad + daily.bad, text: `\n${storage.text}\n\n${red.text}\n\n${budget.text}\n\n${daily.text}\n` };
 }
 
-// The marked comment on the status issue (daily-report.mjs), edited in place, and its `stale` label.
+// The marked comment on the status issue (daily-report.mjs), edited in place, and its `stale` label. Only the comment this
+// workflow's own token (BOT) wrote counts: anyone can paste the marker.
 async function dailyReport(api, repo) {
   const send = async (method, path, body) => {
     const res = await fetch(`${GITHUB_API_URL}${path}`, { method, headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json', 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
@@ -83,7 +86,7 @@ async function dailyReport(api, repo) {
   let comment;
   for (let page = 1; page <= 10 && !comment; page++) {
     const batch = await api(`${issue}/comments?per_page=100&page=${page}`);
-    comment = batch.find((c) => c.body?.startsWith(MARK));
+    comment = batch.find((c) => c.body?.startsWith(MARK) && c.user?.login === BOT);
     if (batch.length < 100) break;
   }
   await (comment ? send('PATCH', `${repo}/issues/comments/${comment.id}`, { body }) : send('POST', `${issue}/comments`, { body }));
