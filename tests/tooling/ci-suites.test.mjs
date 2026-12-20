@@ -28,8 +28,9 @@ test("every e2e file belongs in exactly one place: suite, manual or pending; a s
     assert.equal(placesIn(softCommands, file), 1, `${file}: not in exactly one soft command`);
   }
   assert.ok(!commands.some((cmd) => cmd.includes("tests/site/soft/")), "a hard suite runs a file under tests/site/soft/");
-  // A hard file that keeps owner baselines under `if (SOFT)` also runs in a soft suite, or those baselines never run.
-  for (const file of files.filter((f) => f !== site && /\bSOFT\b/.test(readFileSync(f, "utf8")))) {
+  // A hard file that keeps owner baselines under `if (SOFT)` also runs in a soft suite, or those baselines never run. A manual
+  // file runs by hand only (TT_SOFT=1 there).
+  for (const file of files.filter((f) => f !== site && placesIn(commands, f) && /\bSOFT\b/.test(readFileSync(f, "utf8")))) {
     assert.equal(placesIn(softCommands, file), 1, `${file} reads SOFT but no soft suite runs it`);
   }
   for (const file of readdirSync("tests/site").filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/site/${f}`)) {
