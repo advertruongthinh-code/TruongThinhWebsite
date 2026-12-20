@@ -26,7 +26,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # Shell website
