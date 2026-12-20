@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import http from "node:http";
-import path from "node:path";
 import process from "node:process";
+import { launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions } from "./harness.mjs";
 
-process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
-const { chromium } = await import("playwright");
 const upstream = new URL(process.env.BASE_URL || "http://127.0.0.1:8787");
 
 // Card 1658: Back from another site restores the page from bfcache. The preview sends no-store, which keeps pages out of bfcache,
@@ -17,27 +15,25 @@ const proxy = http.createServer((req, res) => {
     res.writeHead(r.statusCode, headers);
     r.pipe(res);
   });
-  up.on("error", () => res.writeHead(502).end());
+  up.on("error", () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
   req.pipe(up);
 });
 const external = http.createServer((req, res) => res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>external</title>"));
 const origin = await listen(proxy);
 const away = await listen(external);
 // Full Chromium keeps bfcache in headless mode; the headless shell and Playwright's default flag turn it off.
-const browser = await chromium.launch({ headless: true, channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"] });
+const browser = await launchBrowser({ channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"] });
 
 // Leave for the other site, come Back, and retry when Chrome evicted the page (memory pressure) so a pass always means a bfcache restore.
 const roundTrip = async (viewport, setup) => {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const context = await browser.newContext({ viewport });
-    await context.addInitScript(() => addEventListener("pageshow", (event) => { window.__restored = event.persisted; }));
-    const page = await context.newPage();
+    const { context, page } = await openPage(browser, viewport);
+    await page.addInitScript(() => addEventListener("pageshow", (event) => { window.__restored = event.persisted; }));
     await page.goto(`${origin}/`, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready") && window.barba);
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready") && window.barba
+      && !document.documentElement.classList.contains("route-enter") && Number(getComputedStyle(document.querySelector(".route-veil")).opacity) === 0);
     const before = await setup(page);
     await page.goto(away);
-    await page.waitForTimeout(300);
     await page.goBack({ waitUntil: "commit" });
     if (await page.waitForFunction(() => window.__restored === true, null, { timeout: 3_000 }).then(() => true, () => false)) return { page, context, before };
     await context.close();
@@ -50,10 +46,12 @@ try {
   for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 }]) {
     const { page, context } = await roundTrip(viewport, async (p) => {
       await p.evaluate(() => document.querySelector('a[href="/residential/"]').click());
-      await p.waitForTimeout(650);
-      assert.equal(await p.evaluate(() => window.barba.transitions.isRunning), true, "left while the route still runs");
+      // Leave while the veil covers the page.
+      await p.waitForFunction(() => Number(getComputedStyle(document.querySelector(".route-veil")).opacity) > 0.99);
+      await p.evaluate(() => addEventListener("pagehide", () => { window.__leftRunning = window.barba.transitions.isRunning; }));
     });
     try {
+      assert.equal(await page.evaluate(() => window.__leftRunning), true, `${viewport.width}px: left while the route still ran`);
       await page.waitForFunction(() => !window.barba.transitions.isRunning
         && document.querySelector("[data-barba='container']")?.dataset.barbaNamespace === "residential"
         && Number(getComputedStyle(document.querySelector(".route-veil")).opacity) === 0
@@ -66,33 +64,35 @@ try {
     }
   }
 
-  // PC: a header hidden by scrolling stays hidden on Back; it used to drop in about 70 px and slide out again.
-  const { page, context, before } = await roundTrip({ width: 1440, height: 900 }, async (p) => {
-    await p.mouse.move(720, 450);
-    for (let i = 0; i < 10; i++) {
-      await p.mouse.wheel(0, 200);
-      await p.waitForTimeout(60);
-    }
-    await p.waitForTimeout(1500);
-    const top = await p.evaluate(() => {
-      const header = document.querySelector(".site-header");
-      window.__headerTops = [];
-      const sample = () => {
-        window.__headerTops.push(header.getBoundingClientRect().top);
+  // PC: a header hidden by scrolling stays hidden on Back; it used to drop in about 70 px and slide out again, and slide in
+  // to stay when the last scroll was up (scrolling up in the middle zone does not reveal it).
+  for (const back of [0, 300]) {
+    const { page, context, before } = await roundTrip({ width: 1440, height: 900 }, async (p) => {
+      await p.mouse.move(720, 450);
+      await scrollByDistance(p, 1200);
+      await p.waitForFunction(() => document.querySelector(".site-header").classList.contains("is-hidden"));
+      if (back) await scrollByDistance(p, -back);
+      await settleTransitions(p);
+      const top = await p.evaluate(() => {
+        const header = document.querySelector(".site-header");
+        window.__headerTops = [];
+        const sample = () => {
+          window.__headerTops.push(header.getBoundingClientRect().top);
+          requestAnimationFrame(sample);
+        };
         requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-      return header.classList.contains("is-hidden") ? header.getBoundingClientRect().top : null;
+        return header.classList.contains("is-hidden") ? header.getBoundingClientRect().top : null;
+      });
+      assert.ok(top !== null && top < -40, `header hidden before leaving (top ${top})`);
+      return top;
     });
-    assert.ok(top !== null && top < -40, `header hidden before leaving (top ${top})`);
-    return top;
-  });
-  try {
-    await page.waitForTimeout(1000);
-    const highest = await page.evaluate(() => Math.max(...window.__headerTops));
-    assert.ok(highest <= before + 2, `hidden header stayed hidden after bfcache Back (top ${before} -> ${highest})`);
-  } finally {
-    await context.close();
+    try {
+      await quietFor(page, 1000);
+      const highest = await page.evaluate(() => Math.max(...window.__headerTops));
+      assert.ok(highest <= before + 2, `hidden header stayed hidden after bfcache Back, ${back}px up (top ${before} -> ${highest})`);
+    } finally {
+      await context.close();
+    }
   }
   console.log("bfcache-restore: ok");
 } finally {
