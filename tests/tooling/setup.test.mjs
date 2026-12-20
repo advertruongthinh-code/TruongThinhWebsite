@@ -953,29 +953,12 @@ test("the Graphify launcher finds the main checkout's .tooling from a worktree a
   }
 });
 
-// The real pwsh runs the patch against a fake Graphify module; every user-scope path points into the temp folder.
-const realPwsh = spawnSync(process.platform === "win32" ? "where" : "which", ["pwsh"], { encoding: "utf8" }).stdout?.split(/\r?\n/)[0];
-test("patch-graphify-query.ps1 keeps its backup in the folder it is given, never the old user-scope tooling root", { skip: !realPwsh && "pwsh not installed" }, () => {
-  const dir = mkdtempSync(join(tmpdir(), "setup-patch-"));
-  try {
-    const cli = join(dir, "graphify", "cli.py");
-    write(cli, "def query(stamp):\n        from graphify.paths import write_text_atomic\n        write_text_atomic(stamp, str(time.time()))\n");
-    const python = join(dir, process.platform === "win32" ? "python.cmd" : "python");
-    if (process.platform === "win32") write(python, `@echo off\r\nif "%~1"=="-c" echo ${cli}\r\nexit /b 0\r\n`);
-    else writeFileSync(python, `#!/bin/sh\nif [ "$1" = "-c" ]; then echo "${cli}"; fi\nexit 0\n`, { mode: 0o755 });
-    const globalRoot = join(dir, "global-tooling");
-    const backups = join(dir, "backups");
-    const result = spawnSync(realPwsh, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "scripts/tooling/patch-graphify-query.ps1"),
-      "-Python", python, "-BackupRoot", backups], { encoding: "utf8", env: { ...process.env, CODEX_GLOBAL_TOOLING_ROOT: globalRoot, USERPROFILE: dir, HOME: dir } });
-    ok(result);
-    assert.match(read(cli), /stamp\.write_text/);
-    const saved = readdirSync(backups);
-    assert.equal(saved.length, 1);
-    assert.match(read(join(backups, saved[0], "cli.py")), /write_text_atomic/);
-    assert.equal(existsSync(globalRoot), false);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+// Graphify runs unpatched since the query stamp lost its only reader, hook-guard (#1671): every repo script the install
+// launches exists.
+test("every repo script setup/mcp.mjs launches exists", () => {
+  const scripts = [...read(join(repoRoot, "scripts/tooling/setup/mcp.mjs")).matchAll(/join\(root, 'scripts', 'tooling', '([\w.-]+\.(?:ps1|mjs|sh))'\)/g)].map((m) => m[1]);
+  assert.ok(scripts.includes("graphify-git-hooks.ps1"), scripts.join(", "));
+  for (const file of scripts) assert.ok(existsSync(join(repoRoot, "scripts", "tooling", file)), file);
 });
 
 // A link to a skill of the same source that setup does not install keeps its text and loses the path, so --check has
