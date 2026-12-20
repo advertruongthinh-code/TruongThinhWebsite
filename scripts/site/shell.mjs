@@ -2,7 +2,7 @@
 // src/site/partials/NAME.html in their place, filling {{key}} from the page's row in SHELL_PAGES.
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { galleryTrack } from "./blocks.mjs";
+import { galleryTrack, portalCards } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos"];
@@ -55,12 +55,14 @@ export const renderShell = (source, pageId) => {
   });
 };
 
-// Residential and Commercial galleries: <!-- gallery:NAME --> becomes the track the media-carousel block also uses, filled from
-// partials/galleries.json. Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
-// Read at the first marker: a source tree without markers (main's src/site/ in red-before) builds without the file.
-let galleries;
-export const renderGalleries = (source) => source.replace(/^( *)<!-- gallery:([a-z-]+) -->/gm, (_match, indent, name) => {
-  galleries ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", "galleries.json"), "utf8"));
-  if (!galleries[name]) throw new Error(`unknown gallery ${name}`);
-  return galleryTrack(galleries[name]).map((line) => indent + line).join("\n");
+// Page parts filled from data: <!-- gallery:NAME --> becomes the Residential or Commercial gallery track the media-carousel block
+// also uses (partials/galleries.json), <!-- portal-cards:NAME --> a run of commitment or typology cards (partials/portal-cards.json).
+// Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
+// Each file is read at its first marker: a source tree without markers (main's src/site/ in red-before) builds without it.
+const DATA_PARTS = { gallery: { file: "galleries.json", render: galleryTrack }, "portal-cards": { file: "portal-cards.json", render: portalCards } };
+const partData = {};
+export const renderDataParts = (source) => source.replace(/^( *)<!-- (gallery|portal-cards):([a-z-]+) -->/gm, (_match, indent, kind, name) => {
+  partData[kind] ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", DATA_PARTS[kind].file), "utf8"));
+  if (!partData[kind][name]) throw new Error(`unknown ${kind} ${name}`);
+  return DATA_PARTS[kind].render(partData[kind][name]).map((line) => indent + line).join("\n");
 });
