@@ -178,6 +178,9 @@ Job `lint-types` (mỗi lượt `pull_request`) chỉ chặn lỗi PR thêm: ESL
 với merge base ([`type-diff.mjs`](../../../scripts/ci/type-diff.mjs), dự án `jsconfig.json` và mọi `tsconfig.json`). Lỗi cũ
 dọn ở card riêng.
 
+Trước hai bước đó, job chạy actionlint (bản release ghim theo SHA-256 trong `ci.yml`) trên mọi workflow; khác hai bước
+trên, actionlint chặn mọi lỗi, không chỉ lỗi PR thêm.
+
 ```gherkin
 Given PR sửa một dòng của file có lỗi no-undef cũ ở dòng khác
 When job lint-types chạy
