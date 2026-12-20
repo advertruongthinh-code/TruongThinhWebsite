@@ -20,6 +20,7 @@ function fakeGitHub(options = {}) {
     jobs: [refusedJob, realRed], notes: { 11: BILL, 12: "Process completed with exit code 1.", 13: LOSS }, newest: 50, checks: 200, badRun: 0, private: true, ...options,
   };
   const calls = [];
+  /** @param {string} method @param {string} path @param {{ body?: any }} [options] */
   const api = async (method, path, { body } = {}) => {
     const p = new URL(path, "http://x").pathname;
     let m;
