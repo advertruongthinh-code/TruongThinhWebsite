@@ -251,6 +251,24 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
   });
 }
 
+// Owner 2026-12-20: the text under the titles takes one size on phones, upright and on their side.
+test("phones upright and on their side give the milestone text one size", async () => {
+  const browser = await launchBrowser();
+  try {
+    const sizes = [];
+    for (const [width, height] of [[320, 568], [375, 812], [412, 915], [568, 320], [844, 390], [932, 430]]) {
+      const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true });
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      sizes.push(`${width}x${height} ${await page.evaluate(() => [...new Set([...document.querySelectorAll(".about-journey__copy")].map((copy) => getComputedStyle(copy).fontSize))].join("/"))}`);
+      await context.close();
+    }
+    assert.equal(new Set(sizes.map((s) => s.split(" ")[1])).size, 1, sizes.join(", "));
+  } finally {
+    await browser.close();
+  }
+});
+
 // Owner 2026-12-20: every milestone title one size and one line ("đừng làm chữ to tới nỗi phải nhảy xuống hàng"), at most the
 // year size the page had before (48px on phones, 44px landscape, 92px on desktop).
 test("every milestone title takes one size and one line, no larger than the years were", async () => {

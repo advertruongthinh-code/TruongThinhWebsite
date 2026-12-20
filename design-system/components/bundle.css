@@ -5490,11 +5490,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     font-size: min(clamp(2rem, 6vw, 2.75rem), var(--about-journey-fit));
   }
 
+  /* The text keeps the phone's one size, upright or on its side (owner 2026-12-20); it scrolls in its box where it is long. */
   .about-journey.is-pinned.is-across .about-journey__copy {
     grid-column: 2;
     grid-row: 2;
-    font-size: 0.9375rem;
-    line-height: 1.5;
   }
 }
 
