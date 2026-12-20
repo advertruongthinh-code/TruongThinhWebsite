@@ -157,11 +157,18 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   assert.deepEqual(ownerLockErrors([relinked], ""), []);
   const reworded = { file: "docs/designs/site/b.md", removed: relinked.removed, added: ["theo [Tạo video](../../operations/a.md#x) (owner 2026-10-26)."] };
   assert.equal(ownerLockErrors([reworded], "").length, 1);
-  // Tests: an assertion deleted with none added in the same file fails; rewritten assertions pass.
+  // Tests: an assertion deleted, or rewritten (maybe weaker, #1668), needs `Test đổi: <lý do>` or `Owner đổi:`.
   const dropped = { file: "tests/site/back-to-top.e2e.mjs", removed: ['    assert(!result.shown, "PC never shows it");'], added: ["    // removed"] };
   assert.equal(ownerLockErrors([dropped], "").length, 1);
   const rewritten = { file: "tests/site/back-to-top.e2e.mjs", removed: ['    assert(!result.shown, "PC never shows it");'], added: ['      assert.equal(result.size, 0, "PC never shows it");'] };
-  assert.deepEqual(ownerLockErrors([rewritten], ""), []);
+  assert.match(ownerLockErrors([rewritten], "")[0], /rewrites assertions.*Test đổi: <lý do>/);
+  assert.deepEqual(ownerLockErrors([rewritten], "Test đổi: kiểm size thay cờ shown"), []);
+  assert.equal(ownerLockErrors([rewritten], "Test đổi: <lý do>").length, 1, "a template placeholder is no reason");
+  assert.equal(ownerLockErrors([spec], "Test đổi: x").length, 1, "Test đổi does not unlock a spec sentence");
+  assert.match(ownerLockErrors([dropped], "Test đổi: x")[0], /deletes assertions and adds none/, "a pure deletion needs Owner đổi");
+  const gateTest = { ...rewritten, file: "tests/tooling/merge-gate.test.mjs" };
+  assert.match(ownerLockErrors([gateTest], "Test đổi: x")[0], /a gate test needs Owner đổi/);
+  assert.deepEqual(ownerLockErrors([gateTest], 'Owner đổi: chat 2026-12-20 "ok"'), []);
   const reindented = { file: "tests/a.test.mjs", removed: ["  assert.equal(a, 1);"], added: ["      assert.equal(a, 1);"] };
   assert.deepEqual(ownerLockErrors([reindented], ""), []);
   // Files outside docs/designs and tests are not checked.

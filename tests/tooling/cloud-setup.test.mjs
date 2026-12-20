@@ -295,6 +295,9 @@ test("a second run keeps other settings and does not duplicate its hooks", (t) =
   const repo = repoHooks();
   assert.equal(settings.model, "opus");
   assert.deepEqual(settings.hooks.PreToolUse.map((h) => h.matcher), ["Write", ...repo.PreToolUse.map((h) => h.matcher)]);
-  assert.deepEqual(settings.hooks.Stop, [otherStop]);
+  // The repository's own Stop hook (hooks/handoff.mjs, #1668) follows the user's.
+  assert.deepEqual(settings.hooks.Stop.slice(0, 1), [otherStop]);
+  assert.equal(settings.hooks.Stop.length, 1 + repo.Stop.length);
+  assert.ok(!JSON.stringify(settings.hooks.Stop).includes("stop-gate"), "the old clone Stop hook is dropped");
   assert.equal(settings.hooks.UserPromptSubmit, undefined);
 });

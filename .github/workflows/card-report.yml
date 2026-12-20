@@ -1,6 +1,7 @@
 name: Card report
 
-# AGENTS.md "Card, label, board": each night list PRs merged in the last 24 hours without a card link; red means the coordinator fixes them.
+# AGENTS.md "Card, label, board": each night list PRs merged in the last 24 hours without a card link and write the daily
+# report on the status issue #1325; red means the coordinator fixes them.
 on:
   schedule:
     - cron: "0 19 * * *"
@@ -11,7 +12,8 @@ permissions:
   pull-requests: read
   # Artifact storage, red runs on main and the budget issue (scripts/tooling/pc-ci/README.md "Ngân sách").
   actions: read
-  issues: read
+  # The daily report comment and the stale label on the status issue #1325 (scripts/ci/daily-report.mjs).
+  issues: write
 
 # Runner: with the repository variable CI_RUNNER set, a run of main's code (a schedule, an issue event, or a push or dispatch
 # the owner's account started on main) asks for the label tt-pc-<run_id>-<attempt> of the PC serve loop

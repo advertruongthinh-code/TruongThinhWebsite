@@ -55,6 +55,11 @@ Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng H
 `serena-hooks` bỏ từ #1671, Graphify và Serena chỉ là rule trong `AGENTS.md`), statusline ponytail, bước per-repo
 `graphify claude install`.
 
+## Handoff
+
+`node scripts/tooling/handoff.mjs save --done "<đã xong>" --next "<bước tiếp>"` ghi ghi chú của nhánh vào `.dev/handoff/` của
+checkout chính và sửa một comment trên card; `overview`, `resume`, `status`. Hook và cổng sửa tệp heavy: [HK23](../../docs/hooks.md#hk23-ghi-chú-handoff-trước-khi-sửa-tệp-heavy).
+
 ## Graphify
 
 Chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, cài vào `.tooling/venv-graphify-<bản>`),

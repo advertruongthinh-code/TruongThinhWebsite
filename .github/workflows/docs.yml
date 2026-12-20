@@ -9,6 +9,8 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  # The Done gate reads the card named in the Card: line (#1668).
+  issues: read
 
 concurrency:
   group: docs-${{ github.ref }}

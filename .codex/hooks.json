@@ -12,6 +12,42 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "commandWindows": "node \"$(git rev-parse --show-toplevel)/scripts/tooling/hooks/handoff.mjs\" --provider codex",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

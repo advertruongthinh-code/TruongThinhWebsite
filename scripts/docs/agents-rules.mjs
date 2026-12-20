@@ -199,6 +199,10 @@ const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
 // System, product truth, agent rules and published content under src/. An empty list is not light. Case is ignored: the
 // PC's file system would load `.Claude/` as `.claude/`.
 const HEAVIER_DOC = /^docs\/hooks\.md$|^scripts\/.+\/README\.md$|^tests\/README\.md$|^(docs\/designs|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
+// Heavy tier (AGENTS.md Routing `tiers.heavy`): gates, hooks, workflows, migrations, auth, deploy and secret handling. The
+// handoff gate (HK23) and its Stop reminder use it.
+const HEAVY_FILE = /^(scripts\/(ci|docs)\/|tests\/ci-suites\.json$|\.github\/workflows\/|scripts\/tooling\/(hooks\/|pc-ci\/|pre-tool-guard\.mjs$|cloud-setup\.sh$)|\.(claude|codex|agents)\/(settings|hooks)\.json$|src\/db\/migrations\/|src\/worker\/auth\.mjs$|wrangler[^/]*\.toml$|scripts\/cms\/[^/]*deploy)/i;
+export const isHeavyFile = (file) => HEAVY_FILE.test(file);
 export const isLightChange = (files) => files.length > 0 && files.every((f) => f.endsWith('.md') && !HEAVIER_DOC.test(f));
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 
@@ -215,11 +219,13 @@ export function cardId(body) {
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
-// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
+// or rewrites a test assertion (a rewrite outside tests/tooling/ may say why with a line `Test đổi: <reason>`, #1668),
+// needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
 // in the agent chat (owner 2026-12-13) `Owner đổi: chat <date> "<his words verbatim>"`.
 // Sentences are compared whole and trimmed, so a moved sentence or a re-indented assertion passes.
 const OWNER_DATE = /owner[^)\n]{0,40}?20\d\d-\d\d-\d\d/i;
 const ASSERTION = /\b(assert(\.\w+)?|expect)\s*\(/;
+const TEST_REASON = /^Test đổi: (?!<)\S/m;
 const sentences = (lines) => new Set(lines.flatMap((l) => l.split(/(?<=[.;:])\s+/)).map((s) => s.trim()).filter(Boolean));
 // Link targets are paths, not the owner's words: a sentence whose only change is where a link points (a moved file) is kept.
 const unlinked = (sentence) => sentence.replace(/\]\([^)\s]*\)/g, '](...)');
@@ -248,7 +254,12 @@ export function ownerLockErrors(diffs, body) {
       }
     } else if (/^tests\/.*\.(m?js|cjs|ts)$/.test(file)) {
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));
-      if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}`);
+      const quoted = gone.map((l) => `"${l.slice(0, 100)}"`).join(', ');
+      if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${quoted}`);
+      // A rewritten assertion can be a weaker one (#1668): it needs a reason, and a gate test (tests/tooling/) the owner's words.
+      else if (gone.length && (file.startsWith('tests/tooling/') || !TEST_REASON.test(body))) {
+        errors.push(`owner lock: ${file} rewrites assertions: ${quoted}${file.startsWith('tests/tooling/') ? '; a gate test needs Owner đổi' : '; if the test changed on purpose add the line: Test đổi: <lý do>'}`);
+      }
     }
   }
   const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>, or for an ok in chat: Owner đổi: chat <YYYY-MM-DD> "<his words verbatim>"';

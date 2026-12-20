@@ -6,19 +6,20 @@ source:
   - scripts/tooling/pre-tool-guard.mjs
   - scripts/tooling/hooks/**
   - scripts/tooling/cloud-setup.sh
+  - scripts/tooling/handoff.mjs
 ---
 
 # Rule của các hook
 
-Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược hoặc tốn tiền: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu, subagent chạy model đắt (HK21), gọi CLI agent khác khi owner chưa duyệt (HK22); HK16 chặn lần sửa code đầu tiên tới khi agent đọc skill ponytail; HK15, HK19 chỉ báo, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại; HK17, HK18 nhắc Graphify, Serena bỏ từ #1671 vì mỗi `Read`, `Grep`, `Bash` tốn thêm 1-3 tiến trình, nay chỉ là rule trong `AGENTS.md`). Mỗi mục `## HKn:` mở đầu bằng `Tầng:` (hook agent, pre-push, qa:docs-CI, merge workflow, nightly). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`, trừ HK21 chỉ báo ba model bị chặn (owner 2026-12-20). Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
+Repo chạy trên hai lớp: check tất định (CI, `qa:docs`) và vài hook bảo vệ dưới đây (owner 2026-12-10, #1365). Hook chỉ chặn việc gây hại khó đảo ngược hoặc tốn tiền: lộ secret, phá lịch sử Git, tự gộp PR, ultracode khi owner chưa yêu cầu, subagent chạy model đắt (HK21), gọi CLI agent khác khi owner chưa duyệt (HK22); HK16 chặn lần sửa code đầu tiên tới khi agent đọc skill ponytail; HK23 chặn lần sửa tệp tier heavy đầu tiên tới khi nhánh có ghi chú handoff; HK15, HK19 chỉ báo, không chặn (HK4-HK6, HK8-HK10, HK12-HK14 đã bỏ, mã không dùng lại; HK17, HK18 nhắc Graphify, Serena bỏ từ #1671 vì mỗi `Read`, `Grep`, `Bash` tốn thêm 1-3 tiến trình, nay chỉ là rule trong `AGENTS.md`). Mỗi mục `## HKn:` mở đầu bằng `Tầng:` (hook agent, pre-push, qa:docs-CI, merge workflow, nightly). Mỗi lời chặn hoặc nhắc có một dòng ở đây: đoạn đầu nguyên văn, chặn gì, làm thế nào cho đúng; lời chặn kết thúc bằng `docs/hooks.md#HKn`, trừ HK21 chỉ báo ba model bị chặn (owner 2026-12-20). Thêm hoặc đổi hook thì sửa dòng ở đây trong cùng PR; `tests/tooling/hooks-doc.test.mjs` đỏ khi một đoạn đầu viết sẵn trong script hook không có dòng ở đây. Cách hook tách lệnh đọc trong script và test của nó.
 
 ## Nơi đăng ký
 
 | Nơi | Hook | Đăng ký ở |
 | --- | --- | --- |
-| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15, HK16, HK19-HK22 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, gồm `Agent`, `Task`, `Workflow`, `start_session`, `set_session_model`), `SessionStart` (`worktree-clean.mjs`), `PostToolUse`, `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`) |
+| Claude Code trên PC, thread local | HK1-HK3, HK11, HK15, HK16, HK19-HK23 | `.claude/settings.json`: `PreToolUse` (`pre-tool-guard.mjs`, gồm `Agent`, `Task`, `Workflow`, `start_session`, `set_session_model`), `SessionStart` (`worktree-clean.mjs`, `hooks/handoff.mjs`), `Stop`, `PreCompact`, `statusLine` (`hooks/handoff.mjs`), `PostToolUse`, `UserPromptExpansion` và `MessageDisplay` (`hooks/skill-announce.mjs`) |
 | Git trên PC | HK7 | `pre-push` do `node scripts/tooling/setup.mjs` cài (`hooks/install.mjs`), chạy `scripts/tooling/hooks/pre-push.mjs` của nhánh đang push |
-| Codex | HK1-HK3, HK16, HK20-HK22 | `.codex/hooks.json`: `PreToolUse` (`pre-tool-guard.mjs --provider codex`: trả JSON `decision: block` như guard của PrintWork; đọc `cmd`, lệnh dạng mảng argv, file trong `apply_patch`, `spawn_agent`); chạy khi owner đã trust hook trong Codex |
+| Codex | HK1-HK3, HK16, HK20-HK23 | `.codex/hooks.json`: `SessionStart`, `Stop`, `PreCompact` (`hooks/handoff.mjs --provider codex`), `PreToolUse` (`pre-tool-guard.mjs --provider codex`: trả JSON `decision: block` như guard của PrintWork; đọc `cmd`, lệnh dạng mảng argv, file trong `apply_patch`, `spawn_agent`); chạy khi owner đã trust hook trong Codex |
 | Antigravity | HK1-HK3, HK16 (rule), HK21 (`invoke_subagent`), HK22 | `.agents/hooks.json` |
 | Thread cloud | như PC, HK7 qua `core.hooksPath` | `scripts/tooling/cloud-setup.sh` ghi bảng hook vào `~/.claude/settings.json` mức user; hook mức user bỏ qua khi `$CLAUDE_PROJECT_DIR/.claude/settings.json` đã gọi cùng script (thread có clone chạy cả hook project), trừ `pre-tool-guard.mjs` luôn chạy; đổi bảng hook thì owner dán lại script vào environment |
 
@@ -143,6 +144,17 @@ Tầng: hook agent. Owner 2026-12-20. Lệnh shell khởi động agent khác �
 
 HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`), `Start-Process`, `npx`, `node cli.js` hay CLI agent khác không bị thấy. Giới hạn: chỉ đọc transcript Claude Code (Codex, Antigravity không mở được); dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `npx`, `pnpm dlx` hoặc script không bị thấy.
 
+## HK23: ghi chú handoff trước khi sửa tệp heavy
+
+Tầng: hook agent (cổng sửa tệp heavy); các hook handoff còn lại chỉ ghi hoặc báo. Card #1668 (học theo `handoff.ps1` của PrintWork): mỗi nhánh một ghi chú handoff (trí nhớ ngắn hạn) gắn với card (trí nhớ dài hạn). `node scripts/tooling/handoff.mjs save --done "<đã xong>" --next "<bước tiếp>" [--blocked "<vướng>"] [--card <số>]` ghi `.dev/handoff/<nhánh>.json` ở checkout chính (mọi worktree dùng chung) và sửa một comment có dấu `<!-- handoff:<nhánh> -->` trên card (không tạo comment mới mỗi lần); `overview` in card `status:in-progress` kèm `x/y`, worktree với nhánh, PR, card, và các ghi chú, xóa ghi chú có PR đã merge hoặc nhánh đã mất; `resume` in ghi chú của nhánh hiện tại. Card lấy từ `--card`, ghi chú cũ, hoặc dòng `Card:` trong commit của nhánh. `pre-tool-guard.mjs` chặn lần sửa đầu tiên (`Write`, `Edit`, `MultiEdit`, `NotebookEdit`, `apply_patch`) lên tệp tier heavy (`isHeavyFile` trong `scripts/docs/agents-rules.mjs`: `scripts/ci/`, `scripts/docs/`, `tests/ci-suites.json`, workflow, hook, `pc-ci`, migration, `src/worker/auth.mjs`, cấu hình `wrangler`, deploy CMS) tới khi nhánh của worktree chứa tệp có ghi chú `save`. Hook `scripts/tooling/hooks/handoff.mjs`: `SessionStart` (`startup`, `resume`) đưa `overview` vào context; `PreCompact` ghi ghi chú tự động (không gọi mạng, không tính cho cổng); `Stop` báo cho owner (`systemMessage`, không giữ lượt dừng) khi worktree có tệp heavy chưa commit mới hơn ghi chú, mỗi phiên một lần và lặp lại tối đa 30 phút một lần (ghi ở `.dev/handoff/.stop-reminded.json`); `statusLine` hiện `#<card> x/y` của nhánh từ ghi chú. `statusLine` mức project thay `statusLine` mức user trong repo này. Test `tests/tooling/handoff.test.mjs`.
+
+| Đoạn | Khi nào | Làm đúng |
+| --- | --- | --- |
+| `Blocked HK23 handoff: save a handoff note before the first edit of a heavy-tier file` | Sửa tệp heavy khi nhánh của worktree chưa có ghi chú `save` | Chạy `handoff.mjs save` trong worktree đó, rồi sửa lại |
+| `Reminder HK23 handoff: uncommitted heavy-tier files are newer than the handoff note` | `Stop` khi worktree có tệp heavy chưa commit sửa sau lần `save` cuối (một lần mỗi phiên, sau đó tối đa 30 phút một lần) | Chạy `handoff.mjs save` với việc đã xong và bước tiếp |
+
+Cho qua khi: tệp ngoài project (không có `scripts/tooling/handoff.mjs`), HEAD tách rời, git lỗi. Lệnh shell ghi file không qua cổng. `overview` cần `gh`; `gh` lỗi thì chỉ in ghi chú local. Chưa thử trong phiên thật: `statusLine`, `PreCompact`, các hook của Codex.
+
 ## Khi hook lỗi hoặc vắng
 
 | Hook | Lỗi thì |
@@ -153,6 +165,7 @@ HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`)
 | HK15 | Không in gì, tool vẫn chạy |
 | HK16 | Thiếu `SKILL.md`, transcript hoặc lỗi: cho qua |
 | HK21, HK22 | Transcript không đọc được: HK21 cho qua, HK22 giữ chặn |
+| HK23 | Lỗi: cổng cho qua, hook không in gì |
 | HK19 | `gh`, mạng lỗi hoặc hết 17 giây: một dòng `worktree-clean:`, không xóa thêm, phiên vẫn chạy |
 
 ## Giới hạn đã biết
