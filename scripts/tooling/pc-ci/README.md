@@ -21,6 +21,21 @@ Bật đường PC: `gh variable set CI_RUNNER --body pc` (vòng phục vụ PC 
 Workflow có điều kiện `vars.CI_RUNNER == ''` chỉ chạy ở đường đầu. Lần dựng nội dung CMS (`ci.yml` với `content: true`)
 chỉ chạy job `content-deploy`, bất kể biến.
 
+## Fallback khi GitHub từ chối
+
+Học theo `runner-fallback.yml` của PrintWork (#1670). Mỗi vòng `merge-gate` chạy `scripts/ci/runner-fallback.mjs` trước khi
+gate, kể cả khi repo private mà `CI_RUNNER` rỗng:
+
+- Run `ci.yml` hay `docs.yml` có job hỏng mà không có runner, không có bước nào, và annotation nói về billing, spending
+  limit hay quota: đặt `CI_RUNNER_SINCE=<tháng UTC>` rồi `CI_RUNNER=pc`, sau đó chạy lại các job hỏng (tối đa tới lượt 3). Lượt
+  chạy lại đi sang PC.
+- Sang tháng mới: `CI_RUNNER` có `CI_RUNNER_SINCE` cũ thì bị xóa cả hai, CI quay về GitHub. `CI_RUNNER` owner tự đặt (không
+  có `CI_RUNNER_SINCE`) thì không động tới.
+- Job trên PC mất runner giữa chừng (annotation `lost communication`, `shutdown signal`): chạy lại một lần.
+
+Token `tt-pc-gate` cần thêm quyền Variables và Actions (ghi) của repo này; owner tạo lại token. Thiếu quyền thì vòng ghi
+`HTTP 403` kèm lời nhắc vào `gate.log`, không làm gì khác. Kiểm thật khi repo chuyển private: card #1673.
+
 ## Deploy
 
 Đường `CI_RUNNER` rỗng: `ci.yml` gọi deploy sau khi `main` xanh. Đường PC:
