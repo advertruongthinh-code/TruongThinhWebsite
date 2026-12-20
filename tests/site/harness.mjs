@@ -116,15 +116,24 @@ const shownInPage = (element) => {
   const seen = (node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   // Wider than 1px: a visually hidden label (1px, clipped) is not something a person sees.
   const onScreen = (rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
-  // The part of a node left after every ancestor that hides overflow (a carousel track, a line mask) clips it.
+  // Styles read once per call: the walk below visits each ancestor once per content node.
+  const styles = new Map();
+  const styleOf = (node) => styles.get(node) ?? styles.set(node, getComputedStyle(node)).get(node);
+  // The part of a node left after every ancestor that hides overflow and contains it (a carousel track, a line mask) clips
+  // it. A fixed node escapes every such ancestor, an absolute one those below its positioned containing block, unless a
+  // transform, filter or contain makes an ancestor its containing block.
   const visible = (node) => {
     let { left, top, right, bottom } = node.getBoundingClientRect();
+    let position = styleOf(node).position;
     for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
-      const { overflowX, overflowY } = getComputedStyle(parent);
-      if (overflowX === "visible" && overflowY === "visible") continue;
+      const style = styleOf(parent);
+      const contains = style.transform !== "none" || style.filter !== "none" || /paint|layout|strict|content/.test(style.contain);
+      if ((position === "fixed" || (position === "absolute" && style.position === "static")) && !contains) continue;
+      position = style.position === "fixed" || style.position === "absolute" ? style.position : "static";
+      if (style.display === "contents" || (style.overflowX === "visible" && style.overflowY === "visible")) continue;
       const clip = parent.getBoundingClientRect();
-      if (overflowX !== "visible") [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
-      if (overflowY !== "visible") [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
+      if (style.overflowX !== "visible") [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+      if (style.overflowY !== "visible") [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
     }
     return { left, top, right, bottom, width: right - left, height: bottom - top };
   };
@@ -140,7 +149,7 @@ const shownInPage = (element) => {
     if (node.closest("noscript, template, script, style")) continue;
     if (!/^(img|video|canvas|svg|picture|iframe)$/i.test(node.tagName)
       && ![...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim())
-      && !/url\(/.test(getComputedStyle(node).backgroundImage)) continue;
+      && !/url\(/.test(styleOf(node).backgroundImage)) continue;
     content = true;
     if (onScreen(visible(node)) && seen(node)) return true;
   }

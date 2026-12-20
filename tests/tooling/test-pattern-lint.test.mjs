@@ -61,10 +61,12 @@ test("hard tests may not read computed CSS; owner baselines under if (SOFT) and 
   ];
   for (const read of reads) {
     const plain = `export async function run(page, el, expect, locator) { ${read}; }\n`;
-    const soft = `import { SOFT } from "./harness.mjs";\nexport async function run(page, el, expect, locator) { if (SOFT) { ${read}; } if (SOFT) console.log(${read.replace(/^await /, "")}); }\n`;
+    const soft = `import { SOFT } from "./harness.mjs";\nexport async function run(page, el, expect, locator) { if (SOFT) { ${read}; } if (SOFT) console.log(${read.replace(/^await /, "")}); if (SOFT && el) { ${read}; } }\n`;
     const otherBranch = `import { SOFT } from "./harness.mjs";\nexport async function run(page, el, expect, locator) { if (SOFT) {} else { ${read}; } }\n`;
     assert.match((await banned(plain, "tests/site/sample.e2e.mjs"))[0] ?? "", /Reads computed CSS/, read);
     assert.equal((await banned(otherBranch, "tests/site/sample.e2e.mjs")).length, 1, `${read}: the else branch is hard`);
+    const notSoft = `import { SOFT } from "./harness.mjs";\nexport async function run(page, el, expect, locator) { if (el && SOFT) { ${read}; } if (!SOFT) { ${read}; } }\n`;
+    assert.equal((await banned(notSoft, "tests/site/sample.e2e.mjs")).length, 2, `${read}: SOFT on the right of && or negated is hard`);
     assert.deepEqual(await banned(soft, "tests/site/sample.e2e.mjs"), [], `${read}: under if (SOFT)`);
     assert.deepEqual(await banned(plain, "tests/site/soft/sample.e2e.mjs"), [], `${read}: soft file`);
     assert.deepEqual(await banned(plain, "tests/site/harness.mjs"), [], `${read}: harness`);

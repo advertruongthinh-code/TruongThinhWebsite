@@ -1219,7 +1219,8 @@ test("M02a a volume change during the sound fade wins and stays", async () => {
   });
 });
 
-test("M02a blur backdrop has no vignette: its edges are as opaque as its centre", async () => {
+// Pixel and colour baselines only: runs in the soft gate (TT_SOFT=1, card #1672).
+test("M02a blur backdrop has no vignette: its edges are as opaque as its centre", { skip: !SOFT }, async () => {
   await withPage("en", async (page) => {
     await page.setViewportSize(cappedViewport);
     await openFixture(page, "en", { videoCover: true, direct: true });
@@ -1250,17 +1251,13 @@ test("M02a blur backdrop has no vignette: its edges are as opaque as its centre"
     // Pause the video so the realtime backdrop stays still between the two captures.
     await page.evaluate(() => document.querySelector("[data-detail-video]").pause());
     await page.waitForTimeout(200);
-    if (SOFT) {
-      assert(await seeThrough() < 8, "the live video backdrop reaches the frame edge");
-    }
+    assert(await seeThrough() < 8, "the live video backdrop reaches the frame edge");
     await page.locator('[data-detail-media-step="-1"]').evaluate((button) => button.click());
     await page.waitForFunction(() => !document.querySelector(".detail-view__strip")
       && document.querySelector("[data-detail-video]").hidden);
     await page.waitForTimeout(400);
-    if (SOFT) {
-      const still = await seeThrough();
-      assert(still < 8, `the still image backdrop reaches the frame edge: ${still}`);
-    }
+    const still = await seeThrough();
+    assert(still < 8, `the still image backdrop reaches the frame edge: ${still}`);
   });
 });
 
@@ -1749,7 +1746,8 @@ for (const [locale, videoCover] of [["en", false], ["vi", true]]) {
 
 // "Vừa xem" (media-card): text has shadow D; the 0.7 black layer shows only when the card media is ready, so a card still faded waiting for its image
 // (data-masonry-media-loading) has a transparent background, removing the attribute returns it to 0.7 (spec wait-for-image S3).
-test("M02a Just viewed label keeps its text shadow and the black layer waits for the card media", async () => {
+// Pixel and colour baselines only: runs in the soft gate (TT_SOFT=1, card #1672).
+test("M02a Just viewed label keeps its text shadow and the black layer waits for the card media", { skip: !SOFT }, async () => {
   await withPage("vi", async (page) => {
     await openFixture(page, "vi");
     // Let the card's own image finish first: its reveal clears data-masonry-media-loading, which would otherwise race
@@ -1759,31 +1757,27 @@ test("M02a Just viewed label keeps its text shadow and the black layer waits for
       return card && !card.hasAttribute("data-masonry-media-loading")
         && [...card.querySelectorAll("img")].every((image) => image.complete);
     }, cardId, { timeout: 10_000 });
-    if (SOFT) {
-      const state = await page.evaluate(async (id) => {
-        const card = document.querySelector(`[data-masonry-card="${id}"]`);
-        const media = card.querySelector(".card-media");
-        const marker = document.createElement("span");
-        marker.className = "card-media__just-viewed";
-        marker.dataset.masonryJustViewed = "";
-        marker.textContent = "Vừa xem";
-        media.append(marker);
-        const read = () => ({ background: getComputedStyle(marker).backgroundColor, shadow: getComputedStyle(marker).textShadow });
-        // Two frames let the attribute change start its transition, then wait until every transition on the label has finished.
-        const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-          .then(() => Promise.all(marker.getAnimations().map(({ finished }) => finished)));
-        card.dataset.masonryMediaLoading = "";
-        await settle();
-        const loading = read();
-        delete card.dataset.masonryMediaLoading;
-        await settle();
-        return { loading, ready: read() };
-      }, cardId);
-      const two = "rgba(0, 0, 0, 0.5) 0px 0px 2px, rgba(0, 0, 0, 0.4) 0px 0px 12px";
-      assert.deepEqual(state, {
-        loading: { background: "rgba(0, 0, 0, 0)", shadow: two },
-        ready: { background: "rgba(0, 0, 0, 0.7)", shadow: two },
-      });
-    }
+    const state = await page.evaluate(async (id) => {
+      const card = document.querySelector(`[data-masonry-card="${id}"]`);
+      const media = card.querySelector(".card-media");
+      const marker = document.createElement("span");
+      marker.className = "card-media__just-viewed";
+      marker.dataset.masonryJustViewed = "";
+      marker.textContent = "Vừa xem";
+      media.append(marker);
+      const read = () => ({ background: getComputedStyle(marker).backgroundColor, shadow: getComputedStyle(marker).textShadow });
+      const settle = () => Promise.all(marker.getAnimations().map(({ finished }) => finished)).then(() => new Promise((resolve) => setTimeout(resolve, 700)));
+      card.dataset.masonryMediaLoading = "";
+      await settle();
+      const loading = read();
+      delete card.dataset.masonryMediaLoading;
+      await settle();
+      return { loading, ready: read() };
+    }, cardId);
+    const two = "rgba(0, 0, 0, 0.5) 0px 0px 2px, rgba(0, 0, 0, 0.4) 0px 0px 12px";
+    assert.deepEqual(state, {
+      loading: { background: "rgba(0, 0, 0, 0)", shadow: two },
+      ready: { background: "rgba(0, 0, 0, 0.7)", shadow: two },
+    });
   });
 });

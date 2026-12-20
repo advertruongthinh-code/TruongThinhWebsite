@@ -128,6 +128,11 @@ test("openPage reduces motion unless MOTION is passed; integrity helpers see fau
     await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<a id="photo" href="#" style="position:fixed;top:600px;left:0;width:120px;height:80px;
       background:url('data:image/gif;base64,R0lGODlhAQABAAAAACw=')"><span style="opacity:0">caption on hover</span><noscript>x</noscript></a>`));
     assert.equal(await isShown(page.locator("#photo")), true, "a background-image card with a hover-only caption is shown");
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<div style="position:fixed;top:700px;left:300px;width:40px;height:40px;overflow:hidden">
+      <a id="escape" href="#" style="position:fixed;top:700px;left:400px;width:100px;height:30px">go</a></div>
+      <div style="position:fixed;top:760px;left:0;width:200px;height:20px;overflow:hidden"><p id="partial" style="margin:0;line-height:40px">half</p></div>`));
+    assert.equal(await isShown(page.locator("#escape")), true, "a fixed link escapes the clip of an ancestor that is not its containing block");
+    assert.equal(await isShown(page.locator("#partial")), true, "text half inside its clipping box is shown");
     await styleOf("#free", "position:fixed;top:200px;left:0;opacity:0");
     assert.equal(await isShown(page.locator("#free")), false, "a transparent button is not shown");
     await assertHealthy(page, health);

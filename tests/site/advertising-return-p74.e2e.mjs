@@ -33,8 +33,12 @@ const scrollToY = async (page, y) => {
   }, [start, y]);
   await scrollStill(page);
 };
-const gridBack = async (page) => {
+// near: the grid scroll Back or Escape restores; waits for it to land (the asserts below report where it ended), so a page
+// still sitting at its old y does not pass as settled.
+const gridBack = async (page, near) => {
   await page.waitForFunction(() => !/\/p\/[^/]+\/$/.test(location.pathname) && !document.body.classList.contains("is-detail"));
+  if (near !== undefined) await page.waitForFunction((y) => Math.abs((/** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY) - y) < 200,
+    near, { timeout: 10_000 }).catch(() => {});
   await scrollStill(page);
 };
 const browser = await chromium.launch({ headless: true });
@@ -89,7 +93,7 @@ try {
       }
       if (via === "back") await page.goBack();
       else await page.evaluate(() => document.querySelector('.desktop-nav a[href*="advertising-products"]').click());
-      await gridBack(page);
+      await gridBack(page, via === "back" ? before.y : undefined);
       if (SOFT) {
         await page.waitForFunction(() => /** @type {any} */ (window).__logoWatched);
         assert.equal(await page.evaluate(() => window.__logoMoved), false, `${width} ${via}: collapsed header replayed the logo FLIP`);
@@ -143,7 +147,7 @@ try {
     await scrollStill(page);
     await press();
     await page.waitForURL(gridUrl);
-    await gridBack(page);
+    await gridBack(page, gridY);
     assert.equal(page.url(), gridUrl, `${width}: second press returns to masonry`);
     const y = await page.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
     assert(Math.abs(y - gridY) <= 1, `${width}: masonry scroll ${gridY} -> ${y}`);

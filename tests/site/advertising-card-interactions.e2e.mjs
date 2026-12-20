@@ -31,6 +31,13 @@ try {
       // Owner 2026-10-18: masonry and related cards do not zoom media on hover or focus; focus shows only an outline.
       // Owner baselines (media transform, card px, shade colour and opacity) run only in the soft gate (TT_SOFT=1).
       const mediaScale = () => image.evaluate((image) => new DOMMatrixReadOnly(getComputedStyle(image).transform).a);
+      const titleShown = await card.locator(".masonry-card__title").evaluate((title) => new Promise((resolve) => {
+        const deadline = performance.now() + 2000;
+        const tick = () => title.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? resolve(true)
+          : performance.now() > deadline ? resolve(false) : requestAnimationFrame(tick);
+        tick();
+      }));
+      assert.ok(titleShown, `${locale} ${detail ? "related" : "parent"} hover shows the card name`);
       if (SOFT) {
         assert.equal(await mediaScale(), 1, `${locale} ${detail ? "detail" : "parent"} hover keeps media still`);
         assert.deepEqual(await card.boundingBox(), rect, "Hover must not shift the card frame");

@@ -1879,6 +1879,9 @@ async function runDirectHeaderRouteChecks() {
 }
 
 async function runHeaderParityChecks() {
+  // px, type, colour, class and timing lines are owner baselines: they assert only in the soft gate. Runtime errors, sideways
+  // overflow, a hidden laptop navbar, overlapping controls and the main header interactions are hard.
+  const { SOFT } = await import("./harness.mjs");
   for (const viewport of HEADER_VIEWPORTS) {
     await runPageCase(
       `header geometry ${viewport.width}`,
@@ -1933,7 +1936,7 @@ async function runHeaderParityChecks() {
             lockupPathCount: header.querySelectorAll(".brand-lockup__mark path").length,
             lockupHasUse: Boolean(header.querySelector(".brand-lockup use")),
             nav: rect(nav),
-            navHidden: nav.classList.contains("is-space-hidden"),
+            navHidden: !nav.checkVisibility({ visibilityProperty: true }),
             navList: rect(navList),
             navListLeft: Number.parseFloat(listStyle.left),
             navListMargin: [listStyle.marginTop, listStyle.marginBottom].map(
@@ -1976,7 +1979,7 @@ async function runHeaderParityChecks() {
           : mobile
             ? 57.59375
             : 60.390625;
-        assert(
+        if (SOFT) assert(
           Math.abs(expanded.header.width - expanded.clientWidth) <= 1 &&
             Math.abs(expanded.tracks[0] - expectedBrandTrack) <= 1 &&
             Math.abs(expanded.tracks.at(-1) - 65) <= 1 &&
@@ -1993,7 +1996,7 @@ async function runHeaderParityChecks() {
             ),
           `Expanded header geometry drifted at ${viewport.width}: ${JSON.stringify(expanded)}`,
         );
-        assert(
+        if (SOFT) assert(
           expanded.navDisplay === (mobile ? "none" : "grid") &&
             // R2: when the nav would wrap it is hidden, so the header keeps one row.
             (mobile || expanded.navRows === 1) &&
@@ -2016,7 +2019,7 @@ async function runHeaderParityChecks() {
           1201: { header: 102.516, nav: 60.391 },
           1440: { header: 102.516, nav: 60.391 },
         }[viewport.width];
-        if (rhythm) {
+        if (SOFT && rhythm) {
           assert(
             Math.abs(expanded.header.height - rhythm.header) <= 0.25 &&
               Math.abs(expanded.nav.height - rhythm.nav) <= 1 &&
@@ -2047,7 +2050,7 @@ async function runHeaderParityChecks() {
         const menuClearance = navShown
           ? expanded.menuSvg.left - expanded.lastLink.right
           : Infinity;
-        assert(
+        if (SOFT) assert(
           Math.abs(expanded.brand.left - expectedBrandX) <= 0.1 &&
             Math.abs(expanded.brand.top - expectedBrandY) <= 0.1 &&
             Math.abs(expanded.brand.width - expectedBrandWidth) <= 0.1 &&
@@ -2061,6 +2064,10 @@ async function runHeaderParityChecks() {
             menuClearance >= 24 &&
             expanded.overflow <= 1,
           `Header controls overlap or overflow at ${viewport.width}: ${JSON.stringify(expanded)}`,
+        );
+        assert(
+          brandClearance > 0 && menuClearance > 0 && expanded.overflow <= 1,
+          `Header controls overlap or the page scrolls sideways at ${viewport.width}: ${JSON.stringify({ brandClearance, menuClearance, overflow: expanded.overflow })}`,
         );
 
         await page.mouse.move(viewport.width / 2, viewport.height - 80);
@@ -2111,7 +2118,7 @@ async function runHeaderParityChecks() {
         const collapsedHeaderHeight = mobile
           ? 90.640625
           : 81.390625;
-        assert(
+        if (SOFT) assert(
           collapsed.classes.includes("is-collapsed") &&
             Math.abs(collapsed.height - collapsedHeaderHeight) <= 0.02 &&
             Math.abs(collapsed.lockup[0] - expectedBrandHeaderWidth(viewport.width, true)) <= 0.1 &&
@@ -2127,7 +2134,12 @@ async function runHeaderParityChecks() {
             collapsed.overflow <= 1,
           `Collapsed header geometry drifted at ${viewport.width}: ${JSON.stringify(collapsed)}`,
         );
-        if (!mobile) {
+        // Collapse read from the logo shrinking, not a class: the phone header itself grows when it collapses.
+        assert(
+          collapsed.lockup[1] < expanded.lockup.height && collapsed.overflow <= 1,
+          `Header did not collapse on scroll or the page scrolls sideways at ${viewport.width}: ${JSON.stringify({ expanded: expanded.lockup, collapsed })}`,
+        );
+        if (SOFT && !mobile) {
           assert(
             collapsed.navLinks.length === expanded.navLinks.length &&
               collapsed.navLinks.every((link, index) => {
@@ -2198,12 +2210,12 @@ async function runHeaderParityChecks() {
       const logo = byTarget("logo");
       const nav = [0, 1, 2].map((index) => byTarget(`nav-${index}`));
       const toggle = byTarget("toggle");
-      assert(
+      if (SOFT) assert(
         logo?.from === "scale(0)" && nav.every((entry) => entry?.from === "translateY(-150px)") && toggle?.from === "scaleX(0)",
         `Direct header intro never exposed its audited start state: ${JSON.stringify(intro.animations)}`,
       );
       // Intro: logo 1.5s, nav at 0.3s spaced 0.1s apart, hamburger at 1.5s for 1s, same power4.out curve (motion.md).
-      assert(
+      if (SOFT) assert(
         logo.delay === 0 && logo.duration === 1_500 &&
           nav.every((entry, index) => entry.delay === 300 + index * 100 && entry.duration === 1_500) &&
           toggle.delay === 1_500 && toggle.duration === 1_000 &&
@@ -2247,7 +2259,7 @@ async function runHeaderParityChecks() {
         "Soft navigation replaced the persistent header",
       );
       const softFrames = await page.evaluate(() => window.__ttSoftHeaderFrames || []);
-      assert(
+      if (SOFT) assert(
         softFrames.length > 0 &&
           softFrames.every(
             (frame) =>
@@ -2302,7 +2314,7 @@ async function runHeaderParityChecks() {
       );
       // Lockup, text, nav and hamburger start changing color in the same frame right as the collapse beat starts (owner 2026-11-09), then
       // crossfade with the background over a fifth of the beat, at most 0.45s / 5 (owner 2026-12-13, #1468).
-      assert(
+      if (SOFT) assert(
         firstChanged >= 0 &&
           Math.max(...changed) === firstChanged &&
           settled >= firstChanged &&
@@ -2328,7 +2340,7 @@ async function runHeaderParityChecks() {
         scrollTo(0, 100);
       });
       await page.waitForTimeout(80);
-      assert(
+      if (SOFT) assert(
         !(await page.locator("[data-site-header]").evaluate((element) =>
           element.classList.contains("is-collapsed"),
         )),
@@ -2336,7 +2348,7 @@ async function runHeaderParityChecks() {
       );
       await page.evaluate(() => scrollTo(0, 101));
       await page.waitForTimeout(80);
-      assert(
+      if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate((element) =>
           element.classList.contains("is-collapsed"),
         ),
@@ -2359,18 +2371,19 @@ async function runHeaderParityChecks() {
           timing: style.transitionTimingFunction,
         };
       });
-      assert(
+      if (SOFT) assert(
         hidden.classes.includes("is-hidden") &&
           Math.abs(hidden.top + hidden.height) <= 1 &&
           hidden.duration.includes("1s") &&
           hidden.timing.includes("cubic-bezier(0, 0, 0.1, 0.99)"),
         `Header did not hide with the audited transform: ${JSON.stringify(hidden)}`,
       );
+      assert(hidden.top + hidden.height <= 1, `Header did not hide on scroll down: ${JSON.stringify(hidden)}`);
       await page.locator("[data-site-header]").dispatchEvent("pointermove", {
         pointerType: "touch",
         screenY: 100,
       });
-      assert(
+      if (SOFT) assert(
         !(await page.locator("[data-site-header]").evaluate((element) =>
           element.classList.contains("forceShow"),
         )),
@@ -2378,7 +2391,7 @@ async function runHeaderParityChecks() {
       );
       await page.mouse.move(100, 100);
       await page.waitForTimeout(1_050);
-      assert(
+      if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate(
           (element) =>
             element.classList.contains("forceShow") &&
@@ -2386,9 +2399,11 @@ async function runHeaderParityChecks() {
         ),
         "A real top-region PointerEvent did not force-show the header",
       );
+      const headerBox = () => page.locator("[data-site-header]").evaluate((element) => element.getBoundingClientRect().toJSON());
+      assert(Math.abs((await headerBox()).top) <= 1, "Moving the pointer to the top region did not show the header");
       await page.mouse.move(100, 700);
       await page.waitForTimeout(1_050);
-      assert(
+      if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate(
           (element) =>
             !element.classList.contains("forceShow") &&
@@ -2396,13 +2411,14 @@ async function runHeaderParityChecks() {
         ),
         "Leaving the pointer force-show region did not restore the hidden state",
       );
+      assert((await headerBox()).bottom <= 1, "Leaving the pointer top region did not hide the header again");
       for (let index = 0; index < 3; index += 1) {
         await page.mouse.wheel(0, -100);
         await page.waitForTimeout(70);
       }
       await page.waitForTimeout(1_050);
       // site-shell R3: scrolling up does not reveal the header (owner 2026-11-22).
-      assert(
+      if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate(
           (element) =>
             element.classList.contains("is-hidden") &&
@@ -2410,6 +2426,7 @@ async function runHeaderParityChecks() {
         ),
         "A 150px upward scroll showed the header",
       );
+      assert((await headerBox()).bottom <= 1, "Scrolling up showed the header");
 
       await page.setViewportSize({ width: 1100, height: 900 });
       await page.waitForTimeout(600);
@@ -2423,7 +2440,7 @@ async function runHeaderParityChecks() {
           transform: new DOMMatrixReadOnly(style.transform).a,
         };
       });
-      assert(
+      if (SOFT) assert(
         underline.height === "3px" &&
           underline.bottom === "-4px" &&
           Math.abs(underline.transform - 1) <= 0.01,
@@ -2434,7 +2451,7 @@ async function runHeaderParityChecks() {
       const hoverScale = await hoverLink.evaluate(
         (element) => new DOMMatrixReadOnly(getComputedStyle(element, "::after").transform).a,
       );
-      assert(Math.abs(hoverScale - 1) <= 0.01, "Nav underline did not reveal on hover");
+      if (SOFT) assert(Math.abs(hoverScale - 1) <= 0.01, "Nav underline did not reveal on hover");
       await page.locator("#header-menu-toggle").hover();
       await page.waitForTimeout(350);
       const lines = await page.locator("#header-toggle-svg line").evaluateAll((elements) =>
@@ -2442,7 +2459,7 @@ async function runHeaderParityChecks() {
           (element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a,
         ),
       );
-      assert(
+      if (SOFT) assert(
         Math.abs(lines[0] - 0.5) <= 0.01 &&
           Math.abs(lines[1] - 2) <= 0.01 &&
           Math.abs(lines[2] - 0.5) <= 0.01,
@@ -2488,7 +2505,7 @@ async function runHeaderParityChecks() {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await page.waitForTimeout(500);
       await assertReturnedTop("pointer click");
-      assert(
+      if (SOFT) assert(
         (await activeLink.evaluate((element) => getComputedStyle(element).pointerEvents)) !==
           "none",
         "Selected desktop link blocks pointer events",
@@ -2524,11 +2541,15 @@ async function runHeaderParityChecks() {
       await page.evaluate(() => scrollTo(0, 700));
       await page.waitForTimeout(1_050);
       // Touch screens keep the navbar shown mid-page (owner 2026-11-29, site-shell R3).
-      assert(
+      if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate(
           (element) => !element.classList.contains("is-hidden") && Math.abs(element.getBoundingClientRect().top) <= 1,
         ),
         "Touch-only context hid the header mid-page",
+      );
+      assert(
+        Math.abs(await page.locator("[data-site-header]").evaluate((element) => element.getBoundingClientRect().top)) <= 1,
+        "Touch screen hid the header mid-page",
       );
       await page.touchscreen.tap(100, 100);
       await page.evaluate(() =>
@@ -2537,7 +2558,7 @@ async function runHeaderParityChecks() {
         ),
       );
       await page.waitForTimeout(120);
-      assert(
+      if (SOFT) assert(
         await page.locator("[data-site-header]").evaluate(
           (element) => !element.classList.contains("forceShow"),
         ),
@@ -2862,6 +2883,8 @@ async function runPersistentBarbaNavigationChecks() {
 }
 
 async function runEspacioRouteLogoTimingChecks() {
+  // Mark colour and its timing are owner baselines (soft gate only); the route reveal not waiting for media is hard.
+  const { SOFT } = await import("./harness.mjs");
   const viewport = { width: 1440, height: 900 };
   await runPageCase(
     "Espacio route logo destination timing",
@@ -2914,7 +2937,7 @@ async function runEspacioRouteLogoTimingChecks() {
         (sample, index) =>
           index >= destinationIndex && sample.veil >= 0.99 && sample.logo > 80,
       );
-      assert(
+      if (SOFT) assert(
         destinationIndex >= 0 && destinationToneUnderCover >= destinationIndex,
         `Residential destination tone did not start while the route veil was opaque: ${JSON.stringify(
           ordinaryTrace.slice(Math.max(0, destinationIndex - 2), destinationIndex + 18),
@@ -2923,7 +2946,7 @@ async function runEspacioRouteLogoTimingChecks() {
       // logo-route-crossfade R1, R2 (Espacio timing since d874df82): the mark turns CMYK at the click, before the veil covers,
       // then back to white for the Residential photo hero.
       const clickIndex = ordinaryTrace.findIndex((sample) => sample.transitioning);
-      assert(
+      if (SOFT) assert(
         clickIndex >= 0 &&
           ordinaryTrace.slice(clickIndex).some((sample) => sample.brandColor && sample.veil < 0.99) &&
           !ordinaryTrace.at(-1)?.brandColor,
@@ -2987,13 +3010,13 @@ async function runEspacioRouteLogoTimingChecks() {
         sample.fills[2]?.[2] >= 100 &&
         sample.fills[3]?.[1] >= 145 &&
         sample.fills[3]?.[2] >= 210;
-      assert(
+      if (SOFT) assert(
         advertisingStart >= 0 && advertisingTrace.slice(advertisingStart).every(cmykMark),
         `Advertising mark was not CMYK from mount under the veil: ${JSON.stringify(
           advertisingTrace.slice(Math.max(0, advertisingStart - 2), advertisingStart + 12),
         )}`,
       );
-      assert(
+      if (SOFT) assert(
         advertisingTrace
           .slice(advertisingStart)
           .every((sample) =>
@@ -3284,6 +3307,8 @@ async function runEspacioScrollCueChecks() {
 }
 
 async function runEspacioTypographyChecks() {
+  // Weights and cap-heights are owner type baselines (soft gate only); sideways overflow and the scroll cue being shown are hard.
+  const { SOFT } = await import("./harness.mjs");
   const localizedRoutes = [
     ...ROUTES,
     ...ROUTES.map((route) => route.replace(/^\//, "/en/")),
@@ -3388,23 +3413,27 @@ async function runEspacioTypographyChecks() {
             state.overflow <= 1,
             `${route} ${viewport.width}px has ${state.overflow}px horizontal overflow`,
           );
-          assert(
+          if (SOFT) assert(
             state.lightText.length === 0,
             `${route} ${viewport.width}px has visible text below weight 400: ${JSON.stringify(state.lightText)}`,
           );
-          assert(
+          if (SOFT) assert(
             state.tinyText.length === 0,
             `${route} ${viewport.width}px has visible text below 12.5px: ${JSON.stringify(state.tinyText)}`,
           );
           // Masonry pages have no scroll cue (owner 2026-11-18).
           assert(
+            route.includes("/advertising-products/") ? !state.roles.cue : Boolean(state.roles.cue),
+            `Scroll cue shown on a masonry page or missing elsewhere on ${route}: ${JSON.stringify(state.roles.cue)}`,
+          );
+          if (SOFT) assert(
             route.includes("/advertising-products/") ? !state.roles.cue : state.roles.cue &&
               state.roles.cue.weight >= 600 &&
               state.roles.cue.capHeight >= 8 &&
               state.roles.cue.capHeight <= 11,
             `Scroll cue cap-height drifted on ${route}: ${JSON.stringify(state.roles.cue)}`,
           );
-          if (viewport.width === 1440) {
+          if (SOFT && viewport.width === 1440) {
             assert(
               state.roles.nav &&
                 state.roles.nav.weight >= 600 &&
@@ -3417,7 +3446,7 @@ async function runEspacioTypographyChecks() {
             // Portal title size follows the card width (page-home R5): 1440px measures 37px cap-height.
             const portalRange =
               viewport.width === 1440 ? [35, 47] : [31, 46];
-            assert(
+            if (SOFT) assert(
               state.roles.portal &&
                 state.roles.portal.weight >= 500 &&
                 state.roles.portal.capHeight >= portalRange[0] &&
@@ -3425,7 +3454,7 @@ async function runEspacioTypographyChecks() {
               `Portal cap-height drifted on ${route}: ${JSON.stringify(state.roles.portal)}`,
             );
           } else if (state.roles.detailLabel) {
-            assert(
+            if (SOFT) assert(
               state.roles.detailLabel.weight >= 600 &&
                 state.roles.detailLabel.capHeight >= 8 &&
                 state.roles.detailLabel.capHeight <= 11,
@@ -3435,7 +3464,7 @@ async function runEspacioTypographyChecks() {
           // The process strip exists only on the detail page (detail-pages R8); the home page no longer has editorial.
           if (state.roles.editorial) {
             // Body text weighs 400 (Espacio weight roles, owner 2026-11-22 audit, 89a120f8).
-            assert(
+            if (SOFT) assert(
               state.roles.editorial.weight === 400 &&
                 Math.abs(state.roles.editorial.size - 16) <= 0.01 &&
                 state.roles.editorial.capHeight >= 11 &&
@@ -11826,6 +11855,9 @@ async function runBrandColorMotionCheck() {
 }
 
 async function runBrandHeaderBboxMatrixChecks() {
+  // Logo px, class and scale-motion lines are owner baselines (soft gate only); runtime errors, sideways overflow, a logo
+  // that overlaps the menu button and a missing logo are hard.
+  const { SOFT } = await import("./harness.mjs");
   for (const locale of ["vi", "en"]) {
     await runPageCase(
       `brand header narrow controls ${locale} 320px`,
@@ -11856,11 +11888,15 @@ async function runBrandHeaderBboxMatrixChecks() {
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           };
         });
-        assert(
+        if (SOFT) assert(
           Math.abs(geometry.logoHeight - 57.59375) <= 0.05 &&
             geometry.iconClearance >= 24 && geometry.hitboxClearance >= 0 &&
             geometry.overflow <= 1,
           `The 320px logo must preserve its height and clear the menu: ${JSON.stringify(geometry)}`,
+        );
+        assert(
+          geometry.iconClearance > 0 && geometry.hitboxClearance >= 0 && geometry.overflow <= 1,
+          `The 320px logo overlaps the menu button or the page scrolls sideways: ${JSON.stringify(geometry)}`,
         );
         assertDiagnostics(diagnostics);
       },
@@ -11964,7 +12000,7 @@ async function runBrandHeaderBboxMatrixChecks() {
           matrixCase.sticky,
         );
         const expectedCollapsed = Boolean(matrixCase.sticky);
-        assert(
+        if (SOFT) assert(
           (expectedCollapsed ===
             state.classes.includes("is-collapsed")) &&
             state.lockup &&
@@ -11973,6 +12009,7 @@ async function runBrandHeaderBboxMatrixChecks() {
           `${matrixCase.label} must expose ${expected}px header logo bbox: ` +
             JSON.stringify({ expected, state }),
         );
+        assert(state.lockup?.height > 0 && state.trueBox.height > 0, `${matrixCase.label}: header logo not drawn: ${JSON.stringify(state)}`);
         assertDiagnostics(diagnostics);
       },
     );
@@ -12080,7 +12117,7 @@ async function runBrandHeaderBboxMatrixChecks() {
           ({ height }) => height > min + 0.5 && height < max - 0.5,
         );
       const finalHeight = (samples) => samples.at(-1)?.height;
-      assert(
+      if (SOFT) assert(
         hasIntermediateHeight(collapse.samples, 49.641, expectedBrandHeaderHeight(scaleWidth)) &&
           hasIntermediateHeight(expand.samples, 49.641, expectedBrandHeaderHeight(scaleWidth)) &&
           collapse.samples.some(({ scaleX }) => Math.abs(scaleX - 1) > 0.01) &&
@@ -12148,7 +12185,7 @@ async function runBrandHeaderBboxMatrixChecks() {
             ?.classList.contains("is-collapsed"),
         );
         await page.waitForFunction(
-          () => {
+          (soft) => {
             const logo = document.querySelector("#header-logo");
             const lockup = logo?.querySelector(".brand-lockup");
             const transform = logo ? getComputedStyle(logo).transform : "";
@@ -12163,10 +12200,10 @@ async function runBrandHeaderBboxMatrixChecks() {
               Math.abs(matrix.d - 1) <= 0.0005 &&
               Math.abs(matrix.e) <= 0.05 &&
               Math.abs(matrix.f) <= 0.05 &&
-              Math.abs(lockup.getBoundingClientRect().height - 49.641) <= 0.1
+              (!soft || Math.abs(lockup.getBoundingClientRect().height - 49.641) <= 0.1)
             );
           },
-          null,
+          SOFT,
           { timeout: 6_000 },
         );
         const state = await page.evaluate(() => {
@@ -12186,7 +12223,7 @@ async function runBrandHeaderBboxMatrixChecks() {
               .getBoundingClientRect().height,
           };
         });
-        assert(
+        if (SOFT) assert(
           Math.abs(state.scaleX - 1) <= 0.0005 &&
             Math.abs(state.scaleY - 1) <= 0.0005 &&
             Math.abs(state.height - 49.641) <= 0.1,

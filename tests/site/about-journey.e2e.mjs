@@ -898,7 +898,10 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
 // Every timeline animation and the year roll have ended.
 const journeySettled = (page) => page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer")
   && document.getAnimations().every((run) => run.playState !== "running" || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey")));
-const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-shown"), n);
+// The milestone mark at index n carries aria-current (the item and its mark share an index).
+const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorAll(".about-journey__stop")[i]?.hasAttribute("aria-current"), n);
+const currentStop = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__stop")].findIndex((stop) => stop.hasAttribute("aria-current")));
+const yearTexts = (page) => page.evaluate(() => [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()));
 
 test("rapid steps never stack a roll: the year ends right and plain", async () => {
   const browser = await launchBrowser();
@@ -908,14 +911,19 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
     await logicalScroll(page, await stepAt(page, 2, 0.85));
     await shownIs(page, 1);
+    const plain = await yearTexts(page);
     for (let i = 0; i < 4; i += 1) await page.keyboard.press("PageDown");
+    // The steps have started (else the settled wait below would pass at once), then every roll has finished.
+    await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__stop")].findIndex((stop) => stop.hasAttribute("aria-current")) > 1, null, { timeout: 10_000 });
+    await frames(page, 2);
     await journeySettled(page);
     const state = await page.evaluate(() => ({
       rolling: document.querySelectorAll(".about-journey__year.is-rolling, .about-journey__odo-layer").length,
       years: [...document.querySelectorAll(".about-journey__year")].map((year) => year.firstElementChild.children.length),
     }));
-    assert.equal(state.rolling, 0, "no roll is left behind");
-    assert(state.years.every((count) => count === 0), `every year is plain text: ${state.years}`);
+    if (SOFT) assert.equal(state.rolling, 0, "no roll is left behind");
+    if (SOFT) assert(state.years.every((count) => count === 0), `every year is plain text: ${state.years}`);
+    assert.deepEqual(await yearTexts(page), plain, "every year reads its own text again, with no rolled digits left");
   } finally {
     await context.close();
     await browser.close();
@@ -939,9 +947,12 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForSelector(".about-journey.is-pinned.is-across");
     await shownIs(page, 3);
+    // Let the new layout start its transitions, then wait for them to end.
+    await frames(page, 2);
     await journeySettled(page);
+    assert.equal(await currentStop(page), 3, "the milestone survives both rotations");
     const state = await page.evaluate(() => {
-      const shown = document.querySelector(".about-journey__item.is-shown");
+      const shown = document.querySelectorAll(".about-journey__item")[3];
       const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
       return { copyBottom: shown.querySelector(".about-journey__copy").getBoundingClientRect().bottom, stripTop: strip.top };
     });

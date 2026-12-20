@@ -112,6 +112,7 @@
       "smoke": "TT_E2E_LOCALE_MODES_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "phone-header-scroll"],
       "tests": [
+        "TT_E2E_HEADER_GEOMETRY_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_HISTORY_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_LOCALE_MODES_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_P13_NAVBAR_ONLY=1 node tests/site/site.e2e.cjs"
@@ -121,6 +122,7 @@
       "smoke": "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs",
       "specs": ["site-shell", "logo-route-crossfade"],
       "tests": [
+        "TT_E2E_BRAND_HEADER_BBOX_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_BRAND_SHELL_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_BRAND_LOCKUP_ONLY=1 node tests/site/site.e2e.cjs"
       ]
@@ -134,6 +136,7 @@
         "TT_E2E_REDUCED_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FAILOPEN_BFCACHE_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_REAL_BFCACHE_ONLY=1 node tests/site/site.e2e.cjs",
+        "TT_E2E_ESPACIO_TYPE_MOTION_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_FRAGMENT_ONLY=1 node tests/site/site.e2e.cjs"
       ]
     },
@@ -409,6 +412,7 @@
       "tests": [
         "node tests/site/menu-reference-parity.e2e.mjs",
         "node tests/site/motion-toggle-hidden.e2e.mjs",
+        "node tests/site/not-found-routes.e2e.mjs",
         "node tests/site/phone-header-scroll.e2e.mjs",
         "node tests/site/route-header-state.e2e.mjs",
         "node tests/site/shared-header-bottom-p7-1.e2e.mjs",

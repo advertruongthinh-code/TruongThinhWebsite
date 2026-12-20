@@ -234,6 +234,8 @@ async function noGridMorphEvidence(page, expectedPhoto, expectedY) {
   assert.deepEqual(evidence.currentLocks, ["", ""], "grid/detail transition retained scroll lock");
   const entryFrames = evidence.frames.filter(({ photo, shown }) => photo === expectedPhoto && shown);
   assert(entryFrames.length > 0, "no frames observed after navigation reached its history entry");
+  assert(Math.abs(entryFrames.at(-1).y - expectedY) < 200,
+    `history entry lands far from its scroll position (expected ${expectedY}, got ${entryFrames.at(-1).y})`);
   if (SOFT) {
     assert(entryFrames.every(({ y }) => Math.abs(y - expectedY) <= 1),
       `history entry painted at another scroll position (expected ${expectedY}): ${JSON.stringify(entryFrames.slice(0, 3))}`);

@@ -865,6 +865,8 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     });
     if (SOFT) assert.deepEqual(closed, { visibility: "hidden", inert: true, rowInert: false, expanded: "false", label: row.label }, "closed, the panel is gone and the button says so");
     assert.deepEqual([closed.inert, closed.rowInert, closed.expanded, closed.label], [true, false, "false", row.label], "closed, the panel is inert and the button says so");
+    assert.equal(await page.evaluate(() => document.querySelector(".search-bar__all").checkVisibility({ visibilityProperty: true, opacityProperty: true })), false,
+      "closed, the panel is no longer shown over the grid");
     const picked = await page.evaluate(() => ({ open: document.querySelector(".search-bar__all").hasAttribute("data-open"), pressed: document.querySelectorAll(".search-bar__chiprow [aria-pressed=true]").length, query: document.querySelector(".search-bar input").value }));
     assert.deepEqual(picked, { open: false, pressed: 1, query: "đèn" });
     // A pick from the panel shows in the row, clear of the pinned button.

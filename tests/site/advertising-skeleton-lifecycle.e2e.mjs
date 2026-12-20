@@ -165,7 +165,10 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     assert.ok(portraitLedger.live <= 12 && portraitLedger.peak <= 12, "phone budget applies during allocation transitions");
     await page.evaluate(() => window.__observeFlowNativeEvents());
     // Changing width/orientation keeps the shared slots; surplus slots still follow geometry.
-    await resizeTo({ width: 838, height: 390 }); await page.waitForTimeout(800);
+    await resizeTo({ width: 838, height: 390 });
+    // The re-layout has run (resizeTo waits for the new signature); wait until every shared slot holds its node again, or report below.
+    await page.waitForFunction(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].every((node) => !window.__lifecycleFrames.has(node.dataset.masonryCtaSlot)
+      || window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node), null, { timeout: 5_000 }).catch(() => {});
     const orientation = await page.evaluate(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].map(node => ({
       slot: node.dataset.masonryCtaSlot, common: window.__lifecycleFrames.has(node.dataset.masonryCtaSlot),
       same: window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node,

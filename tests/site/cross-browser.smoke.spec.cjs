@@ -64,9 +64,12 @@ test("locale navigation switches to English and survives reload", async ({ page 
 });
 
 test("fail-open menu opens and closes without crashing the page", async ({ page }) => {
-  await page.route(/\/motion\.js$/, (route) => route.abort());
+  let aborted = 0;
+  await page.route(/\/motion\.js$/, (request) => { aborted += 1; return request.abort(); });
   for (const route of ["/", "/advertising-products/"]) {
+    const before = aborted;
     await page.goto(route, { waitUntil: "load" });
+    expect(aborted, `${route}: motion.js was never requested, so the fail-open path did not run`).toBeGreaterThan(before);
     for (const close of [() => page.locator("[data-menu-close]").click(), () => page.keyboard.press("Escape")]) {
       await page.locator("[data-menu-open]").click();
       await expect(page.locator("#site-menu")).toHaveJSProperty("open", true);

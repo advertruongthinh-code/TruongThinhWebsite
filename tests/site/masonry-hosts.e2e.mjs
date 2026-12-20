@@ -300,6 +300,8 @@ try {
       const floor = Math.min(...settled) - 0.08;
       // The baseline drops on its own when the grid has gaps at rest: guard with a minimum level (staggered grid bottom leaves about 0.6).
       if (SOFT) check(label, Math.min(...settled) >= 0.5, `gaps already at rest, coverage ${settled.map((value) => value.toFixed(2)).join("/")}`);
+      // Hard: half the viewport or more left blank at rest means cards failed to show.
+      check(label, Math.min(...settled) >= 0.5, `blank gaps at rest, coverage ${settled.map((value) => value.toFixed(2)).join("/")}`);
 
       await phase("fling");
       // 2. A very fast swipe across the whole grid (20 viewports/s, CPU throttled 4x): every frame keeps the coverage level of rest.
