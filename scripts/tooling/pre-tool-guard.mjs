@@ -5,7 +5,8 @@
 // Claude Code (tool_name/tool_input: exit 2 with the reason on stderr), Codex (`--provider codex`: JSON block decision, as
 // PrintWork's guard answers Codex) or Antigravity (toolCall.args: JSON decision).
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -296,7 +297,22 @@ export const MESSAGES = {
   transcript: 'Blocked HK11 transcript: session transcripts are written by Claude Code only',
   hookError: 'Reminder hook error: a session hook failed and let the call through',
   hk11Error: 'Blocked HK11 ultracode: the hook could not read the owner\'s latest message',
+  model: 'Blocked HK21 model: subagents never run on Fable, Astra or Carbon',
+  cli: 'Blocked HK22 CLI: starting another agent CLI needs the owner line "duyệt gọi CLI"',
 };
+// HK21 (owner 2026-12-20): a model whose name holds one of these never runs a subagent, whatever the owner writes; an
+// agent the owner opens is not a spawn and is not seen here.
+export const BANNED_MODEL = /fable|astra|carbon/i;
+const MODEL_ADVICE = 'Pass model opus, sonnet or haiku (or a Codex, Gemini model outside the list) explicitly';
+// HK22 owner lines, lowercase: the first grants, the others take the grant back.
+const CLI_LINES = ['duyệt gọi cli', 'dừng gọi cli', 'tắt gọi cli', 'hủy gọi cli', 'huỷ gọi cli', 'không duyệt gọi cli'];
+// Codex lists spawn_agent in a "collaboration" namespace, so a prefixed name counts too.
+const SPAWN_TOOLS = /^(Agent|Task|invoke_subagent)$|spawn_agent$/;
+// A quoted model string in a Workflow script or its args ('claude-fable-5-2', "fable"): a piece between two quote marks
+// with no whitespace. Prose naming a model has spaces around it. A split, not a regex, so it stays linear.
+const quotedModel = (value) => text(value).split(/["'`]/).some((piece, i, all) => i > 0 && i < all.length - 1 && !/\s/.test(piece) && BANNED_MODEL.test(piece));
+// Info calls of gemini and agy start no agent (AGENTS.md routing reads `agy models`).
+const CLI_INFO = new Set(['--version', '-v', '--help', '-h', 'models']);
 
 // Shell rules read the words of each shell command (commandSegments): a flag in quotes, glued to ;, && or |, or after a
 // line continuation is still the flag; a later command's flag and a commit message are not. Git and gh are read by
@@ -514,7 +530,23 @@ function commandRuleHit(command, branch) {
   }
   return protectedWrite(command);
 }
-const block = (key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
+// HK21, HK22: a command that starts another agent CLI (codex exec, claude -p/--print, gemini, agy), named at command
+// position (after runners, VAR=x, options and numbers such as a timeout). 'model' when its -m/--model names a banned
+// model, else 'cli', else null.
+function agentCliHit(command) {
+  let hit = null;
+  for (const args of commandArgs(command)) {
+    const at = args.findIndex((w) => !isRunner(w) && !/^(\w+=|-|\d)/.test(w));
+    const name = baseName(args[at] ?? '').replace(/\.(cmd|ps1|bat)$/, '');
+    const rest = args.slice(at + 1);
+    const info = rest.length > 0 && rest.every((w) => CLI_INFO.has(w));
+    if (!(((name === 'gemini' || name === 'agy') && !info) || (name === 'claude' && rest.some((w) => w === '-p' || w === '--print')) || (name === 'codex' && rest.includes('exec')))) continue;
+    if (rest.some((w, i) => (w === '-m' || w === '--model') && BANNED_MODEL.test(rest[i + 1] ?? ''))) return 'model';
+    hit = 'cli';
+  }
+  return hit;
+}
+const block =(key, advice = ASK) => hookMessage(/HK\d+/.exec(MESSAGES[key])[0], MESSAGES[key], advice);
 // Name rules read the command as written and in its plain spellings.
 /** @type {Array<[RegExp, string]>} */
 const NAME_RULES = [
@@ -619,6 +651,18 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   if (tooDeep(input)) return block('long', `Nested deeper than ${MAX_DEPTH} levels: send flat arguments`);
   // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
   if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
+  // HK21: the model a spawn asks for (Claude Agent/Task model, Codex spawn_agent model, Antigravity invoke_subagent Model
+  // and Subagents[].Model); a fork ignores it and runs on the parent's model (sessionVerdict). Never lifted.
+  if (SPAWN_TOOLS.test(tool) && input.subagent_type !== 'fork') {
+    const asked = [input.model, input.Model, ...(Array.isArray(input.Subagents) ? input.Subagents.flatMap((s) => [s?.Model, s?.model]) : [])];
+    if (asked.some((m) => BANNED_MODEL.test(text(m)))) return block('model', MODEL_ADVICE);
+  }
+  // Whether CLAUDE_CODE_SUBAGENT_MODEL beats the model param is not verified (the Agent tool text says no), so a banned
+  // value blocks every spawn.
+  if ((tool === 'Agent' || tool === 'Task') && BANNED_MODEL.test(process.env.CLAUDE_CODE_SUBAGENT_MODEL ?? '')) {
+    return block('model', 'CLAUDE_CODE_SUBAGENT_MODEL names a banned model: ask the owner to change it');
+  }
+  if (tool === 'Workflow' && Object.values(input).some(quotedModel)) return block('model', MODEL_ADVICE);
   const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
   // Every field a host may put a shell command in is checked, not the first one present (an empty decoy hides nothing):
   // Claude Code `command`, Antigravity `CommandLine`, Codex `cmd` or an argv array, Codex write_stdin `chars`.
@@ -647,6 +691,8 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   }
   const commands = command ? [command, normalizeCommand(command)] : [];
   const cwd = String(payload?.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const agentCli = command ? agentCliHit(command) : null;
+  if (agentCli === 'model') return block('model', MODEL_ADVICE);
   const rule = command ? commandRuleHit(command, branch ?? currentBranch(payload)) : null;
   if (rule) return block(rule, rule === 'worktree' ? 'Run pnpm worktree:new <branch> [--base <ref>]; it prints the path' : ASK);
   const hit = NAME_RULES.find(([re]) => commands.some((text) => re.test(text)));
@@ -659,6 +705,8 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   const patternRoot = tool === 'Glob' && input.pattern ? globRoot(String(input.pattern)) : '';
   if (patternRoot) roots.push(searchRoot(patternRoot, roots[0] ?? cwd));
   if (SEARCH_TOOLS.test(tool) && roots.some((p) => CREDENTIAL_ROOT.test(p))) return block('search', `Search a project folder instead. ${ASK}`);
+  // Last rule: decide() lifts it while the owner's line stands, so it must not hide any rule above.
+  if (agentCli) return block('cli', 'Do the work in this session, or ask the owner to type the line "duyệt gọi CLI"');
   return null;
 }
 
@@ -679,9 +727,47 @@ export function hookFailed(code, error, payload) {
   return text;
 }
 
-// HK11 (Workflow) needs more than this file: loaded on demand from ./hooks/. Returns { block } or {}.
+// The model frontmatter of the agent definition <type>.md, project agents first; '' when none.
+function agentModel(type, root) {
+  if (!/^[\w-]+$/.test(type)) return '';
+  for (const dir of [join(root, '.claude', 'agents'), join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'agents')]) {
+    let head;
+    try { head = readFileSync(join(dir, `${type}.md`), 'utf8').replace(/^\uFEFF/, '').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1]; } catch { continue; }
+    const model = head?.match(/^model\s*:\s*['"]?([^'"\r\n#]*?)['"]?\s*$/m)?.[1];
+    if (model) return model;
+  }
+  return '';
+}
+
+// HK11 (Workflow), HK21 for a Claude Code spawn that names no model, HK16 (ponytail) need more than this file: loaded on
+// demand from ./hooks/. Returns { block } or {}.
 export async function sessionVerdict(payload) {
-  const tool = normalizeTool(payload?.tool_name);
+  const { tool, input } = toolCall(payload);
+  // A spawn runs on: the model param (checked in verdict()), else its agent file, else CLAUDE_CODE_SUBAGENT_MODEL, else the
+  // parent's model (the Agent tool's own order); a fork and model: inherit always take the parent's, read from the caller's
+  // own transcript. Unreadable: allow.
+  if (tool === 'Agent' || tool === 'Task') {
+    const fork = input.subagent_type === 'fork';
+    let model = fork ? '' : text(input.model) || agentModel(text(input.subagent_type), projectRoot(payload)) || process.env.CLAUDE_CODE_SUBAGENT_MODEL || '';
+    if (!model || model === 'inherit') {
+      try {
+        const { latestModel, ownTranscript } = await import('./hooks/transcript.mjs');
+        model = ownTranscript(payload) ? latestModel(ownTranscript(payload)) : '';
+      } catch { model = ''; }
+    }
+    if (BANNED_MODEL.test(model)) return { block: block('model', `${MODEL_ADVICE}; this spawn would run on ${model}`) };
+  }
+  // The first edit of a file that is not *.md (Claude Code, Codex write tools).
+  const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
+  const targets = !WRITE_TOOLS.test(tool) ? [] : patching ? patchPaths([input.patch, input.input, input.command].map(text).join('\n'))
+    : [text(input.file_path ?? input.notebook_path ?? '')];
+  if (payload?.transcript_path && targets.some((f) => f && !/\.md$/i.test(f))) {
+    try {
+      const { ponytailVerdict } = await import('./hooks/ponytail-ultra.mjs');
+      const reason = ponytailVerdict(payload);
+      if (reason) return { block: reason };
+    } catch { /* HK16 fails open */ }
+  }
   if (tool === 'Workflow') {
     try {
       const [{ ownerMessageIn }, { ultracodeVerdict }] = await Promise.all([import('./hooks/transcript.mjs'), import('./hooks/ultracode.mjs')]);
@@ -704,6 +790,13 @@ export async function decide(payload, { check = verdict, provider = '' } = {}) {
     reason = check(payload);
   } catch (error) {
     note = hookFailed('HK1', error, payload);
+  }
+  // HK22 lifts from the owner's line "duyệt gọi CLI" until a later line takes it back; unreadable transcript keeps the block.
+  if (reason?.includes(MESSAGES.cli) && payload?.transcript_path) {
+    try {
+      const { ownerLineIn } = await import('./hooks/transcript.mjs');
+      if (ownerLineIn(payload.transcript_path, CLI_LINES) === CLI_LINES[0]) reason = null;
+    } catch { /* keep the block */ }
   }
   if (!reason && payload?.tool_name) reason = (await sessionVerdict(payload)).block ?? null;
   // HK3 visibility lifts while the owner's latest message asks for it (hooks/visibility.mjs); unreadable transcript keeps the block.
