@@ -22,7 +22,6 @@ async function inspectMarquee(page, viewport) {
   const result = await page.evaluate(async () => {
     const track = document.querySelector(".client-logo-marquee__track");
     const groups = [...track.querySelectorAll(".client-logo-marquee__group")];
-    const slots = [...track.querySelectorAll(".client-logo-slot")];
     const animation = track.getAnimations()[0];
     const duration = Number(animation?.effect.getTiming().duration || 0);
     const phases = [];
@@ -33,7 +32,6 @@ async function inspectMarquee(page, viewport) {
       const groupRects = groups.map((group) => group.getBoundingClientRect());
       phases.push({
         progress,
-        seam: groupRects[1].left - groupRects[0].right,
         coversViewport:
           Math.min(...groupRects.map((rect) => rect.left)) <= 0.5 &&
           Math.max(...groupRects.map((rect) => rect.right)) >= window.innerWidth - 0.5,
@@ -42,20 +40,10 @@ async function inspectMarquee(page, viewport) {
 
     animation.currentTime = 0;
     await new Promise(requestAnimationFrame);
-    const groupRects = groups.map((group) => group.getBoundingClientRect());
-    const centers = slots.map((slot) => {
-      const rect = slot.getBoundingClientRect();
-      return rect.left + rect.width / 2;
-    });
-    const centerGaps = centers.slice(1).map((center, index) => center - centers[index]);
 
     return {
       groupCount: groups.length,
       slotsPerGroup: groups.map((group) => group.querySelectorAll(".client-logo-slot").length),
-      groupWidthDelta: Math.abs(groupRects[0].width - groupRects[1].width),
-      centerGapDelta: Math.max(...centerGaps) - Math.min(...centerGaps),
-      animationName: getComputedStyle(track).animationName,
-      animationDuration: getComputedStyle(track).animationDuration,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       phases,
     };
@@ -63,12 +51,7 @@ async function inspectMarquee(page, viewport) {
 
   assert(result.groupCount === 2, `${viewport.width}: expected two groups`);
   assert(result.slotsPerGroup.every((count) => count === 12), `${viewport.width}: expected twelve slots per group`);
-  assert(result.groupWidthDelta <= 0.5, `${viewport.width}: group widths differ by ${result.groupWidthDelta}px`);
-  assert(result.centerGapDelta <= 0.5, `${viewport.width}: center gaps differ by ${result.centerGapDelta}px`);
-  assert(result.animationName === "client-logo-marquee", `${viewport.width}: wrong animation name`);
-  assert(result.animationDuration === "25s", `${viewport.width}: wrong animation duration`);
   assert(result.overflow <= 0.5, `${viewport.width}: horizontal overflow is ${result.overflow}px`);
-  assert(result.phases.every((phase) => Math.abs(phase.seam) <= 0.5), `${viewport.width}: visible seam detected`);
   assert(result.phases.every((phase) => phase.coversViewport), `${viewport.width}: blank viewport interval detected`);
 
   return result;

@@ -39,6 +39,11 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 - Trước khi xóa: kiểm nơi dùng và target, không xóa hàng loạt; file `untracked` không phải file thừa, không stage hàng loạt.
 - `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs` và ESLint dòng đổi (HK7).
 
+## Hiến pháp test
+
+- Test hard chỉ kiểm build, lỗi JS runtime và `console.error`, luồng tương tác chính, nội dung chính hiển thị, không tràn ngang; không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation, DOM snapshot (owner 2026-12-20, card #1672).
+- Baseline owner đã duyệt nằm ở `tests/site/soft/` hoặc sau `if (SOFT)`, chỉ chạy đêm (và lượt CI dispatch `full`), không làm đỏ CI ([ci-test-suites](docs/designs/shared/ci-test-suites.md) R20). ESLint chặn chờ cứng và đọc CSS trên dòng đổi của test hard (R15).
+
 ## Routing
 
 Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Skill chỉ owner gọi (`OWNER_ONLY` trong `scripts/tooling/setup/skills.mjs`; Claude `skillOverrides`, Codex `allow_implicit_invocation: false`, Antigravity không chặn được): agent đọc thẳng `.claude/skills/<tên>/SKILL.md` (Codex, Antigravity: `.agents/skills/`) chỉ khi profile của việc đang làm có tên skill đó hoặc owner gọi tên; ponytail nạp qua HK16. Subagent, session con: truyền model và effort theo nền tảng đang chạy. Effort: chọn mức mà tăng effort nữa chỉ thêm ít điểm nhưng tốn nhiều thời gian (bảng dưới, AA 2026-12-20): Opus `medium` mặc định, `high` cho review, QA, `xhigh` cho security, design, không dùng `low`; Sol `high` mặc định, `xhigh` chỉ security; Neon `high`, `xhigh` cho security, design; Helium `low` hoặc `medium` cho tìm kiếm, SEO, việc cơ học, `high` cho implement rẻ. Trần: Opus `xhigh`, Sol `xhigh`, Neon `xhigh`, Helium `high`. Việc khó hoặc đã sai một lần: lên một bậc effort, không vượt trần. Subagent không chạy Fable, Astra, Carbon (HK21). Gọi CLI agent khác (`codex exec`, `claude -p`, `gemini`, `agy`) cần owner gõ dòng `duyệt gọi CLI` (HK22).

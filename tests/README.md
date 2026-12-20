@@ -85,7 +85,7 @@ Sau `pnpm prepare:site`, giữ `pnpm dev` tại 8787 và chạy
 | Suite | Contract bảo vệ |
 | --- | --- |
 | `static-locales.test.mjs` | HTML VI/EN build khớp locale transform của preview |
-| `advertising-full-span-p72.e2e.mjs` | Primary full-span vừa viewport dưới navbar, đúng ratio và vùng blur |
+| `soft/advertising-full-span-p72.e2e.mjs` (baseline owner, soft gate) | Primary full-span vừa viewport dưới navbar, đúng ratio và vùng blur |
 | `advertising-no-titles.e2e.mjs` | Không tái xuất hiện caption/title ảnh đã bỏ |
 | `advertising-suggestion-conditional.e2e.mjs` | Resize split/full-span giữ node, focus, vị trí gợi ý |
 | `advertising-suggestion-info.e2e.mjs` | Tag, bàn phím, history, phân trang mô tả khi text zoom |

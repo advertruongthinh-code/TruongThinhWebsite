@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import process from "node:process";
-import { launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions } from "./harness.mjs";
+import { MOTION, launchBrowser, openPage, quietFor, scrollByDistance, settleTransitions } from "./harness.mjs";
 
 const upstream = new URL(process.env.BASE_URL || "http://127.0.0.1:8787");
 
@@ -27,7 +27,8 @@ const browser = await launchBrowser(/** @type {any} */ ({ channel: "chromium", i
 // Leave for the other site, come Back, and retry when Chrome evicted the page (memory pressure) so a pass always means a bfcache restore.
 const roundTrip = async (viewport, setup) => {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { context, page } = await openPage(browser, viewport);
+    // The route veil and header motion are what this case checks, so motion stays on (openPage reduces it by default).
+    const { context, page } = await openPage(browser, viewport, MOTION);
     await page.addInitScript(() => addEventListener("pageshow", (event) => { /** @type {any} */ (window).__restored = event.persisted; }));
     await page.goto(`${origin}/`, { waitUntil: "networkidle" });
     await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready") && /** @type {any} */ (window).barba

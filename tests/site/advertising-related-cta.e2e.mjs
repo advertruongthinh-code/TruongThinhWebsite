@@ -4,7 +4,7 @@ import path from "node:path";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
 const { planDetourPath } = await import("../../src/site/masonry/detour-path.mjs");
-const { pinBrowseSeed } = await import("./harness.mjs");
+const { SOFT, pinBrowseSeed, untilSettled } = await import("./harness.mjs");
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8787";
 
 const ready = (page) => page.waitForFunction(() => document.querySelector("[data-detail-view]")?.dataset.masonryDetailReady === "true"
@@ -130,24 +130,30 @@ try {
     assert.ok(end.inCanvas, `${label}: CTA is not in the detail canvas`);
     assert.ok(end.frames > 0, `${label}: batch has no frames`);
     assert.ok(end.infoCta, `${label}: CTA button in primary info is missing`);
-    assert.ok(Math.abs(end.arc - end.viewportWidth) <= 1, `${label}: Kính arc does not span the viewport ${end.arc}/${end.viewportWidth}`);
-    assert.ok(Math.abs(end.batchBottom - end.footerTop) <= 1.5, `${label}: batch bottom is not flush with the footer ${JSON.stringify(end)}`);
-    assert.ok(Math.abs(end.batchBottom - end.ctaBottom) <= 1.5, `${label}: batch bottom differs from CTA bottom ${JSON.stringify(end)}`);
-    assert.ok(Math.abs(end.parallax) <= 0.5, `${label}: parallax has not returned to 0 at the end of the page`);
-    const shortWindow = Math.abs(end.ctaBottom - end.linkBottom - end.gap) <= 1;
-    assert.ok(shortWindow || Math.abs(end.baseline - end.viewportHeight / 2) <= 1, `${label}: baseline is off the viewport center ${JSON.stringify(end)}`);
+    // Owner baselines (arc width, px flush with the footer, parallax, baseline at the viewport centre, frame motion sampling and
+    // detours, reduced-motion frame placement) run only in the soft gate (TT_SOFT=1).
+    if (SOFT) {
+      assert.ok(Math.abs(end.arc - end.viewportWidth) <= 1, `${label}: Kính arc does not span the viewport ${end.arc}/${end.viewportWidth}`);
+      assert.ok(Math.abs(end.batchBottom - end.footerTop) <= 1.5, `${label}: batch bottom is not flush with the footer ${JSON.stringify(end)}`);
+      assert.ok(Math.abs(end.batchBottom - end.ctaBottom) <= 1.5, `${label}: batch bottom differs from CTA bottom ${JSON.stringify(end)}`);
+      assert.ok(Math.abs(end.parallax) <= 0.5, `${label}: parallax has not returned to 0 at the end of the page`);
+      const shortWindow = Math.abs(end.ctaBottom - end.linkBottom - end.gap) <= 1;
+      assert.ok(shortWindow || Math.abs(end.baseline - end.viewportHeight / 2) <= 1, `${label}: baseline is off the viewport center ${JSON.stringify(end)}`);
+    }
     assert.ok(end.ctaTop >= end.primaryBottom - 1, `${label}: CTA overlaps primary`);
 
-    // Toggle the tag: batch frames slide with related, no frame intersects primary (R9, R10).
-    const tag = await page.$eval("[data-masonry-suggestion-tag]", (node) => node.dataset.masonrySuggestionTag).catch(() => null);
-    if (tag) {
-      const sample = await toggleTag(page, tag);
-      assert.deepEqual(sample.overlaps, [], `${label}: batch frame intersects primary when the tag changes`);
-      assert.ok(sample.slid > 0, `${label}: tag changed but no batch frame slid ${JSON.stringify(sample)}`);
-      const after = await measureEnd(page);
-      assert.ok(Math.abs(after.batchBottom - after.footerTop) <= 1.5, `${label}: after the tag change batch bottom is off the footer`);
-      assert.ok(Math.abs(after.batchBottom - after.ctaBottom) <= 1.5, `${label}: after the tag change canvas height is off the CTA`);
-      console.log(`${label}: tag ${tag}, ${sample.slid} frames slid, ${sample.detoured} frames detoured`);
+    if (SOFT) {
+      // Toggle the tag: batch frames slide with related, no frame intersects primary (R9, R10).
+      const tag = await page.$eval("[data-masonry-suggestion-tag]", (node) => node.dataset.masonrySuggestionTag).catch(() => null);
+      if (tag) {
+        const sample = await toggleTag(page, tag);
+        assert.deepEqual(sample.overlaps, [], `${label}: batch frame intersects primary when the tag changes`);
+        assert.ok(sample.slid > 0, `${label}: tag changed but no batch frame slid ${JSON.stringify(sample)}`);
+        const after = await measureEnd(page);
+        assert.ok(Math.abs(after.batchBottom - after.footerTop) <= 1.5, `${label}: after the tag change batch bottom is off the footer`);
+        assert.ok(Math.abs(after.batchBottom - after.ctaBottom) <= 1.5, `${label}: after the tag change canvas height is off the CTA`);
+        console.log(`${label}: tag ${tag}, ${sample.slid} frames slid, ${sample.detoured} frames detoured`);
+      }
     }
 
     // Back to masonry: the CTA returns to the grid.
@@ -158,7 +164,7 @@ try {
       ctaInIndex: Boolean(document.querySelector(".masonry-section [data-masonry-grid-cta]")),
     }));
     assert.ok(grid.inGrid && grid.ctaInIndex, `${label}: CTA is not in the grid when browsing masonry`);
-    console.log(`${label}: ${end.relatedCards} related cards, ${end.frames} batch frames, baseline ${(end.baseline - end.viewportHeight / 2).toFixed(2)}px`);
+    console.log(`${label}: ${end.relatedCards} related cards, ${end.frames} batch frames`);
     await page.close();
   }
 
@@ -167,7 +173,9 @@ try {
   page.on("pageerror", (error) => errors.push(`soft: ${error.message}`));
   await page.goto(`${baseUrl}/advertising-products/`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-masonry-card] a");
-  await page.waitForTimeout(800);
+  // The page-entry veil swallows pointer input until the page has mounted.
+  await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter")
+    && !document.body.classList.contains("is-transitioning"));
   await page.locator("[data-masonry-card] a").first().click();
   await ready(page);
   assert.equal(await page.getAttribute("[data-masonry-cta-skeleton]", "data-masonry-cta-host"), "detail");
@@ -190,66 +198,94 @@ try {
     const cta = document.querySelector("[data-masonry-grid-cta]").getBoundingClientRect();
     return Math.abs(grid.bottom - cta.bottom);
   });
-  assert.ok(gridHeight <= 1.5, "Back: grid height differs from CTA bottom");
+  if (SOFT) assert.ok(gridHeight <= 1.5, "Back: grid height differs from CTA bottom");
   await page.close();
 
-  // Find a case where a batch frame has a straight line crossing primary: it must detour (R10). When related is empty the CTA sits right under primary.
-  // Whether such a case exists among the first heroes depends on the random order, so the search pins one seed that has it (re-pinned
-  // after the suggestion became the first related card on four columns, owner 2026-11-22).
-  const DETOUR_SEED = process.env.CTA_DETOUR_SEED || "related-cta-detour-5";
-  const heroes = await (async () => {
-    const list = await browser.newPage({ viewport: { width: 1569, height: 912 } });
-    await pinBrowseSeed(list, DETOUR_SEED);
-    await list.goto(`${baseUrl}/advertising-products/`, { waitUntil: "domcontentloaded" });
-    await list.waitForSelector("[data-masonry-card]");
-    const ids = await list.$$eval("[data-masonry-card]", (nodes) => nodes.map((node) => node.dataset.masonryCard));
-    await list.close();
-    return ids.slice(0, Number(process.env.CTA_DETOUR_HEROES || 20));
-  })();
-  let detourCase = null;
-  let emptyCase = null;
-  for (const hero of heroes) {
-    if (detourCase && emptyCase) break;
-    const search = await browser.newPage({ viewport: { width: 1569, height: 912 } });
-    await pinBrowseSeed(search, DETOUR_SEED);
-    search.on("pageerror", (error) => errors.push(`${hero}: ${error.message}`));
-    await search.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
-    await ready(search);
-    const tags = await search.$$eval("[data-masonry-suggestion-tag]", (nodes) => nodes.map((node) => node.dataset.masonrySuggestionTag));
-    // Every tag of the hero: cases needing a detour usually come from a tag that sharply narrows related (the column next to primary empties).
-    for (const searchTag of tags) {
+  if (SOFT) {
+    // Find a case where a batch frame has a straight line crossing primary: it must detour (R10). When related is empty the CTA sits right under primary.
+    // Whether such a case exists among the first heroes depends on the random order, so the search pins one seed that has it (re-pinned
+    // after the suggestion became the first related card on four columns, owner 2026-11-22).
+    const DETOUR_SEED = process.env.CTA_DETOUR_SEED || "related-cta-detour-5";
+    const heroes = await (async () => {
+      const list = await browser.newPage({ viewport: { width: 1569, height: 912 } });
+      await pinBrowseSeed(list, DETOUR_SEED);
+      await list.goto(`${baseUrl}/advertising-products/`, { waitUntil: "domcontentloaded" });
+      await list.waitForSelector("[data-masonry-card]");
+      const ids = await list.$$eval("[data-masonry-card]", (nodes) => nodes.map((node) => node.dataset.masonryCard));
+      await list.close();
+      return ids.slice(0, Number(process.env.CTA_DETOUR_HEROES || 20));
+    })();
+    let detourCase = null;
+    let emptyCase = null;
+    for (const hero of heroes) {
       if (detourCase && emptyCase) break;
-      for (let pass = 0; pass < 2; pass++) {
-        const sample = await toggleTag(search, searchTag);
-        assert.deepEqual(sample.overlaps, [], `${hero} tag ${searchTag}: khung batch giao primary`);
-        const needs = sample.moves.filter((move) => planDetourPath(move));
-        assert.deepEqual(needs.filter((move) => !move.detoured), [], `${hero} tag ${searchTag}: frame crosses primary without detouring`);
-        if (needs.length && !detourCase) detourCase = `${hero} ${searchTag}`;
-        if (!sample.related && !emptyCase) {
-          const end = await measureEnd(search);
-          assert.ok(end.frames > 0 && end.ctaTop >= end.primaryBottom - 1, `${hero} tag ${searchTag}: related is empty but the CTA is misplaced`);
-          assert.ok(Math.abs(end.batchBottom - end.footerTop) <= 1.5, `${hero} tag ${searchTag}: related is empty, batch bottom is off the footer`);
-          emptyCase = `${hero} ${searchTag}`;
+      const search = await browser.newPage({ viewport: { width: 1569, height: 912 } });
+      await pinBrowseSeed(search, DETOUR_SEED);
+      search.on("pageerror", (error) => errors.push(`${hero}: ${error.message}`));
+      await search.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
+      await ready(search);
+      const tags = await search.$$eval("[data-masonry-suggestion-tag]", (nodes) => nodes.map((node) => node.dataset.masonrySuggestionTag));
+      // Every tag of the hero: cases needing a detour usually come from a tag that sharply narrows related (the column next to primary empties).
+      for (const searchTag of tags) {
+        if (detourCase && emptyCase) break;
+        for (let pass = 0; pass < 2; pass++) {
+          const sample = await toggleTag(search, searchTag);
+          assert.deepEqual(sample.overlaps, [], `${hero} tag ${searchTag}: khung batch giao primary`);
+          const needs = sample.moves.filter((move) => planDetourPath(move));
+          assert.deepEqual(needs.filter((move) => !move.detoured), [], `${hero} tag ${searchTag}: frame crosses primary without detouring`);
+          if (needs.length && !detourCase) detourCase = `${hero} ${searchTag}`;
+          if (!sample.related && !emptyCase) {
+            const end = await measureEnd(search);
+            assert.ok(end.frames > 0 && end.ctaTop >= end.primaryBottom - 1, `${hero} tag ${searchTag}: related is empty but the CTA is misplaced`);
+            assert.ok(Math.abs(end.batchBottom - end.footerTop) <= 1.5, `${hero} tag ${searchTag}: related is empty, batch bottom is off the footer`);
+            emptyCase = `${hero} ${searchTag}`;
+          }
         }
       }
+      await search.close();
     }
-    await search.close();
-  }
-  assert.ok(detourCase, `none of the ${heroes.length} heroes has a batch frame that must detour around primary`);
-  console.log(`batch frames detoured: ${detourCase}; related empty: ${emptyCase || "not encountered"}`);
+    assert.ok(detourCase, `none of the ${heroes.length} heroes has a batch frame that must detour around primary`);
+    console.log(`batch frames detoured: ${detourCase}; related empty: ${emptyCase || "not encountered"}`);
 
-  // Reduced motion: changing the tag places frames directly, the CTA stays flush with the footer.
-  const reduced = await browser.newPage({ viewport: { width: 1569, height: 912 }, reducedMotion: "reduce" });
-  await reduced.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
-  await ready(reduced);
-  const reducedTag = await reduced.$eval("[data-masonry-suggestion-tag]", (node) => node.dataset.masonrySuggestionTag).catch(() => null);
-  if (reducedTag) {
-    const sample = await toggleTag(reduced, reducedTag);
-    assert.equal(sample.slid, 0, "reduced motion still slides batch frames");
-    const end = await measureEnd(reduced);
-    assert.ok(Math.abs(end.batchBottom - end.footerTop) <= 1.5, "reduced motion: batch bottom is off the footer");
+    // Reduced motion: changing the tag places frames directly, the CTA stays flush with the footer.
+    const reduced = await browser.newPage({ viewport: { width: 1569, height: 912 }, reducedMotion: "reduce" });
+    await reduced.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
+    await ready(reduced);
+    const reducedTag = await reduced.$eval("[data-masonry-suggestion-tag]", (node) => node.dataset.masonrySuggestionTag).catch(() => null);
+    if (reducedTag) {
+      const sample = await toggleTag(reduced, reducedTag);
+      assert.equal(sample.slid, 0, "reduced motion still slides batch frames");
+      const end = await measureEnd(reduced);
+      assert.ok(Math.abs(end.batchBottom - end.footerTop) <= 1.5, "reduced motion: batch bottom is off the footer");
+    }
+    await reduced.close();
   }
-  await reduced.close();
+
+  // Hard (behaviour, R10 end state): once a tag change settles, no batch frame or related card sits over the primary photo.
+  const tagged = await browser.newPage({ viewport: { width: 1569, height: 912 }, reducedMotion: "reduce" });
+  tagged.on("pageerror", (error) => errors.push(`tag change: ${error.message}`));
+  await tagged.goto(`${baseUrl}/advertising-products/?photo=${hero}`, { waitUntil: "domcontentloaded" });
+  await ready(tagged);
+  const tag = await tagged.$eval("[data-masonry-suggestion-tag]:not([aria-pressed='true'])", (node) => node.dataset.masonrySuggestionTag);
+  // The related layout as ids and boxes, to wait until the tag change has re-laid it out (reduced motion runs no animation to wait on).
+  const layout = () => tagged.evaluate(() => JSON.stringify([.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])"))]
+    .map((node) => { const r = node.getBoundingClientRect(); return [node.dataset.masonryRelatedCard || node.dataset.masonryCtaFrame, Math.round(r.left), Math.round(r.top)]; })));
+  const before = await layout();
+  await tagged.locator(`[data-masonry-suggestion-tag="${tag}"]`).dispatchEvent("click");
+  await tagged.waitForFunction((id) => document.querySelector(`[data-masonry-suggestion-tag="${id}"]`)?.getAttribute("aria-pressed") === "true", tag, { timeout: 5_000 });
+  for (let tries = 0; tries < 300 && (await layout()) === before; tries += 1) await tagged.evaluate(() => new Promise(requestAnimationFrame));
+  await untilSettled(tagged, "[data-detail-view]");
+  const placed = await tagged.evaluate(() => {
+    const p = document.querySelector("[data-detail-primary]").getBoundingClientRect();
+    const boxes = [...document.querySelectorAll("[data-masonry-cta-frame], [data-masonry-related-card]:not([hidden])")]
+      .map((node) => node.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    const over = boxes.filter((r) =>
+      Math.min(r.right, p.right) - Math.max(r.left, p.left) > 0.5 && Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top) > 0.5);
+    return { count: boxes.length, over: over.length };
+  });
+  assert.ok(placed.count > 0, `tag ${tag}: no batch frame or related card to place`);
+  assert.equal(placed.over, 0, `tag ${tag}: a batch frame or related card sits over the primary photo after the tag change`);
+  await tagged.close();
   assert.deepEqual(errors, []);
   console.log("related CTA: detail and masonry share a single CTA");
 } finally {

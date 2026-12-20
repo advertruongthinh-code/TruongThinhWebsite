@@ -17,6 +17,7 @@ tests:
   - tests/tooling/test-pattern-lint.test.mjs
   - tests/site/harness-input.test.mjs
   - tests/site/page-invariants.e2e.mjs
+  - tests/site/motion-integrity.e2e.mjs
   - tests/tooling/audit.test.mjs
   - tests/site/live-selectors.test.mjs
   - tests/site/removed-features.test.mjs
@@ -41,7 +42,7 @@ Runner, Automerge và Deploy demo nằm ở [phát hành tĩnh R10](static-relea
 [`tests/ci-suites.json`](../../../tests/ci-suites.json) là nguồn duy nhất: mỗi bộ có `id`, `specs` (tên spec mà bộ bảo vệ),
 `tests` (lệnh chạy) và `smoke` tùy chọn; `ignore`, `fastOnly`, `shared`, `manual`, `pending` phân loại file. Đường kích hoạt
 của bộ là glob `source:` của các spec đó cộng file test của bộ, nên spec đổi `source:` thì bộ tự theo. Mỗi file
-`tests/site/*.e2e.*` (và mỗi mode `TT_E2E_*_ONLY` của `site.e2e.cjs`) nằm đúng một chỗ; `tests/tooling/ci-suites.test.mjs` kiểm.
+`tests/site/*.e2e.*` (và mỗi mode `TT_E2E_*_ONLY` của `site.e2e.cjs`) nằm đúng một chỗ trong gate hard; file hoặc mode có `if (SOFT)` chạy thêm đúng một lần ở một bộ soft (R20); `tests/tooling/ci-suites.test.mjs` kiểm.
 
 ```gherkin
 Given một file test e2e mới trong tests/site/
@@ -156,7 +157,10 @@ tới chính file đó. Thao tác và motion dùng `mouseDrag`, `touchSwipe`, `t
 | Export | Việc |
 | --- | --- |
 | `BASE_URL`, `VIEWPORTS`, `DEVICES`, `SWEEP_WIDTHS`, `viewportAt` | Cổng preview và các cỡ màn hình chuẩn, đóng băng |
-| `launchBrowser`, `openPage`, `cpuThrottle`, `throttleRate` | Mở trình duyệt, trang; `TT_CPU_THROTTLE` làm chậm CPU (R15) |
+| `launchBrowser`, `openPage`, `cpuThrottle`, `throttleRate` | Mở trình duyệt, trang; trang mở với `reducedMotion: "reduce"`, test có chủ đề là motion truyền `MOTION` (card #1672); `TT_CPU_THROTTLE` làm chậm CPU (R15) |
+| `watchHealth`, `assertHealthy`, `INTEGRITY_VIEWPORTS` | `openPage` trả `health` gom `pageerror`, `console.error`, response cùng origin mã từ 400; `assertHealthy` thêm ảnh đã tải có `naturalWidth` 0; kiểm ở 390x844, 768x1024, 1440x900 |
+| `horizontalOverflow`, `isShown` | Tràn ngang khi đã ẩn thanh cuộn (Windows và Linux đo như nhau); phần tử có hộp trong viewport và nằm trên cùng ở tâm, tức thấy và bấm được |
+| `SOFT` | `TT_SOFT=1`: assertion baseline owner đã duyệt (px, chữ, màu, nhịp motion) chỉ chạy ở soft gate |
 | `frames`, `settleTransitions`, `untilSettled`, `scrollByDistance`, `quietFor` | Chờ theo trạng thái; `quietFor` là chờ cố định duy nhất được phép |
 | `holdCardSlideshow(context)` | Giữ slideshow card ([media-card R4](../site/media-card.md), owner 2026-11-13) đứng yên cho test đổi media bằng tay; slideshow có test riêng (`site-media-card-slideshow.e2e.mjs`) |
 | `mouseDrag`, `touchSwipe`, `trackMotion` | Kéo chuột, vuốt, đo bước nhảy của motion |
@@ -195,6 +199,8 @@ Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12
 
 Mẫu cấm và helper thay thế: `TEST_PATTERN_BANS` trong `eslint.config.mjs`. Cần chờ cứng thật thì ghi
 `// eslint-disable-next-line no-restricted-syntax -- <lý do>`.
+
+Từ card #1672 (Testing Contract của owner), `CSS_READ_BANS` cấm thêm `getComputedStyle` và `toHaveCSS` trong test hard: không áp cho `harness.mjs`, `tests/site/soft/` và nhánh `if (SOFT) ...` hay `if (SOFT && ...)`. Như mọi luật ESLint ở đây, luật chỉ chặn dòng đổi (`lint-changed.mjs`): các lần đọc CSS có sẵn trên dòng chưa sửa còn lại tới khi dòng đó bị sửa.
 
 ```gherkin
 Given PR thêm dòng await page.waitForTimeout(800) vào tests/site/advertising-search.e2e.mjs
@@ -238,6 +244,19 @@ Given một PR thêm lại data-glass-reveal vào src/site
 Then removed-features đỏ với lý do "photos reveal through frosted glass on the Flow canvas"
 ```
 
+### R20. Hard gate và soft gate
+
+Card #1672 (owner duyệt Pha 2 ngày 2026-12-20). Hard gate chỉ kiểm hành vi và toàn vẹn runtime: build, lỗi JS và `console.error`, request cùng origin dưới 400, ảnh đã tải có `naturalWidth` lớn hơn 0, luồng tương tác chính, nội dung chính hiện ra, không tràn ngang (390x844, 768x1024, 1440x900, đã ẩn thanh cuộn). Hard gate không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation hay DOM snapshot.
+
+Baseline owner đã duyệt (px, chữ, màu, nhịp motion) chạy ở soft gate: bộ có `"soft": true` trong manifest, chỉ chạy ở lượt đêm và dispatch `full` với `TT_SOFT=1`. File chỉ chứa baseline nằm ở `tests/site/soft/`; file vừa có hành vi vừa có baseline giữ ở `tests/site/` và đặt assertion baseline sau `if (SOFT)` của harness, bộ soft chạy lại file đó (test manifest đỏ khi file đọc `SOFT` mà không bộ soft nào chạy). Mode của `site.e2e.cjs` chỉ toàn baseline chạy hẳn ở bộ soft và có tên trong `SOFT_ONLY_MODES` của test manifest (hiện chỉ `BRAND_COLOR`). `HEADER_GEOMETRY`, `BRAND_HEADER_BBOX`, `ESPACIO_TYPE_MOTION` chạy hard (lỗi runtime, tràn ngang, control không chồng nhau, navbar không bị ẩn, nội dung chính, luồng tương tác) và đặt px, chữ, màu, class, nhịp sau `if (SOFT)`. Lệnh soft chỉ chạy file dưới `tests/site/`; bộ `fast` không bao giờ soft. Soft gate không làm đỏ CI: job `soft` continue on error, `static-release` không chờ nó, `nightly-card` bỏ qua job `soft <bộ>`; `soft-report.mjs` ghi bảng kết quả vào job summary và sửa một comment trên issue #1325. Không PR nào chọn bộ soft.
+
+Trang mở với `reducedMotion: "reduce"` (R12); bộ `motion` (`motion-integrity.e2e.mjs`) là bộ hard duy nhất quét mọi loại trang chính với motion bật (file hard nào có motion là chủ đề, như slideshow hay timeline About, vẫn truyền `MOTION`): tràn ngang, lỗi runtime, và mọi khối chính của `main` hiện ra, bấm được sau khi lăn chuột tới (ít nhất nửa khối vào khung nhìn; mỗi lần lăn là một cử chỉ riêng). Bộ chạy một shard mỗi khổ (`MI_SHARD=k/3`) để lượt chạy lại khi đỏ vừa timeout của job.
+
+```gherkin
+Given lượt đêm có soft-detail lệch baseline primary height 749px so với 739.99px
+Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft-detail FAIL
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -245,7 +264,8 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | Data | `tests/ci-suites.json` | Bộ, spec, lệnh test, phân loại file |
 | Script | `scripts/ci/suites.mjs`, `pnpm qa:suite` | Chọn bộ, chạy bộ, đo thời gian; dùng chung local và CI |
 | Script | `scripts/ci/stable-suites.mjs`, `red-before.mjs`, `lint-changed.mjs`, `type-diff.mjs`, `audit.mjs`, `legacy-scan.mjs` | R4, R13, R14, R16, R17 |
-| Helper | `tests/site/harness.mjs` | R12 |
+| Helper | `tests/site/harness.mjs` | R12, R20 |
+| Script | `scripts/ci/soft-report.mjs` | Báo cáo soft gate (R20) |
 | Check | `static-release` | Check tổng (R5); `nightly-report.yml` báo lượt đêm đỏ lên card ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
 
 ## Kiểm tra
@@ -261,6 +281,7 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | R17 | `tests/tooling/legacy-scan.test.mjs` |
 | R18 | Bộ `pages`; đỏ trước: `footer { width: 130vw }` trong `style.css` |
 | R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` |
+| R20 | `tests/tooling/ci-suites.test.mjs`, bộ `motion`; lượt đêm có job `soft` và comment trên #1325 |
 
 ## Gate còn mở
 

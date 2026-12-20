@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { SOFT, quietFor, untilSettled } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -12,6 +13,11 @@ const frames = page => page.evaluate(() => new Promise(resolve => requestAnimati
 const scrollTo = async (page, y) => {
   await page.evaluate(top => window.scrollTo({ top, behavior: "instant" }), y);
   await frames(page);
+};
+// Hard gate: is the header box off screen once its motion settles. Class and size checks are the owner baseline (soft).
+const headerOff = async page => {
+  await untilSettled(page, "[data-site-header]");
+  return page.evaluate(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
 };
 const headerTop = page => page.evaluate(() => Math.round(document.querySelector("[data-site-header]").getBoundingClientRect().top));
 const open = async (viewport, touch, url = "/") => {
@@ -38,19 +44,23 @@ try {
       });
       const topSize = await size();
       await scrollTo(page, 150);
-      assert.ok(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-collapsed")));
-      if (Math.min(viewport.width, viewport.height) <= 750) assert.deepEqual(await size(), topSize, `${label}: collapsing keeps header and logo size (R4)`);
+      if (SOFT) {
+        assert.ok(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-collapsed")));
+        if (Math.min(viewport.width, viewport.height) <= 750) assert.deepEqual(await size(), topSize, `${label}: collapsing keeps header and logo size (R4)`);
+      }
       // R2: scrolling down far, stopping, then up a little keeps the header fully shown.
       for (const y of [1500, 3000, 2900]) {
         await scrollTo(page, y);
-        await page.waitForTimeout(400);
+        // The header must not leave during the window.
+        await quietFor(page, 400);
         assert.equal(await headerTop(page), 0, `${label}: header stays shown at scroll ${y} (R2)`);
-        assert.equal(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-hidden")), false);
+        if (SOFT) assert.equal(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-hidden")), false);
       }
       // R3: a tap on the logo mid-page goes to the top and stays on the page; a second tap at the top goes home.
       await page.locator("[data-site-header] .brand").tap();
       await page.waitForFunction(() => scrollY <= 1, null, { timeout: 5000 });
-      await page.waitForTimeout(300);
+      // No navigation may follow the first tap.
+      await quietFor(page, 300);
       assert.equal(new URL(page.url()).pathname, "/advertising-products/", `${label}: the first tap keeps the page (R3)`);
       await page.locator("[data-site-header] .brand").tap();
       await page.waitForFunction(() => location.pathname === "/", null, { timeout: 8000 });
@@ -63,18 +73,21 @@ try {
   try {
     const tall = await desktop.evaluate(() => document.querySelector("[data-site-header]").offsetHeight);
     await scrollTo(desktop, 150);
-    assert.ok(await desktop.evaluate(() => document.querySelector("[data-site-header]").offsetHeight) < tall,
+    if (SOFT) assert.ok(await desktop.evaluate(() => document.querySelector("[data-site-header]").offsetHeight) < tall,
       "1440px mouse: collapsing still shrinks the header (R4 is phone only)");
     // Shell R3 (owner 2026-11-22): scrolling down hides, scrolling up inside the middle zone does not reveal; the page top does.
     const hidden = () => desktop.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"));
     await scrollTo(desktop, 1000);
     await scrollTo(desktop, 1400);
-    assert.equal(await hidden(), true, "1440px mouse: scrolling down 400px in the middle zone hides the header");
+    assert.equal(await headerOff(desktop), true, "1440px mouse: scrolling down 400px in the middle zone moves the header off screen");
+    if (SOFT) assert.equal(await hidden(), true, "1440px mouse: scrolling down 400px in the middle zone hides the header");
     await scrollTo(desktop, 1300);
     await scrollTo(desktop, 900);
-    assert.equal(await hidden(), true, "1440px mouse: scrolling up 500px does not reveal the header");
+    assert.equal(await headerOff(desktop), true, "1440px mouse: scrolling up 500px keeps the header off screen");
+    if (SOFT) assert.equal(await hidden(), true, "1440px mouse: scrolling up 500px does not reveal the header");
     await scrollTo(desktop, 0);
-    assert.equal(await hidden(), false, "1440px mouse: the page top reveals the header");
+    assert.equal(await headerOff(desktop), false, "1440px mouse: the page top brings the header on screen");
+    if (SOFT) assert.equal(await hidden(), false, "1440px mouse: the page top reveals the header");
   } finally {
     await desktop.close();
   }

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
+// Manual suite. Scrollbar size, colour, opacity, hover scale, glide distances and native scrollbar styling are owner baselines: soft gate
+// only (card #1672). One scrollbar, scroll locks, focus restore, overflow and errors stay hard.
+import { SOFT } from './harness.mjs';
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve('.tooling/browsers');
 const { chromium, firefox, webkit } = await import('playwright');
 const base = process.env.BASE_URL || 'http://127.0.0.1:8792';
@@ -61,14 +64,16 @@ try {
   await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.c-scrollbar')).opacity) === 0);
   const idle = await measure(page); record('desktop idle',idle);
   assert.equal(idle.count,1); assert.equal(idle.gutter,0);
-  near(Number.parseFloat(idle.trackWidth),11,'track width');
-  near(Number.parseFloat(idle.thumbWidth),7,'thumb width');
-  assert.equal(idle.radius,'10px'); assert.equal(idle.thumbColor,'rgb(0, 0, 0)');
-  assert.equal(idle.thumbOpacity,.5);
+  if (SOFT) {
+    near(Number.parseFloat(idle.trackWidth),11,'track width');
+    near(Number.parseFloat(idle.thumbWidth),7,'thumb width');
+    assert.equal(idle.radius,'10px'); assert.equal(idle.thumbColor,'rgb(0, 0, 0)');
+    assert.equal(idle.thumbOpacity,.5);
+  }
   await page.mouse.move(1437,200);
   await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.c-scrollbar')).opacity) === 1);
   const hover = await measure(page); record('desktop hover',hover);
-  near(hover.track.w,15.95,'hover scale');
+  if (SOFT) near(hover.track.w,15.95,'hover scale');
   for (const selector of ['header','shell','nav']) {
     near(hover[selector].x,idle[selector].x,`${selector} x`);
     near(hover[selector].w,idle[selector].w,`${selector} width`);
@@ -112,12 +117,12 @@ try {
   await page.waitForFunction(() => !document.documentElement.classList.contains('has-scroll-scrolling'),null,{timeout:5000});
   const released=(await measure(page)).y;
   const releaseLimit=await page.locator('[data-scroll-container]').evaluate(e=>e.offsetHeight-innerHeight);
-  assert.ok(Math.abs(released-releaseLimit/2)<=releaseLimit*0.02,`released thumb glides to its target: ${released} vs ${releaseLimit/2}`);
+  if (SOFT) assert.ok(Math.abs(released-releaseLimit/2)<=releaseLimit*0.02,`released thumb glides to its target: ${released} vs ${releaseLimit/2}`);
   await page.mouse.move(600,300); await page.mouse.wheel(0,100);
   await page.waitForFunction(before => window.TruongThinhMotion.getLogicalScroll()>before+1,released);
   await page.waitForFunction(() => !document.documentElement.classList.contains('has-scroll-scrolling'),null,{timeout:5000});
   const wheelStep=(await measure(page)).y-released;
-  assert.ok(wheelStep>0&&wheelStep<=200,`first wheel after a thumb release moves one notch: ${wheelStep}px`);
+  if (SOFT) assert.ok(wheelStep>0&&wheelStep<=200,`first wheel after a thumb release moves one notch: ${wheelStep}px`);
   record('thumb release then wheel',{...await measure(page),released,wheelStep});
   await page.keyboard.press('End');
   await page.waitForFunction(() => !document.documentElement.classList.contains('has-scroll-scrolling'));
@@ -165,15 +170,15 @@ try {
   await page.waitForFunction(() => !document.documentElement.classList.contains('has-scroll-smooth'));
   const native = await measure(page); record('native mobile',native);
   assert.equal(native.count,0); assert.equal(native.transform,'');
-  assert.equal(native.rootScrollbar,nativeDefault.width,'native width matches unstyled browser control');
-  assert.equal(native.rootColor,nativeDefault.color,'native colors match unstyled browser control');
-  if (engine!=='firefox') assert.notEqual(native.nativeTrack,'rgb(255, 255, 255)','no app-owned white document track');
+  if (SOFT) assert.equal(native.rootScrollbar,nativeDefault.width,'native width matches unstyled browser control');
+  if (SOFT) assert.equal(native.rootColor,nativeDefault.color,'native colors match unstyled browser control');
+  if (SOFT) if (engine!=='firefox') assert.notEqual(native.nativeTrack,'rgb(255, 255, 255)','no app-owned white document track');
   for(const mode of ['reduced','dependency-failure']) {
     const fallback=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:mode==='reduced'?'reduce':'no-preference'});
     if(mode==='dependency-failure') await fallback.route('**/assets/vendor/locomotive-scroll-4.1.4.min.js',request=>request.abort());
     await fallback.goto(`${base}/about/`); await ready(fallback);
     const m=await measure(fallback); assert.equal(m.count,0); assert.equal(m.smooth,false); assert.equal(m.transform,'');
-    assert.equal(m.rootScrollbar,nativeDefault.width);
+    if (SOFT) assert.equal(m.rootScrollbar,nativeDefault.width);
     await fallback.keyboard.press('End'); await fallback.waitForFunction(()=>scrollY>100);
     record(mode,await measure(fallback)); await fallback.close();
   }

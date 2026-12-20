@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 // Owner 2026-11-17: some media of a multi-media card stayed under their wait motion until F5 (PC, search, network cut). A file the shared
 // queue started and that never answers must not hold its slot for good, and a media that failed during a network cut loads once the
@@ -51,7 +51,7 @@ const shownWithin = (card, id, ms) => card.evaluate((node, [mediaId, limit]) => 
 for (const [label, viewport, touch] of VIEWS) {
   test(`media-card R5 ${label}: files that never answer do not keep the other media of a card waiting`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
@@ -82,7 +82,7 @@ for (const [label, viewport, touch] of VIEWS) {
 for (const [label, viewport, touch] of VIEWS) {
   test(`media-card R5 ${label}: a media that failed during a network cut shows once the network is back, without F5`, async () => {
     const browser = await launchBrowser();
-    const { context, page } = await openPage(browser, viewport, { hasTouch: touch, isMobile: touch });
+    const { context, page } = await openPage(browser, viewport, { ...MOTION, hasTouch: touch, isMobile: touch });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
