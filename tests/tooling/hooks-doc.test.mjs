@@ -21,7 +21,7 @@ test("every fixed block or reminder start of a hook script has its row in hooks.
 
 test("every hook code a message names has a section in hooks.md", () => {
   const codes = new Set(Object.values(tables).flatMap((m) => Object.values(m)).flatMap((text) => text.match(/HK\d+/g) ?? []));
-  assert.deepEqual([...codes].sort(), ["HK1", "HK11", "HK2", "HK20", "HK3", "HK7"]);
+  assert.deepEqual([...codes].sort(), ["HK1", "HK11", "HK16", "HK2", "HK20", "HK21", "HK22", "HK3", "HK7"]);
   for (const code of codes) assert.match(doc, new RegExp(`^## ${code}:`, "m"), code);
 });
 

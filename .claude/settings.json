@@ -10,6 +10,10 @@
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {
+        "matcher": "Agent|Task|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
+      },
+      {
         "matcher": "Read|Glob|Bash|Grep",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
       },
@@ -20,21 +24,12 @@
     ],
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/ponytail-ultra.mjs\"", "timeout": 10 }]
-      },
-      {
         "matcher": "compact",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
       },
       {
         "matcher": "startup",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/worktree-clean.mjs\"", "timeout": 20 }]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/ponytail-ultra.mjs\"", "timeout": 10 }]
       }
     ],
     "PostToolUse": [

@@ -43,7 +43,7 @@ adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản ad
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
 và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
 
-Không cài: lifecycle hook của upstream (ponytail luôn ở `ultra` qua hook riêng HK16; ngoại lệ owner 2026-12-13: graphify
+Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; ngoại lệ owner 2026-12-13: graphify
 `hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
 
 ## Graphify

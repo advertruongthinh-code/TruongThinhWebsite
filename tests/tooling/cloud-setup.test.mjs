@@ -170,7 +170,7 @@ test("a user hook outside any repository finds a hooks/ script of the clone unde
   const box = sandbox(t);
   const clone = fakeClone(box, "site", { setup: false });
   mkdirSync(join(clone, "scripts", "tooling", "hooks"));
-  writeFileSync(join(clone, "scripts", "tooling", "hooks", "ponytail-ultra.mjs"), 'process.stderr.write("started"); process.exit(2);');
+  writeFileSync(join(clone, "scripts", "tooling", "hooks", "graphify-guard.mjs"), 'process.stderr.write("started"); process.exit(2);');
   assert.equal(runSetup(box).status, 0);
   const outside = join(box.base, "outside");
   mkdirSync(outside);
@@ -189,7 +189,7 @@ test("a user hook skips when the project's .claude/settings.json runs the same s
   mkdirSync(join(project, ".claude"));
   writeFileSync(join(project, ".claude", "settings.json"), readFileSync(".claude/settings.json"));
   const ran = 'process.stderr.write("ran"); process.exit(2);';
-  writeFileSync(join(project, "scripts", "tooling", "hooks", "ponytail-ultra.mjs"), ran);
+  writeFileSync(join(project, "scripts", "tooling", "hooks", "graphify-guard.mjs"), ran);
   writeFileSync(join(project, "scripts", "tooling", "pre-tool-guard.mjs"), ran);
   const env = { ...box.env, CLAUDE_PROJECT_DIR: slash(project) };
   const start = runHook(box, commandOf(box, "SessionStart"), env);
