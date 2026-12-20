@@ -477,7 +477,7 @@ function assertPersistentNavigationContracts() {
       !projectsHeroSection.includes("data-scroll-cue") &&
       projectsHeroSection.includes("data-search-dock-top") &&
       detailCss.includes("height: calc(100svh - 50px);") &&
-      detailCss.includes("width: min(calc(100% - 2 * var(--gutter)), 1500px);") &&
+      detailCss.includes("width: min(calc(100% - 2 * var(--gutter)), var(--frame));") &&
       styleSource.includes(".scroll-cue"),
     "Advertising hero must use the approved Projects-style copy, sibling filters, search top slot without a scroll cue, and viewport-minus-50 layout",
   );
