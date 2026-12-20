@@ -93,6 +93,9 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
 
 // One line per thing worth knowing at session start, at most `max` lines: cards in progress with x/y, worktrees with their
 // branch, PR and card, saved notes. Notes whose PR merged or whose branch is gone are deleted.
+// At most 8 items of a list, so the session-start context stays short.
+const few = (items) => `${items.slice(0, 8).join("; ")}${items.length > 8 ? `; +${items.length - 8}` : ""}`;
+
 export function overview(dir, { run = gh, max = 12 } = {}) {
   const at = where(dir);
   if (!at) return "";
@@ -100,7 +103,7 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
   let prs = null;
   try {
     const cards = JSON.parse(run(at.top, "issue", "list", "--repo", CARD_REPO, "--label", "status:in-progress", "--state", "open", "--limit", "20", "--json", "number,title,body"));
-    if (cards.length) lines.push(`Card đang làm: ${cards.map((c) => `#${c.number} ${progress(c.body)} ${c.title.slice(0, 40)}`).join("; ")}`);
+    if (cards.length) lines.push(`Card đang làm: ${few(cards.map((c) => `#${c.number} ${progress(c.body)} ${c.title.slice(0, 40)}`))}`);
     prs = JSON.parse(run(at.top, "pr", "list", "--repo", CARD_REPO, "--state", "all", "--limit", "100", "--json", "number,state,headRefName,body"));
   } catch { lines.push("(gh không đọc được: chỉ ghi chú local)"); }
   // gh lists the newest PR first: the first one per branch is its current PR.
@@ -110,7 +113,7 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
     const pr = prOf(b);
     return `${b}${pr ? ` → PR #${pr.number} ${pr.state.toLowerCase()}${cardId(pr.body ?? "") ? ` → card #${cardId(pr.body ?? "")}` : ""}` : ""}`;
   });
-  if (tree.length) lines.push(`Worktree: ${tree.join("; ")}`);
+  if (tree.length) lines.push(`Worktree: ${few(tree)}`);
   const notes = existsSync(at.notes) ? readdirSync(at.notes).filter((f) => f.endsWith(".json")) : [];
   for (const file of notes) {
     const note = (() => { try { return JSON.parse(readFileSync(join(at.notes, file), "utf8")); } catch { return null; } })();

@@ -119,7 +119,8 @@ async function onePr(ctx) {
     }
   }
   const checks = await readChecks({ api, r, cache, sha: pr.head.sha });
-  if (checks['static-release'] === 'failure' && cache.red?.[pr.number] !== pr.head.sha) await redStreak(ctx);
+  // A draft PR's summary check is static-release-draft (ci.yml).
+  if ([checks['static-release'], checks['static-release-draft']].includes('failure') && cache.red?.[pr.number] !== pr.head.sha) await redStreak(ctx);
   let decision = decide({ pr, repo, gated, checks, roundStart: now });
   if (decision.action === 'gate') {
     const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;

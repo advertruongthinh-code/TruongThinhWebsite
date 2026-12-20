@@ -400,3 +400,10 @@ test("CI red 3 times in a row on a PR: one comment and needs:owner; a cancelled 
   const asked = await twoRounds({ checks: { [HEAD]: red }, ciRuns: streak, pulls: [pull({ labels: [{ name: "type:task" }, { name: "needs:owner" }] })] });
   assert.equal(asked.gh.named("GET", /\/workflows\/ci\.yml\/runs/).length, 0, "already waiting on the owner");
 });
+
+test("CI red streak also counts a draft PR, whose summary check is static-release-draft", async () => {
+  const red = [check("static-release-draft", "failure"), check("qa-docs")];
+  const ciRuns = ["failure", "failure", "failure"].map((conclusion, i) => ({ conclusion, html_url: `https://x/runs/${i}` }));
+  const { gh } = await twoRounds({ checks: { [HEAD]: red }, ciRuns, pulls: [pull({ draft: true })] });
+  assert.equal(gh.named("POST", /\/issues\/12\/comments$/).length, 1);
+});

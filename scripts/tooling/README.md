@@ -46,6 +46,11 @@ và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì
 Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; ngoại lệ owner 2026-12-13: graphify
 `hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
 
+## Handoff
+
+`node scripts/tooling/handoff.mjs save --done "<đã xong>" --next "<bước tiếp>"` ghi ghi chú của nhánh vào `.dev/handoff/` của
+checkout chính và sửa một comment trên card; `overview`, `resume`, `status`. Hook và cổng sửa tệp heavy: [HK23](../../docs/hooks.md#hk23-ghi-chú-handoff-trước-khi-sửa-tệp-heavy).
+
 ## Graphify
 
 Chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, cài vào `.tooling/venv-graphify-<bản>`),
