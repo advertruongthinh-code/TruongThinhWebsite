@@ -66,20 +66,25 @@ test("token-shaped text fails, ordinary words pass", () => {
 });
 
 // Skip ratchet (#1671): skipped tests in test files and debt markers in code go down or stay, unless a `Skip:` line says
-// why. The markers are built from parts so this file adds none.
+// why. Whole files are compared, base against head. The markers are built from parts so this file adds none.
 test("skip ratchet: more skipped tests or debt markers than removed needs a Skip line", () => {
   const sk = "sk" + "ip";
   const debt = `// ${"short"}cut: no retry, add one when it flakes`;
-  const skipped = [`test.${sk}("a", () => {});`, `describe.${sk}("b", () => {});`, `it.todo` + `("c");`, `test("d", { ${sk}: true }, () => {});`, `test("e", { ${sk}: noTool, timeout: 9 }, () => {});`];
-  for (const line of skipped) assert.equal(skipRatchetErrors([{ file: "tests/x.test.mjs", added: [line], removed: [] }], "").length, 1, line);
-  assert.equal(skipRatchetErrors([{ file: "src/a.mjs", added: [`const a = 1; ${debt}`], removed: [] }], "").length, 1, "a trailing debt marker counts");
-  assert.deepEqual(skipRatchetErrors([{ file: "src/a.mjs", added: [skipped[0], `const s = "${debt}";`], removed: [] }], ""), [], "skip outside test files and markers in strings do not count");
-  const moved = [{ file: "tests/old.test.mjs", added: [], removed: [skipped[0]] }, { file: "tests/new.test.mjs", added: [skipped[0]], removed: [] }];
-  assert.deepEqual(skipRatchetErrors(moved, ""), [], "a moved skip nets to zero");
-  const more = [{ file: "tests/x.test.mjs", added: [skipped[0], skipped[1]], removed: [skipped[2]] }];
-  assert.match(skipRatchetErrors(more, "")[0], /adds 1 more/);
-  assert.deepEqual(skipRatchetErrors(more, "Card: x\nSkip: needs a GPU runner"), []);
-  assert.equal(skipRatchetErrors(more, "Skip: <lý do>").length, 1, "the template placeholder is no reason");
+  const skipped = [`test.${sk}("a", () => {});`, `describe.${sk}("b", () => {});`, `it.todo` + `("c");`, `test("d", { ${sk}: true }, () => {});`,
+    `test("e", { ${sk}: !has("pwsh") && "pwsh missing" }, () => {});`, `test.fix` + `me("f", () => {});`, `test.${sk}` + `If(win)("g", () => {});`];
+  const ratchet = (files, before, after, body = "") => skipRatchetErrors(Object.keys({ ...before, ...after }).filter((f) => files.includes(f)), (f) => before[f] ?? "", (f) => after[f] ?? "", body);
+  for (const line of skipped) {
+    for (const file of ["tests/x.test.mjs", "src/ui/y.test.tsx"]) assert.equal(ratchet([file], {}, { [file]: line }).length, 1, `${file}: ${line}`);
+  }
+  assert.equal(ratchet(["src/a.mjs"], {}, { "src/a.mjs": `const a = 1; ${debt}` }).length, 1, "a trailing debt marker counts");
+  assert.equal(ratchet(["src/ui/b.jsx"], {}, { "src/ui/b.jsx": debt }).length, 1, "jsx counts");
+  const quiet = { "src/a.mjs": `${skipped[0]}\nconst s = "${debt}";`, "tests/p.test.mjs": `find({ ${sk}: 10, take: 5 });\ntest("h", { ${sk}: false }, () => {});`, "docs/c.md": debt };
+  assert.deepEqual(ratchet(Object.keys(quiet), {}, quiet), [], "skip outside test files, markers in strings, pagination, skip: false and Markdown do not count");
+  assert.deepEqual(ratchet(["tests/old.test.mjs", "tests/new.test.mjs"], { "tests/old.test.mjs": skipped[0] }, { "tests/new.test.mjs": skipped[0] }), [], "a moved skip nets to zero");
+  const more = [["tests/x.test.mjs"], { "tests/x.test.mjs": skipped[2] }, { "tests/x.test.mjs": `${skipped[0]}\n${skipped[1]}` }];
+  assert.match(ratchet(...more)[0], /adds 1 more/);
+  assert.deepEqual(ratchet(...more, "Card: x\nSkip: needs a GPU runner"), []);
+  assert.equal(ratchet(...more, "Skip: <lý do>").length, 1, "the template placeholder is no reason");
 });
 
 // Plan T26 (plan_notes 4 F1): a new debt marker says when to come back: `<marker>: <limit>, <when>`. Markers are built

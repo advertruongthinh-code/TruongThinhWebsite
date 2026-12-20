@@ -138,8 +138,9 @@ if (docsBase) {
   errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
   for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
   // Skip ratchet (R11): skipped tests and debt markers never go up without a `Skip:` line.
-  const ratchet = git('diff', '--name-only', '--no-renames', base).split('\n').filter((f) => CODE.test(f));
-  errors.push(...skipRatchetErrors(ratchet.map((file) => ({ file, ...diffLines(git('diff', '-U0', '--no-renames', base, '--', file)) })), body));
+  const names = (filter) => git('-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `--diff-filter=${filter}`, base).split('\n').filter(Boolean);
+  const [newFiles, goneFiles] = [new Set(names('A')), new Set(names('D'))];
+  errors.push(...skipRatchetErrors(names('ADMT'), (f) => (newFiles.has(f) ? '' : git('show', `${mergeBase}:${f}`)), (f) => (goneFiles.has(f) ? '' : readFileSync(f, 'utf8')), body));
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
   // A moved spec or test is diffed against its old path, so a move alone drops no sentence or assertion.
   const renamed = new Map(git('diff', '--name-status', '-M', '--diff-filter=R', base).split('\n').filter(Boolean)

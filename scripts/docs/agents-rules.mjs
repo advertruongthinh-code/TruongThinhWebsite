@@ -175,14 +175,15 @@ export function debtMarkerErrors(files, read, added) {
 
 // Skip ratchet (docs-system.md R11, #1671): a branch adds no more skipped or todo tests (in test files) and debt markers
 // (in any code file) than it removes, unless the PR body or a commit message has a line `Skip: <lý do>`.
-// `diffs`: [{ file, added, removed }] of the branch's code files, renames off so a moved test nets to zero.
-const TEST_FILE = /(^|\/)tests?\/|\.(test|spec|e2e)\.[cm]?[jt]s$/;
-const SKIP = /\.(skip|todo)\(|\b(test|it|describe)\.skip\b|\{\s*skip:|\bskip:\s*true\b/;
-const DEBT_LINE = /(?:^|\s)(?:\/\/|\/\*+|\*|#|<!--)\s*(?:shortcut|ponytail):\s*\S/;
-export function skipRatchetErrors(diffs, body) {
+// `files`: the branch's changed files, renames off so a moved test nets to zero; `before`, `after`: file to text ('' when absent).
+const ratchetFile = (f) => CODE.test(f) || /\.[jt]sx$/i.test(f);
+const TEST_FILE = /(^|\/)tests?\/|\.(test|spec|e2e)\.[cm]?[jt]sx?$/;
+// node:test `{ skip: <reason or condition> }`, not a pagination `{ skip: 10 }` or `skip: false`.
+const SKIP = /\.(skip|skipIf|todo|fixme)\(|\b(test|it|describe)\.skip\b|\bskip:\s*(?!\d|false\b)\S/;
+const ratchetCount = (file, text) => markers(file, text).length + (TEST_FILE.test(file) ? text.split('\n').filter((l) => SKIP.test(l)).length : 0);
+export function skipRatchetErrors(files, before, after, body) {
   if (/^Skip: (?!<)\S/m.test(body)) return [];
-  const count = (file, lines) => lines.filter((l) => (TEST_FILE.test(file) && SKIP.test(l)) || DEBT_LINE.test(l)).length;
-  const net = diffs.reduce((n, { file, added, removed }) => n + count(file, added) - count(file, removed), 0);
+  const net = files.filter(ratchetFile).reduce((n, f) => n + ratchetCount(f, after(f)) - ratchetCount(f, before(f)), 0);
   return net > 0 ? [`skip ratchet: this branch adds ${net} more skipped tests or debt markers than it removes; remove them or add this line, alone and unformatted, to the PR body or a commit message: Skip: <lý do>`] : [];
 }
 
