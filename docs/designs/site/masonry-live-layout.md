@@ -15,7 +15,7 @@ tests:
   - tests/site/advertising-layout-pending.e2e.mjs
   - tests/site/masonry-hosts.e2e.mjs
   - tests/site/advertising-offer-cta.e2e.mjs
-updated: 2026-11-29
+updated: 2026-12-20
 ---
 
 # Masonry xếp trực tiếp
@@ -86,7 +86,7 @@ module runtime. Lượt duyệt mới rút seed ngay khi mount có artifact và 
 liền đó, rồi trao seed cho browse history; seed khôi phục từ history hoặc trao qua đổi ngôn ngữ thì lượt đó bỏ phí. Worker lỗi (không tạo được, `error`, trả `error`) hoặc lượt đầu quá 1 s chưa trả (`PACK_TIMEOUT_MS`, Worker treo; đã có Worker trả một lượt thì lượt chậm sau đó vẫn được chờ)
 thì từ đó xếp trên luồng chính, mỗi ứng viên còn thiếu một task; hai đường ra cùng `entries`, nên hạn chờ chỉ đổi lúc lưới hiện. Sau khi
 Worker lỗi, các dải từ 3 cột chỉ xếp filter được bấm, không xếp nền. Dải `2:15` không dùng Worker; nó xếp nền mỗi ứng viên một
-task lúc trang rảnh, chậm nhất sau 250 ms (`requestIdleCallback` có hạn), nên lần bấm chip đầu thường thấy bản xếp sẵn; trang bận
+task lúc trang rảnh, chậm nhất sau 250 ms (`TruongThinhEnv.tick.idle` có hạn; Safari không có idle callback nên xếp ở task kế), nên lần bấm chip đầu thường thấy bản xếp sẵn; trang bận
 (vuốt ngay sau khi tải) thì một ứng viên vẫn có thể chạy như task thường. Kết quả nhớ theo khóa
 `<filter>|<dải>|<seed>` trong lượt mount. Filter đang xem xếp trước; khi 8 ảnh đầu tải xong (tối đa 6 s) mọi chip của dải
 hiện tại được xếp nền lần lượt từng chip (bấm chip chưa xếp chỉ chờ sau tối đa một lượt), sang dải mới hoặc Back về seed

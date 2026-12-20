@@ -45,9 +45,9 @@ test("scripts do not retype an easing that motion-tokens.mjs owns, as a string o
   }
 });
 
-// The environment queries are defined once in head-inline.js (TruongThinhEnv); masonry/host.mjs keeps the same queries as its
-// fallback for pages and tests without that script.
-test("no script outside head-inline.js redefines the phone or desktop query", () => {
+// The environment (queries, locale, idle wait) is defined once in head-inline.js (TruongThinhEnv); masonry/host.mjs keeps the
+// same definitions as its fallback for pages and tests without that script.
+test("no script outside head-inline.js redefines an environment query, the locale or the idle wait", () => {
   const files = [];
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
     const url = new URL(entry.name + (entry.isDirectory() ? "/" : ""), dir);
@@ -61,5 +61,17 @@ test("no script outside head-inline.js redefines the phone or desktop query", ()
     const source = readFileSync(url, "utf8");
     assert.ok(!source.includes('matchMedia("(hover: none)') && !source.includes('matchMedia?.("(hover: none)'), `${file} reads TruongThinhEnv.phone`);
     assert.ok(!source.includes("(min-width: 981px)"), `${file} reads TruongThinhEnv.desktop`);
+    assert.ok(!source.includes("requestIdleCallback"), `${file} waits through TruongThinhEnv.tick.idle`);
+    assert.ok(!/\.lang(\.startsWith\(|\s*[!=]==?\s*)["']en["']|["']en["']\s*[!=]==?\s*[\w.]*\.lang\b/.test(source), `${file} reads TruongThinhEnv.locale()`);
   }
+});
+
+// The gallery Swiper keeps its slide gap in detail.js (swiperBase note: CSS holds only the current value); it steps like --gallery-gap.
+test("the gallery Swiper gap equals --gallery-gap in detail.css", () => {
+  const detailCss = readFileSync(new URL("detail.css", siteDir), "utf8");
+  const detailJs = readFileSync(new URL("detail.js", siteDir), "utf8");
+  const wide = detailCss.match(/\.detail-gallery \{\s*--gallery-gap: (\d+)px;/)?.[1];
+  const narrow = detailCss.match(/@media \(max-width: 599px\) \{\s*\.detail-gallery \{\s*--gallery-gap: (\d+)px;/)?.[1];
+  assert.ok(wide && narrow, "--gallery-gap and its max-width: 599px step found in detail.css");
+  assert.match(detailJs, new RegExp(`120: \\{ spaceBetween: ${narrow}, pagination: \\{ dynamicBullets: true \\} \\},\\s*600: \\{ spaceBetween: ${wide} \\}`));
 });

@@ -104,7 +104,7 @@ Tiếng Việt là HTML gốc; EN ở node lá qua `data-en`, `data-en-alt`, `da
 ([shell R5](site-shell.md#r5-đổi-ngôn-ngữ-và-ghi-nhớ)); chữ giống nhau ở hai ngôn ngữ (Homestay) không cần cặp. Mỗi
 trang một `h1`, không nhảy cấp heading. Giữ `data-motion-lines`, `data-motion-words`, `data-motion-line-source`,
 `data-motion-word-source`, `data-motion-fade|up|media`; không viết tay `.motion-line`, `.motion-word` (`detail.js` sinh
-lại). Thêm, bớt ảnh gallery bằng clone hoặc xóa trọn một `figure` (ảnh, caption, alt VI/EN). Cụm portal giữ ba mục; đổi
+lại). Ảnh gallery (ảnh, caption, alt VI/EN) nằm ở `src/site/partials/galleries.json`; thêm, bớt ảnh là thêm, xóa trọn một mục ở đó, khóa slot đánh theo thứ tự. Cụm portal giữ ba mục; đổi
 số portal là đổi layout, motion, giao riêng. Copy dài hơn đổi nhịp reveal: kiểm VI, EN ở mobile và desktop.
 `data-cms="hero.kicker"` là hook cũ; `scripts/cms/assign-slots.mjs` thay bằng `data-slot`. Giọng văn, crop: [content](../../../design-system/content.md).
 
@@ -161,7 +161,7 @@ Then tiêu đề gallery trượt lên lại bằng chữ EN, section khác khô
 `section.detail-gallery[data-gallery]` theo khối "The balance within the spaces" của Espacio interior-design (owner
 duyệt 2026-10-17). `h2` riêng một hàng, canh giữa, weight 400, chữ thường kiểu câu, phần cuối trong `<i>` (`data-en`
 ở `span` và `i`, R4), cỡ `clamp(2.5rem, 4.45vw, 4rem)` (64px ở 1440px), vẫn tách dòng (R6). Dưới là track
-`[data-gallery-track]`: `region` focus được, `aria-label` trung tính, không ghi số ảnh; không nút prev/next. Track bắt buộc:
+`[data-gallery-track]`: `region` focus được, `aria-label` trung tính, không ghi số ảnh; không nút prev/next. Track do một hàm build `galleryTrack` (`scripts/site/blocks.mjs`) sinh cho cả khối `media-carousel` lẫn marker `<!-- gallery:NAME -->` của Residential, Commercial, nên trợ năng giống nhau. Track bắt buộc:
 thiếu thì `mount` ném lỗi. Mọi ảnh cao bằng nhau `min(50vw, 45rem)` (tới 750px `75vw`), rộng theo `width`, `height` của ảnh
 nên không crop và khung đúng tỷ lệ trước khi tải. Khối `media-carousel` trang công trình có ít ảnh không phủ hết track (Giếng trời: ba ảnh dọc ở 1920px) thì cả hàng cao lên tới khi ảnh cuối chạm mép phải track (owner chọn 2026-11-14): build ghi tổng tỷ lệ ảnh `--gallery-ratio` và số khe `--gallery-gaps` lên section, CSS lấy chiều cao lớn hơn giữa mức thường và mức phủ kín. `figure.detail-gallery__item` (trong `.detail-gallery__slides`) gồm khung
 `.detail-gallery__media` (vệt sáng chờ ảnh) và `figcaption` dưới ảnh 10px: label 0.8rem, 600, hoa, màu `ink`, không nới figure và rộng tối đa bằng track nhìn thấy (`100vw` trừ hai `--gutter`), nên ảnh ngang rộng hơn track vẫn xuống dòng chữ ở cỡ chữ 200%.

@@ -95,7 +95,7 @@ export function rewriteEgm(text, up, { bareRefs = true } = {}) {
   if (!bareRefs) return out;
   out = out.replace(bare('docs/harnesses\\.md'), `${up}docs/harnesses.md`);
   out = out.replace(bare('resources/(execution_instructions\\.md|document_standards/)'), (m) => `${up}${m}`);
-  // Plugin personas only; a skill's own agents/openai.yaml is left alone.
+  // Plugin personas only; a skill's own agents/openai.yaml is not a reference (its Codex policy is set below).
   return out.replace(bare('agents/(?=[A-Za-z0-9_{}<>-]+\\.md)'), `${up}agents/`);
 }
 
@@ -138,6 +138,30 @@ export function planSource(repo, dir, target) {
 // Built-in Claude Code skills and commands a project skill must not shadow.
 export const BUILTIN = ['code-review', 'simplify', 'ship', 'loop', 'schedule', 'init', 'security-review', 'run', 'update-config',
   'keybindings-help', 'fewer-permission-prompts', 'claude-api', 'context', 'skills', 'agents', 'help', 'clear', 'compact'];
+
+// Skills only the owner invokes (PrintWork ADR #156): Claude Code through skillOverrides in .claude/settings.json, Codex
+// through the policy below. EGM skills get the Codex policy too (their disable-model-invocation is a Claude flag).
+export const OWNER_ONLY = ['ponytail', 'interview-me', 'test-driven-development', 'incremental-implementation', 'planning-and-task-breakdown',
+  'code-review-and-quality', 'code-simplification', 'doubt-driven-development', 'source-driven-development', 'documentation-and-adrs',
+  'deprecation-and-migration', 'idea-refine', 'performance-optimization'];
+export const ownerOnly = (name, repo) => OWNER_ONLY.includes(name) || Boolean(CATALOGUE[repo]?.egm);
+
+// Codex runs a skill implicitly unless the top-level policy block of its agents/openai.yaml says otherwise. The block is
+// the indented and blank lines after a bare "policy:" line; the same key under another block (interface:) does not count.
+const POLICY_BLOCK = /^policy:[ \t]*\r?\n((?:[ \t]+.*(?:\r?\n|$)|[ \t]*\r?\n)*)/m;
+const IMPLICIT = /^([ \t]+)allow_implicit_invocation:.*$/m;
+export const implicitDenied = (text) => /^[ \t]+allow_implicit_invocation:[ \t]*false[ \t]*$/m.test(text.match(POLICY_BLOCK)?.[1] ?? '');
+// Sets that policy and keeps the rest of an upstream file; an inline policy value (policy: {}) is replaced.
+export function denyImplicit(text) {
+  const block = text.match(POLICY_BLOCK);
+  if (block) {
+    const indent = block[1].match(/^([ \t]+)\S/m)?.[1] ?? '  ';
+    const body = IMPLICIT.test(block[1]) ? block[1].replace(IMPLICIT, '$1allow_implicit_invocation: false') : `${indent}allow_implicit_invocation: false\n${block[1]}`;
+    return `${text.slice(0, block.index)}policy:\n${body}${text.slice(block.index + block[0].length)}`;
+  }
+  const rest = text.replace(/^policy:.*(\r?\n|$)/m, '');
+  return `${rest}${rest && !rest.endsWith('\n') ? '\n' : ''}policy:\n  allow_implicit_invocation: false\n`;
+}
 
 // ---- edits ---------------------------------------------------------------------------------------------------------
 
@@ -211,6 +235,13 @@ export function installTarget(sources, target, context) {
   for (const item of items) cpSync(item.from, join(target.stage, item.to), { recursive: true });
   const installed = new Set(items.filter((i) => i.kind === 'skill').map((i) => i.name));
   for (const item of items) editItem(item, target.stage, target, context, installed);
+  if (target.host === 'agents') {
+    for (const item of items.filter((i) => i.kind === 'skill' && ownerOnly(i.name, i.repo))) {
+      const file = join(target.stage, item.to, 'agents', 'openai.yaml');
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, denyImplicit(existsSync(file) ? readFileSync(file, 'utf8') : ''));
+    }
+  }
   stripDefinitions(target.stage);
   if (target.trim) target.trim(items, target.stage);
   const kept = items.filter((item) => existsSync(join(target.stage, item.to)));

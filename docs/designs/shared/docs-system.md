@@ -167,6 +167,8 @@ PR bỏ hoặc viết lại câu spec có ngày owner, hay xóa assertion test, 
 
 Từ #1668, assertion bị sửa cũng bị khóa: dòng assertion cũ không còn nguyên văn (bỏ thụt lề) trong file mà file vẫn thêm assertion khác cần dòng `Test đổi: <lý do>`, trừ test gate trong `tests/tooling/` cần `Owner đổi:`; xóa assertion mà không thêm vẫn chỉ mở bằng `Owner đổi:`; `Test đổi:` không mở khóa câu spec. Dòng `Done:` là ngoại lệ có check của card (bảng R4); mục khớp ô có chữ owner bị từ chối, ô đó tick bằng `card.mjs tick --quote`.
 
+Ratchet test bỏ qua (#1671): nhánh không được thêm test `skip`, `todo` (trong file test) hay dấu nợ `shortcut:` (trong code) nhiều hơn số bỏ đi, trừ khi mô tả PR hoặc commit có dòng `Skip: <lý do>` (`skipRatchetErrors`).
+
 Mỗi check là một hàm `*Errors` trong `scripts/docs/agents-rules.mjs`; lời lỗi nêu điều kiện fail và dòng miễn (nếu có), test trong `tests/tooling/agents-rules.test.mjs`.
 
 `hold` chỉ do owner gắn, hoặc agent gắn khi owner yêu cầu cụ thể cho một PR (owner 2026-12-13); không script nào tự gắn, PR có `hold` không tự gộp ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).

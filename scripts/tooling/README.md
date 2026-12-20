@@ -29,6 +29,14 @@ node scripts/tooling/setup.mjs --check
 skill và MCP. Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`: cùng bộ skill, khác đường dẫn
 EGM và lệnh nên không gộp bằng link.
 
+Skill chỉ owner gọi (`OWNER_ONLY` trong `setup/skills.mjs`, [routing](../../AGENTS.md#routing)): Claude Code ẩn với model qua
+`skillOverrides` `user-invocable-only` trong `.claude/settings.json`, vẫn giữ `/tên`; Codex qua `agents/openai.yaml` có
+`policy: allow_implicit_invocation: false` mà `setup.mjs` ghi cho các skill đó và mọi skill EGM. Antigravity quét thẳng
+`.agents/skills/*/SKILL.md`; theo tài liệu `agy-customizations`, `skills.json` chỉ lọc (`include_only`, `exclude`) các thư
+mục nó khai báo, không lọc thư mục quét thẳng, và không có chế độ chỉ owner gọi, nên ở Antigravity các skill này vẫn tự nạp
+được. `--check` lỗi khi skill trong danh sách thiếu override hoặc policy, hoặc `.codex/hooks.json`, `.agents/hooks.json`
+không chạy `pre-tool-guard.mjs`.
+
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
 
@@ -43,8 +51,9 @@ adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản ad
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
 và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
 
-Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; ngoại lệ owner 2026-12-13: graphify
-`hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
+Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; graphify `hook-guard`,
+`serena-hooks` bỏ từ #1671, Graphify và Serena chỉ là rule trong `AGENTS.md`), statusline ponytail, bước per-repo
+`graphify claude install`.
 
 ## Handoff
 

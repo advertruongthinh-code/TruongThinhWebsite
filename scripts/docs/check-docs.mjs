@@ -7,7 +7,7 @@ import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
 import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
 import { commitsBehind } from './stale-docs.mjs';
 import { tickDone } from '../tooling/card.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, cardId, CODE, debtMarkerErrors, debtMarkerFiles, cmsImportErrors, commentLanguageErrors, diffLines, doneItems, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, cardId, CODE, debtMarkerErrors, debtMarkerFiles, skipRatchetErrors, cmsImportErrors, commentLanguageErrors, diffLines, doneItems, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -156,6 +156,10 @@ if (docsBase) {
   const addedLines = new Map(codeChanged.map((f) => [f, new Set(changedLineNumbers(git('diff', '-U0', base, '--', f)).added)]));
   errors.push(...debtMarkerErrors(codeChanged, readCode, addedLines));
   for (const f of debtMarkerFiles(codeChanged, readCode)) console.warn(`WARN debt marker: ${f} carries a debt marker; check whether this change can pay it off`);
+  // Skip ratchet (R11): skipped tests and debt markers never go up without a `Skip:` line.
+  const names = (filter) => git('-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `--diff-filter=${filter}`, base).split('\n').filter(Boolean);
+  const [newFiles, goneFiles] = [new Set(names('A')), new Set(names('D'))];
+  errors.push(...skipRatchetErrors(names('ADMT'), (f) => (newFiles.has(f) ? '' : git('show', `${mergeBase}:${f}`)), (f) => (goneFiles.has(f) ? '' : readFileSync(f, 'utf8')), body));
   // Owner lock (R11): owner-dated spec sentences and test assertions change only with the owner's own words.
   // A moved spec or test is diffed against its old path, so a move alone drops no sentence or assertion.
   const renamed = new Map(git('diff', '--name-status', '-M', '--diff-filter=R', base).split('\n').filter(Boolean)

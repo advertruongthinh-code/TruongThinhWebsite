@@ -2,6 +2,7 @@
 // src/site/partials/NAME.html in their place, filling {{key}} from the page's row in SHELL_PAGES.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { galleryTrack } from "./blocks.mjs";
 import { siteRoot } from "./lib.mjs";
 
 const PARTIALS = ["head", "boot", "styles", "route-veil", "header", "floating-cta", "menu", "footer", "scripts", "client-logos"];
@@ -53,3 +54,13 @@ export const renderShell = (source, pageId) => {
       .split("\n").map((line) => (line ? indent + line : line)).join("\n");
   });
 };
+
+// Residential and Commercial galleries: <!-- gallery:NAME --> becomes the track the media-carousel block also uses, filled from
+// partials/galleries.json. Readers of a page's slots (build, seed, assign-slots) run it on the raw source first.
+// Read at the first marker: a source tree without markers (main's src/site/ in red-before) builds without the file.
+let galleries;
+export const renderGalleries = (source) => source.replace(/^( *)<!-- gallery:([a-z-]+) -->/gm, (_match, indent, name) => {
+  galleries ??= JSON.parse(readFileSync(path.join(siteRoot, "partials", "galleries.json"), "utf8"));
+  if (!galleries[name]) throw new Error(`unknown gallery ${name}`);
+  return galleryTrack(galleries[name]).map((line) => indent + line).join("\n");
+});

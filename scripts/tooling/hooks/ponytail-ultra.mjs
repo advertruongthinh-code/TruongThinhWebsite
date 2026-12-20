@@ -95,5 +95,5 @@ export function ponytailVerdict(payload, files = SKILL_FILES) {
   const read = skillRead(own);
   if (read || read === null) return null;
   if (ownerLineIn(payload.transcript_path, ['tắt ponytail', 'bật ponytail']) === 'tắt ponytail') return null;
-  return hookMessage('HK16', MESSAGES.gate, `Read ${skill} (or call Skill ponytail), then edit again; *.md files need no read`);
+  return hookMessage('HK16', MESSAGES.gate, `Read ${skill}, then edit again; *.md files need no read`);
 }

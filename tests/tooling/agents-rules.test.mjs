@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, skipRatchetErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -63,6 +63,28 @@ test("token-shaped text fails, ordinary words pass", () => {
   };
   assert.deepEqual(secretTextErrors(Object.keys(files), reader(files)).map((e) => e.split(": ")[1]), ["a.mjs:1", "b.yml:1", "c.txt:1"]);
   assert.ok(!secretTextErrors(["a.mjs"], reader(files))[0].includes("AAAA"));
+});
+
+// Skip ratchet (#1671): skipped tests in test files and debt markers in code go down or stay, unless a `Skip:` line says
+// why. Whole files are compared, base against head. The markers are built from parts so this file adds none.
+test("skip ratchet: more skipped tests or debt markers than removed needs a Skip line", () => {
+  const sk = "sk" + "ip";
+  const debt = `// ${"short"}cut: no retry, add one when it flakes`;
+  const skipped = [`test.${sk}("a", () => {});`, `describe.${sk}("b", () => {});`, `it.todo` + `("c");`, `test("d", { ${sk}: true }, () => {});`,
+    `test("e", { ${sk}: !has("pwsh") && "pwsh missing" }, () => {});`, `test.fix` + `me("f", () => {});`, `test.${sk}` + `If(win)("g", () => {});`];
+  const ratchet = (files, before, after, body = "") => skipRatchetErrors(Object.keys({ ...before, ...after }).filter((f) => files.includes(f)), (f) => before[f] ?? "", (f) => after[f] ?? "", body);
+  for (const line of skipped) {
+    for (const file of ["tests/x.test.mjs", "src/ui/y.test.tsx"]) assert.equal(ratchet([file], {}, { [file]: line }).length, 1, `${file}: ${line}`);
+  }
+  assert.equal(ratchet(["src/a.mjs"], {}, { "src/a.mjs": `const a = 1; ${debt}` }).length, 1, "a trailing debt marker counts");
+  assert.equal(ratchet(["src/ui/b.jsx"], {}, { "src/ui/b.jsx": debt }).length, 1, "jsx counts");
+  const quiet = { "src/a.mjs": `${skipped[0]}\nconst s = "${debt}";`, "tests/p.test.mjs": `find({ ${sk}: 10, take: 5 });\ntest("h", { ${sk}: false }, () => {});`, "docs/c.md": debt };
+  assert.deepEqual(ratchet(Object.keys(quiet), {}, quiet), [], "skip outside test files, markers in strings, pagination, skip: false and Markdown do not count");
+  assert.deepEqual(ratchet(["tests/old.test.mjs", "tests/new.test.mjs"], { "tests/old.test.mjs": skipped[0] }, { "tests/new.test.mjs": skipped[0] }), [], "a moved skip nets to zero");
+  const more = [["tests/x.test.mjs"], { "tests/x.test.mjs": skipped[2] }, { "tests/x.test.mjs": `${skipped[0]}\n${skipped[1]}` }];
+  assert.match(ratchet(...more)[0], /adds 1 more/);
+  assert.deepEqual(ratchet(...more, "Card: x\nSkip: needs a GPU runner"), []);
+  assert.equal(ratchet(...more, "Skip: <lý do>").length, 1, "the template placeholder is no reason");
 });
 
 // Plan T26 (plan_notes 4 F1): a new debt marker says when to come back: `<marker>: <limit>, <when>`. Markers are built
