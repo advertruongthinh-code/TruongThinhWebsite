@@ -59,7 +59,7 @@ export const suspectLine = (suite, { since = "", direct = [], shared = [] }) => 
 };
 
 // Soft gate jobs ("soft <suite>", card #1672) report owner baselines and never count as red.
-export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name) && !/^soft[ -]/.test(job.name))
+export const redSuites = (jobs) => jobs.filter((job) => job.conclusion === "failure" && !NOT_SUITES.has(job.name) && !/^soft /.test(job.name) && job.name !== "soft-report")
   .map((job) => job.name).sort();
 
 // The nightly suites run on the PC from ci.yml's schedule (02:00); nightly-report.yml reads that run at 06:00 Vietnam time

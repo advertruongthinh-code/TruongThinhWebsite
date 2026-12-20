@@ -168,9 +168,16 @@ test("R20: soft suites run nightly only, report, and never count as red", async 
   const { redSuites } = await import("../../scripts/ci/nightly-card.mjs");
   assert.ok(softIds.length > 0 && softIds.every((id) => !all.includes(id)), "soft suites are not hard suites");
   assert.ok(!select(["src/site/style.css"]).some((id) => softIds.includes(id)), "no PR selects a soft suite");
-  const report = softReport([{ suite: "soft-shell", cmd: "node a", status: 0 }, { suite: "soft-detail", cmd: "node b", status: 1, rerunStatus: 1 }]);
-  assert.ok(report.startsWith(MARKER) && /1 lệnh lệch baseline/.test(report) && /\| soft-detail \| FAIL \|/.test(report));
-  assert.deepEqual(redSuites([{ name: "soft soft-detail", conclusion: "failure" }, { name: "home", conclusion: "failure" }]), ["home"]);
+  assert.ok(!all.some((id) => id.startsWith("soft")), "a hard suite named soft* would be hidden from nightly reds");
+  const [shell, detail] = ["soft-shell", "soft-detail"].map((id) => manifest.suites[id].tests[0]);
+  const report = softReport([{ suite: "soft-shell", cmd: shell, status: 0 }, { suite: "soft-detail", cmd: detail, status: 1, rerunStatus: 1 },
+    { suite: "soft-shell", cmd: "node x | @someone", status: 1 }], "", ["soft-shell", "soft-detail", "soft-advertising"]);
+  assert.ok(report.startsWith(MARKER) && /1 lệnh lệch baseline, 1 bộ không chạy/.test(report), report);
+  assert.match(report, /\| soft-detail \| FAIL \|/);
+  assert.match(report, /\| soft-advertising \| KHÔNG CHẠY \|/, "a suite with no timings is reported, never counted as a match");
+  assert.ok(!report.includes("@someone"), "a command outside the manifest is not printed");
+  assert.match(softReport([], "", ["soft-shell"]), /1 bộ không chạy/, "no artifact at all is not a match");
+  assert.deepEqual(redSuites([{ name: "soft soft-detail", conclusion: "failure" }, { name: "soft-report", conclusion: "failure" }, { name: "home", conclusion: "failure" }]), ["home"]);
   const ci = readFileSync(".github/workflows/ci.yml", "utf8");
   const release = ci.slice(ci.indexOf("\n  static-release:"));
   assert.ok(!/needs: \[[^\]]*\bsoft\b/.test(release.split("\n").find((line) => line.includes("needs:"))), "static-release does not wait for the soft gate");

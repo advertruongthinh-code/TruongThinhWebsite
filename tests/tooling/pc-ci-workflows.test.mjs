@@ -70,7 +70,7 @@ test("docs.yml: qa-docs takes the same runner rule as the PR jobs of ci.yml", ()
 
 test("ci.yml: a CMS content run skips the suites and deploys staging through content-deploy only", () => {
   const { jobs } = workflow("ci.yml");
-  for (const id of ["select", "suite", "red-before", "evidence", "static-release"]) assert.match(jobs[id].if, /inputs\.content != true/, id);
+  for (const id of ["select", "suite", "red-before", "evidence", "static-release", "soft", "soft-report"]) assert.match(jobs[id].if, /inputs\.content != true/, id);
   const content = jobs["content-deploy"];
   assert.match(content.if, /inputs\.content == true && github\.ref == 'refs\/heads\/main'/);
   assert.equal(content.needs, "");
