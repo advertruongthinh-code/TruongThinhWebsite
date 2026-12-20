@@ -173,6 +173,19 @@ export function debtMarkerErrors(files, read, added) {
   return errors;
 }
 
+// Skip ratchet (docs-system.md R11, #1671): a branch adds no more skipped or todo tests (in test files) and debt markers
+// (in any code file) than it removes, unless the PR body or a commit message has a line `Skip: <lý do>`.
+// `diffs`: [{ file, added, removed }] of the branch's code files, renames off so a moved test nets to zero.
+const TEST_FILE = /(^|\/)tests?\/|\.(test|spec|e2e)\.[cm]?[jt]s$/;
+const SKIP = /\.(skip|todo)\(|\b(test|it|describe)\.skip\b|\{\s*skip:|\bskip:\s*true\b/;
+const DEBT_LINE = /(?:^|\s)(?:\/\/|\/\*+|\*|#|<!--)\s*(?:shortcut|ponytail):\s*\S/;
+export function skipRatchetErrors(diffs, body) {
+  if (/^Skip: (?!<)\S/m.test(body)) return [];
+  const count = (file, lines) => lines.filter((l) => (TEST_FILE.test(file) && SKIP.test(l)) || DEBT_LINE.test(l)).length;
+  const net = diffs.reduce((n, { file, added, removed }) => n + count(file, added) - count(file, removed), 0);
+  return net > 0 ? [`skip ratchet: this branch adds ${net} more skipped tests or debt markers than it removes; remove them or add this line, alone and unformatted, to the PR body or a commit message: Skip: <lý do>`] : [];
+}
+
 // Cards are issues of this repository (AGENTS.md "Card, label, board"). A PR names its card with a line
 // `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
 export const CARD_REPO = 'advertruongthinh-code/TruongThinhWebsite';

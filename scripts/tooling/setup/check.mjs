@@ -1,7 +1,7 @@
 // setup.mjs --check (plan_notes 1): checks the result of the install, not only that it ran. Fails: a missing or extra
 // invocation flag, a hook definition or persona permissionMode left, a source not pinned or not at its pinned commit, an
 // MCP server that does not start, an owner-only skill without its Claude override or Codex policy (OWNER_ONLY), a
-// .codex/hooks.json or .agents/hooks.json that does not run pre-tool-guard.mjs, an upstream name an agent hook patches gone (HK17, HK18), Claude Code not listing its
+// .codex/hooks.json or .agents/hooks.json that does not run pre-tool-guard.mjs, an upstream name the Graphify watcher patches gone, Claude Code not listing its
 // skills (online), a broken relative path in an installed skill or persona, the pinned modern-web-guidance CLI not
 // matching the skill's --skill-version, a slash command named in
 // a rule with no skill behind it, a name clash. Reports only: files in the managed folders this setup did not install,
@@ -17,7 +17,6 @@ import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
 import { BUILTIN, deniedKeyOf, implicitDenied, keyValue, OWNER_ONLY, ownerOnly } from './skills.mjs';
 import { codexServers, codexToml, probeMcp } from './mcp.mjs';
-import { serenaLauncher } from '../hooks/serena-remind.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
 
@@ -117,15 +116,11 @@ function listedSkills(root, claudeScript) {
   return { error: 'no system/init event' };
 }
 
-// The selftest of each repo glue around an upstream hook that is installed here: { name, command, args, env, network }.
+// The selftest of the Graphify watcher glue when Graphify is installed here: { name, command, args }.
 export function upstreamHooks(root) {
   const hooks = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks');
-  const list = [];
   const python = readJson(join(root, '.tooling', 'current.json'))?.graphifyPython;
-  if (python && existsSync(python)) list.push({ name: 'HK17 graphify_hook.py', command: python, args: [join(hooks, 'graphify_hook.py'), 'selftest'], env: {} });
-  const serena = serenaLauncher(join(root, '.mcp.json'));
-  if (serena) list.push({ name: 'HK18 serena_hook.py', command: serena.command, args: [...serena.prefix, 'python', join(hooks, 'serena_hook.py'), 'selftest'], env: serena.env, network: true });
-  return list;
+  return python && existsSync(python) ? [{ name: 'graphify_hook.py', command: python, args: [join(hooks, 'graphify_hook.py'), 'selftest'] }] : [];
 }
 
 export async function runCheck({ root, user, versions, offline, claudeScript, env = process.env }) {
@@ -291,14 +286,10 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     }
   }
 
-  // HK17 and HK18 patch names inside the pinned graphifyy and serena-agent (hooks/graphify_hook.py, serena_hook.py); a
-  // version bump that drops one fails here instead of turning the hook silently off.
+  // The watcher patches names inside the pinned graphifyy (hooks/graphify_hook.py); a version bump that drops one fails
+  // here instead of turning the Markdown rebuild silently off.
   for (const hook of upstreamHooks(root)) {
-    if (offline && hook.network) {
-      warns.push(`${hook.name}: not checked (offline)`);
-      continue;
-    }
-    const run = spawnSync(hook.command, hook.args, { cwd: root, env: { ...env, ...hook.env, PYTHONUTF8: '1' }, encoding: 'utf8', timeout: 120000, windowsHide: true });
+    const run = spawnSync(hook.command, hook.args, { cwd: root, env: { ...env, PYTHONUTF8: '1' }, encoding: 'utf8', timeout: 120000, windowsHide: true });
     (run.status === 0 ? passes : fails).push(`${hook.name}: ${run.status === 0 ? 'upstream names present' : (run.stdout || run.stderr || `exit ${run.status}`).trim()}`);
   }
 
