@@ -996,6 +996,10 @@
   // Change the mark color layer; each strip flips about the strip's vertical axis, parallel to the triangle's left edge, cyan first and black last (brand.md Motion).
   // The four strips are separate HTML layers running only transform and opacity so the GPU runs them itself, and a busy main thread while scrolling does not cause jank.
   // `tween`: each strip tweens its color instead of flipping (direction change within beat 1). Page transitions flip, except a desktop header sliding in from the top, which crossfades (logo-route-crossfade R8).
+  /**
+   * @param {string} className
+   * @param {{ from?: string[], rise?: boolean, tween?: { duration: number, ease: string } }} [options]
+   */
   const paintHeaderMark = (
     className,
     { from = headerMarkPaths.map((path) => getComputedStyle(path).fill), rise = true, tween } = {},
