@@ -214,6 +214,7 @@
   let resolveMenuClose;
   let localeSwitchPromise;
   const routeScrollPositions = new Map();
+  let pendingTraversal;
   let pendingLocaleNavigation;
 
   const getRouteLocale = () => document.documentElement.dataset.routeLocale;
@@ -2017,8 +2018,10 @@
       }
     }
 
-    initSmoothScroll(state, state.smoothScrollY);
-    setPageScroll(state, state.smoothScrollY, { instant: true });
+    // Locomotive's first scroll event during init writes y 0 into smoothScrollY; restore the position asked for (Back, Forward: site-shell R8).
+    const restoreY = state.smoothScrollY;
+    initSmoothScroll(state, restoreY);
+    setPageScroll(state, restoreY, { instant: true });
     // Hero font size is fixed before SplitText splits words and motion reads positions.
     fitHeroLines();
     startRouteReveal();
@@ -3101,6 +3104,16 @@
     );
   }
 
+  const replayTraversal = () => {
+    const barba = /** @type {any} */ (window).barba;
+    if (barba?.transitions?.isRunning) {
+      requestAnimationFrame(replayTraversal);
+      return;
+    }
+    const event = pendingTraversal;
+    pendingTraversal = undefined;
+    barba?.go(window.location.href, "popstate", event);
+  };
   window.addEventListener("popstate", (event) => {
     const advertising = window.TruongThinhMasonry;
     // Back while the photo viewer is open only closes the viewer (advertising-viewer-touch-zoom R10).
@@ -3111,12 +3124,18 @@
     const previousHref = advertising?.getCurrentHref?.() || window.barba?.history?.current?.url;
     const nextHref = window.location.href;
     if (!advertising?.canHandlePopState?.(previousHref, nextHref)) {
-      // Barba forces a native load for a traversal while a transition runs; mark the entry so the grid page
-      // restores its scroll and card order from history state (Projects Back, like Advertising).
-      if (window.barba?.transitions?.isRunning
-        && isMasonryHistoryEntry(location.pathname)) {
+      // Barba forces a native load (back to the top) for a traversal while a transition runs: hold the latest one and
+      // run it as a soft route once the running route ends, so it lands at its own scroll position (site-shell R8).
+      if (window.barba?.transitions?.isRunning) {
         event.stopImmediatePropagation();
-        hardNavigate(nextHref, "popstate");
+        // Grid pages (Projects, Advertising) keep the native load: they restore scroll and card order from history
+        // state, while a deferred soft route there can stall under the running mount (#1700 CI, projects-back-scroll).
+        if (isMasonryHistoryEntry(location.pathname)) {
+          hardNavigate(nextHref, "popstate");
+          return;
+        }
+        if (!pendingTraversal) requestAnimationFrame(replayTraversal);
+        pendingTraversal = event;
       }
       return;
     }
