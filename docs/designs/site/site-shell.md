@@ -25,7 +25,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Shell website
@@ -158,13 +158,31 @@ Then tại DOMContentLoaded có motion-fallback, không còn route-enter, nội 
 reduced motion, menu đóng, có thư viện; còn lại scroll native. Mọi trang dùng chung cấu hình này, parallax chỉ ở hero
 ([cảm giác cuộn](scroll-feel.md)). Qua 981px hai chiều thì hủy, dựng lại, giữ logical scroll tức thì (không theo
 `scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Route mềm: Back/Forward khôi phục
-vị trí đã nhớ theo index history; điều hướng mới về 0. Back/Forward lúc transition còn chạy thì Barba tải native; nếu đích là lưới masonry (Advertising, Công trình theo namespace của entry Barba) entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (Công trình hụt bước này tới 2026-11-11, Checkpoint B trên A04s). Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
+vị trí đã nhớ theo index history, mỗi entry vị trí riêng, cả Back lẫn Forward, PC và điện thoại; vị trí đặt khi trang đích
+gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
+đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Back/Forward lúc transition
+còn chạy không tải native (Barba mặc định tải lại, về đầu trang): giữ lượt history cuối cùng, chờ route đang chạy xong rồi
+chạy nó như route mềm, khôi phục vị trí như trên; lưới masonry đọc vị trí cuộn và thứ tự card từ history state như Back thường.
+Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục. Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
 ngữ. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
 Given / cuộn 1500px rồi sang /residential/ bằng route mềm
 When nhấn Back
 Then trang chủ hiện lại ở 1500px; đi link mới thì trang đích bắt đầu ở 0
+```
+
+```gherkin
+Given / cuộn 1700px, /residential/ cuộn 2700px, một trang công trình cuộn 1500px, 1440×900 hoặc 412×915
+When Back, Back, Forward, Forward
+Then mỗi lần veil mở thì trang đã ở 2700, 1700, 2700, 1500px (lệch tối đa 60px), không tải lại document
+And header thu gọn theo vị trí đó
+```
+
+```gherkin
+Given trang công trình cuộn 1500px, bấm link /commercial/
+When nhấn Back khi veil còn đang chạy
+Then không tải lại document; sau route đang chạy, trang công trình hiện lại ở 1500px
 ```
 
 ### R9. Scrollbar

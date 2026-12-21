@@ -181,13 +181,15 @@ try {
       await earlyPage.locator("#header-logo").click();
       await earlyPage.waitForFunction(() => location.pathname === "/" && window.barba.transitions.isRunning);
       await earlyPage.goBack();
-      await earlyPage.waitForFunction(origin => performance.timeOrigin !== origin, earlyOrigin);
+      // site-shell R8: the Back waits for the running route, then runs as a soft route (no native load back to the top).
+      await earlyPage.waitForFunction(() => location.pathname === "/advertising-products/" && !window.barba.transitions.isRunning
+        && document.querySelector('[data-barba="container"]')?.dataset.barbaNamespace !== "home");
       await ready(earlyPage);
       assert.equal((await read(earlyPage)).browse.seed, earlySeed, "Back during route transition restores the original entry seed");
-      assert.notEqual(await earlyPage.evaluate(() => performance.timeOrigin), earlyOrigin, "early Back exercises Barba native fallback");
+      assert.equal(await earlyPage.evaluate(() => performance.timeOrigin), earlyOrigin, "early Back stays a soft route");
       assert.equal(await earlyPage.evaluate(() => history.state?.ttAdvertisingHistoryFallback), undefined, "startup consumes the exact-URL fallback marker");
       assert.notEqual(await freshSeed(earlyPage, () => earlyPage.reload({ waitUntil: "networkidle" }), earlySeed), earlySeed, "early-Back marker does not retain the seed on reload");
-      results.push({ case: "early-route-back", engine: engine.name(), seed: earlySeed, nativeFallback: true, reloadReseeds: true });
+      results.push({ case: "early-route-back", engine: engine.name(), seed: earlySeed, nativeFallback: false, reloadReseeds: true });
       await earlyPage.close();
     } finally { if (earlyBrowser !== browser) await earlyBrowser.close(); }
   }
