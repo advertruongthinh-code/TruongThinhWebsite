@@ -1585,9 +1585,8 @@
       const heritageTextMasks = selectAll(".heritage-text");
       const heritageImages = selectAll(".heritage-image");
       const portalCards = selectAll(".service-portal");
-      const portalTitles = portalCards.map((card, index) => ({
+      const portalTitles = portalCards.map((card) => ({
         card,
-        index,
         target:
           card.querySelector(".portal-title__quiet") ||
           card.querySelector(".portal-title-mask") ||
@@ -1709,9 +1708,13 @@
         onceInView(watch(heritageImages), (target) => target.classList.add("is-inview")),
         onceInView(watch(portalTitles.map(({ target }) => target)), (target) => {
           const portal = portalTitles.find((item) => item.target === target);
+          // Left to right within the card's own grid row (page-home R5); a one-column stack keeps the old 3-beat cycle.
+          const grid = portal.card.parentElement;
+          const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+          const position = [...grid.children].indexOf(portal.card);
           revealLines(portal.lines.length ? portal.lines : portal.card.querySelectorAll(".portal-copy strong"), {
             stagger: 0,
-            delay: (portal.index % 3) * 0.3,
+            delay: (position % (columns > 1 ? columns : 3)) * 0.3,
           });
         }),
         onceInView(watch(portalSubtitles.map(({ target }) => target)), (target) =>
