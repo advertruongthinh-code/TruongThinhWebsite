@@ -162,7 +162,9 @@ vị trí đã nhớ theo index history, mỗi entry vị trí riêng, cả Back
 gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
 đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Back/Forward lúc transition
 còn chạy không tải native (Barba mặc định tải lại, về đầu trang): giữ lượt history cuối cùng, chờ route đang chạy xong rồi
-chạy nó như route mềm, khôi phục vị trí như trên; lưới masonry đọc vị trí cuộn và thứ tự card từ history state như Back thường.
+chạy nó như route mềm, khôi phục vị trí như trên. Riêng khi đang ở lưới masonry (Advertising, Công trình) vẫn tải native:
+entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (route mềm hoãn lại ở đây làm
+route đang chạy đứng hình trong test `projects-back-scroll`, card #1700).
 Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục. Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
 ngữ. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 

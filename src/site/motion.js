@@ -3116,6 +3116,12 @@
       // run it as a soft route once the running route ends, so it lands at its own scroll position (site-shell R8).
       if (window.barba?.transitions?.isRunning) {
         event.stopImmediatePropagation();
+        // Grid pages (Projects, Advertising) keep the native load: they restore scroll and card order from history
+        // state, while a deferred soft route there can stall under the running mount (#1700 CI, projects-back-scroll).
+        if (isMasonryHistoryEntry(location.pathname)) {
+          hardNavigate(nextHref, "popstate");
+          return;
+        }
         if (!pendingTraversal) requestAnimationFrame(replayTraversal);
         pendingTraversal = event;
       }
