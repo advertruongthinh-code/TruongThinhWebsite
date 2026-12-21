@@ -182,8 +182,8 @@ try {
       await earlyPage.waitForFunction(() => location.pathname === "/" && window.barba.transitions.isRunning);
       await earlyPage.goBack();
       // site-shell R8: the Back waits for the running route, then runs as a soft route (no native load back to the top).
-      await earlyPage.waitForFunction(() => location.pathname === "/advertising-products/" && !window.barba.transitions.isRunning
-        && document.querySelector('[data-barba="container"]')?.dataset.barbaNamespace !== "home");
+      await earlyPage.waitForFunction(() => location.pathname === "/advertising-products/" && !(/** @type {any} */ (window)).barba.transitions.isRunning
+        && document.querySelector('[data-barba="container"]')?.getAttribute("data-barba-namespace") !== "home");
       await ready(earlyPage);
       assert.equal((await read(earlyPage)).browse.seed, earlySeed, "Back during route transition restores the original entry seed");
       assert.equal(await earlyPage.evaluate(() => performance.timeOrigin), earlyOrigin, "early Back stays a soft route");

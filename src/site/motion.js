@@ -3093,13 +3093,14 @@
   }
 
   const replayTraversal = () => {
-    if (window.barba?.transitions?.isRunning) {
+    const barba = /** @type {any} */ (window).barba;
+    if (barba?.transitions?.isRunning) {
       requestAnimationFrame(replayTraversal);
       return;
     }
     const event = pendingTraversal;
     pendingTraversal = undefined;
-    window.barba?.go(window.location.href, "popstate", event);
+    barba?.go(window.location.href, "popstate", event);
   };
   window.addEventListener("popstate", (event) => {
     const advertising = window.TruongThinhMasonry;
