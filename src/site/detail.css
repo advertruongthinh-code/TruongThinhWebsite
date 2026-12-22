@@ -1782,8 +1782,22 @@
     left: 17px;
   }
 
+  /* The line of marks is the playhead: a drag along it scrubs (detail.js), so the browser takes no gesture there. */
+  .about-journey.is-pinned .about-journey__index {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   .about-journey.is-pinned:not(.is-across) .about-journey__index {
     left: 18px;
+  }
+
+  /* 44px along the line, up to 8px before the text. */
+  .about-journey.is-pinned:not(.is-across) .about-journey__index::before {
+    content: "";
+    position: absolute;
+    inset: -22px;
   }
 
   /* Marks only: the label is read but not shown (sr-only, detail.js); the padding makes a 44px touch target. */

@@ -1235,6 +1235,9 @@
       cancelAnimationFrame(jumpFrame);
       jump = null;
     };
+    const scrollPage = (top) => {
+      if (!journeyWindow.TruongThinhMotion?.setLogicalScroll?.(top)) window.scrollTo({ top, behavior: "instant" });
+    };
     const go = (to) => {
       const base = last;
       const from = shown;
@@ -1244,7 +1247,7 @@
       const at = (pageY() - start) / window.innerHeight;
       // Off the pinned stretch the stage still moves with the page: glide there.
       if (at < LEAD || at > LEAD + STEP * items.length || (from === to && !still)) glide(top);
-      else if (!journeyWindow.TruongThinhMotion?.setLogicalScroll?.(top)) window.scrollTo({ top, behavior: "instant" });
+      else scrollPage(top);
       if (from === to || from < 0 || still) {
         shown = still ? to : shown;
         update();
@@ -1276,7 +1279,7 @@
     // a rest: native scroll reports scrollend on release, Locomotive marks its own thumb drag.
     let restTimer = 0;
     const rest = () => {
-      if (!pinned || jump || touching || shown < 0 || performance.now() < gliding) return;
+      if (!pinned || jump || touching || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
       if (document.documentElement.classList.contains("has-scroll-dragging")) {
         restSoon();
         return;
@@ -1300,10 +1303,14 @@
     };
     window.addEventListener("wheel", taken, { capture: true, passive: true, signal });
     window.addEventListener("keydown", taken, { capture: true, signal });
-    window.addEventListener("touchstart", () => { touching = true; taken(); }, { capture: true, passive: true, signal });
+    window.addEventListener("touchstart", (event) => {
+      if (onRail(event.target) || (dragged && grab >= 0)) return;
+      touching = true;
+      taken();
+    }, { capture: true, passive: true, signal });
     for (const type of ["touchend", "touchcancel"]) {
       window.addEventListener(type, (event) => {
-        touching = /** @type {TouchEvent} */ (event).touches.length > 0;
+        touching = [.../** @type {TouchEvent} */ (event).touches].some((touch) => !onRail(touch.target));
         restSoon();
       }, { passive: true, signal });
     }
@@ -1342,6 +1349,50 @@
     list.append(index);
     // legacy-scan-exempt scrollspy/js: the strip's scroll drives the print mask and the card height, not only the marks; scroll-target-group is not Baseline.
     list.addEventListener("scroll", update, { passive: true, signal });
+    // Phones cannot always grab the page's scrollbar, so there the line of year marks is the playhead too (owner 2026-12-22):
+    // a drag along it scrubs, a tap on a mark still jumps. The marks stay buttons, for the keyboard and screen readers.
+    let grab = -1;
+    let grabbed = { x: 0, y: 0 };
+    let dragged = false;
+    const onRail = (target) => pinned && !desktop.matches && index.contains(target);
+    index.addEventListener("pointerdown", (event) => {
+      if (grab >= 0 && index.hasPointerCapture(grab)) return;
+      dragged = false;
+      grab = onRail(event.target) && event.button === 0 ? event.pointerId : -1;
+      grabbed = { x: event.clientX, y: event.clientY };
+    }, { signal });
+    index.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== grab) return;
+      if (!dragged) {
+        if (Math.hypot(event.clientX - grabbed.x, event.clientY - grabbed.y) < 8) return;
+        dragged = true;
+        index.setPointerCapture(grab);
+        dropJump();
+        handUntil = gliding = 0;
+      }
+      const across = journey.classList.contains("is-across");
+      const [first, end] = [stops[0], stops.at(-1)].map((stop) => {
+        const box = stop.getBoundingClientRect();
+        return across ? box.left + box.width / 2 : box.top + box.height / 2;
+      });
+      const place = clamp(((across ? event.clientX : event.clientY) - first) / (end - first)) * (stops.length - 1);
+      scrollPage(settleY(place));
+    }, { signal });
+    const letGo = (event) => {
+      // A finger is captured by the mark it touches first; that capture passing to the line is not a release.
+      if (event.pointerId !== grab || (event.type === "lostpointercapture" && event.target !== index)) return;
+      grab = -1;
+      const tapped = stops.indexOf(event.target.closest?.(".about-journey__stop"));
+      if (dragged) restSoon();
+      // Chromium drops the click of the first tap after a quick drag; when it does come, going there twice changes nothing.
+      else if (event.type === "pointerup" && tapped >= 0) go(tapped);
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) index.addEventListener(type, letGo, { signal });
+    // The click that ends a drag on a mark is not a tap.
+    index.addEventListener("click", (event) => {
+      if (dragged && event.detail > 0) event.stopPropagation();
+      dragged = false;
+    }, { capture: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
@@ -1414,7 +1465,7 @@
     let lastFinger = 0;
     let fingerX = 0;
     window.addEventListener("touchstart", (event) => {
-      finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      finger = event.touches.length === 1 && !onRail(event.target) ? event.touches[0].clientY : undefined;
       fingerX = event.touches[0]?.clientX ?? 0;
       lastFinger = finger ?? 0;
       touchTarget = event.target;
