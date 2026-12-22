@@ -1537,9 +1537,9 @@
     padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
   }
 
-  /* The scroll is the playhead (owner 2026-12-22): detail.js sets the shown milestone's text and drawing from the scroll, the
-     text toward the past, the drawing the other way, one milestone at a time with a gap between, so nothing here runs in
-     time. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
+  /* detail.js sets the shown milestone's text and drawing, in time or from a dragged scrollbar (owner 2026-12-22), the
+     text toward the past, the drawing the other way, one milestone at a time with a gap between, so nothing moves in
+     CSS. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
   .about-journey {
     --dir: 1;
     --about-journey-year-gap: 1.1rem;
@@ -1763,7 +1763,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: contain;
   }
 
   /* The first and last milestones let a swipe at the text's end carry on out of the timeline. */
