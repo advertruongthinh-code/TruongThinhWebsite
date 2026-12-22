@@ -25,6 +25,9 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
+  - tests/site/route-early-navigation.e2e.mjs
+  - tests/site/bfcache-restore.e2e.mjs
+  - tests/site/soft/zalo-disc-size.e2e.mjs
 updated: 2026-12-22
 ---
 

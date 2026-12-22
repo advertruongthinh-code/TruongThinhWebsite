@@ -58,6 +58,7 @@ jobs:
       suites: ${{ steps.select.outputs.suites }}
       soft: ${{ steps.select.outputs.soft || '[]' }}
       stable: ${{ steps.select.outputs.stable }}
+      soft-changed: ${{ steps.select.outputs.soft-changed }}
       site: ${{ steps.select.outputs.site }}
     steps:
       # The PR checkout is a merge commit: HEAD^1 is main, so the diff HEAD^1...HEAD is exactly what the PR changed.
@@ -82,6 +83,8 @@ jobs:
           if [ "$FULL" = true ]; then suites=$(node scripts/ci/suites.mjs --all); soft=$(node scripts/ci/suites.mjs --soft); echo "soft=$soft" >> "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             stable=$(node scripts/ci/stable-suites.mjs)
+            soft_changed=$(node scripts/ci/suites.mjs --soft-changed --base HEAD^1)
+            echo "soft-changed=$soft_changed" >> "$GITHUB_OUTPUT"
             commits=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].commit.message')
             draft=(); if [ "$DRAFT" = true ]; then draft=(--draft); fi
             suites=$(PR_TEXT="$PR_BODY"$'\n'"$commits" node scripts/ci/suites.mjs --pr --stable "$stable" --base HEAD^1 "${draft[@]}")
@@ -96,7 +99,8 @@ jobs:
     if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && needs.select.outputs.suites != '[]' }}
     name: ${{ matrix.suite }}
     runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}{2}', github.run_id, github.run_attempt, matrix.suite != 'fast' && '-heavy' || '') || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    # soft-changed runs its commands one after the other: one to three for most PRs, over 80 minutes for every baseline at once.
+    timeout-minutes: ${{ matrix.suite == 'soft-changed' && 100 || 20 }}
     strategy:
       fail-fast: false
       matrix:
@@ -124,10 +128,12 @@ jobs:
 
       # The script builds itself, opens a preview on its own free port and cleans up the server.
       # The smoke job runs the first command of each stable suite (SMOKE_SUITES); other suites ignore it.
+      # soft-changed runs the soft commands of the baselines the PR edits (SOFT_COMMANDS, spec R20).
       # The nightly run reruns a red command once to tell flaky from broken (spec R9); the job stays red either way.
       - run: pnpm qa:suite ${{ matrix.suite }}
         env:
           SMOKE_SUITES: ${{ needs.select.outputs.stable }}
+          SOFT_COMMANDS: ${{ needs.select.outputs.soft-changed }}
           TT_RERUN_RED: ${{ github.event_name == 'schedule' && '1' || '' }}
 
       # Per-command timings (spec R10) to pack jobs and rank flaky tests; upload even when green.
@@ -158,7 +164,7 @@ jobs:
           retention-days: 3
 
   # Soft gate (card #1672, spec R20): owner-approved baselines (px, type, colour, motion timing) run with TT_SOFT=1 on the nightly
-  # and full runs only. A red soft suite is a report, never a red run: the job continues on error, static-release does not need it
+  # and full runs (a PR runs only the baselines it edits, suite soft-changed, and that one blocks). A red soft suite is a report, never a red run: the job continues on error, static-release does not need it
   # and nightly-card skips "soft " jobs; soft-report puts the results in the job summary and on the pinned status issue.
   soft:
     needs: select
@@ -213,6 +219,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # Full history without file contents: the report names the PRs merged since the last one.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22

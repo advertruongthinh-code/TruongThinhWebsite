@@ -3,8 +3,9 @@
 // node scripts/ci/suites.mjs <id>        -> build, open preview on a free port, run the suite's commands
 // node scripts/ci/suites.mjs --changed   -> run the suites a PR against origin/main would run (Suite: line from commit messages)
 // node scripts/ci/suites.mjs --all       -> JSON of every hard suite for the nightly run
-// node scripts/ci/suites.mjs --soft      -> JSON of the soft suites (owner baselines, nightly only, never red: card #1672)
+// node scripts/ci/suites.mjs --soft      -> JSON of the soft suites (owner baselines, the nightly run reports them: card #1672)
 // node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
+// node scripts/ci/suites.mjs --soft-changed [--base <ref>]  -> JSON of the soft commands a PR runs (R20)
 // node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
@@ -15,7 +16,7 @@ import { sourceGlobs, specPath } from "../docs/design-docs.mjs";
 
 export const manifest = JSON.parse(readFileSync(new URL("../../tests/ci-suites.json", import.meta.url), "utf8"));
 // A suite with `"soft": true` holds owner-approved baselines (px, type, colour, motion timing): the nightly soft job runs it
-// with TT_SOFT=1 and reports it; it never turns CI red, and no PR selects it.
+// with TT_SOFT=1 and reports it. No PR selects it; a PR that edits a baseline runs that file only (softChanged).
 const ids = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
 export const softIds = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && manifest.suites[id].soft);
 
@@ -25,7 +26,8 @@ const specSources = (spec) => {
   if (!path) throw new Error(`tests/ci-suites.json names spec ${spec}, not found under docs/designs/`);
   return sourceGlobs(path);
 };
-const testFiles = (cmd) => cmd.match(/tests\/site\/[\w.*-]+/g) ?? [];
+export const suiteSources = (id) => manifest.suites[id].specs.flatMap(specSources);
+const testFiles = (cmd) => cmd.match(/tests\/site\/[\w./*-]+/g) ?? [];
 const any = (file, globs) => globs.some((glob) => matchesGlob(file, glob));
 
 export function select(files, event = "pull_request") {
@@ -40,7 +42,7 @@ export function select(files, event = "pull_request") {
     if (any(file, manifest.shared)) return ids;
     const hits = ids.filter((id) => {
       const suite = manifest.suites[id];
-      return any(file, suite.specs.flatMap(specSources)) || suite.tests.some((cmd) => testFiles(cmd).some((glob) => matchesGlob(file, glob)));
+      return any(file, suiteSources(id)) || suite.tests.some((cmd) => testFiles(cmd).some((glob) => matchesGlob(file, glob)));
     });
     // Code file belonging to no suite: run everything to be safe (R3 item 5).
     if (!hits.length) return ids;
@@ -68,14 +70,30 @@ export function declaredSuites(text = "") {
 // stable (green each of the last nights, stable-suites.mjs). A change to a shared file picks every suite, so it runs one
 // smoke job instead: the quick `smoke` command of each stable suite on one preview. Suites the `Suite:` line names run in
 // full on a ready PR, stable or not.
-export function prSuites(selected, stable, { draft = false, declared = [] } = {}) {
+export function prSuites(selected, stable, { draft = false, declared = [], soft = [] } = {}) {
   if (!selected.length) return [];
   if (draft) return ["fast"];
   const browser = stable.filter((id) => id !== "fast" && ids.includes(id));
   const base = selected.length === ids.length
     ? (browser.length ? ["fast", "smoke"] : ["fast"])
     : ["fast", ...selected.filter((id) => id !== "fast" && browser.includes(id))];
-  return [...new Set([...base, ...declared.filter((id) => id !== "fast" && ids.includes(id))])];
+  return [...new Set([...base, ...declared.filter((id) => id !== "fast" && ids.includes(id)), ...(soft.length ? ["soft-changed"] : [])])];
+}
+
+// A PR edits the owner baselines of a test file when it changes a soft file or a line within SOFT_CONTEXT lines of the word
+// SOFT: the diff does not say which block a line is in, so the distance covers the longest `if (SOFT)` block (its test measures them).
+export const SOFT_CONTEXT = 75;
+export const touchesSoft = (base, file) => file.startsWith("tests/site/soft/")
+  || execFileSync("git", ["diff", `-U${SOFT_CONTEXT}`, `${base}...HEAD`, "--", file], { encoding: "utf8", maxBuffer: 2 ** 28 }).includes("SOFT");
+
+// Soft commands of the baselines a PR edits (R20, owner 2026-12-22): they run on the PR's own site as the suite `soft-changed`
+// and block, so a test rewritten in the PR cannot be out of date from the start (#1740). site.e2e.cjs has a dozen soft modes:
+// only its static one, a few seconds, runs here.
+export function softChanged(files, touches) {
+  const edited = files.filter((file) => file.startsWith("tests/site/") && touches(file));
+  return softIds.flatMap((id) => manifest.suites[id].tests).filter((cmd) =>
+    testFiles(cmd).some((glob) => edited.some((file) => matchesGlob(file, glob)))
+    && (!cmd.includes("site.e2e.cjs") || cmd.includes("TT_E2E_STATIC_ONLY")));
 }
 
 // Commands of a run: a suite's own list, or for smoke the `smoke` command of each listed suite (its quickest check; the first
@@ -132,6 +150,9 @@ export async function withPreview(work) {
 // scripts/tooling/pc-ci/README.md) they run in Git Bash, named by path: a bare `bash` can resolve to the WSL launcher.
 const SHELL = process.platform === "win32" ? process.env.TT_BASH || `${process.env.ProgramFiles || "C:\\Program Files"}\\Git\\bin\\bash.exe` : true;
 
+const changed = (base) => execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
+const prSoft = (base) => softChanged(changed(base), (file) => touchesSoft(base, file));
+
 async function run(suiteIds) {
   const timings = [];
   try {
@@ -139,10 +160,12 @@ async function run(suiteIds) {
       const failed = [];
       const smoke = process.env.SMOKE_SUITES ? JSON.parse(process.env.SMOKE_SUITES) : undefined;
       for (const id of suiteIds) {
-        for (const { cmd } of commandsOf(id, smoke)) {
+        const commands = id === "soft-changed" ? JSON.parse(process.env.SOFT_COMMANDS || "null") ?? prSoft("origin/main") : commandsOf(id, smoke).map(({ cmd }) => cmd);
+        if (!commands.length) console.log(`[${id}] nothing to run: no committed change to a soft baseline`);
+        for (const cmd of commands) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
-          const soft = { TT_SOFT: softIds.includes(id) ? "1" : "0" }; // a TT_SOFT=1 left in the shell must not reach a hard suite
+          const soft = { TT_SOFT: id === "soft-changed" || softIds.includes(id) ? "1" : "0" }; // a TT_SOFT=1 left in the shell must not reach a hard suite
           const exec = () => spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl, ...soft } }).status;
           const timing = { suite: id, cmd, status: exec() };
           // The nightly run reruns a red command once (TT_RERUN_RED=1): green the second time marks it flaky, still red.
@@ -177,7 +200,6 @@ export function localSuites(selected, text) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const flag = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-  const changed = (base) => execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
   if (args[0] === "--all") {
     console.log(JSON.stringify(ids));
   } else if (args[0] === "--soft") {
@@ -186,16 +208,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const stable = JSON.parse(flag("--stable", "[]"));
     // PR_TEXT: the PR description and its commit messages (ci.yml select job).
     const declared = declaredSuites(process.env.PR_TEXT).ids;
-    console.log(JSON.stringify(prSuites(select(changed(flag("--base", "origin/main")), "pull_request"), stable, { draft: args.includes("--draft"), declared })));
+    const base = flag("--base", "origin/main");
+    console.log(JSON.stringify(prSuites(select(changed(base), "pull_request"), stable, { draft: args.includes("--draft"), declared, soft: prSoft(base) })));
+  } else if (args[0] === "--soft-changed") {
+    console.log(JSON.stringify(prSoft(flag("--base", "origin/main"))));
   } else if (args[0] === "--select") {
     console.log(JSON.stringify(select(changed(flag("--base", "origin/main")), flag("--event", "pull_request"))));
   } else {
     // Docs gate first (docs-system.md R4): the local run checks spec sync against origin/main, so a missing Spec line shows before the push.
     if (args[0] === "--changed" && spawnSync(process.execPath, ["scripts/docs/check-docs.mjs"], { stdio: "inherit" }).status !== 0) process.exit(1);
     const suiteIds = args[0] === "--changed"
-      ? localSuites(select(changed("origin/main")), execFileSync("git", ["log", "--format=%B", "origin/main..HEAD"], { encoding: "utf8" }))
+      ? [...localSuites(select(changed("origin/main")), execFileSync("git", ["log", "--format=%B", "origin/main..HEAD"], { encoding: "utf8" })),
+        ...(prSoft("origin/main").length ? ["soft-changed"] : [])]
       : args;
-    const unknown = suiteIds.filter((id) => id !== "smoke" && !ids.includes(id) && !softIds.includes(id));
+    const unknown = suiteIds.filter((id) => !["smoke", "soft-changed"].includes(id) && !ids.includes(id) && !softIds.includes(id));
     if (!suiteIds.length) {
       console.log(args[0] === "--changed" ? "no suite selected for these changes" : `usage: suites.mjs <${ids.join("|")}> | --changed | --select`);
       process.exit(0);

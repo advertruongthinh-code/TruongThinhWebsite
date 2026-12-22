@@ -5,6 +5,7 @@ source: []
 tests:
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-clearance.e2e.mjs
+  - tests/site/soft/phone-header-balance.e2e.mjs
 updated: 2026-11-29
 ---
 
