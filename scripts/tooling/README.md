@@ -3,6 +3,7 @@ source:
   - scripts/tooling/setup.mjs
   - scripts/tooling/setup/**
   - scripts/tooling/*graphify*
+  - scripts/tooling/uses.mjs
   - scripts/tooling/hooks/graphify*
   - scripts/tooling/cloud-setup.sh
   - tooling-versions.json
@@ -94,7 +95,14 @@ Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự buil
 `graphify-out/`. Wrapper hỏi thẳng graph của checkout chính; watcher và Git hook giữ graph mới. Code của worktree chưa
 vào `main` thì không có trong graph.
 
-Chọn lệnh nào: mục "Tìm code" trong [AGENTS.md](../../AGENTS.md). Số đo 2026-12-22 (#1741), Graphify 0.9.132, Serena 2.1.0, tỉ lệ file
+Chọn lệnh nào: mục "Tìm code" trong [AGENTS.md](../../AGENTS.md).
+
+`uses.mjs` tìm theo chữ (`git grep`, cả file mới chưa commit, không đọc file bị ignore) và in riêng code, dòng chỉ có comment, tài liệu.
+Nó cũng tìm cách viết kia của data attribute (`cardState` và `data-card-state`). Số đo 2026-12-22 trên 20 ca khó ở hai repo (import
+đổi tên, `window.X`, HTML, XAML, macro): `callers` và Serena gộp lại thấy 45/60 file, tìm theo chữ thấy đủ 60. Vẫn sót: tên ghép lúc
+chạy (`api[name]`) và re-export đổi tên (`export { a as b }`, phải chạy thêm với tên mới); vì vậy vẫn cần test sau khi sửa.
+
+Số đo trước đó trong ngày (#1741), Graphify 0.9.132, Serena 2.1.0, tỉ lệ file
 dùng symbol được tìm ra:
 
 | Câu hỏi | `callers` | Graph (MCP, `affected`) | Serena |
