@@ -17,7 +17,7 @@ export const cannotBuildMain = (error, changed) =>
 
 // A file past its cap is still red when one of its node:test cases had already failed (PR #1740); otherwise it proves nothing.
 export const outcome = ({ status, error, stdout }) =>
-  error?.code !== "ETIMEDOUT" ? (status === 0 ? "green" : "red") : /^(not ok|✖) /m.test(stdout ?? "") ? "red" : "timeout";
+  error?.code !== "ETIMEDOUT" ? (status === 0 ? "green" : "red") : /^(not ok|\u2716) /m.test(stdout ?? "") ? "red" : "timeout";
 
 // Which test files must be seen red, or why the check does not apply.
 export function plan(changed, body = "") {
