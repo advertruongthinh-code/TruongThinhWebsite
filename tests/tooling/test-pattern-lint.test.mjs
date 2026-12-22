@@ -29,6 +29,13 @@ test("each banned pattern is an error in a browser test", async () => {
   }
 });
 
+test("CMS browser code may not write HTML from a string", async () => {
+  for (const code of ["row.innerHTML = name", 'h("span", { innerHTML: name })', 'row.insertAdjacentHTML("beforeend", name)', 'row["outerHTML"] = name']) {
+    assert.equal((await banned(`export const run = (row, h, name) => { ${code}; };\n`, "src/admin/sample.js")).length, 1, code);
+  }
+  assert.deepEqual(await banned("export const run = (row, name) => { row.textContent = name; };\n", "src/admin/sample.js"), []);
+});
+
 test("CommonJS browser tests get the same bans", async () => {
   const messages = await banned("module.exports = async (page) => { await page.waitForTimeout(100); };\n", "tests/site/sample.e2e.cjs");
   assert.equal(messages.length, 1);

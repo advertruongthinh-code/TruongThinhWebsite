@@ -286,7 +286,7 @@ Component [Hero](../../../design-system/components/Hero/README.md), [Gallery](..
 
 ## Kiểm tra
 
-E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:site` (`site.e2e.cjs`, đầu lần chạy kiểm copy hero).
+E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:site` (`site.e2e.cjs`; copy hero kiểm ở soft gate).
 
 | R | Test hoặc command |
 | --- | --- |
@@ -299,7 +299,7 @@ E2E cần preview, `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa:si
 | R7 | `runGalleryCheck` trong `TT_E2E_M1_ONLY` (cao, tỷ lệ, caption, kéo chuột, chấm, không zoom); `mobile-layout-parity.e2e.mjs` ca `reduced` (mục rail 10 và 18 vào đúng khung), ca `text200` và `fallback` (caption không vượt track) |
 | R8 | `mobile-layout-parity.e2e.mjs`, `TT_E2E_ESPACIO_TYPE_MOTION_ONLY` (dải quy trình; soft: cỡ chữ, độ đậm) |
 | R9 | `about-journey.e2e.mjs` (hành vi: ghim, bước, cuộn hai chiều; soft: px, tông, nhịp in), `about-journey-phone.e2e.mjs`, `about-journey-motion.e2e.mjs`, `about-halftone.test.mjs`, `mobile-layout-parity.e2e.mjs --scope home-about` |
-| R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (CTA Commercial, hero About), `image-loading-frame.e2e.mjs`, `TT_E2E_P5_MEDIA_HOVER_ONLY` (hover); marquee chưa có test |
+| R10 | `TT_E2E_MEDIA_FALLBACK_ONLY` (CTA Commercial, hero About; soft: mã màu nền chờ), `image-loading-frame.e2e.mjs`, `TT_E2E_P5_MEDIA_HOVER_ONLY` (hover); marquee chưa có test |
 | R11 | `TT_E2E_FAILOPEN_ONLY` (Residential), `runNoScriptHeroCheck` trong `TT_E2E_M1_ONLY`, `cross-browser.smoke.spec.cjs`; `TT_E2E_REDUCED_ONLY` chưa đếm `[data-motion-*]` |
 
 ## Gate còn mở

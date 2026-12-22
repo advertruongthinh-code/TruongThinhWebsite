@@ -76,6 +76,14 @@ export default [
   { files: ["**/*.{js,mjs}"], ignores: browserOnly, languageOptions: { globals: globals.nodeBuiltin } },
   { files: ["**/*.cjs"], ignores: browserOnly, languageOptions: { globals: globals.node } },
   { files: [...browserOnly, ...browserAndNode], languageOptions: { globals: globals.browser } },
+  // Stored XSS in the CMS: its browser test runs nightly only (suite cms-editor), so this rule blocks a PR instead (card #1718).
+  {
+    files: ["src/admin/**/*.{js,mjs}"],
+    rules: {
+      "no-restricted-syntax": ["error", ...nameOrText("innerHTML|outerHTML|srcdoc|insertAdjacentHTML").map((selector) => ({
+        selector, message: "Text enters the CMS page through h() or a text node, never as HTML." }))],
+    },
+  },
   // Browser tests wait for state, not for time (ci-test-suites R15): fixed sleeps and wheel turns pass on one machine and
   // fail on a loaded or Windows runner. The harness owns the few primitives that must touch time or the wheel.
   {

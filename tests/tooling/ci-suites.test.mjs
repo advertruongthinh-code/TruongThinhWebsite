@@ -12,6 +12,12 @@ const softCommands = commandsIn(true);
 // site.e2e.cjs modes that run only in the soft gate: they assert colour or type/motion baselines only, and every page they
 // open is checked for runtime errors by hard commands elsewhere.
 const SOFT_ONLY_MODES = ["TT_E2E_BRAND_COLOR_ONLY"];
+// Hard modes that keep owner baselines under `if (SOFT)`: each needs its soft command too, or those baselines never run.
+const HARD_AND_SOFT_MODES = [
+  "TT_E2E_ADVERTISING_HERO_ONLY", "TT_E2E_ADVERTISING_PROOF_ONLY", "TT_E2E_BRAND_HEADER_BBOX_ONLY", "TT_E2E_ESPACIO_TYPE_MOTION_ONLY",
+  "TT_E2E_FAILOPEN_ONLY", "TT_E2E_FOOTER_ONLY", "TT_E2E_FULL_FAILURES_ONLY", "TT_E2E_HEADER_GEOMETRY_ONLY",
+  "TT_E2E_HERO_INTRO_ONLY", "TT_E2E_MEDIA_FALLBACK_ONLY", "TT_E2E_STATIC_ONLY",
+];
 
 test("every e2e file belongs in exactly one place: suite, manual or pending; a soft suite may run a hard file again with TT_SOFT=1", () => {
   const files = readdirSync("tests/site").filter((f) => /\.(e2e|spec)\.c?m?js$/.test(f)).map((f) => `tests/site/${f}`);
@@ -45,12 +51,15 @@ test("every e2e file belongs in exactly one place: suite, manual or pending; a s
   const hardEntries = [...commands, ...Object.keys(manifest.manual), ...manifest.pending];
   const countOf = (list, mode) => list.filter((entry) => entry.match(/TT_E2E_\w+_ONLY/)?.[0] === mode).length;
   const softOnly = [];
+  const hardAndSoft = [];
   for (const mode of new Set(readFileSync(site, "utf8").match(/TT_E2E_\w+_ONLY/g))) {
     const [hard, soft] = [countOf(hardEntries, mode), countOf(softCommands, mode)];
     assert.ok(soft <= 1 && (hard === 1 || (hard === 0 && soft === 1)), `${mode}: ${hard} hard and ${soft} soft places`);
     if (hard === 0) softOnly.push(mode);
+    else if (soft) hardAndSoft.push(mode);
   }
   assert.deepEqual(softOnly.sort(), SOFT_ONLY_MODES, "a site.e2e.cjs mode with no hard command must be in SOFT_ONLY_MODES (and only those)");
+  assert.deepEqual(hardAndSoft.sort(), HARD_AND_SOFT_MODES, "a mode with owner baselines under if (SOFT) keeps its soft command");
 });
 
 test("R20: a soft command runs only files under tests/site/, and fast is never soft", () => {

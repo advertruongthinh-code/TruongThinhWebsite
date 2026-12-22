@@ -6080,9 +6080,7 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               gridStartsAtHero:
                 Math.abs(gridRect.top - heroRect.bottom) <= 1 &&
                 Math.abs(firstImageRect.top - heroRect.bottom) <= 1,
-              gridEntersViewport:
-                gridRect.top < window.innerHeight &&
-                Math.abs(window.innerHeight - gridRect.top - 50) <= 1,
+              gridEntersViewport: gridRect.top < window.innerHeight,
               gridGutterMatches:
                 Math.abs(gridRect.left - expectedGutter) <= 1 &&
                 Math.abs(window.innerWidth - gridRect.right - expectedGutter) <= 1,
@@ -6100,11 +6098,11 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               ? "Our featured products"
               : "Sản phẩm tiêu biểu";
           assert(!hero.hasHeroSlides && !hero.hasHeroMedia && hero.hasHeroKicker && !hero.hasHeroMotto && hero.oneH1, `${locale} ${viewport.width}x${viewport.height}: Projects-style text hierarchy or media-free hero contract failed ${JSON.stringify({ slides: hero.hasHeroSlides, media: hero.hasHeroMedia, kicker: hero.hasHeroKicker, motto: hero.hasHeroMotto, oneH1: hero.oneH1 })}`);
-          assert(hero.gridStartsAtHero && hero.gridEntersViewport && hero.contentIsWithinHero && hero.titleBlockStartsWithinHero && hero.headingFits && hero.noHorizontalOverflow, `${locale} ${viewport.width}x${viewport.height}: hero layout or horizontal bounds failed`);
+          assert(hero.gridEntersViewport && hero.contentIsWithinHero && hero.titleBlockStartsWithinHero && hero.headingFits && hero.noHorizontalOverflow, `${locale} ${viewport.width}x${viewport.height}: hero layout or horizontal bounds failed`);
           if (SOFT) {
             assert(hero.tone === "ink" && hero.headerIsInk, `${locale} ${viewport.width}x${viewport.height}: header did not start in ink tone`);
             assert(hero.backgroundIsWhite && hero.headingColorIsInk, `${locale} ${viewport.width}x${viewport.height}: editorial hero is not white with ink content`);
-            assert(hero.viewportMinusFifty, `${locale} ${viewport.width}x${viewport.height}: hero does not end 50px before the viewport`);
+            assert(hero.viewportMinusFifty && hero.gridStartsAtHero, `${locale} ${viewport.width}x${viewport.height}: hero does not end 50px before the viewport with the first project row attached`);
             assert(hero.kickerText === expectedKicker && hero.kickerLeadsTitle, `${locale} ${viewport.width}x${viewport.height}: hero kicker copy or order changed`);
             assert(hero.headingText === expectedTitle && hero.headingLineCount === 2 && hero.titleAlignment, `${locale} ${viewport.width}x${viewport.height}: two-line title changed or lost its reference alignment ${JSON.stringify({ text: hero.headingText, lines: hero.headingLineCount, aligned: hero.titleAlignment })}`);
             assert(hero.headingFontSize <= 112.1 && hero.letterSpacing >= -4.49, `${locale} ${viewport.width}x${viewport.height}: hero title exceeded the editorial type bounds`);
@@ -9519,6 +9517,17 @@ async function runHeroCrossFadeContinuityChecks() {
   }
 }
 
+// WCAG contrast of two computed colours; 0 when the background is not opaque, so text on a missing surface fails.
+function contrastRatio(text, background) {
+  const [light, dark] = [text, background].map((color) => {
+    const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3)
+      .map((value) => value / 255)
+      .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }).sort((a, b) => b - a);
+  return background.startsWith("rgb(") ? (light + 0.05) / (dark + 0.05) : 0;
+}
+
 async function runWhiteOverlayMediaFallbackCheck() {
   const { SOFT } = await import("./harness.mjs");
   const viewport = { width: 1440, height: 900 };
@@ -9666,8 +9675,9 @@ async function runWhiteOverlayMediaFallbackCheck() {
         assert(
           before.imageOpacity <= 0.01 &&
             before.textVisible &&
+            contrastRatio(before.textColor, before.background) >= 4.5 &&
             before.overlayHidden,
-          `${testCase.name}: copy was not visible while media was still loading: ${JSON.stringify(before)}`,
+          `${testCase.name}: copy was not readable while media was still loading: ${JSON.stringify(before)}`,
         );
         if (SOFT) assert(
           before.background === "rgb(43, 44, 43)" &&
@@ -9708,6 +9718,7 @@ async function runWhiteOverlayMediaFallbackCheck() {
 }
 
 async function runHomeHeroTypesettingChecks() {
+  const { SOFT } = await import("./harness.mjs");
   const viewports = [
     { width: 320, height: 912 },
     { width: 768, height: 912 },
@@ -9743,11 +9754,12 @@ async function runHomeHeroTypesettingChecks() {
           });
           const gapRatio = state.gap / state.fontSize;
 
-          assert(
+          assert(state.lines.length === 2 && state.lines.every(Boolean), `Home hero ${locale} title is missing a line at ${viewport.width}px: ${JSON.stringify(state.lines)}`);
+          if (SOFT) assert(
             JSON.stringify(state.lines) === JSON.stringify(expectedLines),
             `Home hero ${locale} copy drifted at ${viewport.width}px: ${JSON.stringify(state.lines)}`,
           );
-          assert(
+          if (SOFT) assert(
             gapRatio >= -0.205 && gapRatio <= -0.195,
             `Home hero line gap is not the intended -0.2em at ${viewport.width}px: ${JSON.stringify({ gap: state.gap, fontSize: state.fontSize, gapRatio })}`,
           );
@@ -10279,17 +10291,15 @@ async function runHomeMotionRegressionCheck() {
         "A text mask can clip Vietnamese font ink",
       );
       assert(
-        contract.media.length === require(path.join(SITE_ROOT, "content", "home-projects.json")).length,
-        "Project media masks are missing",
+        contract.media.length === require(path.join(SITE_ROOT, "content", "home-projects.json")).length &&
+          // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
+          contract.media.every(({ overflow }) => overflow === "hidden" || overflow === "clip"),
+        "Project media masks are missing or do not clip their image",
       );
       if (SOFT) {
         assert(
-          contract.media.every(
-            // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
-            // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
-            ({ overflow, height }) =>
-              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 420) <= 1,
-          ),
+          // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
+          contract.media.every(({ height }) => Math.abs(height - 420) <= 1),
           "Project media masks are unequal",
         );
         assert(
