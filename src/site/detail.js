@@ -875,8 +875,8 @@
     // Rolling year (owner 2026-12-14): between two milestones the new year rolls from the old one like an odometer, sought by
     // the scroll. Each digit column passes the digits between the two, the rightmost first; a label with words ("Những năm
     // 2000", "Hôm nay") swaps whole in its slot. The years keep their text (so the accessible names are right); the roll plays
-    // on a layer laid over them outside the timeline, because new boxes inside the heading make the browser lay out every
-    // drawing again on each frame.
+    // on a layer laid over them, not inside the heading, where new boxes make the browser lay out every drawing again on each
+    // frame. The layer sits in the pinned stage, so a reader who scrolls on before the roll ends takes the title along.
     /** @type {{ key: string, pair: HTMLElement[], layer: HTMLElement, runs: Animation[], end: number } | null} */
     let rolling = null;
     let resetTimer = 0;
@@ -932,11 +932,12 @@
       }
       const layer = node("span", "about-journey__odo-layer");
       // Longhands, not the font shorthand: with tabular digits the shorthand reads back empty and the layer fell back to 16px.
-      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
+      const stage = list.getBoundingClientRect();
+      Object.assign(layer.style, { left: `${box.left - stage.left}px`, top: `${box.top - stage.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
         fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight, fontVariantNumeric: style.fontVariantNumeric,
         letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);
-      document.body.append(layer);
+      list.append(layer);
       const pair = [years[a0], years[b0]];
       pair.forEach((one) => one.classList.add("is-rolling"));
       runs.forEach((run) => run.pause());
@@ -1182,6 +1183,8 @@
         list.style.removeProperty("height");
       }
       items.forEach((item) => item.classList.remove("is-shown"));
+      // Laid out for the old size: the next update lays it again where the year now stands.
+      settleRoll();
       tween?.kill();
       shown = -2;
       const y = pageY();
@@ -1273,8 +1276,7 @@
       dropJump();
       const top = settleY(to);
       const at = (pageY() - start) / window.innerHeight;
-      // Off the pinned stretch the stage still moves with the page: glide there, the year swapping without its roll (the roll
-      // is laid over the page and would stand beside the moving stage).
+      // Off the pinned stretch the stage still moves with the page: glide there.
       const adrift = at < LEAD || at > STEP * items.length;
       if (adrift || (from === to && !still)) glide(top);
       else scrollPage(top);
@@ -1285,7 +1287,7 @@
       }
       layers?.want(thumbs[to]);
       busyUntil = performance.now() + PLAY_MIN;
-      jump = { from, to, u: OUT, tip: from, turn: adrift ? 1 : 0, base, adrift };
+      jump = { from, to, u: OUT, tip: from, turn: 0, base, adrift };
       // An ease-out whose tip touches the mark exactly at the swap, whatever the distance, then settles on its centre.
       const steps = to - from;
       const barMs = SWAP_MS / (1 - Math.cbrt(Math.min(0.5, touch / Math.abs(steps))));
@@ -1299,7 +1301,7 @@
         else if (k < 0) dropJump();
         else {
           jump.tip = from + steps * (1 - (1 - clamp(t / barMs)) ** 3);
-          if (!adrift) jump.turn = clamp(t / ROLL);
+          jump.turn = clamp(t / ROLL);
           jump.u = PLAY[k - 1][1] + (PLAY[k][1] - PLAY[k - 1][1]) * (t - PLAY[k - 1][0]) / (PLAY[k][0] - PLAY[k - 1][0]);
         }
         update();

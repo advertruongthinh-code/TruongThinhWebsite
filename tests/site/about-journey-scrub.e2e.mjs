@@ -212,3 +212,72 @@ test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a swipe b
     await browser.close();
   }
 });
+
+// Owner 2026-12-22 ("đôi lúc title milestone bị trôi theo trang, khó tái hiện"): the rolling year was laid over the page, so when
+// the reader scrolled on before it had finished, the stage left with the page and the title stayed behind. Every frame: one
+// title, at its place in the stage.
+for (const [name, viewport, from, way] of /** @type {[string, any, number, number][]} */ ([
+  ["1280 up past the first", viewportAt(1280, 800), 2, -1],
+  ["1440 down past the last", viewportAt(1440, 900), 8, 1],
+  ["412 up past the first", { ...viewportAt(412, 915), hasTouch: true, isMobile: true }, 2, -1],
+])) {
+  test(`${name}: the title leaves with its stage while the year still rolls`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewport, MOTION);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      await page.waitForFunction(() => !document.body.classList.contains("is-transitioning"));
+      const cdp = await context.newCDPSession(page);
+      // One turn of the wheel, or a hard one that carries the page off the pinned stretch at once.
+      const push = async (notches = 1) => {
+        if (!viewport.hasTouch) {
+          await Promise.all(Array.from({ length: notches }, () => cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 900, y: 400, deltaX: 0, deltaY: 400 * way })));
+          return;
+        }
+        const point = (dy) => [{ x: 250, y: 300 - dy * way }];
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
+        for (const dy of [60, 420]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(dy) });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      };
+      let left = 0;
+      await logicalScroll(page, await stepAt(page, from, SETTLE));
+      for (const wait of [340, 420, 500]) {
+        // Back by its mark, as a reader would.
+        await page.evaluate((i) => { /** @type {HTMLElement} */ (document.querySelectorAll(".about-journey__stop")[i]).click(); }, from - 1);
+        await quietFor(page, 2400);
+        await settledOn(page, from);
+        await page.evaluate(() => {
+          const w = /** @type {any} */ (window);
+          const list = document.querySelector(".about-journey__list");
+          const spans = [...list.querySelectorAll(".about-journey__year > span")];
+          const items = [...list.querySelectorAll(".about-journey__item")];
+          w.titles = [];
+          const home = list.getBoundingClientRect().top;
+          const look = () => {
+            const layers = [...document.querySelectorAll(".about-journey__odo-layer")];
+            const still = spans.filter((span, i) => items[i].checkVisibility({ opacityProperty: true }) && span.checkVisibility({ visibilityProperty: true }));
+            const top = list.getBoundingClientRect().top;
+            w.titles.push({ count: layers.length + still.length, rolling: layers.length > 0, moved: Math.abs(top - home),
+              place: (layers[0] ?? still[0])?.getBoundingClientRect().top - top });
+            w.titleFrame = requestAnimationFrame(look);
+          };
+          look();
+        });
+        await push();
+        await page.waitForFunction((ms) => { const w = /** @type {any} */ (window); w.pushed ??= performance.now(); return performance.now() - w.pushed >= ms; }, wait);
+        await push(8);
+        await quietFor(page, 900);
+        const titles = await page.evaluate(() => { const w = /** @type {any} */ (window); cancelAnimationFrame(w.titleFrame); w.pushed = undefined; return w.titles; });
+        assert.deepEqual([...new Set(titles.map((t) => t.count))], [1], `${wait}ms: one title in every frame`);
+        const off = Math.max(...titles.map((t) => Math.abs(t.place - titles[0].place)));
+        assert(off <= 1.5, `${wait}ms: the title strays ${Math.round(off)}px from its place in the stage`);
+        left += titles.filter((t) => t.rolling && t.moved > 2).length;
+      }
+      assert(left > 0, "the stage left while the year rolled, or the test checks nothing");
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
