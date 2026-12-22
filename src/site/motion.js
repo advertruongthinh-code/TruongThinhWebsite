@@ -1408,7 +1408,8 @@
       );
       if (!pageScrollSetting) updateHeader(scroll.y);
     });
-    state.smoothScroll.update();
+    // No update() here: Locomotive would emit "scroll" at y 0 and the header would open, then collapse again (#1700).
+    // Every caller sets the position next with setPageScroll, which updates Locomotive itself.
     if (logicalScrollLock) state.smoothScroll.stop();
   };
 
@@ -2018,10 +2019,8 @@
       }
     }
 
-    // Locomotive's first scroll event during init writes y 0 into smoothScrollY; restore the position asked for (Back, Forward: site-shell R8).
-    const restoreY = state.smoothScrollY;
-    initSmoothScroll(state, restoreY);
-    setPageScroll(state, restoreY, { instant: true });
+    initSmoothScroll(state, state.smoothScrollY);
+    setPageScroll(state, state.smoothScrollY, { instant: true });
     // Hero font size is fixed before SplitText splits words and motion reads positions.
     fitHeroLines();
     startRouteReveal();
