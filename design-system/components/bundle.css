@@ -4910,9 +4910,15 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     display: none;
   }
 
+  /* The line stays above the milestones: a drawing slides in from its side on an opaque canvas, which hid the bar for a few
+     frames at every change (owner 2026-12-22: "timeline bị flicking"). */
+  .about-journey.is-pinned .about-journey__rail {
+    z-index: 1;
+  }
+
   /* Above the rail and the milestones (the marks come first in the list for reading order). */
   .about-journey.is-pinned .about-journey__index {
-    z-index: 1;
+    z-index: 2;
     position: absolute;
     top: var(--about-journey-rail-top, 0);
     left: calc(-1 * var(--about-journey-gap));

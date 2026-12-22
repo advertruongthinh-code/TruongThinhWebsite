@@ -1006,6 +1006,40 @@ test("1280: wheel, keys and marks play one milestone at a time, the bar meets it
   }
 });
 
+// Owner 2026-12-22 ("khi kéo scrollbar tua kiểu video, thành timeline bị flicking"): the drawing slides in on an opaque canvas
+// and passed over the bar beside it, which vanished for a few frames at every change. The DOM was right all along.
+for (const width of [412, 700]) {
+  test(`${width}px: a drawing sliding in never covers the bar`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, 900), MOTION);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      // Hold the scroll as a dragged thumb does, or the page would settle on a milestone.
+      await page.evaluate(() => document.documentElement.classList.add("has-scroll-dragging"));
+      const covered = [];
+      for (let t = 0.6; t < 0.95; t += 0.02) {
+        await logicalScroll(page, await stepAt(page, 3, SETTLE + t));
+        await frames(page, 2);
+        covered.push(await page.evaluate(() => {
+          const bar = document.querySelector(".about-journey__rail-fill").getBoundingClientRect();
+          const thumb = document.querySelector(".about-journey__item.is-shown .about-journey__thumb").getBoundingClientRect();
+          // Beside the drawing, between two marks.
+          const [a, b] = [0, 1].map((i) => { const box = document.querySelectorAll(".about-journey__stop")[i].getBoundingClientRect(); return box.top + box.height / 2; });
+          const stack = document.elementsFromPoint(bar.left + bar.width / 2, (a + b) / 2);
+          const drawing = stack.findIndex((el) => el.closest(".about-journey__thumb"));
+          return { over: drawing >= 0 && drawing < stack.findIndex((el) => el.closest(".about-journey__rail")), reaches: thumb.left < bar.right };
+        }));
+      }
+      assert(covered.some((at) => at.reaches), "the drawing passes the bar at this width, or the test checks nothing");
+      assert.equal(covered.filter((at) => at.over).length, 0, "places where the drawing lies over the bar");
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
 test("1280: a mark clicked before the stage pins goes straight there; Tab into the text keeps the milestone; quick steps leave no print behind", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
