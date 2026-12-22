@@ -185,8 +185,8 @@ language_servers:
 - typescript
 - bash
 - html
-- scss
 - powershell
+# No scss (owner 2026-12-22): its server, which also reads plain CSS, took 1-4 GB of RAM in every open session.
 # No python: its server needs uv on PATH, which the MCP process does not have, and one server failing to start turns
 # off every symbol tool (AGENTS.md points agents at them). Python here is a handful of tooling scripts.
 

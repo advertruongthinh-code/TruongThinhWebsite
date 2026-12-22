@@ -36,8 +36,9 @@ Tầng: hook agent; qa:docs-CI là gate secret. Hook `PreToolUse` của `scripts
 | `Blocked HK1 secret: a search over a home, credential or root folder can print secret files` | Grep, Glob ở thư mục home, thư mục đăng nhập, gốc ổ | Tìm trong thư mục project |
 | `Blocked HK1 token: the command prints the GitHub token or a stored credential` | `gh auth token`, `gh auth git-credential`, `gh auth status` có `-t` (kể cả trong cụm cờ) hoặc `--show-token`, `git credential fill`/`get`, chữ `oauth_token`, `printenv GH_TOKEN`/`GITHUB_TOKEN`, `$GH_TOKEN` | `gh auth status` không cờ |
 | `Blocked HK1 guard: the command or path is longer than the guard checks in time` | Lệnh và đường dẫn quá 65.536 ký tự | Ghi nội dung dài ra file, truyền đường dẫn |
+| `Blocked HK1 guard: scripts/tooling/guard-config.json does not parse` | Mọi tool khi `guard-config.json` có mà không phải JSON object | Sửa file đó (được phép) |
 
-Guard là lớp phụ; check secret của `qa:docs` mới là gate. Guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy, Grep trong thư mục khác có file bí mật không bị gitignore. Hook có 10 giây, quá giờ thì tool vẫn chạy. Antigravity: guard không khởi động được thì tool vẫn chạy; guard bóc `call_mcp_tool` (`ServerName`, `ToolName`, `Arguments`) thành `mcp__<server>__<tool>` để luật MCP và đường dẫn áp như Claude Code, nhưng bản Antigravity thử ở #1327 chưa gọi hook cho `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image`. Codex: hook có 15 giây; guard không khởi động được thì tool vẫn chạy; file trong `apply_patch` đọc cả header thụt lề, đường dẫn tương đối tính từ `cwd` hoặc `workdir`; lệnh trong `write_stdin` được đọc từng lượt, một lệnh cắt qua nhiều lượt thì lọt; HK3 đổi visibility không mở được qua Codex (chỉ đọc transcript Claude Code); chưa thử trong phiên Codex thật, định dạng trả lời đối chiếu với schema trong `codex.exe` 0.177.1.
+Code guard dùng chung với PrintWork (#1691); repo khác chỉnh qua `scripts/tooling/guard-config.json`. Repo này không có file đó nên chạy mặc định; luật chỉ có ở PrintWork (`hold`, `hooks/pw-rules.mjs`) tắt. Guard là lớp phụ; check secret của `qa:docs` mới là gate. Guard không bắt: chuyển hướng shell (`<.env`), glob (`.en?`), chuỗi ghép từ nháy, Grep trong thư mục khác có file bí mật không bị gitignore. Hook có 10 giây, quá giờ thì tool vẫn chạy. Antigravity: guard không khởi động được thì tool vẫn chạy; guard bóc `call_mcp_tool` (`ServerName`, `ToolName`, `Arguments`) thành `mcp__<server>__<tool>` để luật MCP và đường dẫn áp như Claude Code, nhưng bản Antigravity thử ở #1327 chưa gọi hook cho `call_mcp_tool`, `mcp_*`, `read_resource`, `generate_image`. Codex: hook có 15 giây; guard không khởi động được thì tool vẫn chạy; file trong `apply_patch` đọc cả header thụt lề, đường dẫn tương đối tính từ `cwd` hoặc `workdir`; lệnh trong `write_stdin` được đọc từng lượt, một lệnh cắt qua nhiều lượt thì lọt; HK3 đổi visibility không mở được qua Codex (chỉ đọc transcript Claude Code); chưa thử trong phiên Codex thật, định dạng trả lời đối chiếu với schema trong `codex.exe` 0.177.1.
 
 ## HK2: không phá lịch sử Git, không tắt Git hook
 
@@ -48,7 +49,7 @@ Tầng: hook agent. Cùng hook.
 | `Blocked HK2 git: --no-verify skips the Git hooks` | `--no-verify` ở mọi lệnh | Sửa lỗi hook báo rồi chạy lại |
 | `Blocked HK2 git: commit -n skips the Git hooks` | `git commit -n` (kể cả trong cụm cờ) | Như trên |
 | `Blocked HK2 git: changing core.hooksPath turns the Git hooks off` | `git -c core.hooksPath=...`, `git config core.hooksPath <giá trị>`, `--unset` | Đọc được: `git config --get core.hooksPath` |
-| `Blocked HK2 git: force-push rewrites pushed history` | `-f`, `--force`, `--force-with-lease`, refspec `+nhánh` | Merge `main` vào nhánh rồi push thường |
+| `Blocked HK2 git: force-push rewrites pushed history` | `-f` (cả trong cụm như `-4f`), `--force`, `--force-with-lease`, refspec `+nhánh`; thấy cả sau `2>&1` và sau nháy escape kiểu bash, PowerShell | Merge `main` vào nhánh rồi push thường |
 | `Blocked HK2 git: push --mirror overwrites every remote branch` | `git push --mirror` | Push từng nhánh |
 | `Blocked HK2 git: git reset --hard discards work` | `reset --hard` ở mọi vị trí cờ | `git reset --soft`, `git restore` từng file đã kiểm |
 | `Blocked HK2 git: this git config key changes what push, hooks or aliases do` | Ghi `alias.*`, `include.path`, `includeIf.*.path`, `push.default` (bằng `git config` hoặc `git -c`) | Không đổi; cần thì hỏi owner |
@@ -69,6 +70,7 @@ Tầng: hook agent, pre-push (push `main`); merge workflow (`merge-gate`) phát 
 | `Blocked HK3 merge: pushing main skips the PR and merge-gate` | Push có đích là `main` (đoạn cuối của đích, gồm `HEAD:heads/main`; `HEAD`, `@` hoặc không refspec khi nhánh hiện tại, kể cả thư mục `-C`, là `main`), `--all`, `--branches`, refspec có `*`, refspec `:`, ghi `remote.*.push`; `gh api` ghi `git/refs/heads/main`, tạo ref `ref=refs/heads/main`, ghi `contents/<file>` không kèm `branch=` nhánh khác `main`, đổi tên nhánh thành `main` hoặc đổi tên `main`, đổi `default_branch=`; GraphQL `updateRef`, `updateRefs`, `createRef`, `createCommitOnBranch`. Git hook `pre-push.mjs` cũng từ chối mọi dòng có remote ref `refs/heads/main` (kể cả xóa), trước mọi bước HK7 | Push nhánh riêng, mở PR. Owner tự push `main` thì dùng `--no-verify` |
 | `Blocked HK3 merge: only the owner changes the repository visibility` | `gh repo edit --visibility`, `gh api` ghi `repos/<o>/<r>` với trường `visibility=`, `private=` hoặc thân từ file | Owner đổi trên GitHub (#1351), hoặc owner gõ "đổi repo sang public" / "đổi repo sang private" trong chat thì lệnh qua tới tin owner kế tiếp (owner 2026-12-13, `hooks/visibility.mjs`) |
 | `Blocked HK3 merge: only merge-gate and Owner gate write the owner-gate status` | `gh api` ghi `statuses/<sha>` với `context=owner-gate`, hoặc từ file (`--input`, `key=@file`) | Để `merge-gate` ghi |
+| `Blocked HK3 hold: only the owner adds the hold label` | Gắn nhãn `hold`; chỉ bật ở PrintWork (`modules.hold` trong `guard-config.json`) | Dùng draft để chờ |
 
 Các luật trên là lớp chặn phía agent; `merge-gate` (chỉ nó merge) và lượt kiểm `main` của `Card sweep` là lớp phát hiện. `gh pr merge` bị chặn với mọi cờ, kể cả `--help`; mọi tool MCP có chữ `merge` trong tên bị chặn, tool bật, tắt auto-merge chỉ được khi tắt.
 
@@ -89,7 +91,7 @@ Tầng: hook agent. Hook `PreToolUse` matcher `Workflow` (`scripts/tooling/hooks
 | --- | --- | --- |
 | `Blocked HK11 ultracode: the owner's latest message does not say "dùng ultracode"` | Gọi Workflow khi tin owner gần nhất không có cụm | Làm không dùng Workflow, hoặc xin owner gõ cụm đó |
 | `Blocked HK11 ultracode: the hook could not read the owner's latest message` | Không đọc được transcript | Như trên |
-| `Blocked HK11 transcript: session transcripts are written by Claude Code only` | Write, Edit, `>` hoặc lệnh ghi file vào `~/.claude/projects/**/*.jsonl` hay `transcript_path` của phiên | Không sửa transcript; đọc thì được |
+| `Blocked HK11 transcript: session transcripts are written by Claude Code only` | Write, Edit, `>` hoặc lệnh ghi file vào `~/.claude/projects/**/*.jsonl`, `~/.codex/sessions/`, `.system_generated/` của Antigravity hay `transcript_path` của phiên; lệnh vừa nhắc các thư mục đó (trừ `memory/`, `tool-results/`) vừa có dấu `>` hoặc chữ ghi file, kể cả Python, Node | Không sửa transcript; đọc bằng lệnh không có `>` (`2>/dev/null`, `2>$null`, `2>&1` thì được) |
 
 ## HK15: báo skill vừa nạp
 
@@ -110,7 +112,7 @@ Tầng: hook agent. Owner 2026-12-13: "trong project này luôn bật ponytail u
 | `Blocked HK16 ponytail: read the ponytail skill before the first code edit` | Sửa file không phải `*.md` khi chưa đọc skill từ lần compact cuối | Đọc đúng file lời chặn ghi (skill chỉ owner gọi nên agent không gọi `Skill` `ponytail`), rồi sửa lại |
 | `PONYTAIL MODE ACTIVE — level:` | Đầu rule `.agents/rules/ponytail.md` của Antigravity | Làm theo rule ponytail ultra |
 
-Cho qua khi: chưa cài `SKILL.md`, không có transcript, transcript không ở dạng Claude Code hay Codex, subagent không tìm thấy file transcript riêng. Lệnh shell ghi file (`>`, `Set-Content`) không qua cổng này. Antigravity không gửi transcript cho guard nên vẫn dùng rule `.agents/rules/ponytail.md` do `setup.mjs` sinh (luôn bật). Codex chưa thử trong phiên thật; `tắt ponytail` chỉ đọc được từ transcript Claude Code.
+Cho qua khi: chưa cài `SKILL.md`, không có transcript, transcript không ở dạng Claude Code hay Codex, subagent không tìm thấy file transcript riêng. Lệnh shell ghi file (`>`, `Set-Content`) không qua cổng này. Antigravity: cổng chạy khi payload có `transcriptPath`, và vẫn có rule `.agents/rules/ponytail.md` do `setup.mjs` sinh (luôn bật). Codex chưa thử trong phiên thật; `tắt ponytail` chỉ chắc đọc được từ transcript Claude Code. Guard tìm skill ở checkout chính, nên worktree chưa cài skill vẫn qua cổng được.
 
 ## HK19: dọn worktree, nhánh đã gộp
 
@@ -130,19 +132,19 @@ Tầng: hook agent. Owner 2026-12-20: subagent không được chạy với mode
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK21: Fable, Astra and Carbon are blocked for subagents` | `Agent`, `Task` (Claude Code), `spawn_agent` (Codex, trường `model`), `invoke_subagent` (Antigravity, `Model`, `Subagents[].Model`), `start_session` và `set_session_model` của app desktop có model cấm; `start_session` dạng fork hoặc không có `model` khi agent gọi đang chạy model cấm; fork khi agent cha đang chạy model cấm; `Workflow` có chuỗi trong nháy trông như mã model (chỉ chữ, số, `.`, `-`, `_`; không phải tệp `.md`) mang tên cấm (`'claude-fable-5-2'`, `"fable"`); `claude -p`, `codex exec`, `gemini`, `agy` kèm `-m`/`--model` cấm | Lời chặn chỉ báo ba model bị chặn (owner 2026-12-20), không gợi ý model khác |
+| `Blocked HK21: Fable, Astra and Carbon are blocked for subagents` | `Agent`, `Task` (Claude Code), `spawn_agent` (Codex, trường `model`), `invoke_subagent`, `swarm` (Antigravity), mọi tool MCP có tham số `model` (gồm tác vụ hẹn giờ), `Skill` có model cấm trong tham số hay frontmatter, `start_session` và `set_session_model` của app desktop có model cấm; `start_session` dạng fork hoặc không có `model` khi agent gọi đang chạy model cấm; fork khi agent cha đang chạy model cấm; `Workflow` có chuỗi trong nháy trông như mã model (chỉ chữ, số, `.`, `-`, `_`; không phải tệp `.md`) mang tên cấm (`'claude-fable-5-2'`, `"fable"`); `claude -p`, `codex exec`, `gemini`, `agy` kèm `-m`/`--model` cấm | Lời chặn chỉ báo ba model bị chặn (owner 2026-12-20), không gợi ý model khác |
 
-Transcript không đọc được thì cho qua. Codex, Antigravity chỉ đọc tham số model, không suy model cha. File agent tìm theo tên file `<loại>.md`, không theo `name:` trong frontmatter. Không bắt: `codex exec -c model=...`, model đặt trong file cấu hình của CLI.
+Transcript không đọc được thì cho qua. Codex, Antigravity không ghi model thì tính theo model phiên có trong payload. File agent tìm theo tên file `<loại>.md`, không theo `name:` trong frontmatter. Không bắt: `codex exec -c model=...`, model đặt trong file cấu hình của CLI.
 
 ## HK22: gọi CLI agent khác cần owner duyệt
 
-Tầng: hook agent. Owner 2026-12-20. Lệnh shell khởi động agent khác ở vị trí lệnh (sau `timeout`, `env`, `bash -c`, `cmd /c`...): `codex exec` (cả `codex e`), `claude -p`/`--print` (cả cụm cờ như `-dp`), `gemini`, `agy`; chỉ xem thông tin (`agy models`, `gemini --version`, `--help`) thì được. Qua khi owner đã gõ một dòng đúng `duyệt gọi CLI` (không phân biệt hoa thường, dòng riêng, không nằm trong đoạn dán); có hiệu lực tới khi owner gõ dòng `dừng gọi CLI`, `tắt gọi CLI`, `hủy gọi CLI` hoặc `không duyệt gọi CLI`. Luật này chạy sau mọi luật khác của guard, nên lệnh đã duyệt vẫn bị HK1-HK3, HK21 chặn.
+Tầng: hook agent. Owner 2026-12-20. Lệnh shell khởi động agent khác ở vị trí lệnh (sau `timeout`, `env`, `bash -c`, `cmd /c`, `npx`, `npm exec`...): `codex exec` (cả `codex e`), `claude -p`/`--print` (cả cụm cờ như `-dp`), `gemini`, `agy`; chỉ xem thông tin (`agy models`, `gemini --version`, `--help`) thì được. Qua khi owner đã gõ một dòng đúng `duyệt gọi CLI` (không phân biệt hoa thường, dòng riêng, không nằm trong đoạn dán); có hiệu lực tới khi owner gõ dòng `dừng gọi CLI`, `tắt gọi CLI`, `hủy gọi CLI` hoặc `không duyệt gọi CLI`. Luật này chạy sau mọi luật khác của guard, nên lệnh đã duyệt vẫn bị HK1-HK3, HK21 chặn.
 
 | Đoạn chặn | Chặn gì | Làm đúng |
 | --- | --- | --- |
 | `Blocked HK22 CLI: starting another agent CLI needs the owner line "duyệt gọi CLI"` | Gọi CLI agent khác khi chưa có dòng duyệt, hoặc dòng thu hồi mới hơn | Làm trong phiên hiện tại (subagent), hoặc xin owner gõ `duyệt gọi CLI` |
 
-HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`), `Start-Process`, `npx`, `node cli.js` hay CLI agent khác không bị thấy. Giới hạn: chỉ đọc transcript Claude Code (Codex, Antigravity không mở được); dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `npx`, `pnpm dlx` hoặc script không bị thấy.
+HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`), `Start-Process`, `node cli.js` hay CLI agent khác không bị thấy. Giới hạn: chỉ chắc với transcript Claude Code; rollout Codex thật chưa thấy bản ghi mà guard đọc nên lệnh giữ chặn, Antigravity không mở được; dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `pnpm dlx` hoặc script không bị thấy.
 
 ## HK23: ghi chú handoff trước khi sửa tệp heavy
 
