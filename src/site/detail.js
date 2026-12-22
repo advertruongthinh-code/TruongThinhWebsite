@@ -278,8 +278,8 @@
 
   /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
   const journeyPlates = new WeakMap();
-  // Locomotive marks its scrollbar thumb while it is held. No print layer is drawn then: the browser compiles the dot screens'
-  // shaders on first use, up to 200ms with the screen frozen.
+  // Locomotive marks its scrollbar thumb while it is held. No print layer is drawn then: rasterising the pieces (hundreds of paths
+  // in one go) and, on a browser's first visit, compiling the dot screens' shaders freeze the screen for up to 200ms.
   const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
   const letGo = async () => {
     while (thumbHeld()) await new Promise((done) => { window.setTimeout(done, 100); });
@@ -867,10 +867,10 @@
         print.raw = true;
         paint(i, progress);
       }, 250);
+      thumbs[i].classList.toggle("is-raw", !layered && print.raw);
       if (progress === print.progress && draft === print.draft && layered === print.layered) return;
       Object.assign(print, { progress, draft, layered });
       thumbs[i].classList.toggle("is-queued", progress === 0);
-      thumbs[i].classList.toggle("is-raw", !layered && print.raw);
       // A milestone about to print, then the one after it, get their layers first.
       if (progress === 0) {
         layers?.want(thumbs[i + 1]);

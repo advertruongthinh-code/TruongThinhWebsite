@@ -335,3 +335,23 @@ test("1280: a held scrollbar draws no print layer and shows no vector drawing wh
     await browser.close();
   }
 });
+
+for (const [width, height] of [[1280, 800], [412, 915]]) {
+  test(`${width}: a milestone reached without a drag shows its whole drawing when no print layer can be drawn`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
+    try {
+      await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      for (const n of [1, 5, 7]) {
+        await logicalScroll(page, await stepAt(page, n, SETTLE));
+        await shownIs(page, n - 1);
+        await page.locator(".about-journey__item.is-shown .about-journey__thumb > svg").waitFor({ timeout: 5000 });
+      }
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
