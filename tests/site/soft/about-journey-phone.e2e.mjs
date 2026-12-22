@@ -14,7 +14,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.65 * innerHeight), top);
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
       const state = await page.evaluate(() => {
         const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, right: r.right, bottom: r.bottom, left: r.left }; };
@@ -95,7 +95,7 @@ for (const [width, height] of [[568, 320], [844, 390], [932, 430], [390, 844], [
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+      await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.65 * innerHeight), top);
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
       const gaps = await page.evaluate(() => {
         const marks = [...document.querySelectorAll(".about-journey__stop")].map((stop) => {
@@ -129,11 +129,19 @@ test("landscape phones: the band above the year equals the band below the year m
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
       await page.evaluate(() => {
         const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
-        scrollTo(0, top - innerHeight * 0.5 + 2.85 * innerHeight * 0.8);
+        scrollTo(0, top - innerHeight * 0.5 + 2.65 * innerHeight);
       });
       await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[2].classList.contains("is-shown"));
       await page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer") && document.getAnimations().every((run) => run.playState !== "running"
         || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey__item.is-shown :is(.about-journey__year, .about-journey__copy)")));
+      // The header follows the scroll in time: read the bands once it stands.
+      await page.waitForFunction(() => {
+        const w = /** @type {any} */ (window);
+        const now = document.querySelector(".site-header").getBoundingClientRect().bottom;
+        w.__held = now === w.__header ? w.__held + 1 : 0;
+        w.__header = now;
+        return w.__held > 20;
+      });
       const box = await page.evaluate(() => {
         const year = document.querySelectorAll(".about-journey__year")[2].getBoundingClientRect();
         const strip = document.querySelector(".about-journey__index").getBoundingClientRect();

@@ -24,11 +24,12 @@ const yearAt = (page, n, share) => page.evaluate(([index, at]) => {
 }, [n, share]);
 
 // Logical scroll at step t of milestone n (1-based) on the pinned track: detail.js starts the track half a viewport before
-// the section and gives each milestone 80% of the viewport height.
+// the section and gives each milestone one viewport height; it rests at SETTLE.
+const SETTLE = 0.65;
 const stepAt = (page, n, t) => page.evaluate(([index, at]) => {
   const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
   const top = document.querySelector(".about-journey").getBoundingClientRect().top + now;
-  return Math.round(top - innerHeight * 0.5 + (index - 1 + at) * innerHeight * 0.8);
+  return Math.round(top - innerHeight * 0.5 + (index - 1 + at) * innerHeight);
 }, [n, t]);
 
 // Milestone n: whether it is current, and its drawing's box against its year's box.
@@ -44,9 +45,9 @@ const milestone = (page, n) => page.evaluate((index) => {
 // slowed by TT_CPU_THROTTLE a 1.1s mark jump lands in about 4-5s at 4x. The wait scales with the throttle the harness applies.
 const SETTLE_TIMEOUT = 5000 * Math.max(1, Number(process.env.TT_CPU_THROTTLE) || 1);
 
-// Waits until milestone n (1-based) is current and the page rests on its settled point (step 0.85).
+// Waits until milestone n (1-based) is current and the page rests on its settled point.
 const settledOn = async (page, n) => {
-  const y = await stepAt(page, n, 0.85);
+  const y = await stepAt(page, n, SETTLE);
   await page.waitForFunction(([index, target]) => {
     const now = /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll();
     return Math.abs(now - target) < 3 && document.querySelectorAll(".about-journey__item")[index].classList.contains("is-current");
@@ -59,12 +60,12 @@ test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 3, 0.85));
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
     await settleTransitions(page);
     await page.mouse.move(900, 500);
     await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
     await settledOn(page, 4);
-    // The logical scroll lands at once; the glide (650ms) swallows wheel input until it ends.
+    // The logical scroll lands at once; the change swallows wheel input until the new milestone has begun to come in.
     await quietFor(page, 700);
     // A long burst (wheel inertia) still moves one milestone. Inertia comes as one stream the device queues every frame,
     // however busy the page is, so the twelve ticks go out together; one tick per page round trip (scrollByDistance) spaced
@@ -85,7 +86,7 @@ test("1440: each wheel gesture moves exactly one milestone, a year mark jumps to
     await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
     await settledOn(page, 9);
     await quietFor(page, 700);
-    const end = await stepAt(page, 9, 0.85);
+    const end = await stepAt(page, 9, SETTLE);
     await scrollByDistance(page, 120, { step: 120, maxTurns: 1 });
     await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() > y + 30, end);
   } finally {
@@ -100,16 +101,16 @@ test("1440: Page Down and Page Up step one milestone inside the pinned journey a
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 3, 0.85));
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
     await settleTransitions(page);
     await page.keyboard.press("PageDown");
     await settledOn(page, 4);
     await quietFor(page, 700);
     await page.keyboard.press("PageUp");
     await settledOn(page, 3);
-    await logicalScroll(page, await stepAt(page, 9, 0.85));
+    await logicalScroll(page, await stepAt(page, 9, SETTLE));
     await settleTransitions(page);
-    const end = await stepAt(page, 9, 0.85);
+    const end = await stepAt(page, 9, SETTLE);
     await page.keyboard.press("PageDown");
     await page.waitForFunction((y) => /** @type {JourneyWindow} */ (window).TruongThinhMotion.getLogicalScroll() > y + 200, end);
   } finally {
@@ -129,7 +130,7 @@ test("320x568 portrait: swipes step milestones, the text scrolls first, a mark j
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 1, 0.85));
+    await logicalScroll(page, await stepAt(page, 1, SETTLE));
     await settleTransitions(page);
     const current = () => page.evaluate(() => [...document.querySelectorAll(".about-journey__item")].findIndex((item) => item.classList.contains("is-current")));
     const cdp = await context.newCDPSession(page);
@@ -196,7 +197,7 @@ test("phones: only the shown milestone takes focus, its text is a named scrollab
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await logicalScroll(page, await stepAt(page, 2, SETTLE));
     await page.waitForFunction(() => document.querySelectorAll(".about-journey__item")[1].classList.contains("is-shown"));
     const state = await page.evaluate(() => {
       const items = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".about-journey__item")]);
@@ -234,7 +235,7 @@ test("390x844 portrait: a swipe on the last milestone's finished text carries on
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 9, 0.85));
+    await logicalScroll(page, await stepAt(page, 9, SETTLE));
     await settleTransitions(page);
     await quietFor(page, 700);
     const copy = ".about-journey__item.is-shown .about-journey__copy";
@@ -286,7 +287,7 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
       const pinned = await page.evaluate(() => document.querySelector(".about-journey").classList.contains("is-pinned"));
       const spots = [];
       for (let n = 1; n <= 9; n++) {
-        if (pinned) await logicalScroll(page, await stepAt(page, n, 0.85));
+        if (pinned) await logicalScroll(page, await stepAt(page, n, SETTLE));
         else await page.evaluate((i) => { const list = document.querySelector(".about-journey__list"); list.scrollLeft = i * list.clientWidth; }, n - 1);
         await page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-current"), n - 1);
         spots.push(await page.evaluate((i) => {
@@ -540,23 +541,23 @@ test("a step plays on the site's beats: the text comes in, the print strokes the
         && document.querySelector(".about-journey__rail-fill").getBoundingClientRect().height > 0;
     }, null, { timeout: 5000 });
     await page.waitForSelector(".about-journey.is-pinned");
-    await logicalScroll(page, await stepAt(page, 1, 0.85));
+    await logicalScroll(page, await stepAt(page, 1, SETTLE));
     await page.waitForFunction(() => document.querySelector('[data-journey-step="1"]').classList.contains("is-shown"));
     assert.deepEqual(await page.evaluate(() => {
       const item = document.querySelector('[data-journey-step="1"]');
       return { masked: !!item.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)"), copy: getComputedStyle(item.querySelector("p")).opacity };
     }), { masked: false, copy: "1" }, "the milestone the page lands on shows whole, its drawing printed");
     const pending = rising();
-    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await logicalScroll(page, await stepAt(page, 2, SETTLE));
     assert.ok(await pending, "a step brings the new text in");
     await done();
     // Lines draw first: each closed shape is laid in paper (fill) as its lines start (stroke), then the halftone pass fills.
     const first = (await printer.getAttribute("data-passes")) ?? "";
     assert.match(first, /stroke/, "the lines draw");
     assert.match(first, /fill$/, "the halftone fills last");
-    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await logicalScroll(page, await stepAt(page, 4, SETTLE));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-journey-step="2"]')).opacity === "0");
-    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await logicalScroll(page, await stepAt(page, 2, SETTLE));
     await done();
     const again = (await printer.getAttribute("data-passes")) ?? "";
     assert.ok(again.length > first.length && again.startsWith(first) && /stroke/.test(again.slice(first.length)), "coming back replays the print");
@@ -648,7 +649,7 @@ test("the print layers are drawn on the device from the vector, dots follow the 
     await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
     await page.reload({ waitUntil: "load" });
     // The page lands on 2012 whole; the step to 2015 prints (owner 2026-12-20: only a step moves a milestone).
-    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await logicalScroll(page, await stepAt(page, 4, SETTLE));
     await page.waitForFunction(() => document.querySelector('[data-journey-step="4"]').classList.contains("is-shown"));
     await logicalScroll(page, await stepAt(page, 5, 0.5));
     await page.locator('[data-journey-step="5"] .about-journey__thumb canvas:not(.about-journey__plate)').waitFor({ timeout: 4000 });
@@ -715,9 +716,9 @@ test("a milestone stepped into straight after load prints on its own layers, not
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned");
     // The last milestone: in page order its layers would be drawn last. The page lands on 2021 whole, then steps to it.
-    await logicalScroll(page, await stepAt(page, 8, 0.85));
+    await logicalScroll(page, await stepAt(page, 8, SETTLE));
     await page.waitForFunction(() => document.querySelector('[data-journey-step="8"]').classList.contains("is-shown"));
-    await logicalScroll(page, await stepAt(page, 9, 0.5));
+    await page.keyboard.press("PageDown");
     // The fallback mask fades itself through its own opacity; the two-layer mask never sets one. Within the lines phase
     // the print must be on its own layers.
     await page.waitForFunction(() => {
@@ -741,7 +742,7 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       const thumb = page.locator('[data-journey-step="7"] .about-journey__thumb');
       // Desktop and portrait phones both pin: land on 2017, then step to the 2020 milestone.
       await page.waitForSelector(".about-journey.is-pinned");
-      await logicalScroll(page, await stepAt(page, 6, 0.85));
+      await logicalScroll(page, await stepAt(page, 6, SETTLE));
       await page.waitForFunction(() => document.querySelector('[data-journey-step="6"]').classList.contains("is-shown"));
       await logicalScroll(page, await stepAt(page, 7, 0.5));
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 4000 });
@@ -909,7 +910,7 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
-    await logicalScroll(page, await stepAt(page, 2, 0.85));
+    await logicalScroll(page, await stepAt(page, 2, SETTLE));
     await shownIs(page, 1);
     const plain = await yearTexts(page);
     for (let i = 0; i < 4; i += 1) await page.keyboard.press("PageDown");
@@ -930,6 +931,138 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
   }
 });
 
+// Records every frame: how many milestones can be seen, which one, and how far the bar's tip is from its mark (in marks).
+const watchStage = (page) => page.evaluate(() => {
+  const w = /** @type {any} */ (window);
+  cancelAnimationFrame(w.stageFrame);
+  const journey = document.querySelector(".about-journey");
+  const items = [...journey.querySelectorAll(".about-journey__item")];
+  const stops = [...journey.querySelectorAll(".about-journey__stop")];
+  const bar = journey.querySelector(".about-journey__rail-fill");
+  const middle = (el) => { const box = el.getBoundingClientRect(); return box.top + box.height / 2; };
+  w.stage = [];
+  const look = () => {
+    const seen = items.map((item, i) => (item.checkVisibility({ opacityProperty: true }) ? i : -1)).filter((i) => i >= 0);
+    w.stage.push({ seen, off: (bar.getBoundingClientRect().bottom - middle(stops[seen[0] ?? 0])) / (middle(stops[1]) - middle(stops[0])) });
+    w.stageFrame = requestAnimationFrame(look);
+  };
+  look();
+});
+// The milestones seen since the last call, in order. Never two in one frame.
+const stagePath = async (page, what) => {
+  // The frame a wait saw may not be recorded yet.
+  await frames(page, 3);
+  const stage = await page.evaluate(() => /** @type {any} */ (window).stage.splice(0));
+  assert(stage.length > 5 && stage.every((frame) => frame.seen.length === 1), `${what}: one milestone in every frame, got ${JSON.stringify(stage.find((frame) => frame.seen.length !== 1))}`);
+  const path = stage.map((frame) => frame.seen[0]).filter((k, i, all) => k !== all[i - 1]);
+  // How far the bar is from its mark two frames after a milestone comes on.
+  const late = stage.flatMap((frame, i) => (i > 0 && frame.seen[0] !== stage[i - 1].seen[0] ? [Math.abs((stage[i + 2] ?? stage.at(-1)).off)] : []));
+  return { path, late };
+};
+
+test("1280: wheel, keys and marks play one milestone at a time, the bar meets its mark; a dragged scrollbar scrubs", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
+    await shownIs(page, 2);
+    await page.mouse.move(900, 500);
+    await watchStage(page);
+    for (const [what, act, path] of /** @type {[string, () => Promise<unknown>, number[]][]} */ ([
+      ["wheel", () => page.mouse.wheel(0, 120), [2, 3]],
+      ["Page Up", () => page.keyboard.press("PageUp"), [3, 2]],
+      // A short scroll by key moves on to the next milestone; it is not pulled back.
+      ["arrow key", () => page.keyboard.press("ArrowDown"), [2, 3]],
+      ["far mark", () => page.locator(".about-journey__stop").nth(7).click(), [3, 7]],
+    ])) {
+      await act();
+      await settledOn(page, path[1] + 1);
+      await quietFor(page, 700);
+      const seen = await stagePath(page, what);
+      assert.deepEqual(seen.path, path, `${what}: only the old and the new milestone show`);
+      assert(seen.late.every((off) => off < 0.15), `${what}: the bar is ${seen.late} marks from its mark as the milestone comes on`);
+    }
+    // The page's own scrollbar, dragged up: the milestones pass in order, stand while it is held, and settle on release.
+    const thumb = await page.evaluate(() => { const box = [...document.querySelectorAll(".c-scrollbar_thumb")].at(-1).getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
+    await page.mouse.move(thumb.x, thumb.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 40; i++) {
+      await page.mouse.move(thumb.x, thumb.y - i * 3);
+      await frames(page, 1);
+    }
+    await quietFor(page, 1200);
+    const held = await page.evaluate(() => /** @type {any} */ (window).stage.at(-1).off);
+    await quietFor(page, 600);
+    assert(Math.abs(await page.evaluate(() => /** @type {any} */ (window).stage.at(-1).off) - held) < 0.05, "a held scrollbar holds the stage");
+    const { path } = await stagePath(page, "scrollbar");
+    assert(path.length > 2 && path.every((k, i) => k === 7 - i), `the scrollbar passes the milestones in order: ${path}`);
+    await page.mouse.up();
+    await settledOn(page, path.at(-1) + 1);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a swipe beside it steps one", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { ...viewportAt(412, 915), hasTouch: true, isMobile: true }, MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
+    await shownIs(page, 2);
+    await quietFor(page, 700);
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const mark = (i) => page.evaluate((n) => {
+      const [a, b] = [0, 8].map((k) => { const box = document.querySelectorAll(".about-journey__stop")[k].getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
+      return { x: a.x, y: a.y + (b.y - a.y) * n / 8 };
+    }, i);
+    const along = async (from, to, beside = 0) => {
+      const [a, b] = [await mark(from), await mark(to)];
+      await touch("touchStart", a);
+      for (let i = 1; i <= 20; i++) {
+        await touch("touchMove", { x: a.x + beside * i / 20, y: a.y + (b.y - a.y) * i / 20 });
+        await frames(page, 1);
+      }
+    };
+    await watchStage(page);
+    // The finger drifts off the line and the drag holds on to it; between two marks the stage stands until it lets go.
+    await along(2, 4.8, 90);
+    await quietFor(page, 600);
+    const off = await page.evaluate(() => /** @type {any} */ (window).stage.at(-1).off);
+    assert(Math.abs(off + 0.2) < 0.05, `the bar stays under the finger while it is held: ${off}`);
+    await touch("touchEnd");
+    await settledOn(page, 6);
+    assert.deepEqual((await stagePath(page, "drag down")).path, [2, 3, 4, 5]);
+    // Past the end of the line, and a drag the system takes away.
+    await along(5, 9);
+    await touch("touchCancel");
+    await settledOn(page, 9);
+    assert.deepEqual((await stagePath(page, "drag past the end")).path, [5, 6, 7, 8]);
+    await quietFor(page, 700);
+    await touch("touchStart", await mark(1));
+    await touch("touchEnd");
+    await settledOn(page, 2);
+    assert.deepEqual((await stagePath(page, "tap")).path, [8, 1]);
+    await quietFor(page, 700);
+    await touch("touchStart", { x: 250, y: 420 });
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", { x: 250, y: 420 - i * 20 });
+      await frames(page, 1);
+    }
+    await touch("touchEnd");
+    await settledOn(page, 3);
+    assert.deepEqual((await stagePath(page, "swipe")).path, [1, 2]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 for (const viewport of [viewportAt(412, 915), viewportAt(1440, 900)]) {
   test(`${viewport.width}px: Back and Forward onto the timeline show one milestone, never the nine stacked`, async () => {
     const browser = await launchBrowser();
@@ -943,7 +1076,7 @@ for (const viewport of [viewportAt(412, 915), viewportAt(1440, 900)]) {
       await follow("/about/");
       await arrived("/about/");
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
-      await logicalScroll(page, await stepAt(page, 5, 0.85));
+      await logicalScroll(page, await stepAt(page, 5, SETTLE));
       await shownIs(page, 4);
       // Every frame once the stage is pinned: which milestones can be seen.
       await page.evaluate(() => {
@@ -982,7 +1115,7 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
   try {
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
-    await logicalScroll(page, await stepAt(page, 4, 0.85));
+    await logicalScroll(page, await stepAt(page, 4, SETTLE));
     await shownIs(page, 3);
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForSelector(".about-journey.is-pinned.is-across");

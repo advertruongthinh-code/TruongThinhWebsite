@@ -1460,16 +1460,9 @@
   height: 1lh;
 }
 
-/* Timeline step (owner 2026-12-14, option A): the entering text comes 50px from the future side of the screen's axis, the
-   leaving text goes 30px toward the past (see the pinned journey below). Both distances are registered lengths, so the move
-   and the clip that keeps the text off the year are one value and stay in step frame by frame. */
+/* The phone strip's step (owner 2026-12-14, option A): the entering text comes 50px from the future side. A registered length,
+   so it animates frame by frame. */
 @property --journey-in {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --journey-out {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
@@ -1557,18 +1550,12 @@
 
   /* One shift along X: + toward the future. Sideways, the text never passes over the year (owner 2026-12-19). */
   .about-journey:is(.is-pinned, .is-carousel):not(.is-still) :is(.about-journey__year > span, .about-journey__copy) {
-    --journey-shift: calc(var(--dir) * (var(--journey-in) - var(--journey-out)));
+    --journey-shift: calc(var(--dir) * var(--journey-in));
     translate: var(--journey-shift) 0;
   }
 
   .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
     animation: none;
-  }
-
-  /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
-  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__year > span {
-    opacity: 0;
-    transition: none;
   }
 
   /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
