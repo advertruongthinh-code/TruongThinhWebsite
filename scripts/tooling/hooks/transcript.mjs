@@ -64,13 +64,25 @@ const isTypedCommand = (record) => record?.type === 'user' && !record.isMeta && 
   && (!record.turnOrigin || record.turnOrigin === 'human') && /^\s*<command-name>/.test(textOf(record));
 // Inside the owner's own record these are not his words: harness reminders, text he pasted, and what the app adds about an
 // artifact or a page he has open (others may have written it).
-const NOT_TYPED = /<(system-reminder|pasted_content|artifact-view-context|browser_instruction)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/g;
+const WRAP = /<(\/?)(?:system-reminder|pasted_content|artifact-view-context|browser_instruction|ide_\w+)\b/g;
+// One pass: only text outside every wrapper is his; an unclosed wrapper drops the rest.
+const typedOnly = (text) => {
+  let depth = 0;
+  let from = 0;
+  let out = '';
+  for (const m of text.matchAll(WRAP)) {
+    if (!m[1]) {
+      if (!depth++) out += text.slice(from, m.index);
+    } else if (depth && !--depth) from = text.indexOf('>', m.index) + 1 || text.length;
+  }
+  return depth ? out : out + text.slice(from);
+};
 
 // The text of the owner's latest message ('' for a typed slash command), or null when the records hold none.
 export function latestOwnerMessage(records) {
   const marked = records.some((r) => r?.origin);
   for (let i = records.length - 1; i >= 0; i--) {
-    if (isOwnerMessage(records[i], marked)) return textOf(records[i]).replace(NOT_TYPED, '');
+    if (isOwnerMessage(records[i], marked)) return typedOnly(textOf(records[i]));
     if (isTypedCommand(records[i])) return '';
   }
   return null;
@@ -82,8 +94,8 @@ export const ownerMessageIn = (file) => fromTail(file, (records) => latestOwnerM
 // The text of a message the owner typed, or null: a Claude Code owner record, or a Codex event_msg user_message (only
 // typed input; shape read from a real rollout, 2026-12-20). Antigravity transcripts are not read (docs/hooks.md).
 const ownerText = (record, marked) => (record?.type === 'event_msg' && record.payload?.type === 'user_message'
-  ? (typeof record.payload.message === 'string' ? record.payload.message.replace(NOT_TYPED, '') : null)
-  : isOwnerMessage(record, marked) ? textOf(record).replace(NOT_TYPED, '') : null);
+  ? (typeof record.payload.message === 'string' ? typedOnly(record.payload.message) : null)
+  : isOwnerMessage(record, marked) ? typedOnly(textOf(record)) : null);
 // Of `lines` (lowercase), the latest one the owner typed as a whole line (any case, spaces around ignored), or null: an
 // owner switch that holds until he types another (HK16 "tắt ponytail", HK22 "duyệt gọi CLI"). Throws when unreadable.
 export const ownerLineIn = (file, lines) => fromTail(file, (records) => {

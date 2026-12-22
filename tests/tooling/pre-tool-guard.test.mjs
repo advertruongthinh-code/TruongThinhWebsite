@@ -659,32 +659,35 @@ test("[chung] HK11 blocks interpreter writes into a transcript and writes into a
     `sed -n 1,50p ${claude}`, `echo x >> ${project}/memory/MEMORY.md`, `sed -n 1,9p ${project}/s1/tool-results/a.txt > out.txt`]) assert.equal(bash(c), null, c);
   for (const c of [`echo x 2>/dev/null >> ${claude}`, `echo x > /dev/null/../..${claude}`, `null=${claude}; echo x >> $null`,
     `echo x >> ${project}/memory/../s.jsonl`, `cp a ${project}/s1/tool-results/../../s.jsonl`, `sed -i s/a/b/ ${claude}`, `sed -n 'w ${claude}' forged`,
-    `python -c "print('x', file=open('${claude}','a'))"`, `node -e "fs.renameSync('a','${claude}')"`, `curl -o ${claude} http://x`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
+    `python -c "print('x', file=open('${claude}','a'))"`, `node -e "fs.renameSync('a','${claude}')"`, `curl -o ${claude} http://x`,
+    `cd ${project}/memory/ && echo x >> ../s.jsonl`, `sed 's/a/b/gw ${claude}' a`, `sed -n '1w ${claude}' a`, `python -c "open('${claude}', mode='a')"`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
 });
 
 test("[chung] a command after a redirect that cmd reads as a command end is still seen", () => {
-  for (const [c, rule] of [["cp a .git/hooks/pre-push &>/dev/null", /HK2/], ['cmd /c "git status&>nul git push --force origin x"', /HK2/],
-    ["echo \\>& claude -p hi", /HK22/], ["git push origin '*'>x", /HK3/], ["gemini -- models", /HK22/], ["gh repo edit --default-branch dev", /HK3/]]) {
+  for (const [c, rule] of /** @type {Array<[string, RegExp]>} */ ([["cp a .git/hooks/pre-push &>/dev/null", /HK2/], ['cmd /c "git status&>nul git push --force origin x"', /HK2/],
+    ["echo \\>& claude -p hi", /HK22/], ["git push origin '*'>x", /HK3/], ["gemini -- models", /HK22/], ["gh repo edit --default-branch dev", /HK3/]])) {
     assert.match(bash(c) ?? "", rule, c);
   }
   assert.match(verdict({ toolCall: { name: "write_to_file", args: { Path: "a.md", TargetFile: ".git/hooks/pre-push" } } }) ?? "", /HK2/);
   assert.match(verdict({ toolCall: { name: "invoke_subagent", args: { Subagents: [{ Model: "ok", model: "gemini-4-carbon-high" }] } } }) ?? "", /^Blocked HK21/);
 });
 
-test("[chung] many HEAD pushes ask git for a branch once per folder", () => {
+test("[chung] many HEAD pushes ask git for a branch once per folder, a network share never", () => {
   const started = Date.now();
+  assert.match(bash("git -C //198.51.100.20/s push; git push --force origin x") ?? "", /^Blocked HK[23]/);
   const c = `if false; then git push origin ${"HEAD ".repeat(150)}; fi; git push --force origin x`;
   assert.match(bash(c) ?? "", /^Blocked HK[23]/);
   assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
 });
 
 test("[chung] a command in a later script block is read on its own, whatever the first block runs", () => {
-  for (const [c, rule] of [["if ($a) { git fetch origin 2>&1 } else { git push --force origin x }", /HK2/],
+  for (const [c, rule] of /** @type {Array<[string, RegExp]>} */ ([["if ($a) { git fetch origin 2>&1 } else { git push --force origin x }", /HK2/],
     ["if ($a) { git fetch origin } else { git reset --hard origin/main }", /HK2/],
     ["if ($a) { git fetch origin 2>&1 } else { git push origin main }", /HK3/],
     ["if ($a) { gh pr view 5 2>&1 } else { gh pr merge 5 }", /HK3/],
     ["if ($a) { git status 2>&1 } else { git worktree add ../x }", /HK20/],
-    ["git push -o { --force origin x", /HK2/]]) assert.match(bash(c) ?? "", rule, c);
+    ["if ($x) {git push --force origin x}", /HK2/], ["% {claude -p hi}", /HK22/],
+    ["git push -o { --force origin x", /HK2/]])) assert.match(bash(c) ?? "", rule, c);
   for (const c of ["git show HEAD@{1}", "git stash show stash@{0}", "git rev-parse @{u}", "git add {a,b}",
     "if ($a) { git fetch origin 2>&1 } else { git status }"]) assert.equal(bash(c), null, c);
 });

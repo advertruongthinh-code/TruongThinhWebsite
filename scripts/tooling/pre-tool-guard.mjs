@@ -240,9 +240,10 @@ function parseSegments(command, skipBodies, escape) {
   // A script block ({ ... } else { ... }) holds commands of its own: the segment is read whole and once per block.
   const endSegment = () => {
     if (words.length) segments.push(words);
-    if (words.includes('{') || words.includes('}')) {
+    const pieces = words.flatMap((w) => w.split(/^(\{)|(\})$/).filter(Boolean));
+    if (pieces.includes('{') || pieces.includes('}')) {
       let part = [];
-      for (const w of [...words, '}']) {
+      for (const w of [...pieces, '}']) {
         if (w !== '{' && w !== '}') part.push(w);
         else if (part.length) {
           segments.push(part);
@@ -295,7 +296,7 @@ function parseSegments(command, skipBodies, escape) {
       add(ch);
     } else if (WORD_BREAK.has(ch)) {
       // The fd number of a redirect (2>x, 2>&1, *>&1 in PowerShell) is no argument: a push must not read it as a refspec.
-      if ((ch === '>' || ch === '<') && !literal && (word === '*' || /^\d+$/.test(word))) word = '';
+      if ((ch === '>' || ch === '<') && !literal && ((escape && word === '*') || /^\d+$/.test(word))) word = '';
       endWord();
       if (ch === '<' && !skip && skipBodies) {
         heredocs ??= heredocSpans(command);
@@ -595,17 +596,19 @@ export const PROTECTED = [
 // Antigravity keeps its transcript in brain/<id>/.system_generated/; its artifacts beside it stay writable. Interpreter
 // write APIs (python .write(), node writeFileSync/appendFile, .NET StreamWriter) count as write words. The memory/ and
 // <session>/tool-results/ folders of a Claude Code project hold no transcript; a path with .. gets no such pass.
-const TRANSCRIPT_DIR = /\.claude[\\/]+projects[\\/]+(?![^\\/\s"']+[\\/]+(?:memory|[^\\/\s"']+[\\/]+tool-results)[\\/](?![^\s"']*\.\.))|\.codex[\\/]+sessions[\\/]|\.gemini[\\/]+antigravity[\\/]+brain[\\/]+[^\\/\s"']+[\\/]+\.system_generated[\\/]/i;
-const WRITE_WORD = />|\b(append|write)all\w*|\.write\w*\s*\(|appendfile|copyfile|cpsync|\brename\w*\s*\(|os\.replace|open\([^)\n]{0,300},\s*["'][awx]|\b(curl|perl)\b|createwritestream|streamwriter|openwrite|\b(out-file|set-content|add-content|tee|sc|ac|cp|mv|copy|move|copy-item|move-item|dd)\b/i;
-const SED_WRITE = /\s-[a-z]*i|--in-place|\bw\s/i;
+const TRANSCRIPT_DIR = /\.claude[\\/]+projects[\\/]+(?![^\\/\s"']+[\\/]+(?:memory|[^\\/\s"']+[\\/]+tool-results)[\\/])|\.codex[\\/]+sessions[\\/]|\.gemini[\\/]+antigravity[\\/]+brain[\\/]+[^\\/\s"']+[\\/]+\.system_generated[\\/]/i;
+const WRITE_WORD = />|\b(append|write)all\w*|\.write\w*\s*\(|appendfile|copyfile|cpsync|\brename\w*\s*\(|os\.replace|\b(curl|perl)\b|createwritestream|streamwriter|openwrite|\b(out-file|set-content|add-content|tee|sc|ac|cp|mv|copy|move|copy-item|move-item|dd)\b/i;
+const SED_WRITE = /\s-[a-z]*i|--in-place|(?<![a-z])(?:[gpiem\d]{1,8}w\b|w[\s~/.$]|w[a-z]:)/i;
+const PROJECTS = /\.claude[\\/]+projects[\\/]/i;
+const OPEN_WRITE = /["'](?:[awx]b?t?\+?|r[bt]?\+)["']/;
 // Output thrown away or sent to another stream (2>/dev/null, 2>$null, 2>&1) writes no file.
 const NO_FILE = />{1,2}[ \t]*(\/dev\/null|\$null|&\d)(?=[\s;|&)]|$)/gi;
 // $null is an ordinary variable in bash: a command that names null any other way may have set it.
 const NULL_SET = /(?<![$/])\bnull\b/i;
 function protectedWrite(command) {
-  if (TRANSCRIPT_DIR.test(command)) {
+  if (TRANSCRIPT_DIR.test(command) || (command.includes('..') && PROJECTS.test(command))) {
     const rest = command.replace(NO_FILE, (all, to) => (/^\$null$/i.test(to) && NULL_SET.test(command) ? all : ' '));
-    if (WRITE_WORD.test(rest) || (/\bsed\b/i.test(rest) && SED_WRITE.test(rest))) return 'transcript';
+    if (WRITE_WORD.test(rest) || (/\bopen\b/.test(rest) && OPEN_WRITE.test(rest)) || (/\bsed\b/i.test(rest) && SED_WRITE.test(rest))) return 'transcript';
   }
   const redirects = [...slashed(command).matchAll(/>{1,2}[ \t]*["']?([^\s"';&|]+)/g)].map((m) => m[1]);
   // sed writes only in place (-i, --in-place).
@@ -715,9 +718,10 @@ export function mainCheckout(dir) {
 
 // The current branch of a folder (-C relative to the shell's working folder `cwd`), read only for a push that names no
 // refspec or names HEAD.
-// Each folder is asked once and at most 8 of them: more git calls would outlast the hook, so the rest count as main.
+// Each folder is asked once and at most 8 of them, a network share never: git calls would outlast the hook, so the rest
+// count as main.
 const currentBranch = (payload, seen = new Map()) => (dir) => {
-  if (!seen.has(dir)) seen.set(dir, seen.size < 8 ? readBranch(payload, dir) : 'main');
+  if (!seen.has(dir)) seen.set(dir, seen.size < 8 && !/^[\\/]{2}/.test(dir ?? '') ? readBranch(payload, dir) : 'main');
   return seen.get(dir);
 };
 const readBranch = (payload, dir) => {
