@@ -21,13 +21,19 @@ export function spellings(name) {
 }
 
 // { code, comments, docs }: hits { file, line, text }; docs are Markdown files { file, lines, owns }, owns = its `source:`
-// globs cover a file that defines the name. Reads tracked and new files, never the ones Git ignores.
+// globs cover a file that defines the name. `paths` narrow code and comments, never docs. Never reads what Git ignores.
 export function findUses(name, { cwd = process.cwd(), paths = [] } = {}) {
   const git = (args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
   const root = git(['rev-parse', '--show-toplevel']).trim();
+  const inPaths = new Set(paths.flatMap((path) => {
+    const files = git(['ls-files', '-coz', '--exclude-standard', '--full-name', '--', path]).split('\0').filter(Boolean);
+    // "0 lines" for a mistyped path would read as "nobody uses it".
+    if (!files.length) throw new Error(`no file matches the path ${path}`);
+    return files;
+  }));
   let out = '';
   try {
-    out = git(['grep', '--untracked', '--full-name', '-InwFz', ...spellings(name).flatMap((s) => ['-e', s]), '--', ...(paths.length ? paths : [':/'])]);
+    out = git(['grep', '--untracked', '--no-color', '--no-column', '--full-name', '-InwFz', ...spellings(name).flatMap((s) => ['-e', s]), '--', ':/']);
   } catch (error) {
     if (error.status !== 1) throw error; // 1 = no match
   }
@@ -37,13 +43,16 @@ export function findUses(name, { cwd = process.cwd(), paths = [] } = {}) {
   const docs = [...Map.groupBy(hits.filter((h) => h.file.endsWith('.md')), (h) => h.file)].map(([file, list]) => ({
     file, lines: list.map((h) => h.line), owns: sourceGlobs(join(root, file)).some((glob) => defining.some((d) => matchesGlob(d, glob))),
   }));
-  return { code: code.filter((h) => !isComment(h.file, h.text)), comments: code.filter((h) => isComment(h.file, h.text)), docs };
+  const wanted = code.filter((h) => !paths.length || inPaths.has(h.file));
+  return { code: wanted.filter((h) => !isComment(h.file, h.text)), comments: wanted.filter((h) => isComment(h.file, h.text)), docs };
 }
 
 export function report(name, { code, comments, docs }) {
   const files = Map.groupBy(code, (h) => h.file);
   const out = [`CODE ${code.length} lines, ${files.size} files${spellings(name).length > 1 ? ` (also ${spellings(name)[1]})` : ''}`];
   const long = code.length > MAX_LINES;
+  const bare = name.split(/\/|\.(?!(?:[cm]?js|css|html|json|ps1)$)/).pop();
+  if (!code.length && bare !== name) out.push(`No line has "${name}" as written: search the bare name ${bare}`);
   for (const [file, list] of files) {
     if (long) out.push(`  ${file}: ${list.length}`);
     else out.push(file, ...list.map((h) => `  ${h.line}  ${definition(name).test(h.text) ? '[def] ' : ''}${h.text.trim().slice(0, 160)}`));
@@ -60,5 +69,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('usage: node scripts/tooling/uses.mjs <name> [path...]');
     process.exit(2);
   }
-  console.log(report(name, findUses(name, { paths })));
+  try {
+    console.log(report(name, findUses(name, { paths })));
+  } catch (error) {
+    console.error(`uses: ${error.message}`);
+    process.exit(2);
+  }
 }

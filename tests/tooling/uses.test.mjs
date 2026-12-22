@@ -43,6 +43,9 @@ test("finds HTML, window, computed import, require and new files; leaves ignored
   assert.match(text, /\[def\] \/\*\* @type/);
   assert.match(text, /DOCS 2 files\n {2}\[source\] docs\/spec\.md: 5/);
   assert.equal(findUses("loadHero", { cwd, paths: ["tests"] }).code.length, 1);
+  assert.equal(findUses("loadHero", { cwd, paths: ["tests"] }).docs.length, 2, "a path narrows code, never docs");
+  assert.throws(() => findUses("loadHero", { cwd, paths: ["test"] }), /no file matches the path test/, "a mistyped path must not answer 0 lines");
+  assert.match(report("Page.loadHero", findUses("Page.loadHero", { cwd })), /^CODE 0 lines, 0 files\nNo line has "Page\.loadHero" as written: search the bare name loadHero/);
 });
 
 test("a data attribute is found under both spellings; a CSS id is no comment; no match is an empty answer", (t) => {
