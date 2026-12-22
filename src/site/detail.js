@@ -1030,7 +1030,7 @@
         const i = Math.min(end - 1, Math.floor(place));
         const u = still ? Math.round(place - i) : place - i;
         // The thumb was grabbed during a change: it plays on until the drag leaves its milestone, then the drag decides.
-        if (jump && !jump.adrift && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
+        if (jump && (!jump.adrift || thumbHeld()) && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
         // A gesture's own scroll (a fling into the timeline) does not scrub: the shown milestone holds until it rests.
         held = !jump && byHand() && shown >= 0;
         if (jump) scrub(jump.from, jump.to, jump.u, draws, jump.base, jump.turn);
@@ -1250,13 +1250,15 @@
     let jump = null;
     let jumpFrame = 0;
     let busyUntil = 0;
-    // A scroll belongs to a wheel, finger or key until HAND_MS after its last event or the last scroll that followed from it (long enough for the frames of a slow phone);
-    // any other scroll is a scrollbar drag (a native scrollbar sends no event of its own) or the page's return to a place.
+    // A scroll belongs to a wheel, finger or key until HAND_MS after its last event or the last scroll that followed from it
+    // (long enough for the frames of a slow phone); any other is a scrollbar drag (Locomotive marks its own thumb, a native
+    // scrollbar sends no event) or the page's return to a place.
     const HAND_MS = 500;
     let handUntil = 0;
     let touching = false;
     let held = false;
-    const byHand = () => touching || performance.now() < handUntil;
+    const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
+    const byHand = () => !thumbHeld() && (touching || performance.now() < handUntil);
     const dropJump = () => {
       cancelAnimationFrame(jumpFrame);
       jump = null;
@@ -1318,7 +1320,7 @@
     let restTimer = 0;
     const rest = () => {
       if (!pinned || jump || touching || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
-      if (document.documentElement.classList.contains("has-scroll-dragging")) {
+      if (thumbHeld()) {
         restSoon();
         return;
       }
@@ -1360,12 +1362,6 @@
         restSoon();
       }, { passive: true, signal });
     }
-    // Locomotive's thumb: a drag from its first move.
-    window.addEventListener("mousedown", (event) => {
-      if (!(/** @type {Element} */ (event.target).closest?.(".c-scrollbar"))) return;
-      handUntil = 0;
-      if (jump) jump.adrift = false;
-    }, { capture: true, signal });
     // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
     const ends = "onscrollend" in window;
     window.addEventListener(ends ? "scrollend" : "scroll", ends ? rest : restSoon, { passive: true, signal });
