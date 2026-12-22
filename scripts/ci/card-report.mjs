@@ -60,7 +60,9 @@ async function actionsReport() {
     return { bad: Number(line.red), text: line.text };
   });
   const red = await part(async () => {
-    const runs = (await api(`${repo}/actions/runs?branch=main&status=failure&created=${encodeURIComponent(`>=${since}`)}&per_page=100`)).workflow_runs;
+    const runs = (await api(`${repo}/actions/runs?branch=main&status=failure&created=${encodeURIComponent(`>=${since}`)}&per_page=100`)).workflow_runs
+      // A fork's own main is a branch named main too.
+      .filter((run) => run.head_repository?.full_name === GITHUB_REPOSITORY);
     return { bad: runs.length, text: `Run đỏ trên main:\n${runs.map((run) => `- ${run.name} (${run.event}): ${run.html_url}`).join('\n') || 'không'}` };
   });
   const budget = free ? { bad: 0, text: '' } : await part(async () => {
