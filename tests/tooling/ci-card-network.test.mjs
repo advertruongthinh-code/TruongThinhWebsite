@@ -53,14 +53,16 @@ test("card-report lists merged PRs without a card link and reads no card", async
 
 test("card-report says whether a PR with a Test đổi line also changed a spec of that test", async (t) => {
   const test = "tests/site/about-journey.e2e.mjs";
-  const files = { 7: [test, "docs/designs/site/detail-pages.md"], 8: [test] };
+  const files = { 7: [test, "docs/designs/site/detail-pages.md"], 8: [test], 9: ["tests/site/harness.mjs"] };
   const { stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
-    if (url.startsWith("/search/issues")) return [200, { items: Object.keys(files).map((number) => ({ number, title: "t", body: `Card: chờ tạo\nTest đổi: lý do ${number}` })) }];
+    if (url.startsWith("/search/issues")) return [200, { items: Object.keys(files).map((number) => ({ number, title: "t", body: `Card: chờ tạo${number === "9" ? "" : `\nTest đổi: lý do ${number}`}` })) }];
+    if (url.startsWith("/repos/o/r/pulls/9/commits")) return [200, [{ commit: { message: "x\n\nTest đổi: trong commit" } }]];
     const number = url.match(/^\/repos\/o\/r\/pulls\/(\d+)\/files/)?.[1];
     return number ? [200, files[number].map((filename) => ({ filename }))] : null;
   });
   assert.match(stdout, /- #7 \(có sửa spec của test\): lý do 7\n/);
-  assert.match(stdout, /- #8 \(KHÔNG sửa spec của test\): lý do 8\n/);
+  assert.match(stdout, /- #8 \(KHÔNG sửa spec của tests\/site\/about-journey\.e2e\.mjs\): lý do 8\n/);
+  assert.match(stdout, /- #9 \(test không thuộc spec nào\): trong commit\n/, "the line may be in a commit message only");
 });
 
 test("card-report does not list a Markdown-only PR as missing its card", async (t) => {

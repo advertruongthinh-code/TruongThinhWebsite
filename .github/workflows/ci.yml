@@ -99,8 +99,8 @@ jobs:
     if: ${{ !cancelled() && needs.select.result == 'success' && inputs.content != true && needs.select.outputs.suites != '[]' }}
     name: ${{ matrix.suite }}
     runs-on: ${{ vars.CI_RUNNER != '' && (github.event_name == 'schedule' || github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && (github.event_name != 'pull_request' || github.event.pull_request.user.login == github.repository_owner)) && format('tt-pc-{0}-{1}{2}', github.run_id, github.run_attempt, matrix.suite != 'fast' && '-heavy' || '') || 'ubuntu-latest' }}
-    # soft-changed runs its files one after the other: the three detail-view shards alone take 11 minutes.
-    timeout-minutes: ${{ matrix.suite == 'soft-changed' && 40 || 20 }}
+    # soft-changed runs its commands one after the other: one to three for most PRs, over 80 minutes for every baseline at once.
+    timeout-minutes: ${{ matrix.suite == 'soft-changed' && 100 || 20 }}
     strategy:
       fail-fast: false
       matrix:
@@ -164,7 +164,7 @@ jobs:
           retention-days: 3
 
   # Soft gate (card #1672, spec R20): owner-approved baselines (px, type, colour, motion timing) run with TT_SOFT=1 on the nightly
-  # and full runs only. A red soft suite is a report, never a red run: the job continues on error, static-release does not need it
+  # and full runs (a PR runs only the baselines it edits, suite soft-changed, and that one blocks). A red soft suite is a report, never a red run: the job continues on error, static-release does not need it
   # and nightly-card skips "soft " jobs; soft-report puts the results in the job summary and on the pinned status issue.
   soft:
     needs: select

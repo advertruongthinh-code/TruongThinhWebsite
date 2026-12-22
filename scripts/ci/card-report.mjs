@@ -38,14 +38,23 @@ let report = `## Card của PR merge từ ${since}\n\n${rows.length ? table : 'K
 // AGENTS.md "Hiến pháp test": what a test checks changes only after the owner approved the site change and the spec says it.
 const specs = execFileSync('git', ['ls-files', 'docs/designs'], { encoding: 'utf8' }).split('\n').filter(isSpec);
 const specState = async (number) => {
-  const files = (await filesOf(number))?.map((f) => f.filename);
+  const files = await filesOf(number);
   if (!files) return 'không đọc được file của PR';
-  const owners = specs.filter((spec) => files.some((f) => f.startsWith('tests/site/') && testGlobs(spec).some((glob) => matchesGlob(f, glob))));
-  if (!owners.length) return 'test không thuộc spec nào';
-  return owners.some((spec) => files.includes(spec)) ? 'có sửa spec của test' : 'KHÔNG sửa spec của test';
+  const changed = files.map((f) => f.filename);
+  const tests = files.filter((f) => f.status !== 'removed' && f.filename.startsWith('tests/site/'))
+    .map(({ filename }) => ({ filename, owners: specs.filter((spec) => testGlobs(spec).some((glob) => matchesGlob(filename, glob))) }));
+  const behind = tests.filter(({ owners }) => owners.length && !owners.some((spec) => changed.includes(spec))).map(({ filename }) => filename);
+  const state = behind.length ? `KHÔNG sửa spec của ${behind.join(', ')}` : tests.some(({ owners }) => owners.length) ? 'có sửa spec của test' : 'test không thuộc spec nào';
+  return files.length < 100 ? state : `${state}; danh sách file có thể thiếu`;
+};
+// The gate also takes the line from a commit message, so a PR without it in the description is read there.
+const reasonOf = async (row) => {
+  if (row.test) return row.test;
+  const res = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${row.number}/commits?per_page=100`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
+  return res.ok ? (await res.json()).map((c) => c.commit.message.match(/^Test đổi: (.+)/m)?.[1]).find(Boolean) : undefined;
 };
 const retested = [];
-for (const row of rows.filter((r) => r.test)) retested.push(`- #${row.number} (${await specState(row.number)}): ${row.test}`);
+for (const row of await Promise.all(rows.map(async (r) => ({ ...r, test: await reasonOf(r) })))) if (row.test) retested.push(`- #${row.number} (${await specState(row.number)}): ${row.test}`);
 report += `\nPR sửa điều test kiểm (Test đổi):\n${retested.join('\n') || 'không'}\n`;
 
 const actions = await actionsReport();

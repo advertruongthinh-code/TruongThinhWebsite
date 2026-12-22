@@ -1,6 +1,6 @@
 // Soft gate report (card #1672, ci-test-suites R20): the nightly soft job's timings become one table in the job summary and
 // one comment on the pinned status issue, edited in place each night. A soft red never turns CI red. A command that matched
-// in the last report and is red now is listed with the PRs merged in between that change the suite's site source.
+// in the last report (or did not run) and is red now is listed with the PRs merged in between that change the suite's site source.
 // node scripts/ci/soft-report.mjs <dir of suite-timing json>   -> job summary; the nightly schedule (GITHUB_EVENT_NAME=schedule,
 // GH_TOKEN, GITHUB_REPOSITORY) also edits the comment, so a branch's full dispatch never overwrites main's nightly report.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
@@ -15,19 +15,23 @@ export const MARKER = "<!-- soft-gate -->";
 
 const DRIFT = "Mới lệch, PR nghi gây ra:";
 
-// Drift lines: a command red now that the last report showed as a match, with its suspects; a line of the last report stays
-// while its command is still red. `prs`: the PRs merged since that report, each { number, files }.
+// Drift lines: a command red now that the last report did not already show red, with its suspects. A line of the last report
+// stays while its command is red or did not run. `prs`: the PRs merged since that report, each { number, files }, or null
+// when unknown (no commit in the last report, git failed).
 export function driftLines(timings, last, prs) {
   const old = new Map([...last.matchAll(/^- `([^`\n]+)`: .*$/gm)].map(([line, cmd]) => [cmd, line]));
-  return timings.filter((t) => manifest.suites[t.suite]?.tests.includes(t.cmd) && resultOf(t) === "FAIL").flatMap(({ suite, cmd }) => {
+  const kept = [...old].filter(([cmd]) => !timings.some((t) => t.cmd === cmd) && softIds.some((id) => manifest.suites[id].tests.includes(cmd)));
+  const red = timings.filter((t) => manifest.suites[t.suite]?.tests.includes(t.cmd) && resultOf(t) !== "PASS");
+  return [...kept.map(([, line]) => line), ...red.flatMap(({ suite, cmd }) => {
     if (old.has(cmd)) return [old.get(cmd)];
-    if (!last.includes(`| ${suite} | PASS | \`${cmd}\` |`)) return [];
-    const by = (hit) => prs.filter(({ files }) => hit(files.filter((file) => file.startsWith("src/site/")))).map(({ number }) => `#${number}`);
-    const direct = by((files) => files.some((file) => !sharedFiles([file]).length && suiteSources(suite).some((glob) => path.matchesGlob(file, glob))));
-    const shared = by((files) => sharedFiles(files).length).filter((number) => !direct.includes(number));
+    if (last.includes(`| ${suite} | FAIL | \`${cmd}\` |`)) return [];
+    if (!prs) return [`- \`${cmd}\`: chưa rõ PR`];
+    const by = (hit) => prs.filter(({ files }) => files.some(hit)).map(({ number }) => `#${number}`);
+    const direct = by((file) => cmd.includes(file) || (!sharedFiles([file]).length && suiteSources(suite).some((glob) => path.matchesGlob(file, glob))));
+    const shared = by((file) => /^(src|scripts|tests)\/site\//.test(file) && sharedFiles([file]).length).filter((number) => !direct.includes(number));
     const who = [direct.length && `chạm file của bộ ${direct.join(", ")}`, shared.length && `qua file dùng chung ${shared.join(", ")}`].filter(Boolean);
-    return [`- \`${cmd}\`: ${who.join("; ") || "không PR nào chạm file của bộ"}`];
-  });
+    return [`- \`${cmd}\`: ${who.join("; ") || "không PR nào chạm site, script dựng hay test của bộ"}`];
+  })];
 }
 
 // PRs merged into main since the commit of the last report, from the git history (soft-report checks out all of it).
@@ -35,7 +39,7 @@ export function prsSince(sha) {
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
   return git("log", "--first-parent", "--merges", "--format=%H %s", `${sha}..HEAD`).split("\n").filter(Boolean).flatMap((line) => {
     const [commit, ...subject] = line.split(" ");
-    return mergedPrs([subject.join(" ")]).map((number) => ({ number, files: git("diff", "--name-only", `${commit}^1`, commit).split("\n").filter(Boolean) }));
+    return mergedPrs([subject.join(" ")]).map((number) => ({ number, files: git("diff", "--name-only", "--no-renames", `${commit}^1`, commit).split("\n").filter(Boolean) }));
   });
 }
 
@@ -86,10 +90,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : "";
   const write = (last) => {
     const since = last.match(/^Commit: ([0-9a-f]{40})$/m)?.[1];
-    return softReport(timings, runUrl, softIds, { sha: process.env.GITHUB_SHA, drift: since ? driftLines(timings, last, prsSince(since)) : [] });
+    let prs = null;
+    try {
+      if (since) prs = prsSince(since);
+    } catch (error) {
+      console.error(`soft-report: no suspects: ${error.message}`);
+    }
+    return softReport(timings, runUrl, softIds, { sha: process.env.GITHUB_SHA, drift: driftLines(timings, last, prs) });
   };
   const nightly = process.env.GITHUB_EVENT_NAME === "schedule" && process.env.GH_TOKEN && process.env.GITHUB_REPOSITORY;
-  const body = nightly ? await upsertComment(write) : write("");
+  // The table reaches the log and the job summary even when the comment cannot be read or written.
+  const body = !nightly ? write("") : await upsertComment(write).catch((error) => {
+    console.error(`soft-report: ${error.message}`);
+    process.exitCode = 1;
+    return write("");
+  });
   console.log(body);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
 }

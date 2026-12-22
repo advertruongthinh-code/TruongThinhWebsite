@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { commandsOf, manifest, prSuites, select, softChanged, timingTable } from "../../scripts/ci/suites.mjs";
+import { commandsOf, manifest, prSuites, select, SOFT_CONTEXT, softChanged, timingTable } from "../../scripts/ci/suites.mjs";
 import { cannotBuildMain, outcome, plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
@@ -183,6 +183,23 @@ test("R20: a ready PR runs the soft commands of the baselines it edits, and only
   assert.deepEqual(prSuites(["fast"], [], { soft: ["node a.mjs"], draft: true }), ["fast"]);
 });
 
+test("R20: every line of an if (SOFT) block is close enough to the word SOFT for a PR's diff to show it", () => {
+  for (const file of readdirSync("tests/site").filter((f) => /\.(e2e|test)\.mjs$/.test(f))) {
+    const lines = readFileSync(`tests/site/${file}`, "utf8").split("\n");
+    const marks = lines.flatMap((line, index) => (line.includes("SOFT") ? [index] : []));
+    for (const start of marks) {
+      const indent = lines[start].match(/^(\s*)if \(SOFT\b.*\{\s*$/)?.[1];
+      if (indent === undefined) continue;
+      // A block closes with `}`, `if (SOFT) test(...` and `if (SOFT) assert(...` with `})`, both at its own indent.
+      const block = /if \(SOFT[^{]*\) \{\s*$/.test(lines[start]) && !/\) \w+[.(]/.test(lines[start]);
+      const end = lines.findIndex((line, index) => index > start && line.startsWith(`${indent}}`) && line.startsWith(`${indent}})`) !== block);
+      for (let at = start; at <= end; at += 1) {
+        assert.ok(marks.some((mark) => Math.abs(mark - at) <= SOFT_CONTEXT), `${file}:${at + 1} is over ${SOFT_CONTEXT} lines from SOFT: split the block or raise SOFT_CONTEXT`);
+      }
+    }
+  }
+});
+
 test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped", () => {
   assert.deepEqual(commandsOf("smoke", ["footer", "nope", "shell"]).map(({ suite }) => suite), ["footer", "shell"]);
   assert.equal(commandsOf("smoke", ["footer"])[0].cmd, manifest.suites.footer.smoke);
@@ -242,6 +259,12 @@ test("R20: the soft report names a newly drifted command and the PRs that may ha
   assert.ok(red.includes(drift[0]));
   assert.deepEqual(driftLines(row(1), red, []), drift, "the suspects stay while the command is red");
   assert.deepEqual(driftLines(row(0), red, []), [], "a command that matches again drops out");
+  // A night without results neither drops a known drift nor hides a new one.
+  assert.deepEqual(driftLines([], red, []), drift);
+  assert.equal(driftLines(row(1), softReport([], "", ["soft-pages"]), prs)[0], drift[0]);
+  assert.deepEqual(driftLines(row(1), green, null), [`- \`${cmd}\`: chưa rõ PR`], "git failed or no commit to compare with");
+  assert.deepEqual(driftLines(row(1), softReport(row(1), "", ["soft-pages"]), prs), [], "red before this report existed");
+  assert.match(driftLines(row(1), green, [{ number: 9, files: ["tests/site/about-journey.e2e.mjs"] }])[0], /#9$/, "the test itself changed");
 });
 
 test("R20: soft suites run nightly only, report, and never count as red", async () => {
