@@ -31,10 +31,9 @@ EGM và lệnh nên không gộp bằng link.
 
 Skill chỉ owner gọi (`OWNER_ONLY` trong `setup/skills.mjs`, [routing](../../AGENTS.md#routing)): Claude Code ẩn với model qua
 `skillOverrides` `user-invocable-only` trong `.claude/settings.json`, vẫn giữ `/tên`; Codex qua `agents/openai.yaml` có
-`policy: allow_implicit_invocation: false` mà `setup.mjs` ghi cho các skill đó và mọi skill EGM. Antigravity quét thẳng
-`.agents/skills/*/SKILL.md`; theo tài liệu `agy-customizations`, `skills.json` chỉ lọc (`include_only`, `exclude`) các thư
-mục nó khai báo, không lọc thư mục quét thẳng, và không có chế độ chỉ owner gọi, nên ở Antigravity các skill này vẫn tự nạp
-được. `--check` lỗi khi skill trong danh sách thiếu override hoặc policy, hoặc `.codex/hooks.json`, `.agents/hooks.json`
+`policy: allow_implicit_invocation: false` mà `setup.mjs` ghi cho các skill đó và mọi skill EGM; Antigravity qua
+`disable-model-invocation: true` trong bản `.agents/skills/` (skill đó không còn trong prompt; xem ở Antigravity Settings,
+Projects, tên project). `--check` lỗi khi skill trong danh sách thiếu override hoặc policy, hoặc `.codex/hooks.json`, `.agents/hooks.json`
 không chạy `pre-tool-guard.mjs`.
 
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
@@ -55,6 +54,9 @@ plugin scope user của owner. `--check` lỗi khi file của app nào thiếu h
 
 Mỗi app cần owner làm một lần: Codex trust project và trust từng hook (hook đổi thì trust lại), đăng nhập Cloudflare;
 Antigravity trust thư mục project, chưa trust thì MCP, hook, subagent bị chặn.
+
+Antigravity bỏ rule không có `trigger:` và persona có `tools:` kiểu Claude Code, nên `setup.mjs` thêm và gỡ hai khóa đó. MCP
+của project ở Antigravity chỉ khởi động khi có hội thoại trong project đó, nên trang cài đặt chưa thấy chúng trước lúc ấy.
 
 Worktree: Claude Code tạo thì chép theo `.worktreeinclude`, Codex cũng đọc file đó (theo tài liệu, chưa thử); worktree của
 Antigravity và `pnpm worktree:new` không có bản chép, nên mở hai app đó ở checkout chính.
