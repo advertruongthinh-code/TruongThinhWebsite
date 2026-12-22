@@ -99,7 +99,7 @@ test("setup.mjs writes the Antigravity rule from the staged skill and counts all
   writeFileSync(join(stage, "skills", "ponytail", "SKILL.md"), SKILL);
   const entry = writePonytailRule(stage);
   const rule = readFileSync(join(stage, "rules", "ponytail.md"), "utf8");
-  assert.ok(rule.startsWith("PONYTAIL MODE ACTIVE — level: ultra\n"));
+  assert.ok(rule.startsWith("---\ntrigger: always_on\n---\n\nPONYTAIL MODE ACTIVE — level: ultra\n"), "Antigravity drops a rule with no trigger");
   assert.doesNotMatch(rule, LITE_OR_FULL);
   assert.deepEqual(entry, { name: "rules/ponytail.md", kind: "rule", tokens: Math.ceil(Buffer.byteLength(rule, "utf8") / 4) });
 });
