@@ -736,6 +736,8 @@
     // The change sits late, next to the mark ahead: the new milestone is whole as the bar touches its mark, and going back the
     // old one returns soon after the bar leaves it, so the lit mark and the milestone shown part for a third of a step at most.
     const HOLD = 0.1;
+    // Nearer than this to a settled point the page is at rest on it.
+    const REST = 0.02;
     const OUT = 0.4;
     const OUT_END = 0.62;
     const SWAP = 0.635;
@@ -954,6 +956,8 @@
         shown = k;
         items.forEach((item, i) => item.classList.toggle("is-shown", i === k));
         setShown(k);
+        // Out of sight the others rest printed: a print left half way would keep its canvases.
+        prints.forEach((_, i) => { if (i !== k) paint(i, 1); });
         layers?.want(thumbs[k - 1]);
         layers?.want(thumbs[k + 1]);
       }
@@ -1026,7 +1030,7 @@
         const i = Math.min(end - 1, Math.floor(place));
         const u = still ? Math.round(place - i) : place - i;
         // The thumb was grabbed during a change: it plays on until the drag leaves its milestone, then the drag decides.
-        if (jump && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
+        if (jump && !jump.adrift && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
         // A gesture's own scroll (a fling into the timeline) does not scrub: the shown milestone holds until it rests.
         held = !jump && byHand() && shown >= 0;
         if (jump) scrub(jump.from, jump.to, jump.u, draws, jump.base, jump.turn);
@@ -1146,6 +1150,7 @@
       // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
       if (pinned && across) list.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
       if (!pinned) {
+        grab = -1;
         unscrub();
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
@@ -1240,7 +1245,8 @@
     const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
     // A gesture or a year mark: the page goes to the milestone at once under the pinned stage while the stage plays from the one
     // shown straight to it, so the milestones between never show (owner 2026-12-19).
-    /** @type {{ from: number, to: number, u: number, tip: number, turn: number, base: { text: number, draw: number } } | null} */
+    /** @type {{ from: number, to: number, u: number, tip: number, turn: number, base: { text: number, draw: number },
+     *   adrift: boolean } | null} */
     let jump = null;
     let jumpFrame = 0;
     let busyUntil = 0;
@@ -1265,8 +1271,10 @@
       dropJump();
       const top = settleY(to);
       const at = (pageY() - start) / window.innerHeight;
-      // Off the pinned stretch the stage still moves with the page: glide there.
-      if (at < LEAD || at > LEAD + STEP * items.length || (from === to && !still)) glide(top);
+      // Off the pinned stretch the stage still moves with the page: glide there, the year swapping without its roll (the roll
+      // is laid over the page and would stand beside the moving stage).
+      const adrift = at < LEAD || at > STEP * items.length;
+      if (adrift || (from === to && !still)) glide(top);
       else scrollPage(top);
       if (from === to || from < 0 || still) {
         if (still) scrub(to, to, 0, false);
@@ -1275,7 +1283,7 @@
       }
       layers?.want(thumbs[to]);
       busyUntil = performance.now() + PLAY_MIN;
-      jump = { from, to, u: OUT, tip: from, turn: 0, base };
+      jump = { from, to, u: OUT, tip: from, turn: adrift ? 1 : 0, base, adrift };
       // An ease-out whose tip touches the mark exactly at the swap, whatever the distance, then settles on its centre.
       const steps = to - from;
       const barMs = SWAP_MS / (1 - Math.cbrt(Math.min(0.5, touch / Math.abs(steps))));
@@ -1284,10 +1292,12 @@
         if (!jump) return;
         const t = Math.max(0, now - began);
         const k = PLAY.findIndex(([ms]) => ms > t);
-        if (k < 0) dropJump();
+        // Played out before a slow glide has brought the page there: hold the end until it has.
+        if (k < 0 && jump.adrift && t < 6000 && Math.abs(pageY() - top) > HOLD * window.innerHeight) Object.assign(jump, { u: 1, tip: to });
+        else if (k < 0) dropJump();
         else {
           jump.tip = from + steps * (1 - (1 - clamp(t / barMs)) ** 3);
-          jump.turn = clamp(t / ROLL);
+          if (!adrift) jump.turn = clamp(t / ROLL);
           jump.u = PLAY[k - 1][1] + (PLAY[k][1] - PLAY[k - 1][1]) * (t - PLAY[k - 1][0]) / (PLAY[k][0] - PLAY[k - 1][0]);
         }
         update();
@@ -1317,9 +1327,11 @@
       const near = Math.round(at);
       // Left past an end (Home, End): that end's milestone waits there.
       if (at <= 0 || at >= end) scrub(at <= 0 ? 0 : end, at <= 0 ? 0 : end, 0, false);
-      // A short scroll of the reader's own (arrow keys) still moves on, the way it went: it is never pulled back.
-      else if (held && Math.abs(at - shown) > HOLD) go(at > shown ? Math.max(shown + 1, near) : Math.min(shown - 1, near));
-      else if (Math.abs(at - near) > HOLD) {
+      // A short scroll of the reader's own (arrow keys) still moves on, the way it went: it is never pulled back. Tab does not
+      // scroll: where the scroller brings the focused text to the middle, the page goes back to its milestone.
+      else if (held && Math.abs(at - shown) > REST && !(tabbed && list.contains(document.activeElement))) {
+        go(at > shown ? Math.max(shown + 1, near) : Math.min(shown - 1, near));
+      } else if (Math.abs(at - (held ? shown : near)) > REST) {
         glide(settleY(shown));
         busyUntil = 0;
       }
@@ -1328,7 +1340,9 @@
       clearTimeout(restTimer);
       restTimer = window.setTimeout(rest, 180);
     };
-    const taken = () => {
+    let tabbed = false;
+    const taken = (event) => {
+      tabbed = event.key === "Tab";
       handUntil = performance.now() + HAND_MS;
       gliding = 0;
       restSoon();
@@ -1338,7 +1352,7 @@
     window.addEventListener("touchstart", (event) => {
       if (onRail(event.target) || (dragged && grab >= 0)) return;
       touching = true;
-      taken();
+      taken(event);
     }, { capture: true, passive: true, signal });
     for (const type of ["touchend", "touchcancel"]) {
       window.addEventListener(type, (event) => {
@@ -1347,12 +1361,21 @@
       }, { passive: true, signal });
     }
     // Locomotive's thumb: a drag from its first move.
-    window.addEventListener("mousedown", (event) => { if (/** @type {Element} */ (event.target).closest?.(".c-scrollbar")) handUntil = 0; }, { capture: true, signal });
+    window.addEventListener("mousedown", (event) => {
+      if (!(/** @type {Element} */ (event.target).closest?.(".c-scrollbar"))) return;
+      handUntil = 0;
+      if (jump) jump.adrift = false;
+    }, { capture: true, signal });
     // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
     const ends = "onscrollend" in window;
     window.addEventListener(ends ? "scrollend" : "scroll", ends ? rest : restSoon, { passive: true, signal });
     window.addEventListener("site:scroll", restSoon, { signal });
-    const carry = () => { if (byHand()) handUntil = performance.now() + HAND_MS; };
+    const carry = () => {
+      if (!byHand()) return;
+      handUntil = performance.now() + HAND_MS;
+      // A fling is not at rest while it still scrolls.
+      restSoon();
+    };
     window.addEventListener("scroll", carry, { capture: true, passive: true, signal });
     window.addEventListener("site:scroll", carry, { capture: true, signal });
     // The year marks on the rail: built from the headings so each locale keeps its own words.
@@ -1394,6 +1417,8 @@
       grabbed = { x: event.clientX, y: event.clientY };
     }, { signal });
     index.addEventListener("pointermove", (event) => {
+      // Let go outside the line before the drag began.
+      if (!event.buttons) grab = -1;
       if (event.pointerId !== grab) return;
       if (!dragged) {
         if (Math.hypot(event.clientX - grabbed.x, event.clientY - grabbed.y) < 8) return;

@@ -1006,6 +1006,44 @@ test("1280: wheel, keys and marks play one milestone at a time, the bar meets it
   }
 });
 
+test("1280: a mark clicked before the stage pins goes straight there; Tab into the text keeps the milestone; quick steps leave no print behind", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    // A fifth of a screen above the pinned stretch.
+    await logicalScroll(page, await stepAt(page, 1, 0.3));
+    await shownIs(page, 0);
+    await watchStage(page);
+    // A mouse click where it stands: a locator click may first scroll the root under the smooth scroller, which no reader can.
+    const at = await page.locator(".about-journey__stop").nth(5).boundingBox();
+    await page.mouse.click(at.x + at.width - 6, at.y + at.height / 2);
+    // The page glides there: measure its place once it stands.
+    await quietFor(page, 2000);
+    await settledOn(page, 6);
+    assert.deepEqual((await stagePath(page, "mark before the pin")).path, [0, 5]);
+    await quietFor(page, 1800);
+    await page.locator(".about-journey__stop").nth(8).focus();
+    await page.locator(".about-journey__stop").nth(5).press("Enter");
+    await page.locator(".about-journey__stop").nth(8).focus();
+    await page.keyboard.press("Tab");
+    await quietFor(page, 1800);
+    assert.deepEqual((await stagePath(page, "Tab")).path, [5], "Tab into the shown text stays on its milestone");
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".about-journey__item.is-shown .about-journey__copy")), true, "the shown text takes the focus");
+    await settledOn(page, 6);
+    for (const key of ["PageUp", "PageUp", "PageUp", "PageUp"]) {
+      await page.keyboard.press(key);
+      await quietFor(page, 600);
+    }
+    await settledOn(page, 2);
+    await page.waitForFunction(() => !document.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)"));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a swipe beside it steps one", async () => {
   const browser = await launchBrowser();
   const { context, page } = await openPage(browser, { ...viewportAt(412, 915), hasTouch: true, isMobile: true }, MOTION);
