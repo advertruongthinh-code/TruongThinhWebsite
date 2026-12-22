@@ -1,6 +1,5 @@
 // Red-before check (docs/designs/shared/ci-test-suites.md R13): a PR that changes src/site/ and adds or changes browser tests must have
 // at least one of those test files fail against main's src/site/. A test never seen red proves nothing.
-// TT_SOFT=1: a PR that adds an owner baseline under `if (SOFT)` shows that baseline red.
 // node scripts/ci/red-before.mjs [--base <ref>]   (CI: --base HEAD^1; local default origin/main)
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -14,7 +13,11 @@ export const FILE_TIMEOUT_MS = 4 * 60_000;
 // The PR's build scripts may not build main's src/site/ (a new file or marker is missing there): then no test can be shown red.
 // Without a change to those scripts a broken build is a real failure and stays red.
 export const cannotBuildMain = (error, changed) =>
-  /^Command failed: pnpm prepare:site/.test(error?.message) && changed.some((file) => file.startsWith("scripts/site/"));
+  /^Command failed: pnpm prepare:site/.test(error?.message) && changed.some((file) => /^scripts\/site\/.+\.(m?js|cjs|json)$/.test(file));
+
+// A file past its cap is still red when one of its node:test cases had already failed (PR #1740); otherwise it proves nothing.
+export const outcome = ({ status, error, stdout }) =>
+  error?.code !== "ETIMEDOUT" ? (status === 0 ? "green" : "red") : /^(not ok|✖) /m.test(stdout ?? "") ? "red" : "timeout";
 
 // Which test files must be seen red, or why the check does not apply.
 export function plan(changed, body = "") {
@@ -56,10 +59,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const ran = [];
       for (const file of work.tests) {
         console.log(`\n[red-before] ${file}`);
-        const run = spawnSync(process.execPath, [file], { stdio: "inherit", timeout: FILE_TIMEOUT_MS, env: { ...process.env, BASE_URL: baseUrl, TT_SOFT: "1" } });
-        // A timeout proves nothing either way: note it and try the next file.
-        ran.push({ file, status: run.error?.code === "ETIMEDOUT" ? "timeout" : run.status });
-        if (ran.at(-1).status !== 0 && ran.at(-1).status !== "timeout") break;
+        // Main can already miss an old owner baseline, so `if (SOFT)` counts only when this PR changes such a block.
+        const TT_SOFT = git("diff", "-U20", base, "HEAD", "--", file).includes("SOFT") ? "1" : "0";
+        const run = spawnSync(process.execPath, [file], { stdio: ["inherit", "pipe", "inherit"], encoding: "utf8", maxBuffer: 2 ** 28,
+          timeout: FILE_TIMEOUT_MS, env: { ...process.env, BASE_URL: baseUrl, TT_SOFT } });
+        process.stdout.write(run.stdout ?? "");
+        ran.push({ file, result: outcome(run) });
+        if (ran.at(-1).result === "red") break;
       }
       return ran;
     });
@@ -71,8 +77,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     git("restore", "--source=HEAD", "--worktree", "--", "src/site");
   }
   if (!results) process.exit(0);
-  summary(["| Test on main's src/site/ | Result |", "| --- | --- |", ...results.map((r) => `| \`${r.file}\` | ${r.status === "timeout" ? "timeout" : r.status === 0 ? "green" : "red"} |`)].join("\n"));
-  if (!results.some((r) => r.status !== 0 && r.status !== "timeout")) {
+  summary(["| Test on main's src/site/ | Result |", "| --- | --- |", ...results.map((r) => `| \`${r.file}\` | ${r.result} |`)].join("\n"));
+  if (!results.some((r) => r.result === "red")) {
     console.error("red-before: no changed test failed on main's src/site/ within its time cap, so none proves this change; write a test that fails without it (Prove-It)");
     process.exit(1);
   }

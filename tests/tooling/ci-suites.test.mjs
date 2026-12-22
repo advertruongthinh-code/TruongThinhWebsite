@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
-import { cannotBuildMain, plan } from "../../scripts/ci/red-before.mjs";
+import { cannotBuildMain, outcome, plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
 const commandsIn = (soft) => Object.values(manifest.suites).filter((suite) => Boolean(suite.soft) === soft).flatMap((suite) => suite.tests);
@@ -107,7 +107,16 @@ test("red-before skips only a build of main broken by the PR's own scripts/site/
   const build = new Error("Command failed: pnpm prepare:site");
   assert.ok(cannotBuildMain(build, ["scripts/site/blocks.mjs", "src/site/index.html"]));
   assert.ok(!cannotBuildMain(build, ["src/site/index.html"]), "the PR did not touch the build, so the broken build stays red");
+  assert.ok(!cannotBuildMain(build, ["scripts/site/README.md"]), "a README breaks no build");
   assert.ok(!cannotBuildMain(new Error("preview did not start on http://127.0.0.1:1"), ["scripts/site/blocks.mjs"]));
+});
+
+test("red-before: a file past its cap counts as red only when one of its cases had failed", () => {
+  const error = { code: "ETIMEDOUT" };
+  assert.equal(outcome({ status: 0, stdout: "" }), "green");
+  assert.equal(outcome({ status: 1, stdout: "" }), "red");
+  assert.equal(outcome({ status: null, error, stdout: "ok 1 - a\nnot ok 2 - b\n" }), "red");
+  assert.equal(outcome({ status: null, error, stdout: "ok 1 - a\n" }), "timeout");
 });
 
 // GitHub skips a job when any job it needs, directly or further up, was skipped, unless its own `if` opts out. #1068 added
@@ -178,6 +187,8 @@ test("R1: a smoke command runs a test file of its own suite", () => {
   for (const [id, suite] of Object.entries(manifest.suites).filter(([, entry]) => entry.smoke)) {
     const file = suite.smoke.match(/tests\/site\/[\w.-]+/)?.[0];
     assert.ok(file && suite.tests.some((cmd) => cmd.includes(file)), `${id}: smoke ${suite.smoke}`);
+    const name = suite.smoke.match(/^CASE=(\S+)/)?.[1];
+    if (name) assert.ok(readFileSync(file, "utf8").includes(`caseRun("${name}"`), `${id}: ${file} has no case ${name}`);
   }
 });
 

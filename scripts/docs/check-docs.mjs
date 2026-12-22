@@ -94,7 +94,7 @@ if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/, scr
 
 const WAIVER_CAP = 5;
 
-// Sync runs on pull requests: CI sets DOCS_BASE to HEAD^1 (main, the first parent of the PR merge commit) and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
+// Sync runs on pull requests: CI sets DOCS_BASE to the base branch (origin/main) and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
 // A local run without DOCS_BASE checks against origin/main, so the gap shows before the push, not as a red PR.
 // The PR description is read through the API at run time, not from the event: a re-run after editing the description reads the new text.
 // A local run without PR_NUMBER reads PR_BODY.

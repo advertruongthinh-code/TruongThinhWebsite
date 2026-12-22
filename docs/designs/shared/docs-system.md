@@ -136,7 +136,7 @@ riêng trong bảng vì code của nó nằm trong file của spec sở hữu; k
 --changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
 và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
-đọc bản mới. Trên PR, gate so với `HEAD^1` của commit gộp thử (đúng `main` lúc đó), nên không đọc dòng của PR khác vừa gộp.
+đọc bản mới. Trên PR, gate so với nhánh đích mới nhất (`origin/main`), nên không đọc dòng của PR khác vừa gộp.
 
 ### R5-R7. Design System, Impeccable và publish
 
