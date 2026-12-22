@@ -269,6 +269,7 @@ Then không có veil hay timeline menu, scroll native, trang Residential hiện 
 | Event, storage | Phát `site:scroll`, `site:menu-closed`, `languagechange`, nghe `site:layout`; `localStorage['tt-lang']`, `sessionStorage['tt-locale-scroll:<path><search>']` | Module trang đồng bộ shell; ngôn ngữ, cuộn fallback |
 | Token | `--site-layout-viewport-height`, `--header-row-height`, `--gutter`, `--footer-top-gap`; thời lượng và đường cong `--dur-*`, `--ease`, `--ease-*` ([bảng](../../../design-system/motion.md#token-motion)) | Layout shell; motion CSS |
 | Phụ thuộc | `window.TruongThinhDetail`, `window.TruongThinhMasonry` | Mount trang, adapter Advertising (spec trang) |
+| Hàm build | `renderDataParts`, `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) | `renderDataParts` thay mốc dữ liệu bằng generator: `gallery:` (`galleries.json`), `portal-cards:` (`portal-cards.json`), `blocks:<trang>` (`<trang>.json` qua `renderBlocks`, hiện là [trang privacy](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)); rồi `renderShell` thay mốc `shell:` bằng partial (R1) |
 
 ## UI
 

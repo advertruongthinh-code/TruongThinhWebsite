@@ -247,3 +247,16 @@ test("commitment and typology cards come from portalCards: page-copy keys by car
   const pages = readdirSync(siteRoot, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".html"));
   for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /<article class="service-portal"/, file);
 });
+
+test("privacy text comes from partials/privacy.json through renderBlocks; only the rights group with data-channel numbers stays in the page", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { blocks } = JSON.parse(readFileSync(path.join(siteRoot, "partials/privacy.json"), "utf8"));
+  // The blocks pass the News block rules; the page fields around them only satisfy the validator.
+  const page = { id: "privacy", slugVi: "privacy", slugEn: "privacy", title: t("Chính sách bảo mật", "Privacy Policy"), description: t("Chính sách bảo mật", "Privacy Policy"), cover: photo, blocks };
+  assert.deepEqual(await validateBlockPage(page, { checkImage: async () => [] }), []);
+  assert.deepEqual([...new Set(blocks.map(({ type }) => type))], ["paragraph", "section-title"]);
+  const source = readFileSync(path.join(siteRoot, "privacy/index.html"), "utf8");
+  assert.match(source, /^ {8}<!-- blocks:privacy -->$/m);
+  assert.equal(source.match(/<section class="blk /g)?.length, 2, "privacy/index.html: only the rights title and its paragraph are hand-written");
+  assert.deepEqual([...source.matchAll(/data-channel="([a-z]+)"/g)].map((match) => match[1]), ["hotline", "office"]);
+});
