@@ -64,7 +64,7 @@ try {
       assert(beforeCovered.every(frame => frame.bottom <= 1), `scrolled-away header showed while the veil covered: ${JSON.stringify(beforeCovered.find(frame => frame.bottom > 1))}`);
       assert(covering.length > 0, "the covering phase was never sampled");
       assert(run.some(frame => frame.top < -1 && frame.bottom > 1), "header must slide in, not snap");
-      // logo-route-crossfade R8: the mark crossfades instead of flipping while the header slides in on desktop.
+      // logo-route-crossfade R8: the mark wears the destination's color, no flip, while the header slides in.
       assert(!run.some(frame => frame.flip), "mark flipped while the scrolled-away header slid in");
     }
     assert(Math.abs(run.at(-1).top) <= 1, `header ends in view: ${JSON.stringify(run.at(-1))}`);
