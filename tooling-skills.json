@@ -5,7 +5,7 @@
     "candidate_seen": "2026-12-10"
   },
   "addyosmani/agent-skills": {
-    "adopted": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+    "adopted": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
     "candidate": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
     "candidate_seen": "2026-12-20"
   },
@@ -15,12 +15,12 @@
     "candidate_seen": "2026-12-08"
   },
   "pbakaus/impeccable": {
-    "adopted": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
-    "candidate": "ba1ff6f68a9f5ac8b0ef3275214765a0ec41a83f",
-    "candidate_seen": "2026-12-20"
+    "adopted": "863e10a921be9122f24ed11539c09cc093e3e1b6",
+    "candidate": "863e10a921be9122f24ed11539c09cc093e3e1b6",
+    "candidate_seen": "2026-12-22"
   },
   "dietrichgebert/ponytail": {
-    "adopted": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+    "adopted": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
     "candidate": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
     "candidate_seen": "2026-12-15"
   },
@@ -30,12 +30,12 @@
     "candidate_seen": "2026-12-04"
   },
   "google/elephant-goldfish-model": {
-    "adopted": "7d1b721e51448518cc9b0336465041230200dd10",
-    "candidate": "3eeb6e990fce6b160e68811fb7534247c6a26a80",
-    "candidate_seen": "2026-12-20"
+    "adopted": "636786c9706f999006deaf9d729e50580b3ae885",
+    "candidate": "636786c9706f999006deaf9d729e50580b3ae885",
+    "candidate_seen": "2026-12-22"
   },
   "cloudflare/skills": {
-    "adopted": "140b8daa06273c10a7498b10e26af3b32aed0a20",
+    "adopted": "632f781b4a1f889050af7dbf70e83375135ba1ad",
     "candidate": "632f781b4a1f889050af7dbf70e83375135ba1ad",
     "candidate_seen": "2026-12-18"
   },
@@ -50,8 +50,8 @@
     "candidate_seen": "2026-12-06"
   },
   "coreyhaines31/marketingskills": {
-    "adopted": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
-    "candidate": "90606af73c0848bc7d86e011a2e305c83961e0b3",
-    "candidate_seen": "2026-12-18"
+    "adopted": "52e78c716af775e50b80f72025413872aa0b09b5",
+    "candidate": "52e78c716af775e50b80f72025413872aa0b09b5",
+    "candidate_seen": "2026-12-22"
   }
 }
