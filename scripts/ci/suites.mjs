@@ -3,7 +3,7 @@
 // node scripts/ci/suites.mjs <id>        -> build, open preview on a free port, run the suite's commands
 // node scripts/ci/suites.mjs --changed   -> run the suites a PR against origin/main would run (Suite: line from commit messages)
 // node scripts/ci/suites.mjs --all       -> JSON of every hard suite for the nightly run
-// node scripts/ci/suites.mjs --soft      -> JSON of the soft suites (owner baselines, nightly only, never red: card #1672)
+// node scripts/ci/suites.mjs --soft      -> JSON of the soft suites (owner baselines, the nightly run reports them: card #1672)
 // node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
 // node scripts/ci/suites.mjs --soft-changed [--base <ref>]  -> JSON of the soft commands a PR runs (R20)
 // node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
@@ -26,7 +26,7 @@ const specSources = (spec) => {
   if (!path) throw new Error(`tests/ci-suites.json names spec ${spec}, not found under docs/designs/`);
   return sourceGlobs(path);
 };
-const testFiles = (cmd) => cmd.match(/tests\/site\/[\w.*-]+/g) ?? [];
+const testFiles = (cmd) => cmd.match(/tests\/site\/[\w./*-]+/g) ?? [];
 const any = (file, globs) => globs.some((glob) => matchesGlob(file, glob));
 
 export function select(files, event = "pull_request") {
@@ -79,9 +79,11 @@ export function prSuites(selected, stable, { draft = false, declared = [], soft 
   return [...new Set([...base, ...declared.filter((id) => id !== "fast" && ids.includes(id)), ...(soft.length ? ["soft-changed"] : [])])];
 }
 
-// A PR edits the owner baselines of a test file when its diff touches an `if (SOFT)` block (within 20 lines) or a soft file.
+// A PR edits the owner baselines of a test file when it changes a soft file or a line within SOFT_CONTEXT lines of the word
+// SOFT: the diff does not say which block a line is in, so the distance covers the longest `if (SOFT)` block (its test measures them).
+export const SOFT_CONTEXT = 75;
 export const touchesSoft = (base, file) => file.startsWith("tests/site/soft/")
-  || execFileSync("git", ["diff", "-U20", `${base}...HEAD`, "--", file], { encoding: "utf8", maxBuffer: 2 ** 28 }).includes("SOFT");
+  || execFileSync("git", ["diff", `-U${SOFT_CONTEXT}`, `${base}...HEAD`, "--", file], { encoding: "utf8", maxBuffer: 2 ** 28 }).includes("SOFT");
 
 // Soft commands of the baselines a PR edits (R20, owner 2026-12-22): they run on the PR's own site as the suite `soft-changed`
 // and block, so a test rewritten in the PR cannot be out of date from the start (#1740). site.e2e.cjs has a dozen soft modes:
@@ -89,7 +91,7 @@ export const touchesSoft = (base, file) => file.startsWith("tests/site/soft/")
 export function softChanged(files, touches) {
   const edited = files.filter((file) => file.startsWith("tests/site/") && touches(file));
   return softIds.flatMap((id) => manifest.suites[id].tests).filter((cmd) =>
-    (cmd.match(/tests\/site\/[\w./*-]+/g) ?? []).some((glob) => edited.some((file) => matchesGlob(file, glob)))
+    testFiles(cmd).some((glob) => edited.some((file) => matchesGlob(file, glob)))
     && (!cmd.includes("site.e2e.cjs") || cmd.includes("TT_E2E_STATIC_ONLY")));
 }
 
@@ -158,6 +160,7 @@ async function run(suiteIds) {
       const smoke = process.env.SMOKE_SUITES ? JSON.parse(process.env.SMOKE_SUITES) : undefined;
       for (const id of suiteIds) {
         const commands = id === "soft-changed" ? JSON.parse(process.env.SOFT_COMMANDS || "null") ?? prSoft("origin/main") : commandsOf(id, smoke).map(({ cmd }) => cmd);
+        if (!commands.length) console.log(`[${id}] nothing to run: no committed change to a soft baseline`);
         for (const cmd of commands) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
