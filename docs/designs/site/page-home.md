@@ -21,6 +21,10 @@ tests:
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/hero-slideshow.test.mjs
   - tests/site/home-projects.test.mjs
+  - tests/site/motion-toggle-hidden.e2e.mjs
+  - tests/site/home-commitments-layout.e2e.mjs
+  - tests/site/soft/home-fixed-frames.e2e.mjs
+  - tests/site/soft/project-strip-whole-cards.e2e.mjs
 updated: 2026-12-21
 ---
 

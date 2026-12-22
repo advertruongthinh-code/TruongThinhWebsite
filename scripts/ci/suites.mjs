@@ -26,6 +26,7 @@ const specSources = (spec) => {
   if (!path) throw new Error(`tests/ci-suites.json names spec ${spec}, not found under docs/designs/`);
   return sourceGlobs(path);
 };
+export const suiteSources = (id) => manifest.suites[id].specs.flatMap(specSources);
 const testFiles = (cmd) => cmd.match(/tests\/site\/[\w./*-]+/g) ?? [];
 const any = (file, globs) => globs.some((glob) => matchesGlob(file, glob));
 
@@ -41,7 +42,7 @@ export function select(files, event = "pull_request") {
     if (any(file, manifest.shared)) return ids;
     const hits = ids.filter((id) => {
       const suite = manifest.suites[id];
-      return any(file, suite.specs.flatMap(specSources)) || suite.tests.some((cmd) => testFiles(cmd).some((glob) => matchesGlob(file, glob)));
+      return any(file, suiteSources(id)) || suite.tests.some((cmd) => testFiles(cmd).some((glob) => matchesGlob(file, glob)));
     });
     // Code file belonging to no suite: run everything to be safe (R3 item 5).
     if (!hits.length) return ids;

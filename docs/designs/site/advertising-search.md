@@ -12,6 +12,7 @@ tests:
   - tests/search/worker.test.mjs
   - tests/search/calibrate.test.mjs
   - tests/site/advertising-search.e2e.mjs
+  - tests/site/advertising-search-slow.e2e.mjs
 updated: 2026-11-22
 ---
 

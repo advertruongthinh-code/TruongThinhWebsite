@@ -246,6 +246,27 @@ test("R4: qa:suite --changed runs the PR's set when a Suite: line names suites",
   assert.deepEqual(localSuites(all, ""), all);
 });
 
+test("R20: the soft report names a newly drifted command and the PRs that may have caused it", async () => {
+  const { driftLines, softReport } = await import("../../scripts/ci/soft-report.mjs");
+  const cmd = "node tests/site/about-journey.e2e.mjs"; // soft-pages: its specs own src/site/detail.js
+  const row = (status) => [{ suite: "soft-pages", cmd, status, rerunStatus: status }];
+  const green = softReport(row(0), "", ["soft-pages"], { sha: "a".repeat(40) });
+  assert.match(green, /^Commit: a{40}$/m);
+  const prs = [{ number: 1740, files: ["src/site/detail.js"] }, { number: 1713, files: ["src/site/motion.js"] }, { number: 1744, files: ["AGENTS.md"] }];
+  const drift = driftLines(row(1), green, prs);
+  assert.deepEqual(drift, [`- \`${cmd}\`: chạm file của bộ #1740; qua file dùng chung #1713`]);
+  const red = softReport(row(1), "", ["soft-pages"], { drift });
+  assert.ok(red.includes(drift[0]));
+  assert.deepEqual(driftLines(row(1), red, []), drift, "the suspects stay while the command is red");
+  assert.deepEqual(driftLines(row(0), red, []), [], "a command that matches again drops out");
+  // A night without results neither drops a known drift nor hides a new one.
+  assert.deepEqual(driftLines([], red, []), drift);
+  assert.equal(driftLines(row(1), softReport([], "", ["soft-pages"]), prs)[0], drift[0]);
+  assert.deepEqual(driftLines(row(1), green, null), [`- \`${cmd}\`: chưa rõ PR`], "git failed or no commit to compare with");
+  assert.deepEqual(driftLines(row(1), softReport(row(1), "", ["soft-pages"]), prs), [], "red before this report existed");
+  assert.match(driftLines(row(1), green, [{ number: 9, files: ["tests/site/about-journey.e2e.mjs"] }])[0], /#9$/, "the test itself changed");
+});
+
 test("R20: soft suites run nightly only, report, and never count as red", async () => {
   const { softIds } = await import("../../scripts/ci/suites.mjs");
   const { softReport, MARKER } = await import("../../scripts/ci/soft-report.mjs");

@@ -17,6 +17,7 @@ tests:
   - tests/site/soft/advertising-suggestion-motion.e2e.mjs
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs
+  - tests/site/soft/advertising-primary-edge.e2e.mjs
 updated: 2026-11-23
 ---
 
