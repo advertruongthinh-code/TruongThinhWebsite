@@ -61,6 +61,27 @@ test("card-report does not list a Markdown-only PR as missing its card", async (
   assert.equal(typeof status, "number");
 });
 
+test("card-report checks artifact storage and the minutes budget only while the repository is private (#1714)", async (t) => {
+  const report = (repo) => runScript(t, "card-report.mjs", {}, (method, url) => {
+    if (url === "/repos/o/r") return repo;
+    if (url.startsWith("/search/issues")) return [200, { items: [] }];
+    if (url.startsWith("/repos/o/r/actions/artifacts")) return [200, { artifacts: [{ size_in_bytes: 600e6, expired: false }] }];
+    if (url.startsWith("/repos/o/r/actions/workflows/ci.yml/runs")) return [200, { workflow_runs: [{ conclusion: "success", created_at: now() }] }];
+    if (url.startsWith("/repos/o/r/actions/runs")) return [200, { workflow_runs: [] }];
+    if (url === "/repos/o/r/issues/1325") return [200, { labels: [] }];
+    if (url.startsWith("/repos/o/r/issues/1325/comments")) return [200, []];
+    return null;
+  });
+  const open = await report([200, { private: false }]);
+  assert.equal(open.status, 0, open.stdout);
+  assert.match(open.stdout, /Repo public: không tính/);
+  for (const repo of [[200, { private: true }], [500, {}]]) {
+    const closed = await report(repo);
+    assert.equal(closed.status, 1);
+    assert.match(closed.stdout, /Dung lượng artifact: \d+ MB \/ 500 MB \(đỏ/);
+  }
+});
+
 const jobs = (conclusion) => [200, { jobs: [{ name: "header", conclusion }, { name: "static-release", conclusion }] }];
 // nightly-report.yml reads the scheduled ci.yml run of the night (scripts/tooling/pc-ci/README.md); its jobs carry the suites.
 const scheduled = (conclusion) => [200, { workflow_runs: [{ id: 9, created_at: now(), status: "completed", conclusion, html_url: "https://github.com/o/r/actions/runs/9" }] }];
