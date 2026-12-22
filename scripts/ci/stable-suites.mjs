@@ -30,10 +30,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const { workflow_runs: runs } = await get(`/actions/workflows/ci.yml/runs?event=schedule&per_page=${STABLE_NIGHTS + 3}`);
     for (const run of runs) run.jobs = (await get(`/actions/runs/${run.id}/jobs?per_page=100`)).jobs;
-    stable = stableSuites(runs, Object.keys(manifest.suites).filter((id) => id !== "fast"));
+    stable = stableSuites(runs, Object.keys(manifest.suites).filter((id) => id !== "fast" && manifest.suites[id].smoke !== false));
+    if (!stable.length) console.error(`::warning title=stable-suites::no browser suite was green in each of the last ${STABLE_NIGHTS} nights; this PR runs only fast and the suites its Suite: line names`);
   } catch (error) {
     // No history (API down, no token): no browser suite blocks; the nightly run still runs them all.
-    console.error(`stable-suites: ${error.message}; no suite counts as stable`);
+    console.error(`::warning title=stable-suites::${error.message}; no suite counts as stable, so this PR runs only fast and the suites its Suite: line names`);
   }
   console.log(JSON.stringify(stable));
 }

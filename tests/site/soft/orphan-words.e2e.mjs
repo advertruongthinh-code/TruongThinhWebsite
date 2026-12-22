@@ -1,10 +1,10 @@
 // hero-typography R7: no text block inside <main> ends on a line holding a single word, and no page scrolls sideways
 // because of the tied words. One page per template, VI and EN, 384 to 1920.
-// Hard gate (card #1672): no sideways scroll. The single-word scan is the owner's R7 baseline (2026-11-14) and runs only with TT_SOFT=1.
+// Soft gate (card #1672): hero-typography R7 baseline (2026-11-14), runs only with TT_SOFT=1.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
-import { SOFT } from "./harness.mjs";
+import { SOFT } from "../harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
