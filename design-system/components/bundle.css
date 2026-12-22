@@ -4372,6 +4372,28 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   pointer-events: none;
 }
 
+/* The thumbs hold about 6,000 <use> copies that read none of the values detail.js measures: they restart them here, so
+   setting one on the list restyles its few boxes, not every copy (card #1698). The drawing sources in the aside are outside
+   the list; --about-journey-track, set on the section, does not inherit. A new value set on the list goes here too. */
+.about-journey__thumb > svg {
+  --about-journey-strip-top: initial;
+  --about-journey-bottom: initial;
+  --about-journey-cluster: initial;
+  --about-journey-text-top: initial;
+  --about-journey-card-h: initial;
+  --about-journey-stage: initial;
+  --about-journey-fit: initial;
+  --about-journey-rail-top: initial;
+  --about-journey-rail-height: initial;
+  --about-journey-rail-tail: initial;
+  --dir: initial;
+}
+
+@property --about-journey-track {
+  syntax: "*";
+  inherits: false;
+}
+
 .about-journey__frame {
   position: relative;
   height: 100%;
@@ -4838,12 +4860,12 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   /* Pinned journey (detail.js adds is-pinned when every milestone fits): the section is the scroll track, the list stays
      on screen and the milestones share one cell. Locomotive pins the list through data-sticky-column; native scroll uses sticky. */
   .about-journey.is-pinned {
-    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
     height: var(--about-journey-track);
     align-items: start;
   }
 
   .about-journey.is-pinned .about-journey__list {
+    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
     position: sticky;
     top: 0;
     box-sizing: border-box;
@@ -4879,6 +4901,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
+  }
+
+  /* Only a step fades: when the page comes back onto the timeline (Back, Forward), pinning hides the other eight at once. */
+  .about-journey.is-pinned.is-stepped .about-journey__item {
     transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
@@ -5030,9 +5056,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 @media not all and (min-width: 981px) {
+  /* One column; block in every mode, so pinning (or not) never rebuilds the drawings' layout (card #1698). */
   .about-journey {
     position: relative;
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
   }
 
   .about-journey__rail,
@@ -5076,9 +5103,8 @@ html.motion-fallback .site-menu.is-active .menu-inner {
      a thin rail with nine unlabelled marks runs down the left edge; each milestone stacks its drawing, its year and its
      text, and only the text scrolls inside its own box. detail.js pins portrait phones and steps one milestone per swipe. */
   /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
-  .about-journey.is-pinned {
+  .about-journey.is-pinned .about-journey__list {
     --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
-    display: block;
   }
 
 
@@ -5115,6 +5141,12 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   .about-journey.is-pinned .about-journey__thumb > .about-journey__sheet-svg {
     height: 100%;
     max-height: none;
+  }
+
+  /* The pinned box has a set height, so off-screen drawings can skip rendering here as on desktop: pinning no longer lays
+     all nine out a second time (card #1698). */
+  .about-journey.is-pinned .about-journey__thumb > svg {
+    content-visibility: auto;
   }
 
   .about-journey.is-pinned .about-journey__thumb > .about-journey__plate {
@@ -5445,7 +5477,7 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     margin: 0;
   }
 
-  .about-journey.is-pinned.is-across {
+  .about-journey.is-pinned.is-across .about-journey__list {
     --about-journey-fit: 7.6cqi;
   }
 
