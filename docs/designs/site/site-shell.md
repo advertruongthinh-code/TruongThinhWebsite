@@ -25,7 +25,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Shell website
@@ -157,7 +157,7 @@ Then tại DOMContentLoaded có motion-fallback, không còn route-enter, nội 
 `history.scrollRestoration = "manual"`. Locomotive smooth chỉ chạy khi cửa sổ từ 981px, không
 reduced motion, menu đóng, có thư viện; còn lại scroll native. Mọi trang dùng chung cấu hình này, parallax chỉ ở hero
 ([cảm giác cuộn](scroll-feel.md)). Qua 981px hai chiều thì hủy, dựng lại, giữ logical scroll tức thì (không theo
-`scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Route mềm: Back/Forward khôi phục
+`scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Navbar đang ẩn vì cuộn vẫn ẩn khi qua mốc này. Route mềm: Back/Forward khôi phục
 vị trí đã nhớ theo index history, mỗi entry vị trí riêng, cả Back lẫn Forward, PC và điện thoại; vị trí đặt khi trang đích
 gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
 đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Back/Forward lúc transition
@@ -165,7 +165,9 @@ còn chạy không tải native (Barba mặc định tải lại, về đầu tr
 chạy nó như route mềm, khôi phục vị trí như trên. Riêng khi đang ở lưới masonry (Advertising, Công trình) vẫn tải native:
 entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (route mềm hoãn lại ở đây làm
 route đang chạy đứng hình trong test `projects-back-scroll`, card #1700).
-Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục. Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
+Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục, đổi tối đa một lần mỗi lượt và chỉ khi trạng thái hai trang
+khác nhau: lúc trang đích gắn, Locomotive không được phát vị trí 0 tạm (navbar bung rồi thu; owner 2026-12-22: "mỗi lần back /
+next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
 ngữ. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
@@ -179,6 +181,7 @@ Given / cuộn 1700px, /residential/ cuộn 2700px, một trang công trình cu�
 When Back, Back, Forward, Forward
 Then mỗi lần veil mở thì trang đã ở 2700, 1700, 2700, 1500px (lệch tối đa 60px), không tải lại document
 And header thu gọn theo vị trí đó
+And giữa hai trang đều đã cuộn quá 100px, kích thước navbar không đổi ở frame nào
 ```
 
 ```gherkin
@@ -266,6 +269,7 @@ Then không có veil hay timeline menu, scroll native, trang Residential hiện 
 | Event, storage | Phát `site:scroll`, `site:menu-closed`, `languagechange`, nghe `site:layout`; `localStorage['tt-lang']`, `sessionStorage['tt-locale-scroll:<path><search>']` | Module trang đồng bộ shell; ngôn ngữ, cuộn fallback |
 | Token | `--site-layout-viewport-height`, `--header-row-height`, `--gutter`, `--footer-top-gap`; thời lượng và đường cong `--dur-*`, `--ease`, `--ease-*` ([bảng](../../../design-system/motion.md#token-motion)) | Layout shell; motion CSS |
 | Phụ thuộc | `window.TruongThinhDetail`, `window.TruongThinhMasonry` | Mount trang, adapter Advertising (spec trang) |
+| Hàm build | `renderDataParts`, `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) | `renderDataParts` thay mốc dữ liệu bằng generator: `gallery:` (`galleries.json`), `portal-cards:` (`portal-cards.json`), `blocks:<trang>` (`<trang>.json` qua `renderBlocks`, hiện là [trang privacy](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)); rồi `renderShell` thay mốc `shell:` bằng partial (R1) |
 
 ## UI
 
@@ -281,16 +285,16 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `pnpm qa:static` (gồm khối media không bôi đen), `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
+| R1 | `pnpm qa:static`; khối media không bôi đen: `TT_E2E_STATIC_ONLY` (soft); `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
 | R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `shared-header-single-line.e2e.mjs` |
 | R3 | `shared-header-bottom-p7-1.e2e.mjs` (header trên màn ở đáy và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
 | R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |
-| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
+| R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
-| R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY`, `shared-header-menu-p7.test.mjs` |
+| R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY` (soft: khoảng cách, cỡ icon), `shared-header-menu-p7.test.mjs` |
 | R11 | `mobile-viewport-stability.e2e.mjs`; Android thật: `mobile-viewport-android-record.mjs` |
 | R12 | `mobile-layout-parity.e2e.mjs --scope matrix` (22 × 5 × 2 cỡ chữ × 3 engine = 660 ca) |
 | R13 | `TT_E2E_REDUCED_ONLY`, `cross-browser.smoke.spec.cjs`; `reduced-motion-live.e2e.mjs` (đổi reduced motion khi trang đang mở thì dừng hoặc chạy lại, không reload) |

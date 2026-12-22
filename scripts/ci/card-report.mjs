@@ -46,7 +46,10 @@ async function actionsReport() {
   const repo = `/repos/${GITHUB_REPOSITORY}`;
   // Each part reports its own read error and counts red, so one failing API call never hides the others.
   const part = (fn) => fn().catch((error) => ({ bad: 1, text: `không đọc được: ${error.message}` }));
-  const storage = await part(async () => {
+  // GitHub bills neither artifacts nor minutes of a public repository; an unreadable visibility counts as private.
+  const free = (await api(repo).catch(() => null))?.private === false;
+  const skipped = { bad: 0, text: 'Repo public: không tính dung lượng artifact và phút Actions' };
+  const storage = free ? skipped : await part(async () => {
     const artifacts = [];
     for (let page = 1; page <= 20; page++) {
       const batch = (await api(`${repo}/actions/artifacts?per_page=100&page=${page}`)).artifacts;
@@ -57,10 +60,12 @@ async function actionsReport() {
     return { bad: Number(line.red), text: line.text };
   });
   const red = await part(async () => {
-    const runs = (await api(`${repo}/actions/runs?branch=main&status=failure&created=${encodeURIComponent(`>=${since}`)}&per_page=100`)).workflow_runs;
+    const runs = (await api(`${repo}/actions/runs?branch=main&status=failure&created=${encodeURIComponent(`>=${since}`)}&per_page=100`)).workflow_runs
+      // A fork's own main is a branch named main too.
+      .filter((run) => run.head_repository?.full_name === GITHUB_REPOSITORY);
     return { bad: runs.length, text: `Run đỏ trên main:\n${runs.map((run) => `- ${run.name} (${run.event}): ${run.html_url}`).join('\n') || 'không'}` };
   });
-  const budget = await part(async () => {
+  const budget = free ? { bad: 0, text: '' } : await part(async () => {
     const now = new Date();
     const title = budgetTitle(now);
     const found = (await api(budgetSearch(GITHUB_REPOSITORY, title))).items;
@@ -68,7 +73,7 @@ async function actionsReport() {
     return { bad: Number(/\(đỏ/.test(line)), text: line };
   });
   const daily = await part(() => dailyReport(api, repo));
-  return { bad: storage.bad + red.bad + budget.bad + daily.bad, text: `\n${storage.text}\n\n${red.text}\n\n${budget.text}\n\n${daily.text}\n` };
+  return { bad: storage.bad + red.bad + budget.bad + daily.bad, text: `\n${storage.text}\n\n${red.text}${budget.text && `\n\n${budget.text}`}\n\n${daily.text}\n` };
 }
 
 // The marked comment on the status issue (daily-report.mjs), edited in place, and its `stale` label. Only the comment this

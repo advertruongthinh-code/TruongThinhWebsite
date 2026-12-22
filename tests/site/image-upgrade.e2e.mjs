@@ -28,6 +28,18 @@ try {
   {
     const { page, originals } = await open();
     const hero = ".detail-hero .hero-slide.is-active img";
+    // An original that replaces a variant waits until the trace below records: on an idle machine the upgrade could end before it
+    // and leave it empty. A photo shown with its original from the start is not held, or its hero would never settle.
+    const shown = new Set();
+    /** @type {(value?: unknown) => void} */
+    let release = () => {};
+    const recording = new Promise((resolve) => { release = resolve; });
+    await page.route(/\/assets\/content\/.+\.(?:jxl|webp)$/, async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (VARIANT.test(pathname)) shown.add(pathname.replace(VARIANT, ""));
+      else if (shown.has(pathname.replace(/\.\w+$/, ""))) await recording;
+      await route.continue().catch(() => {});
+    });
     // Read the source in the frame the hero settles (rAF polling): on an idle machine the upgrade can land before a separate read.
     const settledSource = async () => (await page.waitForFunction((selector) => {
       const image = /** @type {HTMLImageElement | null} */ (document.querySelector(selector));
@@ -68,6 +80,7 @@ try {
         }
       })).observe(document, { subtree: true, attributes: true, attributeFilter: ["srcset"] });
     });
+    release();
     await page.mouse.move(720, 450);
     const started = Date.now();
     while (Date.now() - started < 3000) {

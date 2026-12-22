@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES } from "../../src/site/advertising-products/catalog.mjs";
 import { matchesFilter } from "../../src/site/masonry/layout.mjs";
 import streamedOriginal from "./streamed-original.cjs";
-import { SOFT } from "./harness.mjs";
+import { SOFT, holdCardSlideshow } from "./harness.mjs";
 // Owner baselines (frame-sampled px positions and opacity, slide and morph durations, delay and easing, CTA line timing,
 // border radius, px control size, transition durations, mask, border, filter and tint strings) run only in the soft gate
 // (TT_SOFT=1). History, URL markers, scroll lock, focus and runtime health stay hard.
@@ -249,6 +249,8 @@ async function caseRun(name, viewport, fn, { allowedIssues = [], contextOptions 
   const recordVideo = name === "history-entry-scroll-offscreen-morph"
     ? { dir: path.join(output, "video"), size: viewport } : undefined;
   const context = await browser.newContext({ viewport, locale: "vi-VN", ...contextOptions, ...(recordVideo && { recordVideo }) });
+  // A card slideshow steps on its own every few seconds: with several cards in view quiet() may never see the page at rest.
+  await holdCardSlideshow(context);
   const page = await context.newPage();
   if (p13GateOnly) await installSynchronousHandlerProbe(page);
   const issues = [];

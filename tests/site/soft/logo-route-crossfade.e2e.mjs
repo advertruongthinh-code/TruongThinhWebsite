@@ -1,9 +1,10 @@
 // Click: text tweens to bold and the mark flips to CMYK; destination mount: text tweens and the mark flips to the destination page color; no minimum
-// covered time; the logo cluster stays visible above the veil (docs/designs/site/logo-route-crossfade.md R1-R7).
+// covered time; the logo cluster stays visible above the veil (docs/designs/site/logo-route-crossfade.md R1-R8).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/logo-route-crossfade.e2e.mjs
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { scrollByDistance } from "../harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -168,6 +169,21 @@ try {
     assert.deepEqual(state, { same: true, running: true, tweening: false }, "mid-flip: the running flip keeps going at the click");
     await settle(page);
     console.log("PASS mid-flip click: flip keeps running, no colour tween");
+    await context.close();
+  }
+
+  // R8: a header scrolled away slides in already wearing the destination's color: one color change for text and mark, no tween, no flip.
+  {
+    const { context, page } = await open({ width: 1440, height: 900 }, "no-preference", "/");
+    await page.evaluate(() => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(1000));
+    await page.mouse.move(720, 600);
+    await scrollByDistance(page, 1600);
+    await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden")
+      && !document.querySelector("#header-logo .brand-lockup__mark-flip"));
+    const record = await go(page, '[data-barba="container"] a[href="/residential/"]');
+    assert.deepEqual(record.texts.map(({ color }) => color), [ink, white], `slide-in: text changes once ${JSON.stringify(record.texts)}`);
+    assert.deepEqual({ tweens: record.tweens, flips: record.flips.length, final: record.final }, { tweens: 0, flips: 0, final: "is-brand-inverse" }, "slide-in: mark changes once, no motion");
+    console.log("PASS slide-in: one color from the first visible frame");
     await context.close();
   }
 

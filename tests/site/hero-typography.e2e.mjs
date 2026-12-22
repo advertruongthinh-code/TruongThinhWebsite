@@ -209,8 +209,8 @@ try {
             if (!info) { failures.push(`${where}: title missing`); continue; }
             if (SOFT) {
             if (info.lines.length !== 2 || info.lines.some((n) => n !== 1)) failures.push(`${where}: lines ${JSON.stringify(info.lines)}`);
-            }
             if (locale === "vi" && spec.vi && JSON.stringify(info.texts) !== JSON.stringify(spec.vi)) failures.push(`${where}: copy ${JSON.stringify(info.texts)}`);
+            }
             if (info.overflowX > 1) failures.push(`${where}: horizontal overflow ${info.overflowX}px`);
             const ink = await clippedInk(page, spec, info.box, info.fontSize);
             if (ink) failures.push(`${where}: ink ${ink}`);

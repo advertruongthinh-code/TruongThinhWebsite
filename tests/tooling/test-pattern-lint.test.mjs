@@ -29,6 +29,13 @@ test("each banned pattern is an error in a browser test", async () => {
   }
 });
 
+test("CMS browser code may not write HTML from a string", async () => {
+  for (const code of ["row.innerHTML = name", 'h("span", { innerHTML: name })', 'row.insertAdjacentHTML("beforeend", name)', 'row["outerHTML"] = name']) {
+    assert.equal((await banned(`export const run = (row, h, name) => { ${code}; };\n`, "src/admin/sample.js")).length, 1, code);
+  }
+  assert.deepEqual(await banned("export const run = (row, name) => { row.textContent = name; };\n", "src/admin/sample.js"), []);
+});
+
 test("CommonJS browser tests get the same bans", async () => {
   const messages = await banned("module.exports = async (page) => { await page.waitForTimeout(100); };\n", "tests/site/sample.e2e.cjs");
   assert.equal(messages.length, 1);
@@ -70,5 +77,43 @@ test("hard tests may not read computed CSS; owner baselines under if (SOFT) and 
     assert.deepEqual(await banned(soft, "tests/site/sample.e2e.mjs"), [], `${read}: under if (SOFT)`);
     assert.deepEqual(await banned(plain, "tests/site/soft/sample.e2e.mjs"), [], `${read}: soft file`);
     assert.deepEqual(await banned(plain, "tests/site/harness.mjs"), [], `${read}: harness`);
+  }
+});
+
+test("an alias, a computed name or code sent as a string reads computed CSS too", async () => {
+  for (const read of [
+    'window["getComputedStyle"](el).color',
+    "const read = getComputedStyle",
+    "const { getComputedStyle: read } = window",
+    "el.computedStyleMap()",
+    'await page.evaluate("getComputedStyle(document.body).color")',
+    "await page.evaluate(`getComputedStyle(document.querySelector('${el}')).color`)",
+  ]) {
+    const code = `export async function run(page, el) { ${read}; }\n`;
+    assert.match((await banned(code, "tests/site/sample.e2e.mjs"))[0] ?? "", /Reads computed CSS/, read);
+    assert.deepEqual(await banned(code, "tests/site/soft/sample.e2e.mjs"), [], `${read}: soft file`);
+  }
+});
+
+test("hard tests may not assert classes or snapshots", async () => {
+  for (const call of ["toHaveClass(/open/)", "not.toHaveClass(/open/)", "toMatchSnapshot()", "toHaveScreenshot()"]) {
+    const body = (inner) => `import { SOFT } from "./harness.mjs";\nexport async function run(expect, page) { ${inner} }\nexport const soft = SOFT;\n`;
+    const line = `await expect(page).${call};`;
+    assert.match((await banned(body(line), "tests/site/sample.e2e.mjs"))[0] ?? "", /classes or a snapshot/, call);
+    assert.deepEqual(await banned(body(`if (SOFT) { ${line} }`), "tests/site/sample.e2e.mjs"), [], `${call}: under if (SOFT)`);
+  }
+});
+
+test("SOFT comes from the harness only", async () => {
+  for (const code of [
+    "const SOFT = true; export { SOFT };",
+    "let SOFT; SOFT = true; export { SOFT };",
+    "export function run(SOFT) { return SOFT; }",
+    "const { ON: SOFT } = globalThis; export { SOFT };",
+    'import { MOTION as SOFT } from "./harness.mjs"; export { SOFT };',
+    'import { SOFT } from "./other.mjs"; export { SOFT };',
+  ]) assert.match((await banned(`${code}\n`, "tests/site/sample.e2e.mjs"))[0] ?? "", /harness\.mjs only/, code);
+  for (const code of ['import { SOFT } from "./harness.mjs"; export { SOFT };', 'const { SOFT } = await import("./harness.mjs"); export { SOFT };']) {
+    assert.deepEqual(await banned(`${code}\n`, "tests/site/sample.e2e.mjs"), [], code);
   }
 });

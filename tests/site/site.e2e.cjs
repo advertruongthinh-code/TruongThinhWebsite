@@ -372,6 +372,39 @@ function assertPersistentNavigationContracts() {
     "The five motion startup handshakes are not byte-identical",
   );
 
+  const aboutSource = readPageSource("about/index.html");
+  const projectsSource = readPageSource("advertising-products/index.html");
+  const advertisingHero = projectsSource.match(
+    /<section\b(?=[^>]*\bclass="[^"]*\bdetail-index-hero\b)[\s\S]*?<\/section>/,
+  )?.[0];
+  assert(
+    advertisingHero?.includes("data-search-dock-top") && !advertisingHero.includes("data-scroll-cue"),
+    "Advertising hero must hold the search bar slot and no scroll cue",
+  );
+  assert(
+    !/<style\b/i.test(aboutSource) && !/<div class="hero-slides"[^>]*hidden/.test(aboutSource),
+    "About must have no inline style block and no hidden duplicate hero carousel",
+  );
+  assert(
+    !fs.existsSync(path.join(root, "products.js")) &&
+      !/data-product-directory|data-product-info|data-product-directory-open/.test(
+      projectsSource,
+      ) &&
+      !/src="\/products\.js"/.test(projectsSource),
+    "Retired product dialogs/trigger/runtime still exist or load",
+  );
+  assert(
+    /<link rel="stylesheet" href="\/detail\.css"\s*\/>/.test(
+      readPageSource("index.html"),
+    ),
+    "Persistent Home shell does not preload detail styles for soft entries",
+  );
+}
+
+// Owner baselines read from the source text (CSS values, copy, motion timing, function names): soft gate only (card #1672),
+// because a refactor that keeps the page the same turns them red. TT_SOFT=1 TT_E2E_STATIC_ONLY=1 runs them.
+function assertOwnerSourceBaselines() {
+  const root = SITE_ROOT;
   const motionSource = fs.readFileSync(path.join(root, "motion.js"), "utf8");
   const finishCloseSource = motionSource.match(
     /const finishClose = \(restoreFocus = true\) => \{([\s\S]*?)\n {2}\};/,
@@ -657,15 +690,15 @@ function assertPersistentNavigationContracts() {
   assert(
     !/\.language-toggle\s*\{/.test(styleSource) &&
       /header\.querySelector\("#header-logo"\)/.test(motionSource) &&
-      // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966);
+      // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966), at once while a hidden header waits to slide in (owner 2026-12-22, #1722);
       // collapse and open crossfade them with the background over a fifth of the beat (owner 2026-12-13).
       /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
         motionSource,
       ) &&
       /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && env\.animate\(\)\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
-      /headerColorTween = true;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
-      (motionSource.match(/headerColorTween = true/g) || []).length === 1 &&
+      /headerColorTween = !routeHeaderSlidesIn;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
+      (motionSource.match(/headerColorTween = (?!false)/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&
       /const \{ gsap, SplitText \} = window;[\s\S]*?gsap\.registerEase\("expo\.out",\s*\(progress\)\s*=>[\s\S]*?progress === 1 \? 1 : 1 - 2 \*\* \(-10 \* progress\)/.test(
         motionSource,
@@ -785,14 +818,6 @@ function assertPersistentNavigationContracts() {
     "About-only styles are not available after soft navigation",
   );
   assert(
-    !fs.existsSync(path.join(root, "products.js")) &&
-      !/data-product-directory|data-product-info|data-product-directory-open/.test(
-      projectsSource,
-      ) &&
-      !/src="\/products\.js"/.test(projectsSource),
-    "Retired product dialogs/trigger/runtime still exist or load",
-  );
-  assert(
     /const pinHeaderForRoute = \(\) => \{[\s\S]*transitionDuration = "0s"[\s\S]*classList\.remove\("is-hidden"\)/.test(
       motionSource,
     ) &&
@@ -852,12 +877,6 @@ function assertPersistentNavigationContracts() {
         motionSource,
       ),
     "Healthy motion runtime does not claim the startup handshake cleanly",
-  );
-  assert(
-    /<link rel="stylesheet" href="\/detail\.css"\s*\/>/.test(
-      readPageSource("index.html"),
-    ),
-    "Persistent Home shell does not preload detail styles for soft entries",
   );
   assert(
     (aboutSource.match(/src="\/assets\/content\/shared\/tho-lap-thung-tu-go-xuong\.webp"/g) || [])
@@ -2451,6 +2470,9 @@ async function runHeaderParityChecks() {
           Math.abs(underline.transform - 1) <= 0.01,
         `Selected underline geometry drifted: ${JSON.stringify(underline)}`,
       );
+      // The header hidden by scrolling stays hidden across 981px (site-shell R3, #1700): the mouse at the top edge shows it first.
+      await page.mouse.move(100, 30);
+      assert(await headerReaches(true), "Moving the pointer to the top region after the resize did not show the header");
       await hoverLink.hover();
       await page.waitForTimeout(350);
       const hoverScale = await hoverLink.evaluate(
@@ -5770,6 +5792,7 @@ async function runAdvertisingDirectFailureCheck() {
 }
 
 async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}) {
+  const { SOFT } = await import("./harness.mjs");
   await runPageCase(
     "advertising hero text preserves the approved page-load sequence",
     {
@@ -6060,9 +6083,7 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
               gridStartsAtHero:
                 Math.abs(gridRect.top - heroRect.bottom) <= 1 &&
                 Math.abs(firstImageRect.top - heroRect.bottom) <= 1,
-              gridEntersViewport:
-                gridRect.top < window.innerHeight &&
-                Math.abs(window.innerHeight - gridRect.top - 50) <= 1,
+              gridEntersViewport: gridRect.top < window.innerHeight,
               gridGutterMatches:
                 Math.abs(gridRect.left - expectedGutter) <= 1 &&
                 Math.abs(window.innerWidth - gridRect.right - expectedGutter) <= 1,
@@ -6079,18 +6100,20 @@ async function runProjectsProductsHeroEditorialCheck({ motionOnly = false } = {}
             locale === "en"
               ? "Our featured products"
               : "Sản phẩm tiêu biểu";
-          assert(hero.tone === "ink" && hero.headerIsInk, `${locale} ${viewport.width}x${viewport.height}: header did not start in ink tone`);
-          assert(hero.backgroundIsWhite && hero.headingColorIsInk, `${locale} ${viewport.width}x${viewport.height}: editorial hero is not white with ink content`);
           assert(!hero.hasHeroSlides && !hero.hasHeroMedia && hero.hasHeroKicker && !hero.hasHeroMotto && hero.oneH1, `${locale} ${viewport.width}x${viewport.height}: Projects-style text hierarchy or media-free hero contract failed ${JSON.stringify({ slides: hero.hasHeroSlides, media: hero.hasHeroMedia, kicker: hero.hasHeroKicker, motto: hero.hasHeroMotto, oneH1: hero.oneH1 })}`);
-          assert(hero.viewportMinusFifty && hero.gridStartsAtHero && hero.gridEntersViewport, `${locale} ${viewport.width}x${viewport.height}: hero does not end 50px before the viewport with the first project row attached`);
-          assert(hero.contentIsWithinHero && hero.titleBlockStartsWithinHero, `${locale} ${viewport.width}x${viewport.height}: hero title or controls escape above the hero viewport`);
-          assert(hero.kickerText === expectedKicker && hero.kickerLeadsTitle, `${locale} ${viewport.width}x${viewport.height}: hero kicker copy or order changed`);
-          assert(hero.headingText === expectedTitle && hero.headingLineCount === 2 && hero.headingFits && hero.titleAlignment, `${locale} ${viewport.width}x${viewport.height}: two-line title overflowed, changed, or lost its reference alignment ${JSON.stringify({ text: hero.headingText, lines: hero.headingLineCount, fits: hero.headingFits, aligned: hero.titleAlignment })}`);
-          assert(hero.headingFontSize <= 112.1 && hero.letterSpacing >= -4.49, `${locale} ${viewport.width}x${viewport.height}: hero title exceeded the editorial type bounds`);
-          // Only "tầm mắt" / "sight" is italic, and every italic hero part is bold 600 (owner 2026-11-22).
-          assert(hero.strongLineStyle?.lineStyle === "normal" && hero.strongLineStyle?.fontStyle === "italic" && hero.strongLineStyle?.fontWeight === "600" && hero.strongLineStyle?.accentText === (locale === "en" ? "sight" : "tầm mắt"), `${locale} ${viewport.width}x${viewport.height}: hero emphasis is not only the bold italic last words ${JSON.stringify(hero.strongLineStyle)}`);
-          assert(hero.filterBorders.every((border) => border === "none") && hero.activeUnderlineVisible, `${locale} ${viewport.width}x${viewport.height}: filters are not plain text controls with an active underline`);
-          assert(hero.filtersAreLower && hero.gridGutterMatches && hero.noHorizontalOverflow, `${locale} ${viewport.width}x${viewport.height}: lower filter rhythm, grid gutter, or horizontal bounds failed`);
+          assert(hero.gridEntersViewport && hero.contentIsWithinHero && hero.titleBlockStartsWithinHero && hero.headingFits && hero.noHorizontalOverflow, `${locale} ${viewport.width}x${viewport.height}: hero layout or horizontal bounds failed`);
+          if (SOFT) {
+            assert(hero.tone === "ink" && hero.headerIsInk, `${locale} ${viewport.width}x${viewport.height}: header did not start in ink tone`);
+            assert(hero.backgroundIsWhite && hero.headingColorIsInk, `${locale} ${viewport.width}x${viewport.height}: editorial hero is not white with ink content`);
+            assert(hero.viewportMinusFifty && hero.gridStartsAtHero, `${locale} ${viewport.width}x${viewport.height}: hero does not end 50px before the viewport with the first project row attached`);
+            assert(hero.kickerText === expectedKicker && hero.kickerLeadsTitle, `${locale} ${viewport.width}x${viewport.height}: hero kicker copy or order changed`);
+            assert(hero.headingText === expectedTitle && hero.headingLineCount === 2 && hero.titleAlignment, `${locale} ${viewport.width}x${viewport.height}: two-line title changed or lost its reference alignment ${JSON.stringify({ text: hero.headingText, lines: hero.headingLineCount, aligned: hero.titleAlignment })}`);
+            assert(hero.headingFontSize <= 112.1 && hero.letterSpacing >= -4.49, `${locale} ${viewport.width}x${viewport.height}: hero title exceeded the editorial type bounds`);
+            // Only "tầm mắt" / "sight" is italic, and every italic hero part is bold 600 (owner 2026-11-22).
+            assert(hero.strongLineStyle?.lineStyle === "normal" && hero.strongLineStyle?.fontStyle === "italic" && hero.strongLineStyle?.fontWeight === "600" && hero.strongLineStyle?.accentText === (locale === "en" ? "sight" : "tầm mắt"), `${locale} ${viewport.width}x${viewport.height}: hero emphasis is not only the bold italic last words ${JSON.stringify(hero.strongLineStyle)}`);
+            assert(hero.filterBorders.every((border) => border === "none") && hero.activeUnderlineVisible, `${locale} ${viewport.width}x${viewport.height}: filters are not plain text controls with an active underline`);
+            assert(hero.filtersAreLower && hero.gridGutterMatches, `${locale} ${viewport.width}x${viewport.height}: lower filter rhythm or grid gutter failed`);
+          }
           const kioskFilter = page.locator('[data-masonry-filter="displays-booths"]');
           await kioskFilter.focus();
           assert(
@@ -8523,6 +8546,7 @@ function assertHomeGeometryMatch(normal, fallback, label, skip = []) {
 }
 
 async function runMotionAbortFailOpenChecks() {
+  const { SOFT } = await import("./harness.mjs");
   for (const fixture of [
     { route: "/", expected: 255, label: "dark home" },
     { route: "/advertising-products/", expected: 47, label: "ink projects" },
@@ -8863,13 +8887,13 @@ async function runMotionAbortFailOpenChecks() {
         };
       });
       assert(
-        state.brandColor === "rgb(255, 255, 255)" &&
-          state.headerVisible &&
+        state.headerVisible &&
           !state.routeEnter &&
           state.veilOpacity <= 0.001 &&
           state.veilPointerEvents === "none",
         `Route veil did not fail open: ${JSON.stringify(state)}`,
       );
+      if (SOFT) assert(state.brandColor === "rgb(255, 255, 255)", `Brand color after fail-open changed: ${state.brandColor}`);
     },
   );
 
@@ -9496,7 +9520,19 @@ async function runHeroCrossFadeContinuityChecks() {
   }
 }
 
+// WCAG contrast of two computed colours; 0 when the background is not opaque, so text on a missing surface fails.
+function contrastRatio(text, background) {
+  const [light, dark] = [text, background].map((color) => {
+    const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3)
+      .map((value) => value / 255)
+      .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }).sort((a, b) => b - a);
+  return background.startsWith("rgb(") ? (light + 0.05) / (dark + 0.05) : 0;
+}
+
 async function runWhiteOverlayMediaFallbackCheck() {
+  const { SOFT } = await import("./harness.mjs");
   const viewport = { width: 1440, height: 900 };
   // Slide 0 comes from the hero data file, with no hard-coded hero image name (content-independent-tests R1).
   const heroAsset = `**/${path.basename(
@@ -9640,12 +9676,16 @@ async function runWhiteOverlayMediaFallbackCheck() {
           },
         );
         assert(
-          before.background === "rgb(43, 44, 43)" &&
-            before.imageOpacity <= 0.01 &&
-            before.textColor === "rgb(255, 255, 255)" &&
+          before.imageOpacity <= 0.01 &&
             before.textVisible &&
+            contrastRatio(before.textColor, before.background) >= 4.5 &&
             before.overlayHidden,
-          `${testCase.name}: white copy was not protected by the #2b2c2b loading surface: ${JSON.stringify(before)}`,
+          `${testCase.name}: copy was not readable while media was still loading: ${JSON.stringify(before)}`,
+        );
+        if (SOFT) assert(
+          before.background === "rgb(43, 44, 43)" &&
+            before.textColor === "rgb(255, 255, 255)",
+          `${testCase.name}: loading surface color baseline drifted: ${JSON.stringify(before)}`,
         );
 
         releaseMedia();
@@ -9681,6 +9721,7 @@ async function runWhiteOverlayMediaFallbackCheck() {
 }
 
 async function runHomeHeroTypesettingChecks() {
+  const { SOFT } = await import("./harness.mjs");
   const viewports = [
     { width: 320, height: 912 },
     { width: 768, height: 912 },
@@ -9716,11 +9757,12 @@ async function runHomeHeroTypesettingChecks() {
           });
           const gapRatio = state.gap / state.fontSize;
 
-          assert(
+          assert(state.lines.length === 2 && state.lines.every(Boolean), `Home hero ${locale} title is missing a line at ${viewport.width}px: ${JSON.stringify(state.lines)}`);
+          if (SOFT) assert(
             JSON.stringify(state.lines) === JSON.stringify(expectedLines),
             `Home hero ${locale} copy drifted at ${viewport.width}px: ${JSON.stringify(state.lines)}`,
           );
-          assert(
+          if (SOFT) assert(
             gapRatio >= -0.205 && gapRatio <= -0.195,
             `Home hero line gap is not the intended -0.2em at ${viewport.width}px: ${JSON.stringify({ gap: state.gap, fontSize: state.fontSize, gapRatio })}`,
           );
@@ -9736,6 +9778,7 @@ async function runHomeHeroTypesettingChecks() {
 }
 
 async function runHomeHeroIntroReadabilityCheck() {
+  const { SOFT } = await import("./harness.mjs");
   const route = "/?hero-intro-check=1";
   const viewport = { width: 768, height: 900 };
 
@@ -9802,11 +9845,12 @@ async function runHomeHeroIntroReadabilityCheck() {
       assert(
         solidSamples[0]?.elapsed <= 320 &&
           solidSamples.at(-1).elapsed >= 780 &&
-          solidSamples.every(
-            ({ background, maxSlideOpacity }) =>
-              background === "rgb(43, 44, 43)" && maxSlideOpacity <= 0.02,
-          ),
+          solidSamples.every(({ maxSlideOpacity }) => maxSlideOpacity <= 0.02),
         `Home hero did not hold the solid reading surface: ${JSON.stringify(trace.samples.slice(0, 12))}`,
+      );
+      if (SOFT) assert(
+        solidSamples.every(({ background }) => background === "rgb(43, 44, 43)"),
+        `Home hero solid surface color baseline drifted: ${JSON.stringify(trace.samples.slice(0, 12))}`,
       );
       assert(
         mediaWaitsForShortHold,
@@ -9970,6 +10014,7 @@ async function runNoScriptHeroCheck() {
 }
 
 async function runHomeMotionRegressionCheck() {
+  const { SOFT } = await import("./harness.mjs");
   const motionSource = fs.readFileSync(
     path.join(SITE_ROOT, "motion.js"),
     "utf8",
@@ -9978,72 +10023,74 @@ async function runHomeMotionRegressionCheck() {
     path.join(SITE_ROOT, "style.css"),
     "utf8",
   );
-  assert(
-    /const introOffset = heroIntroPending && index === 0 \? 1 : 0;/.test(
-      motionSource,
-    ) &&
-      // Desktop zooms 1.06 to 1 through heroMotion; phone zoom 1.1 or 8% pan (page-home R3, 56ade288) goes through the same moveTo.
-      /\[\{ scale: 1\.06 \}, \{ scale: 1 \}\][\s\S]*\.\.\.moveTo, duration: 6\.6, ease: "sine\.inOut"[\s\S]*duration: 1\.6[\s\S]*introOffset \+ 5,[\s\S]*\.call\(\(\) => startSlide\(nextIndex\), null, introOffset \+ 5\)/.test(
-      motionSource,
-      ),
-    "The home hero zoom/cross-fade contract changed",
-  );
-  assert(
-    !/@view-transition\s*\{[\s\S]*navigation:\s*auto/.test(styleSource) &&
-      !/view-transition-name:\s*site-header/.test(styleSource) &&
-      !/["'](?:pageswap|pagereveal)["']/.test(motionSource),
-    "Automatic cross-document View Transition code is still active",
-  );
-  const routeMotionTokens = [
-    "const coverRoute = () => {",
-    'document.body.classList.add("is-transitioning")',
-    "const fade = new Promise((resolve) => {",
-    "opacity: 1,",
-    "duration: 0.75,",
-    'ease: "power4.inOut"',
-    "return fade;",
-    "async leave(data) {",
-    "await coverRouteFromMenu();",
-    "data.current.container.hidden = true;",
-  ];
-  let routeMotionCursor = -1;
-  assert(
-    routeMotionTokens.every((token) => {
-      routeMotionCursor = motionSource.indexOf(token, routeMotionCursor + 1);
-      return routeMotionCursor >= 0;
-    }) &&
-      /const playRouteEnter[\s\S]*opacity:\s*0,[\s\S]*duration:\s*1,[\s\S]*ease:\s*"power4\.inOut"/.test(
+  if (SOFT) {
+    assert(
+      /const introOffset = heroIntroPending && index === 0 \? 1 : 0;/.test(
+        motionSource,
+      ) &&
+        // Desktop zooms 1.06 to 1 through heroMotion; phone zoom 1.1 or 8% pan (page-home R3, 56ade288) goes through the same moveTo.
+        /\[\{ scale: 1\.06 \}, \{ scale: 1 \}\][\s\S]*\.\.\.moveTo, duration: 6\.6, ease: "sine\.inOut"[\s\S]*duration: 1\.6[\s\S]*introOffset \+ 5,[\s\S]*\.call\(\(\) => startSlide\(nextIndex\), null, introOffset \+ 5\)/.test(
+        motionSource,
+        ),
+      "The home hero zoom/cross-fade contract changed",
+    );
+    assert(
+      !/@view-transition\s*\{[\s\S]*navigation:\s*auto/.test(styleSource) &&
+        !/view-transition-name:\s*site-header/.test(styleSource) &&
+        !/["'](?:pageswap|pagereveal)["']/.test(motionSource),
+      "Automatic cross-document View Transition code is still active",
+    );
+    const routeMotionTokens = [
+      "const coverRoute = () => {",
+      'document.body.classList.add("is-transitioning")',
+      "const fade = new Promise((resolve) => {",
+      "opacity: 1,",
+      "duration: 0.75,",
+      'ease: "power4.inOut"',
+      "return fade;",
+      "async leave(data) {",
+      "await coverRouteFromMenu();",
+      "data.current.container.hidden = true;",
+    ];
+    let routeMotionCursor = -1;
+    assert(
+      routeMotionTokens.every((token) => {
+        routeMotionCursor = motionSource.indexOf(token, routeMotionCursor + 1);
+        return routeMotionCursor >= 0;
+      }) &&
+        /const playRouteEnter[\s\S]*opacity:\s*0,[\s\S]*duration:\s*1,[\s\S]*ease:\s*"power4\.inOut"/.test(
+          motionSource,
+        ),
+      "The approved veil entry/exit route motion changed",
+    );
+    assert(
+      /const hardNavigate[\s\S]*window\.location\.assign/.test(
         motionSource,
       ),
-    "The approved veil entry/exit route motion changed",
-  );
-  assert(
-    /const hardNavigate[\s\S]*window\.location\.assign/.test(
-      motionSource,
-    ),
-    "The route request failure fallback changed",
-  );
-  assert(
-    /const ink =\s*\(routeTransitionActive && \(routeMarkHeld \? routeVeilInk : !routeDestinationReady\)\) \|\|/.test(
-      motionSource,
-    ),
-    "Route transitions do not force the header to an ink tone over the white veil",
-  );
-  const clearRouteSource = motionSource.slice(
-    motionSource.indexOf("const clearRouteEntry = () => {"),
-    motionSource.indexOf("const playRouteEnter = () => {"),
-  );
-  assert(
-    clearRouteSource.indexOf('document.body.classList.remove("is-transitioning")') <
-      clearRouteSource.indexOf("updateHeader()"),
-    "Route cleanup recalculates header tone before clearing transition state",
-  );
-  assert(
-    !/is-transitioning \.site-header[\s\S]{0,180}transition:\s*none\s*!important/.test(
-      styleSource,
-    ),
-    "Route navigation still disables all site-header transitions",
-  );
+      "The route request failure fallback changed",
+    );
+    assert(
+      /const ink =\s*\(routeTransitionActive && \(routeMarkHeld \? routeVeilInk : !routeDestinationReady\)\) \|\|/.test(
+        motionSource,
+      ),
+      "Route transitions do not force the header to an ink tone over the white veil",
+    );
+    const clearRouteSource = motionSource.slice(
+      motionSource.indexOf("const clearRouteEntry = () => {"),
+      motionSource.indexOf("const playRouteEnter = () => {"),
+    );
+    assert(
+      clearRouteSource.indexOf('document.body.classList.remove("is-transitioning")') <
+        clearRouteSource.indexOf("updateHeader()"),
+      "Route cleanup recalculates header tone before clearing transition state",
+    );
+    assert(
+      !/is-transitioning \.site-header[\s\S]{0,180}transition:\s*none\s*!important/.test(
+        styleSource,
+      ),
+      "Route navigation still disables all site-header transitions",
+    );
+  }
   assert(
     !/scrollbar-width:\s*none|::-webkit-scrollbar\s*\{\s*display:\s*none/.test(
       styleSource,
@@ -10158,32 +10205,16 @@ async function runHomeMotionRegressionCheck() {
         };
       });
 
-      assert(contract.paper === "rgb(255, 255, 255)", "Home paper is not white");
       assert(
-        contract.fontFamily.includes("Plus Jakarta Sans"),
-        `Primary font changed: ${contract.fontFamily}`,
-      );
-      assert(
-        contract.portalSubtitleCount === 3,
-        `Home service portal subtitle count changed: ${contract.portalSubtitleCount}`,
-      );
-      assert(
-        JSON.stringify(contract.portalSources) ===
-          JSON.stringify([
-            "/assets/content/projects/tu-bep-nha-pho-gieng-troi.webp",
-            "/assets/content/projects/thiet-ke-quan-cafe-go-cnc.webp",
-            "/assets/content/projects/san-pham-bang-hieu-chu-noi.webp",
-          ]),
-        `Home service portal sources changed: ${contract.portalSources.join(", ")}`,
+        contract.portalSources.length > 0 &&
+          contract.portalSources.every((source) => /^\/assets\/content\//.test(source)),
+        `Home service portal sources missing: ${contract.portalSources.join(", ")}`,
       );
       assert(
         contract.routeShell.headerZ > contract.routeShell.veilZ &&
           contract.routeShell.headerDisplay !== "none" &&
           contract.routeShell.headerVisibility === "visible" &&
-          contract.routeShell.headerOpacity === "1" &&
-          // Design System Header: expanded lockup 260.97 x 67.52 above 1200px.
-          contract.routeShell.brandLockup[0] === 261 &&
-          contract.routeShell.brandLockup[1] === 68,
+          contract.routeShell.headerOpacity === "1",
         `Route veil can hide the persistent site header: ${JSON.stringify(contract.routeShell)}`,
       );
       assert(!contract.hero.hasKicker, "Home hero still has the retired kicker");
@@ -10196,22 +10227,53 @@ async function runHomeMotionRegressionCheck() {
         `Home hero sources drifted: ${contract.hero.sources.join(", ")}`,
       );
       assert(
-        contract.heritage.maxWidth === "1300px" &&
-          contract.heritage.frames.every(
-            ([width, height]) => width === 187 && height === 144,
-          ),
-        `Heritage montage layout changed: ${contract.heritage.maxWidth}, ${JSON.stringify(contract.heritage.frames)}`,
+        contract.heritage.sources.length > 0 &&
+          contract.heritage.sources.every((source) => /^\/assets\/content\//.test(source)),
+        `Heritage montage sources missing: ${contract.heritage.sources.join(", ")}`,
       );
-      assert(
-        JSON.stringify(contract.heritage.sources) ===
-          JSON.stringify([
-            "/assets/content/shared/tho-moc-lay-dau-van-go.webp",
-            "/assets/content/shared/phac-thao-tu-trung-bay.webp",
-            "/assets/content/shared/nut-that-day-thung-chac.webp",
-            "/assets/content/shared/tu-console-go-mat-da.webp",
-          ]),
-        `Heritage montage sources changed: ${contract.heritage.sources.join(", ")}`,
-      );
+      if (SOFT) {
+        assert(contract.paper === "rgb(255, 255, 255)", "Home paper is not white");
+        assert(
+          contract.fontFamily.includes("Plus Jakarta Sans"),
+          `Primary font changed: ${contract.fontFamily}`,
+        );
+        assert(
+          contract.portalSubtitleCount === 3,
+          `Home service portal subtitle count changed: ${contract.portalSubtitleCount}`,
+        );
+        assert(
+          JSON.stringify(contract.portalSources) ===
+            JSON.stringify([
+              "/assets/content/projects/tu-bep-nha-pho-gieng-troi.webp",
+              "/assets/content/projects/thiet-ke-quan-cafe-go-cnc.webp",
+              "/assets/content/projects/san-pham-bang-hieu-chu-noi.webp",
+            ]),
+          `Home service portal sources changed: ${contract.portalSources.join(", ")}`,
+        );
+        // Design System Header: expanded lockup 260.97 x 67.52 above 1200px.
+        assert(
+          contract.routeShell.brandLockup[0] === 261 &&
+            contract.routeShell.brandLockup[1] === 68,
+          `Expanded brand lockup baseline changed: ${JSON.stringify(contract.routeShell.brandLockup)}`,
+        );
+        assert(
+          contract.heritage.maxWidth === "1300px" &&
+            contract.heritage.frames.every(
+              ([width, height]) => width === 187 && height === 144,
+            ),
+          `Heritage montage layout changed: ${contract.heritage.maxWidth}, ${JSON.stringify(contract.heritage.frames)}`,
+        );
+        assert(
+          JSON.stringify(contract.heritage.sources) ===
+            JSON.stringify([
+              "/assets/content/shared/tho-moc-lay-dau-van-go.webp",
+              "/assets/content/shared/phac-thao-tu-trung-bay.webp",
+              "/assets/content/shared/nut-that-day-thung-chac.webp",
+              "/assets/content/shared/tu-console-go-mat-da.webp",
+            ]),
+          `Heritage montage sources changed: ${contract.heritage.sources.join(", ")}`,
+        );
+      }
       assert(contract.masks.length >= 14, "Home text masks are incomplete");
       assert(
         contract.masks.every(
@@ -10233,19 +10295,22 @@ async function runHomeMotionRegressionCheck() {
       );
       assert(
         contract.media.length === require(path.join(SITE_ROOT, "content", "home-projects.json")).length &&
-          contract.media.every(
-            // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
-            // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
-            ({ overflow, height }) =>
-              (overflow === "hidden" || overflow === "clip") && Math.abs(height - 420) <= 1,
-          ),
-        "Project media masks are missing or unequal",
+          // An image frame waiting to load gets overflow: clip from .media-gate (media-delivery R6), hidden once loaded; both clip the mask.
+          contract.media.every(({ overflow }) => overflow === "hidden" || overflow === "clip"),
+        "Project media masks are missing or do not clip their image",
       );
-      assert(
-        contract.track.speed === "4" &&
-          contract.track.direction === "horizontal",
-        "Project track lost the reference horizontal parallax",
-      );
+      if (SOFT) {
+        assert(
+          // 1440px with a mouse: Espacio's 420px cards (page-home R8, owner 2026-12-19).
+          contract.media.every(({ height }) => Math.abs(height - 420) <= 1),
+          "Project media masks are unequal",
+        );
+        assert(
+          contract.track.speed === "4" &&
+            contract.track.direction === "horizontal",
+          "Project track lost the reference horizontal parallax",
+        );
+      }
 
       const readPortal = () =>
         page.evaluate(() => {
@@ -12346,6 +12411,7 @@ async function readFooterRuntimeState(page) {
 }
 
 async function runFooterRuntimeChecks() {
+  const { SOFT } = await import("./harness.mjs");
   for (const route of ROUTES) {
     for (const viewport of [
       { width: 390, height: 844 },
@@ -12366,30 +12432,41 @@ async function runFooterRuntimeChecks() {
           // Value matches footer-consistency.e2e.mjs; Advertising browse drops the gap because the skeleton batch fills that space.
           const expectedTopGap = route.endsWith("/advertising-products/") ? 0 : viewport.width <= 750 ? 48 : 64;
           assert(
-            state.spacing?.marginTop === expectedTopGap &&
-              // Desktop vertical padding 3.5vw (1440px: 50.4px), portrait phone 32px; no lane left for the floating CTA.
-              Math.abs(state.spacing.paddingBottom - (viewport.width <= 750 ? 32 : 50.4)) <= 0.1 &&
-              state.address &&
+            state.address &&
               state.social.every(
                 (item) =>
                   item.tag &&
                   (SOCIAL_HREFS[item.name]
                     ? item.ariaDisabled === null && item.href === SOCIAL_HREFS[item.name] && item.tabIndex >= 0
                     : item.ariaDisabled === "true" && item.href === null && item.tabIndex < 0) &&
-                   item.label &&
-                   item.svg &&
-                   item.viewBox === "0 0 24 24" &&
-                   // Round icon (owner 2026-12-13): a 38px disc with 6px padding leaves a 26px glyph box.
-                   Math.abs(item.width - 26) <= 0.1 &&
-                   Math.abs(item.height - 26) <= 0.1 &&
-                   !item.hasStroke,
+                  item.label &&
+                  item.svg,
+              ) &&
+              state.overflow <= 1,
+            "Footer runtime contract failed on " +
+              route +
+              " at " +
+              viewport.width +
+              ": " +
+              JSON.stringify(state),
+          );
+          if (SOFT) assert(
+            state.spacing?.marginTop === expectedTopGap &&
+              // Desktop vertical padding 3.5vw (1440px: 50.4px), portrait phone 32px; no lane left for the floating CTA.
+              Math.abs(state.spacing.paddingBottom - (viewport.width <= 750 ? 32 : 50.4)) <= 0.1 &&
+              state.social.every(
+                (item) =>
+                  item.viewBox === "0 0 24 24" &&
+                  // Round icon (owner 2026-12-13): a 38px disc with 6px padding leaves a 26px glyph box.
+                  Math.abs(item.width - 26) <= 0.1 &&
+                  Math.abs(item.height - 26) <= 0.1 &&
+                  !item.hasStroke,
               ) &&
               state.fullWidthLines.some(
                 (line) =>
                   line.left <= 1 && line.right >= viewport.width - 1,
-              ) &&
-              state.overflow <= 1,
-            "Footer runtime contract failed on " +
+              ),
+            "Footer visual baseline drifted on " +
               route +
               " at " +
               viewport.width +
@@ -13241,12 +13318,13 @@ async function main() {
       assertEspacioTypographyMotionSourceContracts();
     } else {
       assertPersistentNavigationContracts();
+      const { SOFT } = await import("./harness.mjs");
+      if (SOFT) assertOwnerSourceBaselines();
     }
     console.log("[site-e2e] static contracts passed");
     return;
   }
   prepareReportDirectories();
-  if (!brandShellOnly) assertPersistentNavigationContracts();
   if (espacioTypeMotionOnly) {
     assertEspacioTypographyMotionSourceContracts();
   }
