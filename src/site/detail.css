@@ -1537,36 +1537,22 @@
     padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
   }
 
-  /* One milestone shows at a time. Motion runs along X on every screen (owner 2026-12-14, option A
-     with the rolling year; owner 2026-12-20: every device slides sideways like the desktop); detail.js sets --dir to 1 going
-     forward, -1 going back. The old milestone fades out in 380ms (ease-in, about 40% faster than the entry): its text moves
-     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 260ms after
-     the step (demo: it starts while the old text fades). The year does not slide: detail.js rolls its digits like an odometer.
-     The new drawing keeps its line-then-print entry, unmoved; the milestone the page comes in on shows whole. The rail fill follows the step glide (--dur-card, --ease).
-     Paused motion swaps at once. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
+  /* The scroll is the playhead (owner 2026-12-22): detail.js sets the shown milestone's text and drawing from the scroll, the
+     text toward the past, the drawing the other way, one milestone at a time with a gap between, so nothing here runs in
+     time. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
   .about-journey {
     --dir: 1;
     --about-journey-year-gap: 1.1rem;
   }
 
-  /* The old milestone (text and drawing) fades out with the demo's curve; the new text starts at 260ms, so at most one
-     text leaves while one comes in, as in the approved demo. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
     opacity: 1;
     pointer-events: auto;
-    transition: none;
-  }
-
-  /* transform, not translate: the desktop drawing is placed with translate. */
-  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__thumb {
-    transform: translateX(calc(var(--dir) * -20px));
-    transition: transform 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   /* One shift along X: + toward the future. Sideways, the text never passes over the year (owner 2026-12-19). */
@@ -1579,43 +1565,10 @@
     animation: none;
   }
 
-  /* The leaving text moves 30px toward the past while it fades (ease-in, about 40% faster than the entry). */
-  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__copy {
-    --journey-out: 30px;
-    transition: --journey-out 380ms cubic-bezier(0.4, 0, 1, 1);
-  }
-
   /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
   .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__year > span {
     opacity: 0;
     transition: none;
-  }
-
-  /* The milestone the page comes in on shows whole (owner 2026-12-20: content moves only from one milestone to another);
-     after a step the new text comes in and the year rolls (detail.js) instead of sliding. */
-  .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
-    transition: none;
-  }
-
-  /* After a step the new text starts while the old one is still fading (demo: 220ms; 260ms here so the two never both
-     read above 0.3 opacity, owner 2026-12-14). */
-  .about-journey.is-pinned.is-stepped .about-journey__item.is-shown p.about-journey__copy {
-    animation: journey-enter 650ms var(--ease) 260ms both;
-  }
-  /* A jump of several milestones: the old text leaves on the click and the new one waits until it is gone (380ms), so the
-     two never read together while the page glides there (owner 2026-12-20: "Rời ngay khi bấm"). */
-  .about-journey.is-pinned.is-jump .about-journey__item.is-shown p.about-journey__copy {
-    animation-delay: 380ms;
-  }
-
-
-  .about-journey.is-pinned .about-journey__rail-fill {
-    transition: transform var(--dur-card) var(--ease);
-  }
-
-  .about-journey.is-pinned.is-still :is(.about-journey__item, .about-journey__thumb, .about-journey__year > span, .about-journey__copy, .about-journey__rail-fill) {
-    animation: none !important;
-    transition: none !important;
   }
 
   /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
@@ -1810,7 +1763,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    overscroll-behavior-y: contain;
+    overscroll-behavior-y: auto;
   }
 
   /* The first and last milestones let a swipe at the text's end carry on out of the timeline. */
