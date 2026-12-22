@@ -79,10 +79,11 @@ export function prSuites(selected, stable, { draft = false, declared = [] } = {}
 }
 
 // Commands of a run: a suite's own list, or for smoke the `smoke` command of each listed suite (its quickest check; the first
-// command when it has none), each distinct command once: the six detail-view shards share one quick run.
+// command when it has none), each distinct command once: the six detail-view shards share one quick run. A suite with
+// `"smoke": false` stays out of the smoke job.
 export const commandsOf = (id, smokeSuites = ids.filter((suite) => suite !== "fast")) => {
   if (id !== "smoke") return manifest.suites[id].tests.map((cmd) => ({ suite: id, cmd }));
-  const picked = smokeSuites.filter((suite) => ids.includes(suite))
+  const picked = smokeSuites.filter((suite) => ids.includes(suite) && manifest.suites[suite].smoke !== false)
     .map((suite) => ({ suite, cmd: manifest.suites[suite].smoke ?? manifest.suites[suite].tests[0] }));
   return picked.filter((entry, index) => picked.findIndex((other) => other.cmd === entry.cmd) === index);
 };

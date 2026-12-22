@@ -152,6 +152,9 @@ test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped
   assert.equal(commandsOf("smoke", ["adv-view-1", "adv-view-2", "adv-view-3"]).length, 1);
   // A suite without a smoke command uses its first one.
   assert.equal(commandsOf("smoke", ["masonry-hosts"])[0].cmd, manifest.suites["masonry-hosts"].tests[0]);
+  // `"smoke": false` keeps a suite out of the smoke job; the nightly run still has it.
+  assert.deepEqual(commandsOf("smoke", ["cms-editor"]), []);
+  assert.equal(commandsOf("cms-editor").length, 1);
   assert.deepEqual(commandsOf("route").map(({ cmd }) => cmd), manifest.suites.route.tests);
 });
 
