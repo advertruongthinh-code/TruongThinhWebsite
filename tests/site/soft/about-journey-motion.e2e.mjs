@@ -537,7 +537,7 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
     if (n.nodeType === 1 && n.matches(".about-journey__odo-layer")) rolls.push([...n.querySelectorAll(".about-journey__odo-col > span, .about-journey__odo-swap")]
       .map((s) => ({ swap: s.matches(".about-journey__odo-swap"), digits: [...s.children].map((d) => d.textContent) })));
   })));
-  watch.observe(document.body, { childList: true });
+  watch.observe(document.querySelector(".about-journey__list"), { childList: true });
   const frames = [];
   const start = performance.now();
   const frame = () => {

@@ -4756,13 +4756,14 @@ html.motion-fallback .site-menu.is-active .menu-inner {
 }
 
 /* Home News rise, sampled by scroll position. Keep the year box fixed for rail geometry. */
-/* Rolling year (owner 2026-12-14): detail.js lays this over a step's year (outside the timeline) while its digits roll; the
+/* Rolling year (owner 2026-12-14): detail.js lays this over a step's year, in the pinned stage so it leaves
+   with it, while its digits roll; the
    year itself stays put but unseen. Each digit column shows one line and slides through the digits it passes; a word part
    swaps inside its own slot. */
 .about-journey__odo-layer {
-  position: fixed;
+  position: absolute;
   font-variant-numeric: tabular-nums;
-  z-index: 10;
+  z-index: 1;
   pointer-events: none;
 }
 
