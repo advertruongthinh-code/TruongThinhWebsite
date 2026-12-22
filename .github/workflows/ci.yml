@@ -169,6 +169,8 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
+      # Reports only: leaves the runner slots (20 on GitHub, 4 on the PC) to the hard suites of the same run.
+      max-parallel: 4
       matrix:
         suite: ${{ fromJSON(needs.select.outputs.soft) }}
     steps:
