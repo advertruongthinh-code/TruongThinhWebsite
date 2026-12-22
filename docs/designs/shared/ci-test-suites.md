@@ -200,7 +200,7 @@ Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12
 Mẫu cấm và helper thay thế: `TEST_PATTERN_BANS` trong `eslint.config.mjs`. Cần chờ cứng thật thì ghi
 `// eslint-disable-next-line no-restricted-syntax -- <lý do>`.
 
-Từ card #1672 (Testing Contract của owner), `CSS_READ_BANS` cấm thêm `getComputedStyle` và `toHaveCSS` trong test hard: không áp cho `harness.mjs`, `tests/site/soft/` và nhánh `if (SOFT) ...` hay `if (SOFT && ...)`. Như mọi luật ESLint ở đây, luật chỉ chặn dòng đổi (`lint-changed.mjs`): các lần đọc CSS có sẵn trên dòng chưa sửa còn lại tới khi dòng đó bị sửa.
+Từ card #1672 (Testing Contract của owner), `CSS_READ_BANS` cấm thêm trong test hard mọi cách đọc CSS đã tính (`getComputedStyle`, `computedStyleMap`, `toHaveCSS`, kể cả qua alias hay code dạng chuỗi), `toHaveClass`, snapshot và biến `SOFT` không lấy từ harness (card #1693): không áp cho `harness.mjs`, `tests/site/soft/` và nhánh `if (SOFT) ...` hay `if (SOFT && ...)`. Như mọi luật ESLint ở đây, luật chỉ chặn dòng đổi (`lint-changed.mjs`): các lần đọc CSS có sẵn trên dòng chưa sửa còn lại tới khi dòng đó bị sửa.
 
 ```gherkin
 Given PR thêm dòng await page.waitForTimeout(800) vào tests/site/advertising-search.e2e.mjs
