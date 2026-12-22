@@ -2368,4 +2368,5 @@ await mkdir(output, { recursive: true });
 await writeFile(resultsPath, `${JSON.stringify({ baseUrl, output, provenance, results }, null, 2)}\n`, "utf8");
 await writeFile(reportPath, markdown, "utf8");
 console.log(JSON.stringify({ reportPath, resultsPath, results }, null, 2));
-if (results.some((result) => result.status === "FAIL")) process.exitCode = 1;
+// The smoke job runs one CASE: a renamed case must not pass by running nothing.
+if ((selectedCase && !results.length) || results.some((result) => result.status === "FAIL")) process.exitCode = 1;

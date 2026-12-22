@@ -1,5 +1,6 @@
 // Red-before check (docs/designs/shared/ci-test-suites.md R13): a PR that changes src/site/ and adds or changes browser tests must have
 // at least one of those test files fail against main's src/site/. A test never seen red proves nothing.
+// TT_SOFT=1: a PR that adds an owner baseline under `if (SOFT)` shows that baseline red.
 // node scripts/ci/red-before.mjs [--base <ref>]   (CI: --base HEAD^1; local default origin/main)
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
@@ -9,6 +10,11 @@ import { manifest, withPreview } from "./suites.mjs";
 export const EXEMPT = /^Test đỏ trước: không áp dụng - [^<\s]/m;
 // Per-file cap: a long red file (detail-view runs 11+ min) must not use the whole 12-min job before the next file runs.
 export const FILE_TIMEOUT_MS = 4 * 60_000;
+
+// The PR's build scripts may not build main's src/site/ (a new file or marker is missing there): then no test can be shown red.
+// Without a change to those scripts a broken build is a real failure and stays red.
+export const cannotBuildMain = (error, changed) =>
+  /^Command failed: pnpm prepare:site/.test(error?.message) && changed.some((file) => file.startsWith("scripts/site/"));
 
 // Which test files must be seen red, or why the check does not apply.
 export function plan(changed, body = "") {
@@ -29,7 +35,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(text);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
   };
-  const work = plan(git("diff", "--name-only", "--diff-filter=AM", `${base}...HEAD`).split("\n").filter(Boolean), process.env.PR_BODY);
+  const changed = git("diff", "--name-only", "--diff-filter=AM", `${base}...HEAD`).split("\n").filter(Boolean);
+  const work = plan(changed, process.env.PR_BODY);
   if (work.skip) {
     summary(`red-before: skipped, ${work.skip}`);
     process.exit(0);
@@ -49,16 +56,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const ran = [];
       for (const file of work.tests) {
         console.log(`\n[red-before] ${file}`);
-        const run = spawnSync(process.execPath, [file], { stdio: "inherit", timeout: FILE_TIMEOUT_MS, env: { ...process.env, BASE_URL: baseUrl } });
+        const run = spawnSync(process.execPath, [file], { stdio: "inherit", timeout: FILE_TIMEOUT_MS, env: { ...process.env, BASE_URL: baseUrl, TT_SOFT: "1" } });
         // A timeout proves nothing either way: note it and try the next file.
         ran.push({ file, status: run.error?.code === "ETIMEDOUT" ? "timeout" : run.status });
         if (ran.at(-1).status !== 0 && ran.at(-1).status !== "timeout") break;
       }
       return ran;
     });
+  } catch (error) {
+    if (!cannotBuildMain(error, changed)) throw error;
+    console.log("::warning title=red-before::main's src/site/ does not build with this PR's scripts/site/, so no test was shown red");
+    summary("red-before: skipped, main's src/site/ does not build with this PR's scripts/site/");
   } finally {
     git("restore", "--source=HEAD", "--worktree", "--", "src/site");
   }
+  if (!results) process.exit(0);
   summary(["| Test on main's src/site/ | Result |", "| --- | --- |", ...results.map((r) => `| \`${r.file}\` | ${r.status === "timeout" ? "timeout" : r.status === 0 ? "green" : "red"} |`)].join("\n"));
   if (!results.some((r) => r.status !== 0 && r.status !== "timeout")) {
     console.error("red-before: no changed test failed on main's src/site/ within its time cap, so none proves this change; write a test that fails without it (Prove-It)");

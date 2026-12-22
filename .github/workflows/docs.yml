@@ -41,7 +41,8 @@ jobs:
       # The script reads the PR description through the API at run time, so a re-run after editing the PR description reads the new text.
       - run: node scripts/docs/check-docs.mjs
         env:
-          # Dependabot PRs only bump action and npm versions, not specs: skip sync.
-          DOCS_BASE: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.base.sha || '' }}
+          # HEAD^1 of the PR merge commit is main, as in ci.yml: the event's base.sha can be older, and the gate then read the
+          # lines of other PRs merged in between (#1728). Dependabot PRs only bump action and npm versions, not specs: skip sync.
+          DOCS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && 'HEAD^1' || '' }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}

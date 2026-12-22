@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
-import { plan } from "../../scripts/ci/red-before.mjs";
+import { cannotBuildMain, plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
 const commandsIn = (soft) => Object.values(manifest.suites).filter((suite) => Boolean(suite.soft) === soft).flatMap((suite) => suite.tests);
@@ -101,6 +101,13 @@ test("red-before (R13) applies to a PR with src/site/ and test changes, unless t
   assert.ok(plan(["src/site/a.mjs", tests[0]], "Before:\nTest đỏ trước: không áp dụng - chỉ dời code\n").skip);
   // The unfilled template line does not exempt.
   assert.deepEqual(plan(["src/site/a.mjs", tests[0]], "Test đỏ trước: không áp dụng - <lý do>"), { tests: [tests[0]] });
+});
+
+test("red-before skips only a build of main broken by the PR's own scripts/site/", () => {
+  const build = new Error("Command failed: pnpm prepare:site");
+  assert.ok(cannotBuildMain(build, ["scripts/site/blocks.mjs", "src/site/index.html"]));
+  assert.ok(!cannotBuildMain(build, ["src/site/index.html"]), "the PR did not touch the build, so the broken build stays red");
+  assert.ok(!cannotBuildMain(new Error("preview did not start on http://127.0.0.1:1"), ["scripts/site/blocks.mjs"]));
 });
 
 // GitHub skips a job when any job it needs, directly or further up, was skipped, unless its own `if` opts out. #1068 added
