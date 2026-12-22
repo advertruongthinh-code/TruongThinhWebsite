@@ -404,13 +404,22 @@
       }
       return extra;
     };
-    const pause = () => new Promise((done) => { window.setTimeout(done, 16); }).then(letGo);
+    // On a desktop the CPU draws the pieces: on the GPU their hundreds of paths, and on a browser's first visit the shaders of the
+    // dot screens, kept the screen from showing a frame for 70 to 300ms while the reader scrolled. A piece goes on in bands, as
+    // many per idle moment as fit in 6ms, so none holds the main thread either.
+    const cpu = journeyWindow.TruongThinhEnv.desktop.matches;
+    const BANDS = cpu ? 4 : 1;
+    const pause = () => new Promise((done) => {
+      if (cpu) journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 50, 16);
+      else window.setTimeout(done, 16);
+    }).then(letGo);
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
       layer.width = Math.round(width * fine);
       layer.height = Math.round(height * fine);
-      const ctx = layer.getContext("2d");
+      const ctx = layer.getContext("2d", { willReadFrequently: cpu });
       if (!ctx) throw new Error("No canvas");
+      let began = 0;
       for (const piece of pieces) {
         // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
         const body = (html) => (lines ? html.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)") : html);
@@ -422,8 +431,20 @@
         const image = new Image();
         image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
         await image.decode().finally(() => URL.revokeObjectURL(image.src));
-        ctx.drawImage(image, 0, 0, layer.width, layer.height);
-        await pause();
+        for (let band = 0; band < BANDS; band += 1) {
+          const [top, end] = [band, band + 1].map((n) => Math.round((layer.height * n) / BANDS));
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, top, layer.width, end - top);
+          ctx.clip();
+          ctx.drawImage(image, 0, 0, layer.width, layer.height);
+          ctx.restore();
+          // Reading a pixel makes the CPU canvas draw now, so the clock sees it.
+          if (cpu) ctx.getImageData(0, 0, 1, 1);
+          if (cpu && performance.now() - began < 6) continue;
+          await pause();
+          began = performance.now();
+        }
       }
       const shown = document.createElement("canvas");
       shown.width = Math.round(width * density);
@@ -431,8 +452,13 @@
       const out = shown.getContext("2d");
       if (!out) throw new Error("No canvas");
       out.imageSmoothingQuality = "high";
-      out.drawImage(layer, 0, 0, shown.width, shown.height);
-      layer.width = layer.height = 0;
+      // Scaled down on the GPU either way: its filter gives the approved tone steps, the CPU's blurs the dots away.
+      const sheetOf = document.createElement("canvas");
+      sheetOf.width = layer.width;
+      sheetOf.height = layer.height;
+      sheetOf.getContext("2d")?.drawImage(layer, 0, 0);
+      out.drawImage(sheetOf, 0, 0, shown.width, shown.height);
+      layer.width = layer.height = sheetOf.width = sheetOf.height = 0;
       return shown;
     };
     return { full: await draw(false), lines: await draw(true) };
@@ -498,7 +524,7 @@
     plates.observe(journey);
     state.observers.push(plates, resized);
     // Where a scrollbar drag can bring the reader here in one move, start once the page has settled: the nine take seconds.
-    const early = journeyWindow.TruongThinhEnv.desktop.matches ? window.setTimeout(run, 3000) : 0;
+    const early = journeyWindow.TruongThinhEnv.desktop.matches ? window.setTimeout(run, 500) : 0;
     state.abort.signal.addEventListener("abort", () => {
       clearTimeout(timer);
       clearTimeout(early);
@@ -859,14 +885,23 @@
     const paint = (i, progress) => {
       const print = prints[i];
       const layered = journeyPlates.has(thumbs[i]);
-      // Without its layers a drawing shows the vector (is-raw), except where a held scrollbar brought it: its lines, until it rests.
-      print.raw ||= !pinned || (onScreen && !thumbHeld());
+      // Without its layers a drawing shows the vector (is-raw), except where a held scrollbar or, on a desktop, a step brought it:
+      // its lines, then at rest, once its layers are drawn, the halftone.
+      print.raw ||= !pinned || (onScreen && !print.draft && !thumbHeld() && !(jump && desktop.matches));
       const draft = onScreen && !layered && !print.raw;
       clearTimeout(rawTimer);
-      if (draft) rawTimer = window.setTimeout(() => {
+      const finish = (tries) => window.setTimeout(() => {
+        if (tries && !journeyPlates.has(thumbs[i])) {
+          rawTimer = finish(tries - 1);
+          return;
+        }
         print.raw = true;
-        paint(i, progress);
+        const gsap = /** @type {any} */ (window).gsap;
+        if (progress < 1 || !gsap) paint(i, progress);
+        // From where the lines are whole (LINES in printJourneyArt).
+        else tween = gsap.fromTo(print, { fill: 0.62 }, { fill: 1, duration: 0.6, ease: "none", onUpdate: () => paint(i, print.fill) });
       }, 250);
+      if (draft) rawTimer = finish(12);
       thumbs[i].classList.toggle("is-raw", !layered && print.raw);
       if (progress === print.progress && draft === print.draft && layered === print.layered) return;
       Object.assign(print, { progress, draft, layered });
@@ -991,6 +1026,7 @@
         layers?.want(thumbs[k - 1]);
         layers?.want(thumbs[k + 1]);
       }
+      tween?.kill();
       last = { text: late ? text : base.text * (1 - out), draw: late && draws ? clamp((u - IN) / (DONE - IN)) : base.draw };
       copies[k].style.opacity = String(last.text);
       copies[k].style.translate = `${dir * (late ? 50 * (1 - text) : -30 * out)}px 0`;

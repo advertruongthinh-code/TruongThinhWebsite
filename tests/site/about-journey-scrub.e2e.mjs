@@ -355,3 +355,52 @@ for (const [width, height] of [[1280, 800], [412, 915]]) {
     }
   });
 }
+
+test("1280: the print layers are rasterised on the CPU, and a step there before them draws the lines, never the whole vector", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
+  try {
+    // An SVG piece painted on a GPU canvas holds up every frame on screen while the reader scrolls (card #1729).
+    await page.addInitScript(() => {
+      const work = /** @type {any} */ (window).work = { cpu: 0, gpu: 0 };
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = /** @type {any} */ (function drawImage(...args) {
+        if (args[0] instanceof HTMLImageElement) work[this.getContextAttributes().willReadFrequently ? "cpu" : "gpu"] += 1;
+        return /** @type {any} */ (draw).apply(this, args);
+      });
+      // ?wait: the layers never get ready.
+      if (location.search === "?wait") HTMLImageElement.prototype.decode = () => new Promise(() => {});
+    });
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelectorAll(".about-journey__plate").length === 9, null, { timeout: 60_000 });
+    const work = await page.evaluate(() => /** @type {any} */ (window).work);
+    assert(work.cpu > 0);
+    assert.equal(work.gpu, 0, "SVG pieces painted on a GPU canvas");
+
+    await page.goto(`${BASE_URL}/about/?wait`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 4, SETTLE));
+    await shownIs(page, 3);
+    await page.evaluate(() => {
+      const seen = /** @type {any} */ (window).seen = { lines: 0, vector: 0 };
+      const thumb = document.querySelector('[data-journey-step="5"] .about-journey__thumb');
+      const look = () => {
+        if (thumb.closest(".is-shown")) {
+          if (thumb.querySelector(":scope > svg").checkVisibility({ visibilityProperty: true })) seen.vector += 1;
+          else if (thumb.querySelector(":scope > canvas")) seen.lines += 1;
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.keyboard.press("PageDown");
+    await settledOn(page, 5);
+    await quietFor(page, 700);
+    const seen = await page.evaluate(() => /** @type {any} */ (window).seen);
+    assert(seen.lines > 0);
+    assert.equal(seen.vector, 0, "frames that showed the whole vector during the step");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
