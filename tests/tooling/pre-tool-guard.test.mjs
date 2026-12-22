@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { decide, sessionVerdict, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 
-const bash = (command) => verdict({ tool_name: "Bash", tool_input: { command } });
+// On a fixed branch: on main (CI after a merge) a push that names no refspec is HK3 before anything else.
+const bash = (command) => verdict({ tool_name: "Bash", tool_input: { command } }, { branch: () => "feature/x" });
 
 test("blocks secret reads and destructive Git commands", () => {
   for (const c of ["cat .env", "head -5 src/.env.local", "type .dev.vars", "Get-Content ops\\ad.keytab", "cat ~/.ssh/id_ed25519", "git push --force origin x", "git push -f", "git push --force-with-lease", "git reset --hard HEAD~1", "git commit --no-verify -m x"]) {
@@ -673,6 +674,8 @@ test("[chung] a command after a redirect that cmd reads as a command end is stil
 });
 
 test("[chung] many HEAD pushes ask git for a branch once per folder, a network share never", () => {
+  // The real branch lookup, not the fixed branch of the other tests.
+  const bash = (/** @type {string} */ command) => verdict({ tool_name: "Bash", tool_input: { command } });
   const started = Date.now();
   assert.match(bash("git -C //198.51.100.20/s push; git push --force origin x") ?? "", /^Blocked HK[23]/);
   const c = `if false; then git push origin ${"HEAD ".repeat(150)}; fi; git push --force origin x`;
