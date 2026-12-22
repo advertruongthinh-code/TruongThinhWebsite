@@ -45,6 +45,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 - Test hard chỉ kiểm build, lỗi JS runtime và `console.error`, luồng tương tác chính, nội dung chính hiển thị, không tràn ngang; không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation, DOM snapshot (owner 2026-12-20, card #1672).
 - Baseline owner đã duyệt nằm ở `tests/site/soft/` hoặc sau `if (SOFT)`, chỉ chạy đêm (và lượt CI dispatch `full`), không làm đỏ CI ([ci-test-suites](docs/designs/shared/ci-test-suites.md) R20). ESLint chặn chờ cứng và đọc CSS trên dòng đổi của test hard (R15).
+- Chỉ sửa điều test kiểm, hoặc xóa test, khi thay đổi của site đã được owner duyệt và đã vào spec; khi đó sửa spec, test hard và test soft của phần đó (`TT_SOFT=1`) trong cùng PR, kèm `Test đổi:`. Chưa duyệt mà test đỏ thì giữ test. Test chập chờn thì sửa cách đo, giữ nguyên assertion. Lỗi owner báo thì thêm một ca hard cho trạng thái sai (owner 2026-12-22, card #1718).
 
 ## Routing
 
