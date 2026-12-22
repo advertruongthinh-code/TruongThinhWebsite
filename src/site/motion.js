@@ -56,6 +56,7 @@
   // Detail: card page (media-seo R1) or the old ?photo=.
   const isAdvertisingPhotoUrl = (url) =>
     url.searchParams.has("photo") || /^\/(?:en\/)?advertising-products\/p\//.test(url.pathname);
+  const leftScrollKey = () => `tt-left-scroll:${window.location.pathname}${window.location.search}`;
   const localeScrollStateKey = (url) =>
     `tt-locale-scroll:${url.pathname}${url.search}`;
   const textMaskSelector =
@@ -2552,10 +2553,11 @@
     if (data.trigger === "back" || data.trigger === "forward") {
       const destinationIndex = getHistoryIndex();
       if (destinationIndex !== undefined) {
-        return routeScrollPositions.get(destinationIndex) ?? 0;
+        return routeScrollPositions.get(destinationIndex) ?? window.history.state.ttScroll ?? 0;
       }
     }
-    return 0;
+    // Barba counts from 0 again in a rebuilt page and calls an older entry "popstate".
+    return data.trigger === "popstate" ? window.history.state?.ttScroll ?? 0 : 0;
   };
 
   const restorePendingLocaleUrl = (nextUrl) => {
@@ -2990,6 +2992,12 @@
     if (saved !== null && Number.isFinite(Number(saved))) directScroll = Number(saved);
     window.sessionStorage.removeItem(localeScrollStateKey(directUrl));
   } catch {}
+  // Back from another site rebuilds the page when bfcache did not keep it; a reload starts at the top (owner 2026-12-22, #1700).
+  try {
+    const left = window.sessionStorage.getItem(leftScrollKey());
+    window.sessionStorage.removeItem(leftScrollKey());
+    if (left !== null && window.performance?.getEntriesByType?.("navigation")?.[0]?.type === "back_forward") directScroll ??= Number(left);
+  } catch { /* Without storage the page starts at the top. */ }
   const directContainer = document.querySelector('[data-barba="container"]');
   const settledStartup = window.__ttMotionBoot?.fallback === true;
   const enteredViaRoute = document.documentElement.classList.contains("route-enter");
@@ -3257,6 +3265,17 @@
       }
     }
   });
+  // The masonry keeps its own position with the card order; mid-route the entry is not the page on screen.
+  const ownsEntry = () => !hardFallbackPending && !isMasonryHistoryEntry(location.pathname) && !window.barba?.transitions?.isRunning;
+  // Chrome drops a history.replaceState made while leaving for another site; sessionStorage keeps the write.
+  window.addEventListener("pagehide", () => {
+    try { if (ownsEntry()) window.sessionStorage.setItem(leftScrollKey(), String(Math.round(getPageScroll()))); } catch { /* Storage is optional. */ }
+  }, { signal: runtimeAbort.signal });
+  // Each entry carries its own position for a rebuilt page. Capture: Barba pushes the next entry on the same click.
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest("a[href]") || !ownsEntry()) return;
+    window.history.replaceState({ ...window.history.state, ttScroll: Math.round(getPageScroll()) }, "");
+  }, { capture: true, signal: runtimeAbort.signal });
   window.addEventListener(
     "pageshow",
     (event) => {
