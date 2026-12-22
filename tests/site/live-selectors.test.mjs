@@ -3,6 +3,7 @@
 // A feature that must stay removed is guarded once, statically, by REMOVED in removed-features.test.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { matchesGlob } from "node:path";
 import test from "node:test";
 import { VENDOR, isProduced, namesIn, producerText, read, siteProducerText } from "./selector-producers.mjs";
 
@@ -12,9 +13,9 @@ const QUERY_STRIP = new RegExp(QUERY.source, "g");
 
 // Files the CI suites run (tests/ci-suites.json); tests in `manual` are checked when they move into a suite.
 const manifest = JSON.parse(readFileSync(new URL("../ci-suites.json", import.meta.url), "utf8"));
-const inSuites = new Set(Object.values(manifest.suites).flatMap((suite) => suite.tests)
-  .flatMap((cmd) => cmd.match(/tests\/site\/[\w.-]+/g) ?? []));
-const tests = read("tests/site", /^[^/\\]+\.(mjs|cjs)$/).filter(({ file }) => inSuites.has(file));
+const inSuites = Object.values(manifest.suites).flatMap((suite) => suite.tests)
+  .flatMap((cmd) => cmd.match(/tests\/site\/[\w./*-]+/g) ?? []);
+const tests = read("tests/site", /\.(mjs|cjs)$/).filter(({ file }) => inSuites.some((glob) => matchesGlob(file, glob)));
 
 const deadNames = () => tests.flatMap(({ file, text }) => {
   // Names the test creates itself (fixture markup, setAttribute) count as produced for that test.
@@ -28,6 +29,7 @@ const deadNames = () => tests.flatMap(({ file, text }) => {
 });
 
 test("browser tests query only names the site produces", () => {
+  assert.ok(tests.some(({ file }) => file.startsWith("tests/site/soft/")), "the soft baselines are scanned too");
   const dead = deadNames();
   assert.deepEqual(dead, [], `Test selectors with no producer in src/site or scripts/site; the check can never fail. Delete it, point it at the live element, or guard a removed feature in removed-features.test.mjs:\n${dead.join("\n")}`);
 });

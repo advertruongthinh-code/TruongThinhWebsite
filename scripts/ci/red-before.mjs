@@ -4,7 +4,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { manifest, withPreview } from "./suites.mjs";
+import { manifest, touchesSoft, withPreview } from "./suites.mjs";
 
 export const EXEMPT = /^Test đỏ trước: không áp dụng - [^<\s]/m;
 // Per-file cap: a long red file (detail-view runs 11+ min) must not use the whole 12-min job before the next file runs.
@@ -60,7 +60,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const file of work.tests) {
         console.log(`\n[red-before] ${file}`);
         // Main can already miss an old owner baseline, so `if (SOFT)` counts only when this PR changes such a block.
-        const TT_SOFT = git("diff", "-U20", base, "HEAD", "--", file).includes("SOFT") ? "1" : "0";
+        const TT_SOFT = touchesSoft(base, file) ? "1" : "0";
         const run = spawnSync(process.execPath, [file], { stdio: ["inherit", "pipe", "inherit"], encoding: "utf8", maxBuffer: 2 ** 28,
           timeout: FILE_TIMEOUT_MS, env: { ...process.env, BASE_URL: baseUrl, TT_SOFT } });
         process.stdout.write(run.stdout ?? "");
