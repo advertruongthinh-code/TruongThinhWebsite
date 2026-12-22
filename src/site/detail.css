@@ -2067,6 +2067,8 @@
   .about-journey.is-pinned.is-across .about-journey__index > li:not(:last-child)::after {
     top: auto;
     bottom: 4px;
+    /* detail.js: how much of this slot the bar has filled, so it follows the finger as the upright bar does. */
+    background: linear-gradient(to right, var(--orange-accent) calc(var(--fill, 0) * 100%), var(--line) 0);
   }
 
   .about-journey.is-pinned.is-across .about-journey__stop::after {

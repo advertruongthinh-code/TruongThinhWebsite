@@ -736,15 +736,22 @@
     const STEP = 1;
     const LEAD = 0.5;
     const SETTLE = 0.65;
-    const HOLD = 0.14;
-    const OUT_END = 0.34;
-    const SWAP = 0.36;
-    const IN = 0.38;
-    const TEXT_IN = 0.24;
-    // A gesture plays the same change in time: [ms, step position]; the drawing takes the longest, as the print did before.
-    const PLAY = [[0, HOLD], [380, OUT_END], [440, IN], [1040, IN + TEXT_IN], [1900, 1 - HOLD]];
+    // The change sits late, next to the mark ahead: the new milestone is whole as the bar touches its mark, and going back the
+    // old one returns soon after the bar leaves it, so the lit mark and the milestone shown part for a third of a step at most.
+    const HOLD = 0.1;
+    const OUT = 0.4;
+    const OUT_END = 0.62;
+    const SWAP = 0.635;
+    const IN = 0.65;
+    const TEXT_IN = 0.2;
+    const DONE = 0.93;
+    // A gesture plays the same change in time: [ms, step position]. The bar reaches the mark as the milestones swap
+    // (owner 2026-12-22: the bar ran behind the milestone), the year has rolled by ROLL and the drawing takes the longest.
+    const PLAY = [[0, OUT], [270, OUT_END], [300, SWAP], [310, IN], [860, IN + TEXT_IN], [1800, DONE]];
+    const SWAP_MS = 300;
+    const ROLL = 650;
     // The next gesture counts once the new milestone has begun to come in.
-    const PLAY_MIN = 460;
+    const PLAY_MIN = 330;
     const { DUR, CURVE } = journeyWindow.TruongThinhTokens;
     // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
     // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
@@ -759,6 +766,7 @@
     let length = 0;
     let shown = -2;
     let onScreen = false;
+    let touch = 0;
     let carousel = false;
     let lastStop = -1;
     let wasLandscape = landscape.matches;
@@ -940,29 +948,29 @@
     // drawings the other way (owner 2026-12-22).
     // The text and print share last shown: a gesture during a change leaves from there, not from a whole milestone.
     let last = { text: 1, draw: 1 };
-    const scrub = (a, b, u, draws, base = { text: 1, draw: 1 }) => {
+    const scrub = (a, b, u, draws, base = { text: 1, draw: 1 }, turn = clamp((u - OUT) / (DONE - OUT))) => {
       const late = u > SWAP;
       const k = late ? b : a;
       const dir = b >= a ? 1 : -1;
-      const out = clamp((u - HOLD) / (OUT_END - HOLD)) ** 2;
+      const out = clamp((u - OUT) / (OUT_END - OUT)) ** 2;
       const text = late ? 1 - (1 - clamp((u - IN) / TEXT_IN)) ** 3 : 1;
       if (k !== shown) {
         shown = k;
         items.forEach((item, i) => item.classList.toggle("is-shown", i === k));
         setShown(k);
       }
-      last = { text: late ? text : base.text * (1 - out), draw: late && draws ? clamp((u - IN) / (1 - HOLD - IN)) : base.draw };
+      last = { text: late ? text : base.text * (1 - out), draw: late && draws ? clamp((u - IN) / (DONE - IN)) : base.draw };
       copies[k].style.opacity = String(last.text);
       copies[k].style.translate = `${dir * (late ? 50 * (1 - text) : -30 * out)}px 0`;
       thumbs[k].style.opacity = String(late ? 1 : 1 - out);
       thumbs[k].style.transform = `translateX(${dir * (late ? -50 * (1 - text) : 30 * out)}px)`;
       paint(k, last.draw);
-      if (a !== b && u > HOLD && u < 1 - HOLD) {
+      if (a !== b && turn > 0 && turn < 1) {
         if (rolling?.key !== `${a}-${b}`) {
           settleRoll();
           rollYear(a, b);
         }
-        rolling?.runs.forEach((run) => { run.currentTime = clamp((u - HOLD) / (1 - 2 * HOLD)) * rolling.end; });
+        rolling?.runs.forEach((run) => { run.currentTime = turn * rolling.end; });
       } else settleRoll();
     };
     const unscrub = () => {
@@ -1024,13 +1032,24 @@
         if (jump && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
         // A gesture's own scroll (a fling into the timeline) does not scrub: the shown milestone holds until it rests.
         held = !jump && byHand() && shown >= 0;
-        if (jump) scrub(jump.from, jump.to, jump.u, draws, jump.base);
+        if (jump) scrub(jump.from, jump.to, jump.u, draws, jump.base, jump.turn);
         else if (held) scrub(shown, shown, 0, draws);
         else scrub(i, i + 1, u, draws);
         journey.classList.toggle("is-still", still);
-        fill.style.transform = `scaleY(${(jump ? jump.from + (jump.to - jump.from) * jump.u : held ? shown : place) / end})`;
-        setCurrent(shown);
-        markStops(shown);
+        // The bar, the marks and the milestone share one place. The bar lights a mark as its tip touches it: going back it
+        // leaves the marks it uncovers, except in a play, which lights each as it comes to it.
+        const tip = jump ? jump.tip : held ? shown : place;
+        fill.style.transform = `scaleY(${tip / end})`;
+        if (landscape.matches && !desktop.matches) {
+          stops.forEach((stop, n) => {
+            const part = String(clamp(tip - n));
+            const slot = stop.parentElement;
+            if (slot.style.getPropertyValue("--fill") !== part) slot.style.setProperty("--fill", part);
+          });
+        }
+        const lit = jump && jump.to < jump.from ? Math.ceil(tip - touch) : Math.floor(tip + touch);
+        setCurrent(lit);
+        markStops(lit);
         return;
       }
       // Phones: the milestones sit side by side in a swipe strip and play like a pinned step (owner 2026-12-13: keep the swipe,
@@ -1167,6 +1186,9 @@
       const box = list.getBoundingClientRect();
       start = journey.getBoundingClientRect().top + y - height * LEAD;
       const boxes = years.map((year) => year.getBoundingClientRect());
+      // Half a mark, in steps along the line.
+      const [near, far] = [stops[0], stops.at(-1)].map((stop) => stop.getBoundingClientRect());
+      touch = 6 * (stops.length - 1) / Math.max(6, Math.hypot(far.left - near.left, far.top - near.top));
       marks = boxes.map((b) => b.top + y);
       const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
       if (pinned) {
@@ -1221,7 +1243,7 @@
     const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
     // A gesture or a year mark: the page goes to the milestone at once under the pinned stage while the stage plays from the one
     // shown straight to it, so the milestones between never show (owner 2026-12-19).
-    /** @type {{ from: number, to: number, u: number, base: { text: number, draw: number } } | null} */
+    /** @type {{ from: number, to: number, u: number, tip: number, turn: number, base: { text: number, draw: number } } | null} */
     let jump = null;
     let jumpFrame = 0;
     let busyUntil = 0;
@@ -1254,14 +1276,21 @@
         return;
       }
       busyUntil = performance.now() + PLAY_MIN;
-      jump = { from, to, u: HOLD, base };
+      jump = { from, to, u: OUT, tip: from, turn: 0, base };
+      // An ease-out whose tip touches the mark exactly at the swap, whatever the distance, then settles on its centre.
+      const steps = to - from;
+      const barMs = SWAP_MS / (1 - Math.cbrt(Math.min(0.5, touch / Math.abs(steps))));
       const began = performance.now();
       const play = (now) => {
         if (!jump) return;
         const t = Math.max(0, now - began);
         const k = PLAY.findIndex(([ms]) => ms > t);
         if (k < 0) dropJump();
-        else jump.u = PLAY[k - 1][1] + (PLAY[k][1] - PLAY[k - 1][1]) * (t - PLAY[k - 1][0]) / (PLAY[k][0] - PLAY[k - 1][0]);
+        else {
+          jump.tip = from + steps * (1 - (1 - clamp(t / barMs)) ** 3);
+          jump.turn = clamp(t / ROLL);
+          jump.u = PLAY[k - 1][1] + (PLAY[k][1] - PLAY[k - 1][1]) * (t - PLAY[k - 1][0]) / (PLAY[k][0] - PLAY[k - 1][0]);
+        }
         update();
         if (jump) jumpFrame = requestAnimationFrame(play);
       };
