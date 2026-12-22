@@ -44,7 +44,7 @@ const EGM = {
   "skills/egm-draft/SKILL.md": "---\nname: egm-draft\ndisable-model-invocation: true\ndescription: Drafts a design.\n---\nRead ${CLAUDE_PLUGIN_ROOT}/docs/claude.md, then resources/execution_instructions.md and agents/synthesizer.md.\n",
   "skills/egm-draft/agents/openai.yaml": "interface:\n  display_name: \"EGM Draft\"\n  allow_implicit_invocation: false\n",
   "skills/egm-in-chat/SKILL.md": "---\nname: egm-in-chat\ndescription: Codex only.\n---\nbody\n",
-  "agents/synthesizer.md": "---\nname: egm-synthesizer\ndescription: Aggregates findings.\n---\nFollow resources/execution_instructions.md.\n",
+  "agents/synthesizer.md": "---\nname: egm-synthesizer\ntools:\n  - Read\n  - Bash\ndescription: Aggregates findings.\n---\nFollow resources/execution_instructions.md.\n",
   "docs/claude.md": "Plugin root: ${CLAUDE_PLUGIN_ROOT}/docs\n",
   "resources/execution_instructions.md": "Steps.\n",
 };
@@ -270,6 +270,11 @@ test("owner-only skills get the Codex policy, and --check fails without it, the 
     assert.match(policy("egm-draft"), /^interface:\n {2}display_name: "EGM Draft"\n {2}allow_implicit_invocation: false\npolicy:\n {2}allow_implicit_invocation: false\n$/, "the key under interface: does not count; upstream keys stay");
     assert.equal(existsSync(join(f.root, ".agents/skills/modern-web-guidance/agents")), false, "other skills stay implicit");
     assert.equal(existsSync(join(f.root, ".claude/skills/ponytail/agents")), false, "Claude Code uses skillOverrides");
+    const agentsHead = (path) => frontmatter(read(join(f.root, ".agents", path)));
+    assert.match(agentsHead("skills/ponytail/SKILL.md"), /^disable-model-invocation: true$/m, "Antigravity leaves the skill out of its prompt");
+    assert.doesNotMatch(agentsHead("skills/modern-web-guidance/SKILL.md"), /disable-model-invocation/);
+    assert.match(agentsHead("agents/synthesizer.md"), /^name: egm-synthesizer\ndescription: Aggregates findings\.$/m, "Antigravity drops a persona with Claude Code tool names");
+    assert.match(frontmatter(read(join(f.root, ".claude/agents/synthesizer.md"))), /^tools:/m, "Claude Code keeps them");
     // The listing may leave a user-invocable-only skill out.
     const claude = join(f.dir, "fake-claude.mjs");
     write(claude, read(claude).replace('readdirSync(dir) : []', 'readdirSync(dir).filter((n) => n !== "ponytail") : []'));
@@ -277,6 +282,7 @@ test("owner-only skills get the Codex policy, and --check fails without it, the 
     /** @type {[string, string, RegExp][]} */
     const breaks = [
       [".agents/skills/egm-draft/agents/openai.yaml", "interface:\n  allow_implicit_invocation: false\n", /egm-draft is owner-only/],
+      [".agents/skills/ponytail/SKILL.md", "---\nname: ponytail\ndescription: Lazy senior dev.\n---\nbody\n", /ponytail lost disable-model-invocation/],
       [".claude/settings.json", "{}", /skillOverrides lacks "user-invocable-only" for: ponytail,/],
       [".agents/hooks.json", "{}", /\.agents\/hooks\.json has no PreToolUse hook/],
       [".codex/hooks.json", JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ command: "node scripts/tooling/pre-tool-guard.mjs" }] }], note: "scripts/tooling/pre-tool-guard.mjs" } }), /\.codex\/hooks\.json has no PreToolUse hook/],

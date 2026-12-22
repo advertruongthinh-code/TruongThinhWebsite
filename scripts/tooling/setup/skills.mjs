@@ -18,10 +18,13 @@ const posix = (path) => path.split(sep).join('/');
 const FRONT = /^(﻿?(?:[ \t]*\r?\n)*---\s*\n)([\s\S]*?)(---\s*\n?)/;
 export const frontmatterOf = (text) => text.match(FRONT)?.[2] ?? null;
 
+export const setKey = (text, key, value) => removeKey(text, key).replace(/^---(\r?\n)/, `---$1${key}: ${value}$1`);
+
+// Removes the key with its value, a list on the next lines included.
 export function removeKey(text, key) {
   const head = text.match(FRONT);
   if (!head) return text;
-  const body = head[2].replace(new RegExp(`^${key}:.*(\\r?\\n|$)`, 'm'), '');
+  const body = head[2].replace(new RegExp(`^${key}:.*(?:\\r?\\n(?:[ \\t]+|- ).*)*(\\r?\\n|$)`, 'm'), '');
   return head[1] + body + head[3] + text.slice(head[0].length);
 }
 
@@ -140,7 +143,8 @@ export const BUILTIN = ['code-review', 'simplify', 'ship', 'loop', 'schedule', '
   'keybindings-help', 'fewer-permission-prompts', 'claude-api', 'context', 'skills', 'agents', 'help', 'clear', 'compact'];
 
 // Skills only the owner invokes (PrintWork ADR #156): Claude Code through skillOverrides in .claude/settings.json, Codex
-// through the policy below. EGM skills get the Codex policy too (their disable-model-invocation is a Claude flag).
+// through the policy below, Antigravity through disable-model-invocation in its copy (it leaves such a skill out of the
+// prompt; seen in its project settings 2026-12-22). EGM skills carry that flag upstream and get the Codex policy too.
 export const OWNER_ONLY = ['ponytail', 'interview-me', 'test-driven-development', 'incremental-implementation', 'planning-and-task-breakdown',
   'code-review-and-quality', 'code-simplification', 'doubt-driven-development', 'source-driven-development', 'documentation-and-adrs',
   'deprecation-and-migration', 'idea-refine', 'performance-optimization'];
@@ -240,6 +244,13 @@ export function installTarget(sources, target, context) {
       const file = join(target.stage, item.to, 'agents', 'openai.yaml');
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, denyImplicit(existsSync(file) ? readFileSync(file, 'utf8') : ''));
+      const skill = join(target.stage, item.to, 'SKILL.md');
+      writeFileSync(skill, setKey(readFileSync(skill, 'utf8'), 'disable-model-invocation', true));
+    }
+    // Claude Code tool names: Antigravity drops a persona that lists them.
+    for (const item of items.filter((i) => i.kind === 'agent')) {
+      const file = join(target.stage, item.to);
+      writeFileSync(file, removeKey(readFileSync(file, 'utf8'), 'tools'));
     }
   }
   stripDefinitions(target.stage);
