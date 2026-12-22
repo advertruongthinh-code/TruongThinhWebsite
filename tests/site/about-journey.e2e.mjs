@@ -971,7 +971,7 @@ test("1280: wheel, keys and marks play one milestone at a time, the bar meets it
     await page.mouse.move(900, 500);
     await watchStage(page);
     for (const [what, act, path] of /** @type {[string, () => Promise<unknown>, number[]][]} */ ([
-      ["wheel", () => page.mouse.wheel(0, 120), [2, 3]],
+      ["wheel", () => scrollByDistance(page, 120, { step: 120, maxTurns: 1 }), [2, 3]],
       ["Page Up", () => page.keyboard.press("PageUp"), [3, 2]],
       // A short scroll by key moves on to the next milestone; it is not pulled back.
       ["arrow key", () => page.keyboard.press("ArrowDown"), [2, 3]],
