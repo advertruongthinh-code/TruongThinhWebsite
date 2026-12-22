@@ -1018,6 +1018,8 @@ test("1280: a mark clicked before the stage pins goes straight there; Tab into t
     await watchStage(page);
     // A mouse click where it stands: a locator click may first scroll the root under the smooth scroller, which no reader can.
     const at = await page.locator(".about-journey__stop").nth(5).boundingBox();
+    // The entry veil covers the page for a moment after the load.
+    await page.waitForFunction(() => !document.body.classList.contains("is-transitioning"));
     await page.mouse.click(at.x + at.width - 6, at.y + at.height / 2);
     // The page glides there: measure its place once it stands.
     await quietFor(page, 2000);
