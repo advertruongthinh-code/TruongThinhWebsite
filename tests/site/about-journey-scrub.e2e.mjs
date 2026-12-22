@@ -228,21 +228,9 @@ for (const [name, viewport, from, way] of /** @type {[string, any, number, numbe
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned");
       await page.waitForFunction(() => !document.body.classList.contains("is-transitioning"));
-      const cdp = await context.newCDPSession(page);
-      // One turn of the wheel, or a hard one that carries the page off the pinned stretch at once.
-      const push = async (notches = 1) => {
-        if (!viewport.hasTouch) {
-          await Promise.all(Array.from({ length: notches }, () => cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 900, y: 400, deltaX: 0, deltaY: 400 * way })));
-          return;
-        }
-        const point = (dy) => [{ x: 250, y: 300 - dy * way }];
-        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(0) });
-        for (const dy of [60, 420]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: point(dy) });
-        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      };
       let left = 0;
       await logicalScroll(page, await stepAt(page, from, SETTLE));
-      for (const wait of [340, 420, 500]) {
+      for (const wait of [0, 150, 300]) {
         // Back by its mark, as a reader would.
         await page.evaluate((i) => { /** @type {HTMLElement} */ (document.querySelectorAll(".about-journey__stop")[i]).click(); }, from - 1);
         await quietFor(page, 2400);
@@ -264,9 +252,19 @@ for (const [name, viewport, from, way] of /** @type {[string, any, number, numbe
           };
           look();
         });
-        await push();
-        await page.waitForFunction((ms) => { const w = /** @type {any} */ (window); w.pushed ??= performance.now(); return performance.now() - w.pushed >= ms; }, wait);
-        await push(8);
+        // The step starts the roll; the page leaves while it runs, by script, so neither the wheel's distance (it differs per
+        // platform) nor a slow machine decides whether it is off in time.
+        await page.keyboard.press(way > 0 ? "PageDown" : "PageUp");
+        await page.evaluate(([ms, dy]) => new Promise((done) => {
+          const motion = /** @type {import("./about-journey-helpers.mjs").JourneyWindow} */ (window).TruongThinhMotion;
+          let seen = 0;
+          const leave = (now) => {
+            if (document.querySelector(".about-journey__odo-layer")) seen ||= now;
+            if (!seen || now - seen < ms) requestAnimationFrame(leave);
+            else done(motion.setLogicalScroll(motion.getLogicalScroll() + dy));
+          };
+          requestAnimationFrame(leave);
+        }), [wait, way * 700]);
         await quietFor(page, 900);
         const titles = await page.evaluate(() => { const w = /** @type {any} */ (window); cancelAnimationFrame(w.titleFrame); w.pushed = undefined; return w.titles; });
         assert.deepEqual([...new Set(titles.map((t) => t.count))], [1], `${wait}ms: one title in every frame`);
