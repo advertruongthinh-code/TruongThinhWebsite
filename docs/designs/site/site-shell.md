@@ -170,8 +170,10 @@ entry được đánh dấu để trang tải lại khôi phục vị trí cuộ
 route đang chạy đứng hình trong test `projects-back-scroll`, card #1700).
 Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục, đổi tối đa một lần mỗi lượt và chỉ khi trạng thái hai trang
 khác nhau: lúc trang đích gắn, Locomotive không được phát vị trí 0 tạm (navbar bung rồi thu; owner 2026-12-22: "mỗi lần back /
-next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
-ngữ. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
+next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL bỏ hash, trang bắt đầu ở
+đầu, kể cả F5 và rời site rồi Back mà trình duyệt không khôi phục bfcache, như Espacio trên PC và điện thoại (owner
+2026-12-22: "xem họ làm thế nào thì mình làm như vậy"); chỉ đổi ngôn ngữ và Back từ lưới masonry nêu trên khôi phục vị trí
+đã lưu. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
 Given / cuộn 1500px rồi sang /residential/ bằng route mềm
