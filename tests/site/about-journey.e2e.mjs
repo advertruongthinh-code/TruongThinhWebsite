@@ -521,16 +521,18 @@ test("a step plays on the site's beats: the text comes in, the print strokes the
       return { masked: !!item.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)"), copy: getComputedStyle(item.querySelector("p")).opacity };
     }), { masked: false, copy: "1" }, "the milestone the page lands on shows whole, its drawing printed");
     const pending = rising();
-    await logicalScroll(page, await stepAt(page, 2, SETTLE));
+    // A step is a gesture: a scroll by script inside the pinned track is a scrub since #1740 and shows milestones whole.
+    await page.keyboard.press("PageDown");
     assert.ok(await pending, "a step brings the new text in");
     await done();
     // Lines draw first: each closed shape is laid in paper (fill) as its lines start (stroke), then the halftone pass fills.
     const first = (await printer.getAttribute("data-passes")) ?? "";
     assert.match(first, /stroke/, "the lines draw");
     assert.match(first, /fill$/, "the halftone fills last");
-    await logicalScroll(page, await stepAt(page, 4, SETTLE));
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-journey-step="2"]')).opacity === "0");
-    await logicalScroll(page, await stepAt(page, 2, SETTLE));
+    await settleTransitions(page);
+    await page.keyboard.press("PageUp");
     await done();
     const again = (await printer.getAttribute("data-passes")) ?? "";
     assert.ok(again.length > first.length && again.startsWith(first) && /stroke/.test(again.slice(first.length)), "coming back replays the print");
@@ -717,10 +719,12 @@ test("2020 keeps the board upright and centered under the print mask on desktop 
       await page.waitForSelector(".about-journey.is-pinned");
       await logicalScroll(page, await stepAt(page, 6, SETTLE));
       await page.waitForFunction(() => document.querySelector('[data-journey-step="6"]').classList.contains("is-shown"));
-      await logicalScroll(page, await stepAt(page, 7, 0.5));
+      await settleTransitions(page);
+      await page.keyboard.press("PageDown");
       await thumb.locator("canvas:not(.about-journey__plate)").waitFor({ timeout: 4000 });
-      const board = await thumb.locator(".about-journey__board").boundingBox();
-      const mask = await thumb.boundingBox();
+      // The milestone still slides in: both boxes come from one frame.
+      const [board, mask] = await thumb.evaluate((node) => [node.querySelector(".about-journey__board"), node]
+        .map((element) => element.getBoundingClientRect().toJSON()));
       assert.ok(Math.abs(board.height / board.width - 2) < 0.01);
       // Owner 2026-12-13: the board is sized like the other drawings, so it fills the height of the shared drawing frame (the
       // box's viewBox fit, as for the other eight), not a taller one. The box itself may be taller than the frame when its
