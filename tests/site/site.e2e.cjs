@@ -657,15 +657,15 @@ function assertPersistentNavigationContracts() {
   assert(
     !/\.language-toggle\s*\{/.test(styleSource) &&
       /header\.querySelector\("#header-logo"\)/.test(motionSource) &&
-      // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966);
+      // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966), at once while a hidden header waits to slide in (owner 2026-12-22, #1722);
       // collapse and open crossfade them with the background over a fifth of the beat (owner 2026-12-13).
       /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
         motionSource,
       ) &&
       /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && env\.animate\(\)\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
-      /headerColorTween = true;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
-      (motionSource.match(/headerColorTween = true/g) || []).length === 1 &&
+      /headerColorTween = !routeHeaderSlidesIn;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
+      (motionSource.match(/headerColorTween = (?!false)/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&
       /const \{ gsap, SplitText \} = window;[\s\S]*?gsap\.registerEase\("expo\.out",\s*\(progress\)\s*=>[\s\S]*?progress === 1 \? 1 : 1 - 2 \*\* \(-10 \* progress\)/.test(
         motionSource,
@@ -2451,6 +2451,9 @@ async function runHeaderParityChecks() {
           Math.abs(underline.transform - 1) <= 0.01,
         `Selected underline geometry drifted: ${JSON.stringify(underline)}`,
       );
+      // The header hidden by scrolling stays hidden across 981px (site-shell R3, #1700): the mouse at the top edge shows it first.
+      await page.mouse.move(100, 30);
+      assert(await headerReaches(true), "Moving the pointer to the top region after the resize did not show the header");
       await hoverLink.hover();
       await page.waitForTimeout(350);
       const hoverScale = await hoverLink.evaluate(

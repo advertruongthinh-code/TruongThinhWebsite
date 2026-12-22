@@ -198,7 +198,7 @@
   let advertisingCatalogLoad;
   let lastHeaderWhiteSurface;
   let routeMarkHeld = false;
-  // The scrolled-away header slides in when the veil opens: on desktop the mark crossfades instead of flipping (logo-route-crossfade R8).
+  // The scrolled-away header slides in when the veil opens: its mark and text wear the destination's color from the first visible frame (logo-route-crossfade R8).
   let routeHeaderSlidesIn = false;
   // Soft route: the header is in veil tone (bold text, CMYK mark) from the click until the destination page mounts
   // (logo-route-crossfade R1, R2; Espacio timing, owner 2026-11-15).
@@ -996,19 +996,17 @@
   };
   // Change the mark color layer; each strip flips about the strip's vertical axis, parallel to the triangle's left edge, cyan first and black last (brand.md Motion).
   // The four strips are separate HTML layers running only transform and opacity so the GPU runs them itself, and a busy main thread while scrolling does not cause jank.
-  // `tween`: each strip tweens its color instead of flipping (direction change within beat 1). Page transitions flip, except a desktop header sliding in from the top, which crossfades (logo-route-crossfade R8).
-  /**
-   * @param {string} className
-   * @param {{ from?: string[], rise?: boolean, tween?: { duration: number, ease: string } }} [options]
-   */
+  // A direction change within beat 1 tweens each strip's color instead of flipping. Page transitions flip, except a header sliding in from the top:
+  // it already wears the destination's color (`rise: false`, logo-route-crossfade R8).
   const paintHeaderMark = (
     className,
-    { from = headerMarkPaths.map((path) => getComputedStyle(path).fill), rise = true, tween } = {},
+    { from = headerMarkPaths.map((path) => getComputedStyle(path).fill), rise = true } = {},
   ) => {
+    let tween;
     const flipping = headerMarkFlip;
     const leading = headerMarkLead;
     // Waiting for the header beat to end to flip to exactly this color: keep waiting.
-    if (leading && rise && !tween && leading.className === className) return;
+    if (leading && rise && leading.className === className) return;
     if (leading) {
       leading.call.kill();
       headerMarkLead = undefined;
@@ -1020,7 +1018,7 @@
     headerMarkPaths.forEach((path) => path.style.removeProperty("fill"));
     const target = headerMarkPaths.map((path) => getComputedStyle(path).fill);
     const same = (colors) => colors.every((color, index) => color === target[index]);
-    if (leading?.from && rise && !tween && !env.reduced()) {
+    if (leading?.from && rise && !env.reduced()) {
       // Direction change within beat 1, flip layer not yet built: back to the color at beat entry, the mark just tweens back to the same text, no flip;
       // to a different color, treat beat 1 as not having run and flip from the old color.
       if (same(leading.from)) tween = { duration: headerBeat, ease: "expo.out" };
@@ -1060,7 +1058,6 @@
     }, from);
   };
   function syncHeaderBrandSurface(whiteSurface) {
-    const tween = routeHeaderSlidesIn && smoothMedia.matches ? { duration: 0.3, ease: "expo.out" } : undefined;
     if (whiteSurface) {
       if (lastHeaderWhiteSurface === undefined) {
         // Opening a page on a white background: CMYK grows over the black layer.
@@ -1069,14 +1066,14 @@
         lastHeaderWhiteSurface !== true ||
         !header.classList.contains("is-brand-color")
       ) {
-        paintHeaderMark("is-brand-color", { tween });
+        paintHeaderMark("is-brand-color", { rise: !routeHeaderSlidesIn });
       }
     } else if (
       lastHeaderWhiteSurface !== false ||
       !header.classList.contains("is-brand-inverse")
     ) {
       // Opening a page on an image background: draw white immediately, no motion.
-      paintHeaderMark("is-brand-inverse", { rise: lastHeaderWhiteSurface !== undefined, tween });
+      paintHeaderMark("is-brand-inverse", { rise: lastHeaderWhiteSurface !== undefined && !routeHeaderSlidesIn });
     }
     lastHeaderWhiteSurface = whiteSurface;
   };
@@ -1408,7 +1405,8 @@
       );
       if (!pageScrollSetting) updateHeader(scroll.y);
     });
-    state.smoothScroll.update();
+    // No update() here: Locomotive would emit "scroll" at y 0 and the header would open, then collapse again (#1700).
+    // Every caller sets the position next with setPageScroll, which updates Locomotive itself.
     if (logicalScrollLock) state.smoothScroll.stop();
   };
 
@@ -2018,10 +2016,8 @@
       }
     }
 
-    // Locomotive's first scroll event during init writes y 0 into smoothScrollY; restore the position asked for (Back, Forward: site-shell R8).
-    const restoreY = state.smoothScrollY;
-    initSmoothScroll(state, restoreY);
-    setPageScroll(state, restoreY, { instant: true });
+    initSmoothScroll(state, state.smoothScrollY);
+    setPageScroll(state, state.smoothScrollY, { instant: true });
     // Hero font size is fixed before SplitText splits words and motion reads positions.
     fitHeroLines();
     startRouteReveal();
@@ -2304,7 +2300,7 @@
   const tweenRouteHeader = (ink) => {
     routeVeilInk = ink;
     if (!ink) updateToneRanges();
-    headerColorTween = true;
+    headerColorTween = !routeHeaderSlidesIn;
     updateHeader();
     headerColorTween = false;
     headerMarkLeadFor = 0;

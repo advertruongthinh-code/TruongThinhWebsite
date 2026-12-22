@@ -74,7 +74,7 @@ Automerge không có quyền `workflows`); repo private mà `CI_RUNNER` rỗng t
 
 Quota 2.000 phút Linux mỗi tháng của cả tài khoản (chỉ tính khi repo private). `merge-gate` mỗi sáng ghi issue "Ngân sách
 Actions <YYYY-MM>" theo `scripts/ci/budget.mjs`; từ ngày 3, dự báo trên 1.700 phút là đỏ (`priority:P1`, `needs:owner`).
-`card-report` mỗi đêm báo dung lượng artifact, run đỏ trên `main` và dòng dự báo đó.
+`card-report` mỗi đêm báo run đỏ trên `main`; khi repo private thì thêm dung lượng artifact và dòng dự báo đó.
 
 ## Runner trên PC
 

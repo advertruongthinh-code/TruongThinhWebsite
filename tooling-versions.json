@@ -23,7 +23,7 @@
     "serena-agent": "2.1.0",
     "npm": {
       "chrome-devtools-mcp": "1.16.0",
-      "modern-web-guidance": "1.0.2",
+      "modern-web-guidance": "1.0.5",
       "impeccable": "4.13.11"
     }
   },
