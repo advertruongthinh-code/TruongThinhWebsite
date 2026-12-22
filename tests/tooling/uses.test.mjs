@@ -57,6 +57,11 @@ test("a data attribute is found under both spellings; a CSS id is no comment; no
   assert.match(report("nothingHere", findUses("nothingHere", { cwd })), /^CODE 0 lines, 0 files/);
 });
 
+test("a line starting with * is code: it may be a product split over lines", (t) => {
+  const cwd = repo(t, { "a.js": "x = a\n  * scale(y);\n" });
+  assert.deepEqual(findUses("scale", { cwd }).code.map((h) => h.line), [2]);
+});
+
 test("over the limit the report gives counts per file and says how to narrow", (t) => {
   const cwd = repo(t, { "a.js": "save();\n".repeat(151) });
   assert.match(report("save", findUses("save", { cwd })), /^CODE 151 lines, 1 files\n {2}a\.js: 151\nOver 150 lines/);

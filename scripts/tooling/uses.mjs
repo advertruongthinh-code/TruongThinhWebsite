@@ -8,8 +8,9 @@ import { pathToFileURL } from 'node:url';
 import { sourceGlobs } from '../docs/design-docs.mjs';
 
 const MAX_LINES = 150;
-// Whole-line comments only: `/** @type {any} */ (window).x = 1` is code.
-const COMMENT = { slash: /^\s*(\/\/|\/\*(?!.*\*\/\s*\S)|\*(\s|\/\s*$))/, hash: /^\s*#/, html: /^\s*<!--(?!.*-->\s*\S)/ };
+// Whole-line comments only: `/** @type {any} */ (window).x = 1` is code, and so is a line starting with `*` (a product
+// split over lines looks like the middle of a comment block, and a hidden use costs more than an extra line).
+const COMMENT = { slash: /^\s*(\/\/|\/\*(?!.*\*\/\s*\S))/, hash: /^\s*#/, html: /^\s*<!--(?!.*-->\s*\S)/ };
 const isComment = (file, text) => (/\.(sh|ps1|psm1|py|ya?ml|toml)$/.test(file) ? COMMENT.hash : /\.html$/.test(file) ? COMMENT.html : COMMENT.slash).test(text);
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const definition = (name) => new RegExp(`(?:function\\*?|const|let|var|class)\\s+${escape(name)}(?![\\w$])|window\\)?\\.${escape(name)}\\s*=(?!=)`);
