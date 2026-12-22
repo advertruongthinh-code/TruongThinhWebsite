@@ -10,16 +10,16 @@ import { installGitHooks } from '../hooks/install.mjs';
 const posix = (path) => path.replace(/\\/g, '/');
 const WIN = process.platform === 'win32';
 export const toolingDir = (root) => join(root, '.tooling');
-// Releases at least 7 days old (tooling-versions.json policy).
-export const cutoff = (now = Date.now()) => new Date(now - 7 * 86400e3).toISOString().replace(/\.\d{3}Z$/, 'Z');
+// Releases at least 7 days old, or out by `until` when the owner asked for the newest (tooling-versions.json releases_until).
+export const cutoff = (until, now = Date.now()) => new Date(Math.max(now - 7 * 86400e3, Math.min(Date.parse(until ?? '') || 0, now))).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-function uvEnv(root) {
+function uvEnv(root, versions) {
   const t = toolingDir(root);
   return {
     UV_CACHE_DIR: posix(join(t, 'uv-cache')),
     UV_TOOL_DIR: posix(join(t, 'uv-tools')),
     UV_PYTHON_INSTALL_DIR: posix(join(t, 'uv-python')),
-    UV_EXCLUDE_NEWER: cutoff(),
+    UV_EXCLUDE_NEWER: cutoff(versions.releases_until),
   };
 }
 
@@ -42,7 +42,7 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
       command: host === 'cloud' ? 'uvx' : posix(uvxPath(root, tools)),
       args: ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', 'start-mcp-server', '--transport', 'stdio',
         '--context', 'claude-code', '--project-from-cwd', '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
-      env: { ...uvEnv(root), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
+      env: { ...uvEnv(root, versions), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
     };
   }
   if (on('chrome-devtools')) {
@@ -110,7 +110,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
       log(`FAIL ${name}: ${error.message}`);
     }
   };
-  const env = { ...process.env, ...uvEnv(root) };
+  const env = { ...process.env, ...uvEnv(root, versions) };
   let uvx = 'uvx';
   let uv = 'uv';
   if (host === 'claude') {
@@ -142,7 +142,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
   step(`npm ${Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`).join(' ')}`, () => {
     const [command, prefix] = npmCli();
     mkdirSync(nodeToolsDir(root), { recursive: true });
-    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff()}`,
+    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff(versions.releases_until)}`,
       ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
   });
   if (host === 'claude') {
