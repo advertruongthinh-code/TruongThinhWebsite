@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { CONFIG, decide, sessionVerdict, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
+import { decide, sessionVerdict, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 
 const bash = (command) => verdict({ tool_name: "Bash", tool_input: { command } });
 
@@ -418,10 +418,9 @@ test("the guard copied alone, as cloud-setup.sh does, still blocks a secret read
   assert.equal(run({ session_id: "s", tool_name: "Edit", tool_input: { file_path: join(dir, "src/site/a.js") }, cwd: dir }).status, 0);
 });
 
-test("HK20: raw git worktree add and move are blocked unless guard-config.json turns HK20 off; listing and removing are not", () => {
+test("HK20: raw git worktree add and move are blocked; listing, removing and pnpm worktree:new are not", () => {
   for (const c of ["git worktree add ../x -b y origin/main", "git -C E:/repo worktree add .claude/worktrees/x", "git worktree move a b"]) {
-    if (CONFIG.modules?.HK20 === false) assert.equal(bash(c), null, c);
-    else assert.match(bash(c) ?? "", /HK20/, c);
+    assert.match(bash(c) ?? "", /HK20/, c);
   }
   for (const c of ["git worktree list", "git worktree remove x", "git worktree prune", "pnpm worktree:new claude/x"]) assert.equal(bash(c), null, c);
 });
@@ -637,14 +636,16 @@ test("[chung] HK21 reads the model a Skill runs on: parameter, SKILL.md frontmat
 });
 
 test("[chung] HK22 sees the Gemini CLI run through npx or npm exec", () => {
-  for (const c of ["npx -y @google/gemini-cli -p hi", "npx --yes @google/gemini-cli@latest -p hi", "npm exec @google/gemini-cli -- -p hi", "npx gemini-cli"]) {
+  for (const c of ["npx -y @google/gemini-cli -p hi", "npx --yes @google/gemini-cli@latest -p hi", "npm exec @google/gemini-cli -- -p hi", "npx gemini-cli",
+    "npx -y @anthropic-ai/claude-code -p hi", "npm exec -- @anthropic-ai/claude-code -p x"]) {
     assert.match(bash(c) ?? "", /^Blocked HK22 CLI/, c);
   }
   for (const c of ["npm install -g @google/gemini-cli", "npx -y @google/gemini-cli --version", "npx prettier --check ."]) assert.equal(bash(c), null, c);
 });
 
 test("[chung] HK11 blocks interpreter writes into a transcript and writes into an Antigravity transcript", () => {
-  const claude = ["C:/u/.claude", "projects", "p", "s.jsonl"].join("/");
+  const project = ["C:/u/.claude", "projects", "p"].join("/");
+  const claude = `${project}/s.jsonl`;
   const antigravity = "C:/u/.gemini/antigravity/brain/abc/.system_generated/logs/transcript.jsonl";
   for (const c of [`python -c 'open("${claude}","a").write("x")'`, `node -e "require('fs').appendFileSync('/h/.codex/sessions/r.jsonl','x')"`,
     `Add-Content -Path ${antigravity} -Value x`]) {
@@ -654,13 +655,21 @@ test("[chung] HK11 blocks interpreter writes into a transcript and writes into a
   // Antigravity artifacts beside the transcript stay writable; reading a transcript is no write.
   assert.equal(verdict({ toolCall: { name: "write_file", args: { Path: "C:/u/.gemini/antigravity/brain/abc/task.md" } } }), null);
   for (const c of ["Set-Content C:/u/.gemini/antigravity/brain/abc/task.md x", `python -c "print(open('${claude}').read())"`,
-    `grep x ${claude} 2>/dev/null`, `Get-Content ${claude} 2>$null | Select-Object -First 1`, `tail ${claude} 2>&1`]) assert.equal(bash(c), null, c);
-  for (const c of [`echo x 2>/dev/null >> ${claude}`, `echo x > /dev/null/../..${claude}`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
+    `grep x ${claude} 2>/dev/null`, `Get-Content ${claude} 2>$null | Select-Object -First 1`, `tail ${claude} 2>&1`,
+    `sed -n 1,50p ${claude}`, `echo x >> ${project}/memory/MEMORY.md`, `sed -n 1,9p ${project}/s1/tool-results/a.txt > out.txt`]) assert.equal(bash(c), null, c);
+  for (const c of [`echo x 2>/dev/null >> ${claude}`, `echo x > /dev/null/../..${claude}`, `null=${claude}; echo x >> $null`,
+    `echo x >> ${project}/memory/../s.jsonl`, `cp a ${project}/s1/tool-results/../../s.jsonl`, `sed -i s/a/b/ ${claude}`, `sed -n 'w ${claude}' forged`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
 });
 
-test("[chung] HK3 hold: a label list split at its commas still adds hold", { skip: !CONFIG.modules?.hold && "the hold module is off" }, () => {
-  for (const c of ["gh issue edit 12 --add-label bug,hold", "gh pr create -t x -l bug,hold", "gh pr create -t x -lbug,hold"]) assert.match(bash(c) ?? "", /^Blocked HK3 hold/, c);
-  for (const c of ["gh issue edit 12 --add-label bug,holder", "gh pr edit 12 --add-label bug --remove-label hold"]) assert.equal(bash(c), null, c);
+test("[chung] a command in a later script block is read on its own, whatever the first block runs", () => {
+  for (const [c, rule] of [["if ($a) { git fetch origin 2>&1 } else { git push --force origin x }", /HK2/],
+    ["if ($a) { git fetch origin } else { git reset --hard origin/main }", /HK2/],
+    ["if ($a) { git fetch origin 2>&1 } else { git push origin main }", /HK3/],
+    ["if ($a) { gh pr view 5 2>&1 } else { gh pr merge 5 }", /HK3/],
+    ["if ($a) { git status 2>&1 } else { git worktree add ../x }", /HK20/],
+    ["git push -o { --force origin x", /HK2/]]) assert.match(bash(c) ?? "", rule, c);
+  for (const c of ["git show HEAD@{1}", "git stash show stash@{0}", "git rev-parse @{u}", "git add {a,b}",
+    "if ($a) { git fetch origin 2>&1 } else { git status }"]) assert.equal(bash(c), null, c);
 });
 
 test("[chung] owner lines are read from Codex rollouts (event_msg user_message), not from Antigravity transcripts", async (t) => {

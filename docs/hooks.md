@@ -91,7 +91,7 @@ Tầng: hook agent. Hook `PreToolUse` matcher `Workflow` (`scripts/tooling/hooks
 | --- | --- | --- |
 | `Blocked HK11 ultracode: the owner's latest message does not say "dùng ultracode"` | Gọi Workflow khi tin owner gần nhất không có cụm | Làm không dùng Workflow, hoặc xin owner gõ cụm đó |
 | `Blocked HK11 ultracode: the hook could not read the owner's latest message` | Không đọc được transcript | Như trên |
-| `Blocked HK11 transcript: session transcripts are written by Claude Code only` | Write, Edit, `>` hoặc lệnh ghi file vào `~/.claude/projects/**/*.jsonl`, `~/.codex/sessions/`, `.system_generated/` của Antigravity hay `transcript_path` của phiên; lệnh vừa nhắc các thư mục đó vừa có chữ ghi file (kể cả Python, Node) | Không sửa transcript; đọc thì được |
+| `Blocked HK11 transcript: session transcripts are written by Claude Code only` | Write, Edit, `>` hoặc lệnh ghi file vào `~/.claude/projects/**/*.jsonl`, `~/.codex/sessions/`, `.system_generated/` của Antigravity hay `transcript_path` của phiên; lệnh vừa nhắc các thư mục đó (trừ `memory/`, `tool-results/`) vừa có dấu `>` hoặc chữ ghi file, kể cả Python, Node | Không sửa transcript; đọc bằng lệnh không có `>` (`2>/dev/null`, `2>$null`, `2>&1` thì được) |
 
 ## HK15: báo skill vừa nạp
 

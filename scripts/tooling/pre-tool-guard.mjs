@@ -234,6 +234,21 @@ function parseSegments(command, skipBodies, escape) {
     if (word) words.push(word);
     word = '';
   };
+  // A script block ({ ... } else { ... }) holds commands of its own: the segment is read whole and once per block.
+  const endSegment = () => {
+    if (words.length) segments.push(words);
+    if (words.includes('{') || words.includes('}')) {
+      let part = [];
+      for (const w of [...words, '}']) {
+        if (w !== '{' && w !== '}') part.push(w);
+        else if (part.length) {
+          segments.push(part);
+          part = [];
+        }
+      }
+    }
+    words = [];
+  };
   // Set once a <# found no #> after it, so the search runs at most once past the last closer (linear).
   let unclosed = false;
   for (let i = 0; i < command.length; i++) {
@@ -270,8 +285,7 @@ function parseSegments(command, skipBodies, escape) {
       if (command[i + 1] !== '>') while (/[\d-]/.test(command[i + 1] ?? '')) i++;
     } else if (COMMAND_END.has(ch)) {
       endWord();
-      if (words.length) segments.push(words);
-      words = [];
+      endSegment();
     } else if (ch === '=' && !option) {
       add(ch);
     } else if (WORD_BREAK.has(ch)) {
@@ -291,7 +305,7 @@ function parseSegments(command, skipBodies, escape) {
     }
   }
   endWord();
-  if (words.length) segments.push(words);
+  endSegment();
   return { segments, skipped };
 }
 const commandWords = (command) => commandSegments(command).flat();
@@ -573,13 +587,20 @@ export const PROTECTED = [
 // The protected path a command writes: through a redirect, or as an argument of a writing command.
 // Owner grants are read from transcripts, so a command that names one next to anything that writes is refused whole.
 // Antigravity keeps its transcript in brain/<id>/.system_generated/; its artifacts beside it stay writable. Interpreter
-// write APIs (python .write(), node writeFileSync/appendFile, .NET StreamWriter) count as write words.
-const TRANSCRIPT_DIR = /\.claude[\\/]+projects[\\/]|\.codex[\\/]+sessions[\\/]|\.gemini[\\/]+antigravity[\\/]+brain[\\/]+[^\\/\s"']+[\\/]+\.system_generated[\\/]/i;
-const WRITE_WORD = />|\b(append|write)all\w*|\.write\w*\s*\(|appendfile|createwritestream|streamwriter|openwrite|\b(out-file|set-content|add-content|tee|sc|ac|cp|mv|copy|move|copy-item|move-item|dd|sed)\b/i;
+// write APIs (python .write(), node writeFileSync/appendFile, .NET StreamWriter) count as write words. The memory/ and
+// <session>/tool-results/ folders of a Claude Code project hold no transcript; a path with .. gets no such pass.
+const TRANSCRIPT_DIR = /\.claude[\\/]+projects[\\/]+(?![^\\/\s"']+[\\/]+(?:memory|[^\\/\s"']+[\\/]+tool-results)[\\/](?![^\s"']*\.\.))|\.codex[\\/]+sessions[\\/]|\.gemini[\\/]+antigravity[\\/]+brain[\\/]+[^\\/\s"']+[\\/]+\.system_generated[\\/]/i;
+const WRITE_WORD = />|\b(append|write)all\w*|\.write\w*\s*\(|appendfile|createwritestream|streamwriter|openwrite|\b(out-file|set-content|add-content|tee|sc|ac|cp|mv|copy|move|copy-item|move-item|dd)\b/i;
+const SED_WRITE = /\s-[a-z]*i|--in-place|\bw\s/i;
 // Output thrown away or sent to another stream (2>/dev/null, 2>$null, 2>&1) writes no file.
 const NO_FILE = />{1,2}[ \t]*(\/dev\/null|\$null|&\d)(?=[\s;|&)]|$)/gi;
+// $null is an ordinary variable in bash: a command that names null any other way may have set it.
+const NULL_SET = /(?<![$/])\bnull\b/i;
 function protectedWrite(command) {
-  if (TRANSCRIPT_DIR.test(command) && WRITE_WORD.test(command.replace(NO_FILE, ' '))) return 'transcript';
+  if (TRANSCRIPT_DIR.test(command)) {
+    const rest = command.replace(NO_FILE, (all, to) => (/^\$null$/i.test(to) && NULL_SET.test(command) ? all : ' '));
+    if (WRITE_WORD.test(rest) || (/\bsed\b/i.test(rest) && SED_WRITE.test(rest))) return 'transcript';
+  }
   const redirects = [...slashed(command).matchAll(/>{1,2}[ \t]*["']?([^\s"';&|]+)/g)].map((m) => m[1]);
   // sed writes only in place (-i, --in-place).
   const writes = (words) => WRITERS.has(baseName(words[0] ?? '')) || (baseName(words[0] ?? '') === 'sed' && words.some((w) => /^(-[A-Za-z]*i|--in-place)/.test(w)));
@@ -640,11 +661,12 @@ function agentCliHit(command) {
   for (const args of commandArgs(command)) {
     let at = args.findIndex((w) => !isRunner(w) && !/^(\w+=|-|\d|\/[a-z]$)/i.test(w));
     let name = baseName(args[at] ?? '').replace(/\.(cmd|ps1|bat)$/, '');
-    // npx [options] <package> and npm exec|x [options] <package> run the package's CLI: @google/gemini-cli@1 is gemini.
+    // npx [options] <package> and npm exec|x [options] <package> run the package's CLI: @google/gemini-cli@1 is gemini,
+    // @anthropic-ai/claude-code is claude.
     if (name === 'npx' || (name === 'npm' && (args[at + 1] === 'exec' || args[at + 1] === 'x'))) {
       at += name === 'npx' ? 1 : 2;
       while (args[at]?.startsWith('-')) at++;
-      name = baseName(args[at] ?? '').replace(/(.)@.*$/, '$1').replace(/^gemini-cli$/, 'gemini');
+      name = baseName(args[at] ?? '').replace(/(.)@.*$/, '$1').replace(/^gemini-cli$/, 'gemini').replace(/^claude-code$/, 'claude');
     }
     const rest = args.slice(at + 1).filter((w) => w !== '--');
     const info = rest.length > 0 && rest.every((w) => CLI_INFO.has(w));
