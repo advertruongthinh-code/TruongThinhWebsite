@@ -16,6 +16,8 @@ tests:
   - tests/site/site-media-card-wait.e2e.mjs
   - tests/site/site-media-card-slideshow.e2e.mjs
   - tests/site/strip-swipe-audit.test.mjs
+  - tests/site/media-card-stuck-wait.e2e.mjs
+  - tests/site/frost-upscale.test.mjs
 updated: 2026-11-24
 ---
 

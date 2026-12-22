@@ -15,6 +15,10 @@ tests:
   - tests/site/mobile-layout-parity.e2e.mjs
   - tests/site/cross-browser.smoke.spec.cjs
   - tests/site/hero-fit-screen.e2e.mjs
+  - tests/site/about-journey.e2e.mjs
+  - tests/site/about-journey-scrub.e2e.mjs
+  - tests/site/soft/about-journey-phone.e2e.mjs
+  - tests/site/soft/about-journey-motion.e2e.mjs
 updated: 2026-12-19
 ---
 

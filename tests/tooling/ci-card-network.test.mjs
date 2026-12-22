@@ -51,6 +51,18 @@ test("card-report lists merged PRs without a card link and reads no card", async
   assert.equal(status, 1);
 });
 
+test("card-report says whether a PR with a Test đổi line also changed a spec of that test", async (t) => {
+  const test = "tests/site/about-journey.e2e.mjs";
+  const files = { 7: [test, "docs/designs/site/detail-pages.md"], 8: [test] };
+  const { stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
+    if (url.startsWith("/search/issues")) return [200, { items: Object.keys(files).map((number) => ({ number, title: "t", body: `Card: chờ tạo\nTest đổi: lý do ${number}` })) }];
+    const number = url.match(/^\/repos\/o\/r\/pulls\/(\d+)\/files/)?.[1];
+    return number ? [200, files[number].map((filename) => ({ filename }))] : null;
+  });
+  assert.match(stdout, /- #7 \(có sửa spec của test\): lý do 7\n/);
+  assert.match(stdout, /- #8 \(KHÔNG sửa spec của test\): lý do 8\n/);
+});
+
 test("card-report does not list a Markdown-only PR as missing its card", async (t) => {
   const { status, stdout } = await runScript(t, "card-report.mjs", {}, (method, url) => {
     if (url.startsWith("/search/issues")) return [200, { items: [{ number: 6, title: "notes", body: "no card" }] }];

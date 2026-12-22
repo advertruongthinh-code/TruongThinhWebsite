@@ -1,8 +1,12 @@
 // Nightly card report (AGENTS.md "Card, label, board"): PRs merged in the last 24 hours without a card link, the daily
 // report on the status issue (daily-report.mjs),
-// and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words.
+// and PRs unlocked with an `Owner đổi:` line (docs-system.md R11 owner lock) for the coordinator to match against the owner's words,
+// and PRs with a `Test đổi:` line, each with whether it also changed a spec that lists the test.
 // Writes a table to the job summary and exits 1 when one is missing, so the coordinator's morning nightly check sees it.
+import { execFileSync } from 'node:child_process';
+import { matchesGlob } from 'node:path';
 import { CARD_LINE, isLightChange } from '../docs/agents-rules.mjs';
+import { isSpec, testGlobs } from '../docs/design-docs.mjs';
 import { artifactLine, budgetLine, budgetSearch, budgetTitle } from './budget.mjs';
 import { dailyBody, MARK, nightlyStale, STALE, STATUS_ISSUE } from './daily-report.mjs';
 
@@ -14,20 +18,35 @@ const q = encodeURIComponent(`repo:${GITHUB_REPOSITORY} is:pr is:merged merged:>
 const res = await fetch(`${GITHUB_API_URL}/search/issues?q=${q}&per_page=100`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
 if (!res.ok) throw new Error(`card-report: search HTTP ${res.status}`);
 const card = (body) => body?.match(CARD_LINE)?.[1];
-const rows = (await res.json()).items.map((pr) => ({ number: pr.number, title: pr.title, card: card(pr.body), owner: pr.body?.match(/^Owner đổi: (.+)/m)?.[1] }));
+const rows = (await res.json()).items.map((pr) => ({ number: pr.number, title: pr.title, card: card(pr.body), owner: pr.body?.match(/^Owner đổi: (.+)/m)?.[1], test: pr.body?.match(/^Test đổi: (.+)/m)?.[1] }));
 // A light PR (Markdown only, AGENTS.md) needs no card. A list at the API page size may be cut off, so it counts as not light.
-const lightPr = async (number) => {
+const filesOf = async (number) => {
   const res = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${number}/files?per_page=100`, { headers: { authorization: `Bearer ${GH_TOKEN}` } });
+  return res.ok ? res.json() : null;
+};
+const lightPr = async (number) => {
   // An unreadable file list counts as not light: the PR stays listed and the rest of the report still runs.
-  if (!res.ok) return false;
-  const files = await res.json();
-  return files.length < 100 && isLightChange(files.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]));
+  const files = await filesOf(number);
+  return files !== null && files.length < 100 && isLightChange(files.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]));
 };
 const missing = [];
 for (const row of rows.filter((r) => !r.card || r.card === 'chờ tạo')) if (!(await lightPr(row.number))) missing.push(row);
 const table = ['| PR | Card |', '| --- | --- |', ...rows.map((r) => `| #${r.number} ${r.title.replaceAll('|', '/')} | ${r.card ?? 'thiếu'} |`)].join('\n');
 const unlocked = rows.filter((r) => r.owner).map((r) => `- #${r.number}: ${r.owner}`).join('\n') || 'không';
 let report = `## Card của PR merge từ ${since}\n\n${rows.length ? table : 'Không có PR merge.'}\n\nCần backfill: ${missing.map((r) => `#${r.number}`).join(', ') || 'không'}\n\nPR mở khóa quyết định owner (Owner đổi):\n${unlocked}\n`;
+
+// AGENTS.md "Hiến pháp test": what a test checks changes only after the owner approved the site change and the spec says it.
+const specs = execFileSync('git', ['ls-files', 'docs/designs'], { encoding: 'utf8' }).split('\n').filter(isSpec);
+const specState = async (number) => {
+  const files = (await filesOf(number))?.map((f) => f.filename);
+  if (!files) return 'không đọc được file của PR';
+  const owners = specs.filter((spec) => files.some((f) => f.startsWith('tests/site/') && testGlobs(spec).some((glob) => matchesGlob(f, glob))));
+  if (!owners.length) return 'test không thuộc spec nào';
+  return owners.some((spec) => files.includes(spec)) ? 'có sửa spec của test' : 'KHÔNG sửa spec của test';
+};
+const retested = [];
+for (const row of rows.filter((r) => r.test)) retested.push(`- #${row.number} (${await specState(row.number)}): ${row.test}`);
+report += `\nPR sửa điều test kiểm (Test đổi):\n${retested.join('\n') || 'không'}\n`;
 
 const actions = await actionsReport();
 report += actions.text;
