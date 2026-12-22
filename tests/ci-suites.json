@@ -111,7 +111,8 @@
         "node tests/site/projects-back-scroll.e2e.mjs",
         "node tests/site/reduced-motion-live.e2e.mjs",
         "node tests/site/header-tap-glide.e2e.mjs",
-        "node tests/site/bfcache-restore.e2e.mjs"
+        "node tests/site/bfcache-restore.e2e.mjs",
+        "node --test tests/site/leave-back-scroll.e2e.mjs"
       ]
     },
     "header": {

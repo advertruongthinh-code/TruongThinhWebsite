@@ -27,6 +27,7 @@ tests:
   - tests/site/header-tap-glide.e2e.mjs
   - tests/site/route-early-navigation.e2e.mjs
   - tests/site/bfcache-restore.e2e.mjs
+  - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
 updated: 2026-12-22
 ---
@@ -171,14 +172,22 @@ route đang chạy đứng hình trong test `projects-back-scroll`, card #1700).
 Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục, đổi tối đa một lần mỗi lượt và chỉ khi trạng thái hai trang
 khác nhau: lúc trang đích gắn, Locomotive không được phát vị trí 0 tạm (navbar bung rồi thu; owner 2026-12-22: "mỗi lần back /
 next navbar bị nhảy 1 vài lần", card #1700). Tải trực tiếp: URL bỏ hash, trang bắt đầu ở
-đầu, kể cả F5 và rời site rồi Back mà trình duyệt không khôi phục bfcache, như Espacio trên PC và điện thoại (owner
-2026-12-22: "xem họ làm thế nào thì mình làm như vậy"); chỉ đổi ngôn ngữ và Back từ lưới masonry nêu trên khôi phục vị trí
-đã lưu. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
+đầu, kể cả F5, như Espacio (owner 2026-12-22: "xem họ làm thế nào thì mình làm như vậy"). Rời sang site khác rồi Back thì khác
+Espacio: về đúng vị trí lúc rời, cả khi trình duyệt không khôi phục bfcache (owner 2026-12-22: "Rời sang site khác rồi Back sẽ
+làm khác Espacio, trang mình sẽ giữ vị trí"); mỗi entry history mang vị trí của nó (`ttScroll`), nên Back tiếp về trang trước đó
+cũng đúng chỗ. Đổi ngôn ngữ khôi phục vị trí đã lưu, lưới masonry tự giữ vị trí cùng thứ tự card. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
 Given / cuộn 1500px rồi sang /residential/ bằng route mềm
 When nhấn Back
 Then trang chủ hiện lại ở 1500px; đi link mới thì trang đích bắt đầu ở 0
+```
+
+```gherkin
+Given trang chủ cuộn 1500px, trình duyệt không giữ trang trong bfcache
+When sang site khác rồi nhấn Back
+Then trang chủ mở lại ở 1500px, header thu gọn theo vị trí đó
+And F5 thì trang bắt đầu ở 0
 ```
 
 ```gherkin
