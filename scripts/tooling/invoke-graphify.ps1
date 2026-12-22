@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true, Position = 0)]
-  [ValidateSet("query", "path", "explain", "affected")]
+  [ValidateSet("query", "path", "explain", "affected", "def", "callers", "callees", "importers", "tests", "outline")]
   [string]$Command,
 
   [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -18,5 +18,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $main "graphify-out\graph.json") -Pa
   exit 1
 }
 Set-Location -LiteralPath $main
+# callers checks its answer with rg and only notes it when rg is missing.
+$env:PATH += ";$(Join-Path $main '.tooling\node\node_modules\@vscode\ripgrep-win32-x64\bin')"
 & (Get-GraphifyExe) $Command @Arguments
 exit $LASTEXITCODE
