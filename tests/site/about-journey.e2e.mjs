@@ -366,8 +366,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
         assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
         }
         const room = await page.evaluate(() => {
-          const bottom = parseFloat(getComputedStyle(document.querySelector(".about-journey__list")).getPropertyValue("--about-journey-bottom"));
-          const strip = parseFloat(getComputedStyle(document.querySelector(".about-journey__list")).getPropertyValue("--about-journey-strip-top"));
+          const bottom = parseFloat(/** @type {HTMLElement} */ (document.querySelector(".about-journey__list")).style.getPropertyValue("--about-journey-bottom"));
+          const strip = parseFloat(/** @type {HTMLElement} */ (document.querySelector(".about-journey__list")).style.getPropertyValue("--about-journey-strip-top"));
           const index = document.querySelector(".about-journey__index").getBoundingClientRect().height;
           return { bottom, free: innerHeight - strip - index - bottom };
         });
@@ -929,6 +929,52 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
     await browser.close();
   }
 });
+
+for (const viewport of [viewportAt(412, 915), viewportAt(1440, 900)]) {
+  test(`${viewport.width}px: Back and Forward onto the timeline show one milestone, never the nine stacked`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewport, MOTION);
+    try {
+      const residential = "/residential/";
+      const arrived = (path) => page.waitForFunction((want) => location.pathname === want && !document.body.classList.contains("is-transitioning"), path, { timeout: 30_000 });
+      const follow = (path) => page.evaluate((to) => { [...document.querySelectorAll("a")].find((a) => a.pathname === to)?.click(); }, path);
+      await page.goto(BASE_URL + residential, { waitUntil: "load" });
+      await arrived(residential);
+      await follow("/about/");
+      await arrived("/about/");
+      await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
+      await logicalScroll(page, await stepAt(page, 5, 0.85));
+      await shownIs(page, 4);
+      // Every frame once the stage is pinned: which milestones can be seen.
+      await page.evaluate(() => {
+        const log = /** @type {any} */ (window).stacked = [];
+        const look = () => {
+          const items = [...document.querySelectorAll(".about-journey.is-pinned .about-journey__item")];
+          if (items.length) log.push(items.filter((item) => item.checkVisibility({ opacityProperty: true })).length);
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      await follow(residential);
+      await arrived(residential);
+      const onto = async (way, move) => {
+        await page.evaluate(() => { /** @type {any} */ (window).stacked.length = 0; });
+        await page.evaluate(move);
+        await arrived("/about/");
+        await shownIs(page, 4);
+        const seen = await page.evaluate(() => /** @type {any} */ (window).stacked);
+        assert(seen.length > 5 && Math.max(...seen) === 1, `${way}: milestones seen per frame ${[...new Set(seen)]} over ${seen.length} frames`);
+      };
+      await onto("Back", () => history.back());
+      await page.evaluate(() => history.back());
+      await arrived(residential);
+      await onto("Forward", () => history.forward());
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
 
 test("turning the phone keeps the milestone, and a landscape stage after the static strip keeps its text in view", async () => {
   const browser = await launchBrowser();

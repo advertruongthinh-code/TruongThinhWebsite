@@ -4901,6 +4901,10 @@ html.motion-fallback .site-menu.is-active .menu-inner {
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
+  }
+
+  /* Only a step fades: when the page comes back onto the timeline (Back, Forward), pinning hides the other eight at once. */
+  .about-journey.is-pinned.is-stepped .about-journey__item {
     transition: opacity 380ms cubic-bezier(0.4, 0, 1, 1);
   }
 
