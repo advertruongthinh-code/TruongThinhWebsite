@@ -278,6 +278,12 @@
 
   /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
   const journeyPlates = new WeakMap();
+  // Locomotive marks its scrollbar thumb while it is held. No print layer is drawn then: rasterising the pieces (hundreds of paths
+  // in one go) and, on a browser's first visit, compiling the dot screens' shaders freeze the screen for up to 200ms.
+  const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
+  const letGo = async () => {
+    while (thumbHeld()) await new Promise((done) => { window.setTimeout(done, 100); });
+  };
 
   // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
   // pitch in CSS px and one angle per ink come from --tram-* on .about-journey (detail.css). Each dot pattern keeps its
@@ -398,7 +404,7 @@
       }
       return extra;
     };
-    const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
+    const pause = () => new Promise((done) => { window.setTimeout(done, 16); }).then(letGo);
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
       layer.width = Math.round(width * fine);
@@ -476,6 +482,7 @@
       running = true;
       while (queue.length) {
         await idle();
+        await letGo();
         if (state.abort.signal.aborted) return;
         const thumb = /** @type {Element} */ (queue.shift());
         await refresh(thumb);
@@ -490,7 +497,12 @@
     }, { rootMargin: "200% 0px" });
     plates.observe(journey);
     state.observers.push(plates, resized);
-    state.abort.signal.addEventListener("abort", () => clearTimeout(timer));
+    // Where a scrollbar drag can bring the reader here in one move, start once the page has settled: the nine take seconds.
+    const early = journeyWindow.TruongThinhEnv.desktop.matches ? window.setTimeout(run, 3000) : 0;
+    state.abort.signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      clearTimeout(early);
+    });
     return {
       /** @param {Element | undefined} thumb */
       want: (thumb) => {
@@ -501,7 +513,9 @@
   };
 
   // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
-  const printJourneyArt = (thumb, box) => {
+  // A draft (a drag there before the layers are drawn) strokes the lines itself, the vector out of the way: showing that costs
+  // one frame of 80 to 240ms.
+  const printJourneyArt = (thumb, box, draft) => {
     const svg = thumb.querySelector("svg");
     const source = svg.querySelector("use")?.href.baseVal;
     const drawing = source ? document.getElementById(source.slice(1)) : svg;
@@ -551,7 +565,7 @@
       const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
       const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
       const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke, ink: look.stroke };
       seen.set(d, shape);
       shapes.push(shape);
     }
@@ -672,8 +686,9 @@
             ctx.fill(shape.path, "evenodd");
           }
           if (!shape.pen) continue;
-          ctx.globalCompositeOperation = "destination-out";
-          ctx.lineWidth = shape.pen + 0.6 * pen;
+          if (draft) ctx.strokeStyle = shape.ink;
+          else ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = shape.pen + (draft ? 0 : 0.6 * pen);
           ctx.setLineDash([shape.length * t, shape.length]);
           ctx.stroke(shape.path);
         }
@@ -685,6 +700,7 @@
           drawnLayer.getContext("2d")?.drawImage(canvas, 0, 0);
         }
       }
+      if (draft) return;
       ctx.setTransform(view);
       ctx.globalCompositeOperation = "destination-out";
       const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
@@ -695,7 +711,7 @@
       }
       canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
     };
-    return { seek, layered: false, remove: () => canvas.remove() };
+    return { seek, layered: false, draft, remove: () => canvas.remove() };
   };
 
   const journeyWindow = /** @type {typeof window & {
@@ -839,26 +855,34 @@
       index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
     };
     let tween;
+    let rawTimer = 0;
     const paint = (i, progress) => {
       const print = prints[i];
-      if (progress === print.progress) return;
-      print.progress = progress;
+      const layered = journeyPlates.has(thumbs[i]);
+      // Without its layers a drawing shows the vector (is-raw), except where a held scrollbar brought it: its lines, until it rests.
+      print.raw ||= !pinned || (onScreen && !thumbHeld());
+      const draft = onScreen && !layered && !print.raw;
+      clearTimeout(rawTimer);
+      if (draft) rawTimer = window.setTimeout(() => {
+        print.raw = true;
+        paint(i, progress);
+      }, 250);
+      thumbs[i].classList.toggle("is-raw", !layered && print.raw);
+      if (progress === print.progress && draft === print.draft && layered === print.layered) return;
+      Object.assign(print, { progress, draft, layered });
       thumbs[i].classList.toggle("is-queued", progress === 0);
       // A milestone about to print, then the one after it, get their layers first.
       if (progress === 0) {
         layers?.want(thumbs[i + 1]);
         layers?.want(thumbs[i]);
       }
-      if (progress === 0 || progress === 1) {
+      // A print begun on the fallback mask moves to its own layers as soon as they are drawn.
+      if (progress === 0 || (progress === 1 && !draft) || (print.mask && (print.mask.layered !== layered || !!print.mask.draft !== draft))) {
         print.mask?.remove();
         print.mask = null;
-      } else {
-        // A print begun on the fallback mask moves to its own layers as soon as they are drawn.
-        if (print.mask && !print.mask.layered && journeyPlates.has(thumbs[i])) {
-          print.mask.remove();
-          print.mask = null;
-        }
-        print.mask ??= printJourneyArt(thumbs[i], print.box);
+      }
+      if (progress > 0 && (progress < 1 || draft)) {
+        print.mask ??= printJourneyArt(thumbs[i], print.box, draft);
         print.mask?.seek(progress);
       }
     };
@@ -958,7 +982,12 @@
         items.forEach((item, i) => item.classList.toggle("is-shown", i === k));
         setShown(k);
         // Out of sight the others rest printed: a print left half way would keep its canvases.
-        prints.forEach((_, i) => { if (i !== k) paint(i, 1); });
+        prints.forEach((print, i) => {
+          if (i === k) return;
+          print.mask?.remove();
+          Object.assign(print, { mask: null, progress: undefined });
+          thumbs[i].classList.remove("is-queued", "is-raw");
+        });
         layers?.want(thumbs[k - 1]);
         layers?.want(thumbs[k + 1]);
       }
@@ -1260,7 +1289,6 @@
     let handUntil = 0;
     let touching = false;
     let held = false;
-    const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
     const byHand = () => !thumbHeld() && (touching || performance.now() < handUntil);
     const dropJump = () => {
       cancelAnimationFrame(jumpFrame);
@@ -1619,6 +1647,7 @@
       tween?.kill();
       clearTimeout(announce);
       clearTimeout(restTimer);
+      clearTimeout(rawTimer);
       dropJump();
       unscrub();
       setStrip(false);

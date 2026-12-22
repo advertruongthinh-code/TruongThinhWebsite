@@ -1369,6 +1369,18 @@
   visibility: hidden;
 }
 
+/* The pinned stage shows the print layers, or lines until they are drawn; the vector drawing (is-raw, detail.js) only at rest
+   without them. Left out, the nine and their sources need no layout or paint, 60ms in one frame as the timeline comes near.
+   The 2020 sheet keeps its layout: detail.js measures its paths in place. */
+.about-journey.is-pinned .about-journey__thumb:not(.is-raw) > svg {
+  visibility: hidden;
+}
+
+.about-journey.is-pinned .about-journey__thumb:not(.is-raw) > svg:not(.about-journey__sheet-svg),
+.about-journey.is-pinned:not(:has(.is-raw)) .about-journey__aside {
+  content-visibility: hidden;
+}
+
 @media screen and (prefers-reduced-motion: no-preference) {
   body:not(.motion-paused) .about-journey__thumb.is-queued > :is(.about-journey__plate, svg) {
     visibility: hidden;

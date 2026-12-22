@@ -279,3 +279,79 @@ for (const [name, viewport, from, way] of /** @type {[string, any, number, numbe
     }
   });
 }
+
+test("1280: a held scrollbar draws no print layer and shows no vector drawing while it moves; the layers come before and after", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
+  try {
+    // Counts the work, not the milliseconds: a layer is drawn in SVG pieces, each one an image painted on a canvas.
+    await page.addInitScript(() => {
+      const work = /** @type {any} */ (window).work = { pieces: 0, held: 0, vectors: 0, lines: 0 };
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = /** @type {any} */ (function drawImage(...args) {
+        if (args[0] instanceof HTMLImageElement) work[document.documentElement.classList.contains("has-scroll-dragging") ? "held" : "pieces"] += 1;
+        return /** @type {any} */ (draw).apply(this, args);
+      });
+    });
+    const work = () => page.evaluate(() => /** @type {any} */ (window).work);
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    // Grab the thumb at the page top at once, before any layer is drawn, and drag through the nine milestones.
+    const thumb = await page.evaluate(() => {
+      const box = [...document.querySelectorAll(".c-scrollbar_thumb")].at(-1).getBoundingClientRect();
+      const track = [...document.querySelectorAll(".c-scrollbar")].at(-1).getBoundingClientRect().height;
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2, share: track / document.querySelector("[data-scroll-container]").scrollHeight };
+    });
+    const [from, to] = [await stepAt(page, 1, 0), await stepAt(page, 9, SETTLE)].map((y) => thumb.y + y * thumb.share);
+    await page.mouse.move(thumb.x, thumb.y);
+    await page.mouse.down();
+    const moves = 90;
+    for (let i = 0; i <= moves; i++) {
+      await page.mouse.move(thumb.x, from + ((to - from) * i) / moves);
+      await frames(page, 1);
+      await page.evaluate(() => {
+        const shown = document.querySelector(".about-journey__item.is-shown .about-journey__thumb");
+        const box = shown?.getBoundingClientRect();
+        if (!box || box.bottom < 0 || box.top > innerHeight || shown.querySelector(".about-journey__plate")) return;
+        const count = /** @type {any} */ (window).work;
+        if (shown.querySelector(":scope > svg").checkVisibility({ visibilityProperty: true })) count.vectors += 1;
+        if (shown.querySelector(":scope > canvas")) count.lines += 1;
+      });
+    }
+    const held = await work();
+    assert.equal(held.held, 0, "layer pieces drawn while the scrollbar is held");
+    assert.equal(held.vectors, 0, "moves that showed the whole vector drawing");
+    assert(held.lines > moves / 2, `the drawing shows its lines meanwhile, on ${held.lines} of ${moves} moves`);
+    // Let go: the milestone is whole, then its layer comes.
+    await page.mouse.up();
+    await page.locator(".about-journey__item.is-shown .about-journey__plate").waitFor({ timeout: 20_000 });
+    assert((await work()).pieces > 0);
+    // Left alone at the page top the layers get drawn, so a later drag finds them.
+    await page.reload({ waitUntil: "load" });
+    await page.evaluate(() => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(0));
+    await page.locator(".about-journey__plate").first().waitFor({ state: "attached", timeout: 20_000 });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+for (const [width, height] of [[1280, 800], [412, 915]]) {
+  test(`${width}: a milestone reached without a drag shows its whole drawing when no print layer can be drawn`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
+    try {
+      await page.addInitScript(() => { HTMLImageElement.prototype.decode = () => Promise.reject(new Error("no decode")); });
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      for (const n of [1, 5, 7]) {
+        await logicalScroll(page, await stepAt(page, n, SETTLE));
+        await shownIs(page, n - 1);
+        await page.locator(".about-journey__item.is-shown .about-journey__thumb > svg").waitFor({ timeout: 5000 });
+      }
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
