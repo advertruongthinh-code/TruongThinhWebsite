@@ -5,8 +5,8 @@
 set -euo pipefail
 
 case "${1:-}" in
-  query|path|explain) ;;
-  *) echo "Usage: $0 query|path|explain <arguments>" >&2; exit 2 ;;
+  query|path|explain|affected) ;;
+  *) echo "Usage: $0 query|path|explain|affected <arguments>" >&2; exit 2 ;;
 esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

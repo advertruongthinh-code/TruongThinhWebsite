@@ -183,10 +183,8 @@ activation_command_timeout: 180.0
 # Note that when using the JetBrains backend, language servers are not used and this list is correspondingly ignored.
 language_servers:
 - typescript
-- bash
-- html
-- powershell
-# No scss (owner 2026-12-22): its server, which also reads plain CSS, took 1-4 GB of RAM in every open session.
+# Only the language of the code (#1736): scss took 1-4 GB of RAM in every open session (owner 2026-12-22), powershell grew to
+# 7 GB once, bash and html answered no symbol question.
 # No python: its server needs uv on PATH, which the MCP process does not have, and one server failing to start turns
 # off every symbol tool (AGENTS.md points agents at them). Python here is a handful of tooling scripts.
 

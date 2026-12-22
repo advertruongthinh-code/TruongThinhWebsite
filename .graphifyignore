@@ -46,6 +46,17 @@ CLAUDE.local.md
 *.otf
 *.eot
 
+# Config and generated data: their keys (on, jobs, permissions) crowd out code in keyword queries (#1736).
+.github/**
+.serena/**
+.impeccable/**
+.claude/**
+.codex/**
+.agents/**
+design-system/**
+docs/reference/**
+*.json
+
 # No structural extractor in graphifyy (HTML, plain text): only an LLM semantic pass could read them, and this
 # repository runs none (scripts/tooling/README.md). Markdown is read structurally on every change.
 *.html

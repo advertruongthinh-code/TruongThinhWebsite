@@ -66,14 +66,19 @@ Chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.j
 không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 
 ```powershell
-& ".\scripts\tooling\invoke-graphify.ps1" query "specific architecture question"
+& ".\scripts\tooling\invoke-graphify.ps1" query "slideshow"
+& ".\scripts\tooling\invoke-graphify.ps1" affected "isHeavyFile"
 & ".\scripts\tooling\invoke-graphify.ps1" path "source" "target"
 & ".\scripts\tooling\invoke-graphify.ps1" explain "node"
 ```
 
 Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự build graph trong sandbox, không commit
-`graphify-out/`. Wrapper chặn query khi structural refresh lỗi. Watcher đang chạy và đã xử lý save gần nhất thì thêm
-`-SkipAstRefresh` để không tranh refresh lock; chưa chắc watcher đã xử lý thì không dùng.
+`graphify-out/`. Wrapper hỏi thẳng graph của checkout chính; watcher và Git hook giữ graph mới. Code của worktree chưa
+vào `main` thì không có trong graph.
+
+Hỏi bằng một, hai từ khóa riêng (tên hàm, tên tính năng), không hỏi cả câu: từ chung như "card", "image" kéo theo kết quả
+lạc đề. Đo 2026-12-22 (#1736): graph nối đủ 100% nơi dùng qua `import {}` tĩnh nhưng chỉ 49% qua `const {} = await
+import()` (bản 0.9.132 vẫn vậy), nên tìm nơi gọi thì dùng Serena (28/29 với `await import`) hoặc `git grep`.
 
 Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
 watcher (`hooks/graphify_hook.py watch`) build lại khi Markdown đổi (owner 2026-12-13). HTML, `.txt` nằm trong
