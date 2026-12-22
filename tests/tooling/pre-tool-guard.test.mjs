@@ -93,7 +93,7 @@ test("a secret path with a trailing separator is still blocked", () => {
   for (const c of ["type C:\\Users\\x\\.claude\\.credentials.json\\", "cat ~/.netrc/"]) assert.ok(bash(c), c);
 });
 
-// The hook has 15 s (.claude/settings.json); a timed-out hook lets the command run. Every rule must decide in linear
+// The hook has 10 s (.claude/settings.json); a timed-out hook lets the command run. Every rule must decide in linear
 // time, and a command past the length cap is refused outright.
 test("a crafted long command is decided within a second: checked below the length cap, blocked above it", () => {
   for (const unit of ["=", ":", "(", "/", "a=", "=a", "git push ", "~", ".", "\\a"]) {
@@ -566,8 +566,8 @@ test("[chung] HK2 reads a flag after a redirect, an escaped quote, a block comme
 });
 
 test("[chung] HK2 parsing stays linear on 64 KB of quotes, escapes, redirects and unclosed comments", () => {
-  for (const unit of ['\\"', '`"', "<#", '<#"#>', "2>&1 ", "\\", "a,", "'"]) {
-    const command = `git push ${unit.repeat(Math.floor(60000 / unit.length))}`;
+  for (const unit of ["@a\n", "<", '\\"', '`"', "<#", '<#"#>', "2>&1 ", "\\", "a,", "'"]) {
+    const command = `${unit === "@a\n" ? "npx a" : "git push "}${unit.repeat(Math.floor(60000 / unit.length))}`;
     const started = Date.now();
     verdict({ tool_name: "Bash", tool_input: { command } }, { branch: () => "x" });
     assert.ok(Date.now() - started < 1000, `${JSON.stringify(unit)} took ${Date.now() - started} ms`);
@@ -658,7 +658,24 @@ test("[chung] HK11 blocks interpreter writes into a transcript and writes into a
     `grep x ${claude} 2>/dev/null`, `Get-Content ${claude} 2>$null | Select-Object -First 1`, `tail ${claude} 2>&1`,
     `sed -n 1,50p ${claude}`, `echo x >> ${project}/memory/MEMORY.md`, `sed -n 1,9p ${project}/s1/tool-results/a.txt > out.txt`]) assert.equal(bash(c), null, c);
   for (const c of [`echo x 2>/dev/null >> ${claude}`, `echo x > /dev/null/../..${claude}`, `null=${claude}; echo x >> $null`,
-    `echo x >> ${project}/memory/../s.jsonl`, `cp a ${project}/s1/tool-results/../../s.jsonl`, `sed -i s/a/b/ ${claude}`, `sed -n 'w ${claude}' forged`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
+    `echo x >> ${project}/memory/../s.jsonl`, `cp a ${project}/s1/tool-results/../../s.jsonl`, `sed -i s/a/b/ ${claude}`, `sed -n 'w ${claude}' forged`,
+    `python -c "print('x', file=open('${claude}','a'))"`, `node -e "fs.renameSync('a','${claude}')"`, `curl -o ${claude} http://x`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
+});
+
+test("[chung] a command after a redirect that cmd reads as a command end is still seen", () => {
+  for (const [c, rule] of [["cp a .git/hooks/pre-push &>/dev/null", /HK2/], ['cmd /c "git status&>nul git push --force origin x"', /HK2/],
+    ["echo \\>& claude -p hi", /HK22/], ["git push origin '*'>x", /HK3/], ["gemini -- models", /HK22/], ["gh repo edit --default-branch dev", /HK3/]]) {
+    assert.match(bash(c) ?? "", rule, c);
+  }
+  assert.match(verdict({ toolCall: { name: "write_to_file", args: { Path: "a.md", TargetFile: ".git/hooks/pre-push" } } }) ?? "", /HK2/);
+  assert.match(verdict({ toolCall: { name: "invoke_subagent", args: { Subagents: [{ Model: "ok", model: "gemini-4-carbon-high" }] } } }) ?? "", /^Blocked HK21/);
+});
+
+test("[chung] many HEAD pushes ask git for a branch once per folder", () => {
+  const started = Date.now();
+  const c = `if false; then git push origin ${"HEAD ".repeat(150)}; fi; git push --force origin x`;
+  assert.match(bash(c) ?? "", /^Blocked HK[23]/);
+  assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
 });
 
 test("[chung] a command in a later script block is read on its own, whatever the first block runs", () => {

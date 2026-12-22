@@ -162,12 +162,12 @@ function heredocSpans(command) {
   let from = 0;
   let i = command.indexOf('<<');
   while (i !== -1) {
-    const eol = command.indexOf('\n', i);
-    if (eol === -1) break;
     if (command[i - 1] === '<' || command[i + 2] === '<') {
       i = command.indexOf('<<', i + 1);
       continue;
     }
+    const eol = command.indexOf('\n', i);
+    if (eol === -1) break;
     HEREDOC.lastIndex = i;
     const h = HEREDOC.exec(command);
     const start = h ? i + h[0].length : -1;
@@ -196,7 +196,7 @@ const WORD_BREAK = new Set([' ', '\t', '\r', '<', '>', ',', '=', '`']);
 // (cmd), bash (\ escapes, also inside double quotes) and PowerShell (` escapes, <# #> comments). Identical segments are
 // kept once, so a line with no \ or ` is read once.
 function commandSegments(command) {
-  const dialects = ['', '\\', '`'].filter((e) => !e || command.includes(e) || (e === '`' && command.includes('<#')));
+  const dialects = ['', '\\', '`'].filter((e) => !e || command.includes(e) || (e === '`' && command.includes('<#')) || (e === '\\' && /[<>]&|&>/.test(command)));
   if (dialects.length === 1) return dialectSegments(command, '');
   const seen = new Set();
   return dialects.flatMap((e) => dialectSegments(command, e)).filter((words) => {
@@ -224,6 +224,8 @@ function parseSegments(command, skipBodies, escape) {
   let skip = null;
   /** @type {Map<number, { start: number, end: number, after: number }> | null} */
   let heredocs = null;
+  // Whether part of the word was quoted or escaped.
+  let literal = false;
   // Whether the word starts with -, kept aside: asking the growing string itself on every character is quadratic.
   let option = false;
   const add = (ch) => {
@@ -233,6 +235,7 @@ function parseSegments(command, skipBodies, escape) {
   const endWord = () => {
     if (word) words.push(word);
     word = '';
+    literal = false;
   };
   // A script block ({ ... } else { ... }) holds commands of its own: the segment is read whole and once per block.
   const endSegment = () => {
@@ -277,10 +280,12 @@ function parseSegments(command, skipBodies, escape) {
       i += command[i + 1] === '\r' ? 2 : 1;
     } else if (escape && ch === escape && i + 1 < command.length) {
       add(command[++i]);
+      literal = true;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
-    } else if (ch === '&' && (command[i - 1] === '>' || command[i - 1] === '<' || command[i + 1] === '>')) {
-      // A redirect, not a command end: 2>&1, >&2, <&0 (the fd after it is dropped), &> and &>>.
+      literal = true;
+    } else if (escape && ch === '&' && (command[i - 1] === '>' || command[i - 1] === '<' || command[i + 1] === '>')) {
+      // A redirect, not a command end, for bash and PowerShell; cmd may end the command there, so the plain reading does: 2>&1, >&2, <&0 (the fd after it is dropped), &> and &>>.
       endWord();
       if (command[i + 1] !== '>') while (/[\d-]/.test(command[i + 1] ?? '')) i++;
     } else if (COMMAND_END.has(ch)) {
@@ -290,7 +295,7 @@ function parseSegments(command, skipBodies, escape) {
       add(ch);
     } else if (WORD_BREAK.has(ch)) {
       // The fd number of a redirect (2>x, 2>&1, *>&1 in PowerShell) is no argument: a push must not read it as a refspec.
-      if ((ch === '>' || ch === '<') && (word === '*' || /^\d+$/.test(word))) word = '';
+      if ((ch === '>' || ch === '<') && !literal && (word === '*' || /^\d+$/.test(word))) word = '';
       endWord();
       if (ch === '<' && !skip && skipBodies) {
         heredocs ??= heredocSpans(command);
@@ -518,6 +523,7 @@ function ghHit(args, at) {
   if (area === 'pr' && action === 'merge') return 'merge';
   if (area === 'repo' && action === 'edit' && rest.includes('--enable-auto-merge')) return 'autoMerge';
   if (area === 'repo' && action === 'edit' && rest.some((w) => w === '--visibility' || w.startsWith('--visibility='))) return 'visibility';
+  if (area === 'repo' && action === 'edit' && rest.some((w) => w.startsWith('--default-branch'))) return 'pushMain';
   if (area === 'alias' && action === 'set' && rest.some((w) => /\b(merge|api)\b/.test(w))) return 'merge';
   if (area === 'api') {
     if (words.some((w) => /mergePullRequest|mergeBranch/.test(w))) return 'merge';
@@ -590,7 +596,7 @@ export const PROTECTED = [
 // write APIs (python .write(), node writeFileSync/appendFile, .NET StreamWriter) count as write words. The memory/ and
 // <session>/tool-results/ folders of a Claude Code project hold no transcript; a path with .. gets no such pass.
 const TRANSCRIPT_DIR = /\.claude[\\/]+projects[\\/]+(?![^\\/\s"']+[\\/]+(?:memory|[^\\/\s"']+[\\/]+tool-results)[\\/](?![^\s"']*\.\.))|\.codex[\\/]+sessions[\\/]|\.gemini[\\/]+antigravity[\\/]+brain[\\/]+[^\\/\s"']+[\\/]+\.system_generated[\\/]/i;
-const WRITE_WORD = />|\b(append|write)all\w*|\.write\w*\s*\(|appendfile|createwritestream|streamwriter|openwrite|\b(out-file|set-content|add-content|tee|sc|ac|cp|mv|copy|move|copy-item|move-item|dd)\b/i;
+const WRITE_WORD = />|\b(append|write)all\w*|\.write\w*\s*\(|appendfile|copyfile|cpsync|\brename\w*\s*\(|os\.replace|open\([^)\n]{0,300},\s*["'][awx]|\b(curl|perl)\b|createwritestream|streamwriter|openwrite|\b(out-file|set-content|add-content|tee|sc|ac|cp|mv|copy|move|copy-item|move-item|dd)\b/i;
 const SED_WRITE = /\s-[a-z]*i|--in-place|\bw\s/i;
 // Output thrown away or sent to another stream (2>/dev/null, 2>$null, 2>&1) writes no file.
 const NO_FILE = />{1,2}[ \t]*(\/dev\/null|\$null|&\d)(?=[\s;|&)]|$)/gi;
@@ -666,10 +672,11 @@ function agentCliHit(command) {
     if (name === 'npx' || (name === 'npm' && (args[at + 1] === 'exec' || args[at + 1] === 'x'))) {
       at += name === 'npx' ? 1 : 2;
       while (args[at]?.startsWith('-')) at++;
-      name = baseName(args[at] ?? '').replace(/(.)@.*$/, '$1').replace(/^gemini-cli$/, 'gemini').replace(/^claude-code$/, 'claude');
+      name = baseName(args[at] ?? '').replace(/(?!^)@[^]*$/, '').replace(/^gemini-cli$/, 'gemini').replace(/^claude-code$/, 'claude');
     }
-    const rest = args.slice(at + 1).filter((w) => w !== '--');
-    const info = rest.length > 0 && rest.every((w) => CLI_INFO.has(w));
+    const given = args.slice(at + 1);
+    const info = given.length > 0 && given.every((w) => CLI_INFO.has(w));
+    const rest = given.filter((w) => w !== '--');
     if (!(((name === 'gemini' || name === 'agy') && !info) || (name === 'claude' && rest.some((w) => w === '--print' || /^-[a-z]*p/i.test(w))) || (name === 'codex' && rest.some((w) => w === 'exec' || w === 'e')))) continue;
     if (rest.some((w, i) => (w === '-m' || w === '--model') && BANNED_MODEL.test(rest[i + 1] ?? ''))) return 'model';
     hit = 'cli';
@@ -708,7 +715,12 @@ export function mainCheckout(dir) {
 
 // The current branch of a folder (-C relative to the shell's working folder `cwd`), read only for a push that names no
 // refspec or names HEAD.
-const currentBranch = (payload) => (dir) => {
+// Each folder is asked once and at most 8 of them: more git calls would outlast the hook, so the rest count as main.
+const currentBranch = (payload, seen = new Map()) => (dir) => {
+  if (!seen.has(dir)) seen.set(dir, seen.size < 8 ? readBranch(payload, dir) : 'main');
+  return seen.get(dir);
+};
+const readBranch = (payload, dir) => {
   try {
     // The repository is looked up only when a push needs its branch.
     const root = workRoot(payload);
@@ -724,6 +736,8 @@ export function normalizeTool(name) {
   return m ? `mcp__${m[2]}__${m[3]}` : text;
 }
 const WRITE_TOOLS = /^(Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|apply_patch|ApplyPatch)$/;
+// Every field a write tool may name its file in: a second one must not hide behind the first.
+const writeTargets = (input) => [input.file_path, input.notebook_path, input.Path, input.TargetFile, input.AbsolutePath].filter(Boolean).map(text);
 // Serena tools that write the file named by relative_path.
 const SERENA_WRITE = /^mcp__serena__(replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|replace_content|replace_in_files|safe_delete_symbol|create_text_file|delete_lines|replace_lines|insert_at_line)$/;
 
@@ -813,7 +827,7 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
     const subs = Array.isArray(input.Subagents) ? input.Subagents.map((s) => parsed(s)) : [];
     const asked = fork ? [''] : (subs.length ? subs : [input]).map((s) => text(s?.Model || s?.model).trim());
     const session = [payload?.model, payload?.currentModel, payload?.sessionModel].map(text);
-    if ((!fork && [input.model, input.Model, ...asked].some((m) => BANNED_MODEL.test(text(m))))
+    if ((!fork && [input.model, input.Model, ...asked, ...subs.map((s) => s?.model)].some((m) => BANNED_MODEL.test(text(m))))
       || (asked.some((m) => /^(inherit|default)?$/i.test(m)) && session.some((m) => BANNED_MODEL.test(m)))) return block('model', '');
   }
   // Any MCP tool that sets a model (a scheduled task, a session) is the same escalation.
@@ -844,7 +858,7 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   if (command.length + paths.reduce((sum, p) => sum + p.length, 0) > MAX_INSPECTED) {
     return block('long', `Over ${MAX_INSPECTED} characters: put long content in a file (Write tool) and pass its path`);
   }
-  const targets = SERENA_WRITE.test(tool) ? [text(input.relative_path)] : WRITE_TOOLS.test(tool) && !patching ? [text(input.file_path ?? input.notebook_path ?? input.Path ?? input.TargetFile ?? input.AbsolutePath ?? '')] : patched;
+  const targets = SERENA_WRITE.test(tool) ? [text(input.relative_path)] : WRITE_TOOLS.test(tool) && !patching ? writeTargets(input) : patched;
   for (const target of targets) {
     const file = plainPath(slashed(target));
     const hit = PROTECTED.find(([re]) => re.test(file))?.[1] ?? (payload?.transcript_path && file === slashed(text(payload.transcript_path)) ? 'transcript' : null);
@@ -950,7 +964,7 @@ export async function sessionVerdict(payload) {
   // The first edit of a file that is not *.md (Claude Code, Codex write tools).
   const patching = /^(apply_patch|ApplyPatch)$/.test(tool);
   const targets = SERENA_WRITE.test(tool) ? [text(input.relative_path)] : !WRITE_TOOLS.test(tool) ? []
-    : patching ? patchPaths([input.patch, input.input, input.command].map(text).join('\n')) : [text(input.file_path ?? input.notebook_path ?? input.Path ?? input.TargetFile ?? input.AbsolutePath ?? '')];
+    : patching ? patchPaths([input.patch, input.input, input.command].map(text).join('\n')) : writeTargets(input);
   // Antigravity names its transcript transcriptPath.
   const transcript = payload?.transcript_path || payload?.transcriptPath;
   if (transcript && targets.some((f) => f && !/\.md$/i.test(f))) {
@@ -989,15 +1003,13 @@ export async function sessionVerdict(payload) {
 // Liftable rules: HK3 hold once per owner message with its line, HK3 visibility while the owner's latest message asks for
 // it (hooks/visibility.mjs), HK22 CLI from the owner's line until a later line takes it back.
 const LIFTS = ['hold', 'visibility', 'cli'];
-const PASTED = /<pasted_content[^>]*>[\s\S]*?<\/pasted_content[^>]*>/g;
 async function ownerGrant(key, payload) {
   const transcript = await import('./hooks/transcript.mjs');
   const file = payload.transcript_path;
   if (key === 'cli') return transcript.ownerLineIn(file, CLI_LINES) === CLI_LINES[0] ? {} : null;
   const owner = transcript.ownerMessageIn(file);
   if (key === 'visibility') return (await import('./hooks/visibility.mjs')).visibilityAllowed(owner) ? {} : null;
-  // A line the owner pasted is not typed by him.
-  if (!owner || !owner.replace(PASTED, '').split('\n').some((l) => l.trim().normalize('NFC').toLowerCase() === HOLD_LINE)) return null;
+  if (!owner || !owner.split('\n').some((l) => l.trim().normalize('NFC').toLowerCase() === HOLD_LINE)) return null;
   // The approval is named after the owner's record (its uuid), kept in the git common dir where every worktree sees it.
   const record = transcript.fromTail(file, (records) => {
     const marked = records.some((r) => r?.origin);

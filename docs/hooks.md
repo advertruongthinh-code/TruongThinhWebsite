@@ -112,7 +112,7 @@ Tầng: hook agent. Owner 2026-12-13: "trong project này luôn bật ponytail u
 | `Blocked HK16 ponytail: read the ponytail skill before the first code edit` | Sửa file không phải `*.md` khi chưa đọc skill từ lần compact cuối | Đọc đúng file lời chặn ghi (skill chỉ owner gọi nên agent không gọi `Skill` `ponytail`), rồi sửa lại |
 | `PONYTAIL MODE ACTIVE — level:` | Đầu rule `.agents/rules/ponytail.md` của Antigravity | Làm theo rule ponytail ultra |
 
-Cho qua khi: chưa cài `SKILL.md`, không có transcript, transcript không ở dạng Claude Code hay Codex, subagent không tìm thấy file transcript riêng. Lệnh shell ghi file (`>`, `Set-Content`) không qua cổng này. Antigravity: cổng chạy khi payload có `transcriptPath`, và vẫn có rule `.agents/rules/ponytail.md` do `setup.mjs` sinh (luôn bật). Codex chưa thử trong phiên thật; `tắt ponytail` đọc được từ transcript Claude Code và Codex. Guard tìm skill ở checkout chính, nên worktree chưa cài skill vẫn qua cổng được.
+Cho qua khi: chưa cài `SKILL.md`, không có transcript, transcript không ở dạng Claude Code hay Codex, subagent không tìm thấy file transcript riêng. Lệnh shell ghi file (`>`, `Set-Content`) không qua cổng này. Antigravity: cổng chạy khi payload có `transcriptPath`, và vẫn có rule `.agents/rules/ponytail.md` do `setup.mjs` sinh (luôn bật). Codex chưa thử trong phiên thật; `tắt ponytail` chỉ chắc đọc được từ transcript Claude Code. Guard tìm skill ở checkout chính, nên worktree chưa cài skill vẫn qua cổng được.
 
 ## HK19: dọn worktree, nhánh đã gộp
 
@@ -144,7 +144,7 @@ Tầng: hook agent. Owner 2026-12-20. Lệnh shell khởi động agent khác �
 | --- | --- | --- |
 | `Blocked HK22 CLI: starting another agent CLI needs the owner line "duyệt gọi CLI"` | Gọi CLI agent khác khi chưa có dòng duyệt, hoặc dòng thu hồi mới hơn | Làm trong phiên hiện tại (subagent), hoặc xin owner gõ `duyệt gọi CLI` |
 
-HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`), `Start-Process`, `node cli.js` hay CLI agent khác không bị thấy. Giới hạn: đọc transcript Claude Code và Codex (Antigravity không mở được); dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `pnpm dlx` hoặc script không bị thấy.
+HK22 là gờ giảm tốc, không phải sandbox: lệnh qua biến (`$c exec`), `Start-Process`, `node cli.js` hay CLI agent khác không bị thấy. Giới hạn: chỉ chắc với transcript Claude Code; rollout Codex thật chưa thấy bản ghi mà guard đọc nên lệnh giữ chặn, Antigravity không mở được; dòng duyệt nằm ngoài 16 MB cuối transcript thì mất; gọi qua `pnpm dlx` hoặc script không bị thấy.
 
 ## HK23: ghi chú handoff trước khi sửa tệp heavy
 

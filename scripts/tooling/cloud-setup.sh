@@ -28,7 +28,7 @@ const fs = require("fs"), [f, home] = process.argv.slice(1);
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
 s.hooks = s.hooks || {};
 const table = [
-  ["PreToolUse", "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
+  ["PreToolUse", "Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 10],
   ["PreToolUse", "Agent|Task|Skill|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)|mcp__scheduled-tasks__(create|update)_scheduled_task", "pre-tool-guard.mjs", 10],
   ["SessionStart", "startup", "worktree-clean.mjs", 20],
