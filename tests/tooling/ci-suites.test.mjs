@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { commandsOf, manifest, prSuites, select, timingTable } from "../../scripts/ci/suites.mjs";
+import { commandsOf, manifest, prSuites, select, softChanged, timingTable } from "../../scripts/ci/suites.mjs";
 import { cannotBuildMain, outcome, plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
@@ -168,6 +168,19 @@ test("R4: Suite: line parsing and the shared files that require it", async () =>
   assert.equal(declaredSuites("Suite: fast").valid, false);
   assert.equal(declaredSuites("no line").valid, false);
   assert.deepEqual(sharedFiles(["src/site/style.css", "src/site/residential/index.html", "docs/index.md"]), ["src/site/style.css"]);
+});
+
+test("R20: a ready PR runs the soft commands of the baselines it edits, and only those", () => {
+  const edits = (...soft) => (file) => soft.includes(file);
+  const journey = "tests/site/about-journey.e2e.mjs"; // the file #1740 edited
+  assert.deepEqual(softChanged([journey, "src/site/detail.js"], edits(journey)), [`node ${journey}`]);
+  assert.deepEqual(softChanged([journey], edits()), [], "an edit away from every SOFT block runs nothing");
+  assert.deepEqual(softChanged(["tests/site/soft/zalo-hover.test.mjs"], () => true), ["node --test tests/site/soft/*.test.mjs"]);
+  assert.equal(softChanged(["tests/site/detail-view.e2e.mjs"], () => true).length, 3, "every shard");
+  assert.deepEqual(softChanged(["tests/site/site.e2e.cjs"], () => true), ["TT_E2E_STATIC_ONLY=1 node tests/site/site.e2e.cjs"]);
+  assert.deepEqual(softChanged(["src/site/style.css", "tests/site/harness.mjs"], () => true), []);
+  assert.deepEqual(prSuites(["fast"], [], { soft: ["node a.mjs"] }), ["fast", "soft-changed"]);
+  assert.deepEqual(prSuites(["fast"], [], { soft: ["node a.mjs"], draft: true }), ["fast"]);
 });
 
 test("R4: smoke runs each listed suite's smoke command once, unknown ids dropped", () => {
