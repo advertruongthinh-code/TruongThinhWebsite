@@ -2451,6 +2451,9 @@ async function runHeaderParityChecks() {
           Math.abs(underline.transform - 1) <= 0.01,
         `Selected underline geometry drifted: ${JSON.stringify(underline)}`,
       );
+      // The header hidden by scrolling stays hidden across 981px (site-shell R3, #1700): the mouse at the top edge shows it first.
+      await page.mouse.move(100, 30);
+      assert(await headerReaches(true), "Moving the pointer to the top region after the resize did not show the header");
       await hoverLink.hover();
       await page.waitForTimeout(350);
       const hoverScale = await hoverLink.evaluate(
