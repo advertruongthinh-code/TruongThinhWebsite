@@ -124,7 +124,7 @@ jobs:
           if [ "$CONTENT" = true ]; then
             commit=$(bash scripts/ci/staging-commit.sh)
             # Empty: staging has no build-info.json yet, so there is no commit known to have passed CI.
-            [ -n "$commit" ] || { echo "::error::staging has no build-info.json; run Deploy demo without content first"; exit 1; }
+            [ -n "$commit" ] || { echo "::error::staging has no build-info.json; deploy code first (CI on main without content)"; exit 1; }
           fi
           git checkout --detach "$commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
