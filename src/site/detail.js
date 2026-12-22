@@ -1097,7 +1097,6 @@
       measuredWidth = window.innerWidth;
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
       const stripTop = !desktop.matches ? Math.ceil(journeyWindow.TruongThinhMotion?.headerBottom() ?? 0) : 0;
-      journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
       // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
       // offsetLeft/offsetTop ignore the slide transform. Landscape (owner 2026-12-14) puts the year strip at the stage bottom beside
@@ -1105,8 +1104,11 @@
       const across = !desktop.matches && landscape.matches;
       const buttons = /** @type {HTMLElement | null} */ (!desktop.matches ? document.querySelector(".floating-cta") : null);
       const bottom = !buttons ? 0 : Math.max(0, Math.ceil(height - buttons.offsetTop - (across ? buttons.offsetHeight : 0)));
+      const cluster = buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0;
+      // Set only after every read above: a read after a write restyles the page once more.
+      journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
-      journey.style.setProperty("--about-journey-cluster", `${buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0}px`);
+      journey.style.setProperty("--about-journey-cluster", `${cluster}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
       // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom

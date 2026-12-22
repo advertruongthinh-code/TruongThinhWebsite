@@ -5136,6 +5136,12 @@ html.motion-fallback .site-menu.is-active .menu-inner {
     max-height: none;
   }
 
+  /* The pinned box has a set height, so off-screen drawings can skip rendering here as on desktop: pinning no longer lays
+     all nine out a second time (card #1698). */
+  .about-journey.is-pinned .about-journey__thumb > svg {
+    content-visibility: auto;
+  }
+
   .about-journey.is-pinned .about-journey__thumb > .about-journey__plate {
     object-position: center;
   }
