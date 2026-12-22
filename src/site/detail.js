@@ -702,16 +702,15 @@
    *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string,
    *     tick: { idle(run: () => void, timeout?: number, fallback?: number | null): () => void } },
    *   TruongThinhTokens: { DUR: Record<string, number>, CURVE: Record<string, number[]> },
-   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number, headerBottom(): number }
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number,
+   *     setLogicalScroll(y: number): boolean, headerBottom(): number }
    * }} */ (window);
 
-  // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
-  // feel like scrolling; the drawings and text appear as the user scrolls). The section grows to a scroll track and each
-  // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
-  // gesture, or Page Up / Page Down, glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on
-  // the rail jump to theirs.
-  // Up to 980px the milestones become a swipe strip, one milestone per swipe, with the year marks in a strip above
-  // (owner 2026-12-13: redesign the timeline on phones). Otherwise each milestone rises and prints in from its position.
+  // About R9 journey. The list pins when every milestone fits the stage (always on phones with room for one) and the section
+  // grows to a scroll track, one screen per milestone. One wheel, swipe or Page Up / Page Down gesture plays one milestone in
+  // time, however long it runs (owner 2026-12-13); a year mark plays straight to its own. Dragging the scrollbar, or the line of
+  // marks on a phone, scrubs it like a video (owner 2026-12-22). A phone too short to pin gets a swipe strip with the marks
+  // above it. Otherwise each milestone rises and prints in from its position.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
@@ -729,16 +728,30 @@
     const list = journey.querySelector(".about-journey__list");
     const pageY = () => journeyWindow.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
     const clamp = (n) => Math.max(0, Math.min(1, n));
-    // Pinned track: one step per milestone; the first starts rising while the section is half a viewport away.
-    const STEP = 0.8;
+    // Pinned track, in steps from a settled milestone: hold, the old one leaves, a short gap, the next one comes in. The two
+    // parts never overlap, so no position holds two texts or two drawings.
+    const STEP = 1;
     const LEAD = 0.5;
-    const FADE = 0.15;
-    // A milestone is settled once its print and text are complete.
-    const SETTLE = FADE + 0.7;
-    // A step glides on the site's card beat (--dur-card, --ease: an ease-out, so it answers the gesture at once).
+    const SETTLE = 0.65;
+    // The change sits late, next to the mark ahead: the new milestone is whole as the bar touches its mark, and going back the
+    // old one returns soon after the bar leaves it, so the lit mark and the milestone shown part for a third of a step at most.
+    const HOLD = 0.1;
+    // Nearer than this to a settled point the page is at rest on it.
+    const REST = 0.02;
+    const OUT = 0.4;
+    const OUT_END = 0.62;
+    const SWAP = 0.635;
+    const IN = 0.65;
+    const TEXT_IN = 0.2;
+    const DONE = 0.93;
+    // A gesture plays the same change in time: [ms, step position]. The bar reaches the mark as the milestones swap
+    // (owner 2026-12-22: the bar ran behind the milestone), the year has rolled by ROLL and the drawing takes the longest.
+    const PLAY = [[0, OUT], [270, OUT_END], [300, SWAP], [310, IN], [860, IN + TEXT_IN], [1800, DONE]];
+    const SWAP_MS = 300;
+    const ROLL = 650;
+    // The next gesture counts once the new milestone has begun to come in.
+    const PLAY_MIN = 330;
     const { DUR, CURVE } = journeyWindow.TruongThinhTokens;
-    const GLIDE = DUR.card;
-    const EASE_OUT = CURVE.standard;
     // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
     // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
     const PRINT = { duration: 2.2, ease: "none" };
@@ -752,6 +765,7 @@
     let length = 0;
     let shown = -2;
     let onScreen = false;
+    let touch = 0;
     let carousel = false;
     let lastStop = -1;
     let wasLandscape = landscape.matches;
@@ -808,13 +822,13 @@
     };
     // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
     const markStops = (current) => {
+      if (current === lastStop) return;
       stops.forEach((stop, i) => {
         // aria-current needs a token: an empty value reads as false.
         if (i === current) stop.setAttribute("aria-current", "step");
         else stop.removeAttribute("aria-current");
         stop.classList.toggle("is-on", i < current);
       });
-      if (current === lastStop) return;
       const first = lastStop < 0;
       lastStop = current;
       clearTimeout(announce);
@@ -858,28 +872,24 @@
       }
       paint(i, progress);
     };
-    // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
-    // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
-    // label with words ("Những năm 2000", "Hôm nay") swaps whole in its slot the same way. The year keeps its final text throughout (so its
-    // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
-    // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
-    // ends, or at once when the next step starts, so steps never stack.
-    let rolling = [];
+    // Rolling year (owner 2026-12-14): between two milestones the new year rolls from the old one like an odometer, sought by
+    // the scroll. Each digit column passes the digits between the two, the rightmost first; a label with words ("Những năm
+    // 2000", "Hôm nay") swaps whole in its slot. The years keep their text (so the accessible names are right); the roll plays
+    // on a layer laid over them outside the timeline, because new boxes inside the heading make the browser lay out every
+    // drawing again on each frame.
+    /** @type {{ key: string, pair: HTMLElement[], layer: HTMLElement, runs: Animation[], end: number } | null} */
+    let rolling = null;
     let resetTimer = 0;
-    // The milestone a glide heads for, until the scroll lands there (or a touch takes over); then the scroll decides again.
-    const heading = { to: -1, gap: 0, idle: 0, seen: 0 };
-    // The page's own scroll: where it was and when it last moved (a scrollbar drag holds the milestone until it stops).
-    const drift = { y: 0, moved: 0, timer: 0 };
     const settleRoll = () => {
-      const done = rolling;
-      rolling = [];
-      done.forEach(({ year, layer, runs }) => {
-        runs.forEach((run) => run.cancel());
-        layer.remove();
-        year.classList.remove("is-rolling");
-      });
+      rolling?.runs.forEach((run) => run.cancel());
+      rolling?.layer.remove();
+      rolling?.pair.forEach((year) => year.classList.remove("is-rolling"));
+      rolling = null;
     };
-    const rollYear = (year, from, to, dir, jump) => {
+    const rollYear = (a0, b0) => {
+      const [from, to] = [years[a0], years[b0]].map((year) => year.textContent.trim());
+      const dir = b0 > a0 ? 1 : -1;
+      const year = years[a0];
       const span = year.firstElementChild;
       const box = span.getBoundingClientRect();
       const style = getComputedStyle(span);
@@ -889,12 +899,12 @@
       const swap = (a, b) => {
         if (a === b) return document.createTextNode(b);
         // Each word sits in a cell of its own height: "Những năm 2000" can take two lines where a year takes one, and each
-        // slides only through its own box. On a jump the new one waits until the old text is gone (380ms, as the text does).
+        // slides only through its own box.
         const slot = node("span", "about-journey__odo-swap");
         const old = slot.appendChild(node("span")).appendChild(node("span", "", a));
         const neu = slot.appendChild(node("span")).appendChild(node("span", "", b));
         runs.push(old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-100 * dir}%)`, opacity: 0 }], timing(120)));
-        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(jump ? 380 : 120)));
+        runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
         return slot;
       };
       // Year to year rolls digit by digit; a label with words at either end ("Những năm 2000", "Hôm nay") swaps whole
@@ -927,32 +937,56 @@
         letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);
       document.body.append(layer);
-      year.classList.add("is-rolling");
-      const entry = { year, layer, runs };
-      rolling.push(entry);
-      Promise.all(runs.map((run) => run.finished)).then(() => {
-        if (!rolling.includes(entry)) return;
-        rolling = rolling.filter((other) => other !== entry);
-        layer.remove();
-        year.classList.remove("is-rolling");
-      }, () => {});
+      const pair = [years[a0], years[b0]];
+      pair.forEach((one) => one.classList.add("is-rolling"));
+      runs.forEach((run) => run.pause());
+      rolling = { key: `${a0}-${b0}`, pair, layer, runs, end: Math.max(1, ...runs.map((run) => Number(run.effect?.getComputedTiming().endTime))) };
     };
-    // Pinned: one milestone is shown at a time. CSS moves the old one out and the new text in along the screen's axis, in
-    // the timeline's direction (detail.css); the year rolls and the drawing prints in here. Milestones out of view reset,
-    // so coming back replays them.
+    // The text and print share last shown: a gesture during a change leaves from there, not from a whole milestone.
+    let last = { text: 1, draw: 1 };
+    // The pinned stage between milestones a and b at u (0: a settled, 1: b settled). A pure function of the place, so a drag
+    // back and Back / Forward land on the same frame. Texts move toward the past, the drawings the other way (owner 2026-12-22).
+    const scrub = (a, b, u, draws, base = { text: 1, draw: 1 }, turn = clamp((u - OUT) / (DONE - OUT))) => {
+      const late = u > SWAP;
+      const k = late ? b : a;
+      const dir = b >= a ? 1 : -1;
+      const out = clamp((u - OUT) / (OUT_END - OUT)) ** 2;
+      const text = late ? 1 - (1 - clamp((u - IN) / TEXT_IN)) ** 3 : 1;
+      if (k !== shown) {
+        shown = k;
+        items.forEach((item, i) => item.classList.toggle("is-shown", i === k));
+        setShown(k);
+        // Out of sight the others rest printed: a print left half way would keep its canvases.
+        prints.forEach((_, i) => { if (i !== k) paint(i, 1); });
+        layers?.want(thumbs[k - 1]);
+        layers?.want(thumbs[k + 1]);
+      }
+      last = { text: late ? text : base.text * (1 - out), draw: late && draws ? clamp((u - IN) / (DONE - IN)) : base.draw };
+      copies[k].style.opacity = String(last.text);
+      copies[k].style.translate = `${dir * (late ? 50 * (1 - text) : -30 * out)}px 0`;
+      thumbs[k].style.opacity = String(late ? 1 : 1 - out);
+      thumbs[k].style.transform = `translateX(${dir * (late ? -50 * (1 - text) : 30 * out)}px)`;
+      paint(k, last.draw);
+      if (a !== b && turn > 0 && turn < 1) {
+        if (rolling?.key !== `${a}-${b}`) {
+          settleRoll();
+          rollYear(a, b);
+        }
+        rolling?.runs.forEach((run) => { run.currentTime = turn * rolling.end; });
+      } else settleRoll();
+    };
+    const unscrub = () => {
+      settleRoll();
+      copies.forEach((copy) => { copy.style.opacity = copy.style.translate = ""; });
+      thumbs.forEach((thumb) => { thumb.style.opacity = thumb.style.transform = ""; });
+    };
+    // The phone strip: the card swiped in raises its text and prints its drawing in time.
     const showPinned = (next, still, draws) => {
       if (next === shown) return;
-      settleRoll();
       const from = shown;
       const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
       list.style.setProperty("--dir", String(dir));
       journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
-      journey.classList.toggle("is-jump", from >= 0 && next >= 0 && Math.abs(next - from) > 1);
-      if (pinned && !still && from >= 0 && next >= 0) {
-        const old = years[from].textContent.trim();
-        const neu = years[next].textContent.trim();
-        if (old !== neu) rollYear(years[next], old, neu, dir, Math.abs(next - from) > 1);
-      }
       shown = next;
       tween?.kill();
       items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
@@ -989,43 +1023,34 @@
       const still = reduced.matches || document.body.classList.contains("motion-paused");
       const draws = !still && !!window.Path2D;
       if (pinned) {
-        // The nearest settled milestone is shown; none until the section is half a step from its first one.
         const at = (y - start) / (height * STEP) - SETTLE;
-        const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
-        // The milestone the page comes in on shows whole as soon as the stage is on screen, from above or below (owner
-        // 2026-12-20: content moves only from one milestone to another), so the rail never stands over an empty stage.
-        const entering = list.getBoundingClientRect().top < height && box.bottom > 0;
-        // While a glide runs, the milestone it heads for is shown at once: the ones it passes never show, and the year rolls
-        // once from the old year to the new one (owner 2026-12-19, as in the approved demo). The marks follow the scroll.
-        // After the glide it lets go once the scroll is there, or once the scroll has come no closer for 600ms of running
-        // frames (a smooth scroller can start the glide late or trail it; a stall of the whole page does not count), or 3s
-        // after the glide at the latest. Until then the scroll does not pick the milestone.
-        if (heading.to >= 0) {
-          const now = performance.now();
-          const gap = Math.abs(at - heading.to);
-          const frame = now - heading.seen;
-          heading.seen = now;
-          if (gap < heading.gap - 0.001) Object.assign(heading, { gap, idle: 0 });
-          else if (now >= busyUntil && frame < 100) heading.idle += frame;
-          if (now >= busyUntil && (current === heading.to || heading.idle >= 600 || now >= busyUntil + 3000)) heading.to = -1;
-        }
-        // A scroll of its own (a scrollbar drag, a smooth scroller catching up) is one jump to where it stops (owner
-        // 2026-12-20): while it moves the shown milestone stays, so none in between shows and no two texts stack.
-        const now = performance.now();
-        if (Math.abs(y - drift.y) > 0.5) Object.assign(drift, { y, moved: now });
-        let next = entering ? (heading.to >= 0 ? heading.to : current) : -1;
-        if (heading.to < 0 && shown >= 0 && next >= 0 && next !== shown && now - drift.moved < 250) {
-          next = shown;
-          clearTimeout(drift.timer);
-          drift.timer = window.setTimeout(update, 260);
-        }
-        // The rolling year is laid over the page: once the stage itself moves (the page leaves the timeline), it settles.
-        if (rolling.some(({ year, layer }) => Math.abs(year.firstElementChild.getBoundingClientRect().top - parseFloat(layer.style.top)) > 1)) settleRoll();
-        showPinned(next, still, draws);
+        const end = prints.length - 1;
+        // Before the first and after the last settled point the end milestone holds, whole.
+        const place = Math.max(0, Math.min(end, at));
+        const i = Math.min(end - 1, Math.floor(place));
+        const u = still ? Math.round(place - i) : place - i;
+        // The thumb was grabbed during a change: it plays on until the drag leaves its milestone, then the drag decides.
+        if (jump && (!jump.adrift || thumbHeld()) && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
+        // A gesture's own scroll (a fling into the timeline) does not scrub: the shown milestone holds until it rests.
+        held = !jump && byHand() && shown >= 0;
+        if (jump) scrub(jump.from, jump.to, jump.u, draws, jump.base, jump.turn);
+        else if (held) scrub(shown, shown, 0, draws);
+        else scrub(i, i + 1, u, draws);
         journey.classList.toggle("is-still", still);
-        fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
-        setCurrent(current);
-        markStops(current);
+        // The bar, the marks and the milestone share one place. The bar lights a mark as its tip touches it: going back it
+        // leaves the marks it uncovers, except in a play, which lights each as it comes to it.
+        const tip = jump ? jump.tip : held ? shown : place;
+        fill.style.transform = `scaleY(${tip / end})`;
+        if (landscape.matches && !desktop.matches) {
+          stops.forEach((stop, n) => {
+            const part = String(clamp(tip - n));
+            const slot = stop.parentElement;
+            if (slot.style.getPropertyValue("--fill") !== part) slot.style.setProperty("--fill", part);
+          });
+        }
+        const lit = jump && jump.to < jump.from ? Math.ceil(tip - touch) : Math.floor(tip + touch);
+        setCurrent(lit);
+        markStops(lit);
         return;
       }
       // Phones: the milestones sit side by side in a swipe strip and play like a pinned step (owner 2026-12-13: keep the swipe,
@@ -1125,6 +1150,8 @@
       // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
       if (pinned && across) list.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
       if (!pinned) {
+        grab = -1;
+        unscrub();
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
       }
@@ -1161,6 +1188,9 @@
       const box = list.getBoundingClientRect();
       start = journey.getBoundingClientRect().top + y - height * LEAD;
       const boxes = years.map((year) => year.getBoundingClientRect());
+      // Half a mark, in steps along the line.
+      const [near, far] = [stops[0], stops.at(-1)].map((stop) => stop.getBoundingClientRect());
+      touch = 6 * (stops.length - 1) / Math.max(6, Math.hypot(far.left - near.left, far.top - near.top));
       marks = boxes.map((b) => b.top + y);
       const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
       if (pinned) {
@@ -1213,20 +1243,137 @@
 
     const { signal } = state.abort;
     const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
+    // A gesture or a year mark: the page goes to the milestone at once under the pinned stage while the stage plays from the one
+    // shown straight to it, so the milestones between never show (owner 2026-12-19).
+    /** @type {{ from: number, to: number, u: number, tip: number, turn: number, base: { text: number, draw: number },
+     *   adrift: boolean } | null} */
+    let jump = null;
+    let jumpFrame = 0;
     let busyUntil = 0;
-    let landed = 0;
-    const go = (i, duration = GLIDE) => {
-      busyUntil = performance.now() + duration;
-      Object.assign(heading, { to: i, gap: Infinity, idle: 0, seen: performance.now() });
-      clearTimeout(landed);
-      const check = () => {
-        update();
-        if (heading.to >= 0 && pinned) landed = window.setTimeout(check, 50);
-      };
-      landed = window.setTimeout(check, duration + 50);
-      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration, EASE_OUT);
-      update();
+    // A scroll belongs to a wheel, finger or key until HAND_MS after its last event or the last scroll that followed from it
+    // (long enough for the frames of a slow phone); any other is a scrollbar drag (Locomotive marks its own thumb, a native
+    // scrollbar sends no event) or the page's return to a place.
+    const HAND_MS = 500;
+    let handUntil = 0;
+    let touching = false;
+    let held = false;
+    const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
+    const byHand = () => !thumbHeld() && (touching || performance.now() < handUntil);
+    const dropJump = () => {
+      cancelAnimationFrame(jumpFrame);
+      jump = null;
     };
+    const scrollPage = (top) => {
+      if (!journeyWindow.TruongThinhMotion?.setLogicalScroll?.(top)) window.scrollTo({ top, behavior: "instant" });
+    };
+    const go = (to) => {
+      const base = last;
+      const from = shown;
+      const still = reduced.matches || document.body.classList.contains("motion-paused");
+      dropJump();
+      const top = settleY(to);
+      const at = (pageY() - start) / window.innerHeight;
+      // Off the pinned stretch the stage still moves with the page: glide there, the year swapping without its roll (the roll
+      // is laid over the page and would stand beside the moving stage).
+      const adrift = at < LEAD || at > STEP * items.length;
+      if (adrift || (from === to && !still)) glide(top);
+      else scrollPage(top);
+      if (from === to || from < 0 || still) {
+        if (still) scrub(to, to, 0, false);
+        update();
+        return;
+      }
+      layers?.want(thumbs[to]);
+      busyUntil = performance.now() + PLAY_MIN;
+      jump = { from, to, u: OUT, tip: from, turn: adrift ? 1 : 0, base, adrift };
+      // An ease-out whose tip touches the mark exactly at the swap, whatever the distance, then settles on its centre.
+      const steps = to - from;
+      const barMs = SWAP_MS / (1 - Math.cbrt(Math.min(0.5, touch / Math.abs(steps))));
+      const began = performance.now();
+      const play = (now) => {
+        if (!jump) return;
+        const t = Math.max(0, now - began);
+        const k = PLAY.findIndex(([ms]) => ms > t);
+        // Played out before a slow glide has brought the page there: hold the end until it has.
+        if (k < 0 && jump.adrift && t < 6000 && Math.abs(pageY() - top) > HOLD * window.innerHeight) Object.assign(jump, { u: 1, tip: to });
+        else if (k < 0) dropJump();
+        else {
+          jump.tip = from + steps * (1 - (1 - clamp(t / barMs)) ** 3);
+          if (!adrift) jump.turn = clamp(t / ROLL);
+          jump.u = PLAY[k - 1][1] + (PLAY[k][1] - PLAY[k - 1][1]) * (t - PLAY[k - 1][0]) / (PLAY[k][0] - PLAY[k - 1][0]);
+        }
+        update();
+        if (jump) jumpFrame = requestAnimationFrame(play);
+      };
+      update();
+      jumpFrame = requestAnimationFrame(play);
+    };
+    let gliding = 0;
+    const glide = (top) => {
+      gliding = performance.now() + DUR.card + 60;
+      busyUntil = gliding;
+      if (journeyWindow.TruongThinhMotion) journeyWindow.TruongThinhMotion.glideTo(top, DUR.card, CURVE.standard);
+      else window.scrollTo({ top, behavior: "smooth" });
+    };
+    // Once the scroll rests the page settles on a milestone, so it never stops on the gap. A held scrollbar or finger is not
+    // a rest: native scroll reports scrollend on release, Locomotive marks its own thumb drag.
+    let restTimer = 0;
+    const rest = () => {
+      if (!pinned || jump || touching || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
+      if (thumbHeld()) {
+        restSoon();
+        return;
+      }
+      const at = (pageY() - start) / (window.innerHeight * STEP) - SETTLE;
+      const end = items.length - 1;
+      const near = Math.round(at);
+      // Left past an end (Home, End): that end's milestone waits there.
+      if (at <= 0 || at >= end) scrub(at <= 0 ? 0 : end, at <= 0 ? 0 : end, 0, false);
+      // A short scroll of the reader's own (arrow keys) still moves on, the way it went: it is never pulled back. Tab does not
+      // scroll: where the scroller brings the focused text to the middle, the page goes back to its milestone.
+      else if (held && Math.abs(at - shown) > REST && !(tabbed && list.contains(document.activeElement))) {
+        go(at > shown ? Math.max(shown + 1, near) : Math.min(shown - 1, near));
+      } else if (Math.abs(at - (held ? shown : near)) > REST) {
+        glide(settleY(shown));
+        busyUntil = 0;
+      }
+    };
+    const restSoon = () => {
+      clearTimeout(restTimer);
+      restTimer = window.setTimeout(rest, 180);
+    };
+    let tabbed = false;
+    const taken = (event) => {
+      tabbed = event.key === "Tab";
+      handUntil = performance.now() + HAND_MS;
+      gliding = 0;
+      restSoon();
+    };
+    window.addEventListener("wheel", taken, { capture: true, passive: true, signal });
+    window.addEventListener("keydown", taken, { capture: true, signal });
+    window.addEventListener("touchstart", (event) => {
+      if (onRail(event.target) || (dragged && grab >= 0)) return;
+      touching = true;
+      taken(event);
+    }, { capture: true, passive: true, signal });
+    for (const type of ["touchend", "touchcancel"]) {
+      window.addEventListener(type, (event) => {
+        touching = [.../** @type {TouchEvent} */ (event).touches].some((touch) => !onRail(touch.target));
+        restSoon();
+      }, { passive: true, signal });
+    }
+    // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
+    const ends = "onscrollend" in window;
+    window.addEventListener(ends ? "scrollend" : "scroll", ends ? rest : restSoon, { passive: true, signal });
+    window.addEventListener("site:scroll", restSoon, { signal });
+    const carry = () => {
+      if (!byHand()) return;
+      handUntil = performance.now() + HAND_MS;
+      // A fling is not at rest while it still scrolls.
+      restSoon();
+    };
+    window.addEventListener("scroll", carry, { capture: true, passive: true, signal });
+    window.addEventListener("site:scroll", carry, { capture: true, signal });
     // The year marks on the rail: built from the headings so each locale keeps its own words.
     const index = document.createElement("ol");
     index.className = "about-journey__index";
@@ -1244,8 +1391,7 @@
           revealCard();
           return;
         }
-        const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
-        go(i, Math.min(1100, GLIDE + 70 * Math.abs(i - from)));
+        go(i);
       }, { signal });
       entry.append(stop);
       index.append(entry);
@@ -1254,6 +1400,52 @@
     list.append(index);
     // legacy-scan-exempt scrollspy/js: the strip's scroll drives the print mask and the card height, not only the marks; scroll-target-group is not Baseline.
     list.addEventListener("scroll", update, { passive: true, signal });
+    // Phones cannot always grab the page's scrollbar, so there the line of year marks is the playhead too (owner 2026-12-22):
+    // a drag along it scrubs, a tap on a mark still jumps. The marks stay buttons, for the keyboard and screen readers.
+    let grab = -1;
+    let grabbed = { x: 0, y: 0 };
+    let dragged = false;
+    const onRail = (target) => pinned && !desktop.matches && index.contains(target);
+    index.addEventListener("pointerdown", (event) => {
+      if (grab >= 0 && index.hasPointerCapture(grab)) return;
+      dragged = false;
+      grab = onRail(event.target) && event.button === 0 ? event.pointerId : -1;
+      grabbed = { x: event.clientX, y: event.clientY };
+    }, { signal });
+    index.addEventListener("pointermove", (event) => {
+      // Let go outside the line before the drag began.
+      if (!event.buttons) grab = -1;
+      if (event.pointerId !== grab) return;
+      if (!dragged) {
+        if (Math.hypot(event.clientX - grabbed.x, event.clientY - grabbed.y) < 8) return;
+        dragged = true;
+        index.setPointerCapture(grab);
+        dropJump();
+        handUntil = gliding = 0;
+      }
+      const across = journey.classList.contains("is-across");
+      const [first, end] = [stops[0], stops.at(-1)].map((stop) => {
+        const box = stop.getBoundingClientRect();
+        return across ? box.left + box.width / 2 : box.top + box.height / 2;
+      });
+      const place = clamp(((across ? event.clientX : event.clientY) - first) / (end - first)) * (stops.length - 1);
+      scrollPage(settleY(place));
+    }, { signal });
+    const letGo = (event) => {
+      // A finger is captured by the mark it touches first; that capture passing to the line is not a release.
+      if (event.pointerId !== grab || (event.type === "lostpointercapture" && event.target !== index)) return;
+      grab = -1;
+      const tapped = stops.indexOf(event.target.closest?.(".about-journey__stop"));
+      if (dragged) restSoon();
+      // Chromium drops the click of the first tap after a quick drag; when it does come, going there twice changes nothing.
+      else if (event.type === "pointerup" && tapped >= 0) go(tapped);
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) index.addEventListener(type, letGo, { signal });
+    // The click that ends a drag on a mark is not a tap.
+    index.addEventListener("click", (event) => {
+      if (dragged && event.detail > 0) event.stopPropagation();
+      dragged = false;
+    }, { capture: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
@@ -1267,9 +1459,9 @@
       if (down ? y >= settleY(items.length - 1) - 2 || y < top - height * 0.25
         : y <= settleY(0) + 2 || y > start + STEP * items.length * height + height * 0.25) return false;
       const at = (y - start) / (height * STEP) - SETTLE;
-      // Near a settled point (or the tail of a glide into it) count from that milestone; between two, go to the next one.
-      const near = Math.round(at);
-      const next = Math.abs(at - near) < 0.25 ? near + (down ? 1 : -1) : down ? Math.ceil(at) : Math.floor(at);
+      // Count from the milestone shown.
+      const near = shown >= 0 && Math.abs(at - shown) <= 1 ? shown : Math.round(at);
+      const next = at < -HOLD && down ? 0 : at > items.length - 1 + HOLD && !down ? items.length - 1 : near + (down ? 1 : -1);
       go(Math.max(0, Math.min(items.length - 1, next)));
       return true;
     };
@@ -1326,8 +1518,7 @@
     let lastFinger = 0;
     let fingerX = 0;
     window.addEventListener("touchstart", (event) => {
-      heading.to = -1;
-      finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      finger = event.touches.length === 1 && !onRail(event.target) ? event.touches[0].clientY : undefined;
       fingerX = event.touches[0]?.clientX ?? 0;
       lastFinger = finger ?? 0;
       touchTarget = event.target;
@@ -1349,8 +1540,14 @@
       const dx = fingerX - event.touches[0].clientX;
       // On the horizontal timeline a sideways swipe steps too: leftwards to the next milestone.
       if (owner === undefined && pinned && journey.classList.contains("is-across") && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 12) {
-        owner = "step";
         claim(event, dx > 0);
+        owner = event.defaultPrevented ? "stepped" : "step";
+        return;
+      }
+      // One touch moves one milestone, however slowly its events come.
+      if (owner === "stepped") {
+        event.preventDefault();
+        event.stopPropagation();
         return;
       }
       if (Math.abs(dy) < 12) return;
@@ -1358,7 +1555,8 @@
       if (owner === "step") {
         claim(event, dy > 0);
         const onText = pinned && touchTarget?.closest?.(".about-journey__copy");
-        if (!event.defaultPrevented && onText) {
+        if (event.defaultPrevented) owner = "stepped";
+        else if (onText) {
           owner = "page";
           lastFinger = y;
         }
@@ -1418,6 +1616,9 @@
       prints.forEach((print) => print.mask?.remove());
       tween?.kill();
       clearTimeout(announce);
+      clearTimeout(restTimer);
+      dropJump();
+      unscrub();
       setStrip(false);
       bars.forEach((bar) => bar.remove());
       items.forEach((item) => { item.inert = false; });

@@ -1,0 +1,214 @@
+// About R9, owner 2026-12-22: a dragged scrollbar, or the line of year marks on a phone, scrubs the timeline like a video; a wheel,
+// key, swipe or mark plays one milestone. One milestone in every frame either way, and the bar meets its mark. In its own file
+// so CI's red-before check, capped at four minutes a file, can see it fail on the code before.
+// Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-scrub.e2e.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { BASE_URL, frames, launchBrowser, openPage, quietFor, scrollByDistance, viewportAt, MOTION } from "./harness.mjs";
+import { SETTLE, logicalScroll, settledOn, shownIs, stepAt } from "./about-journey-helpers.mjs";
+
+// Records every frame: how many milestones can be seen, which one, and how far the bar's tip is from its mark (in marks).
+const watchStage = (page) => page.evaluate(() => {
+  const w = /** @type {any} */ (window);
+  cancelAnimationFrame(w.stageFrame);
+  const journey = document.querySelector(".about-journey");
+  const items = [...journey.querySelectorAll(".about-journey__item")];
+  const stops = [...journey.querySelectorAll(".about-journey__stop")];
+  const bar = journey.querySelector(".about-journey__rail-fill");
+  const middle = (el) => { const box = el.getBoundingClientRect(); return box.top + box.height / 2; };
+  w.stage = [];
+  const look = () => {
+    const seen = items.map((item, i) => (item.checkVisibility({ opacityProperty: true }) ? i : -1)).filter((i) => i >= 0);
+    w.stage.push({ seen, off: (bar.getBoundingClientRect().bottom - middle(stops[seen[0] ?? 0])) / (middle(stops[1]) - middle(stops[0])) });
+    w.stageFrame = requestAnimationFrame(look);
+  };
+  look();
+});
+// The milestones seen since the last call, in order. Never two in one frame.
+const stagePath = async (page, what) => {
+  // The frame a wait saw may not be recorded yet.
+  await frames(page, 3);
+  const stage = await page.evaluate(() => /** @type {any} */ (window).stage.splice(0));
+  assert(stage.length > 5 && stage.every((frame) => frame.seen.length === 1), `${what}: one milestone in every frame, got ${JSON.stringify(stage.find((frame) => frame.seen.length !== 1))}`);
+  const path = stage.map((frame) => frame.seen[0]).filter((k, i, all) => k !== all[i - 1]);
+  // How far the bar is from its mark two frames after a milestone comes on.
+  const late = stage.flatMap((frame, i) => (i > 0 && frame.seen[0] !== stage[i - 1].seen[0] ? [Math.abs((stage[i + 2] ?? stage.at(-1)).off)] : []));
+  return { path, late };
+};
+
+test("1280: wheel, keys and marks play one milestone at a time, the bar meets its mark; a dragged scrollbar scrubs", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
+    await shownIs(page, 2);
+    await page.mouse.move(900, 500);
+    await watchStage(page);
+    for (const [what, act, path] of /** @type {[string, () => Promise<unknown>, number[]][]} */ ([
+      ["wheel", () => scrollByDistance(page, 120, { step: 120, maxTurns: 1 }), [2, 3]],
+      ["Page Up", () => page.keyboard.press("PageUp"), [3, 2]],
+      // A short scroll by key moves on to the next milestone; it is not pulled back.
+      ["arrow key", () => page.keyboard.press("ArrowDown"), [2, 3]],
+      ["far mark", () => page.locator(".about-journey__stop").nth(7).click(), [3, 7]],
+    ])) {
+      await act();
+      await settledOn(page, path[1] + 1);
+      await quietFor(page, 700);
+      const seen = await stagePath(page, what);
+      assert.deepEqual(seen.path, path, `${what}: only the old and the new milestone show`);
+      assert(seen.late.every((off) => off < 0.15), `${what}: the bar is ${seen.late} marks from its mark as the milestone comes on`);
+    }
+    // The page's own scrollbar, dragged up: the milestones pass in order, stand while it is held, and settle on release.
+    const thumb = await page.evaluate(() => { const box = [...document.querySelectorAll(".c-scrollbar_thumb")].at(-1).getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
+    await page.mouse.move(thumb.x, thumb.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 40; i++) {
+      await page.mouse.move(thumb.x, thumb.y - i * 3);
+      await frames(page, 1);
+    }
+    await quietFor(page, 1200);
+    const held = await page.evaluate(() => /** @type {any} */ (window).stage.at(-1).off);
+    await quietFor(page, 600);
+    assert(Math.abs(await page.evaluate(() => /** @type {any} */ (window).stage.at(-1).off) - held) < 0.05, "a held scrollbar holds the stage");
+    const { path } = await stagePath(page, "scrollbar");
+    assert(path.length > 2 && path.every((k, i) => k === 7 - i), `the scrollbar passes the milestones in order: ${path}`);
+    await page.mouse.up();
+    await settledOn(page, path.at(-1) + 1);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+// Owner 2026-12-22 ("khi kéo scrollbar tua kiểu video, thành timeline bị flicking"): the drawing slides in on an opaque canvas
+// and passed over the bar beside it, which vanished for a few frames at every change. The DOM was right all along.
+for (const width of [412, 700]) {
+  test(`${width}px: a drawing sliding in never covers the bar`, async () => {
+    const browser = await launchBrowser();
+    const { context, page } = await openPage(browser, viewportAt(width, 900), MOTION);
+    try {
+      await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+      await page.waitForSelector(".about-journey.is-pinned");
+      // Hold the scroll as a dragged thumb does, or the page would settle on a milestone.
+      await page.evaluate(() => document.documentElement.classList.add("has-scroll-dragging"));
+      const covered = [];
+      for (let t = 0.6; t < 0.95; t += 0.02) {
+        await logicalScroll(page, await stepAt(page, 3, SETTLE + t));
+        await frames(page, 2);
+        covered.push(await page.evaluate(() => {
+          const bar = document.querySelector(".about-journey__rail-fill").getBoundingClientRect();
+          const thumb = document.querySelector(".about-journey__item.is-shown .about-journey__thumb").getBoundingClientRect();
+          // Beside the drawing, between two marks.
+          const [a, b] = [0, 1].map((i) => { const box = document.querySelectorAll(".about-journey__stop")[i].getBoundingClientRect(); return box.top + box.height / 2; });
+          const stack = document.elementsFromPoint(bar.left + bar.width / 2, (a + b) / 2);
+          const drawing = stack.findIndex((el) => el.closest(".about-journey__thumb"));
+          return { over: drawing >= 0 && drawing < stack.findIndex((el) => el.closest(".about-journey__rail")), reaches: thumb.left < bar.right };
+        }));
+      }
+      assert(covered.some((at) => at.reaches), "the drawing passes the bar at this width, or the test checks nothing");
+      assert.equal(covered.filter((at) => at.over).length, 0, "places where the drawing lies over the bar");
+    } finally {
+      await context.close();
+      await browser.close();
+    }
+  });
+}
+
+test("1280: a mark clicked before the stage pins goes straight there; Tab into the text keeps the milestone; quick steps leave no print behind", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, viewportAt(1280, 800), MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    // A fifth of a screen above the pinned stretch.
+    await logicalScroll(page, await stepAt(page, 1, 0.3));
+    await shownIs(page, 0);
+    await watchStage(page);
+    // A mouse click where it stands: a locator click may first scroll the root under the smooth scroller, which no reader can.
+    const at = await page.locator(".about-journey__stop").nth(5).boundingBox();
+    // The entry veil covers the page for a moment after the load.
+    await page.waitForFunction(() => !document.body.classList.contains("is-transitioning"));
+    await page.mouse.click(at.x + at.width - 6, at.y + at.height / 2);
+    // The page glides there: measure its place once it stands.
+    await quietFor(page, 2000);
+    await settledOn(page, 6);
+    assert.deepEqual((await stagePath(page, "mark before the pin")).path, [0, 5]);
+    await quietFor(page, 1800);
+    await page.locator(".about-journey__stop").nth(8).focus();
+    await page.locator(".about-journey__stop").nth(5).press("Enter");
+    await page.locator(".about-journey__stop").nth(8).focus();
+    await page.keyboard.press("Tab");
+    await quietFor(page, 1800);
+    assert.deepEqual((await stagePath(page, "Tab")).path, [5], "Tab into the shown text stays on its milestone");
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector(".about-journey__item.is-shown .about-journey__copy")), true, "the shown text takes the focus");
+    await settledOn(page, 6);
+    for (const key of ["PageUp", "PageUp", "PageUp", "PageUp"]) {
+      await page.keyboard.press(key);
+      await quietFor(page, 600);
+    }
+    await settledOn(page, 2);
+    await page.waitForFunction(() => !document.querySelector(".about-journey__thumb canvas:not(.about-journey__plate)"));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+test("412px: dragging the line of marks scrubs, a tap on a mark jumps, a swipe beside it steps one", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { ...viewportAt(412, 915), hasTouch: true, isMobile: true }, MOTION);
+  try {
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 3, SETTLE));
+    await shownIs(page, 2);
+    await quietFor(page, 700);
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const mark = (i) => page.evaluate((n) => {
+      const [a, b] = [0, 8].map((k) => { const box = document.querySelectorAll(".about-journey__stop")[k].getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
+      return { x: a.x, y: a.y + (b.y - a.y) * n / 8 };
+    }, i);
+    const along = async (from, to, beside = 0) => {
+      const [a, b] = [await mark(from), await mark(to)];
+      await touch("touchStart", a);
+      for (let i = 1; i <= 20; i++) {
+        await touch("touchMove", { x: a.x + beside * i / 20, y: a.y + (b.y - a.y) * i / 20 });
+        await frames(page, 1);
+      }
+    };
+    await watchStage(page);
+    // The finger drifts off the line and the drag holds on to it; between two marks the stage stands until it lets go.
+    await along(2, 4.8, 90);
+    await quietFor(page, 600);
+    const off = await page.evaluate(() => /** @type {any} */ (window).stage.at(-1).off);
+    assert(Math.abs(off + 0.2) < 0.05, `the bar stays under the finger while it is held: ${off}`);
+    await touch("touchEnd");
+    await settledOn(page, 6);
+    assert.deepEqual((await stagePath(page, "drag down")).path, [2, 3, 4, 5]);
+    // Past the end of the line, and a drag the system takes away.
+    await along(5, 9);
+    await touch("touchCancel");
+    await settledOn(page, 9);
+    assert.deepEqual((await stagePath(page, "drag past the end")).path, [5, 6, 7, 8]);
+    await quietFor(page, 700);
+    await touch("touchStart", await mark(1));
+    await touch("touchEnd");
+    await settledOn(page, 2);
+    assert.deepEqual((await stagePath(page, "tap")).path, [8, 1]);
+    await quietFor(page, 700);
+    await touch("touchStart", { x: 250, y: 420 });
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", { x: 250, y: 420 - i * 20 });
+      await frames(page, 1);
+    }
+    await touch("touchEnd");
+    await settledOn(page, 3);
+    assert.deepEqual((await stagePath(page, "swipe")).path, [1, 2]);
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

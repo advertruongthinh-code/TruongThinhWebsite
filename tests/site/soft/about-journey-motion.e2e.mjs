@@ -1,71 +1,75 @@
-// About R9 motion (owner 2026-12-14, option A with the rolling year): a step moves along the screen's axis (Y on portrait
-// phones, X on landscape phones and desktop) in the timeline's direction: going forward the old text leaves toward the past
-// (up or left) and the new text comes from the future (below or right); going back reverses both. The year rolls and ends
+// About R9 motion: a gesture plays one milestone in time along X in the timeline's direction (owner 2026-12-20): going forward
+// the old text leaves to the left and the new one comes from the right, the drawings the other way (owner 2026-12-22); going
+// back reverses both. A dragged scrollbar or, on a phone, the line of marks scrubs the same change. The year rolls and ends
 // as plain text; reduced motion has no movement.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/soft/about-journey-motion.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BASE_URL, cpuThrottle, launchBrowser, openPage, viewportAt, MOTION } from "../harness.mjs";
 
-// [x, y] of an element's translate, from its computed value ("none", "Xpx" or "Xpx Ypx").
-const shift = (page, i) => page.evaluate((n) => {
-  const value = getComputedStyle(document.querySelectorAll(".about-journey__copy")[n]).translate;
-  const [x = 0, y = 0] = value === "none" ? [] : value.split(" ").map(parseFloat);
-  return [x, y];
-}, i);
-
-// Every timeline animation and the year roll have ended.
-const settled = (page) => page.waitForFunction(() => !document.querySelector(".about-journey__odo-layer")
-  && document.getAnimations().every((run) => run.playState !== "running" || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey")));
-
-// The copy of milestone i is past its entry delay (220ms after the step) and moving, and so is the copy leaving.
-const moving = (page, i) => page.waitForFunction((n) => document.querySelectorAll(".about-journey__copy")[n].getAnimations()
-  .some((run) => Number(run.currentTime) > 260), i);
+// The change has ended: no year roll, the drawing printed whole, the text in, for a few frames in a row (it runs in frames of
+// detail.js, so a single look between two could pass early).
+const settled = (page) => page.waitForFunction(() => {
+  const shown = document.querySelector(".about-journey__item.is-shown");
+  const still = !document.querySelector(".about-journey__odo-layer") && !!shown && !shown.querySelector("canvas:not(.about-journey__plate)")
+    && Number(getComputedStyle(shown.querySelector(".about-journey__copy")).opacity) === 1
+    && document.getAnimations().every((run) => run.playState !== "running" || !/** @type {KeyframeEffect | null} */ (run.effect)?.target?.closest?.(".about-journey"));
+  const w = /** @type {any} */ (window);
+  w.__still = still ? (w.__still ?? 0) + 1 : 0;
+  if (w.__still < 8) return false;
+  w.__still = 0;
+  return true;
+});
 
 const shownIs = (page, n) => page.waitForFunction((i) => document.querySelectorAll(".about-journey__item")[i].classList.contains("is-shown"), n);
 
-// Every screen steps along X like the desktop (owner 2026-12-20: "mọi thiết bị trượt ngang như PC").
-for (const [width, height, axis] of [[390, 844, 0], [844, 390, 0], [1366, 768, 0]]) {
-  test(`${width}x${height}: a step moves along ${axis ? "Y" : "X"} in the timeline's direction and the year rolls to plain text`, async () => {
+// Every screen steps along X like the desktop (owner 2026-12-20: "mọi thiết bị trượt ngang như PC"), the drawing against the
+// text (owner 2026-12-22: "như motion của phần text dưới title nhưng ngược hướng").
+for (const [width, height] of [[390, 844], [844, 390], [1366, 768]]) {
+  test(`${width}x${height}: text and drawing cross in the timeline's direction and the year rolls to plain text`, async () => {
     const browser = await launchBrowser();
     const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
-      const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), await stopY(page, 1));
       await shownIs(page, 1);
       await settled(page);
       const years = await page.evaluate(() => [...document.querySelectorAll(".about-journey__year")].map((year) => year.textContent.trim()));
-
-      await page.keyboard.press("PageDown");
-      await shownIs(page, 2);
-      await moving(page, 2);
-      const [enter, leave] = [await shift(page, 2), await shift(page, 1)];
-      assert(enter[axis] > 10 && Math.abs(enter[1 - axis]) < 1, `forward: new text comes from the future side, got ${enter}`);
-      assert(leave[axis] < -5 && Math.abs(leave[1 - axis]) < 1, `forward: old text leaves toward the past, got ${leave}`);
-      await page.waitForFunction(() => [...document.querySelectorAll(".about-journey__odo-col > span")].some((strip) => getComputedStyle(strip).transform !== "none"));
-      const mid = await page.evaluate(() => ({
-        layer: !!document.querySelector(".about-journey__odo-layer"),
-        moving: [...document.querySelectorAll(".about-journey__odo-col > span")].some((strip) => getComputedStyle(strip).transform !== "none"),
-        hidden: getComputedStyle(document.querySelectorAll(".about-journey__year > span")[2]).visibility,
-      }));
-      assert.deepEqual(mid, { layer: true, moving: true, hidden: "hidden" }, "mid-step the year rolls on its layer over the real year");
-      await settled(page);
-      const rest = await page.evaluate(() => {
-        const year = document.querySelectorAll(".about-journey__year")[2];
-        const span = getComputedStyle(year.firstElementChild);
-        return { text: year.textContent.trim(), plain: year.firstElementChild.children.length === 0, rolling: year.classList.contains("is-rolling"),
-          layer: !!document.querySelector(".about-journey__odo-layer"), seen: span.visibility === "visible" && Number(span.opacity) === 1 };
-      });
-      assert.deepEqual(rest, { text: years[2], plain: true, rolling: false, layer: false, seen: true }, "the year ends as its plain, visible text");
-
-      await page.keyboard.press("PageUp");
-      await shownIs(page, 1);
-      await moving(page, 1);
-      const [back, gone] = [await shift(page, 1), await shift(page, 2)];
-      assert(back[axis] < -10, `back: new text comes from the past side, got ${back}`);
-      assert(gone[axis] > 5, `back: old text leaves toward the future, got ${gone}`);
+      for (const [key, from, to] of /** @type {[string, number, number][]} */ ([["PageDown", 1, 2], ["PageUp", 2, 1]])) {
+        const seen = await page.evaluate(([press, a, b]) => new Promise((done) => {
+          const items = [...document.querySelectorAll(".about-journey__item")];
+          const x = (el) => { const style = getComputedStyle(el); return el.matches(".about-journey__thumb") ? (style.transform === "none" ? 0 : new DOMMatrix(style.transform).e) : parseFloat(style.translate) || 0; };
+          const out = { leave: [], enter: [], rolled: 0, hidden: true };
+          const start = performance.now();
+          const frame = () => {
+            const k = items.findIndex((item) => item.classList.contains("is-shown"));
+            (k === a ? out.leave : out.enter).push([x(items[k].querySelector(".about-journey__copy")), x(items[k].querySelector(".about-journey__thumb"))]);
+            if (document.querySelector(".about-journey__odo-layer")) {
+              out.rolled += 1;
+              if (getComputedStyle(items[b].querySelector(".about-journey__year > span")).visibility !== "hidden") out.hidden = false;
+            }
+            if (performance.now() - start < 1200) requestAnimationFrame(frame);
+            else done(out);
+          };
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: String(press), bubbles: true }));
+          requestAnimationFrame(frame);
+        }), [key, from, to]);
+        const way = to > from ? 1 : -1;
+        const far = (list, i, side) => Math.max(...list.map((f) => f[i] * side));
+        assert(far(seen.leave, 0, -way) > 5 && far(seen.leave, 0, way) < 1, `${key}: the old text leaves toward the past ${JSON.stringify(seen.leave)}`);
+        assert(far(seen.leave, 1, way) > 5 && far(seen.leave, 1, -way) < 1, `${key}: the old drawing leaves the other way`);
+        assert(far(seen.enter, 0, way) > 10 && far(seen.enter, 0, -way) < 1, `${key}: the new text comes from the future side`);
+        assert(far(seen.enter, 1, -way) > 10 && far(seen.enter, 1, way) < 1, `${key}: the new drawing comes from the other side`);
+        assert(seen.rolled > 3 && seen.hidden, "the year rolls on its layer over the real year");
+        await settled(page);
+        const rest = await page.evaluate((i) => {
+          const year = document.querySelectorAll(".about-journey__year")[i];
+          return { text: year.textContent.trim(), plain: year.firstElementChild.children.length === 0, rolling: year.classList.contains("is-rolling"),
+            seen: getComputedStyle(year.firstElementChild).visibility === "visible" };
+        }, to);
+        assert.deepEqual(rest, { text: years[to], plain: true, rolling: false, seen: true }, "the year ends as its plain, visible text");
+      }
     } finally {
       await context.close();
       await browser.close();
@@ -80,7 +84,7 @@ test("rapid steps never stack a roll: the year ends right and plain", async () =
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
     const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-    await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.85 * innerHeight * 0.8), top);
+    await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 1.65 * innerHeight), top);
     await shownIs(page, 1);
     for (let i = 0; i < 4; i += 1) await page.keyboard.press("PageDown");
     await settled(page);
@@ -143,9 +147,9 @@ test("the first milestone is the 2000s; years use tabular digits, every digit eq
 });
 
 // Owner 2026-12-20 (video: the scrollbar dragged through the timeline left the rolling year over other sections and stacked
-// texts): a milestone's content moves only when the timeline steps from one milestone to another. The milestone the page
-// comes in on shows whole at once, drawing printed, from above or below; a scrollbar drag through the milestones is one
-// jump to where it stops; nothing of the timeline stays on screen outside it.
+// texts): the milestone the page comes in on shows whole at once, drawing printed, from above or below; nothing of the
+// timeline stays on screen outside it. Owner 2026-12-22 ("chỉ cuộn như tua video khi user nắm scrollbar và kéo"): a dragged
+// scrollbar scrubs: one milestone at a time, in order, the same frame at the same place either way, and still while held.
 const watchDrag = (page) => page.evaluate(() => {
   const journey = document.querySelector(".about-journey");
   const list = journey.querySelector(".about-journey__list");
@@ -167,10 +171,10 @@ const watchDrag = (page) => page.evaluate(() => {
   requestAnimationFrame(frame);
 });
 const stopDrag = (page) => page.evaluate(() => { /** @type {any} */ (window).__dragStop = true; return /** @type {any} */ (window).__drag; });
-// Native scroll positions, as a scrollbar drag gives them: the milestone at stop i (fractions between).
+// Scroll positions as a scrollbar drag gives them: the milestone at stop i (fractions between).
 const stopY = (page, i) => page.evaluate((k) => {
-  const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
-  return Math.round(top - innerHeight * 0.5 + (k + 0.85) * innerHeight * 0.8);
+  const top = document.querySelector(".about-journey").getBoundingClientRect().top + (/** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY);
+  return Math.round(top - innerHeight * 0.5 + (k + 0.65) * innerHeight);
 }, i);
 
 for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
@@ -184,19 +188,19 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const faults = [];
       for (const [from, to, name] of [[-3, 0, "from above"], [14, 8, "from below"]]) {
-        await page.evaluate((y) => scrollTo(0, y), await stopY(page, from));
-        await page.waitForFunction(() => ![...document.querySelectorAll(".about-journey__item")].some((item) => item.classList.contains("is-shown")));
+        await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), await stopY(page, from));
+        await page.waitForFunction(() => { const box = document.querySelector(".about-journey__list").getBoundingClientRect(); return box.bottom < 0 || box.top > innerHeight; });
         await watchDrag(page);
-        await page.evaluate((y) => scrollTo(0, y), await stopY(page, to));
+        await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), await stopY(page, to));
         // Watch 1.2s of frames from the one that shows it: a print would be under way by then.
         await page.waitForFunction((i) => {
           const frames = /** @type {any} */ (window).__drag;
-          const shown = frames.find((f) => f.items[i].shown);
+          const shown = frames.find((f) => f.seen && f.items[i].shown);
           return shown && frames.at(-1).t - shown.t > 1200;
         }, to);
         const frames = await stopDrag(page);
-        const first = frames.find((f) => f.items[to].shown);
-        if (!first) { faults.push(`${name}: milestone ${to} never shows`); continue; }
+        const first = frames.find((f) => f.seen);
+        if (!first?.items[to].shown) { faults.push(`${name}: milestone ${to} never shows`); continue; }
         const it = first.items[to];
         if (it.copy < 0.99 || it.year < 0.99) faults.push(`${name}: text comes in (copy ${it.copy.toFixed(2)}, year ${it.year.toFixed(2)}) when it should show whole`);
         if (frames.some((f) => f.t >= first.t && f.items[to].masked)) faults.push(`${name}: the drawing prints instead of showing whole`);
@@ -208,41 +212,47 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
     }
   });
 
-  test(`${width}x${height}: a scrollbar drag through the milestones is one jump, and nothing stays behind when it leaves`, async () => {
+  test(`${width}x${height}: a scrollbar drag scrubs one milestone at a time, and nothing stays behind when it leaves`, async () => {
     const browser = await launchBrowser();
     const { context, page } = await open(browser);
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
-      await page.evaluate((y) => scrollTo(0, y), await stopY(page, 1));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), await stopY(page, 1));
       await shownIs(page, 1);
       await settled(page);
       await watchDrag(page);
-      // Drag from 2005 to 2021 a move every two frames, let it land, then on out below the timeline.
-      const drag = (from, to) => page.evaluate(async ([a, b]) => {
-        const top = document.querySelector(".about-journey").getBoundingClientRect().top + scrollY;
-        for (let k = a; k <= b; k += 0.25) {
-          scrollTo(0, Math.round(top - innerHeight * 0.5 + (k + 0.85) * innerHeight * 0.8));
+      // Drag from 2005 to 2012 and back, a move every two frames; read the stage at each place.
+      const places = Array.from({ length: 41 }, (_, i) => 1 + i / 20);
+      const drag = (list) => page.evaluate(async (stops) => {
+        const motion = /** @type {any} */ (window).TruongThinhMotion;
+        const goTo = (y) => (motion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y));
+        const top = document.querySelector(".about-journey").getBoundingClientRect().top + (motion?.getLogicalScroll?.() ?? scrollY);
+        const out = [];
+        // Held, as Locomotive marks its thumb: a scroll by script ends at once, which would read as letting go.
+        document.documentElement.classList.add("has-scroll-dragging");
+        for (const k of stops) {
+          goTo(Math.round(top - innerHeight * 0.5 + (k + 0.65) * innerHeight));
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const shown = document.querySelector(".about-journey__item.is-shown");
+          const [copy, thumb] = [".about-journey__copy", ".about-journey__thumb"].map((name) => getComputedStyle(shown.querySelector(name)));
+          out.push([copy.opacity, parseFloat(copy.translate) || 0, thumb.opacity, new DOMMatrix(thumb.transform).e].map((v) => Number(v).toFixed(2)).join(" "));
         }
-        /** @type {any} */ (window).__dragEnd = performance.now();
-      }, [from, to]);
-      const after = (ms) => page.waitForFunction((wait) => performance.now() - /** @type {any} */ (window).__dragEnd > wait, ms);
-      await drag(1.25, 7);
-      await shownIs(page, 7);
-      await settled(page);
-      await drag(7.25, 11);
-      await after(800);
+        document.documentElement.classList.remove("has-scroll-dragging");
+        return out;
+      }, list);
+      const there = await drag(places);
+      const back = await drag(places.toReversed());
+      assert.deepEqual(back.toReversed(), there, "the same place shows the same frame, forward and back");
+      await drag([2.8, 4.4, 6, 7, 9, 11]);
       const frames = await stopDrag(page);
       const faults = new Set();
       for (const f of frames) {
-        const live = f.items.map((it, i) => (it.copy > 0.02 ? i : -1)).filter((i) => i >= 0);
-        if (f.seen && live.some((i) => i !== 1 && i !== 7)) faults.add(`a milestone in between shows (${live})`);
-        if (f.seen && live.length > 2) faults.add(`${live.length} texts at once`);
+        const live = f.items.map((it, i) => (it.shown ? i : -1)).filter((i) => i >= 0);
+        if (live.length !== 1) faults.add(`${live.length} milestones at once`);
         if (f.layers > 1) faults.add(`${f.layers} rolling years at once`);
         if (f.stray) faults.add("the rolling year sits outside the timeline");
       }
-      if (!frames.some((f) => f.items[7].shown)) faults.add("the drag never lands on 2021");
       assert.deepEqual([...faults], []);
     } finally {
       await context.close();
@@ -308,7 +318,7 @@ for (const [width, height] of [[390, 844], [844, 390]]) {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.65 * height));
       await shownIs(page, 1);
       await settled(page);
       const samples = await page.evaluate(() => new Promise((done) => {
@@ -358,7 +368,7 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
     const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-    await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 3.85 * innerHeight * 0.8), top);
+    await page.evaluate((y) => scrollTo(0, y - innerHeight * 0.5 + 3.65 * innerHeight), top);
     await shownIs(page, 3);
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForSelector(".about-journey.is-pinned.is-across");
@@ -395,7 +405,7 @@ for (const { width, height, touch } of [{ width: 390, height: 844, touch: true }
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.65 * height));
       await shownIs(page, 1);
       await settled(page);
       for (const key of ["PageDown", "PageUp"]) {
@@ -461,7 +471,7 @@ for (const { width, height, touch } of [{ width: 375, height: 812, touch: true }
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.85 * height * 0.8));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 1.65 * height));
       await shownIs(page, 1);
       await settled(page);
       const series = await page.evaluate(() => new Promise((done) => {
@@ -470,15 +480,11 @@ for (const { width, height, touch } of [{ width: 375, height: 812, touch: true }
         const out = { oldText: [], oldDrawing: [], newText: [] };
         let started = 0;
         const frame = (now) => {
-          if (items[2].classList.contains("is-shown")) {
-            started ||= now;
-            out.oldText.push(opacity(items[1].querySelector(".about-journey__copy")));
-            // The drawing shows only while its print is laid (is-queued hides it).
-            const thumb = items[1].querySelector(".about-journey__thumb");
-            out.oldDrawing.push(thumb.classList.contains("is-queued") ? 0 : opacity(thumb));
-            out.newText.push(opacity(items[2].querySelector(".about-journey__copy")));
-          }
-          if (!started || now - started < 1600) requestAnimationFrame(frame);
+          started ||= now;
+          out.oldText.push(opacity(items[1].querySelector(".about-journey__copy")));
+          out.oldDrawing.push(opacity(items[1].querySelector(".about-journey__thumb")));
+          out.newText.push(opacity(items[2].querySelector(".about-journey__copy")));
+          if (now - started < 1600) requestAnimationFrame(frame);
           else done(out);
         };
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
@@ -500,10 +506,10 @@ for (const { width, height, touch } of [{ width: 375, height: 812, touch: true }
   });
 }
 
-// Frame invariants against the approved demo (owner 2026-12-19, option A; table in docs/designs/site/detail-pages.md R9).
-// Every animation frame for 1.5s after a step or a jump of several milestones: one text leaves (fading, never cut while it
-// reads) and one comes in; nothing of a milestone in between ever shows; the year rolls once, from the first year to the
-// last; the old drawing fades instead of vanishing. Times count from the frame the shown milestone changes.
+// Frame invariants against the approved demo (owner 2026-12-22 "ok duyệt"; table in docs/designs/site/detail-pages.md R9).
+// Every animation frame for 1.5s after a step or a jump of several milestones: one milestone at a time, the old text and
+// drawing fade out before the new ones come in; nothing of a milestone in between ever shows; the year rolls once, from the
+// first year to the last; the bar reaches the mark as the milestone changes. Times count from the input.
 const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((done) => {
   const journey = document.querySelector(".about-journey");
   const level = (el) => {
@@ -536,7 +542,13 @@ const recordStep = (page, act) => page.evaluate(([kind, value]) => new Promise((
   const start = performance.now();
   const frame = () => {
     const layer = document.querySelector(".about-journey__odo-layer");
-    frames.push({ t: performance.now() - start, y: /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY, layer: layer ? words(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
+    // The bar's tip and the marks' centres along the line (the landscape strip fills slot by slot).
+    const across = journey.classList.contains("is-across");
+    const stops = [...journey.querySelectorAll(".about-journey__stop")];
+    const tip = across ? stops.reduce((sum, stop) => sum + (Number(stop.parentElement.style.getPropertyValue("--fill")) || 0), 0)
+      : new DOMMatrix(getComputedStyle(journey.querySelector(".about-journey__rail-fill")).transform).d * (stops.length - 1);
+    const [a, b] = [stops[0], stops[1]].map(box);
+    frames.push({ t: performance.now() - start, tip, touch: 7 / Math.hypot(b.l - a.l, b.t - a.t), lit: stops.findIndex((stop) => stop.hasAttribute("aria-current")), y: /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY, layer: layer ? words(layer) : null, items: [...journey.querySelectorAll(".about-journey__item")].map((item) => {
       const copy = item.querySelector(".about-journey__copy");
       const year = item.querySelector(".about-journey__year > span");
       const thumb = item.querySelector(".about-journey__thumb");
@@ -564,7 +576,7 @@ const checkStep = ({ frames, rolls }, from, to) => {
   let leaving = 1;
   for (const f of frames) {
     const live = f.items.map((it, i) => ({ ...it, i })).filter((it) => it.copy > ON);
-    if (live.length > 2 || live.some((it) => it.i !== from && it.i !== to)) faults.push(`I1 texts shown ${live.map((it) => it.text)} at ${at(f)}`);
+    if (live.length > 1 || live.some((it) => it.i !== from && it.i !== to)) faults.push(`I1 texts shown ${live.map((it) => it.text)} at ${at(f)}`);
     f.items.forEach((it, i) => {
       if (i !== from && i !== to && (it.copy > ON || it.year > ON || it.thumb > ON)) faults.push(`I4 ${it.text} shows between ${first[from].text} and ${first[to].text} at ${at(f)}`);
       if (it.year > ON && !f.layer && i !== from && i !== to) faults.push(`I5 still year ${it.text} at ${at(f)}`);
@@ -593,36 +605,24 @@ const checkStep = ({ frames, rolls }, from, to) => {
     const edge = (end) => rolls[0].map(({ swap, digits }) => (swap ? digits[end ? 1 : 0] : digits.at(end === forward ? -1 : 0))).join("");
     if (edge(false) !== first[from].text || edge(true) !== first[to].text) faults.push(`I5 the year rolls ${edge(false)} to ${edge(true)}, not ${first[from].text} to ${first[to].text}`);
   }
-  // Envelope against the demo, from the frame the step switches: the old text and drawing ease out over about 380ms
-  // (demo: text 0.98/0.81/0.53, drawing 0.86/0.60/0.25 at 100/200/300ms); the new text starts at about 220ms and is in by 700ms.
-  const switched = frames.find((f) => !f.items[from].shown);
-  if (!switched) return [...faults, "the step never switched"];
-  const after = (ms) => frames.find((f) => f.t >= switched.t + ms) ?? frames.at(-1);
-  const near = (v, lo, hi, what) => { if (v < lo || v > hi) faults.push(`E1 ${what} ${v.toFixed(2)} outside ${lo}-${hi}`); };
-  near(after(100).items[from].copy, 0.7, 1, "old text at +100ms");
-  near(after(300).items[from].copy, 0.2, 0.8, "old text at +300ms");
-  near(after(100).items[from].thumb, 0.55, 1, "old drawing at +100ms");
-  near(after(300).items[from].thumb, 0, 0.6, "old drawing at +300ms");
-  const vanished = frames.find((f) => f.t >= switched.t && f.items[from].thumb <= ON);
-  if (vanished && vanished.t - switched.t < 200) faults.push(`I6 old drawing gone in ${Math.round(vanished.t - switched.t)}ms`);
-  const shows = frames.find((f) => f.t >= switched.t && f.items[to].copy > ON);
-  const whole = frames.find((f) => f.t >= switched.t && f.items[to].copy > 0.98);
-  // A jump of several milestones waits for the old text to go (J2), so its new text starts later than a step's.
-  const jump = Math.abs(to - from) > 1;
-  const [early, late, full] = jump ? [300, 560, 1070] : [120, 420, 950];
-  if (!shows || shows.t - switched.t < early || shows.t - switched.t > late * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text starts at ${shows ? Math.round(shows.t - switched.t) : "never"}ms (demo 220ms)`);
-  if (!whole || whole.t - switched.t > full * Math.max(1, cpuThrottle() / 2)) faults.push(`E2 new text whole at ${whole ? Math.round(whole.t - switched.t) : "never"}ms (demo 700ms)`);
-  if (jump) {
-    // Owner 2026-12-20 ("Rời ngay khi bấm"): on a jump the old text leaves on the click, not when the glide lands. J1: the
-    // first frame after the click has switched, and the old text is gone before the scroll stops. J2: the old and new texts
-    // never both read above 0.1.
-    if (switched !== frames[0]) faults.push(`J1 the old text waits ${Math.round(switched.t - frames[0].t)}ms after the click`);
-    const stops = frames.findLast((f, k) => k > 0 && Math.abs(f.y - frames[k - 1].y) > 0.5) ?? frames[0];
-    const gone = frames.find((f) => f.items[from].copy <= ON);
-    if (!gone || gone.t > stops.t) faults.push(`J1 the old text is gone at ${gone ? Math.round(gone.t) : "never"}ms, the scroll stops at ${Math.round(stops.t)}ms`);
-    const both = frames.find((f) => f.items[from].copy > 0.1 && f.items[to].copy > 0.1);
-    if (both) faults.push(`J2 old ${both.items[from].copy.toFixed(2)} and new ${both.items[to].copy.toFixed(2)} text at ${at(both)}`);
-  }
+  // Envelope of the approved demo: the old text and drawing are gone and the milestone changes at about 300ms, the new text is
+  // in by about 860ms. A slowed CPU paints fewer frames, so the bounds widen with it.
+  const slack = 50 * cpuThrottle();
+  const k = frames.findIndex((f) => f.items[to].shown);
+  if (k < 0) return [...faults, "the step never switched"];
+  const switched = frames[k];
+  if (switched.t < 230 || switched.t > 330 + 2 * slack) faults.push(`E1 the milestone changes at ${Math.round(switched.t)}ms (demo 300ms)`);
+  const whole = frames.find((f) => f.items[to].copy > 0.98);
+  if (!whole || whole.t > 900 + 2 * slack) faults.push(`E2 new text whole at ${whole ? Math.round(whole.t) : "never"}ms (demo 860ms)`);
+  // I6: the old text and drawing fade, never vanish: they pass through in-between levels before the change.
+  for (const part of ["copy", "thumb"]) if (!frames.slice(0, k).some((f) => f.items[from][part] > 0.05 && f.items[from][part] < 0.95)) faults.push(`I6 the old ${part} vanishes`);
+  // B1 (owner 2026-12-22: "thanh chạy trên timeline chậm, out of sync với milestone"): the bar touches the mark, and the mark
+  // lights, within two frames of the change; it never runs backwards.
+  const touched = frames.findIndex((f) => Math.abs(f.tip - to) <= f.touch);
+  const lit = frames.findIndex((f) => f.lit === to);
+  if (Math.abs(touched - k) > 2) faults.push(`B1 the bar reaches the mark ${touched - k} frames after the change`);
+  if (Math.abs(lit - k) > 2) faults.push(`B1 the mark lights ${lit - k} frames after the change`);
+  if (frames.some((f, i) => i > 0 && (f.tip - frames[i - 1].tip) * Math.sign(to - from) < -0.01)) faults.push("B1 the bar runs backwards");
 
   return faults;
 };
@@ -635,7 +635,7 @@ for (const [width, height] of [[375, 812], [844, 390], [1440, 900]]) {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
       const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 6.85 * height * 0.8));
+      await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - height * 0.5 + 6.65 * height));
       await shownIs(page, 6);
       const faults = [];
       // 2020 > 2021 > 2020 one step each, then by the year marks 2020 > 2005, 2005 > Today, Today > 2021 and 2021 > the 2000s
@@ -669,7 +669,7 @@ test("1440x900: a real Page Down shows 2021 once even when the glide starts late
     await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
     await page.waitForSelector(".about-journey.is-pinned", { timeout: 10_000 });
     const top = await page.evaluate(() => document.querySelector(".about-journey").getBoundingClientRect().top + scrollY);
-    await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - 450 + 6.85 * 900 * 0.8));
+    await page.evaluate((y) => (/** @type {any} */ (window).TruongThinhMotion?.setLogicalScroll?.(y) ? 0 : scrollTo(0, y)), Math.round(top - 450 + 6.65 * 900));
     await shownIs(page, 6);
     await settled(page);
     const recording = recordStep(page, ["press"]);
