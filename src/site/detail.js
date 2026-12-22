@@ -1244,8 +1244,9 @@
     let jump = null;
     let jumpFrame = 0;
     let busyUntil = 0;
-    // A scroll belongs to a wheel, finger or key until 250ms after its last event or the last scroll that followed from it;
+    // A scroll belongs to a wheel, finger or key until HAND_MS after its last event or the last scroll that followed from it (long enough for the frames of a slow phone);
     // any other scroll is a scrollbar drag (a native scrollbar sends no event of its own) or the page's return to a place.
+    const HAND_MS = 500;
     let handUntil = 0;
     let touching = false;
     let held = false;
@@ -1328,7 +1329,7 @@
       restTimer = window.setTimeout(rest, 180);
     };
     const taken = () => {
-      handUntil = performance.now() + 250;
+      handUntil = performance.now() + HAND_MS;
       gliding = 0;
       restSoon();
     };
@@ -1351,7 +1352,7 @@
     const ends = "onscrollend" in window;
     window.addEventListener(ends ? "scrollend" : "scroll", ends ? rest : restSoon, { passive: true, signal });
     window.addEventListener("site:scroll", restSoon, { signal });
-    const carry = () => { if (byHand()) handUntil = performance.now() + 250; };
+    const carry = () => { if (byHand()) handUntil = performance.now() + HAND_MS; };
     window.addEventListener("scroll", carry, { capture: true, passive: true, signal });
     window.addEventListener("site:scroll", carry, { capture: true, signal });
     // The year marks on the rail: built from the headings so each locale keeps its own words.

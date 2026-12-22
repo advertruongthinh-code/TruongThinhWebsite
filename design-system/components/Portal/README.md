@@ -17,6 +17,7 @@ Preview: ba lĩnh vực trang chủ, rồi ba loại hình Residential.
 | 1024 | `308 × 500` | ba cột, khung cao 500px từ 1200px (owner 2026-12-13) |
 | 390 | `360 × 400` | một cột từ 960px, khung cao 400px |
 | Bốn cam kết | 1440: bốn cột cao 600px; tới 1200px lưới 2 × 2, card vuông (owner 2026-12-14); điện thoại ngang một hàng bốn card vuông, ba portal dịch vụ cũng một hàng (owner 2026-12-15); đủ cao mới hiện nội dung, thấp nhất chỉ nhãn | gap theo khoảng cách trang chủ |
+| Ba cam kết (About) | 1440: ba cột 410 × 600px; 1100: ba cột cao 500px; điện thoại một cột, card cao 400px | như Bốn cam kết |
 
 ## Chữ
 
