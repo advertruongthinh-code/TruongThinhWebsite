@@ -183,15 +183,16 @@ test("PR docs gate refuses a closing keyword", (t) => {
   assert.match(result.stderr, /closing keyword: /);
 });
 
-// A real PR run reads the description through the GitHub API (mocked here), so a re-run after an edit reads the new text.
-test("PR run reads the Card line from the PR description", async (t) => {
+// Runs the gate as on a real PR: the description (and the card) come through the GitHub API, mocked here.
+async function prRun(t, pr, issue = {}) {
   const { createServer } = await import("node:http");
   const { spawn } = await import("node:child_process");
   const { root } = fixture(t);
+  const replies = { "/repos/o/r/pulls/5": pr, "/repos/advertruongthinh-code/TruongThinhWebsite/issues/7": issue };
   const server = createServer((req, res) => {
-    const found = req.url === "/repos/o/r/pulls/5";
+    const found = replies[req.url];
     res.writeHead(found ? 200 : 404, { "content-type": "application/json" });
-    res.end(JSON.stringify(found ? { body: "Card: chờ tạo\n", title: "anything", user: { login: "claude" } } : { message: "not mocked" }));
+    res.end(JSON.stringify(found ?? { message: "not mocked" }));
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
@@ -202,7 +203,24 @@ test("PR run reads the Card line from the PR description", async (t) => {
   child.stderr.on("data", (d) => { stderr += d; });
   child.stdout.on("data", () => {});
   const status = await new Promise((resolve) => child.on("close", resolve));
+  return { status, stderr };
+}
+
+// A re-run after an edit reads the new description.
+test("PR run reads the Card line from the PR description", async (t) => {
+  const { status, stderr } = await prRun(t, { body: "Card: chờ tạo\n", title: "anything", user: { login: "claude" } });
   assert.equal(status, 0, stderr);
+});
+
+// The merge step ticks the boxes of the Done: line, so a run that starts after the merge finds none unticked (#1702, #1707).
+test("the Done gate checks an open PR only", async (t) => {
+  const body = "Card: https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/7\nDone: Step one\n";
+  const card = { body: "- [x] Step one\n" };
+  const open = await prRun(t, { body, state: "open", user: { login: "claude" } }, card);
+  assert.equal(open.status, 1);
+  assert.match(open.stderr, /done: card #7/);
+  const closed = await prRun(t, { body, state: "closed", user: { login: "claude" } }, card);
+  assert.equal(closed.status, 0, closed.stderr);
 });
 
 // Plan T26 (plan_notes 4 F1): a new debt marker without its come-back condition fails on every run, local too.

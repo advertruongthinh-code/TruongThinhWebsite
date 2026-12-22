@@ -94,7 +94,7 @@ if (unowned.length) errors.push(`ownership: ${unowned.length} files in src/, scr
 
 const WAIVER_CAP = 5;
 
-// Sync runs on pull requests: CI sets DOCS_BASE to the base commit and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
+// Sync runs on pull requests: CI sets DOCS_BASE to the base branch (origin/main) and PR_NUMBER to the PR number (empty DOCS_BASE skips sync).
 // A local run without DOCS_BASE checks against origin/main, so the gap shows before the push, not as a red PR.
 // The PR description is read through the API at run time, not from the event: a re-run after editing the description reads the new text.
 // A local run without PR_NUMBER reads PR_BODY.
@@ -122,8 +122,9 @@ if (docsBase) {
   }
   // Done gate (#1668): each item of a `Done:` line names exactly one unticked box of the live card, which only the merge
   // step ticks. Needs a token: a local run without GH_TOKEN (pre-push) only warns, CI checks it.
+  // A closed PR is past that step: its boxes are already ticked.
   const done = doneItems(body);
-  if (done?.length) {
+  if (done?.length && pr?.state !== 'closed') {
     const id = cardId(body);
     if (!id) errors.push('done: a Done: line names boxes of a card, so the branch needs a Card: link to that card');
     else if (!GH_TOKEN) console.warn(`WARN done: no GH_TOKEN, so the Done: line is not checked against card #${id}; CI checks it`);

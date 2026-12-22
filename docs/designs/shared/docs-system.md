@@ -110,7 +110,7 @@ vào "Gate còn mở" và hỏi owner; không tự sửa code hoặc spec cho kh
 | ownership | File Git quản lý trong `src/`, `scripts/search/`, `scripts/site/` (trừ ảnh, video, font, icon) không thuộc `source` của spec nào; lỗi nêu từng file |
 | sync | Branch đổi file thuộc `source` của spec mà không đổi spec đó, và cả mô tả PR lẫn commit message trên branch không có dòng `Spec: không đổi - <lý do>` |
 | card | Chạy trên PR (có `PR_NUMBER` hoặc `PR_BODY`), trừ PR mức Nhẹ (chỉ Markdown ngoài spec, runbook, Design System, `PRODUCT.md`, rule agent, nội dung trong `src/` trừ README; owner 2026-12-15), mà cả mô tả PR lẫn commit message trên branch không có dòng `Card: <link issue>` hoặc `Card: chờ tạo` ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
-| done | Mô tả PR hoặc commit message có dòng `Done: <chữ ô>; <chữ ô>` (hoặc `Done: none`) mà một mục khớp 0 hoặc nhiều ô chưa tick của card trong dòng `Card:` (đọc card thật qua API, bỏ dấu câu, backtick, hoa thường; #1668); thiếu dòng `Card:` cũng fail; chạy local không có `GH_TOKEN` chỉ cảnh báo |
+| done | Mô tả PR hoặc commit message có dòng `Done: <chữ ô>; <chữ ô>` (hoặc `Done: none`) mà một mục khớp 0 hoặc nhiều ô chưa tick của card trong dòng `Card:` (đọc card thật qua API, bỏ dấu câu, backtick, hoa thường; #1668); thiếu dòng `Card:` cũng fail; PR đã đóng hoặc đã gộp thì bỏ qua; chạy local không có `GH_TOKEN` chỉ cảnh báo |
 | sync cap | Có dòng `Spec: không đổi` nhưng doc bị chạm đã trễ từ 5 commit nguồn tại merge base: PR phải sửa doc đó (owner 2026-12-14, card #1576) |
 | tests | Mục `tests:` của spec không khớp file nào Git quản lý (spec `planned` được miễn) |
 | suite | Chạy trên PR (trừ bot) đổi file `shared` của `tests/ci-suites.json` mà cả mô tả PR lẫn commit message không có dòng `Suite: <id bộ>` hợp lệ hoặc `Suite: không - <lý do>` ([bộ test CI R4](ci-test-suites.md#r4-chạy-song-song-và-độc-lập)) |
@@ -136,7 +136,7 @@ riêng trong bảng vì code của nó nằm trong file của spec sở hữu; k
 --changed` chạy nó trước). Trigger, runner và cách đọc mô tả PR nằm trong [`docs.yml`](../../../.github/workflows/docs.yml)
 và [`check-docs.mjs`](../../../scripts/docs/check-docs.mjs). Sync chạy trong workflow `docs.yml` trên mọi PR,
 kể cả khi chỉ sửa mô tả PR, và khi gỡ nhãn hoặc PR rời draft, để gỡ `hold` kích lại Docs và Automerge; script đọc mô tả PR qua API lúc chạy, nên re-run một lần đỏ cũ sau khi sửa mô tả cũng
-đọc bản mới.
+đọc bản mới. Trên PR, gate so với nhánh đích mới nhất (`origin/main`), nên không đọc dòng của PR khác vừa gộp.
 
 ### R5-R7. Design System, Impeccable và publish
 

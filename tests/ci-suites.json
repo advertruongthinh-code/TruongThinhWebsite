@@ -278,6 +278,7 @@
       "tests": ["node tests/site/masonry-hosts.e2e.mjs"]
     },
     "adv-viewer": {
+      "smoke": "CASE=history-back-forward-morph node tests/site/advertising-photo-transitions.e2e.mjs",
       "specs": ["advertising-detail", "advertising-viewer-touch-zoom"],
       "tests": ["node tests/site/advertising-photo-transitions.e2e.mjs"]
     },
@@ -316,6 +317,7 @@
       ]
     },
     "media-card-2": {
+      "smoke": "node tests/site/media-card-stuck-wait.e2e.mjs",
       "specs": ["media-card", "video-delivery"],
       "tests": [
         "node tests/site/site-media-card-m02a.e2e.mjs",
