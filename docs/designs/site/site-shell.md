@@ -157,7 +157,7 @@ Then tại DOMContentLoaded có motion-fallback, không còn route-enter, nội 
 `history.scrollRestoration = "manual"`. Locomotive smooth chỉ chạy khi cửa sổ từ 981px, không
 reduced motion, menu đóng, có thư viện; còn lại scroll native. Mọi trang dùng chung cấu hình này, parallax chỉ ở hero
 ([cảm giác cuộn](scroll-feel.md)). Qua 981px hai chiều thì hủy, dựng lại, giữ logical scroll tức thì (không theo
-`scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Route mềm: Back/Forward khôi phục
+`scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Navbar đang ẩn vì cuộn vẫn ẩn khi qua mốc này. Route mềm: Back/Forward khôi phục
 vị trí đã nhớ theo index history, mỗi entry vị trí riêng, cả Back lẫn Forward, PC và điện thoại; vị trí đặt khi trang đích
 gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
 đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Back/Forward lúc transition
