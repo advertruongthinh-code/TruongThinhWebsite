@@ -198,6 +198,8 @@
   let advertisingCatalogLoad;
   let lastHeaderWhiteSurface;
   let routeMarkHeld = false;
+  // The scrolled-away header slides in when the veil opens: on desktop the mark crossfades instead of flipping (logo-route-crossfade R8).
+  let routeHeaderSlidesIn = false;
   // Soft route: the header is in veil tone (bold text, CMYK mark) from the click until the destination page mounts
   // (logo-route-crossfade R1, R2; Espacio timing, owner 2026-11-15).
   let routeVeilInk = false;
@@ -212,6 +214,7 @@
   let resolveMenuClose;
   let localeSwitchPromise;
   const routeScrollPositions = new Map();
+  let pendingTraversal;
   let pendingLocaleNavigation;
 
   const getRouteLocale = () => document.documentElement.dataset.routeLocale;
@@ -993,7 +996,11 @@
   };
   // Change the mark color layer; each strip flips about the strip's vertical axis, parallel to the triangle's left edge, cyan first and black last (brand.md Motion).
   // The four strips are separate HTML layers running only transform and opacity so the GPU runs them itself, and a busy main thread while scrolling does not cause jank.
-  // `tween`: each strip tweens its color instead of flipping (direction change within beat 1). Page transitions always flip (logo-route-crossfade).
+  // `tween`: each strip tweens its color instead of flipping (direction change within beat 1). Page transitions flip, except a desktop header sliding in from the top, which crossfades (logo-route-crossfade R8).
+  /**
+   * @param {string} className
+   * @param {{ from?: string[], rise?: boolean, tween?: { duration: number, ease: string } }} [options]
+   */
   const paintHeaderMark = (
     className,
     { from = headerMarkPaths.map((path) => getComputedStyle(path).fill), rise = true, tween } = {},
@@ -1053,6 +1060,7 @@
     }, from);
   };
   function syncHeaderBrandSurface(whiteSurface) {
+    const tween = routeHeaderSlidesIn && smoothMedia.matches ? { duration: 0.3, ease: "expo.out" } : undefined;
     if (whiteSurface) {
       if (lastHeaderWhiteSurface === undefined) {
         // Opening a page on a white background: CMYK grows over the black layer.
@@ -1061,14 +1069,14 @@
         lastHeaderWhiteSurface !== true ||
         !header.classList.contains("is-brand-color")
       ) {
-        paintHeaderMark("is-brand-color");
+        paintHeaderMark("is-brand-color", { tween });
       }
     } else if (
       lastHeaderWhiteSurface !== false ||
       !header.classList.contains("is-brand-inverse")
     ) {
       // Opening a page on an image background: draw white immediately, no motion.
-      paintHeaderMark("is-brand-inverse", { rise: lastHeaderWhiteSurface !== undefined });
+      paintHeaderMark("is-brand-inverse", { rise: lastHeaderWhiteSurface !== undefined, tween });
     }
     lastHeaderWhiteSurface = whiteSurface;
   };
@@ -1098,8 +1106,9 @@
     // A header scrolled away (not forced into view by the mouse or focus) stays hidden while the veil covers and slides in
     // with its own transition when the veil opens (playRouteEnter), like Espacio (owner 2026-12-14, logo-route-crossfade R7).
     // Without the veil (reduced motion, no GSAP) nothing would slide it back in, so it shows at once as before.
-    if (env.animate() && header.classList.contains("is-hidden")
-      && !header.classList.contains("forceShow") && !header.matches(":focus-within")) return;
+    routeHeaderSlidesIn = env.animate() && header.classList.contains("is-hidden")
+      && !header.classList.contains("forceShow") && !header.matches(":focus-within");
+    if (routeHeaderSlidesIn) return;
     header.style.transitionDuration = "0s";
     header.classList.remove("is-hidden");
     header.classList.add("is-route-pinned");
@@ -1585,9 +1594,8 @@
       const heritageTextMasks = selectAll(".heritage-text");
       const heritageImages = selectAll(".heritage-image");
       const portalCards = selectAll(".service-portal");
-      const portalTitles = portalCards.map((card, index) => ({
+      const portalTitles = portalCards.map((card) => ({
         card,
-        index,
         target:
           card.querySelector(".portal-title__quiet") ||
           card.querySelector(".portal-title-mask") ||
@@ -1709,9 +1717,13 @@
         onceInView(watch(heritageImages), (target) => target.classList.add("is-inview")),
         onceInView(watch(portalTitles.map(({ target }) => target)), (target) => {
           const portal = portalTitles.find((item) => item.target === target);
+          // Left to right within the card's own grid row (page-home R5); a one-column stack keeps the old 3-beat cycle.
+          const grid = portal.card.parentElement;
+          const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+          const position = [...grid.children].indexOf(portal.card);
           revealLines(portal.lines.length ? portal.lines : portal.card.querySelectorAll(".portal-copy strong"), {
             stagger: 0,
-            delay: (portal.index % 3) * 0.3,
+            delay: (position % (columns > 1 ? columns : 3)) * 0.3,
           });
         }),
         onceInView(watch(portalSubtitles.map(({ target }) => target)), (target) =>
@@ -2006,8 +2018,10 @@
       }
     }
 
-    initSmoothScroll(state, state.smoothScrollY);
-    setPageScroll(state, state.smoothScrollY, { instant: true });
+    // Locomotive's first scroll event during init writes y 0 into smoothScrollY; restore the position asked for (Back, Forward: site-shell R8).
+    const restoreY = state.smoothScrollY;
+    initSmoothScroll(state, restoreY);
+    setPageScroll(state, restoreY, { instant: true });
     // Hero font size is fixed before SplitText splits words and motion reads positions.
     fitHeroLines();
     startRouteReveal();
@@ -2277,6 +2291,7 @@
     // The destination page tone read when the veil opens may drift while layout is still changing; the mark flips to the right color (logo-route-crossfade R2).
     if (routeMarkHeld) syncHeaderBrandSurface(pageHeaderInk);
     routeMarkHeld = false;
+    routeHeaderSlidesIn = false;
     routeVeilInk = false;
     setRouteVeil(0);
     // An intro that never ran leaves the header at its from() start value.
@@ -3089,6 +3104,16 @@
     );
   }
 
+  const replayTraversal = () => {
+    const barba = /** @type {any} */ (window).barba;
+    if (barba?.transitions?.isRunning) {
+      requestAnimationFrame(replayTraversal);
+      return;
+    }
+    const event = pendingTraversal;
+    pendingTraversal = undefined;
+    barba?.go(window.location.href, "popstate", event);
+  };
   window.addEventListener("popstate", (event) => {
     const advertising = window.TruongThinhMasonry;
     // Back while the photo viewer is open only closes the viewer (advertising-viewer-touch-zoom R10).
@@ -3099,12 +3124,18 @@
     const previousHref = advertising?.getCurrentHref?.() || window.barba?.history?.current?.url;
     const nextHref = window.location.href;
     if (!advertising?.canHandlePopState?.(previousHref, nextHref)) {
-      // Barba forces a native load for a traversal while a transition runs; mark the entry so the grid page
-      // restores its scroll and card order from history state (Projects Back, like Advertising).
-      if (window.barba?.transitions?.isRunning
-        && isMasonryHistoryEntry(location.pathname)) {
+      // Barba forces a native load (back to the top) for a traversal while a transition runs: hold the latest one and
+      // run it as a soft route once the running route ends, so it lands at its own scroll position (site-shell R8).
+      if (window.barba?.transitions?.isRunning) {
         event.stopImmediatePropagation();
-        hardNavigate(nextHref, "popstate");
+        // Grid pages (Projects, Advertising) keep the native load: they restore scroll and card order from history
+        // state, while a deferred soft route there can stall under the running mount (#1700 CI, projects-back-scroll).
+        if (isMasonryHistoryEntry(location.pathname)) {
+          hardNavigate(nextHref, "popstate");
+          return;
+        }
+        if (!pendingTraversal) requestAnimationFrame(replayTraversal);
+        pendingTraversal = event;
       }
       return;
     }

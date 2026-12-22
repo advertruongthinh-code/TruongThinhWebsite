@@ -16,7 +16,7 @@ const clip = path.join(root, "tests/site/fixtures/site-media-card-clip-audio-3x2
 const poster = path.join(root, "tests/site/fixtures/site-media-card-poster-3x2.webp");
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, ".tooling/browsers");
 const { chromium } = await import("playwright");
-const { holdCardSlideshow, SOFT } = await import("./harness.mjs");
+const { holdCardSlideshow, resolveDeclared, SOFT } = await import("./harness.mjs");
 // Owner baselines (shadows, colours, 36px squares, 40px row, 8px gap, backdrop vignette pixels, per-frame strip continuity) run only in the
 // soft gate (TT_SOFT=1); player, audio, viewer and route behaviour stay hard.
 
@@ -606,7 +606,7 @@ test("M02a primary player and suggestion text carry the two-layer shadow and sol
     // old drop-shadow; Chromium drops the -moz rule.
     const seekShadows = ["-webkit-slider-runnable-track", "-webkit-slider-thumb"]
       .map((pseudo) => `.video-player__progress::${pseudo}`);
-    const read = () => page.evaluate(() => {
+    const snapshot = () => page.evaluate(() => {
       const style = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo);
       const label = (pressed) => [...document.querySelectorAll(".detail-view__suggestion-link")]
         .filter((link) => (link.getAttribute("aria-pressed") === "true") === pressed)
@@ -622,6 +622,7 @@ test("M02a primary player and suggestion text carry the two-layer shadow and sol
       // A button carrying an icon with drop-shadow is its own layer so the shadow draws once (owner 2026-10-26 "Giữ bóng, tách lớp").
       const tileStep = rules.find((rule) => rule.selectorText === ".masonry-card > .detail-view__media-step");
       // The card arrow and the play thumbnail icon use the same two-layer drop-shadow D (S4); the card chevron is read from the rule because it shows only on hover.
+      // The rule reads the --shadow-d-filter token, so read() resolves its declared value with resolveDeclared before comparing.
       const dropOf = (selector) => rules.find((rule) => rule.selectorText === selector)?.style.filter;
       const layers = [style(".video-player__button").willChange,
         getComputedStyle(document.querySelector(".detail-view__media-thumbs svg").parentElement).willChange,
@@ -633,6 +634,10 @@ test("M02a primary player and suggestion text carry the two-layer shadow and sol
         thumbIcon: style(".detail-view__media-thumbs svg").filter,
         idle: label(false), pressed: label(true), thumbs, seek };
     });
+    const read = async () => {
+      const state = await snapshot();
+      return { ...state, cardArrow: await resolveDeclared(page, "filter", state.cardArrow) };
+    };
     let state = await read();
     if (SOFT) {
       assert.equal(state.bar, "none", "the bar has no gradient band");

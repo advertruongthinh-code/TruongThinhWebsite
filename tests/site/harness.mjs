@@ -160,6 +160,15 @@ const shownInPage = (element) => {
 export const isShown = (locator) => locator.evaluate(shownInPage);
 export const SHOWN = `window.__isShown = ${shownInPage.toString()};`;
 
+// Computed form of a declared value (for example a rule that reads a var() token), resolved on a throwaway element.
+export const resolveDeclared = (page, property, declared) => (declared ? page.evaluate(([name, value]) => {
+  const probe = document.body.appendChild(document.createElement("span"));
+  probe.style.setProperty(name, value);
+  const computed = getComputedStyle(probe).getPropertyValue(name);
+  probe.remove();
+  return computed;
+}, [property, declared]) : declared);
+
 // One CDP call per page, shared: the context "page" event and openPage both wait for the same call, so the page openPage
 // returns is already slowed.
 const throttling = new WeakMap();

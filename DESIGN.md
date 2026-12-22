@@ -8,6 +8,8 @@ colors:
   ink: "#202120"
   muted: "#6c6c68"
   line: "rgba(32, 33, 32, 0.18)"
+  ink-soft: "#2f2f2f"
+  rule: "#d3d3d3"
   blue: "#174f9b"
   orange: "#a34119"
   orange-accent: "#d85d2b"

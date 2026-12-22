@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { readPageSource } from "../../scripts/site/sync-site-menu.mjs";
 
@@ -51,4 +52,14 @@ test("all source routes share one menu Zalo href", () => {
   const hrefs = sources.map(({ source }) => attribute(element(source, "menu-appointment"), "href"));
   assert.equal(new Set(hrefs).size, 1, `menu hrefs differ: ${JSON.stringify(hrefs)}`);
   assert.equal(hrefs[0], "https://zalo.me/0949131050", "P7 must preserve the existing Zalo href");
+});
+
+test("editorial numbers draw from one sprite partial: each page's <use> finds a symbol with its own prefix, no page holds a hand-written sprite", () => {
+  for (const name of ["residential", "commercial", "about"]) {
+    const { file, source } = sources.find((page) => page.name === name);
+    assert.doesNotMatch(fs.readFileSync(file, "utf8"), /editorial-digit-sprite/, `${file}: the sprite comes from <!-- shell:editorial-digits -->`);
+    const uses = [...source.matchAll(/<use href="#([a-z]+-digit-\d)"/g)].map((match) => match[1]);
+    assert.deepEqual(uses, [1, 2, 3, 4, 5].map((digit) => `${name}-digit-${digit}`), `${file}: editorial numbers`);
+    for (const id of uses) assert.equal(source.split(`<symbol id="${id}" `).length, 2, `${file}: one symbol #${id}`);
+  }
 });

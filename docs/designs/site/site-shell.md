@@ -25,7 +25,7 @@ tests:
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Shell website
@@ -38,7 +38,7 @@ Shell là phần chung của năm trang VI/EN: header, brand lockup, full menu, 
 
 ### R1. Markup chung và thứ tự lớp
 
-Mỗi trang có `header.site-header[data-site-header]` (link `#header-logo.brand` chứa `svg.brand-lockup` inline, `nav#header-menu-items` ba link, nút `[data-menu-open]`), `.route-veil`, `a.floating-cta`, `dialog#site-menu` có nút `[data-menu-close]`, và footer trong container Barba. Markup này nằm một bản trong `src/site/partials/` (`head.html` charset, viewport, theme-color, favicon và font preload, `boot.html` script khởi động, `styles.html` stylesheet, `route-veil.html`, `header.html`, `floating-cta.html`, `menu.html`, `footer.html`, `scripts.html` script cuối trang; ngoài khung, `client-logos.html` là dải logo khách hàng dùng chung, [trang chủ R9](page-home.md#r9-closer-và-marquee-khách-hàng)). 6 trang nguồn chỉ giữ mốc `<!-- shell:<tên> -->`; mốc `shell:chrome` mở ra liền route veil, header, floating CTA và menu; `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) thay mốc bằng partial lúc build và điền tham số của trang từ bảng `SHELL_PAGES`: nhãn navbar, chữ `sr-only` của logo, chữ và nhãn nút Zalo nổi, route hai link đổi ngôn ngữ, script thêm (Advertising thêm masonry, lazysizes sau SplitText). Title, description, script hero, thẻ `<body>` và `<style>` riêng vẫn ở trang. Thứ tự script giữ nguyên vì script khởi động theo dõi lỗi tải `motion.js`. Thiếu header, veil, menu hoặc hai nút thì `motion.js` dừng trước khi claim nên trang vào fallback (R7). Lớp từ trên xuống: menu (top layer), thumb `.c-scrollbar`, header, route veil, floating CTA, nội dung. Header, floating CTA và menu tồn tại qua route mềm (R6). Toàn site, media (`img`, `picture`, `video`, `canvas`, `svg`) không bôi đen khi kéo, nhấp đúp, Ctrl+A hay giữ lâu, không kéo ra ảnh ma, không mở menu ảnh trên phone: một khối `:where(...)` specificity 0 cạnh `::selection` trong `style.css`; chữ quanh media vẫn chọn được.
+Mỗi trang có `header.site-header[data-site-header]` (link `#header-logo.brand` chứa `svg.brand-lockup` inline, `nav#header-menu-items` ba link, nút `[data-menu-open]`), `.route-veil`, `a.floating-cta`, `dialog#site-menu` có nút `[data-menu-close]`, và footer trong container Barba. Markup này nằm một bản trong `src/site/partials/` (`head.html` charset, viewport, theme-color, favicon và font preload, `boot.html` script khởi động, `styles.html` stylesheet, `route-veil.html`, `header.html`, `floating-cta.html`, `menu.html`, `footer.html`, `scripts.html` script cuối trang; ngoài khung, `client-logos.html` là dải logo khách hàng dùng chung, [trang chủ R9](page-home.md#r9-closer-và-marquee-khách-hàng); `editorial-digits.html` là sprite chữ số của dải quy trình, [ba trang con R8](detail-pages.md#r8-dải-quy-trình-portal-loại-hình)). 6 trang nguồn chỉ giữ mốc `<!-- shell:<tên> -->`; mốc `shell:chrome` mở ra liền route veil, header, floating CTA và menu; `renderShell` (`scripts/site/shell.mjs`, gọi trong `readPageSource`) thay mốc bằng partial lúc build và điền tham số của trang từ bảng `SHELL_PAGES`: nhãn navbar, chữ `sr-only` của logo, chữ và nhãn nút Zalo nổi, route hai link đổi ngôn ngữ, tiền tố id sprite chữ số (`digitPrefix`), script thêm (Advertising thêm masonry, lazysizes sau SplitText). Title, description, script hero, thẻ `<body>` và `<style>` riêng vẫn ở trang. Thứ tự script giữ nguyên vì script khởi động theo dõi lỗi tải `motion.js`. Thiếu header, veil, menu hoặc hai nút thì `motion.js` dừng trước khi claim nên trang vào fallback (R7). Lớp từ trên xuống: menu (top layer), thumb `.c-scrollbar`, header, route veil, floating CTA, nội dung. Header, floating CTA và menu tồn tại qua route mềm (R6). Toàn site, media (`img`, `picture`, `video`, `canvas`, `svg`) không bôi đen khi kéo, nhấp đúp, Ctrl+A hay giữ lâu, không kéo ra ảnh ma, không mở menu ảnh trên phone: một khối `:where(...)` specificity 0 cạnh `::selection` trong `style.css`; chữ quanh media vẫn chọn được.
 
 ```gherkin
 Given trang 1440px đã cuộn, header và floating CTA đang hiện
@@ -158,13 +158,33 @@ Then tại DOMContentLoaded có motion-fallback, không còn route-enter, nội 
 reduced motion, menu đóng, có thư viện; còn lại scroll native. Mọi trang dùng chung cấu hình này, parallax chỉ ở hero
 ([cảm giác cuộn](scroll-feel.md)). Qua 981px hai chiều thì hủy, dựng lại, giữ logical scroll tức thì (không theo
 `scroll-behavior: smooth`), nên kéo cửa sổ nhanh qua lại mốc này không về đầu trang. Route mềm: Back/Forward khôi phục
-vị trí đã nhớ theo index history; điều hướng mới về 0. Back/Forward lúc transition còn chạy thì Barba tải native; nếu đích là lưới masonry (Advertising, Công trình theo namespace của entry Barba) entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (Công trình hụt bước này tới 2026-11-11, Checkpoint B trên A04s). Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
+vị trí đã nhớ theo index history, mỗi entry vị trí riêng, cả Back lẫn Forward, PC và điện thoại; vị trí đặt khi trang đích
+gắn dưới veil còn phủ kín, nên veil mở ra là trang đã đứng đúng chỗ, như Espacio (owner 2026-12-21: "phải back và next ngay
+đúng vị trí đang cuộn"; không chép lỗi Espacio chỉ nhớ một vị trí chung). Điều hướng mới về 0. Back/Forward lúc transition
+còn chạy không tải native (Barba mặc định tải lại, về đầu trang): giữ lượt history cuối cùng, chờ route đang chạy xong rồi
+chạy nó như route mềm, khôi phục vị trí như trên. Riêng khi đang ở lưới masonry (Advertising, Công trình) vẫn tải native:
+entry được đánh dấu để trang tải lại khôi phục vị trí cuộn và thứ tự card từ history state (route mềm hoãn lại ở đây làm
+route đang chạy đứng hình trong test `projects-back-scroll`, card #1700).
+Navbar lấy trạng thái thu gọn, ẩn theo vị trí đã khôi phục. Tải trực tiếp: URL bỏ hash, giữ vị trí trình duyệt hoặc vị trí lưu khi đổi ngôn
 ngữ. `scroll-padding-top` của `html` bằng hàng header cộng gutter để focus, anchor không bị che.
 
 ```gherkin
 Given / cuộn 1500px rồi sang /residential/ bằng route mềm
 When nhấn Back
 Then trang chủ hiện lại ở 1500px; đi link mới thì trang đích bắt đầu ở 0
+```
+
+```gherkin
+Given / cuộn 1700px, /residential/ cuộn 2700px, một trang công trình cuộn 1500px, 1440×900 hoặc 412×915
+When Back, Back, Forward, Forward
+Then mỗi lần veil mở thì trang đã ở 2700, 1700, 2700, 1500px (lệch tối đa 60px), không tải lại document
+And header thu gọn theo vị trí đó
+```
+
+```gherkin
+Given trang công trình cuộn 1500px, bấm link /commercial/
+When nhấn Back khi veil còn đang chạy
+Then không tải lại document; sau route đang chạy, trang công trình hiện lại ở 1500px
 ```
 
 ### R9. Scrollbar
