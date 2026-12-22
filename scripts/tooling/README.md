@@ -67,6 +67,8 @@ không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 
 ```powershell
 & ".\scripts\tooling\invoke-graphify.ps1" query "slideshow"
+& ".\scripts\tooling\invoke-graphify.ps1" callers "isHeavyFile"
+& ".\scripts\tooling\invoke-graphify.ps1" outline "src/site/masonry/runtime.mjs"
 & ".\scripts\tooling\invoke-graphify.ps1" affected "isHeavyFile"
 & ".\scripts\tooling\invoke-graphify.ps1" path "source" "target"
 & ".\scripts\tooling\invoke-graphify.ps1" explain "node"
@@ -76,9 +78,20 @@ Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự buil
 `graphify-out/`. Wrapper hỏi thẳng graph của checkout chính; watcher và Git hook giữ graph mới. Code của worktree chưa
 vào `main` thì không có trong graph.
 
-Hỏi bằng một, hai từ khóa riêng (tên hàm, tên tính năng), không hỏi cả câu: từ chung như "card", "image" kéo theo kết quả
-lạc đề. Đo 2026-12-22 (#1736): graph nối đủ 100% nơi dùng qua `import {}` tĩnh nhưng chỉ 49% qua `const {} = await
-import()` (bản 0.9.132 vẫn vậy), nên tìm nơi gọi thì dùng Serena (28/29 với `await import`) hoặc `git grep`.
+Chọn lệnh nào: mục "Tìm code" trong [AGENTS.md](../../AGENTS.md). Số đo 2026-12-22 (#1741), Graphify 0.9.132, Serena 2.1.0, tỉ lệ file
+dùng symbol được tìm ra:
+
+| Câu hỏi | `callers` | Graph (MCP, `affected`) | Serena |
+| --- | --- | --- | --- |
+| Import tĩnh `import {}` | 79/105 | 1897/1897 | đủ mẫu |
+| `const {} = await import()` | 23/28 | 67/137 | 28/29 |
+
+- `callers` chỉ thấy lời gọi hàm; hằng số, tên trùng nhau thì sót. Nó đối chiếu bằng `rg` (`@vscode/ripgrep` trong
+  `.tooling/node`), mất khoảng 1 đến 2 giây mỗi lần.
+- `query` hỏi cả câu thì từ chung như "card", "image" kéo theo kết quả lạc đề.
+- Rule và hook có sẵn của Graphify (`graphify claude install`, `hook-guard`) viết cho repo bất kỳ: bảo dùng graph trước mọi lần
+  tìm và không grep lại sau `callers`. Repo này không dùng vì hai điều đó sai với số đo trên, và hook nhắc ở mỗi lần Read, Grep
+  (bỏ từ #1671). Lệnh `file:line` thì lấy từ đó.
 
 Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
 watcher (`hooks/graphify_hook.py watch`) build lại khi Markdown đổi (owner 2026-12-13). HTML, `.txt` nằm trong
@@ -92,7 +105,7 @@ Khắc phục:
 - Rebuild chạy nền: hook upstream bỏ qua worktree phụ (chỉ checkout chính rebuild); trong một checkout, Git hook và
   watcher dùng chung khóa `graphify-out/.rebuild.lock` của `graphifyy`, tiến trình không lấy được khóa ghi thay đổi vào
   `.pending_changes` cho tiến trình đang giữ khóa, nên repo không thêm khóa riêng.
-- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17`); `needs_update` còn thì watcher cũ đang chạy, dừng PID
+- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17-<bản>`; nâng Graphify thì phiên sau tự thay watcher cũ); `needs_update` còn thì watcher cũ đang chạy, dừng PID
   đó để launcher MCP bật watcher mới; chạy tay `watch-graphify.ps1`. Log Git hook: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.
 
