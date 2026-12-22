@@ -9,14 +9,14 @@
 //                                             its .mcp.json, then .tooling/host.json; exit 0 when done (cloud-setup.sh)
 // Options: --skip-browsers. Environment for tests and trials: SETUP_ROOT (project root), SETUP_OFFLINE=1 (no runtime
 // download, no MCP start), SETUP_CLAUDE (a script standing in for the claude CLI), CLAUDE_CONFIG_DIR (user scope).
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkout, firstLine, readState, resolvePins } from './setup/sources.mjs';
 import { installTarget } from './setup/skills.mjs';
 import { budgetEntries, LIMIT, trimToBudget, writePonytailRule } from './setup/budget.mjs';
-import { codexServers, codexToml, installTools, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
+import { antigravityServers, codexAgentToml, codexServers, codexToml, installTools, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
 import { runCheck } from './setup/check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -98,6 +98,13 @@ function tools(cloud) {
   if (!cloud) {
     mkdirSync(join(root, '.codex'), { recursive: true });
     writeFileSync(join(root, '.codex', 'config.toml'), codexToml(codexServers(root, versions)));
+    writeJson(join(root, '.agents', 'mcp_config.json'), antigravityServers(root, versions));
+    const [from, to] = [join(root, '.agents', 'agents'), join(root, '.codex', 'agents')];
+    rmSync(to, { recursive: true, force: true });
+    mkdirSync(to, { recursive: true });
+    for (const file of existsSync(from) ? readdirSync(from).filter((f) => f.endsWith('.md')) : []) {
+      writeFileSync(join(to, file.replace(/\.md$/, '.toml')), codexAgentToml(file.slice(0, -3), readFileSync(join(from, file), 'utf8')));
+    }
   }
   return failed;
 }

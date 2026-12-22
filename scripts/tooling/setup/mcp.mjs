@@ -55,20 +55,37 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
   return { mcpServers: servers };
 }
 
-// Codex on the PC (.codex/config.toml, Git ignores it): the Graphify and Serena servers of .mcp.json, Serena in its codex
-// context. Codex 0.177 loads the project file from a worktree and its subfolders (trial 2026-12-20).
+const serenaFor = (serena, context) => ({ ...serena, args: serena.args.map((arg, i, all) => (all[i - 1] === '--context' ? context : arg)) });
+
+// Codex on the PC (.codex/config.toml, Git ignores it): every server of .mcp.json, Serena in its codex context. Codex 0.177
+// loads the project file from a worktree and its subfolders (trial 2026-12-20).
 export function codexServers(root, versions) {
-  const { graphify, serena } = mcpConfig(root, versions).mcpServers;
-  return {
-    ...(graphify && { graphify }),
-    ...(serena && { serena: { ...serena, args: serena.args.map((arg, i, all) => (all[i - 1] === '--context' ? 'codex' : arg)) } }),
-  };
+  const { serena, ...rest } = mcpConfig(root, versions).mcpServers;
+  return Object.fromEntries(Object.entries({ ...rest, ...(serena && { serena: serenaFor(serena, 'codex') }) }).sort(([a], [b]) => a.localeCompare(b)));
 }
+
+// Antigravity on the PC (.agents/mcp_config.json, Git ignores it; https://antigravity.google/docs/mcp): the same servers with
+// an explicit folder, because the working folder it starts a server in is not documented. Cloudflare is left to the
+// Antigravity plugin of that name, which the owner has at user scope.
+export function antigravityServers(root, versions) {
+  const { serena, ...rest } = mcpConfig(root, versions).mcpServers;
+  delete rest.cloudflare;
+  const project = serena && serenaFor(serena, 'antigravity');
+  return { mcpServers: Object.fromEntries(Object.entries({ ...rest, ...(project && { serena: { ...project, args: project.args.flatMap((a) => (a === '--project-from-cwd' ? ['--project', posix(root)] : [a])) } }) })
+    .map(([name, server]) => [name, { ...server, cwd: posix(root) }])) };
+}
+
+// .codex/agents/<name>.toml from the installed personas (.agents/agents/*.md), the format Codex reads subagents in.
+export const codexAgentToml = (name, markdown) => {
+  const [, head = '', body = markdown] = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(markdown) ?? [];
+  const description = /^description:[ \t]*(.+)$/m.exec(head)?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? name;
+  return `name = ${JSON.stringify(name)}\ndescription = ${JSON.stringify(description)}\ndeveloper_instructions = ${JSON.stringify(body.replaceAll('\r\n', '\n').trim())}\n`;
+};
 
 // JSON.stringify of a path or version is a valid TOML basic string (a lone surrogate would not be; none occurs here).
 export const CODEX_HEADER = '# Written by scripts/tooling/setup.mjs from tooling-versions.json; every run overwrites it. Own settings: ~/.codex/config.toml.\n';
 export const codexToml = (servers) => CODEX_HEADER + Object.entries(servers).map(([name, s]) => [
-  `[mcp_servers.${name}]`, `command = ${JSON.stringify(s.command)}`, `args = ${JSON.stringify(s.args ?? [])}`,
+  `[mcp_servers.${name}]`, ...(s.url ? [`url = ${JSON.stringify(s.url)}`] : [`command = ${JSON.stringify(s.command)}`, `args = ${JSON.stringify(s.args ?? [])}`]),
   ...(s.env ? [`[mcp_servers.${name}.env]`, ...Object.entries(s.env).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)] : []),
 ].join('\n')).join('\n\n') + '\n';
 

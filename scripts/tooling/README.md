@@ -40,10 +40,24 @@ không chạy `pre-tool-guard.mjs`.
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
 
-Codex nạp MCP từ `.codex/config.toml` của project (Git bỏ qua), cả từ thư mục con và trong worktree có file đó (thử Codex
-0.177.1, 2026-12-20); worktree của Claude Code nhận bản chép qua `.worktreeinclude`, worktree tạo bằng `pnpm worktree:new`
-hay Codex thì không. `setup.mjs` sinh file này từ cùng dữ liệu `.mcp.json`, gồm Graphify và Serena `--context codex`; `--check`
-báo lỗi khi file thiếu hoặc lệch và khởi động thử Serena bản Codex.
+Ba app dùng chung một bộ, `setup.mjs` sinh file riêng cho từng app từ cùng dữ liệu (Git bỏ qua):
+
+| | Claude desktop | Codex (ChatGPT desktop) | Antigravity (IDE, VS Code) |
+| --- | --- | --- | --- |
+| MCP | `.mcp.json` | `.codex/config.toml` | `.agents/mcp_config.json` |
+| Skill | `.claude/skills/` | `.agents/skills/` | `.agents/skills/` |
+| Subagent | `.claude/agents/` | `.codex/agents/*.toml` | `.agents/agents/` |
+| Hook (trong Git) | `.claude/settings.json` | `.codex/hooks.json` | `.agents/hooks.json` |
+| Rule | `AGENTS.md` | `AGENTS.md` | `AGENTS.md`, `.agents/rules/` |
+
+MCP giống nhau: Graphify, Serena (mỗi app một `--context`), Chrome DevTools, Cloudflare. Riêng Cloudflare trên Antigravity đi qua
+plugin scope user của owner. `--check` lỗi khi file của app nào thiếu hoặc lệch.
+
+Mỗi app cần owner làm một lần: Codex trust project và trust từng hook (hook đổi thì trust lại), đăng nhập Cloudflare;
+Antigravity trust thư mục project, chưa trust thì MCP, hook, subagent bị chặn.
+
+Worktree: Claude Code tạo thì chép theo `.worktreeinclude`, Codex cũng đọc file đó (theo tài liệu, chưa thử); worktree của
+Antigravity và `pnpm worktree:new` không có bản chép, nên mở hai app đó ở checkout chính.
 
 Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
 adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản adopted, `--check` lỗi thì tự cài lại bản cũ.
@@ -88,6 +102,7 @@ dùng symbol được tìm ra:
 
 - `callers` chỉ thấy lời gọi hàm; hằng số, tên trùng nhau thì sót. Nó đối chiếu bằng `rg` (`@vscode/ripgrep` trong
   `.tooling/node`), mất khoảng 1 đến 2 giây mỗi lần.
+- `callers` in `ambiguous` khi nhiều symbol trùng tên và không liệt kê nơi gọi: truyền `FILE:NAME`.
 - `query` hỏi cả câu thì từ chung như "card", "image" kéo theo kết quả lạc đề.
 - Rule và hook có sẵn của Graphify (`graphify claude install`, `hook-guard`) viết cho repo bất kỳ: bảo dùng graph trước mọi lần
   tìm và không grep lại sau `callers`. Repo này không dùng vì hai điều đó sai với số đo trên, và hook nhắc ở mỗi lần Read, Grep

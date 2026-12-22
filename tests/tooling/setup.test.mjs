@@ -551,17 +551,36 @@ test("the MCP probe passes a server that answers initialize and fails one that e
   }
 });
 
-test("the Codex config carries Graphify and Serena from .mcp.json, Serena in the codex context, as TOML", async () => {
+test("the Codex config carries every server of .mcp.json, Serena in the codex context, as TOML", async () => {
   const { codexServers, codexToml } = await import("../../scripts/tooling/setup/mcp.mjs");
   const versions = { tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.13.15" }, mcp: { cloudflare: { url: "https://x" } } };
   const servers = codexServers("C:\\repo", versions);
-  assert.deepEqual(Object.keys(servers), ["graphify", "serena"]);
+  assert.deepEqual(Object.keys(servers), ["chrome-devtools", "cloudflare", "graphify", "serena"]);
   const args = servers.serena.args;
   assert.equal(args[args.indexOf("--context") + 1], "codex");
   const toml = codexToml(servers);
   assert.match(toml, /^\[mcp_servers\.serena\]\ncommand = "C:\/repo\/\.tooling\/uv-0\.13\.15\/.*"\nargs = \[.*"--context","codex".*\]\n\[mcp_servers\.serena\.env\]\n/m);
   assert.doesNotMatch(toml, /\\/);
-  assert.deepEqual(codexServers("C:\\repo", { ...versions, mcp: { graphify: { enabled: false }, serena: { enabled: false } } }), {});
+  assert.match(toml, /^\[mcp_servers\.cloudflare\]\nurl = "https:\/\/x"\n/m);
+  assert.deepEqual(codexServers("C:\\repo", { ...versions, mcp: { graphify: { enabled: false }, serena: { enabled: false }, "chrome-devtools": { enabled: false } } }), {});
+});
+
+test("Antigravity gets the same local servers with an explicit project folder", async () => {
+  const { antigravityServers, mcpConfig } = await import("../../scripts/tooling/setup/mcp.mjs");
+  const versions = { tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.14.0" }, mcp: { cloudflare: { url: "https://x" } } };
+  const { mcpServers } = antigravityServers("C:\\repo", versions);
+  assert.deepEqual(Object.keys(mcpServers).sort(), Object.keys(mcpConfig("C:\\repo", versions).mcpServers).filter((name) => name !== "cloudflare").sort());
+  assert.ok(Object.values(mcpServers).every((server) => server.cwd === "C:/repo"));
+  const { args } = mcpServers.serena;
+  assert.equal(args[args.indexOf("--context") + 1], "antigravity");
+  assert.equal(args[args.indexOf("--project") + 1], "C:/repo");
+  assert.ok(!args.includes("--project-from-cwd"));
+});
+
+test("a persona becomes a Codex subagent file with its description and body", async () => {
+  const { codexAgentToml } = await import("../../scripts/tooling/setup/mcp.mjs");
+  assert.equal(codexAgentToml("qa", '---\r\nname: qa\r\ndescription: "Checks: \\"x\\""\r\n---\r\n\r\n# QA\r\nLook.\r\n').split("\n").length, 4);
+  assert.match(codexAgentToml("qa", "---\nname: qa\ndescription: Checks it\n---\n\n# QA\nLook.\n"), /^name = "qa"\ndescription = "Checks it"\ndeveloper_instructions = "# QA\\nLook\."\n$/);
 });
 
 test("the Antigravity budget drops skills in the planned order and never the protected ones", async () => {

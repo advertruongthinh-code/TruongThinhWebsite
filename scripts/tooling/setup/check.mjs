@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
 import { BUILTIN, deniedKeyOf, implicitDenied, keyValue, OWNER_ONLY, ownerOnly } from './skills.mjs';
-import { codexServers, codexToml, probeMcp } from './mcp.mjs';
+import { antigravityServers, codexServers, codexToml, probeMcp } from './mcp.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
 
@@ -285,6 +285,16 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
       (probe.ok ? passes : fails).push(`Codex MCP serena (--context codex): ${probe.ok ? 'started' : probe.detail}`);
     }
   }
+
+  // Antigravity MCP (.agents/mcp_config.json) and Codex subagents: same source, own file per app.
+  const own = (servers) => JSON.stringify(servers, (key, value) => (key === 'UV_EXCLUDE_NEWER' ? undefined : value));
+  const antigravity = antigravityServers(root, versions);
+  if (Object.keys(antigravity.mcpServers).length) {
+    if (own(readJson(join(root, '.agents', 'mcp_config.json'))) !== own(antigravity)) fails.push('.agents/mcp_config.json is missing or out of date: run node scripts/tooling/setup.mjs in the main checkout');
+    else passes.push(`Antigravity MCP: ${Object.keys(antigravity.mcpServers).join(', ')}`);
+  }
+  const names = (dir, ext) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort().join() : '');
+  if (names('.codex/agents', '.toml') !== names('.agents/agents', '.md')) fails.push('.codex/agents does not match .agents/agents: run node scripts/tooling/setup.mjs in the main checkout');
 
   // The watcher patches names inside the pinned graphifyy (hooks/graphify_hook.py); a version bump that drops one fails
   // here instead of turning the Markdown rebuild silently off.
