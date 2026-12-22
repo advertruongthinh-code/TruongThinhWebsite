@@ -366,8 +366,8 @@ for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [844, 390], 
         assert(spots.every((s) => s.thumbW / s.itemW > 0.26 && s.thumbW / s.itemW < 0.34), `drawing takes a third: ${spots[0].thumbW} of ${spots[0].itemW}`);
         }
         const room = await page.evaluate(() => {
-          const bottom = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-bottom"));
-          const strip = parseFloat(getComputedStyle(document.querySelector(".about-journey")).getPropertyValue("--about-journey-strip-top"));
+          const bottom = parseFloat(getComputedStyle(document.querySelector(".about-journey__list")).getPropertyValue("--about-journey-bottom"));
+          const strip = parseFloat(getComputedStyle(document.querySelector(".about-journey__list")).getPropertyValue("--about-journey-strip-top"));
           const index = document.querySelector(".about-journey__index").getBoundingClientRect().height;
           return { bottom, free: innerHeight - strip - index - bottom };
         });

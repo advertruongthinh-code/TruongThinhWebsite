@@ -945,7 +945,7 @@
       settleRoll();
       const from = shown;
       const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
-      journey.style.setProperty("--dir", String(dir));
+      list.style.setProperty("--dir", String(dir));
       journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
       journey.classList.toggle("is-jump", from >= 0 && next >= 0 && Math.abs(next - from) > 1);
       if (pinned && !still && from >= 0 && next >= 0) {
@@ -1056,7 +1056,7 @@
     // Every title starts at one spot, set so the tallest text block is centred in the given height (owner 2026-12-13: keep
     // the text block as near the vertical centre as possible, at the same place for every milestone).
     const centreText = (height) => {
-      journey.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
+      list.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
     };
     const pin = (height, phone = false) => {
       journey.classList.add("is-pinned");
@@ -1064,7 +1064,7 @@
       // Phones lay out their own stage; a title offset left by the strip (centred on a taller card) would push the landscape
       // milestone down onto the year marks.
       if (phone) {
-        journey.style.removeProperty("--about-journey-text-top");
+        list.style.removeProperty("--about-journey-text-top");
         return true;
       }
       const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
@@ -1105,10 +1105,11 @@
       const buttons = /** @type {HTMLElement | null} */ (!desktop.matches ? document.querySelector(".floating-cta") : null);
       const bottom = !buttons ? 0 : Math.max(0, Math.ceil(height - buttons.offsetTop - (across ? buttons.offsetHeight : 0)));
       const cluster = buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0;
-      // Set only after every read above: a read after a write restyles the page once more.
-      journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
-      journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
-      journey.style.setProperty("--about-journey-cluster", `${cluster}px`);
+      // Set only after every read above (a read after a write restyles once more), and on the list, which holds all that reads
+      // them: set on the section they also restyle the drawing sources beside it, about 6,500 nodes (card #1698).
+      list.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
+      list.style.setProperty("--about-journey-bottom", `${bottom}px`);
+      list.style.setProperty("--about-journey-cluster", `${cluster}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
       // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
@@ -1122,7 +1123,7 @@
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       // Landscape (owner 2026-12-19): the strip's marks end as far above the screen bottom as the year's ink starts below the
       // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
-      if (pinned && across) journey.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
+      if (pinned && across) list.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
       if (!pinned) {
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
@@ -1145,7 +1146,7 @@
         if (landscape.matches) {
           // The zones win over size: on the smallest landscape screens the card shrinks rather than slide under them.
           const card = Math.max(60, height - stripTop - bottom - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 8);
-          journey.style.setProperty("--about-journey-card-h", `${card}px`);
+          list.style.setProperty("--about-journey-card-h", `${card}px`);
           centreText(card);
         }
       } else {

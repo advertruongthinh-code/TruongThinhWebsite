@@ -1025,15 +1025,13 @@
   pointer-events: none;
 }
 
-/* The drawings hold about 14,000 SVG nodes (sources and <use> copies) and use none of the values detail.js measures: they
-   restart them here, so setting one on the timeline restyles a few hundred boxes instead of every node (card #1698: 0.3s
-   per write on a 412px phone). A new value measured at runtime and set on the timeline, its list or its items goes here. */
-.about-journey__aside,
+/* The thumbs hold about 6,000 <use> copies that read none of the values detail.js measures: they restart them here, so
+   setting one on the list restyles its few boxes, not every copy (card #1698). The drawing sources in the aside are outside
+   the list; --about-journey-track, set on the section, does not inherit. A new value set on the list goes here too. */
 .about-journey__thumb > svg {
   --about-journey-strip-top: initial;
   --about-journey-bottom: initial;
   --about-journey-cluster: initial;
-  --about-journey-track: initial;
   --about-journey-text-top: initial;
   --about-journey-card-h: initial;
   --about-journey-stage: initial;
@@ -1042,6 +1040,11 @@
   --about-journey-rail-height: initial;
   --about-journey-rail-tail: initial;
   --dir: initial;
+}
+
+@property --about-journey-track {
+  syntax: "*";
+  inherits: false;
 }
 
 .about-journey__frame {
@@ -1510,12 +1513,12 @@
   /* Pinned journey (detail.js adds is-pinned when every milestone fits): the section is the scroll track, the list stays
      on screen and the milestones share one cell. Locomotive pins the list through data-sticky-column; native scroll uses sticky. */
   .about-journey.is-pinned {
-    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
     height: var(--about-journey-track);
     align-items: start;
   }
 
   .about-journey.is-pinned .about-journey__list {
+    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
     position: sticky;
     top: 0;
     box-sizing: border-box;
@@ -1749,7 +1752,7 @@
      a thin rail with nine unlabelled marks runs down the left edge; each milestone stacks its drawing, its year and its
      text, and only the text scrolls inside its own box. detail.js pins portrait phones and steps one milestone per swipe. */
   /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
-  .about-journey.is-pinned {
+  .about-journey.is-pinned .about-journey__list {
     --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
   }
 
@@ -2123,7 +2126,7 @@
     margin: 0;
   }
 
-  .about-journey.is-pinned.is-across {
+  .about-journey.is-pinned.is-across .about-journey__list {
     --about-journey-fit: 7.6cqi;
   }
 

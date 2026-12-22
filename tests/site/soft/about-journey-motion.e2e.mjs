@@ -373,7 +373,7 @@ test("turning the phone keeps the milestone, and a landscape stage after the sta
     const state = await page.evaluate(() => {
       const shown = document.querySelector(".about-journey__item.is-shown");
       const strip = document.querySelector(".about-journey__index").getBoundingClientRect();
-      return { offset: /** @type {HTMLElement} */ (document.querySelector(".about-journey")).style.getPropertyValue("--about-journey-text-top"),
+      return { offset: /** @type {HTMLElement} */ (document.querySelector(".about-journey__list")).style.getPropertyValue("--about-journey-text-top"),
         copyBottom: shown.querySelector(".about-journey__copy").getBoundingClientRect().bottom, stripTop: strip.top };
     });
     assert.equal(state.offset, "", "pinned phones keep no title offset");
