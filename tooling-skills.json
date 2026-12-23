@@ -6,8 +6,8 @@
   },
   "addyosmani/agent-skills": {
     "adopted": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
-    "candidate": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
-    "candidate_seen": "2026-12-20"
+    "candidate": "702dac3bb2282d8c88c003acb15070e21331cd08",
+    "candidate_seen": "2026-12-23"
   },
   "juliusbrussee/caveman": {
     "adopted": "f5837c46f8a38915ebc8dd1e6250598fb7482863",
@@ -16,8 +16,8 @@
   },
   "pbakaus/impeccable": {
     "adopted": "863e10a921be9122f24ed11539c09cc093e3e1b6",
-    "candidate": "863e10a921be9122f24ed11539c09cc093e3e1b6",
-    "candidate_seen": "2026-12-22"
+    "candidate": "ffe5389fa7e3e17b82239604f6837ea1b15e47d6",
+    "candidate_seen": "2026-12-23"
   },
   "dietrichgebert/ponytail": {
     "adopted": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
@@ -31,8 +31,8 @@
   },
   "google/elephant-goldfish-model": {
     "adopted": "636786c9706f999006deaf9d729e50580b3ae885",
-    "candidate": "636786c9706f999006deaf9d729e50580b3ae885",
-    "candidate_seen": "2026-12-22"
+    "candidate": "b60338cdfbccfd2783ada25473513f3b2a20ac5f",
+    "candidate_seen": "2026-12-23"
   },
   "cloudflare/skills": {
     "adopted": "632f781b4a1f889050af7dbf70e83375135ba1ad",
