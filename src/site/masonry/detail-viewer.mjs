@@ -116,8 +116,7 @@ export function createDetailViewer({
   const visualSize = () => (sideways() ? [fitHeight, fitWidth] : [fitWidth, fitHeight]);
   // Size of a media at Fit in the box last measured.
   let fitBox = [1, 1];
-  const fitSize = ({ width, height }) => {
-    const [boxWidth, boxHeight] = sideways() ? fitBox.toReversed() : fitBox;
+  const fitSize = ({ width, height }, [boxWidth, boxHeight] = fitBox) => {
     const fit = Math.min(width, boxWidth, boxHeight * width / height);
     return [fit, fit * height / width];
   };
@@ -138,7 +137,7 @@ export function createDetailViewer({
     fitBox = [Math.max(1, viewport.clientWidth - 2 * insetX
       - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0)),
     Math.max(1, viewport.clientHeight - insetTop - insetBottom)];
-    [fitWidth, fitHeight] = fitSize(record.media);
+    [fitWidth, fitHeight] = fitSize(record.media, sideways() ? fitBox.toReversed() : fitBox);
     media.style.width = `${fitWidth}px`;
     media.style.height = `${fitHeight}px`;
     videoHost?.style.setProperty("--viewer-fit-width", `${fitWidth}px`);
@@ -578,8 +577,9 @@ export function createDetailViewer({
     }
     const strip = slide;
     const token = strip.pending = {};
-    // A target under its wait layer slides at once (owner 2026-11-13); otherwise the strip turns to it once it can show.
-    const ready = wait ? null : target === video
+    // A target under its wait layer slides at once (owner 2026-11-13), and so does one a finger let go of, which its still already shows;
+    // otherwise the strip turns to it once it can show.
+    const ready = wait || strip.finger ? null : target === video
       ? video.readyState >= 2 || new Promise((resolve) => {
         video.addEventListener("loadeddata", resolve, { once: true });
         video.addEventListener("error", resolve, { once: true });
@@ -634,10 +634,11 @@ export function createDetailViewer({
         && !event.target.closest(".thumb-dock, .thumbs-toggle, .video-player__bar");
     },
     // Past half the photo changes media, not half the screen: a phone held sideways is far wider than its photo.
-    width: () => fitWidth,
+    width: () => visualSize()[0],
     canStep: (step) => Boolean(mediaAt(step)),
     drag: (offset) => {
-      if (pinched || reducedMotion.matches) return;
+      // Back can close the viewer under the finger.
+      if (pinched || !dialog.open || reducedMotion.matches) return;
       if (!slide?.finger) {
         endSlide();
         const index = mediaIndex(record);
@@ -848,6 +849,8 @@ export function createDetailViewer({
         return;
       }
       cancelMotion();
+      // Turned mid-drag: the strip's sizes are the old screen's; the next move opens a new one.
+      if (slide?.finger) endSlide();
       measureFit();
       renderTransform();
       dialog.dataset.viewerState = "open";

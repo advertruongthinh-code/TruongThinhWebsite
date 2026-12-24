@@ -77,7 +77,8 @@ dụng R2 và ngón còn lại bị bỏ qua tới khi nhấc.
 Ở Fit, card nhiều media (owner 2026-12-24): vuốt ngang đổi sang media kế hoặc trước, cả dọc và ngang màn hình, bắt đầu ở bất kỳ đâu trong viewer
 trừ dãy thumbnail và thanh điều khiển video, kể cả trên video. Dải chạy theo ngón tay như primary ([media-card R3](media-card.md#r3-đổi-media-trên-card),
 cùng `trackStripSwipe`): qua nửa bề rộng ảnh hoặc vuốt nhanh thì sang media kế, chưa tới thì bật về, ở đầu và cuối dãy chỉ đi `1/3` quãng ngón. Đang
-phóng to thì ngón chỉ kéo ảnh, không đổi media. Card một media đứng yên.
+phóng to thì ngón chỉ kéo ảnh, không đổi media. Card một media đứng yên. Nhấc tay thì dải chạy ngay, không chờ file: video chưa tải
+xong hiện poster. Back hoặc xoay máy giữa lúc kéo thì dải được dọn, lần sau mở sạch.
 
 ```gherkin
 Given viewer ở s = 1.5 và một ngón đang kéo ảnh

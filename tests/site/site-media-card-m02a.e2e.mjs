@@ -896,6 +896,50 @@ test("M02a the touch viewer swipes between media and its thumbnail row never sho
   });
 });
 
+// A swipe in the viewer never waits for the network and leaves nothing behind when Back closes the viewer under the finger.
+test("M02a a viewer swipe lands on a video still loading, and Back mid-swipe leaves a clean viewer", async () => {
+  await withPage("vi", async (page) => {
+    const card = await openFixture(page, "vi", { direct: true, otherImages: 1 });
+    const [photo, video] = card.mediaItems.map(({ id }) => id);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
+    // The clip never arrives: only its poster can show.
+    await page.route("**/*clip-audio-3x2.mp4", () => {});
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 400, id: 1 }] });
+    const drag = async () => {
+      await touch("touchStart", 330);
+      for (const x of [300, 260, 220, 180]) await touch("touchMove", x);
+    };
+    const open = async () => {
+      const hero = await page.locator("[data-detail-hero]").boundingBox();
+      await page.touchscreen.tap(hero.x + hero.width / 2, hero.y + 40);
+      await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
+    };
+    const rest = () => page.evaluate(() => {
+      const shown = [...document.querySelectorAll("[data-detail-expanded-image], [data-detail-dialog] [data-detail-video]")]
+        .find((node) => node.getClientRects().length).getBoundingClientRect();
+      return { off: Math.round(shown.left + shown.width / 2 - innerWidth / 2), ghosts: document.querySelectorAll(".detail-dialog__ghost").length };
+    });
+    await open();
+    await drag();
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector("[data-detail-dialog]").open);
+    await touch("touchMove", 60);
+    await touch("touchEnd");
+    await page.locator(`[data-detail-media-select="${photo}"]`).click();
+    await page.waitForFunction((id) => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId === id
+      && !document.querySelector(".detail-view__strip"), photo);
+    await open();
+    assert.deepEqual(await rest(), { off: 0, ghosts: 0 }, "a viewer closed mid-swipe opens clean again");
+    await drag();
+    await touch("touchMove", 60);
+    await touch("touchEnd");
+    await page.waitForFunction((id) => document.querySelector('[data-detail-viewer-select][aria-current="true"]')?.dataset.detailViewerSelect === id
+      && !document.querySelector(".detail-dialog__ghost"), video, { timeout: 5_000 });
+    assert.equal((await rest()).off, 0, "the strip landed on the video before its file came");
+  });
+});
+
 // Media strip per the Pinterest pin: the frame keeps the cover ratio so switching media does not resize primary, related stays still;
 // the arrows and the viewed thumbnail follow position, media of a different ratio has a zoom blur backdrop.
 // The primary frame is as tall as the media (primary-video-player R6): the video fits the frame exactly at 1440×900. A short viewport caps the frame by
