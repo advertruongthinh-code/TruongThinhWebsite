@@ -46,3 +46,23 @@ test("the test products cover mixed, photo-only and video-only cards, a single v
     }
   }
 });
+
+test("every playlist of the test clips names whole files: Workers static assets answer a byte range with the full file", () => {
+  const folders = new Set(testCards.flatMap(({ mediaItems }) => mediaItems.flatMap(({ hlsSrc }) => (hlsSrc
+    ? [`${fixture}/media${hlsSrc.replace("/assets/test", "").split("?")[0].replace("/master.m3u8", "")}`] : []))));
+  assert.equal(folders.size, 6);
+  for (const folder of folders) {
+    const names = (file) => readFileSync(`${folder}/${file}`, "utf8").split("\n")
+      .flatMap((line) => line.match(/^#EXT-X-MAP:URI="([^"]+)"/)?.[1] ?? (line && !line.startsWith("#") ? line : []));
+    for (const rung of names("master.m3u8")) {
+      assert.doesNotMatch(readFileSync(`${folder}/${rung}`, "utf8"), /BYTERANGE/, `${folder}/${rung}`);
+      for (const file of names(rung)) assert.ok(existsSync(`${folder}/${file}`), `${folder}/${file}`);
+    }
+  }
+});
+
+test("the deploy's content check passes with the test products", () => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, ["scripts/ci/content-contract.mjs"],
+    { env: env({ TT_TEST_CARDS: "1", TARGET: "staging" }), encoding: "utf8" });
+  assert.equal(status, 0, stdout + stderr);
+});
