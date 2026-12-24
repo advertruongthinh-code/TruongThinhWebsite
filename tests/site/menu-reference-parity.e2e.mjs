@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { SOFT, isShown } from './harness.mjs';
+import { SOFT, isShown, launchBrowser } from './harness.mjs';
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve('.tooling/browsers');
 const { chromium } = await import('playwright');
 const browser = await chromium.launch({ headless: true });
@@ -92,6 +92,21 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
+  // A scrollbar shows only when the groups do not fit (owner 2026-12-24). Playwright hides scrollbars unless told not to.
+  const bars = await launchBrowser(/** @type {any} */ ({ ignoreDefaultArgs: ['--hide-scrollbars'] }));
+  try {
+    const page = await bars.newPage({ viewport: { width: 1567, height: 910 }, reducedMotion: 'reduce' });
+    await page.goto(`${base}/`);
+    await page.waitForFunction(() => document.documentElement.classList.contains('motion-ready') || document.documentElement.classList.contains('motion-fallback'));
+    await page.locator('[data-menu-open]').click();
+    await page.locator('#site-menu[open].is-active').waitFor();
+    const nav = page.locator('.menu-nav');
+    const state = () => nav.evaluate(e => ({ fits: e.scrollHeight <= e.clientHeight, bar: e.offsetWidth > e.clientWidth }));
+    assert.deepEqual(await state(), { fits: true, bar: false }, 'no scrollbar when every group fits');
+    await page.setViewportSize({ width: 1567, height: 420 });
+    await page.waitForFunction(() => { const e = document.querySelector('.menu-nav'); return e.scrollHeight > e.clientHeight; });
+    assert.deepEqual(await state(), { fits: false, bar: true }, 'a short window still scrolls');
+  } finally { await bars.close(); }
   await mkdir('.tmp/menu-r1', { recursive:true });
   await writeFile('.tmp/menu-r1/geometry.json', JSON.stringify(results, null, 2));
   console.log(`PASS: ${results.length} geometry cases, 10 route/touch/landscape flows, 2 text-zoom cases`);
