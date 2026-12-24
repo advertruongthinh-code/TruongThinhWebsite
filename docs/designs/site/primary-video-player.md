@@ -6,7 +6,7 @@ tests:
   - tests/site/site-media-card-m02a.e2e.mjs
   - tests/site/primary-video-keyframes.test.mjs
   - tests/site/advertising-photo-layout.test.mjs
-updated: 2026-11-12
+updated: 2026-12-24
 ---
 
 # Player video primary, khung media ngang và chữ nút gợi ý
@@ -169,7 +169,7 @@ không con lăn, không pinch; ảnh vẫn theo
 thì primary đứng ở media vừa xem, video ở đúng giây. Player không có nút toàn màn hình, không dùng Fullscreen API.
 
 PC: bấm video thì phát hoặc dừng. Cảm ứng: chạm video trong viewer phát hoặc dừng như R1; vuốt đóng không bắt đầu
-trên video, đóng bằng chạm nền hoặc nút back. Thanh tua trong viewer PC chạy tới lề phải `16px` vì không có nút mở lớn. Dãy
+trên video, đóng bằng chạm nền hoặc nút back; vuốt ngang trên video đổi media ([viewer R3](advertising-viewer-touch-zoom.md#r3-kéo-một-ngón-và-chuyển-giữa-một-hai-ngón), owner 2026-12-24). Thanh tua trong viewer PC chạy tới lề phải `16px` vì không có nút mở lớn. Dãy
 thumbnail không tự ẩn, tự hiện; chỉ nút thu mới thu dãy (owner 2026-11-28 bỏ luật chuột đứng yên 3s thì dãy ẩn). Mũi tên trái, phải đổi media như bấm thumbnail; ảnh đang phóng to thì mũi tên
 kéo ảnh như viewer R5.
 

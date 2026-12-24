@@ -1,7 +1,7 @@
 import { responsiveSource } from "../media-lib/responsive-image.mjs";
 import { env } from "./host.mjs";
 import { DUR, EASE } from "./motion-tokens.mjs";
-import { isTranslate, keepLanes, laneSlot, placeStrip, releaseNode, retargetStrip, stripOffset } from "./strip.mjs";
+import { isTranslate, keepLanes, laneSlot, moveStrip, placeStrip, releaseNode, releaseTiming, retargetStrip, stripOffset, trackStripSwipe } from "./strip.mjs";
 import { PUSH_TIMING } from "./suggestion-slideshow.mjs";
 
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
@@ -36,6 +36,8 @@ export function createDetailViewer({
   player,
   videoHost,
   laneWait,
+  mediaAt,
+  mediaSource,
   onOpen,
 } = {}) {
   if (!dialog || !expandButton || !expandedImage || !viewport || !zoomStatus) {
@@ -112,6 +114,13 @@ export function createDetailViewer({
   // At 90° and 270° a landscape image becomes portrait, so fit and cover are computed on the swapped dimensions (R11).
   const sideways = () => Math.abs(Math.round(angle / 90)) % 2 === 1;
   const visualSize = () => (sideways() ? [fitHeight, fitWidth] : [fitWidth, fitHeight]);
+  // Size of a media at Fit in the box last measured.
+  let fitBox = [1, 1];
+  const fitSize = ({ width, height }) => {
+    const [boxWidth, boxHeight] = sideways() ? fitBox.toReversed() : fitBox;
+    const fit = Math.min(width, boxWidth, boxHeight * width / height);
+    return [fit, fit * height / width];
+  };
   // `previousWidth`: keep the displayed image size when the angle changes, the scale is recomputed for the new frame.
   const measureFit = (previousWidth) => {
     const stop = previousWidth ? -1 : stops().findIndex((value) => near(scale, value));
@@ -126,13 +135,10 @@ export function createDetailViewer({
     const insetX = margin;
     const insetTop = (parseFloat(styles.paddingTop) || 0) + margin + strip;
     const insetBottom = (parseFloat(styles.paddingBottom) || 0) + margin + strip;
-    const availableWidth = Math.max(1, viewport.clientWidth - 2 * insetX
-      - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0));
-    const availableHeight = Math.max(1, viewport.clientHeight - insetTop - insetBottom);
-    const ratio = record.media.width / record.media.height;
-    const [boxWidth, boxHeight] = sideways() ? [availableHeight, availableWidth] : [availableWidth, availableHeight];
-    fitWidth = Math.min(record.media.width, boxWidth, boxHeight * ratio);
-    fitHeight = fitWidth / ratio;
+    fitBox = [Math.max(1, viewport.clientWidth - 2 * insetX
+      - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0)),
+    Math.max(1, viewport.clientHeight - insetTop - insetBottom)];
+    [fitWidth, fitHeight] = fitSize(record.media);
     media.style.width = `${fitWidth}px`;
     media.style.height = `${fitHeight}px`;
     videoHost?.style.setProperty("--viewer-fit-width", `${fitWidth}px`);
@@ -434,6 +440,8 @@ export function createDetailViewer({
     scale = 1;
     angle = 0;
     panX = panY = 0;
+    // Set before the first style read: read without it, the strip counts as shown, so it slid out and back in (owner 2026-12-24).
+    dialog.dataset.viewerState = "opening";
     dialog.showModal();
     onOpen?.();
     history.pushState(history.state, "");
@@ -484,7 +492,7 @@ export function createDetailViewer({
   // Every node in the strip but the real media is a ghost: a still copy of media that left.
   const endSlide = () => {
     if (!slide) return;
-    slide.lanes.forEach(({ nodes }) => nodes.forEach((node) => node === media || node === mediaWait ? releaseNode(node) : node.remove()));
+    slide.lanes.forEach(({ nodes }) => nodes.forEach((node) => node === media || node === mediaWait || node === player ? releaseNode(node) : node.remove()));
     slide = null;
   };
   // Video: a canvas draws the currently shown frame, the poster if there is no frame yet; image: a copy of the image.
@@ -515,8 +523,8 @@ export function createDetailViewer({
   const slideTo = (nextRecord, step, apply) => {
     if (!dialog.open || dialog.dataset.viewerState === "closing") return;
     const index = mediaIndex(nextRecord);
-    // Only a strip that has started moving is steered; one still waiting for its first media ends as before.
-    const current = slide && slide.animations.length && !reducedMotion.matches ? slide : null;
+    // Only a strip that has started moving, or that a finger moved, is steered; one still waiting for its first media ends as before.
+    const current = slide && (slide.animations.length || slide.finger) && !reducedMotion.matches ? slide : null;
     if (!current) endSlide();
     cancelMotion();
     dialog.dataset.viewerState = "open";
@@ -594,11 +602,69 @@ export function createDetailViewer({
       const toPx = -lane.slot * width;
       // A strip at rest (a fresh slide, or one that stopped on the old target) makes a plain slide.
       strip.animations = retargetStrip(strip.lanes, { toPx, width,
-        sameDirection: Math.sign(strip.to - now) === Math.sign(toPx - now), timing: moving ? null : PUSH_TIMING });
+        sameDirection: Math.sign(strip.to - now) === Math.sign(toPx - now),
+        timing: moving ? null : strip.finger ? releaseTiming(Math.abs(toPx - now), width) : PUSH_TIMING });
+      strip.finger = false;
       strip.to = toPx;
       return landSlide(strip);
     });
   };
+
+  // A horizontal finger at Fit drags the strip like the primary (owner 2026-12-24): the media shown and a still of each neighbour follow the
+  // finger; past Fit the finger pans the photo. The thumbnail row makes the change itself, so the strip ends as on a thumbnail press.
+  let pinched = false;
+  const stillOf = (item) => {
+    const still = Object.assign(document.createElement("img"), { alt: "", src: mediaSource(item), className: "detail-dialog__ghost" });
+    still.setAttribute("aria-hidden", "true");
+    const [width, height] = fitSize(item).map((size) => `${size}px`);
+    Object.assign(still.style, { width, height });
+    viewport.append(still);
+    if (still.complete && still.naturalWidth > 0) return [still];
+    const { wait } = laneWait(still, item, () => still.isConnected);
+    wait.classList.add("detail-dialog__wait");
+    wait.style.setProperty("--viewer-fit-width", width);
+    wait.style.setProperty("--viewer-fit-height", height);
+    viewport.append(wait);
+    return [still, wait];
+  };
+  if (mediaAt) trackStripSwipe(dialog, {
+    accepts: (event) => {
+      pinched = false;
+      return event.pointerType === "touch" && dialog.dataset.viewerState === "open" && atFit() && Boolean(mediaAt(1) || mediaAt(-1))
+        && !event.target.closest(".thumb-dock, .thumbs-toggle, .video-player__bar");
+    },
+    // Past half the photo changes media, not half the screen: a phone held sideways is far wider than its photo.
+    width: () => fitWidth,
+    canStep: (step) => Boolean(mediaAt(step)),
+    drag: (offset) => {
+      if (pinched || reducedMotion.matches) return;
+      if (!slide?.finger) {
+        endSlide();
+        const index = mediaIndex(record);
+        slide = { lanes: [{ nodes: [media, mediaWait, media === video && player].filter(Boolean), slot: 0, index },
+          ...[-1, 1].filter(mediaAt).map((slot) => ({ nodes: stillOf(mediaAt(slot)), slot, index: index + slot }))],
+        animations: [], width: viewport.clientWidth, to: 0, pending: null, finger: true };
+      }
+      placeStrip(slide.lanes, slide.width, offset);
+    },
+    release: (step, offset) => {
+      if (pinched) return;
+      const strip = slide?.finger ? slide : null;
+      if (step) {
+        // The player goes home with the video.
+        if (strip) {
+          strip.lanes[0].nodes = strip.lanes[0].nodes.filter((node) => node !== player);
+          releaseNode(player);
+        }
+        thumbs.children[mediaIndex(record) + step].click();
+      } else if (strip) {
+        strip.finger = false;
+        strip.animations = moveStrip(strip.lanes, strip.width, offset, 0, releaseTiming(Math.abs(offset), strip.width));
+        void landSlide(strip);
+      }
+    },
+    signal: controller.signal,
+  });
 
   expandButton.addEventListener("click", open, { signal: controller.signal });
   // A touch screen opens the viewer with one tap on the primary photo (R7); touching the video plays or pauses, open with the expand button.
@@ -654,6 +720,8 @@ export function createDetailViewer({
           renderTransform();
         }
         drag = tap = swipe = null;
+        pinched = true;
+        if (slide?.finger) endSlide();
         adoptDisplayed();
         startPinch();
         event.preventDefault();
