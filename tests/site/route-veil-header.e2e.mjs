@@ -25,7 +25,7 @@ try {
       await page.reload();
       await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"), null, { timeout: 15_000 });
       await untilSettled(page, "[data-site-header]");
-      assert.equal(await isShown(page.locator("[data-site-header] .brand")), true, `${route}: header shows after uncover`);
+      assert.equal(await isShown(page.locator("#header-logo")), true, `${route}: header shows after uncover`);
       const restored = await page.evaluate(() => Reflect.get(window, "TruongThinhMotion")?.getLogicalScroll?.() ?? window.scrollY);
       // Restore lands near, not exactly on, the stored offset (1500 stored, 1514 measured): check top versus mid-page.
       assert.equal(restored > 100, scrollY > 0, `${route}: intro ends at the restored scroll ${scrollY}, got ${restored}`);

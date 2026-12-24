@@ -151,24 +151,29 @@ try {
     }
   }
 
-  // R5: click a link while the mark is mid-flip (scroll just changed color); at click the mark is unchanged so the running flip continues.
-  {
+  // R5: click a link while the header is mid-collapse or mid-opening: the reel plays on, the mark is CMYK on both sides of the edge and never flips.
+  for (const [name, from, to] of /** @type {[string, number, number][]} */ ([["collapse", 0, 400], ["opening", 400, 0]])) {
     const { context, page } = await open({ width: 1440, height: 900 }, "no-preference", "/");
-    await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
-    await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
-    const state = await page.evaluate(() => {
-      const root = document.querySelector("#header-logo .brand-lockup__mark-flip");
-      document.querySelector('a[href="/residential/"]').click();
-      const after = document.querySelector("#header-logo .brand-lockup__mark-flip");
+    await page.evaluate((y) => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(y), from);
+    await page.waitForFunction((collapsed) => !document.querySelector(".header-reel")
+      && document.querySelector("[data-site-header]").classList.contains("is-collapsed") === collapsed, from > 0);
+    const state = await page.evaluate(async (y) => {
+      /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(y);
+      const reel = document.querySelector(".header-reel");
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
+      /** @type {HTMLElement} */ (document.querySelector('a[href="/residential/"]')).click();
+      const after = document.querySelector(".header-reel");
       return {
-        same: after === root,
-        running: Boolean(after?.getAnimations({ subtree: true }).some((animation) => animation.playState === "running")),
-        tweening: [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].some((item) => item.style.fill),
+        same: Boolean(reel) && after === reel,
+        running: Boolean(/** @type {any} */ (window).gsap.getById("header-reel")?.isActive()),
+        flip: Boolean(document.querySelector("#header-logo .brand-lockup__mark-flip")),
+        cyan: getComputedStyle(document.querySelector("#header-logo .brand-lockup__mark path:last-child")).fill,
       };
-    });
-    assert.deepEqual(state, { same: true, running: true, tweening: false }, "mid-flip: the running flip keeps going at the click");
+    }, to);
+    // On a collapse the real mark still shows the page-top white ahead of the edge.
+    assert.deepEqual(state, { same: true, running: true, flip: false, cyan: name === "opening" ? cyan : white }, `mid-${name}: the reel keeps going at the click`);
     await settle(page);
-    console.log("PASS mid-flip click: flip keeps running, no colour tween");
+    console.log(`PASS mid-${name} click: the reel plays on, no flip`);
     await context.close();
   }
 
@@ -179,7 +184,7 @@ try {
     await page.mouse.move(720, 600);
     await scrollByDistance(page, 1600);
     await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden")
-      && !document.querySelector("#header-logo .brand-lockup__mark-flip"));
+      && !document.querySelector(".header-reel"));
     const record = await go(page, '[data-barba="container"] a[href="/residential/"]');
     assert.deepEqual(record.texts.map(({ color }) => color), [ink, white], `slide-in: text changes once ${JSON.stringify(record.texts)}`);
     assert.deepEqual({ tweens: record.tweens, flips: record.flips.length, final: record.final }, { tweens: 0, flips: 0, final: "is-brand-inverse" }, "slide-in: mark changes once, no motion");

@@ -6,7 +6,7 @@ tests:
   - tests/site/soft/logo-route-crossfade.e2e.mjs
   - tests/site/soft/brand-mark-flip.e2e.mjs
   - tests/site/route-header-state.e2e.mjs
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Logo đổi màu khi chuyển trang
@@ -76,12 +76,13 @@ trắng phủ trống tới khi trang mới tải, rồi header ngôn ngữ mớ
 
 ### R5. Chuyển giữa chừng
 
-Bấm link lúc mark đang lật dở (cuộn vừa đổi màu): lượt lật đang chạy sang CMYK thì chạy tiếp; đang chạy sang trắng thì
-tua ngược về CMYK theo [Brand](../../../design-system/brand.md#motion).
+Bấm link lúc header đang thu gọn hoặc mở ra dở: lượt quét nền chạy nốt, chữ `#2f2f2f`, mark CMYK ở cả hai phía mép nền, mark không
+lật (suy luận của agent từ R1). Trang đích gắn vào lúc mark đang lật sang
+CMYK mà trang đích cần trắng: tua ngược theo [Brand](../../../design-system/brand.md#motion).
 
 ### R6. Giữ nguyên phần còn lại
 
-- Cuộn trong một trang (sticky, section trắng hoặc tối, về đầu trang) vẫn lật dải theo Brand, chữ đổi ngay.
+- Cuộn trong một trang theo Brand: thu gọn và về đầu trang đổi màu tại mép nền, không lật (owner 2026-12-24); section trắng hoặc tối vẫn lật dải, chữ đổi ngay.
 - Tải trực tiếp, F5, Back không qua bfcache: lần vẽ đầu giữ như Brand (CMYK lật lên từ lớp đen dưới veil).
 - Full menu, intro, FLIP scale, thời lượng và easing của veil không đổi.
 - Reduced motion: không veil, mark đổi ngay sang trạng thái cuối
@@ -120,7 +121,7 @@ mark logo, mark logo chỉ có 1 trạng thái màu"; thay crossfade `0.3s` củ
 và trượt xuống lúc veil mở (ngoại lệ thứ hai của R7, chỉ có trên PC vì màn cảm ứng không ẩn header), mark, chữ, nav và
 hamburger nhận thẳng màu trang đích lúc trang đích gắn, khi header còn ngoài màn; từ frame đầu ló ra tới khi đứng yên
 không đổi màu, không lật, không tween. Click, Back, Forward như nhau. Đích ở hero: trắng, hiện dần theo veil mở; đích nền
-trắng hoặc giữa trang: CMYK và `#2f2f2f`. Header đang hiện lúc bấm, điện thoại, cuộn trong trang và lần vẽ đầu giữ kiểu
+trắng hoặc giữa trang: CMYK và `#2f2f2f`. Header đang hiện lúc bấm, điện thoại và lần vẽ đầu giữ kiểu
 lật như cũ.
 
 ```gherkin
@@ -153,10 +154,10 @@ Code: `pinHeaderForRoute`, `inkRouteHeader` (gọi lúc bấm trong `coverRoute`
 | R | Test hoặc command |
 | --- | --- |
 | R1–R3 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: 1440px và 412×915, `/` sang Residential, Advertising, Advertising sang `/` và Công trình; ghi mỗi frame màu chữ, lớp lật, opacity veil; không tween fill mark, không clip-path; chữ dừng đúng các màu đích, bắt đầu đổi sang đậm lúc bấm và đậm hẳn trước khi veil kín, đổi sang tone trang đích khi veil còn kín; lượt lật CMYK bắt đầu lúc bấm, lượt lật về trắng lúc trang đích gắn vào; veil mở trong 400 ms sau khi trang đích gắn; trắng sang trắng không lật |
-| R5 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: bấm link lúc đang lật, lượt lật chạy tiếp, không tween fill |
+| R5 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: bấm link lúc đang thu gọn hoặc mở ra, lượt quét chạy tiếp, không lật |
 | R7 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: opacity cụm logo giữ `1` mọi frame; mark, chữ, nav, hamburger giữ `1`; reduced motion. `tests/site/route-header-state.e2e.mjs`: header ẩn vì cuộn giữ ẩn tới khi veil kín rồi trượt vào (soft), Back thì header kết thúc trong màn; header hiện nhờ chuột ở mép trên giữ hiện; điện thoại cảm ứng luôn hiện |
 | R8 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: header ẩn vì cuộn, `/` sang Residential: chữ đổi màu đúng một lần, không tween fill mark, không lớp lật |
-| R6 | `TT_E2E_BRAND_COLOR_ONLY` (soft) (đổi màu khi cuộn), `TT_E2E_REDUCED_ONLY`; `brand-mark-flip.e2e.mjs` (từng dải lật quanh trục riêng, cyan trước, chỉ transform và opacity, đổi hướng giữ mặt đang hiện) |
+| R6 | `TT_E2E_BRAND_COLOR_ONLY` (soft) (đổi màu khi cuộn), `TT_E2E_REDUCED_ONLY`; `brand-mark-flip.e2e.mjs` (từng dải lật quanh trục riêng, cyan trước, chỉ transform và opacity), `header-reel.e2e.mjs` (soft) (cuộn không lật) |
 | Hiệu năng | phone Android thật: SurfaceFlinger `--timestats`, 4 kịch bản R1 tới R4, 3 lượt mỗi kịch bản (lớp lật đã đo ở Brand, không đo lại) |
 
 ## Gate còn mở

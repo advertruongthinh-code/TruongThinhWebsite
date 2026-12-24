@@ -332,14 +332,11 @@ html.route-enter .site-header {
   border-bottom: 0 solid transparent;
   background: transparent;
   color: white;
-  /* Header rhythm: logo FLIP, navbar and background run one beat; background, border and text crossfade over a fifth of it, at the start
-     when collapsing and at the end when opening (owner 2026-12-13, brand.md Motion). */
   transition: transform 1s cubic-bezier(0, 0, 0.1, 0.99);
 }
 
-/* Header background and border: the ::before layer pulled up off screen, its bottom matching the header bottom. Collapse or expand: motion.js sets
-   --header-surface-shift to the height the header just changed then back to 0 in the beat, the background shrinks or grows with the logo and navbar.
-   .is-surface fades it in or out; motion.js sets --header-fade and --header-fade-delay per change (0s outside the collapse beat). */
+/* Header background and border at rest: the ::before layer pulled up off screen, its bottom matching the header bottom. While the header collapses or
+   opens, .header-reel draws them. */
 .site-header::before {
   position: absolute;
   z-index: -1;
@@ -352,8 +349,6 @@ html.route-enter .site-header {
   content: "";
   opacity: 0;
   pointer-events: none;
-  transform: translateY(var(--header-surface-shift, 0px));
-  transition: opacity var(--header-fade, 0s) linear var(--header-fade-delay, 0s);
 }
 
 .site-header.is-ink {
@@ -369,6 +364,71 @@ html.route-enter .site-header {
 
 .site-header.is-surface::before {
   opacity: 1;
+}
+
+/* Header reel (motion.js playHeaderReel, brand.md Motion): the white surface sweeps over the header with an ink copy of it inside, clipped by the slanted
+   edge. The real header keeps the colors of the page top underneath until the reel ends. */
+.header-reel {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.header-reel > div {
+  position: absolute;
+  top: -300px;
+  left: -300px;
+  overflow: hidden;
+  background: linear-gradient(var(--rule) 0 0) bottom / 100% 1px no-repeat var(--white);
+  transform-origin: 100% 100%;
+  will-change: transform;
+}
+
+.header-reel > div > div {
+  position: absolute;
+  inset: 0;
+  transform-origin: 100% 100%;
+  will-change: transform;
+}
+
+.header-reel .site-header {
+  position: absolute;
+  top: 300px;
+  left: 300px;
+  color: var(--ink-soft);
+  transition: none;
+}
+
+.site-header.is-reel .brand,
+.site-header.is-reel .desktop-nav,
+.site-header.is-reel .menu-button svg {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.site-header.is-reel::before {
+  opacity: 0;
+}
+
+/* motion.js already set the end color inline. */
+.site-header.is-reel > .brand,
+.site-header.is-reel > .desktop-nav a,
+.site-header.is-reel > .menu-button {
+  color: var(--white) !important;
+}
+
+.header-reel .brand,
+.header-reel .desktop-nav a,
+.header-reel .menu-button,
+.site-header.is-reel-ink > .brand,
+.site-header.is-reel-ink > .desktop-nav a,
+.site-header.is-reel-ink > .menu-button {
+  color: var(--ink-soft) !important;
+}
+
+.site-header.is-reel .menu-button line {
+  stroke: currentColor !important;
 }
 
 .site-header.is-collapsed .brand-lockup {
@@ -466,14 +526,16 @@ html[lang="en"] .brand-lockup__subtitle[data-lang="en"] {
   overflow: visible;
 }
 
-.site-header.is-brand-color .brand-lockup {
+.site-header.is-brand-color .brand-lockup,
+.header-reel .site-header.is-brand-color .brand-lockup {
   --logo-mark-black: #2b2a29;
   --logo-mark-yellow: #ffed00;
   --logo-mark-magenta: #e5097f;
   --logo-mark-cyan: #00a0e3;
 }
 
-.site-header.is-brand-inverse .brand-lockup {
+.site-header.is-brand-inverse .brand-lockup,
+.site-header.is-reel:not(.is-reel-ink) > .brand .brand-lockup {
   --logo-mark-black: #fff;
   --logo-mark-yellow: #fff;
   --logo-mark-magenta: #fff;

@@ -57,12 +57,12 @@ try {
         if (SOFT) assert.equal(await page.evaluate(() => document.querySelector("[data-site-header]").classList.contains("is-hidden")), false);
       }
       // R3: a tap on the logo mid-page goes to the top and stays on the page; a second tap at the top goes home.
-      await page.locator("[data-site-header] .brand").tap();
+      await page.locator("#header-logo").tap();
       await page.waitForFunction(() => scrollY <= 1, null, { timeout: 5000 });
       // No navigation may follow the first tap.
       await quietFor(page, 300);
       assert.equal(new URL(page.url()).pathname, "/advertising-products/", `${label}: the first tap keeps the page (R3)`);
-      await page.locator("[data-site-header] .brand").tap();
+      await page.locator("#header-logo").tap();
       await page.waitForFunction(() => location.pathname === "/", null, { timeout: 8000 });
     } finally {
       await page.close();

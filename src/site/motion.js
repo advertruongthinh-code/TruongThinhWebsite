@@ -544,8 +544,8 @@
   };
 
   // Logo text, nav, hamburger change color immediately on a section tone change (owner 2026-11-09); a page transition tweens them 0.3s expo.out
-  // (headerColorTween, logo-route-crossfade R1, R2); collapse and open crossfade them with the background (`fade`, paintHeaderSurface).
-  const colorHeader = (color, fade) => {
+  // (headerColorTween, logo-route-crossfade R1, R2); on collapse and open the header reel shows each color on its side of the edge.
+  const colorHeader = (color) => {
     currentHeaderColor = color;
     const texts = header.querySelectorAll("#header-logo, .desktop-nav a, .menu-button");
     const lines = header.querySelectorAll(".menu-button line");
@@ -553,11 +553,6 @@
     if (headerColorTween && env.animate()) {
       gsap.to(texts, { color, duration: headerBeat, ease: "expo.out" });
       gsap.to(lines, { stroke: color, duration: headerBeat, ease: "expo.out" });
-      return;
-    }
-    if (fade) {
-      gsap.to(texts, { color, ...fade, ease: "none" });
-      gsap.to(lines, { stroke: color, ...fade, ease: "none" });
       return;
     }
     texts.forEach((target) => target.style.setProperty("color", color));
@@ -621,36 +616,125 @@
     });
   }
 
-  // Header background and border are drawn in ::before (style.css), running on the same 0.3s expo.out FLIP beat, transform only. The largest size of
-  // the background: the largest logo is equidistant from the top and bottom edges (owner 2026-11-09), so when the header opens the background bottom sits lower than the
-  // header bottom by exactly surfaceExtra. Collapse: the background starts at the largest size then shrinks with the logo and navbar. Open: the background
-  // grows with the logo and navbar to the largest size and fades out in the last fifth of the beat (owner 2026-12-13).
-  const surfaceExtra = () => {
-    const top = Number.parseFloat(getComputedStyle(header).paddingTop) || 0;
-    return headerLogo instanceof HTMLElement ? Math.max(0, 2 * top + headerLogo.offsetHeight - header.offsetHeight) : 0;
+  // Header reel (brand.md Motion, owner 2026-12-24): on collapse and open while scrolling, a white surface sweeps out of the logo and back into it behind
+  // an edge parallel to the mark's strips. The surface carries an ink and CMYK copy of the header, held still by the inverse transform, so every
+  // letter and strip changes color exactly where the edge crosses it. Every run starts from where the header stands on screen, so turning round midway
+  // goes back without a jump. One GSAP tween places every layer in the same frame: as separate compositor animations they started a frame or two apart
+  // and the white surface blinked (owner 2026-12-24).
+  // The surface box starts this far above and left of the header (style.css .header-reel), so its slanted top and left side stay off screen.
+  const reelBleed = 300;
+  let headerReel;
+  const finishHeaderReel = () => {
+    if (!headerReel) return;
+    headerReel.tween.kill();
+    reelParts(header).forEach((part) => part.style.removeProperty("transform"));
+    headerReel.layer.remove();
+    header.classList.remove("is-reel", "is-reel-ink");
+    headerReel = undefined;
   };
-  // killTweensOf(header, "--header-surface-shift") cannot catch a CSS-variable tween: keep a reference to stop the old tween,
-  // otherwise the previous beat's onComplete releases the background in the middle of the new beat.
-  let headerSurfaceTween;
-  function playHeaderSurfaceMotion(heightBefore, extraBefore) {
-    if (!hasGsap) return;
-    headerSurfaceTween?.kill();
-    headerSurfaceTween = undefined;
-    header.style.removeProperty("--header-surface-shift");
-    const from = heightBefore + extraBefore - header.offsetHeight;
-    const to = header.classList.contains("is-collapsed") ? 0 : surfaceExtra();
-    if (env.reduced() || Math.abs(from - to) < 0.5) return;
-    headerSurfaceTween = gsap.fromTo(
-      header,
-      { "--header-surface-shift": `${from}px` },
-      {
-        "--header-surface-shift": `${to}px`,
-        duration: headerBeatNow,
-        ease: "expo.out",
-        onComplete: () => header.style.removeProperty("--header-surface-shift"),
+  const reelParts = (root) => [".brand", ".desktop-nav", ".menu-button svg"].map((selector) => root.querySelector(selector));
+  // Part boxes and surface height of the current layout, from the header's corner (the header itself may be sliding). At its tallest the surface leaves
+  // the large logo the same room above and below (owner 2026-11-09), so it reaches below the open header.
+  const measureReel = () => {
+    const corner = header.getBoundingClientRect();
+    const top = Number.parseFloat(getComputedStyle(header).paddingTop) || 0;
+    return {
+      parts: reelParts(header).map((part) => {
+        const box = part.getBoundingClientRect();
+        return { x: box.left - corner.left, y: box.top - corner.top, width: box.width, height: box.height };
+      }),
+      height: Math.max(header.offsetHeight, 2 * top + headerLogo.offsetHeight),
+      ink: currentHeaderColor !== "#ffffff",
+    };
+  };
+  // Before the layout changes: the state being left, without a header transform still running (intro, route FLIP).
+  const leaveHeaderState = () => {
+    if (headerReel) return null;
+    pageState?.headerIntro?.progress(1);
+    const moving = [headerLogo, ...headerSlideTargets()];
+    gsap.killTweensOf(moving, "x,y,scaleX,scaleY,transform");
+    gsap.set(moving, { clearProps: "transform" });
+    return measureReel();
+  };
+  const buildHeaderReel = (open, shut) => {
+    const layer = document.createElement("div");
+    layer.className = "header-reel";
+    layer.inert = true;
+    layer.setAttribute("aria-hidden", "true");
+    layer.innerHTML = "<div><div></div></div>";
+    const surface = /** @type {HTMLElement} */ (layer.firstElementChild);
+    const copy = /** @type {HTMLElement} */ (header.cloneNode(true));
+    copy.querySelectorAll(".brand-lockup__mark-flip").forEach((flip) => flip.remove());
+    [copy, ...copy.querySelectorAll("*")].forEach((node) =>
+      ["id", "href", "style", "data-site-header", "data-menu-open"].forEach((name) => node.removeAttribute(name)));
+    const width = header.getBoundingClientRect().width;
+    surface.style.width = `${width + reelBleed}px`;
+    surface.style.height = `${shut.height + reelBleed}px`;
+    copy.style.width = getComputedStyle(header).width;
+    surface.firstElementChild.append(copy);
+    header.append(layer);
+    header.classList.add("is-reel");
+    header.classList.toggle("is-reel-ink", open.ink);
+    headerReel = { layer, surface, copy, open, shut, width, tween: undefined, step: 0, large: 0 };
+  };
+  const playHeaderReel = (collapsed, left) => {
+    if (left) {
+      const reached = measureReel();
+      buildHeaderReel(collapsed ? left : reached, collapsed ? reached : left);
+      // Where the header stands: `step`, the edge's place in time from behind the logo (0) to the far side (1), and `large`, from the collapsed size (0) to
+      // the open size (1).
+      Object.assign(headerReel, collapsed ? { step: 0, large: 1 } : { step: 1, large: 0 });
+    }
+    const reel = headerReel;
+    const { surface, copy, open, shut, width } = reel;
+    reel.tween?.kill();
+    copy.className = `site-header is-ink is-brand-color${collapsed ? " is-collapsed" : ""}`;
+    const layout = collapsed ? shut : open;
+    const parts = [header, copy].flatMap((root) => reelParts(root).map((part, index) => ({ part, scales: !index, own: layout.parts[index], small: shut.parts[index], big: open.parts[index] })));
+    // The strips lean 60 degrees.
+    const lean = 1 / Math.sqrt(3);
+    const hidden = open.height * lean;
+    // The edge goes by place, not evenly (owner 2026-12-24): one slow speed across the logo and a little past it, then faster and faster to the far side.
+    // Opening is the same in reverse. The slow part takes 60% of the time, more on a phone, where the logo fills half the way and the rest must still speed up.
+    const [logo] = open.parts;
+    const slowWay = logo.x + logo.width * 1.15 - (open.height - logo.y - logo.height / 2) * lean + hidden;
+    const fastWay = width + hidden - slowWay;
+    const slowTime = Math.max(0.6, 1 / (1 + fastWay / slowWay / 2));
+    const edge = (step) => {
+      const late = Math.max(0, step - slowTime) / (1 - slowTime);
+      const steady = (slowWay / slowTime) * (1 - slowTime);
+      return (slowWay / slowTime) * Math.min(step, slowTime) + steady * late + (fastWay - steady) * late * late - hidden;
+    };
+    const draw = () => {
+      const { step, large } = reel;
+      const drop = large * (open.height - shut.height);
+      // The corner lies on the slanted line at the open height; a shorter surface moves it along that line.
+      const corner = edge(step) + (open.height - shut.height - drop) * lean - width;
+      surface.style.transform = `translate(${corner}px, ${drop}px) skewX(-30deg)`;
+      surface.firstElementChild.style.transform = `skewX(30deg) translate(${-corner}px, ${-drop}px)`;
+      parts.forEach(({ part, scales, own, small, big }) => {
+        const mix = (key) => small[key] + (big[key] - small[key]) * large;
+        part.style.transform = `translate(${mix("x") - own.x}px, ${mix("y") - own.y}px) scale(${scales ? mix("height") / own.height : 1})`;
+      });
+    };
+    draw();
+    const from = { step: reel.step, large: reel.large };
+    const run = { done: 0 };
+    const eased = gsap.parseEase("expo.out");
+    reel.tween = gsap.to(run, {
+      id: "header-reel",
+      done: 1,
+      // Turned round midway, only the way back is left to run.
+      duration: headerBeatNow * (collapsed ? 1 - from.step : from.step),
+      ease: "none",
+      onUpdate: () => {
+        reel.step = from.step + ((collapsed ? 1 : 0) - from.step) * run.done;
+        reel.large = from.large + ((collapsed ? 0 : 1) - from.large) * eased(run.done);
+        draw();
       },
-    );
-  }
+      onComplete: finishHeaderReel,
+    });
+  };
 
   const updateToneRanges = () => {
     if (!pageState) {
@@ -676,9 +760,8 @@
     header.style.removeProperty("transform");
   };
 
-  // Header beat (brand.md Motion): logo FLIP, navbar and background run together on 0.3s expo.out; background, border, text change immediately at the start
-  // of the beat and the mark flips at the same time (owner 2026-11-09). A tone change without collapse (white-background section): the mark flips after 0.1s,
-  // 0.1s is also the nav stagger beat during the intro.
+  // Header beat (brand.md Motion): the reel, and on a route the logo FLIP and navbar, run expo.out. A tone change without collapse (white-background
+  // section): the mark flips after 0.1s, 0.1s is also the nav stagger beat during the intro.
   const headerBeat = 0.3;
   const headerSettle = 0.1;
   // The collapse and open beat follows scroll speed (owner 2026-12-13): a slow drag runs it long, a flick or a jump short; an ordinary wheel step stays near 0.3s.
@@ -696,18 +779,14 @@
     return smoothed;
   };
   const beatForSpeed = (speed) => Math.min(0.45, Math.max(0.24, 0.5 - 0.1 * speed));
-  // Header collapsing: the mark flips immediately; opening: when the background starts to fade (updateHeader sets the lead).
+  // A route changes the mark at once (updateHeader, tweenRouteHeader).
   let headerMarkLeadFor = headerSettle;
-  // `fade` ({ duration, delay } in s): background, border and text crossfade over a fifth of the collapse beat (owner 2026-12-13); null switches at once.
-  const paintHeaderSurface = (ink, collapsed, fade = null) => {
-    const headerStyle = /** @type {HTMLElement} */ (header).style;
-    headerStyle.setProperty("--header-fade", `${fade?.duration ?? 0}s`);
-    headerStyle.setProperty("--header-fade-delay", `${fade?.delay ?? 0}s`);
+  const paintHeaderSurface = (ink, collapsed) => {
     header.classList.toggle("is-ink", ink);
     header.classList.toggle("is-logo-ink", collapsed);
     header.classList.toggle("is-surface", collapsed);
     const color = ink ? "#2f2f2f" : "#ffffff";
-    if (color !== currentHeaderColor) colorHeader(color, fade);
+    if (color !== currentHeaderColor) colorHeader(color);
   };
   const updateHeader = (scrollY = getPageScroll()) => {
     const routeTransitionActive =
@@ -726,35 +805,32 @@
     const collapsedChanged =
       lastHeaderCollapsed !== undefined && lastHeaderCollapsed !== collapsed;
     const scrollSpeed = sampleScrollSpeed(scrollY);
-    // Opening and collapsing run the same beat and the same flip (owner 2026-12-13).
+    // Opening and collapsing run the same beat (owner 2026-12-13).
     if (collapsedChanged) headerBeatNow = beatForSpeed(scrollSpeed);
+    // Only scrolling plays the reel: under a route veil the header changes tone with the route (logo-route-crossfade).
+    const reels = collapsedChanged && env.animate() && !routeTransitionActive && !routeMarkHeld;
+    const left = reels ? leaveHeaderState() : null;
     const logoBeforeRect =
       collapsedChanged && headerLogo instanceof HTMLElement
         ? headerLogo.getBoundingClientRect()
         : null;
     // Padding changes immediately (no layout transition); nav and menu button slide by transform from the old position.
     const slideBefore = collapsedChanged ? headerSlideTargets().map((el) => [el, el.getBoundingClientRect().top]) : null;
-    const heightBefore = collapsedChanged ? header.offsetHeight : 0;
-    const extraBefore = collapsedChanged ? surfaceExtra() : 0;
     header.classList.toggle("is-collapsed", collapsed);
-    // Collapse: background, border and text fade in over the first fifth of the beat while the background shrinks from the old height with the logo
-    // and navbar (playHeaderSurfaceMotion). Open: they hold while the background grows, then fade out over the last fifth; the mark flips as the fade
-    // starts so it never turns white on white (owner 2026-12-13). Phone has no resize, so the fade runs at once both ways.
-    const surfaceMoves = collapsedChanged && Math.abs(heightBefore - /** @type {HTMLElement} */ (header).offsetHeight) >= 0.5;
-    const fade = collapsedChanged && env.animate() && !routeTransitionActive
-      ? { duration: headerBeatNow / 5, delay: !collapsed && surfaceMoves ? (headerBeatNow * 4) / 5 : 0 }
-      : null;
-    paintHeaderSurface(ink, collapsed, fade);
-    if (collapsedChanged) headerMarkLeadFor = fade?.delay ?? 0;
+    paintHeaderSurface(ink, collapsed);
+    if (collapsedChanged) headerMarkLeadFor = 0;
     if (!routeMarkHeld && (activeSection || routeTransitionActive || collapsed)) {
-      syncHeaderBrandSurface(ink);
+      // The reel recolors the mark itself.
+      syncHeaderBrandSurface(ink, !reels);
     }
     headerMarkLeadFor = headerSettle;
-    if (collapsedChanged) {
-      headerFollowStale = true;
+    if (collapsedChanged) headerFollowStale = true;
+    if (reels) {
+      playHeaderReel(collapsed, left);
+    } else if (collapsedChanged) {
+      finishHeaderReel();
       playHeaderLockupScaleMotion(logoBeforeRect);
       playHeaderSlideMotion(slideBefore);
-      playHeaderSurfaceMotion(heightBefore, extraBefore);
     }
     lastHeaderCollapsed = collapsed;
 
@@ -1058,7 +1134,7 @@
       flipHeaderMark(from, target, backward);
     }, from);
   };
-  function syncHeaderBrandSurface(whiteSurface) {
+  function syncHeaderBrandSurface(whiteSurface, flips = true) {
     if (whiteSurface) {
       if (lastHeaderWhiteSurface === undefined) {
         // Opening a page on a white background: CMYK grows over the black layer.
@@ -1067,14 +1143,14 @@
         lastHeaderWhiteSurface !== true ||
         !header.classList.contains("is-brand-color")
       ) {
-        paintHeaderMark("is-brand-color", { rise: !routeHeaderSlidesIn });
+        paintHeaderMark("is-brand-color", { rise: flips && !routeHeaderSlidesIn });
       }
     } else if (
       lastHeaderWhiteSurface !== false ||
       !header.classList.contains("is-brand-inverse")
     ) {
       // Opening a page on an image background: draw white immediately, no motion.
-      paintHeaderMark("is-brand-inverse", { rise: lastHeaderWhiteSurface !== undefined && !routeHeaderSlidesIn });
+      paintHeaderMark("is-brand-inverse", { rise: flips && lastHeaderWhiteSurface !== undefined && !routeHeaderSlidesIn });
     }
     lastHeaderWhiteSurface = whiteSurface;
   };
@@ -1097,6 +1173,12 @@
     header.classList.remove("forceShow");
   };
   const pinHeaderForRoute = () => {
+    // A reel under way plays on. An opening uncovers bold text and the CMYK mark instead of white ones, the tone the veil needs, so the mark does not flip.
+    if (headerReel && !lastHeaderCollapsed) {
+      header.classList.add("is-reel-ink");
+      syncHeaderBrandSurface(true, false);
+      colorHeader("#2f2f2f");
+    }
     routeDestinationReady = false;
     // The click handler pins only; coverRoute switches to veil tone (inkRouteHeader) when the route starts.
     routeMarkHeld = true;
@@ -1120,6 +1202,7 @@
       layoutUpdateFrame = undefined;
       masonryGridTop = undefined;
       headerFollowStale = true;
+      if (headerReel && headerReel.width !== header.getBoundingClientRect().width) finishHeaderReel();
       measureDesktopNav();
       pageState?.smoothScroll?.update();
       updateToneRanges();
@@ -1173,7 +1256,8 @@
       return;
     }
     updateToneRanges();
-    updateHeader(nextScroll);
+    // Native scroll glides there (html scroll-behavior): the header follows the page, or it would open at once, collapse on the next scroll event and open again.
+    updateHeader(state.smoothScroll ? nextScroll : getPageScroll());
   };
   let logicalScrollLock;
   const viewportProbe = document.querySelector(".site-viewport-metrics") || document.createElement("div");
@@ -2428,9 +2512,9 @@
   const syncElementTree = (current, next) => {
     if (!current || !next || current.tagName !== next.tagName) return false;
     syncAttributes(current, next);
-    // The flip layer is inserted at runtime by paintHeaderMark and the new page's HTML lacks it; skip it when comparing trees.
+    // The flip layer (paintHeaderMark) and the reel (playHeaderReel) are inserted at runtime and the new page's HTML lacks them; skip them when comparing trees.
     const currentChildren = [...current.children].filter(
-      (child) => !child.classList.contains("brand-lockup__mark-flip"),
+      (child) => !child.matches(".brand-lockup__mark-flip, .header-reel"),
     );
     const nextChildren = [...next.children];
     if (currentChildren.length !== nextChildren.length) return false;
