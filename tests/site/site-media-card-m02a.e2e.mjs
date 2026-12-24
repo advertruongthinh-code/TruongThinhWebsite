@@ -1177,9 +1177,9 @@ test("M02a live blur backdrop and seek bar redraw once per video frame, the back
     await page.setViewportSize(cappedViewport);
     await openFixture(page, "en", { videoCover: true, direct: true });
     await page.waitForFunction(() => !document.querySelector("[data-detail-video]").paused);
-    // Count draws onto the backdrop canvas over 12 video frames, however long a loaded machine takes to show them (headless refreshes 30 times/s, 24 fps clip: drawing per rAF makes the number of
-    // draws exceed the number of frames).
-    const count = () => page.evaluate(() => new Promise((resolve) => {
+    // Count draws onto the backdrop canvas over 24 video frames, however long a loaded machine takes to show them (headless refreshes
+    // 30 times/s, 24 fps clip: drawing per rAF makes the number of draws exceed the number of frames).
+    const count = () => page.evaluate(async () => {
       const video = document.querySelector("[data-detail-video]");
       const live = document.querySelector(".detail-view__live-background");
       const progress = document.querySelector("[data-detail-progress]");
@@ -1194,20 +1194,19 @@ test("M02a live blur backdrop and seek bar redraw once per video frame, the back
         if (this === progress.style && args[0] === "--range-fill") tally.bar += 1;
         return setProperty.apply(this, args);
       };
-      const end = () => {
-        clearTimeout(late);
-        CanvasRenderingContext2D.prototype.drawImage = drawImage;
-        CSSStyleDeclaration.prototype.setProperty = setProperty;
-        resolve(tally);
-      };
-      const late = setTimeout(end, 15_000);
+      let stop = false;
       const onFrame = () => {
         tally.frames += 1;
-        if (tally.frames < 12) video.requestVideoFrameCallback(onFrame);
-        else end();
+        if (!stop) video.requestVideoFrameCallback(onFrame);
       };
       video.requestVideoFrameCallback(onFrame);
-    }));
+      const deadline = performance.now() + 15_000;
+      while (tally.frames < 24 && performance.now() < deadline) await new Promise(requestAnimationFrame);
+      stop = true;
+      CanvasRenderingContext2D.prototype.drawImage = drawImage;
+      CSSStyleDeclaration.prototype.setProperty = setProperty;
+      return tally;
+    });
     const playing = await count();
     assert(playing.draws > 0 && playing.draws <= playing.frames + 1, `one draw per video frame: ${JSON.stringify(playing)}`);
     assert(playing.bar > 0 && playing.bar <= playing.frames + 1, `one seek bar update per video frame: ${JSON.stringify(playing)}`);
