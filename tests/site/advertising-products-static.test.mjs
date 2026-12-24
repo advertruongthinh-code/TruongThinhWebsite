@@ -62,6 +62,8 @@ if (SOFT) assert.match(prepare, /catalog-artifact\.mjs/, "artifact is output-onl
 if (SOFT) assert.match(prepare, /runtimeSource\.matchAll\(\/from[\s\S]*rel="modulepreload"/, "Advertising pages preload every static runtime import (static-release R1)");
 assert.match(builtIndex, /rel="modulepreload" href="\/masonry\/replay\.mjs"/, "the layout replay is preloaded with the runtime");
 assert.match(builtIndex, /rel="modulepreload" href="\/masonry\/pack\.mjs"/, "the live packer is preloaded with the runtime (masonry-live-layout R1)");
+assert.doesNotMatch(builtIndex.replace(/<script>[\s\S]*?<\/script>/g, ""), /rel="modulepreload"/, "module preloads are not markup, which would compete with the render-blocking CSS (static-release R1)");
+assert.ok(builtIndex.indexOf('rel="modulepreload"') > builtIndex.indexOf('href="/detail.css"'), "the script inserting the module preloads waits for the stylesheets above it");
 assert.ok(prepare.indexOf("const artifact = buildAdvertisingArtifact();") < prepare.indexOf("await rm(outputRoot"), "artifact validation precedes destructive output cleanup");
 assert.match(runtime, /catalog-artifact\.mjs/, "runtime reads generated artifact");
 assert.equal(artifact.layoutAlgorithmVersion, MASONRY_LAYOUT_VERSION);

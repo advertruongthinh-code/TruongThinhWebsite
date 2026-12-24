@@ -6,7 +6,7 @@ source:
   - scripts/site/**
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 # Nội dung CMS
@@ -176,6 +176,10 @@ sẵn (`page-copy`), không thêm khối mới. Xóa nội dung một slot thì 
 2026-11-22): slot lấy theo section và hook của [trang chủ](../site/page-home.md) và [trang chi tiết](../site/detail-pages.md); số portal,
 số mục quy trình là layout, không sửa được qua CMS; chữ trên mỗi portal là slot (tiêu đề thẻ Homestay ở Nhà ở có slot `loai-hinh.title-4` từ card #1604). Advertising
 giữ layout hiện tại, sửa nội dung qua card (R4).
+
+Giá trị gốc của slot thẻ portal và dải ảnh nằm ở `src/site/partials/portal-cards.json`, `galleries.json`; build,
+`scripts/cms/seed.mjs`, `scripts/cms/assign-slots.mjs` cùng dựng qua `renderDataParts` (`scripts/site/shell.mjs`), giữ nguyên khóa slot.
+Chữ trang quyền riêng tư ở `partials/privacy.json` không phải slot, không sửa được qua CMS.
 
 ```gherkin
 Given người soạn xóa đoạn giới thiệu trên trang Nhà ở

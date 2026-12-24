@@ -34,7 +34,7 @@ tests:
   - tests/tooling/merge-gate.test.mjs
   - tests/tooling/deploy-paths.test.mjs
   - tests/tooling/pc-ci-workflows.test.mjs
-updated: 2026-12-12
+updated: 2026-12-24
 ---
 
 # Phát hành tĩnh
@@ -53,7 +53,7 @@ spec này giữ build, preview, cache header, CI và deploy demo. CMS Worker n�
 nếu source hoặc output ra ngoài project. Thứ tự: đồng bộ brand lockup, preflight (R2; dải công trình, [trang chủ R8](../site/page-home.md#r8-dải-công-trình)), xóa `.site-output/`, chép
 `src/site/` rồi chèn card rail vào `index.html`, vendor (R4), xóa asset không public (R3), artifact (R2),
 trang tương thích (R7), minify JS app (esbuild: `motion.js`, `detail.js`, `advertising-products/*.mjs`; giữ dòng đầu `//# allFunctionsCalledOnLoad`;
--53 KB brotli, 8 card đầu nhanh hơn khoảng 0,3 s), `modulepreload` runtime, artifact và mọi module runtime import tĩnh vào trang Advertising (đọc từ câu `import`, không viết tay; gộp ba đợt mạng, 8 card đầu nhanh hơn khoảng 0,2 s), xử lý HTML (R5, R6), route locale (R5). Menu và navbar không nằm trong source: `readPageSource` (`sync-site-menu.mjs`) dựng chúng từ `content/menu.json` khi build vào đầu ra ([Shell R4](../site/site-shell.md#r4-full-menu)). Khung chung (header, menu, footer...) cũng không nằm trong trang nguồn: `renderShell` chèn từ `src/site/partials/` ([Shell R1](../site/site-shell.md#r1-markup-chung-và-thứ-tự-lớp)); thư mục `partials/` không lên đầu ra (R3). Bước đầu `sync-brand-lockup.mjs` ghi vào source:
+-53 KB brotli, 8 card đầu nhanh hơn khoảng 0,3 s), `modulepreload` runtime, artifact và mọi module runtime import tĩnh vào trang Advertising (đọc từ câu `import`, không viết tay; gộp ba đợt mạng, 8 card đầu nhanh hơn khoảng 0,2 s; script cuối `<head>` chèn các thẻ này khi hai CSS đã tải xong, vì thẻ viết sẵn trong HTML tranh băng thông với CSS chặn vẽ: FCP điện thoại 1,6 Mbps từ 1,6 s còn 1,0 s), xử lý HTML (R5, R6), route locale (R5). Menu và navbar không nằm trong source: `readPageSource` (`sync-site-menu.mjs`) dựng chúng từ `content/menu.json` khi build vào đầu ra ([Shell R4](../site/site-shell.md#r4-full-menu)). Khung chung (header, menu, footer...) cũng không nằm trong trang nguồn: `renderShell` chèn từ `src/site/partials/` ([Shell R1](../site/site-shell.md#r1-markup-chung-và-thứ-tự-lớp)); thư mục `partials/` không lên đầu ra (R3). Bước đầu `sync-brand-lockup.mjs` ghi vào source:
 chép hình học `assets/brand/truong-thinh-lockup.svg` vào hai lockup inline của `partials/header.html` và `partials/menu.html`; SVG gốc sai số `path` của mark, còn `text` hoặc thiếu nhóm chữ
 title, subtitle `vi`, subtitle `en` thì build dừng.
 

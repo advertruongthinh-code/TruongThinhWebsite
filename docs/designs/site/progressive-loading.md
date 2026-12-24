@@ -12,7 +12,7 @@ tests:
   - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-12-13
+updated: 2026-12-24
 ---
 
 # Ảnh JPEG XL progressive và thứ tự tải
@@ -126,7 +126,7 @@ Then veil bắt đầu mở khi font về, chữ hero không đổi font sau khi
 | 1 | HTML, `style.css`, `detail.css` | Render-blocking như hiện nay; không thêm CSS chặn render |
 | 2 | Hai font normal latin, vietnamese | `preload` ([phát hành tĩnh R4](../shared/static-release.md#r4-font-và-thư-viện-tự-host)), `font-display: swap` |
 | 3 | Ảnh hero | `fetchpriority="high"`, không lazy ([tải ảnh R4](media-delivery.md#r4-thứ-tự-ưu-tiên-tải)) |
-| 4 | JavaScript `defer`; Advertising: vendor, runtime, artifact | `defer`, `modulepreload` như hiện nay |
+| 4 | JavaScript `defer`; Advertising: vendor, runtime, artifact | `defer`; `modulepreload` chèn sau khi hai CSS tải xong ([phát hành tĩnh R1](../shared/static-release.md#r1-build-site-output-từ-srcsite)) |
 | 5 | Ảnh khác trong viewport | Lazy native hoặc LazySizes trong cửa sổ ảo hóa |
 | 6 | Ảnh ngoài viewport, slide hero sau, video, Swiper, `catalog-detail` | Ảnh ngoài masonry chuyển eager sau `load` ([tải ảnh R4](media-delivery.md#r4-thứ-tự-ưu-tiên-tải)); masonry lazy; `data-src`, import khi cần |
 | 7 | Bản gốc cho viewer | Chỉ khi mở viewer |
