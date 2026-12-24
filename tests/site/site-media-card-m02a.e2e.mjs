@@ -940,6 +940,58 @@ test("M02a a viewer swipe lands on a video still loading, and Back mid-swipe lea
   });
 });
 
+// Media drawn on screen inside `root`: the one that left must not stay beside or behind the one shown (owner 2026-12-24).
+const drawnMedia = (page, root) => page.locator(root).evaluate((node) => [...node.querySelectorAll("img, video, canvas")]
+  .filter((media) => media.getClientRects().length).map((media) => media.tagName));
+
+test("M02a a grid card back from its video to the photo shows only the photo", async () => {
+  await withPage("en", async (page) => {
+    await openFixture(page, "en");
+    for (const [id, shown] of [[videoId, "VIDEO"], [cardId, "IMG"]]) {
+      await selectGridMedia(page, id);
+      const root = `[data-masonry-card="${cardId}"] .card-media--carousel`;
+      await page.waitForFunction((root) => !document.querySelector(`${root} .card-media__image--lane`), root, { timeout: 5_000 });
+      assert.deepEqual(await drawnMedia(page, root), [shown]);
+    }
+  });
+});
+
+test("M02a the viewer shows a video alone, and its controls stay reachable beside the thumbnail row on a sideways phone", async () => {
+  await withPage("vi", async (page) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openFixture(page, "vi", { direct: true, crowded: true });
+    await choosePrimaryThumb(page, videoId);
+    await page.locator("[data-detail-expand]").click();
+    await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
+    await settleTransitions(page);
+    assert.deepEqual(await drawnMedia(page, "[data-detail-viewport]"), ["VIDEO"], "no photo behind the video");
+    // Play, seek and sound each take a tap at their own center.
+    const reached = await page.locator("[data-detail-dialog] .video-player__bar").evaluate((bar) => [...bar.querySelectorAll("button, input")]
+      .filter((node) => node.getClientRects().length).map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }));
+    assert.deepEqual(reached, [true, true, true]);
+  });
+});
+
+test("M02a closing the viewer by touch leaves no expand button over the photo", async () => {
+  await withPage("vi", async (page) => {
+    await openFixture(page, "vi", { direct: true });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
+    const button = page.locator("[data-detail-expand]");
+    const hero = await page.locator("[data-detail-hero]").boundingBox();
+    for (let time = 0; time < 2; time += 1) {
+      await page.touchscreen.tap(hero.x + hero.width / 2, hero.y + 40);
+      await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
+      await page.goBack();
+      await page.waitForFunction(() => !document.querySelector("[data-detail-dialog]").open);
+      assert(await button.evaluate((node) => document.activeElement === node), "focus is back on the button");
+      assert((await button.boundingBox()).width <= 1, "the button stays out of sight");
+    }
+  });
+});
+
 // Media strip per the Pinterest pin: the frame keeps the cover ratio so switching media does not resize primary, related stays still;
 // the arrows and the viewed thumbnail follow position, media of a different ratio has a zoom blur backdrop.
 // The primary frame is as tall as the media (primary-video-player R6): the video fits the frame exactly at 1440×900. A short viewport caps the frame by

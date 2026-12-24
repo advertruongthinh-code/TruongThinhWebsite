@@ -34,7 +34,7 @@ media-card R6 trỏ tới đây; [advertising-detail R2](advertising-detail.md#r
   tiếng không nằm dưới nút mở lớn (R8). Thanh luôn hiện như demo.
 - Nút tiếng chỉ bật hoặc tắt tiếng, không có cột âm lượng: máy cảm ứng chỉnh bằng phím cứng (mặc định Thread chọn).
   `hasAudio` false thì ẩn nút tiếng như media-card R6.
-- Player trong viewer (R8) dùng cùng bố cục này.
+- Player trong viewer (R8) dùng cùng bố cục này; player hẹp dưới `240px` (video dọc trên phone ngang) thì ẩn tổng thời lượng để thanh tua đủ chỗ kéo.
 
 ```gherkin
 Given điện thoại 390px không hover mở primary video
@@ -159,7 +159,7 @@ And nút mở lớn không có chữ hiện ra, kể cả khi hover
 
 ### R8. Mở lớn video trong viewer
 
-Nút mở lớn hiện cả với video và mở video vào viewer như ảnh: nền blur như ảnh, không nền đen; video phát tiếp đúng giây
+Nút mở lớn hiện cả với video và mở video vào viewer như ảnh: nền blur như ảnh, không nền đen, không ảnh nào sau video (owner 2026-12-24); video phát tiếp đúng giây
 và đúng trạng thái phát, dừng, tiếng; có thanh player (PC theo R7 và R9, cảm ứng theo R1). Dãy thumbnail của viewer (dãy nổi theo [viewer chạm R8](advertising-viewer-touch-zoom.md#r8-dãy-thumbnail-nổi-và-lề-viewer), owner 2026-11-23), như dãy của primary, đổi media của card
 (media trượt như primary); viewer không có hai mũi tên. Bấm thumbnail hoặc phím khi media đang trượt thì theo dải ngắt
 được ([media-card R3](media-card.md#r3-đổi-media-trên-card)): dải chạy tiếp từ chỗ đang thấy, media đích cũ thành bóng thứ

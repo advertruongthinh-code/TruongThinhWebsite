@@ -2598,9 +2598,10 @@ body.is-masonry-browse .masonry-grid {
 
 /* Media covers the frame exactly: height auto takes its ratio from the rounded pixels of the loaded file (480w: 437x245), up to
    0.5px shorter than the frame, so a row of dominant-colour fill showed as a dark line at the bottom (owner 2026-11-09). Cover, not
-   stretch: an edge-trimmed card (advertising-masonry R5) is up to 5% shorter than its natural ratio; media crops evenly, no distortion. */
+   stretch: an edge-trimmed card (advertising-masonry R5) is up to 5% shorter than its natural ratio; media crops evenly, no distortion.
+   A hidden video stays out, else it shares the frame with the photo that took over (owner 2026-12-24). */
 .masonry-card img,
-.masonry-card video.masonry-card__foreground {
+.masonry-card video.masonry-card__foreground:where(:not([hidden])) {
   display: block;
   width: 100%;
   height: 100%;
@@ -3402,6 +3403,17 @@ body.is-masonry-browse .site-footer {
     line-height: 40px;
   }
 
+  /* An upright video on a sideways phone is under 200px wide: the total time leaves its room to the seek bar. */
+  .detail-dialog__video > .video-player {
+    container-type: inline-size;
+  }
+
+  @container (width < 240px) {
+    .video-player__total {
+      display: none;
+    }
+  }
+
   .video-player__progress {
     height: 40px;
   }
@@ -4050,7 +4062,7 @@ body.is-masonry-browse .site-footer {
 }
 
 /* Not inside a lane wait layer: its frost and Flow canvases keep their own size. */
-.detail-dialog__viewport :is(img, video, canvas):not(.card-media__wait *) {
+.detail-dialog__viewport :is(img, video, canvas):not([hidden], .card-media__wait *) {
   display: block;
   width: auto;
   height: auto;
@@ -4213,6 +4225,17 @@ body.is-masonry-browse .site-footer {
 
 .detail-dialog__video > * {
   pointer-events: auto;
+}
+
+/* Phones lay the open thumbnail row over the media (owner 2026-11-23): the player bar moves up by as much as the row would cover, so every
+   control stays reachable (owner 2026-12-24); it comes back down when the row is collapsed. */
+.detail-dialog__video .video-player__bar {
+  transition: opacity 200ms ease-out, translate var(--dur-card) var(--ease-card);
+}
+
+:root:not([data-thumbs-collapsed]) .detail-dialog:has(> .thumb-dock:not([hidden])) .video-player__bar {
+  translate: 0 min(0px, (var(--site-layout-viewport-height, 100vh) - var(--viewer-fit-height)) / 2
+    - var(--dock-bottom) - var(--dock-inset) - var(--dock-thumb));
 }
 
 /* The PC viewer has no large-open button: the seek bar runs to the right margin like the left. */
