@@ -4222,13 +4222,11 @@ body.is-masonry-browse .site-footer {
   }
 }
 
+/* Centred by margin: `translate` belongs to the strip a finger drags (detail-viewer). */
 .detail-dialog__video > .video-player {
-  inset: auto;
-  top: 50%;
-  left: 50%;
   width: var(--viewer-fit-width);
   height: var(--viewer-fit-height);
-  translate: -50% -50%;
+  margin: auto;
 }
 
 .detail-dialog__ghost {
@@ -4482,6 +4480,13 @@ body.is-detail .masonry-section {
    the footer slides off screen (CLS 0,44, issue #649). Keep the footer below the viewport edge from the first paint. */
 body.is-detail .page-shell > main {
   min-height: 100vh;
+}
+
+/* While a hung file keeps the runtime from showing the photo view, the card's static text and photos stand in (site-shell R7). */
+:is(html.motion-fallback body.is-detail, body.is-detail [data-mount-late]) main:not(:has(> .detail-view:not([hidden], [style*="visibility"]))) > .masonry-card-static {
+  display: block;
+  padding: 95px 15px 48px;
+  white-space: pre-line;
 }
 
 /* A detail view (advertising card, project page) keeps its section marked for assistive tech but hides the underline until hover, focus. */

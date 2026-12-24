@@ -822,6 +822,78 @@ test("M02a a touch drag moves the primary only when there is another media", asy
   }
 });
 
+// Owner 2026-12-24: on touch the viewer changes media by a horizontal swipe at Fit, video or photo, upright or sideways; zoomed in, the finger
+// only pans; the thumbnail row comes in once, after the photo has opened.
+test("M02a the touch viewer swipes between media and its thumbnail row never shows before the photo has opened", async () => {
+  await withPage("vi", async (page) => {
+    const card = await openFixture(page, "vi", { direct: true, otherImages: 1 });
+    const ids = card.mediaItems.map(({ id }) => id);
+    assert.deepEqual(card.mediaItems.map(({ kind }) => kind), ["image", "video", "image"]);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
+    const cdp = await page.context().newCDPSession(page);
+    // Drags `share` of the photo's width in one go; Chromium times the touches, so the finger rests before it lifts unless it flicks.
+    const swipe = async (share) => {
+      const { x, y, width } = await page.evaluate(() => {
+        const shown = [...document.querySelectorAll("[data-detail-expanded-image], [data-detail-dialog] [data-detail-video]")]
+          .find((node) => node.getClientRects().length).getBoundingClientRect();
+        return { x: innerWidth / 2, y: shown.top + shown.height / 3, width: Math.min(shown.width, innerWidth) };
+      });
+      const touch = (type, at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: at, y, id: 1 }] });
+      const from = x - share * width / 2;
+      await touch("touchStart", from);
+      for (let step = 1; step <= 6; step += 1) await touch("touchMove", from + share * width * step / 6);
+      await touch("touchEnd");
+    };
+    const settled = (id) => page.waitForFunction((expected) => {
+      const dialog = document.querySelector("[data-detail-dialog]");
+      return dialog.dataset.viewerState === "open" && !dialog.querySelector(".detail-dialog__ghost")
+        && dialog.querySelector('[data-detail-viewer-select][aria-current="true"]')?.dataset.detailViewerSelect === expected;
+    }, id, { timeout: 8_000 });
+
+    for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(size);
+      const label = `${size.width}x${size.height}`;
+      await page.locator(`[data-detail-media-select="${ids[0]}"]`).click();
+      await page.waitForFunction((id) => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId === id
+        && !document.querySelector(".detail-view__strip"), ids[0]);
+      await page.evaluate(() => {
+        const dialog = document.querySelector("[data-detail-dialog]");
+        const row = dialog.querySelector(".thumb-dock");
+        window.__early = 0;
+        const watch = () => {
+          if (dialog.open && dialog.dataset.viewerState !== "open" && row.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) window.__early += 1;
+          if (dialog.dataset.viewerState !== "open") requestAnimationFrame(watch);
+        };
+        watch();
+      });
+      const photo = await page.locator("[data-detail-hero]").boundingBox();
+      await page.touchscreen.tap(photo.x + photo.width / 2, photo.y + 40);
+      await settled(ids[0]);
+      assert.equal(await page.evaluate(() => window.__early), 0, `${label}: the thumbnail row showed while the photo was still opening`);
+      await swipe(0.8);
+      await settled(ids[0]);
+      await swipe(-0.8);
+      await settled(ids[1]);
+      await swipe(-0.8);
+      await settled(ids[2]);
+      await swipe(0.8);
+      await settled(ids[1]);
+      await swipe(0.8);
+      await settled(ids[0]);
+      const zoomed = await page.locator("[data-detail-expanded-image]").boundingBox();
+      await page.touchscreen.tap(zoomed.x + zoomed.width / 2, zoomed.y + zoomed.height / 2);
+      await page.waitForFunction(() => document.querySelector("[data-detail-zoom-status]").textContent !== "100%"
+        && document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
+      await swipe(-0.8);
+      await settled(ids[0]);
+      await page.goBack();
+      await page.waitForFunction(() => !document.querySelector("[data-detail-dialog]").open);
+    }
+    const stray = await page.locator("[data-detail-player]").evaluate((node) => node.style.translate).catch(() => "");
+    assert.equal(stray, "", "the player went home without the strip's offset");
+  });
+});
+
 // Media strip per the Pinterest pin: the frame keeps the cover ratio so switching media does not resize primary, related stays still;
 // the arrows and the viewed thumbnail follow position, media of a different ratio has a zoom blur backdrop.
 // The primary frame is as tall as the media (primary-video-player R6): the video fits the frame exactly at 1440×900. A short viewport caps the frame by

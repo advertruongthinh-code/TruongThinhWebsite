@@ -150,12 +150,21 @@ settled, nối menu mở, đóng, Escape tối thiểu; CSS fallback ẩn veil, 
 Veil che cả header từ khung đầu; mount xong và `document.fonts.ready` xong ([tải theo nấc R4](progressive-loading.md#r4-tầng-tải-trang-và-lúc-veil-mở)) thì veil mờ như chuyển trang (`playRouteEnter`), rồi intro header chạy một lần
 (WAAPI trên compositor, `linear()` lấy mẫu `power4.out`, để long task lúc mount không làm logo khựng),
 kết thúc đúng trạng thái theo vị trí cuộn (quá 100px là `is-collapsed`, R2), cùng entrance. Route mềm giữ header trên veil.
-Mạng chậm giữ veil tới khi mount xong, không mốc thời gian từ `<head>`. Trang từ bfcache: đóng menu, gỡ veil; route mềm còn dở lúc rời (Barba còn `isRunning`) thì chạy tiếp tới trang đích, không gỡ giữa chừng (card #1658).
+Mạng chậm giữ veil tới khi mount xong, nhưng không chờ mãi một file treo (không lỗi, cũng không về) (owner 2026-12-24: "cần có cơ chế thoát deadlock"):
+script chưa chạy tới `claim()` sau 15s thì `fail()` như script lỗi; mount hoặc catalog của route mềm quá 10s thì veil mở với phần đã có, phần còn lại vào khi file về
+(container mang `data-mount-late` tới lúc đó); `document.fonts.ready` chờ thêm tối đa 3s sau mount, chữ hiện bằng font dự phòng. Trang sản phẩm khi đó hiện khối chữ và ảnh tĩnh của card
+(`.masonry-card-static`). File tới muộn thì trang tự hoàn chỉnh, không cần tải lại; file lỗi muộn thì đi đường mount lỗi ở trên. Các giới hạn tính theo thời gian, không phân biệt treo với mạng rất chậm (400 kbps vẫn trong giới hạn). CSS treo thì trình duyệt chưa vẽ gì, ngoài tầm của cơ chế này.
+Trang từ bfcache: đóng menu, gỡ veil; route mềm còn dở lúc rời (Barba còn `isRunning`) thì chạy tiếp tới trang đích, không gỡ giữa chừng (card #1658).
 
 ```gherkin
 Given motion.js không tải được
 When mở /about/ trực tiếp
 Then tại DOMContentLoaded có motion-fallback, không còn route-enter, nội dung hiện, menu dùng được
+
+Given masonry/runtime.mjs không bao giờ trả lời
+When mở thẳng một trang sản phẩm
+Then sau khoảng 10s veil mở, tên và mô tả sản phẩm đọc được
+And khi file về thì khung sản phẩm thay khối tĩnh
 ```
 
 ### R8. Scroll và history
@@ -307,7 +316,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; đóng menu thì trang dùng được ngay, mở lại giữa lúc đóng; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
-| R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |
+| R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs`, `first-load-parity.e2e.mjs` (file treo) |
 | R8 | `TT_E2E_HISTORY_ONLY`, `TT_E2E_WHEEL_ONLY`, `scrollbar-parity.e2e.mjs`, `projects-back-scroll.e2e.mjs`, `route-header-state.e2e.mjs` (Back, Forward giữa trang ↔ giữa trang: navbar giữ kích thước ở mọi frame), `cross-browser.smoke.spec.cjs` (qua lại 981px giữ vị trí) |
 | R9 | `scrollbar-parity.e2e.mjs` (`SCROLLBAR_ENGINES` chọn engine) |
 | R10 | `footer-consistency.e2e.mjs` (không tràn, link địa chỉ, CTA ẩn ở cuối trang; soft: cao, viền, đậm chữ, padding, cỡ chữ, khoảng cách, cỡ icon), `TT_E2E_FOOTER_ONLY` (soft: khoảng cách, cỡ icon), `shared-header-menu-p7.test.mjs` |

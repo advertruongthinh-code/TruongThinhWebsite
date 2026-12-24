@@ -1,4 +1,4 @@
-// progressive-loading R4: the veil waits for fonts, not for the hero image.
+// progressive-loading R4: the veil waits for fonts, not for the hero image, and a request that never answers cannot hold it.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
@@ -44,6 +44,56 @@ const recordDelayed = async (viewport, route, pattern, delay) => {
   }
 };
 
+// A request that never answers (owner 2026-12-24): the veil still opens on a readable page, and the late file still completes the page.
+// Both classes go when the veil has fully opened (motion.js clearRouteEntry, boot.html fail).
+const veilOpen = () => Boolean(document.body) && !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning");
+const recordHung = async ({ name, route, pattern, from, shows, late, fails = false, width = 390 }) => {
+  const context = await browser.newContext({ viewport: { width, height: 844 } });
+  const page = await context.newPage();
+  const held = [];
+  try {
+    if (from) {
+      await page.goto(`${origin}${from}`);
+      await page.waitForFunction(veilOpen, null, { timeout: 15_000 });
+    }
+    await page.route(pattern, (request) => { held.push(request); });
+    if (from) await page.evaluate((href) => { void window.barba.go(href); }, route);
+    else await page.goto(`${origin}${route}`, { waitUntil: "commit" });
+    if (from) await page.waitForFunction(() => document.body.classList.contains("is-transitioning"));
+    await page.waitForFunction(veilOpen, null, { timeout: 25_000 });
+    await page.locator(shows).first().waitFor({ state: "visible", timeout: 2_000 });
+    if (!held.length) throw new Error("nothing was held, the case proves nothing");
+    if (fails) await page.route(pattern, (request) => request.abort());
+    else await page.unroute(pattern);
+    await Promise.all(held.map((request) => (fails ? request.abort() : request.continue()).catch(() => {})));
+    if (late) await page.locator(late).first().waitFor({ state: "visible", timeout: 10_000 });
+    if (width > 980) {
+      await page.mouse.move(width / 2, 400);
+      await page.waitForFunction(() => {
+        dispatchEvent(new KeyboardEvent("keydown", { key: "End", keyCode: 35 }));
+        return document.querySelector("footer").getBoundingClientRect().top < innerHeight;
+      }, null, { timeout: 15_000, polling: 500 });
+    }
+    return undefined;
+  } catch (error) {
+    return `${name}: ${String(error.message).split("\n")[0]}`;
+  } finally {
+    await Promise.all(held.map((request) => request.abort().catch(() => {})));
+    await context.close();
+  }
+};
+const HUNG = [
+  { name: "hung font", route: "/about/", pattern: "**/*.woff2", shows: "main h1" },
+  { name: "hung vendor script", route: "/residential/", pattern: "**/gsap-*.js", shows: "main h1", late: "html:not(.motion-fallback) main h1" },
+  { name: "hung vendor script, product page", route: "/advertising-products/p/print-decals-31/", pattern: "**/gsap-*.js", shows: "[data-masonry-card-static] h1", late: "[data-detail-description]" },
+  { name: "hung grid runtime", route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main .hero-title, main h1", late: "[data-project-grid] .masonry-card" },
+  { name: "hung grid runtime, PC", width: 1440, route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main h1", late: "[data-project-grid] .masonry-card" },
+  { name: "grid runtime that fails late", fails: true, route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main h1", late: "[data-masonry-fallback=failed] main h1" },
+  { name: "product runtime that fails late", fails: true, route: "/advertising-products/p/print-decals-31/", pattern: "**/masonry/runtime.mjs", shows: "[data-masonry-card-static] h1", late: "[data-masonry-fallback=failed] [data-masonry-card-static] h1" },
+  { name: "hung grid runtime, product page", route: "/advertising-products/p/print-decals-31/", pattern: "**/masonry/runtime.mjs", shows: "[data-masonry-card-static] h1", late: "[data-detail-description]" },
+  { name: "hung grid runtime, soft route", from: "/about/", route: "/advertising-products/", pattern: "**/masonry/runtime.mjs", shows: "main h1", late: "[data-project-grid] .masonry-card" },
+];
+
 const failures = [];
 try {
   const desktop = { width: 1440, height: 900 };
@@ -56,6 +106,7 @@ try {
   const lateHero = await recordDelayed(desktop, "/residential/", "**/assets/content/**", 3000);
   console.log("late hero", JSON.stringify(lateHero));
   if (!(lateHero.reveal - base.reveal < 1500)) failures.push(`hero image delayed 3s: veil opened at ${lateHero.reveal}ms, ${lateHero.reveal - base.reveal}ms after the undelayed ${base.reveal}ms, waiting for the image`);
+  failures.push(...(await Promise.all(HUNG.map(recordHung))).filter(Boolean));
 } finally {
   await browser.close();
 }

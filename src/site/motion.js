@@ -197,6 +197,7 @@
     resolveRouteReveal = undefined;
   };
   let advertisingCatalogLoad;
+  let catalogLate = false;
   let lastHeaderWhiteSurface;
   let routeMarkHeld = false;
   // The scrolled-away header slides in when the veil opens: its mark and text wear the destination's color from the first visible frame (logo-route-crossfade R8).
@@ -2043,12 +2044,22 @@
     toneRanges = [];
   };
 
+  // A request that never answers must not hold the page under the veil (site-shell R7, owner 2026-12-24): past these waits the page shows
+  // what it has and the late part joins when it arrives. boot.html covers a script that hangs before this file runs.
+  const VEIL_WAIT = { mount: 10_000, fonts: 3_000 };
+  const settlesWithin = (promise, wait) => new Promise((resolve, reject) => {
+    const timer = window.setTimeout(resolve, wait, false);
+    Promise.resolve(promise).then(() => resolve(true), reject).finally(() => window.clearTimeout(timer));
+  });
+
   const mountPage = async (
     container,
     {
       scrollY = 0,
       settledStartup = false,
       softNavigation = false,
+      wait = VEIL_WAIT.mount,
+      onLateFailure = undefined,
     } = {},
   ) => {
     if (!container) return false;
@@ -2111,7 +2122,16 @@
       ({ promise: introStart, resolve: resolveRouteReveal } = Promise.withResolvers());
     }
     state.introStart = introStart;
-    await window.TruongThinhDetail?.mount(container, { settled: settledStartup, softNavigation, introStart });
+    const detailMount = window.TruongThinhDetail?.mount(container, { settled: settledStartup, softNavigation, introStart });
+    if (!(await settlesWithin(detailMount, wait))) {
+      container.dataset.mountLate = "";
+      detailMount.then(() => {
+        delete container.dataset.mountLate;
+        requestLayoutUpdate();
+      }).catch((error) => {
+        if (pageState === state) onLateFailure?.(error);
+      });
+    }
     // Page motion is its own task, not added to the catalog's render task.
     if (softNavigation) await env.tick.task();
     if (
@@ -2482,7 +2502,7 @@
     if (routeMarkHeld && cover === routeCoverCount) tweenRouteHeader(false);
     // The veil also waits for fonts so hero text does not change font after being revealed; a failed font still completes ready (progressive-loading R4).
     // No minimum covered time: the veil opens as soon as the page is ready, like Espacio (owner 2026-11-15).
-    await document.fonts.ready;
+    await settlesWithin(document.fonts.ready, VEIL_WAIT.fonts);
     // A route that started covering during the waits owns the veil now: killing its cover tween would drop the
     // onComplete that Barba's leave() awaits, so the transition would never finish (site-shell R6).
     if (cover !== routeCoverCount) return;
@@ -3180,6 +3200,7 @@
   const directMount = afterFirstFrame.then(() => mountPage(directContainer, {
     scrollY: directScroll ?? window.scrollY,
     settledStartup,
+    onLateFailure: (error) => handleDirectMountFailure(error),
   }));
   const handleDirectMountFailure = (error) => {
     const intent = pendingAdvertisingFilter;
@@ -3303,7 +3324,7 @@
                 await coverRouteFromMenu();
                 // Wait for the catalog before unmount: removing smooth scroll makes the native scrollbar appear and push the header left
                 // during the network wait.
-                await advertisingCatalogLoad;
+                catalogLate = !(await settlesWithin(advertisingCatalogLoad, VEIL_WAIT.mount));
                 // Unmount runs outside the frame that just ended the veil.
                 await env.tick.task();
                 // The new page re-mounts smooth scroll right after; keep the native scrollbar hidden across the gap (site-shell R9).
@@ -3340,6 +3361,9 @@
                   routeMountReady = await mountPage(data.next.container, {
                     scrollY,
                     softNavigation: true,
+                    // The veil already waited for this catalog once.
+                    wait: catalogLate ? 0 : undefined,
+                    onLateFailure: () => hardNavigate(data.next.url.href, data.trigger),
                   });
                 } catch (error) {
                   console.error("[advertising-products] destination mount failed", error);
