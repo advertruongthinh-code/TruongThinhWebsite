@@ -278,9 +278,10 @@ const underViewer = (page) => page.evaluate(() => {
 // The viewer belongs to Advertising so it has no light streak or fade-in of the content image placeholder frame (loading-glass R5).
 const viewerMediaGate = (page) => page.evaluate(() => ({
   frame: document.querySelector(".detail-dialog__viewport").classList.contains("media-frame"),
-  // The gate is about the viewer's own media: its thumbnails sweep as their small files load (media-delivery R6), and so do the related
-  // cards still loading on the page under it.
-  animations: document.querySelector("[data-detail-dialog]").getAnimations({ subtree: true })
+  // The gate is about the viewer and the primary frame under it: its thumbnails sweep as their small files load (media-delivery R6), and
+  // so do the related cards still loading further down the page.
+  animations: ["[data-detail-dialog]", ".detail-view__hero-frame"]
+    .flatMap((root) => document.querySelector(root).getAnimations({ subtree: true }))
     .filter(({ effect }) => !effect?.target?.closest?.("[data-detail-viewer-select]"))
     .map(({ animationName }) => animationName).filter((name) => /^media-/.test(name)),
 }));
@@ -1194,10 +1195,13 @@ test("M02a video stands still in the strip, its sound fades between play and pau
       video.volume = 1;
       const frames = [];
       let stop = false;
-      // Every level set while it plays: a frame drawn late on a loaded machine misses the quiet start.
+      // Every level set while it plays, with its second and moment: a frame drawn late on a loaded machine misses both ends of the fade.
       const { get, set } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
       const levels = [];
-      Object.defineProperty(video, "volume", { configurable: true, get, set(level) { if (!this.paused) levels.push(level); set.call(this, level); } });
+      Object.defineProperty(video, "volume", { configurable: true, get, set(level) {
+        if (!this.paused) levels.push({ level, time: this.currentTime, at: performance.now() });
+        set.call(this, level);
+      } });
       const tick = () => {
         const strip = document.querySelector(".detail-view__strip");
         frames.push({ strip: Boolean(strip), laneVideos: strip?.querySelectorAll("video").length ?? 0,
@@ -1216,28 +1220,28 @@ test("M02a video stands still in the strip, its sound fades between play and pau
       Reflect.deleteProperty(video, "volume");
       return { frames, levels };
     }, step);
-    const { frames: out } = await slide(-1);
+    const lasts = (rows) => rows.at(-1).at - rows[0].at;
+    const { frames: out, levels: down } = await slide(-1);
     const sliding = out.filter(({ strip }) => strip);
-    assert(sliding.length >= 20, `video to image slides over many frames: ${sliding.length}`);
+    assert(lasts(sliding) > 600, `video to image slides over the rhythm: ${lasts(sliding)}`);
     assert(sliding.every(({ laneVideos }) => laneVideos === 0), "no video plays inside the strip");
     // Sound keeps playing and fades while the picture stays on the strip, at 0 the video stops.
     const fading = sliding.filter(({ paused }) => !paused);
-    const span = fading.at(-1).at - fading[0].at;
-    assert(span > 600 && fading[0].volume > 0.9, `the sound fades over the slide rhythm from the viewer volume: ${span}`);
+    assert(lasts(down) > 600 && down[0].level > 0.9, `the sound fades over the slide rhythm from the viewer volume: ${lasts(down)}`);
     assert(fading.every((frame, index) => !index || frame.volume <= fading[index - 1].volume + 1e-6), "the fade only goes down");
-    assert(fading.at(-1).volume < 0.1, `the sound fades out before the video pauses: ${fading.at(-1).volume}`);
+    assert(down.at(-1).level < 0.1, `the sound fades out before the video pauses: ${down.at(-1).level}`);
     assert.equal(out.at(-1).src, null, "the video stops once the image is in the frame");
     assert.equal(out.at(-1).volume, 1, "the viewer volume comes back");
-    const { frames: back, levels } = await slide(1);
+    const { frames: back, levels: up } = await slide(1);
     const inStrip = back.filter(({ strip }) => strip);
-    assert(inStrip.length >= 20, `image to video slides over many frames: ${inStrip.length}`);
+    assert(lasts(inStrip) > 600, `image to video slides over the rhythm: ${lasts(inStrip)}`);
     assert(inStrip.every(({ laneVideos }) => laneVideos === 0), "no video plays inside the strip");
     const end = back.indexOf(inStrip.at(-1));
     assert(back.filter(({ moving }) => moving).every(({ paused }) => paused), "the video waits for the strip to stop");
     const after = back.slice(end + 1);
     assert(after.length >= 20 && after.every(({ paused }) => !paused), "the video plays once it is in the frame");
-    assert(after[0].time < 0.5, `the video starts from the beginning: ${after[0].time}`);
-    assert(levels[0] < 0.2 && after.at(-1).volume === 1, `its sound fades in to the viewer volume: ${levels.slice(0, 4)}`);
+    assert(up[0]?.time < 0.5, `the video starts from the beginning: ${up[0]?.time}`);
+    assert(up[0].level < 0.2 && after.at(-1).volume === 1, `its sound fades in to the viewer volume: ${up[0].level}`);
     assert(after.every((frame, index) => !index || frame.volume >= after[index - 1].volume - 1e-6), "the fade only goes up");
   });
 });
@@ -1477,11 +1481,11 @@ test("M02a expand opens the playing primary video in the blurred viewer without 
     await openFixture(page, "en", { videoCover: true, direct: true });
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter")
       && !document.querySelector("[data-detail-video]").paused);
-    // Rate 0.5 so a second lost in the move shows apart from the seconds the case takes.
+    // Rate 0.5 from an early second, so a 3s clip hardly ever loops back to 0 mid-case.
     await page.evaluate(() => {
       const video = document.querySelector("[data-detail-video]");
       video.playbackRate = 0.5;
-      video.currentTime = 1.5;
+      video.currentTime = 0.5;
     });
     await page.waitForFunction(() => !document.querySelector("[data-detail-video]").seeking);
     const expand = page.locator("[data-detail-expand]");
@@ -1517,7 +1521,8 @@ test("M02a expand opens the playing primary video in the blurred viewer without 
     const closed = await videoClock(page);
     assert.deepEqual([closed.inPrimary, closed.inHost, closed.paused], [true, false, false],
       "closing puts the playing video back in primary");
-    assert(clockDrift(beforeClose, closed, 0.5) < 0.3,
+    const looped = beforeClose.time + (closed.at - beforeClose.at) / 1000 * 0.5 > closed.duration - 0.3;
+    assert((closed.time >= beforeClose.time || looped) && clockDrift(beforeClose, closed, 0.5) < 0.3,
       `the second does not go back: ${beforeClose.time} -> ${closed.time}`);
   });
 });
