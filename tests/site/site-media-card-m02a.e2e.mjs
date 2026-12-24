@@ -1397,8 +1397,8 @@ test("M02a media strip switches by arrow and key without resizing primary or mov
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction((id) => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId === id,
       videoId);
-    // It waits for the strip to stop, then plays.
-    await page.waitForFunction(() => !(/** @type {HTMLVideoElement} */ (document.querySelector("[data-detail-video]")).paused), null, { timeout: 10_000 })
+    // It waits for the strip to stop, then plays; before that a slow machine may still be fading out its first playback.
+    await page.waitForFunction(() => !document.querySelector(".detail-view__strip") && !(/** @type {HTMLVideoElement} */ (document.querySelector("[data-detail-video]")).paused), null, { timeout: 10_000 })
       .catch(() => {});
     assert.equal(await page.locator("[data-detail-video]").evaluate((node) => !node.paused || node.readyState < 2), true,
       "returning to the video plays it again");
