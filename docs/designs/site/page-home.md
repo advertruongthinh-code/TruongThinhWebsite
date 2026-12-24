@@ -23,9 +23,10 @@ tests:
   - tests/site/home-projects.test.mjs
   - tests/site/motion-toggle-hidden.e2e.mjs
   - tests/site/home-commitments-layout.e2e.mjs
+  - tests/site/home-commitments-order.e2e.mjs
   - tests/site/soft/home-fixed-frames.e2e.mjs
   - tests/site/soft/project-strip-whole-cards.e2e.mjs
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 # Trang chủ
@@ -287,7 +288,7 @@ E2E cần preview và `BASE_URL`; `TT_E2E_*_ONLY=1` chạy một phần `pnpm qa
 | R2 | `static-locales.test.mjs`; `TT_E2E_HERO_INTRO_ONLY` (chữ hero VI, EN) |
 | R3 | `TT_E2E_HERO_CONTINUITY_ONLY` (ảnh đầu khác slide 0, thứ tự xáo, preload khớp ảnh đầu với `Math.random` stub), `hero-slideshow.test.mjs` (Nhà ở, Kinh doanh cùng script), `TT_E2E_WHEEL_ONLY` (parallax hero); `footer-consistency.e2e.mjs` (nút dừng không chồng floating CTA, 320×568 tới 1440×900); bấm nút dừng chưa có test |
 | R4 | `TT_E2E_HERO_INTRO_ONLY`, `TT_E2E_SCROLL_CUE_ONLY` (12/13, xem Gate) |
-| R5 | `TT_E2E_PORTAL_ONLY` (14 bề rộng × VI, EN, chữ 200%) |
+| R5 | `TT_E2E_PORTAL_ONLY` (14 bề rộng × VI, EN, chữ 200%); `home-commitments-order.e2e.mjs` (cam kết bắt đầu hiện trái sang phải trong từng hàng) |
 | R6 | `TT_E2E_P5_MEDIA_HOVER_ONLY` (portal và gallery, duo, CTA ba trang con) |
 | R7 | `mobile-layout-parity.e2e.mjs` (chữ không cắt); `hero-typography.e2e.mjs` (clip-path không cắt nét bốn chữ nối `.heritage-text--minor`, 390 tới 1440px, VI và EN); khoảng thở ảnh chưa có test |
 | R8 | `home-projects.test.mjs` (validate, card link VI/EN, dòng xem tất cả), `project-strip-whole-cards.e2e.mjs` (PC 1024 tới 1920: biên, cỡ thẻ, gap, so le, dải tới mép phải; tới 1023px không thẻ nào bị cắt), `home-fixed-frames.e2e.mjs` (cỡ thẻ), `TT_E2E_WHEEL_ONLY` (dải), `mobile-layout-parity.e2e.mjs` (control trong rail tới được) |
