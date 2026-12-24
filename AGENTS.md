@@ -48,7 +48,9 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 ## Routing
 
-Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Skill chỉ owner gọi (`OWNER_ONLY` trong `scripts/tooling/setup/skills.mjs`; Claude `skillOverrides`, Codex `allow_implicit_invocation: false`, Antigravity `disable-model-invocation`): agent đọc thẳng `.claude/skills/<tên>/SKILL.md` (Codex, Antigravity: `.agents/skills/`) chỉ khi profile của việc đang làm có tên skill đó hoặc owner gọi tên; ponytail nạp qua HK16. Subagent, session con: truyền model và effort theo nền tảng đang chạy. Effort: chọn mức mà tăng effort nữa chỉ thêm ít điểm nhưng tốn nhiều thời gian (bảng dưới, AA 2026-12-22): Opus 5.6 `high` mặc định, `xhigh` cho security, design, `low` cho tìm kiếm và việc cơ học (điểm bằng `medium`), không dùng `max` (owner 2026-12-22); Sol `high` mặc định, `medium` cho tìm kiếm, `xhigh` chỉ security, không dùng `low`; Neon `high`, `xhigh` cho security, design; Helium `xhigh` viết code, `high` cho test, QA trình duyệt, tài liệu, `low` hoặc `medium` cho tìm kiếm, SEO, việc cơ học. Trần: `xhigh` cho cả bốn model. Việc khó hoặc đã sai một lần: lên một bậc effort, không vượt trần. Subagent không chạy Fable, Astra, Carbon (HK21). Gọi CLI agent khác (`codex exec`, `claude -p`, `gemini`, `agy`) cần owner gõ dòng `duyệt gọi CLI` (HK22).
+Skill theo `work_profiles`; owner gọi skill nào thì dùng skill đó; skill có hai bản thì dùng bản repo; skill lẻ của các bộ phối hợp được. Skill EGM không gọi được qua tool Skill: đọc `SKILL.md` rồi làm theo; câu hỏi EGM kèm phương án đề xuất, agent theo đề xuất. Skill chỉ owner gọi (`OWNER_ONLY` trong `scripts/tooling/setup/skills.mjs`; Claude `skillOverrides`, Codex `allow_implicit_invocation: false`, Antigravity `disable-model-invocation`): agent đọc thẳng `.claude/skills/<tên>/SKILL.md` (Codex, Antigravity: `.agents/skills/`) chỉ khi profile của việc đang làm có tên skill đó hoặc owner gọi tên; ponytail nạp qua HK16. Subagent, session con: truyền model và effort theo nền tảng đang chạy. Effort (bảng dưới): Opus 5.6 `high` mặc định, `xhigh` cho security, design, `low` cho tìm kiếm và việc cơ học (điểm bằng `medium`), không dùng `max` (owner 2026-12-22); Sol `high` mặc định, `medium` cho tìm kiếm, `xhigh` chỉ security, không dùng `low`; Neon `high`, `xhigh` cho security, design; Helium `xhigh` viết code, `high` cho test, QA trình duyệt, tài liệu, `low` hoặc `medium` cho tìm kiếm, SEO, việc cơ học. Trần: `xhigh` cho cả bốn model, `medium` cho Sonnet. Việc khó hoặc đã sai một lần: lên một bậc effort, không vượt trần. Subagent không chạy Fable, Astra, Carbon (HK21). Gọi CLI agent khác (`codex exec`, `claude -p`, `gemini`, `agy`) cần owner gõ dòng `duyệt gọi CLI` (HK22).
+
+Subagent Claude (owner 2026-12-24): gộp 3-5 việc nhỏ cùng loại hoặc cùng vùng file vào một subagent, mỗi việc một lệnh kiểm. Sửa theo mẫu, chạy test có lệnh kiểm sẵn: Sonnet 5.6 `medium` (khoảng 0,6 quota Opus cho cùng lượng token, đo trên gói Max); người giao chạy lại lệnh kiểm, việc nào sai thì giao lại việc đó cho Opus `low`.
 
 Antigravity chạy Orchestrator - Executor, cả ở chế độ swarm (owner 2026-12-22): Neon điều phối, Helium thi công.
 - Neon lập plan, chia lát không chung file, viết brief (file, hàm, hành vi mong đợi, lệnh kiểm), đọc diff và chạy lại lệnh kiểm từng lát rồi mới nhận.
@@ -81,26 +83,27 @@ work_profiles:
   search: { tools: [uses.mjs, graphify, serena], subagent: Explore, claude: opus low, codex: medium, antigravity: helium-low }
 ```
 
-Điểm lấy ngày 2026-12-22, mỗi ô xếp theo thứ tự effort ở cột đầu:
-- AA: [Artificial Analysis](https://artificialanalysis.ai/) Intelligence Index v5.1; Phút, $: thời gian, chi phí một task; Eng, Strat: Engineering, Strategy & Ops Index; TB: Terminal-Bench 4.1. Trang chỉ vẽ mức cao nhất, đủ mức nằm trong dữ liệu trang từng model.
+Điểm lấy ngày 2026-12-22 (Sonnet 2026-12-24), mỗi ô xếp theo thứ tự effort ở cột đầu:
+- AA: [Artificial Analysis](https://artificialanalysis.ai/) Intelligence Index v5.1; $: chi phí một task; Eng, Strat: Engineering, Strategy & Ops Index; TB: Terminal-Bench 4.1.
 - CB: [CursorBench 4.1](https://cursor.com/cursorbench), sửa code nhiều file. FC: [FrontierCode 2.0](https://cognition.com/frontiercode) (All reasoning levels), code đạt mức maintainer chịu gộp.
-- LB: [LiveBench 2.0](https://livebench.ai/) bản 2026-12-16, tổng / Agentic / Design / Coding / Browser / Data / Research / Reasoning; chỉ chấm mức cao nhất (Opus, Sol `max`; Helium, Neon `xhigh`).
+- LB: [LiveBench 2.0](https://livebench.ai/) bản 2026-12-16; chỉ chấm mức cao nhất (Opus, Sol `max`; Helium, Neon `xhigh`).
 
-| Model (effort) | AA | Phút | $ | Eng | Strat | TB | CB | FC |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus 5.6 (max/xhigh/high/medium/low) | 65/62/61/59/59 | 26.1/8.8/5.7/4.6/4.2 | 11.56/3.48/2.20/1.62/1.44 | 69/67/66/64/64 | 74/70/69/68/66 | 73/69/68/66/65 | 64/61/61/59/59 | 56/58/56/56/56 |
-| GPT-6.2 Sol (max/xhigh/high/medium/low) | 54/52/51/48/36 | 11.3/6.7/5.8/4.1/2.1 | 1.14/0.73/0.65/0.47/0.22 | 57/55/54/51/40 | 59/58/57/55/46 | 60/55/58/54/38 | 57/54/53/51/38 | 44/40/40/38/33 |
-| Gemini 4 Neon (xhigh/high/medium/low) | 59/57/51/39 | 20.1/13.5/7.5/3.5 | 7.52/4.39/2.18/1.02 | 63/61/56/46 | 68/66/61/54 | 65/64/55/33 | 65/64/58/46 | 45/46/38/27 |
-| Gemini Helium (xhigh/high/medium/low) | 55/50/40/25 | 11.5/6.6/3.1/1.1 | 3.80/2.28/0.91/0.21 | 59/55/47/34 | 66/62/56/47 | 62/58/39/10 | 57/55/45/29 | 37/33/22/8 |
+| Model (effort) | AA | $ | Eng | Strat | TB | CB | FC |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus 5.6 (xhigh/high/medium/low) | 62/61/59/59 | 3.48/2.20/1.62/1.44 | 67/66/64/64 | 70/69/68/66 | 69/68/66/65 | 61/61/59/59 | 58/56/56/56 |
+| Sonnet 5.6 (xhigh/high/medium/low) | 57/54/49/46 | - | 61/59/54/51 | 66/65/61/60 | 62/57/52/46 | 57/54/51/49 | 52/-/-/- |
+| GPT-6.2 Sol (xhigh/high/medium/low) | 52/51/48/36 | 0.73/0.65/0.47/0.22 | 55/54/51/40 | 58/57/55/46 | 55/58/54/38 | 54/53/51/38 | 40/40/38/33 |
+| Gemini 4 Neon (xhigh/high/medium/low) | 59/57/51/39 | 7.52/4.39/2.18/1.02 | 63/61/56/46 | 68/66/61/54 | 65/64/55/33 | 65/64/58/46 | 45/46/38/27 |
+| Gemini Helium (xhigh/high/medium/low) | 55/50/40/25 | 3.80/2.28/0.91/0.21 | 59/55/47/34 | 66/62/56/47 | 62/58/39/10 | 57/55/45/29 | 37/33/22/8 |
 
-| LB | Tổng | Agentic | Design | Coding | Browser | Data | Research | Reasoning |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opus 5.6 | 87.4 | 80.0 | 83.8 | 88.5 | 97.4 | 84.9 | 93.4 | 92.1 |
-| GPT-6.2 Sol | 80.0 | 63.6 | 83.8 | 77.8 | 88.2 | 81.1 | 90.1 | 90.6 |
-| Gemini 4 Neon | 85.7 | 82.6 | 81.7 | 79.0 | 95.6 | 85.3 | 94.5 | 89.6 |
-| Gemini Helium | 80.9 | 72.0 | 76.0 | 73.8 | 96.1 | 81.9 | 91.4 | 90.2 |
+| LB | Tổng | Design | Browser | Data | Research |
+| --- | --- | --- | --- | --- | --- |
+| Opus 5.6 | 87.4 | 83.8 | 97.4 | 84.9 | 93.4 |
+| GPT-6.2 Sol | 80.0 | 83.8 | 88.2 | 81.1 | 90.1 |
+| Gemini 4 Neon | 85.7 | 81.7 | 95.6 | 85.3 | 94.5 |
+| Gemini Helium | 80.9 | 76.0 | 96.1 | 81.9 | 91.4 |
 
-Cách đọc: code theo FC, CB rồi Eng (Helium `xhigh` hơn `high` 4 điểm FC với chi phí gần bằng, nhưng vẫn kém Neon `high` 9 điểm nên Neon phải soát); UI theo LB Design; QA trình duyệt theo LB Browser; performance theo LB Data; research theo LB Research và tỉ lệ bịa của AA ở `high` (Neon 14%, Helium 16%, Opus 35%, Sol 60%: kết quả của Opus, Sol phải có nguồn kiểm được). Cập nhật bảng khi các trang này đổi phiên bản, hoặc thêm model.
+Cách đọc: code theo FC, CB rồi Eng (Helium `xhigh` kém Neon `high` 9 điểm FC nên Neon phải soát; Sonnet `xhigh` kém Opus `low` nên không dùng Sonnet trên `medium`); UI theo LB Design; QA trình duyệt theo LB Browser; performance theo LB Data; research theo LB Research và tỉ lệ bịa của AA ở `high` (Neon 14%, Helium 16%, Opus 35%, Sol 60%: kết quả của Opus, Sol phải có nguồn kiểm được). Cập nhật bảng khi các trang này đổi phiên bản, hoặc thêm model.
 
 ## Tool, MCP, hook
 
