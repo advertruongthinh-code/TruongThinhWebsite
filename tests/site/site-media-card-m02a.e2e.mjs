@@ -278,9 +278,10 @@ const underViewer = (page) => page.evaluate(() => {
 // The viewer belongs to Advertising so it has no light streak or fade-in of the content image placeholder frame (loading-glass R5).
 const viewerMediaGate = (page) => page.evaluate(() => ({
   frame: document.querySelector(".detail-dialog__viewport").classList.contains("media-frame"),
-  // The viewer's thumbnails are frames of their own whose sweep fades out as their small files load (media-delivery R6); the gate is
-  // about the media itself.
-  animations: document.getAnimations().filter(({ effect }) => !effect?.target?.closest?.("[data-detail-viewer-select]"))
+  // The gate is about the viewer's own media: its thumbnails sweep as their small files load (media-delivery R6), and so do the related
+  // cards still loading on the page under it.
+  animations: document.querySelector("[data-detail-dialog]").getAnimations({ subtree: true })
+    .filter(({ effect }) => !effect?.target?.closest?.("[data-detail-viewer-select]"))
     .map(({ animationName }) => animationName).filter((name) => /^media-/.test(name)),
 }));
 
@@ -1121,6 +1122,10 @@ test("M02a video stands still in the strip, its sound fades between play and pau
       video.volume = 1;
       const frames = [];
       let stop = false;
+      // Every level the fade sets: a frame drawn late on a loaded machine misses its quiet start.
+      const { get, set } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
+      const levels = [];
+      Object.defineProperty(video, "volume", { configurable: true, get, set(level) { levels.push(level); set.call(this, level); } });
       const tick = () => {
         const strip = document.querySelector(".detail-view__strip");
         frames.push({ strip: Boolean(strip), laneVideos: strip?.querySelectorAll("video").length ?? 0,
@@ -1130,11 +1135,16 @@ test("M02a video stands still in the strip, its sound fades between play and pau
       };
       requestAnimationFrame(tick);
       document.querySelector(`[data-detail-media-step="${step}"]`).click();
-      await new Promise((resolve) => setTimeout(resolve, 2400));
+      // Until the strip has gone and what follows it is over for 20 frames: the video stopped, or playing at the viewer volume.
+      const over = ({ strip, src, paused, volume }) => !strip && volume === 1 && (src === null || !paused);
+      const deadline = performance.now() + 15_000;
+      while (performance.now() < deadline
+        && !(frames.some(({ strip }) => strip) && frames.length > 20 && frames.slice(-20).every(over))) await new Promise(requestAnimationFrame);
       stop = true;
-      return frames;
+      Reflect.deleteProperty(video, "volume");
+      return { frames, levels };
     }, step);
-    const out = await slide(-1);
+    const { frames: out } = await slide(-1);
     const sliding = out.filter(({ strip }) => strip);
     assert(sliding.length >= 20, `video to image slides over many frames: ${sliding.length}`);
     assert(sliding.every(({ laneVideos }) => laneVideos === 0), "no video plays inside the strip");
@@ -1146,7 +1156,7 @@ test("M02a video stands still in the strip, its sound fades between play and pau
     assert(fading.at(-1).volume < 0.1, `the sound fades out before the video pauses: ${fading.at(-1).volume}`);
     assert.equal(out.at(-1).src, null, "the video stops once the image is in the frame");
     assert.equal(out.at(-1).volume, 1, "the viewer volume comes back");
-    const back = await slide(1);
+    const { frames: back, levels } = await slide(1);
     const inStrip = back.filter(({ strip }) => strip);
     assert(inStrip.length >= 20, `image to video slides over many frames: ${inStrip.length}`);
     assert(inStrip.every(({ laneVideos }) => laneVideos === 0), "no video plays inside the strip");
@@ -1155,7 +1165,7 @@ test("M02a video stands still in the strip, its sound fades between play and pau
     const after = back.slice(end + 1);
     assert(after.length >= 20 && after.every(({ paused }) => !paused), "the video plays once it is in the frame");
     assert(after[0].time < 0.5, `the video starts from the beginning: ${after[0].time}`);
-    assert(after[0].volume < 0.2 && after.at(-1).volume === 1, "its sound fades in to the viewer volume");
+    assert(Math.min(...levels) < 0.05 && after.at(-1).volume === 1, `its sound fades in to the viewer volume: ${levels.slice(0, 4)}`);
     assert(after.every((frame, index) => !index || frame.volume >= after[index - 1].volume - 1e-6), "the fade only goes up");
   });
 });
@@ -1167,7 +1177,7 @@ test("M02a live blur backdrop and seek bar redraw once per video frame, the back
     await page.setViewportSize(cappedViewport);
     await openFixture(page, "en", { videoCover: true, direct: true });
     await page.waitForFunction(() => !document.querySelector("[data-detail-video]").paused);
-    // Count draws onto the backdrop canvas and video frames in 1 s (headless refreshes 30 times/s, 24 fps clip: drawing per rAF makes the number of
+    // Count draws onto the backdrop canvas over 12 video frames, however long a loaded machine takes to show them (headless refreshes 30 times/s, 24 fps clip: drawing per rAF makes the number of
     // draws exceed the number of frames).
     const count = () => page.evaluate(() => new Promise((resolve) => {
       const video = document.querySelector("[data-detail-video]");
@@ -1176,7 +1186,6 @@ test("M02a live blur backdrop and seek bar redraw once per video frame, the back
       const { drawImage } = CanvasRenderingContext2D.prototype;
       const { setProperty } = CSSStyleDeclaration.prototype;
       const tally = { draws: 0, bar: 0, frames: 0 };
-      let stop = false;
       CanvasRenderingContext2D.prototype.drawImage = function (...args) {
         if (this.canvas === live) tally.draws += 1;
         return drawImage.apply(this, args);
@@ -1185,17 +1194,19 @@ test("M02a live blur backdrop and seek bar redraw once per video frame, the back
         if (this === progress.style && args[0] === "--range-fill") tally.bar += 1;
         return setProperty.apply(this, args);
       };
-      const onFrame = () => {
-        tally.frames += 1;
-        if (!stop) video.requestVideoFrameCallback(onFrame);
-      };
-      video.requestVideoFrameCallback(onFrame);
-      setTimeout(() => {
-        stop = true;
+      const end = () => {
+        clearTimeout(late);
         CanvasRenderingContext2D.prototype.drawImage = drawImage;
         CSSStyleDeclaration.prototype.setProperty = setProperty;
         resolve(tally);
-      }, 1000);
+      };
+      const late = setTimeout(end, 15_000);
+      const onFrame = () => {
+        tally.frames += 1;
+        if (tally.frames < 12) video.requestVideoFrameCallback(onFrame);
+        else end();
+      };
+      video.requestVideoFrameCallback(onFrame);
     }));
     const playing = await count();
     assert(playing.draws > 0 && playing.draws <= playing.frames + 1, `one draw per video frame: ${JSON.stringify(playing)}`);
@@ -1315,8 +1326,8 @@ test("M02a media strip switches by arrow and key without resizing primary or mov
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction((id) => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId === id,
       videoId);
-    assert.equal(await page.locator("[data-detail-video]").evaluate((node) => !node.paused || node.readyState < 2), true,
-      "returning to the video plays it again");
+    // It waits for the strip to stop, then plays.
+    await page.waitForFunction(() => !(/** @type {HTMLVideoElement} */ (document.querySelector("[data-detail-video]")).paused), null, { timeout: 10_000 });
   });
 });
 
@@ -1375,20 +1386,24 @@ test("M02a primary arrows, expand and viewer buttons are 36px white squares and 
 // blur backdrop, not zoomable (owner 2026-10-25), on close it returns to the primary frame still playing.
 const videoClock = (page) => page.evaluate(() => {
   const video = document.querySelector("[data-detail-video]");
-  return { time: video.currentTime, at: performance.now(), paused: video.paused,
+  return { time: video.currentTime, duration: video.duration, at: performance.now(), paused: video.paused,
     inHost: Boolean(video.closest("[data-detail-video-host]")),
     inPrimary: Boolean(video.closest(".detail-view__hero-frame")),
     scale: new DOMMatrix(getComputedStyle(video).transform === "none" ? undefined : getComputedStyle(video).transform).a };
 });
-// Video seconds by the page clock: the difference from the expected seconds (previous seconds + elapsed time × playback rate).
-const clockDrift = (before, after, rate) => Math.abs(after.time - before.time - (after.at - before.at) / 1000 * rate);
+// Video seconds by the page clock: the difference from the expected seconds (previous seconds + elapsed time × playback rate), around
+// the loop: on a loaded machine the 3s clip passes its end while the case runs, which is not going back.
+const clockDrift = (before, after, rate) => {
+  const off = Math.abs(after.time - before.time - (after.at - before.at) / 1000 * rate) % after.duration;
+  return Math.min(off, after.duration - off);
+};
 
 test("M02a expand opens the playing primary video in the blurred viewer without zoom and returns it on close", async () => {
   await withPage("en", async (page) => {
     await openFixture(page, "en", { videoCover: true, direct: true });
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter")
       && !document.querySelector("[data-detail-video]").paused);
-    // Rate 0.5 so a 3s clip does not loop back to 0 mid-case; seconds only move forward.
+    // Rate 0.5 so a second lost in the move shows apart from the seconds the case takes.
     await page.evaluate(() => {
       const video = document.querySelector("[data-detail-video]");
       video.playbackRate = 0.5;
@@ -1428,7 +1443,7 @@ test("M02a expand opens the playing primary video in the blurred viewer without 
     const closed = await videoClock(page);
     assert.deepEqual([closed.inPrimary, closed.inHost, closed.paused], [true, false, false],
       "closing puts the playing video back in primary");
-    assert(closed.time >= beforeClose.time && clockDrift(beforeClose, closed, 0.5) < 0.3,
+    assert(clockDrift(beforeClose, closed, 0.5) < 0.3,
       `the second does not go back: ${beforeClose.time} -> ${closed.time}`);
   });
 });
