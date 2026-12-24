@@ -5121,14 +5121,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { signal: controller.signal });
   const renderPrimaryThumbs = (record) => {
     const items = record.mediaItems || [];
-    const authored = items.length > 1 || items.some((item) => item.id !== record.id
-      || item.kind !== "image" || item.src !== record.media.src);
+    // One media, photo or video, has nothing to choose: no thumbnail row (owner 2026-12-24).
+    const several = items.length > 1;
     if (photoViewerThumbs) {
-      photoViewerThumbs.hidden = !authored;
+      photoViewerThumbs.hidden = !several;
       photoViewerThumbs.replaceChildren();
       photoViewerThumbs.scrollLeft = 0;
     }
-    if (!authored) {
+    if (!several) {
       if (photoMediaThumbs) scrollHintObserver.unobserve(photoMediaThumbs);
       photoMediaThumbs?.remove();
       photoMediaThumbs = null;

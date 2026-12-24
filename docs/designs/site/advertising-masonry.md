@@ -28,7 +28,7 @@ tests:
   - tests/site/advertising-resize-card-width.e2e.mjs
   - tests/site/masonry-first-build.e2e.mjs
   - tests/site/site.e2e.cjs
-updated: 2026-11-16
+updated: 2026-12-24
 ---
 
 # Masonry Advertising
@@ -127,6 +127,7 @@ Then trước F5 thứ tự card không đổi; sau F5 seed mới, pool giữ đ
 Bề rộng tính từ `documentElement.clientWidth` (không gồm thanh cuộn). Lề ngoài 15/25/35px khi viewport `<= 750`,
 `<= 1200`, lớn hơn; khoảng giữa card 15/25/35px khi `<= 960`, `<= 1200`, lớn hơn. Masonry rộng bằng viewport trừ hai lề, không có bề rộng tối đa. Số cột `C = min(4, max(2, floor((W + G) / (220 + G))))` với `W` bề rộng masonry, `G` khoảng giữa.
 Card rộng một cột (trừ card hai cột dưới), cao bằng ảnh theo tỷ lệ gốc, mọi UI của card (tên, chấm hoặc bộ đếm) nằm trong ảnh nên card cao đúng bằng ảnh ở mọi masonry ([media-card R2](media-card.md#r2-canvas-và-hàng-pill-trong-media)). Không spacer, không giãn khoảng giữa, không crop để giả so le; chỉ cắt khép mép dưới card hai cột như đoạn sau.
+Related xếp một cột, mỗi cột bắt đầu ở đáy phần primary của chính cột đó: cột media từ đáy media, cột chữ từ đáy chữ (`primaryBottomAt` trong `masonry/runtime.mjs`, owner 2026-12-24, [detail R2](advertising-detail.md#r2-hình-học-primary)), nên cột chữ cao hơn ảnh không để ô trống dưới ảnh; card khi chuyển động đi vòng quanh hai phần này (`primaryBoxes`).
 Card hai cột (owner 2026-11-09, chỉ lưới chính trang Quảng cáo và Công trình): ảnh bìa (`layoutMedia`) ngang có `w/h >= 1.618` (`isWideMedia`: `w × 1000 >= h × 1618`, không phép chia nên không lệch do làm tròn) rộng hai cột cộng một khoảng giữa khi `C >= 3`; `C = 2` (điện thoại), ảnh dưới tỷ lệ vàng, khối gợi ý và mọi card của related masonry luôn một cột, `layoutSpan` cũ không có tác dụng.
 Lưới chính trang Quảng cáo và Công trình (owner 2026-11-10, `masonry-grid-v18`): card đặt theo bố cục máy người xem tự xếp, giữa lưới không có khoảng trống nào ngoài khoảng giữa; phần chênh dưới card hai cột khép bằng cách cắt tối đa 3 card một cột cuối của cột dài hơn, không quá `5%` media mỗi card, chỉ thấp đi; không xếp được thì đổi chỗ vài card gần, rồi cắt, rồi riêng card đó về một cột ([xếp trực tiếp R1](masonry-live-layout.md#r1-luật-hình-học)). Card bị cắt: khung media thấp đi đúng phần cắt, ảnh và video phủ khung (`object-fit: cover`, cắt đều trên dưới), mọi media của card nhiều media cắt cùng mức; hàng pill và tên card nằm trong khung đã cắt, card tạm và khung chờ ảnh (Flow trên PC, lớp màu trên điện thoại) dùng đúng khung đã cắt (`mediaBleed` trên placement). Related masonry (owner 2026-11-10) dùng bộ tìm kiếm (`compileMasonryLayout`): mọi card một cột, đúng tỷ lệ gốc, không cắt, theo thứ tự vào cột thấp nhất (hòa thì cột trái), không lỗ; `layout.holes` luôn rỗng.
 

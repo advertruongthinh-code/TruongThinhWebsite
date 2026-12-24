@@ -184,8 +184,10 @@ async function assertPrimary(page, card, expectedId, locale) {
   const expected = card.mediaItems.find((item) => item.id === expectedId);
   assert(expected);
   assert.equal(state.photoId, card.id);
-  assert.deepEqual(state.thumbs.map((thumb) => thumb.id), card.mediaItems.map((item) => item.id));
-  assert.deepEqual(state.thumbs.filter((thumb) => thumb.selected).map((thumb) => thumb.id), [expectedId]);
+  // A single media has no thumbnail row (media-card R6, owner 2026-12-24).
+  const listed = card.mediaItems.length > 1 ? card.mediaItems.map((item) => item.id) : [];
+  assert.deepEqual(state.thumbs.map((thumb) => thumb.id), listed);
+  assert.deepEqual(state.thumbs.filter((thumb) => thumb.selected).map((thumb) => thumb.id), listed.length ? [expectedId] : []);
   const active = state.visible.find((item) => item.kind === (expected.kind === "video" ? "video" : "img")
     && mediaPath(item.src) === expected.src);
   assert(active, `visible primary layer must be authored ${expectedId}: ${JSON.stringify(state)}`);
@@ -817,6 +819,7 @@ test("M02a a touch drag moves the primary only when there is another media", asy
       }
       await touch("touchEnd");
       assert.equal(strip, !singleton, `${singleton ? "one media" : "two media"}: strip opened ${strip}`);
+      assert.equal(await page.locator("[data-detail-media-thumbs] button").count(), singleton ? 0 : 2, "a single media has no thumbnail row");
     });
   }
 });
@@ -890,6 +893,50 @@ test("M02a the touch viewer swipes between media and its thumbnail row never sho
     }
     const stray = await page.locator("[data-detail-player]").evaluate((node) => node.style.translate).catch(() => "");
     assert.equal(stray, "", "the player went home without the strip's offset");
+  });
+});
+
+// A swipe in the viewer never waits for the network and leaves nothing behind when Back closes the viewer under the finger.
+test("M02a a viewer swipe lands on a video still loading, and Back mid-swipe leaves a clean viewer", async () => {
+  await withPage("vi", async (page) => {
+    const card = await openFixture(page, "vi", { direct: true, otherImages: 1 });
+    const [photo, video] = card.mediaItems.map(({ id }) => id);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
+    // The clip never arrives: only its poster can show.
+    await page.route("**/*clip-audio-3x2.mp4", () => {});
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 400, id: 1 }] });
+    const drag = async () => {
+      await touch("touchStart", 330);
+      for (const x of [300, 260, 220, 180]) await touch("touchMove", x);
+    };
+    const open = async () => {
+      const hero = await page.locator("[data-detail-hero]").boundingBox();
+      await page.touchscreen.tap(hero.x + hero.width / 2, hero.y + 40);
+      await page.waitForFunction(() => document.querySelector("[data-detail-dialog]").dataset.viewerState === "open");
+    };
+    const rest = () => page.evaluate(() => {
+      const shown = [...document.querySelectorAll("[data-detail-expanded-image], [data-detail-dialog] [data-detail-video]")]
+        .find((node) => node.getClientRects().length).getBoundingClientRect();
+      return { off: Math.round(shown.left + shown.width / 2 - innerWidth / 2), ghosts: document.querySelectorAll(".detail-dialog__ghost").length };
+    });
+    await open();
+    await drag();
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector("[data-detail-dialog]").open);
+    await touch("touchMove", 60);
+    await touch("touchEnd");
+    await page.locator(`[data-detail-media-select="${photo}"]`).click();
+    await page.waitForFunction((id) => document.querySelector("[data-detail-view]").dataset.masonryActiveMediaId === id
+      && !document.querySelector(".detail-view__strip"), photo);
+    await open();
+    assert.deepEqual(await rest(), { off: 0, ghosts: 0 }, "a viewer closed mid-swipe opens clean again");
+    await drag();
+    await touch("touchMove", 60);
+    await touch("touchEnd");
+    await page.waitForFunction((id) => document.querySelector('[data-detail-viewer-select][aria-current="true"]')?.dataset.detailViewerSelect === id
+      && !document.querySelector(".detail-dialog__ghost"), video, { timeout: 5_000 });
+    assert.equal((await rest()).off, 0, "the strip landed on the video before its file came");
   });
 });
 
