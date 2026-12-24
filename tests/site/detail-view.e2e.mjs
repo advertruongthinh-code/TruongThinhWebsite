@@ -80,24 +80,21 @@ function expectedPhotoGeometry(evidence) {
   const available = evidence.windowHeight - top - evidence.safeBottom;
   // Detail spec R2: stacked primary leaves the outer margin under it (owner 2026-12-24); split leaves a gap and 50px so related peeks out.
   const heightCap = available - (mode === "pinterest" ? outer : gap + 50);
-  // Pinterest: the image keeps the size it has with the gap and 50px, that room goes to a clipped description (owner 2026-11-23).
-  // A viewport so short that the info floor passes 28% sizes the image from the full height instead (layout.mjs imageCap, spec R2).
-  const peekFits = evidence.infoFloor <= evidence.windowHeight * 0.28 - gap && available - gap - 50 - gap - evidence.infoFloor > evidence.imageControlMinimum;
-  const imageCap = mode !== "pinterest" ? heightCap : peekFits ? available - gap - 50 : available;
-  // Pinterest info height follows the measured copy; R2 caps it at 28% of the viewport plus the room the peek left.
-  const descriptionCap = Math.min(evidence.windowHeight * 0.28 - gap, imageCap - gap - 1) + heightCap - imageCap;
+  // Pinterest: the image takes the room the info floor leaves, full width when it fits there, otherwise with zoom blur strips of at least
+  // a tenth of the width on each side (owner 2026-12-24); a very short viewport gives up the bottom margin (layout.mjs, spec R2).
+  const imageRoom = heightCap - gap - evidence.infoFloor;
+  const imageCap = imageRoom < Math.max(evidence.imageControlMinimum, evidence.windowHeight * 0.2) ? imageRoom + outer : imageRoom;
   // Split: the media area is as tall as the media up to heightCap (primary-video-player R6); info is as tall as the media area, unless a long cluster label
   // raises the info floor (the runtime keeps that floor).
   const splitImageZoneHeight = Math.min(imageZoneWidth / ratio, heightCap);
   const descriptionHeight = mode === "split" ? Math.max(splitImageZoneHeight, evidence.infoFloor) : evidence.infoRect.height;
   const imageZoneHeight = mode === "split" ? splitImageZoneHeight
-    : Math.min(width / ratio,
-      imageCap - gap - Math.max(evidence.infoFloor, Math.min(descriptionHeight, evidence.windowHeight * 0.28 - gap)));
+    : Math.max(evidence.imageControlMinimum, width / ratio <= imageCap ? width / ratio : Math.min(imageCap, width / ratio * 0.8));
   const height = mode === "split" ? descriptionHeight : imageZoneHeight + descriptionHeight + gap;
   const imageWidth = Math.min(imageZoneWidth, ratio * imageZoneHeight);
   const imageHeight = imageWidth / ratio;
   return { span, width, height, imageZoneWidth, imageZoneHeight, descriptionWidth, descriptionHeight,
-    imageWidth, imageHeight, mode, top, headerHeight, heightCap, descriptionCap, gridWidth, cardWidth, gap, outer };
+    imageWidth, imageHeight, mode, top, headerHeight, heightCap, gridWidth, cardWidth, gap, outer };
 }
 
 async function sha256(relativePath) {
@@ -495,14 +492,9 @@ function assertBaselineGeometry(evidence, label, expected, intrinsicRatio, { ini
   closeTo(evidence.frameRect.height, expected.imageZoneHeight, `${label}: image frame height`);
   closeTo(evidence.primaryGap, expected.gap, `${label}: primary image-description gap`, 0.1);
   if (evidence.infoFloor <= expected.heightCap) assert(expected.height <= expected.heightCap + 0.01, `${label}: independent geometry exceeds height cap despite fitting floors`);
-  // Detail spec R2: info goes past 28% for its three-line floor, or (owner 2026-11-22) into the room the image leaves at its natural
-  // height; a description that still scrolls then takes primary down to the height cap.
-  if (expected.mode === "pinterest" && expected.descriptionHeight > expected.descriptionCap + 1 && !(evidence.info?.descriptionLines < 3.5)) {
-    const naturalZoneHeight = expected.width / intrinsicRatio;
-    assert(expected.imageZoneHeight >= naturalZoneHeight - 1.5,
-      `${label}: info past 28% with more than three description lines shrinks the image (${expected.imageZoneHeight} < natural ${naturalZoneHeight})`);
-    if (evidence.info?.descriptionScrolls) closeTo(evidence.primaryRect.height, expected.heightCap,
-      `${label}: a scrolling description past 28% leaves primary short of the height cap`, 1.5);
+  // Detail spec R2: the room the image leaves goes to a description that still scrolls, down to the height cap.
+  if (expected.mode === "pinterest" && evidence.infoFloor <= expected.heightCap && evidence.info?.descriptionScrolls) {
+    assert(evidence.primaryRect.height >= expected.heightCap - 1.5, `${label}: a scrolling description leaves primary short of the height cap`);
   }
   if (expected.mode === "pinterest") {
     assert(evidence.infoRect.top >= evidence.heroRect.bottom + expected.gap - 1, `${label}: pinterest description does not follow the responsive gap`);

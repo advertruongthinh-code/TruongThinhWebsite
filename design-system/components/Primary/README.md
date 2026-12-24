@@ -12,9 +12,10 @@ Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, m�
   `masonry/layout.mjs`).
 - Bốn cột hoặc màn hình ngang (`split`): ảnh bên trái, chữ một cột bên phải,
   cao tối đa viewport trừ header, gutter và thêm gap cộng 50px để lộ hàng ảnh dưới.
-  Hai hoặc ba cột trên màn hình dọc (`pinterest`): ảnh trên, chữ dưới, ảnh giữ cỡ
-  như khi chừa 50px; phần còn lại dành cho mô tả, mô tả còn cuộn thì đáy
-  primary cách đáy màn hình một lề bằng lề trái, phải (15, 25, 35px).
+  Hai hoặc ba cột trên màn hình dọc (`pinterest`): ảnh trên, chữ dưới. Ảnh
+  đầy ngang khi còn đủ chỗ cho ba dòng mô tả và nút; ảnh cao hơn thì thu nhỏ,
+  dải zoom blur mỗi bên ít nhất 10% khung. Đáy primary cách đáy màn hình một lề
+  bằng lề trái, phải (15, 25, 35px).
 - Ảnh foreground giữ trọn tỷ lệ. Khi còn chỗ trống quanh ảnh, nền khung là bản
   sao cover của chính ảnh (`aria-hidden`, không nhận pointer) dưới
   [Kính](../Glass/README.md) dạng phủ đều.

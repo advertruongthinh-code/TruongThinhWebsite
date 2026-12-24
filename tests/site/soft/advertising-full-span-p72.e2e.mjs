@@ -45,21 +45,16 @@ try {
           };
         });
         const label = `${locale} ${photo} ${width}x1000`;
-        assert(state.primaryBottom <= 1001, `${label}: primary extends below viewport (${state.primaryBottom}px)`);
+        // Stacked primary ends one 25px outer margin above the screen bottom (advertising-detail R2, owner 2026-12-24).
+        const bottomCap = 1000 - 25;
+        assert(state.primaryBottom <= bottomCap + 1, `${label}: primary runs past its bottom margin (${state.primaryBottom}px)`);
         assert(Math.abs(state.frameHeight - state.imageHeight) <= 1, `${label}: top/bottom overflow`);
-        // Over 28% only into the gap and 50px stacked primary no longer keeps (owner 2026-11-23), or when a short image leaves
-        // that room to a long description (owner 2026-11-22).
-        // The short-image case: the image stands at its natural height (as wide as the frame, no side glass) and info takes the rest.
-        assert(state.infoHeight + state.gap <= 1000 * 0.28 + state.gap + 50 + 1 || Math.abs(state.primaryBottom - 1000) <= 1.5
-          || (!capped && state.glass !== "true" && state.primaryHeight < 900), `${label}: description exceeds cap`);
+        // A description that still scrolls takes all the room the image leaves.
+        if (state.descriptionScrolls) assert(state.primaryBottom >= bottomCap - 1, `${label}: a scrolling description leaves room unused`);
         assert.equal(state.horizontalOverflow, 0, `${label}: horizontal overflow`);
         if (capped) {
-          // A tall image stops at the gap and 50px above the screen bottom; that room goes to the description, so primary ends
-          // where the description fits, or at the screen bottom while it still scrolls (advertising-detail R2, owner 2026-11-23).
-          const peekBottom = 1000 - state.gap - 50;
-          assert(state.descriptionScrolls ? Math.abs(state.primaryBottom - 1000) <= 1
-            : state.primaryBottom >= peekBottom - 1 && state.primaryBottom <= 1001, `${label}: tall image does not reach available viewport cap`);
-          assert(state.imageWidth < state.frameWidth - 1, `${label}: side overflow is absent`);
+          // A tall image that does not fit full width leaves zoom blur strips of at least a tenth of the frame (owner 2026-12-24).
+          assert(state.frameWidth - state.imageWidth >= state.frameWidth * 0.2 - 1, `${label}: side strips are too thin`);
           assert(Math.abs(state.imageLeft - state.frameLeft - (state.frameWidth - state.imageWidth) / 2) <= 1,
             `${label}: image is not horizontally centered`);
           assert.equal(state.glass, "true", `${label}: side glass is missing`);
