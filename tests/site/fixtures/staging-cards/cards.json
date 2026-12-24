@@ -1,0 +1,934 @@
+[
+  {
+    "id": "test-hon-hop-ngang",
+    "category": "kiosk-posm",
+    "productKey": "test-hon-hop-ngang",
+    "titleVi": "TEST hỗn hợp ngang",
+    "titleEn": "TEST mixed landscape",
+    "media": {
+      "sourceId": "test:test-hon-hop-ngang-1",
+      "src": "/assets/test/anh-ngang-1.webp?m=test-hon-hop-ngang-1",
+      "width": 1440,
+      "height": 960,
+      "altVi": "Ảnh test ngang số 1",
+      "altEn": "Test landscape photo 1",
+      "source": "/assets/test/anh-ngang-1.webp",
+      "sha256": "de672b0176733b3c069c32592d8656a38cfccbbd7583f62a8e2f99e5cee61a5c",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: hỗn hợp ngang.\n\n• Media theo thứ tự: ảnh ngang số 1, video ngang có tiếng, ảnh ngang số 2, video ngang không tiếng",
+    "descriptionEn": "Test product, on staging only: mixed landscape.\n\n• Media in order: landscape photo 1, landscape video with sound, landscape photo 2, landscape video without sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-hon-hop-ngang-1",
+    "mediaItems": [
+      {
+        "id": "test-hon-hop-ngang-1",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-1.webp?m=test-hon-hop-ngang-1",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 1",
+        "altEn": "Test landscape photo 1",
+        "sha256": "de672b0176733b3c069c32592d8656a38cfccbbd7583f62a8e2f99e5cee61a5c",
+        "sourceId": "test:test-hon-hop-ngang-1",
+        "source": "/assets/test/anh-ngang-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-ngang-2",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-tieng/960.mp4?m=test-hon-hop-ngang-2",
+        "cardSrc": "/assets/test/video-ngang-tieng/960.mp4?m=test-hon-hop-ngang-2",
+        "hlsSrc": "/assets/test/video-ngang-tieng/master.m3u8?m=test-hon-hop-ngang-2",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-tieng.webp?m=test-hon-hop-ngang-2",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test ngang có tiếng",
+        "altEn": "Test landscape video with sound",
+        "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+        "sourceId": "test:test-hon-hop-ngang-2",
+        "source": "/assets/test/video-ngang-tieng/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-ngang-3",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-2.webp?m=test-hon-hop-ngang-3",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 2",
+        "altEn": "Test landscape photo 2",
+        "sha256": "4685c6d24f8306acc04b377689f4afb30a70e7fc2ae6839a8a255f1ef89e0f65",
+        "sourceId": "test:test-hon-hop-ngang-3",
+        "source": "/assets/test/anh-ngang-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-ngang-4",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-im/960.mp4?m=test-hon-hop-ngang-4",
+        "cardSrc": "/assets/test/video-ngang-im/960.mp4?m=test-hon-hop-ngang-4",
+        "hlsSrc": "/assets/test/video-ngang-im/master.m3u8?m=test-hon-hop-ngang-4",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-im.webp?m=test-hon-hop-ngang-4",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test ngang không tiếng",
+        "altEn": "Test landscape video without sound",
+        "sha256": "8fcf556f35c9e9c512fe3301651729aaf75aa60af8c5d0a60087fd400a4508d4",
+        "sourceId": "test:test-hon-hop-ngang-4",
+        "source": "/assets/test/video-ngang-im/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-chi-anh-ngang",
+    "category": "kiosk-posm",
+    "productKey": "test-chi-anh-ngang",
+    "titleVi": "TEST chỉ ảnh ngang",
+    "titleEn": "TEST photos only landscape",
+    "media": {
+      "sourceId": "test:test-chi-anh-ngang-1",
+      "src": "/assets/test/anh-ngang-1.webp?m=test-chi-anh-ngang-1",
+      "width": 1440,
+      "height": 960,
+      "altVi": "Ảnh test ngang số 1",
+      "altEn": "Test landscape photo 1",
+      "source": "/assets/test/anh-ngang-1.webp",
+      "sha256": "de672b0176733b3c069c32592d8656a38cfccbbd7583f62a8e2f99e5cee61a5c",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: chỉ ảnh ngang.\n\n• Media theo thứ tự: ảnh ngang số 1, ảnh ngang số 2, ảnh ngang số 3",
+    "descriptionEn": "Test product, on staging only: photos only landscape.\n\n• Media in order: landscape photo 1, landscape photo 2, landscape photo 3",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-chi-anh-ngang-1",
+    "mediaItems": [
+      {
+        "id": "test-chi-anh-ngang-1",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-1.webp?m=test-chi-anh-ngang-1",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 1",
+        "altEn": "Test landscape photo 1",
+        "sha256": "de672b0176733b3c069c32592d8656a38cfccbbd7583f62a8e2f99e5cee61a5c",
+        "sourceId": "test:test-chi-anh-ngang-1",
+        "source": "/assets/test/anh-ngang-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-anh-ngang-2",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-2.webp?m=test-chi-anh-ngang-2",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 2",
+        "altEn": "Test landscape photo 2",
+        "sha256": "4685c6d24f8306acc04b377689f4afb30a70e7fc2ae6839a8a255f1ef89e0f65",
+        "sourceId": "test:test-chi-anh-ngang-2",
+        "source": "/assets/test/anh-ngang-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-anh-ngang-3",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-3.webp?m=test-chi-anh-ngang-3",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 3",
+        "altEn": "Test landscape photo 3",
+        "sha256": "55aa25e02ee913c14eb37187ad5debd319bbc4fdc4125491cf6d5c533484e66e",
+        "sourceId": "test:test-chi-anh-ngang-3",
+        "source": "/assets/test/anh-ngang-3.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-chi-video-ngang",
+    "category": "kiosk-posm",
+    "productKey": "test-chi-video-ngang",
+    "titleVi": "TEST chỉ video ngang",
+    "titleEn": "TEST videos only landscape",
+    "media": {
+      "sourceId": "test:test-chi-video-ngang-1",
+      "src": "/assets/test/video-ngang-tieng.webp?m=test-chi-video-ngang-1",
+      "width": 960,
+      "height": 640,
+      "altVi": "Video test ngang có tiếng",
+      "altEn": "Test landscape video with sound",
+      "source": "/assets/test/video-ngang-tieng/960.mp4",
+      "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: chỉ video ngang.\n\n• Media theo thứ tự: video ngang có tiếng, video ngang không tiếng",
+    "descriptionEn": "Test product, on staging only: videos only landscape.\n\n• Media in order: landscape video with sound, landscape video without sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-chi-video-ngang-1",
+    "mediaItems": [
+      {
+        "id": "test-chi-video-ngang-1",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-tieng/960.mp4?m=test-chi-video-ngang-1",
+        "cardSrc": "/assets/test/video-ngang-tieng/960.mp4?m=test-chi-video-ngang-1",
+        "hlsSrc": "/assets/test/video-ngang-tieng/master.m3u8?m=test-chi-video-ngang-1",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-tieng.webp?m=test-chi-video-ngang-1",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test ngang có tiếng",
+        "altEn": "Test landscape video with sound",
+        "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+        "sourceId": "test:test-chi-video-ngang-1",
+        "source": "/assets/test/video-ngang-tieng/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-video-ngang-2",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-im/960.mp4?m=test-chi-video-ngang-2",
+        "cardSrc": "/assets/test/video-ngang-im/960.mp4?m=test-chi-video-ngang-2",
+        "hlsSrc": "/assets/test/video-ngang-im/master.m3u8?m=test-chi-video-ngang-2",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-im.webp?m=test-chi-video-ngang-2",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test ngang không tiếng",
+        "altEn": "Test landscape video without sound",
+        "sha256": "8fcf556f35c9e9c512fe3301651729aaf75aa60af8c5d0a60087fd400a4508d4",
+        "sourceId": "test:test-chi-video-ngang-2",
+        "source": "/assets/test/video-ngang-im/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-hon-hop-doc",
+    "category": "kiosk-posm",
+    "productKey": "test-hon-hop-doc",
+    "titleVi": "TEST hỗn hợp dọc",
+    "titleEn": "TEST mixed portrait",
+    "media": {
+      "sourceId": "test:test-hon-hop-doc-1",
+      "src": "/assets/test/anh-doc-1.webp?m=test-hon-hop-doc-1",
+      "width": 864,
+      "height": 1536,
+      "altVi": "Ảnh test dọc số 1",
+      "altEn": "Test portrait photo 1",
+      "source": "/assets/test/anh-doc-1.webp",
+      "sha256": "f63baf4fa5dbc33d236f8c6f3adda37af6aa658bc86f49dd55f57dd4248e51e6",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: hỗn hợp dọc.\n\n• Media theo thứ tự: ảnh dọc số 1, video dọc có tiếng, ảnh dọc số 2, video dọc không tiếng",
+    "descriptionEn": "Test product, on staging only: mixed portrait.\n\n• Media in order: portrait photo 1, portrait video with sound, portrait photo 2, portrait video without sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-hon-hop-doc-1",
+    "mediaItems": [
+      {
+        "id": "test-hon-hop-doc-1",
+        "kind": "image",
+        "src": "/assets/test/anh-doc-1.webp?m=test-hon-hop-doc-1",
+        "width": 864,
+        "height": 1536,
+        "altVi": "Ảnh test dọc số 1",
+        "altEn": "Test portrait photo 1",
+        "sha256": "f63baf4fa5dbc33d236f8c6f3adda37af6aa658bc86f49dd55f57dd4248e51e6",
+        "sourceId": "test:test-hon-hop-doc-1",
+        "source": "/assets/test/anh-doc-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-doc-2",
+        "kind": "video",
+        "src": "/assets/test/video-doc-tieng/480.mp4?m=test-hon-hop-doc-2",
+        "cardSrc": "/assets/test/video-doc-tieng/480.mp4?m=test-hon-hop-doc-2",
+        "hlsSrc": "/assets/test/video-doc-tieng/master.m3u8?m=test-hon-hop-doc-2",
+        "width": 540,
+        "height": 960,
+        "posterSrc": "/assets/test/video-doc-tieng.webp?m=test-hon-hop-doc-2",
+        "posterWidth": 540,
+        "posterHeight": 960,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test dọc có tiếng",
+        "altEn": "Test portrait video with sound",
+        "sha256": "15c8c96d80a14aeb29f9774f6f55d305715bf7c5e1a4cc3c375e7f6e1015ef34",
+        "sourceId": "test:test-hon-hop-doc-2",
+        "source": "/assets/test/video-doc-tieng/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-doc-3",
+        "kind": "image",
+        "src": "/assets/test/anh-doc-2.webp?m=test-hon-hop-doc-3",
+        "width": 864,
+        "height": 1536,
+        "altVi": "Ảnh test dọc số 2",
+        "altEn": "Test portrait photo 2",
+        "sha256": "b3c9797998a7a3c63e6fc5b80b1ae263f22bb2c9e81943ee2a701dc5e821907b",
+        "sourceId": "test:test-hon-hop-doc-3",
+        "source": "/assets/test/anh-doc-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-doc-4",
+        "kind": "video",
+        "src": "/assets/test/video-doc-im/480.mp4?m=test-hon-hop-doc-4",
+        "cardSrc": "/assets/test/video-doc-im/480.mp4?m=test-hon-hop-doc-4",
+        "hlsSrc": "/assets/test/video-doc-im/master.m3u8?m=test-hon-hop-doc-4",
+        "width": 540,
+        "height": 960,
+        "posterSrc": "/assets/test/video-doc-im.webp?m=test-hon-hop-doc-4",
+        "posterWidth": 540,
+        "posterHeight": 960,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test dọc không tiếng",
+        "altEn": "Test portrait video without sound",
+        "sha256": "bf4fe0bdf0210b0869cdb1df41853e4c8ed9e8afaee35d307187a96ef8380ae8",
+        "sourceId": "test:test-hon-hop-doc-4",
+        "source": "/assets/test/video-doc-im/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-chi-anh-doc",
+    "category": "kiosk-posm",
+    "productKey": "test-chi-anh-doc",
+    "titleVi": "TEST chỉ ảnh dọc",
+    "titleEn": "TEST photos only portrait",
+    "media": {
+      "sourceId": "test:test-chi-anh-doc-1",
+      "src": "/assets/test/anh-doc-1.webp?m=test-chi-anh-doc-1",
+      "width": 864,
+      "height": 1536,
+      "altVi": "Ảnh test dọc số 1",
+      "altEn": "Test portrait photo 1",
+      "source": "/assets/test/anh-doc-1.webp",
+      "sha256": "f63baf4fa5dbc33d236f8c6f3adda37af6aa658bc86f49dd55f57dd4248e51e6",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: chỉ ảnh dọc.\n\n• Media theo thứ tự: ảnh dọc số 1, ảnh dọc số 2, ảnh dọc số 3",
+    "descriptionEn": "Test product, on staging only: photos only portrait.\n\n• Media in order: portrait photo 1, portrait photo 2, portrait photo 3",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-chi-anh-doc-1",
+    "mediaItems": [
+      {
+        "id": "test-chi-anh-doc-1",
+        "kind": "image",
+        "src": "/assets/test/anh-doc-1.webp?m=test-chi-anh-doc-1",
+        "width": 864,
+        "height": 1536,
+        "altVi": "Ảnh test dọc số 1",
+        "altEn": "Test portrait photo 1",
+        "sha256": "f63baf4fa5dbc33d236f8c6f3adda37af6aa658bc86f49dd55f57dd4248e51e6",
+        "sourceId": "test:test-chi-anh-doc-1",
+        "source": "/assets/test/anh-doc-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-anh-doc-2",
+        "kind": "image",
+        "src": "/assets/test/anh-doc-2.webp?m=test-chi-anh-doc-2",
+        "width": 864,
+        "height": 1536,
+        "altVi": "Ảnh test dọc số 2",
+        "altEn": "Test portrait photo 2",
+        "sha256": "b3c9797998a7a3c63e6fc5b80b1ae263f22bb2c9e81943ee2a701dc5e821907b",
+        "sourceId": "test:test-chi-anh-doc-2",
+        "source": "/assets/test/anh-doc-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-anh-doc-3",
+        "kind": "image",
+        "src": "/assets/test/anh-doc-3.webp?m=test-chi-anh-doc-3",
+        "width": 864,
+        "height": 1536,
+        "altVi": "Ảnh test dọc số 3",
+        "altEn": "Test portrait photo 3",
+        "sha256": "be1bb4eb4e97b073aa0876495d9805338d170d8fb37c83c5dcae9607004a6f69",
+        "sourceId": "test:test-chi-anh-doc-3",
+        "source": "/assets/test/anh-doc-3.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-chi-video-doc",
+    "category": "kiosk-posm",
+    "productKey": "test-chi-video-doc",
+    "titleVi": "TEST chỉ video dọc",
+    "titleEn": "TEST videos only portrait",
+    "media": {
+      "sourceId": "test:test-chi-video-doc-1",
+      "src": "/assets/test/video-doc-tieng.webp?m=test-chi-video-doc-1",
+      "width": 540,
+      "height": 960,
+      "altVi": "Video test dọc có tiếng",
+      "altEn": "Test portrait video with sound",
+      "source": "/assets/test/video-doc-tieng/480.mp4",
+      "sha256": "15c8c96d80a14aeb29f9774f6f55d305715bf7c5e1a4cc3c375e7f6e1015ef34",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: chỉ video dọc.\n\n• Media theo thứ tự: video dọc có tiếng, video dọc không tiếng",
+    "descriptionEn": "Test product, on staging only: videos only portrait.\n\n• Media in order: portrait video with sound, portrait video without sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-chi-video-doc-1",
+    "mediaItems": [
+      {
+        "id": "test-chi-video-doc-1",
+        "kind": "video",
+        "src": "/assets/test/video-doc-tieng/480.mp4?m=test-chi-video-doc-1",
+        "cardSrc": "/assets/test/video-doc-tieng/480.mp4?m=test-chi-video-doc-1",
+        "hlsSrc": "/assets/test/video-doc-tieng/master.m3u8?m=test-chi-video-doc-1",
+        "width": 540,
+        "height": 960,
+        "posterSrc": "/assets/test/video-doc-tieng.webp?m=test-chi-video-doc-1",
+        "posterWidth": 540,
+        "posterHeight": 960,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test dọc có tiếng",
+        "altEn": "Test portrait video with sound",
+        "sha256": "15c8c96d80a14aeb29f9774f6f55d305715bf7c5e1a4cc3c375e7f6e1015ef34",
+        "sourceId": "test:test-chi-video-doc-1",
+        "source": "/assets/test/video-doc-tieng/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-video-doc-2",
+        "kind": "video",
+        "src": "/assets/test/video-doc-im/480.mp4?m=test-chi-video-doc-2",
+        "cardSrc": "/assets/test/video-doc-im/480.mp4?m=test-chi-video-doc-2",
+        "hlsSrc": "/assets/test/video-doc-im/master.m3u8?m=test-chi-video-doc-2",
+        "width": 540,
+        "height": 960,
+        "posterSrc": "/assets/test/video-doc-im.webp?m=test-chi-video-doc-2",
+        "posterWidth": 540,
+        "posterHeight": 960,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test dọc không tiếng",
+        "altEn": "Test portrait video without sound",
+        "sha256": "bf4fe0bdf0210b0869cdb1df41853e4c8ed9e8afaee35d307187a96ef8380ae8",
+        "sourceId": "test:test-chi-video-doc-2",
+        "source": "/assets/test/video-doc-im/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-hon-hop-vuong",
+    "category": "kiosk-posm",
+    "productKey": "test-hon-hop-vuong",
+    "titleVi": "TEST hỗn hợp vuông",
+    "titleEn": "TEST mixed square",
+    "media": {
+      "sourceId": "test:test-hon-hop-vuong-1",
+      "src": "/assets/test/anh-vuong-1.webp?m=test-hon-hop-vuong-1",
+      "width": 1080,
+      "height": 1080,
+      "altVi": "Ảnh test vuông số 1",
+      "altEn": "Test square photo 1",
+      "source": "/assets/test/anh-vuong-1.webp",
+      "sha256": "5f5f641954e52408e0afcaa21b0f5787eb180323dac70ab284cf1476924c0b45",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: hỗn hợp vuông.\n\n• Media theo thứ tự: ảnh vuông số 1, video vuông có tiếng, ảnh vuông số 2, video vuông không tiếng",
+    "descriptionEn": "Test product, on staging only: mixed square.\n\n• Media in order: square photo 1, square video with sound, square photo 2, square video without sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-hon-hop-vuong-1",
+    "mediaItems": [
+      {
+        "id": "test-hon-hop-vuong-1",
+        "kind": "image",
+        "src": "/assets/test/anh-vuong-1.webp?m=test-hon-hop-vuong-1",
+        "width": 1080,
+        "height": 1080,
+        "altVi": "Ảnh test vuông số 1",
+        "altEn": "Test square photo 1",
+        "sha256": "5f5f641954e52408e0afcaa21b0f5787eb180323dac70ab284cf1476924c0b45",
+        "sourceId": "test:test-hon-hop-vuong-1",
+        "source": "/assets/test/anh-vuong-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-vuong-2",
+        "kind": "video",
+        "src": "/assets/test/video-vuong-tieng/480.mp4?m=test-hon-hop-vuong-2",
+        "cardSrc": "/assets/test/video-vuong-tieng/480.mp4?m=test-hon-hop-vuong-2",
+        "hlsSrc": "/assets/test/video-vuong-tieng/master.m3u8?m=test-hon-hop-vuong-2",
+        "width": 720,
+        "height": 720,
+        "posterSrc": "/assets/test/video-vuong-tieng.webp?m=test-hon-hop-vuong-2",
+        "posterWidth": 720,
+        "posterHeight": 720,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test vuông có tiếng",
+        "altEn": "Test square video with sound",
+        "sha256": "f9648031b80501ea946690187d72f7bdb89f1288bd8216f5742ba4a752dad237",
+        "sourceId": "test:test-hon-hop-vuong-2",
+        "source": "/assets/test/video-vuong-tieng/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-vuong-3",
+        "kind": "image",
+        "src": "/assets/test/anh-vuong-2.webp?m=test-hon-hop-vuong-3",
+        "width": 1080,
+        "height": 1080,
+        "altVi": "Ảnh test vuông số 2",
+        "altEn": "Test square photo 2",
+        "sha256": "54d40eaf3f02d661195de45ad349668307fb5d8ecabcbaa4f1c3f51057129d0a",
+        "sourceId": "test:test-hon-hop-vuong-3",
+        "source": "/assets/test/anh-vuong-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-hon-hop-vuong-4",
+        "kind": "video",
+        "src": "/assets/test/video-vuong-im/480.mp4?m=test-hon-hop-vuong-4",
+        "cardSrc": "/assets/test/video-vuong-im/480.mp4?m=test-hon-hop-vuong-4",
+        "hlsSrc": "/assets/test/video-vuong-im/master.m3u8?m=test-hon-hop-vuong-4",
+        "width": 720,
+        "height": 720,
+        "posterSrc": "/assets/test/video-vuong-im.webp?m=test-hon-hop-vuong-4",
+        "posterWidth": 720,
+        "posterHeight": 720,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test vuông không tiếng",
+        "altEn": "Test square video without sound",
+        "sha256": "5cdcb8a7aab465a359f3ecef2609cc9e068d3b4702c268cb7370710689f26b00",
+        "sourceId": "test:test-hon-hop-vuong-4",
+        "source": "/assets/test/video-vuong-im/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-chi-anh-vuong",
+    "category": "kiosk-posm",
+    "productKey": "test-chi-anh-vuong",
+    "titleVi": "TEST chỉ ảnh vuông",
+    "titleEn": "TEST photos only square",
+    "media": {
+      "sourceId": "test:test-chi-anh-vuong-1",
+      "src": "/assets/test/anh-vuong-1.webp?m=test-chi-anh-vuong-1",
+      "width": 1080,
+      "height": 1080,
+      "altVi": "Ảnh test vuông số 1",
+      "altEn": "Test square photo 1",
+      "source": "/assets/test/anh-vuong-1.webp",
+      "sha256": "5f5f641954e52408e0afcaa21b0f5787eb180323dac70ab284cf1476924c0b45",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: chỉ ảnh vuông.\n\n• Media theo thứ tự: ảnh vuông số 1, ảnh vuông số 2, ảnh vuông số 3",
+    "descriptionEn": "Test product, on staging only: photos only square.\n\n• Media in order: square photo 1, square photo 2, square photo 3",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-chi-anh-vuong-1",
+    "mediaItems": [
+      {
+        "id": "test-chi-anh-vuong-1",
+        "kind": "image",
+        "src": "/assets/test/anh-vuong-1.webp?m=test-chi-anh-vuong-1",
+        "width": 1080,
+        "height": 1080,
+        "altVi": "Ảnh test vuông số 1",
+        "altEn": "Test square photo 1",
+        "sha256": "5f5f641954e52408e0afcaa21b0f5787eb180323dac70ab284cf1476924c0b45",
+        "sourceId": "test:test-chi-anh-vuong-1",
+        "source": "/assets/test/anh-vuong-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-anh-vuong-2",
+        "kind": "image",
+        "src": "/assets/test/anh-vuong-2.webp?m=test-chi-anh-vuong-2",
+        "width": 1080,
+        "height": 1080,
+        "altVi": "Ảnh test vuông số 2",
+        "altEn": "Test square photo 2",
+        "sha256": "54d40eaf3f02d661195de45ad349668307fb5d8ecabcbaa4f1c3f51057129d0a",
+        "sourceId": "test:test-chi-anh-vuong-2",
+        "source": "/assets/test/anh-vuong-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-anh-vuong-3",
+        "kind": "image",
+        "src": "/assets/test/anh-vuong-3.webp?m=test-chi-anh-vuong-3",
+        "width": 1080,
+        "height": 1080,
+        "altVi": "Ảnh test vuông số 3",
+        "altEn": "Test square photo 3",
+        "sha256": "3d7628b7f2f7ff37c8c514c4853f4cc50b899e7b5c2036405142c04b6d80aa55",
+        "sourceId": "test:test-chi-anh-vuong-3",
+        "source": "/assets/test/anh-vuong-3.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-chi-video-vuong",
+    "category": "kiosk-posm",
+    "productKey": "test-chi-video-vuong",
+    "titleVi": "TEST chỉ video vuông",
+    "titleEn": "TEST videos only square",
+    "media": {
+      "sourceId": "test:test-chi-video-vuong-1",
+      "src": "/assets/test/video-vuong-tieng.webp?m=test-chi-video-vuong-1",
+      "width": 720,
+      "height": 720,
+      "altVi": "Video test vuông có tiếng",
+      "altEn": "Test square video with sound",
+      "source": "/assets/test/video-vuong-tieng/480.mp4",
+      "sha256": "f9648031b80501ea946690187d72f7bdb89f1288bd8216f5742ba4a752dad237",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: chỉ video vuông.\n\n• Media theo thứ tự: video vuông có tiếng, video vuông không tiếng",
+    "descriptionEn": "Test product, on staging only: videos only square.\n\n• Media in order: square video with sound, square video without sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-chi-video-vuong-1",
+    "mediaItems": [
+      {
+        "id": "test-chi-video-vuong-1",
+        "kind": "video",
+        "src": "/assets/test/video-vuong-tieng/480.mp4?m=test-chi-video-vuong-1",
+        "cardSrc": "/assets/test/video-vuong-tieng/480.mp4?m=test-chi-video-vuong-1",
+        "hlsSrc": "/assets/test/video-vuong-tieng/master.m3u8?m=test-chi-video-vuong-1",
+        "width": 720,
+        "height": 720,
+        "posterSrc": "/assets/test/video-vuong-tieng.webp?m=test-chi-video-vuong-1",
+        "posterWidth": 720,
+        "posterHeight": 720,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test vuông có tiếng",
+        "altEn": "Test square video with sound",
+        "sha256": "f9648031b80501ea946690187d72f7bdb89f1288bd8216f5742ba4a752dad237",
+        "sourceId": "test:test-chi-video-vuong-1",
+        "source": "/assets/test/video-vuong-tieng/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-chi-video-vuong-2",
+        "kind": "video",
+        "src": "/assets/test/video-vuong-im/480.mp4?m=test-chi-video-vuong-2",
+        "cardSrc": "/assets/test/video-vuong-im/480.mp4?m=test-chi-video-vuong-2",
+        "hlsSrc": "/assets/test/video-vuong-im/master.m3u8?m=test-chi-video-vuong-2",
+        "width": 720,
+        "height": 720,
+        "posterSrc": "/assets/test/video-vuong-im.webp?m=test-chi-video-vuong-2",
+        "posterWidth": 720,
+        "posterHeight": 720,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test vuông không tiếng",
+        "altEn": "Test square video without sound",
+        "sha256": "5cdcb8a7aab465a359f3ecef2609cc9e068d3b4702c268cb7370710689f26b00",
+        "sourceId": "test:test-chi-video-vuong-2",
+        "source": "/assets/test/video-vuong-im/480.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-mot-video",
+    "category": "kiosk-posm",
+    "productKey": "test-mot-video",
+    "titleVi": "TEST một video",
+    "titleEn": "TEST single video",
+    "media": {
+      "sourceId": "test:test-mot-video-1",
+      "src": "/assets/test/video-ngang-tieng.webp?m=test-mot-video-1",
+      "width": 960,
+      "height": 640,
+      "altVi": "Video test ngang có tiếng",
+      "altEn": "Test landscape video with sound",
+      "source": "/assets/test/video-ngang-tieng/960.mp4",
+      "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: một video.\n\n• Media theo thứ tự: video ngang có tiếng",
+    "descriptionEn": "Test product, on staging only: single video.\n\n• Media in order: landscape video with sound",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-mot-video-1",
+    "mediaItems": [
+      {
+        "id": "test-mot-video-1",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-tieng/960.mp4?m=test-mot-video-1",
+        "cardSrc": "/assets/test/video-ngang-tieng/960.mp4?m=test-mot-video-1",
+        "hlsSrc": "/assets/test/video-ngang-tieng/master.m3u8?m=test-mot-video-1",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-tieng.webp?m=test-mot-video-1",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test ngang có tiếng",
+        "altEn": "Test landscape video with sound",
+        "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+        "sourceId": "test:test-mot-video-1",
+        "source": "/assets/test/video-ngang-tieng/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  },
+  {
+    "id": "test-nhieu-media",
+    "category": "kiosk-posm",
+    "productKey": "test-nhieu-media",
+    "titleVi": "TEST 10 media",
+    "titleEn": "TEST 10 media",
+    "media": {
+      "sourceId": "test:test-nhieu-media-1",
+      "src": "/assets/test/video-ngang-tieng.webp?m=test-nhieu-media-1",
+      "width": 960,
+      "height": 640,
+      "altVi": "Video test ngang có tiếng",
+      "altEn": "Test landscape video with sound",
+      "source": "/assets/test/video-ngang-tieng/960.mp4",
+      "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+      "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+    },
+    "descriptionVi": "Sản phẩm test, chỉ có trên staging: 10 media.\n\n• Media theo thứ tự: video ngang có tiếng, ảnh ngang số 1, ảnh ngang số 2, video ngang không tiếng, ảnh ngang số 3, ảnh ngang số 1 lần 2, video ngang có tiếng lần 2, ảnh ngang số 2 lần 2, ảnh ngang số 3 lần 2, video ngang không tiếng lần 2",
+    "descriptionEn": "Test product, on staging only: 10 media.\n\n• Media in order: landscape video with sound, landscape photo 1, landscape photo 2, landscape video without sound, landscape photo 3, landscape photo 1 again 1, landscape video with sound again 1, landscape photo 2 again 1, landscape photo 3 again 1, landscape video without sound again 1",
+    "productIds": [
+      "displays-booths/display-shelves-cabinets"
+    ],
+    "tagIds": [
+      "group-kiosk-posm"
+    ],
+    "coverMediaId": "test-nhieu-media-1",
+    "mediaItems": [
+      {
+        "id": "test-nhieu-media-1",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-tieng/960.mp4?m=test-nhieu-media-1",
+        "cardSrc": "/assets/test/video-ngang-tieng/960.mp4?m=test-nhieu-media-1",
+        "hlsSrc": "/assets/test/video-ngang-tieng/master.m3u8?m=test-nhieu-media-1",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-tieng.webp?m=test-nhieu-media-1",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test ngang có tiếng",
+        "altEn": "Test landscape video with sound",
+        "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+        "sourceId": "test:test-nhieu-media-1",
+        "source": "/assets/test/video-ngang-tieng/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-2",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-1.webp?m=test-nhieu-media-2",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 1",
+        "altEn": "Test landscape photo 1",
+        "sha256": "de672b0176733b3c069c32592d8656a38cfccbbd7583f62a8e2f99e5cee61a5c",
+        "sourceId": "test:test-nhieu-media-2",
+        "source": "/assets/test/anh-ngang-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-3",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-2.webp?m=test-nhieu-media-3",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 2",
+        "altEn": "Test landscape photo 2",
+        "sha256": "4685c6d24f8306acc04b377689f4afb30a70e7fc2ae6839a8a255f1ef89e0f65",
+        "sourceId": "test:test-nhieu-media-3",
+        "source": "/assets/test/anh-ngang-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-4",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-im/960.mp4?m=test-nhieu-media-4",
+        "cardSrc": "/assets/test/video-ngang-im/960.mp4?m=test-nhieu-media-4",
+        "hlsSrc": "/assets/test/video-ngang-im/master.m3u8?m=test-nhieu-media-4",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-im.webp?m=test-nhieu-media-4",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test ngang không tiếng",
+        "altEn": "Test landscape video without sound",
+        "sha256": "8fcf556f35c9e9c512fe3301651729aaf75aa60af8c5d0a60087fd400a4508d4",
+        "sourceId": "test:test-nhieu-media-4",
+        "source": "/assets/test/video-ngang-im/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-5",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-3.webp?m=test-nhieu-media-5",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 3",
+        "altEn": "Test landscape photo 3",
+        "sha256": "55aa25e02ee913c14eb37187ad5debd319bbc4fdc4125491cf6d5c533484e66e",
+        "sourceId": "test:test-nhieu-media-5",
+        "source": "/assets/test/anh-ngang-3.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-6",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-1.webp?m=test-nhieu-media-6",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 1 lần 2",
+        "altEn": "Test landscape photo 1 again 1",
+        "sha256": "de672b0176733b3c069c32592d8656a38cfccbbd7583f62a8e2f99e5cee61a5c",
+        "sourceId": "test:test-nhieu-media-6",
+        "source": "/assets/test/anh-ngang-1.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-7",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-tieng/960.mp4?m=test-nhieu-media-7",
+        "cardSrc": "/assets/test/video-ngang-tieng/960.mp4?m=test-nhieu-media-7",
+        "hlsSrc": "/assets/test/video-ngang-tieng/master.m3u8?m=test-nhieu-media-7",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-tieng.webp?m=test-nhieu-media-7",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 7,
+        "hasAudio": true,
+        "altVi": "Video test ngang có tiếng lần 2",
+        "altEn": "Test landscape video with sound again 1",
+        "sha256": "e930987db41a25b39ec26a76d42adf0e0859998ce31a5836fcabaeadf3b46838",
+        "sourceId": "test:test-nhieu-media-7",
+        "source": "/assets/test/video-ngang-tieng/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-8",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-2.webp?m=test-nhieu-media-8",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 2 lần 2",
+        "altEn": "Test landscape photo 2 again 1",
+        "sha256": "4685c6d24f8306acc04b377689f4afb30a70e7fc2ae6839a8a255f1ef89e0f65",
+        "sourceId": "test:test-nhieu-media-8",
+        "source": "/assets/test/anh-ngang-2.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-9",
+        "kind": "image",
+        "src": "/assets/test/anh-ngang-3.webp?m=test-nhieu-media-9",
+        "width": 1440,
+        "height": 960,
+        "altVi": "Ảnh test ngang số 3 lần 2",
+        "altEn": "Test landscape photo 3 again 1",
+        "sha256": "55aa25e02ee913c14eb37187ad5debd319bbc4fdc4125491cf6d5c533484e66e",
+        "sourceId": "test:test-nhieu-media-9",
+        "source": "/assets/test/anh-ngang-3.webp",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      },
+      {
+        "id": "test-nhieu-media-10",
+        "kind": "video",
+        "src": "/assets/test/video-ngang-im/960.mp4?m=test-nhieu-media-10",
+        "cardSrc": "/assets/test/video-ngang-im/960.mp4?m=test-nhieu-media-10",
+        "hlsSrc": "/assets/test/video-ngang-im/master.m3u8?m=test-nhieu-media-10",
+        "width": 960,
+        "height": 640,
+        "posterSrc": "/assets/test/video-ngang-im.webp?m=test-nhieu-media-10",
+        "posterWidth": 960,
+        "posterHeight": 640,
+        "durationSeconds": 5,
+        "hasAudio": false,
+        "altVi": "Video test ngang không tiếng lần 2",
+        "altEn": "Test landscape video without sound again 1",
+        "sha256": "8fcf556f35c9e9c512fe3301651729aaf75aa60af8c5d0a60087fd400a4508d4",
+        "sourceId": "test:test-nhieu-media-10",
+        "source": "/assets/test/video-ngang-im/960.mp4",
+        "provenance": "Staging-only test media made with ffmpeg from a photo already on the site; never published on the live site."
+      }
+    ]
+  }
+]

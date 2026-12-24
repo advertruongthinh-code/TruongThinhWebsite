@@ -68,6 +68,7 @@ export async function run({
     for (const media of cardMedia(card)) {
       const file = media.kind === "video" ? media.posterSrc : media.src;
       if (!file) continue; // video without poster: indexed by the card text only
+      if (file.startsWith("/assets/test/")) continue; // staging test media live outside src/site: the card text only
       const image = await mediaImage(file, media.width, { fetch, readImage });
       if (image === null) continue;
       inputs.push(mediaInput(media, image));
