@@ -3,6 +3,7 @@
 // browser loads the generated artifact, never this file.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { contentDirOf, loadVariants } from "../../../scripts/site/content-files.mjs";
 import { variantImageErrors, variantKeyOf } from "../../../scripts/site/media-src.mjs";
@@ -18,7 +19,16 @@ const deepFreeze = (value) => {
 // A content dir without the file (a test fixture of other content) keeps the repo's; a snapshot always writes the cards file.
 // Merged ids are frozen history, not edited in the CMS, so a snapshot has no merged file and keeps the repo's list.
 const contentFile = (name) => (existsSync(path.join(contentDir, name)) ? path.join(contentDir, name) : path.join(siteRoot, "content", name));
-export const ADVERTISING_MEDIA_MANIFEST = deepFreeze(readJson(contentFile("advertising-cards.json")));
+const cards = readJson(contentFile("advertising-cards.json"));
+// Test products for the owner to try photo and video cards on (owner 2026-12-24): only a build with TT_TEST_CARDS=1 has them, which only the
+// staging deploy sets. They follow the real cards of their category.
+if (process.env.TT_TEST_CARDS === "1") {
+  if (process.env.TARGET === "production") throw new Error("TT_TEST_CARDS must not reach the live site");
+  for (const card of readJson(fileURLToPath(new URL("../../../tests/site/fixtures/staging-cards/cards.json", import.meta.url)))) {
+    cards.push({ ...card, sourceOrder: cards.filter(({ category }) => category === card.category).length });
+  }
+}
+export const ADVERTISING_MEDIA_MANIFEST = deepFreeze(cards);
 export const MERGED_CARD_REDIRECTS = deepFreeze(readJson(contentFile("advertising-merged.json")));
 
 // A card media on the media origin is checked against its variants.json manifest (K4).

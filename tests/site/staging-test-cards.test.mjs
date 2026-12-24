@@ -1,0 +1,41 @@
+// Staging test products (static-release R11, owner 2026-12-24): a build has them only when asked, and never for the live site.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const fixture = "tests/site/fixtures/staging-cards";
+const testCards = JSON.parse(readFileSync(`${fixture}/cards.json`, "utf8"));
+const code = 'const { ADVERTISING_CARDS } = await import("./src/site/advertising-products/catalog.mjs");'
+  + 'console.log(JSON.stringify(ADVERTISING_CARDS.map(({ id }) => id)))';
+const env = (extra) => ({ ...process.env, TARGET: "", TT_TEST_CARDS: "", ...extra });
+const ids = (extra) => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: env(extra), encoding: "utf8" }))
+  .filter((id) => id.startsWith("test-"));
+
+test("a build without TT_TEST_CARDS has no test product; with it the pool holds every one and passes the media contract", () => {
+  assert.deepEqual(ids({}), []);
+  assert.deepEqual(ids({ TARGET: "production" }), []);
+  assert.deepEqual(ids({ TT_TEST_CARDS: "1", TARGET: "staging" }), testCards.map(({ id }) => id));
+});
+
+test("a production build refuses the test products", () => {
+  const { status, stderr } = spawnSync(process.execPath, ["--input-type=module", "-e", code],
+    { env: env({ TT_TEST_CARDS: "1", TARGET: "production" }), encoding: "utf8" });
+  assert.notEqual(status, 0);
+  assert.match(stderr, /TT_TEST_CARDS must not reach the live site/);
+});
+
+test("the test products cover mixed, photo-only and video-only cards, a single video and a long one, and their files exist", () => {
+  const kinds = testCards.map(({ mediaItems }) => [...new Set(mediaItems.map(({ kind }) => kind))].sort().join("+"));
+  for (const kind of ["image", "video", "image+video"]) assert.ok(kinds.filter((entry) => entry === kind).length >= 3, kind);
+  assert.ok(testCards.some(({ mediaItems }) => mediaItems.length === 1 && mediaItems[0].kind === "video"));
+  assert.ok(testCards.some(({ mediaItems }) => mediaItems.length >= 8));
+  for (const { titleVi, mediaItems } of testCards) {
+    assert.match(titleVi, /^TEST /);
+    for (const item of mediaItems) {
+      for (const url of [item.src, item.posterSrc, item.cardSrc, item.hlsSrc].filter(Boolean)) {
+        assert.ok(existsSync(`${fixture}/media${url.replace("/assets/test", "").split("?")[0]}`), url);
+      }
+    }
+  }
+});
