@@ -1786,7 +1786,10 @@ if (SOFT) test("M02a Just viewed label keeps its text shadow and the black layer
         && [...card.querySelectorAll("img")].every((image) => image.complete);
     }, cardId, { timeout: 10_000 });
     const state = await page.evaluate(async (id) => {
-      const card = document.querySelector(`[data-masonry-card="${id}"]`);
+      // A copy the runtime does not own: it clears the attribute set below on its own cards whenever their media settles (#1622).
+      const own = document.querySelector(`[data-masonry-card="${id}"]`);
+      const card = own.cloneNode(true);
+      own.after(card);
       const media = card.querySelector(".card-media");
       const marker = document.createElement("span");
       marker.className = "card-media__just-viewed";
