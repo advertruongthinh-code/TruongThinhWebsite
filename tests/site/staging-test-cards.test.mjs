@@ -25,6 +25,13 @@ test("a production build refuses the test products", () => {
   assert.match(stderr, /TT_TEST_CARDS must not reach the live site/);
 });
 
+test("a release by hand stops while the shell still has TT_TEST_CARDS", () => {
+  const guard = JSON.parse(readFileSync("package.json", "utf8")).scripts["release:site"].match(/^node -e "([^"]+)" && /)?.[1];
+  assert.ok(guard, "release:site starts with the guard");
+  const exit = (value) => spawnSync(process.execPath, ["-e", guard], { env: env({ TT_TEST_CARDS: value }) }).status;
+  assert.deepEqual([exit("1"), exit("")], [1, 0]);
+});
+
 test("the test products cover mixed, photo-only and video-only cards, a single video and a long one, and their files exist", () => {
   const kinds = testCards.map(({ mediaItems }) => [...new Set(mediaItems.map(({ kind }) => kind))].sort().join("+"));
   for (const kind of ["image", "video", "image+video"]) assert.ok(kinds.filter((entry) => entry === kind).length >= 3, kind);
