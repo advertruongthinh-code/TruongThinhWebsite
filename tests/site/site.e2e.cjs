@@ -7038,7 +7038,7 @@ async function runAdvertisingMediaFocusedChecks() {
       const hoverTile = page.locator("[data-project-grid] .masonry-card").first();
       await hoverTile.hover();
       await page.waitForTimeout(700);
-      const naturalHoverScale = await hoverTile.locator(".masonry-card__foreground").evaluate((image) =>
+      const naturalHoverScale = await hoverTile.locator(".masonry-card__foreground:not([hidden])").first().evaluate((image) =>
         new DOMMatrixReadOnly(getComputedStyle(image).transform).a,
       );
       // media-card R3: a card does not zoom its media on hover, it only overlays darkness (checked in site-media-card-m01b).
