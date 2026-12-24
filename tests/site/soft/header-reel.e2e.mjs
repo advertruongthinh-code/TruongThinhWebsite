@@ -16,6 +16,7 @@ try {
     await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready")
       && !document.querySelector("[data-site-header]").getAnimations({ subtree: true }).some((animation) => animation.playState === "running"));
     const result = await page.evaluate(async () => {
+      document.documentElement.style.scrollBehavior = "auto";
       const { setLogicalScroll } = /** @type {any} */ (window).TruongThinhMotion;
       const header = document.querySelector("[data-site-header]");
       const flips = [];
@@ -49,7 +50,7 @@ try {
         jumps.push(gap(before, [...boxes(header), surface().right, surface().bottom]));
       }
       tween().progress(1);
-      // Touch screens glide natively, so the header may turn once more before the page rests.
+      // The page rests: no reel for a second.
       for (let still = 0; still < 60; still = document.querySelector(".header-reel") ? 0 : still + 1) await new Promise(requestAnimationFrame);
       const rest = [getComputedStyle(header, "::before").opacity, getComputedStyle(header.querySelector(".menu-button")).color];
       return { beat, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length, rest };
@@ -76,6 +77,7 @@ try {
     const intro = await early.evaluate(() => {
       const icon = (root) => root.querySelector("#header-toggle-svg, .menu-button svg").getBoundingClientRect().width;
       const items = (root) => [...root.querySelectorAll(".desktop-nav li")].map((item) => item.getBoundingClientRect().top);
+      document.documentElement.style.scrollBehavior = "auto";
       /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(400);
       const header = document.querySelector("[data-site-header]");
       const copy = document.querySelector(".header-reel .site-header");

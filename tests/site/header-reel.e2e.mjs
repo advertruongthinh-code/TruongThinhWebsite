@@ -7,6 +7,8 @@ import sharp from "sharp";
 import { assertHealthy, BASE_URL, launchBrowser, openPage, MOTION, watchHealth } from "./harness.mjs";
 
 const scrollTo = (page, y) => page.evaluate((target) => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(target), y);
+// Touch screens glide natively (html scroll-behavior); most steps want the position at once.
+const glide = (page, on) => page.evaluate((value) => { document.documentElement.style.scrollBehavior = value; }, on ? "" : "auto");
 const settled = (page, collapsed) => page.waitForFunction((want) => {
   const header = document.querySelector("[data-site-header]");
   return !document.querySelector(".header-reel") && header.classList.contains("is-collapsed") === want && header.classList.contains("is-brand-color") === want;
@@ -21,6 +23,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844,
       await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
       await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"), null, { timeout: 20000 });
 
+      await glide(page, false);
       // Turns land at different points of the reel, each driven from the page so they are not slowed by round trips.
       await page.evaluate(async () => {
         const { setLogicalScroll } = /** @type {any} */ (window).TruongThinhMotion;
@@ -40,25 +43,23 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844,
       });
       assert.deepEqual(midway, [1, 3], "the reel runs on a scroll past 100px and its copy adds no second logo, nav or menu target");
       await settled(page, true);
-      if (!viewport.isMobile) {
-        // Logo click from mid-page (owner 2026-11-29): the header opens once; a stale scroll event must not collapse it back for a frame.
-        await page.evaluate(() => {
-          const header = document.querySelector("[data-site-header]");
-          let collapsed = header.classList.contains("is-collapsed");
-          window.__turns = 0;
-          new MutationObserver(() => {
-            if (header.classList.contains("is-collapsed") === collapsed) return;
-            collapsed = !collapsed;
-            window.__turns += 1;
-          }).observe(header, { attributes: true, attributeFilter: ["class"] });
-        });
-        await page.click("#header-logo");
-        await settled(page, false);
-        assert.equal(await page.evaluate(() => window.__turns), 1, "the logo click opens the header once");
-      } else {
-        await scrollTo(page, 0);
-        await settled(page, false);
-      }
+      // Logo click from mid-page (owner 2026-11-29): the header opens once, on a phone too, where the page glides up (review 2026-12-24).
+      await glide(page, true);
+      await page.evaluate(() => {
+        const header = document.querySelector("[data-site-header]");
+        let collapsed = header.classList.contains("is-collapsed");
+        window.__turns = 0;
+        new MutationObserver(() => {
+          if (header.classList.contains("is-collapsed") === collapsed) return;
+          collapsed = !collapsed;
+          window.__turns += 1;
+        }).observe(header, { attributes: true, attributeFilter: ["class"] });
+      });
+      await page.click("#header-logo");
+      await page.waitForFunction(() => scrollY < 1);
+      await settled(page, false);
+      assert.equal(await page.evaluate(() => window.__turns), 1, "the logo click opens the header once");
+      await glide(page, false);
       const reeling = await page.evaluate(() => {
         /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(400);
         /** @type {HTMLElement} */ (document.querySelector("[data-menu-open]")).click();
@@ -82,6 +83,7 @@ test("site-shell R2: the navbar background never drops out and returns while the
     const { page } = await openPage(browser, { width, height: 844 }, MOTION);
     await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"), null, { timeout: 20000 });
+    await glide(page, false);
     const cdp = await page.context().newCDPSession(page);
     /** @type {{ at: number, png: Buffer }[]} */ let frames = [];
     cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
@@ -104,7 +106,10 @@ test("site-shell R2: the navbar background never drops out and returns while the
         const { data, info } = await sharp(png).extract({ left: 0, top: 6, width, height: 1 }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
         return Array.from({ length: width }, (_, x) => data.subarray(x * info.channels, (x + 1) * info.channels).every((value) => value > 250)).filter(Boolean).length / width;
       }));
-      const returns = cover.filter((share, index) => index && share > cover[index - 1] + 0.05).length;
+      // Late frames of the collapse before it do not count: the opening starts from a full surface (the last frames may still be in flight).
+      const opening = cover.slice(cover.findIndex((share) => share >= 0.95));
+      assert.ok(opening[0] >= 0.95 && opening.at(-1) < 0.5, `the opening was not recorded: ${cover.map((share) => share.toFixed(2)).join(" ")}`);
+      const returns = opening.filter((share, index) => index && share > opening[index - 1] + 0.05).length;
       assert.equal(returns, 0, `the background came back while opening: ${cover.map((share) => share.toFixed(2)).join(" ")}`);
     }
   } finally {

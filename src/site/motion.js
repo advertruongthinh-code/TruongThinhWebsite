@@ -1177,6 +1177,7 @@
     if (headerReel && !lastHeaderCollapsed) {
       header.classList.add("is-reel-ink");
       syncHeaderBrandSurface(true, false);
+      colorHeader("#2f2f2f");
     }
     routeDestinationReady = false;
     // The click handler pins only; coverRoute switches to veil tone (inkRouteHeader) when the route starts.
@@ -1255,7 +1256,8 @@
       return;
     }
     updateToneRanges();
-    updateHeader(nextScroll);
+    // Native scroll glides there (html scroll-behavior): the header follows the page, or it would open at once, collapse on the next scroll event and open again.
+    updateHeader(state.smoothScroll ? nextScroll : getPageScroll());
   };
   let logicalScrollLock;
   const viewportProbe = document.querySelector(".site-viewport-metrics") || document.createElement("div");
