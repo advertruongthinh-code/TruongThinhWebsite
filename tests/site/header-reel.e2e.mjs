@@ -35,6 +35,27 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844,
       await scrollTo(page, 400);
       assert.equal(await page.evaluate(() => document.querySelectorAll(".header-reel").length), 1, "the reel runs on a scroll past 100px");
       assert.equal(await page.evaluate(() => document.querySelectorAll("#header-logo, #header-menu-items, [data-menu-open]").length), 3, "the copy adds no second logo, nav or menu target");
+      await settled(page, true);
+      if (!viewport.isMobile) {
+        // Logo click from mid-page (owner 2026-11-29): the header opens once; a stale scroll event must not collapse it back for a frame.
+        await page.evaluate(() => {
+          const header = document.querySelector("[data-site-header]");
+          let collapsed = header.classList.contains("is-collapsed");
+          window.__turns = 0;
+          new MutationObserver(() => {
+            if (header.classList.contains("is-collapsed") === collapsed) return;
+            collapsed = !collapsed;
+            window.__turns += 1;
+          }).observe(header, { attributes: true, attributeFilter: ["class"] });
+        });
+        await page.click("#header-logo");
+        await settled(page, false);
+        assert.equal(await page.evaluate(() => window.__turns), 1, "the logo click opens the header once");
+        await scrollTo(page, 400);
+      } else {
+        await scrollTo(page, 0);
+      }
+      // Midway through the reel the menu button still works.
       await page.click("[data-menu-open]");
       await page.waitForFunction(() => document.body.classList.contains("menu-open"));
       await assertHealthy(page, health);

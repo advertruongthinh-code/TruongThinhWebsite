@@ -50,7 +50,8 @@ try {
       animations().forEach((animation) => animation.finish());
       // Touch screens glide natively, so the header may turn once more before the page rests.
       for (let still = 0; still < 60; still = document.querySelector(".header-reel") ? 0 : still + 1) await new Promise(requestAnimationFrame);
-      return { count, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length };
+      const rest = [getComputedStyle(header, "::before").opacity, getComputedStyle(header.querySelector(".menu-button")).color];
+      return { count, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length, rest };
     });
     const dump = JSON.stringify(result);
     assert.equal(result.count, 8, `${label}: surface, its still copy and three parts of both headers share the playhead ${dump}`);
@@ -59,6 +60,7 @@ try {
     assert.ok(result.stations[0].edge <= result.stations[0].mark[0], `${label}: the surface starts behind the mark ${dump}`);
     assert.ok(result.stations.at(-1).edge >= viewport.width - 10, `${label}: the surface reaches the far side ${dump}`);
     result.jumps.forEach((jump) => assert.ok(jump < 0.5, `${label}: turning round moves nothing ${dump}`));
+    assert.deepEqual(result.rest, ["0", "rgb(255, 255, 255)"], `${label}: after opening the background is clear and the text white ${dump}`);
     assert.deepEqual([result.flips, result.layers], [0, 0], `${label}: no flip while scrolling, no layer left ${dump}`);
     console.log(`PASS ${label}: one playhead, copy aligned, no jump when turning round, no flip`);
     await page.context().close();

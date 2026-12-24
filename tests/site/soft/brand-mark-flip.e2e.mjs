@@ -59,13 +59,21 @@ try {
     const page = await context.newPage();
     const label = `${width}px ${reducedMotion}`;
     await page.goto(`${base}/`, { waitUntil: "load" });
-    await page.waitForTimeout(1500);
+    const ready = async () => {
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-ready") && !document.documentElement.classList.contains("route-enter"));
+      // Hold every flip as it is built, so a slow runner cannot miss the 0.41s it lasts.
+      await page.evaluate(() => new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+      if (/** @type {Element} */ (node).classList?.contains("brand-lockup__mark-flip")) /** @type {Element} */ (node).getAnimations({ subtree: true }).forEach((animation) => animation.pause());
+    }))).observe(document.querySelector("#header-logo"), { childList: true }));
+    };
+    await ready();
     const go = (href) => page.evaluate((target) => /** @type {HTMLElement} */ (document.querySelector(`a[href="${target}"]`)).click(), href);
     const landed = (href) => page.waitForFunction((target) => location.pathname === target && !document.body.classList.contains("is-transitioning")
       && !document.querySelector(".brand-lockup__mark-flip"), href, { timeout: 8000 });
     if (reducedMotion === "reduce") {
       await go("/advertising-products/");
       await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-brand-color"));
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const state = await page.evaluate(() => ({
         flip: Boolean(document.querySelector(".brand-lockup__mark-flip")),
         fills: [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].map((item) => getComputedStyle(item).fill),
@@ -125,7 +133,24 @@ try {
     // Black flips first with the same timing as the way in: 90ms into the reverse run (mark 410 - 90), black and yellow have left the CMYK face.
     const leaving = await page.evaluate(readFlip, 320);
     assert.deepEqual(leaving.backTurned, [true, true, false, false], `${label}: black leaves CMYK first on the way to white ${JSON.stringify(leaving)}`);
-    console.log(`PASS ${label}: per-band axes, cyan first to CMYK, black first to white, compositor only`);
+    // The destination needs the color being left while the mark is mid-flip (owner 2026-11-09): the same layer rewinds from where it stands.
+    await page.goto(`${base}/`, { waitUntil: "load" });
+    await ready();
+    await go("/residential/");
+    await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
+    await page.evaluate(readFlip, 200);
+    await page.evaluate(() => { window.__flipRoot = document.querySelector("#header-logo .brand-lockup__mark-flip"); });
+    await page.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-brand-inverse"), null, { timeout: 8000 });
+    const rewinding = await page.evaluate(async () => {
+      const root = document.querySelector("#header-logo .brand-lockup__mark-flip");
+      // Same as above: reverse() on a pending animation sets playbackRate only once it is ready.
+      await Promise.all((root?.getAnimations({ subtree: true }) || []).map((animation) => animation.ready));
+      return { same: root === window.__flipRoot, rates: [...new Set(root?.getAnimations({ subtree: true }).map((animation) => animation.playbackRate))] };
+    });
+    assert.deepEqual(rewinding, { same: true, rates: [-1] }, `${label}: a running flip rewinds from where it is`);
+    await landed("/residential/");
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].map((item) => getComputedStyle(item).fill)), white, `${label}: the rewind settles on white`);
+    console.log(`PASS ${label}: per-band axes, cyan first to CMYK, black first to white, compositor only, interrupted flip rewinds`);
     await context.close();
   }
 } finally {
