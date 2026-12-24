@@ -7634,13 +7634,11 @@ body.is-masonry-browse .site-footer {
   }
 }
 
+/* Centred by margin: `translate` belongs to the strip a finger drags (detail-viewer). */
 .detail-dialog__video > .video-player {
-  inset: auto;
-  top: 50%;
-  left: 50%;
   width: var(--viewer-fit-width);
   height: var(--viewer-fit-height);
-  translate: -50% -50%;
+  margin: auto;
 }
 
 .detail-dialog__ghost {

@@ -2101,6 +2101,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     video: photoVideo,
     player: photoPlayer,
     videoHost: photoDialog?.querySelector("[data-detail-video-host]"),
+    mediaAt: (step) => primaryItems()[primaryIndex() + step],
+    mediaSource: (item) => primarySource(item),
     // The viewer's media still loading slides in under the same lane wait as the primary strip (owner 2026-11-13).
     laneWait: (media, item, live) => waitLaneMedia(media, item, primaryWaitColor(item), { reduced, live }),
     onOpen: () => {
