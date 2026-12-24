@@ -92,8 +92,8 @@ Then header lệch đúng 30px rồi is-hidden, chuột ở mép trên thì hi�
 
 `[data-menu-open]` gọi `showModal`, thêm `body.menu-open` (khóa cuộn nền), `aria-expanded`, dừng
 smooth scroll, chạy timeline mở (dựng một lần theo từng lát nhỏ lúc rảnh, không lát nào quá 50ms; mở menu khi chưa dựng xong thì dựng nốt ngay; mỗi lần mở chỉ chạy lại), thu nhỏ trang phía sau (`will-change: transform`, gỡ khi đóng xong) rồi focus nút đóng. Escape hoặc
-`[data-menu-close]` chạy ngược timeline, đóng dialog, chạy lại smooth scroll, giữ vị trí cuộn, focus
-về nút mở (trừ khi đang chuyển route), phát `site:menu-closed`; tween treo thì đóng sau 1,75s. Không
+`[data-menu-close]` trả trang ngay như Espacio (owner 2026-12-24): dialog chuyển sang không modal và `inert`, smooth scroll chạy lại, giữ vị trí cuộn, focus
+về nút mở, phát `site:menu-closed`, trong lúc timeline chạy ngược phía trên rồi dialog đóng; bấm nút mở khi menu đang đóng thì timeline quay lại từ chỗ đang dừng. Chuyển route thì dialog giữ modal tới khi veil kín. Tween treo thì đóng sau 1,75s. Chữ menu vào khi shutter còn đang phủ, đúng mốc của Espacio ([Full menu](../../../design-system/motion.md#full-menu)). Không
 mở khi route đang chạy; reduced motion hoặc thiếu GSAP: trạng thái cuối ngay. Menu có brand, hai link ngôn
 ngữ `[data-language-option]` (R5; header không có toggle ngôn ngữ riêng), CTA Zalo `.menu-appointment` (cùng href floating CTA, trước nút đóng), sáu nhóm link (số, tiêu đề lớn một dòng, mục con), cột 3/2/1 (PC ba trên, ba dưới), vùng link cuộn riêng.
 Nav dựng lúc build (`sync-site-menu.mjs`, `readPageSource`) từ `content/menu.json` vào đầu ra, thay mốc `<!-- menu-nav -->` và `<!-- desktop-nav -->` của 6 trang nguồn (nguồn không giữ markup menu; mọi script đọc trang nguồn đi qua `readPageSource`; CMS sửa menu bằng cách sửa `menu.json`): 01 Nhà ở, 02 Kinh doanh (trang mảng, rồi Công trình lọc theo `PROJECT_TYPES`), 03 Công trình (rồi công trình tiêu biểu), 04 Quảng cáo (rồi 5 nhóm sản phẩm), 05 Về chúng tôi (không có Liên hệ), 06 Liên hệ (mạng xã hội từ `contact.json`; chưa có link thì `aria-disabled` như footer); nhóm và mục con đọc từ `menu.json` ([nội dung CMS R7](../cms/cms-content.md#r7-menu-liên-hệ-và-cta)). Cùng script dựng navbar `.desktop-nav` (mốc `<!-- desktop-nav -->`): bốn nhóm đầu, tên theo `aria` của nhóm (không có thì `title`): Nhà ở, Kinh doanh, Công trình, Quảng cáo; trang Công trình gạch chân mục Công trình. Click link thường: menu reverse
@@ -254,7 +254,7 @@ Then chiều cao primary không đổi; cửa sổ thật đổi chiều cao th�
 22 entrypoint (10 route chuẩn VI/EN, 12 trang tương thích) ở 320×568, 390×844, 838×331, 838×387,
 844×390, cỡ chữ gốc 16px và 32px: document không tràn ngang quá 1px; chữ không bị cắt, ẩn hoặc ra
 ngoài document; header, tiêu đề, filter không chồng nhau lúc đầu; mọi control trong rail filter tới
-được; focus không bị header che. Gutter, hàng header đổi theo breakpoint ở `:root` của `style.css`.
+được; focus không bị header che. Chữ giữ cùng cỡ ở màn dọc và ngang: `html` đặt `text-size-adjust: 100%` để Safari iOS không tự phóng chữ khi xoay máy (owner 2026-12-24). Gutter, hàng header đổi theo breakpoint ở `:root` của `style.css`.
 
 ```gherkin
 Given bất kỳ entrypoint nào trong 22 ở 320×568, cỡ chữ gốc 32px
@@ -304,7 +304,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R1 | `pnpm qa:static`; khối media không bôi đen: `TT_E2E_STATIC_ONLY` (soft); `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
 | R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt, nền không chớp khi mở ra), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
 | R3 | `shared-header-bottom-p7-1.e2e.mjs` (header trên màn ở đáy và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
-| R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
+| R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; đóng menu thì trang dùng được ngay, mở lại giữa lúc đóng; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
 | R6 | `logo-route-crossfade.e2e.mjs`, `route-header-state.e2e.mjs`, `route-early-navigation.e2e.mjs`, `not-found-routes.e2e.mjs`, `header-tap-glide.e2e.mjs` (chạm khi trang còn trôi), `advertising-route-preload.e2e.mjs`, `TT_E2E_HISTORY_ONLY`, `TT_E2E_P13_NAVBAR_ONLY`, `mobile-layout-parity.e2e.mjs --scope about-history` |
 | R7 | `route-veil-header.e2e.mjs` (logo header hiện sau khi veil mở, intro kết thúc ở vị trí cuộn đã khôi phục), `TT_E2E_FAILOPEN_ONLY`, `TT_E2E_BOOT_RACE_ONLY`, `TT_E2E_FAILOPEN_BFCACHE_ONLY`, `TT_E2E_REAL_BFCACHE_ONLY`, `cross-browser.smoke.spec.cjs` |

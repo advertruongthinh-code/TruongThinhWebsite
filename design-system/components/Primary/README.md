@@ -12,9 +12,10 @@ Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, m�
   `masonry/layout.mjs`).
 - Bốn cột hoặc màn hình ngang (`split`): ảnh bên trái, chữ một cột bên phải,
   cao tối đa viewport trừ header, gutter và thêm gap cộng 50px để lộ hàng ảnh dưới.
-  Hai hoặc ba cột trên màn hình dọc (`pinterest`): ảnh trên, chữ dưới, ảnh giữ cỡ
-  như khi chừa 50px; phần còn lại tới đáy màn hình dành cho mô tả, mô tả còn cuộn
-  thì primary chạm đáy.
+  Hai hoặc ba cột trên màn hình dọc (`pinterest`): ảnh trên, chữ dưới. Ảnh
+  đầy ngang khi còn đủ chỗ cho ba dòng mô tả và nút; ảnh cao hơn thì thu nhỏ,
+  dải zoom blur mỗi bên ít nhất 10% khung. Đáy primary cách đáy màn hình một lề
+  bằng lề trái, phải (15, 25, 35px).
 - Ảnh foreground giữ trọn tỷ lệ. Khi còn chỗ trống quanh ảnh, nền khung là bản
   sao cover của chính ảnh (`aria-hidden`, không nhận pointer) dưới
   [Kính](../Glass/README.md) dạng phủ đều.
@@ -22,7 +23,7 @@ Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, m�
   [Viewer](../Viewer/README.md). Màn cảm ứng ẩn nút này, chạm đúp ảnh để mở. Video có thêm nút tiếng.
   Nút không bao giờ khóa, icon phóng to đứng yên: ảnh chưa tải xong thì viewer vẫn mở ngay,
   ảnh chờ dưới lớp chờ (PC Flow, phone lớp màu). Màn cảm ứng chạm ảnh cũng vậy.
-- Cột chữ: breadcrumb phân loại (link tới từng cấp lọc), mô tả (chia trang khi dài), CTA `Trao đổi ý tưởng`.
+- Cột chữ: breadcrumb phân loại (link tới từng cấp lọc), mô tả, CTA `Trao đổi ý tưởng` rộng hết cột, chữ trái, mũi tên phải (owner 2026-12-24). Cảm ứng: mô tả hiện đủ, CTA ghim cách đáy màn hình một lề cho tới hết chữ, chữ mờ dần 20px phía trên. Chuột: mô tả dài cuộn trong khung.
   Không có tiêu đề ảnh.
 - Mô tả hiện từng dòng: đoạn mở, các dòng `•` thụt một tab và treo đầu dòng (cột `•` 1.1em, lùi 2em), câu kết; giữa các đoạn cách 0.6em (media-seo R7).
 - Mô tả dài chia trang trọn dòng. Từ 2 đến 5 trang, dưới mô tả là hàng chấm:

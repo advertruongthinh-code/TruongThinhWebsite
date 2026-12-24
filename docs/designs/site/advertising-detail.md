@@ -18,7 +18,7 @@ tests:
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs
   - tests/site/soft/advertising-primary-edge.e2e.mjs
-updated: 2026-11-23
+updated: 2026-12-24
 ---
 
 # Detail Advertising
@@ -54,8 +54,22 @@ And không có clone ảnh giữa card và primary
 `computeDetailGeometry` (`masonry/layout.mjs`): primary rộng `min(3, N)` cột với `N` cột masonry (2 đến 4); số cột
 không đổi theo chiều xoay. `split` khi `N = 4` hoặc viewport ngang (rộng hơn cao): vùng ảnh `span - 1` cột cao `min(W/r, H)`
 ([player R6](primary-video-player.md#r6-khung-primary-cao-theo-media-ngang)), info một cột cao bằng vùng ảnh; `H` là viewport dưới header
-thu gọn (R10) trừ safe area; `split` trừ thêm gap và `50px` để related lộ dưới (owner 2026-11-07). `N <= 3` và viewport dọc là `pinterest` (`detailLayoutMode`, runtime dùng cùng hàm): ảnh trên, info dưới, không chừa gap và `50px` ở mọi số cột (owner 2026-11-23). Vùng ảnh rộng hết primary, cao `min(W/r, H' - info gốc - gap)` với `H'` là `H` trừ gap và `50px`; info gốc cao theo chữ, tối đa `28%` viewport trừ gap, hoặc tới hết phần ảnh (cao tự nhiên) chừa lại nếu lớn hơn (owner 2026-11-22).
-Phần từ đó tới đáy màn hình dành cho mô tả: mô tả còn cuộn thì primary chạm đáy, mô tả vừa thì primary co theo chữ (owner 2026-11-23); màn thấp tới mức sàn info vượt `28%` thì ảnh tính theo `H`. Ảnh `contain` trong vùng;
+thu gọn (R10) trừ safe area; `split` trừ thêm gap và `50px` để related lộ dưới (owner 2026-11-07). `N <= 3` và viewport dọc là `pinterest` (`detailLayoutMode`, runtime dùng cùng hàm): ảnh trên, info dưới, theo ba quy tắc (owner 2026-12-24):
+
+- **Lề dưới:** primary cao tới đáy màn hình trừ một lề, bằng lề trái, phải và trên của nó (`15px` khi màn rộng tới 750px, `25px` tới 1200px, `35px` khi rộng hơn). Mô tả ngắn thì primary co theo chữ.
+- **Ảnh:** khung rộng hết primary, ảnh rộng đầy khung khi chỗ còn lại vẫn đủ cho mức tối thiểu của info (nhóm, thumbnail, ba dòng mô tả, CTA). Ảnh cao hơn mức đó thì thu nhỏ, và dải zoom blur mỗi bên rộng ít nhất `10%` khung, không bao giờ là một vệt mảnh.
+- **Mô tả:** nhận phần ảnh để lại; dài hơn thì theo quy tắc cảm ứng, chuột ở dưới.
+
+Màn thấp tới mức ảnh còn dưới `20%` chiều cao thì ảnh lấy luôn phần lề dưới.
+
+Mô tả dài hơn chỗ của nó (owner 2026-12-24):
+
+- **Cảm ứng** (`TruongThinhEnv.phone`, cả dọc và ngang): mô tả hiện đủ trong trang, primary cao thêm theo chữ, không có khung cuộn riêng (`fullDescription`). CTA ghim cách đáy màn hình một lề khi chữ còn chạy bên dưới, đọc hết thì đứng ngay dưới dòng cuối.
+- **Chuột:** mô tả cuộn trong khung như R3, CTA nằm trong primary.
+
+`split` có cột chữ cao hơn media thì related bắt đầu ngay dưới media ở các cột của media (`primaryBottomAt`), không để ô trống.
+
+Ảnh `contain` trong vùng;
 dư quá `0.5px` thì `data-detail-glass="true"`, nền là bản sao cover của ảnh dưới Kính. Không đủ ba dòng mô tả (hoặc cả mô tả nếu ngắn hơn) cùng nhóm, thumbnail, CTA thì primary cao thêm tối thiểu (`measureInfo`); người xem cuộn để đọc. Hình học không dựng được
 thì ném `RangeError`. Chiều cao viewport lấy từ [shell R11](site-shell.md#r11-viewport-ổn-định-khi-thanh-địa-chỉ-đổi).
 
@@ -63,35 +77,35 @@ thì ném `RangeError`. Chiều cao viewport lấy từ [shell R11](site-shell.m
 Given viewport 1569×912 (4 cột), 820×912 (3 cột), 891×360 (3 cột, điện thoại ngang) và 360×800 (2 cột, mô tả dài)
 When mở cùng một ảnh ngang
 Then 1569px: layout split, primary span 3, ảnh hai cột, khung cao theo ảnh, chừa ít nhất 50px ở đáy viewport
-And 820px: layout pinterest, primary span 3, ảnh giữ cỡ khi chừa gap và 50px, mô tả còn cuộn thì đáy primary chạm đáy viewport
-And 891px: layout split, primary span 3, ảnh hai cột, info một cột cao bằng vùng ảnh, related xếp dưới primary
-And 360px: layout pinterest, primary span 2, đáy primary chạm đáy viewport, mô tả cuộn bên trong
+And 820px: layout pinterest, primary span 3, ảnh đầy khung hoặc có dải mỗi bên ít nhất 10% khung, với chuột mô tả còn cuộn thì đáy primary cách đáy viewport 25px
+And 891px: layout split, primary span 3, ảnh hai cột, info một cột, trên cảm ứng cao theo chữ, related xếp ngay dưới ảnh
+And 360px: layout pinterest, primary span 2; cảm ứng: CTA cách đáy viewport 15px, mô tả hiện đủ khi cuộn trang
 ```
 
 ### R3. Info: nhóm, mô tả, CTA
 
 Info (`role="region"`, `tabindex=0`) có breadcrumb phân loại VI/EN, dãy thumbnail ([media-card R6](media-card.md#r6-media-trong-primary)),
 mô tả và CTA; không có tiêu đề ảnh. Mô tả căn trái trong vùng cuộn riêng (`role="group"`, `tabindex=0`, nhãn
-"Mô tả ảnh" / "Photo description"), cao ít nhất ba dòng hoặc vừa chữ nếu ngắn hơn (R2); chữ dài cuộn bên trong bằng wheel,
+"Mô tả ảnh" / "Photo description"), cao ít nhất ba dòng hoặc vừa chữ nếu ngắn hơn (R2); chữ dài trên máy có chuột cuộn bên trong bằng wheel,
 vuốt, phím mũi tên, `End`; khi còn chữ để cuộn, các input này không cuộn trang. Còn chữ phía trên hoặc dưới thì mép đó mờ về trắng cao một dòng (`data-fade-start`,
 `data-fade-end`, chung mask với dãy thumbnail). Thanh cuộn kiểu B theo ngôn ngữ player: rãnh 4px
 `rgba(32,33,32,0.16)`, viên 4px `rgba(32,33,32,0.6)` dài theo tỷ lệ chữ đang thấy; chỉ hiện (fade 150ms) khi trỏ chuột vào
-hoặc focus bàn phím trong mô tả và khi đang kéo; kéo viên bằng pointer capture. Cảm ứng (`hover: none`) không có thanh.
-Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Trao đổi ý tưởng` / `Discuss an idea` mở Zalo tab mới, nằm trong flow và cuộn theo trang; là CTA kinh doanh duy nhất trong info. Cuối related là batch skeleton và CTA cuối masonry, footer không có
+hoặc focus bàn phím trong mô tả và khi đang kéo; kéo viên bằng pointer capture. Cảm ứng không có thanh và không cuộn trong khung: mô tả hiện đủ (R2).
+Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Trao đổi ý tưởng` / `Discuss an idea` mở Zalo tab mới, nằm trong flow và cuộn theo trang, trên cảm ứng ghim ở đáy màn hình khi đang đọc mô tả (R2); rộng hết cột, chữ bên trái, mũi tên bên phải (owner 2026-12-24); là CTA kinh doanh duy nhất trong info. Cuối related là batch skeleton và CTA cuối masonry, footer không có
 khoảng phía trên ([CTA giữa viewport R2, R9](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)).
 
 ```gherkin
 Given detail có mô tả dài hơn ba dòng trên desktop
 When trỏ chuột vào mô tả rồi nhấn End trong vùng mô tả
 Then thanh cuộn hiện, mép dưới hết mờ, mép trên mờ; info và trang không cuộn
-And trên cảm ứng không có thanh, vuốt dọc trong mô tả cuộn chữ
+And trên cảm ứng không có thanh, mô tả hiện đủ, vuốt dọc trong mô tả cuộn trang
 ```
 
 ### R4. Media primary và nền
 
 `renderPrimaryMedia` đổi ảnh tại chính khung primary: ảnh cũ ẩn ngay, skeleton phủ khung, giải mã xong thì trên PC Flow hóa kính mờ của
 ảnh rồi tan ra ảnh trong `0.6s`, không Kính (điện thoại: lớp màu); ảnh có sẵn hay chưa cùng một chuỗi ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)). Nền vùng dư
-là bản sao cover (video dùng poster), phóng `1.12`, ẩn khi không có vùng dư; Kính phủ đều đặt sau nền. Video tự phát, tắt
+là bản sao cover (video dùng poster), phóng `1.12`, ẩn khi không có vùng dư, dịu và tối hơn media (`blur(100px) saturate(0.7) brightness(0.8)`, owner 2026-12-24; trước đó rực hơn media) ở cả nền tĩnh và nền realtime (`BAKED_FILTERS`); Kính phủ đều đặt sau nền. Video tự phát, tắt
 tiếng, player kiểu Pinterest ([media-card R6](media-card.md#r6-media-trong-primary)); nút `Xem lớn hơn` ẩn với video. Hình học
 primary và related theo cover của card, không theo media đang xem: đổi media qua dải trượt không làm related xếp lại.
 
@@ -257,7 +271,7 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. `CASE=<tên>` chạ
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `advertising-products-history.test.mjs` (parse, URL chuẩn); `CASE=m02b-grid-detail-no-clone-no-jump`, `m02b-direct-reload-cover` |
-| R2 | `advertising-photo-layout.test.mjs` (span, split, 28%, cao thêm); `advertising-full-span-p72.e2e.mjs`; `advertising-primary-p14.e2e.mjs` (ảnh và chữ nằm trong primary; soft: trần 28%, khoảng dưới header, phần related ló ra); `TT_SOFT=1 PHOTO_VIEW_P13_GEOMETRY_ONLY=1 node tests/site/detail-view.e2e.mjs` (hình học px là baseline soft, R20 của [ci-test-suites](../shared/ci-test-suites.md)) |
+| R2 | `advertising-photo-layout.test.mjs` (span, split, lề dưới, dải zoom blur 0 hoặc từ 10%, mô tả hiện đủ trên cảm ứng, cao thêm); `advertising-full-span-p72.e2e.mjs`; `advertising-primary-p14.e2e.mjs` (ảnh và chữ nằm trong primary; soft: trần 28%, khoảng dưới header, phần related ló ra); `TT_SOFT=1 PHOTO_VIEW_P13_GEOMETRY_ONLY=1 node tests/site/detail-view.e2e.mjs` (hình học px là baseline soft, R20 của [ci-test-suites](../shared/ci-test-suites.md)) |
 | R3 | `advertising-suggestion-info.e2e.mjs` (vùng cuộn khi chữ 200%); `advertising-primary-p14.e2e.mjs` (CTA, chữ vừa, cuộn tới cuối); `site-media-card-m02a.e2e.mjs` (thanh hover, mép mờ, cảm ứng không thanh) |
 | R4 | `CASE=delayed-image-resize-latest-wins`; test của [loading glass](loading-glass-and-page-entry.md#kiểm-tra) |
 | R5 | `advertising-suggestion-layout.e2e.mjs` (bốn chỗ giữ tag khi bật, tắt tag; soft: một cột bốn hàng, nút trong card, hình học chỗ); `advertising-suggestion-conditional.e2e.mjs` (split, pinterest, resize); `advertising-suggestion-info.e2e.mjs`; `CASE=related-suggestions-replace-state` |

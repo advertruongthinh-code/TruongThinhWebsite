@@ -184,7 +184,7 @@ try {
       });
       // The photo carries its own blur, so no backdrop-filter can print a tile seam into primary (the tab's hover thumbnail).
       check(state.shape === "even" && state.layers === 2 && !state.backdrop
-        && state.filter === "blur(100px) saturate(1.7) brightness(1.04)", `${photo}: primary Kính is not the even component ${JSON.stringify(state)}`);
+        && state.filter === "blur(100px) saturate(0.7) brightness(0.8)", `${photo}: primary Kính is not the even component ${JSON.stringify(state)}`);
       check(state.flag === String(overflow) && state.display === (overflow ? "block" : "none"),
         `${photo}: primary Kính does not follow contain overflow ${JSON.stringify(state)}`);
     } finally {

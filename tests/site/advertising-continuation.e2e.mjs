@@ -715,8 +715,8 @@ try {
         `${locale} ${viewport.width}: arc Kính steps differ from the shared component`);
       // The primary photo carries the full step's blur itself; its uniform Kính keeps only tint and grain.
       if (SOFT) assert.deepEqual(state.photoGlassBlur, [], `${locale} ${viewport.width}: photo Kính still has a backdrop blur step`);
-      if (SOFT) assert.equal(state.photoBackgroundFilter, "blur(100px) saturate(1.7) brightness(1.04)",
-        `${locale} ${viewport.width}: photo background does not carry the full Kính blur`);
+      if (SOFT) assert.equal(state.photoBackgroundFilter, "blur(100px) saturate(0.7) brightness(0.8)",
+        `${locale} ${viewport.width}: photo background does not carry the softened full blur`);
       if (SOFT) assert.equal(state.photoGlassDisplay, state.photoGlassActive ? "block" : "none",
         `${locale} ${viewport.width}: photo Kính does not follow contain overflow`);
       if (SOFT) assert.equal(state.boundaryMask, "none",

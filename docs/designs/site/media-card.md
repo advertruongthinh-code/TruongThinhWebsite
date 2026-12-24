@@ -18,7 +18,7 @@ tests:
   - tests/site/strip-swipe-audit.test.mjs
   - tests/site/media-card-stuck-wait.e2e.mjs
   - tests/site/frost-upscale.test.mjs
-updated: 2026-11-24
+updated: 2026-12-24
 ---
 
 # Card nhiều media
@@ -164,7 +164,7 @@ theo dải trượt của pin Pinterest nhiều media: khung giữ tỷ lệ cov
 primary và related đứng yên; mỗi media vừa khung (contain), vùng dư là nền zoom blur, kể cả video. Bấm thumbnail, mũi
 tên vuông trắng 36px góc vuông, chevron nét mảnh 16px, cách mép 16px hiện khi trỏ vào khung (ẩn ở đầu, cuối), vuốt ngang trên cảm ứng hoặc phím trái, phải khi focus trong
 khung đổi media: dải liền như card (R3), cắt ở BBox media (khung contain chung của mọi item, không tính vùng dư); vuốt kéo
-dải theo ngón tay như R3. Nền zoom blur phản ánh realtime vùng media: dải trượt thì nền vẽ lại mỗi frame màn hình, video
+dải theo ngón tay như R3; card chỉ có một media thì khung đứng yên dưới ngón tay (owner 2026-12-24). Nền zoom blur phản ánh realtime vùng media: dải trượt thì nền vẽ lại mỗi frame màn hình, video
 phát thì mỗi frame video (`requestVideoFrameCallback`), từ chính những gì đang trong BBox; viewer mở thì nền đứng yên dưới backdrop; không crossfade (reduced motion đổi ngay). Nền không vignette:
 mép khung đặc như giữa, không lộ nền xám. Khung media không có hàng chấm; bấm
 thumbnail thì trượt thẳng tới media đó, chiều theo vị trí thumbnail, không đi qua media ở giữa. Bấm mũi tên, thumbnail hoặc phím khi dải đang trượt thì theo dải ngắt được của R3 (DRY 4.2): lúc dải đổi đích chỉ giữ các làn đang trong khung, làn ra khỏi khung bị bỏ, nên dải có tối đa ba làn (hai làn đang hiện và làn đích), giữ lì phím mũi tên cũng vậy; tiếng chỉ fade xuống một lần ở lần bấm đầu và chỉ fade lên khi dải dừng ở video, giữa chuỗi bấm tiếng không bật lại. Tải (owner 2026-11-12): media đang xem tải trước; hiện xong thì mọi media khác của card vào hàng đợi chung của R5 theo khoảng cách (video chỉ tải poster); làn đích chưa decode trượt vào dưới lớp chờ `.card-media__wait` của R5 (PC Flow trên kính mờ, mép sắc; điện thoại lớp màu), decode xong thì lớp tan; dải tới đích, chờ lớp chờ tan hết (crossfade không bị cắt, owner 2026-11-13: phone từng hiện ảnh ngay, PC lộ nền xám), rồi primary đổi sang media đó và gỡ dải. Media đang xem còn dưới lớp chờ lần tải đầu thì làn của nó mang theo chính lớp đó (PC: khung Flow đang chạy chuyển vào làn, không chạy lại; vuốt bật về thì trả khung về primary). Viewer: media chưa decode trượt vào ngay dưới cùng lớp chờ (`laneWait`, một hàm `waitLaneMedia` cho primary và viewer), cỡ bằng ảnh vừa khung; media đã tải hiện ngay (owner 2026-11-13, cả phone). Mở viewer khi ảnh primary chưa tải xong thì viewer mở ngay, ảnh chờ dưới cùng lớp chờ đó, lớp đi theo chuyển động mở (owner 2026-11-14).

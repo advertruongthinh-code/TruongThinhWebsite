@@ -798,6 +798,29 @@ test("M02a touch seek drag moves the video, not the media strip", async () => {
   });
 });
 
+// Owner 2026-12-24: a product with one media must not follow the finger; with more media the same drag opens the strip.
+test("M02a a touch drag moves the primary only when there is another media", async () => {
+  for (const singleton of [true, false]) {
+    await withPage("vi", async (page) => {
+      await openFixture(page, "vi", { singleton, videoCover: true, direct: true });
+      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter")
+        && document.querySelector("[data-detail-video]").readyState >= 2);
+      const frame = await page.locator("[data-detail-video]").boundingBox();
+      const y = frame.y + frame.height / 3;
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+      let strip = false;
+      await touch("touchStart", frame.x + frame.width * 0.8);
+      for (const part of [0.7, 0.6, 0.5, 0.4, 0.3]) {
+        await touch("touchMove", frame.x + frame.width * part);
+        strip ||= await page.evaluate(() => Boolean(document.querySelector(".detail-view__strip")));
+      }
+      await touch("touchEnd");
+      assert.equal(strip, !singleton, `${singleton ? "one media" : "two media"}: strip opened ${strip}`);
+    });
+  }
+});
+
 // Media strip per the Pinterest pin: the frame keeps the cover ratio so switching media does not resize primary, related stays still;
 // the arrows and the viewed thumbnail follow position, media of a different ratio has a zoom blur backdrop.
 // The primary frame is as tall as the media (primary-video-player R6): the video fits the frame exactly at 1440×900. A short viewport caps the frame by
@@ -1617,7 +1640,7 @@ test("M02a switching between two videos holds the old time until the new video p
 });
 
 // Thumbnail row on one line, description scrolls (owner 2026-10-24): while content remains the edge fades to white; the description scrollbar shows only on
-// hover, is draggable, text is justified; touch has no scrollbar.
+// hover, is draggable, text is justified; touch shows the whole text in the page (owner 2026-12-24).
 const scrollHints = (page) => page.evaluate(() => {
   const strip = document.querySelector("[data-detail-media-thumbs]");
   const scroll = document.querySelector("[data-detail-description-scroll]");
@@ -1695,8 +1718,8 @@ test("M02a crowded primary keeps one thumbnail row and scrolls the description b
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
     await page.waitForTimeout(300);
     const state = await scrollHints(page);
-    assert.deepEqual([state.rows, state.description, state.bar.display, state.docked], [1, [false, true], "none", false],
-      "touch keeps one strip row in info (owner 2026-11-24), the description fade and no scrollbar");
+    assert.deepEqual([state.rows, state.overflow, state.description, state.bar.display, state.docked], [1, false, [false, false], "none", false],
+      "touch keeps one strip row in info (owner 2026-11-24) and shows the whole description, no inner scroll (owner 2026-12-24)");
   });
 });
 
@@ -1763,7 +1786,10 @@ if (SOFT) test("M02a Just viewed label keeps its text shadow and the black layer
         && [...card.querySelectorAll("img")].every((image) => image.complete);
     }, cardId, { timeout: 10_000 });
     const state = await page.evaluate(async (id) => {
-      const card = document.querySelector(`[data-masonry-card="${id}"]`);
+      // A copy the runtime does not own: it clears the attribute set below on its own cards whenever their media settles (#1622).
+      const own = document.querySelector(`[data-masonry-card="${id}"]`);
+      const card = own.cloneNode(true);
+      own.after(card);
       const media = card.querySelector(".card-media");
       const marker = document.createElement("span");
       marker.className = "card-media__just-viewed";

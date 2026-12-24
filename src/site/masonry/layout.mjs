@@ -318,6 +318,8 @@ export function computeDetailGeometry(options = {}) {
     descriptionHeight: measuredDescriptionHeight = 0,
     minimumDescriptionHeight = 0,
     minimumImageZoneHeight = 0,
+    // Touch screens show the whole description in the page, with the CTA pinned to the screen bottom (owner 2026-12-24).
+    fullDescription = false,
   } = options;
   let { columns } = options;
   for (const [name, value] of Object.entries({ layoutViewportWidth, viewportHeight, imageWidth, imageHeight })) {
@@ -335,12 +337,11 @@ export function computeDetailGeometry(options = {}) {
   const top = headerHeight + outer + safeTop;
   const span = Math.min(3, columns);
   const mode = detailLayoutMode(columns, layoutViewportWidth, viewportHeight);
-  // Split leaves a gap and 50px so related peeks below primary (owner 2026-11-07); stacked primary keeps its image inside that cap and
-  // gives the room down to the screen bottom to a clipped description (owner 2026-11-23).
+  // Split leaves a gap and 50px so related peeks below primary (owner 2026-11-07); stacked primary runs down to the outer margin, the same
+  // margin as its sides and top (owner 2026-12-24).
   const belowPeek = mode === "pinterest" ? 0 : 50;
   const availableHeight = viewportHeight - top - safeBottom;
-  const peekCap = availableHeight - interCardGap - 50;
-  const heightCap = belowPeek ? peekCap : availableHeight;
+  const heightCap = availableHeight - (belowPeek ? interCardGap + belowPeek : outer);
   if (gridWidth <= 0 || cardWidth <= 0 || heightCap <= 0) {
     throw new RangeError("Advertising photo geometry is physically impossible for the available viewport");
   }
@@ -364,22 +365,22 @@ export function computeDetailGeometry(options = {}) {
     // The image zone follows the media height up to the viewport cap (primary-video-player R6): landscape media has no spare zone above or below.
     // When info needs more height, primary follows info and the image zone sits at the top of the same column.
     imageZoneHeight = Math.max(minimumImageZoneHeight, Math.min(imageZoneWidth / ratio, heightCap));
-    height = Math.max(imageZoneHeight, minimumDescriptionHeight);
+    height = Math.max(imageZoneHeight, minimumDescriptionHeight, fullDescription ? measuredDescriptionHeight : 0);
     descriptionHeight = height;
   } else {
-    // Inside the peek cap info takes up to 28% of the viewport, or the room a short image leaves (owner 2026-11-22). A viewport too
-    // so short that the info floor passes 28% sizes the image from the full height instead.
-    const imageCap = minimumDescriptionHeight <= viewportHeight * 0.28 - internalGap
-      && peekCap - internalGap - minimumDescriptionHeight > minimumImageZoneHeight ? peekCap : heightCap;
-    const baseDescriptionCap = Math.min(Math.max(viewportHeight * 0.28 - internalGap, imageCap - internalGap - width / ratio),
-      imageCap - internalGap - 1);
-    const baseDescription = Math.max(minimumDescriptionHeight,
-      measuredDescriptionHeight > 0 ? Math.min(measuredDescriptionHeight, baseDescriptionCap) : baseDescriptionCap);
+    // The image takes the room the info floor leaves and fills the width when it fits there; a taller one shrinks until its zoom blur
+    // strips are at least a tenth of the width on each side, never a thin sliver (owner 2026-12-24). A viewport so short that the image
+    // would drop under a fifth of it gives up the bottom margin.
+    const infoFloor = minimumDescriptionHeight
+      || Math.min(measuredDescriptionHeight || Infinity, viewportHeight * 0.28 - internalGap, heightCap - internalGap - 1);
+    const imageRoom = heightCap - internalGap - infoFloor;
+    const imageCap = imageRoom < Math.max(minimumImageZoneHeight, viewportHeight * 0.2) ? imageRoom + outer : imageRoom;
+    const fullHeight = width / ratio;
     imageZoneWidth = width;
-    imageZoneHeight = Math.max(minimumImageZoneHeight, Math.min(width / ratio, imageCap - baseDescription - internalGap));
+    imageZoneHeight = Math.max(minimumImageZoneHeight, fullHeight <= imageCap ? fullHeight : Math.min(imageCap, fullHeight * 0.8));
     const descriptionRoom = heightCap - imageZoneHeight - internalGap;
     descriptionHeight = Math.max(minimumDescriptionHeight,
-      measuredDescriptionHeight > 0 ? Math.min(measuredDescriptionHeight, descriptionRoom) : descriptionRoom);
+      measuredDescriptionHeight > 0 ? Math.min(measuredDescriptionHeight, fullDescription ? Infinity : descriptionRoom) : descriptionRoom);
     descriptionWidth = width;
     height = imageZoneHeight + descriptionHeight + internalGap;
   }

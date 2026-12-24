@@ -183,6 +183,9 @@ html {
   color: var(--ink);
   overflow-x: hidden;
   scroll-behavior: smooth;
+  /* iOS Safari enlarges text when the phone turns sideways: every size stays the upright one (owner 2026-12-24). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   /* Native focus and anchor scroll stop below the sticky header row. */
   scroll-padding-top: calc(var(--header-row-height) + var(--gutter) + 0.5rem);
 }

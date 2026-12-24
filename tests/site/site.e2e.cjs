@@ -772,7 +772,7 @@ function assertOwnerSourceBaselines() {
       motionSource.includes("const menuAppointmentItems = [menuAppointment]") &&
       motionSource.includes('const menuCloseIcon = closeButton.querySelector(".menu-close__icon")') &&
       !motionSource.includes("menuCoverageAt") &&
-      /\bfromTo\(menuBrand,[\s\S]*1\.15\)[\s\S]*\bfromTo\(menuLanguageItems,[\s\S]*1\.15\)[\s\S]*\bfromTo\(menuAppointmentItems,[\s\S]*1\.15\)[\s\S]*\bfromTo\(menuCloseIcon,[\s\S]*1\.4\)[\s\S]*\bfromTo\(menuNav,[\s\S]*1\.05\)[\s\S]*\bfromTo\(menuGroups,[\s\S]*1\.1\)[\s\S]*\bfromTo\(menuDetailItems,[\s\S]*1\.35\)/.test(motionSource) &&
+      /\bfromTo\(menuBrand,.* 0\.3\)[\s\S]*\bfromTo\(menuLanguageItems,.* 0\.6\)[\s\S]*\bfromTo\(menuAppointmentItems,.* 0\.8\)[\s\S]*\bfromTo\(menuCloseIcon,.* 1\.15\)[\s\S]*\bfromTo\(menuNav,.* 0\.3\)[\s\S]*\bfromTo\(menuGroups,.* 0\.15\)[\s\S]*\bfromTo\(menuDetailItems,.* 0\.75\)/.test(motionSource) &&
       motionSource.includes("const setReducedMenuState = (opened) => {") &&
       (motionSource.match(/setReducedMenuState\(false\);/g) ?? []).length >= 2 &&
       (motionSource.match(/setReducedMenuState\(true\);/g) ?? []).length === 1 &&
@@ -4483,39 +4483,35 @@ async function runMenuChecks() {
               });
             });
         });
-        await page.locator("[data-menu-open]").click();
-        await waitForMenuState(page, true);
-        await page.waitForTimeout(250);
-        const earlyFrame = await page.locator("#site-menu").evaluate((dialog) => {
+        // Espacio's order (owner 2026-12-24, site-shell R4): copy comes in while the shutters still cover, only over a column already white.
+        const opening = await page.locator("#site-menu").evaluate(async (dialog) => {
           const shutters = [...dialog.querySelectorAll(".menu-shutters i")];
-          const animatedCopy = [
-            dialog.querySelector(".menu-brand"),
-            dialog.querySelector(".menu-appointment"),
-            ...dialog.querySelectorAll(".menu-group"),
-            ...dialog.querySelectorAll(".menu-group__number, .menu-group__title, .menu-option"),
-            dialog.querySelector(".menu-close__icon"),
-          ].filter(Boolean);
-          const visibleCopy = animatedCopy.filter((element) => {
-            const style = getComputedStyle(element);
-            return style.visibility !== "hidden" && Number.parseFloat(style.opacity) > 0.01;
-          });
-          return {
-            coverageIncomplete: shutters.some(
-              (shutter) =>
-                shutter.getBoundingClientRect().height < window.innerHeight - 1,
-            ),
-            copyVisible: visibleCopy.length > 0,
-            visibleCopy: visibleCopy.map((element) => element.className),
-          };
+          const copy = [...dialog.querySelectorAll(
+            ".menu-brand, .menu-appointment, .menu-group__number, .menu-group__title, .menu-option, .menu-close__icon",
+          )];
+          const early = new Set();
+          let partial = 0;
+          document.querySelector("[data-menu-open]").click();
+          for (;;) {
+            await new Promise(requestAnimationFrame);
+            const columns = shutters.map((shutter) => shutter.getBoundingClientRect()).filter((column) => column.width);
+            if (columns.every((column) => column.bottom >= window.innerHeight - 1)) break;
+            partial += 1;
+            copy.filter((element) => element.checkVisibility({ checkOpacity: true })).forEach((element) => {
+              const rect = element.getBoundingClientRect();
+              const x = (rect.left + rect.right) / 2;
+              const column = columns.find(({ left, right }) => x >= left && x <= right);
+              if (column && Math.min(rect.bottom, window.innerHeight) > column.bottom + 1) early.add(element.getAttribute("class"));
+            });
+          }
+          return { partial, early: [...early] };
         });
+        assert(opening.partial > 0, `${viewport.width}x${viewport.height}: menu background never covered step by step`);
         assert(
-          earlyFrame.coverageIncomplete,
-          `${viewport.width}x${viewport.height}: menu background finished before sequencing probe`,
+          opening.early.length === 0,
+          `${viewport.width}x${viewport.height}: menu copy appeared outside the white background ${opening.early.join(",")}`,
         );
-        assert(
-          !earlyFrame.copyVisible,
-          `${viewport.width}x${viewport.height}: menu copy appeared before background coverage ${earlyFrame.visibleCopy.join(",")}`,
-        );
+        await waitForMenuState(page, true);
         await waitForMenuVisualState(page);
         const menuContract = await page.locator("#site-menu").evaluate((dialog) => ({
           closeText: dialog

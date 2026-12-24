@@ -124,7 +124,7 @@ assert.match(runtime, /sourceOrder:\s*0/, "synthetic suggestion owns sourceOrder
 assert.match(index, /data-detail-expand[\s\S]*?<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/, "photo expand uses the simple two-arrow icon");
 assert.doesNotMatch(index, /data-detail-zoom-reset|data-detail-viewer-step/,
   "the viewer has no reset button and no arrows; a thumbnail strip changes media (owner 2026-10-25)");
-assert.match(css, /\[data-detail-background\][^{]*\{[^}]*filter:\s*blur\(100px\) saturate\(1\.7\) brightness\(1\.04\);/, "primary background owns its static blur so tab thumbnails do not split the glass");
+assert.match(css, /\[data-detail-background\][^{]*\{[^}]*filter:\s*blur\(100px\) saturate\(0\.7\) brightness\(0\.8\);/, "primary background owns its static blur so tab thumbnails do not split the glass");
 assert.doesNotMatch(runtime, /photoBackground\.style\.filter|filter:\s*"blur\(/, "photo overflow motion leaves blur ownership to the shared glass surface");
   assert.match(css, /\.detail-view__image-action\s*\{[^}]*?width:\s*36px;[^}]*?height:\s*36px;/, "photo expand is a 36px square (primary-video-player R7)");
   assert.doesNotMatch(index, /data-detail-expand[^>]*>\s*<span/, "photo expand has no text label, only its icon");
@@ -341,6 +341,18 @@ assert.equal(sparsePeek.layout.columns, 4, "D14 sparse fixture keeps four column
 assert.equal(sparsePeek.photoPlacements[0].y, 0, "D14 single photo stays alongside primary");
 assert.ok(sparsePeek.photoPlacements[0].x >= sparsePeek.primary.width + sparsePeek.primary.gap - 0.1,
   "D14 single photo occupies column four without requiring a second photo below");
+// Owner 2026-12-24: a phone held sideways, whose text runs longer than the media, showed an empty box under the media.
+const sideways = compileRelatedLayout({
+  cards: artifact.cards, categoryOrder, datasetVersion: artifact.datasetVersion, heroId: "print-decals-31",
+  layoutViewportWidth: 844, viewportHeight: 390, headerHeight: 80, settings: artifact.settings,
+  fullDescription: true, measureDescriptionHeight: () => 575, measureDescriptionMinimumHeight: () => 170,
+});
+assert.equal(sideways.primary.mode, "split");
+assert.ok(sideways.primary.height > sideways.primary.imageZoneHeight + 100, "the fixture's text is taller than the media");
+for (const x of [0, sideways.primary.cardWidth + sideways.primary.gap]) {
+  const first = Math.min(...sideways.photoPlacements.filter((placement) => Math.abs(placement.x - x) < 1).map(({ y }) => y));
+  assert.ok(Math.abs(first - sideways.primary.imageZoneHeight - sideways.primary.gap) <= 1, `related starts right under the media at x ${x}, not at ${first}`);
+}
 const tabletSpan3 = compileRelatedLayout({
   cards: artifact.cards, categoryOrder, datasetVersion: artifact.datasetVersion,
   heroId: "mobile-retail-04", tag: "use-sampling",

@@ -562,10 +562,18 @@ export function selectSuggestions({ cards = [], heroId, activeTag = null, limit 
   });
 }
 
+// Where the primary ends in one of its columns: split puts the media in all of them but the last, which holds the info.
+const primaryBottomAt = ({ mode, span, height, imageZoneHeight }, column) => mode === "split" && column < span - 1 ? imageZoneHeight : height;
+// The boxes cards go around: the whole primary, or the media and the taller info column apart.
+const primaryBoxes = (primary) => primaryBottomAt(primary, 0) === primary.height ? [{ x: 0, y: 0, width: primary.width, height: primary.height }] : [
+  { x: 0, y: 0, width: primary.imageZoneWidth, height: primary.imageZoneHeight },
+  { x: primary.imageZoneWidth + primary.gap, y: 0, width: primary.descriptionWidth, height: primary.height },
+];
+
 export function compileRelatedLayout({
   cards = [], categoryOrder = [], columns: requestedColumns, datasetVersion, heroId,
   layoutViewportWidth, viewportHeight = 900, headerHeight = 0, safeTop = 0, safeBottom = 0,
-  settings, measureDescriptionHeight, measureDescriptionMinimumHeight, minimumImageZoneHeight = 0,
+  settings, measureDescriptionHeight, measureDescriptionMinimumHeight, minimumImageZoneHeight = 0, fullDescription = false,
   suggestionCard = null, tag = null, seed = null, primaryMedia = null,
   compile = compileMasonryLayout,
 } = {}) {
@@ -578,7 +586,7 @@ export function compileRelatedLayout({
   const geometryOptions = {
     layoutViewportWidth, viewportHeight, columns, headerHeight, safeTop, safeBottom,
     imageWidth: primaryMedia?.width || hero.media.width,
-    imageHeight: primaryMedia?.height || hero.media.height, minimumImageZoneHeight,
+    imageHeight: primaryMedia?.height || hero.media.height, minimumImageZoneHeight, fullDescription,
   };
   const basePrimary = computeDetailGeometry(geometryOptions);
   const primary = typeof measureDescriptionHeight === "function" || typeof measureDescriptionMinimumHeight === "function"
@@ -589,7 +597,8 @@ export function compileRelatedLayout({
   const { gap } = primary;
   const hasSuggestion = suggestionCard?.kind === "suggestion";
   const singlePhotoBesidePrimary = !hasSuggestion && related.length === 1 && primary.span < columns;
-  const initialColumnBottoms = Array.from({ length: columns }, (_, index) => index < primary.span ? primary.height : 0);
+  // Related starts under what each column holds: the media columns end at the media, so no gap opens beside a taller info column.
+  const initialColumnBottoms = Array.from({ length: columns }, (_, index) => index < primary.span ? primaryBottomAt(primary, index) : 0);
   const solverCategory = categoryOrder[0];
   const solverSource = hasSuggestion ? [suggestionCard, ...related] : related;
   const solverCards = solverSource.map((card, index) => ({
@@ -3297,7 +3306,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // The realtime background of the spare area draws into a 1/8-frame canvas with the last tier's blur then scales up 8x (detail.css): a CSS filter on a
   // scaled-up image is recomputed by the GPU at screen size every frame, a canvas is not.
   const BAKED_SCALE = 8;
-  const BAKED_FILTERS = [[100, 1.7, 1.04]]
+  const BAKED_FILTERS = [[100, 0.7, 0.8]]
     .map(([blur, saturate, brightness]) => `blur(${blur / BAKED_SCALE}px) saturate(${saturate}) brightness(${brightness})`);
   // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded (PC), or under the color layer (phone);
   // already-loaded media shows immediately (loading-glass-and-page-entry R1-R3).
@@ -3498,11 +3507,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       const size = { width: Math.max(before.width, after.width), height: Math.max(before.height, after.height) };
       // Pinned items as on related cards: the primary, then the pinned suggestion card (detail R5).
       const pin = suggestionNode && !suggestionNode.hidden && suggestionNode.getBoundingClientRect();
-      const pinned = [{ x: 0, y: 0, width: box.width, height: box.height },
+      const pinned = [...primaryBoxes(relatedLayout.primary),
         ...(pin?.width ? [{ x: pin.left - box.left, y: pin.top - box.top, width: pin.width, height: pin.height }] : [])];
       const to = { x: after.left - box.left, y: after.top - box.top };
       const { from, plan } = planAroundPinned({ from: { x: before.left - box.left, y: before.top - box.top }, to, size,
-        pinned, gap: relatedLayout?.primary.gap || 0 });
+        pinned, gap: relatedLayout.primary.gap });
       corner = plan && { translate: `${plan.corner.x - to.x}px ${plan.corner.y - to.y}px`, offset: plan.cornerOffset };
       [dx, dy] = [from.x - to.x, from.y - to.y];
     }
@@ -4359,8 +4368,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       width: suggestionPlacement.pixelWidth, height: suggestionPlacement.pixelHeight,
     } : null;
     // Pinned items: primary, then the pinned suggestion card; cards go around both, not sliding underneath (owner 2026-11-07).
-    const pinned = [{ x: 0, y: 0, width: relatedLayout.primary.width, height: relatedLayout.primary.height },
-      ...(suggestionBox ? [suggestionBox] : [])];
+    const pinned = [...primaryBoxes(relatedLayout.primary), ...(suggestionBox ? [suggestionBox] : [])];
     const planDetour = (id, node, origin, destination) => {
       const placement = placementById?.get(id);
       const start = origins?.get(id);
@@ -4377,7 +4385,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       // A new card enters from the top of the column: below the primary, or below the suggestion in its column.
       const columnHead = suggestionBox && destination.x >= suggestionBox.x - 1 && destination.x < suggestionBox.x + suggestionBox.width
         ? suggestionBox.y + suggestionBox.height + relatedLayout.primary.gap
-        : destination.x < relatedLayout.primary.width ? relatedLayout.primary.height + relatedLayout.primary.gap : 0;
+        : destination.x < relatedLayout.primary.width ? relatedLayout.primary.gap + primaryBottomAt(relatedLayout.primary,
+          Math.round(destination.x / (relatedLayout.primary.cardWidth + relatedLayout.primary.gap))) : 0;
       let origin = motion ? origins?.get(id) || { x: destination.x, y: columnHead } : destination;
       if (motion) origin = planDetour(id, node, origin, destination);
       relatedHost.place(node, origin);
@@ -4534,6 +4543,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       measureDescriptionHeight: measureInfo,
       measureDescriptionMinimumHeight: measureInfo,
       minimumImageZoneHeight: imageControlMinimum,
+      fullDescription: env.phone.matches,
       compile: relatedCompile,
     });
     relatedLayoutKey = nextLayoutKey;
@@ -5335,7 +5345,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // A touch swipe drags the strip with the finger (R6 like card R3); arrow keys when focus is in the frame change media, the seek bar and
   // volume keep their keys. A finger on the seek bar and volume only seeks and adjusts sound (primary-video-player R10).
   if (heroFrame) trackStripSwipe(heroFrame, {
-    accepts: (event) => event.pointerType === "touch" && !event.target.closest("input[type='range']"),
+    // One media has nothing to change to: it stays still under the finger (owner 2026-12-24).
+    accepts: (event) => event.pointerType === "touch" && primaryItems().length > 1 && !event.target.closest("input[type='range']"),
     width: primaryWidth,
     canStep: (step) => Boolean(primaryItems()[primaryIndex() + step]),
     drag: (offset) => {
