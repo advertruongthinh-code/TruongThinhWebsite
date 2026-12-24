@@ -2188,13 +2188,7 @@
 
   setReducedMenuState(false);
 
-  const finishClose = (restoreFocus = true) => {
-    window.clearTimeout(menuCloseTimer);
-    menuCloseTimer = undefined;
-    if (dialog.open) dialog.close();
-    dialog.classList.remove("is-active");
-    document.body.classList.remove("menu-open");
-    openButton.setAttribute("aria-expanded", "false");
+  const resumePage = () => {
     showHeader();
     if (pageState?.smoothScroll) {
       pageState.smoothScroll.start();
@@ -2203,6 +2197,35 @@
       initSmoothScroll(pageState, scrollY);
       setPageScroll(pageState, scrollY);
     }
+  };
+  const returnFocus = (restoreFocus) => {
+    if (restoreFocus && !routeInFlight) openButton.focus({ preventScroll: true });
+    window.dispatchEvent(new CustomEvent("site:menu-closed"));
+  };
+
+  // The visitor closed the menu: the page takes input at once, like Espacio (owner 2026-12-24), while the menu plays out above it as an
+  // inert, non-modal dialog. `dialog.inert` marks that state until finishClose or a reopen.
+  const releasePage = () => {
+    const menuNav = dialog.querySelector(".menu-nav");
+    const { scrollTop } = menuNav;
+    dialog.close();
+    dialog.inert = true;
+    dialog.show();
+    menuNav.scrollTop = scrollTop;
+    resumePage();
+    returnFocus(true);
+  };
+
+  const finishClose = (restoreFocus = true) => {
+    window.clearTimeout(menuCloseTimer);
+    menuCloseTimer = undefined;
+    const released = dialog.inert;
+    dialog.inert = false;
+    if (dialog.open) dialog.close();
+    dialog.classList.remove("is-active");
+    document.body.classList.remove("menu-open");
+    openButton.setAttribute("aria-expanded", "false");
+    if (!released) resumePage();
     if (env.reduced()) {
       setReducedMenuState(false);
     } else if (!hasGsap) {
@@ -2218,8 +2241,7 @@
     resolveMenuClose = undefined;
     menuClosePromise = undefined;
     resolve?.();
-    if (restoreFocus && !routeInFlight) openButton.focus({ preventScroll: true });
-    window.dispatchEvent(new CustomEvent("site:menu-closed"));
+    if (!released) returnFocus(restoreFocus);
   };
 
   const closeMenu = (restoreFocus = true) => {
@@ -2243,6 +2265,8 @@
       onComplete: () => finishClose(restoreFocus),
     });
     menuCloseTimer = window.setTimeout(() => finishClose(restoreFocus), 1750);
+    // A route keeps the page locked: its veil covers it.
+    if (restoreFocus) releasePage();
     return menuClosePromise;
   };
 
@@ -2281,15 +2305,16 @@
       });
     };
     fromTo(shutters, { height: 0 }, { height: "100vh", duration: 0.6, ease: "power4.inOut", stagger: 0.15 }, 0);
-    // Shutter done, menu text begins; a route closes the menu here when reversing (coverRouteFromMenu).
-    steps.push(() => timeline.addLabel("content"));
-    fromTo(menuBrand, { y: -140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out" }, 1.15);
-    fromTo(menuLanguageItems, { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "expo.out" }, 1.15);
-    fromTo(menuAppointmentItems, { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "expo.out" }, 1.15);
-    fromTo(menuCloseIcon, { opacity: 0, rotation: 90 }, { opacity: 1, rotation: 0, duration: 0.6, ease: "expo.out" }, 1.4);
-    fromTo(menuNav, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 1.05);
-    fromTo(menuGroups, { y: -140, yPercent: 0, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.02 }, 1.1);
-    fromTo(menuDetailItems, { y: -20, yPercent: 0, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.6, ease: "expo.out", stagger: 0.03 }, 1.35);
+    // Espacio's positions (owner 2026-12-24): text comes in while the shutters still cover, each part over a column already white.
+    // All text is hidden before the label; a route closes the menu here when reversing (coverRouteFromMenu).
+    steps.push(() => timeline.addLabel("content", 0.3));
+    fromTo(menuBrand, { y: -140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "expo.out" }, 0.3);
+    fromTo(menuLanguageItems, { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "expo.out" }, 0.6);
+    fromTo(menuAppointmentItems, { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: "expo.out" }, 0.8);
+    fromTo(menuCloseIcon, { opacity: 0, rotation: 90 }, { opacity: 1, rotation: 0, duration: 0.6, ease: "expo.out" }, 1.15);
+    fromTo(menuNav, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 0.3);
+    fromTo(menuGroups, { y: -140, yPercent: 0, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 1, ease: "expo.out", stagger: 0.02 }, 0.15);
+    fromTo(menuDetailItems, { y: -20, yPercent: 0, opacity: 0 }, { y: 0, yPercent: 0, opacity: 1, duration: 0.6, ease: "expo.out", stagger: 0.03 }, 0.75);
     steps.push(() => { menuTimeline = timeline.timeScale(1.15); });
     return steps;
   };
@@ -2309,7 +2334,8 @@
   };
 
   const openMenu = () => {
-    if (dialog.open || routeInFlight) return;
+    const reopening = dialog.inert;
+    if ((dialog.open && !reopening) || routeInFlight) return;
     // The scale origin is the middle of the screen in each child's coordinates. "50vw 50vh" counts from the child's top so when scrolled deep the origin sits
     // far above the screen, and the whole grid flies up as if cards were dealt again (A04s, scrollY 3677: cards shifted 315-354px). Measure before
     // showModal, while layout is still clean; closing keeps this origin.
@@ -2317,6 +2343,14 @@
       const rect = child.getBoundingClientRect();
       return `${window.innerWidth / 2 - rect.left}px ${window.innerHeight / 2 - rect.top}px`;
     });
+    if (reopening) {
+      // Pressed again while closing: the timeline turns around from where it is.
+      window.clearTimeout(menuCloseTimer);
+      dialog.close();
+      dialog.inert = false;
+      resolveMenuClose();
+      resolveMenuClose = menuClosePromise = undefined;
+    }
     dialog.showModal();
     dialog.focus({ preventScroll: true });
     document.body.classList.add("menu-open");
@@ -2338,15 +2372,13 @@
       return;
     }
     menuPageTween?.kill();
-    buildMenuTimeline().timeScale(1.15).play(0);
+    buildMenuTimeline().timeScale(1.15).play(reopening ? undefined : 0);
     // will-change keeps the next page's raster scale fixed: without it, each new scale frame makes the GPU re-raster the whole page
     // (A04s: GPU busy 1.1-1.45s in the 2s menu open). Removed in finishClose.
-    menuPageTween = window.gsap.fromTo(getPageChildren(), { scale: 1, willChange: "transform" }, {
-      scale: 0.9,
-      duration: 0.7,
-      ease: "power2.out",
-      transformOrigin: (index) => pageOrigins[index],
-    });
+    if (!reopening) {
+      window.gsap.set(getPageChildren(), { scale: 1, willChange: "transform", transformOrigin: (index) => pageOrigins[index] });
+    }
+    menuPageTween = window.gsap.to(getPageChildren(), { scale: 0.9, duration: 0.7, ease: "power2.out" });
   };
   if (env.animate()) {
     requestIdle(buildMenuTimeline);
@@ -2427,12 +2459,9 @@
     const covered = coverRoute();
     const closing = closeMenu(false);
     if (dialog.open && env.animate() && menuTimeline) {
-      const contentGone = new Promise((resolve) => window.gsap.delayedCall(
-        // timeScale() is negative while the timeline is reversing.
-        Math.max(0, menuTimeline.time() - menuTimeline.labels.content) / Math.abs(menuTimeline.timeScale()),
-        resolve,
-      ));
-      Promise.all([covered, contentGone]).then(() => {
+      // timeScale() is negative while the timeline is reversing: fast enough for the text to be gone just before the 0.75s veil has covered.
+      menuTimeline.timeScale(-Math.max(2.25, (menuTimeline.time() - menuTimeline.labels.content) / 0.7));
+      void covered.then(() => {
         if (menuClosePromise !== closing) return;
         menuPageTween?.eventCallback("onComplete", null);
         finishClose(false);

@@ -123,7 +123,7 @@ test("full-span portrait primary caps height and leaves side overflow only", () 
   assert.equal(geometry.hasContainOverflow, true);
 });
 
-test("stacked primary gives the room down to the screen bottom to a clipped description", () => {
+test("stacked primary gives a clipped description the room down to the outer margin", () => {
   const options = { layoutViewportWidth: 768, viewportHeight: 1024, columns: 3, headerHeight: 72, imageWidth: 560, imageHeight: 1000 };
   const short = computeDetailGeometry({ ...options, descriptionHeight: 150 });
   const long = computeDetailGeometry({ ...options, descriptionHeight: 300 });
@@ -136,7 +136,9 @@ test("stacked primary gives the room down to the screen bottom to a clipped desc
   closeTo(long.descriptionHeight, 300);
   assert(long.height < long.heightCap);
   closeTo(clipped.height, clipped.heightCap);
-  closeTo(clipped.top + clipped.height, 1024);
+  // The button at the end of the description keeps the margin of the sides and top from the screen bottom (owner 2026-12-24).
+  closeTo(clipped.top + clipped.height, 1024 - (clipped.top - 72));
+  closeTo(clipped.top - 72, 25);
   closeTo(clipped.descriptionHeight, clipped.heightCap - clipped.imageZoneHeight - clipped.internalGap);
 });
 
@@ -218,10 +220,10 @@ test("keeps responsive gaps and safe insets while capping full-span primary at t
     assert.equal(geometry.gap, sample.gap);
     assert.equal(geometry.belowPeek, sample.peek);
     closeTo(geometry.top, 70 + sample.gap + 5);
-    // Split leaves the gap and peek; stacked (pinterest) primary reaches the bottom at any column count (advertising-detail R2).
+    // Split leaves the gap and peek; stacked (pinterest) primary leaves the outer margin at any column count (advertising-detail R2).
     closeTo(
       geometry.heightCap,
-      sample.height - geometry.top - (sample.peek && sample.gap + sample.peek) - 7,
+      sample.height - geometry.top - (sample.peek ? sample.gap + sample.peek : geometry.top - 70 - 5) - 7,
     );
     assert.equal(geometry.mode, geometry.span === geometry.columns && sample.width <= sample.height ? "pinterest" : "split");
     if (geometry.mode === "split") {

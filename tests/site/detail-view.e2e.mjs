@@ -78,12 +78,12 @@ function expectedPhotoGeometry(evidence) {
     : width;
   const descriptionWidth = mode === "split" ? cardWidth : width;
   const available = evidence.windowHeight - top - evidence.safeBottom;
-  // Detail spec R2: stacked primary reaches the screen bottom (owner 2026-11-23); split leaves a gap and 50px so related peeks out.
-  const heightCap = available - (mode === "pinterest" ? 0 : gap + 50);
+  // Detail spec R2: stacked primary leaves the outer margin under it (owner 2026-12-24); split leaves a gap and 50px so related peeks out.
+  const heightCap = available - (mode === "pinterest" ? outer : gap + 50);
   // Pinterest: the image keeps the size it has with the gap and 50px, that room goes to a clipped description (owner 2026-11-23).
   // A viewport so short that the info floor passes 28% sizes the image from the full height instead (layout.mjs imageCap, spec R2).
-  const peekFits = evidence.infoFloor <= evidence.windowHeight * 0.28 - gap && heightCap - gap - 50 - gap - evidence.infoFloor > evidence.imageControlMinimum;
-  const imageCap = heightCap - (mode === "pinterest" && peekFits ? gap + 50 : 0);
+  const peekFits = evidence.infoFloor <= evidence.windowHeight * 0.28 - gap && available - gap - 50 - gap - evidence.infoFloor > evidence.imageControlMinimum;
+  const imageCap = mode !== "pinterest" ? heightCap : peekFits ? available - gap - 50 : available;
   // Pinterest info height follows the measured copy; R2 caps it at 28% of the viewport plus the room the peek left.
   const descriptionCap = Math.min(evidence.windowHeight * 0.28 - gap, imageCap - gap - 1) + heightCap - imageCap;
   // Split: the media area is as tall as the media up to heightCap (primary-video-player R6); info is as tall as the media area, unless a long cluster label

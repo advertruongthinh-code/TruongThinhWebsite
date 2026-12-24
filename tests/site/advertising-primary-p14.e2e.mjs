@@ -376,7 +376,7 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
   const fullSpan = expectedSpan === actual.relatedColumns;
   const expectedLayout = fullSpan && actual.viewport.width <= actual.viewport.height ? "pinterest" : "split";
   const viewportBottom = actual.viewport.height - actual.safeBottom;
-  // Stacked primary reaches the screen bottom with no peek (detail R2, owner 2026-11-23).
+  // Stacked primary leaves only the outer margin under it, no peek (detail R2, owner 2026-12-24).
   const requiredPeek = expectedLayout === "pinterest" ? 0 : 50;
   const minimumPrimaryHeight = expectedLayout === "pinterest"
     ? actual.minimum.imageHeight + actual.primaryGap + actual.minimum.infoHeight
@@ -426,7 +426,7 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
   if (expectedLayout === "pinterest") {
     // Over 28% only into the room a short image leaves (owner 2026-11-22): a scrolling description fills primary to its cap,
     // a description that fits keeps primary shorter.
-    const primaryCap = viewportBottom - (requiredPeek && actual.primaryGap + requiredPeek);
+    const primaryCap = viewportBottom - gutter;
     const descriptionFits = actual.descriptionScroll.scrollHeight <= actual.descriptionScroll.clientHeight + 1;
     if (SOFT) {
       if (fitsInfoCap) assert(actual.info.height + actual.primaryGap <= actual.viewport.height * 0.28 + 1.5
@@ -471,7 +471,7 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
   if (SOFT) {
     assert.equal(actual.background.objectFit, "cover", `${label}: background must use object-fit cover`);
     // The photo carries the full-step blur so tab-hover tile raster cannot split it off; Kính keeps only the tint and grain.
-    assert.equal(actual.background.filter, "blur(100px) saturate(1.7) brightness(1.04)", `${label}: background does not carry the full Kính blur`);
+    assert.equal(actual.background.filter, "blur(100px) saturate(0.7) brightness(0.8)", `${label}: background does not carry the full Kính blur`);
     assert.equal(actual.glass?.shape, "even", `${label}: photo overflow is not the even Kính`);
     assert.equal(actual.glass.display, actual.containOverflow ? "block" : "none", `${label}: Kính does not follow contain overflow`);
     assert.deepEqual(actual.glass.steps, [], `${label}: photo Kính still has a backdrop blur step`);
@@ -988,8 +988,8 @@ async function runP7PinterestContract(browser, locale) {
     const infoCap = Math.max(initial.viewportHeight * 0.28 + initial.gap + 50, initial.infoMinimum + initial.gap + 1);
     if (SOFT) {
       assert(initial.info.height + initial.gap <= infoCap + 1.5
-        // Stacked primary reaches the screen bottom (detail R2); this fixture is always pinterest.
-        || Math.abs(initial.primary.bottom - initial.viewportHeight) <= 1.5,
+        // Stacked primary ends 15px above the screen bottom (detail R2); this fixture is always a pinterest phone.
+        || Math.abs(initial.primary.bottom - (initial.viewportHeight - 15)) <= 1.5,
         `${label}: description and gap exceed the viewport-based 28% cap`);
       closeTo(initial.hero.height + initial.gap + initial.info.height, initial.primary.height, `${label}: primary vertical allocation`, 2);
     }

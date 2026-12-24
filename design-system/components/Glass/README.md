@@ -21,8 +21,8 @@ Không bề mặt nào khác tự viết `backdrop-filter`.
   (mỗi bậc chỉ thêm phần tăng căn bậc hai của hiệu bình phương hai mức kề). Mỗi bậc
   chồng mép lên bậc kế, không thấy bậc hay bóng ma hai lớp.
   Kính nền primary (phủ đều, đứng yên) không có bậc nhòe, chỉ tint và hạt
-  nhiễu; ảnh nền phía dưới tự nhòe bằng `filter: blur(100px) saturate(1.7)
-  brightness(1.04)`, vì `backdrop-filter` trên ảnh tĩnh để lại đường nối ô
+  nhiễu; ảnh nền phía dưới tự nhòe bằng `filter: blur(100px) saturate(0.7)
+  brightness(0.8)` (dịu hơn media, owner 2026-12-24), vì `backdrop-filter` trên ảnh tĩnh để lại đường nối ô
   raster khi Chrome vẽ lại (rê chuột lên tab).
   Dạng cung cũng dùng một lớp làm lõi bên trong cung (`100px` mọi máy), các bậc chỉ phủ dải;
   lõi chuyển sang các bậc qua `48px` bên trong cung nên không thấy đường nối:

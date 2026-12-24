@@ -130,6 +130,9 @@ html {
   color: var(--ink);
   overflow-x: hidden;
   scroll-behavior: smooth;
+  /* iOS Safari enlarges text when the phone turns sideways: every size stays the upright one (owner 2026-12-24). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   /* Native focus and anchor scroll stop below the sticky header row. */
   scroll-padding-top: calc(var(--header-row-height) + var(--gutter) + 0.5rem);
 }
@@ -6855,9 +6858,10 @@ body.is-masonry-browse .site-footer {
 
 /* The primary Kính blurs this static photo with filter, not backdrop-filter: Chrome snapshots a backdrop per raster
    tile when the page re-rasters (tab hover thumbnail), clamps the blur at tile edges and keeps the seam until
-   a full repaint. Same numbers as .glass-surface__step--full; the Kính above keeps only tint and grain. */
+   a full repaint. Softer and darker than the media so it never outshines it (owner 2026-12-24); same numbers as BAKED_FILTERS in
+   masonry/runtime.mjs. The Kính above keeps only tint and grain. */
 .detail-view__hero [data-detail-background] {
-  filter: blur(100px) saturate(1.7) brightness(1.04);
+  filter: blur(100px) saturate(0.7) brightness(0.8);
   /* The blur samples transparency beyond the image edge so the frame edge shows the gray background as a vignette; overflow the edge by 2x the blur radius like
      the realtime background canvas so the edge is solid like the middle (owner 2026-10-19). */
   inset: -200px;

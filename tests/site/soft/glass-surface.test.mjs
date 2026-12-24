@@ -36,8 +36,8 @@ assert.match(css, /^\.glass-surface \{[^}]*--glass-full-blur: 100px;/m, "R2: one
 assert.match(ctaBatch, /createGlassSurface\("arc"\)/, "R1: the masonry end uses the arc Kính");
 assert.match(runtime, /createGlassSurface\("even", 0\)/, "R1: the primary uses the even Kính, tint and grain only");
 // The primary photo carries the full step's blur itself: a backdrop-filter there prints a tile seam into Chrome's tab thumbnail.
-assert.match(css, /\[data-detail-background\] \{\s*filter: blur\(100px\) saturate\(1\.7\) brightness\(1\.04\);/,
-  "R1: the primary photo blurs like one full step");
+assert.match(css, /\[data-detail-background\] \{\s*filter: blur\(100px\) saturate\(0\.7\) brightness\(0\.8\);/,
+  "R1: the primary photo blurs like one full step, softer and darker than the media (owner 2026-12-24)");
 
 // R2, R5: stacked steps combine by quadrature to their level; saturate and brightness multiply.
 const blurLevels = (scope) => {

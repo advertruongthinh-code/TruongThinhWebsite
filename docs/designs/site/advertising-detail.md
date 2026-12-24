@@ -18,7 +18,7 @@ tests:
   - tests/site/advertising-return-p74.e2e.mjs
   - tests/site/related-scroll-device.mjs
   - tests/site/soft/advertising-primary-edge.e2e.mjs
-updated: 2026-11-23
+updated: 2026-12-24
 ---
 
 # Detail Advertising
@@ -54,8 +54,8 @@ And không có clone ảnh giữa card và primary
 `computeDetailGeometry` (`masonry/layout.mjs`): primary rộng `min(3, N)` cột với `N` cột masonry (2 đến 4); số cột
 không đổi theo chiều xoay. `split` khi `N = 4` hoặc viewport ngang (rộng hơn cao): vùng ảnh `span - 1` cột cao `min(W/r, H)`
 ([player R6](primary-video-player.md#r6-khung-primary-cao-theo-media-ngang)), info một cột cao bằng vùng ảnh; `H` là viewport dưới header
-thu gọn (R10) trừ safe area; `split` trừ thêm gap và `50px` để related lộ dưới (owner 2026-11-07). `N <= 3` và viewport dọc là `pinterest` (`detailLayoutMode`, runtime dùng cùng hàm): ảnh trên, info dưới, không chừa gap và `50px` ở mọi số cột (owner 2026-11-23). Vùng ảnh rộng hết primary, cao `min(W/r, H' - info gốc - gap)` với `H'` là `H` trừ gap và `50px`; info gốc cao theo chữ, tối đa `28%` viewport trừ gap, hoặc tới hết phần ảnh (cao tự nhiên) chừa lại nếu lớn hơn (owner 2026-11-22).
-Phần từ đó tới đáy màn hình dành cho mô tả: mô tả còn cuộn thì primary chạm đáy, mô tả vừa thì primary co theo chữ (owner 2026-11-23); màn thấp tới mức sàn info vượt `28%` thì ảnh tính theo `H`. Ảnh `contain` trong vùng;
+thu gọn (R10) trừ safe area; `split` trừ thêm gap và `50px` để related lộ dưới (owner 2026-11-07). `N <= 3` và viewport dọc là `pinterest` (`detailLayoutMode`, runtime dùng cùng hàm): ảnh trên, info dưới, không chừa gap và `50px` ở mọi số cột (owner 2026-11-23), chỉ chừa dưới đáy một lề bằng lề trái, phải và trên của primary (`15px` tới 750px, `25px` tới 1200px, `35px` trên nữa) để nút CTA không dính mép màn hình (owner 2026-12-24). Vùng ảnh rộng hết primary, cao `min(W/r, H' - info gốc - gap)` với `H'` là `H` trừ gap và `50px`; info gốc cao theo chữ, tối đa `28%` viewport trừ gap, hoặc tới hết phần ảnh (cao tự nhiên) chừa lại nếu lớn hơn (owner 2026-11-22).
+Phần từ đó tới lề dưới dành cho mô tả: mô tả còn cuộn thì primary chạm lề dưới, mô tả vừa thì primary co theo chữ (owner 2026-11-23); màn thấp tới mức sàn info vượt `28%` thì ảnh tính theo `H`, không chừa lề dưới. Ảnh `contain` trong vùng;
 dư quá `0.5px` thì `data-detail-glass="true"`, nền là bản sao cover của ảnh dưới Kính. Không đủ ba dòng mô tả (hoặc cả mô tả nếu ngắn hơn) cùng nhóm, thumbnail, CTA thì primary cao thêm tối thiểu (`measureInfo`); người xem cuộn để đọc. Hình học không dựng được
 thì ném `RangeError`. Chiều cao viewport lấy từ [shell R11](site-shell.md#r11-viewport-ổn-định-khi-thanh-địa-chỉ-đổi).
 
@@ -63,9 +63,9 @@ thì ném `RangeError`. Chiều cao viewport lấy từ [shell R11](site-shell.m
 Given viewport 1569×912 (4 cột), 820×912 (3 cột), 891×360 (3 cột, điện thoại ngang) và 360×800 (2 cột, mô tả dài)
 When mở cùng một ảnh ngang
 Then 1569px: layout split, primary span 3, ảnh hai cột, khung cao theo ảnh, chừa ít nhất 50px ở đáy viewport
-And 820px: layout pinterest, primary span 3, ảnh giữ cỡ khi chừa gap và 50px, mô tả còn cuộn thì đáy primary chạm đáy viewport
+And 820px: layout pinterest, primary span 3, ảnh giữ cỡ khi chừa gap và 50px, mô tả còn cuộn thì đáy primary cách đáy viewport 25px
 And 891px: layout split, primary span 3, ảnh hai cột, info một cột cao bằng vùng ảnh, related xếp dưới primary
-And 360px: layout pinterest, primary span 2, đáy primary chạm đáy viewport, mô tả cuộn bên trong
+And 360px: layout pinterest, primary span 2, đáy primary cách đáy viewport 15px, mô tả cuộn bên trong
 ```
 
 ### R3. Info: nhóm, mô tả, CTA
@@ -91,7 +91,7 @@ And trên cảm ứng không có thanh, vuốt dọc trong mô tả cuộn chữ
 
 `renderPrimaryMedia` đổi ảnh tại chính khung primary: ảnh cũ ẩn ngay, skeleton phủ khung, giải mã xong thì trên PC Flow hóa kính mờ của
 ảnh rồi tan ra ảnh trong `0.6s`, không Kính (điện thoại: lớp màu); ảnh có sẵn hay chưa cùng một chuỗi ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)). Nền vùng dư
-là bản sao cover (video dùng poster), phóng `1.12`, ẩn khi không có vùng dư; Kính phủ đều đặt sau nền. Video tự phát, tắt
+là bản sao cover (video dùng poster), phóng `1.12`, ẩn khi không có vùng dư, dịu và tối hơn media (`blur(100px) saturate(0.7) brightness(0.8)`, owner 2026-12-24; trước đó rực hơn media) ở cả nền tĩnh và nền realtime (`BAKED_FILTERS`); Kính phủ đều đặt sau nền. Video tự phát, tắt
 tiếng, player kiểu Pinterest ([media-card R6](media-card.md#r6-media-trong-primary)); nút `Xem lớn hơn` ẩn với video. Hình học
 primary và related theo cover của card, không theo media đang xem: đổi media qua dải trượt không làm related xếp lại.
 

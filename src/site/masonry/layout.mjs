@@ -336,11 +336,11 @@ export function computeDetailGeometry(options = {}) {
   const span = Math.min(3, columns);
   const mode = detailLayoutMode(columns, layoutViewportWidth, viewportHeight);
   // Split leaves a gap and 50px so related peeks below primary (owner 2026-11-07); stacked primary keeps its image inside that cap and
-  // gives the room down to the screen bottom to a clipped description (owner 2026-11-23).
+  // gives a clipped description the room down to the outer margin, the same margin as its sides and top (owner 2026-12-24).
   const belowPeek = mode === "pinterest" ? 0 : 50;
   const availableHeight = viewportHeight - top - safeBottom;
   const peekCap = availableHeight - interCardGap - 50;
-  const heightCap = belowPeek ? peekCap : availableHeight;
+  const heightCap = belowPeek ? peekCap : availableHeight - outer;
   if (gridWidth <= 0 || cardWidth <= 0 || heightCap <= 0) {
     throw new RangeError("Advertising photo geometry is physically impossible for the available viewport");
   }
@@ -368,9 +368,9 @@ export function computeDetailGeometry(options = {}) {
     descriptionHeight = height;
   } else {
     // Inside the peek cap info takes up to 28% of the viewport, or the room a short image leaves (owner 2026-11-22). A viewport too
-    // so short that the info floor passes 28% sizes the image from the full height instead.
+    // so short that the info floor passes 28% sizes the image from the full height instead, down to the screen bottom.
     const imageCap = minimumDescriptionHeight <= viewportHeight * 0.28 - internalGap
-      && peekCap - internalGap - minimumDescriptionHeight > minimumImageZoneHeight ? peekCap : heightCap;
+      && peekCap - internalGap - minimumDescriptionHeight > minimumImageZoneHeight ? peekCap : availableHeight;
     const baseDescriptionCap = Math.min(Math.max(viewportHeight * 0.28 - internalGap, imageCap - internalGap - width / ratio),
       imageCap - internalGap - 1);
     const baseDescription = Math.max(minimumDescriptionHeight,

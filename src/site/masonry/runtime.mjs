@@ -3297,7 +3297,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // The realtime background of the spare area draws into a 1/8-frame canvas with the last tier's blur then scales up 8x (detail.css): a CSS filter on a
   // scaled-up image is recomputed by the GPU at screen size every frame, a canvas is not.
   const BAKED_SCALE = 8;
-  const BAKED_FILTERS = [[100, 1.7, 1.04]]
+  const BAKED_FILTERS = [[100, 0.7, 0.8]]
     .map(([blur, saturate, brightness]) => `blur(${blur / BAKED_SCALE}px) saturate(${saturate}) brightness(${brightness})`);
   // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded (PC), or under the color layer (phone);
   // already-loaded media shows immediately (loading-glass-and-page-entry R1-R3).
@@ -5335,7 +5335,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // A touch swipe drags the strip with the finger (R6 like card R3); arrow keys when focus is in the frame change media, the seek bar and
   // volume keep their keys. A finger on the seek bar and volume only seeks and adjusts sound (primary-video-player R10).
   if (heroFrame) trackStripSwipe(heroFrame, {
-    accepts: (event) => event.pointerType === "touch" && !event.target.closest("input[type='range']"),
+    // One media has nothing to change to: it stays still under the finger (owner 2026-12-24).
+    accepts: (event) => event.pointerType === "touch" && primaryItems().length > 1 && !event.target.closest("input[type='range']"),
     width: primaryWidth,
     canStep: (step) => Boolean(primaryItems()[primaryIndex() + step]),
     drag: (offset) => {

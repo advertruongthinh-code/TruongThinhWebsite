@@ -45,10 +45,33 @@ try {
   await page.waitForURL(`${origin}/residential/`);
   assert.equal(await page.locator("#site-menu").evaluate((dialog) => /** @type {HTMLDialogElement} */ (dialog).open), false, "menu stays closed after the route lands");
   if (SOFT) await reopenHidden(page);
+  await closeFreesPage(await context.newPage());
   if (SOFT) console.log(`[shared-header-menu-route-close] closed ${Math.round(closed.ms)}ms after tap, veil ${closed.veil}; reopen hidden`);
   else console.log("[shared-header-menu-route-close] menu closed after tap and the route landed");
 } finally {
   await browser.close();
+}
+
+// Owner 2026-12-24 (site-shell R4): closing the menu gives the page back at once, and the button reopens a menu that is still closing.
+async function closeFreesPage(page) {
+  await page.goto(`${origin}/`);
+  await page.waitForFunction(() => window.barba?.history && !document.documentElement.classList.contains("route-enter"));
+  await page.tap("[data-menu-open]");
+  await page.waitForFunction(() => document.activeElement?.matches("[data-menu-close]"));
+  const state = () => page.evaluate(() => {
+    const dialog = /** @type {HTMLDialogElement} */ (document.querySelector("#site-menu"));
+    return { open: dialog.open, modal: dialog.matches(":modal"), locked: document.body.classList.contains("menu-open"),
+      pageHit: !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("#site-menu"),
+      focus: document.activeElement?.matches("[data-menu-open]") };
+  });
+  await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("[data-menu-close]")).click());
+  assert.deepEqual(await state(), { open: true, modal: false, locked: false, pageHit: true, focus: true }, "the page is usable while the menu closes");
+  await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector("[data-menu-open]")).click());
+  await page.waitForFunction(() => document.activeElement?.matches("[data-menu-close]"));
+  assert.deepEqual(await state(), { open: true, modal: true, locked: true, pageHit: false, focus: false }, "the menu reopens mid-close");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !(/** @type {HTMLDialogElement} */ (document.querySelector("#site-menu")).open));
+  assert.equal((await state()).focus, true, "focus stays on the menu button after the close ends");
 }
 
 async function reopenHidden(page) {

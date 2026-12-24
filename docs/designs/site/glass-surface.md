@@ -9,7 +9,7 @@ tests:
   - tests/site/soft/glass-surface.test.mjs
   - tests/site/advertising-audit.test.mjs
   - tests/site/soft/glass-surface.e2e.mjs
-updated: 2026-10-31
+updated: 2026-12-24
 ---
 
 # Kính dùng chung cho mọi bề mặt glass
@@ -141,7 +141,8 @@ Kính tăng độ bão hòa của nội dung phía sau lên `1.7`, độ sáng
 `1.04`, tint trắng alpha `0.12`. `saturate()` và `brightness()` nhân dồn qua
 các bậc, nên mỗi bậc của dạng phủ đều (ba bậc) nhận căn bậc ba của giá trị tổng và độ rực tăng cùng độ
 nhòe. Dạng cung chỉ blur, bão hòa và độ sáng bằng `1`: lõi chồng các bậc viền trong dải chuyển tại cung nên màu tăng
-hai lần thành gờ đậm dọc cung; tint của nó theo R3.
+hai lần thành gờ đậm dọc cung; tint của nó theo R3. Kính nền primary không có bậc nhòe; ảnh nền dưới nó tự nhòe và dịu hơn media, không rực
+hơn ([detail R4](advertising-detail.md#r4-media-primary-và-nền), owner 2026-12-24).
 
 ### R6. Không hiện hay tan
 
