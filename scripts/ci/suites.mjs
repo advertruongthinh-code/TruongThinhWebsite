@@ -6,8 +6,11 @@
 // node scripts/ci/suites.mjs --soft      -> JSON of the soft suites (owner baselines, the nightly run reports them: card #1672)
 // node scripts/ci/suites.mjs --pr --stable '<json>' [--draft] [--base <ref>]  -> JSON of the suites a PR runs (R4)
 // node scripts/ci/suites.mjs --soft-changed [--base <ref>]  -> JSON of the soft commands a PR runs (R20)
+// node scripts/ci/suites.mjs --edited    -> run the tests this branch edits, the way CI does, and record the green ones (R21)
+// node scripts/ci/suites.mjs --edited-check  -> exit 1 and list the edited tests with no green record (pre-push)
 // node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { matchesGlob } from "node:path";
@@ -96,6 +99,33 @@ export function softChanged(files, touches) {
     && (!cmd.includes("site.e2e.cjs") || cmd.includes("TT_E2E_STATIC_ONLY")));
 }
 
+// Tests a branch must have run green before it is pushed (R21, owner 2026-12-24): every hard or soft command holding a tests/site/
+// file the branch edits. One command in both gates runs once with TT_SOFT=1, which adds the baselines to the hard assertions.
+// shortcut: an edit to site.e2e.cjs counts only its static mode, map the edited check to its TT_E2E_* mode when one slips to CI.
+export function editedTests(files, touches) {
+  const soft = softChanged(files, touches);
+  const edited = files.filter((file) => file.startsWith("tests/site/"));
+  const hard = ids.flatMap((id) => manifest.suites[id].tests).filter((cmd) =>
+    testFiles(cmd).some((glob) => edited.some((file) => matchesGlob(file, glob)))
+    && (!cmd.includes("site.e2e.cjs") || cmd.includes("TT_E2E_STATIC_ONLY")));
+  return [...new Set([...hard, ...soft])].map((cmd) => ({ cmd, soft: soft.includes(cmd) }));
+}
+
+// What an edited test ran against: the committed site, build scripts and browser tests. Markdown does not change a result.
+const TESTED = ["src", "scripts/site", "scripts/tooling/serve-static-parity.mjs", "tests/site", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml"];
+const NOT_MARKDOWN = ":(exclude,glob)**/*.md";
+const RECORD = ".tmp/edited-tests.json";
+const gitOut = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 2 ** 28 });
+export const testedVersion = () => createHash("sha256")
+  .update(gitOut(["ls-tree", "-r", "HEAD", "--", ...TESTED]).split("\n").filter((line) => !line.endsWith(".md")).join("\n")).digest("hex");
+const uncommitted = () => gitOut(["status", "--porcelain", "--untracked-files=all", "--", ...TESTED, NOT_MARKDOWN]).trim();
+const readRecord = () => {
+  try { return JSON.parse(readFileSync(RECORD, "utf8")); } catch { return {}; }
+};
+export const missingTests = (tests, version, record) => tests.filter(({ cmd, soft }) => record[`${soft ? "soft" : "hard"} ${cmd}`] !== version);
+// `Test chưa chạy: <lý do>` in the message of the last commit lets that one push through; CI still runs the tests.
+export const testWaiver = (message) => /^Test chưa chạy: (?!<)\S/m.test(message);
+
 // Commands of a run: a suite's own list, or for smoke the `smoke` command of each listed suite (its quickest check; the first
 // command when it has none), each distinct command once: the six detail-view shards share one quick run. A suite with
 // `"smoke": false` stays out of the smoke job.
@@ -152,20 +182,24 @@ const SHELL = process.platform === "win32" ? process.env.TT_BASH || `${process.e
 
 const changed = (base) => execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
 const prSoft = (base) => softChanged(changed(base), (file) => touchesSoft(base, file));
+const editedMissing = () => missingTests(editedTests(changed("origin/main"), (file) => touchesSoft("origin/main", file)), testedVersion(), readRecord());
 
 async function run(suiteIds) {
   const timings = [];
+  const version = suiteIds.includes("edited") ? testedVersion() : "";
   try {
     await withPreview(async (baseUrl) => {
       const failed = [];
       const smoke = process.env.SMOKE_SUITES ? JSON.parse(process.env.SMOKE_SUITES) : undefined;
       for (const id of suiteIds) {
-        const commands = id === "soft-changed" ? JSON.parse(process.env.SOFT_COMMANDS || "null") ?? prSoft("origin/main") : commandsOf(id, smoke).map(({ cmd }) => cmd);
+        const edited = id === "edited" ? editedMissing() : [];
+        const commands = id === "edited" ? edited.map(({ cmd }) => cmd) : id === "soft-changed" ? JSON.parse(process.env.SOFT_COMMANDS || "null") ?? prSoft("origin/main") : commandsOf(id, smoke).map(({ cmd }) => cmd);
         if (!commands.length) console.log(`[${id}] nothing to run: no committed change to a soft baseline`);
         for (const cmd of commands) {
           console.log(`\n[${id}] ${cmd}`);
           const t0 = Date.now();
-          const soft = { TT_SOFT: id === "soft-changed" || softIds.includes(id) ? "1" : "0" }; // a TT_SOFT=1 left in the shell must not reach a hard suite
+          const softRun = id === "edited" ? edited.find((entry) => entry.cmd === cmd).soft : id === "soft-changed" || softIds.includes(id);
+          const soft = { TT_SOFT: softRun ? "1" : "0" }; // a TT_SOFT=1 left in the shell must not reach a hard suite
           const exec = () => spawnSync(cmd, { shell: SHELL, stdio: "inherit", env: { ...process.env, BASE_URL: baseUrl, ...soft } }).status;
           const timing = { suite: id, cmd, status: exec() };
           // The nightly run reruns a red command once (TT_RERUN_RED=1): green the second time marks it flaky, still red.
@@ -178,6 +212,11 @@ async function run(suiteIds) {
           timings.push(timing);
           console.log(`[${id}] ${resultOf(timing)} ${timing.seconds}s ${cmd}`);
           if (timing.status !== 0) failed.push(`${id}: ${cmd}`);
+          // A commit or an edit made meanwhile means the green run was not of this version.
+          else if (id === "edited" && testedVersion() === version && !uncommitted()) {
+            mkdirSync(".tmp", { recursive: true });
+            writeFileSync(RECORD, JSON.stringify({ ...readRecord(), [`${softRun ? "soft" : "hard"} ${cmd}`]: version }, null, 2));
+          }
         }
       }
       if (failed.length) throw new Error(`failed:\n${failed.join("\n")}`);
@@ -212,6 +251,25 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(JSON.stringify(prSuites(select(changed(base), "pull_request"), stable, { draft: args.includes("--draft"), declared, soft: prSoft(base) })));
   } else if (args[0] === "--soft-changed") {
     console.log(JSON.stringify(prSoft(flag("--base", "origin/main"))));
+  } else if (args[0] === "--edited-check") {
+    const missing = editedMissing();
+    if (missing.length && !testWaiver(gitOut(["log", "-1", "--format=%B"]))) {
+      console.error(`${missing.length} test(s) this branch edits have no green run on this commit:\n${missing.map(({ cmd, soft }) => `  ${soft ? "TT_SOFT=1 " : ""}${cmd}`).join("\n")}\n`
+        + "Run: pnpm qa:suite --edited (run in the background, it keeps the green ones). A test that cannot run here: add the line \"Test chưa chạy: <lý do>\" to the last commit message.");
+      process.exit(1);
+    }
+  } else if (args[0] === "--edited") {
+    // The record names a commit, so what runs must be what is committed.
+    const dirty = uncommitted();
+    if (dirty) {
+      console.error(`commit first, the green run is recorded for the committed version:\n${dirty}`);
+      process.exit(1);
+    }
+    if (!editedMissing().length) console.log("every test this branch edits is green on this commit");
+    else await run(["edited"]).catch((error) => {
+      console.error(error.message);
+      process.exit(1);
+    });
   } else if (args[0] === "--select") {
     console.log(JSON.stringify(select(changed(flag("--base", "origin/main")), flag("--event", "pull_request"))));
   } else {

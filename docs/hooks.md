@@ -76,11 +76,11 @@ Các luật trên là lớp chặn phía agent; `merge-gate` (chỉ nó merge) v
 
 ## HK7: pre-push
 
-Tầng: pre-push; qa:docs-CI chạy lại. Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_BODY="(pre-push)"`), rồi ESLint trên dòng đổi (`lint-changed.mjs`). Tổng 8 phút; agent chạy `git push` với thời gian chờ 600.000 ms. CI chạy lại cả hai.
+Tầng: pre-push; qa:docs-CI chạy lại. Git hook `pre-push` chạy `scripts/tooling/hooks/pre-push.mjs`: `qa:docs` (`PR_BODY="(pre-push)"`), rồi ESLint trên dòng đổi (`lint-changed.mjs`), rồi kiểm các test nhánh đã sửa có kết quả xanh trên đúng commit chưa (`suites.mjs --edited-check`, [bộ test CI R21](designs/shared/ci-test-suites.md#r21-test-nhánh-sửa-phải-xanh-trước-khi-push); chỉ đọc kết quả, không chạy test). Tổng 8 phút; agent chạy `git push` với thời gian chờ 600.000 ms. CI chạy lại `qa:docs`, ESLint và test.
 
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
-| `Blocked HK7 pre-push: a pre-push step failed` | `qa:docs` hoặc ESLint dòng đổi đỏ | Sửa lỗi in kèm |
+| `Blocked HK7 pre-push: a pre-push step failed` | `qa:docs` hoặc ESLint dòng đổi đỏ; test nhánh sửa chưa xanh trên commit này (`edited tests`) | Sửa lỗi in kèm; với `edited tests`: commit, chạy `pnpm qa:suite --edited` ở nền rồi push. Test không chạy được trên máy này: thêm dòng `Test chưa chạy: <lý do>` vào message của commit cuối, chỉ có hiệu lực khi commit đó còn là commit cuối |
 | `Warning HK7 pre-push: a step could not run` | Nhánh cũ thiếu script, thiếu `node_modules` | Push qua; làm theo lệnh in kèm (merge `main`, `pnpm install`) |
 
 ## HK11: ultracode chỉ khi owner yêu cầu

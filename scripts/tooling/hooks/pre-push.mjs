@@ -2,8 +2,9 @@
 // HK7 pre-push Git hook (installed by install.mjs through setup.mjs, and by cloud-setup.sh on a cloud thread). Git runs
 // it in the pushing worktree: node scripts/tooling/hooks/pre-push.mjs <remote> <url>, one line
 // "<local ref> <local sha> <remote ref> <remote sha>" per ref on stdin. Steps: qa:docs with PR_BODY="(pre-push)", then
-// ESLint on changed lines (lint-changed.mjs). A step missing in this branch (old branch, no node_modules) warns and lets
-// the push through; CI runs both again.
+// ESLint on changed lines (lint-changed.mjs), then a check that the browser tests this branch edits have a green run on this
+// commit (suites.mjs --edited-check reads the record, it runs no test). A step missing in this branch (old branch, no node_modules) warns and lets
+// the push through; CI runs them again.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -51,6 +52,13 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
   else {
     const result = run(process.execPath, [lint], { shell: false });
     if (result.status !== 0) return { code: 1, out: [...out, `${MESSAGES.failed}: ESLint on changed lines${anchor}`, `${result.stdout}${result.stderr}`.trim()] };
+  }
+  // Step 3: the tests this branch edits ran green (ci-test-suites.md R21).
+  const suites = join(root, 'scripts', 'ci', 'suites.mjs');
+  if (!existsSync(suites)) missing('edited tests', 'suites.mjs is not in this branch yet', 'Merge main');
+  else {
+    const result = run(process.execPath, [suites, '--edited-check'], { shell: false });
+    if (result.status !== 0) return { code: 1, out: [...out, `${MESSAGES.failed}: edited tests${anchor}`, `${result.stdout}${result.stderr}`.trim()] };
   }
   return { code: 0, out };
 }

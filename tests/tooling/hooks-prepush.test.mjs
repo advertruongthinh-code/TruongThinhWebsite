@@ -42,6 +42,15 @@ test("a failing step blocks the push", (t) => {
   assert.match(result.out.join("\n"), /^Blocked HK7 pre-push: a pre-push step failed: qa:docs/m);
 });
 
+test("edited tests with no green run block the push", (t) => {
+  const f = fixture(t);
+  f.put("scripts/ci/suites.mjs", 'if (process.argv[2] === "--edited-check") { console.error("node tests/site/a.e2e.mjs"); process.exit(1); }');
+  const head = f.commit("src/site/a.js", "a\n");
+  const result = f.push(head, ZERO);
+  assert.equal(result.code, 1);
+  assert.match(result.out.join("\n"), /^Blocked HK7 pre-push: a pre-push step failed: edited tests[^]*a\.e2e\.mjs/m);
+});
+
 test("the installer writes the pre-push hook, removes the old ponytail pre-commit, keeps other hooks, refuses an unmanaged one", (t) => {
   const f = fixture(t);
   const hooks = join(f.dir, ".git", "hooks");

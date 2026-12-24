@@ -38,12 +38,13 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
   - Chưa biết tên: Graphify `query` một, hai từ khóa (thử cả tiếng Việt, tiếng Anh); file lớn: `outline <file>`; tầm ảnh hưởng: `importers <file>`, `affected X`, `tests X`.
 - Plan thiếu thì implementer hỏi điều phối. Cùng check đỏ hai lần sau khi sửa: chẩn đoán trước; ba lần: dừng, hỏi owner.
 - Trước khi xóa: kiểm nơi dùng và target, không xóa hàng loạt; file `untracked` không phải file thừa, không stage hàng loạt.
-- `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs` và ESLint dòng đổi (HK7).
+- `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs`, ESLint dòng đổi, và chặn khi test trong `tests/site/` mà nhánh sửa chưa xanh trên commit đó: commit rồi chạy `pnpm qa:suite --edited` ở nền trước khi push (HK7).
 
 ## Hiến pháp test
 
 - Test hard chỉ kiểm build, lỗi JS runtime và `console.error`, luồng tương tác chính, nội dung chính hiển thị, không tràn ngang; không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation, DOM snapshot (owner 2026-12-20).
 - Baseline owner đã duyệt ở `tests/site/soft/` hoặc sau `if (SOFT)`, chạy đêm, chỉ chặn PR sửa chính phần đó ([ci-test-suites](docs/designs/shared/ci-test-suites.md) R20). ESLint chặn chờ cứng và đọc CSS trên dòng đổi của test hard (R15).
+- Trước khi owner chốt một yêu cầu (phỏng vấn, EGM, plan, yêu cầu trực tiếp; owner 2026-12-24): tra spec của phần đó, câu hỏi chốt nêu từng cam kết cũ sẽ đổi (chữ cũ, chữ mới) và test đang giữ nó (`tests:`, bảng Kiểm tra của spec). Chốt xong thì sửa spec, test, code cùng PR; test mới phải đỏ trên code cũ. Test không trái điều vừa duyệt mà đỏ thì tìm lỗi ở code.
 - Chỉ sửa điều test kiểm, hoặc xóa test, khi thay đổi của site đã được owner duyệt và đã vào spec; khi đó sửa spec, test hard và test soft của phần đó (`TT_SOFT=1`) trong cùng PR, kèm `Test đổi:`. Chưa duyệt mà test đỏ thì giữ test. Test chập chờn thì sửa cách đo, giữ nguyên assertion. Lỗi owner báo thì thêm một ca hard cho trạng thái sai (owner 2026-12-22).
 
 ## Routing
