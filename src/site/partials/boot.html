@@ -15,7 +15,8 @@
       addEventListener("pageshow",e=>{if(e.persisted&&!b.claimed)close(false)},s);
     };
     window.addEventListener("error",e=>{if(e.target?.matches?.('script[src$="/motion.js"]'))fail()},{capture:true,...s});
-    // motion.js (defer) runs before DOMContentLoaded, so a slow network still keeps the veil.
+    // Defer precedes DOMContentLoaded; a hung script keeps the veil 15s.
     document.addEventListener("DOMContentLoaded",fail,{once:true,...s});
+    setTimeout(fail,15000);
   })();
 </script>
