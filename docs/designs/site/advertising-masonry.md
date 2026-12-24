@@ -76,7 +76,7 @@ w/h: đứng `< 0.9`, gần vuông `0.9–1.1`, ngang `> 1.1`, cực `<= 0.625` 
 `presentationCanvas`, `fitMode`, `mediaCandidates`; ảnh giữ tỷ lệ gốc. Alt VI/EN là tên card; alt và mô tả không gắn nhãn
 AI, nguồn gốc ảnh chỉ ghi ở `provenance` (không hiển thị). `rank` xếp round-robin theo thứ tự cụm, trong cụm theo
 `sourceOrder`. `buildAdvertisingArtifact()` trả `datasetVersion`, `layoutAlgorithmVersion`, `settings`, `tagRegistry` (có tag nhóm `product`),
-`categories`, `clusters`, `products`, `pages`, `cards` (kèm `related`, [taxonomy R7](advertising-taxonomy.md#r7-related-có-thể-bạn-thích)); build ghi artifact và chạy preflight ([phát hành tĩnh R2](../shared/static-release.md#r2-preflight-masonry-và-catalog-artifact)).
+`categories`, `clusters`, `products`, `pages`, `cards` (kèm `related`, [taxonomy R7](advertising-taxonomy.md#r7-related-có-thể-bạn-thích)); build ghi artifact và chạy preflight ([phát hành tĩnh R2](../shared/static-release.md#r2-preflight-masonry-và-catalog-artifact)). Bản staging có thêm sản phẩm tên "TEST" xếp sau card thật của nhóm ([phát hành tĩnh R11](../shared/static-release.md#r11-phát-hành-demo-cloudflare)); site thật không có.
 Sáu URL nhóm cũ chuyển tới trang cụm mới ([R7](../shared/static-release.md#r7-sáu-trang-tương-thích-advertising)).
 
 ```gherkin

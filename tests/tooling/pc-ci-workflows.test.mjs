@@ -131,6 +131,12 @@ test("deploy-demo.yml: push with paths, weekly and batched schedules; skipped ru
   assert.match(jobs.deploy.if, /vars\.STAGING_DEPLOY/);
 });
 
+test("deploy-demo.yml: test products are on for staging only", () => {
+  const { jobs } = workflow("deploy-demo.yml");
+  assert.deepEqual([...jobs.deploy.text.matchAll(/TT_TEST_CARDS: (.*)/g)].map(([, value]) => value),
+    ["${{ (inputs.target || 'staging') == 'staging' && '1' || '' }}"]);
+});
+
 test("release.yml: the release waits for check-main, which reads static-release on the commit", () => {
   const { jobs } = workflow("release.yml");
   assert.equal(jobs.release.needs, "check-main");

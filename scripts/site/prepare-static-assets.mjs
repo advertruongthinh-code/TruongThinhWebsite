@@ -75,6 +75,10 @@ const homeTemplate = withSlots("index.html", readPageSource("index.html"));
 await rm(outputRoot, { recursive: true, force: true });
 // Directory READMEs document the source for agents (docs-system R12); they are not part of the public site.
 await cp(sourceRoot, outputRoot, { recursive: true, filter: (source) => path.basename(source) !== "README.md" });
+// Media of the staging test products (advertising-products/media-manifest.mjs).
+if (process.env.TT_TEST_CARDS === "1") {
+  await cp(path.join(projectRoot, "tests/site/fixtures/staging-cards/media"), path.join(outputRoot, "assets/test"), { recursive: true });
+}
 // Menu and navbar list are rendered here, not stored in the source pages; the home page is overwritten next with its project reel.
 await Promise.all(MENU_PAGES.map((page) => writeFile(path.join(outputRoot, page), withSlots(page, readPageSource(page)), "utf8")));
 await writeFile(path.join(outputRoot, "index.html"), homeTemplate, "utf8");
