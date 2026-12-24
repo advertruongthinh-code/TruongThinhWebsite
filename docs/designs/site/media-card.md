@@ -157,8 +157,8 @@ Then skeleton gỡ, khung hiện icon ảnh hỏng và chữ "Không tải đư�
 
 Mở từ card (masonry hoặc related), primary bắt đầu ở media đang xem của card, video phát tiếp từ đúng giây card đang phát; vào thẳng hoặc reload trang card `p/<id>` bắt đầu ở cover; Back, Forward khôi phục media của entry, Back về masonry
 từ detail của chính card đó thì card đứng ở media vừa xem trong detail, video ở đúng giây; đổi ngôn ngữ tải lại trang
-như F5 nên về cover (owner 2026-11-08). URL không có tham số media. Card có hơn một item,
-hoặc item khác ảnh legacy, có nhóm thumbnail "Media sản phẩm" / "Product media" cạnh mô tả: mỗi nút tên "Xem ảnh|video
+như F5 nên về cover (owner 2026-11-08). URL không có tham số media. Card có hơn một item (card một ảnh hay một video thì không, owner 2026-12-24)
+có nhóm thumbnail "Media sản phẩm" / "Product media" cạnh mô tả: mỗi nút tên "Xem ảnh|video
 i trên N: <alt>", thumbnail góc vuông giữ đúng tỷ lệ của media (`--detail-thumb-ratio`, cả dãy primary và dãy viewer, owner 2026-11-14), cao theo `--thumb-base` = `7%` chiều cao màn hình, tối thiểu `36px`, tối đa `80px` cho mọi dãy (owner 2026-11-24; trước đó primary tối thiểu 60px, viewer 96px), dãy trải hết bề rộng cột thông tin (thumbnail nới đều phần dư, owner 2026-11-12), đang xem `aria-current` có viền đôi, video có biểu tượng phát; dãy một dòng chỉ hiện thumbnail nguyên, thừa thì cuộn ngang, thumbnail cuối trong khung mờ về trắng (đã cuộn thì thumbnail đầu cũng mờ), đổi media thì dãy tự cuộn đưa thumbnail đang xem ra giữa. Dãy primary ở trong cột thông tin trên mọi máy, kể cả màn cảm ứng (owner 2026-11-24). Thumbnail có vệt sáng của [tải ảnh R6](media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh) chạy trên chính ảnh nhỏ của nó tới khi file primary của media đó tải xong hoặc lỗi, rồi vệt mờ dần `0.45s` lộ ảnh (`data-media-pending`, `data-media-settling`; dãy primary và dãy viewer cùng một dấu, owner 2026-11-14). Khung media
 theo dải trượt của pin Pinterest nhiều media: khung giữ tỷ lệ cover nên đổi media không đổi kích thước
 primary và related đứng yên; mỗi media vừa khung (contain), vùng dư là nền zoom blur, kể cả video. Bấm thumbnail, mũi

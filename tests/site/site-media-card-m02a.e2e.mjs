@@ -184,8 +184,10 @@ async function assertPrimary(page, card, expectedId, locale) {
   const expected = card.mediaItems.find((item) => item.id === expectedId);
   assert(expected);
   assert.equal(state.photoId, card.id);
-  assert.deepEqual(state.thumbs.map((thumb) => thumb.id), card.mediaItems.map((item) => item.id));
-  assert.deepEqual(state.thumbs.filter((thumb) => thumb.selected).map((thumb) => thumb.id), [expectedId]);
+  // A single media has no thumbnail row (media-card R6, owner 2026-12-24).
+  const listed = card.mediaItems.length > 1 ? card.mediaItems.map((item) => item.id) : [];
+  assert.deepEqual(state.thumbs.map((thumb) => thumb.id), listed);
+  assert.deepEqual(state.thumbs.filter((thumb) => thumb.selected).map((thumb) => thumb.id), listed.length ? [expectedId] : []);
   const active = state.visible.find((item) => item.kind === (expected.kind === "video" ? "video" : "img")
     && mediaPath(item.src) === expected.src);
   assert(active, `visible primary layer must be authored ${expectedId}: ${JSON.stringify(state)}`);
@@ -817,6 +819,7 @@ test("M02a a touch drag moves the primary only when there is another media", asy
       }
       await touch("touchEnd");
       assert.equal(strip, !singleton, `${singleton ? "one media" : "two media"}: strip opened ${strip}`);
+      assert.equal(await page.locator("[data-detail-media-thumbs] button").count(), singleton ? 0 : 2, "a single media has no thumbnail row");
     });
   }
 });
