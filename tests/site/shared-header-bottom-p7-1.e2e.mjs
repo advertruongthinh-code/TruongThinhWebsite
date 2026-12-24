@@ -15,7 +15,8 @@ async function scrollTo(page, target) {
     document.documentElement.style.scrollBehavior = "auto";
     window.scrollTo(0, y);
   }, target);
-  await frames(page, 2);
+  // The header reads a scroll two frames after it: with only two, a slow runner merged this step with the next and the header saw one jump, not a direction.
+  await frames(page, 4);
   await untilSettled(page, "[data-site-header]");
 }
 
