@@ -6,7 +6,7 @@ tests:
   - tests/site/phone-header-scroll.e2e.mjs
   - tests/site/header-clearance.e2e.mjs
   - tests/site/soft/phone-header-balance.e2e.mjs
-updated: 2026-11-29
+updated: 2026-12-24
 ---
 
 # Header trên màn hình cảm ứng
@@ -53,8 +53,8 @@ Then trang về đầu trang, URL giữ nguyên; chạm logo lần nữa thì v�
 
 Trên điện thoại (cạnh ngắn tối đa 750px: `(max-width: 750px), (max-height: 750px)`), dọc hay ngang, và mọi màn cảm ứng kể cả tablet, đều một header như nhau, luôn hiện ở mọi trang (owner 2026-12-14): hàng 48px, padding 15.5px bốn phía (15px hai bên dưới 340px), cao 80px kể cả viền (owner 2026-12-14: "chiều cao navbar trên các thiết bị di động = 80px"; trước 91px rồi 65px); logo cách mép trái bằng mép trên và dưới (15.5px), nét icon menu cách mép phải bằng mép trên và dưới (31.5px). Header đầu trang dùng đúng kích thước header thu gọn: hàng
 `--header-collapsed-row-height`, lockup cao `48px`, viền dưới `1px` trong suốt (owner chốt 2026-10-10: thu
-thấp cho bằng nhau, tiết kiệm màn hình). Qua `100px` chỉ nền trắng, viền xám và màu chữ đổi; lockup cùng cỡ nên
-FLIP scale của Shell R2 không chạy. Tablet và desktop giữ hai kích thước của Shell R2.
+thấp cho bằng nhau, tiết kiệm màn hình). Qua `100px` chỉ nền trắng, viền xám và màu chữ đổi, nền quét từ logo ra và thu
+về logo như [Shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop) (owner 2026-12-24); lockup cùng cỡ. Máy có chuột giữ hai kích thước của Shell R2.
 
 ```gherkin
 Given trang ở scrollY 0 trên điện thoại 412×915 hoặc 915×412

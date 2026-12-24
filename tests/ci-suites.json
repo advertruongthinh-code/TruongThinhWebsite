@@ -84,6 +84,7 @@
       "specs": ["site-shell", "phone-header-scroll"],
       "tests": [
         "node tests/site/phone-header-scroll.e2e.mjs", "node tests/site/header-clearance.e2e.mjs",
+        "node --test tests/site/header-reel.e2e.mjs",
         "node tests/site/shared-header-menu-route-close.e2e.mjs",
         "node tests/site/shared-header-bottom-p7-1.e2e.mjs",
         "node tests/site/shared-header-detail-scroll.e2e.mjs",
@@ -335,6 +336,7 @@
       "tests": [
         "node tests/site/soft/logo-route-crossfade.e2e.mjs",
         "node tests/site/soft/brand-mark-flip.e2e.mjs",
+        "node tests/site/soft/header-reel.e2e.mjs",
         "node tests/site/soft/phone-header-balance.e2e.mjs",
         "node tests/site/soft/zalo-disc-size.e2e.mjs",
         "node tests/site/soft/scroll-feel.e2e.mjs",

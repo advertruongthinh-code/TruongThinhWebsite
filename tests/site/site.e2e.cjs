@@ -691,12 +691,11 @@ function assertOwnerSourceBaselines() {
     !/\.language-toggle\s*\{/.test(styleSource) &&
       /header\.querySelector\("#header-logo"\)/.test(motionSource) &&
       // Logo text, nav and hamburger snap on a section tone change; a route change tweens them 0.3s expo.out like Espacio colorHeader (owner 2026-11-15, PR #966), at once while a hidden header waits to slide in (owner 2026-12-22, #1722);
-      // collapse and open crossfade them with the background over a fifth of the beat (owner 2026-12-13).
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
+      // on collapse and open the header reel shows each color on its side of the edge (owner 2026-12-24).
+      /const colorHeader = \(color\) => \{[\s\S]*?querySelectorAll\("#header-logo, \.desktop-nav a, \.menu-button"\)[\s\S]*?setProperty\("color", color\)[\s\S]*?setProperty\("stroke", color\)[\s\S]*?\n {2}\};/.test(
         motionSource,
       ) &&
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(fade\) \{\s*gsap\.to\(texts, \{ color, \.\.\.fade, ease: "none" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
-      /const colorHeader = \(color, fade\) => \{[\s\S]*?if \(headerColorTween && env\.animate\(\)\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
+      /const colorHeader = \(color\) => \{[\s\S]*?if \(headerColorTween && env\.animate\(\)\) \{\s*gsap\.to\(texts, \{ color, duration: headerBeat, ease: "expo\.out" \}\);[\s\S]*?\n {2}\};/.test(motionSource) &&
       /headerColorTween = !routeHeaderSlidesIn;\s*updateHeader\(\);\s*headerColorTween = false;/.test(motionSource) &&
       (motionSource.match(/headerColorTween = (?!false)/g) || []).length === 1 &&
       !/fillTargets|brand-mark|brand-copy/.test(motionSource) &&
@@ -2314,7 +2313,7 @@ async function runHeaderParityChecks() {
         await new Promise((resolve) => {
           const sample = () => {
             frames.push({ time: performance.now() - startedAt, values: read() });
-            if (performance.now() - startedAt < 520) requestAnimationFrame(sample);
+            if (performance.now() - startedAt < 1_000) requestAnimationFrame(sample);
             else resolve();
           };
           requestAnimationFrame(sample);
@@ -2331,14 +2330,13 @@ async function runHeaderParityChecks() {
         (frame) =>
           frame.values.every((value) => value === "rgb(47, 47, 47)"),
       );
-      // Lockup, text, nav and hamburger start changing color in the same frame right as the collapse beat starts (owner 2026-11-09), then
-      // crossfade with the background over a fifth of the beat, at most 0.45s / 5 (owner 2026-12-13, #1468).
+      // The real lockup, text, nav and hamburger keep the page-top color under the reel, whose copy shows the new one behind the edge, and all
+      // take it in the frame the 0.45s reel ends (owner 2026-12-24).
       if (SOFT) assert(
         firstChanged >= 0 &&
           Math.max(...changed) === firstChanged &&
-          settled >= firstChanged &&
-          trace[firstChanged].time < 100 &&
-          trace[settled].time - trace[firstChanged].time <= 150,
+          settled === firstChanged &&
+          trace[firstChanged].time >= 400,
         `Header tone tween drifted: ${JSON.stringify({ changed, settled, at: trace[firstChanged]?.time })}`,
       );
       assertDiagnostics(diagnostics);
@@ -2454,8 +2452,8 @@ async function runHeaderParityChecks() {
 
       await page.setViewportSize({ width: 1100, height: 900 });
       await page.waitForTimeout(600);
-      const activeLink = page.locator('.desktop-nav a[aria-current="page"]');
-      const hoverLink = page.locator(".desktop-nav a").nth(1);
+      const activeLink = page.locator('[data-site-header] > .desktop-nav a[aria-current="page"]');
+      const hoverLink = page.locator("[data-site-header] > .desktop-nav a").nth(1);
       const underline = await activeLink.evaluate((element) => {
         const style = getComputedStyle(element, "::after");
         return {
@@ -3650,7 +3648,7 @@ async function runHistoryNavigationChecks() {
         ]);
         await expectScroll(0, "Normal residential entry");
         await setScroll(700);
-        const brand = page.locator("[data-site-header] .brand");
+        const brand = page.locator("#header-logo");
         await Promise.all([waitForPath(page, homeRoute), brand.click()]);
         await expectScroll(0, "Logo/Home navigation");
         await expectExpandedVisible("Logo/Home navigation");
@@ -3764,7 +3762,7 @@ async function runHistoryNavigationChecks() {
 
         await page.mouse.move(100, 100);
         await page.waitForTimeout(1_050);
-        const brand = page.locator("[data-site-header] .brand");
+        const brand = page.locator("#header-logo");
         await clickRouteLink(page, brand, homeRoute);
         await expectAutoHidden("Homepage after soft navigation return");
         assertDiagnostics(diagnostics);
@@ -10766,14 +10764,14 @@ function assertBrandShellSourceContracts() {
       /classList\.toggle\(\s*"is-logo-ink"\s*,\s*collapsed\s*\)/.test(
         motionSource,
       ) &&
-      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*headerBeatNow,[\s\S]*?ease:\s*"expo\.out"/.test(
+      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*headerBeat,[\s\S]*?ease:\s*"expo\.out"/.test(
         motionSource,
       ) &&
       /if \(collapsedChanged\)[\s\S]*?playHeaderLockupScaleMotion\(logoBeforeRect\)/.test(
         motionSource,
       ) &&
       !/killTweensOf\(logoTarget\)/.test(motionSource),
-    "Header/menu mark color must use the selected band flip sequence without dead variants while the lockup scale runs on the scroll-speed header beat",
+    "Header/menu mark color must use the selected band flip sequence without dead variants while the lockup scale runs on the route header beat",
   );
 }
 
@@ -11642,96 +11640,6 @@ async function runBrandColorMotionCheck() {
             (fills) => JSON.stringify(fills) === JSON.stringify(black),
           ),
         `White-to-white soft route reset the mark: ${JSON.stringify(after)}`,
-      );
-      assertDiagnostics(diagnostics);
-    },
-  );
-
-  await runPageCase(
-    "interrupted mark flip rewinds in place back to CMYK",
-    { route: "/", viewport: { width: 390, height: 844 } },
-    async (page) => {
-      const diagnostics = monitorPage(page);
-      const cmyk = [
-        "rgb(43, 42, 41)",
-        "rgb(255, 237, 0)",
-        "rgb(229, 9, 127)",
-        "rgb(0, 160, 227)",
-      ];
-      const readMark = () =>
-        page.evaluate(() => {
-          const root = document.querySelector("#header-logo .brand-lockup__mark-flip");
-          return {
-            fills: [
-              ...document.querySelectorAll("#header-logo .brand-lockup__mark path"),
-            ].map((path) => getComputedStyle(path).fill),
-            flip: Boolean(root),
-            same: Boolean(root) && root === window.__ttFlipRoot,
-            rates: [
-              ...new Set(
-                [...(root?.querySelectorAll("span") || [])]
-                  .flatMap((face) => face.getAnimations())
-                  .map((animation) => animation.playbackRate),
-              ),
-            ],
-          };
-        });
-      await gotoRoute(page, "/");
-      await page.locator("#tay-nghe").scrollIntoViewIfNeeded();
-      // Wait for the flip to CMYK to fully finish: within the header beat there is no flip layer yet but the mark still holds the old color.
-      await page.waitForFunction(
-        (expected) =>
-          document
-            .querySelector("[data-site-header]")
-            ?.classList.contains("is-brand-color") &&
-          !document.querySelector(".brand-lockup__mark-flip") &&
-          JSON.stringify(
-            [...document.querySelectorAll("#header-logo .brand-lockup__mark path")].map(
-              (path) => getComputedStyle(path).fill,
-            ),
-          ) === JSON.stringify(expected),
-        cmyk,
-        { timeout: 4_000 },
-      );
-      await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
-      await page.waitForFunction(() =>
-        document
-          .querySelector("[data-site-header]")
-          ?.classList.contains("is-brand-inverse"),
-      );
-      // The flip layer is built after the 0.1s header beat (brand.md Motion).
-      await page.waitForFunction(() => document.querySelector("#header-logo .brand-lockup__mark-flip"));
-      await page.evaluate(() => {
-        window.__ttFlipRoot = document.querySelector("#header-logo .brand-lockup__mark-flip");
-      });
-      await page.waitForTimeout(120);
-      await page.evaluate(() =>
-        document
-          .querySelector("#tay-nghe")
-          ?.scrollIntoView({ block: "start", behavior: "instant" }),
-      );
-      await page.waitForFunction(() =>
-        document
-          .querySelector("[data-site-header]")
-          ?.classList.contains("is-brand-color"),
-      );
-      // Direction change mid-flip (owner 2026-11-09): the return to white is the CMYK pass run backward, so changing direction only rewinds
-      // from where it paused, on the same flip layer, and every animation runs back to the end.
-      await page.waitForTimeout(30);
-      const reversed = await readMark();
-      assert(
-        reversed.flip && reversed.same && JSON.stringify(reversed.rates) === "[1]",
-        `Interrupted flip did not rewind in place: ${JSON.stringify(reversed)}`,
-      );
-      await page.waitForFunction(
-        () => !document.querySelector(".brand-lockup__mark-flip"),
-        null,
-        { timeout: 2_000 },
-      );
-      const settled = await readMark();
-      assert(
-        JSON.stringify(settled.fills) === JSON.stringify(cmyk) && !settled.flip,
-        `Interrupted flip did not settle to CMYK: ${JSON.stringify(settled)}`,
       );
       assertDiagnostics(diagnostics);
     },
@@ -13273,7 +13181,7 @@ async function runP13NavbarChecks() {
       await gotoRoute(page, "/");
       await setLogicalScroll(page, 700);
       const before = await readNavigationState(page);
-      await page.locator("[data-site-header] .brand").click();
+      await page.locator("#header-logo").click();
       await waitForLogicalTop(page);
       const after = await readNavigationState(page);
       assert(

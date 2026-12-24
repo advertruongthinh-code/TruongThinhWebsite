@@ -1248,7 +1248,7 @@ try {
   await page.goto(`${baseUrl}/advertising-products/?photo=kiosk-posm-01`, { waitUntil: "networkidle" });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.waitForFunction(() => document.body.classList.contains("is-detail"));
-  const navLink = page.locator('.desktop-nav a[aria-current="page"]');
+  const navLink = page.locator('[data-site-header] > .desktop-nav a[aria-current="page"]');
   await navLink.waitFor();
   await page.waitForFunction(() => {
     const node = document.querySelector('.desktop-nav a[aria-current="page"]');

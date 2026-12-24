@@ -24,12 +24,14 @@ tests:
   - tests/site/route-header-state.e2e.mjs
   - tests/site/projects-back-scroll.e2e.mjs
   - tests/site/phone-header-scroll.e2e.mjs
+  - tests/site/header-reel.e2e.mjs
+  - tests/site/soft/header-reel.e2e.mjs
   - tests/site/header-tap-glide.e2e.mjs
   - tests/site/route-early-navigation.e2e.mjs
   - tests/site/bfcache-restore.e2e.mjs
   - tests/site/leave-back-scroll.e2e.mjs
   - tests/site/soft/zalo-disc-size.e2e.mjs
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Shell website
@@ -52,9 +54,9 @@ Then lúc mở menu phủ header, scrollbar và CTA; sau khi đóng thumb scroll
 
 ### R2. Header: tone, thu gọn, lockup và nav desktop
 
-Cuộn quá 100px thì header `is-collapsed`; nền trắng, viền (`is-surface`, vẽ ở `::before`) và tone chữ hiện bằng crossfade dài một phần năm nhịp ngay lúc FLIP bắt đầu (nhịp `0.24s` tới `0.45s` theo tốc độ cuộn, [Brand](../../../design-system/brand.md#motion)), nền co cùng logo và navbar, mark lật ngay; mở ra (cuộn hoặc bấm logo) thì nền giãn cùng logo và navbar, nền, viền và chữ đậm giữ tới bốn phần năm nhịp rồi crossfade tắt trong một phần năm cuối, mark lật sang trắng lúc fade bắt đầu nên không có lúc mark trắng trên nền trắng; điện thoại không co giãn nên fade chạy ngay cả hai chiều (owner 2026-11-09, 2026-12-13). Cỡ lớn nhất của nền là lúc logo lớn nhất cách đều cạnh trên và cạnh dưới nền (đáy nền thấp hơn đáy header mở); thu gọn bắt đầu từ cỡ này. Header ink khi thu gọn, khi veil
+Cuộn quá 100px thì header `is-collapsed`: nền trắng và viền quét từ logo ra hết navbar sau một mép nghiêng song song các dải của mark; cuộn về (hoặc bấm logo) thì nền thu lại về logo. Mép tới đâu thì mark, chữ, nav và hamburger đổi màu đúng tới đó, mark không lật; cỡ logo, nav và nền đổi trong cùng lượt `0.45s`, hai chiều dài như nhau, đổi hướng giữa chừng thì tua ngược từ chỗ đang đứng (owner 2026-12-24, [Brand](../../../design-system/brand.md#motion)). Màn cảm ứng quét như PC, header giữ một cỡ. Lớp quét `.header-reel` là bản sao header `inert`, `aria-hidden`, chỉ có trong lúc chạy; lúc nghỉ nền là `is-surface` vẽ ở `::before`. Bấm chuyển trang lúc đang thu gọn thì lượt quét chạy nốt, lúc đang mở ra thì dừng ngay để header theo tone veil. Reduced motion đổi ngay. Header ink khi thu gọn, khi veil
 chuyển route đang phủ kín, hoặc khi section dưới điểm dò `scrollY + min(80px, 12% chiều cao cửa sổ)` có
-`data-header-tone="ink"`; còn lại trắng. Màu chữ, hamburger đổi ngay, không tween. Đổi trạng thái thu gọn thì lockup chạy FLIP scale; màu mark theo
+`data-header-tone="ink"`; còn lại trắng. Màu chữ, hamburger đổi ngay, không tween. Đổi cỡ header khi chuyển trang thì lockup chạy FLIP scale; màu mark theo
 [state machine](../../../design-system/brand.md#state-machine-màu) (class `is-brand-*`). Nav desktop
 ẩn (`is-space-hidden`, `inert`, `aria-hidden`) khi breakpoint ẩn danh sách (≤750px), khi xuống
 dòng, bị cắt hoặc chạm logo, nút menu; đo lại khi resize, đổi ngôn ngữ, font tải xong.
@@ -300,7 +302,7 @@ E2E cần preview và `BASE_URL`. `TT_E2E_*_ONLY=1` chạy một phần của `p
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `pnpm qa:static`; khối media không bôi đen: `TT_E2E_STATIC_ONLY` (soft); `TT_E2E_BRAND_SHELL_ONLY`; thứ tự lớp chưa có test paint, hit-test |
-| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `shared-header-single-line.e2e.mjs` |
+| R2 | `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: px, chữ), `TT_E2E_BRAND_COLOR_ONLY` (soft), `TT_E2E_BRAND_LOCKUP_ONLY`, `TT_E2E_BRAND_HEADER_BBOX_ONLY` (soft: px logo, nhịp scale), `header-reel.e2e.mjs` (đổi hướng nhanh vẫn về đúng trạng thái, không sót lớp quét, bấm được giữa lượt), `soft/header-reel.e2e.mjs` (bản sao khớp header thật, đổi hướng không nhảy, không lật), `shared-header-single-line.e2e.mjs` |
 | R3 | `shared-header-bottom-p7-1.e2e.mjs` (header trên màn ở đáy và đầu trang; soft: class ẩn, thu gọn), `TT_E2E_HEADER_GEOMETRY_ONLY` (soft: class ẩn, thu gọn, nhịp) |
 | R4 | `menu-reference-parity.e2e.mjs` (không tràn ở chữ 200%; soft: hình học menu), `shared-header-menu-p7.test.mjs`, `shared-header-menu-p7.e2e.mjs` (CTA trên màn, chữ CTA, thứ tự focus; soft: vị trí logo, nút đóng, CTA), `shared-header-menu-route-close.e2e.mjs` (menu đóng, route tới nơi; soft: thời gian đóng, veil), `TT_E2E_MENU_ONLY`, `TT_E2E_MENU_RESIZE_ONLY`; `cross-browser.smoke.spec.cjs` (mở, đóng menu khi `motion.js` lỗi) |
 | R5 | `TT_E2E_FRAGMENT_ONLY`, `TT_E2E_LOCALE_MODES_ONLY`, `cross-browser.smoke.spec.cjs` |
