@@ -2598,14 +2598,18 @@ body.is-masonry-browse .masonry-grid {
 
 /* Media covers the frame exactly: height auto takes its ratio from the rounded pixels of the loaded file (480w: 437x245), up to
    0.5px shorter than the frame, so a row of dominant-colour fill showed as a dark line at the bottom (owner 2026-11-09). Cover, not
-   stretch: an edge-trimmed card (advertising-masonry R5) is up to 5% shorter than its natural ratio; media crops evenly, no distortion.
-   A hidden video stays out, else it shares the frame with the photo that took over (owner 2026-12-24). */
+   stretch: an edge-trimmed card (advertising-masonry R5) is up to 5% shorter than its natural ratio; media crops evenly, no distortion. */
 .masonry-card img,
-.masonry-card video.masonry-card__foreground:where(:not([hidden])) {
+.masonry-card video.masonry-card__foreground {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The rule above un-hides a video that left: it would share the frame with the photo that took over (owner 2026-12-24). */
+.masonry-card video.masonry-card__foreground[hidden] {
+  display: none;
 }
 
 .masonry-card img {
