@@ -265,7 +265,7 @@ function assertPersistentNavigationContracts() {
         bootstrap.includes("window.TruongThinhDetail?.mount") &&
         bootstrap.includes('addEventListener("pageshow"') &&
         bootstrap.includes('document.addEventListener("DOMContentLoaded",fail,{once:true,...s})') &&
-        !bootstrap.includes("setTimeout(fail") &&
+        bootstrap.includes("setTimeout(fail,15000)") &&
         !bootstrap.includes("__ttBootFailOpenCount") &&
         !bootstrap.includes("motion-failed") &&
         !/onerror\s*=/.test(source),
