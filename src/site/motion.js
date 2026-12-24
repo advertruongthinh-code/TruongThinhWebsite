@@ -2352,7 +2352,8 @@
       resolveMenuClose = menuClosePromise = undefined;
     }
     dialog.showModal();
-    dialog.focus({ preventScroll: true });
+    // The open timeline moves focus to the close button when it ends; reopened before its first reverse frame it never ends again.
+    (reopening ? closeButton : dialog).focus({ preventScroll: true });
     document.body.classList.add("menu-open");
     window.requestAnimationFrame(() => {
       if (dialog.open && document.body.classList.contains("menu-open")) {

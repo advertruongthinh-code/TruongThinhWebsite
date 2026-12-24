@@ -72,6 +72,12 @@ async function closeFreesPage(page) {
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !(/** @type {HTMLDialogElement} */ (document.querySelector("#site-menu")).open));
   assert.equal((await state()).focus, true, "focus stays on the menu button after the close ends");
+  // Closed and reopened within one frame (a slow device): the menu is still open, modal and holds focus.
+  await page.tap("[data-menu-open]");
+  await page.waitForFunction(() => document.activeElement?.matches("[data-menu-close]"));
+  await page.evaluate(() => ["[data-menu-close]", "[data-menu-open]"].forEach((button) => /** @type {HTMLElement} */ (document.querySelector(button)).click()));
+  await page.waitForFunction(() => document.activeElement?.matches("[data-menu-close]"), null, { timeout: 5_000 });
+  assert.deepEqual(await state(), { open: true, modal: true, locked: true, pageHit: false, focus: false }, "the menu reopens within one frame");
 }
 
 async function reopenHidden(page) {

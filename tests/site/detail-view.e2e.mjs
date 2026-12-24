@@ -304,7 +304,9 @@ async function layoutEvidence(page) {
       .filter((node) => !node.hidden && node.getBoundingClientRect().width > 0)
       .map((node) => node.getBoundingClientRect());
     const relatedGridRect = relatedGrid?.getBoundingClientRect();
-    const overlaps = related.filter((rect) => primaryRect && rect.left < primaryRect.right && rect.right > primaryRect.left && rect.top < primaryRect.bottom && rect.bottom > primaryRect.top);
+    // Related cards may sit under the media, beside a taller info column (detail R2, owner 2026-12-24): each part counts on its own.
+    const primaryParts = ["[data-detail-hero]", "[data-detail-info]"].map((part) => document.querySelector(part)?.getBoundingClientRect()).filter(Boolean);
+    const overlaps = related.filter((rect) => primaryParts.some((part) => rect.left < part.right && rect.right > part.left && rect.top < part.bottom && rect.bottom > part.top));
     const relatedOutside = related.filter((rect) => relatedGridRect && (rect.left < relatedGridRect.left - 1 || rect.right > relatedGridRect.right + 1));
     const rect = image?.getBoundingClientRect();
     const infoStyle = info && getComputedStyle(info);
