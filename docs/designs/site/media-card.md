@@ -112,7 +112,7 @@ Then dải không nhảy quá 15% canvas giữa hai frame, vẫn chạy tới ng
 
 ### R4. Video và slideshow trên card
 
-Layer video tạo khi item thành active: `muted`, `playsInline`, `preload="auto"`, có `poster`, nhãn bằng alt của item. Item có
+Khi đứng yên, card chỉ vẽ media đang active: đổi từ video về ảnh thì video ẩn hẳn (owner 2026-12-24). Layer video tạo khi item thành active: `muted`, `playsInline`, `preload="auto"`, có `poster`, nhãn bằng alt của item. Item có
 `hlsSrc` thì layer phát thang chất lượng bằng hls.js, chặn ở bậc 480 vì card hiện tối đa khoảng 440px CSS
 ([video-delivery R3](video-delivery.md#r3-runtime-chọn-nguồn)); không có Media Source hoặc thiếu `hlsSrc` thì dùng
 `cardSrc` khi có: file bậc 480 của thang ([video-delivery R1](video-delivery.md#r1-thang-chất-lượng-cho-mỗi-video)),

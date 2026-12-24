@@ -70,6 +70,8 @@ export function createDetailViewer({
   let tap = null;
   let swipe = null;
   let heroTap = null;
+  // The last input that opened or worked the viewer was a finger.
+  let byTouch = false;
   // The latest tap on the image or primary; the next tap within the double tap window is swallowed (R4, R7).
   let lastTap = null;
   let ownEntry = false;
@@ -356,7 +358,10 @@ export function createDetailViewer({
     // Drop the picture so the next open never paints it; with no src attribute no error event fires.
     expandedImage.removeAttribute("src");
     if (!restoreFocus || !expandButton.isConnected) return;
-    expandButton.focus({ preventScroll: true });
+    // A finger closed it: the focus comes back without a ring, which would show the button a touch screen hides over a photo (R7).
+    // The dialog may have put it back already, with a ring.
+    if (byTouch) expandButton.blur();
+    expandButton.focus({ preventScroll: true, ...(byTouch && { focusVisible: false }) });
     // A resize while open may leave the restored focus target off screen; center it immediately.
     const { top, height } = getVisibleViewport();
     const bounds = expandButton.getBoundingClientRect();
@@ -667,7 +672,10 @@ export function createDetailViewer({
     signal: controller.signal,
   });
 
-  expandButton.addEventListener("click", open, { signal: controller.signal });
+  expandButton.addEventListener("click", (event) => {
+    byTouch = event.pointerType === "touch";
+    open();
+  }, { signal: controller.signal });
   // A touch screen opens the viewer with one tap on the primary photo (R7); touching the video plays or pauses, open with the expand button.
   heroFrame?.addEventListener("pointerdown", (event) => {
     // Touching a button in the frame (back, change media) does not open the viewer.
@@ -680,6 +688,7 @@ export function createDetailViewer({
   heroFrame?.addEventListener("pointerup", (event) => {
     if (heroTap?.id !== event.pointerId) return;
     heroTap = null;
+    byTouch = true;
     open();
     // Double tap habit: the second tap lands in the just-opened viewer and is swallowed, no zoom.
     lastTap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -701,6 +710,7 @@ export function createDetailViewer({
     close();
   }, { signal: controller.signal });
   dialog.addEventListener("pointerdown", (event) => {
+    byTouch = event.pointerType === "touch";
     if (event.button === 1 && viewport.contains(event.target)) {
       event.preventDefault();
       setScale(1);
@@ -809,6 +819,7 @@ export function createDetailViewer({
   dialog.addEventListener("pointerup", endPointer, { signal: controller.signal });
   dialog.addEventListener("pointercancel", endPointer, { signal: controller.signal });
   dialog.addEventListener("keydown", (event) => {
+    byTouch = false;
     if (event.key === "Tab") {
       const controls = visibleControls();
       const index = controls.indexOf(document.activeElement);
