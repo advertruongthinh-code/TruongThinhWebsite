@@ -260,7 +260,7 @@ Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft
 
 ### R21. Test nhánh sửa phải xanh trước khi push
 
-Owner duyệt 2026-12-24 (card #1718): PR #1774 đỏ ở CI vì test do chính PR sửa chưa được chạy đúng chế độ `TT_SOFT=1` trên máy. `pnpm qa:suite --edited` chạy các lệnh, hard và soft, chứa file `tests/site/` mà nhánh sửa so với `origin/main` (`editedTests` trong `suites.mjs`); lệnh có ở cả hai gate chạy một lần với `TT_SOFT=1`, vì chế độ này cộng thêm baseline vào phần hard. Lệnh xanh ghi vào `.tmp/edited-tests.json` theo phiên bản: hash của `src/`, `scripts/site/`, `tests/site/`, manifest, `package.json` và lockfile ở `HEAD`, bỏ qua file `.md`. Phải commit trước khi chạy; chạy lại thì chỉ chạy lệnh còn thiếu.
+Owner duyệt 2026-12-24 (card #1718): PR #1774 đỏ ở CI vì test do chính PR sửa chưa được chạy đúng chế độ `TT_SOFT=1` trên máy. `pnpm qa:suite --edited` chạy các lệnh, hard và soft, chứa file `tests/site/` mà nhánh sửa so với `origin/main` (`editedTests` trong `suites.mjs`); lệnh có ở cả hai gate chạy một lần với `TT_SOFT=1`, vì chế độ này cộng thêm baseline vào phần hard. Lệnh xanh ghi vào `.tmp/edited-tests.json` theo phiên bản: hash của `src/`, `scripts/site/`, `scripts/search/`, `tests/site/`, manifest, `playwright.config.cjs`, `package.json` và lockfile ở `HEAD`, bỏ qua file `.md`. Phải commit trước khi chạy; chạy lại thì chỉ chạy lệnh còn thiếu.
 
 `pre-push` ([HK7](../../hooks.md#hk7-pre-push)) gọi `--edited-check`, chỉ đọc kết quả nên không làm chậm push, và chặn khi còn lệnh thiếu. Dòng `Test chưa chạy: <lý do>` trong message của commit cuối cho lượt push đó qua; CI vẫn chạy test.
 

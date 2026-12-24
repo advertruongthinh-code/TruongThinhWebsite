@@ -112,7 +112,7 @@ export function editedTests(files, touches) {
 }
 
 // What an edited test ran against: the committed site, build scripts and browser tests. Markdown does not change a result.
-const TESTED = ["src", "scripts/site", "scripts/tooling/serve-static-parity.mjs", "tests/site", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml"];
+const TESTED = ["src", "scripts/site", "scripts/search", "playwright.config.cjs", "scripts/tooling/serve-static-parity.mjs", "tests/site", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml"];
 const NOT_MARKDOWN = ":(exclude,glob)**/*.md";
 const RECORD = ".tmp/edited-tests.json";
 const gitOut = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 2 ** 28 });
@@ -120,7 +120,7 @@ export const testedVersion = () => createHash("sha256")
   .update(gitOut(["ls-tree", "-r", "HEAD", "--", ...TESTED]).split("\n").filter((line) => !line.endsWith(".md")).join("\n")).digest("hex");
 const uncommitted = () => gitOut(["status", "--porcelain", "--untracked-files=all", "--", ...TESTED, NOT_MARKDOWN]).trim();
 const readRecord = () => {
-  try { return JSON.parse(readFileSync(RECORD, "utf8")); } catch { return {}; }
+  try { return JSON.parse(readFileSync(RECORD, "utf8")) ?? {}; } catch { return {}; }
 };
 export const missingTests = (tests, version, record) => tests.filter(({ cmd, soft }) => record[`${soft ? "soft" : "hard"} ${cmd}`] !== version);
 // `Test chưa chạy: <lý do>` in the message of the last commit lets that one push through; CI still runs the tests.
@@ -180,7 +180,7 @@ export async function withPreview(work) {
 // scripts/tooling/pc-ci/README.md) they run in Git Bash, named by path: a bare `bash` can resolve to the WSL launcher.
 const SHELL = process.platform === "win32" ? process.env.TT_BASH || `${process.env.ProgramFiles || "C:\\Program Files"}\\Git\\bin\\bash.exe` : true;
 
-const changed = (base) => execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
+const changed = (base) => execFileSync("git", ["-c", "core.quotePath=false", "diff", "--name-only", `${base}...HEAD`], { encoding: "utf8" }).split("\n").filter(Boolean);
 const prSoft = (base) => softChanged(changed(base), (file) => touchesSoft(base, file));
 const editedMissing = () => missingTests(editedTests(changed("origin/main"), (file) => touchesSoft("origin/main", file)), testedVersion(), readRecord());
 

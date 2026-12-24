@@ -49,6 +49,11 @@ test("edited tests with no green run block the push", (t) => {
   const result = f.push(head, ZERO);
   assert.equal(result.code, 1);
   assert.match(result.out.join("\n"), /^Blocked HK7 pre-push: a pre-push step failed: edited tests[^]*a\.e2e\.mjs/m);
+  // `git push origin HEAD` and HEAD@{1 day ago} name the local side otherwise; the same checks run.
+  for (const local of ["HEAD", "HEAD@{1 day ago}"]) {
+    assert.equal(prePush({ cwd: f.dir, input: `${local} ${head} refs/heads/feature ${ZERO}\n` }).code, 1, local);
+  }
+  assert.deepEqual(prePush({ cwd: f.dir, input: `refs/tags/v1 ${head} refs/tags/v1 ${ZERO}\n` }), { code: 0, out: [] }, "a tag");
 });
 
 test("the installer writes the pre-push hook, removes the old ponytail pre-commit, keeps other hooks, refuses an unmanaged one", (t) => {

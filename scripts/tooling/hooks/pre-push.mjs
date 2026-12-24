@@ -32,10 +32,14 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
     return { code: 1, out: [`${MESSAGES.pushMain}. Push a branch and open a PR`] };
   }
   const root = git(cwd, ['rev-parse', '--show-toplevel']);
-  const refs = String(input).split('\n').map((l) => l.trim().split(/\s+/)).filter((p) => p.length === 4 && !ZERO.test(p[1]) && p[0].startsWith('refs/heads/'));
+  // By the remote ref, counted from the end as above: `git push origin HEAD` names the local side HEAD, not refs/heads/.
+  const refs = String(input).split('\n').map((l) => l.trim().split(/\s+/)).filter((p) => p.length >= 4 && !ZERO.test(p.at(-3)) && p.at(-2).startsWith('refs/heads/'));
   if (!refs.length) return { code: 0, out };
   const missing = (step, why, fix) => out.push(`${MESSAGES.missing}: ${step}: ${why}. ${fix}${anchor}`);
   const run = (command, args, options) => spawnSync(command, args, { cwd: root, encoding: 'utf8', shell: process.platform === 'win32', timeout: Math.max(left(), 1000), ...options });
+
+  // The steps read this worktree, so they say nothing about another branch pushed from here.
+  if (!refs.some((p) => p.at(-3) === git(root, ['rev-parse', 'HEAD']))) missing('all steps', 'the pushed commit is not checked out here', 'Push from the worktree of that branch');
 
   // Step 1: qa:docs.
   const pkg = join(root, 'package.json');

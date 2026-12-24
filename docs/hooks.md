@@ -81,7 +81,7 @@ Tầng: pre-push; qa:docs-CI chạy lại. Git hook `pre-push` chạy `scripts/t
 | Đoạn | Khi nào | Làm đúng |
 | --- | --- | --- |
 | `Blocked HK7 pre-push: a pre-push step failed` | `qa:docs` hoặc ESLint dòng đổi đỏ; test nhánh sửa chưa xanh trên commit này (`edited tests`) | Sửa lỗi in kèm; với `edited tests`: commit, chạy `pnpm qa:suite --edited` ở nền rồi push. Test không chạy được trên máy này: thêm dòng `Test chưa chạy: <lý do>` vào message của commit cuối, chỉ có hiệu lực khi commit đó còn là commit cuối |
-| `Warning HK7 pre-push: a step could not run` | Nhánh cũ thiếu script, thiếu `node_modules` | Push qua; làm theo lệnh in kèm (merge `main`, `pnpm install`) |
+| `Warning HK7 pre-push: a step could not run` | Nhánh cũ thiếu script, thiếu `node_modules`; commit đang push không phải commit đang mở ở worktree này (các bước chỉ kiểm worktree này) | Push qua; làm theo lệnh in kèm (merge `main`, `pnpm install`, push từ worktree của nhánh đó) |
 
 ## HK11: ultracode chỉ khi owner yêu cầu
 
