@@ -1,4 +1,4 @@
-// Header reel baseline (brand.md Motion, owner 2026-12-24): one 450ms playhead for the surface, the header copy inside it and the size. The copy covers the
+// Header reel baseline (brand.md Motion, owner 2026-12-24): the surface, the header copy inside it and the size run one beat, 0.24s to 0.45s by scroll speed. The copy covers the
 // real header to the pixel, the edge leans like the mark's strips, turning round midway moves nothing, and scrolling never flips the mark.
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node tests/site/soft/header-reel.e2e.mjs
 import assert from "node:assert/strict";
@@ -22,8 +22,9 @@ try {
       new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
         if (/** @type {Element} */ (node).classList?.contains("brand-lockup__mark-flip")) flips.push(performance.now());
       }))).observe(header, { childList: true, subtree: true });
-      const animations = () => header.getAnimations({ subtree: true }).filter((animation) => animation.effect.getTiming().duration === 450);
-      const seek = (time) => animations().forEach((animation) => { animation.pause(); animation.currentTime = time; });
+      const tween = () => /** @type {any} */ (window).gsap.getById("header-reel");
+      // `share` of the beat; just short of the end, where the reel removes itself.
+      const seek = (share) => tween().pause().progress(share * 0.999);
       const parts = [".brand", ".desktop-nav", ".menu-button svg"];
       const boxes = (root) => parts.map((selector) => root.querySelector(selector).getBoundingClientRect()).flatMap(({ left, top, width, height }) => [left, top, width, height]);
       const surface = () => document.querySelector(".header-reel > div").getBoundingClientRect();
@@ -33,36 +34,51 @@ try {
       const edgeAt = (y) => { const box = surface(); return box.right - (y - box.top) * lean; };
 
       setLogicalScroll(400);
-      const count = animations().length;
-      const stations = [0, 90, 180, 270, 360, 449].map((time) => {
+      const beats = [tween().duration()];
+      const stations = [0, 0.05, 0.1, 0.2, 0.4, 1].map((time) => {
         seek(time);
         const mark = header.querySelector(".brand-lockup__mark").getBoundingClientRect();
         return { time, copyOff: gap(boxes(header), boxes(document.querySelector(".header-reel .site-header"))), edge: edgeAt(mark.bottom), mark: [mark.left, mark.right] };
       });
       // Turn round at three points of the reel: nothing on screen may move in that instant.
       const jumps = [];
-      for (const time of [120, 260, 400]) {
+      for (const time of [0.05, 0.15, 0.5]) {
         seek(time);
         const before = [...boxes(header), surface().right, surface().bottom];
         setLogicalScroll(header.classList.contains("is-collapsed") ? 0 : 400);
+        beats.push(tween().duration());
         jumps.push(gap(before, [...boxes(header), surface().right, surface().bottom]));
       }
-      animations().forEach((animation) => animation.finish());
+      tween().progress(1);
       // Touch screens glide natively, so the header may turn once more before the page rests.
       for (let still = 0; still < 60; still = document.querySelector(".header-reel") ? 0 : still + 1) await new Promise(requestAnimationFrame);
       const rest = [getComputedStyle(header, "::before").opacity, getComputedStyle(header.querySelector(".menu-button")).color];
-      return { count, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length, rest };
+      return { beats, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length, rest };
     });
     const dump = JSON.stringify(result);
-    assert.equal(result.count, 8, `${label}: surface, its still copy and three parts of both headers share the playhead ${dump}`);
-    result.stations.forEach(({ time, copyOff }) => assert.ok(copyOff < 0.5, `${label}: the copy sits on the real header at ${time}ms ${dump}`));
-    result.stations.slice(1).forEach(({ time, edge }, index) => assert.ok(edge > result.stations[index].edge, `${label}: the edge only moves away from the logo by ${time}ms ${dump}`));
+    result.beats.forEach((beat) => assert.ok(beat >= 0.24 && beat <= 0.45, `${label}: the header beat ${dump}`));
+    result.stations.forEach(({ time, copyOff }) => assert.ok(copyOff < 0.5, `${label}: the copy sits on the real header at ${time} ${dump}`));
+    result.stations.slice(1).forEach(({ time, edge }, index) => assert.ok(edge > result.stations[index].edge, `${label}: the edge only moves away from the logo by ${time} ${dump}`));
     assert.ok(result.stations[0].edge <= result.stations[0].mark[0], `${label}: the surface starts behind the mark ${dump}`);
     assert.ok(result.stations.at(-1).edge >= viewport.width - 10, `${label}: the surface reaches the far side ${dump}`);
     result.jumps.forEach((jump) => assert.ok(jump < 0.5, `${label}: turning round moves nothing ${dump}`));
     assert.deepEqual(result.rest, ["0", "rgb(255, 255, 255)"], `${label}: after opening the background is clear and the text white ${dump}`);
     assert.deepEqual([result.flips, result.layers], [0, 0], `${label}: no flip while scrolling, no layer left ${dump}`);
-    console.log(`PASS ${label}: one playhead, copy aligned, no jump when turning round, no flip`);
+    // Scrolling while the header intro still runs: the intro jumps to its end, so the copy and the real header agree and nothing grows again after the reel.
+    const early = await page.context().newPage();
+    await early.goto(`${BASE_URL}/`, { waitUntil: "commit" });
+    await early.waitForFunction(() => document.documentElement.classList.contains("motion-ready") && !document.documentElement.classList.contains("route-enter"), null, { polling: "raf" });
+    const intro = await early.evaluate(() => {
+      const icon = (root) => root.querySelector("#header-toggle-svg, .menu-button svg").getBoundingClientRect().width;
+      const items = (root) => [...root.querySelectorAll(".desktop-nav li")].map((item) => item.getBoundingClientRect().top);
+      /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(400);
+      const header = document.querySelector("[data-site-header]");
+      const copy = document.querySelector(".header-reel .site-header");
+      return { icon: [icon(header), icon(copy)], items: items(copy).map((top, index) => Math.abs(top - items(header)[index])) };
+    });
+    assert.ok(Math.abs(intro.icon[0] - 35) < 0.5 && Math.abs(intro.icon[1] - 35) < 0.5, `${label}: the menu icon is whole during an early reel ${JSON.stringify(intro)}`);
+    assert.ok(intro.items.every((off) => off < 0.5), `${label}: the menu items sit under their copy during an early reel ${JSON.stringify(intro)}`);
+    console.log(`PASS ${label}: one beat, copy aligned, no jump when turning round, no flip`);
     await page.context().close();
   }
 } finally {

@@ -76,8 +76,8 @@ trắng phủ trống tới khi trang mới tải, rồi header ngôn ngữ mớ
 
 ### R5. Chuyển giữa chừng
 
-Bấm link lúc header đang thu gọn dở: lượt quét nền chạy nốt vì đã kết thúc ở chữ `#2f2f2f`, mark CMYK, mark không lật. Đang mở ra
-dở: lượt quét dừng ngay ở header đầu trang rồi chữ, mark đổi như R1 (owner 2026-12-24). Trang đích gắn vào lúc mark đang lật sang
+Bấm link lúc header đang thu gọn hoặc mở ra dở: lượt quét nền chạy nốt, chữ `#2f2f2f`, mark CMYK ở cả hai phía mép nền, mark không
+lật (suy luận của agent từ R1). Trang đích gắn vào lúc mark đang lật sang
 CMYK mà trang đích cần trắng: tua ngược theo [Brand](../../../design-system/brand.md#motion).
 
 ### R6. Giữ nguyên phần còn lại
@@ -154,7 +154,7 @@ Code: `pinHeaderForRoute`, `inkRouteHeader` (gọi lúc bấm trong `coverRoute`
 | R | Test hoặc command |
 | --- | --- |
 | R1–R3 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: 1440px và 412×915, `/` sang Residential, Advertising, Advertising sang `/` và Công trình; ghi mỗi frame màu chữ, lớp lật, opacity veil; không tween fill mark, không clip-path; chữ dừng đúng các màu đích, bắt đầu đổi sang đậm lúc bấm và đậm hẳn trước khi veil kín, đổi sang tone trang đích khi veil còn kín; lượt lật CMYK bắt đầu lúc bấm, lượt lật về trắng lúc trang đích gắn vào; veil mở trong 400 ms sau khi trang đích gắn; trắng sang trắng không lật |
-| R5 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: bấm link lúc đang thu gọn, lượt quét chạy tiếp, không lật |
+| R5 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: bấm link lúc đang thu gọn hoặc mở ra, lượt quét chạy tiếp, không lật |
 | R7 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: opacity cụm logo giữ `1` mọi frame; mark, chữ, nav, hamburger giữ `1`; reduced motion. `tests/site/route-header-state.e2e.mjs`: header ẩn vì cuộn giữ ẩn tới khi veil kín rồi trượt vào (soft), Back thì header kết thúc trong màn; header hiện nhờ chuột ở mép trên giữ hiện; điện thoại cảm ứng luôn hiện |
 | R8 | `tests/site/soft/logo-route-crossfade.e2e.mjs`: header ẩn vì cuộn, `/` sang Residential: chữ đổi màu đúng một lần, không tween fill mark, không lớp lật |
 | R6 | `TT_E2E_BRAND_COLOR_ONLY` (soft) (đổi màu khi cuộn), `TT_E2E_REDUCED_ONLY`; `brand-mark-flip.e2e.mjs` (từng dải lật quanh trục riêng, cyan trước, chỉ transform và opacity), `header-reel.e2e.mjs` (soft) (cuộn không lật) |

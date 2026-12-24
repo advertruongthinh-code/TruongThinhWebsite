@@ -135,9 +135,9 @@ device pixel mỗi khi lockup đổi cỡ và sau route mềm (owner duyệt 10/
 | Motion | Thông số | Khi nào |
 | --- | --- | --- |
 | Intro | Toàn cụm `scale 0 → 1`, `1.5s power4.out`; hamburger chạy sau `1.5s` | Chỉ lần vào site đầu tiên, không chạy khi chuyển route |
-| FLIP scale | Toàn cụm, `0.3s expo.out`, neo góc trái trên | Chuyển trang khi trang đích có cỡ header khác; khi cuộn thì cỡ đổi theo nhịp header |
+| FLIP scale | Toàn cụm, nhịp header (`0.24s` tới `0.45s` theo tốc độ cuộn, xem dưới) `expo.out`, neo góc trái trên | Chuyển trang khi trang đích có cỡ header khác; khi cuộn thì cỡ đổi theo nhịp header |
 | Tone cụm chữ | Đổi đen và trắng ngay, không motion, cùng nav và hamburger; khi thu gọn và mở ra thì đổi đúng tại mép nền (owner 2026-12-24) | Mỗi lần header đổi tone |
-| Nhịp header | Cuộn qua mốc 100px: nền trắng quét từ logo ra hết navbar, cuộn về thì thu lại về logo, `0.45s` cả hai chiều (owner 2026-12-24). Mép nền nghiêng 60 độ, song song các dải của mark, đi chậm ở logo và nhanh dần ra xa (`t²`). Mép tới đâu, dải mark, chữ, nav và hamburger đổi màu đúng tới đó, một chữ cái bị cắt ngang cũng hai màu; mark không lật. Cỡ logo, vị trí nav, icon menu và chiều cao nền đổi trong cùng `0.45s` (ease vào ra). Mọi lớp chung một đầu phát: mở ra là thu gọn chạy lùi, đổi hướng giữa chừng thì tua ngược từ chỗ đang đứng. Cỡ lớn nhất của nền: logo lớn nhất cách đều cạnh trên và cạnh dưới nền (owner 2026-11-09). Màn cảm ứng quét như PC, header giữ một cỡ | Mỗi lần thu gọn hoặc mở ra khi cuộn, kể cả bấm logo về đầu trang |
+| Nhịp header | Cuộn qua mốc 100px: nền trắng quét từ logo ra hết navbar, cuộn về thì thu lại về logo (owner 2026-12-24). Hai chiều cùng nhịp `expo.out` theo tốc độ cuộn lúc qua mốc 100px (owner 2026-12-13, giữ nguyên 2026-12-24): `0.5 - 0.1 × tốc độ (px/ms)`, kẹp trong `0.24s` tới `0.45s`. Mép nền nghiêng 60 độ, song song các dải của mark; lúc rời logo quãng đường là bình phương của nhịp để mắt kịp thấy mép qua mark. Mép tới đâu, dải mark, chữ, nav và hamburger đổi màu đúng tới đó, một chữ cái bị cắt ngang cũng hai màu; mark không lật. Cỡ logo, vị trí nav, icon menu và chiều cao nền đổi trong cùng nhịp. Đổi hướng giữa chừng thì đi ngược từ chỗ đang đứng. Cỡ lớn nhất của nền: logo lớn nhất cách đều cạnh trên và cạnh dưới nền (owner 2026-11-09). Màn cảm ứng quét như PC, header giữ một cỡ | Mỗi lần thu gọn hoặc mở ra khi cuộn, kể cả bấm logo về đầu trang |
 | Màu mark | Bốn dải lật quanh trục riêng, mặt tối dần khi nghiêng, sang CMYK cyan trước, về trắng đen trước, chạy `0.41s` (owner 2026-12-13: bản `0.68s` làm mark trễ so với chữ), bắt đầu ngay (bấm chuyển trang, trang đích gắn vào) hoặc từ `0.1s` (đổi tone theo section). Khi cuộn thu gọn, mở ra thì không lật (owner 2026-12-24) | Theo state machine dưới |
 | Màu mark khi chuyển trang | Theo nhịp Espacio (owner 2026-11-15). Lúc bấm: chữ đổi dần sang `#2f2f2f` `0.3s expo.out`, mark đang trắng lật sang CMYK ngay (đang CMYK thì giữ), xong trước khi veil phủ kín (`0.75s`). Trang đích gắn vào dưới veil: chữ đổi dần `0.3s expo.out` sang tone trang đích, mark lật sang màu trang đích; veil mở ngay khi trang sẵn sàng, không giữ tối thiểu. Navbar đang ẩn rồi trượt ra: mark và chữ mang sẵn màu trang đích, không motion (owner 2026-12-22, R8) | Route mềm; đổi ngôn ngữ chỉ có pha phủ rồi tải lại trang ([spec](../docs/designs/site/logo-route-crossfade.md)) |
 | Cụm logo khi chuyển trang | Cả cụm luôn hiện (opacity `1`) trên veil, theo Espacio. Đổi ngôn ngữ thì cả header ẩn ngay lúc bấm, veil trắng phủ trống tới khi trang mới tải (owner 2026-11-10) | Route mềm ([R7](../docs/designs/site/logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil)); đổi ngôn ngữ ([R4](../docs/designs/site/logo-route-crossfade.md#r4-đổi-ngôn-ngữ)) |
@@ -179,7 +179,7 @@ hiện thành xám thoáng qua.
 
 Khi cuộn, nền trắng là một lớp nghiêng (`.header-reel`) mang bản sao header chữ `#2f2f2f`, mark CMYK; bản sao đứng yên nhờ
 transform ngược nên mép nền cắt nó, còn header thật bên dưới giữ màu đầu trang tới hết lượt. Chỉ animate `transform` nên chạy trên
-compositor. Hết lượt thì gỡ lớp, nền lúc nghỉ vẽ ở `::before`. Đổi tone theo section (không thu gọn, nền không đổi) mark lật từ
+layer riêng, không vẽ lại; một tween GSAP đặt mọi lớp trong cùng frame (tách thành nhiều animation compositor thì chúng bắt đầu lệch nhau một hai frame, nền trắng chớp, owner 2026-12-24). Hết lượt thì gỡ lớp, nền lúc nghỉ vẽ ở `::before`. Đổi tone theo section (không thu gọn, nền không đổi) mark lật từ
 `0.1s`, cùng nhịp stagger nav lúc intro.
 
 Đổi hướng lúc mark đang lật (chuyển trang): tua ngược ngay từ chỗ đang dừng, như tua băng, cùng lớp lật (owner 2026-11-09). Vì
@@ -189,9 +189,10 @@ của lượt): lượt đang chạy lật cho xong rồi lật tiếp từ màu
 ```gherkin
 Given trang chủ ở đầu trang, mark trắng trên hero, trên điện thoại hoặc PC
 When cuộn thành sticky rồi cuộn về đầu trang
-Then nền trắng quét từ logo ra hết navbar trong 0.45s, rồi thu về logo trong 0.45s
+Then nền trắng quét từ logo ra hết navbar rồi thu về logo, mỗi lượt 0.24s tới 0.45s
+And khi mở ra, nền trắng chỉ thu hẹp dần, không frame nào mất rồi hiện lại
 And phần logo, chữ, nav, hamburger nằm trên nền là CMYK và #2f2f2f, phần còn lại trắng
-And đổi hướng giữa chừng thì mọi lớp tua ngược từ chỗ đang đứng, không nhảy
+And đổi hướng giữa chừng thì mọi lớp đi ngược từ chỗ đang đứng, không nhảy
 And mark không lật
 ```
 

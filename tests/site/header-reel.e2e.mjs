@@ -3,6 +3,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/header-reel.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import sharp from "sharp";
 import { assertHealthy, BASE_URL, launchBrowser, openPage, MOTION, watchHealth } from "./harness.mjs";
 
 const scrollTo = (page, y) => page.evaluate((target) => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(target), y);
@@ -32,9 +33,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844,
       await scrollTo(page, 0);
       await settled(page, false);
 
-      await scrollTo(page, 400);
-      assert.equal(await page.evaluate(() => document.querySelectorAll(".header-reel").length), 1, "the reel runs on a scroll past 100px");
-      assert.equal(await page.evaluate(() => document.querySelectorAll("#header-logo, #header-menu-items, [data-menu-open]").length), 3, "the copy adds no second logo, nav or menu target");
+      // Read in the page: the reel is shorter than a slow runner's round trip.
+      const midway = await page.evaluate(() => {
+        /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(400);
+        return [".header-reel", "#header-logo, #header-menu-items, [data-menu-open]"].map((selector) => document.querySelectorAll(selector).length);
+      });
+      assert.deepEqual(midway, [1, 3], "the reel runs on a scroll past 100px and its copy adds no second logo, nav or menu target");
       await settled(page, true);
       if (!viewport.isMobile) {
         // Logo click from mid-page (owner 2026-11-29): the header opens once; a stale scroll event must not collapse it back for a frame.
@@ -51,12 +55,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844,
         await page.click("#header-logo");
         await settled(page, false);
         assert.equal(await page.evaluate(() => window.__turns), 1, "the logo click opens the header once");
-        await scrollTo(page, 400);
       } else {
         await scrollTo(page, 0);
+        await settled(page, false);
       }
-      // Midway through the reel the menu button still works.
-      await page.click("[data-menu-open]");
+      const reeling = await page.evaluate(() => {
+        /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(400);
+        /** @type {HTMLElement} */ (document.querySelector("[data-menu-open]")).click();
+        return document.querySelectorAll(".header-reel").length;
+      });
+      assert.equal(reeling, 1, "the menu opens midway through the reel");
       await page.waitForFunction(() => document.body.classList.contains("menu-open"));
       await assertHealthy(page, health);
     } finally {
@@ -64,3 +72,42 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844,
     }
   });
 }
+
+// Owner 2026-12-24: "khi navbar chuyển từ size từ nhỏ -> lớn, có cảm giác bị flick". The reel started before its new layers were painted, so the white
+// background was missing for a frame or two and came back. Read from the frames the browser really presents; the page itself saw nothing wrong.
+test("site-shell R2: the navbar background never drops out and returns while the header opens", async () => {
+  const browser = await launchBrowser();
+  try {
+    const width = 390;
+    const { page } = await openPage(browser, { width, height: 844 }, MOTION);
+    await page.goto(`${BASE_URL}/`, { waitUntil: "load" });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"), null, { timeout: 20000 });
+    const cdp = await page.context().newCDPSession(page);
+    /** @type {{ at: number, png: Buffer }[]} */ let frames = [];
+    cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+      frames.push({ at: metadata.timestamp, png: Buffer.from(data, "base64") });
+      cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+    });
+    for (let round = 0; round < 3; round += 1) {
+      await scrollTo(page, 300);
+      await settled(page, true);
+      frames = [];
+      await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
+      // One frame of the resting header before it opens.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await scrollTo(page, 0);
+      await settled(page, false);
+      await cdp.send("Page.stopScreencast");
+      // Share of a line above the logo that is white: it may only shrink.
+      // Frames are encoded in parallel and can arrive out of order.
+      const cover = await Promise.all(frames.sort((a, b) => a.at - b.at).map(async ({ png }) => {
+        const { data, info } = await sharp(png).extract({ left: 0, top: 6, width, height: 1 }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        return Array.from({ length: width }, (_, x) => data.subarray(x * info.channels, (x + 1) * info.channels).every((value) => value > 250)).filter(Boolean).length / width;
+      }));
+      const returns = cover.filter((share, index) => index && share > cover[index - 1] + 0.05).length;
+      assert.equal(returns, 0, `the background came back while opening: ${cover.map((share) => share.toFixed(2)).join(" ")}`);
+    }
+  } finally {
+    await browser.close();
+  }
+});

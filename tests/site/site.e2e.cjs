@@ -2331,12 +2331,12 @@ async function runHeaderParityChecks() {
           frame.values.every((value) => value === "rgb(47, 47, 47)"),
       );
       // The real lockup, text, nav and hamburger keep the page-top color under the reel, whose copy shows the new one behind the edge, and all
-      // take it in the frame the 0.45s reel ends (owner 2026-12-24).
+      // take it in the frame the reel ends, 0.24s to 0.45s (owner 2026-12-24).
       if (SOFT) assert(
         firstChanged >= 0 &&
           Math.max(...changed) === firstChanged &&
           settled === firstChanged &&
-          trace[firstChanged].time >= 400,
+          trace[firstChanged].time >= 200,
         `Header tone tween drifted: ${JSON.stringify({ changed, settled, at: trace[firstChanged]?.time })}`,
       );
       assertDiagnostics(diagnostics);
@@ -10764,14 +10764,14 @@ function assertBrandShellSourceContracts() {
       /classList\.toggle\(\s*"is-logo-ink"\s*,\s*collapsed\s*\)/.test(
         motionSource,
       ) &&
-      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*headerBeat,[\s\S]*?ease:\s*"expo\.out"/.test(
+      /function playHeaderLockupScaleMotion\(beforeRect\)[\s\S]*?gsap\.fromTo\([\s\S]*?scaleX[\s\S]*?scaleY[\s\S]*?duration:\s*headerBeatNow,[\s\S]*?ease:\s*"expo\.out"/.test(
         motionSource,
       ) &&
       /if \(collapsedChanged\)[\s\S]*?playHeaderLockupScaleMotion\(logoBeforeRect\)/.test(
         motionSource,
       ) &&
       !/killTweensOf\(logoTarget\)/.test(motionSource),
-    "Header/menu mark color must use the selected band flip sequence without dead variants while the lockup scale runs on the route header beat",
+    "Header/menu mark color must use the selected band flip sequence without dead variants while the lockup scale runs on the scroll-speed header beat",
   );
 }
 

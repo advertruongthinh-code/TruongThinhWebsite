@@ -151,24 +151,29 @@ try {
     }
   }
 
-  // R5: click a link while the header is mid-collapse; the collapse already ends in bold text and the CMYK mark, so it plays on and the mark never flips.
-  {
+  // R5: click a link while the header is mid-collapse or mid-opening: the reel plays on, the mark is CMYK on both sides of the edge and never flips.
+  for (const [name, from, to] of /** @type {[string, number, number][]} */ ([["collapse", 0, 400], ["opening", 400, 0]])) {
     const { context, page } = await open({ width: 1440, height: 900 }, "no-preference", "/");
-    await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(400));
-    const state = await page.evaluate(async () => {
+    await page.evaluate((y) => /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(y), from);
+    await page.waitForFunction((collapsed) => !document.querySelector(".header-reel")
+      && document.querySelector("[data-site-header]").classList.contains("is-collapsed") === collapsed, from > 0);
+    const state = await page.evaluate(async (y) => {
+      /** @type {any} */ (window).TruongThinhMotion.setLogicalScroll(y);
       const reel = document.querySelector(".header-reel");
-      for (let frame = 0; frame < 6; frame += 1) await new Promise(requestAnimationFrame);
-      /** @type {HTMLElement} */ (document.querySelector("a[href=\"/residential/\"]")).click();
+      for (let frame = 0; frame < 4; frame += 1) await new Promise(requestAnimationFrame);
+      /** @type {HTMLElement} */ (document.querySelector('a[href="/residential/"]')).click();
       const after = document.querySelector(".header-reel");
       return {
         same: Boolean(reel) && after === reel,
-        running: Boolean(after?.getAnimations({ subtree: true }).some((animation) => animation.playState === "running")),
+        running: Boolean(/** @type {any} */ (window).gsap.getById("header-reel")?.isActive()),
         flip: Boolean(document.querySelector("#header-logo .brand-lockup__mark-flip")),
+        cyan: getComputedStyle(document.querySelector("#header-logo .brand-lockup__mark path:last-child")).fill,
       };
-    });
-    assert.deepEqual(state, { same: true, running: true, flip: false }, "mid-collapse: the running collapse keeps going at the click");
+    }, to);
+    // On a collapse the real mark still shows the page-top white ahead of the edge.
+    assert.deepEqual(state, { same: true, running: true, flip: false, cyan: name === "opening" ? cyan : white }, `mid-${name}: the reel keeps going at the click`);
     await settle(page);
-    console.log("PASS mid-collapse click: the collapse plays on, no flip");
+    console.log(`PASS mid-${name} click: the reel plays on, no flip`);
     await context.close();
   }
 

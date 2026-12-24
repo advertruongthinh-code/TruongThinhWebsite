@@ -53,5 +53,5 @@ mở full menu. Markup ở mọi trang (`<header class="site-header">`), style �
 | `is-scroll-away` | Trang chi tiết Advertising có chuột, header đang trôi theo trang | `translateY(-scrollY)` inline, không transition |
 
 Timing collapse, ẩn/hiện ở [Motion](../../motion.md#shell). Collapse: nền trắng quét theo mép nghiêng từ logo ra và thu về logo trong
-`0.45s`, màu đổi đúng tại mép (lớp `.header-reel`, chỉ có trong lúc chạy); lúc nghỉ nền là `.is-surface` vẽ ở `::before`
+`0.24s` tới `0.45s` theo tốc độ cuộn, màu đổi đúng tại mép (lớp `.header-reel`, chỉ có trong lúc chạy); lúc nghỉ nền là `.is-surface` vẽ ở `::before`
 ([Brand Motion](../../brand.md#motion)).

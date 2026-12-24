@@ -400,9 +400,11 @@ html.route-enter .site-header {
   transition: none;
 }
 
-.site-header.is-reel > .brand,
-.header-reel .brand {
+.site-header.is-reel .brand,
+.site-header.is-reel .desktop-nav,
+.site-header.is-reel .menu-button svg {
   transform-origin: 0 0;
+  will-change: transform;
 }
 
 .site-header.is-reel::before {
