@@ -443,3 +443,15 @@ test("validates finite inputs and rejects physically impossible geometry", () =>
   assert.ok(compactPinterest.top + compactPinterest.height <= 400);
   assert.ok(infoWithinCap(compactPinterest, 400));
 });
+
+test("touch shows the whole description: the info column grows, the media keeps its size", () => {
+  for (const viewport of [{ layoutViewportWidth: 390, viewportHeight: 844 }, { layoutViewportWidth: 844, viewportHeight: 390 }]) {
+    const options = { ...viewport, headerHeight: 80, imageWidth: 2000, imageHeight: 3000, descriptionHeight: 575, minimumDescriptionHeight: 170 };
+    const clipped = computeDetailGeometry(options);
+    const whole = computeDetailGeometry({ ...options, fullDescription: true });
+    closeTo(whole.descriptionHeight, 575);
+    assert(clipped.descriptionHeight < 575);
+    closeTo(whole.imageZoneHeight, clipped.imageZoneHeight);
+    closeTo(whole.height, whole.mode === "split" ? 575 : whole.imageZoneHeight + whole.internalGap + 575);
+  }
+});

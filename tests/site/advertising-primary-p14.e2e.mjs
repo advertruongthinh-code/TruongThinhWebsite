@@ -258,6 +258,7 @@ async function evidence(page) {
         rootFontSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
       },
       reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      touch: window.TruongThinhEnv.phone.matches,
       readiness: {
         fontsStatus: document.fonts.status,
         plusJakartaFaces,
@@ -288,7 +289,7 @@ async function evidence(page) {
       view: box(view), primary: box(primary), hero: box(hero), frame: box(frame), info: box(info),
       contentRects: {
         category: box(document.querySelector("[data-detail-category]")),
-        descriptionBox: box(descriptionBox), description: box(description),
+        descriptionBox: box(descriptionBox), description: box(description), cta: box(cta),
       },
       minimum: { infoHeight: infoMinimumHeight, imageHeight: imageMinimumHeight, descriptionFloor },
       frameOverflow: styles(frame)?.overflow,
@@ -419,11 +420,14 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
   }
   assert(actual.infoState.scrollHeight <= actual.infoState.clientHeight + 1,
     `${label}: info content is clipped`);
-  if (fitsViewport) {
+  // Touch runs a long description past the screen with the button pinned on it (detail R2, owner 2026-12-24).
+  if (actual.touch) {
+    assert(actual.contentRects.cta.bottom <= viewportBottom + 1.5, `${label}: the button is not on the screen`);
+  } else if (fitsViewport) {
     assert(actual.primary.bottom <= viewportBottom + 1.5,
       `${label}: primary bottom ${actual.primary.bottom} exceeds viewport ${viewportBottom} despite fitting floors`);
   }
-  if (expectedLayout === "pinterest") {
+  if (expectedLayout === "pinterest" && !actual.touch) {
     // Over 28% only into the room a short image leaves (owner 2026-11-22): a scrolling description fills primary to its cap,
     // a description that fits keeps primary shorter.
     const primaryCap = viewportBottom - gutter;
@@ -438,7 +442,10 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
   }
   assert.equal(actual.horizontalOverflow, 0, `${label}: horizontal overflow ${actual.horizontalOverflow}px`);
   assert(!overlaps(actual.hero, actual.info), `${label}: hero overlaps info`);
-  for (const related of actual.related) assert(!overlaps(actual.primary, related.rect), `${label}: primary overlaps ${related.id}`);
+  // Related cards may sit under the media, beside a taller info column (detail R5, owner 2026-12-24).
+  for (const related of actual.related) {
+    assert(!overlaps(actual.hero, related.rect) && !overlaps(actual.info, related.rect), `${label}: primary overlaps ${related.id}`);
+  }
 
   const below = actual.related
     .filter((entry) => entry.image && entry.image.rect.top >= actual.primary.bottom + gutter - 2)
@@ -447,7 +454,7 @@ function assertCore(actual, { id, locale, tag = null, normalCopyFit = false, spa
       visiblePeek: Math.max(0, Math.min(entry.image.rect.bottom, viewportBottom) - entry.image.rect.top),
     }))
     .sort((a, b) => b.visiblePeek - a.visiblePeek);
-  if (fitsViewport) assert(below.length > 0, `${label}: no real related image starts below primary with ${gutter}px gutter`);
+  if (fitsViewport && !actual.touch) assert(below.length > 0, `${label}: no real related image starts below primary with ${gutter}px gutter`);
   if (SOFT && !fullSpan && fitsViewport) {
     assert(below[0].visiblePeek >= requiredPeek - 2,
       `${label}: real related image peek ${below[0].visiblePeek}px is below ${requiredPeek}px`);
@@ -759,7 +766,8 @@ async function assertNonfitReachability(page, context, externalRequests, test, i
   const after = await geometry();
   closeTo(after.primary.width, before.primary.width, `${test.label}: primary width changed during scroll`, 1);
   closeTo(after.primary.height, before.primary.height, `${test.label}: primary height changed during scroll`, 1);
-  for (const name of ["primary", "hero", "info", "description", "cta", "related"]) {
+  // On touch the button is pinned to the screen bottom while the text is read, so it moves inside primary.
+  for (const name of ["primary", "hero", "info", "description", ...(test.hasTouch ? [] : ["cta"]), "related"]) {
     for (const edge of ["top", "bottom", "left", "right"]) {
       const relativeBefore = before[name][edge] - before.primary[edge];
       const relativeAfter = after[name][edge] - after.primary[edge];
@@ -945,18 +953,16 @@ async function runP7PinterestContract(browser, locale) {
       const descriptionScroll = document.querySelector("[data-detail-description-scroll]");
       const description = document.querySelector("[data-detail-description]");
       const relatedGrid = document.querySelector("[data-detail-related-grid]");
-      const suggestion = document.querySelector("[data-masonry-suggestion-card]");
       const frameRect = frame?.getBoundingClientRect();
       const imageRect = image?.getBoundingClientRect();
       const glass = frame?.querySelector(":scope > .glass-surface");
-      const items = [...(relatedGrid?.children || [])]
-        .filter((node) => node.dataset.masonryRelatedItem && node.getBoundingClientRect().width > 0);
       return {
         viewportHeight: visualViewport?.height || innerHeight, viewportWidth: innerWidth,
         columns: Number(relatedGrid?.dataset.masonryRelatedColumns),
         span: Number(view?.dataset.masonryPrimarySpan),
         layout: view?.dataset.detailLayout,
         primary: rect("[data-detail-primary]"), hero: rect("[data-detail-hero]"),
+        cta: rect("[data-detail-cta]"),
         info: rect("[data-detail-info]"), gap: Number.parseFloat(getComputedStyle(primary).gap) || 0,
         // The info floor as in assertCore: the lines outside the description plus three description lines (or the whole description if shorter).
         infoMinimum: [...info.children].filter((node) => node !== descriptionBox && !node.hidden && getComputedStyle(node).display !== "none")
@@ -968,7 +974,43 @@ async function runP7PinterestContract(browser, locale) {
           clientHeight: descriptionScroll.clientHeight, fadeEnd: descriptionScroll.hasAttribute("data-fade-end") },
         containOverflow: Boolean(frameRect && imageRect && (imageRect.width < frameRect.width - 1 || imageRect.height < frameRect.height - 1)),
         glassActive: Boolean(glass && getComputedStyle(glass).display !== "none"),
-        suggestion: suggestion ? { first: items[0] === suggestion,
+        viewerTouchAction: getComputedStyle(document.querySelector("[data-detail-viewport]")).touchAction,
+      };
+    });
+    assert.equal(initial.span, initial.columns, `${label}: fixture must exercise full-span mode`);
+    assert.equal(initial.layout, "pinterest", `${label}: full span did not select Pinterest mode`);
+    // Touch shows the whole description in the page with the button pinned above the screen bottom (detail R3, owner 2026-12-24).
+    assert(initial.primary.bottom > initial.viewportHeight, `${label}: the fixture's description must run past the screen`);
+    assert(initial.cta.bottom <= initial.viewportHeight && initial.cta.top >= initial.info.top, `${label}: the button is not on the first screen`);
+    if (SOFT) {
+      closeTo(initial.cta.bottom, initial.viewportHeight - 15, `${label}: button bottom margin`, 1.5);
+      closeTo(initial.cta.width, initial.info.width, `${label}: button does not span the column`, 1);
+      closeTo(initial.hero.height + initial.gap + initial.info.height, initial.primary.height, `${label}: primary vertical allocation`, 2);
+    }
+    assert(!["auto", "scroll"].includes(initial.infoOverflowY), `${label}: description retains inner scroll`);
+    assert.notEqual(initial.infoOverscroll, "contain", `${label}: description traps document scroll`);
+    assert(initial.descriptionScroll.scrollHeight <= initial.descriptionScroll.clientHeight + 1, `${label}: the description is clipped`);
+    assert.equal(initial.glassActive, initial.containOverflow, `${label}: zoom-glass does not follow contain overflow`);
+    // No back button on any device (detail R10, owner 2026-11-23).
+    assert.equal(initial.viewerTouchAction, "none", `${label}: fullscreen viewer lost exclusive pan/zoom gestures`);
+
+    stage = "description-end";
+    const rested = await page.evaluate(() => {
+      const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
+      scrollBy({ top: bottom("[data-detail-info]") - innerHeight + 60, behavior: "instant" });
+      return { cta: document.querySelector("[data-detail-cta]").getBoundingClientRect().top, text: bottom("[data-detail-description]") };
+    });
+    assert(rested.cta >= rested.text, `${label}: the button covers the end of the description ${JSON.stringify(rested)}`);
+
+    stage = "suggestion";
+    // The related window mounts the suggestion once the page nears it, below the whole description.
+    await page.waitForFunction(() => document.querySelector("[data-masonry-suggestion-card]")?.getBoundingClientRect().width > 0);
+    const suggestion = await page.evaluate(() => {
+      const relatedGrid = document.querySelector("[data-detail-related-grid]");
+      const suggestion = document.querySelector("[data-masonry-suggestion-card]");
+      const items = [...(relatedGrid?.children || [])]
+        .filter((node) => node.dataset.masonryRelatedItem && node.getBoundingClientRect().width > 0);
+      return suggestion ? { first: items[0] === suggestion,
           inInfo: Boolean(suggestion.closest("[data-detail-info]")),
           inRelated: Boolean(suggestion.closest("[data-detail-related-grid]")),
           rank: Number(suggestion.dataset.rank),
@@ -976,54 +1018,25 @@ async function runP7PinterestContract(browser, locale) {
           rect: suggestion.getBoundingClientRect().toJSON(), scrollHeight: suggestion.scrollHeight,
           clientHeight: suggestion.clientHeight,
           buttons: [...suggestion.querySelectorAll("[data-masonry-suggestion-tag]")]
-            .map((node) => node.getBoundingClientRect().toJSON()) } : null,
-        viewerTouchAction: getComputedStyle(document.querySelector("[data-detail-viewport]")).touchAction,
-      };
+            .map((node) => node.getBoundingClientRect().toJSON()) } : null;
     });
-    assert.equal(initial.span, initial.columns, `${label}: fixture must exercise full-span mode`);
-    assert.equal(initial.layout, "pinterest", `${label}: full span did not select Pinterest mode`);
-    assert(initial.primary.bottom <= initial.viewportHeight + 1.5, `${label}: primary extends below viewport`);
-    // The long cluster label wraps at 32px so the info floor may exceed 28%; then info must not be taller than the floor.
-    // Stacked primary gives info the gap and 50px the peek used to keep (detail R2, owner 2026-11-23).
-    const infoCap = Math.max(initial.viewportHeight * 0.28 + initial.gap + 50, initial.infoMinimum + initial.gap + 1);
-    if (SOFT) {
-      assert(initial.info.height + initial.gap <= infoCap + 1.5
-        // Stacked primary ends 15px above the screen bottom (detail R2); this fixture is always a pinterest phone.
-        || Math.abs(initial.primary.bottom - (initial.viewportHeight - 15)) <= 1.5,
-        `${label}: description and gap exceed the viewport-based 28% cap`);
-      closeTo(initial.hero.height + initial.gap + initial.info.height, initial.primary.height, `${label}: primary vertical allocation`, 2);
-    }
-    assert(!["auto", "scroll"].includes(initial.infoOverflowY), `${label}: description retains inner scroll`);
-    assert.notEqual(initial.infoOverscroll, "contain", `${label}: description traps document scroll`);
-    assert(initial.descriptionScroll.scrollHeight > initial.descriptionScroll.clientHeight + 1, `${label}: overflow copy does not scroll`);
-    assert.deepEqual([initial.descriptionScroll.scrollTop, initial.descriptionScroll.fadeEnd], [0, true],
-      `${label}: overflow copy starts at the top with its last line fading`);
-    assert.equal(initial.glassActive, initial.containOverflow, `${label}: zoom-glass does not follow contain overflow`);
     // advertising-detail R5: the suggestion is the first related card in every layout (owner 2026-11-22).
-    assert.equal(initial.suggestion?.inInfo, false, `${label}: suggestion sits inside primary info`);
-    assert.equal(initial.suggestion?.inRelated, true, `${label}: suggestion is not in the related grid`);
-    assert.equal(initial.suggestion?.first, true, `${label}: suggestion is not the first related card`);
-    assert.deepEqual([initial.suggestion.rank, initial.suggestion.sourceOrder], [0, 0], `${label}: suggestion is not rank/sourceOrder zero`);
-    assert.notEqual(initial.suggestion.ariaHidden, "true", `${label}: first suggestion is hidden from accessibility tree`);
-    assert(initial.suggestion.scrollHeight <= initial.suggestion.clientHeight + 1, `${label}: suggestion content is clipped`);
-    assert.equal(initial.suggestion.buttons.length, 4, `${label}: suggestion does not expose four buttons`);
-    for (const button of initial.suggestion.buttons) assert(contained(button, initial.suggestion.rect), `${label}: suggestion button leaves its solver cell`);
-    // No back button on any device (detail R10, owner 2026-11-23).
-    assert.equal(initial.viewerTouchAction, "none", `${label}: fullscreen viewer lost exclusive pan/zoom gestures`);
-
-    stage = "description-scroll";
-    const descriptionTop = () => page.evaluate(() => document.querySelector("[data-detail-description-scroll]").scrollTop);
-    await page.locator("[data-detail-description-scroll]").hover();
-    await page.mouse.wheel(0, 40);
-    await page.waitForFunction(() => document.querySelector("[data-detail-description-scroll]").scrollTop > 0);
-    assert((await descriptionTop()) > 0, `${label}: wheel over the description does not scroll it`);
-    const end = await scrollDescriptionToEnd(page);
-    assert.deepEqual([end.reached, end.fadeEnd, end.infoScrollTop], [true, false, 0], `${label}: End does not reach the last line`);
+    assert.equal(suggestion?.inInfo, false, `${label}: suggestion sits inside primary info`);
+    assert.equal(suggestion?.inRelated, true, `${label}: suggestion is not in the related grid`);
+    assert.equal(suggestion?.first, true, `${label}: suggestion is not the first related card`);
+    assert.deepEqual([suggestion.rank, suggestion.sourceOrder], [0, 0], `${label}: suggestion is not rank/sourceOrder zero`);
+    assert.notEqual(suggestion.ariaHidden, "true", `${label}: first suggestion is hidden from accessibility tree`);
+    assert(suggestion.scrollHeight <= suggestion.clientHeight + 1, `${label}: suggestion content is clipped`);
+    assert.equal(suggestion.buttons.length, 4, `${label}: suggestion does not expose four buttons`);
+    for (const button of suggestion.buttons) assert(contained(button, suggestion.rect), `${label}: suggestion button leaves its solver cell`);
 
     stage = "vertical-scroll";
-    // Outside the description area (group, image, suggestion) a vertical wheel always scrolls the page.
-    for (const selector of ["[data-detail-hero]", "[data-detail-category]", "[data-masonry-suggestion-card]"]) {
-      await page.evaluate(() => scrollTo(0, 0));
+    // A vertical wheel scrolls the page from anywhere, the description too.
+    for (const selector of ["[data-detail-hero]", "[data-detail-category]", "[data-detail-description-scroll]", "[data-masonry-suggestion-card]"]) {
+      // The suggestion mounts only once the page nears it.
+      await page.evaluate((near) => scrollTo({ behavior: "instant",
+        top: near ? scrollY + document.querySelector("[data-detail-info]").getBoundingClientRect().bottom - innerHeight / 2 : 0 }),
+      selector === "[data-masonry-suggestion-card]");
       await page.locator(selector).hover();
       const beforeScroll = await page.evaluate(() => scrollY);
       await page.mouse.wheel(0, 320);

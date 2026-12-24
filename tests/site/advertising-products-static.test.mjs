@@ -339,6 +339,18 @@ assert.equal(sparsePeek.layout.columns, 4, "D14 sparse fixture keeps four column
 assert.equal(sparsePeek.photoPlacements[0].y, 0, "D14 single photo stays alongside primary");
 assert.ok(sparsePeek.photoPlacements[0].x >= sparsePeek.primary.width + sparsePeek.primary.gap - 0.1,
   "D14 single photo occupies column four without requiring a second photo below");
+// Owner 2026-12-24: a phone held sideways, whose text runs longer than the media, showed an empty box under the media.
+const sideways = compileRelatedLayout({
+  cards: artifact.cards, categoryOrder, datasetVersion: artifact.datasetVersion, heroId: "print-decals-31",
+  layoutViewportWidth: 844, viewportHeight: 390, headerHeight: 80, settings: artifact.settings,
+  fullDescription: true, measureDescriptionHeight: () => 575, measureDescriptionMinimumHeight: () => 170,
+});
+assert.equal(sideways.primary.mode, "split");
+assert.ok(sideways.primary.height > sideways.primary.imageZoneHeight + 100, "the fixture's text is taller than the media");
+for (const x of [0, sideways.primary.cardWidth + sideways.primary.gap]) {
+  const first = Math.min(...sideways.photoPlacements.filter((placement) => Math.abs(placement.x - x) < 1).map(({ y }) => y));
+  assert.ok(Math.abs(first - sideways.primary.imageZoneHeight - sideways.primary.gap) <= 1, `related starts right under the media at x ${x}, not at ${first}`);
+}
 const tabletSpan3 = compileRelatedLayout({
   cards: artifact.cards, categoryOrder, datasetVersion: artifact.datasetVersion,
   heroId: "mobile-retail-04", tag: "use-sampling",

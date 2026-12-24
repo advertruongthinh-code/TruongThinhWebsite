@@ -2915,6 +2915,12 @@ body.is-masonry-browse .site-footer {
   grid-template-rows: minmax(0, 1fr);
   gap: var(--detail-internal-gap, 16px);
   align-items: start;
+  /* Related cards sit in the room under the media when the info column is taller: the grid box must not cover them. */
+  pointer-events: none;
+}
+
+.detail-view__primary > * {
+  pointer-events: auto;
 }
 
 [data-detail-layout="pinterest"] .detail-view__primary {
@@ -3738,10 +3744,13 @@ body.is-masonry-browse .site-footer {
   }
 }
 
+/* The button spans the whole info column, label left and arrow right (owner 2026-12-24). */
 .detail-view__cta {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   min-height: 48px;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 0 2px 0 0;
   border: 0;
@@ -3774,6 +3783,33 @@ body.is-masonry-browse .site-footer {
 .detail-view__cta:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
+}
+
+/* Touch screens (owner 2026-12-24; same query as TruongThinhEnv.phone, layout.mjs fullDescription): the description runs in the page and
+   the button stays one outer margin above the screen bottom until the text ends, then rests under its last line. The page's white
+   behind and below it hides the passing text, which fades out over the gap above. */
+@media (hover: none) and (pointer: coarse) {
+  .detail-view__cta {
+    --cta-margin: calc(var(--gutter) + var(--masonry-safe-bottom));
+    position: sticky;
+    z-index: 1;
+    bottom: var(--cta-margin);
+    margin-top: 8px;
+    background: var(--paper);
+    /* Two steps cover the margin even with a home indicator; a shadow adds no scrollable overflow to info. */
+    box-shadow: 0 calc(var(--cta-margin) / 2) 0 var(--paper), 0 var(--cta-margin) 0 var(--paper);
+  }
+
+  .detail-view__cta::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 20px;
+    background: linear-gradient(transparent, var(--paper));
+    content: "";
+    pointer-events: none;
+  }
 }
 
 .detail-view__related {

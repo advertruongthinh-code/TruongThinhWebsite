@@ -1640,7 +1640,7 @@ test("M02a switching between two videos holds the old time until the new video p
 });
 
 // Thumbnail row on one line, description scrolls (owner 2026-10-24): while content remains the edge fades to white; the description scrollbar shows only on
-// hover, is draggable, text is justified; touch has no scrollbar.
+// hover, is draggable, text is justified; touch shows the whole text in the page (owner 2026-12-24).
 const scrollHints = (page) => page.evaluate(() => {
   const strip = document.querySelector("[data-detail-media-thumbs]");
   const scroll = document.querySelector("[data-detail-description-scroll]");
@@ -1718,8 +1718,8 @@ test("M02a crowded primary keeps one thumbnail row and scrolls the description b
     await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
     await page.waitForTimeout(300);
     const state = await scrollHints(page);
-    assert.deepEqual([state.rows, state.description, state.bar.display, state.docked], [1, [false, true], "none", false],
-      "touch keeps one strip row in info (owner 2026-11-24), the description fade and no scrollbar");
+    assert.deepEqual([state.rows, state.overflow, state.description, state.bar.display, state.docked], [1, false, [false, false], "none", false],
+      "touch keeps one strip row in info (owner 2026-11-24) and shows the whole description, no inner scroll (owner 2026-12-24)");
   });
 });
 

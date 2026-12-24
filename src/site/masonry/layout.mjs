@@ -318,6 +318,8 @@ export function computeDetailGeometry(options = {}) {
     descriptionHeight: measuredDescriptionHeight = 0,
     minimumDescriptionHeight = 0,
     minimumImageZoneHeight = 0,
+    // Touch screens show the whole description in the page, with the CTA pinned to the screen bottom (owner 2026-12-24).
+    fullDescription = false,
   } = options;
   let { columns } = options;
   for (const [name, value] of Object.entries({ layoutViewportWidth, viewportHeight, imageWidth, imageHeight })) {
@@ -363,7 +365,7 @@ export function computeDetailGeometry(options = {}) {
     // The image zone follows the media height up to the viewport cap (primary-video-player R6): landscape media has no spare zone above or below.
     // When info needs more height, primary follows info and the image zone sits at the top of the same column.
     imageZoneHeight = Math.max(minimumImageZoneHeight, Math.min(imageZoneWidth / ratio, heightCap));
-    height = Math.max(imageZoneHeight, minimumDescriptionHeight);
+    height = Math.max(imageZoneHeight, minimumDescriptionHeight, fullDescription ? measuredDescriptionHeight : 0);
     descriptionHeight = height;
   } else {
     // The image takes the room the info floor leaves and fills the width when it fits there; a taller one shrinks until its zoom blur
@@ -378,7 +380,7 @@ export function computeDetailGeometry(options = {}) {
     imageZoneHeight = Math.max(minimumImageZoneHeight, fullHeight <= imageCap ? fullHeight : Math.min(imageCap, fullHeight * 0.8));
     const descriptionRoom = heightCap - imageZoneHeight - internalGap;
     descriptionHeight = Math.max(minimumDescriptionHeight,
-      measuredDescriptionHeight > 0 ? Math.min(measuredDescriptionHeight, descriptionRoom) : descriptionRoom);
+      measuredDescriptionHeight > 0 ? Math.min(measuredDescriptionHeight, fullDescription ? Infinity : descriptionRoom) : descriptionRoom);
     descriptionWidth = width;
     height = imageZoneHeight + descriptionHeight + internalGap;
   }
