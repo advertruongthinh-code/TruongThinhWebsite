@@ -1,6 +1,6 @@
 // About R9, what a reader sees of the timeline text in every frame (owner reports 2026-12-19 to 12-20, kept hard since #1718):
-// no description over a year, no two descriptions on top of each other, no text of the timeline above or below it (sideways is how it comes and goes). How far, how fast
-// and how faded the text moves is the soft suite's (soft/about-journey-motion.e2e.mjs).
+// no description over a year, no two descriptions on top of each other, no text of the timeline above or below it (sideways is how it
+// comes and goes). How far, how fast and how faded the text moves is the soft suite's (soft/about-journey-motion.e2e.mjs).
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/about-journey-text.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -54,7 +54,17 @@ for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
     try {
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned");
-      await logicalScroll(page, await stepAt(page, 2, SETTLE));
+      // Until the entering veil has gone the page may refuse to scroll.
+      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter"));
+      // The place is read again at every look: what loads above the timeline late moves it.
+      await page.waitForFunction((settle) => {
+        const motion = /** @type {any} */ (window).TruongThinhMotion;
+        const now = motion?.getLogicalScroll?.() ?? scrollY;
+        const target = Math.round(document.querySelector(".about-journey").getBoundingClientRect().top + now + (0.5 + settle) * innerHeight);
+        if (Math.abs(now - target) < 2) return true;
+        if (!motion?.setLogicalScroll?.(target)) scrollTo({ top: target, behavior: "instant" });
+        return false;
+      }, SETTLE, { polling: 300 });
       await settledOn(page, 2);
       await watchText(page);
       for (const [act, n] of /** @type {[() => Promise<unknown>, number][]} */ ([
