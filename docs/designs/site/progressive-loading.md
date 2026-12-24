@@ -95,7 +95,8 @@ Then viewer vẫn hiện ảnh 1600, chỉ đổi sang bản gốc khi load xong
 
 ### R4. Tầng tải trang và lúc veil mở
 
-Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang detail view (`?photo=`, `/p/<id>`) không có veil.
+Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang sản phẩm mở trực tiếp (`/p/<id>`, `?photo=`) cũng có veil
+(owner 2026-12-24: "giữ màn trắng cho đồng bộ"); mở detail tại chỗ từ lưới thì không ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)).
 
 | Tầng | Gồm | Kết thúc khi |
 | --- | --- | --- |
