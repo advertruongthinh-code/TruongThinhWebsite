@@ -87,7 +87,8 @@ function expectedPhotoGeometry(evidence) {
   // Split: the media area is as tall as the media up to heightCap (primary-video-player R6); info is as tall as the media area, unless a long cluster label
   // raises the info floor (the runtime keeps that floor).
   const splitImageZoneHeight = Math.min(imageZoneWidth / ratio, heightCap);
-  const descriptionHeight = mode === "split" ? Math.max(splitImageZoneHeight, evidence.infoFloor) : evidence.infoRect.height;
+  const descriptionHeight = mode !== "split" ? evidence.infoRect.height
+    : Math.max(splitImageZoneHeight, evidence.infoFloor, evidence.touch ? evidence.infoRect.height : 0);
   const imageZoneHeight = mode === "split" ? splitImageZoneHeight
     : Math.max(evidence.imageControlMinimum, width / ratio <= imageCap ? width / ratio : Math.min(imageCap, width / ratio * 0.8));
   const height = mode === "split" ? descriptionHeight : imageZoneHeight + descriptionHeight + gap;
@@ -402,6 +403,7 @@ async function layoutEvidence(page) {
       clientWidth: document.documentElement.clientWidth,
       windowWidth: innerWidth,
       windowHeight: window.visualViewport?.height || innerHeight,
+      touch: window.TruongThinhEnv.phone.matches,
       headerCollapsedRowHeight: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-row-height")),
       headerCollapsedPad: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-collapsed-pad")),
       safeTop: Number.parseFloat(getComputedStyle(photoView).getPropertyValue("--masonry-safe-top")) || 0,
@@ -493,7 +495,9 @@ function assertBaselineGeometry(evidence, label, expected, intrinsicRatio, { ini
   closeTo(evidence.frameRect.width, expected.imageZoneWidth, `${label}: image frame width`);
   closeTo(evidence.frameRect.height, expected.imageZoneHeight, `${label}: image frame height`);
   closeTo(evidence.primaryGap, expected.gap, `${label}: primary image-description gap`, 0.1);
-  if (evidence.infoFloor <= expected.heightCap) assert(expected.height <= expected.heightCap + 0.01, `${label}: independent geometry exceeds height cap despite fitting floors`);
+  // Touch shows the whole description in the page, past the height cap, and never scrolls it inside (detail spec R2, owner 2026-12-24).
+  if (evidence.touch) assert(!evidence.info?.descriptionScrolls, `${label}: the description still scrolls inside its box`);
+  else if (evidence.infoFloor <= expected.heightCap) assert(expected.height <= expected.heightCap + 0.01, `${label}: independent geometry exceeds height cap despite fitting floors`);
   // Detail spec R2: the room the image leaves goes to a description that still scrolls, down to the height cap.
   if (expected.mode === "pinterest" && evidence.infoFloor <= expected.heightCap && evidence.info?.descriptionScrolls) {
     assert(evidence.primaryRect.height >= expected.heightCap - 1.5, `${label}: a scrolling description leaves primary short of the height cap`);
@@ -506,7 +510,7 @@ function assertBaselineGeometry(evidence, label, expected, intrinsicRatio, { ini
   if (initialDirect) {
     closeTo(evidence.headerRect.height, expected.headerHeight, `${label}: collapsed header shell height`);
     closeTo(evidence.primaryRect.top, expected.top, `${label}: primary visible top`);
-    assert(evidence.primaryRect.bottom <= expected.top + Math.max(expected.heightCap, evidence.infoFloor) + 1, `${label}: primary frame exceeds visible viewport cap`);
+    if (!evidence.touch) assert(evidence.primaryRect.bottom <= expected.top + Math.max(expected.heightCap, evidence.infoFloor) + 1, `${label}: primary frame exceeds visible viewport cap`);
   }
 }
 
