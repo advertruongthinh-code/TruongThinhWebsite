@@ -1,8 +1,11 @@
 // CI test suite manifest (docs/designs/shared/ci-test-suites.md R1, R3).
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { commandsOf, manifest, prSuites, select, SOFT_CONTEXT, softChanged, timingTable } from "../../scripts/ci/suites.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { gitRepo } from "./git-fixture.mjs";
+import { commandsOf, editedTests, manifest, missingTests, prSuites, select, SOFT_CONTEXT, softChanged, testWaiver, timingTable } from "../../scripts/ci/suites.mjs";
 import { cannotBuildMain, outcome, plan } from "../../scripts/ci/red-before.mjs";
 
 const all = Object.keys(manifest.suites).filter((id) => manifest.suites[id].tests.length && !manifest.suites[id].soft);
@@ -181,6 +184,38 @@ test("R20: a ready PR runs the soft commands of the baselines it edits, and only
   assert.deepEqual(softChanged(["src/site/style.css", "tests/site/harness.mjs"], () => true), []);
   assert.deepEqual(prSuites(["fast"], [], { soft: ["node a.mjs"] }), ["fast", "soft-changed"]);
   assert.deepEqual(prSuites(["fast"], [], { soft: ["node a.mjs"], draft: true }), ["fast"]);
+});
+
+test("R21: the tests a branch edits, hard and soft, one run each", () => {
+  const detail = editedTests(["tests/site/detail-view.e2e.mjs"], () => true);
+  assert.deepEqual([detail.length, detail.every(({ soft }) => soft)], [3, true], "both gates share one run with the baselines on");
+  assert.deepEqual(editedTests(["tests/site/detail-view.e2e.mjs"], () => false).map(({ soft }) => soft), [false, false, false], "an edit away from SOFT stays a hard run");
+  assert.deepEqual(editedTests(["tests/site/header-reel.e2e.mjs"], () => false), [{ cmd: "node --test tests/site/header-reel.e2e.mjs", soft: false }]);
+  assert.deepEqual(editedTests(["tests/site/site.e2e.cjs"], () => true).map(({ cmd }) => cmd), ["TT_E2E_STATIC_ONLY=1 node tests/site/site.e2e.cjs"]);
+  assert.deepEqual(editedTests(["src/site/style.css", "tests/tooling/uses.test.mjs", "docs/hooks.md"], () => true), [], "no browser test edited, nothing to prove");
+});
+
+test("R21: a green run counts only for the version and mode it ran in", () => {
+  const tests = [{ cmd: "node a", soft: false }, { cmd: "node b", soft: true }];
+  assert.deepEqual(missingTests(tests, "v2", { "hard node a": "v2", "hard node b": "v2" }), [tests[1]], "a hard run does not cover the baselines");
+  assert.deepEqual(missingTests(tests, "v2", { "hard node a": "v1", "soft node b": "v2" }), [tests[0]], "an older version does not count");
+  assert.deepEqual([testWaiver("fix: x\n\nTest chưa chạy: máy này không có WebKit"), testWaiver("Test chưa chạy: <lý do>"), testWaiver("fix: x")], [true, false, false]);
+});
+
+test("R21: the tested version follows committed code, not Markdown", (t) => {
+  const { dir, commit } = gitRepo(t, "tt-tested-version-");
+  const script = fileURLToPath(new URL("../../scripts/ci/suites.mjs", import.meta.url));
+  const version = () => execFileSync(process.execPath, ["--input-type=module", "-e",
+    `import { testedVersion } from ${JSON.stringify(pathToFileURL(script).href)}; console.log(testedVersion());`], { cwd: dir, encoding: "utf8" });
+  commit("src/site/a.js", "1\n");
+  const first = version();
+  commit("src/site/README.md", "x\n");
+  assert.equal(version(), first, "Markdown does not change a result");
+  for (const file of ["src/site/a.js", "tests/site/a.e2e.mjs", "scripts/cms/assign-slots.mjs", "wrangler.toml"]) {
+    const before = version();
+    commit(file, `${file}\n`);
+    assert.notEqual(version(), before, file);
+  }
 });
 
 test("R20: every line of an if (SOFT) block is close enough to the word SOFT for a PR's diff to show it", () => {

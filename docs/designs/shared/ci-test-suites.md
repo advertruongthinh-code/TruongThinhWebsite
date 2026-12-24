@@ -22,7 +22,8 @@ tests:
   - tests/site/live-selectors.test.mjs
   - tests/site/removed-features.test.mjs
   - tests/tooling/legacy-scan.test.mjs
-updated: 2026-12-14
+  - tests/tooling/hooks-prepush.test.mjs
+updated: 2026-12-24
 ---
 
 # Bộ test CI chia theo phần website
@@ -257,6 +258,21 @@ Given lượt đêm có soft-detail lệch baseline primary height 749px so vớ
 Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft-detail FAIL
 ```
 
+### R21. Test nhánh sửa phải xanh trước khi push
+
+Owner duyệt 2026-12-24 (card #1718): PR #1774 đỏ ở CI vì test do chính PR sửa chưa được chạy đúng chế độ `TT_SOFT=1` trên máy. `pnpm qa:suite --edited` chạy các lệnh, hard và soft, chứa file `tests/site/` mà nhánh sửa so với `origin/main` (`editedTests` trong `suites.mjs`); lệnh có ở cả hai gate chạy một lần với `TT_SOFT=1`, vì chế độ này cộng thêm baseline vào phần hard. Lệnh xanh ghi vào `.tmp/edited-tests.json` theo phiên bản: hash của code site, script dựng và test mà các lệnh này đọc (`TESTED` trong `suites.mjs`), gồm `package.json` và lockfile ở `HEAD`, bỏ qua file `.md`. Phải commit trước khi chạy; chạy lại thì chỉ chạy lệnh còn thiếu.
+
+`pre-push` ([HK7](../../hooks.md#hk7-pre-push)) gọi `--edited-check`, chỉ đọc kết quả nên không làm chậm push, và chặn khi còn lệnh thiếu. Dòng `Test chưa chạy: <lý do>` trong message của commit cuối cho lượt push đó qua; CI vẫn chạy test.
+
+Giới hạn: không bắt được test cũ mà nhánh chưa sửa, CI vẫn là lưới cuối; sửa `site.e2e.cjs` chỉ đòi mode `TT_E2E_STATIC_ONLY`; sửa file dùng chung như `harness.mjs`, test trong `manual`, hoặc test ngoài `tests/site/` thì không đòi lệnh nào; biến môi trường lọc ca (`CASE`, `MI_ROUTES`) còn trong shell vẫn thu hẹp lượt chạy.
+
+```gherkin
+Given nhánh sửa tests/site/detail-view.e2e.mjs, đã commit và chưa chạy test
+When git push
+Then push bị chặn, in ba lệnh PHOTO_VIEW_SHARD
+And chạy pnpm qa:suite --edited xanh thì push qua; sửa thêm src/site/ rồi commit thì lại bị chặn; chỉ sửa .md thì vẫn qua
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -282,6 +298,7 @@ Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft
 | R18 | Bộ `pages`; đỏ trước: `footer { width: 130vw }` trong `style.css` |
 | R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` |
 | R20 | `tests/tooling/ci-suites.test.mjs`, bộ `motion`; lượt đêm có job `soft` và comment trên #1325 |
+| R21 | `tests/tooling/ci-suites.test.mjs`, `tests/tooling/hooks-prepush.test.mjs` |
 
 ## Gate còn mở
 
