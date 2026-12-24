@@ -641,7 +641,7 @@
     return {
       parts: reelParts(header).map((part) => {
         const box = part.getBoundingClientRect();
-        return { x: box.left - corner.left, y: box.top - corner.top, height: box.height };
+        return { x: box.left - corner.left, y: box.top - corner.top, width: box.width, height: box.height };
       }),
       height: Math.max(header.offsetHeight, 2 * top + headerLogo.offsetHeight),
       ink: currentHeaderColor !== "#ffffff",
@@ -675,14 +675,15 @@
     header.append(layer);
     header.classList.add("is-reel");
     header.classList.toggle("is-reel-ink", open.ink);
-    headerReel = { layer, surface, copy, open, shut, width, tween: undefined, swept: 0, large: 0 };
+    headerReel = { layer, surface, copy, open, shut, width, tween: undefined, step: 0, large: 0 };
   };
   const playHeaderReel = (collapsed, left) => {
     if (left) {
       const reached = measureReel();
       buildHeaderReel(collapsed ? left : reached, collapsed ? reached : left);
-      // Where the header stands: `swept`, the share of the way the edge has covered, and `large`, from the collapsed size (0) to the open size (1).
-      Object.assign(headerReel, collapsed ? { swept: 0, large: 1 } : { swept: 1, large: 0 });
+      // Where the header stands: `step`, the edge's place in time from behind the logo (0) to the far side (1), and `large`, from the collapsed size (0) to
+      // the open size (1).
+      Object.assign(headerReel, collapsed ? { step: 0, large: 1 } : { step: 1, large: 0 });
     }
     const reel = headerReel;
     const { surface, copy, open, shut, width } = reel;
@@ -693,11 +694,22 @@
     // The strips lean 60 degrees.
     const lean = 1 / Math.sqrt(3);
     const hidden = open.height * lean;
+    // The edge goes by place, not evenly (owner 2026-12-24): one slow speed across the logo and a little past it, then faster and faster to the far side.
+    // Opening is the same in reverse. The slow part takes 60% of the time, more on a phone, where the logo fills half the way and the rest must still speed up.
+    const [logo] = open.parts;
+    const slowWay = logo.x + logo.width * 1.15 - (open.height - logo.y - logo.height / 2) * lean + hidden;
+    const fastWay = width + hidden - slowWay;
+    const slowTime = Math.max(0.6, 1 / (1 + fastWay / slowWay / 2));
+    const edge = (step) => {
+      const late = Math.max(0, step - slowTime) / (1 - slowTime);
+      const steady = (slowWay / slowTime) * (1 - slowTime);
+      return (slowWay / slowTime) * Math.min(step, slowTime) + steady * late + (fastWay - steady) * late * late - hidden;
+    };
     const draw = () => {
-      const { swept, large } = reel;
+      const { step, large } = reel;
       const drop = large * (open.height - shut.height);
       // The corner lies on the slanted line at the open height; a shorter surface moves it along that line.
-      const corner = (width + hidden) * swept - hidden + (open.height - shut.height - drop) * lean - width;
+      const corner = edge(step) + (open.height - shut.height - drop) * lean - width;
       surface.style.transform = `translate(${corner}px, ${drop}px) skewX(-30deg)`;
       surface.firstElementChild.style.transform = `skewX(30deg) translate(${-corner}px, ${-drop}px)`;
       parts.forEach(({ part, scales, own, small, big }) => {
@@ -706,17 +718,18 @@
       });
     };
     draw();
-    // Leaving the logo the edge is squared, or it would cross the whole mark within the first frame.
-    const from = { root: Math.sqrt(reel.swept), swept: reel.swept, large: reel.large };
-    const run = { eased: 0 };
+    const from = { step: reel.step, large: reel.large };
+    const run = { done: 0 };
+    const eased = gsap.parseEase("expo.out");
     reel.tween = gsap.to(run, {
       id: "header-reel",
-      eased: 1,
-      duration: headerBeatNow,
-      ease: "expo.out",
+      done: 1,
+      // Turned round midway, only the way back is left to run.
+      duration: headerBeatNow * (collapsed ? 1 - from.step : from.step),
+      ease: "none",
       onUpdate: () => {
-        reel.swept = collapsed ? (from.root + (1 - from.root) * run.eased) ** 2 : from.swept * (1 - run.eased);
-        reel.large = from.large + ((collapsed ? 0 : 1) - from.large) * run.eased;
+        reel.step = from.step + ((collapsed ? 1 : 0) - from.step) * run.done;
+        reel.large = from.large + ((collapsed ? 0 : 1) - from.large) * eased(run.done);
         draw();
       },
       onComplete: finishHeaderReel,

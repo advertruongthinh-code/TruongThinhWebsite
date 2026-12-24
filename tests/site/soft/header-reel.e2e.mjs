@@ -34,11 +34,11 @@ try {
       const edgeAt = (y) => { const box = surface(); return box.right - (y - box.top) * lean; };
 
       setLogicalScroll(400);
-      const beats = [tween().duration()];
-      const stations = [0, 0.05, 0.1, 0.2, 0.4, 1].map((time) => {
+      const beat = tween().duration();
+      const stations = [0, 0.2, 0.4, 0.6, 0.75, 0.9, 1].map((time) => {
         seek(time);
         const mark = header.querySelector(".brand-lockup__mark").getBoundingClientRect();
-        return { time, copyOff: gap(boxes(header), boxes(document.querySelector(".header-reel .site-header"))), edge: edgeAt(mark.bottom), mark: [mark.left, mark.right] };
+        return { time, copyOff: gap(boxes(header), boxes(document.querySelector(".header-reel .site-header"))), edge: edgeAt(40), mark: [mark.left, mark.right] };
       });
       // Turn round at three points of the reel: nothing on screen may move in that instant.
       const jumps = [];
@@ -46,17 +46,22 @@ try {
         seek(time);
         const before = [...boxes(header), surface().right, surface().bottom];
         setLogicalScroll(header.classList.contains("is-collapsed") ? 0 : 400);
-        beats.push(tween().duration());
         jumps.push(gap(before, [...boxes(header), surface().right, surface().bottom]));
       }
       tween().progress(1);
       // Touch screens glide natively, so the header may turn once more before the page rests.
       for (let still = 0; still < 60; still = document.querySelector(".header-reel") ? 0 : still + 1) await new Promise(requestAnimationFrame);
       const rest = [getComputedStyle(header, "::before").opacity, getComputedStyle(header.querySelector(".menu-button")).color];
-      return { beats, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length, rest };
+      return { beat, stations, jumps, flips: flips.length, layers: document.querySelectorAll(".header-reel").length, rest };
     });
     const dump = JSON.stringify(result);
-    result.beats.forEach((beat) => assert.ok(beat >= 0.24 && beat <= 0.45, `${label}: the header beat ${dump}`));
+    assert.ok(result.beat >= 0.24 && result.beat <= 0.45, `${label}: the header beat ${dump}`);
+    // Slow and even across the logo, then faster and faster to the far side (owner 2026-12-24).
+    // Read at one height of the screen.
+    const speeds = result.stations.slice(1).map(({ time, edge }, index) => (edge - result.stations[index].edge) / (time - result.stations[index].time));
+    assert.ok(result.stations[3].edge >= result.stations[3].mark[1], `${label}: the edge is past the mark in the slow part ${dump}`);
+    assert.ok(Math.max(...speeds.slice(0, 3)) / Math.min(...speeds.slice(0, 3)) < 1.05, `${label}: one speed across the logo ${JSON.stringify(speeds)}`);
+    assert.ok(speeds[3] > speeds[2] && speeds[4] > speeds[3] && speeds[5] > speeds[4] && speeds[5] > 2 * speeds[2], `${label}: faster and faster after it ${JSON.stringify(speeds)}`);
     result.stations.forEach(({ time, copyOff }) => assert.ok(copyOff < 0.5, `${label}: the copy sits on the real header at ${time} ${dump}`));
     result.stations.slice(1).forEach(({ time, edge }, index) => assert.ok(edge > result.stations[index].edge, `${label}: the edge only moves away from the logo by ${time} ${dump}`));
     assert.ok(result.stations[0].edge <= result.stations[0].mark[0], `${label}: the surface starts behind the mark ${dump}`);
