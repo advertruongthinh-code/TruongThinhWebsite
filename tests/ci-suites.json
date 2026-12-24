@@ -173,6 +173,7 @@
         "TT_E2E_HERO_CONTINUITY_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_PORTAL_ONLY=1 node tests/site/site.e2e.cjs",
         "node tests/site/home-commitments-layout.e2e.mjs",
+        "node tests/site/home-commitments-order.e2e.mjs",
         "TT_E2E_SCROLL_CUE_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_WHEEL_ONLY=1 node tests/site/site.e2e.cjs",
         "TT_E2E_P5_MEDIA_HOVER_ONLY=1 node tests/site/site.e2e.cjs",
@@ -191,6 +192,7 @@
         "TT_E2E_FULL_FAILURES_ONLY=1 node tests/site/site.e2e.cjs",
         "node tests/site/about-journey.e2e.mjs",
         "node tests/site/about-journey-scrub.e2e.mjs",
+        "node tests/site/about-journey-text.e2e.mjs",
         "node tests/site/hero-fit-screen.e2e.mjs"
       ]
     },

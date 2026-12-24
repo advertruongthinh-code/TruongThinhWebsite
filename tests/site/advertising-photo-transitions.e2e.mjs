@@ -133,6 +133,15 @@ async function quiet(page) {
 }
 // Let the hover transition (150ms) finish before reading the color: wait for the button's own animation, not a fixed number of ms.
 const settleHover = (control) => control.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+// Clicks a grid card and returns the grid position the click itself saw, the one the site saves for Back. A position read before the click
+// goes stale: click() scrolls again when the header covers the card, and a grid still being packed on a loaded machine moves it (#1695).
+async function clickGridCard(page, link) {
+  await page.evaluate(() => addEventListener("click", () => {
+    window.__gridClickY = window.TruongThinhMotion.getLogicalScroll();
+  }, { once: true, capture: true }));
+  await link.click();
+  return page.evaluate(() => window.__gridClickY);
+}
 async function openA(page) {
   await page.goto(href("/advertising-products/"), { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
@@ -715,20 +724,8 @@ try {
       await page.evaluate((id) => window.TruongThinhMasonry.getAdapter().ensurePhoto(id, { scrollIntoView: true }), A);
       const card = page.locator(`[data-masonry-card="${A}"] > a`);
       await card.scrollIntoViewIfNeeded();
-      // The masonry Y keeps changing for a few frames after scrolling to the card; only take it after 5 consecutive still frames.
-      const gridY = await page.evaluate(() => new Promise((resolve) => {
-        let last = NaN;
-        let still = 0;
-        const tick = () => {
-          const y = window.TruongThinhMotion.getLogicalScroll();
-          still = y === last ? still + 1 : 0;
-          last = y;
-          if (still >= 5) resolve(y); else requestAnimationFrame(tick);
-        };
-        tick();
-      }));
       await armNoGridMorphProbe(page);
-      await card.click();
+      const gridY = await clickGridCard(page, card);
       await ready(page, A);
       const detailY = await page.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
       evidence.push({ locale, direction: "click", ...await noGridMorphEvidence(page, A, detailY) });
@@ -1180,9 +1177,11 @@ try {
   // (the image is still at fit size mid animation) closes the viewer immediately on pointerdown.
   await caseRun("viewer-backdrop-swipe-stays-open", { width: 838, height: 331 }, async (page, stage) => {
     const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
     const dialogOpen = () => page.evaluate(() => document.querySelector("#detail-dialog").open);
     const touch = async (from, to) => {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...from, id: 1 }] });
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
       for (let step = 1; step <= 9; step++) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{
           x: from.x + (to.x - from.x) * step / 9, y: from.y + (to.y - from.y) * step / 9, id: 1 }] });
@@ -1207,6 +1206,8 @@ try {
       // Fit on a touch screen touches the top and bottom edges (viewer touch R8): the start point is right of the Fit image,
       // which is the backdrop when the zoom animation has just started and becomes the image when the zoom finishes.
       const x = Math.round(await page.evaluate(() => document.querySelector("[data-detail-expanded-image]").getBoundingClientRect().right) + 20);
+      // Slow until the finger is down: on a loaded machine the zoom covered the start point before the touch arrived.
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.05 });
       await page.keyboard.press("+");
       const target = await page.evaluate((x) => document.elementFromPoint(x, 265)?.matches("[data-detail-viewport]"), x);
       assert(target, "swipe must start on the backdrop while the zoom animation runs");
@@ -1700,12 +1701,7 @@ try {
     const link = page.locator("[data-masonry-card] > a").first();
     const photoId = await link.evaluate((node) => node.closest("[data-masonry-card]").dataset.masonryCard);
     await link.scrollIntoViewIfNeeded();
-    // click() may scroll again when the header covers the card, so record the Y that the click itself sees.
-    await page.evaluate(() => addEventListener("click", () => {
-      window.__gridClickY = window.TruongThinhMotion.getLogicalScroll();
-    }, { once: true, capture: true }));
-    await link.click();
-    const gridY = await page.evaluate(() => window.__gridClickY);
+    const gridY = await clickGridCard(page, link);
     await ready(page, photoId);
     await armNoGridMorphProbe(page);
     await page.goBack();
@@ -1729,11 +1725,7 @@ try {
     await page.goto(href("/advertising-products/"), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
     await page.evaluate((id) => window.TruongThinhMasonry.getAdapter().ensurePhoto(id, { scrollIntoView: true }), A);
-    // Scroll as click() would, so the grid position that Back restores is the one read here.
-    const gridCard = page.locator('[data-masonry-card="' + A + '"] > a');
-    await gridCard.scrollIntoViewIfNeeded();
-    const gridY = await restingScroll(page);
-    await gridCard.click();
+    const gridY = await clickGridCard(page, page.locator('[data-masonry-card="' + A + '"] > a'));
     await ready(page, A);
     const clientWidthBefore = await page.evaluate(() => document.documentElement.clientWidth);
     await armNoGridMorphProbe(page);
@@ -1866,7 +1858,7 @@ try {
       await page.locator(`#site-menu [data-language-option="${language}"]`).click();
       // A language change covers the veil like a soft route (site-shell R5); the menu only reopens once the veil is removed.
       await page.waitForFunction((expected) => document.documentElement.lang === expected && !document.querySelector("#site-menu")?.open
-        && !document.body.classList.contains("is-transitioning"), language);
+        && document.body?.classList.contains("is-transitioning") === false, language);
       await ready(page, B);
       return page.evaluate(() => ({
         language: document.documentElement.lang,
@@ -2237,7 +2229,7 @@ try {
       await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
       // A's saved anchor offset must match across stages: a click under the route veil makes Playwright
       // retry with a different scroll alignment, and html scroll-behavior lets it stop midway while scrolling.
-      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning"));
+      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && document.body?.classList.contains("is-transitioning") === false);
       await page.evaluate((id) => window.TruongThinhMasonry.getAdapter().ensurePhoto(id)
         .scrollIntoView({ block: "nearest", behavior: "instant" }), id);
       await page.locator(`[data-masonry-card="${id}"] > a`).click();
