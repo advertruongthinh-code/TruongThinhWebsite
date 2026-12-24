@@ -1177,9 +1177,11 @@ try {
   // (the image is still at fit size mid animation) closes the viewer immediately on pointerdown.
   await caseRun("viewer-backdrop-swipe-stays-open", { width: 838, height: 331 }, async (page, stage) => {
     const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
     const dialogOpen = () => page.evaluate(() => document.querySelector("#detail-dialog").open);
     const touch = async (from, to) => {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...from, id: 1 }] });
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
       for (let step = 1; step <= 9; step++) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{
           x: from.x + (to.x - from.x) * step / 9, y: from.y + (to.y - from.y) * step / 9, id: 1 }] });
@@ -1204,6 +1206,8 @@ try {
       // Fit on a touch screen touches the top and bottom edges (viewer touch R8): the start point is right of the Fit image,
       // which is the backdrop when the zoom animation has just started and becomes the image when the zoom finishes.
       const x = Math.round(await page.evaluate(() => document.querySelector("[data-detail-expanded-image]").getBoundingClientRect().right) + 20);
+      // Slow until the finger is down: on a loaded machine the zoom covered the start point before the touch arrived.
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.05 });
       await page.keyboard.press("+");
       const target = await page.evaluate((x) => document.elementFromPoint(x, 265)?.matches("[data-detail-viewport]"), x);
       assert(target, "swipe must start on the backdrop while the zoom animation runs");
