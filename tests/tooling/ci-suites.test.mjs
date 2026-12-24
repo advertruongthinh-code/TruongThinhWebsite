@@ -1,7 +1,10 @@
 // CI test suite manifest (docs/designs/shared/ci-test-suites.md R1, R3).
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { gitRepo } from "./git-fixture.mjs";
 import { commandsOf, editedTests, manifest, missingTests, prSuites, select, SOFT_CONTEXT, softChanged, testWaiver, timingTable } from "../../scripts/ci/suites.mjs";
 import { cannotBuildMain, outcome, plan } from "../../scripts/ci/red-before.mjs";
 
@@ -197,6 +200,22 @@ test("R21: a green run counts only for the version and mode it ran in", () => {
   assert.deepEqual(missingTests(tests, "v2", { "hard node a": "v2", "hard node b": "v2" }), [tests[1]], "a hard run does not cover the baselines");
   assert.deepEqual(missingTests(tests, "v2", { "hard node a": "v1", "soft node b": "v2" }), [tests[0]], "an older version does not count");
   assert.deepEqual([testWaiver("fix: x\n\nTest chưa chạy: máy này không có WebKit"), testWaiver("Test chưa chạy: <lý do>"), testWaiver("fix: x")], [true, false, false]);
+});
+
+test("R21: the tested version follows committed code, not Markdown", (t) => {
+  const { dir, commit } = gitRepo(t, "tt-tested-version-");
+  const script = fileURLToPath(new URL("../../scripts/ci/suites.mjs", import.meta.url));
+  const version = () => execFileSync(process.execPath, ["--input-type=module", "-e",
+    `import { testedVersion } from ${JSON.stringify(pathToFileURL(script).href)}; console.log(testedVersion());`], { cwd: dir, encoding: "utf8" });
+  commit("src/site/a.js", "1\n");
+  const first = version();
+  commit("src/site/README.md", "x\n");
+  assert.equal(version(), first, "Markdown does not change a result");
+  for (const file of ["src/site/a.js", "tests/site/a.e2e.mjs", "scripts/cms/assign-slots.mjs", "wrangler.toml"]) {
+    const before = version();
+    commit(file, `${file}\n`);
+    assert.notEqual(version(), before, file);
+  }
 });
 
 test("R20: every line of an if (SOFT) block is close enough to the word SOFT for a PR's diff to show it", () => {

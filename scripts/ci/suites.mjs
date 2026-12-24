@@ -11,9 +11,9 @@
 // node scripts/ci/suites.mjs smoke       -> the smoke command of each suite in SMOKE_SUITES (JSON; every suite when unset)
 import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { matchesGlob } from "node:path";
+import { dirname, join, matchesGlob } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sourceGlobs, specPath } from "../docs/design-docs.mjs";
 
@@ -112,7 +112,7 @@ export function editedTests(files, touches) {
 }
 
 // What an edited test ran against: the committed site, build scripts and browser tests. Markdown does not change a result.
-const TESTED = ["src", "scripts/site", "scripts/search", "playwright.config.cjs", "scripts/tooling/serve-static-parity.mjs", "tests/site", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml"];
+const TESTED = ["src", "scripts/site", "scripts/search", "scripts/cms", "scripts/ci/content-contract.mjs", "wrangler.toml", "playwright.config.cjs", "scripts/tooling/serve-static-parity.mjs", "tests/site", "tests/ci-suites.json", "package.json", "pnpm-lock.yaml"];
 const NOT_MARKDOWN = ":(exclude,glob)**/*.md";
 const RECORD = ".tmp/edited-tests.json";
 const gitOut = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 2 ** 28 });
@@ -184,7 +184,15 @@ const changed = (base) => execFileSync("git", ["-c", "core.quotePath=false", "di
 const prSoft = (base) => softChanged(changed(base), (file) => touchesSoft(base, file));
 const editedMissing = () => missingTests(editedTests(changed("origin/main"), (file) => touchesSoft("origin/main", file)), testedVersion(), readRecord());
 
+// A worktree has no .tooling/ of its own: its tests use the browsers of the main checkout.
+function sharedBrowsers() {
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH || existsSync(".tooling/browsers")) return;
+  const main = join(dirname(gitOut(["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim()), ".tooling", "browsers");
+  if (existsSync(main)) process.env.PLAYWRIGHT_BROWSERS_PATH = main;
+}
+
 async function run(suiteIds) {
+  sharedBrowsers();
   const timings = [];
   const version = suiteIds.includes("edited") ? testedVersion() : "";
   try {
@@ -212,8 +220,9 @@ async function run(suiteIds) {
           timings.push(timing);
           console.log(`[${id}] ${resultOf(timing)} ${timing.seconds}s ${cmd}`);
           if (timing.status !== 0) failed.push(`${id}: ${cmd}`);
-          // A commit or an edit made meanwhile means the green run was not of this version.
-          else if (id === "edited" && testedVersion() === version && !uncommitted()) {
+          else if (id === "edited" && (testedVersion() !== version || uncommitted())) {
+            console.log(`[edited] not recorded: the code changed while ${cmd} ran; commit and run --edited again`);
+          } else if (id === "edited") {
             mkdirSync(".tmp", { recursive: true });
             writeFileSync(RECORD, JSON.stringify({ ...readRecord(), [`${softRun ? "soft" : "hard"} ${cmd}`]: version }, null, 2));
           }

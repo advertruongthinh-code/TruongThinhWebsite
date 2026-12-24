@@ -735,7 +735,7 @@ for (const viewport of [WIDE, PHONE]) {
         }, null, { timeout: 8000 });
         // Hard gate: the glide comes to rest (two equal reads 150 ms apart) with the grid's top shown just under the header; the exact
         // outer-margin stop is the soft baseline.
-        const reachGrid = SOFT ? atGridTop : () => page.waitForFunction(() => {
+        const comesToRest = () => page.waitForFunction(() => {
           const y = /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
           const still = /** @type {any} */ (window).__ttGlideY === y;
           /** @type {any} */ (window).__ttGlideY = y;
@@ -743,6 +743,10 @@ for (const viewport of [WIDE, PHONE]) {
           const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
           return still && grid >= header - 2 && grid <= header + innerHeight / 4;
         }, null, { polling: 150, timeout: 8000 });
+        const reachGrid = async () => {
+          await comesToRest();
+          if (SOFT) await atGridTop();
+        };
         await search(page, "hộp đèn");
         await reachGrid();
         // The same query again (same results) still glides back (owner 2026-11-23).

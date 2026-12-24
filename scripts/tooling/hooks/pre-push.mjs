@@ -38,9 +38,6 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
   const missing = (step, why, fix) => out.push(`${MESSAGES.missing}: ${step}: ${why}. ${fix}${anchor}`);
   const run = (command, args, options) => spawnSync(command, args, { cwd: root, encoding: 'utf8', shell: process.platform === 'win32', timeout: Math.max(left(), 1000), ...options });
 
-  // The steps read this worktree, so they say nothing about another branch pushed from here.
-  if (!refs.some((p) => p.at(-3) === git(root, ['rev-parse', 'HEAD']))) missing('all steps', 'the pushed commit is not checked out here', 'Push from the worktree of that branch');
-
   // Step 1: qa:docs.
   const pkg = join(root, 'package.json');
   if (!existsSync(pkg) || !JSON.parse(readFileSync(pkg, 'utf8')).scripts?.['qa:docs']) missing('qa:docs', 'no qa:docs script in this branch', 'Merge main');
@@ -57,9 +54,11 @@ export function prePush({ cwd = process.cwd(), input = '', env = process.env, no
     const result = run(process.execPath, [lint], { shell: false });
     if (result.status !== 0) return { code: 1, out: [...out, `${MESSAGES.failed}: ESLint on changed lines${anchor}`, `${result.stdout}${result.stderr}`.trim()] };
   }
-  // Step 3: the tests this branch edits ran green (ci-test-suites.md R21).
+  // Step 3: the tests this branch edits ran green (ci-test-suites.md R21). The record is about the commit checked out here.
   const suites = join(root, 'scripts', 'ci', 'suites.mjs');
   if (!existsSync(suites)) missing('edited tests', 'suites.mjs is not in this branch yet', 'Merge main');
+  else if (!existsSync(join(root, 'node_modules'))) missing('edited tests', 'node_modules is missing', 'Run pnpm install --frozen-lockfile');
+  else if (!refs.some((p) => p.at(-3) === git(root, ['rev-parse', 'HEAD']))) missing('edited tests', 'the pushed commit is not checked out here', 'Push from the worktree of that branch');
   else {
     const result = run(process.execPath, [suites, '--edited-check'], { shell: false });
     if (result.status !== 0) return { code: 1, out: [...out, `${MESSAGES.failed}: edited tests${anchor}`, `${result.stdout}${result.stderr}`.trim()] };
