@@ -1002,7 +1002,8 @@ html[lang="en"] .menu-language [data-language-option="en"]::after {
   min-height: 0;
   opacity: 0;
   overflow-x: hidden;
-  overflow-y: scroll;
+  /* A scrollbar only when the groups do not fit: `scroll` left Windows showing two lone arrows (owner 2026-12-24). */
+  overflow-y: auto;
   /* Six groups: PC three on top, three below (site-shell R4). */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: minmax(min-content, 1fr);
