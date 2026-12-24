@@ -43,7 +43,7 @@ try {
     const label = `${viewport.width}x${viewport.height}`;
     // Native scroll (reduced motion has no smooth scroller); a short page stops at its end.
     const scrollTo = async (y) => {
-      // The detail puts itself at its top as it mounts; on a slow runner that came after a single scroll and undid it, so scroll until it holds.
+      // CI once never reached the spot after a single scroll (run 51501115925), probably undone by the detail placing itself as it mounts: scroll until it holds.
       await page.waitForFunction((top) => {
         if (Math.abs(scrollY - Math.min(top, document.documentElement.scrollHeight - innerHeight)) < 2) return true;
         window.scrollTo(0, top);
