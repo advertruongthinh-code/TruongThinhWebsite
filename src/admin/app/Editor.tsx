@@ -41,7 +41,7 @@ export function Editor() {
   useEffect(() => {
     if (!user) return;
     // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
-    const open = (type: string, id: string) => openRecord(type, id).then(() => focusPanel("record"));
+    const open = (type: string, id: string) => openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
     mountPanels({ role: user.role, open, toast, setTitle: setPanelTitle, reveal: focusPanel });
     const stops = [
       followSession(store, session, state),

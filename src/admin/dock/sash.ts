@@ -46,6 +46,8 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
   const red = layer("dock-red");
   const pill = layer("dock-pill", "Ẩn");
   box.append(red, pill);
+  const idle = () => {};
+  let stop = idle; // ends the drag under way, at once
 
   const groupsIn = (view: Element) => dock.groups.filter((group) => view.contains(group.element));
   const sizeOf = (view: HTMLElement, wide: boolean) => (wide ? view.offsetWidth : view.offsetHeight);
@@ -106,7 +108,10 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
     const grip = wide ? down.clientX - x : down.clientY - y;
     const along = (delta: number): Point => (wide ? [down.clientX + delta, down.clientY] : [down.clientX, down.clientY + delta]);
     const isShort = (area: Area) => sizeOf(area.view, wide) < area.min;
+    const drag = new AbortController();
+    const live = AbortSignal.any([signal, drag.signal]);
     let settling = false;
+    let rest = 0; // where the sash goes when something else ends the drag: back to the start, or to the end of its way back
     rules.start();
     for (const group of others) if (group.api.isVisible) limit(group, wide, wide ? group.api.width : group.api.height, wide ? group.api.width : group.api.height);
     for (const area of areas) for (const group of area.groups) limit(group, wide, area.canHide ? 0 : rules.min(group, wide), rules.max(area.groups, wide));
@@ -142,53 +147,53 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
       if (event) Object.assign(pill.style, { left: `${Math.min(event.clientX + 14, innerWidth - pill.offsetWidth)}px`, top: `${Math.min(event.clientY + 9, innerHeight - pill.offsetHeight)}px` });
     };
 
-    const end = (at: Point) => {
-      send(document, "pointerup", at);
-      window.removeEventListener("pointermove", hold, true);
-      window.removeEventListener("pointermove", paint);
+    // Dockview's drag and ours end together, with the sash at `delta`. Until the caller goes on, the dock is as if it had been put there.
+    const finish = (delta: number) => {
+      drag.abort();
+      stop = idle;
+      settling = true;
+      send(document, "pointermove", along(delta));
+      send(document, "pointerup", along(delta));
       for (const group of [...others, ...areas.flatMap((area) => area.groups)]) limit(group, wide, rules.min(group, wide), Infinity);
       sash.classList.remove("is-dragged");
       paint();
+      rules.settled(); // the other edges are fixed again before they could take room that hiding an area leaves
     };
-    const hold = (event: PointerEvent) => { if (settling && !replayed.has(event)) event.stopImmediatePropagation(); };
     const release = (event: PointerEvent) => {
       if (replayed.has(event)) return;
       event.stopImmediatePropagation(); // for Dockview the drag goes on until the sash has settled
       if (settling) return;
       const hiding = areas.find((area) => area.hiding);
       const short = areas.find(isShort);
-      settling = true;
-      for (const type of ["pointerup", "pointercancel"] as const) window.removeEventListener(type, release, true);
       if (hiding) { // back to the size before the drag first: that is the size it opens at again
-        send(document, "pointermove", along(0));
-        end(along(0));
-        rules.settled(); // the other edges are fixed again before they could take the room this one leaves
+        finish(0);
         rules.hide(hiding.groups, areas.find((area) => area !== hiding)!.groups, event);
         return rules.settled();
       }
-      if (!short) {
-        end([event.clientX, event.clientY]);
-        return rules.settled();
-      }
+      if (!short) return finish(wide ? event.clientX - down.clientX : event.clientY - down.clientY);
+      settling = true;
       // The sash stops at the dock's side while the pointer goes on, so the way back starts where the sash is.
       const now = middle(sash);
       const from = (wide ? now[0] - down.clientX : now[1] - down.clientY) + grip;
       const missing = (short.min - sizeOf(short.view, wide)) * (short === areas[0] ? 1 : -1);
+      rest = from + missing;
       const began = performance.now();
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const step = () => {
+        if (live.aborted) return;
         const part = still ? 1 : Math.min(1, (performance.now() - began) / BACK_MS);
-        const at = along(from + missing * (1 - (1 - part) ** 3));
-        send(document, "pointermove", at);
-        if (part < 1) return void requestAnimationFrame(step);
-        end(at);
-        rules.settled();
+        if (part === 1) return finish(rest);
+        send(document, "pointermove", along(from + missing * (1 - (1 - part) ** 3)));
+        requestAnimationFrame(step);
       };
       step();
     };
-    window.addEventListener("pointermove", hold, true);
-    window.addEventListener("pointermove", paint); // after `document`, where Dockview moves the sash
-    for (const type of ["pointerup", "pointercancel"] as const) window.addEventListener(type, release, true);
+    stop = () => finish(rest);
+    window.addEventListener("pointermove", (event) => { if (settling && !replayed.has(event)) event.stopImmediatePropagation(); }, { capture: true, signal: live });
+    window.addEventListener("pointermove", paint, { signal: live }); // after `document`, where Dockview moves the sash
+    window.addEventListener("pointerup", release, { capture: true, signal: live });
+    // Dockview takes both for a release; here the sash goes back and nothing hides.
+    for (const type of ["pointercancel", "contextmenu"]) window.addEventListener(type, () => stop(), { capture: true, signal: live });
   }
 
   // Arrows resize down to the smallest size; Shift+arrow hides the area on that side at once (R15).
@@ -219,7 +224,7 @@ export function dragToHide(box: HTMLElement, dock: DockviewApi, rules: SashRules
 
   box.addEventListener("pointerdown", press, { capture: true, signal });
   box.addEventListener("keydown", key, { signal });
-  return { sync };
+  return { sync, stop: () => stop() };
 }
 
 /** A press on the strip of an edge that is off (R5): `open` once the pointer moves, then its sash follows the pointer. */

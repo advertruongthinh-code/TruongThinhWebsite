@@ -12,5 +12,5 @@ export function EdgeTitle({ group }: { group: DockviewGroupPanel }) {
 
 export function EdgeClose({ group }: { group: DockviewGroupPanel }) {
   const edge = edgeOf(group);
-  return edge && <Button kind="ghost" size="s" icon={`panel-${edge}`} iconOnly label={`Thu ${EDGE_NAMES[edge].toLowerCase()}`} keys={DOCK_KEYS[edge]} onClick={() => collapseEdge(edge, group.activePanel?.id)} />;
+  return edge && <Button kind="ghost" size="s" icon={`panel-${edge}`} iconOnly label={`Thu ${EDGE_NAMES[edge].toLowerCase()}`} keys={DOCK_KEYS[edge]} onClick={() => collapseEdge(edge)} />;
 }

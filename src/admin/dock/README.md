@@ -20,6 +20,8 @@ Dock của editor: hai dock Dockview lồng nhau, dock ngoài giữ ba mép quan
 - `panels.ts`, `rules.ts`, `layout.ts`, `history.ts`: không DOM, không React; gói `dockview` chỉ import kiểu.
 - Mọi lần nạp bố cục (mở trang, hoàn tác, Bố cục mặc định) đi qua `readWorkspace` rồi `fromJSON` với `reuseExistingPanels`, nên panel giữ nguyên phần tử và khung xem thử không tải lại.
 - Mép đang mở có cỡ nhỏ nhất bằng cỡ lớn nhất. `setConstraints` luôn làm Dockview báo đổi bố cục, nên chỉ gọi qua `limit` của `controller.ts` khi giá trị khác; gọi thẳng trong lúc lưu thì lặp vô hạn.
+- Mọi thay đổi bố cục bắt đầu từ bố cục đứng yên: `rest()` của `controller.ts` kết thúc lần kéo vạch, lần bật về và lần đổi cỡ cửa sổ đang dở. Nó chạy trước mọi phím và cú bấm, và ở đầu `setEdge`, `load`; đường mới đổi cỡ hoặc ẩn group ngoài hai hàm đó phải gọi nó.
+- Cỡ của dock trong lấy từ số của Dockview (`layOut`), không đo phần tử: phần tử đó đổi cỡ trễ một khung hình.
 - `sash.ts` phát lại sự kiện chuột vào vạch chia của Dockview: nâng Dockview thì chạy lại `tests/admin/editor.e2e.mjs`.
 - `moveTo` của Dockview đếm vị trí khi đã bỏ chính tab đó ra khỏi dãy.
 - `readWorkspace` không ném lỗi và không chuyển tiếp JSON đã lưu: hai dock luôn dựng lại từ phần hợp lệ. Riêng `canvas` chỉ được kiểm là một object; canvas tự kiểm nội dung.

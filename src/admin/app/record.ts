@@ -11,15 +11,17 @@ const session: Session = draftSession;
 const sync = () => syncRecord(store, session, state);
 const announce = () => setOpen({ ...session.state.record, data: session.state.data, name: recordName(session) });
 
-// Opens a record in the editor (get + its draft); a missing record falls back to Trang chủ.
-export async function openRecord(type: string, id: string): Promise<void> {
+// Opens a record in the editor (get + its draft); a missing record falls back to Trang chủ. False: nothing opened, and a message says so.
+export async function openRecord(type: string, id: string): Promise<boolean> {
   const result = await session.open(type as RecordType, id); // the server refuses a type it does not know
   if (result.error) {
     if (result.status === 404 && !(type === "page-copy" && id === "home")) return openRecord("page-copy", "home");
-    return toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
+    toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
+    return false;
   }
   selectBlock(null);
   announce();
+  return true;
 }
 
 // The Lưu button and Ctrl+S.

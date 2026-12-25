@@ -469,6 +469,8 @@ Kéo để ẩn:
   - ở vạch giữa hai nhóm mép: nhóm sắp ẩn mất, các tab của nó nối vào sau các tab của nhóm bên kia vạch, không tab nào
     bị đóng; nhóm bên kia giữ panel đang hiện và chiếm chỗ (agent đề xuất thứ tự nối);
   - ở vạch giữa hai group workspace: làm như giữa hai nhóm mép, tab của group bị ẩn sang group bên kia.
+- Đang kéo mà người dùng nhấn phím, bấm chuột phải, hoặc cửa sổ đổi cỡ thì lần kéo bị bỏ: vạch về chỗ trước lần kéo, không vùng
+  nào ẩn, rồi lệnh của phím mới chạy. Đang bật về mà có phím hoặc cú bấm mới thì vùng về ngay cỡ tối thiểu trước (agent đề xuất).
 - Phím (agent đề xuất): focus vào vạch chia, Mũi tên đổi cỡ và dừng ở cỡ tối thiểu, không ẩn. Shift+Mũi tên về phía một
   vùng thì ẩn ngay vùng đó, như thả trong trạng thái sắp ẩn; Shift+Mũi tên về phía workspace không làm gì. Ví dụ: ở vạch
   giữa mép trái và workspace, Shift+Mũi tên trái thu mép trái về dải; ở vạch giữa hai nhóm xếp chồng, Shift+Mũi tên lên ẩn

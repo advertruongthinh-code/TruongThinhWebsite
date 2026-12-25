@@ -203,8 +203,8 @@ function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, ed
 }
 
 /** Closes the right edge, then the left one, until the workspace keeps its smallest width; size and `closed` stay. */
-function fitEdges(edges: Edges, sizes: Record<Edge, number>, width: number): Edges {
-  const wide = (edge: Edge) => (edges[edge].state === "open" ? sizes[edge] : 0);
+function fitEdges(edges: Edges, groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, width: number): Edges {
+  const wide = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
   const fitted = { ...edges };
   if (wide("left") + wide("right") + WORKSPACE_MIN.width <= width) return fitted;
   if (wide("right")) fitted.right = { ...edges.right, state: "strip" };
@@ -231,7 +231,7 @@ export function readWorkspace(value: unknown, dock: Size, view: Size): Workspace
   const layout = known.dockview === DOCKVIEW ? objectOf(known.layout) : {};
   const { groups, sizes, strays } = readOuter(objectOf(layout.outer), dock);
   for (const edge of EDGES) sizes[edge] = Math.max(EDGE_MIN[edge], Math.min(edgeMax(edge, view.height), sizes[edge]));
-  const edges = fitEdges(readEdges(known.edges, view.width), sizes, dock.width);
+  const edges = fitEdges(readEdges(known.edges, view.width), groups, sizes, dock.width);
   const inner = readInner(objectOf(layout.inner), dock);
   for (const id of strays) {
     const state = Object.hasOwn(inner.panels, id) ? null : readMain(objectOf(layout.outer), id);

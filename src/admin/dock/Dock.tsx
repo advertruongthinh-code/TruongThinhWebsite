@@ -159,7 +159,7 @@ function Settings() {
 
 // An edge that is off (R5): a press opens it, a drag opens it at the dragged size.
 const HotZone = ({ edge }: { edge: Edge }) => (
-  <button type="button" className={`dock-zone dock-zone--${edge}`} aria-label={`Mở ${EDGE_NAMES[edge].toLowerCase()}`} data-tip="Kéo để đổi cỡ, bấm để mở" data-tip-keys={DOCK_KEYS[edge]}
+  <button type="button" className={`dock-zone dock-zone--${edge}`} data-edge={edge} aria-label={`Mở ${EDGE_NAMES[edge].toLowerCase()}`} data-tip="Kéo để đổi cỡ, bấm để mở" data-tip-keys={DOCK_KEYS[edge]}
     onPointerDown={(event) => event.button === 0 && pull(edge, event.nativeEvent)} onClick={() => openEdge(edge)} />
 );
 

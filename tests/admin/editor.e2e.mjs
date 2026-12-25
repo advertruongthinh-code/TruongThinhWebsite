@@ -663,6 +663,179 @@ try {
   assert.equal(await edgeSize(page, "left"), 200);
   await page.context().close();
 
+  // Cases of the D2 review, each on a page of its own.
+  const ready = async (size) => {
+    page = await open(size);
+    await page.locator('.group[data-group="projects"] .row').first().waitFor();
+    await page.waitForFunction(() => globalThis.document.querySelector("#record-name")?.textContent === "Trang chủ");
+    await settled(page);
+  };
+  const press = async (keys) => {
+    await page.keyboard.press(keys);
+    await settled(page);
+  };
+  const edgeIs = async (edge, state, size) => {
+    assert.equal(await page.locator(".dock").evaluate((node, name) => node.dataset[name], edge), state);
+    if (size) assert.equal(await edgeSize(page, edge), size);
+    assert.equal(await page.locator(".dock :is(.is-short, .is-dragged, .is-hiding)").count(), 0, "nothing stays faded, cut or armed");
+  };
+  const focusAt = () => page.evaluate(() => globalThis.document.activeElement.dataset.tabPanelId ?? globalThis.document.activeElement.closest(".dock-watermark")?.className ?? globalThis.document.activeElement.tagName);
+  const review = {
+    // R15: a sash drag and its way back end before anything else changes the layout.
+    "a key during a sash drag puts the edge back first": async () => {
+      await sash(page, "left", [110]);
+      await press("Control+b");
+      await page.mouse.up();
+      await edgeIs("left", "strip");
+      await press("Control+b");
+      await edgeIs("left", "open", 280);
+    },
+    "a key during the spring back": async () => {
+      await sash(page, "left", [150]);
+      await page.mouse.up();
+      await press("Control+b");
+      await edgeIs("left", "strip");
+      await press("Control+b");
+      await edgeIs("left", "open", 200);
+    },
+    "a layout undo during a sash drag": async () => {
+      await press("Control+j");
+      await sash(page, "left", [110]);
+      await press("Control+Alt+z");
+      await page.mouse.up();
+      await settled(page);
+      await edgeIs("bottom", "strip");
+      await edgeIs("left", "open", 280);
+      assert.deepEqual(errors, []);
+    },
+    "a right click or a cancelled pointer gives a sash drag up": async () => {
+      for (const [edge, to, size] of [["left", 110, 280], ["right", 1330, 380]]) {
+        await sash(page, edge, [to]);
+        await page.mouse.down({ button: "right" });
+        await page.mouse.up({ button: "right" });
+        await page.mouse.up();
+        await settled(page);
+        await edgeIs(edge, "open", size);
+        await sash(page, edge, [to]);
+        assert.equal(await hiding(page), 1);
+        await page.evaluate(() => globalThis.document.dispatchEvent(new globalThis.PointerEvent("pointercancel", { bubbles: true })));
+        await page.mouse.up();
+        await settled(page);
+        await edgeIs(edge, "open", size);
+      }
+    },
+    "a second press during the spring back takes the sash": async () => {
+      await sash(page, "left", [150]);
+      await page.mouse.up();
+      await page.evaluate(() => {
+        const node = globalThis.document.querySelector('.dv-sash[aria-label^="Đổi cỡ Nội dung"]');
+        const send = (target, type, clientX) => target.dispatchEvent(new globalThis.PointerEvent(type, { bubbles: true, clientX, clientY: 450 }));
+        send(node, "pointerdown", 0);
+        send(globalThis.document, "pointermove", 100);
+        send(globalThis.document, "pointerup", 100);
+      });
+      await settled(page);
+      await edgeIs("left", "open", 300);
+    },
+    "a window resize during a sash drag": async () => {
+      await sash(page, "left", [110]);
+      await page.setViewportSize({ width: 1300, height: 900 });
+      await settled(page);
+      await page.mouse.up();
+      await settled(page);
+      await edgeIs("left", "open", 280);
+    },
+    // R1, R14: a split workspace gets the room its groups need from the edges.
+    "a split at 1280px is not cut off": async () => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await settled(page);
+      await press("Control+,");
+      await tabOf(page, "settings").click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+      await page.getByRole("menuitem", { name: "Phải", exact: true }).click();
+      await settled(page);
+      const ends = await page.evaluate(() => [...globalThis.document.querySelectorAll(".dock-inner .dv-groupview"), globalThis.document.querySelector(".dock-inner")].map((node) => Math.round(node.getBoundingClientRect().right)));
+      assert.equal(ends.length, 3);
+      assert.ok(Math.max(...ends) <= ends.at(-1), `the groups end at ${ends.slice(0, 2)}, the workspace at ${ends[2]}`);
+      await edgeIs("left", "open", 280);
+      await edgeIs("right", "strip");
+    },
+    "an edge without panels takes no room from the other one": async () => {
+      await page.setViewportSize({ width: 1060, height: 900 });
+      await settled(page);
+      for (const name of LEFT.split(",")) {
+        await edgeTab(page, name).click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
+        await page.getByRole("menuitem", { name: "Mép phải" }).click();
+        await settled(page);
+      }
+      if (await page.locator(".dock").getAttribute("data-right") !== "open") await press("Control+Alt+b");
+      await page.reload();
+      await page.locator(".dock-strip--right [role=tab]").first().waitFor();
+      await settled(page);
+      await edgeIs("right", "open", 380);
+    },
+    // cms-ui-system R11: every stop of the Tab key can be seen, and the focus never falls out of the dock.
+    "Tab stops at nothing invisible": async () => {
+      await page.locator("#panels").focus();
+      for (let step = 0; step < 30; step += 1) {
+        await page.keyboard.press("Tab");
+        const [name, width, height] = await page.evaluate(() => {
+          const node = globalThis.document.activeElement;
+          const box = node.getBoundingClientRect();
+          return [node.className || node.tagName, box.width, box.height];
+        });
+        assert.ok(width > 0 && height > 0, `Tab ${step + 1} stops at ${name}, ${width} x ${height}`);
+      }
+    },
+    "the focus stays when the edge of the focused field closes": async () => {
+      await page.getByLabel("Tìm theo tên").focus();
+      await press("Control+b");
+      assert.equal(await focusAt(), "content");
+    },
+    "the focus stays when an edge that is off opens": async () => {
+      await sash(page, "left", [10]);
+      await page.mouse.up();
+      await settled(page);
+      await page.locator(".dock-zone--left").focus();
+      await press("Enter");
+      await edgeIs("left", "open", 280);
+      assert.equal(await focusAt(), "content");
+    },
+    "the focus stays when the last tab closes": async () => {
+      await tabOf(page, "record:open").focus();
+      await press("Delete");
+      assert.match(await focusAt(), /dock-watermark/);
+    },
+    // R11
+    "an action right after a window resize is a step of its own": async () => {
+      // 100 ms after the resize; Playwright itself comes back too late for that.
+      await page.evaluate(() => globalThis.addEventListener("resize", () => setTimeout(() => {
+        globalThis.document.body.dispatchEvent(new globalThis.KeyboardEvent("keydown", { key: "b", ctrlKey: true, bubbles: true, cancelable: true }));
+      }, 100), { once: true }));
+      await page.setViewportSize({ width: 1400, height: 900 });
+      await page.waitForTimeout(800);
+      await edgeIs("left", "strip");
+      await press("Control+Alt+z");
+      await edgeIs("left", "open", 280);
+    },
+    // R2
+    "a record that cannot open leaves the workspace as it is": async () => {
+      await tabOf(page, "record:open").focus();
+      await press("Delete");
+      await page.route("**/api/admin/get*", (route) => route.fulfill({ status: 500, json: {} }));
+      await page.locator('.group[data-group="news"] .row').first().click();
+      await page.locator("#toast", { hasText: "Chưa mở được mục này" }).waitFor();
+      await settled(page);
+      assert.equal(await tabOf(page, "record:open").count(), 0);
+    },
+  };
+  for (const [name, run] of Object.entries(review)) {
+    await ready();
+    await run().catch((error) => { throw new Error(name, { cause: error }); });
+    await page.context().close();
+  }
+
   // (b) Staff: the settings panel opens without its accounts part (cms-account R4).
   page = await open({ routes: { whoami: (route) => route.fulfill({ json: { email: "staff@example.com", role: "staff", stagingOrigin: null } }) } });
   await page.locator(".group .row").first().waitFor();
