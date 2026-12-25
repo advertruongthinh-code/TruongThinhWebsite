@@ -268,4 +268,4 @@ Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slu
 
 Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: biến `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` chưa đặt ở repo hay environment `cloudflare-deploy`, nên staging và site thật dựng từ repo.
 
-Admin đang chuyển sang React + TypeScript (card #1304) và giao diện mới (card #1510). Tới khi xong, sáu mốc bề rộng của R7 còn hiệu lực; sau đó [canvas xem thử](cms-viewports.md) thay. Hẹn giờ đăng có card riêng #1352.
+Admin đang chuyển sang React + TypeScript (card #1304) và giao diện mới (card #1510): khung trang, bộ giao diện và dock ([bố cục](cms-layout.md)) đã là bản mới, các panel còn là bản cũ chạy trong khung đó, canvas xem thử mới có phần hình học. Tới khi xong, sáu mốc bề rộng của R7 còn hiệu lực; sau đó [canvas xem thử](cms-viewports.md) thay. Hẹn giờ đăng có card riêng #1352.
