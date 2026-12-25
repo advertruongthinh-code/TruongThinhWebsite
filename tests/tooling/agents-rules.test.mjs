@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, skipRatchetErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { adminHtmlErrors, CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, skipRatchetErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -37,6 +37,40 @@ test("src/site importing CMS code fails", () => {
     "src/worker/c.mjs": "import x from '../site/a.mjs';\n",
   };
   assert.equal(cmsImportErrors(Object.keys(files), reader(files)).length, 2);
+});
+
+test("the site build and the shared core never import CMS-only code, the core never imports node:", () => {
+  const files = {
+    "scripts/site/ok.mjs": 'import { resolveLink } from "../../src/cms/links.mjs";\n',
+    "scripts/site/bad.mjs": 'import { h } from "../../src/admin/dom.js";\n',
+    "src/site/d.tsx": 'import x from "../db/schema.ts";\n',
+    "src/cms/ok.ts": 'import { ID } from "./contract.mjs";\nimport { LIST } from "../../scripts/site/blocks.mjs";\n',
+    "src/cms/a.ts": 'import type { Env } from "../worker/env.ts";\n',
+    "src/cms/b.mjs": 'import { readFileSync } from "node:fs";\nconst p = await import("node:path");\n',
+    "src/cms/c.mjs": 'import sharp from "sharp";\n',
+    "src/admin/ok.tsx": 'import { ID } from "../cms/contract.ts";\nimport { readFileSync } from "node:fs";\n',
+  };
+  const errors = cmsImportErrors(Object.keys(files), reader(files));
+  assert.deepEqual(errors.map((e) => e.split(" ")[2]), ["scripts/site/bad.mjs", "src/site/d.tsx", "src/cms/a.ts", "src/cms/b.mjs", "src/cms/b.mjs", "src/cms/c.mjs"]);
+});
+
+test(".tsx files get the emoji, comment language and owner lock checks", () => {
+  const files = { "src/admin/a.tsx": "// Đây là thành phần chính của trang quản trị.\nconst b = '\u{1F680}';\n" };
+  assert.equal(emojiErrors(Object.keys(files), reader(files)).length, 1);
+  assert.equal(commentLanguageErrors(Object.keys(files), reader(files)).length, 1);
+  assert.equal(ownerLockErrors([{ file: "tests/admin/a.test.tsx", removed: ["  assert.equal(a, 1);"], added: [] }], "").length, 1);
+});
+
+test("raw HTML in the admin's TypeScript and JSX fails, and every script extension is scanned", () => {
+  const files = {
+    "src/admin/a.tsx": "const a = <p dangerouslySetInnerHTML={{ __html: title }} />;\n",
+    "src/admin/b.ts": "node.innerHTML = title;\n",
+    "src/admin/ok.tsx": "const a = <p>{title}</p>;\n",
+    "src/site/c.ts": "node.innerHTML = html;\n",
+  };
+  assert.deepEqual(adminHtmlErrors(Object.keys(files), reader(files)).map((e) => e.split(": ")[1]), ["src/admin/a.tsx:1", "src/admin/b.ts:1"]);
+  const token = `ghp_${"a".repeat(36)}`;
+  for (const ext of ["mts", "cts", "jsx", "tsx", "cjs"]) assert.equal(secretTextErrors([`x.${ext}`], () => token).length, 1, ext);
 });
 
 test("new Markdown files need a descriptive lowercase slug", () => {

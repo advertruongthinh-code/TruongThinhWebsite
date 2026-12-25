@@ -17,7 +17,7 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 
 ## Invariants
 
-- Import chỉ là đường dẫn tương đối; `scripts/cms/build-admin.mjs:libModules` từ chối import không tương đối vì mọi `src/cms/*.mjs` được sao vào `admin/lib/` cho trình duyệt.
+- Module chạy trong trình duyệt qua bundle admin (`scripts/cms/build-admin.mjs`, esbuild): không import `node:` và không import `src/worker`, `src/admin`, `src/db` (check `cms import`).
 - `contract.mjs` không import `catalog.mjs` (comment đầu file: manifest thẻ quá lớn cho Worker).
 - `slots.generated.mjs` do `scripts/cms/assign-slots.mjs` sinh ra; không sửa tay.
 - Một nguồn cho luật kiểm tra: Worker, bản dựng và editor gọi cùng các hàm ở đây, không chép lại.

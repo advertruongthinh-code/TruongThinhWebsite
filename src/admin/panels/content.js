@@ -4,12 +4,12 @@ import { call } from "../api.js";
 import { h, time, toast } from "../dom.js";
 import { slugOf } from "../slug.mjs";
 import { hasDraft, state } from "../state.js";
-import { ID } from "../lib/src/cms/contract.mjs";
-import { LAYOUTS } from "../lib/src/cms/layouts.mjs";
-import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../lib/src/site/advertising-products/taxonomy.mjs";
-import { NEWS_GROUPS } from "../lib/scripts/site/blocks.mjs";
-import { PROJECT_TYPES, SECTOR_LABEL, pageHref } from "../lib/scripts/site/block-pages.mjs";
-import { cardHref } from "../lib/scripts/site/lib-pure.mjs";
+import { ID } from "../../cms/contract.mjs";
+import { LAYOUTS } from "../../cms/layouts.mjs";
+import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
+import { NEWS_GROUPS } from "../../../scripts/site/blocks.mjs";
+import { PROJECT_TYPES, SECTOR_LABEL, pageHref } from "../../../scripts/site/block-pages.mjs";
+import { cardHref } from "../../../scripts/site/lib-pure.mjs";
 
 const FIXED = {
   "page-copy": { home: ["Trang chủ", "/"], residential: ["Nhà ở", "/residential/"], commercial: ["Kinh doanh", "/commercial/"], about: ["Giới thiệu", "/about/"] },

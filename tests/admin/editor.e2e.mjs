@@ -1,77 +1,26 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
 import path from "node:path";
 import process from "node:process";
+import { startLocalWorker } from "./local-worker.mjs";
 
 // Editor frame and Content panel (cms-editor R1, R2, cms-dock R1 to R4, CMS plan E12, I1) on the local admin Worker with a
-// D1 seeded from the repo: run after `pnpm prepare:site && node scripts/cms/build-admin.mjs`. The Worker and its D1 live
-// in their own .wrangler/e2e-* folder, so the run never touches `pnpm cms:dev` data.
+// D1 seeded from the repo (local-worker.mjs): run after `pnpm cms:build`.
 // The local Worker signs everyone in as owner (CMS_LOCAL_ADMIN_EMAIL), so the staff case answers whoami as staff in the page.
-const CONFIG = "scripts/cms/wrangler.local.toml";
-const persist = path.resolve(`.wrangler/e2e-${process.pid}`);
 const shots = process.env.SHOTS; // optional folder for 1440px screenshots
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 
-const wrangler = (...args) => {
-  const result = spawnSync("pnpm", ["-s", "demo:wrangler", ...args, "--config", CONFIG, "--persist-to", persist], { stdio: "inherit", shell: process.platform === "win32" });
-  if (result.status !== 0) throw new Error(`wrangler ${args.join(" ")} failed`);
-};
-const port = await new Promise((resolve) => {
-  const server = createServer().listen(0, "127.0.0.1", () => {
-    const { port: free } = server.address();
-    server.close(() => resolve(free));
-  });
-});
-const baseUrl = `http://127.0.0.1:${port}`;
-
-mkdirSync(".tmp/cms", { recursive: true });
-spawnSync("node", ["scripts/cms/seed.mjs", "--out", ".tmp/cms/e2e-seed.sql"], { stdio: "inherit" });
-wrangler("d1", "migrations", "apply", "DB", "--local");
-wrangler("d1", "execute", "DB", "--local", "--file", ".tmp/cms/e2e-seed.sql");
-// `wrangler dev` sometimes exits during start-up on CI (#1303): a Worker that dies before it answers is started once more.
-// One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
-let worker;
-let workerExit = null;
-const startWorker = () => {
-  workerExit = null;
-  worker = spawn("pnpm", ["-s", "demo:wrangler", "dev", "--config", CONFIG, "--persist-to", persist, "--ip", "127.0.0.1", "--port", String(port)],
-    { stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32", detached: process.platform !== "win32" });
-  worker.on("exit", (code, signal) => { workerExit = `exit ${code ?? signal}`; });
-};
-// On POSIX the whole process group is killed even after the pnpm leader exited: wrangler and workerd can outlive it and hold
-// the port. Cleanup never throws, so it cannot hide the test's own error.
-const stopWorker = () => {
-  if (!worker || (process.platform === "win32" && workerExit)) return;
-  try {
-    // Windows: kill() stops only the shell, and wrangler and workerd keep running and holding the persist folder; end the tree.
-    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(worker.pid), "/T", "/F"], { stdio: "ignore" });
-    else process.kill(-worker.pid);
-  } catch (error) {
-    if (error.code !== "ESRCH") console.error(`[editor.e2e] could not stop the local Worker: ${error.message}`);
-  }
-};
-for (let attempt = 1; ; attempt++) {
-  startWorker();
-  let ready = false;
-  for (let i = 0; i <= 60 && !workerExit; i++) {
-    if (await fetch(`${baseUrl}/api/admin/whoami`).then((r) => r.ok, () => false)) { ready = true; break; }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  if (ready) break;
-  stopWorker();
-  if (attempt === 2 || !workerExit) throw new Error(`local Worker did not start on ${baseUrl} (${workerExit ?? "timeout"}, attempt ${attempt})`);
-  console.warn(`[editor.e2e] wrangler dev ended during start-up (${workerExit}); starting it again`);
-}
-
+// The browser first: when it cannot start, no Worker is left running.
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+const localWorker = await startLocalWorker("editor.e2e");
+const { baseUrl } = localWorker;
 const errors = [];
 
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, screen, colorScheme, hasTouch: touch, isMobile: mobile });
   const page = await context.newPage();
+  // E2E_DELAY=<ms> answers every admin API call after a random wait up to that long, to reproduce slow-CI races locally.
+  if (process.env.E2E_DELAY) await context.route("**/api/admin/**", async (route) => { await new Promise((r) => setTimeout(r, Math.random() * Number(process.env.E2E_DELAY))); return route.fallback(); });
   page.on("pageerror", (error) => errors.push(String(error)));
   for (const [command, answer] of Object.entries(routes)) await page.route(`**/api/admin/${command}*`, answer);
   await page.goto(`${baseUrl}/`);
@@ -116,6 +65,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#record-name")?.textContent === "Trang chủ"); // the record loads after the list
   assert.equal(await page.textContent("#record-name"), "Trang chủ");
   assert.equal(await page.textContent("#record-status"), "Đã đăng");
+  await page.locator('.group[data-group="pages"] .row').first().waitFor(); // each group lists on its own request
   assert.deepEqual(await rowNames(page, "pages"), ["Trang chủ", "Nhà ở", "Kinh doanh", "Giới thiệu"]);
   await page.click(".topbar__menu > summary");
   assert.equal(await page.locator("#panel-menu button", { hasText: "Tài khoản" }).count(), 0);
@@ -503,8 +453,11 @@ try {
   const newsRows = page.locator('.group[data-group="news"] .row');
   await newsRows.first().waitFor();
   assert.equal(await newsRows.count(), 100);
-  await page.locator(".rows__more").scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => document.querySelectorAll('.group[data-group="news"] .row').length === 105);
+  // Another group's list can answer later and redraw the panel, which replaces the sentinel: scroll whichever one is current.
+  await page.waitForFunction(() => {
+    globalThis.document.querySelector(".rows__more")?.scrollIntoView({ block: "center" });
+    return globalThis.document.querySelectorAll('.group[data-group="news"] .row').length === 105;
+  }, null, { polling: 200 });
   await page.context().close();
 
   // A locked account (403) and an expired Access session (HTML instead of JSON) see one sentence and no panel.
@@ -575,9 +528,6 @@ try {
   assert.deepEqual(errors.filter((error) => !error.includes("whoami 403")), []);
   console.log("[editor.e2e] PASS");
 } finally {
+  localWorker.stop();
   await browser.close();
-  if (workerExit) console.error(`[editor.e2e] the local Worker ended during the run (${workerExit}); failures above may come from that`);
-  stopWorker();
-  // workerd can release its files a moment after the kill on Windows (EPERM): retry.
-  rmSync(persist, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }

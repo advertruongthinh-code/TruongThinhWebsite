@@ -2,11 +2,11 @@
 
 ## Overview
 
-Giao diện trình duyệt của CMS (editor dạng dock). File ở đây là asset tĩnh do Worker phục vụ qua binding `ASSETS`; `scripts/cms/build-admin.mjs` ghép chúng với bản sao site vào `.admin-output` cùng các module thuần của `src/cms` (đặt dưới `admin/lib/`). Spec sở hữu: [cms-editor.md](../../docs/designs/cms/cms-editor.md); dock theo [cms-dock.md](../../docs/designs/cms/cms-dock.md).
+Giao diện trình duyệt của CMS (editor dạng dock). `scripts/cms/build-admin.mjs` gom `main.ts` và mọi module nó import (kể cả `src/cms`, gói `dockview`) bằng esbuild thành `admin/app.js`, chép các file tĩnh (`editor.css`, `page-editor.css`, `overlay.*`, `records.*`, `status.*`) rồi ghép với bản sao site vào `.admin-output`; Worker phục vụ thư mục đó qua binding `ASSETS`. Spec sở hữu: [cms-editor.md](../../docs/designs/cms/cms-editor.md); dock theo [cms-dock.md](../../docs/designs/cms/cms-dock.md).
 
 ## Interface
 
-Trang vào: `index.html` (editor, script `editor.js`), `records.html` (trang CRUD tạm, `records.js`), `status.html` (trang vận hành, `status.js`).
+Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, entry này import `editor.js`), `records.html` (trang CRUD tạm, `records.js`), `status.html` (trang vận hành, `status.js`).
 
 - `api.js:call(command, { query, body, upload })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `SESSION_EVENT` và `MESSAGES` cho phiên Access hết hạn.
 - `state.js:state`, `setOpen`, `lastOpen`, `hasDraft`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).
@@ -23,14 +23,14 @@ Trang vào: `index.html` (editor, script `editor.js`), `records.html` (trang CRU
 
 - Chữ vào DOM qua `h()` hoặc text node, không dùng `innerHTML` cho nội dung (`dock-tools.js:icon` chỉ chèn path SVG nội bộ).
 - Mọi lệnh server đi qua `api.js:call`; không gọi `fetch` thẳng tới API admin.
-- Module import từ `./lib/src/cms/...` chỉ là module thuần, quan hệ import đều là đường dẫn tương đối (`build-admin.mjs` từ chối import không tương đối).
+- Bundle chỉ chứa file của `src/admin/`, `src/cms/`, danh sách module thuần của `src/site/advertising-products/` và `scripts/site/` ghi trong `build-admin.mjs`, gói `dockview`, `dockview-core`; file khác làm build dừng (`bundleInputErrors`).
 - Không import vào bản build public: `src/site/` không nạp code ở đây.
 
 ## Side Effects
 
 - Gọi admin API; ghi `localStorage` với tiền tố `tt-cms-` (bản nháp, bố cục, theme, bản ghi mở cuối).
-- Tải Dockview và script `head-inline.js` của site vào trang.
+- Tải stylesheet Dockview (`vendor/dockview/dockview.css`) và script `head-inline.js` của site vào trang; Dockview JS nằm trong bundle.
 
 ## Verification
 
-- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `preview-parity`). Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `node scripts/cms/build-admin.mjs` và server preview trước (xem đầu từng file).
+- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `preview-parity`). Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).

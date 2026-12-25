@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// Build the admin Worker's asset folder .admin-output after `prepare:site` (cms-editor R9, CMS plan E12): a full copy of
-// .site-output (so the preview iframe loads the site's own /style.css, /motion.js, /assets/... at their real URLs) without
-// sw.js, plus admin/: src/admin, Dockview, the pure shared modules under admin/lib/ (same relative paths, so their imports
-// resolve in the browser), an empty same-origin shell for the preview iframe and the list of content files in the repo.
+// Build the admin Worker's asset folder .admin-output after `prepare:site` (cms-editor R9, CMS plan E12, CMS React B1): a full copy
+// of .site-output (so the preview iframe loads the site's own /style.css, /motion.js, /assets/... at their real URLs) without
+// sw.js, plus admin/: the editor bundled by esbuild from src/admin/main.ts into admin/app.js, the static admin files, Dockview's
+// stylesheet, an empty same-origin shell for the preview iframe and the list of content files in the repo.
 // The public site is built from .site-output and never contains admin files.
 import { existsSync } from "node:fs";
 import { headInlineSource } from "../site/head-inline-source.mjs";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { KINDS, SECTORS } from "../site/block-pages.mjs";
 import { readPageSource } from "../site/sync-site-menu.mjs";
 
@@ -16,26 +17,69 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const site = path.join(root, ".site-output");
 export const ADMIN_OUTPUT = path.join(root, ".admin-output");
 const admin = path.join(ADMIN_OUTPUT, "admin");
-// Entry points of the browser copy; every module they import statically is copied too.
-export const LIB_ENTRIES = [
-  ...(await readdir(path.join(root, "src/cms"))).filter((file) => file.endsWith(".mjs")).map((file) => `src/cms/${file}`),
-  ...["blocks", "block-pages", "slots", "media-src", "client-logos", "lib-pure", "page-finish"].map((name) => `scripts/site/${name}.mjs`),
-];
+// Files of src/admin the browser loads as they are: stylesheets, the preview overlay and the two standalone pages.
+const STATIC_FILES = ["editor.css", "page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
 
-// Static relative imports from the entries; a bare or node: import means the module is not pure and stops the build.
-export async function libModules(entries = LIB_ENTRIES) {
-  const seen = new Set();
-  const visit = async (file) => {
-    if (seen.has(file)) return;
-    seen.add(file);
-    const source = await readFile(path.join(root, file), "utf8");
-    for (const [, specifier] of source.matchAll(/(?:\bfrom|^import)\s*["']([^"']+)["']/gm)) {
-      if (!specifier.startsWith(".")) throw new Error(`${file} imports "${specifier}": admin/lib takes pure modules only`);
-      await visit(path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier)));
+// What the bundle may contain: the admin, the shared core, the pure modules of the site listed here (a new one is added on purpose,
+// never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview packages.
+const ALLOWED_DIRS = ["src/admin/", "src/cms/"];
+const ALLOWED_SITE_MODULES = [
+  ...["taxonomy", "media-contract"].map((name) => `src/site/advertising-products/${name}.mjs`),
+  ...["block-pages", "blocks", "client-logos", "hero-slides", "home-news", "home-projects", "html-elements", "lib-pure", "media-src",
+    "page-finish", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`),
+];
+const ALLOWED_PACKAGES = ["dockview", "dockview-core"];
+
+// Package name of an esbuild input path, from its last node_modules/ segment (pnpm keeps packages under
+// node_modules/.pnpm/<name>@<version>/node_modules/<name>/); null for a repo file, also one in a node_modules folder under src/.
+function packageOf(input) {
+  if (!/^(?:\.\.\/)*node_modules\//.test(input)) return null;
+  const at = input.lastIndexOf("node_modules/");
+  const [scope, name] = input.slice(at + "node_modules/".length).split("/");
+  return scope.startsWith("@") ? `${scope}/${name}` : scope;
+}
+
+// Errors for a bundle's metafile inputs (paths relative to the repo; a Windows backslash counts as `/`): a file outside the allowed
+// set, or more than one copy of dockview-core (two copies would give two sets of classes that do not see each other's panels).
+// `external` lists what the bundle would load at run time: esbuild leaves https: imports out of the inputs.
+export function bundleInputErrors(inputs, external = []) {
+  const errors = external.map((url) => `admin bundle loads ${url} at run time: not allowed`);
+  const cores = new Set();
+  for (const input of inputs.map((file) => file.replaceAll("\\", "/"))) {
+    const pkg = packageOf(input);
+    if (pkg) {
+      if (!ALLOWED_PACKAGES.includes(pkg)) errors.push(`admin bundle imports ${input}: not allowed`);
+      if (pkg === "dockview-core") cores.add(input.slice(0, input.lastIndexOf("node_modules/dockview-core/")));
+    } else if (input.includes("node_modules/") || (!ALLOWED_DIRS.some((dir) => input.startsWith(dir)) && !ALLOWED_SITE_MODULES.includes(input))) {
+      errors.push(`admin bundle imports ${input}: not allowed`);
     }
-  };
-  for (const entry of entries) await visit(entry);
-  return [...seen].sort();
+  }
+  if (cores.size > 1) errors.push(`admin bundle has ${cores.size} copies of dockview-core: ${[...cores].join(", ")}`);
+  return errors;
+}
+
+// Bundle src/admin/main.ts into admin/app.js (ESM, minified, external source map); returns the bundle's inputs.
+async function bundleAdmin() {
+  const result = await build({
+    absWorkingDir: root,
+    entryPoints: ["src/admin/main.ts"],
+    outfile: path.join(admin, "app.js"),
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    minify: true,
+    sourcemap: true,
+    charset: "utf8",
+    define: { "process.env.NODE_ENV": '"production"' },
+    metafile: true,
+    logLevel: "silent",
+  });
+  const inputs = Object.keys(result.metafile.inputs).map((input) => input.replaceAll("\\", "/")).sort();
+  const external = Object.values(result.metafile.outputs).flatMap((output) => output.imports).filter((item) => item.external).map((item) => item.path);
+  const errors = bundleInputErrors(inputs, external);
+  if (errors.length) throw new Error(errors.join("\n"));
+  return inputs;
 }
 
 // The editor puts the page HTML in window.parent.TTPreview and loads this shell per render. The shell sets the page's real path
@@ -56,27 +100,21 @@ const PREVIEW_SHELL = `<!doctype html>
 
 export async function buildAdmin() {
   if (!existsSync(path.join(site, "index.html"))) throw new Error("Run `pnpm prepare:site` before building the admin.");
-  const modules = await libModules();
   await rm(ADMIN_OUTPUT, { recursive: true, force: true });
   // The site's service worker would cache admin responses: the copy leaves it out.
   await cp(site, ADMIN_OUTPUT, { recursive: true, filter: (source) => source !== path.join(site, "sw.js") });
-  // Directory READMEs document the source (docs-system R12); the admin serves none of them.
-  await cp(path.join(root, "src/admin"), admin, { recursive: true, filter: (source) => path.basename(source) !== "README.md" });
+  await mkdir(admin, { recursive: true });
+  const inputs = await bundleAdmin();
+  for (const file of STATIC_FILES) await cp(path.join(root, "src/admin", file), path.join(admin, file));
   // The editor opens at the cms root (owner 2026-11-28): its page replaces the site copy's home (the preview reads frames from
   // admin/pages, never the copy's home), <base> keeps its relative URLs under admin/, and old /admin/ links redirect to /.
-  const editor = await readFile(path.join(admin, "index.html"), "utf8");
+  const editor = await readFile(path.join(root, "src/admin/index.html"), "utf8");
   await writeFile(path.join(ADMIN_OUTPUT, "index.html"), editor.replace("<head>", '<head>\n    <base href="/admin/" />'));
-  await rm(path.join(admin, "index.html"));
   const redirects = path.join(ADMIN_OUTPUT, "_redirects");
   await writeFile(redirects, `/admin / 301\n/admin/ / 301\n${existsSync(redirects) ? await readFile(redirects, "utf8") : ""}`);
   const vendor = path.join(admin, "vendor/dockview");
   await mkdir(vendor, { recursive: true });
-  await cp(path.join(root, "node_modules/dockview/dist/dockview.min.js"), path.join(vendor, "dockview.min.js"));
   await cp(path.join(root, "node_modules/dockview/dist/styles/dockview.css"), path.join(vendor, "dockview.css"));
-  for (const file of modules) {
-    await mkdir(path.dirname(path.join(admin, "lib", file)), { recursive: true });
-    await cp(path.join(root, file), path.join(admin, "lib", file));
-  }
   await writeFile(path.join(admin, "preview.html"), PREVIEW_SHELL);
   // Frame pages of the block-built kinds (News uses About; a project its sector) and the shared head script, for the preview.
   const frames = [...new Set([...SECTORS, ...Object.values(KINDS).map((kind) => kind.frame({ sector: SECTORS[0] }))])];
@@ -89,10 +127,10 @@ export async function buildAdmin() {
     .map((entry) => `/${path.relative(site, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")}`)
     .sort();
   await writeFile(path.join(admin, "repo-files.json"), JSON.stringify(files));
-  return { modules, files: files.length };
+  return { inputs, files: files.length };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { modules, files } = await buildAdmin();
-  console.log(`[build-admin] .admin-output: site copy, ${modules.length} lib modules, ${files} repo content files`);
+  const { inputs, files } = await buildAdmin();
+  console.log(`[build-admin] .admin-output: site copy, admin/app.js from ${inputs.length} modules, ${files} repo content files`);
 }

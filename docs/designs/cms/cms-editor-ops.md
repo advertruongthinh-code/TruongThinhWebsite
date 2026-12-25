@@ -201,7 +201,7 @@ hẳn" mang màu cảnh báo và luôn qua hộp thoại xác nhận có chữ m
 | R1, R7 | cần: e2e dải trạng thái đổi theo `build-status` giả; cảnh báo theo vai trò |
 | R2 | cần: đơn vị lệnh `release` (khớp dấu, 409 từng lý do, nhật ký); test workflow dừng khi `snapshotId` khác; một lần phát hành thật ở task bật hẳn |
 | R3 | cần: đơn vị `rollback` hai đích; diễn tập rollback site chính ở task bật hẳn |
-| R6 | `node tests/admin/accounts.e2e.mjs` (sau `build-admin`, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
+| R6 | `node tests/admin/accounts.e2e.mjs` (sau `pnpm cms:build`, tự chạy Worker local, lệnh giả trong trang): thêm, 502, khóa qua hộp thoại, `accessSynced: false` và Thử lại, owner cuối 409, mở lại, không email trong `localStorage`, nhân viên không thấy panel |
 | R4, R5 | cần: e2e thùng rác (khôi phục, xóa hẳn gõ tên), nhật ký theo vai trò |
 
 ## Gate còn mở

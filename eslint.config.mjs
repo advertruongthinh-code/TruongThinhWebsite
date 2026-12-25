@@ -1,6 +1,6 @@
 // ESLint flat config (docs/designs/shared/ci-test-suites.md R14): recommended rules only, no formatting rules.
 // CI and pre-push block only errors on changed lines (scripts/tooling/hooks/lint-changed.mjs), so old errors stay until their cleanup card.
-// .ts and .tsx match no block here, so ESLint skips them until the CMS thread adds its typescript-eslint block.
+// .ts and .tsx match no block here: CMS TypeScript is checked by strict tsc only (`pnpm cms:typecheck`, R14).
 import js from "@eslint/js";
 import globals from "globals";
 

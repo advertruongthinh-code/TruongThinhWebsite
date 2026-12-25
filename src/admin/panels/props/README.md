@@ -19,4 +19,4 @@ Panel Thuộc tính của bài News và trang dự án trong editor CMS, gồm c
 
 ## Verification
 
-- Run: `node --test tests/admin/*.test.mjs`; luồng giao diện được phủ bởi `tests/admin/editor.e2e.mjs` (chạy riêng bằng `node`, cần `node scripts/cms/build-admin.mjs` và server preview trước).
+- Run: `node --test tests/admin/*.test.mjs`; luồng giao diện được phủ bởi `tests/admin/editor.e2e.mjs` (chạy riêng bằng `node`, cần `pnpm cms:build` trước; test tự chạy Worker local).
