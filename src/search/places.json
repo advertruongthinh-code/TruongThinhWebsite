@@ -1,0 +1,5 @@
+{
+  "places": ["miền tây", "miền nam", "vĩnh long", "bến tre", "trà vinh", "cần thơ", "đồng tháp", "tiền giang", "an giang", "long an", "kiên giang", "hậu giang", "sóc trăng", "bạc liêu", "cà mau", "sài gòn", "hồ chí minh", "hcm", "tphcm"],
+  "before": { "vi": ["ở", "tại", "khu vực", "tỉnh", "thành phố", "tp"], "en": ["in", "at", "near"] },
+  "after": { "vi": [], "en": ["city", "province"] }
+}

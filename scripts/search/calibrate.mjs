@@ -9,7 +9,7 @@ import { buildAdvertisingArtifact } from "../../src/site/advertising-products/ca
 import { cardMedia, embedRest, IMAGE_BATCH, mediaInput, queryText, TEXT_BATCH } from "../../src/search/embed-input.mjs";
 import { decodeIndex, unit } from "../../src/search/index-format.mjs";
 import { keywordScores, modelQuery } from "../../src/search/keywords.mjs";
-import { keywordOnly, rankSearch } from "../../src/search/rank.mjs";
+import { keywordOnly, nearMatches, rankSearch } from "../../src/search/rank.mjs";
 import { scoreInput } from "../../src/search/score.mjs";
 
 export const SEED = 20261117;
@@ -84,6 +84,9 @@ async function embedAll(queries, embed, cachePath) {
   for (const input of all) input.vec = unit(cache[key(input.model)]);
 }
 
+// "near" (a real need, no exact sample) and "off" (off topic) queries expect no card: they only measure nearMin (advertising-inquiry R2).
+export const isNearType = (q) => q.type === "near" || q.type === "off";
+
 const localeOf = (q) => (q.type === "en" ? "en" : "vi");
 const scoresOf = (input, index, anchors) => scoreInput(input.vec, input.kind, index, anchors);
 
@@ -149,6 +152,19 @@ export function fitThreshold(queries, ctx) {
   return best;
 }
 
+// Share of "near" queries that show near matches and of "off" queries that show nothing, with each query's best score.
+function nearReport(queries, { index, artifact, config }) {
+  const catalogOrder = artifact.cards.map((c) => c.id);
+  const rows = queries.map((q) => {
+    const keyword = keywordScores(q.text, localeOf(q), artifact);
+    const inputs = q.inputs.map((input) => ({ kind: input.kind, scores: scoresOf(input, index, config.anchors) }));
+    return { ...q, ...nearMatches({ inputs, keyword, config, catalogOrder }) };
+  });
+  const share = (type, ok) => { const list = rows.filter((r) => r.type === type); return `${list.filter(ok).length}/${list.length}`; };
+  return ["## Mẫu gần giống", "", `nearMin ${fixed(config.nearMin)}: câu near có mẫu ${share("near", (r) => r.ids.length)}, câu off không có mẫu ${share("off", (r) => !r.ids.length)}.`, "",
+    ...rows.sort((a, b) => b.top - a.top).map((r) => `- ${fixed(r.top)} ${r.type} "${r.text}"`), ""].join("\n");
+}
+
 const pct = (x) => `${Math.round(x * 100)}%`;
 const fixed = (x) => x.toFixed(3).replace(".", ",");
 
@@ -193,13 +209,14 @@ export async function run({
   const index = decodeIndex(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
   const artifact = buildAdvertisingArtifact();
   const fixture = JSON.parse(await readFile("tests/search/fixtures/queries.json", "utf8"));
-  const queries = await buildInputs(fixture, artifact, readCrop);
+  const all = await buildInputs(fixture, artifact, readCrop);
   await mkdir(out, { recursive: true });
-  await embedAll(queries, (inputs) => {
+  await embedAll(all, (inputs) => {
     if (!token || !account) throw new Error("missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID");
     return embedRest({ fetch, token, account, signal: AbortSignal.timeout(60_000) }, inputs);
   }, `${out}/vectors.json`);
 
+  const queries = all.filter((q) => !isNearType(q));
   const random = rng(SEED + 1);
   const shuffled = queries.map((q) => [random(), q]).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
   const [fitHalf, heldHalf] = [shuffled.filter((_, i) => i % 2 === 0), shuffled.filter((_, i) => i % 2 === 1)];
@@ -212,7 +229,7 @@ export async function run({
   const results = evaluate(queries, { ...ctx, config });
   const after = summarize(results);
   const held = summarize(evaluate(heldHalf, { ...ctx, config }));
-  const text = report({ before, after, held, config, f1, results });
+  const text = report({ before, after, held, config, f1, results }) + nearReport(all.filter(isNearType), { ...ctx, config });
   await writeFile(`${out}/report.md`, text);
   if (accepts(before, after)) await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
   console.log(text);

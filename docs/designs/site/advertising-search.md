@@ -133,8 +133,8 @@ And Worker không ghi gì về request vào log hay kho lưu trữ
    nhóm đó; sau đó xen kẽ, mỗi lượt lấy card kế tiếp chưa đặt của từng nhóm theo thứ tự nhóm.
 5. Hòa điểm: giữ thứ tự catalog. Tên nhóm: sản phẩm chính (`productIds[0]`) gặp nhiều nhất trong 5 card đầu của nhóm, hòa thì
    lấy sản phẩm của card đầu.
-6. Không có dòng trạng thái, nút nhóm hay gợi ý sản phẩm (owner bỏ khung kết quả, 2026-11-17): lưới chỉ hiện card theo
-   thứ tự trên.
+6. Không có nút nhóm hay gợi ý sản phẩm (owner bỏ khung kết quả, 2026-11-17): lưới hiện card theo thứ tự trên, phía trên có
+   [dòng số kết quả](advertising-inquiry.md#r3-dòng-số-kết-quả). Tên địa phương trong câu bị bỏ trước khi chấm ([bỏ tên địa phương](advertising-inquiry.md#r1-bỏ-tên-địa-phương-và-chữ-hỏi-giá)).
 7. Câu 1 đến 2 ký tự chỉ dùng K, không gọi Worker. Có ảnh thì vector của câu chữ về cùng request với ảnh.
 
 ```gherkin
@@ -190,7 +190,7 @@ Then thanh chỉ còn ảnh đầu trong 3 ảnh vừa thả và tìm lại theo
 
 ### R9. Không có kết quả
 
-Không card nào đạt ngưỡng: lưới đang ở chế độ tìm (đã `setResults`, chưa nhận `masonry:search-left`) thì gọi `clearResults()`; sự kiện `masonry:search-left` của nó có `reason: "clear"` nên
+Không card nào đạt ngưỡng thì hiện [mẫu gần giống](advertising-inquiry.md#r2-mẫu-gần-giống) nếu có. Không có cả mẫu gần giống: lưới đang ở chế độ tìm (đã `setResults`, chưa nhận `masonry:search-left`) thì gọi `clearResults()`; sự kiện `masonry:search-left` của nó có `reason: "clear"` nên
 bị bỏ qua, ô chữ và khay ảnh giữ nguyên. Lưới đang duyệt thì không gọi gì. Thanh hiện "Chưa thấy mẫu nào" ở chỗ chữ trong ô ([Thanh tìm kiếm R3](search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)), tự tắt sau 4 giây (owner 2026-11-18; không nút Zalo, lời mời hỏi giá hay link Công trình); khách liên hệ qua "Trao đổi ý tưởng" ở CTA. Câu phủ định không được hiểu (giới hạn của model).
 
 ```gherkin
@@ -272,7 +272,7 @@ Thanh và CTA theo mock owner duyệt 2026-11-22 (link ở R7), audit theo [Than
 
 ## Gate còn mở
 
-- Chưa code: phần thêm ở spec con [Từ tìm kiếm tới hỏi giá](advertising-inquiry.md) (bỏ tên địa phương, mẫu gần giống, dòng số kết quả, Back qua từng câu, `/api/tally`). Khi code xong, spec đó thay các câu tương ứng ở R2, R4, R5, R6, R9, R10.
+- Chưa code: Back qua từng câu và `/api/tally` ở spec con [Từ tìm kiếm tới hỏi giá](advertising-inquiry.md). Khi code xong, spec đó thay các câu tương ứng ở R4, R10.
 - Chưa code: ảnh trong R10 (link chia sẻ).
 - Token `CLOUDFLARE_API_TOKEN` của workflow có quyền Workers AI và R2 chưa kiểm; thiếu thì owner thêm quyền.
 - Binding rate limit trên gói Free: tài liệu Cloudflare chưa nói rõ; kiểm bằng deploy thử trước khi code R4.

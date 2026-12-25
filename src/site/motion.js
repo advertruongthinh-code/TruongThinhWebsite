@@ -29,7 +29,8 @@
     if (!grid) return null;
     if (masonryGridTop === undefined) {
       masonryGridTop = 0;
-      for (let node = grid; node; node = node.offsetParent) masonryGridTop += node.offsetTop;
+      // While searching, the line that says what the grid shows is its top (advertising-inquiry R3).
+      for (let node = document.querySelector("[data-masonry-summary]") ?? grid; node; node = node.offsetParent) masonryGridTop += node.offsetTop;
     }
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
     const top = masonryGridTop - outer;

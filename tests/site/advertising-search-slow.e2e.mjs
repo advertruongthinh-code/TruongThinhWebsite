@@ -30,3 +30,25 @@ test("R6: a slow answer (5 s) to a query with no keyword match still shows its r
     await browser.close();
   }
 });
+
+// Before advertising-inquiry R2 nothing ended this wait: the keyword cards stood there and the visitor was never told.
+test("advertising-inquiry R2: no answer in 10 s keeps the keyword cards and says the search has trouble", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await openPage(browser, PHONE);
+    await page.route("**/api/search", () => {}); // never answered
+    await page.goto(`${BASE_URL}/advertising-products/`, { waitUntil: "load" });
+    await page.waitForSelector(".search-bar", { timeout: 20000 });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning"), null, { timeout: 20000 });
+    await page.fill(".search-bar input", "hộp đèn");
+    await page.press(".search-bar input", "Enter");
+    const line = () => page.evaluate(() => document.querySelector("[data-masonry-summary]")?.textContent);
+    await page.waitForFunction(() => /kết quả cho “hộp đèn”/.test(document.querySelector("[data-masonry-summary]")?.textContent || ""), null, { timeout: 5000 });
+    const before = await line();
+    await page.waitForFunction(() => /Lỗi tìm kiếm/.test(document.querySelector(".search-bar__note")?.textContent || ""), null, { timeout: 13000 });
+    assert.equal(await line(), before, "the cards stay");
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});

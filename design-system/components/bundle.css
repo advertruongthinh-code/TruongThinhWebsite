@@ -5665,6 +5665,11 @@ body.is-masonry-browse .masonry-grid {
 }
 
 /* Late suggested results (R6): a text button above the grid; the grid relayouts only when it is pressed. */
+.masonry-summary {
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
 .masonry-offer {
   display: block;
   min-height: 44px;

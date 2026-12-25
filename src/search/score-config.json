@@ -32,6 +32,8 @@
   },
   "keywordMin": 0.6,
   "textRelativeMin": 0.8,
+  "nearMin": 0.57,
+  "nearMax": 12,
   "timing": {
     "textWaitMs": 800,
     "imageWaitMs": 3000,
