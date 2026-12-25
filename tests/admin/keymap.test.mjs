@@ -12,15 +12,15 @@ function setup(open = {}) {
   const closable = (name) => ({ isOpen: () => Boolean(open[name]), close: () => { open[name] = false; ran.push(`close ${name}`); } });
   const row = { menu: () => ran.push("row menu"), move: (step) => ran.push(`move ${step}`) };
   const table = keymap({
-    dialogOpen: () => Boolean(open.dialog), panelMenu: closable("panelMenu"), rowMenu: closable("rowMenu"), tabMenu: closable("tabMenu"),
-    undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
+    dialogOpen: () => Boolean(open.dialog), rowMenu: closable("rowMenu"), tabMenu: closable("tabMenu"),
+    save: () => ran.push("save"), undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
     row: (target) => (target === "row" ? row : target === "fixed row" ? { ...row, move: null } : undefined),
   });
   return { ran, table, open };
 }
 
 test("a keydown without a key, as autofill sends it, runs nothing", () => {
-  const { ran, table } = setup({ panelMenu: true });
+  const { ran, table } = setup({ rowMenu: true });
   handleKey(table, press(undefined));
   assert.deepEqual(ran, []);
 });
@@ -31,14 +31,14 @@ test("each id is unique and every entry has a Vietnamese label", () => {
   assert.ok(table.every((entry) => entry.label && entry.keys.length));
 });
 
-test("Esc closes one thing at a time: dialog, Bảng menu, row menu, tab menu", () => {
-  const { ran, table, open } = setup({ dialog: true, panelMenu: true, rowMenu: true, tabMenu: true });
+test("Esc closes one thing at a time: dialog, row menu, tab menu", () => {
+  const { ran, table, open } = setup({ dialog: true, rowMenu: true, tabMenu: true });
   const first = press("Escape");
   handleKey(table, first);
   assert.deepEqual([ran.length, first.prevented], [0, false], "the browser closes the dialog itself");
   open.dialog = false;
-  for (let i = 0; i < 3; i += 1) handleKey(table, press("Escape"));
-  assert.deepEqual(ran, ["close panelMenu", "close rowMenu", "close tabMenu"]);
+  for (let i = 0; i < 2; i += 1) handleKey(table, press("Escape"));
+  assert.deepEqual(ran, ["close rowMenu", "close tabMenu"]);
   const last = press("Escape");
   handleKey(table, last);
   assert.equal(last.prevented, false, "nothing open: Esc stays with the browser");
@@ -58,6 +58,17 @@ test("undo, layout and pin keys, with Ctrl or Cmd and any letter case", () => {
   assert.equal(ran.length, 6);
 });
 
+test("Ctrl+S saves, also from a field; behind a dialog it only keeps the browser's Save page away", () => {
+  const { ran, table, open } = setup();
+  const save = () => press("s", { ctrlKey: true, target: { matches: () => true } });
+  handleKey(table, save());
+  assert.deepEqual(ran, ["save"]);
+  open.dialog = true;
+  const behind = save();
+  handleKey(table, behind);
+  assert.deepEqual([ran, behind.prevented], [["save"], true]);
+});
+
 test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for the browser", () => {
   const { ran, table } = setup();
   handleKey(table, press("F10", { shiftKey: true, target: "row" }));
@@ -69,7 +80,7 @@ test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for 
 });
 
 test("no key runs during IME composition", () => {
-  const { ran, table } = setup({ panelMenu: true });
+  const { ran, table } = setup({ rowMenu: true });
   for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
     handleKey(table, press("Escape", ime));
     handleKey(table, press("z", { ctrlKey: true, ...ime }));

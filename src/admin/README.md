@@ -2,7 +2,7 @@
 
 ## Overview
 
-Giao diện trình duyệt của CMS (editor dạng dock). `scripts/cms/build-admin.mjs` gom `main.ts` và mọi module nó import (kể cả `src/cms`, gói `dockview`, `react`, `react-dom`) bằng esbuild thành `admin/app.js`, chép các file tĩnh (`editor.css`, `page-editor.css`, `overlay.*`, `records.*`, `status.*`) rồi ghép với bản sao site vào `.admin-output`; Worker phục vụ thư mục đó qua binding `ASSETS`. Spec sở hữu: [cms-editor.md](../../docs/designs/cms/cms-editor.md); dock theo [cms-dock.md](../../docs/designs/cms/cms-dock.md).
+Giao diện trình duyệt của CMS (editor dạng dock). `scripts/cms/build-admin.mjs` gom `main.ts` và mọi module nó import (kể cả `src/cms`, gói `dockview`, `react`, `react-dom`) bằng esbuild thành `admin/app.js`, gom `editor.css` cùng các file `ui/*.css` nó `@import` thành `admin/editor.css`, chép các file tĩnh (`page-editor.css`, `overlay.*`, `records.*`, `status.*`) rồi ghép với bản sao site vào `.admin-output`; Worker phục vụ thư mục đó qua binding `ASSETS`. Spec sở hữu: [cms-editor.md](../../docs/designs/cms/cms-editor.md); dock theo [cms-dock.md](../../docs/designs/cms/cms-dock.md).
 
 ## Interface
 
@@ -17,8 +17,8 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 - `dom.js:h`, `time`: dựng DOM và ghi ngày giờ.
 - `theme.mjs:initTheme`, `normalizePref`, `resolveTheme`, `THEME_KEY`, `PREFS`: giao diện sáng, tối, theo hệ thống.
 - `slug.mjs:slugOf`: sinh id và slug VI từ tên.
-- `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover).
-- Thư mục con: [./app/README.md](./app/README.md) (khung trang React), [./panels/README.md](./panels/README.md) (panel dock), [./ops/README.md](./ops/README.md) (panel Tài khoản), [./dock/README.md](./dock/README.md) (logic của bố cục mới, chưa nối vào editor).
+- `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover); chuyển phím kèm Ctrl hoặc Alt lên bảng phím của editor (`app/keymap.ts`).
+- Thư mục con: [./ui/README.md](./ui/README.md) (token và bộ phận giao diện dùng chung), [./app/README.md](./app/README.md) (khung trang React), [./panels/README.md](./panels/README.md) (panel dock), [./ops/README.md](./ops/README.md) (panel Tài khoản), [./dock/README.md](./dock/README.md) (logic của bố cục mới, chưa nối vào editor).
 
 ## Invariants
 
@@ -27,6 +27,8 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 - Bundle chỉ chứa file của `src/admin/`, `src/cms/`, danh sách module thuần của `src/site/advertising-products/` và `scripts/site/` ghi trong `build-admin.mjs`, gói `dockview`, `dockview-core`, và `react`, `react-dom`, `scheduler` lấy từ kho `node_modules/.pnpm/`; file khác, hoặc hai bản `dockview-core` hay `react`, làm build dừng (`bundleInputErrors`).
 - Không import vào bản build public: `src/site/` không nạp code ở đây.
 
+- Mã màu chỉ nằm trong `ui/tokens.css`; CSS và component khác dùng `var(--...)` (`tests/admin/admin-colors.test.mjs`).
+
 ## Side Effects
 
 - Gọi admin API; ghi `localStorage` với tiền tố `tt-cms-` (bản nháp, bố cục, theme, bản ghi mở cuối).
@@ -34,4 +36,4 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 
 ## Verification
 
-- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `keymap`, `store`, `panel`, `preview-parity`, `dock-model`). Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).
+- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `keymap`, `store`, `panel`, `preview-parity`, `dock-model`, `tokens`, `admin-colors`). `node tests/admin/ui-kit.e2e.mjs` kiểm bộ phận dùng chung, không cần build. Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).

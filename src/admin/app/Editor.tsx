@@ -4,12 +4,13 @@ import { session } from "../drafts.js";
 import { focusPanel, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, tabMenu, undoLayout } from "../editor.js";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
+import { Tooltips } from "../ui/Tooltip.tsx";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Gate, gateMessage } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, EmptyPanel } from "./Panel.tsx";
 import { content, mountPanels } from "./panel-hosts.ts";
-import { onStorage, openRecord } from "./record.ts";
+import { onStorage, openRecord, saveRecord } from "./record.ts";
 import { followSession, store, toast, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -44,9 +45,9 @@ export function Editor() {
       startDock(root.current, { user, onHistoryChange: ({ canUndo, canRedo }: Record<string, boolean>) => store.set({ canUndoLayout: canUndo, canRedoLayout: canRedo }) }),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
-        panelMenu: { isOpen: () => store.get().menuOpen, close: () => store.set({ menuOpen: false }) },
         rowMenu: content!.menu,
         tabMenu,
+        save: saveRecord,
         undo: () => session.undo(),
         undoLayout,
         redoLayout,
@@ -54,7 +55,7 @@ export function Editor() {
         row: content!.row,
       })),
     ];
-    // Colour scheme (R10): the pill sets light, dark or system; the dock takes its matching theme.
+    // Colour scheme (R10): the top bar sets light, dark or system; the dock takes its matching theme.
     theme.current = initTheme({
       // Reading `localStorage` itself throws when site data is blocked, so access stays inside the calls initTheme guards.
       storage: { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) },
@@ -78,6 +79,7 @@ export function Editor() {
   return (
     <>
       <TopBar onTheme={(pref) => theme.current?.set(pref)} />
+      <Tooltips />
       <main className="dock" id="dock" ref={root} hidden={gate !== ""} />
       <Gate message={gate} />
       <p className="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>

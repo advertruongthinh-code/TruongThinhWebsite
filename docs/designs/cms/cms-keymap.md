@@ -5,7 +5,8 @@ source:
   - src/admin/app/keymap.ts
 tests:
   - tests/admin/editor.e2e.mjs
-updated: 2026-12-15
+  - tests/admin/keymap.test.mjs
+updated: 2026-12-25
 ---
 
 # CMS phím tắt
@@ -172,7 +173,7 @@ theo dòng "Tooltip", mục menu ghi phím theo dòng "Menu, popover".
 | R | Test hoặc command |
 | --- | --- |
 | R1 | chưa có test; cần e2e gõ phím một chữ khi focus ở ô nhập, ở khung xem thử và ở canvas; Ctrl+Z trong ô nhập chỉ hoàn tác ô đó; Ctrl+C trong khung không bị chặn; phím trong cửa sổ rời mở danh sách tab trong chính cửa sổ đó; chữ tắt chạy mục menu, nhưng đi vào ô tìm của danh sách tab; mũi tên đi giữa các dòng và Tab ra khỏi danh sách; Esc trả group phóng to khi canvas không có focus |
-| R2 | chưa có test; cần test đơn vị bảng phím: hai dòng cùng phím thì vùng của chúng không cùng đúng một lúc, hoặc thứ tự vùng của R1 quyết dòng nào thắng; mọi `when` thuộc tập vùng của R1; phím không có dòng nào khớp thì bộ nghe không chặn |
+| R2 | Lưu (Ctrl+S): `tests/admin/keymap.test.mjs`, `tests/admin/editor.e2e.mjs`; phần còn lại chưa có test, cần test đơn vị bảng phím: hai dòng cùng phím thì vùng của chúng không cùng đúng một lúc, hoặc thứ tự vùng của R1 quyết dòng nào thắng; mọi `when` thuộc tập vùng của R1; phím không có dòng nào khớp thì bộ nghe không chặn |
 | R3 | chưa có test; cần e2e Ctrl+/ mở bảng, "Ghi phím" lọc theo tổ hợp mà không chạy lệnh |
 
 ## Gate còn mở
