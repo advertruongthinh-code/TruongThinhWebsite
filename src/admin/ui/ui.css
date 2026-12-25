@@ -60,6 +60,16 @@ kbd { height: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius
 .ui-badge--warn { background: var(--warn-soft); color: var(--warn-text); }
 .ui-badge--danger { background: var(--danger-soft); color: var(--danger); }
 
+/* Choose one of a few (R8): the radio button is the whole cell, its icon lies on top. The hairline is what forced colours show of the choice. */
+.ui-segmented { display: inline-flex; flex: none; height: var(--control-s); padding: 1px; border-radius: var(--radius); background: var(--hover); }
+.ui-segmented > span { display: grid; place-items: center; width: 34px; height: 26px; }
+.ui-segmented > span > * { grid-area: 1 / 1; }
+.ui-segmented input { width: 100%; height: 100%; margin: 0; border-radius: var(--radius-chip); appearance: none; cursor: pointer; transition: background-color 120ms ease-out; }
+.ui-segmented input:active { background: var(--selected); }
+.ui-segmented input:checked { border: 1px solid var(--line-soft); background: var(--paper); }
+.ui-segmented .ui-icon { color: var(--muted); pointer-events: none; }
+.ui-segmented input:is(:hover, :checked) + .ui-icon { color: var(--ink); }
+
 /* Floating layers (R5, R8) sit in the browser's top layer, so nothing clips them; place.ts sets left and top. The transparent outline is the
    edge that forced colours show in place of the shadow. */
 .ui-menu, .ui-tip { position: fixed; inset: auto; margin: 0; border: 0; outline: 1px solid transparent; outline-offset: -1px; background: var(--pop); color: var(--ink); transition: opacity 120ms ease-out; }

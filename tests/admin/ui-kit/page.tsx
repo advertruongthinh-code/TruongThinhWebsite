@@ -5,6 +5,7 @@ import { Button } from "../../../src/admin/ui/Button.tsx";
 import { Icon } from "../../../src/admin/ui/Icon.tsx";
 import { ICONS, type IconName } from "../../../src/admin/ui/icons.ts";
 import { Menu, MenuButton, openAtPointer, type MenuEntry } from "../../../src/admin/ui/Menu.tsx";
+import { Segmented } from "../../../src/admin/ui/Segmented.tsx";
 import { Help, Tooltips } from "../../../src/admin/ui/Tooltip.tsx";
 
 // Every shared part of the CMS in every state, for tests/admin/ui-kit.e2e.mjs and for a look by eye (KIT_SHOTS). Never shipped.
@@ -31,6 +32,7 @@ const LOOKS: Record<(typeof KINDS)[number], { label: string; icon: IconName }> =
 
 function Kit() {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [scheme, setScheme] = useState("dark");
   return (
     <main>
       <h1>Bộ phận dùng chung của CMS</h1>
@@ -61,6 +63,7 @@ function Kit() {
       </section>
       <section className="line" id="badges">
         <Badge>Nháp</Badge><Badge tone="ok" icon="upload">Đã lên staging</Badge><Badge tone="warn" icon="triangle-alert">Thiếu 2</Badge><Badge tone="danger" icon="x">Dựng lỗi</Badge>
+        <Segmented label="Giao diện" value={scheme} onChange={setScheme} options={[{ id: "light", label: "Sáng", icon: "sun" }, { id: "dark", label: "Tối", icon: "moon" }, { id: "system", label: "Theo hệ thống", icon: "monitor" }]} />
       </section>
       <section className="line">{(Object.keys(ICONS) as IconName[]).map((name) => <span key={name} title={name} data-icon={name}><Icon name={name} /></span>)}</section>
       <section className="card">
