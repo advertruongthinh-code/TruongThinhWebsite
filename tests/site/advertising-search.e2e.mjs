@@ -1091,6 +1091,38 @@ test("advertising-inquiry R2: matches only outside the group offer the whole cat
   }
 });
 
+for (const viewport of [WIDE, PHONE]) {
+  test(`advertising-inquiry R8 at ${viewport.width}px: results name every card under it, a tap on the name opens the card, browsing shows none`, async () => {
+    const browser = await launchBrowser();
+    try {
+      const { context, page } = await open(browser, viewport);
+      const names = () => page.evaluate(() => {
+        const cards = [...document.querySelectorAll(".masonry-grid .masonry-card")].filter((card) => !card.hidden);
+        const boxes = cards.map((card) => ({ card: card.getBoundingClientRect(), name: card.querySelector("figcaption") }));
+        return boxes.map(({ card, name }) => {
+          const box = name.getBoundingClientRect();
+          const under = boxes.filter((other) => Math.abs(other.card.left - card.left) < 2 && other.card.top > card.top).map((other) => other.card.top);
+          return { text: name.textContent, shown: name.checkVisibility({ opacityProperty: true }), below: box.top >= card.bottom, clear: box.bottom <= Math.min(Infinity, ...under) };
+        });
+      });
+      assert((await names()).every(({ shown }) => !shown), "browsing keeps the images bare");
+      await search(page, "hộp đèn");
+      await page.waitForFunction(() => document.querySelector("[data-masonry-summary]"), null, { timeout: 8000 });
+      await page.waitForFunction(() => document.querySelector(".masonry-grid[data-masonry-names]") && !document.querySelector(".masonry-grid").getAnimations({ subtree: true }).some(({ id }) => id === "masonry-slide"), null, { timeout: 8000 });
+      const found = await names();
+      assert(found.length > 3 && found.every(({ text, shown, below, clear }) => text && shown && below && clear), JSON.stringify(found.filter((entry) => !entry.clear || !entry.below || !entry.shown).slice(0, 3)));
+      // The name is part of the link: a click below the photo opens the card.
+      const link = page.locator(".masonry-grid .masonry-card:visible > a").first();
+      const { height } = await link.boundingBox();
+      await link.click({ position: { x: 20, y: height + 12 } });
+      await page.waitForFunction(() => document.body.classList.contains("is-detail"), null, { timeout: 8000 });
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
 test("advertising-inquiry R3 at 360px: a long query is cut, never the words after it, and stays text; one result reads as one", async () => {
   const browser = await launchBrowser();
   try {

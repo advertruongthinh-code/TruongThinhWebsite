@@ -94,9 +94,9 @@ function layoutFromDom(dom, cards) {
   return { columns, interCardGap, outer, placements };
 }
 
-function assertGrid(dom, cards, label, { stacked = false } = {}) {
+function assertGrid(dom, cards, label, { stacked = false, caption = 0 } = {}) {
   const layout = layoutFromDom(dom, cards);
-  const check = verifyLayout(layout, { tolerance: 0.05 });
+  const check = verifyLayout(layout, { tolerance: 0.05, caption });
   assert.ok(check.ok, `${label}: ${check.errors.slice(0, 3).join("; ")}`);
   assert.ok(check.maxCrop <= MAX_CROP + 1e-3, `${label}: crop ${check.maxCrop}`);
   // Wide cards (owner O1): from 3 columns a cover of ratio 1.618 or wider spans 2; on 2 columns every card is 1 column.
@@ -351,8 +351,8 @@ try {
     const searchMatches = async (page, ids, label) => {
       const dom = await settled(page);
       const order = ids.map((id) => byId.get(id));
-      const expected = stackLayout({ order, layoutViewportWidth: dom.viewportWidth, source: "search" });
-      const layout = assertGrid(dom, all, label, { stacked: true });
+      const expected = stackLayout({ order, layoutViewportWidth: dom.viewportWidth, source: "search", caption: 44 });
+      const layout = assertGrid(dom, all, label, { stacked: true, caption: 44 });
       assert.deepEqual(layout.placements.map((p) => p.card.id).sort(), [...ids].sort(), `${label}: exactly the results`);
       const want = new Map(expected.placements.map((p) => [p.card.id, p]));
       for (const p of layout.placements) {

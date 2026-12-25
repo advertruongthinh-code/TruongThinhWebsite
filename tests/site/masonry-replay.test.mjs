@@ -46,6 +46,7 @@ test("stackLayout puts every card in one column without holes", () => {
     assert.ok(layout.placements.every(({ width: span }) => span === 1));
     assert.equal(layout.placements.length, cards.length);
     assert.ok(verifyLayout(layout).ok);
+    assert.ok(verifyLayout(stackLayout({ order: cards, layoutViewportWidth: width, caption: 44 }), { caption: 44 }).ok, "room for a name under every card");
   }
 });
 
