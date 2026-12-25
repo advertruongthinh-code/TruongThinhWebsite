@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION, SOFT } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, routeWithCache, MOTION, SOFT } from "./harness.mjs";
 // MOTION stays: the file checks the loading sweep, Flow and frosted reveals, which only run with motion on.
 // Owner baselines (sweep and breathe animation names, sweep pixel brightness, error-frame colours) run only in the soft gate (TT_SOFT=1).
 const output = ".tmp/image-loading-frame";
@@ -18,7 +18,7 @@ const browser = await launchBrowser();
 const open = async ({ delay = DELAY, javaScriptEnabled = true, viewport = viewports[0] } = {}) => {
   const { context, page } = await openPage(browser, viewport, { ...MOTION, javaScriptEnabled });
   const counts = new Map();
-  if (delay) await page.route("**/assets/content/**", async route => {
+  if (delay) await routeWithCache(page, "*/assets/content/*", async route => {
     const url = route.request().url();
     if (isContent(url)) {
       counts.set(url, (counts.get(url) || 0) + 1);
