@@ -5817,6 +5817,31 @@ body.is-masonry-browse .masonry-grid {
   pointer-events: none;
 }
 
+/* While the grid shows search results the name stands under the card, two lines at most (advertising-inquiry R8, owner 2026-12-25);
+   the runtime keeps 2.75rem free for it (NAME_REM) and the link reaches over it. */
+.masonry-grid[data-masonry-names] .masonry-card__title {
+  top: calc(100% + 0.375rem);
+  right: 0;
+  left: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: none;
+  text-transform: none;
+  opacity: 1;
+  -webkit-line-clamp: 2;
+}
+
+.masonry-grid[data-masonry-names] .masonry-card > a::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 2.75rem;
+  content: "";
+}
+
 @media (hover: hover) and (pointer: fine) {
   .masonry-card:hover .card-media::after,
   .masonry-card:hover .masonry-card__title {

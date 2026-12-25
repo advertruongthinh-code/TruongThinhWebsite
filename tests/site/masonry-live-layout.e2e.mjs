@@ -446,6 +446,7 @@ try {
     assertGrid(browse, all, "clearResults");
     assert.ok(browse.items.length > ranked.length, "the whole filter is back");
     assert.equal(await page.locator("[data-search-empty]").count(), 0, "every rail entry is back");
+    assert.equal(await page.locator("[data-masonry-names]").count(), 0, "browsing shows no names again");
     // Back to another filter: a breadcrumb return pushes a grid entry of the card's cluster, then Back twice lands on All again.
     await page.locator("[data-project-grid] [data-masonry-item]:not([hidden]) a").first().click();
     await page.waitForSelector("[data-detail-crumb]");

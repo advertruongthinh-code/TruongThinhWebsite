@@ -1151,7 +1151,7 @@ for (const viewport of [WIDE, PHONE]) {
       assert((await names()).every(({ shown }) => !shown), "browsing keeps the images bare");
       await search(page, "hộp đèn");
       await page.waitForFunction(() => document.querySelector("[data-masonry-summary]"), null, { timeout: 8000 });
-      await page.waitForFunction(() => document.querySelector(".masonry-grid[data-masonry-names]") && !document.querySelector(".masonry-grid").getAnimations({ subtree: true }).some(({ id }) => id === "masonry-slide"), null, { timeout: 8000 });
+      await page.waitForFunction(() => document.querySelectorAll(".masonry-grid[data-masonry-names] .masonry-card:not([hidden])").length > 3 && !document.querySelector(".masonry-grid").getAnimations({ subtree: true }).some(({ id }) => id === "masonry-slide"), null, { timeout: 8000 });
       const found = await names();
       assert(found.length > 3 && found.every(({ text, shown, below, clear }) => text && shown && below && clear), JSON.stringify(found.filter((entry) => !entry.clear || !entry.below || !entry.shown).slice(0, 3)));
       // The name is part of the link: a click below the photo opens the card.

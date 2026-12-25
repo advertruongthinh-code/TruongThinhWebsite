@@ -20,6 +20,8 @@ Một ô sản phẩm trong masonry Advertising (masonry chính và related). Ru
   Pinterest: chữ trắng `1rem` 700, dòng 24px, cách mép trên 24px, cách mép trái
   và phải 28px, chữ hoa có bóng D, một dòng rồi dấu ba chấm
   (owner 2026-11-10). Mọi UI của card nằm trong media nên card cao đúng bằng media.
+- Lưới kết quả tìm kiếm (`.masonry-grid[data-masonry-names]`): tên nằm dưới ảnh, 14px/600
+  màu `ink`, tối đa hai dòng ([R8](../../../docs/designs/site/advertising-inquiry.md#r8-tên-mẫu-dưới-ảnh-kết-quả)).
 - Vị trí và kích thước do masonry đặt bằng inline style (`left`, `top`,
   `width`, `height`).
 - PC: vào viewport khi ảnh chưa tải xong thì khung media tô màu chủ đạo của ảnh, ảnh ẩn dưới khung

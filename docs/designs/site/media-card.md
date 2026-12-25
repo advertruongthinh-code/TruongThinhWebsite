@@ -73,7 +73,7 @@ về; ở hai đầu dải chỉ đi 1/3 quãng ngón tay rồi bật về. Mọ
 vì alt đã là tên; dưới tên là lớp tối học nguyên Pinterest (`--media-shade-card`: 48px trên phẳng `rgba(17,17,17,0.4)`,
 rồi nhạt tuyến tính về 0 ở đáy card; đo trên pin Pinterest 2026-11-10). Mọi card masonry (chính, bộ lọc, related, Công
 trình) như nhau (owner 2026-11-10, thay quy tắc cũ "Advertising không có tên card"). Chuột thật: tên và lớp tối chỉ hiện
-khi hover, cùng lúc, không motion. Cảm ứng: ảnh sạch, không tên, không lớp tối, chỉ còn chấm hoặc bộ đếm. Link card lấy tên từ đó qua `aria-labelledby`; id tên ở related có tiền tố
+khi hover, cùng lúc, không motion. Cảm ứng: ảnh sạch, không tên, không lớp tối, chỉ còn chấm hoặc bộ đếm. Lưới kết quả tìm kiếm thì tên nằm dưới ảnh ([advertising-inquiry R8](advertising-inquiry.md#r8-tên-mẫu-dưới-ảnh-kết-quả)). Link card lấy tên từ đó qua `aria-labelledby`; id tên ở related có tiền tố
 `advertising-related-title-` (lưới chính `advertising-title-`) nên không trùng khi một card hiện ở cả hai. Nút gợi ý
 trong detail giữ lớp đen 30%. Card đang mang "Vừa xem" thì nhãn đó mờ dần khi hover và hiện lại khi rời chuột. Chữ "Vừa xem" có bóng D
 (`--text-shadow-d`) và hiện ngay; lớp đen `0.7` chỉ hiện khi media đang hiện của card đã sẵn sàng (không còn
