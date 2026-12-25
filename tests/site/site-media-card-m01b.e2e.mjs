@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
 import { CROP_CAP } from "../../src/site/masonry/replay.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage as openHarnessPage, settleTransitions, holdCardSlideshow, MOTION, SOFT } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, frames, launchBrowser, openPage as openHarnessPage, settleTransitions, holdCardSlideshow, MOTION, SOFT } from "./harness.mjs";
 // MOTION stays: the strip, hover arrows and drag under test only move with motion on.
 // Owner baselines (16:9 frame and its 1px stability, hover shade gradient, no-zoom transform, per-frame strip sampling) run only in the soft gate (TT_SOFT=1).
 // Manual media navigation is under test here: hold the card slideshow (harness holdCardSlideshow).
@@ -543,14 +543,18 @@ test("M01b touch swipe click stays blocked and a new touch tap opens detail", as
     const client = await context.newCDPSession(page);
     const touchPath = async (from, to, id) => {
       await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from, y: point.y, id }] });
-      if (to !== from) await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: to, y: point.y, id }] });
+      // The finger rests before it lifts: Chromium swallows a tap that stops a fling. Touch ids go up to 31.
+      for (const x of to === from ? [] : [to, to, to + 1]) {
+        await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: point.y, id }] });
+        await frames(page, 1);
+      }
       await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     };
     const swipeTouch = async (from, to, id) => {
       await touchPath(from, to, id);
       return link.evaluate((node) => node.parentElement.dataset.masonryActiveMediaId);
     };
-    assert.equal(await swipeTouch(point.x1, point.x2, 61), videoId);
+    assert.equal(await swipeTouch(point.x1, point.x2, 1), videoId);
     const compatibility = await link.evaluate((node) => {
       const event = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
       node.dispatchEvent(event);
@@ -558,9 +562,9 @@ test("M01b touch swipe click stays blocked and a new touch tap opens detail", as
     });
     assert(compatibility.prevented && compatibility.bubbled === 0,
       `touch swipe compatibility click must be suppressed: ${JSON.stringify(compatibility)}`);
-    assert.equal(await swipeTouch(point.x2, point.x1, 62), fixtureId);
+    assert.equal(await swipeTouch(point.x2, point.x1, 2), fixtureId);
     // A new tap within the old 400ms guard must still open the detail of the active media.
-    await touchPath(point.x1, point.x1, 63);
+    await touchPath(point.x1, point.x1, 3);
     await page.waitForURL((next) => (next.pathname.match(/\/p\/([^/]+)\/$/)?.[1] ?? null) === fixtureId);
   } finally { await context.close(); await browser.close(); }
 });

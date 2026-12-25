@@ -24,7 +24,7 @@ tests:
   - tests/site/removed-features.test.mjs
   - tests/tooling/legacy-scan.test.mjs
   - tests/tooling/hooks-prepush.test.mjs
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Bộ test CI chia theo phần website
@@ -165,6 +165,7 @@ tới chính file đó. Thao tác và motion dùng `mouseDrag`, `touchSwipe`, `t
 | `SOFT` | `TT_SOFT=1`: assertion baseline owner đã duyệt (px, chữ, màu, nhịp motion) chỉ chạy ở soft gate |
 | `frames`, `settleTransitions`, `untilSettled`, `scrollByDistance`, `quietFor` | Chờ theo trạng thái; `quietFor` là chờ cố định duy nhất được phép |
 | `holdCardSlideshow(context)` | Giữ slideshow card ([media-card R4](../site/media-card.md), owner 2026-11-13) đứng yên cho test đổi media bằng tay; slideshow có test riêng (`site-media-card-slideshow.e2e.mjs`) |
+| `routeWithCache` | Chặn request như `page.route` nhưng giữ cache: `page.route` tắt cache, và từ Chromium 161 trang tải lại cả ảnh đang giữ trong bộ nhớ, điều khách không gặp. Dùng khi test đếm request hoặc hiện lại cùng một ảnh |
 | `mouseDrag`, `touchSwipe`, `trackMotion` | Kéo chuột, vuốt, đo bước nhảy của motion |
 
 ### R13. Test đã thấy đỏ
