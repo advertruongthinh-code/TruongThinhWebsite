@@ -139,7 +139,7 @@ body.is-detail .search-host {
 .search-bar__shell {
   position: relative;
   display: grid;
-  grid-template-rows: var(--search-chips-row, 0fr) var(--search-note-row, 0fr) auto;
+  grid-template-rows: var(--search-chips-row, 0fr) auto auto;
   /* The input row holds still at the bottom while a row above it opens or folds. */
   align-content: end;
   width: min(560px, 100%);
@@ -149,10 +149,6 @@ body.is-detail .search-host {
   box-shadow: var(--search-shadow);
   transition: width var(--search-morph) var(--search-ease), box-shadow var(--search-morph) var(--search-ease),
     grid-template-rows var(--search-morph) var(--search-ease);
-}
-
-.search-bar.has-note {
-  --search-note-row: 1fr;
 }
 
 .search-bar[data-results]:not(.is-docked) .search-bar__shell {
@@ -169,13 +165,14 @@ body.is-detail .search-host {
   translate: -50% 0;
 }
 
-/* Focus in the input: the border grows 1px inward, no outline (search-bar R1). */
-.search-bar__shell:has(input:focus) {
-  box-shadow: var(--search-shadow), inset 0 0 0 1px var(--ink);
-}
-
-.search-bar.is-docked .search-bar__shell:has(input:focus) {
-  box-shadow: 0 0 0 transparent, inset 0 0 0 1px var(--ink);
+/* Focus in the input: the border grows 1px inward, no outline (search-bar R1). Drawn over the content: the chip frame has its own ground. */
+.search-bar__shell:has(input:focus)::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 1px solid var(--ink);
+  content: "";
+  pointer-events: none;
 }
 
 .search-bar :is(button, a):focus-visible {
@@ -188,19 +185,74 @@ body.is-detail .search-host {
   display: flex;
   min-height: 0;
   overflow: hidden;
-  /* The hairline is the row's, not the chips': their fade at the right end must not take it along (owner 2026-12-25). A shadow, so a
-     folded row leaves no line. */
-  box-shadow: inset 0 -1px var(--search-hair);
+}
+
+/* The row and the panel's lines in one frame, inside the bar's own border and shadow (owner 2026-12-25). It opens like a blind: the lines
+   stand still, anchored to the input; the row rides the top edge up over them and hands over to the first line where they meet. */
+.search-bar__frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  min-width: 0;
+  height: var(--search-chip-h);
+  overflow: hidden;
+  border-bottom: 1px solid var(--search-hair);
+  transition: height var(--search-morph) var(--ease-card);
+}
+
+.search-bar__frame[data-open] {
+  height: var(--search-open-h);
+}
+
+/* Lines come out from under the row with a soft edge, not a cut. */
+.search-bar__frame::before {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--search-chip-h) - 1px);
+  right: 0;
+  left: 0;
+  height: 14px;
+  background: linear-gradient(var(--paper), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.search-bar__frame[data-open]::before {
+  opacity: 0;
+  transition: opacity 120ms linear calc(var(--search-morph) - 120ms);
+}
+
+/* Names cut off at the row's right end fade into the paper; the fade lies over the names, so the hairline under them stays whole. */
+.search-bar__frame[data-fade]::after {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 44px;
+  width: 15%;
+  height: calc(var(--search-chip-h) - 1px);
+  background: linear-gradient(90deg, transparent, var(--paper));
+  content: "";
+  pointer-events: none;
+  transition: opacity 140ms linear calc(var(--search-morph) - 140ms);
+}
+
+.search-bar__frame[data-open]::after {
+  opacity: 0;
+  transition: opacity 140ms linear;
 }
 
 .search-bar__chiprow {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
+  background: var(--paper);
   display: flex;
   align-items: center;
   gap: 22px;
-  min-height: var(--search-chip-h);
-  padding: 0 18px 1px;
+  height: calc(var(--search-chip-h) - 1px);
+  padding: 0 18px;
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
@@ -211,15 +263,13 @@ body.is-detail .search-host {
   display: none;
 }
 
-.search-bar__chiprow[data-more] {
-  mask-image: linear-gradient(90deg, #000 85%, transparent);
-}
-
 /* Plain names like the group rail over the grid, the one in use underlined; 44px to the finger (owner 2026-12-25). */
 :is(.search-bar__chip, .search-bar__rest) {
   flex: none;
   min-height: 44px;
-  padding: 0;
+  /* Room for the focus ring around the name; the names stand 22px apart as before. */
+  margin: 0 -6px;
+  padding: 0 6px;
   border: 0;
   background: none;
   color: var(--muted);
@@ -237,15 +287,8 @@ body.is-detail .search-host {
   color: var(--ink);
 }
 
-/* Not one of the gliding chips: it comes in once they have cleared its place. */
 .search-bar__rest {
   color: var(--ink);
-  opacity: 0;
-}
-
-.search-bar__all[data-open] .search-bar__rest {
-  opacity: 1;
-  transition: opacity var(--dur-quick, 250ms) ease 200ms;
 }
 
 .search-bar__chip[aria-pressed="true"] b {
@@ -264,13 +307,16 @@ body.is-detail .search-host {
 
 /* Pinned at the row's right end while any chip is cut off (owner 2026-11-23): a chevron that turns over as the panel opens. */
 .search-bar__more {
-  /* Above the open panel, which covers the row it sits in. */
+  /* At the frame's foot, above the panel. */
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  align-self: flex-end;
+  height: calc(var(--search-chip-h) - 1px);
   display: grid;
   place-items: center;
   width: 44px;
-  padding-bottom: 1px;
+  margin: 0;
+  padding: 0;
   color: var(--ink);
 }
 
@@ -287,53 +333,49 @@ body.is-detail .search-host {
   rotate: 180deg;
 }
 
-/* Every product with results, most cards first, in a panel joined to the input row (owner 2026-11-23): it takes the chip row's place,
-   so no chip shows twice (owner 2026-11-23), its side borders run on from the bar's, its hairline is the row's, and its shadow stops
-   at the join. Opening, it starts exactly over the row (its first line where the row's chips are) and grows up with the bar's morph;
-   closing, it shrinks back onto the row and is hidden once the morph ends. The chevron stays above it. */
+/* The products with results, most cards first, in lines. The panel stands at its full height from the start and the frame uncovers it. */
 .search-bar__all {
   position: absolute;
-  right: -1px;
-  bottom: var(--search-row-h, 48px);
-  left: -1px;
-  min-height: calc(var(--search-chip-h) + 2px);
-  display: grid;
-  grid-template-rows: 0fr;
-  overflow: hidden;
+  right: 0;
+  bottom: 0;
+  left: 0;
   visibility: hidden;
-  border: 1px solid var(--ink);
-  border-bottom-color: var(--search-hair);
-  background: var(--paper);
-  box-shadow: var(--search-shadow);
-  clip-path: inset(-48px -48px 0 -48px);
-  transition: grid-template-rows var(--search-morph) var(--search-ease), bottom var(--search-morph) var(--search-ease), visibility 0s linear var(--search-morph);
-}
-
-/* A notice sits between the chips and the input: the panel stands on it instead of covering its button. */
-.search-bar.has-note .search-bar__all {
-  bottom: calc(var(--search-row-h, 48px) + var(--search-chip-h));
+  transition: visibility 0s linear var(--search-morph);
 }
 
 .search-bar__all[data-open] {
-  grid-template-rows: 1fr;
   visibility: visible;
-  transition: grid-template-rows var(--search-morph) var(--search-ease), bottom var(--search-morph) var(--search-ease);
+  transition: none;
 }
 
-.search-bar__fold {
-  /* At its smallest the panel still shows its first line over the row's, so no blank frame opens or ends the morph. */
-  min-height: var(--search-chip-h);
-  overflow: hidden;
+/* "N more types" while open: the lines ride the top edge and the new ones follow them up from the input. */
+.search-bar__all[data-rides] {
+  top: 0;
+  bottom: auto;
+}
+
+/* Open, the panel's own first line takes over from the row, chip on chip; the chips that moved to a lower line go first, come back last. */
+.search-bar__frame[data-open] .search-bar__chiprow {
+  visibility: hidden;
+  transition: visibility 0s linear var(--search-morph);
+}
+
+.search-bar__chiprow .search-bar__chip[data-over] {
+  transition: opacity 140ms linear calc(var(--search-morph) - 140ms);
+}
+
+.search-bar__frame[data-open] .search-bar__chip[data-over] {
+  opacity: 0;
+  transition: opacity 140ms linear;
 }
 
 .search-bar__list {
   display: flex;
   flex-wrap: wrap;
   gap: 0 22px;
-  min-height: 0;
   max-height: min(50vh, 320px);
   /* Right: the row's padding plus the pinned chevron, so the first line breaks where the row's chips meet the chevron. */
-  padding: 3px 62px 3px 18px;
+  padding: 2.5px 62px 2.5px 18px;
   overflow: hidden auto;
 }
 
@@ -440,6 +482,17 @@ body.is-detail .search-host {
 
 /* Notices (search-bar R3): a row of their own right above the input, so the typed text stays (owner 2026-12-25). It folds like the chip row. */
 .search-bar__notes {
+  /* A fold of its own: sharing the block's grid, its row would grow with the open chip lines. */
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--search-morph) var(--search-ease);
+}
+
+.search-bar.has-note .search-bar__notes {
+  grid-template-rows: 1fr;
+}
+
+.search-bar__notes > div {
   min-height: 0;
   overflow: hidden;
 }
@@ -448,7 +501,6 @@ body.is-detail .search-host {
   display: flex;
   align-items: center;
   gap: 12px;
-  /* As tall as the chip row: open together, the two grid rows share one height. */
   min-height: var(--search-chip-h);
   box-sizing: border-box;
   padding: 0 8px 0 18px;
