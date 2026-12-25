@@ -3810,6 +3810,18 @@ body.is-masonry-browse .site-footer {
   text-decoration: none;
 }
 
+/* What the price button is about, for whoever cannot paste it (advertising-inquiry R5): small, selectable, never a title. */
+.detail-view__ask {
+  /* Over the white shadow the pinned touch button casts below itself. */
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  user-select: text;
+}
+
 .detail-view__cta svg {
   width: 20px;
   height: 20px;

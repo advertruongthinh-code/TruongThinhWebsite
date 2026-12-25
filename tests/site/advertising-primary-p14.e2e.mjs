@@ -532,7 +532,7 @@ function assertControls(actual, locale, touch = false) {
   assert.equal(actual.cta.href, "https://zalo.me/0949131050", `${label}: CTA href changed`);
   assert.equal(actual.cta.target, "_blank", `${label}: CTA target changed`);
   assert(actual.cta.rel.split(/\s+/).includes("noreferrer"), `${label}: CTA rel lacks noreferrer`);
-  assert(actual.cta.label.includes(locale === "vi" ? "Trao đổi ý tưởng" : "Discuss an idea"), `${label}: CTA label changed`);
+  assert(actual.cta.label.includes(locale === "vi" ? "Hỏi giá mẫu này" : "Ask for a price"), `${label}: CTA label changed`);
   assert.equal(actual.expand.label, locale === "vi" ? "Xem lớn hơn" : "View larger", `${label}: expand aria-label changed`);
   assert.equal(actual.expand.hasText, false, `${label}: expand shows only its icon (R7)`);
   assert.equal(actual.cta.inInfo, true, `${label}: CTA is not inside the information column`);

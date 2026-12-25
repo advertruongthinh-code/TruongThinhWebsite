@@ -18,6 +18,7 @@ import {
   normalizeMasonrySettings,
   validateMasonryCards,
 } from "./layout.mjs";
+import { bindAskPrice } from "./ask-price.mjs";
 import { createDetailViewer } from "./detail-viewer.mjs";
 import { bandKey, replayLayout, stackLayout } from "./replay.mjs";
 import { LAYOUT_BANDS, LIVE_CANDIDATES, bestEntries, livePool, packCandidate, phonePacksStamp, seededOrder } from "./pack.mjs";
@@ -5006,6 +5007,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     videoTimeHold = Boolean(slide) && video && activePrimaryItem?.kind === "video";
     activePrimaryMediaId = item.id;
     activePrimaryItem = item;
+    syncAskLine();
     primaryFailed = false;
     heroFrame.classList.remove("is-media-error");
     photoView.dataset.masonryActiveMediaId = item.id;
@@ -5124,6 +5126,18 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   const primaryItems = () => cards.find((card) => card.id === activePhotoId)?.mediaItems || [];
   const primaryIndex = () => primaryItems().findIndex((entry) => entry.id === activePrimaryMediaId);
+  // A card merged from several samples keeps each one's own name on its media.
+  const syncAskLine = bindAskPrice({
+    link: photoView?.querySelector("[data-detail-cta]"),
+    line: photoView?.querySelector("[data-ask-sample]"),
+    sampleOf: () => {
+      const record = cards.find((card) => card.id === activePhotoId);
+      const title = locale === "en" ? "titleEn" : "titleVi";
+      return { locale, title: activePrimaryItem?.[title] ?? record[title], url: `${window.location.origin}${advertisingCardPath(locale, record.id)}`,
+        index: primaryIndex() + 1, total: primaryItems().length };
+    },
+    signal: controller.signal,
+  });
   const stepPrimaryMedia = (step) => showPrimaryMedia(primaryItems()[primaryIndex() + step]);
   // A thumbnail runs the light streak (LoadSweep) until its media's primary file has loaded or failed, then the streak crossfades out over the
   // picture (owner 2026-11-14); the primary and viewer strips carry the same mark.

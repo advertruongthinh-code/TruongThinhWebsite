@@ -19,7 +19,7 @@ Module theo vai trò và spec sở hữu (theo glob `source:`):
 | Skeleton Flow (WebGL) | `skeleton-flow.mjs`, `skeleton-flow-worker.mjs` | [advertising-skeleton](../../../docs/designs/site/advertising-skeleton.md) |
 | Kính glass và grain | `glass-surface.mjs`, `grain.mjs`, `grain-worker.mjs` | [glass-surface](../../../docs/designs/site/glass-surface.md) |
 | CTA và đường vòng của card | `cta-batch.mjs`, `detour-path.mjs` | [advertising-cta-center-parallax](../../../docs/designs/site/advertising-cta-center-parallax.md) |
-| Chi tiết: slideshow gợi ý, xoay đẩy ngang | `suggestion-slideshow.mjs`, `push-rotator.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
+| Chi tiết: nút hỏi giá, slideshow gợi ý, xoay đẩy ngang | `ask-price.mjs`, `suggestion-slideshow.mjs`, `push-rotator.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
 | Viewer ảnh/video (zoom, kéo, vuốt đóng) | `detail-viewer.mjs` | [advertising-viewer-touch-zoom](../../../docs/designs/site/advertising-viewer-touch-zoom.md) |
 | Dải media liên tục của card | `strip.mjs` | [media-card](../../../docs/designs/site/media-card.md) |
 | Hằng số chuyển động (khớp token CSS) | `motion-tokens.mjs` | [design-system](../../../docs/designs/shared/design-system.md) |

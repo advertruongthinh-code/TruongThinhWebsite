@@ -23,7 +23,7 @@ Khối ảnh chính khi mở một ảnh (`?photo=<id>`): ảnh lớn, nhóm, m�
   [Viewer](../Viewer/README.md). Màn cảm ứng ẩn nút này, chạm đúp ảnh để mở. Video có thêm nút tiếng.
   Nút không bao giờ khóa, icon phóng to đứng yên: ảnh chưa tải xong thì viewer vẫn mở ngay,
   ảnh chờ dưới lớp chờ (PC Flow, phone lớp màu). Màn cảm ứng chạm ảnh cũng vậy.
-- Cột chữ: breadcrumb phân loại (link tới từng cấp lọc), mô tả, CTA `Trao đổi ý tưởng` rộng hết cột, chữ trái, mũi tên phải (owner 2026-12-24). Cảm ứng: mô tả hiện đủ, CTA ghim cách đáy màn hình một lề cho tới hết chữ, chữ mờ dần 20px phía trên. Chuột: mô tả dài cuộn trong khung.
+- Cột chữ: breadcrumb phân loại (link tới từng cấp lọc), mô tả, CTA `Hỏi giá mẫu này qua Zalo` rộng hết cột, dưới có dòng chú thích nhỏ ghi tên mẫu, chữ trái, mũi tên phải (owner 2026-12-24). Cảm ứng: mô tả hiện đủ, CTA ghim cách đáy màn hình một lề cho tới hết chữ, chữ mờ dần 20px phía trên. Chuột: mô tả dài cuộn trong khung.
   Không có tiêu đề ảnh.
 - Mô tả hiện từng dòng: đoạn mở, các dòng `•` thụt một tab và treo đầu dòng (cột `•` 1.1em, lùi 2em), câu kết; giữa các đoạn cách 0.6em (media-seo R7).
 - Mô tả dài chia trang trọn dòng. Từ 2 đến 5 trang, dưới mô tả là hàng chấm:
