@@ -31,18 +31,19 @@ const ALLOWED_SITE_MODULES = [
 const ALLOWED_PACKAGES = ["dockview", "dockview-core"];
 
 // Package name of an esbuild input path, from its last node_modules/ segment (pnpm keeps packages under
-// node_modules/.pnpm/<name>@<version>/node_modules/<name>/); null for a repo file.
+// node_modules/.pnpm/<name>@<version>/node_modules/<name>/); null for a repo file, also one in a node_modules folder under src/.
 function packageOf(input) {
+  if (!/^(?:\.\.\/)*node_modules\//.test(input)) return null;
   const at = input.lastIndexOf("node_modules/");
-  if (at < 0) return null;
   const [scope, name] = input.slice(at + "node_modules/".length).split("/");
   return scope.startsWith("@") ? `${scope}/${name}` : scope;
 }
 
 // Errors for a bundle's metafile inputs (paths relative to the repo; a Windows backslash counts as `/`): a file outside the allowed
 // set, or more than one copy of dockview-core (two copies would give two sets of classes that do not see each other's panels).
-export function bundleInputErrors(inputs) {
-  const errors = [];
+// `external` lists what the bundle would load at run time: esbuild leaves https: imports out of the inputs.
+export function bundleInputErrors(inputs, external = []) {
+  const errors = external.map((url) => `admin bundle loads ${url} at run time: not allowed`);
   const cores = new Set();
   for (const input of inputs.map((file) => file.replaceAll("\\", "/"))) {
     const pkg = packageOf(input);
@@ -75,7 +76,8 @@ async function bundleAdmin() {
     logLevel: "silent",
   });
   const inputs = Object.keys(result.metafile.inputs).map((input) => input.replaceAll("\\", "/")).sort();
-  const errors = bundleInputErrors(inputs);
+  const external = Object.values(result.metafile.outputs).flatMap((output) => output.imports).filter((item) => item.external).map((item) => item.path);
+  const errors = bundleInputErrors(inputs, external);
   if (errors.length) throw new Error(errors.join("\n"));
   return inputs;
 }

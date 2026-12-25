@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, skipRatchetErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { adminHtmlErrors, CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, skipRatchetErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -58,6 +58,18 @@ test(".tsx files get the emoji, comment language and owner lock checks", () => {
   assert.equal(emojiErrors(Object.keys(files), reader(files)).length, 1);
   assert.equal(commentLanguageErrors(Object.keys(files), reader(files)).length, 1);
   assert.equal(ownerLockErrors([{ file: "tests/admin/a.test.tsx", removed: ["  assert.equal(a, 1);"], added: [] }], "").length, 1);
+});
+
+test("raw HTML in the admin's TypeScript and JSX fails, and every script extension is scanned", () => {
+  const files = {
+    "src/admin/a.tsx": "const a = <p dangerouslySetInnerHTML={{ __html: title }} />;\n",
+    "src/admin/b.ts": "node.innerHTML = title;\n",
+    "src/admin/ok.tsx": "const a = <p>{title}</p>;\n",
+    "src/site/c.ts": "node.innerHTML = html;\n",
+  };
+  assert.deepEqual(adminHtmlErrors(Object.keys(files), reader(files)).map((e) => e.split(": ")[1]), ["src/admin/a.tsx:1", "src/admin/b.ts:1"]);
+  const token = `ghp_${"a".repeat(36)}`;
+  for (const ext of ["mts", "cts", "jsx", "tsx", "cjs"]) assert.equal(secretTextErrors([`x.${ext}`], () => token).length, 1, ext);
 });
 
 test("new Markdown files need a descriptive lowercase slug", () => {

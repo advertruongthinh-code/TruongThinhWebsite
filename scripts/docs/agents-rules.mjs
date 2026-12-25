@@ -8,8 +8,8 @@ export * from './issue-pr-rules.mjs';
 
 const { dirname, join, normalize } = posix;
 
-const TEXT = /\.(m?js|cjs|tsx?|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
-export const CODE = /\.(m?js|cjs|tsx?|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
+const TEXT = /\.([mc]?[jt]sx?|css|html|md|json|ya?ml|toml|sh|ps1|psm1|py|txt|svg)$/i;
+export const CODE = /\.([mc]?[jt]sx?|css|html|ya?ml|toml|sh|ps1|psm1|py)$/i;
 const HASH_COMMENT = /\.(ya?ml|toml|sh|ps1|psm1|py)$/i;
 // Pictographs and dingbats; plain symbols such as arrows or the check mark in box-drawing are not emoji.
 export const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{2B55}\u{FE0F}]/u;
@@ -77,7 +77,7 @@ export function commentLanguageErrors(files, read) {
 const CMS_ONLY = /^src\/(worker|admin|db)\//;
 export function cmsImportErrors(files, read) {
   const errors = [];
-  for (const file of files.filter((f) => /^(src\/site|scripts\/site|src\/cms)\//.test(f) && /\.(m?js|cjs|tsx?|html)$/.test(f))) {
+  for (const file of files.filter((f) => /^(src\/site|scripts\/site|src\/cms)\//.test(f) && /\.([mc]?[jt]sx?|html)$/.test(f))) {
     const core = file.startsWith('src/cms/');
     for (const [, spec] of read(file).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bsrc=)["']([^"']+)["']/g)) {
       const target = spec.startsWith('.') ? normalize(join(dirname(file), spec)) : spec.replace(/^\//, '');
@@ -86,6 +86,15 @@ export function cmsImportErrors(files, read) {
     }
   }
   return errors;
+}
+
+// Stored XSS in the CMS: ESLint bans raw HTML in src/admin .js and .mjs but does not parse TypeScript or JSX, so those files are read here.
+const RAW_HTML = /\b(innerHTML|outerHTML|srcdoc|srcDoc|insertAdjacentHTML|dangerouslySetInnerHTML)\b/;
+export function adminHtmlErrors(files, read) {
+  return files.filter((f) => /^src\/admin\/.*\.([mc]?tsx?|[mc]?jsx)$/.test(f)).flatMap((file) => read(file).split('\n').flatMap((line, i) => {
+    const hit = RAW_HTML.exec(line);
+    return hit ? [`admin html: ${file}:${i + 1}: ${hit[1]}; text enters the CMS page as React children or a text node, never as HTML`] : [];
+  }));
 }
 
 // New Markdown files carry a descriptive slug: lowercase words joined by hyphens, no code prefix (F1, R4, P13) and no date.
@@ -257,7 +266,7 @@ export function ownerLockErrors(diffs, body) {
       for (const s of sentences(removed)) {
         if (OWNER_DATE.test(s) && !kept.has(unlinked(s))) errors.push(`owner lock: ${file} drops or rewrites an owner decision: "${s.slice(0, 160)}"`);
       }
-    } else if (/^tests\/.*\.(m?js|cjs|tsx?)$/.test(file)) {
+    } else if (/^tests\/.*\.[mc]?[jt]sx?$/.test(file)) {
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));
       const quoted = gone.map((l) => `"${l.slice(0, 100)}"`).join(', ');
       if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${quoted}`);

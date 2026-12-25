@@ -53,6 +53,8 @@ test("the bundle guard refuses files outside the admin set and a second dockview
     "scripts/site/blocks.mjs", "node_modules/.pnpm/dockview@8.10.0/node_modules/dockview/dist/package/main.esm.mjs", core("8.10.0")]), []);
   assert.deepEqual(bundleInputErrors(["scripts/cms/build-admin.mjs"]), ["admin bundle imports scripts/cms/build-admin.mjs: not allowed"]);
   assert.deepEqual(bundleInputErrors(["scripts/site/build-image-variants.mjs"]), ["admin bundle imports scripts/site/build-image-variants.mjs: not allowed"]);
+  assert.deepEqual(bundleInputErrors(["src/worker/node_modules/dockview/index.js"]), ["admin bundle imports src/worker/node_modules/dockview/index.js: not allowed"]);
+  assert.deepEqual(bundleInputErrors([], ["https://cdn.example/x.js"]), ["admin bundle loads https://cdn.example/x.js at run time: not allowed"]);
   assert.deepEqual(bundleInputErrors(["src/worker/auth.mjs"]), ["admin bundle imports src/worker/auth.mjs: not allowed"]);
   assert.deepEqual(bundleInputErrors(["node_modules/.pnpm/sharp@0.35.6/node_modules/sharp/lib/index.js"]),
     ["admin bundle imports node_modules/.pnpm/sharp@0.35.6/node_modules/sharp/lib/index.js: not allowed"]);

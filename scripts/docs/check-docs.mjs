@@ -7,7 +7,7 @@ import { changedLineNumbers, cssRuleHeads } from './css-rule-heads.mjs';
 import { isSpec, isSynced, readmeDriftErrors, sourceGlobs, testGlobs } from './design-docs.mjs';
 import { commitsBehind } from './stale-docs.mjs';
 import { tickDone } from '../tooling/card.mjs';
-import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, cardId, CODE, debtMarkerErrors, debtMarkerFiles, skipRatchetErrors, cmsImportErrors, commentLanguageErrors, diffLines, doneItems, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
+import { closesErrors, bodyEmojiErrors, CARD_LINE, CARD_REPO, cardId, CODE, debtMarkerErrors, debtMarkerFiles, skipRatchetErrors, cmsImportErrors, adminHtmlErrors, commentLanguageErrors, diffLines, doneItems, emojiErrors, isLightChange, markdownNameErrors, ownerLockErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from './agents-rules.mjs';
 
 // A 1 GiB buffer: a branch diff over execFileSync's 1 MB default would crash with ENOBUFS instead of being checked.
 const MAX_BUFFER = 1 << 30;
@@ -166,7 +166,7 @@ if (docsBase) {
   const renamed = new Map(git('diff', '--name-status', '-M', '--diff-filter=R', base).split('\n').filter(Boolean)
     .map((line) => line.split('\t')).map(([, from, to]) => [to, from]));
   const movedAway = new Set(renamed.values());
-  const locked = changed.filter((f) => !movedAway.has(f) && /^docs\/designs\/.*\.md$|^tests\/.*\.(m?js|cjs|tsx?)$/.test(f));
+  const locked = changed.filter((f) => !movedAway.has(f) && /^docs\/designs\/.*\.md$|^tests\/.*\.[mc]?[jt]sx?$/.test(f));
   const lockDiff = (file) => (renamed.has(file) ? git('diff', '-U0', '-M', base, '--', renamed.get(file), file) : git('diff', '-U0', base, '--', file));
   errors.push(...ownerLockErrors(locked.map((file) => ({ file, ...diffLines(lockDiff(file)) })), body));
   const waived = /^Spec: không đổi - (?!<)\S/m.test(body);
@@ -228,7 +228,7 @@ for (const file of files.filter(isSpec)) {
   for (const glob of testGlobs(file).filter((g) => !tracked.some((f) => matchesGlob(f, g)))) errors.push(`tests: ${file} lists ${glob}, which matches no tracked file`);
 }
 const readText = (f) => readFileSync(f, 'utf8');
-errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText));
+errors.push(...emojiErrors(tracked, readText), ...commentLanguageErrors(tracked, readText), ...cmsImportErrors(tracked, readText), ...adminHtmlErrors(tracked, readText));
 // SSoT (AGENTS.md): no secret files or token-shaped text in Git; ADR and work state live in the ops repository's issues.
 errors.push(...secretFileErrors(tracked), ...secretTextErrors(tracked, readText), ...ssotPathErrors(tracked));
 // PR workflows read no secret once the repo is private (scripts/tooling/pc-ci/README.md "Secret").
