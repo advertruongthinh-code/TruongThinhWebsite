@@ -1,11 +1,11 @@
 // shortcut: at most 37 records per media are patched in one call (D1 Free allows 50 queries per invocation), page the patch when a media is used by more
 // POST /api/admin/update-media (CMS plan P2, Q9): alts and tags of a media; the alts are copied into the records that use it.
-import { ID } from "../../cms/contract.mjs";
+import { ID } from "../../cms/contract.ts";
 import { dispatchVariants, wantBuildStatement } from "../dispatch.mjs";
 import { auditStatement, HttpError, json, readJson } from "../http.mjs";
 import { patchAlt } from "../media.mjs";
 import { contentRevStatement, guard } from "../records.mjs";
-import { altErrors } from "../../cms/rules.mjs";
+import { altErrors } from "../../cms/rules.ts";
 
 // 37 keeps the conflict path (re-read, refusal audit row) under the 50 queries of D1 Free.
 const MAX_USES = 37;

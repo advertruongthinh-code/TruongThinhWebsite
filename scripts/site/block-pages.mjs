@@ -4,8 +4,8 @@ import { NEWS_GROUPS, newsTeaser, renderBlocks } from "./blocks.mjs";
 import { homeNewsSet } from "./home-news.mjs";
 import { absoluteSrc } from "./media-src.mjs";
 import { GROUP_SLUG_EN, PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, replaceCounted, titleTag } from "./lib-pure.mjs";
-import { layoutErrors } from "../../src/cms/layouts.mjs";
-import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
+import { layoutErrors } from "../../src/cms/layouts.ts";
+import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.ts";
 
 export { NEWS_GROUPS };
 

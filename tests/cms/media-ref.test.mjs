@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { materialize, variantKey } from "../../src/cms/media-ref.mjs";
+import { materialize, variantKey } from "../../src/cms/media-ref.ts";
 import { seed } from "./seed.mjs";
 
 test("variantKey is a fixed 32-hex digest of hash, crop and recipe", async () => {

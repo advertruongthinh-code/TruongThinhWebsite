@@ -1,5 +1,5 @@
 // POST /api/admin/create (CMS plan P1, Q9): a new draft of a list type; singletons and media are refused.
-import { ID, OPEN_TYPES, recordName, recordSlugs } from "../../cms/contract.mjs";
+import { ID, OPEN_TYPES, recordName, recordSlugs } from "../../cms/contract.ts";
 import { dispatchVariants } from "../dispatch.mjs";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.mjs";
 import { contentRevStatement, FIXED_TYPES, guard, isUniqueId, isUniqueSlug } from "../records.mjs";

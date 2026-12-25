@@ -32,7 +32,7 @@ Spec sở hữu (theo glob `source:`):
 
 - `media-manifest.mjs`: đọc file đồng bộ lúc import (`readFileSync`), đọc `CMS_MEDIA_ORIGIN` từ môi trường, và ném lỗi nếu ảnh R2 không khớp manifest biến thể (`variantImageErrors`).
 - `catalog.mjs`, `media-contract.mjs`, `taxonomy.mjs`, `photo-tags.mjs` không chạm DOM, storage hay mạng.
-- `taxonomy.mjs` và `media-contract.mjs` còn được CMS (`src/cms`, `src/worker`) và script build import làm hợp đồng dữ liệu; đổi chúng ảnh hưởng cả hai phía. `media-contract.mjs` import `../../cms/rules.mjs`.
+- `taxonomy.mjs` và `media-contract.mjs` còn được CMS (`src/cms`, `src/worker`) và script build import làm hợp đồng dữ liệu; đổi chúng ảnh hưởng cả hai phía. `media-contract.mjs` import `../../cms/rules.ts`.
 
 ## Verification
 

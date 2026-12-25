@@ -3,7 +3,7 @@
 // change is atomic and needs no per-row statement (D1 query limit). version and updated_at stay: order is not in data.
 // The UPDATE also checks the set again, so a save, create or restore between the read and the batch gives 409, not a
 // half-applied order. Two reorders at once: the later one wins without 409, since the set of ids did not change.
-import { ID } from "../../cms/contract.mjs";
+import { ID } from "../../cms/contract.ts";
 import { ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
 import { cronStale, flushBuild, wantBuildStatement } from "../dispatch.mjs";
 import { auditStatement, HttpError, json, readJson } from "../http.mjs";

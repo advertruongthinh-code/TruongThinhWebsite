@@ -1,7 +1,7 @@
 // retry-variant, context and the read fields of get, list, audit-log, build-status (CMS plan part 2 K11, E11).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mediaRefs } from "../../src/cms/media-ref.mjs";
+import { mediaRefs } from "../../src/cms/media-ref.ts";
 import { isStagingBehind } from "../../src/worker/commands/build-status.mjs";
 import { COMMANDS } from "../../src/worker/router.mjs";
 import { seededEnv } from "./worker-env.mjs";

@@ -50,7 +50,7 @@ Database `truong-thinh-cms` (vùng `apac`, binding `DB`), migration `src/db/migr
 `records.type` là một trong `media`, `news`, `project`, `advertising-card`, `hero-slide`, `client-logo`,
 `home-projects`, `menu`, `contact`, `page-copy`; kiểu đơn có đúng một dòng `id = 'main'`, không tạo, không xóa.
 `page-copy` có bốn bản ghi cố định `home`, `residential`, `commercial`, `about`, không tạo thêm, không xóa
-([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.mjs`); riêng `client-logo` chưa có lệnh upload SVG (xem R5).
+([editor R6](cms-editor.md#r6-trang-chuẩn)). Mọi kiểu trên đã mở (`OPEN_TYPES` trong `src/cms/contract.ts`); riêng `client-logo` chưa có lệnh upload SVG (xem R5).
 Media là một kiểu bản ghi, cùng trạng thái, phiên bản và thùng rác; media là `published` khi có đủ `altVi`, `altEn`
 ([nội dung CMS R2](cms-content.md#r2-hai-ngôn-ngữ)). `data` có đúng hình dạng một phần tử file chiếu. Slug duy nhất theo kiểu trong
 các bản ghi chưa vào thùng rác (index duy nhất một phần), nên khôi phục bài trùng slug trả 409. `save` ghi bằng một câu
@@ -76,8 +76,8 @@ Workers Free (S4 đo cả bản 1,26 MB: 17 tới 38 ms): `GET /api/admin/snapsh
 pageSize, types: { <kiểu>: số bản ghi }, redirects, held, cronAt }`, `?type=<kiểu>&page=<n>` trả `{ stamp, type, page, records }`
 với 40 bản ghi mỗi trang. `stamp` ghép `settings.content_rev`, số bản ghi và `updated_at` mới nhất; mọi batch ghi `records`
 hoặc `slug_history` (lệnh, Cron) tăng `content_rev` trong cùng batch. Hàm thuần `collectSnapshot`
-(`src/cms/collect-snapshot.mjs`) đọc mục lục, đọc mọi trang, đọc lại mục lục, và đọc lại từ đầu khi `stamp` khác (tối đa
-ba lần), kiểm số bản ghi từng kiểu bằng mục lục. Đang tạm dừng tự đăng thì trả 423. Worker ghép chuỗi, không phân tích từng bản ghi. Phía build, hàm thuần `snapshotToFiles` (`src/cms/projection.mjs`)
+(`src/cms/collect-snapshot.ts`) đọc mục lục, đọc mọi trang, đọc lại mục lục, và đọc lại từ đầu khi `stamp` khác (tối đa
+ba lần), kiểm số bản ghi từng kiểu bằng mục lục. Đang tạm dừng tự đăng thì trả 423. Worker ghép chuỗi, không phân tích từng bản ghi. Phía build, hàm thuần `snapshotToFiles` (`src/cms/projection.ts`)
 đổi bản chụp thành file chiếu, chỉ cho kiểu đang mở; file khác trong thư mục nội dung lấy từ repo:
 
 | Kiểu | File | Cách chiếu |
@@ -218,7 +218,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `media-file` | `?id=` | Byte bản gốc cho người đã đăng nhập, dùng cho xem trước; kèm `nosniff` và CSP `sandbox` |
 | `snapshot`, `media-original` | chỉ service token | R2; byte bản gốc kèm `X-Hash` |
 
-`save` phân loại lỗi bằng hai hàm dùng chung của `src/cms/contract.mjs`: `shapeErrors` (sai dạng, trả 400) và
+`save` phân loại lỗi bằng hai hàm dùng chung của `src/cms/contract.ts`: `shapeErrors` (sai dạng, trả 400) và
 `fullErrors` (thiếu trường bắt buộc: bản ghi giữ `draft`, đã `published` hoặc là kiểu đơn thì 400). Dòng nhật ký của
 lệnh thành công nằm trong cùng `batch` với câu ghi dữ liệu; lệnh bị từ chối do `Origin`, `Content-Type`, rate limit,
 vai trò hoặc lỗi 4xx cũng có một dòng; ngoại lệ: lệnh có cờ `quiet` (`prefs-set`, `presence`, `draft-put`, `draft-delete`) không có dòng khi thành công hay bị 429, còn 409 `stale` và 401 `signed-out` không bao giờ có dòng. Mọi lệnh trả 401 `signed-out` khi JWT cấp trước mốc đá phiên, và lệnh POST trả 409 `moved` khi nơi khác của cùng tài khoản đang giữ ([tài khoản CMS](cms-account.md)). `upload-media` có thêm hạn mức 20 lần mỗi 60 giây. Lệnh xóa giữ luật cả bộ:
@@ -237,7 +237,7 @@ chưa được dựng); card Advertising giữ đúng các `position` mà card c
 | --- | --- | --- |
 | Hàm | module thuần của `src/cms/` ([README](../../../src/cms/README.md)) | Worker, build và editor gọi chung |
 | Data | `redirects.json`, `page-copy.json` trong thư mục nội dung của bản chụp | File chiếu chỉ sinh khi dựng, không commit vào repo |
-| Code | `src/cms/layouts.mjs`, `src/cms/legacy-layouts.mjs` | Bảng layout khóa; chuỗi khối đóng băng của trang có trước CMS |
+| Code | `src/cms/layouts.ts`, `src/cms/legacy-layouts.ts` | Bảng layout khóa; chuỗi khối đóng băng của trang có trước CMS |
 | Biến môi trường | `TT_CONTENT_DIR` | Thư mục nội dung build đọc, mặc định `src/site/content` |
 | Biến và secret CI | `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN`, `SITE_ORIGIN`, `CMS_ADMIN_ORIGIN`, `R2_PUBLIC_BUCKET`; service token, token R2 chỉ ghi bucket public | R6 |
 | File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt` của bản đang chạy; bản staging thêm `diffBaseline` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) |

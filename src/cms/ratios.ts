@@ -1,5 +1,6 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Allowed crop ratios per placement (layout-library R7, cms-plan part 2 E10). Pure module: Worker, build and editor share it.
-import { isFullCrop, isLegacy } from "./media-ref.mjs";
+import { isFullCrop, isLegacy } from "./media-ref.ts";
 
 export const RATIO_TOLERANCE = 0.01;
 const R = (w, h) => [w, h];

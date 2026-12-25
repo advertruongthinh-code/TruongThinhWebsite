@@ -1,8 +1,8 @@
 // Project card media point at the page's own media (cms-plan part 2 E9; cms-content R4, cms-editor-media R7).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fullErrors, pageMediaIds, shapeErrors } from "../../src/cms/contract.mjs";
-import { materialize, mediaRefs } from "../../src/cms/media-ref.mjs";
+import { fullErrors, pageMediaIds, shapeErrors } from "../../src/cms/contract.ts";
+import { materialize, mediaRefs } from "../../src/cms/media-ref.ts";
 import { seed } from "./seed.mjs";
 
 const codes = (errors) => errors.map(({ code }) => code);

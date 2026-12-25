@@ -3,8 +3,8 @@
 // Usage: node scripts/cms/fetch-snapshot.mjs [--out <dir>]. Any failure exits 1; there is no fallback to the repo files.
 import { appendFileSync, cpSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { collectSnapshot } from "../../src/cms/collect-snapshot.mjs";
-import { snapshotId, snapshotToFiles } from "../../src/cms/projection.mjs";
+import { collectSnapshot } from "../../src/cms/collect-snapshot.ts";
+import { snapshotId, snapshotToFiles } from "../../src/cms/projection.ts";
 import { siteRoot } from "../site/lib.mjs";
 
 const env = process.env;

@@ -1,9 +1,10 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // The open record of the editor with its draft on this machine (cms-editor R8, CMS plan E13): open, change with undo, keep the draft in
 // storage, save with the result table of R8. No DOM and no globals: `call` (the admin API) and `storage` (localStorage) come in, so
 // tests run it with fakes. Listeners hear "open", "change", "storage-full", "other-tab".
-import { isLegacy, mediaRefs } from "./media-ref.mjs";
-import { fitMessage } from "./errors-vi.mjs";
-import { fitCrops, kindOf, pageMedia, relayout, sameMedia } from "./page-model.mjs";
+import { isLegacy, mediaRefs } from "./media-ref.ts";
+import { fitMessage } from "./errors-vi.ts";
+import { fitCrops, kindOf, pageMedia, relayout, sameMedia } from "./page-model.ts";
 
 export const DRAFT_PREFIX = "tt-cms-draft:";
 export const draftKey = (type, id) => `${DRAFT_PREFIX}${type}:${id}`;

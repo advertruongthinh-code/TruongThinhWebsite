@@ -2,7 +2,7 @@
 title: Số phiên bản của site và CMS
 status: planned
 source:
-  - src/cms/version.mjs
+  - src/cms/version.ts
   - src/site/version.mjs
 tests:
   - tests/tooling/version.test.mjs
@@ -41,13 +41,13 @@ Then CMS hiện "CMS 0.10+348"
 
 ### R2. Một chỗ ghi số
 
-Số phụ và danh sách "Có gì mới" của CMS nằm ở `src/cms/version.mjs`; của site nằm ở `src/site/version.mjs` (site không
+Số phụ và danh sách "Có gì mới" của CMS nằm ở `src/cms/version.ts`; của site nằm ở `src/site/version.mjs` (site không
 nạp code CMS, nên hai file tách nhau). Mỗi file xuất số phụ hiện tại và một mảng `{ v, date, items }`, bản mới nhất trước,
 `items` là các câu ngắn người dùng đọc được. Lúc dựng, số build và commit ngắn gắn vào sau, không ghi tay. Site ghi số đầy
 đủ vào `build-info.json` (trường `version`) cạnh `commit` và `snapshotId` có sẵn.
 
 ```gherkin
-Given src/cms/version.mjs ghi số phụ 0.12
+Given src/cms/version.ts ghi số phụ 0.12
 When bản CMS được dựng ở lần chạy 51 từ commit a1b2c3d
 Then số CMS là "0.12+51" và trang Giới thiệu ghi commit a1b2c3d
 ```
@@ -61,7 +61,7 @@ thay vì tăng tiếp (agent đề xuất).
 
 ```gherkin
 Given một PR đổi src/admin và sửa spec CMS
-When PR không đổi src/cms/version.mjs
+When PR không đổi src/cms/version.ts
 Then qa:docs báo PR cần tăng số phụ CMS hoặc ghi dòng "Version: không đổi - <lý do>" trong mô tả PR
 ```
 
@@ -84,7 +84,7 @@ Then góc màn hiện "CMS đã có bản mới. Tải lại để dùng." và k
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| Data | `src/cms/version.mjs`, `src/site/version.mjs` | Số phụ hiện tại và mảng `{ v, date, items }` (R2) |
+| Data | `src/cms/version.ts`, `src/site/version.mjs` | Số phụ hiện tại và mảng `{ v, date, items }` (R2) |
 | Data | `build-info.json` của site | Thêm trường `version` cạnh `commit`, `snapshotId`, `snapshotAt` (R2) |
 | Lệnh | `whoami` | Thêm trường `version` (R4) |
 | Check | `qa:docs` | PR đổi code CMS hoặc site có hành vi mới thì phải tăng số hoặc ghi dòng `Version:` (R3) |

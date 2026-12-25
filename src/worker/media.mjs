@@ -1,6 +1,6 @@
 // Media helpers of the admin Worker (CMS plan P2, Q6, Q9): upload limits, ids, byte sniffing, alt patching, original delivery.
-import { ID } from "../cms/contract.mjs";
-import { isLegacy, mediaRefs } from "../cms/media-ref.mjs";
+import { ID } from "../cms/contract.ts";
+import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
 import { HttpError } from "./http.mjs";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;

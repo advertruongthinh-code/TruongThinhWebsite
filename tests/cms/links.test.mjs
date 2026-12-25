@@ -1,7 +1,7 @@
 // Shared link syntax (cms-plan part 2 K1): node --test tests/cms/links.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
+import { LINK, hrefAttrs, resolveLink } from "../../src/cms/links.ts";
 
 const ctx = {
   projects: new Map([["p1", { slugVi: "nha-a", slugEn: "house-a" }]]),

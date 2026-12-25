@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Block signature chains of the pages made before the CMS whose chain is not a standard layout (cms-plan Q5). Frozen:
 // text, media and crop can change, block chain cannot; a new page cannot use "legacy".
 export const LEGACY_LAYOUTS = {

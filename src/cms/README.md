@@ -6,26 +6,28 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 
 ## Interface
 
-- `contract.mjs`: `TYPES`, `SINGLETON_TYPES`, `OPEN_TYPES`, `ID`, `recordName`, `recordSlugs`, `mediaErrors`, `deriveCard`, `shapeErrors`, `fullErrors` (hai mức lỗi mà Worker và bản dựng cùng dùng).
-- `rules.mjs`: luật chéo giữa bản ghi (`crossErrors`, `altErrors`, `altDuplicate`, `poolEntry`, `poolLoss`, `mayShare`).
-- `layouts.mjs`, `legacy-layouts.mjs`, `page-model.mjs`: `LAYOUTS`, `expandLayout`, `layoutErrors`, `layoutChoices`, `relayout`, `fitCrops`; `LEGACY_LAYOUTS` là chuỗi block cũ đã đóng băng.
-- `media-ref.mjs`, `ratios.mjs`, `svg.mjs`: `variantKey`, `mediaRefs`, `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
-- `inline-marks.mjs`, `links.mjs`, `errors-vi.mjs`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt).
-- `projection.mjs`, `collect-snapshot.mjs`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
-- `draft-session.mjs`, `preview-data.mjs`: `createSession`, `draftKey`, `listDrafts`; `viewData`, `previewContext`, `renderPreview`, `previewPath`.
-- `slots.generated.mjs`: `SLOTS`, file sinh tự động.
+- `contract.ts`: `TYPES`, `SINGLETON_TYPES`, `OPEN_TYPES`, `ID`, `recordName`, `recordSlugs`, `mediaErrors`, `deriveCard`, `shapeErrors`, `fullErrors` (hai mức lỗi mà Worker và bản dựng cùng dùng).
+- `rules.ts`: luật chéo giữa bản ghi (`crossErrors`, `altErrors`, `altDuplicate`, `poolEntry`, `poolLoss`, `mayShare`).
+- `layouts.ts`, `legacy-layouts.ts`, `page-model.ts`: `LAYOUTS`, `expandLayout`, `layoutErrors`, `layoutChoices`, `relayout`, `fitCrops`; `LEGACY_LAYOUTS` là chuỗi block cũ đã đóng băng.
+- `media-ref.ts`, `ratios.ts`, `svg.ts`: `variantKey`, `mediaRefs`, `materialize`, `VARIANT_RECIPE`; `allowedRatios`, `ratioErrors`, `RATIOS`; `isSafeSvg`, `svgViewBox`, `MAX_SVG_BYTES`.
+- `inline-marks.ts`, `links.ts`, `errors-vi.ts`: `parseMarks`, `marksErrors`, `markedInner`; `resolveLink`, `LINK`; `explain` (lời báo lỗi tiếng Việt).
+- `projection.ts`, `collect-snapshot.ts`: `filesToRecords`, `recordsToSnapshot`, `snapshotToFiles`, `snapshotId`; `collectSnapshot`.
+- `draft-session.ts`, `preview-data.ts`: `createSession`, `draftKey`, `listDrafts`; `viewData`, `previewContext`, `renderPreview`, `previewPath`.
+- `slots.generated.ts`: `SLOTS`, file sinh tự động.
 
 ## Invariants
 
 - Module chạy trong trình duyệt qua bundle admin (`scripts/cms/build-admin.mjs`, esbuild): không import `node:` và không import `src/worker`, `src/admin`, `src/db` (check `cms import`).
-- `contract.mjs` không import `catalog.mjs` (comment đầu file: manifest thẻ quá lớn cho Worker).
-- `slots.generated.mjs` do `scripts/cms/assign-slots.mjs` sinh ra; không sửa tay.
+- `contract.ts` không import `catalog.mjs` (comment đầu file: manifest thẻ quá lớn cho Worker).
+- `slots.generated.ts` do `scripts/cms/assign-slots.mjs` sinh ra; không sửa tay.
 - Một nguồn cho luật kiểm tra: Worker, bản dựng và editor gọi cùng các hàm ở đây, không chép lại.
 - Thư mục này đọc từ `scripts/site/` và `src/site/advertising-products/`; chiều ngược lại (site import code CMS) bị `qa:docs` chặn.
+- `package.json` ở đây chỉ khai `"type": "module"`, để Node đọc file `.ts` là ES module mà không báo cảnh báo.
+- `// @ts-nocheck` ở đầu mỗi file là tạm: bước C2 của card #1304 thêm kiểu rồi bỏ dòng đó.
 
 ## Side Effects
 
-- Không có I/O của riêng nó. `draft-session.mjs` chỉ dùng `call` và `storage` được truyền vào; `collect-snapshot.mjs` chỉ dùng hàm `get` được truyền vào.
+- Không có I/O của riêng nó. `draft-session.ts` chỉ dùng `call` và `storage` được truyền vào; `collect-snapshot.ts` chỉ dùng hàm `get` được truyền vào.
 
 ## Verification
 

@@ -1,10 +1,11 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Data and HTML of the editor preview (cms-editor R3, CMS plan E13). Pure module: the editor and tests import it. The page HTML comes
 // from the build's own functions (renderBlockPage, then finishPage and localeHtml), so the preview is the build HTML, not a copy of it.
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
 import { renderBlockPage, PROJECT_TYPES, pageHref, KINDS } from "../../scripts/site/block-pages.mjs";
 import { localeHtml } from "../../scripts/site/lib-pure.mjs";
 import { finishPage } from "../../scripts/site/page-finish.mjs";
-import { materialize, mediaRefs } from "./media-ref.mjs";
+import { materialize, mediaRefs } from "./media-ref.ts";
 
 const VARIANT_SRC = /^\/v\/([0-9a-f]{32})\//;
 

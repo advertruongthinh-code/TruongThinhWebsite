@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { LAYOUTS, assignMedia, expandLayout, layoutErrors } from "../../src/cms/layouts.mjs";
+import { LAYOUTS, assignMedia, expandLayout, layoutErrors } from "../../src/cms/layouts.ts";
 
 const content = (kind) => JSON.parse(readFileSync(new URL(`../../src/site/content/${kind}.json`, import.meta.url), "utf8"));
 const slotsOf = (id) => LAYOUTS[id].chain.filter((entry) => entry.min !== undefined).map((slot, index) => ({ ...slot, fill: slot.fill ?? index }));

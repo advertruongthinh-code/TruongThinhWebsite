@@ -1,8 +1,9 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Page model of the News and project editor (cms-editor R4, CMS plan E13): which media a page holds, which layouts that count
 // opens, and how the block chain is rebuilt when the layout or the media list changes. Pure module: the editor and tests import it.
-import { LAYOUTS, expandLayout } from "./layouts.mjs";
-import { isLegacy } from "./media-ref.mjs";
-import { matchesRatio, ratioPlacements } from "./ratios.mjs";
+import { LAYOUTS, expandLayout } from "./layouts.ts";
+import { isLegacy } from "./media-ref.ts";
+import { matchesRatio, ratioPlacements } from "./ratios.ts";
 
 export const kindOf = (type) => (type === "project" ? "projects" : "news");
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { isSafeSvg, svgViewBox } from "../../src/cms/svg.mjs";
+import { isSafeSvg, svgViewBox } from "../../src/cms/svg.ts";
 
 const LOGOS = "src/site/assets/content/client-logos";
 const svg = (inner, attrs = "") => `<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"${attrs}>${inner}</svg>`;

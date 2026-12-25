@@ -10,12 +10,12 @@ Panel Thuộc tính của bài News và trang dự án trong editor CMS, gồm c
 
 ## Invariants
 
-- Logic bố cục và media của trang nằm ở `src/cms/page-model.mjs`; file này chỉ vẽ giao diện và gọi phiên nháp.
+- Logic bố cục và media của trang nằm ở `src/cms/page-model.ts`; file này chỉ vẽ giao diện và gọi phiên nháp.
 - Chữ đi vào DOM qua `h()` của `../../dom.js`, không dùng `innerHTML`.
 
 ## Side Effects
 
-- Ghi vào phiên nháp của editor (lưu `localStorage` do `src/cms/draft-session.mjs` làm) và gọi admin API qua `../../api.js`.
+- Ghi vào phiên nháp của editor (lưu `localStorage` do `src/cms/draft-session.ts` làm) và gọi admin API qua `../../api.js`.
 
 ## Verification
 

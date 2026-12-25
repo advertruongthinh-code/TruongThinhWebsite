@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createSession, draftKey, listDrafts, wireData } from "../../src/cms/draft-session.mjs";
+import { createSession, draftKey, listDrafts, wireData } from "../../src/cms/draft-session.ts";
 
 const memory = (limit = Infinity) => {
   const map = new Map();

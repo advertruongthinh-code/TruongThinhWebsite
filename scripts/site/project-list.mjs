@@ -5,7 +5,7 @@ import { MASONRY_LAYOUT_VERSION, fnv1a32, scheduleRank } from "../../src/site/ma
 import { KINDS, PROJECT_FILTERS, PROJECT_TYPES, SECTORS, SECTOR_LABEL, pageHref } from "./block-pages.mjs";
 import { srcsetOf } from "./media-src.mjs";
 import { PUBLIC_ORIGIN, TITLE_SUFFIX, alternateLinks, collectionLd, descriptionPatch, escapeHtml, groupSlug, homePath, languageLinks, localePrefix, localized, localizedLd, ogImageTag, pageNameHeading, phonePacksScript, replaceCounted, titleTag } from "./lib.mjs";
-import { hrefAttrs } from "../../src/cms/links.mjs";
+import { hrefAttrs } from "../../src/cms/links.ts";
 
 // Hero kicker (unchanged for every filter, owner 2026-11-08) and slogan; only the accent word of line two is bold italic (owner 2026-11-08), like the em of the Commercial hero.
 const ROOT_KICKER = { vi: "Công trình tiêu biểu", en: "Our featured projects" };

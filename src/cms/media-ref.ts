@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Media placements of CMS records (cms-plan Q6): variant keys, where each record type holds media, and how the Worker
 // rewrites a placement from its media record. Pure module: Worker, build and browser use crypto.subtle, never node:crypto.
 

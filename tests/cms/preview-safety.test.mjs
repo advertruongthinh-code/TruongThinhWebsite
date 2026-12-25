@@ -2,8 +2,8 @@
 // project is replaced in turn by markup; the draft must either fail shapeErrors (the preview then keeps the old HTML) or be escaped.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shapeErrors } from "../../src/cms/contract.mjs";
-import { previewContext, renderPreview, unsafeFields, viewData } from "../../src/cms/preview-data.mjs";
+import { shapeErrors } from "../../src/cms/contract.ts";
+import { previewContext, renderPreview, unsafeFields, viewData } from "../../src/cms/preview-data.ts";
 import { KINDS } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";

@@ -10,7 +10,7 @@ import { renderBlocks } from "../../scripts/site/blocks.mjs";
 import { CTA_KEYS, fillContact } from "../../scripts/site/slots.mjs";
 import { SHELL_PAGES } from "../../scripts/site/shell.mjs";
 import { renderDesktopList, renderMenuNav } from "../../scripts/site/sync-site-menu.mjs";
-import { fullErrors, shapeErrors } from "../../src/cms/contract.mjs";
+import { fullErrors, shapeErrors } from "../../src/cms/contract.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const contact = JSON.parse(readFileSync(path.join(root, "src/site/content/contact.json"), "utf8"));

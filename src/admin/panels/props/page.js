@@ -8,11 +8,11 @@ import { validationContext } from "../../site-context.js";
 import { selectBlock, state } from "../../state.js";
 import { NEWS_GROUPS } from "../../../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, SECTOR_LABEL } from "../../../../scripts/site/block-pages.mjs";
-import { fullErrors, shapeErrors } from "../../../cms/contract.mjs";
-import { explain, fitMessage } from "../../../cms/errors-vi.mjs";
-import { LAYOUTS, expandLayout } from "../../../cms/layouts.mjs";
-import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../../cms/page-model.mjs";
-import { viewData } from "../../../cms/preview-data.mjs";
+import { fullErrors, shapeErrors } from "../../../cms/contract.ts";
+import { explain, fitMessage } from "../../../cms/errors-vi.ts";
+import { LAYOUTS, expandLayout } from "../../../cms/layouts.ts";
+import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../../cms/page-model.ts";
+import { viewData } from "../../../cms/preview-data.ts";
 
 const TABS = [["info", "Thông tin"], ["media", "Media của bài"], ["layout", "Layout"]];
 const BLOCK_NAMES = { paragraph: "Đoạn chữ", "section-title": "Tiêu đề phần", quote: "Trích dẫn", "facts-grid": "Bảng thông tin", "hero-project": "Đầu bài", "contact-quick": "Liên hệ nhanh", "cta-arrow": "Nút kêu gọi", "media-text": "Ảnh và chữ" };

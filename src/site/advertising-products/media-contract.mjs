@@ -1,4 +1,4 @@
-import { altDuplicate, missingRatioClasses } from "../../cms/rules.mjs";
+import { altDuplicate, missingRatioClasses } from "../../cms/rules.ts";
 
 export const ADVERTISING_MEDIA_CATEGORY_COUNTS = Object.freeze({
   "kiosk-posm": 24,

@@ -1,5 +1,5 @@
 // POST /api/admin/restore (CMS plan P1, Q3, Q9): back to the status before the trash; a live slug leaves the history.
-import { ID, OPEN_TYPES } from "../../cms/contract.mjs";
+import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.mjs";
 import { auditStatement, HttpError, json, readJson } from "../http.mjs";
 import { contentRevStatement, FIXED_TYPES, guard, isUniqueSlug } from "../records.mjs";

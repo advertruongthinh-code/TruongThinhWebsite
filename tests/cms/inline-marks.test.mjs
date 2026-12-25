@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { localeHtml } from "../../scripts/site/lib-pure.mjs";
-import { listHtml, markedInner, marksErrors, parseMarks, plainText, skeleton, typoWarnings } from "../../src/cms/inline-marks.mjs";
+import { listHtml, markedInner, marksErrors, parseMarks, plainText, skeleton, typoWarnings } from "../../src/cms/inline-marks.ts";
 
 const ctx = { news: new Map([["n1", { slugVi: "tin-a", slugEn: "post-a" }]]), projects: new Map(), clusters: [], projectTypes: [] };
 const codes = (errors) => errors.map(({ code }) => code);

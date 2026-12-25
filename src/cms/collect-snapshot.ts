@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Puts the paged admin snapshot (src/worker/commands/snapshot.mjs) back into one { schema, takenAt, records, redirects, held }
 // for snapshotToFiles. get(query) returns the parsed JSON of /api/admin/snapshot?<query> and throws on a non-2xx answer.
 // A write between two calls changes
