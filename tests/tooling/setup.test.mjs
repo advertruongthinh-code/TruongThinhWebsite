@@ -323,9 +323,22 @@ test("the tool versions come from scripts/tooling/pins, one exact version each, 
   assert.deepEqual(Object.keys(tools).sort(), ["graphifyy", "npm", "python", "serena-agent", "uv"]);
   assert.deepEqual(Object.keys(tools.npm).sort(), ["@vscode/ripgrep", "chrome-devtools-mcp", "impeccable", "modern-web-guidance"]);
   for (const version of [tools.graphifyy, tools["serena-agent"], tools.uv, ...Object.values(tools.npm)]) assert.match(version, /^\d+\.\d+\.\d+$/);
-  // A line of requirements.txt that is not name==version would leave that tool out in silence.
-  const lines = readFileSync(join(repoRoot, "scripts/tooling/pins/requirements.txt"), "utf8").split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
-  assert.equal(lines.length, 3);
+});
+
+test("a requirements.txt line that is not name==x.y.z stops the setup instead of being read in part", () => {
+  const root = mkdtempSync(join(tmpdir(), "pins-"));
+  try {
+    write(join(root, "tooling-versions.json"), '{"tools":{"python":"3.13"}}');
+    const pin = (line) => write(join(root, "scripts/tooling/pins/requirements.txt"), `# note\n${line}\n`);
+    pin("uv==0.14.0");
+    assert.deepEqual(loadVersions(root).tools, { python: "3.13", uv: "0.14.0" });
+    for (const line of ["uv==0.14.*", "uv>=0.14.0", "uv==0.14.0 --hash=sha256:aa"]) {
+      pin(line);
+      assert.throws(() => loadVersions(root), /is not name==x\.y\.z/, line);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("--check fails when .codex/config.toml is missing or stale, and ignores the UV_EXCLUDE_NEWER cutoff", () => {

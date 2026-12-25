@@ -22,7 +22,12 @@ export function loadVersions(root) {
   };
   const versions = JSON.parse(readFileSync(join(root, 'tooling-versions.json'), 'utf8'));
   const pins = ['scripts', 'tooling', 'pins'];
-  const pypi = Object.fromEntries([...read(...pins, 'requirements.txt').matchAll(/^([\w.-]+)==([\w.]+)/gm)].map(([, name, version]) => [name, version]));
+  // Only name==x.y.z: a hash or marker would otherwise be dropped in silence and look as if it were checked.
+  const pypi = Object.fromEntries(read(...pins, 'requirements.txt').split(/\r?\n/).filter((line) => line && !line.startsWith('#')).map((line) => {
+    const [, name, version] = /^([\w.-]+)==(\d+\.\d+\.\d+)$/.exec(line) ?? [];
+    if (!name) throw new Error(`requirements.txt: "${line}" is not name==x.y.z`);
+    return [name, version];
+  }));
   const npm = JSON.parse(read(...pins, 'package.json') || '{}').dependencies;
   return { ...versions, tools: { ...versions.tools, ...pypi, ...(npm && { npm }) } };
 }

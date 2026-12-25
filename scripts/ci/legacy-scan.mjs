@@ -50,6 +50,8 @@ const git = (cwd, ...args) => execFileSync("git", ["-c", "core.quotePath=false",
 // The pinned CLI entry: this checkout's .tooling/node, then the main checkout's (a worktree shares it), else install.
 function cliEntry(cwd, install) {
   const pin = JSON.parse(readFileSync(path.join(cwd, "scripts/tooling/pins/package.json"), "utf8")).dependencies[PACKAGE];
+  // It goes through a shell on Windows below.
+  if (!/^\d+\.\d+\.\d+$/.test(pin)) throw new Error(`${PACKAGE}: "${pin}" is not an exact version`);
   const main = path.dirname(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"));
   const pkgDir = (root) => path.join(root, ".tooling", "node", "node_modules", PACKAGE);
   const version = (root) => existsSync(path.join(pkgDir(root), "package.json")) && JSON.parse(readFileSync(path.join(pkgDir(root), "package.json"), "utf8")).version;
