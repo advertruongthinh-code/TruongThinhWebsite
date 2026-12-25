@@ -469,7 +469,6 @@
 .detail-cta {
   position: relative;
   display: grid;
-  min-height: 37.5rem;
   place-items: center;
   /* clip, not hidden: the -100vmax tap layer of .legacy-link creates no hidden scroll area. */
   overflow: clip;
@@ -502,6 +501,14 @@
   position: relative;
   z-index: 1;
   width: min(66rem, calc(100% - 3rem));
+}
+
+/* Page end (style.css [data-page-end]): the photo is the invitation's own background, whole between the navbar and the footer with one page
+   margin above and below (owner 2026-12-25). */
+.detail-cta:not([data-masonry-grid-cta]) {
+  min-height: calc(var(--page-end-room) - 2 * var(--gutter));
+  margin-top: calc(var(--section-gap) + var(--header-collapsed-height) + var(--gutter));
+  margin-bottom: calc(var(--gutter) - var(--footer-top-gap));
 }
 
 /* picture is display: contents so <source> becomes an empty grid item, taking one row and pushing the copy below the block center. */
@@ -574,6 +581,13 @@
   font-weight: 600;
   line-height: 1.4;
   text-transform: uppercase;
+}
+
+/* A short screen: the group still fits between the navbar and the footer (site-shell R14). */
+@media (max-height: 640px) {
+  .detail-cta__copy a {
+    margin-top: 1rem;
+  }
 }
 
 .detail-page .detail-index-hero {
@@ -871,10 +885,6 @@
 
   .detail-heading h2 {
     margin-top: 1rem;
-  }
-
-  .detail-cta {
-    min-height: 31rem;
   }
 
   .detail-page .detail-index-hero {
@@ -2784,7 +2794,7 @@ body.is-masonry-browse .masonry-grid {
 
 /* Kính (docs/designs/site/glass-surface.md): one component for every glass surface. Backdrop
    blur stacks cumulatively, so step n adds sqrt(L(n)^2 - L(n-1)^2) toward levels 16.07, 57.14 and a ceiling of
-   100px (the one band step of the arc on phone: 100px, nth-last-child rule below; the nine steps of the arc on PC are set inline by masonry/glass-surface.mjs
+   100px (the nine steps of the arc on PC are set inline by masonry/glass-surface.mjs
    through --glass-step-blur, winning over these rules); saturate() and brightness() multiply, so each step
    carries the cube root of 1.7 and 1.04. The arc sets all four to 1, leaving only blur (owner 10/10): the core
    stacks the step band in the fade strip at the arc, so the color would be applied twice, making a dark ridge along the arc.
@@ -2822,8 +2832,6 @@ body.is-masonry-browse .masonry-grid {
 .glass-surface__step:nth-last-child(5) { --glass-step-blur: 16.07px; }
 .glass-surface__step:nth-last-child(4) { --glass-step-blur: 54.84px; }
 .glass-surface__step:nth-last-child(3) { --glass-step-blur: 82.07px; }
-
-.glass-surface[data-glass-shape="arc"] > .glass-surface__step:nth-last-child(3) { --glass-step-blur: 100px; }
 
 .glass-surface__step--full {
   -webkit-backdrop-filter: blur(var(--glass-full-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
@@ -4318,7 +4326,7 @@ body.is-masonry-browse .site-footer {
 
 .detail-cta[data-masonry-grid-cta] {
   width: 100%;
-  height: var(--masonry-cta-tail-height, calc(100svh - var(--header-collapsed-row-height) - 20px));
+  height: var(--masonry-cta-tail-height, var(--page-end-room));
   min-height: 0;
   padding: 0 var(--gutter);
   place-items: end center;
@@ -4367,7 +4375,6 @@ body.is-masonry-browse .site-footer {
   padding-top: 0.15em;
   /* Own size, not following --cta-title-size: bigger text makes the CTA group tall and the Kính covers the whole batch (owner 17/10). */
   font-size: min(clamp(2.5rem, 4.5vw, 5rem), 14svh);
-  text-wrap: wrap;
   line-height: 1.2;
 }
 
@@ -5225,6 +5232,23 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   white-space: nowrap;
 }
 
+/* Its last section is the page end (site-shell R14): title and text are one centred group, tighter on a short screen so they still fit. */
+[data-barba-namespace="privacy"] [data-page-end] {
+  display: grid;
+  align-content: center;
+  gap: min(var(--section-gap), 10svh);
+}
+
+[data-barba-namespace="privacy"] [data-page-end] p {
+  margin-bottom: 0;
+}
+
+@media (max-width: 680px) {
+  [data-barba-namespace="privacy"] [data-page-end] {
+    --espacio-title: min(40px, 5.5svh);
+  }
+}
+
 .blk-paragraph--columns {
   columns: 2 22rem;
   column-gap: clamp(2rem, 5vw, 5rem);
@@ -5356,6 +5380,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .blk-contact {
   display: flex;
   flex-wrap: wrap;
+  align-content: center;
   align-items: end;
   justify-content: space-between;
   gap: 2rem;
@@ -6297,7 +6322,8 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 @media (max-width: 750px) {
   :root {
     --espacio-title: 40px;
-    --espacio-banner: 48px;
+    /* 6svh: on a short phone the CTA still fits between the navbar and the footer (site-shell R14). */
+    --espacio-banner: min(48px, 6svh);
   }
 
   :is([data-barba-namespace="home"], [data-barba-namespace="residential"], [data-barba-namespace="commercial"], [data-barba-namespace="about"], [data-barba-namespace="project"], [data-barba-namespace="news"], [data-barba-namespace="privacy"]) main > :not(.hero) {
@@ -6408,12 +6434,15 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
    here, and a card with a caption shrinks its picture so picture and caption fit together. */
 @media (max-height: 640px) and (orientation: landscape) {
   :root {
-    --header-room: calc(100svh - var(--header-collapsed-row-height) - 2 * var(--header-collapsed-pad) - 1px - 20px);
+    --header-room: calc(100svh - var(--header-collapsed-height) - 20px);
   }
 
   :root :is(.service-portal, .detail-cta, .legacy-closer) {
-    min-height: 0;
     max-height: var(--header-room);
+  }
+
+  :root :is(.service-portal, .legacy-closer) {
+    min-height: 0;
   }
 
   :root .detail-gallery {

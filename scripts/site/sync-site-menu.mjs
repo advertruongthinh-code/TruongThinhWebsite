@@ -107,3 +107,12 @@ export const readPageSource = (relativePath) => {
     .replace(navMarker, (_match, indent) => `${indent}${current}`)
     .replace(desktopMarker, (_match, indent) => `${indent}${markCurrent(desktop(indent))}`);
 };
+
+// Frame page of the block-built kinds (KINDS in block-pages). Only News uses About, and its pages close with the home page's contact
+// invitation (news R6, owner 2026-12-25).
+export const readFrameSource = (frame) => {
+  const source = readPageSource(`${frame}/index.html`);
+  if (frame !== "about") return source;
+  const invitation = readPageSource("index.html").match(/<div class="site-invitation[\s\S]*?<\/div>/)[0];
+  return replaceCounted(source, "</main>", () => `</main>\n\n      ${invitation}`, "news invitation");
+};

@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { KINDS, SECTORS } from "../site/block-pages.mjs";
-import { readPageSource } from "../site/sync-site-menu.mjs";
+import { readFrameSource } from "../site/sync-site-menu.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const site = path.join(root, ".site-output");
@@ -119,7 +119,7 @@ export async function buildAdmin() {
   // Frame pages of the block-built kinds (News uses About; a project its sector) and the shared head script, for the preview.
   const frames = [...new Set([...SECTORS, ...Object.values(KINDS).map((kind) => kind.frame({ sector: SECTORS[0] }))])];
   await mkdir(path.join(admin, "pages/frames"), { recursive: true });
-  for (const frame of frames) await writeFile(path.join(admin, "pages/frames", `${frame}.html`), readPageSource(`${frame}/index.html`));
+  for (const frame of frames) await writeFile(path.join(admin, "pages/frames", `${frame}.html`), readFrameSource(frame));
   await writeFile(path.join(admin, "head-inline.js"), headInlineSource());
   // Content files the repo build has, like the build's existsSync: the preview picks only variants that exist.
   const files = (await readdir(path.join(site, "assets/content"), { recursive: true, withFileTypes: true }))

@@ -79,28 +79,25 @@ try {
       check(state.box.opacity === "1" && state.box.mask === "none" && state.box.filter === "none",
         `${label}: R1 Kính box cuts its steps off from the page ${JSON.stringify(state.box)}`);
       // PC (non-touch branch): nine steps; step 0 starts at the band's outer edge, step 8 at off_8 = radius + band - (7.7 / 9)(4 / 3) band (the overlap is 1/3 of the band, owner 2026-11-01),
-      // so sLast - s0 = (7.7 / 9)(4 / 3) band, both on the apex yIn.
+      // so sLast - s0 = (7.7 / 9)(4 / 3) band.
       check(state.visibleSteps === 9, `${label}: R2 desktop arc shows ${state.visibleSteps} band steps, not 9`);
       const band = (state.sLast - state.s0) / ((7.7 / 9) * (4 / 3));
       const yIn = state.s0 + band;
       const cluster = state.clusterBottom - state.clusterTop;
-      // R2: apex at -15% of the CTA cluster (above the title edge) on every device; only raised to keep the two pure-white ramps
-      // (each ramp 0.35 of the card width) on the batch bottom.
-      const apexShare = -0.15;
-      check(Math.abs(yIn - Math.min(state.clusterTop + apexShare * cluster, state.batchBottom - 0.7 * state.cardWidth)) <= 2,
-        `${label}: R2 apex ${yIn.toFixed(1)} is not at ${apexShare * 100}% of the CTA cluster ${state.clusterTop.toFixed(1)}..${state.clusterBottom.toFixed(1)}`);
-      check(state.s0 >= state.realBottom - 1, `${label}: R2 band edge ${state.s0} rises above the real photos ${state.realBottom}`);
-      check(Math.abs(band - 2.5 * cluster) <= 2 || Math.abs(state.s0 - state.realBottom) <= 1,
-        `${label}: R2 band ${band.toFixed(1)} is not 2.5 cluster heights`);
+      check(Math.abs(state.s0 - state.realBottom) <= 1, `${label}: R2 the band starts at ${state.s0}, not at the real photos ${state.realBottom}`);
+      // The circle where the blur reaches its ceiling meets the sides of the screen at the page end, a third of a screen under the photos.
+      const endTop = state.centreY - Math.sqrt((state.centreY - yIn - band / 3) ** 2 - width ** 2 / 4);
+      check(Math.abs(endTop - state.realBottom - height / 3) <= 2, `${label}: R2 the blur ceiling meets the screen sides at ${endTop.toFixed(1)}, not at the page end`);
       check(Math.abs(state.centreX - width / 2) <= 1, `${label}: R2 arc centre ${state.centreX} is off the middle of the screen`);
       check(Math.abs(state.centreY - yIn - 3.5 * width) <= 1 || state.centreY - yIn > 3.5 * width,
         `${label}: R2 radius ${(state.centreY - yIn).toFixed(1)} under 3.5 viewport widths`);
-      // R3: white falls to 0 at 0.85 of the band width outside the arc, while the tint (minus grain) remains at the arc edge.
-      const radius = state.centreY - yIn;
+      // R3: white is 0 at the page end; the tint (minus grain) starts 15% of the CTA cluster above the heading, raised only to keep the two pure-white
+      // ramps (each 0.35 of the card width) on the batch bottom.
       const [lastAlpha, lastPx] = state.tintStops.at(-1);
-      const atArc = state.tintStops.find(([, px]) => Math.abs(px - radius) < 0.5)?.[0];
-      check(lastAlpha === 0 && Math.abs(lastPx - (radius + 0.85 * band)) <= 1, `${label}: R3 white does not reach 0 at 0.85 band (${lastAlpha} at ${lastPx}, radius ${radius})`);
-      check(atArc > 0.5 && atArc < 0.55, `${label}: R3 tint at the arc is ${atArc}, not about 0.55`);
+      const tintAt = state.centreY - Math.min(state.clusterTop - 0.15 * cluster, state.batchBottom - 0.7 * state.cardWidth);
+      const atTint = state.tintStops.find(([, px]) => Math.abs(px - tintAt) < 2)?.[0];
+      check(lastAlpha === 0 && Math.abs(state.centreY - lastPx - state.realBottom - height / 3) <= 1, `${label}: R3 white does not reach 0 at the page end (${lastAlpha} at ${lastPx})`);
+      check(atTint > 0.5 && atTint < 0.55, `${label}: R3 tint above the heading is ${atTint}, not about 0.55`);
       // R4: the arc's grain is white noise with normal blend (a layer blend makes the steps lose blur in Chromium).
       check(state.grain.every((url) => url.startsWith("url(blob:")) && state.grainBlend === "normal", `${label}: R4 grain missing`);
       // R3, R4: the last row on the batch bottom (corners lie on the pure-white circle) stays white
@@ -139,7 +136,7 @@ try {
     }
   }
 
-  // Phone (touch, spec S5): still two layers, a 100px core and one 100px band step.
+  // Phone (touch, R2): one layer, a 100px core that fades out over the band itself, no band step.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -162,8 +159,8 @@ try {
         return { total: steps.length, visible: visible.length, coreInline: core.style.getPropertyValue("--glass-full-blur"),
           coreBlur: blur(core), stepBlur: visible.map(blur) };
       });
-      check(JSON.stringify(phone) === JSON.stringify({ total: 3, visible: 1, coreInline: "", coreBlur: "100", stepBlur: ["100"] }),
-        `phone arc Kính is not two layers (core and one band step, both 100px) ${JSON.stringify(phone)}`);
+      check(JSON.stringify(phone) === JSON.stringify({ total: 0, visible: 0, coreInline: "", coreBlur: "100", stepBlur: [] }),
+        `phone arc Kính is not one 100px layer ${JSON.stringify(phone)}`);
     } finally {
       await context.close();
     }

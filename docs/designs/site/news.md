@@ -14,7 +14,7 @@ tests:
   - tests/site/home-news-rotation.e2e.mjs
   - tests/site/home-news.test.mjs
   - tests/site/static-locales.test.mjs
-updated: 2026-12-01
+updated: 2026-12-25
 ---
 
 # News
@@ -159,6 +159,18 @@ When mở đường dẫn cũ
 Then chuyển 301 sang đường dẫn mới
 ```
 
+### R6. Lời mời cuối trang
+
+Trang danh sách, trang nhóm và trang bài kết bằng lời mời "Có mặt bằng? / Mời chúng tôi đến xem" cùng link Zalo của trang chủ, nền trắng, sau `main`, ngay trên footer
+(owner 2026-12-25); là [khu cuối trang](site-shell.md#r14-khu-cuối-trang). Build lấy nguyên khối `.site-invitation` của `src/site/index.html` (`readFrameSource` trong
+`scripts/site/sync-site-menu.mjs`, cả bản xem trước của CMS), không có bản chữ thứ hai. Khối `contact-quick` theo chủ đề của bài vẫn ở chỗ cũ trong bài.
+
+```gherkin
+Given site đã build
+When mở /news/, một trang nhóm hoặc một bài, VI hoặc EN
+Then sau main có đúng một lời mời, chữ và link trùng lời mời của trang chủ cùng ngôn ngữ
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -178,6 +190,7 @@ Danh sách và thẻ bài: [Danh sách News](../../../design-system/components/N
 | R2, R3 | `node --test tests/site/block-pages.test.mjs tests/site/blocks.test.mjs` (R3: tự lấy 3 bài); `node scripts/ci/suites.mjs block-pages` (thẻ lớn dính khi lăn wheel) |
 | R4 | `tests/site/block-pages.test.mjs` (cả set, mới nhất trước), `tests/site/home-news.test.mjs` (set 3 tới 9, chọn bài rảnh), `tests/site/home-news-layout.e2e.mjs` (không tràn; soft: lề, bề rộng, số cột như Espacio từ 384 tới 1920), `tests/site/home-news-rotation.e2e.mjs` (sóng, không trùng, chiều cao đứng yên, chiều cao không JS bằng khi xoay ở 320 và 390, motion B (soft), dừng cả khối giữa lượt thì ô hiện trọn bài mới và không chạy lại phần đã xong, dừng từng ô khi rê chuột, giảm chuyển động); `tests/site/block-pages.test.mjs` (3 ô, bài chờ) |
 | R1, R5 | chưa có test; viết khi owner mở slice code |
+| R6 | `tests/site/cta-last.test.mjs` (lời mời trùng trang chủ); `shared-header-bottom-p7-1.e2e.mjs` (màn cuối) |
 
 ## Gate còn mở
 

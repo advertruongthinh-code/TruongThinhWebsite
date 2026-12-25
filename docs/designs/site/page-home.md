@@ -26,7 +26,7 @@ tests:
   - tests/site/home-commitments-order.e2e.mjs
   - tests/site/soft/home-fixed-frames.e2e.mjs
   - tests/site/soft/project-strip-whole-cards.e2e.mjs
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Trang chủ
@@ -44,7 +44,7 @@ vệt sáng chờ ảnh thuộc [tải ảnh](media-delivery.md).
 ### R1. Section và nội dung
 
 `main#noi-dung` có một `h1` (hero) và tám section theo bảng; section News và section 2 đến 5 có `h2` `.sr-only`, closer có
-`h2` hiện, marquee dùng `aria-label`. Closer (CTA) luôn là section cuối của `main` (owner 2026-11-22). Sau `main` là lời mời dùng chung với ba trang detail rồi footer
+`h2` hiện, marquee dùng `aria-label`. Closer (CTA) luôn là section cuối của `main` (owner 2026-11-22). Sau `main` là lời mời, dùng chung với [News](news.md#r6-lời-mời-cuối-trang) và là [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (owner 2026-12-25), rồi footer
 ([shell R10](site-shell.md#r10-floating-cta-và-footer)); cột Tone là `data-header-tone` ([shell R2](site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop)).
 
 Khoảng cách như trang chủ Espacio (owner 2026-12-13, đo lại 390 tới 1440 ngày 2026-12-14): các khối cách nhau 90px, từ 960px 60px, từ 578px 30px (`--section-gap` trên `[data-barba-namespace="home"]`); khung trong một khối (News, portal, cam kết, Trụ sở/Xưởng/Tư vấn) cách nhau 70px, từ 1200px 50px, từ 750px 30px (`--home-item-gap`); thẻ dải công trình cách nhau 70px, 50px, rồi 15px từ 750px.

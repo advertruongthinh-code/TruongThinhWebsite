@@ -34,8 +34,8 @@ CTA "Dấu ấn tiếp theo / dành cho thương hiệu của bạn" nằm trên
   kéo tới đáy batch, ngay trên footer, không mỏng hơn `0.25` bề rộng card
   ([CTA giữa viewport](../../../docs/designs/site/advertising-cta-center-parallax.md)).
 
-- [Kính](../Glass/README.md) dạng cung phủ batch làm nền cho CTA: card phía trên
-  vẫn nét, nhòe tăng dần vào cụm CTA, đáy batch trắng tuyệt đối.
+- [Kính](../Glass/README.md) dạng cung phủ batch làm nền cho CTA: trong một phần ba màn hình đầu, khung từ nét
+  nhòe dần rồi tan hết; từ đó tới footer là khu cuối trang, chỉ còn nền chuyển màu mềm và cụm CTA (owner 2026-12-25), đáy batch trắng tuyệt đối.
 
 Cùng khung này phủ đúng hộp `contain` của ảnh [primary](../Primary/README.md) đang chờ ảnh (PC), không phủ vùng dư, đủ độ
 đậm (không nhạt dần), gỡ sau khi ảnh hiện; vùng dư là zoom blur của chính Flow đang chạy như video đang play: nền realtime chép Flow

@@ -2472,9 +2472,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // Distance from the batch bottom (the footer's top at the scroll limit) up to the anchor. Search slot: the optical centre of the room
   // between header and footer, 5% of that room above its middle; otherwise the viewport's middle.
-  // At the scroll limit the header is collapsed: 10px padding top and bottom, its row, a 1px border (style.css .site-header.is-collapsed).
-  // Touch screens keep the header shown too (owner 2026-11-29, site-shell R3).
-  const ctaHeaderHeight = () => (ctaSlot() ? collapsedHeaderHeight() : 0);
+  // At the scroll limit the header is shown collapsed, on touch screens too (site-shell R3).
   const ctaAnchorGap = (viewportHeight, footerHeight, headerHeight) => (ctaSlot()
     ? 0.55 * (viewportHeight - headerHeight - footerHeight) : viewportHeight / 2 - footerHeight);
   // Shrink the heading just enough that the space below the last baseline is sufficient, no smaller than 1.3rem.
@@ -3564,7 +3562,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Read before any write: reading after writing a variable forces the browser to recompute style mid-task (A04s 60-140ms per build).
     const viewportHeight = getLayoutViewportHeight();
     const footerHeight = siteFooter?.offsetHeight || 0;
-    const headerHeight = ctaHeaderHeight();
+    const headerHeight = collapsedHeaderHeight();
+    // The page end's room under the navbar: the content above it leaves the screen before the page ends (style.css [data-page-end]).
+    const endMargin = gridCta ? Number.parseFloat(getComputedStyle(gridCta).marginTop) : 0;
     const room = ctaAnchorGap(viewportHeight, footerHeight, headerHeight) - gap;
     const copyKey = `${room}:${gridCtaCopy?.clientWidth}:${document.documentElement.lang}:${Boolean(ctaSlot())}`;
     if (gridCtaHeading && gridCtaCopy && copyKey !== ctaCopyKey) {
@@ -3583,7 +3583,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       // between the fit task and the build task would otherwise animate the copy into place.
       ctaSettlePending = true;
     }
-    return { viewportHeight, footerHeight, headerHeight };
+    return { viewportHeight, footerHeight, headerHeight, endMargin };
   };
   // `split` (first load only): build the frames into the hidden batch in this task, then reveal it, place the Kính and start Flow in a task after
   // the next frame, so the batch's style and layout do not land in the build task (A04s: the 52ms first-load build, PR 5 device run 2).
@@ -3607,22 +3607,22 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // The CTA cluster and the Kính sit in the section while the frames sit in the grid: anything above the grid inside the section (the late
     // "More suggested results" button) shifts the grid, so the section-side boxes move by the same amount (2026-11-29: frames stuck out below the Kính).
     const gridShift = detailHost ? 0 : grid.offsetTop;
-    const ctaTop = hostGeometry.totalPixelHeight + gap;
     // In detail the gap comes from the canvas yard, set on the cluster before the copy is measured; in the grid it inherits from .masonry-section.
     if (detailHost) {
       setStyleVar(gridCta, "--masonry-gap", `${gap}px`);
       gridCta?.style.removeProperty("visibility");
     }
-    const { viewportHeight, footerHeight, headerHeight } = fitCtaCopy(gap);
+    const { viewportHeight, footerHeight, headerHeight, endMargin } = fitCtaCopy(gap);
     lastCtaViewportHeight = viewportHeight;
-    // The batch top is set directly on the CTA cluster (the only place that uses it), in both yards: an inherited variable changed on the canvas
+    // The page end (site-shell R14) starts a third of a screen below the real photos: over that third the Kính dissolves the frames.
+    const endTop = hostGeometry.totalPixelHeight + viewportHeight / 3;
+    // Set directly on the CTA cluster (the only place that uses it), in both yards: an inherited variable changed on the canvas
     // or on .masonry-section recomputes style for every card under it (A04s-class CPU: about 20ms per build).
-    setStyleVar(gridCta, "--masonry-cta-top", `${ctaTop + gridShift}px`);
+    setStyleVar(gridCta, "--masonry-cta-top", `${endTop + gridShift}px`);
     // The last baseline sits D above the batch bottom; if the window is too short, the button keeps a gap from it.
     const baselineGap = Math.max(ctaAnchorGap(viewportHeight, footerHeight, headerHeight), gap + ctaCopyMetrics.below);
-    const tailHeight = Math.max(Math.ceil(hostGeometry.cardWidth * 0.25) + 1,
-      viewportHeight - gap - footerHeight, Math.ceil(baselineGap + ctaCopyMetrics.baseline));
-    const nextCtaGeometryHash = `${detailHost ? "detail" : "grid"}:${hostGeometry.coordinateHash}:${tailHeight.toFixed(3)}:${gridShift}`;
+    const tailHeight = Math.ceil(Math.max(viewportHeight - headerHeight - footerHeight, baselineGap + ctaCopyMetrics.baseline));
+    const nextCtaGeometryHash = `${detailHost ? "detail" : "grid"}:${hostGeometry.coordinateHash}:${(endTop + endMargin).toFixed(3)}:${tailHeight.toFixed(3)}:${gridShift}`;
     // Same geometry: layoutRelated just rewrote the canvas height to the related height, so reset the CTA bottom.
     if (ctaGeometryHash === nextCtaGeometryHash) {
       if (detailHost) setCtaHostHeight(ctaBottom);
@@ -3634,7 +3634,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     settleCtaCopy();
     // The height just measured is the height ResizeObserver is about to report: do not treat it as a change that rebuilds a second time.
     observedCtaHeight = ctaHeight;
-    const gridBottom = ctaTop + ctaHeight;
+    const gridBottom = endTop + endMargin + ctaHeight;
     ctaBottom = gridBottom;
     // The batch ends right above the footer.
     const skeletonBoundaryBottom = gridBottom;
@@ -3705,6 +3705,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
           batchBottom: skeletonBoundaryBottom + gridShift,
           realBottom: hostGeometry.totalPixelHeight + gridShift,
           cardWidth: hostGeometry.cardWidth,
+          endTop: endTop + gridShift,
           clusterTop: clusterBottom + gridShift - ctaCopyMetrics.baseline - ctaCopyMetrics.below,
           clusterBottom: clusterBottom + gridShift,
         }));

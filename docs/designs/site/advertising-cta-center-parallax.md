@@ -11,7 +11,7 @@ tests:
   - tests/site/advertising-skeleton-logic.test.mjs
   - tests/site/footer-consistency.e2e.mjs
   - tests/site/mobile-layout-parity.e2e.mjs
-updated: 2026-11-22
+updated: 2026-12-25
 ---
 
 # CTA Advertising giữa viewport, cỡ tiêu đề, footer cửa sổ nhỏ, parallax, CTA cuối related
@@ -49,13 +49,18 @@ And nút "Trao đổi ý tưởng" nằm dưới dòng cuối một khoảng gi�
 
 ### R2. Batch skeleton dưới CTA co giãn
 
-CTA phủ lên batch skeleton, bắt đầu một khoảng giữa dưới đáy masonry thật (`--masonry-cta-top`) và kết thúc ngay trên
-footer; đáy CTA là đáy batch ([skeleton R6](advertising-skeleton.md#r6-cta-kính-và-footer-trên-batch)). Mỗi lần dựng,
-`renderCtaSkeleton` lấy `vh` là chiều cao layout viewport ([shell R11](site-shell.md#r11-viewport-ổn-định-khi-thanh-địa-chỉ-đổi)),
+CTA là [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (owner 2026-12-25): từ đáy navbar tới footer chỉ có cụm chữ trên nền chuyển màu mềm, không còn cạnh ô nào. Batch
+từ đáy masonry thật xuống footer gồm ba đoạn:
+
+1. Một phần ba chiều cao màn: các ô Flow hiện rồi tan dần dưới Kính ([Kính R2](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần)); hết đoạn này là đỉnh khu cuối (`--masonry-cta-top`),
+   ô đã tan hết.
+2. Khoảng trên của khu cuối (`margin-top` của `[data-page-end]`: `--section-gap` cộng navbar thu gọn), để ô màu rời màn hình trước khi hết trang.
+3. CTA, cao `--masonry-cta-tail-height`, kết thúc ngay trên footer; đáy CTA là đáy batch ([skeleton R6](advertising-skeleton.md#r6-cta-kính-và-footer-trên-batch)).
+
+Mỗi lần dựng, `renderCtaSkeleton` lấy `vh` là chiều cao layout viewport ([shell R11](site-shell.md#r11-viewport-ổn-định-khi-thanh-địa-chỉ-đổi)),
 tính khoảng từ chân chữ dòng cuối tới đáy batch `D = max(vh/2 − footer, khoảng giữa + phần dưới chân chữ)` rồi ghi chiều cao
-CTA `--masonry-cta-tail-height` bằng số lớn nhất trong ba số: `0.25` bề rộng card cộng 1px, `vh − khoảng giữa − footer`,
-`D + phần trên chân chữ`. Vì vậy vị trí cuối của chân chữ không phụ thuộc số card thật phía trên, nút cách đáy batch ít nhất
-một khoảng giữa, và đoạn từ đáy masonry thật tới đáy batch ít nhất bằng viewport trừ footer. Khung cuối mỗi cột kéo tới
+CTA bằng số lớn hơn giữa `vh − navbar thu gọn − footer` và `D + phần trên chân chữ`. Vì vậy vị trí cuối của chân chữ không phụ thuộc số card thật phía trên, nút cách
+đáy batch ít nhất một khoảng giữa. Khung cuối mỗi cột kéo tới
 đáy batch theo [skeleton R1](advertising-skeleton.md#r1-batch-nối-tiếp-masonry).
 
 Khi duyệt masonry và ở detail, footer không có khoảng phía trên (`body.is-masonry-browse .site-footer` đặt
@@ -66,13 +71,15 @@ Given masonry kết thúc ở bất kỳ độ cao nào
 When runtime dựng batch skeleton cuối
 Then đáy CTA trùng đáy batch, ngay trên footer, không có khoảng trên footer
 And chân chữ dòng cuối cách đáy batch đúng D
+And cuộn hết trang thì đỉnh CTA nằm ngay dưới navbar, card thật và ô màu đã rời màn hình
 ```
 
 ### R3. Tiêu đề luôn lớn hơn nút
 
 Tiêu đề không nhỏ hơn `1.3rem` (20.8px), vẫn lớn hơn nhãn nút (`1rem`). Cỡ chữ gốc riêng, không theo cỡ CTA chung
 ([trang con R10](detail-pages.md#r10-cta-marquee-hover-và-ảnh-dưới-chữ-trắng)): `min(clamp(2.5rem, 4.5vw, 5rem), 14svh)`,
-phone tới 750px `clamp(1.7rem, 8.8vw, 2rem)`, xuống dòng thường (không `balance`). Owner 2026-10-17: cỡ chung làm cụm CTA cao,
+phone tới 750px `clamp(1.7rem, 8.8vw, 2rem)`. Xuống dòng cân (`text-wrap: balance`) như CTA khác, không dòng nào còn một chữ: dấu cách không ngắt của build
+([hero-typography R7](hero-typography.md#r7-không-chữ-mồ-côi-không-dấu-cuối-dòng-chốt)) mất tác dụng khi SplitText tách chữ, trước đó 390px rớt "theo" (2026-12-25). Owner 2026-10-17: cỡ chung làm cụm CTA cao,
 Kính phủ hết batch và CTA mất vị trí đẹp ở cuối trang. Hai quy tắc màn thấp
 (`max-height: 640px`, rộng tới 750px hoặc từ 751px) có mức tối thiểu `1.3rem`. Tiêu đề
 không có transition để runtime đo đúng cỡ mới ngay.

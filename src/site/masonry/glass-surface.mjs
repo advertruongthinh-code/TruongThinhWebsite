@@ -3,13 +3,11 @@ import { env } from "./host.mjs";
 
 // Kính: one glass component shared by every glass surface (docs/designs/site/glass-surface.md).
 // The blur steps (increments in detail.css), then a white tint and grain. Levels 16.07, 57.14, 100px (ceiling 100px, owner 06/10); the arc band
-// has nine on PC (ARC_DESKTOP_LEVELS, owner 2026-11-01) and one 100px step on phone (owner 2026-11-23, like PC so the CTA is not noisy over the batch).
-const ARC_STEPS = 3;
-// The owner's arc (06/10): apex at -15% of the CTA group (above the title edge, owner 10/10, so the text sits inside the core), radius 3.5 viewport widths,
-// band 2.5 group heights (owner 2026-11-07 found the glass transition harsh, previously 1.75),
-// pure white from 0.35 card width inside the batch corners, white tint 0.55 on the arc (owner 10/10, previously 0.35).
-const ARC = Object.freeze({ centre: -0.15, radius: 3.5, band: 2.5, whiteRamp: 0.35, tint: 0.55 });
-// Phone: core 100px and one 100px band step. PC (owner 2026-11-01): nine blur steps growing geometrically from 4.5px
+// has nine on PC (ARC_DESKTOP_LEVELS, owner 2026-11-01) and none on phone, where the 100px core fades out across the band itself.
+// The owner's arc (06/10): radius 3.5 viewport widths, pure white from 0.35 card width inside the batch corners, white tint 0.55 (owner 10/10,
+// previously 0.35) from -15% of the CTA group (above the title edge, owner 10/10) so the text sits on it.
+const ARC = Object.freeze({ centre: -0.15, radius: 3.5, whiteRamp: 0.35, tint: 0.55 });
+// Phone: core 100px (owner 2026-11-23, like PC so the CTA is not noisy over the batch). PC (owner 2026-11-01): nine blur steps growing geometrically from 4.5px
 // up to the 100px ceiling (4.5 x (100 / 4.5)^(i / 8)), running from the outer band edge across the arc boundary and biting into ARC_DESKTOP_BITE of the band width;
 // inside the arc, the core blurs uniformly at 100px (CEILING).
 const CEILING = 100;
@@ -17,29 +15,23 @@ export const ARC_DESKTOP_LEVELS = Object.freeze([4.5, 6.63, 9.77, 14.4, 21.21, 3
 export const ARC_DESKTOP_BITE = 1 / 3;
 // Adjacent steps overlap at their edges (unit: one step) so no boundary or two-layer ghost is visible.
 const ARC_DESKTOP_OVERLAP = 0.3;
-// The white layer outside the arc reaches 0 at this fraction of the band width (owner 2026-11-01, previously at the band edge).
-const ARC_WHITE_REACH = 0.85;
-// The layer count is fixed per device type, no fps measuring (owner 10/10): PC 10 layers (core 100px, 9 bands); phone 2 layers
-// (core and one band step, both 100px). PC glass on the A04s runs about 19 fps; an inner step (81-88% slow frames, round 26) or a second band
+// The layer count is fixed per device type, no fps measuring (owner 10/10): PC 10 layers (core 100px, 9 bands); phone 1 layer
+// (the core; its second 100px layer, the band step, went when the glass grew to cover the page end, 2026-12-25). PC glass on the A04s runs about 19 fps; an inner step (81-88% slow frames, round 26) or a second band
 // step (30% slow frames, round 29) both missed the gate on Android phones. Phone is detected like the skeleton (catalog-runtime).
-// Phone has the PC apex and band (owner 2026-11-23): A04s idle at the CTA stays 60 fps, scrolling over the batch 56 instead of 66 fps.
-// `width`: band width relative to the group height.
-const DESKTOP_LAYERS = Object.freeze({ band: ARC_DESKTOP_LEVELS.length, centre: ARC.centre, width: ARC.band });
-const PHONE_LAYERS = Object.freeze({ ...DESKTOP_LAYERS, band: 1 });
+// `bite`: how far inside the arc, in band widths, the blur reaches the ceiling.
+const DESKTOP_LAYERS = Object.freeze({ band: ARC_DESKTOP_LEVELS.length, bite: ARC_DESKTOP_BITE });
+const PHONE_LAYERS = Object.freeze({ band: 0, bite: 0 });
 const arcLayers = () => (globalThis.matchMedia?.("(pointer: coarse)").matches || globalThis.navigator?.maxTouchPoints > 0
   ? PHONE_LAYERS : DESKTOP_LAYERS);
 const geometries = new WeakMap();
-// Position in the band (0 on the arc, 1 at the band edge) where each step runs from fully on to off; neighboring steps overlap.
-const RAMPS = Array.from({ length: ARC_STEPS }, (_, index) =>
-  [Math.max(0, (ARC_STEPS - 1 - index) / ARC_STEPS - 0.1), Math.min(1, (ARC_STEPS - index) / ARC_STEPS + 0.1)]);
-// Inside the arc every band step is fully on, so one full step (the core) replaces them there and the steps
+// PC: inside the arc every band step is fully on, so one full step (the core) replaces them there and the steps
 // cover only the band. The core hands over to the steps across FADE px inside the arc, so no seam shows: the core
-// fades in over the outer half while the steps are still on, the steps fade out over the inner half, so the unblurred base page
+// fades in over the outer half while the widest step is still on, that step fades out over the inner half, so the unblurred base page
 // never shows through the gap where both are only partial. Each box
 // extends past the mask by one blur sigma (equal to the core's blur): a wider margin changes no pixel by more than 3/255,
-// and every row of the box is one more blurred row per frame.
-const FADE = 48;
-const STEP_REACH = [5, 12, 26];
+// and every row of the box is one more blurred row per frame, so a narrower step, whose end shows less, ends sooner in proportion.
+// No white covers the handover any more (site-shell R14), and over 48px the change from two blurs to one showed as an arc (2026-12-25).
+const FADE = 160;
 // The mean white the arc's grain adds (opacity 0.12 x mean alpha 0.5, detail.css); the tint carries exactly that much less.
 const GRAIN_WHITE = 0.06;
 let grain;
@@ -99,7 +91,7 @@ function startGrain() {
 
 // A static surface looks the same through one full step or three stacked steps, at lower cost;
 // a surface that fades in/out step by step (spec R6) needs all three.
-export function createGlassSurface(shape, steps = shape === "arc" ? Math.max(ARC_STEPS, arcLayers().band) : 1) {
+export function createGlassSurface(shape, steps = shape === "arc" ? arcLayers().band : 1) {
   if (grain === undefined) {
     grain = "";
     startGrain();
@@ -111,8 +103,7 @@ export function createGlassSurface(shape, steps = shape === "arc" ? Math.max(ARC
   if (grain) setGrain(glass);
   else waitingForGrain.push(glass);
   const layers = steps === 1 ? ["glass-surface__step glass-surface__step--full"] : Array(steps).fill("glass-surface__step");
-  // The core is drawn first, so the steps blend onto it and never blur it a second time; the band steps are last,
-  // so the nth-last-child rule for the last three steps in detail.css (phone) still holds.
+  // The core is drawn first, so the steps blend onto it and never blur it a second time.
   if (shape === "arc") layers.unshift("glass-surface__step glass-surface__step--full");
   glass.append(
     ...layers.map((className) => Object.assign(document.createElement("i"), { className })),
@@ -122,20 +113,24 @@ export function createGlassSurface(shape, steps = shape === "arc" ? Math.max(ARC
   return glass;
 }
 
-// The arc circle in glass-box coordinates: apex yIn, radius R, band T, center (W / 2, cy),
-// and dFull, the circle through the two bottom batch corners where white becomes pure white.
-export function arcGlassGeometry({ width, batchBottom, realBottom, cardWidth, clusterTop, clusterBottom }) {
+// The blur arc in glass-box coordinates: apex yIn, radius R, band T, center (W / 2, cy). The band runs from the real photos down to the page
+// end (`endTop`, site-shell R14): there the blur is at its ceiling across the whole width, so no frame edge shows below it.
+// White follows circles around the same center, by radius: none at `dClear` (the page end), the tint at `dTint` (above the CTA cluster), pure white
+// at `dFull`, the circle through the two bottom batch corners.
+export function arcGlassGeometry({ width, batchBottom, realBottom, cardWidth, endTop, clusterTop, clusterBottom }) {
   const whiteRamp = ARC.whiteRamp * cardWidth;
-  const clusterHeight = clusterBottom - clusterTop;
-  const yIn = Math.min(clusterTop + arcLayers().centre * clusterHeight, batchBottom - 2 * whiteRamp);
-  // The band edge never rises above the real photos.
-  const band = Math.max(8, Math.min(arcLayers().width * clusterHeight, yIn - realBottom));
-  const depth = batchBottom - yIn;
-  // The smallest radius keeps both whiteRamp bottom corners inside the arc, so they stay pure white.
+  const tintTop = Math.min(clusterTop + ARC.centre * (clusterBottom - clusterTop), batchBottom - 2 * whiteRamp);
+  const { bite } = arcLayers();
+  // The arc drops by this much from its apex to the sides of the screen.
+  const drop = width / (8 * ARC.radius);
+  const band = Math.max(8, (endTop - drop - realBottom) / (1 + bite));
+  const yIn = endTop - drop - bite * band;
+  const depth = batchBottom - tintTop;
+  // The smallest radius keeps both whiteRamp bottom corners inside the tint circle, so they stay pure white.
   const minRadius = (depth * depth - whiteRamp * whiteRamp + width * width / 4) / (2 * (depth - whiteRamp));
-  const radius = Math.max(ARC.radius * width, minRadius);
+  const radius = Math.max(ARC.radius * width, minRadius + tintTop - yIn);
   const cy = yIn + radius;
-  return { width, batchBottom, yIn, band, radius, cy, dFull: Math.hypot(width / 2, cy - batchBottom) };
+  return { width, batchBottom, yIn, band, radius, cy, dClear: cy - endTop, dTint: cy - tintTop, dFull: Math.hypot(width / 2, cy - batchBottom) };
 }
 
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -166,63 +161,50 @@ export function desktopArcSteps({ radius, band }) {
 }
 
 export function layoutArcGlass(glass, geometry) {
-  const { width, batchBottom, band, radius, cy, dFull } = geometry;
+  const { width, batchBottom, band, radius, cy, dClear, dTint, dFull } = geometry;
   geometries.set(glass, geometry);
   // Two pixels run under the footer so subpixel rounding never exposes the frame edge.
   const place = (node, top, bottom = batchBottom + 2) => Object.assign(node.style, { top: `${top}px`, height: `${bottom - top}px` });
   const circle = (top) => `circle at ${width / 2}px ${cy - top}px`;
   const [coreStep, ...steps] = glass.querySelectorAll(".glass-surface__step");
-  // The step count in the DOM decides the branch: PC has nine steps, phone three (the two outer steps hidden). Fixed at creation, while arcGlassGeometry reads
+  // The step count in the DOM decides the branch: PC has nine steps, phone none. Fixed at creation, while arcGlassGeometry reads
   // arcLayers() each time: if the pointer type changes after creation (DevTools emulation), the step count stays until rebuilt.
-  const desktop = steps.length > ARC_STEPS;
+  const desktop = steps.length > 0;
   // PC: the core steps back inside the arc boundary by exactly the nine steps' bite.
   const edge = desktop ? radius - band * ARC_DESKTOP_BITE : radius;
-  const core = edge - FADE;
-  // The lowest inner fade circle on both sides of the box.
-  const seam = cy - Math.sqrt(core * core - width * width / 4);
   const top = cy - radius - band;
-  const coreTop = Math.max(top, cy - edge - CEILING);
+  const coreTop = desktop ? Math.max(top, cy - edge - CEILING) : top;
   place(coreStep, coreTop);
-  setMask(coreStep, `radial-gradient(${circle(coreTop)}, #000 ${edge - FADE / 2}px, transparent ${edge}px)`);
-  if (desktop) {
-    desktopArcSteps({ radius, band }).forEach(({ blur, on, off }, index) => {
-      const step = steps[index];
-      const stepTop = cy - off;
-      step.hidden = false;
-      step.style.setProperty("--glass-step-blur", `${blur.toFixed(2)}px`);
-      place(step, stepTop, Math.min(batchBottom + 2, seam + Math.ceil(blur)));
-      setMask(step, `radial-gradient(${circle(stepTop)}, transparent ${core}px, #000 ${edge - FADE / 2}px, ${easedEdge(on, off)})`);
-    });
-  } else {
-    const { band: bandSteps } = arcLayers();
-    steps.forEach((step, index) => {
-      step.hidden = index < ARC_STEPS - bandSteps;
-      // Phone shows only the outermost step: it spreads across the whole band (previously off at 0.43 of the band) so the blur decreases across the whole band like PC.
-      const ramp = bandSteps === 1 ? [0, 1] : RAMPS[index];
-      const outer = radius + ramp[1] * band;
-      place(step, cy - outer, Math.min(batchBottom + 2, seam + STEP_REACH[index]));
-      setMask(step, `radial-gradient(${circle(cy - outer)}, transparent ${core}px, #000 ${radius - FADE / 2}px, `
-        + easedEdge(radius + ramp[0] * band, outer) + ")");
-    });
-  }
-  // White follows the same circles: pure from the corner circle, tint on the arc, none at the band edge.
+  setMask(coreStep, `radial-gradient(${circle(coreTop)}, ${desktop ? `#000 ${edge - FADE / 2}px, transparent ${edge}px` : easedEdge(radius, radius + band)})`);
+  const arcSteps = desktopArcSteps({ radius, band });
+  steps.forEach((step, index) => {
+    const { blur, on, off } = arcSteps[index];
+    const inner = edge - FADE * blur / arcSteps.at(-1).blur;
+    const stepTop = cy - off;
+    step.style.setProperty("--glass-step-blur", `${blur.toFixed(2)}px`);
+    // Down to the inner fade circle at both sides of the box.
+    place(step, stepTop, Math.min(batchBottom + 2, cy - Math.sqrt(inner * inner - width * width / 4) + Math.ceil(blur)));
+    setMask(step, `radial-gradient(${circle(stepTop)}, transparent ${inner}px, #000 ${(edge + inner) / 2}px, ${easedEdge(on, off)})`);
+  });
+  // White follows the same circles: pure from the corner circle, the tint above the text, none at the page end.
   // Grain (mask m below) adds on average GRAIN_WHITE * m, so the tint keeps that part back.
   const white = (alpha, m) => Math.max(0, (alpha - GRAIN_WHITE * m) / (1 - GRAIN_WHITE * m)).toFixed(4);
   const stops = [];
   for (let index = 0; index <= 8; index += 1) {
     const x = index / 8;
-    stops.push(`rgba(255, 255, 255, ${white(ARC.tint + (1 - ARC.tint) * smooth(1 - x), Math.min(1, 2 * x))}) ${(dFull + (radius - dFull) * x).toFixed(1)}px`);
+    stops.push(`rgba(255, 255, 255, ${white(ARC.tint + (1 - ARC.tint) * smooth(1 - x), Math.min(1, 2 * x))}) ${(dFull + (dTint - dFull) * x).toFixed(1)}px`);
   }
   for (let index = 1; index <= 8; index += 1) {
     const x = index / 8;
-    stops.push(`rgba(255, 255, 255, ${white(ARC.tint * smooth(1 - x), 1 - x)}) ${(radius + ARC_WHITE_REACH * band * x).toFixed(1)}px`);
+    stops.push(`rgba(255, 255, 255, ${white(ARC.tint * smooth(1 - x), 1 - x)}) ${(dTint + (dClear - dTint) * x).toFixed(1)}px`);
   }
   const tint = glass.querySelector(".glass-surface__tint");
-  place(tint, top);
-  tint.style.background = `radial-gradient(${circle(top)}, #fff ${dFull.toFixed(1)}px, ${stops.join(", ")})`;
+  const endTop = cy - dClear;
+  place(tint, endTop);
+  tint.style.background = `radial-gradient(${circle(endTop)}, #fff ${dFull.toFixed(1)}px, ${stops.join(", ")})`;
   const grain = glass.querySelector(".glass-surface__grain");
-  place(grain, top);
+  place(grain, endTop);
   // Grain fades toward the pure white circle, so pure white has no grain.
-  setMask(grain, `radial-gradient(${circle(top)}, transparent ${dFull.toFixed(1)}px, #000 ${((dFull + radius) / 2).toFixed(1)}px, `
-    + `#000 ${radius}px, transparent ${radius + ARC_WHITE_REACH * band}px)`);
+  setMask(grain, `radial-gradient(${circle(endTop)}, transparent ${dFull.toFixed(1)}px, #000 ${((dFull + dTint) / 2).toFixed(1)}px, `
+    + `#000 ${dTint}px, transparent ${dClear}px)`);
 }

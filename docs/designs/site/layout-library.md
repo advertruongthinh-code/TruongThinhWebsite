@@ -5,7 +5,7 @@ source:
   - scripts/site/blocks.mjs
 tests:
   - tests/site/blocks.test.mjs
-updated: 2026-11-29
+updated: 2026-12-25
 ---
 
 # Thư viện layout trang và khối
@@ -70,7 +70,7 @@ của Claude, owner duyệt từng dòng `[CẦN LÀM RÕ: owner đánh dấu gi
 | `statement` | `layout-bloque-compromiso` | Câu tuyên bố chữ lớn, ảnh | Trang chủ, About | Giữ |
 | `project-masonry` | `layout-masonry` | Toàn bộ công trình, bộ lọc nhóm | Trang toàn bộ công trình, dạng masonry Advertising | Giữ |
 | `news-list` | lưới News | Toàn bộ bài, bộ lọc 4 nhóm | Trang News | Giữ |
-| `contact-quick` | viên WhatsApp, form đặt lịch | Nút Zalo, đặt lịch khảo sát | Cuối trang công trình, liên hệ | Giữ, đổi sang Zalo |
+| `contact-quick` | viên WhatsApp, form đặt lịch | Nút Zalo, đặt lịch khảo sát; là khối cuối thì thành [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (`data-page-end`, owner 2026-12-25) | Cuối trang công trình, liên hệ | Giữ, đổi sang Zalo |
 | `location-list` | danh sách showroom | Địa chỉ, giờ, bản đồ | Xưởng, văn phòng | Giữ |
 | (bỏ) | Outlet, Vitra, lưới sản phẩm bán, thanh lọc Outlet, khối thương hiệu | | Trường Thịnh không bán lẻ | Bỏ |
 

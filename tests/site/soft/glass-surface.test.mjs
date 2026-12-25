@@ -49,7 +49,7 @@ const tone = (selector) => css.match(new RegExp(`^${selector} \\{\\s*--glass-sat
   + `\\s*--glass-step-saturate: ([\\d.]+);\\s*--glass-step-brightness: ([\\d.]+);`, "m")).slice(1).map(Number);
 const arc = '\\.glass-surface\\[data-glass-shape="arc"\\]';
 assert.deepEqual(blurLevels(""), [16.1, 57.1, 100], "R2: steps reach the 100px ceiling");
-assert.deepEqual(blurLevels(`${arc} > `), [100], "R2: the phone arc's one band step reaches 100px");
+assert.match(glassSource, /const PHONE_LAYERS = Object\.freeze\(\{ band: 0, /, "R2: the phone arc is its 100px core alone");
 for (const [selector, count, saturation, light] of [["\\.glass-surface", 3, 1.7, 1.04], [arc, 3, 1, 1]]) {
   const [fullSaturate, fullBrightness, saturate, brightness] = tone(selector);
   assert.deepEqual([fullSaturate, fullBrightness], [saturation, light], `R5: one full step carries ${saturation} and ${light}`);
@@ -65,14 +65,12 @@ assert.match(css, new RegExp(`^${arc} > \\.glass-surface__grain \\{\\s*backgroun
   "R4: arc grain is white noise, normal blend, 0.12");
 assert.doesNotMatch(css, /\.glass-surface \{[^}]*(?:opacity|mask|filter)/, "R1: the Kính box has no opacity, mask or filter");
 
-// R2, R3: the owner's number and the two limits.
-const desktop = arcGlassGeometry({ width: 1440, batchBottom: 1100, realBottom: 50, cardWidth: 320, clusterTop: 600, clusterBottom: 760 });
-assert.equal(desktop.yIn, 576, "R2: apex 15% of the CTA cluster above the heading");
+// R2, R3: the owner's numbers and the limits.
+const desktop = arcGlassGeometry({ width: 1440, batchBottom: 1165, realBottom: 50, cardWidth: 320, endTop: 350, clusterTop: 700, clusterBottom: 860 });
 assert.equal(desktop.radius, 3.5 * 1440, "R2: radius 3.5 viewport widths");
-assert.equal(desktop.band, 2.5 * 160, "R2: desktop band 2.5 cluster heights");
 assert.equal(desktop.cy, desktop.yIn + desktop.radius, "R2: centre under the batch, middle of the screen");
-const short = arcGlassGeometry({ width: 390, batchBottom: 760, realBottom: 560, cardWidth: 172, clusterTop: 600, clusterBottom: 700 });
-assert.equal(short.yIn - short.band, 560, "R2: the band edge stops at the real photos");
+assert.equal(desktop.cy - desktop.dTint, 676, "R3: the tint starts 15% of the CTA cluster above the heading");
+assert.equal(desktop.cy - desktop.dClear, 350, "R3: no white above the page end");
 for (let seed = 1; seed < 400; seed += 1) {
   const random = (n) => ((seed * 9301 + n * 49297) % 233280) / 233280;
   const width = 300 + 1700 * random(1);
@@ -80,8 +78,14 @@ for (let seed = 1; seed < 400; seed += 1) {
   const batchBottom = 2000;
   const clusterBottom = batchBottom - 40 - 300 * random(3);
   const clusterTop = clusterBottom - 60 - 200 * random(4);
-  const arc = arcGlassGeometry({ width, batchBottom, realBottom: clusterTop - 400 * random(5), cardWidth, clusterTop, clusterBottom });
-  assert(arc.dFull <= arc.radius - 0.35 * cardWidth + 1e-6, `R3: batch corners stay pure white (seed ${seed})`);
+  const endTop = clusterTop - 60 - 400 * random(5);
+  const realBottom = endTop - 100 - 300 * random(6);
+  const arc = arcGlassGeometry({ width, batchBottom, realBottom, cardWidth, endTop, clusterTop, clusterBottom });
+  assert(arc.dFull <= arc.dTint - 0.35 * cardWidth + 1e-6, `R3: batch corners stay pure white (seed ${seed})`);
+  assert(arc.yIn - arc.band >= realBottom - 1e-6, `R2: the band edge stops at the real photos (seed ${seed})`);
+  // Site-shell R14: at the page end the blur is at its ceiling from the middle to both sides of the screen, so no frame edge shows below it.
+  const ceiling = arc.radius - arc.band * ARC_DESKTOP_BITE;
+  assert(Math.hypot(width / 2, arc.cy - endTop) <= ceiling + 2, `R2: the frames are dissolved at the page end (seed ${seed})`);
 }
 // R2: nine steps of the PC arc: level rises from 4.5 to 100px, each step carries only its increment so the quadrature sum is exactly 100px.
 assert.equal(ARC_DESKTOP_LEVELS.length, 9, "R2: nine desktop band steps");

@@ -5,7 +5,7 @@ source: []
 tests:
   - tests/site/advertising-search.e2e.mjs
   - tests/site/search-note-color.e2e.mjs
-updated: 2026-11-30
+updated: 2026-12-25
 ---
 
 # Thanh tìm kiếm, một khối ở ba chỗ
@@ -68,7 +68,7 @@ Máy chủ lỗi mà lưới vẫn có kết quả theo từ khóa thì ghi "K�
 **Khe CTA.** Thanh không có nút "Trao đổi ý tưởng". Link "Trao đổi ý tưởng" của CTA luôn hiện, nằm dưới khe, giống trang Công trình (chữ hoa đậm, rê chuột thì
 gạch chân 3px chạy ra, `--ease-underline`). Khoảng trống trên và dưới thanh bằng nhau theo nét chữ: chân chữ dòng cuối tiêu đề tới đỉnh thanh bằng đáy thanh tới
 đỉnh chữ hoa của link (mock: 48px PC, 23px phone). Khi trang cuộn tới tận cuối, tâm cụm tiêu đề và thanh nằm ở tâm thị giác của vùng nhìn thấy: giữa đáy header và
-đỉnh footer, nhích lên 5% chiều cao vùng đó; cuối trang header luôn hiện (PC ngoài vùng giữa của Shell R3, màn cảm ứng [luôn hiện](phone-header-scroll.md#r2-header-luôn-hiện), owner 2026-11-29) nên vùng tính từ đáy header (thay quy tắc cũ "đường chân chữ dòng cuối ở giữa viewport"). Link không tính vào cụm. Cửa sổ thấp quá thì giữ quy tắc
+đỉnh footer, nhích lên 5% chiều cao vùng đó; cuối trang header luôn hiện (PC ở [khu cuối trang](site-shell.md#r14-khu-cuối-trang), màn cảm ứng [luôn hiện](phone-header-scroll.md#r2-header-luôn-hiện), owner 2026-11-29) nên vùng tính từ đáy header (thay quy tắc cũ "đường chân chữ dòng cuối ở giữa viewport"). Link không tính vào cụm. Cửa sổ thấp quá thì giữ quy tắc
 dự phòng: link cách đáy khối ít nhất `--masonry-gap`.
 
 ### R5. Phone và chuyển động

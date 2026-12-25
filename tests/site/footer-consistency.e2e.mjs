@@ -97,8 +97,9 @@ try {
         assert.equal(result.overflow, false, JSON.stringify({ width, route, locale }));
         // Owner-approved footer geometry, type and spacing baselines run only in the soft gate (card #1672).
         if (SOFT) {
-        // Advertising browse drops the gap above the footer: its skeleton batch fills that space.
-        const expectedTopGap = result.advertisingBrowse ? 0 : width <= 750 ? 48 : 64;
+        // The page end runs down to the footer (site-shell R14, owner 2026-12-25); a photo one keeps one page margin from it.
+        const expectedMargin = result.advertisingBrowse ? 0 : width <= 750 ? 48 : 64;
+        const expectedTopGap = !route || result.advertisingBrowse ? 0 : width <= 750 ? 15 : width <= 1200 ? 25 : 35;
         const expectedHeight = expectedHeights[locale] ??= result.height;
         assert.ok(Math.abs(result.height - expectedHeight) < 1, JSON.stringify({ width, route, locale, result, expectedHeight }));
         // Top border spans the page edge; no logo; hotline has the same weight as the landline number. No floating CTA lane reserved:
@@ -116,7 +117,7 @@ try {
         if (small) assert.ok(result.height <= height * 0.382, JSON.stringify({ width, height, route, result }));
         assert.ok(Math.abs(result.topGap - expectedTopGap) <= 1,
           JSON.stringify({ width, route, locale, result, expectedTopGap }));
-        assert.equal(result.marginTop, expectedTopGap);
+        assert.equal(result.marginTop, expectedMargin);
         assert.equal(result.socialSize, height <= 640 && width > height ? 24 : 38);
         assert.ok(result.labelWidth <= 1, "icons replace visible footer labels");
         }

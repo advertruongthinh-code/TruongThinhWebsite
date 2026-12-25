@@ -287,8 +287,9 @@ const BLOCKS = {
   "contact-quick": {
     text: ["title"],
     marks: { title: "title" },
-    render: (block, ctx) => [
-      `<section class="blk blk-contact section-gap" id="${CONTACT_ID}" data-header-tone="ink">`,
+    // Last block of a project page: the page end (site-shell R14).
+    render: (block, ctx, page) => [
+      `<section class="blk blk-contact section-gap" id="${CONTACT_ID}"${page.blocks.at(-1) === block ? " data-page-end" : ""} data-header-tone="ink">`,
       `  ${marked("h2", block.title, ` class="blk-contact__title${hasLongTail(block.title) ? " blk-contact__title--long-tail" : ""}"`, ctx)}`,
       contactQuick(ctx),
       "</section>",

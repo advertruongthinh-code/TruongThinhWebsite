@@ -13,7 +13,7 @@ tests:
   - tests/site/media-colors.test.mjs
   - tests/site/soft/advertising-primary-flow-colors.e2e.mjs
   - tests/site/soft/flow-frame-edges.e2e.mjs
-updated: 2026-11-13
+updated: 2026-12-25
 ---
 
 # Skeleton cuối masonry Advertising
@@ -186,10 +186,11 @@ Then batch chỉ dùng một context, tổng không lúc nào quá 12, không l�
 
 ### R6. CTA, Kính và footer trên batch
 
-CTA `section.detail-cta[data-masonry-grid-cta]` đặt tại `--masonry-cta-top` (đáy masonry cộng một khoảng
-giữa), cao `--masonry-cta-tail-height`; chân chữ, cỡ tiêu đề, parallax theo
-[CTA giữa viewport](advertising-cta-center-parallax.md). Kính dạng cung đặt theo đáy batch, đáy card thật, bề rộng card
-và cụm CTA (`arcGlassGeometry`): card phía trên vẫn nét, nhòe tăng vào cụm CTA, đáy batch trắng tuyệt đối
+CTA `section.detail-cta[data-masonry-grid-cta]` là [khu cuối trang](site-shell.md#r14-khu-cuối-trang), đỉnh khu ở `--masonry-cta-top` (đáy masonry cộng một phần ba
+chiều cao màn), CTA cao `--masonry-cta-tail-height`; hình học, chân chữ, cỡ tiêu đề, parallax theo
+[CTA giữa viewport](advertising-cta-center-parallax.md). Kính dạng cung đặt theo đáy batch, đáy card thật, đỉnh khu cuối, bề rộng card
+và cụm CTA (`arcGlassGeometry`): card phía trên vẫn nét, ô màu nhòe dần và tan hết ở đỉnh khu cuối, Flow vẫn chạy bên dưới nên nền khu cuối là màu trôi mềm, không còn cạnh ô
+(owner 2026-12-25), đáy batch trắng tuyệt đối
 ([Kính R2–R3](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần)). Khi duyệt masonry footer không có khoảng
 phía trên, floating CTA ẩn ([shell R10](site-shell.md#r10-floating-cta-và-footer)).
 
@@ -197,6 +198,7 @@ phía trên, floating CTA ẩn ([shell R10](site-shell.md#r10-floating-cta-và-f
 Given trang Advertising ở bất kỳ filter nào
 When cuộn tới cuối trang
 Then batch kết thúc ngay trên footer, đáy batch trắng, CTA đọc được trên kính
+And từ đáy navbar tới footer không thấy cạnh ô màu nào
 ```
 
 ### R7. Reduced motion và fallback

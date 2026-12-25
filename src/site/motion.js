@@ -16,22 +16,27 @@
   const floatingCta = document.querySelector(".floating-cta");
   const phoneQuery = env.phone;
   // Header zones (site-shell R3), one definition: the header's bottom edge in the viewport, and the middle of the page where
-  // scrolling down hides the PC header (from half a screen down to 1.25 screens before the end).
+  // scrolling down hides the PC header (from half a screen down to where the page end reaches the top of the screen, R14; on a page
+  // without one, 1.25 screens before the end).
+  let pageEndTop;
   const headerBottom = () => header.offsetTop + header.offsetHeight;
   const headerZone = (y, pageHeight = document.documentElement.scrollHeight) =>
-    (y > window.innerHeight * 0.5 && y < pageHeight - window.innerHeight * 1.25 ? "middle" : "edge");
-  // The masonry grid's top in page coordinates (offsetTop ignores Locomotive's transform), read again after a layout change.
+    (y > window.innerHeight * 0.5 && y < (pageEndTop ?? pageHeight - window.innerHeight * 1.25) ? "middle" : "edge");
+  // An element's top in page coordinates; offsetTop ignores Locomotive's transform and a running slide.
+  const pageTop = (node) => {
+    let top = 0;
+    for (; node; node = node.offsetParent) top += node.offsetTop;
+    return top;
+  };
+  // The masonry grid's top, read again after a layout change.
   let masonryGridTop;
   // The scroll that puts the masonry grid's top one outer margin under the header (search-bar R9). On PC the header comes back going up
   // and slides away going down, so `from` says which way the page will move; touch keeps it shown. Null off a masonry page.
   const masonryTop = (from = getPageScroll()) => {
     const grid = document.querySelector("[data-project-grid]");
     if (!grid) return null;
-    if (masonryGridTop === undefined) {
-      masonryGridTop = 0;
-      // While searching, the line that says what the grid shows is its top (advertising-inquiry R3).
-      for (let node = document.querySelector("[data-masonry-summary]") ?? grid; node; node = node.offsetParent) masonryGridTop += node.offsetTop;
-    }
+    // While searching, the line that says what the grid shows is its top (advertising-inquiry R3).
+    masonryGridTop ??= pageTop(document.querySelector("[data-masonry-summary]") ?? grid);
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
     const top = masonryGridTop - outer;
     // Touch screens keep the header shown (owner 2026-11-29, site-shell R3): leave room for it.
@@ -738,11 +743,23 @@
     });
   };
 
+  // The page end (site-shell R14) starts with its top margin, where the content above it ends. Its height is the screen minus the footer, which
+  // is as tall as its text; written only on change, and not on masonry, whose runtime sizes its own page end.
+  const measurePageEnd = () => {
+    const end = pageState.container.querySelector("[data-page-end]");
+    if (end && !end.matches("[data-masonry-grid-cta]")) {
+      const footerHeight = `${pageState.container.querySelector(".site-footer").getBoundingClientRect().height}px`;
+      if (end.style.getPropertyValue("--footer-height") !== footerHeight) end.style.setProperty("--footer-height", footerHeight);
+    }
+    pageEndTop = end ? pageTop(end) - Number.parseFloat(getComputedStyle(end).marginTop) : undefined;
+  };
+
   const updateToneRanges = () => {
     if (!pageState) {
       toneRanges = [];
       return;
     }
+    measurePageEnd();
     const scrollY = getPageScroll();
     toneRanges = [
       ...pageState.container.querySelectorAll("[data-header-tone]"),
@@ -2113,6 +2130,8 @@
       }
     }
 
+    // Back near the end of a page needs its final height.
+    if (state.smoothScrollY) measurePageEnd();
     initSmoothScroll(state, state.smoothScrollY);
     setPageScroll(state, state.smoothScrollY, { instant: true });
     // Hero font size is fixed before SplitText splits words and motion reads positions.

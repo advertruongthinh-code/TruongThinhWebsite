@@ -2,16 +2,18 @@
 
 Nguồn: CSS `.site-footer`, `.site-invitation`; spec [Shell](../../../docs/designs/site/site-shell.md).
 
-Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ thêm
+Cuối mọi trang: lưới thông tin liên hệ `footer.site-footer`. Trang chủ, Tin tức và trang bài viết thêm
 lời mời liên hệ và câu tuyên bố display `div.site-invitation` ngay trên footer;
-Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã mời.
+Nhà ở, Kinh doanh, Giới thiệu bỏ khối này vì `.detail-cta` đã mời. Lời mời là
+[khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang): lấp đúng phần màn hình giữa navbar và footer,
+chữ canh giữa theo chiều dọc (owner 2026-12-25).
 
 ## Cấu trúc
 
 - Lời mời: link chữ hoa 700, viền dưới 1px, cao tối thiểu 44px.
 - Footer cách nội dung trên `footer-top-gap`, padding ngang `gutter`, nền
-  `white`. Trang Advertising lúc duyệt dùng `0` vì batch skeleton lấp chỗ đó.
-- Tuyên bố: font 600, `clamp(2.8rem, 4.5vw, 5.4rem)`, tracking và
+  `white`. Trang có khu cuối thì khu đó nối liền tới footer (`.detail-cta` có ảnh cách footer một `gutter`).
+- Tuyên bố: font 600, `clamp(2.8rem, 4.5vw, 5.4rem)`, từ 680px `clamp(2.8rem, min(13vw, 7svh), 4.2rem)`, tracking và
   word-spacing display.
 - Không logo (header đã có), không dòng bản quyền. Viền trên `line` tràn ra
   mép trang, không viền dưới.

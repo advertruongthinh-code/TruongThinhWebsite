@@ -132,6 +132,7 @@
   --header-collapsed-row-height: 60.390625px;
   /* Collapsed header padding at top and bottom; motion.js and the masonry runtime read it for the header height. */
   --header-collapsed-pad: 10px;
+  --header-collapsed-height: calc(var(--header-collapsed-row-height) + 2 * var(--header-collapsed-pad) + 1px);
   --site-layout-viewport-height: 100vh;
 }
 
@@ -2436,7 +2437,7 @@ em {
 }
 
 .site-invitation {
-  padding: 35px var(--gutter);
+  padding: 0 var(--gutter);
 }
 
 .site-invitation__link {
@@ -2453,10 +2454,19 @@ em {
 
 .footer-intro {
   display: grid;
-  min-height: 210px;
+  align-content: center;
   grid-template-columns: 1fr;
-  align-items: start;
   gap: 24px;
+}
+
+/* Page end (site-shell R14, owner 2026-12-25): the page's contact invitation fills the screen between the collapsed navbar and the footer, and the
+   content above it is off the screen one section gap before the page ends, when the PC navbar slides in (motion.js reads this margin).
+   motion.js sets --footer-height; the fallback is the PC footer. The bottom margin takes back the footer's own gap. */
+[data-page-end] {
+  --page-end-room: calc(100svh - var(--header-collapsed-height) - var(--footer-height, 174px));
+  min-height: var(--page-end-room);
+  margin-top: calc(var(--section-gap) + var(--header-collapsed-height));
+  margin-bottom: calc(-1 * var(--footer-top-gap));
 }
 
 .footer-statement {
@@ -2880,10 +2890,6 @@ em {
     margin-right: 10px;
     margin-left: 10px;
   }
-
-  .footer-intro {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 1200px) {
@@ -3011,14 +3017,8 @@ em {
     --client-logo-slot-width: clamp(8rem, 42vw, 10rem);
   }
 
-  .footer-intro {
-    min-height: auto;
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
   .footer-statement {
-    font-size: clamp(2.8rem, 13vw, 4.2rem);
+    font-size: clamp(2.8rem, min(13vw, 7svh), 4.2rem);
   }
 }
 

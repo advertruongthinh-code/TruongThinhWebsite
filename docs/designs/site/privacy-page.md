@@ -7,7 +7,8 @@ source:
 tests:
   - tests/site/static-locales.test.mjs
   - tests/site/blocks.test.mjs
-updated: 2026-12-20
+  - tests/site/shared-header-bottom-p7-1.e2e.mjs
+updated: 2026-12-25
 ---
 
 # Trang Chính sách bảo mật
@@ -44,10 +45,20 @@ trang giữ mốc `<!-- blocks:privacy -->` và `renderDataParts` (`scripts/site
 và nhóm "Quyền của anh chị" (số điện thoại qua `data-channel`) viết trong trang; namespace `privacy` có chuyển động chữ và khoảng cách điện thoại như News. Footer các trang khác không có
 link tới trang này.
 
+Nhóm "Quyền của anh chị" là [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (`data-page-end`, owner 2026-12-25): cuộn hết trang thì giữa navbar và footer chỉ
+có nhóm này, canh giữa theo chiều dọc, mục phía trên đã trôi hẳn. Màn thấp thì tiêu đề (phone) và khoảng giữa tiêu đề với đoạn co theo `svh` để nhóm vẫn vừa một
+màn từ 360×640; đoạn chữ dài hơn chỗ trống (320×568, chữ phóng to) thì khu cao theo chữ.
+
 ```gherkin
 Given site đã build
 When mở /privacy/ và /en/privacy/
 Then mỗi trang có h1 đúng ngôn ngữ và cả hai URL có trong sitemap-pages.xml
+```
+
+```gherkin
+Given /privacy/ hoặc /en/privacy/ ở 360×640 trở lên
+When cuộn hết trang
+Then dưới navbar chỉ có mục "Quyền của anh chị" hiện trọn, không dòng nào của mục trước
 ```
 
 ## Giao diện và dữ liệu
@@ -66,7 +77,7 @@ Dùng lại [Footer](../../../design-system/components/Footer/README.md) và kh�
 | R | Test hoặc command |
 | --- | --- |
 | R1 | Owner duyệt nội dung trong PR; chưa có test máy |
-| R2 | `tests/site/static-locales.test.mjs`; `tests/site/blocks.test.mjs` (chữ từ `privacy.json`, chỉ nhóm quyền viết tay) |
+| R2 | `tests/site/static-locales.test.mjs`; `tests/site/blocks.test.mjs` (chữ từ `privacy.json`, chỉ nhóm quyền viết tay); `tests/site/shared-header-bottom-p7-1.e2e.mjs` (khu cuối) |
 
 ## Gate còn mở
 

@@ -9,7 +9,7 @@ import { KINDS, pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";
 import { headInlineSource } from "../../scripts/site/head-inline-source.mjs";
-import { contact, readPageSource } from "../../scripts/site/sync-site-menu.mjs";
+import { contact, readFrameSource } from "../../scripts/site/sync-site-menu.mjs";
 
 const out = ".site-output";
 
@@ -21,7 +21,7 @@ test("the preview HTML equals the built HTML of every post and project", { skip:
   for (const [type, kind, pages] of [["news", "news", content.news], ["project", "projects", content.projects]]) {
     const context = (page) => previewContext(content, contact, type, page);
     for (const page of pages) {
-      const frame = readPageSource(`${KINDS[kind].frame(page)}/index.html`);
+      const frame = readFrameSource(KINDS[kind].frame(page));
       for (const locale of ["vi", "en"]) {
         const built = readFileSync(path.join(out, pageHref(kind, locale, page), "index.html"), "utf8");
         assert.equal(renderPreview(type, frame, page, context(page), { locale, finish }), built, `${type} ${page.id} ${locale}`);
@@ -35,7 +35,7 @@ test("the preview HTML equals the built HTML of every post and project", { skip:
 test("editor mode only adds data-block-index to block roots", { skip: !existsSync(path.join(out, "index.html")) && "site not built" }, () => {
   const content = loadBlockContent(siteRoot);
   const page = content.news[0];
-  const frame = readPageSource(`${KINDS.news.frame(page)}/index.html`);
+  const frame = readFrameSource(KINDS.news.frame(page));
   const finish = { hasFile: () => false, mediaOrigin: "", headInline: "" };
   const plain = renderPreview("news", frame, page, previewContext(content, contact, "news", page), { finish });
   const marked = renderPreview("news", frame, page, previewContext(content, contact, "news", page, { editor: true }), { finish });
