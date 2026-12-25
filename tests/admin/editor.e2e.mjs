@@ -28,7 +28,7 @@ async function open({ width = 1440, height = 900, screen = { width, height }, to
 }
 const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, `${name}.png`) });
 // The dock as "<area>: <tabs>", area = ws (workspace) or the edge, "[dải]" on its strip, "[tắt]" when off, "*" after a pinned tab.
-const layoutOf = (page) => page.evaluate(() => [...document.querySelectorAll(".dock .dv-groupview")].filter((group) => !group.querySelector(".dock-centre") && group.querySelector(".dv-tab"))
+const layoutOf = (page) => page.evaluate(() => [...globalThis.document.querySelectorAll(".dock .dv-groupview")].filter((group) => !group.querySelector(".dock-centre") && group.querySelector(".dv-tab"))
   .filter((group) => group.querySelector(".dv-tab").dataset.tabPanelId !== "workspace")
   .map((group) => `${group.dataset.edge || "ws"}${{ strip: "[dải]", off: "[tắt]" }[globalThis.document.querySelector(".dock").dataset[group.dataset.edge]] ?? ""}: `
     + [...group.querySelectorAll(".dv-tab")].map((tab) => tab.ariaLabel + (tab.querySelector("[data-pinned]") ? "*" : "")).join(","))
@@ -905,7 +905,7 @@ try {
   const scheme = () => page.evaluate(() => ({
     pref: document.documentElement.dataset.theme,
     pressed: [...globalThis.document.querySelectorAll(".topbar [type=radio]")].filter((b) => b.checked).map((b) => b.value),
-    themes: [...new Set([...document.querySelectorAll("[class*=dockview-theme]")].map((n) => n.className.match(/dockview-theme-\w+/)[0]))],
+    themes: [...new Set([...globalThis.document.querySelectorAll("[class*=dockview-theme]")].map((n) => n.className.match(/dockview-theme-\w+/)[0]))],
     dock: globalThis.getComputedStyle(globalThis.document.querySelector(".dock .dv-groupview")).backgroundColor,
     bg: getComputedStyle(document.body).backgroundColor,
   }));
