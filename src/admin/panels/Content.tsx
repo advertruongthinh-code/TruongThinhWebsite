@@ -1,0 +1,244 @@
+import { memo, useEffect, useReducer, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../site/advertising-products/taxonomy.mjs";
+import { time } from "../dom.js";
+import { hasDraft, state } from "../state.js";
+import { Badge } from "../ui/Badge.tsx";
+import { Button } from "../ui/Button.tsx";
+import { Icon } from "../ui/Icon.tsx";
+import { Menu, openAtPointer } from "../ui/Menu.tsx";
+import { Help } from "../ui/Tooltip.tsx";
+import { NOTHING, useLists } from "./content-lists.ts";
+import { CREATE_TITLE, FILTERS, fold, GROUPS, inOrder, nameOf, stagingUrl, type Creatable, type Group, type Item } from "./content-records.ts";
+import { CreateDialog } from "./ContentCreate.tsx";
+
+type Open = (type: string, id: string) => void;
+const flip = (set: Set<string>, key: string) => new Set(set.has(key) ? [...set].filter((other) => other !== key) : [...set, key]);
+
+// Content panel (cms-editor R2): records by group. The panel mounts once (Panel.tsx), so its search, filter and open groups are plain
+// state and outlive every change of the layout. memo: the frame draws again on every key typed into a record, this list only for its own.
+export const Content = memo(function Content({ open }: { open: Open }) {
+  const { lists, load, reorder } = useLists();
+  const [text, setText] = useState("");
+  const [filter, setFilter] = useState(FILTERS[0]);
+  const [expanded, setExpanded] = useState(() => new Set(GROUPS.filter((group) => !group.closed).map((group) => group.key)));
+  const [products, setProducts] = useState(() => new Set<string>());
+  const [creating, setCreating] = useState<Creatable | null>(null);
+  const [menu, setMenu] = useState<{ name: string; url: string; at: { x: number; y: number } } | null>(null);
+
+  // Another record opened, or a "Chưa lưu" label came or went: rows read both while they draw.
+  const [, redraw] = useReducer((turn: number) => turn + 1, 0);
+  useEffect(() => {
+    const gone = new AbortController();
+    for (const type of ["open", "draft"]) state.addEventListener(type, redraw, { signal: gone.signal });
+    return () => gone.abort();
+  }, []);
+
+  const loadGroup = ({ types, whole }: Group) => types.forEach((type) => load(type, { whole }));
+  useEffect(() => GROUPS.filter((group) => expanded.has(group.key)).forEach(loadGroup), []);
+
+  const query = fold(text.trim());
+  const filtering = query !== "" || filter !== FILTERS[0];
+  const live = (type: string) => inOrder(type, (lists[type] ?? NOTHING).items.filter((item) => item.status !== "trashed"));
+  const matching = (type: string, items: Item[]) => items.filter((item) => filter.takes(item) && fold(nameOf(type, item)).includes(query));
+  const share = (shown: number, total: number) => (filtering && total ? `${shown}/${total}` : String(total));
+
+  const rows = (type: string, items: Item[], { order, more }: { order?: (ids: string[]) => void; more?: ReactNode } = {}) => (
+    <Rows type={type} items={matching(type, items)} order={filtering ? undefined : order} open={open} more={more}
+      onMenu={(event, item) => {
+        const url = stagingUrl(type, item, state.user?.stagingOrigin);
+        if (url) openAtPointer(event, (at) => setMenu({ name: nameOf(type, item), url, at }));
+        else event.preventDefault(); // no entry applies, so there is no menu
+      }} />
+  );
+  const problem = (type: string, whole?: true) => {
+    const { error, done, items } = lists[type] ?? NOTHING;
+    if (error) return <p className="group__note">Chưa tải được danh sách. <button type="button" className="link" onClick={() => load(type, { whole })}>Thử lại</button></p>;
+    return !done && !items.length && <p className="group__note">Đang tải</p>;
+  };
+  const empty = (total: number) => <p className="group__empty">{total ? "Không có mục nào khớp." : "Chưa có mục nào"}</p>;
+
+  function plain({ types, whole }: Group) {
+    const all = types.map((type) => ({ type, items: live(type), list: lists[type] ?? NOTHING }));
+    const total = all.reduce((sum, { items }) => sum + items.length, 0);
+    const shown = all.reduce((sum, { type, items }) => sum + matching(type, items).length, 0);
+    return {
+      count: total ? share(shown, total) : "",
+      body: () => <>
+        {all.map(({ type, items, list }) => (
+          <div key={type}>
+            {rows(type, items, {
+              order: whole && list.done ? (ids) => reorder(type, ids) : undefined,
+              // A new page is a new end of the list: the key makes it look again whether it is in sight.
+              more: list.next && !whole && !list.error && <More key={list.next} load={() => load(type)} />,
+            })}
+            {problem(type, whole)}
+          </div>
+        ))}
+        {!shown && all.every(({ list }) => list.done) && empty(total)}
+      </>,
+    };
+  }
+
+  // Cards by cluster then product: every page loads first, then each product shows its own cards.
+  function cards({ types: [type], whole }: Group) {
+    const { done } = lists[type] ?? NOTHING;
+    const all = live(type);
+    const byProduct = Map.groupBy(all, (card) => card.product);
+    return {
+      count: done ? String(all.length) : "",
+      body: () => {
+        if (!done) return problem(type, whole) || <p className="group__note">Đang tải</p>;
+        const clusters = ADVERTISING_CLUSTERS.map((cluster) => ({ ...cluster, products: ADVERTISING_PRODUCTS.filter((product) => product.cluster === cluster.id).map((product) => {
+          const items = byProduct.get(product.id) ?? [];
+          return { ...product, items, shown: matching(type, items).length };
+        }).filter(({ shown }) => shown || !filtering) })).filter((cluster) => cluster.products.length);
+        if (!clusters.length) return empty(all.length);
+        return clusters.map((cluster) => (
+          <div className="sub" key={cluster.id}>
+            <p className="sub__cluster">{cluster.labelVi}</p>
+            {cluster.products.map(({ id, labelVi, items, shown }) => {
+              const isOpen = products.has(id) || (query !== "" && shown > 0);
+              return (
+                <div className="sub sub--product" key={id}>
+                  <button type="button" className="sub__toggle" aria-expanded={isOpen} onClick={() => setProducts(flip(products, id))}>
+                    <Icon name="chevron-right" /><span className="sub__title" title={labelVi}>{labelVi}</span><span className="count">{share(shown, items.length)}</span>
+                  </button>
+                  {isOpen && (items.length ? rows(type, items, { order: (ids) => reorder(type, ids, id) }) : empty(0))}
+                </div>
+              );
+            })}
+          </div>
+        ));
+      },
+    };
+  }
+
+  async function created(type: Creatable, id: string, product?: string) {
+    setExpanded((now) => new Set(now).add(GROUPS.find((group) => group.create === type)!.key));
+    if (product) setProducts((now) => new Set(now).add(product));
+    await load(type, { whole: true, reset: true });
+    open(type, id);
+  }
+
+  return (
+    <>
+      <div className="content__tools">
+        <input type="search" className="search" placeholder="Tìm theo tên" aria-label="Tìm theo tên" value={text} onChange={(event) => setText(event.target.value)} />
+        <div className="segs" role="group" aria-label="Bộ lọc">
+          {FILTERS.map((one) => <button key={one.id} type="button" className="seg" aria-pressed={one === filter} onClick={() => setFilter(one)}>{one.label}</button>)}
+        </div>
+      </div>
+      <div className="content__groups">
+        {GROUPS.map((group) => {
+          const { key, title, create, whole } = group;
+          const { count, body } = key === "cards" ? cards(group) : plain(group);
+          const isOpen = expanded.has(key);
+          return (
+            <section className="group" key={key} data-group={key}>
+              <div className="group__head">
+                <button type="button" className="group__toggle" aria-expanded={isOpen} onClick={() => { setExpanded(flip(expanded, key)); if (!isOpen) loadGroup(group); }}>
+                  <Icon name="chevron-right" /><span className="group__title">{title}</span><span className="count">{count}</span>
+                </button>
+                {whole && isOpen && <Help about={`xếp thứ tự ${title}`}>{filtering ? "Bỏ lọc và ô tìm để kéo thả xếp thứ tự." : "Kéo một dòng để xếp thứ tự, hoặc chọn dòng rồi bấm Alt + mũi tên lên, xuống."}</Help>}
+                {create && <Button size="s" icon="plus" label="Tạo" data-tip={CREATE_TITLE[create]} aria-description={CREATE_TITLE[create]} onClick={() => setCreating(create)} />}
+              </div>
+              {isOpen && <div className="group__body">{body()}</div>}
+            </section>
+          );
+        })}
+      </div>
+      {menu && <Menu label={menu.name} at={menu.at} onClose={() => setMenu(null)} items={[{ label: "Mở trên staging", run: () => window.open(menu.url, "_blank", "noopener") }]} />}
+      {creating && <CreateDialog type={creating} onClose={() => setCreating(null)} onCreated={(id, product) => created(creating, id, product)} />}
+    </>
+  );
+});
+
+const moves = new WeakMap<EventTarget, (step: number) => void>();
+/** What Alt + arrow (app/keymap.ts) does on a row; undefined where the order cannot change. */
+export const rowMove = (target: EventTarget | null) => (target ? moves.get(target) : undefined);
+
+// `order` takes the ids in their new order; without it the rows do not move. It is there only while `items` is the whole list.
+function Rows({ type, items, order, open, onMenu, more }: { type: string; items: Item[]; order?: (ids: string[]) => void; open: Open; onMenu: (event: MouseEvent, item: Item) => void; more?: ReactNode }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [drag, setDrag] = useState<{ id: string; to: number | null } | null>(null); // to: the gap it would drop into, counted from 0
+
+  const move = (from: number, to: number) => {
+    if (!order || from < 0 || to < 0 || to >= items.length || from === to) return;
+    const ids = items.map((item) => item.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    flushSync(() => order(ids));
+    const row = list.current!.children[to].querySelector<HTMLElement>(".row")!;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "nearest" });
+  };
+  const over = (event: DragEvent, index: number) => {
+    if (!drag) return;
+    event.preventDefault();
+    const box = event.currentTarget.getBoundingClientRect();
+    const gap = index + (event.clientY > box.top + box.height / 2 ? 1 : 0);
+    const from = items.findIndex((item) => item.id === drag.id);
+    const to = gap === from || gap === from + 1 ? null : gap; // its own place
+    if (to !== drag.to) setDrag({ ...drag, to });
+  };
+  const drop = (event: DragEvent) => {
+    if (!drag) return;
+    event.preventDefault();
+    setDrag(null);
+    const from = items.findIndex((item) => item.id === drag.id);
+    if (drag.to !== null) move(from, drag.to > from ? drag.to - 1 : drag.to);
+  };
+
+  return (
+    <ul className="rows" ref={list} onDrop={drop} onDragLeave={(event) => { if (drag?.to != null && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag({ ...drag, to: null }); }}>
+      {items.map((item, index) => {
+        const name = nameOf(type, item);
+        const { updatedBy, updatedAt } = item;
+        const mark = !drag || drag.to === null ? "" : drag.to === index ? " is-drop-before" : drag.to === items.length && index === items.length - 1 ? " is-drop-after" : "";
+        return (
+          <li key={item.id} onDragOver={(event) => over(event, index)}>
+            <button type="button" className={`row${drag?.id === item.id ? " is-dragging" : ""}${mark}`} draggable={Boolean(order)}
+              aria-current={state.open?.type === type && state.open.id === item.id ? "true" : undefined}
+              ref={(node) => {
+                if (!node || !order) return;
+                moves.set(node, (step) => move(index, index + step));
+                return () => { moves.delete(node); };
+              }}
+              onClick={() => open(type, item.id)} onContextMenu={(event) => onMenu(event, item)}
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", item.id);
+                setDrag({ id: item.id, to: null });
+              }}
+              onDragEnd={() => setDrag(null)}>
+              {order && <span className="row__handle" aria-hidden="true" />}
+              <span className="row__name" title={name}>{name}</span>
+              <span className="row__line">
+                {item.status === "draft" && <Badge>Nháp</Badge>}
+                {item.pending > 0 && <Badge>Đang xử lý media</Badge>}
+                {item.variantError && <Badge tone="danger">Lỗi media</Badge>}
+                {hasDraft(type, item.id) && <Badge tone="warn">Chưa lưu</Badge>}
+                {/* The email of the last editor (owner 2026-11-28) gives its room first; the time is never cut. */}
+                <span className="row__meta" title={[updatedBy, time(updatedAt)].filter(Boolean).join(" · ")}>
+                  <span className="row__who">{updatedBy}</span>{updatedBy && updatedAt && " · "}<span className="row__when">{time(updatedAt)}</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+      {more}
+    </ul>
+  );
+}
+
+// The end of a list that has more pages: the next one loads when this comes into sight.
+function More({ load }: { load: () => void }) {
+  const node = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) load(); });
+    observer.observe(node.current!);
+    return () => observer.disconnect();
+  }, []);
+  return <li ref={node} className="rows__more">Đang tải thêm</li>;
+}
