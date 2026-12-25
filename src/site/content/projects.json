@@ -2469,286 +2469,6 @@
     ]
   },
   {
-    "id": "homestay-nha-go-ven-song",
-    "layout": "legacy",
-    "sector": "residential",
-    "type": "homestay-khach-san",
-    "slugVi": "homestay-nha-go-ven-song",
-    "slugEn": "riverside-wooden-homestay",
-    "title": {
-      "vi": "Homestay nhà gỗ ven sông",
-      "en": "Riverside wooden homestay"
-    },
-    "seoTitle": {
-      "vi": "Thiết kế homestay nhà gỗ ven sông miền Tây",
-      "en": "Riverside wooden homestay in the Mekong Delta"
-    },
-    "description": {
-      "vi": "Homestay một tầng bên sông miền Tây với mái ngói, tường vôi vàng kem, hiên gạch tàu dọc mặt sông, cửa gỗ xanh rêu và đồ gỗ nâu sẫm. Thiết kế và đồ gỗ CNC của Trường Thịnh.",
-      "en": "A single-storey riverside homestay in the Mekong Delta with a clay-tile roof, cream lime walls, a terracotta veranda along the water, bottle-green timber doors and dark wood furniture. Design and CNC joinery by Trường Thịnh."
-    },
-    "cover": {
-      "src": "/assets/content/projects/homestay-nha-vuon-ven-song.webp",
-      "width": 1412,
-      "height": 941,
-      "altVi": "Homestay nhà vườn mái ngói ven sông, hiên gỗ dài giữa vườn dừa",
-      "altEn": "Tiled-roof garden homestay seen from the river among coconut palms"
-    },
-    "card": {
-      "width": 1672,
-      "height": 941,
-      "media": [
-        {
-          "src": "/assets/content/projects/homestay-mai-ngoi-nhin-tu-song-khung-ngang.webp",
-          "width": 1672,
-          "height": 941,
-          "altVi": "Homestay mái ngói nhìn từ sông, hiên lan can gỗ, ô cửa tròn",
-          "altEn": "Riverside homestay with tiled roof, long timber veranda and round brick-gable window"
-        },
-        {
-          "src": "/assets/content/projects/homestay-ven-song-goc-tra-hien.webp",
-          "width": 1672,
-          "height": 941,
-          "altVi": "Góc trà trên hiên homestay ven sông, bàn gỗ thấp và ghế đệm kem",
-          "altEn": "Tea corner on a riverside homestay veranda with low wooden table and cream armchairs"
-        },
-        {
-          "src": "/assets/content/projects/homestay-phong-ngu-cua-so-tron.webp",
-          "width": 1672,
-          "height": 941,
-          "altVi": "Phòng ngủ homestay với ô cửa tròn lá chớp gỗ và giường gỗ",
-          "altEn": "Homestay bedroom with a round louvred wooden window and dark wood bed"
-        },
-        {
-          "src": "/assets/content/projects/homestay-ven-song-ban-an-go.webp",
-          "width": 1672,
-          "height": 941,
-          "altVi": "Bàn ăn gỗ homestay ven sông, cửa đôi xanh rêu mở ra hiên",
-          "altEn": "Riverside homestay dining room with wooden table and green doors opening to the veranda"
-        }
-      ]
-    },
-    "blocks": [
-      {
-        "id": "hero",
-        "type": "hero-project",
-        "tagline": [
-          {
-            "vi": "Một hiên dài",
-            "en": "A long veranda"
-          },
-          {
-            "vi": "mở ra *phía sông*",
-            "en": "open to the *river*"
-          }
-        ],
-        "image": {
-          "src": "/assets/content/projects/homestay-nha-vuon-ven-song.webp",
-          "width": 1412,
-          "height": 941,
-          "altVi": "Homestay nhà vườn mái ngói ven sông, hiên gỗ dài giữa vườn dừa",
-          "altEn": "Tiled-roof garden homestay seen from the river among coconut palms"
-        }
-      },
-      {
-        "id": "overview-title",
-        "type": "section-title",
-        "text": {
-          "vi": "Hiên dài nhìn ra sông",
-          "en": "A long veranda on the water"
-        }
-      },
-      {
-        "id": "overview",
-        "type": "paragraph",
-        "text": {
-          "vi": "Khách từ thành phố tìm về homestay ven sông thường mong một cảm giác bình yên như về quê. Vì vậy cả dãy phòng quay mặt ra sông, mỗi phòng có cửa gỗ mở thẳng ra hiên gạch tàu. Mái ngói, tường vôi vàng kem và đầu hồi gạch trần giữ đúng dáng nhà miền Tây, còn bên trong là đồ gỗ nâu trầm và những cánh cửa xanh rêu.",
-          "en": "Guests who leave the city for a riverside homestay are usually looking for the calm of the countryside. So the whole row of rooms faces the river, each with timber doors opening straight onto the terracotta veranda. The tiled roof, cream limewash walls and bare brick gable keep the shape of a Mekong home, while inside there is dark wood furniture with doors painted bottle green."
-        }
-      },
-      {
-        "id": "gallery-main",
-        "type": "media-carousel",
-        "images": [
-          {
-            "src": "/assets/content/projects/homestay-ven-song-hien-gach-tau.webp",
-            "width": 1670,
-            "height": 941,
-            "altVi": "Hiên gạch tàu homestay ven sông với lan can gỗ và cửa xanh rêu",
-            "altEn": "Terracotta-tiled riverside homestay veranda with timber railing and moss-green doors"
-          },
-          {
-            "src": "/assets/content/projects/homestay-ven-song-goc-tra-hien.webp",
-            "width": 1672,
-            "height": 941,
-            "altVi": "Góc trà trên hiên homestay ven sông, bàn gỗ thấp và ghế đệm kem",
-            "altEn": "Tea corner on a riverside homestay veranda with low wooden table and cream armchairs"
-          },
-          {
-            "src": "/assets/content/projects/homestay-ven-song-phong-khach.webp",
-            "width": 1671,
-            "height": 941,
-            "altVi": "Phòng khách homestay ven sông, sofa gỗ đệm kem và bàn trà gỗ",
-            "altEn": "Riverside homestay living room with cream-cushioned wooden sofa and coffee table"
-          }
-        ]
-      },
-      {
-        "id": "facts",
-        "type": "facts-grid",
-        "items": [
-          {
-            "label": {
-              "vi": "Khu vực",
-              "en": "Location"
-            },
-            "text": {
-              "vi": "Cần Thơ",
-              "en": "Can Tho"
-            }
-          },
-          {
-            "label": {
-              "vi": "Diện tích",
-              "en": "Area"
-            },
-            "text": {
-              "vi": "khoảng 110 m²",
-              "en": "about 110 m²"
-            }
-          },
-          {
-            "label": {
-              "vi": "Hạng mục",
-              "en": "Scope"
-            },
-            "text": {
-              "vi": "Cửa gỗ, bộ ghế phòng khách, bàn ghế hiên, giường, tủ áo, bàn ăn, tủ bếp",
-              "en": "Timber doors, living room seating, veranda furniture, bed, wardrobe, dining table, kitchen"
-            }
-          },
-          {
-            "label": {
-              "vi": "Vật liệu chính",
-              "en": "Main materials"
-            },
-            "text": {
-              "vi": "Gỗ tự nhiên nhuộm nâu sẫm, cửa gỗ sơn xanh rêu, MDF chống ẩm phủ veneer gỗ",
-              "en": "Dark-stained solid wood, bottle-green painted timber doors, moisture-resistant MDF with wood veneer"
-            }
-          }
-        ]
-      },
-      {
-        "id": "text-1",
-        "type": "paragraph",
-        "text": {
-          "vi": "Một phòng nghỉ đẹp không cần nhiều đồ. Nắng sớm lọt qua lá chớp gỗ của ô cửa tròn, giường gỗ, tủ đầu giường và một ngọn đèn vàng là đủ ấm cúng. Mở cánh cửa xanh rêu là bước thẳng ra hiên, trước mặt là dòng sông.",
-          "en": "A lovely guest room does not need much. Early sun through the wooden louvres of the round window, a timber bed, a bedside table and a warm lamp are enough to make it cosy. Open the green door and you step straight onto the veranda, with the river in front of you."
-        }
-      },
-      {
-        "id": "image-1",
-        "type": "media-single",
-        "position": "right-2-3",
-        "image": {
-          "src": "/assets/content/projects/homestay-phong-ngu-cua-so-tron.webp",
-          "width": 1672,
-          "height": 941,
-          "altVi": "Phòng ngủ homestay với ô cửa tròn lá chớp gỗ và giường gỗ",
-          "altEn": "Homestay bedroom with a round louvred wooden window and dark wood bed"
-        }
-      },
-      {
-        "id": "text-2",
-        "type": "paragraph",
-        "text": {
-          "vi": "Chủ homestay ven sông nào cũng lo đồ gỗ bị ẩm mốc, phồng rộp sau vài mùa mưa. Vì vậy tủ áo và tủ bếp dùng ván chống ẩm phủ veneer gỗ, sơn kín cả mặt sau, để cánh tủ vẫn phẳng và đẹp qua nhiều năm.",
-          "en": "Every riverside homestay owner worries about furniture getting damp and swelling after a few rainy seasons. So the wardrobes and kitchen units use moisture-resistant board in wood veneer, sealed on the back too, so the doors stay flat and handsome for years."
-        }
-      },
-      {
-        "id": "image-2",
-        "type": "media-single",
-        "position": "left-2-3",
-        "image": {
-          "src": "/assets/content/projects/homestay-tu-ao-go-nau-sam.webp",
-          "width": 1672,
-          "height": 941,
-          "altVi": "Tủ áo gỗ nâu sẫm hai cánh trong phòng ngủ homestay tường vàng kem",
-          "altEn": "Dark brown two-door wooden wardrobe in a cream-walled homestay bedroom"
-        }
-      },
-      {
-        "id": "text-3",
-        "type": "paragraph",
-        "text": {
-          "vi": "Bữa cơm là lúc khách quây quần đông nhất, nên gian ăn cần rộng mà bếp vẫn gọn. Bàn ăn gỗ đặt ngay cửa nhìn ra hiên, còn tủ bếp trên dưới chạy hết một vách, đủ chỗ cho chén bát và nồi niêu.",
-          "en": "Mealtimes are when guests gather most, so the dining area needs space while the kitchen stays tidy. The wooden dining table sits right by the doors to the veranda, while upper and lower kitchen cabinets run the full length of one wall, with room for dishes and pots."
-        }
-      },
-      {
-        "id": "image-3",
-        "type": "media-pair",
-        "layout": "equal",
-        "images": [
-          {
-            "src": "/assets/content/projects/homestay-ven-song-ban-an-go.webp",
-            "width": 1672,
-            "height": 941,
-            "altVi": "Bàn ăn gỗ homestay ven sông, cửa đôi xanh rêu mở ra hiên",
-            "altEn": "Riverside homestay dining room with wooden table and green doors opening to the veranda"
-          },
-          {
-            "src": "/assets/content/projects/tu-bep-go-homestay-ven-song.webp",
-            "width": 1672,
-            "height": 941,
-            "altVi": "Tủ bếp gỗ nâu sẫm trên dưới, mặt đá xám, homestay ven sông",
-            "altEn": "Dark brown upper and lower kitchen cabinets with grey stone worktop in a homestay"
-          }
-        ]
-      },
-      {
-        "id": "workshop",
-        "type": "paragraph",
-        "text": {
-          "vi": "Mỗi ngày đóng cửa thi công là một ngày homestay mất khách. Vì vậy toàn bộ đồ gỗ được làm và sơn hoàn thiện tại xưởng, chở xuống bằng xe tải nhỏ và lắp ráp tại chỗ trong khoảng bốn ngày. Các cánh cửa xanh rêu cũng sơn tại xưởng để màu đồng đều từ phòng ngủ đến gian bếp.",
-          "en": "Every day closed for building work is a day without guests. So all the joinery was made and finished in the workshop, brought down by small truck and assembled on site in about four days. The bottle-green doors were painted in the workshop too, so the colour matches from the bedrooms to the kitchen."
-        }
-      },
-      {
-        "id": "closing",
-        "type": "paragraph",
-        "text": {
-          "vi": "Buổi sáng ở đây bắt đầu bằng tiếng thuyền và một ấm trà.",
-          "en": "Mornings here begin with the sound of boats and a pot of tea."
-        }
-      },
-      {
-        "id": "others",
-        "type": "project-slider"
-      },
-      {
-        "id": "more",
-        "type": "cta-arrow",
-        "text": {
-          "vi": "Xem toàn bộ công trình",
-          "en": "See all projects"
-        },
-        "hrefVi": "/projects/",
-        "hrefEn": "/en/projects/"
-      },
-      {
-        "id": "contact",
-        "type": "contact-quick",
-        "title": {
-          "vi": "Muốn homestay mang chất địa phương?",
-          "en": "Want a homestay with local character?"
-        }
-      }
-    ]
-  },
-  {
     "id": "khach-san-boutique",
     "layout": "project-6-7-b",
     "sector": "residential",
@@ -4611,6 +4331,286 @@
         "title": {
           "vi": "Muốn nhà phố mềm mắt như thế này?",
           "en": "Want a townhouse this soft?"
+        }
+      }
+    ]
+  },
+  {
+    "id": "homestay-nha-go-ven-song",
+    "layout": "legacy",
+    "sector": "residential",
+    "type": "homestay-khach-san",
+    "slugVi": "homestay-nha-go-ven-song",
+    "slugEn": "riverside-wooden-homestay",
+    "title": {
+      "vi": "Homestay nhà gỗ ven sông",
+      "en": "Riverside wooden homestay"
+    },
+    "seoTitle": {
+      "vi": "Thiết kế homestay nhà gỗ ven sông miền Tây",
+      "en": "Riverside wooden homestay in the Mekong Delta"
+    },
+    "description": {
+      "vi": "Homestay một tầng bên sông miền Tây với mái ngói, tường vôi vàng kem, hiên gạch tàu dọc mặt sông, cửa gỗ xanh rêu và đồ gỗ nâu sẫm. Thiết kế và đồ gỗ CNC của Trường Thịnh.",
+      "en": "A single-storey riverside homestay in the Mekong Delta with a clay-tile roof, cream lime walls, a terracotta veranda along the water, bottle-green timber doors and dark wood furniture. Design and CNC joinery by Trường Thịnh."
+    },
+    "cover": {
+      "src": "/assets/content/projects/homestay-nha-vuon-ven-song.webp",
+      "width": 1412,
+      "height": 941,
+      "altVi": "Homestay nhà vườn mái ngói ven sông, hiên gỗ dài giữa vườn dừa",
+      "altEn": "Tiled-roof garden homestay seen from the river among coconut palms"
+    },
+    "card": {
+      "width": 1672,
+      "height": 941,
+      "media": [
+        {
+          "src": "/assets/content/projects/homestay-mai-ngoi-nhin-tu-song-khung-ngang.webp",
+          "width": 1672,
+          "height": 941,
+          "altVi": "Homestay mái ngói nhìn từ sông, hiên lan can gỗ, ô cửa tròn",
+          "altEn": "Riverside homestay with tiled roof, long timber veranda and round brick-gable window"
+        },
+        {
+          "src": "/assets/content/projects/homestay-ven-song-goc-tra-hien.webp",
+          "width": 1672,
+          "height": 941,
+          "altVi": "Góc trà trên hiên homestay ven sông, bàn gỗ thấp và ghế đệm kem",
+          "altEn": "Tea corner on a riverside homestay veranda with low wooden table and cream armchairs"
+        },
+        {
+          "src": "/assets/content/projects/homestay-phong-ngu-cua-so-tron.webp",
+          "width": 1672,
+          "height": 941,
+          "altVi": "Phòng ngủ homestay với ô cửa tròn lá chớp gỗ và giường gỗ",
+          "altEn": "Homestay bedroom with a round louvred wooden window and dark wood bed"
+        },
+        {
+          "src": "/assets/content/projects/homestay-ven-song-ban-an-go.webp",
+          "width": 1672,
+          "height": 941,
+          "altVi": "Bàn ăn gỗ homestay ven sông, cửa đôi xanh rêu mở ra hiên",
+          "altEn": "Riverside homestay dining room with wooden table and green doors opening to the veranda"
+        }
+      ]
+    },
+    "blocks": [
+      {
+        "id": "hero",
+        "type": "hero-project",
+        "tagline": [
+          {
+            "vi": "Một hiên dài",
+            "en": "A long veranda"
+          },
+          {
+            "vi": "mở ra *phía sông*",
+            "en": "open to the *river*"
+          }
+        ],
+        "image": {
+          "src": "/assets/content/projects/homestay-nha-vuon-ven-song.webp",
+          "width": 1412,
+          "height": 941,
+          "altVi": "Homestay nhà vườn mái ngói ven sông, hiên gỗ dài giữa vườn dừa",
+          "altEn": "Tiled-roof garden homestay seen from the river among coconut palms"
+        }
+      },
+      {
+        "id": "overview-title",
+        "type": "section-title",
+        "text": {
+          "vi": "Hiên dài nhìn ra sông",
+          "en": "A long veranda on the water"
+        }
+      },
+      {
+        "id": "overview",
+        "type": "paragraph",
+        "text": {
+          "vi": "Khách từ thành phố tìm về homestay ven sông thường mong một cảm giác bình yên như về quê. Vì vậy cả dãy phòng quay mặt ra sông, mỗi phòng có cửa gỗ mở thẳng ra hiên gạch tàu. Mái ngói, tường vôi vàng kem và đầu hồi gạch trần giữ đúng dáng nhà miền Tây, còn bên trong là đồ gỗ nâu trầm và những cánh cửa xanh rêu.",
+          "en": "Guests who leave the city for a riverside homestay are usually looking for the calm of the countryside. So the whole row of rooms faces the river, each with timber doors opening straight onto the terracotta veranda. The tiled roof, cream limewash walls and bare brick gable keep the shape of a Mekong home, while inside there is dark wood furniture with doors painted bottle green."
+        }
+      },
+      {
+        "id": "gallery-main",
+        "type": "media-carousel",
+        "images": [
+          {
+            "src": "/assets/content/projects/homestay-ven-song-hien-gach-tau.webp",
+            "width": 1670,
+            "height": 941,
+            "altVi": "Hiên gạch tàu homestay ven sông với lan can gỗ và cửa xanh rêu",
+            "altEn": "Terracotta-tiled riverside homestay veranda with timber railing and moss-green doors"
+          },
+          {
+            "src": "/assets/content/projects/homestay-ven-song-goc-tra-hien.webp",
+            "width": 1672,
+            "height": 941,
+            "altVi": "Góc trà trên hiên homestay ven sông, bàn gỗ thấp và ghế đệm kem",
+            "altEn": "Tea corner on a riverside homestay veranda with low wooden table and cream armchairs"
+          },
+          {
+            "src": "/assets/content/projects/homestay-ven-song-phong-khach.webp",
+            "width": 1671,
+            "height": 941,
+            "altVi": "Phòng khách homestay ven sông, sofa gỗ đệm kem và bàn trà gỗ",
+            "altEn": "Riverside homestay living room with cream-cushioned wooden sofa and coffee table"
+          }
+        ]
+      },
+      {
+        "id": "facts",
+        "type": "facts-grid",
+        "items": [
+          {
+            "label": {
+              "vi": "Khu vực",
+              "en": "Location"
+            },
+            "text": {
+              "vi": "Cần Thơ",
+              "en": "Can Tho"
+            }
+          },
+          {
+            "label": {
+              "vi": "Diện tích",
+              "en": "Area"
+            },
+            "text": {
+              "vi": "khoảng 110 m²",
+              "en": "about 110 m²"
+            }
+          },
+          {
+            "label": {
+              "vi": "Hạng mục",
+              "en": "Scope"
+            },
+            "text": {
+              "vi": "Cửa gỗ, bộ ghế phòng khách, bàn ghế hiên, giường, tủ áo, bàn ăn, tủ bếp",
+              "en": "Timber doors, living room seating, veranda furniture, bed, wardrobe, dining table, kitchen"
+            }
+          },
+          {
+            "label": {
+              "vi": "Vật liệu chính",
+              "en": "Main materials"
+            },
+            "text": {
+              "vi": "Gỗ tự nhiên nhuộm nâu sẫm, cửa gỗ sơn xanh rêu, MDF chống ẩm phủ veneer gỗ",
+              "en": "Dark-stained solid wood, bottle-green painted timber doors, moisture-resistant MDF with wood veneer"
+            }
+          }
+        ]
+      },
+      {
+        "id": "text-1",
+        "type": "paragraph",
+        "text": {
+          "vi": "Một phòng nghỉ đẹp không cần nhiều đồ. Nắng sớm lọt qua lá chớp gỗ của ô cửa tròn, giường gỗ, tủ đầu giường và một ngọn đèn vàng là đủ ấm cúng. Mở cánh cửa xanh rêu là bước thẳng ra hiên, trước mặt là dòng sông.",
+          "en": "A lovely guest room does not need much. Early sun through the wooden louvres of the round window, a timber bed, a bedside table and a warm lamp are enough to make it cosy. Open the green door and you step straight onto the veranda, with the river in front of you."
+        }
+      },
+      {
+        "id": "image-1",
+        "type": "media-single",
+        "position": "right-2-3",
+        "image": {
+          "src": "/assets/content/projects/homestay-phong-ngu-cua-so-tron.webp",
+          "width": 1672,
+          "height": 941,
+          "altVi": "Phòng ngủ homestay với ô cửa tròn lá chớp gỗ và giường gỗ",
+          "altEn": "Homestay bedroom with a round louvred wooden window and dark wood bed"
+        }
+      },
+      {
+        "id": "text-2",
+        "type": "paragraph",
+        "text": {
+          "vi": "Chủ homestay ven sông nào cũng lo đồ gỗ bị ẩm mốc, phồng rộp sau vài mùa mưa. Vì vậy tủ áo và tủ bếp dùng ván chống ẩm phủ veneer gỗ, sơn kín cả mặt sau, để cánh tủ vẫn phẳng và đẹp qua nhiều năm.",
+          "en": "Every riverside homestay owner worries about furniture getting damp and swelling after a few rainy seasons. So the wardrobes and kitchen units use moisture-resistant board in wood veneer, sealed on the back too, so the doors stay flat and handsome for years."
+        }
+      },
+      {
+        "id": "image-2",
+        "type": "media-single",
+        "position": "left-2-3",
+        "image": {
+          "src": "/assets/content/projects/homestay-tu-ao-go-nau-sam.webp",
+          "width": 1672,
+          "height": 941,
+          "altVi": "Tủ áo gỗ nâu sẫm hai cánh trong phòng ngủ homestay tường vàng kem",
+          "altEn": "Dark brown two-door wooden wardrobe in a cream-walled homestay bedroom"
+        }
+      },
+      {
+        "id": "text-3",
+        "type": "paragraph",
+        "text": {
+          "vi": "Bữa cơm là lúc khách quây quần đông nhất, nên gian ăn cần rộng mà bếp vẫn gọn. Bàn ăn gỗ đặt ngay cửa nhìn ra hiên, còn tủ bếp trên dưới chạy hết một vách, đủ chỗ cho chén bát và nồi niêu.",
+          "en": "Mealtimes are when guests gather most, so the dining area needs space while the kitchen stays tidy. The wooden dining table sits right by the doors to the veranda, while upper and lower kitchen cabinets run the full length of one wall, with room for dishes and pots."
+        }
+      },
+      {
+        "id": "image-3",
+        "type": "media-pair",
+        "layout": "equal",
+        "images": [
+          {
+            "src": "/assets/content/projects/homestay-ven-song-ban-an-go.webp",
+            "width": 1672,
+            "height": 941,
+            "altVi": "Bàn ăn gỗ homestay ven sông, cửa đôi xanh rêu mở ra hiên",
+            "altEn": "Riverside homestay dining room with wooden table and green doors opening to the veranda"
+          },
+          {
+            "src": "/assets/content/projects/tu-bep-go-homestay-ven-song.webp",
+            "width": 1672,
+            "height": 941,
+            "altVi": "Tủ bếp gỗ nâu sẫm trên dưới, mặt đá xám, homestay ven sông",
+            "altEn": "Dark brown upper and lower kitchen cabinets with grey stone worktop in a homestay"
+          }
+        ]
+      },
+      {
+        "id": "workshop",
+        "type": "paragraph",
+        "text": {
+          "vi": "Mỗi ngày đóng cửa thi công là một ngày homestay mất khách. Vì vậy toàn bộ đồ gỗ được làm và sơn hoàn thiện tại xưởng, chở xuống bằng xe tải nhỏ và lắp ráp tại chỗ trong khoảng bốn ngày. Các cánh cửa xanh rêu cũng sơn tại xưởng để màu đồng đều từ phòng ngủ đến gian bếp.",
+          "en": "Every day closed for building work is a day without guests. So all the joinery was made and finished in the workshop, brought down by small truck and assembled on site in about four days. The bottle-green doors were painted in the workshop too, so the colour matches from the bedrooms to the kitchen."
+        }
+      },
+      {
+        "id": "closing",
+        "type": "paragraph",
+        "text": {
+          "vi": "Buổi sáng ở đây bắt đầu bằng tiếng thuyền và một ấm trà.",
+          "en": "Mornings here begin with the sound of boats and a pot of tea."
+        }
+      },
+      {
+        "id": "others",
+        "type": "project-slider"
+      },
+      {
+        "id": "more",
+        "type": "cta-arrow",
+        "text": {
+          "vi": "Xem toàn bộ công trình",
+          "en": "See all projects"
+        },
+        "hrefVi": "/projects/",
+        "hrefEn": "/en/projects/"
+      },
+      {
+        "id": "contact",
+        "type": "contact-quick",
+        "title": {
+          "vi": "Muốn homestay mang chất địa phương?",
+          "en": "Want a homestay with local character?"
         }
       }
     ]

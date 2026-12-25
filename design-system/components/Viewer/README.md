@@ -27,6 +27,8 @@ Hộp thoại xem ảnh toàn cửa sổ mở từ nút `Xem lớn hơn` của
 - Màn cảm ứng (`hover: none`, `pointer: coarse`): chụm hoặc
   chạm một lần để zoom, vặn để xoay; ở fit vuốt ảnh lên hoặc xuống thì ảnh theo tay, nền nhạt
   dần, quá `15%` chiều cao hoặc vuốt nhanh thì đóng, chưa tới thì về chỗ.
+- Màn cảm ứng, card nhiều media, ảnh ở fit: vuốt ngang đổi media, dải chạy theo tay như primary; đang phóng to thì chỉ kéo ảnh
+  (owner 2026-12-24). Dãy thumbnail trượt vào một lần sau khi ảnh mở xong.
 - Back (nút back Android, vuốt mép iOS, nút back trình duyệt) chỉ đóng viewer.
 - Đổi media bằng dãy thumbnail: dải trượt ngay, cả khi ảnh đích chưa tải; ảnh chưa decode nằm dưới lớp chờ của
   [Primary](../Primary/README.md) (PC Flow mép sắc, điện thoại lớp 4 màu), cỡ bằng ảnh fit, decode xong thì

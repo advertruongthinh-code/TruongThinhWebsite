@@ -70,7 +70,7 @@ test("docs.yml: qa-docs takes the same runner rule as the PR jobs of ci.yml", ()
 
 test("ci.yml: a CMS content run skips the suites and deploys staging through content-deploy only", () => {
   const { jobs } = workflow("ci.yml");
-  for (const id of ["select", "suite", "red-before", "evidence", "static-release"]) assert.match(jobs[id].if, /inputs\.content != true/, id);
+  for (const id of ["select", "suite", "red-before", "evidence", "static-release", "soft", "soft-report"]) assert.match(jobs[id].if, /inputs\.content != true/, id);
   const content = jobs["content-deploy"];
   assert.match(content.if, /inputs\.content == true && github\.ref == 'refs\/heads\/main'/);
   assert.equal(content.needs, "");
@@ -94,11 +94,11 @@ test("the old merge and card path runs only while CI_RUNNER is unset", () => {
 test("artifacts: evidence and failure files kept 3 days, timings 7, and a full artifact store never fails a job", () => {
   const { text } = workflow("ci.yml");
   const uploads = text.split(/\n {6}- /).filter((step) => step.includes("actions/upload-artifact"));
-  assert.equal(uploads.length, 3);
+  assert.equal(uploads.length, 4);
   for (const step of uploads) {
     assert.match(step, /continue-on-error: true/);
     const days = Number(step.match(/retention-days: (\d+)/)[1]);
-    assert.equal(days, /suite-timing/.test(step) ? 7 : 3, step);
+    assert.equal(days, /(suite|soft)-timing/.test(step) ? 7 : 3, step);
   }
 });
 
@@ -129,6 +129,12 @@ test("deploy-demo.yml: push with paths, weekly and batched schedules; skipped ru
   assert.match(jobs.deploy.if, /inputs\.target != ''/);
   assert.match(jobs.deploy.if, /vars\.CI_RUNNER != '' && github\.ref == 'refs\/heads\/main'/);
   assert.match(jobs.deploy.if, /vars\.STAGING_DEPLOY/);
+});
+
+test("deploy-demo.yml: test products are on for staging only", () => {
+  const { jobs } = workflow("deploy-demo.yml");
+  assert.deepEqual([...jobs.deploy.text.matchAll(/TT_TEST_CARDS: (.*)/g)].map(([, value]) => value),
+    ["${{ (inputs.target || 'staging') == 'staging' && '1' || '' }}"]);
 });
 
 test("release.yml: the release waits for check-main, which reads static-release on the commit", () => {

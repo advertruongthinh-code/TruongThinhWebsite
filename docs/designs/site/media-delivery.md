@@ -8,10 +8,10 @@ source:
   - src/site/assets/content/jxl-thresholds.json
 tests:
   - tests/site/image-loading-frame.e2e.mjs
-  - tests/site/media-sweep-contained.e2e.mjs
+  - tests/site/soft/media-sweep-contained.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-12-13
+updated: 2026-12-20
 ---
 
 # Tải ảnh nội dung
@@ -177,7 +177,8 @@ nên chưa có vệt. Ảnh nền hero, CTA, portal, closer dùng cùng cổng n
 
 Nghe `load`, `error` ở capture phase trong script inline đầu `<head>` (nguồn duy nhất `src/site/head-inline.js`, build thay `<!-- head-inline -->`
 của mọi trang), đăng ký trước khi trình duyệt parse ảnh nên không sót event, kể cả ảnh Barba chèn sau. Script thêm class lên `<html>`;
-CSS chỉ ẩn ảnh khi có class này, nên không JavaScript thì ảnh hiện như thường (không vệt chặn).
+CSS chỉ ẩn ảnh khi có class này, nên không JavaScript thì ảnh hiện như thường (không vệt chặn). Script này cũng định nghĩa
+`window.TruongThinhEnv` (truy vấn môi trường, `locale()`, hàm chờ `tick`; [site-shell](site-shell.md)).
 
 Nút suggestion detail dùng cùng vệt thay thanh chạy đáy ([detail R6](advertising-detail.md#r6-slideshow-suggestion)) qua `data-media-frame` trên nút, không CSS vệt riêng; nút đang bật (`aria-pressed="true"`) có một rule ghi đè tắt vệt.
 
@@ -272,7 +273,7 @@ E2E cần `pnpm dev`, `BASE_URL=http://127.0.0.1:8787`.
 | R3 | chưa có test riêng; `site-media-card-m02a.e2e.mjs` quy biến thể về WebP gốc khi đếm request |
 | R4 | `image-loading-frame.e2e.mjs` (alt, `loading`, `fetchpriority` khớp HTML; 0 request trùng) |
 | R5 | `--check` của R1; sRGB, EXIF, pixel thật, ngân sách chưa có test |
-| R6, R8 | `image-loading-frame.e2e.mjs` (dấu báo lỗi ảnh nội dung và hero, CTA, portal VI, EN; khung, vệt, ảnh ẩn tới decode, fade, no-script, Barba và Back, reduced motion, Slow 4G; khung `data-media-frame` ngoài `/assets/content/`, khung thêm sau mount dừng vệt khi ngoài viewport); phone Android qua CDP; `media-sweep-contained.e2e.mjs` (vệt không tràn lên gallery 18 trang công trình) |
+| R6, R8 | `image-loading-frame.e2e.mjs` (dấu báo lỗi ảnh nội dung và hero, CTA, portal VI, EN; khung, fade, no-script, Barba và Back, Slow 4G; khung `data-media-frame` ngoài `/assets/content/`, khung thêm sau mount dừng vệt khi ngoài viewport; soft: màu và chữ của dấu lỗi, vệt và độ sáng vệt, ảnh ẩn tới decode, reduced motion thở); phone Android qua CDP; `media-sweep-contained.e2e.mjs` (vệt không tràn lên gallery 18 trang công trình) |
 | R7 | Chính script, chạy tay trên demo |
 
 ## Gate còn mở

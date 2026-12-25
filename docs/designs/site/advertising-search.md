@@ -12,6 +12,7 @@ tests:
   - tests/search/worker.test.mjs
   - tests/search/calibrate.test.mjs
   - tests/site/advertising-search.e2e.mjs
+  - tests/site/advertising-search-slow.e2e.mjs
 updated: 2026-11-22
 ---
 
@@ -132,8 +133,8 @@ And Worker không ghi gì về request vào log hay kho lưu trữ
    nhóm đó; sau đó xen kẽ, mỗi lượt lấy card kế tiếp chưa đặt của từng nhóm theo thứ tự nhóm.
 5. Hòa điểm: giữ thứ tự catalog. Tên nhóm: sản phẩm chính (`productIds[0]`) gặp nhiều nhất trong 5 card đầu của nhóm, hòa thì
    lấy sản phẩm của card đầu.
-6. Không có dòng trạng thái, nút nhóm hay gợi ý sản phẩm (owner bỏ khung kết quả, 2026-11-17): lưới chỉ hiện card theo
-   thứ tự trên.
+6. Không có nút nhóm hay gợi ý sản phẩm (owner bỏ khung kết quả, 2026-11-17): lưới hiện card theo thứ tự trên, phía trên có
+   [dòng số kết quả](advertising-inquiry.md#r3-dòng-số-kết-quả). Tên địa phương trong câu bị bỏ trước khi chấm ([bỏ tên địa phương](advertising-inquiry.md#r1-bỏ-tên-địa-phương-và-chữ-hỏi-giá)).
 7. Câu 1 đến 2 ký tự chỉ dùng K, không gọi Worker. Có ảnh thì vector của câu chữ về cùng request với ảnh.
 
 ```gherkin
@@ -189,8 +190,8 @@ Then thanh chỉ còn ảnh đầu trong 3 ảnh vừa thả và tìm lại theo
 
 ### R9. Không có kết quả
 
-Không card nào đạt ngưỡng: lưới đang ở chế độ tìm (đã `setResults`, chưa nhận `masonry:search-left`) thì gọi `clearResults()`; sự kiện `masonry:search-left` của nó có `reason: "clear"` nên
-bị bỏ qua, ô chữ và khay ảnh giữ nguyên. Lưới đang duyệt thì không gọi gì. Thanh hiện "Chưa thấy mẫu nào" ở chỗ chữ trong ô ([Thanh tìm kiếm R3](search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)), tự tắt sau 4 giây (owner 2026-11-18; không nút Zalo, lời mời hỏi giá hay link Công trình); khách liên hệ qua "Trao đổi ý tưởng" ở CTA. Câu phủ định không được hiểu (giới hạn của model).
+Không card nào đạt ngưỡng thì hiện [mẫu gần giống](advertising-inquiry.md#r2-mẫu-gần-giống) nếu có. Không có cả mẫu gần giống: lưới đang ở chế độ tìm (đã `setResults`, chưa nhận `masonry:search-left`) thì gọi `clearResults()`; sự kiện `masonry:search-left` của nó có `reason: "clear"` nên
+bị bỏ qua, ô chữ và khay ảnh giữ nguyên. Lưới đang duyệt thì không gọi gì. Thanh hiện "Chưa thấy mẫu nào" ở dòng riêng trên ô chữ ([Thanh tìm kiếm R3](search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)), ở lại tới khi khách gõ hoặc tìm lại (không nút Zalo, lời mời hỏi giá hay link Công trình); khách liên hệ qua "Trao đổi ý tưởng" ở CTA. Câu phủ định không được hiểu (giới hạn của model).
 
 ```gherkin
 Given khách gõ "xqzw vbnk" và không card nào đạt ngưỡng
@@ -264,13 +265,14 @@ Thanh và CTA theo mock owner duyệt 2026-11-22 (link ở R7), audit theo [Than
 | R2 | `node --test tests/search/keywords.test.mjs` |
 | R3, R4 | `node --test tests/search/worker.test.mjs` (dạng phản hồi, số lần gọi model, 400, 413, 429, 503, không log); CPU p99 xem Metrics trên Cloudflare sau deploy |
 | R5, R6 | R5: `node --test tests/search/rank.test.mjs`; R6: `node tests/site/advertising-search.e2e.mjs` (Worker giả qua route Playwright) |
-| R7, R9, R10 (chữ) | `node tests/site/advertising-search.e2e.mjs`: khe đầu trang, nổi, khe CTA (vị trí, chữ 16px) ở 1440 và 384px, cùng một khối ở ba chỗ, bề rộng 560 và 760px, hàng chip lọc trong kết quả, khoảng trống CTA bằng nhau, link CTA dưới thanh, chữ gợi ý đổi, phím di con trỏ không cuộn trang, không cuộn ngang ở 6 bề rộng, dòng "Chưa thấy mẫu nào", `#q=` và `#tim=`, đổi ngôn ngữ, Esc, rail lọc trong kết quả, chuyển trang mềm |
+| R7, R9, R10 (chữ) | `node tests/site/advertising-search.e2e.mjs`: khe đầu trang, nổi, khe CTA (vị trí; chữ 16px: soft) ở 1440 và 384px, cùng một khối ở ba chỗ, bề rộng 560 và 760px (soft), hàng chip lọc trong kết quả, khoảng trống CTA bằng nhau (soft), link CTA dưới thanh, chữ gợi ý đổi, phím di con trỏ không cuộn trang, không cuộn ngang ở 6 bề rộng, dòng "Chưa thấy mẫu nào", `#q=` và `#tim=`, đổi ngôn ngữ, Esc, rail lọc trong kết quả, chuyển trang mềm |
 | R8, R4 (ảnh ở trình duyệt), R6 (ảnh chậm, máy chủ lỗi) | `node tests/site/advertising-search.e2e.mjs`: 1 ảnh (ảnh mới thay ảnh cũ, thumbnail ở chỗ nút ảnh, thanh không cao thêm), không còn khối EXIF trong body, SVG và video bị từ chối, dán ảnh, bỏ ảnh thì tìm lại, chờ 3 giây rồi Thử lại, ảnh về muộn sau khi cuộn thì thành nút gợi ý; máy chủ lỗi: kết quả K kèm "Lỗi tìm kiếm" và Thử lại, không K thì đứng yên, ảnh thì "Lỗi tìm ảnh", chữ vừa thanh ở 384px |
 | R10 (ảnh) | chưa có test (P8) |
 | R11 | `node --test tests/search/calibrate.test.mjs`; `pnpm search:calibrate` trên máy có token. `expect`: id sản phẩm hoặc card; bộ trộn có đích riêng mỗi input, đạt khi mọi input vào top 5; thêm loại `image` (crop mỗi sản phẩm) |
 
 ## Gate còn mở
 
+- Chưa code: Back qua từng câu và `/api/tally` ở spec con [Từ tìm kiếm tới hỏi giá](advertising-inquiry.md). Khi code xong, spec đó thay các câu tương ứng ở R4, R10.
 - Chưa code: ảnh trong R10 (link chia sẻ).
 - Token `CLOUDFLARE_API_TOKEN` của workflow có quyền Workers AI và R2 chưa kiểm; thiếu thì owner thêm quyền.
 - Binding rate limit trên gói Free: tài liệu Cloudflare chưa nói rõ; kiểm bằng deploy thử trước khi code R4.

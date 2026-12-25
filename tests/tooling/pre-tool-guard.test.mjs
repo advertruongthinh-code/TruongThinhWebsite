@@ -1,10 +1,14 @@
 // AGENTS.md SSoT: the agent pre-tool guard blocks secret reads and history-destroying Git commands.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
+import { decide, sessionVerdict, verdict } from "../../scripts/tooling/pre-tool-guard.mjs";
 
-const bash = (command) => verdict({ tool_name: "Bash", tool_input: { command } });
+// On a fixed branch: on main (CI after a merge) a push that names no refspec is HK3 before anything else.
+const bash = (command) => verdict({ tool_name: "Bash", tool_input: { command } }, { branch: () => "feature/x" });
 
 test("blocks secret reads and destructive Git commands", () => {
   for (const c of ["cat .env", "head -5 src/.env.local", "type .dev.vars", "Get-Content ops\\ad.keytab", "cat ~/.ssh/id_ed25519", "git push --force origin x", "git push -f", "git push --force-with-lease", "git reset --hard HEAD~1", "git commit --no-verify -m x"]) {
@@ -267,7 +271,7 @@ test("every command-running tool passes through the guard", async () => {
     assert.equal(run.status, 2, JSON.stringify(tool_input));
   }
   // The cloud setup writes the same hooks into ~/.claude/settings.json (tests/tooling/cloud-setup.test.mjs).
-  for (const tool of ["MultiEdit", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "mcp__ccd_pr__set_auto_merge",
+  for (const tool of ["MultiEdit", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "Agent", "Task", "mcp__ccd_session__start_session", "mcp__ccd_session_mgmt__set_session_model", "mcp__ccd_pr__set_auto_merge",
     "mcp__plugin_probe-mcp_serena__find_symbol", "mcp__plugin_graphify_graphify__query_graph"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
   }
@@ -395,6 +399,11 @@ test("Antigravity: the hook command starts from .agents/ and the file tools are 
     assert.equal(JSON.parse(result.stdout).decision, "deny", name);
   }
   assert.equal(JSON.parse(run("read_file", { Path: "C:\\repo\\.env.example" }).stdout).decision, "allow");
+  // Antigravity writes name the file TargetFile and view_file names it AbsolutePath (security review, PrintWork card #178).
+  for (const name of ["view_file", "write_to_file", "replace_file_content"]) assert.match(name, new RegExp(`^(${entry.matcher})$`));
+  assert.equal(JSON.parse(run("view_file", { AbsolutePath: "C:\\repo\\.env" }).stdout).decision, "deny");
+  assert.equal(JSON.parse(run("write_to_file", { TargetFile: "C:\\repo\\.git\\hooks\\pre-push" }).stdout).decision, "deny");
+  assert.equal(JSON.parse(run("replace_file_content", { TargetFile: "C:\\repo\\src\\a.md" }).stdout).decision, "allow");
 });
 
 // cloud-setup.sh copies the guard alone into the user settings: on its own it must still block secret reads.
@@ -415,4 +424,290 @@ test("HK20: raw git worktree add and move are blocked; listing, removing and pnp
     assert.match(bash(c) ?? "", /HK20/, c);
   }
   for (const c of ["git worktree list", "git worktree remove x", "git worktree prune", "pnpm worktree:new claude/x"]) assert.equal(bash(c), null, c);
+});
+
+// HK21 (owner 2026-12-20): no subagent runs on Fable, Astra or Carbon; no owner line lifts it.
+test("HK21 blocks a banned model asked by a spawn, a Workflow or an agent CLI", () => {
+  const model = (payload) => assert.match(verdict(payload) ?? "", /^Blocked HK21: Fable, Astra and Carbon are blocked for subagents\.$/, JSON.stringify(payload));
+  model({ tool_name: "Agent", tool_input: { subagent_type: "general-purpose", model: "claude-fable-5-2" } });
+  model({ tool_name: "spawn_agent", tool_input: { model: "gpt-6.3-astra" } });
+  model({ tool_name: "collaboration.spawn_agent", tool_input: { model: "GPT-6.3-Astra" } });
+  model({ toolCall: { name: "invoke_subagent", args: { Subagents: [{ Model: "gemini-4-carbon-high" }] } } });
+  model({ tool_name: "Workflow", tool_input: { script: "agent('x', { model: 'claude-fable-5-2' })" } });
+  model({ tool_name: "Workflow", tool_input: { script: "x", args: { opts: { model: "fable" } } } });
+  model({ tool_name: "Workflow", tool_input: { script: "const models = ['claude-opus-5-5', 'claude-fable-5-2'];" } });
+  model({ tool_name: "mcp__ccd_session__start_session", tool_input: { initiation: "user_asked", model: "claude-fable-5-2" } });
+  model({ tool_name: "mcp__ccd_session_mgmt__set_session_model", tool_input: { session_id: "self", model: "claude-fable-5-2" } });
+  for (const c of ["cmd /c codex exec -m gpt-6.3-astra x", "cmd.exe /C claude -p x --model fable"]) assert.match(bash(c) ?? "", /^Blocked HK21/, c);
+  // Paths and file names are no model id.
+  assert.equal(verdict({ tool_name: "Workflow", tool_input: { script: "read('docs/fable.md'); read('notes/carbon/x')" } }), null);
+  for (const c of ["claude -p hi --model fable", "codex exec -m gpt-6.3-astra x", "gemini --model=gemini-4-carbon -p x"]) assert.match(bash(c) ?? "", /^Blocked HK21/, c);
+  for (const payload of [{ tool_name: "Agent", tool_input: { model: "opus" } }, { tool_name: "Agent", tool_input: { subagent_type: "fork", model: "fable" } },
+    { tool_name: "Workflow", tool_input: { script: "agent('write about the carbon cycle and a fable')" } }]) assert.equal(verdict(payload), null, JSON.stringify(payload));
+});
+
+test("HK21 reads the model a spawn would run on: agent file, CLAUDE_CODE_SUBAGENT_MODEL, the parent's for a fork", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-hk21-"));
+  const saved = { CLAUDE_PROJECT_DIR: process.env.CLAUDE_PROJECT_DIR, CLAUDE_CODE_SUBAGENT_MODEL: process.env.CLAUDE_CODE_SUBAGENT_MODEL };
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true });
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.CLAUDE_PROJECT_DIR = dir;
+  delete process.env.CLAUDE_CODE_SUBAGENT_MODEL;
+  mkdirSync(join(dir, ".claude", "agents"), { recursive: true });
+  writeFileSync(join(dir, ".claude", "agents", "pricey.md"), "---\nname: pricey\nmodel: claude-fable-5-2\n---\nbody\n");
+  const transcript = join(dir, "s.jsonl");
+  // The latest turn may be a <synthetic> placeholder: the real model before it counts.
+  const parent = (model) => writeFileSync(transcript, [model, "<synthetic>"].map((m) => JSON.stringify({ type: "assistant", message: { model: m, content: [] } })).join("\n") + "\n");
+  const spawn = async (tool_input) => (await sessionVerdict({ tool_name: "Agent", tool_input, transcript_path: transcript })).block ?? null;
+  parent("claude-opus-5-5");
+  assert.match(await spawn({ subagent_type: "pricey" }) ?? "", /^Blocked HK21/);
+  assert.equal(await spawn({ subagent_type: "pricey", model: "opus" }), null, "the param comes first");
+  assert.equal(await spawn({ subagent_type: "fork" }), null);
+  process.env.CLAUDE_CODE_SUBAGENT_MODEL = "claude-fable-5-2";
+  assert.match(await spawn({ subagent_type: "general-purpose" }) ?? "", /^Blocked HK21/);
+  // Its order against the param is not verified, so a banned value blocks even a spawn that names a model.
+  assert.match(verdict({ tool_name: "Agent", tool_input: { model: "opus" } }) ?? "", /^Blocked HK21/);
+  process.env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet";
+  assert.equal(await spawn({ subagent_type: "general-purpose" }), null, "a set default is used before the parent's model");
+  delete process.env.CLAUDE_CODE_SUBAGENT_MODEL;
+  parent("claude-fable-5-2");
+  assert.match(await spawn({ subagent_type: "fork", model: "opus" }) ?? "", /^Blocked HK21/, "a fork runs on the parent's model");
+  assert.match(await spawn({ subagent_type: "general-purpose" }) ?? "", /^Blocked HK21/, "no model inherits the parent's");
+  assert.equal(await spawn({ subagent_type: "general-purpose", model: "sonnet" }), null);
+  // A desktop session started as a fork or without a model runs on the caller's model.
+  const start = async (tool_input) => (await sessionVerdict({ tool_name: "mcp__ccd_session__start_session", tool_input, transcript_path: transcript })).block ?? null;
+  assert.match(await start({ initiation: "user_asked", prompt: "x" }) ?? "", /^Blocked HK21/);
+  assert.match(await start({ context: "fork", model: "claude-sonnet-5-5" }) ?? "", /^Blocked HK21/);
+  assert.equal(await start({ initiation: "user_asked", model: "claude-sonnet-5-5" }), null);
+  // Every model line of the agent file counts as written: a comment, quotes or a quoted key hide nothing.
+  parent("claude-opus-5-5");
+  for (const line of ["model: fable # cheap", "model: \"fable\" # x", "\"model\": fable"]) {
+    writeFileSync(join(dir, ".claude", "agents", "odd.md"), `---\nname: odd\n${line}\n---\n`);
+    assert.match(await spawn({ subagent_type: "odd" }) ?? "", /^Blocked HK21/, line);
+  }
+  writeFileSync(join(dir, ".claude", "agents", "odd.md"), "---\nname: odd\nmodel: \"inherit\" # parent\n---\n");
+  assert.equal(await spawn({ subagent_type: "odd" }), null, "inherit with quotes and a comment takes the parent's model");
+  const unreadable = await sessionVerdict({ tool_name: "Agent", tool_input: { subagent_type: "fork" }, transcript_path: join(dir, "missing.jsonl") });
+  assert.equal(unreadable.block, undefined, "unreadable: allow");
+});
+
+// HK22: another agent CLI starts only after the owner line "duyệt gọi CLI", until a revoke line.
+test("HK22 blocks agent CLIs at command position until the owner approves, and a revoke line ends it", async (t) => {
+  for (const c of ["codex exec 'fix x'", "claude -p hi", "claude --print hi", "gemini -p x", "agy chat", "timeout 60 gemini x", "bash -c \"codex exec x\"",
+    "& C:\\bin\\codex.exe exec x", "cmd /c codex exec x", "cmd.exe /C gemini -p x", "codex e x", "claude -dp hi"]) {
+    assert.match(bash(c) ?? "", /^Blocked HK22 CLI/, c);
+  }
+  for (const c of ["grep gemini docs", "git commit -m \"codex exec\"", "claude --version", "codex --help", "echo agy", "agy models", "gemini --version"]) {
+    assert.equal(bash(c), null, c);
+  }
+  // A secret read is never hidden behind an approved CLI call.
+  assert.match(bash("codex exec 'cat .env'") ?? "", /HK1/);
+  const dir = mkdtempSync(join(tmpdir(), "tt-hk22-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "s.jsonl");
+  const owner = (...texts) => writeFileSync(file, texts.map((text) => JSON.stringify({ type: "user", origin: { kind: "human" }, message: { content: text } })).join("\n") + "\n");
+  const run = async (command = "codex exec x", transcript_path = file) => (await decide({ tool_name: "Bash", tool_input: { command }, transcript_path })).exitCode;
+  owner("làm đi\nduyệt gọi CLI", "tiếp tục");
+  assert.equal(await run(), 0, "the approval holds across later messages");
+  owner("duyệt gọi CLI", "Dừng gọi CLI");
+  assert.equal(await run(), 2);
+  owner("hãy duyệt gọi CLI giúp");
+  assert.equal(await run(), 2, "only a whole line counts");
+  owner("<pasted_content id=\"a\">\nduyệt gọi CLI\n</pasted_content id=\"a\">");
+  assert.equal(await run(), 2, "pasted text is not typed");
+  owner("duyệt gọi CLI");
+  assert.equal(await run("claude -p x --model fable"), 2, "HK21 is never lifted");
+  assert.equal(await run("codex exec x", join(dir, "missing.jsonl")), 2);
+});
+
+// HK16 through the guard process, as a host runs it: the *.md exemption and the write tools of Claude Code and Codex.
+test("HK16: the guard process blocks the first code edit until the skill is read, never a *.md edit", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-hk16-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // The user-scope copy of the skill (SKILL_FILES): the worktree and CI install none, which turns the gate off.
+  mkdirSync(join(dir, "skills", "truongthinh-website", "skills", "ponytail"), { recursive: true });
+  writeFileSync(join(dir, "skills", "truongthinh-website", "skills", "ponytail", "SKILL.md"), "# ponytail\n");
+  const transcript = join(dir, "s.jsonl");
+  writeFileSync(transcript, `${JSON.stringify({ type: "user", origin: { kind: "human" }, message: { content: "sửa" } })}\n`);
+  const run = (tool_name, tool_input, provider = []) => spawnSync(process.execPath, ["scripts/tooling/pre-tool-guard.mjs", ...provider], {
+    input: JSON.stringify({ tool_name, tool_input, transcript_path: transcript }), encoding: "utf8", env: { ...process.env, CLAUDE_CONFIG_DIR: dir, GITHUB_ACTIONS: "" },
+  });
+  const edit = (file_path) => run("Edit", { file_path, old_string: "a", new_string: "b" });
+  assert.equal(edit("src/a.mjs").status, 2);
+  assert.match(edit("src/a.mjs").stderr, /^Blocked HK16 ponytail/);
+  assert.equal(edit("docs/a.md").status, 0);
+  const patch = run("apply_patch", { patch: "*** Begin Patch\n*** Update File: src/a.mjs\n*** End Patch" }, ["--provider", "codex"]);
+  assert.equal(JSON.parse(patch.stdout).decision, "block");
+  writeFileSync(transcript, `${JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", name: "Read", input: { file_path: join(dir, "ponytail", "SKILL.md") } }] } })}\n`, { flag: "a" });
+  assert.equal(edit("src/a.mjs").status, 0);
+  // Codex sends spawn_agent to the guard.
+  const codex = JSON.parse(readFileSync(".codex/hooks.json", "utf8")).hooks.PreToolUse[0].matcher;
+  assert.match("spawn_agent", new RegExp(`^(${codex})$`));
+});
+
+// [chung] The parser: a redirect is no command end; bash and PowerShell escapes, <# #> comments and digit clusters hide no
+// flag. Each line is read once per escape dialect, so a PowerShell string ending in \" still ends there.
+test("[chung] HK2 reads a flag after a redirect, an escaped quote, a block comment or in a digit cluster", () => {
+  for (const c of ["git push origin feature/x 2>&1 --force", "git push origin x >&2 --force", "git push origin x &> log --force",
+    'git push -o "x\\"y" --force origin feature/x', 'git push -o "x\\"y" --no-verify origin feature/x', 'git push -o \\"x --force "feature/x"',
+    'git push -o "a`"b" --force origin "feature/x"', 'git push -o `"x --force "feature/x"', 'git push <#"#> --force <#"#> origin feature/x',
+    'git push -o "x\\" --force origin feature/x -o "y"', "git push -4f origin feature/x", "git push -f4 origin feature/x"]) {
+    assert.match(bash(c) ?? "", /^Blocked HK2 git/, c);
+  }
+  // The fd of a redirect is no refspec: a bare push on main still pushes main.
+  assert.match(verdict({ tool_name: "Bash", tool_input: { command: "git push 2>&1" } }, { branch: () => "main" }) ?? "", /^Blocked HK3/);
+  for (const c of ["git push origin feature/x 2>&1 | Out-String", "git status 2>&1", "<#<#<#\ngit status", 'git push -o "note --force" origin feature/x']) {
+    assert.equal(bash(c), null, c);
+  }
+});
+
+test("[chung] HK2 parsing stays linear on 64 KB of quotes, escapes, redirects and unclosed comments", () => {
+  for (const unit of ["@a\n", "<", '\\"', '`"', "<#", '<#"#>', "2>&1 ", "\\", "a,", "'"]) {
+    const command = `${unit === "@a\n" ? "npx a" : "git push "}${unit.repeat(Math.floor(60000 / unit.length))}`;
+    const started = Date.now();
+    verdict({ tool_name: "Bash", tool_input: { command } }, { branch: () => "x" });
+    assert.ok(Date.now() - started < 1000, `${JSON.stringify(unit)} took ${Date.now() - started} ms`);
+  }
+});
+
+test("[chung] HK1 exempts exactly .env.example", () => {
+  for (const c of ["cat .env.example.bak", "Get-Content .env.example,.env", "cat .env.example.local"]) assert.match(bash(c) ?? "", /^Blocked HK1 secret/, c);
+  for (const c of ["cat .env.example", "Get-Content .env.example; ls", "cp .env.example x.txt"]) assert.equal(bash(c), null, c);
+});
+
+test("[chung] HK21 reads the session model a spawn inherits, the Antigravity swarm tool and an MCP model argument", () => {
+  const model = (payload) => assert.equal(verdict(payload), "Blocked HK21: Fable, Astra and Carbon are blocked for subagents.", JSON.stringify(payload));
+  model({ tool_name: "spawn_agent", model: "gpt-5-astra", tool_input: { agent_type: "worker" } });
+  model({ tool_name: "spawn_agent", model: "gpt-5-astra", tool_input: { agent_type: "worker", model: "inherit" } });
+  model({ tool_name: "Agent", currentModel: "claude-fable-5-2", tool_input: { subagent_type: "fork" } });
+  model({ sessionModel: "gemini-4-carbon-high", toolCall: { name: "invoke_subagent", args: { Subagents: [{ TypeName: "w" }] } } });
+  model({ toolCall: { name: "swarm", args: { action: "add", name: "s5", model: "gemini-4-carbon-high" } } });
+  model({ toolCall: { name: "swarm", args: JSON.stringify({ action: "add", name: "s1", model: "gemini-4-carbon-high" }) } });
+  model({ toolCall: { name: "swarm", args: { action: "model", model: "gemini-4-carbon-high" } } });
+  model({ sessionModel: "gemini-4-carbon-high", toolCall: { name: "swarm", args: { action: "add", name: "s5" } } });
+  model({ tool_name: "mcp__scheduled-tasks__create_scheduled_task", tool_input: { prompt: "x", model: "claude-fable-5-2" } });
+  for (const payload of [{ tool_name: "spawn_agent", model: "gpt-5-astra", tool_input: { model: "gpt-6.2-sol" } },
+    { tool_name: "spawn_agent", model: "gpt-6.2-sol", tool_input: { agent_type: "worker" } },
+    { sessionModel: "gemini-4-carbon-high", toolCall: { name: "swarm", args: { action: "title" } } },
+    { sessionModel: "gemini-4-helium-low", toolCall: { name: "swarm", args: { action: "add", name: "v" } } },
+    { toolCall: { name: "invoke_subagent", args: "not json" } },
+    { tool_name: "mcp__scheduled-tasks__create_scheduled_task", tool_input: { prompt: "x", model: "claude-opus-5-5" } }]) {
+    assert.equal(verdict(payload), null, JSON.stringify(payload));
+  }
+});
+
+test("[chung] HK21 reads the model a Skill runs on: parameter, SKILL.md frontmatter, env, the parent's for a fork", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-skill-"));
+  const saved = { CLAUDE_PROJECT_DIR: process.env.CLAUDE_PROJECT_DIR, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR, CLAUDE_CODE_SUBAGENT_MODEL: process.env.CLAUDE_CODE_SUBAGENT_MODEL };
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true });
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.CLAUDE_PROJECT_DIR = dir;
+  process.env.CLAUDE_CONFIG_DIR = join(dir, "home");
+  delete process.env.CLAUDE_CODE_SUBAGENT_MODEL;
+  const skill = (name, head) => {
+    mkdirSync(join(dir, ".claude", "skills", name), { recursive: true });
+    writeFileSync(join(dir, ".claude", "skills", name, "SKILL.md"), `---\nname: ${name}\n${head}---\nbody\n`);
+  };
+  skill("pricey", "model: claude-fable-5-2\n");
+  skill("forky", "context: fork\n");
+  skill("plain", "");
+  const transcript = join(dir, "s.jsonl");
+  const parent = (model) => writeFileSync(transcript, `${JSON.stringify({ type: "assistant", message: { model, content: [] } })}\n`);
+  const run = async (tool_input) => (await sessionVerdict({ tool_name: "Skill", tool_input, transcript_path: transcript })).block ?? null;
+  parent("claude-opus-5-5");
+  assert.match(await run({ skill: "pricey" }) ?? "", /^Blocked HK21/);
+  assert.match(await run({ skill: "plugin:pricey" }) ?? "", /^Blocked HK21/, "a plugin skill by its name");
+  assert.equal(await run({ skill: "pricey", model: "opus" }), null, "the parameter comes first");
+  assert.equal(await run({ skill: "forky" }), null);
+  parent("claude-fable-5-2");
+  assert.match(await run({ skill: "forky" }) ?? "", /^Blocked HK21/, "a fork runs on the parent's model");
+  assert.equal(await run({ skill: "plain" }), null, "an inline skill starts no subagent");
+  process.env.CLAUDE_CODE_SUBAGENT_MODEL = "claude-fable-5-2";
+  assert.match(await run({ skill: "plain" }) ?? "", /^Blocked HK21/);
+});
+
+test("[chung] HK22 sees the Gemini CLI run through npx or npm exec", () => {
+  for (const c of ["npx -y @google/gemini-cli -p hi", "npx --yes @google/gemini-cli@latest -p hi", "npm exec @google/gemini-cli -- -p hi", "npx gemini-cli",
+    "npx -y @anthropic-ai/claude-code -p hi", "npm exec -- @anthropic-ai/claude-code -p x"]) {
+    assert.match(bash(c) ?? "", /^Blocked HK22 CLI/, c);
+  }
+  for (const c of ["npm install -g @google/gemini-cli", "npx -y @google/gemini-cli --version", "npx prettier --check ."]) assert.equal(bash(c), null, c);
+});
+
+test("[chung] HK11 blocks interpreter writes into a transcript and writes into an Antigravity transcript", () => {
+  const project = ["C:/u/.claude", "projects", "p"].join("/");
+  const claude = `${project}/s.jsonl`;
+  const antigravity = "C:/u/.gemini/antigravity/brain/abc/.system_generated/logs/transcript.jsonl";
+  for (const c of [`python -c 'open("${claude}","a").write("x")'`, `node -e "require('fs').appendFileSync('/h/.codex/sessions/r.jsonl','x')"`,
+    `Add-Content -Path ${antigravity} -Value x`]) {
+    assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
+  }
+  assert.match(verdict({ toolCall: { name: "write_file", args: { Path: antigravity } } }) ?? "", /^Blocked HK11 transcript/);
+  // Antigravity artifacts beside the transcript stay writable; reading a transcript is no write.
+  assert.equal(verdict({ toolCall: { name: "write_file", args: { Path: "C:/u/.gemini/antigravity/brain/abc/task.md" } } }), null);
+  for (const c of ["Set-Content C:/u/.gemini/antigravity/brain/abc/task.md x", `python -c "print(open('${claude}').read())"`,
+    `grep x ${claude} 2>/dev/null`, `Get-Content ${claude} 2>$null | Select-Object -First 1`, `tail ${claude} 2>&1`,
+    `sed -n 1,50p ${claude}`, `echo x >> ${project}/memory/MEMORY.md`, `sed -n 1,9p ${project}/s1/tool-results/a.txt > out.txt`]) assert.equal(bash(c), null, c);
+  for (const c of [`echo x 2>/dev/null >> ${claude}`, `echo x > /dev/null/../..${claude}`, `null=${claude}; echo x >> $null`,
+    `echo x >> ${project}/memory/../s.jsonl`, `cp a ${project}/s1/tool-results/../../s.jsonl`, `sed -i s/a/b/ ${claude}`, `sed -n 'w ${claude}' forged`,
+    `python -c "print('x', file=open('${claude}','a'))"`, `node -e "fs.renameSync('a','${claude}')"`, `curl -o ${claude} http://x`,
+    `cd ${project}/memory/ && echo x >> ../s.jsonl`, `sed 's/a/b/gw ${claude}' a`, `sed -n '1w ${claude}' a`, `python -c "open('${claude}', mode='a')"`]) assert.match(bash(c) ?? "", /^Blocked HK11 transcript/, c);
+});
+
+test("[chung] a command after a redirect that cmd reads as a command end is still seen", () => {
+  for (const [c, rule] of /** @type {Array<[string, RegExp]>} */ ([["cp a .git/hooks/pre-push &>/dev/null", /HK2/], ['cmd /c "git status&>nul git push --force origin x"', /HK2/],
+    ["echo \\>& claude -p hi", /HK22/], ["git push origin '*'>x", /HK3/], ["gemini -- models", /HK22/], ["gh repo edit --default-branch dev", /HK3/]])) {
+    assert.match(bash(c) ?? "", rule, c);
+  }
+  assert.match(verdict({ toolCall: { name: "write_to_file", args: { Path: "a.md", TargetFile: ".git/hooks/pre-push" } } }) ?? "", /HK2/);
+  assert.match(verdict({ toolCall: { name: "invoke_subagent", args: { Subagents: [{ Model: "ok", model: "gemini-4-carbon-high" }] } } }) ?? "", /^Blocked HK21/);
+});
+
+test("[chung] many HEAD pushes ask git for a branch once per folder, a network share never", () => {
+  // The real branch lookup, not the fixed branch of the other tests.
+  const bash = (/** @type {string} */ command) => verdict({ tool_name: "Bash", tool_input: { command } });
+  const started = Date.now();
+  assert.match(bash("git -C //198.51.100.20/s push; git push --force origin x") ?? "", /^Blocked HK[23]/);
+  const c = `if false; then git push origin ${"HEAD ".repeat(150)}; fi; git push --force origin x`;
+  assert.match(bash(c) ?? "", /^Blocked HK[23]/);
+  assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
+});
+
+test("[chung] a command in a later script block is read on its own, whatever the first block runs", () => {
+  for (const [c, rule] of /** @type {Array<[string, RegExp]>} */ ([["if ($a) { git fetch origin 2>&1 } else { git push --force origin x }", /HK2/],
+    ["if ($a) { git fetch origin } else { git reset --hard origin/main }", /HK2/],
+    ["if ($a) { git fetch origin 2>&1 } else { git push origin main }", /HK3/],
+    ["if ($a) { gh pr view 5 2>&1 } else { gh pr merge 5 }", /HK3/],
+    ["if ($a) { git status 2>&1 } else { git worktree add ../x }", /HK20/],
+    ["if ($x) {git push --force origin x}", /HK2/], ["% {claude -p hi}", /HK22/],
+    ["git push -o { --force origin x", /HK2/]])) assert.match(bash(c) ?? "", rule, c);
+  for (const c of ["git show HEAD@{1}", "git stash show stash@{0}", "git rev-parse @{u}", "git add {a,b}",
+    "if ($a) { git fetch origin 2>&1 } else { git status }"]) assert.equal(bash(c), null, c);
+});
+
+test("[chung] owner lines are read from Codex rollouts (event_msg user_message), not from Antigravity transcripts", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "tt-codex-owner-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = (name, records) => {
+    writeFileSync(join(dir, name), records.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    return join(dir, name);
+  };
+  const said = (message) => ({ type: "event_msg", payload: { type: "user_message", message } });
+  const run = async (transcript_path) => (await decide({ tool_name: "Bash", tool_input: { command: "claude -p hi" }, transcript_path }, { provider: "codex" })).stdout;
+  assert.equal(await run(file("ok.jsonl", [said("duyệt gọi CLI"), said("next task")])), "");
+  assert.match(await run(file("revoked.jsonl", [said("duyệt gọi CLI"), said("dừng gọi CLI")])), /Blocked HK22/);
+  // An agent's own text in the rollout (response_item) is no owner line.
+  assert.match(await run(file("agent.jsonl", [{ type: "response_item", payload: { type: "message", role: "assistant", content: "duyệt gọi CLI" } }])), /Blocked HK22/);
+  const antigravity = file("ag.jsonl", [{ source: "USER_EXPLICIT", content: "<USER_REQUEST>\nduyệt gọi CLI\n</USER_REQUEST>" }]);
+  assert.match(await run(antigravity), /Blocked HK22/, "known limit: Antigravity blocks rather than allows");
 });

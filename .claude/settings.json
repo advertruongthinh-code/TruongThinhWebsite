@@ -1,8 +1,9 @@
 {
+  "statusLine": { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/handoff.mjs\"" },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob",
+        "matcher": "Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {
@@ -10,41 +11,34 @@
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       },
       {
-        "matcher": "Read|Glob|Bash|Grep",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
-      },
-      {
-        "matcher": "Read|Grep|Bash|mcp__(plugin_[^_]+_)?serena__.*",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/serena-remind.mjs\"", "timeout": 10 }]
+        "matcher": "Agent|Task|Skill|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)|mcp__scheduled-tasks__(create|update)_scheduled_task",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/pre-tool-guard.mjs\"", "timeout": 10 }]
       }
     ],
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/ponytail-ultra.mjs\"", "timeout": 10 }]
-      },
-      {
-        "matcher": "compact",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
-      },
-      {
         "matcher": "startup",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/worktree-clean.mjs\"", "timeout": 20 }]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/handoff.mjs\"", "timeout": 20 }]
       }
     ],
-    "SubagentStart": [
+    "Stop": [
       {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/ponytail-ultra.mjs\"", "timeout": 10 }]
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/handoff.mjs\"", "timeout": 10 }]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/handoff.mjs\"", "timeout": 10 }]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "Skill|Agent|Task",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/skill-announce.mjs\"", "timeout": 5 }]
-      },
-      {
-        "matcher": "mcp__(plugin_[^_]+_)?graphify__.*",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/graphify-guard.mjs\"", "timeout": 10 }]
       }
     ],
     "UserPromptExpansion": [
@@ -56,11 +50,21 @@
       {
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/skill-announce.mjs\"", "timeout": 5 }]
       }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/tooling/hooks/serena-remind.mjs\"", "timeout": 10 }]
-      }
     ]
+  },
+  "skillOverrides": {
+    "ponytail": "user-invocable-only",
+    "interview-me": "user-invocable-only",
+    "test-driven-development": "user-invocable-only",
+    "incremental-implementation": "user-invocable-only",
+    "planning-and-task-breakdown": "user-invocable-only",
+    "code-review-and-quality": "user-invocable-only",
+    "code-simplification": "user-invocable-only",
+    "doubt-driven-development": "user-invocable-only",
+    "source-driven-development": "user-invocable-only",
+    "documentation-and-adrs": "user-invocable-only",
+    "deprecation-and-migration": "user-invocable-only",
+    "idea-refine": "user-invocable-only",
+    "performance-optimization": "user-invocable-only"
   }
 }

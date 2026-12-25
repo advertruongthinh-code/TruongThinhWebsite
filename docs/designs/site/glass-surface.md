@@ -6,10 +6,10 @@ source:
   - src/site/masonry/grain.mjs
   - src/site/masonry/grain-worker.mjs
 tests:
-  - tests/site/glass-surface.test.mjs
+  - tests/site/soft/glass-surface.test.mjs
   - tests/site/advertising-audit.test.mjs
-  - tests/site/glass-surface.e2e.mjs
-updated: 2026-10-31
+  - tests/site/soft/glass-surface.e2e.mjs
+updated: 2026-12-24
 ---
 
 # Kính dùng chung cho mọi bề mặt glass
@@ -141,7 +141,8 @@ Kính tăng độ bão hòa của nội dung phía sau lên `1.7`, độ sáng
 `1.04`, tint trắng alpha `0.12`. `saturate()` và `brightness()` nhân dồn qua
 các bậc, nên mỗi bậc của dạng phủ đều (ba bậc) nhận căn bậc ba của giá trị tổng và độ rực tăng cùng độ
 nhòe. Dạng cung chỉ blur, bão hòa và độ sáng bằng `1`: lõi chồng các bậc viền trong dải chuyển tại cung nên màu tăng
-hai lần thành gờ đậm dọc cung; tint của nó theo R3.
+hai lần thành gờ đậm dọc cung; tint của nó theo R3. Kính nền primary không có bậc nhòe; ảnh nền dưới nó tự nhòe và dịu hơn media, không rực
+hơn ([detail R4](advertising-detail.md#r4-media-primary-và-nền), owner 2026-12-24).
 
 ### R6. Không hiện hay tan
 
@@ -196,7 +197,7 @@ Kính dạng cung là bề mặt tĩnh, giữ nguyên khi giảm chuyển độn
 
 | R | Test hoặc command |
 | --- | --- |
-| R1–R5 | `node tests/site/glass-surface.test.mjs` (CSS, hình học, chín mức và vị trí bậc PC); `node tests/site/glass-surface.e2e.mjs` (Chromium, `BASE_URL`: chín bậc, trắng về 0 ở 0.85 dải); `advertising-continuation.e2e.mjs` (blur của lõi và các bậc) |
+| R1–R5 | `node tests/site/soft/glass-surface.test.mjs` (CSS, hình học, chín mức và vị trí bậc PC); `node tests/site/soft/glass-surface.e2e.mjs` (Chromium, `BASE_URL`: chín bậc, trắng về 0 ở 0.85 dải); `advertising-continuation.e2e.mjs` (blur của lõi và các bậc) |
 | R6 | `glass-surface.test.mjs` (runtime không còn Kính reveal); `removed-features.test.mjs` (không file nào của site sinh lại `data-glass-reveal`); `glass-surface.e2e.mjs` (primary chậm, related, Back vẫn lộ ảnh); `image-loading-frame.e2e.mjs` (P9: primary lộ qua kính mờ của ảnh); `advertising-continuation.e2e.mjs` (khung batch vào viewport mờ dần `0.6s`, không Kính) |
 | R7 | đo qua CDP trên phone Android thật; script đo chưa vào repo |
 | R8 | `glass-surface.e2e.mjs`, ca giảm chuyển động |

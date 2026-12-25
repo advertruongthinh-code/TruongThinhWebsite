@@ -118,15 +118,40 @@ function create(api, args, log) {
   column(api, issue, "up-next", log);
 }
 
-// The body with the one matching box ticked (or unticked). Throws unless exactly one box matches. NFC on both sides: a
-// box typed with combining marks still matches.
+// Box text compared loosely, so a Done: line typed by hand still names its box (#1668): NFC (a box typed with combining
+// marks still matches), punctuation and backticks dropped, spacing and case ignored, whole words only ("tick" does not
+// name "Sticky header").
+const boxKey = (text) => text.normalize("NFC").replace(/[\p{P}`]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase();
+
+// The body with the one matching box ticked (or unticked). Throws unless exactly one box matches.
 export function tickBody(body, item, undo = false) {
   const lines = body.normalize("NFC").split("\n");
   const from = undo ? /^\s*[-*] \[[xX]\] / : /^\s*[-*] \[ \] /;
-  const hits = lines.map((line, i) => (from.test(line) && line.includes(item.normalize("NFC")) ? i : -1)).filter((i) => i >= 0);
+  const key = boxKey(item);
+  const hits = lines.map((line, i) => (key && from.test(line) && ` ${boxKey(line.replace(from, ""))} `.includes(` ${key} `) ? i : -1)).filter((i) => i >= 0);
   if (hits.length !== 1) throw new Error(`card: expected one ${undo ? "ticked" : "unticked"} box containing "${item}", found ${hits.length}`);
   lines[hits[0]] = lines[hits[0]].replace(undo ? /\[[xX]\]/ : /\[ \]/, undo ? "[ ]" : "[x]");
   return { body: lines.join("\n"), line: lines[hits[0]].trim() };
+}
+
+// The items of a Done: line (doneItems) ticked one after another. `failed` lists each item that names no single unticked
+// box, or whose box names the owner (an owner box is ticked with `card.mjs tick --quote`, which records his words);
+// `errors` says the same as text. `again` (the merge step) also accepts an item whose one box is ticked already, so a
+// re-run after a merge changes nothing.
+export function tickDone(body, items, { again = false } = {}) {
+  const failed = [];
+  for (const item of items) {
+    try {
+      const result = tickBody(body, item);
+      if (/owner/i.test(result.line)) failed.push({ item, reason: "its box names the owner: tick it with card.mjs tick --quote" });
+      else body = result.body;
+    } catch (error) {
+      let ticked = false;
+      try { ticked = again && /found 0$/.test(error.message) && Boolean(tickBody(body, item, true)); } catch { /* not ticked either */ }
+      if (!ticked) failed.push({ item, reason: `matches ${error.message.match(/found (\d+)$/)[1]} unticked boxes` });
+    }
+  }
+  return { body, failed, errors: failed.map(({ item, reason }) => `"${item}" ${reason}`) };
 }
 
 // tickBody plus the optional owner quote: the result carries the dated comment to post, or null.

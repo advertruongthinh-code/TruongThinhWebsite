@@ -20,8 +20,8 @@ on:
       - "scripts/site/**"
       - "scripts/search/**"
       - "scripts/ci/content-contract.mjs"
-      - "tests/site/site-static-contract.cjs"
       - "scripts/tooling/serve-static-parity.mjs"
+      - "tests/site/fixtures/staging-cards/**"
       - "wrangler.static.toml"
       - ".github/workflows/deploy-demo.yml"
   schedule:
@@ -101,6 +101,8 @@ jobs:
     env:
       # A push, schedule or dispatch run has no inputs: staging.
       TARGET: ${{ inputs.target || 'staging' }}
+      # Test products for the owner, staging only (src/site/advertising-products/media-manifest.mjs); the build also refuses them for production.
+      TT_TEST_CARDS: ${{ (inputs.target || 'staging') == 'staging' && '1' || '' }}
       STAGING_ORIGIN: ${{ vars.STAGING_ORIGIN }}
       CMS_SNAPSHOT_URL: ${{ (inputs.target || 'staging') == 'staging' && vars.CMS_SNAPSHOT_URL || '' }}
       CMS_MEDIA_ORIGIN: ${{ vars.CMS_MEDIA_ORIGIN }}
@@ -123,8 +125,9 @@ jobs:
           set -euo pipefail
           commit="$GITHUB_SHA"
           if [ "$CONTENT" = true ]; then
-            staged=$(bash scripts/ci/staging-commit.sh)
-            commit="${staged:-$GITHUB_SHA}"
+            commit=$(bash scripts/ci/staging-commit.sh)
+            # Empty: staging has no build-info.json yet, so there is no commit known to have passed CI.
+            [ -n "$commit" ] || { echo "::error::staging has no build-info.json; deploy code first (CI on main without content)"; exit 1; }
           fi
           git checkout --detach "$commit"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"

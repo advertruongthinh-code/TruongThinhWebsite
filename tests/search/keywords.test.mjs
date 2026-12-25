@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
-import { canonical, cardTerms, decodeTelex, decodeVni, keywordScores, modelQuery, plain, warmIndex } from "../../src/search/keywords.mjs";
+import { COPY } from "../../src/site/search/bar.mjs";
+import { canonical, cardTerms, decodeTelex, decodeVni, keywordScores, modelQuery, plain, warmIndex, withoutPlace } from "../../src/search/keywords.mjs";
 
 const card = (id, titleVi, extra = {}) => ({ id, titleVi, titleEn: extra.titleEn ?? titleVi, mediaItems: [], ...extra });
 const artifactOf = (...cards) => ({ cards, products: [], clusters: [], tagRegistry: [] });
@@ -297,4 +298,37 @@ test("real catalog: filler words never widen an unaccented query, and fillers al
   assert.equal(atLeast("den den", 0.6), 0);
   assert.ok(atLeast("lam hop den", 0.85) >= atLeast("hộp đèn", 1));
   assert.equal(atLeast("bảng quảng cáo", 1), 3);
+});
+
+// Queries that name a province found nothing (2026-12-25): "bảng hiệu Vĩnh Long" 0 cards, "bảng hiệu" 63.
+test("a place name and the words that point at it drop out of the query", () => {
+  const drop = [
+    ["bảng hiệu Vĩnh Long", "bảng hiệu"], ["bang hieu vinh long", "bang hieu"], ["làm bảng hiệu ở Vĩnh Long", "làm bảng hiệu"],
+    ["bảng hiệu tại tỉnh Bến Tre", "bảng hiệu"], ["bảng hiệu TP. Hồ Chí Minh", "bảng hiệu"], ["Vĩnh Long bảng hiệu", "bảng hiệu"],
+    ["hộp đèn Vĩnh Long, Bến Tre", "hộp đèn"],
+  ];
+  for (const [query, left] of drop) assert.equal(withoutPlace(query, "vi"), left, query);
+  assert.equal(withoutPlace("signage in Can Tho city", "en"), "signage");
+  for (const query of ["Bến Tre", "in decal", "ở đâu làm bảng hiệu", ""]) assert.equal(withoutPlace(query, "vi"), query, query);
+  assert.equal(withoutPlace("light box in shop", "en"), "light box in shop");
+});
+
+test("real catalog: a query with a place name, or asking for a price, scores as the query without it", () => {
+  const artifact = buildAdvertisingArtifact();
+  for (const [query, bare] of [["bảng hiệu Vĩnh Long", "bảng hiệu"], ["hop den tphcm", "hop den"]]) {
+    assert.deepEqual([...keywordScores(query, "vi", artifact)], [...keywordScores(bare, "vi", artifact)], query);
+    assert.equal(modelQuery(query, "vi", artifact), bare);
+  }
+  const found = (query) => [...keywordScores(query, "vi", artifact)].filter(([, k]) => k >= 0.6).map(([id]) => id).sort();
+  assert.deepEqual(found("báo giá hộp đèn"), found("hộp đèn"));
+});
+
+// search-bar R3 (owner 2026-12-25): a tap on the search button runs the grey search of an empty field, so each must find samples in its own group.
+test("every grey search of the empty field has results in its group", () => {
+  const artifact = buildAdvertisingArtifact();
+  const groupsOf = new Map(artifact.cards.map((entry) => [entry.id, entry.productIds.map((id) => id.split("/")[0])]));
+  for (const locale of ["vi", "en"]) for (const [group, texts] of Object.entries(COPY[locale].ghosts)) for (const text of texts) {
+    const hits = [...keywordScores(text, locale, artifact)].filter(([id, score]) => score >= 0.6 && (group === "all" || groupsOf.get(id).includes(group)));
+    assert(hits.length > 0, `${locale} ${group}: ${text}`);
+  }
 });

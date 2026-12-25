@@ -135,15 +135,15 @@ device pixel mỗi khi lockup đổi cỡ và sau route mềm (owner duyệt 10/
 | Motion | Thông số | Khi nào |
 | --- | --- | --- |
 | Intro | Toàn cụm `scale 0 → 1`, `1.5s power4.out`; hamburger chạy sau `1.5s` | Chỉ lần vào site đầu tiên, không chạy khi chuyển route |
-| FLIP scale | Toàn cụm, nhịp header (`0.24s` tới `0.45s` theo tốc độ cuộn, xem dưới) `expo.out`, neo góc trái trên | Đổi giữa expanded và sticky, cả hai chiều, cả mobile |
-| Tone cụm chữ | Đổi đen và trắng ngay, không motion, cùng nav và hamburger; khi thu gọn và mở ra thì crossfade cùng nền (owner 2026-12-13) | Mỗi lần header đổi tone |
-| Nhịp header | FLIP scale, navbar và nền chạy chung một nhịp `expo.out` theo tốc độ cuộn lúc qua mốc 100px (owner 2026-12-13): `0.5 - 0.1 × tốc độ (px/ms)`, kẹp trong `0.24s` tới `0.45s`; kéo chậm thì nhịp dài, vuốt nhanh hoặc nhảy (bấm logo) thì ngắn, bước wheel thường quanh `0.3s`. Mở ra và thu gọn cùng một nhịp co/giãn và cùng lượt lật `0.41s`. Các mốc `0.3s` dưới đây là nhịp ở tốc độ thường. Nền trắng, viền và chữ đậm crossfade (tuyến tính) dài một phần năm nhịp (owner 2026-12-13). Thu gọn: fade vào từ đầu nhịp, nền bắt đầu ở cỡ lớn nhất rồi co cùng logo và navbar; mark lật sang CMYK ngay, xong ở `0.41s`. Mở ra: nền giãn cùng logo và navbar tới cỡ lớn nhất, giữ tới bốn phần năm nhịp rồi fade ra trong một phần năm cuối; mark lật sang trắng lúc fade bắt đầu. Điện thoại không co giãn: fade chạy ngay cả hai chiều. Cỡ lớn nhất của nền (lúc thu gọn bắt đầu): logo lớn nhất cách đều cạnh trên và cạnh dưới nền | Mỗi lần mark đổi màu khi cuộn; chuyển trang lật không chờ nhịp |
-| Màu mark | Bốn dải lật quanh trục riêng, mặt tối dần khi nghiêng, sang CMYK cyan trước, về trắng đen trước, chạy `0.41s` (owner 2026-12-13: bản `0.68s` làm mark trễ so với chữ), bắt đầu ngay (thu gọn, mở ra, bấm chuyển trang, trang đích gắn vào) hoặc từ `0.1s` (đổi tone theo section) | Theo state machine dưới |
-| Màu mark khi chuyển trang | Theo nhịp Espacio (owner 2026-11-15). Lúc bấm: chữ đổi dần sang `#2f2f2f` `0.3s expo.out`, mark đang trắng lật sang CMYK ngay (đang CMYK thì giữ), xong trước khi veil phủ kín (`0.75s`). Trang đích gắn vào dưới veil: chữ đổi dần `0.3s expo.out` sang tone trang đích, mark lật sang màu trang đích; veil mở ngay khi trang sẵn sàng, không giữ tối thiểu | Route mềm; đổi ngôn ngữ chỉ có pha phủ rồi tải lại trang ([spec](../docs/designs/site/logo-route-crossfade.md)) |
+| FLIP scale | Toàn cụm, nhịp header (`0.24s` tới `0.45s` theo tốc độ cuộn, xem dưới) `expo.out`, neo góc trái trên | Chuyển trang khi trang đích có cỡ header khác; khi cuộn thì cỡ đổi theo nhịp header |
+| Tone cụm chữ | Đổi đen và trắng ngay, không motion, cùng nav và hamburger; khi thu gọn và mở ra thì đổi đúng tại mép nền (owner 2026-12-24) | Mỗi lần header đổi tone |
+| Nhịp header | Cuộn qua mốc 100px: nền trắng quét từ logo ra hết navbar, cuộn về thì thu lại về logo (owner 2026-12-24). Hai chiều cùng nhịp theo tốc độ cuộn lúc qua mốc 100px (owner 2026-12-13, giữ nguyên 2026-12-24): `0.5 - 0.1 × tốc độ (px/ms)`, kẹp trong `0.24s` tới `0.45s`. Mép nền nghiêng 60 độ, song song các dải của mark. Mép không chạy đều (owner 2026-12-24): chậm và đều qua cụm logo tới quá đuôi logo 15% bề rộng logo, chiếm 60% nhịp (điện thoại khoảng 73% vì logo chiếm nửa đường), rồi nhanh dần tới mép phải; mở ra là đúng đường đó chạy ngược, từ phải lao về rồi chậm lại qua logo. Mép tới đâu, dải mark, chữ, nav và hamburger đổi màu đúng tới đó, một chữ cái bị cắt ngang cũng hai màu; mark không lật. Cỡ logo, vị trí nav, icon menu và chiều cao nền đổi `expo.out` trong cùng nhịp. Đổi hướng giữa chừng thì đi ngược từ chỗ đang đứng, chỉ mất phần nhịp còn lại của đường về. Cỡ lớn nhất của nền: logo lớn nhất cách đều cạnh trên và cạnh dưới nền (owner 2026-11-09). Màn cảm ứng quét như PC, header giữ một cỡ | Mỗi lần thu gọn hoặc mở ra khi cuộn, kể cả bấm logo về đầu trang |
+| Màu mark | Bốn dải lật quanh trục riêng, mặt tối dần khi nghiêng, sang CMYK cyan trước, về trắng đen trước, chạy `0.41s` (owner 2026-12-13: bản `0.68s` làm mark trễ so với chữ), bắt đầu ngay (bấm chuyển trang, trang đích gắn vào) hoặc từ `0.1s` (đổi tone theo section). Khi cuộn thu gọn, mở ra thì không lật (owner 2026-12-24) | Theo state machine dưới |
+| Màu mark khi chuyển trang | Theo nhịp Espacio (owner 2026-11-15). Lúc bấm: chữ đổi dần sang `#2f2f2f` `0.3s expo.out`, mark đang trắng lật sang CMYK ngay (đang CMYK thì giữ), xong trước khi veil phủ kín (`0.75s`). Trang đích gắn vào dưới veil: chữ đổi dần `0.3s expo.out` sang tone trang đích, mark lật sang màu trang đích; veil mở ngay khi trang sẵn sàng, không giữ tối thiểu. Navbar đang ẩn rồi trượt ra: mark và chữ mang sẵn màu trang đích, không motion (owner 2026-12-22, R8) | Route mềm; đổi ngôn ngữ chỉ có pha phủ rồi tải lại trang ([spec](../docs/designs/site/logo-route-crossfade.md)) |
 | Cụm logo khi chuyển trang | Cả cụm luôn hiện (opacity `1`) trên veil, theo Espacio. Đổi ngôn ngữ thì cả header ẩn ngay lúc bấm, veil trắng phủ trống tới khi trang mới tải (owner 2026-11-10) | Route mềm ([R7](../docs/designs/site/logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil)); đổi ngôn ngữ ([R4](../docs/designs/site/logo-route-crossfade.md#r4-đổi-ngôn-ngữ)) |
 | Vào full menu | Cụm `y -140 → 0`, opacity `0 → 1`, `0.6s expo.out` | Mark CMYK ngay frame đầu, không pha đen |
 
-Mỗi lần mark đổi màu, từng dải lật như tấm biển xoay: mặt màu cũ quay đi, mặt màu
+Mỗi lần mark lật, từng dải lật như tấm biển xoay: mặt màu cũ quay đi, mặt màu
 mới quay tới. Trục lật của mỗi dải là đường song song cạnh trái tam giác, đi qua
 trung điểm đoạn cạnh phải của dải (cũng là đường giữa dải, qua trung điểm chân
 dải); dải đen là tam giác nên trục qua trung điểm cạnh phải của nó. Mỗi dải có
@@ -177,39 +177,36 @@ không có bóng, mắt chỉ thấy dải hẹp lại rồi nở ra, bốn dả
 một vệt quét; bóng cho thấy mặt đang nghiêng. Trên nền trắng, mặt trắng nghiêng
 hiện thành xám thoáng qua.
 
-Khi thu gọn, nền trắng, viền và chữ đậm fade vào trong một phần năm đầu nhịp lúc
-logo và navbar bắt đầu chạy; nền bắt đầu ở cao cũ rồi co cùng logo và navbar trong
-`0.3s` (owner 2026-11-09, 2026-12-13). Khi mở ra (kéo lên), nền giãn cùng logo và
-navbar, nền, viền và chữ đậm giữ tới bốn phần năm nhịp rồi fade ra trong một phần năm
-cuối (owner 2026-12-13, thay bản tắt ngay lúc bắt đầu). Nền và chữ fade cùng lúc
-nên chữ luôn đọc được. Thu gọn: mark lật ngay lúc bắt đầu nhịp, không pha xám (pha
-xám khiến mark đổi màu hai lần). Mở ra: mark lật sang trắng lúc nền bắt đầu fade,
-nên không có lúc mark trắng trên nền trắng (owner 2026-11-29, 2026-12-13). Đổi tone theo section (không thu gọn, nền không
-đổi) mark lật từ `0.1s`, cùng nhịp stagger nav lúc intro.
+Khi cuộn, nền trắng là một lớp nghiêng (`.header-reel`) mang bản sao header chữ `#2f2f2f`, mark CMYK; bản sao đứng yên nhờ
+transform ngược nên mép nền cắt nó, còn header thật bên dưới giữ màu đầu trang tới hết lượt. Chỉ animate `transform` nên chạy trên
+layer riêng, không vẽ lại; một tween GSAP đặt mọi lớp trong cùng frame (tách thành nhiều animation compositor thì chúng bắt đầu lệch nhau một hai frame, nền trắng chớp, owner 2026-12-24). Hết lượt thì gỡ lớp, nền lúc nghỉ vẽ ở `::before`. Đổi tone theo section (không thu gọn, nền không đổi) mark lật từ
+`0.1s`, cùng nhịp stagger nav lúc intro.
 
-Đổi hướng trong nhịp 1 (lớp lật chưa dựng) về đúng màu lúc vào nhịp: mark giữ
-nguyên, không lật. Đổi hướng lúc đang lật: tua ngược ngay từ chỗ đang dừng, như
-tua băng, cùng lớp lật, không chờ nhịp header (owner 2026-11-09). Vì chiều về
-trắng là chiều tới chạy lùi nên tua kiểu nào thứ tự dải cũng đúng chiều. Màu đích
-sang màu thứ ba (không phải hai đầu của lượt): lượt đang chạy lật cho xong, rồi
-hết lượt chờ của lần đổi thì lật tiếp từ màu vừa tới.
+Đổi hướng lúc mark đang lật (chuyển trang): tua ngược ngay từ chỗ đang dừng, như tua băng, cùng lớp lật (owner 2026-11-09). Vì
+chiều về trắng là chiều tới chạy lùi nên tua kiểu nào thứ tự dải cũng đúng chiều. Màu đích sang màu thứ ba (không phải hai đầu
+của lượt): lượt đang chạy lật cho xong rồi lật tiếp từ màu vừa tới.
 
 ```gherkin
 Given trang chủ ở đầu trang, mark trắng trên hero, trên điện thoại hoặc PC
 When cuộn thành sticky rồi cuộn về đầu trang
+Then nền trắng quét từ logo ra hết navbar rồi thu về logo, mỗi lượt 0.24s tới 0.45s
+And khi mở ra, nền trắng chỉ thu hẹp dần, không frame nào mất rồi hiện lại
+And phần logo, chữ, nav, hamburger nằm trên nền là CMYK và #2f2f2f, phần còn lại trắng
+And đổi hướng giữa chừng thì mọi lớp đi ngược từ chỗ đang đứng, không nhảy
+And mark không lật
+```
+
+```gherkin
+Given trang chủ ở đầu trang, mark trắng trên hero
+When bấm link sang trang nền trắng, rồi về trang chủ
 Then mỗi dải lật quanh trục riêng qua trung điểm chân dải, song song cạnh trái
-And khi thu gọn, nền, viền và chữ fade vào trong một phần năm đầu nhịp, nền co cùng logo trong 0.3s
-And khi mở ra, nền giãn cùng logo, nền, viền và chữ fade ra trong một phần năm cuối nhịp
-And khi thu gọn mark bắt đầu lật ngay, không pha xám
-And khi mở ra mark lật sang trắng lúc nền bắt đầu fade
 And sang CMYK cyan lật trước, đen sau cùng, mọi mặt CMYK hiện ở 0.42s tính từ lúc lật
 And về trắng đen lật trước, cyan sau cùng
-And đổi hướng lúc đang lật thì tua ngược từ chỗ đang dừng
 And lớp lật chỉ animate transform và opacity
 ```
 
-FLIP chạy trong nhịp 1, xong về mắt trước khi mark lật. Giảm chuyển động: không
-intro, không FLIP, màu và tone đổi ngay sang trạng thái cuối.
+Giảm chuyển động: không
+intro, không FLIP, không quét nền, màu và tone đổi ngay sang trạng thái cuối.
 
 ### State machine màu
 
@@ -227,11 +224,11 @@ thẳng trang: tới khi trang đích sẵn sàng).
 | --- | --- | --- | --- |
 | Chưa vẽ | Mở trang (direct, F5) trên nền ảnh | Trắng | Ngay, không transition |
 | Chưa vẽ | Mở trang trên nền trắng | CMYK | Lật từ đen `#2b2a29` sang CMYK |
-| Trắng | Cuộn thành sticky, vào section nền trắng | CMYK | Sticky: lật ngay cùng lúc nền trắng hiện; section: giữ trắng, từ `0.1s` lật sang CMYK |
-| CMYK | Về đầu trang trên ảnh, vào section nền tối | Trắng | Về đầu trang (cuộn hoặc bấm logo): giữ CMYK khi header mở ra, lật cùng lúc nền tắt ở `0.3s`; section: giữ CMYK, từ `0.1s` lật sang trắng; đen trước |
+| Trắng | Cuộn thành sticky, vào section nền trắng | CMYK | Sticky: đổi đúng tại mép nền; section: giữ trắng, từ `0.1s` lật sang CMYK |
+| CMYK | Về đầu trang trên ảnh, vào section nền tối | Trắng | Về đầu trang (cuộn hoặc bấm logo): đổi đúng tại mép nền; section: giữ CMYK, từ `0.1s` lật sang trắng; đen trước |
 | Trắng | Bấm chuyển route | CMYK | Lật ngay, không chờ nhịp; chữ đổi dần `0.3s` sang đậm |
 | CMYK | Trang đích hero ảnh gắn vào dưới veil | Trắng | Lật ngay, đen trước; chữ đổi dần `0.3s` sang trắng |
-| Đang lật | Đổi hướng giữa chừng | Trạng thái mới | Tua ngược từ chỗ đang dừng |
+| Đang lật hoặc đang quét | Đổi hướng giữa chừng | Trạng thái mới | Tua ngược từ chỗ đang dừng |
 
 - Chuyển route: lúc bấm link header ghim lại, chữ đổi dần sang đậm và mark lật
   sang CMYK ngay (đang CMYK thì giữ); logo luôn hiện trên veil. Trang đích gắn
@@ -245,6 +242,6 @@ thẳng trang: tới khi trang đích sẵn sàng).
 
 - Code: `truong-thinh-lockup.svg` và mười bản inline ở năm trang; CSS
   `.brand-lockup`, `.site-header.is-brand-*`, `.menu-brand` trong `style.css`;
-  `syncHeaderBrandSurface`, `paintHeaderMark`, `snapBrandMark`, `colorHeader`, `playHeaderLockupScaleMotion` trong
+  `syncHeaderBrandSurface`, `paintHeaderMark`, `snapBrandMark`, `colorHeader`, `playHeaderReel`, `playHeaderLockupScaleMotion` trong
   `motion.js`.
 - Tích hợp và test: [shell spec](../docs/designs/site/site-shell.md#r2-header-tone-thu-gọn-lockup-và-nav-desktop).

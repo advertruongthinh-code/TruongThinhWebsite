@@ -11,12 +11,14 @@ tests:
   - tests/site/site-media-card-r6.e2e.mjs
   - tests/site/site-media-card-m02a.e2e.mjs
   - tests/site/site-media-card-media-text.e2e.mjs
-  - tests/site/site-media-card-pill-tone.e2e.mjs
+  - tests/site/soft/site-media-card-pill-tone.e2e.mjs
   - tests/site/site-media-card-autoplay.e2e.mjs
   - tests/site/site-media-card-wait.e2e.mjs
   - tests/site/site-media-card-slideshow.e2e.mjs
   - tests/site/strip-swipe-audit.test.mjs
-updated: 2026-11-24
+  - tests/site/media-card-stuck-wait.e2e.mjs
+  - tests/site/frost-upscale.test.mjs
+updated: 2026-12-24
 ---
 
 # Card nhiều media
@@ -71,7 +73,7 @@ về; ở hai đầu dải chỉ đi 1/3 quãng ngón tay rồi bật về. Mọ
 vì alt đã là tên; dưới tên là lớp tối học nguyên Pinterest (`--media-shade-card`: 48px trên phẳng `rgba(17,17,17,0.4)`,
 rồi nhạt tuyến tính về 0 ở đáy card; đo trên pin Pinterest 2026-11-10). Mọi card masonry (chính, bộ lọc, related, Công
 trình) như nhau (owner 2026-11-10, thay quy tắc cũ "Advertising không có tên card"). Chuột thật: tên và lớp tối chỉ hiện
-khi hover, cùng lúc, không motion. Cảm ứng: ảnh sạch, không tên, không lớp tối, chỉ còn chấm hoặc bộ đếm. Link card lấy tên từ đó qua `aria-labelledby`; id tên ở related có tiền tố
+khi hover, cùng lúc, không motion. Cảm ứng: ảnh sạch, không tên, không lớp tối, chỉ còn chấm hoặc bộ đếm. Lưới kết quả tìm kiếm thì tên nằm dưới ảnh ([advertising-inquiry R8](advertising-inquiry.md#r8-tên-mẫu-dưới-ảnh-kết-quả)). Link card lấy tên từ đó qua `aria-labelledby`; id tên ở related có tiền tố
 `advertising-related-title-` (lưới chính `advertising-title-`) nên không trùng khi một card hiện ở cả hai. Nút gợi ý
 trong detail giữ lớp đen 30%. Card đang mang "Vừa xem" thì nhãn đó mờ dần khi hover và hiện lại khi rời chuột. Chữ "Vừa xem" có bóng D
 (`--text-shadow-d`) và hiện ngay; lớp đen `0.7` chỉ hiện khi media đang hiện của card đã sẵn sàng (không còn
@@ -110,7 +112,7 @@ Then dải không nhảy quá 15% canvas giữa hai frame, vẫn chạy tới ng
 
 ### R4. Video và slideshow trên card
 
-Layer video tạo khi item thành active: `muted`, `playsInline`, `preload="auto"`, có `poster`, nhãn bằng alt của item. Item có
+Khi đứng yên, card chỉ vẽ media đang active: đổi từ video về ảnh thì video ẩn hẳn (owner 2026-12-24). Layer video tạo khi item thành active: `muted`, `playsInline`, `preload="auto"`, có `poster`, nhãn bằng alt của item. Item có
 `hlsSrc` thì layer phát thang chất lượng bằng hls.js, chặn ở bậc 480 vì card hiện tối đa khoảng 440px CSS
 ([video-delivery R3](video-delivery.md#r3-runtime-chọn-nguồn)); không có Media Source hoặc thiếu `hlsSrc` thì dùng
 `cardSrc` khi có: file bậc 480 của thang ([video-delivery R1](video-delivery.md#r1-thang-chất-lượng-cho-mỗi-video)),
@@ -155,14 +157,14 @@ Then skeleton gỡ, khung hiện icon ảnh hỏng và chữ "Không tải đư�
 
 Mở từ card (masonry hoặc related), primary bắt đầu ở media đang xem của card, video phát tiếp từ đúng giây card đang phát; vào thẳng hoặc reload trang card `p/<id>` bắt đầu ở cover; Back, Forward khôi phục media của entry, Back về masonry
 từ detail của chính card đó thì card đứng ở media vừa xem trong detail, video ở đúng giây; đổi ngôn ngữ tải lại trang
-như F5 nên về cover (owner 2026-11-08). URL không có tham số media. Card có hơn một item,
-hoặc item khác ảnh legacy, có nhóm thumbnail "Media sản phẩm" / "Product media" cạnh mô tả: mỗi nút tên "Xem ảnh|video
+như F5 nên về cover (owner 2026-11-08). URL không có tham số media. Card có hơn một item (card một ảnh hay một video thì không, owner 2026-12-24)
+có nhóm thumbnail "Media sản phẩm" / "Product media" cạnh mô tả: mỗi nút tên "Xem ảnh|video
 i trên N: <alt>", thumbnail góc vuông giữ đúng tỷ lệ của media (`--detail-thumb-ratio`, cả dãy primary và dãy viewer, owner 2026-11-14), cao theo `--thumb-base` = `7%` chiều cao màn hình, tối thiểu `36px`, tối đa `80px` cho mọi dãy (owner 2026-11-24; trước đó primary tối thiểu 60px, viewer 96px), dãy trải hết bề rộng cột thông tin (thumbnail nới đều phần dư, owner 2026-11-12), đang xem `aria-current` có viền đôi, video có biểu tượng phát; dãy một dòng chỉ hiện thumbnail nguyên, thừa thì cuộn ngang, thumbnail cuối trong khung mờ về trắng (đã cuộn thì thumbnail đầu cũng mờ), đổi media thì dãy tự cuộn đưa thumbnail đang xem ra giữa. Dãy primary ở trong cột thông tin trên mọi máy, kể cả màn cảm ứng (owner 2026-11-24). Thumbnail có vệt sáng của [tải ảnh R6](media-delivery.md#r6-vệt-sáng-chờ-ảnh-tĩnh) chạy trên chính ảnh nhỏ của nó tới khi file primary của media đó tải xong hoặc lỗi, rồi vệt mờ dần `0.45s` lộ ảnh (`data-media-pending`, `data-media-settling`; dãy primary và dãy viewer cùng một dấu, owner 2026-11-14). Khung media
 theo dải trượt của pin Pinterest nhiều media: khung giữ tỷ lệ cover nên đổi media không đổi kích thước
 primary và related đứng yên; mỗi media vừa khung (contain), vùng dư là nền zoom blur, kể cả video. Bấm thumbnail, mũi
 tên vuông trắng 36px góc vuông, chevron nét mảnh 16px, cách mép 16px hiện khi trỏ vào khung (ẩn ở đầu, cuối), vuốt ngang trên cảm ứng hoặc phím trái, phải khi focus trong
 khung đổi media: dải liền như card (R3), cắt ở BBox media (khung contain chung của mọi item, không tính vùng dư); vuốt kéo
-dải theo ngón tay như R3. Nền zoom blur phản ánh realtime vùng media: dải trượt thì nền vẽ lại mỗi frame màn hình, video
+dải theo ngón tay như R3; card chỉ có một media thì khung đứng yên dưới ngón tay (owner 2026-12-24). Nền zoom blur phản ánh realtime vùng media: dải trượt thì nền vẽ lại mỗi frame màn hình, video
 phát thì mỗi frame video (`requestVideoFrameCallback`), từ chính những gì đang trong BBox; viewer mở thì nền đứng yên dưới backdrop; không crossfade (reduced motion đổi ngay). Nền không vignette:
 mép khung đặc như giữa, không lộ nền xám. Khung media không có hàng chấm; bấm
 thumbnail thì trượt thẳng tới media đó, chiều theo vị trí thumbnail, không đi qua media ở giữa. Bấm mũi tên, thumbnail hoặc phím khi dải đang trượt thì theo dải ngắt được của R3 (DRY 4.2): lúc dải đổi đích chỉ giữ các làn đang trong khung, làn ra khỏi khung bị bỏ, nên dải có tối đa ba làn (hai làn đang hiện và làn đích), giữ lì phím mũi tên cũng vậy; tiếng chỉ fade xuống một lần ở lần bấm đầu và chỉ fade lên khi dải dừng ở video, giữa chuỗi bấm tiếng không bật lại. Tải (owner 2026-11-12): media đang xem tải trước; hiện xong thì mọi media khác của card vào hàng đợi chung của R5 theo khoảng cách (video chỉ tải poster); làn đích chưa decode trượt vào dưới lớp chờ `.card-media__wait` của R5 (PC Flow trên kính mờ, mép sắc; điện thoại lớp màu), decode xong thì lớp tan; dải tới đích, chờ lớp chờ tan hết (crossfade không bị cắt, owner 2026-11-13: phone từng hiện ảnh ngay, PC lộ nền xám), rồi primary đổi sang media đó và gỡ dải. Media đang xem còn dưới lớp chờ lần tải đầu thì làn của nó mang theo chính lớp đó (PC: khung Flow đang chạy chuyển vào làn, không chạy lại; vuốt bật về thì trả khung về primary). Viewer: media chưa decode trượt vào ngay dưới cùng lớp chờ (`laneWait`, một hàm `waitLaneMedia` cho primary và viewer), cỡ bằng ảnh vừa khung; media đã tải hiện ngay (owner 2026-11-13, cả phone). Mở viewer khi ảnh primary chưa tải xong thì viewer mở ngay, ảnh chờ dưới cùng lớp chờ đó, lớp đi theo chuyển động mở (owner 2026-11-14).
@@ -245,11 +247,11 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`. Fixture card nhiề
 | R | Test hoặc command |
 | --- | --- |
 | R1 | `site-media-card-contract.test.mjs` (14 ca); `advertising-products-layout.test.mjs` |
-| R2 | `site-media-card-pill-tone.e2e.mjs` (pill sáng trên vùng tối, than trên vùng sáng, mờ dần khi đổi media, PC và phone); `media-colors.test.mjs` (độ chói vùng pill); `advertising-products-layout.test.mjs` (mọi card cao đúng bằng media, không dải dưới canvas); `advertising-skeleton-flow.test.mjs` (skeleton không chừa tên); `block-pages.e2e.mjs` (tên Công trình trong media); `site-media-card-r6.e2e.mjs` (hàng pill trong canvas, ca 384px 5 media có video không chồng pill, rect ổn định, singleton) |
-| R3 | `advertising-card-interactions.e2e.mjs` (chuột thật: lớp tối Pinterest và tên khi hover; cảm ứng: không tên, không lớp tối, cả related); `advertising-no-titles.e2e.mjs` (tên related ẩn, id riêng); `site-media-card-m02a.e2e.mjs` ("Vừa xem" có bóng D, lớp đen chờ media sẵn sàng); `strip-swipe-audit.test.mjs` (vuốt ngắn không `pointermove` đổi đúng một item); `site-media-card-m01b.e2e.mjs` (vuốt theo ngón tay, bật về, chặn click, chấm, bộ đếm, mũi tên hover, lớp hover không motion, "Vừa xem" khi hover, dải liền không fade không lộ nền; bấm mũi tên hover ba lần tới một lần lùi cách 60ms dừng đúng media thứ ba với một lớp, translate 0, dải không nhảy quá 15% canvas giữa hai frame và vẫn chạy tới ngay sau mỗi lần bấm cùng chiều, reduced motion không tạo animation; bấm chấm nhảy rồi lùi khi media đầu đã ra khỏi khung thì media đầu không quay lại, vệt vị trí từng frame ghi ở `.tmp/strip-rapid-step/`); `site-media-card-r6.e2e.mjs` (pointer thật ở mép nút) |
-| R4 | `site-media-card-m01b.e2e.mjs` (cover video tắt tiếng có poster, không nút phát); `site-media-card-autoplay.e2e.mjs` (mọi card hiện quá 1/2 phát, tính lại khi cuộn, khởi động lần lượt nên chờ đủ video, slideshow qua video, related tự phát như masonry, reduced motion); `site-media-card-slideshow.e2e.mjs` (4s, lệch pha, media chậm dưới lớp chờ, chuột giữ, vuốt đếm lại, primary và reduced motion không chạy) |
-| R5 | `site-media-card-m01b.e2e.mjs` (chuỗi fallback, lỗi cũ, mọi asset lỗi); `media-card-stuck-wait.e2e.mjs` và `media-queue.test.mjs` (file treo nhả chỗ sau 10s, media sau vẫn tải; media lỗi lúc mạng cắt tự hiện khi mạng có lại, không cần F5); `frost-upscale.test.mjs` (kính mờ của làn phóng B-spline tròn, màu phẳng giữ phẳng, dưới 4ms) |
-| R6 | `site-media-card-autoplay.e2e.mjs` (media và giây video qua card, detail, Back); `site-media-card-m02a.e2e.mjs` (cover khi vào thẳng, media active, thumbnail, tiếng, player: phát/dừng, dải hiện khi hover hoặc dừng, tua, thời gian, âm lượng dọc, cảm ứng, unmount, dải media giữ khung và related, mũi tên, phím, thumbnail trượt thẳng, không chấm, nền blur realtime theo dải và video (mỗi frame video một lượt vẽ, đứng yên dưới viewer), nền không vignette, video đứng yên trong dải và tiếng fade lúc phát, dừng, người xem thắng fade, mở lớn video trong viewer; bấm tới ba lần rồi lùi cách 60ms ở primary và viewer: dải không dựng lại từ đầu, làn liền, không nhảy quá 15% khung mỗi frame, vẫn chạy tới sau lần bấm cùng chiều, primary tối đa ba làn và tiếng không bật lại, vệt ghi ở `.tmp/strip-rapid-step/`); `site-media-card-wait.e2e.mjs` (primary và viewer trượt ngay vào media đang tải dưới lớp chờ, lớp chờ crossfade trước khi dải gỡ, Flow lần tải đầu đi theo làn, Flow làn viewer đủ sáng và đang chạy khi vào màn hình, thumbnail có vệt sáng tới khi file lớn tải rồi mờ ra) |
+| R2 | `site-media-card-pill-tone.e2e.mjs` (pill sáng trên vùng tối, than trên vùng sáng, mờ dần khi đổi media, PC và phone); `media-colors.test.mjs` (độ chói vùng pill); `advertising-products-layout.test.mjs` (mọi card cao đúng bằng media, không dải dưới canvas); `advertising-skeleton-logic.test.mjs` (skeleton không chừa tên); `block-pages.e2e.mjs` (tên Công trình trong media; soft); `site-media-card-r6.e2e.mjs` (hàng pill trong canvas (soft), ca 384px 5 media có video không chồng pill, rect ổn định, singleton) |
+| R3 | `advertising-card-interactions.e2e.mjs` (focus có viền, Enter và chạm mở detail; soft: chuột thật hiện lớp tối Pinterest và tên khi hover; cảm ứng không tên, không lớp tối, cả related); `advertising-no-titles.e2e.mjs` (tên related là tên link, id riêng; ẩn: soft); `site-media-card-m02a.e2e.mjs` ("Vừa xem" có bóng D, lớp đen chờ media sẵn sàng; soft); `strip-swipe-audit.test.mjs` (vuốt ngắn không `pointermove` đổi đúng một item); `site-media-card-m01b.e2e.mjs` (vuốt theo ngón tay, bật về, chặn click, chấm, bộ đếm, mũi tên hover; bấm mũi tên hover ba lần tới một lần lùi cách 60ms dừng đúng media thứ ba với một lớp, reduced motion không tạo animation; bấm chấm nhảy rồi lùi dừng đúng media, vệt vị trí từng frame ghi ở `.tmp/strip-rapid-step/`; soft: lớp hover không motion, "Vừa xem" khi hover, dải liền không fade không lộ nền, dải không nhảy quá 15% canvas giữa hai frame và vẫn chạy tới sau mỗi lần bấm cùng chiều, media đầu đã ra khỏi khung không quay lại); `site-media-card-r6.e2e.mjs` (pointer thật ở mép nút) |
+| R4 | `site-media-card-m01b.e2e.mjs` (cover video tắt tiếng có poster, không nút phát); `site-media-card-autoplay.e2e.mjs` (mọi card hiện quá 1/2 phát, tính lại khi cuộn, khởi động lần lượt nên chờ đủ video, slideshow qua video, related tự phát như masonry, reduced motion); `site-media-card-slideshow.e2e.mjs` (media chậm dưới lớp chờ, chuột giữ, vuốt đổi media, primary và reduced motion không chạy; soft: 4s, lệch pha, đếm lại 4s khi rời chuột và sau vuốt) |
+| R5 | `site-media-card-m01b.e2e.mjs` (chuỗi fallback, lỗi cũ, mọi asset lỗi); `media-card-stuck-wait.e2e.mjs` và `media-queue.test.mjs` (file treo nhả chỗ sau 10s, media sau vẫn tải; media lỗi lúc mạng cắt tự hiện khi mạng có lại, không cần F5); `frost-upscale.test.mjs` (màu phẳng giữ phẳng; soft: kính mờ của làn phóng B-spline tròn, dưới 4ms) |
+| R6 | `site-media-card-autoplay.e2e.mjs` (media và giây video qua card, detail, Back); `site-media-card-m02a.e2e.mjs` (cover khi vào thẳng, media active, thumbnail, tiếng, player: phát/dừng, dải hiện khi hover hoặc dừng, tua, thời gian, âm lượng dọc, cảm ứng, unmount, dải media giữ khung và related, mũi tên, phím, thumbnail trượt thẳng, không chấm, nền blur realtime theo dải và video (mỗi frame video một lượt vẽ, đứng yên dưới viewer), nền không vignette (soft), video đứng yên trong dải và tiếng fade lúc phát, dừng, người xem thắng fade, mở lớn video trong viewer; bấm tới ba lần rồi lùi cách 60ms ở primary và viewer: primary tối đa ba làn và tiếng không bật lại, vệt ghi ở `.tmp/strip-rapid-step/`; soft: dải không dựng lại từ đầu, làn liền, không nhảy quá 15% khung mỗi frame, vẫn chạy tới sau lần bấm cùng chiều); `site-media-card-wait.e2e.mjs` (primary và viewer trượt ngay vào media đang tải dưới lớp chờ, Flow lần tải đầu đi theo làn, thumbnail có vệt sáng tới khi file lớn tải rồi mờ ra; soft: lớp chờ crossfade trước khi dải gỡ, lớp làn PC đúng hộp làn, Flow làn viewer đủ sáng và đang chạy khi vào màn hình) |
 | R7 | `site-media-card-contract.test.mjs` (item sau chỉ từ card đã gộp); `advertising-products-media.test.mjs` (205 card) |
 
 ## Gate còn mở
@@ -277,7 +279,7 @@ Gate thiết bị theo card kiểm thiết bị trong Issues.
   Forward về detail và reload bắt đầu lại từ đầu video. Không tự bật lại âm thanh.
 - Ngưỡng vuốt (10px chốt hướng,
   nửa canvas, 0.5px/ms, 1/3 ở hai đầu) là mặc định Thread chọn. Owner.
-- Chấm 8px theo UI chấm Gallery, test `site-media-card-r6.e2e.mjs` đo 8px; khe nhìn thấy 8px như Gallery và chấm
+- Chấm 8px theo UI chấm Gallery, test `site-media-card-r6.e2e.mjs` đo 8px ở soft gate; khe nhìn thấy 8px như Gallery và chấm
   carousel Pinterest, vùng bấm còn 16×40px (trước 20×44px) để pill gọn và gần đáy như owner muốn (2026-11-10).
 - Dấu báo lỗi (R5) mới áp cho card và primary Advertising; media khác trên site (ảnh trong trang, hero, CTA, portal)
   dùng lại đúng dấu này ở thread riêng.

@@ -12,11 +12,12 @@
 //   message of that prompt (displayContent: what the user sees, not the transcript or the model). All lines of the
 //   prompt go under each message, because focus mode shows only the last one.
 // Each run writes one line to .tmp/hooks/skill-announce.log: time, session, event, names, what it printed.
-// The hook never blocks: bad input, an unknown event or any error prints nothing and exits 0. Node built-ins only.
+// The hook never blocks: bad input, an unknown event or any error prints nothing and exits 0. Node built-ins and transcript.mjs only.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { subagentFile } from './transcript.mjs';
 
 export const MESSAGES = { loaded: 'Skill vừa nạp:' };
 
@@ -62,8 +63,8 @@ export function preloadedSkills(agentType, dirs) {
 
 // The Skill tool calls in a subagent transcript: <session transcript without .jsonl>/subagents/agent-<id>.jsonl.
 export function calledSkills(transcriptPath, agentId) {
-  if (!transcriptPath || !/^[\w-]+$/.test(String(agentId ?? ''))) return [];
-  const file = join(dirname(transcriptPath), basename(transcriptPath, '.jsonl'), 'subagents', `agent-${agentId}.jsonl`);
+  const file = subagentFile(transcriptPath, agentId);
+  if (!file) return [];
   let text;
   try { text = readFileSync(file, 'utf8'); } catch { return []; }
   const names = [];

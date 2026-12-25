@@ -178,6 +178,20 @@ export function debtMarkerErrors(files, read, added) {
   return errors;
 }
 
+// Skip ratchet (docs-system.md R11, #1671): a branch adds no more skipped or todo tests (in test files) and debt markers
+// (in any code file) than it removes, unless the PR body or a commit message has a line `Skip: <lý do>`.
+// `files`: the branch's changed files, renames off so a moved test nets to zero; `before`, `after`: file to text ('' when absent).
+const ratchetFile = (f) => CODE.test(f) || /\.[jt]sx$/i.test(f);
+const TEST_FILE = /(^|\/)tests?\/|\.(test|spec|e2e)\.[cm]?[jt]sx?$/;
+// node:test `{ skip: <reason or condition> }`, not a pagination `{ skip: 10 }` or `skip: false`.
+const SKIP = /\.(skip|skipIf|todo|fixme)\(|\b(test|it|describe)\.skip\b|\bskip:\s*(?!\d|false\b)\S/;
+const ratchetCount = (file, text) => markers(file, text).length + (TEST_FILE.test(file) ? text.split('\n').filter((l) => SKIP.test(l)).length : 0);
+export function skipRatchetErrors(files, before, after, body) {
+  if (/^Skip: (?!<)\S/m.test(body)) return [];
+  const net = files.filter(ratchetFile).reduce((n, f) => n + ratchetCount(f, after(f)) - ratchetCount(f, before(f)), 0);
+  return net > 0 ? [`skip ratchet: this branch adds ${net} more skipped tests or debt markers than it removes; remove them or add this line, alone and unformatted, to the PR body or a commit message: Skip: <lý do>`] : [];
+}
+
 // Cards are issues of this repository (AGENTS.md "Card, label, board"). A PR names its card with a line
 // `Card: <issue link>`, or `Card: chờ tạo` when the issue cannot be created yet.
 export const CARD_REPO = 'advertruongthinh-code/TruongThinhWebsite';
@@ -190,6 +204,10 @@ const REPOS = `(${CARD_REPO}|${OPS_REPO})`;
 // System, product truth, agent rules and published content under src/. An empty list is not light. Case is ignored: the
 // PC's file system would load `.Claude/` as `.claude/`.
 const HEAVIER_DOC = /^docs\/hooks\.md$|^scripts\/.+\/README\.md$|^tests\/README\.md$|^(docs\/designs|design-system|\.claude|\.agents|\.codex|\.impeccable)\/|^src\/(?!.*README\.md$)|(^|\/)(AGENTS|CLAUDE|SKILL)\.md$|^(docs\/architecture|PRODUCT|DESIGN)\.md$/i;
+// Heavy tier (AGENTS.md Routing `tiers.heavy`): gates, hooks, workflows, migrations, auth, deploy and secret handling. The
+// handoff gate (HK23) and its Stop reminder use it.
+const HEAVY_FILE = /^(scripts\/(ci|docs)\/|tests\/ci-suites\.json$|\.github\/workflows\/|scripts\/tooling\/(hooks\/|pc-ci\/|pre-tool-guard\.mjs$|guard-config\.json$|cloud-setup\.sh$)|\.(claude|codex|agents)\/(settings|hooks)\.json$|src\/db\/migrations\/|src\/worker\/auth\.mjs$|wrangler[^/]*\.toml$|scripts\/cms\/[^/]*deploy)/i;
+export const isHeavyFile = (file) => HEAVY_FILE.test(file);
 export const isLightChange = (files) => files.length > 0 && files.every((f) => f.endsWith('.md') && !HEAVIER_DOC.test(f));
 export const CARD_LINE = new RegExp(String.raw`^Card: (https://github\.com/${REPOS}/issues/(\d+)\b\S*|chờ tạo)`, 'm');
 
@@ -206,11 +224,13 @@ export function cardId(body) {
 }
 
 // Owner decisions stay put (owner 2026-11-22): a PR that drops or rewrites a spec sentence carrying an owner date, or deletes
-// a test assertion without adding one in the same file, needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
+// or rewrites a test assertion (a rewrite outside tests/tooling/ may say why with a line `Test đổi: <reason>`, #1668),
+// needs the owner's own words: a line `Owner đổi: <link to his message>`, or for an ok given
 // in the agent chat (owner 2026-12-13) `Owner đổi: chat <date> "<his words verbatim>"`.
 // Sentences are compared whole and trimmed, so a moved sentence or a re-indented assertion passes.
 const OWNER_DATE = /owner[^)\n]{0,40}?20\d\d-\d\d-\d\d/i;
 const ASSERTION = /\b(assert(\.\w+)?|expect)\s*\(/;
+const TEST_REASON = /^Test đổi: (?!<)\S/m;
 const sentences = (lines) => new Set(lines.flatMap((l) => l.split(/(?<=[.;:])\s+/)).map((s) => s.trim()).filter(Boolean));
 // Link targets are paths, not the owner's words: a sentence whose only change is where a link points (a moved file) is kept.
 const unlinked = (sentence) => sentence.replace(/\]\([^)\s]*\)/g, '](...)');
@@ -239,7 +259,12 @@ export function ownerLockErrors(diffs, body) {
       }
     } else if (/^tests\/.*\.(m?js|cjs|tsx?)$/.test(file)) {
       const gone = [...new Set(removed.filter((l) => ASSERTION.test(l)).map((l) => l.trim()))].filter((l) => !added.some((a) => a.trim() === l));
-      if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${gone.map((l) => `"${l.slice(0, 100)}"`).join(', ')}`);
+      const quoted = gone.map((l) => `"${l.slice(0, 100)}"`).join(', ');
+      if (gone.length && !added.some((l) => ASSERTION.test(l))) errors.push(`owner lock: ${file} deletes assertions and adds none: ${quoted}`);
+      // A rewritten assertion can be a weaker one (#1668): it needs a reason, and a gate test (tests/tooling/) the owner's words.
+      else if (gone.length && (file.startsWith('tests/tooling/') || !TEST_REASON.test(body))) {
+        errors.push(`owner lock: ${file} rewrites assertions: ${quoted}${file.startsWith('tests/tooling/') ? '; a gate test needs Owner đổi' : '; if the test changed on purpose add the line: Test đổi: <lý do>'}`);
+      }
     }
   }
   const ask = '; show the owner the old and new text, and after he says ok in his own words add the line: Owner đổi: <link to his message>, or for an ok in chat: Owner đổi: chat <YYYY-MM-DD> "<his words verbatim>"';

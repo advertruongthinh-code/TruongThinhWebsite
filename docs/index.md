@@ -14,6 +14,7 @@ nằm trong mô tả PR; report cũ đọc bằng `git log -- <path>` và `git s
 | SEO, Google, bot AI | [SEO](designs/site/seo.md), planned, tạm dừng tới khi đủ feature website |
 | Thiết kế và reuse UI | [Design System](../design-system/README.md), [spec Design System và Impeccable](designs/shared/design-system.md), [authority map](#authority-map) |
 | Reference hành vi | [Nguồn tham khảo](../design-system/README.md#nguồn-tham-khảo), [Pinterest photo view](reference/pinterest-photo-view.md); không tự thành target |
+| Model cho agent | [Điểm và quota của model](reference/agent-model-routing.md) |
 | Brief ảnh khách hàng | [Hồ sơ 12 đối tác](reference/advertising-partners.md), [sản phẩm BEINCO, Betrimex, Dừa Cửu Long](reference/advertising-client-products.md), [tham khảo thị trường 13 họ sản phẩm](reference/advertising-market-references.md) (mỗi họ một file, chỉ nạp họ cần) |
 | Gate NOT PASS còn mở | Mục "Gate còn mở" của spec sở hữu |
 | Quyết định | ADR là issue label `type:adr`; quyết định đã duyệt nằm trong spec sở hữu |

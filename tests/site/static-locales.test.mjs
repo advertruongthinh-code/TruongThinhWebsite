@@ -8,7 +8,7 @@ import { GROUP_SLUG_EN, localeHtml, routeLocale } from "../../scripts/site/lib-p
 import { NEWS_GROUPS, PROJECT_FILTERS, PROJECT_TYPES, newsListPages } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { projectListPages } from "../../scripts/site/project-list.mjs";
-import { legacyRedirects, redirectsFile, slugRedirects } from "../../scripts/site/redirects.mjs";
+import { OLD_SITE_PATHS, legacyRedirects, redirectsFile, slugRedirects } from "../../scripts/site/redirects.mjs";
 import { PUBLIC_ORIGIN } from "../../scripts/site/lib.mjs";
 import { OFFICE } from "../../scripts/site/shell.mjs";
 
@@ -83,6 +83,21 @@ test("Vietnamese lives at the root: no built page links /vi/, and old /vi/ URLs 
     const html = await readFile(new URL(`../../.site-output${route}index.html`, import.meta.url), "utf8");
     assert.ok(!/(?:href|content|url)=["']?(?:https:\/\/truongthinhads\.vn)?\/vi\//.test(html), `${route} (${source}) links /vi/`);
   }
+});
+
+test("old Sapo URLs answer one 301 to a real page (seo R4)", async () => {
+  const lines = (await readFile(new URL("../../.site-output/_redirects", import.meta.url), "utf8")).trim().split("\n");
+  const from = lines.map((line) => line.split(" ")[0]);
+  for (const [to, slugs] of Object.entries(OLD_SITE_PATHS)) {
+    assert.ok(!from.includes(to), `${to} is final, not another redirect`);
+    const html = await readFile(new URL(`../../.site-output${to}index.html`, import.meta.url), "utf8");
+    assert.doesNotMatch(html, /http-equiv="refresh"/, `${to} is a real page`);
+    for (const slug of slugs) {
+      assert.equal(lines[from.indexOf(`/${slug}`)], `/${slug} ${to} 301`);
+      assert.ok(!ROUTES.has(`/${slug}/`), `/${slug}/ is a page of the new site`);
+    }
+  }
+  assert.ok(!from.includes("/san-pham-khuyen-mai"), "an old URL without a matching page stays a 404");
 });
 
 // EN group slugs (bilingual-required R3): every group has an English slug, no EN page links or lives at a Vietnamese one, and the old EN paths 301.

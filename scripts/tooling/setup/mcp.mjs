@@ -10,16 +10,16 @@ import { installGitHooks } from '../hooks/install.mjs';
 const posix = (path) => path.replace(/\\/g, '/');
 const WIN = process.platform === 'win32';
 export const toolingDir = (root) => join(root, '.tooling');
-// Releases at least 7 days old (tooling-versions.json policy).
-export const cutoff = (now = Date.now()) => new Date(now - 7 * 86400e3).toISOString().replace(/\.\d{3}Z$/, 'Z');
+// Releases at least 7 days old, or out by `until` when the owner asked for the newest (tooling-versions.json releases_until).
+export const cutoff = (until, now = Date.now()) => new Date(Math.max(now - 7 * 86400e3, Math.min(Date.parse(until ?? '') || 0, now))).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
-function uvEnv(root) {
+function uvEnv(root, versions) {
   const t = toolingDir(root);
   return {
     UV_CACHE_DIR: posix(join(t, 'uv-cache')),
     UV_TOOL_DIR: posix(join(t, 'uv-tools')),
     UV_PYTHON_INSTALL_DIR: posix(join(t, 'uv-python')),
-    UV_EXCLUDE_NEWER: cutoff(),
+    UV_EXCLUDE_NEWER: cutoff(versions.releases_until),
   };
 }
 
@@ -42,7 +42,7 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
       command: host === 'cloud' ? 'uvx' : posix(uvxPath(root, tools)),
       args: ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', 'start-mcp-server', '--transport', 'stdio',
         '--context', 'claude-code', '--project-from-cwd', '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
-      env: { ...uvEnv(root), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
+      env: { ...uvEnv(root, versions), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
     };
   }
   if (on('chrome-devtools')) {
@@ -54,6 +54,40 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
   if (host === 'claude' && on('cloudflare') && mcp.cloudflare?.url) servers.cloudflare = { type: 'http', url: mcp.cloudflare.url };
   return { mcpServers: servers };
 }
+
+const serenaFor = (serena, context) => ({ ...serena, args: serena.args.map((arg, i, all) => (all[i - 1] === '--context' ? context : arg)) });
+
+// Codex on the PC (.codex/config.toml, Git ignores it): every server of .mcp.json, Serena in its codex context. Codex 0.177
+// loads the project file from a worktree and its subfolders (trial 2026-12-20).
+export function codexServers(root, versions) {
+  const { serena, ...rest } = mcpConfig(root, versions).mcpServers;
+  return Object.fromEntries(Object.entries({ ...rest, ...(serena && { serena: serenaFor(serena, 'codex') }) }).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+// Antigravity on the PC (.agents/mcp_config.json, Git ignores it; https://antigravity.google/docs/mcp): the same servers with
+// an explicit folder, because the working folder it starts a server in is not documented. Cloudflare is left to the
+// Antigravity plugin of that name, which the owner has at user scope.
+export function antigravityServers(root, versions) {
+  const { serena, ...rest } = mcpConfig(root, versions).mcpServers;
+  delete rest.cloudflare;
+  const project = serena && serenaFor(serena, 'antigravity');
+  return { mcpServers: Object.fromEntries(Object.entries({ ...rest, ...(project && { serena: { ...project, args: project.args.flatMap((a) => (a === '--project-from-cwd' ? ['--project', posix(root)] : [a])) } }) })
+    .map(([name, server]) => [name, { ...server, cwd: posix(root) }])) };
+}
+
+// .codex/agents/<name>.toml from the installed personas (.agents/agents/*.md), the format Codex reads subagents in.
+export const codexAgentToml = (name, markdown) => {
+  const [, head = '', body = markdown] = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(markdown) ?? [];
+  const description = /^description:[ \t]*(.+)$/m.exec(head)?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? name;
+  return `name = ${JSON.stringify(name)}\ndescription = ${JSON.stringify(description)}\ndeveloper_instructions = ${JSON.stringify(body.replaceAll('\r\n', '\n').trim())}\n`;
+};
+
+// JSON.stringify of a path or version is a valid TOML basic string (a lone surrogate would not be; none occurs here).
+export const CODEX_HEADER = '# Written by scripts/tooling/setup.mjs from tooling-versions.json; every run overwrites it. Own settings: ~/.codex/config.toml.\n';
+export const codexToml = (servers) => CODEX_HEADER + Object.entries(servers).map(([name, s]) => [
+  `[mcp_servers.${name}]`, ...(s.url ? [`url = ${JSON.stringify(s.url)}`] : [`command = ${JSON.stringify(s.command)}`, `args = ${JSON.stringify(s.args ?? [])}`]),
+  ...(s.env ? [`[mcp_servers.${name}.env]`, ...Object.entries(s.env).map(([k, v]) => `${k} = ${JSON.stringify(v)}`)] : []),
+].join('\n')).join('\n\n') + '\n';
 
 function chromeDevtoolsEntry(root) {
   const pkg = join(nodeToolsDir(root), 'node_modules', 'chrome-devtools-mcp');
@@ -93,7 +127,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
       log(`FAIL ${name}: ${error.message}`);
     }
   };
-  const env = { ...process.env, ...uvEnv(root) };
+  const env = { ...process.env, ...uvEnv(root, versions) };
   let uvx = 'uvx';
   let uv = 'uv';
   if (host === 'claude') {
@@ -114,12 +148,6 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
         run(uv, ['venv', '-q', '--python', tools.python, venv], { env });
         run(uv, ['pip', 'install', '-q', '--python', venvBin(venv, 'python'), `graphifyy[all]==${tools.graphifyy}`], { env });
       }
-      // The query stamp patch edits the installed package, so every install applies it (patch-graphify-query.ps1); the
-      // copy of the original module stays in .tooling.
-      if (WIN) {
-        run('pwsh', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts', 'tooling', 'patch-graphify-query.ps1'), '-Python', venvBin(venv, 'python'),
-          '-BackupRoot', join(toolingDir(root), 'backups')]);
-      }
       writeJson(join(toolingDir(root), 'current.json'), { graphifyPython: venvBin(venv, 'python'), graphifyExe: venvBin(venv, 'graphify') });
     });
   }
@@ -131,7 +159,7 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
   step(`npm ${Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`).join(' ')}`, () => {
     const [command, prefix] = npmCli();
     mkdirSync(nodeToolsDir(root), { recursive: true });
-    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff()}`,
+    run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff(versions.releases_until)}`,
       ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
   });
   if (host === 'claude') {
@@ -157,6 +185,10 @@ export function writeJson(file, value) {
 // ---- start check -----------------------------------------------------------------------------------------------------
 
 // Start one stdio server and wait for its answer to `initialize`. Resolves { ok, detail }.
+/**
+ * @param {{ command: string, args?: string[], env?: Record<string, string> }} server
+ * @param {{ timeoutMs?: number, cwd?: string }} [options]
+ */
 export function probeMcp(server, { timeoutMs = 120000, cwd } = {}) {
   return new Promise((resolve) => {
     let child;

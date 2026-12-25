@@ -75,6 +75,10 @@ const homeTemplate = withSlots("index.html", readPageSource("index.html"));
 await rm(outputRoot, { recursive: true, force: true });
 // Directory READMEs document the source for agents (docs-system R12); they are not part of the public site.
 await cp(sourceRoot, outputRoot, { recursive: true, filter: (source) => path.basename(source) !== "README.md" });
+// Media of the staging test products (advertising-products/media-manifest.mjs).
+if (process.env.TT_TEST_CARDS === "1") {
+  await cp(path.join(projectRoot, "tests/site/fixtures/staging-cards/media"), path.join(outputRoot, "assets/test"), { recursive: true });
+}
 // Menu and navbar list are rendered here, not stored in the source pages; the home page is overwritten next with its project reel.
 await Promise.all(MENU_PAGES.map((page) => writeFile(path.join(outputRoot, page), withSlots(page, readPageSource(page)), "utf8")));
 await writeFile(path.join(outputRoot, "index.html"), homeTemplate, "utf8");
@@ -191,14 +195,15 @@ const productLink = (chip) =>
 const advertisingIndexPath = path.join(outputRoot, "advertising-products", "index.html");
 // The runtime only learns its child modules after it loads, and the artifact only loads after detail.js: modulepreload
 // folds three network rounds into one (static-release R1). The list is read from the runtime's static imports, so adding or
-// removing a module needs no HTML change.
+// removing a module needs no HTML change. As markup the 230 KB would share the line with the render-blocking CSS (first paint 1.6s instead
+// of 1.0s on a 1.6 Mbps phone), so a script right after the stylesheets inserts the links: it cannot run before the CSS above it has loaded.
 const runtimeSource = await readFile(path.join(sourceRoot, "masonry", "runtime.mjs"), "utf8");
 const preloadModules = ["/masonry/runtime.mjs", "/advertising-products/catalog-artifact.mjs",
   ...new Set([...runtimeSource.matchAll(/from "(\.{1,2}\/[\w/-]+\.mjs)"/g)].map(([, specifier]) => path.posix.join("/masonry", specifier)))];
 await Promise.all(preloadModules.map((href) => readFile(path.join(outputRoot, href))));
 const modulePreloads = preloadModules.map((href) => `<link rel="modulepreload" href="${href}">`).join("");
 const advertisingTemplate = [
-  ['<script defer src="/assets/vendor/gsap-', (anchor) => modulePreloads + anchor, "module preloads"],
+  ["</head>", (anchor) => `<script>document.head.insertAdjacentHTML("beforeend",'${modulePreloads}')</script>${anchor}`, "module preloads"],
   ["<!-- advertising-cluster-filters -->", ADVERTISING_CATEGORIES.map(({ slug, slugVi, slugEn, titleVi, titleEn }) =>
     localized("a", { vi: titleVi, en: titleEn }, ` class="project-filter" href="/advertising-products/${slugVi}/" data-en-href="/en/advertising-products/${slugEn}/" data-masonry-filter="${slug}"`)).join("\n            "), "cluster filters"],
   ["<!-- advertising-product-chips -->", ADVERTISING_CATEGORIES.map(({ slug, titleVi, titleEn }) =>

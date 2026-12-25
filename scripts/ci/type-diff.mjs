@@ -1,9 +1,10 @@
-// Type gate (docs/designs/shared/ci-test-suites.md R14): run `tsc --noEmit -p` on jsconfig.json and every tsconfig.json of HEAD, in
+// Type gate (docs/designs/shared/ci-test-suites.md R14): run `tsc --noEmit -p` on every tsconfig.json of HEAD, in
 // clean checkouts of the merge base and of HEAD, and block only errors HEAD adds. Errors compare by file, code and message
 // (then by file and code, see newErrors), not line, so an old error that moved does not block, and a base error in a file the branch renamed counts under the new
 // name. Both sides use HEAD's configs and HEAD's tsc, so only the code differs; a project the base lacks (this PR, a new
 // TypeScript project) still runs there. Clean checkouts keep untracked and ignored files on disk (test-results/, _temp/)
-// out of the HEAD side, so a local run compares commits as CI does.
+// out of the HEAD side, so a local run compares commits as CI does. jsconfig.json only serves editors: checked JavaScript blocked
+// 35 pull request runs in ten days, every fix was a type comment and none was a bug (card #1718).
 // node scripts/ci/type-diff.mjs [--base <ref>]   (CI: --base HEAD^1; local default origin/main)
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
@@ -74,13 +75,11 @@ export function typeDiff({ cwd = process.cwd(), base = "origin/main" } = {}) {
   const head = git("rev-parse", "HEAD");
   const mergeBase = git("merge-base", base, head);
   const tracked = git("ls-tree", "-r", "-z", "--name-only", head).split("\0");
-  const projects = [
-    ...tracked.filter((file) => file === "jsconfig.json"),
-    ...tracked.filter((file) => /(^|\/)tsconfig\.json$/.test(file)),
-  ];
+  const projects = tracked.filter((file) => /(^|\/)tsconfig\.json$/.test(file));
+  if (!projects.length) return { projects, added: [] };
   const renames = parseRenames(git("diff", "-M", "--name-status", "-z", "--diff-filter=R", mergeBase, head));
   const checkouts = [];
-  // .tmp/ is outside every project (jsconfig.json excludes it), and node_modules resolves from the main checkout above it.
+  // .tmp/ is outside every project, and node_modules resolves from the main checkout above it.
   const checkout = (commit, label) => {
     const dir = path.join(cwd, ".tmp", `type-diff-${label}-${process.pid}`);
     git("worktree", "add", "--quiet", "--detach", "--force", dir, commit);

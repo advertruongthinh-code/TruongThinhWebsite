@@ -8,3 +8,12 @@
 .claude/docs/
 .claude/references/
 .mcp.json
+# For worktrees the Codex app makes: it reads this file too, and its docs promise nothing from the main checkout.
+.codex/config.toml
+.codex/agents/
+.agents/mcp_config.json
+.agents/skills/
+.agents/agents/
+.agents/resources/
+.agents/docs/
+.agents/references/

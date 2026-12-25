@@ -5,24 +5,26 @@ import { test } from "node:test";
 import { ADVERTISING_CARDS } from "../../src/site/advertising-products/catalog.mjs";
 import { COPY } from "../../src/site/search/bar.mjs";
 import { matchesFilter } from "../../src/site/masonry/layout.mjs";
-import { BASE_URL, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, touchSwipe, viewportAt } from "./harness.mjs";
+// Owner-approved look, place geometry, timing and motion assert only under SOFT (card #1672); MOTION stays because the R7 place
+// changes and the R9 glide run as timed motion (owner 2026-11-23) and the bar's place follows the smooth scroller.
+import { BASE_URL, SOFT, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, quietFor, touchSwipe, viewportAt, MOTION } from "./harness.mjs";
 
 const PAGE = `${BASE_URL}/advertising-products/`;
 const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 384, height: 724, isMobile: true, hasTouch: true };
 const VECTOR_IDS = ["kiosk-posm-01", "kiosk-posm-02", "kiosk-posm-03"];
 
-// The Worker answer after `delay` ms: every listed id scores 1 (passes the threshold), nothing else.
-const mockApi = (page, { delay = 0, ids = VECTOR_IDS, status = 200 } = {}) => page.route("**/api/search", async (route) => {
+// The Worker answer after `delay` ms: every listed id scores `score` (1 passes the threshold, 0.75 is a near match), nothing else.
+const mockApi = (page, { delay = 0, ids = VECTOR_IDS, status = 200, score = 1 } = {}) => page.route("**/api/search", async (route) => {
   await new Promise((resolve) => setTimeout(resolve, delay));
   const body = status === 200
-    ? { status: "ok", inputs: [{ kind: "text", scores: ids.map((id) => [id, 1, 1]) }] }
+    ? { status: "ok", inputs: [{ kind: "text", scores: ids.map((id) => [id, score, score]) }] }
     : { status: "unavailable" };
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }).catch(() => {});
 });
 
 const open = async (browser, viewport = WIDE, url = PAGE, api = { status: 503 }) => {
-  const { context, page } = await openPage(browser, viewport);
+  const { context, page } = await openPage(browser, viewport, MOTION);
   await mockApi(page, api);
   await page.goto(url, { waitUntil: "load" });
   await page.waitForSelector(".search-bar", { timeout: 20000 });
@@ -87,7 +89,7 @@ test("R6: slow Worker shows keyword results at 0.8 s; late vector results replac
     await search(page, "hộp đèn");
     await announced(page, /kết quả/, 2000);
     const shownAt = Date.now() - start;
-    assert(shownAt >= 700 && shownAt < 1800, `keyword results at ${shownAt} ms`);
+    if (SOFT) assert(shownAt >= 700 && shownAt < 1800, `keyword results at ${shownAt} ms`);
     const keywordCount = await count();
     // Untouched: the vector answer (keyword cards plus the 3 mocked ids) takes the grid, no offer button.
     await page.waitForFunction((before) => Number(/\d+/.exec(document.querySelector("[data-search-live]").textContent)?.[0]) > before, keywordCount, { timeout: 4000 });
@@ -112,10 +114,14 @@ test("R6, R9: no keyword match keeps the grid pending until the Worker answers e
     assert(await page.locator("[data-masonry-pending]").count(), "still pending at 1.5 s");
     await page.waitForFunction(() => !document.querySelector("[data-masonry-pending]"), null, { timeout: 4000 });
     assert.match(await liveText(page), /chưa thấy/i);
-    assert.match(await page.locator(".search-bar [data-search-note]").textContent(), new RegExp(COPY.vi.empty, "i"), "short notice in the input's place");
+    assert.match(await page.locator(".search-bar [data-search-note]").textContent(), new RegExp(COPY.vi.empty, "i"), "short notice above the input");
     assert(await page.locator(".search-bar [data-search-note]").isVisible());
-    await page.waitForFunction(() => document.querySelector(".search-bar [data-search-note]").hidden, null, { timeout: 6000 });
-    assert.equal(await page.inputValue(".search-bar input"), "xyzzy qwerty", "the typed text comes back");
+    assert.equal(await page.inputValue(".search-bar input"), "xyzzy qwerty", "the typed text stays");
+    // The line stays with the words it is about, and goes once they change.
+    await quietFor(page, 4500);
+    assert(await page.locator(".search-bar [data-search-note]").isVisible(), "still says so after 4.5 s");
+    await page.type(".search-bar input", "x");
+    await page.waitForFunction(() => document.querySelector(".search-bar [data-search-note]").hidden, null, { timeout: 3000 });
     await context.close();
   } finally {
     await browser.close();
@@ -172,7 +178,8 @@ for (const viewport of [WIDE, PHONE]) {
         };
       });
       // search-bar R4: the CTA link shows under the bar, no link inside the bar.
-      assert.deepEqual(docked, { talk: 0, inSlot: true, belowHeading: true, font: "16px", legacy: true });
+      if (SOFT) assert.deepEqual(docked, { talk: 0, inSlot: true, belowHeading: true, font: "16px", legacy: true });
+      assert.deepEqual([docked.talk, docked.inSlot, docked.belowHeading, docked.legacy], [0, true, true, true], "docked in the slot under the CTA heading, no link inside the bar, the CTA link under it");
       await page.fill(".search-bar input", "chữ nổi");
       assert.equal(await page.inputValue(".search-bar input"), "chữ nổi", "typeable when docked");
       await page.locator(".search-bar input").blur();
@@ -192,11 +199,13 @@ for (const viewport of [WIDE, PHONE]) {
       const { context, page } = await open(browser, viewport, PAGE, { ids: [] });
       await scrollToSlot(page);
       await page.waitForFunction(() => !document.querySelector(".search-bar").getAnimations({ subtree: true }).length, null, { timeout: 8000 }).catch(() => {});
-      const look = await page.evaluate(() => {
-        const shell = getComputedStyle(document.querySelector("[data-search-dock] .search-bar__shell"));
-        return { ground: shell.backgroundColor, border: `${shell.borderTopWidth} ${shell.borderTopColor}`, shadow: shell.boxShadow.startsWith("rgba(0, 0, 0, 0) 0px 0px 0px") || shell.boxShadow === "none" };
-      });
-      assert.deepEqual(look, { ground: "rgb(255, 255, 255)", border: "1px rgb(32, 33, 32)", shadow: true }, "search-bar R1: white block, no shadow");
+      if (SOFT) {
+        const look = await page.evaluate(() => {
+          const shell = getComputedStyle(document.querySelector("[data-search-dock] .search-bar__shell"));
+          return { ground: shell.backgroundColor, border: `${shell.borderTopWidth} ${shell.borderTopColor}`, shadow: shell.boxShadow.startsWith("rgba(0, 0, 0, 0) 0px 0px 0px") || shell.boxShadow === "none" };
+        });
+        assert.deepEqual(look, { ground: "rgb(255, 255, 255)", border: "1px rgb(32, 33, 32)", shadow: true }, "search-bar R1: white block, no shadow");
+      }
       await search(page, "xqzw vbnk");
       await announced(page, /chưa thấy/);
       assert(await isDocked(page), "still docked");
@@ -322,13 +331,13 @@ test("R8: pasting an image adds it; a slow image search stops waiting at 3 s and
     await page.press(".search-bar input", "Enter");
     await page.waitForFunction((text) => document.querySelector(".search-bar [data-search-note]").textContent.includes(text), COPY.vi.slow, { timeout: 5000 });
     const waited = Date.now() - start;
-    assert(waited >= 2800 && waited < 4500, `slow note at ${waited} ms`);
+    if (SOFT) assert(waited >= 2800 && waited < 4500, `slow note at ${waited} ms`);
     assert.equal(await page.locator("[data-masonry-pending]").count(), 0, "grid no longer pending");
-    assert(await page.locator(`.search-bar [data-search-note] button[aria-label="${COPY.vi.retry}"]`).isVisible(), "retry icon");
+    assert(await page.locator(".search-bar [data-search-note]").getByRole("button", { name: COPY.vi.retry }).isVisible(), "retry button");
     await announced(page, /kết quả/, 6000); // the late answer still applies
     // Moved after the wait ended: the late answer waits behind the offer button (owner 2026-11-23).
     await page.press(".search-bar input", "Enter");
-    await page.waitForSelector(".search-bar [data-search-note]", { state: "hidden", timeout: 2000 }); // the old note fades out first
+    await page.waitForSelector(".search-bar [data-search-note]", { state: "hidden", timeout: 2000 }); // the old note folds first
     await page.waitForFunction((text) => document.querySelector(".search-bar [data-search-note]").textContent.includes(text), COPY.vi.slow, { timeout: 5000 });
     await touchSwipe(page, { x: 200, y: 400 }, { x: 200, y: 250 });
     await page.waitForSelector("[data-masonry-offer]", { timeout: 6000 });
@@ -364,6 +373,8 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
     await announced(page, /kết quả/);
     assert.equal(await page.inputValue(".search-bar input"), "hộp đèn");
 
+    // The glide to the results hides the header and can carry the bar under it: back to the top before a click on either.
+    await backToTop(page);
     await page.click("[data-menu-open]");
     await page.click('[data-language-option="en"]');
     await page.waitForURL(/\/en\/advertising-products\//);
@@ -384,6 +395,7 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
       window.__ttSearchLeft = null;
       addEventListener("masonry:search-left", (e) => { window.__ttSearchLeft = e.detail?.reason ?? ""; }, { once: true });
     });
+    await backToTop(page);
     await page.click(".search-bar [data-search-clear-text]");
     await page.waitForFunction(() => window.__ttSearchLeft !== null, null, { timeout: 10_000 });
     assert.equal(await page.evaluate(() => window.__ttSearchLeft), "clear");
@@ -393,7 +405,7 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
     // Only entries with a result show; a click narrows the results and keeps the search.
     await page.waitForTimeout(600);
     const rail = await page.evaluate(() => [...document.querySelectorAll("[data-masonry-filter]")].map((node) => ({
-      filter: node.dataset.masonryFilter, empty: node.hasAttribute("data-search-empty"), shown: getComputedStyle(node).display !== "none",
+      filter: node.dataset.masonryFilter, empty: node.hasAttribute("data-search-empty"), shown: node.checkVisibility(),
     })));
     assert(rail.every((entry) => entry.empty !== entry.shown), "hidden exactly when empty");
     assert(rail.some((entry) => entry.empty), "some cluster has no result");
@@ -452,7 +464,7 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
       return !node.hidden && new RegExp(source, "i").test(node.textContent) && node.querySelector("button");
     }, pattern.source, { timeout: 5000 });
     await search(page, "hộp đèn");
-    await note(/^Lỗi tìm kiếm$/);
+    await note(new RegExp(`^${COPY.vi.partial}`));
     // The note and its button fit inside the bar on a phone.
     await barStill(page);
     const fits = await page.evaluate(() => {
@@ -463,22 +475,29 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
       });
     });
     assert(fits, "note fits the bar");
-    // The note's backing stays off the bar's 1px border, which it greyed at 125% screen scale (owner 2026-11-28).
-    const clear = await page.evaluate(() => {
-      // Layout boxes, not the screen rect: the note may still be sliding in.
-      const note = document.querySelector(".search-bar [data-search-note]");
-      return note.offsetTop >= 2 && note.offsetParent.clientHeight - note.offsetTop - note.offsetHeight >= 2;
-    });
-    assert(clear, "note keeps off the border");
+    // Owner 2026-12-25: a notice never covers what the visitor typed.
+    await page.waitForFunction(() => {
+      const input = document.querySelector(".search-bar input"), text = input.getBoundingClientRect();
+      const note = document.querySelector(".search-bar [data-search-note]").getBoundingClientRect();
+      return note.bottom <= text.top + 1 && document.elementFromPoint(text.left + 10, text.top + text.height / 2) === input && input.value === "hộp đèn";
+    }, null, { timeout: 3000 });
+    // The open chip panel stands on the note: its button stays in reach.
+    await page.click(".search-bar__more");
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".search-bar [data-search-note] button"), box = button.getBoundingClientRect();
+      return document.querySelector(".search-bar__all").hasAttribute("data-open") && !document.querySelector(".search-bar__all").getAnimations({ subtree: true }).length
+        && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button;
+    }, null, { timeout: 4000 });
+    await page.click(".search-bar__more");
     await page.click(".search-bar [data-search-note] button");
-    await page.waitForTimeout(1500); // a fast second error lands while the first note still fades out
+    await quietFor(page, 1500); // a fast second error lands while the first note still folds
     assert.equal(calls, 2, "Try again asks the server again");
-    await note(/^Lỗi tìm kiếm$/);
+    await note(new RegExp(`^${COPY.vi.partial}`));
     // No keyword match: the trouble note, not "no match", and the page does not move.
     await backToTop(page);
     const before = await page.evaluate(() => window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY);
     await search(page, "zzqxw");
-    await note(/^Lỗi tìm kiếm$/);
+    await note(/^Lỗi tìm kiếm/);
     await page.waitForTimeout(800);
     assert.equal(await page.evaluate(() => window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY), before, "stays put");
     // An image: the image trouble note.
@@ -486,7 +505,7 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
     await page.setInputFiles("[data-search-file]", await makeJpeg(page, 20));
     await page.waitForFunction(() => !document.querySelector(".search-bar [data-search-thumb]").hidden);
     await page.click(".search-bar [type=submit]");
-    await note(/^Lỗi tìm ảnh$/);
+    await note(/^Lỗi tìm ảnh/);
     await context.close();
   } finally {
     await browser.close();
@@ -545,13 +564,13 @@ test("search-bar R1, R2: one white block in the three places; floating it narrow
       });
     };
     const block = { border: "1px rgb(32, 33, 32)", ground: "rgb(255, 255, 255)" };
-    assert.deepEqual(await look(), { ...block, shadow: false, width: 1000, height: 50 }, "top slot");
+    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: false, width: 1000, height: 50 }, "top slot");
     await scrollToGrid(page);
-    assert.deepEqual(await look(), { ...block, shadow: true, width: 560, height: 50 }, "floating");
+    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: true, width: 560, height: 50 }, "floating");
     await search(page, "hộp đèn");
     await announced(page, /kết quả/);
     await page.waitForFunction(() => document.querySelectorAll(".search-bar__chip").length > 1, null, { timeout: 5000 });
-    assert.deepEqual(await look(), { ...block, shadow: true, width: 760, height: 94 }, "floating with results: chip row");
+    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: true, width: 760, height: 150 }, "floating with results: chip row, and the trouble note of a Worker that answers 503");
     // A chip filters within the results and keeps the query; again on it returns to all results.
     const chip = page.locator(".search-bar__chiprow .search-bar__chip").nth(1);
     const label = await chip.locator("b").textContent();
@@ -565,14 +584,14 @@ test("search-bar R1, R2: one white block in the three places; floating it narrow
     await scrollToSlot(page);
     await page.evaluate(() => window.TruongThinhMotion?.setLogicalScroll(1e6) || scrollTo({ top: 1e6, behavior: "instant" }));
     await page.waitForTimeout(600);
-    assert.deepEqual(await look(), { ...block, shadow: false, width: 1000, height: 50 }, "cta slot: no chip row, no shadow");
+    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: false, width: 1000, height: 50 }, "cta slot: no chip row, no shadow; the chip folded the note");
     await context.close();
   } finally {
     await browser.close();
   }
 });
 
-test("search-bar R4: at the end of the page the space above and below the bar is equal and the cluster sits at the optical centre", async () => {
+test("search-bar R4: at the end of the page the space above and below the bar is equal and the cluster sits at the optical centre", { skip: !SOFT && "owner px baseline: soft gate only" }, async () => {
   const browser = await launchBrowser();
   try {
     for (const viewport of [WIDE, PHONE]) {
@@ -659,7 +678,7 @@ for (const viewport of [WIDE, PHONE]) {
       }
       // Back in the top slot the block stretches out from a square (owner 2026-11-23).
       await to(0);
-      await page.waitForFunction(() => document.querySelector(".search-bar__shell").getAnimations().some((animation) => animation.effect.getKeyframes()[0].width === "50px"), null, { timeout: 3000 });
+      if (SOFT) await page.waitForFunction(() => document.querySelector(".search-bar__shell").getAnimations().some((animation) => animation.effect.getKeyframes()[0].width === "50px"), null, { timeout: 3000 });
       await page.waitForTimeout(1200);
       assert.equal((await state()).place, "top");
       // The CTA slot: the look morphs over about a second, from the floating width to the slot's (owner 2026-11-23).
@@ -672,27 +691,29 @@ for (const viewport of [WIDE, PHONE]) {
         y += 20;
         await to(y);
       }
-      const widths = await page.evaluate(() => new Promise((resolve) => {
-        const seen = [];
-        const start = performance.now();
-        const frame = () => {
-          const box = document.querySelector(".search-bar__shell").getBoundingClientRect();
-          seen.push(box.left >= -1 && box.right <= innerWidth + 1 ? Math.round(box.width) : -1);
-          if (performance.now() - start < 1300) requestAnimationFrame(frame);
-          else resolve(seen);
-        };
-        requestAnimationFrame(frame);
-      }));
-      const slotWidth = await page.evaluate(() => Math.round(Math.min(1000, document.querySelector("[data-search-dock]").getBoundingClientRect().width)));
-      assert(!widths.includes(-1), "the morph stays inside the screen");
-      assert(new Set(widths).size > 2, `morph frames: ${[...new Set(widths)].join(", ")}`);
-      assert(Math.abs(widths.at(-1) - slotWidth) <= 1, `ends at the slot width ${slotWidth}: ${widths.at(-1)}`);
-      assert(widths.every((width) => width >= Math.min(floatWidth, slotWidth) - 1 && width <= Math.max(floatWidth, slotWidth) + 1), "stays between the two widths");
+      if (SOFT) {
+        const widths = await page.evaluate(() => new Promise((resolve) => {
+          const seen = [];
+          const start = performance.now();
+          const frame = () => {
+            const box = document.querySelector(".search-bar__shell").getBoundingClientRect();
+            seen.push(box.left >= -1 && box.right <= innerWidth + 1 ? Math.round(box.width) : -1);
+            if (performance.now() - start < 1300) requestAnimationFrame(frame);
+            else resolve(seen);
+          };
+          requestAnimationFrame(frame);
+        }));
+        const slotWidth = await page.evaluate(() => Math.round(Math.min(1000, document.querySelector("[data-search-dock]").getBoundingClientRect().width)));
+        assert(!widths.includes(-1), "the morph stays inside the screen");
+        assert(new Set(widths).size > 2, `morph frames: ${[...new Set(widths)].join(", ")}`);
+        assert(Math.abs(widths.at(-1) - slotWidth) <= 1, `ends at the slot width ${slotWidth}: ${widths.at(-1)}`);
+        assert(widths.every((width) => width >= Math.min(floatWidth, slotWidth) - 1 && width <= Math.max(floatWidth, slotWidth) + 1), "stays between the two widths");
+      }
       await to(1e6);
       await page.waitForTimeout(1200);
       assert.equal((await state()).place, "cta");
       // The CTA block centres its text; the bar's tip stays left aligned as in every other place (owner 2026-11-22).
-      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".search-bar__hint")).textAlign), "start");
+      if (SOFT) assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".search-bar__hint")).textAlign), "start");
       await to(await page.evaluate(() => window.TruongThinhMotion?.getLogicalScroll() ?? scrollY) - Math.round(viewport.height * 0.6));
       await page.waitForTimeout(400);
       assert.equal((await state()).place, "float", "far above the slot the bar floats again");
@@ -700,7 +721,7 @@ for (const viewport of [WIDE, PHONE]) {
       await to(1e6);
       await page.waitForTimeout(1200);
       await to(0);
-      await page.waitForFunction(() => document.querySelector(".search-bar__shell").getAnimations().some((animation) => animation.effect.getKeyframes()[0].width === "50px"), null, { timeout: 3000 });
+      if (SOFT) await page.waitForFunction(() => document.querySelector(".search-bar__shell").getAnimations().some((animation) => animation.effect.getKeyframes()[0].width === "50px"), null, { timeout: 3000 });
       await context.close();
     } finally {
       await browser.close();
@@ -721,19 +742,33 @@ for (const viewport of [WIDE, PHONE]) {
         if (from === "cta") await to(1e6);
         await page.waitForTimeout(800);
         const atGridTop = () => page.waitForFunction(() => {
-          const grid = document.querySelector("[data-project-grid]").getBoundingClientRect().top;
+          const grid = document.querySelector("[data-masonry-summary]").getBoundingClientRect().top;
           const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
           const outer = Number.parseFloat(getComputedStyle(document.querySelector(".masonry-section")).getPropertyValue("--masonry-outer"));
           return Math.abs(grid - header - outer) <= 2;
         }, null, { timeout: 8000 });
+        // Hard gate: the glide comes to rest (two equal reads 150 ms apart) with the grid's top shown just under the header; the exact
+        // outer-margin stop is the soft baseline.
+        const comesToRest = () => page.waitForFunction(() => {
+          const y = /** @type {any} */ (window).TruongThinhMotion?.getLogicalScroll?.() ?? scrollY;
+          const still = /** @type {any} */ (window).__ttGlideY === y;
+          /** @type {any} */ (window).__ttGlideY = y;
+          const grid = document.querySelector("[data-project-grid]").getBoundingClientRect().top;
+          const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
+          return still && grid >= header - 2 && grid <= header + innerHeight / 4;
+        }, null, { polling: 150, timeout: 8000 });
+        const reachGrid = async () => {
+          await comesToRest();
+          if (SOFT) await atGridTop();
+        };
         await search(page, "hộp đèn");
-        await atGridTop();
+        await reachGrid();
         // The same query again (same results) still glides back (owner 2026-11-23).
         await page.waitForTimeout(800);
         await to(from === "top" ? 0 : from === "mid" ? 4000 : 1e6);
         await page.waitForTimeout(800);
         await search(page, "hộp đèn");
-        await atGridTop();
+        await reachGrid();
         // Pressing search again where the page already stands keeps it there (owner 2026-11-28: on PC it alternated between two stops).
         const scrollNow = () => page.evaluate(() => Math.round(window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY));
         await page.waitForTimeout(800);
@@ -742,7 +777,7 @@ for (const viewport of [WIDE, PHONE]) {
           await page.click(".search-bar [type=submit]");
           await page.waitForTimeout(1200);
           assert(Math.abs((await scrollNow()) - settled) <= 2, `press ${press} keeps the page at ${settled}`);
-          await atGridTop();
+          await reachGrid();
         }
         // Wheeled down past it, one press glides back up to the right stop at once: on PC the header does not come back going up,
         // so no gap is left for it (owner 2026-11-28, the stop with a header-tall gap).
@@ -751,7 +786,7 @@ for (const viewport of [WIDE, PHONE]) {
         await page.waitForTimeout(1500);
         await page.click(".search-bar [type=submit]");
         await page.waitForTimeout(1200);
-        await atGridTop();
+        await reachGrid();
         await context.close();
       } finally {
         await browser.close();
@@ -794,12 +829,12 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     const starts = await page.evaluate(() => {
       const row = [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].map((chip) => chip.getBoundingClientRect());
       document.querySelector(".search-bar__more").click();
-      return [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip, i) => {
+      return [...document.querySelectorAll(".search-bar__list .search-bar__chip:not([hidden])")].map((chip, i) => {
         const at = chip.getBoundingClientRect();
         return Math.round(Math.max(Math.abs(at.left - row[i].left), Math.abs(at.top - row[i].top)));
       });
     });
-    assert(starts.length && starts.every((gap) => gap <= 1), `panel chips start on the row's chips (${starts})`);
+    if (SOFT) assert(starts.length && starts.every((gap) => gap <= 1), `panel chips start on the row's chips (${starts})`);
     await page.waitForTimeout(600);
     // Settled, no chip keeps a glide offset; closed again, the measured open below starts from rest.
     assert.equal(await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].some((chip) => chip.style.transform || chip.style.opacity)), false, "glide ends at the layout");
@@ -817,8 +852,8 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       return {
         open: node.hasAttribute("data-open"),
         chips: node.querySelectorAll(".search-bar__chip").length,
-        // It takes the chip row's place (owner 2026-11-23: no chip twice): joined to the input row, over the whole chip row.
-        joined: Math.abs(box.bottom - document.querySelector(".search-bar__row").getBoundingClientRect().top) < 0.5 && box.top <= shell.top + 0.5 && Math.abs(box.left - shell.left) < 0.5 && Math.abs(box.right - shell.right) < 0.5,
+        // It takes the chip row's place (owner 2026-11-23: no chip twice): joined to the input row, or to the notice above it, over the whole chip row.
+        joined: Math.abs(box.bottom - document.querySelector(".has-note .search-bar__notes, .search-bar__row").getBoundingClientRect().top) < 0.5 && box.top <= shell.top + 0.5 && Math.abs(box.left - shell.left) < 0.5 && Math.abs(box.right - shell.right) < 0.5,
         rowHidden: [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].every((chip) => {
           const at = chip.getBoundingClientRect();
           return !chip.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2));
@@ -830,26 +865,37 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     });
     assert.deepEqual(panel, { open: true, chips: row.counts.length, joined: true, rowHidden: true, moreOnTop: true, expanded: "true", label: "Thu gọn" });
     const full = await panelHeight();
-    assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
+    if (SOFT) assert(typeof early === "number" && early > 2 && early < full - 20, `the panel grows (${early}px of ${full}px), not a jump`);
     await page.click(".search-bar__all .search-bar__chip:nth-child(2)");
     const closing = await quarterHeight();
     // Closing by a pick, the chips glide back to the row (owner 2026-11-29): the panel is not rebuilt mid-close.
     await page.waitForTimeout(50);
     const gliding = await page.evaluate(() => [...document.querySelectorAll(".search-bar__list .search-bar__chip")].filter((chip) => chip.style.transform).length);
-    assert(gliding > 0, "chips glide back as a pick closes the panel");
-    assert(typeof closing === "number" && closing > 2 && closing < full, `the panel shrinks back (${closing}px of ${full}px)`);
+    if (SOFT) {
+      assert(gliding > 0, "chips glide back as a pick closes the panel");
+      assert(typeof closing === "number" && closing > 2 && closing < full, `the panel shrinks back (${closing}px of ${full}px)`);
+    }
     await page.waitForTimeout(600);
     const closed = await page.evaluate(() => {
       const node = document.querySelector(".search-bar__all");
       const more = document.querySelector(".search-bar__more");
       return { visibility: getComputedStyle(node).visibility, inert: node.inert, rowInert: document.querySelector(".search-bar__chiprow").inert, expanded: more.getAttribute("aria-expanded"), label: more.getAttribute("aria-label") };
     });
-    assert.deepEqual(closed, { visibility: "hidden", inert: true, rowInert: false, expanded: "false", label: row.label }, "closed, the panel is gone and the button says so");
+    if (SOFT) assert.deepEqual(closed, { visibility: "hidden", inert: true, rowInert: false, expanded: "false", label: row.label }, "closed, the panel is gone and the button says so");
+    assert.deepEqual([closed.inert, closed.rowInert, closed.expanded, closed.label], [true, false, "false", row.label], "closed, the panel is inert and the button says so");
+    assert.equal(await page.evaluate(() => document.querySelector(".search-bar__all").checkVisibility({ visibilityProperty: true, opacityProperty: true })), false,
+      "closed, the panel is no longer shown over the grid");
     const picked = await page.evaluate(() => ({ open: document.querySelector(".search-bar__all").hasAttribute("data-open"), pressed: document.querySelectorAll(".search-bar__chiprow [aria-pressed=true]").length, query: document.querySelector(".search-bar input").value }));
     assert.deepEqual(picked, { open: false, pressed: 1, query: "đèn" });
     // A pick from the panel shows in the row, clear of the pinned button.
     await page.click(".search-bar__more");
-    await page.click(".search-bar__all .search-bar__chip:last-child");
+    // The panel opens on the products with most cards; "Khác" brings in the rest (owner 2026-12-25).
+    const inPanel = page.locator(".search-bar__all .search-bar__chip:visible");
+    assert.equal(await inPanel.count(), 6, "the panel opens on six products");
+    await page.click(".search-bar__rest");
+    assert.equal(await inPanel.count(), row.counts.length, "Khác shows every product");
+    assert.equal(await page.locator(".search-bar__rest").isVisible(), false);
+    await inPanel.last().click();
     // At the very end of the close the picked chip sits on its row chip, after the row scrolled it into sight: no jump when the
     // panel hides (review 2026-11-29).
     const landing = await page.evaluate(async () => {
@@ -869,7 +915,7 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       morph.play();
       return at && target ? Math.round(Math.abs(at.left - target.left) + Math.abs(at.top - target.top)) : `index ${index}`;
     });
-    assert(typeof landing === "number" && landing <= 2, `the picked chip lands on its row chip (${landing})`);
+    if (SOFT) assert(typeof landing === "number" && landing <= 2, `the picked chip lands on its row chip (${landing})`);
     await page.waitForTimeout(900);
     assert(await page.evaluate(() => {
       const chip = document.querySelector(".search-bar__chiprow [aria-pressed=true]").getBoundingClientRect();
@@ -928,6 +974,83 @@ test("search-bar R2 at 1440px: dragging or wheeling over the chip row scrolls it
   }
 });
 
+// The bar docks inside the hero whose rail it watches: its own chip row must not ask for the next rebuild, once per frame (owner 2026-12-25).
+test("search-bar R2: at rest in the hero the bar rebuilds nothing", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, WIDE);
+    await barStill(page);
+    const rebuilds = await page.evaluate(() => new Promise((resolve) => {
+      let count = 0;
+      const observer = new MutationObserver(() => { count += 1; });
+      observer.observe(document.querySelector("[data-search-chips]"), { childList: true });
+      let frames = 60;
+      const step = () => (frames-- ? requestAnimationFrame(step) : (observer.disconnect(), resolve(count)));
+      step();
+    }));
+    assert(rebuilds <= 2, `${rebuilds} rebuilds in 60 frames at rest`);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+// advertising-inquiry R7 (owner 2026-12-25): the empty field shows a ready search in grey, as Claude's app offers the next prompt.
+const ghostOf = (page) => page.evaluate(() => document.querySelector(".search-bar__hint").lastElementChild.textContent);
+const searchedFor = (page, text) => page.waitForFunction((query) => document.querySelector("[data-masonry-summary]")?.textContent.endsWith(`kết quả cho “${query}”`), text, { timeout: 8000 });
+
+test("advertising-inquiry R7 at 1440px: Tab or Right arrow takes the grey search, Tab passing through writes nothing", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, WIDE);
+    await barStill(page);
+    const input = page.locator(".search-bar input");
+    await page.locator("[data-menu-open]").focus();
+    for (let step = 0; step < 12 && !(await input.evaluate((node) => node === document.activeElement)); step += 1) await page.keyboard.press("Tab");
+    assert(await input.evaluate((node) => node === document.activeElement), "Tab reaches the field");
+    await page.keyboard.press("Tab");
+    assert.deepEqual([await input.inputValue(), await input.evaluate((node) => node === document.activeElement)], ["", false], "Tab passes through");
+
+    await input.click();
+    const ghost = await ghostOf(page);
+    assert(COPY.vi.ghosts.all.includes(ghost), ghost);
+    await page.keyboard.press("Tab");
+    assert.deepEqual([await input.inputValue(), await input.evaluate((node) => node === document.activeElement)], [ghost, true], "Tab takes the grey search");
+    await page.keyboard.press("Escape");
+    assert.equal(await input.inputValue(), "");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await input.inputValue(), await ghostOf(page), "Right arrow takes it too");
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("advertising-inquiry R7 at 384px: the search button runs the grey search; the next one fits the results, a group page offers its own", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, PHONE);
+    await barStill(page);
+    await page.click(".search-bar input");
+    const ghost = await ghostOf(page);
+    await page.click(".search-bar__go");
+    await searchedFor(page, ghost);
+    assert.equal(await page.inputValue(".search-bar input"), ghost);
+    await page.waitForFunction((text) => document.querySelector(".search-bar__hint").lastElementChild.textContent !== text, ghost, { timeout: 5000 });
+
+    // Words deleted by hand: the x stays and leaves the search, a phone has no Esc.
+    await page.fill(".search-bar input", "");
+    await page.click(".search-bar__clear");
+    await page.waitForFunction(() => !document.querySelector("[data-masonry-summary]"), null, { timeout: 6000 });
+
+    await page.goto(`${PAGE}in-an-decal/`, { waitUntil: "load" });
+    await page.waitForFunction((list) => list.includes(document.querySelector(".search-bar__hint")?.lastElementChild.textContent), COPY.vi.ghosts["printing-decals"], { timeout: 20000 });
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 // search-bar R8 (owner 2026-11-23): the bar also shows while filtering (group and product pages, a rail or chip click) and searches
 // inside that filter; a group with no result says so and offers the whole catalogue; card pages have no bar.
 test("search-bar R8: the bar stays on a filter, searches inside it, offers all when the group has none; no bar on a card", async () => {
@@ -938,8 +1061,8 @@ test("search-bar R8: the bar stays on a filter, searches inside it, offers all w
     await page.waitForSelector(".search-host", { state: "attached", timeout: 20000 });
     const state = () => page.evaluate(() => ({
       off: document.querySelector("[data-barba-namespace]").hasAttribute("data-search-off"),
-      hidden: getComputedStyle(document.querySelector(".search-host")).visibility === "hidden",
-      slots: [...document.querySelectorAll(".hero-search, [data-search-dock]")].every((node) => getComputedStyle(node).display !== "none"),
+      hidden: !document.querySelector(".search-host").checkVisibility({ visibilityProperty: true }),
+      slots: [...document.querySelectorAll(".hero-search, [data-search-dock]")].every((node) => node.checkVisibility()),
     }));
     const shownCards = () => page.evaluate(() => [...document.querySelectorAll("[data-masonry-card]")].filter((node) => !node.hidden).map((node) => node.dataset.masonryCard));
     const outside = (ids, slug) => ids.filter((id) => !matchesFilter(ADVERTISING_CARDS.find((card) => card.id === id), slug));
@@ -1000,45 +1123,153 @@ test("search-bar R8: the bar stays on a filter, searches inside it, offers all w
   }
 });
 
-// Every tip and notice fits the floating phone field whole at 360px, and a notice with a retry keeps room for the 40px icon and its
-// 10px gap.
-test("search-bar R3 at 360px: every tip and notice fits the floating phone field, retry notices beside the icon", async () => {
+// advertising-inquiry R2, R3: a query with no exact sample shows near ones and says so; one line above the grid counts what it shows.
+const summaryOf = (page) => page.evaluate(() => document.querySelector("[data-masonry-summary]")?.textContent ?? null);
+const summaryIs = (page, text) => page.waitForFunction((wanted) => (document.querySelector("[data-masonry-summary]")?.textContent ?? null) === wanted, text, { timeout: 8000 });
+const chipCount = (page) => page.locator(".search-bar__chiprow .search-bar__chip").count();
+const answer = async (page, api) => { await page.unroute("**/api/search"); await mockApi(page, api); };
+const NEAR_IDS = ADVERTISING_CARDS.filter((card) => matchesFilter(card, "signage")).slice(0, 14).map((card) => card.id);
+
+for (const viewport of [WIDE, PHONE]) {
+  test(`advertising-inquiry R2, R3 at ${viewport.width}px: near matches are named as such, the line counts the grid, nothing found leaves no line and no chips`, async () => {
+    const browser = await launchBrowser();
+    try {
+      const { context, page } = await open(browser, viewport, PAGE, { ids: NEAR_IDS, score: 0.75 });
+      await search(page, "zzqx nha khoa");
+      await summaryIs(page, COPY.vi.near(12, "zzqx nha khoa"));
+      assert.match(await liveText(page), /12 mẫu gần giống/);
+      assert.equal(await page.locator(".masonry-section [data-masonry-summary] ~ a, [data-masonry-summary] a").count(), 0, "no invitation to Zalo on the grid");
+      const chip = page.locator(".search-bar__chiprow .search-bar__chip").first();
+      const inChip = Number(await chip.locator("sup").textContent());
+      await barStill(page);
+      await chip.click();
+      await summaryIs(page, COPY.vi.near(inChip, "zzqx nha khoa"));
+
+      // Two queries with the same cards: the line follows the query.
+      await answer(page, { status: 503 });
+      await search(page, "bảng hiệu");
+      await announced(page, /cho “bảng hiệu”/);
+      const count = Number((await summaryOf(page)).match(/^\d+/)[0]);
+      await search(page, "bảng hiệu Vĩnh Long");
+      await summaryIs(page, COPY.vi.results(count, "bảng hiệu Vĩnh Long"));
+
+      await answer(page, { ids: [] });
+      await search(page, "xqzw vbnk");
+      await announced(page, /chưa thấy/);
+      await summaryIs(page, null);
+      await page.waitForFunction(() => !document.querySelector(".search-bar__chiprow .search-bar__chip"), null, { timeout: 4000 });
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+test("advertising-inquiry R2: matches only outside the group offer the whole catalogue, near ones and with a broken server too", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, WIDE, `${PAGE}bien-van-phong/`, { ids: NEAR_IDS, score: 0.75 });
+    const noteIs = (text) => page.waitForFunction((wanted) => document.querySelector(".search-bar__note span")?.textContent === wanted, text, { timeout: 8000 });
+    await search(page, "zzqx nha khoa");
+    await noteIs(COPY.vi.notInGroup);
+    assert.equal(await summaryOf(page), null);
+    await page.click(`.search-bar__note button:text("${COPY.vi.searchAll}")`);
+    await summaryIs(page, COPY.vi.near(12, "zzqx nha khoa"));
+    await page.press(".search-bar input", "Escape");
+    await summaryIs(page, null);
+
+    await answer(page, { status: 503 });
+    await search(page, "gian hàng hội chợ");
+    await noteIs(COPY.vi.notInGroup);
+    assert.equal(await chipCount(page), 0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+for (const viewport of [WIDE, PHONE]) {
+  test(`advertising-inquiry R8 at ${viewport.width}px: results name every card under it, a tap on the name opens the card, browsing shows none`, async () => {
+    const browser = await launchBrowser();
+    try {
+      const { context, page } = await open(browser, viewport);
+      const names = () => page.evaluate(() => {
+        const cards = [...document.querySelectorAll(".masonry-grid .masonry-card")].filter((card) => !card.hidden);
+        const boxes = cards.map((card) => ({ card: card.getBoundingClientRect(), name: card.querySelector("figcaption") }));
+        return boxes.map(({ card, name }) => {
+          const box = name.getBoundingClientRect();
+          const under = boxes.filter((other) => Math.abs(other.card.left - card.left) < 2 && other.card.top > card.top).map((other) => other.card.top);
+          return { text: name.textContent, shown: name.checkVisibility({ opacityProperty: true }), below: box.top >= card.bottom, clear: box.bottom <= Math.min(Infinity, ...under) };
+        });
+      });
+      assert((await names()).every(({ shown }) => !shown), "browsing keeps the images bare");
+      await search(page, "hộp đèn");
+      await page.waitForFunction(() => document.querySelector("[data-masonry-summary]"), null, { timeout: 8000 });
+      // The cards slide into the new layout, so ask again until every name has its place.
+      let found = [];
+      const settled = ({ text, shown, below, clear }) => text && shown && below && clear;
+      for (const end = Date.now() + 8000; Date.now() < end && !(found.length > 3 && found.every(settled));) found = await names();
+      assert(found.length > 3 && found.every(settled), `${found.length} cards, wrong: ${JSON.stringify(found.filter((entry) => !settled(entry)).slice(0, 3))}`);
+      // The name is part of the link: what a finger finds on the name is the card's own link.
+      await page.waitForFunction(() => {
+        const card = [...document.querySelectorAll(".masonry-grid .masonry-card")].find((node) => !node.hidden);
+        const name = card.querySelector("figcaption").getBoundingClientRect();
+        const link = document.elementFromPoint(name.left + 20, name.top + 8)?.closest("a");
+        if (link?.parentElement !== card) return false;
+        link.click();
+        return true;
+      }, null, { timeout: 8000 });
+      await page.waitForFunction(() => document.body.classList.contains("is-detail"), null, { timeout: 8000 });
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+test("advertising-inquiry R3 at 360px: a long query is cut, never the words after it, and stays text; one result reads as one", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, { ...PHONE, width: 360 }, PAGE, { ids: NEAR_IDS, score: 0.75 });
+    const long = `<b>zzqx</b> ${"w".repeat(290)}`;
+    await search(page, long);
+    await summaryIs(page, COPY.vi.near(12, `${long.slice(0, 60)}…`));
+    const line = await page.evaluate(() => {
+      const node = document.querySelector("[data-masonry-summary]");
+      return { tags: node.children.length, cut: node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1, overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.deepEqual(line, { tags: 0, cut: false, overflow: 0 });
+    await context.close();
+
+    const en = await open(browser, WIDE, `${BASE_URL}/en/advertising-products/`, { ids: NEAR_IDS.slice(0, 1) });
+    await search(en.page, "zzqx");
+    await summaryIs(en.page, "1 result for “zzqx”");
+    await en.context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+// Every grey search fits the phone field whole at 360px, in the hero and under the CTA heading (its slot is narrower).
+test("search-bar R3 at 360px: every grey search fits the field", async () => {
   const browser = await launchBrowser();
   try {
     for (const [locale, url] of [["vi", PAGE], ["en", `${BASE_URL}/en/advertising-products/`]]) {
       const { context, page } = await open(browser, { width: 360, height: 740, isMobile: true, hasTouch: true }, url);
-      await page.waitForFunction(() => {
-        scrollTo({ top: innerHeight * 3, behavior: "instant" });
-        return document.body.dataset.searchPlace === "float";
-      }, null, { polling: 500, timeout: 10_000 });
-      await page.waitForTimeout(1200);
-      const copy = COPY[locale];
-      const plain = [...copy.tips, copy.imageHint, copy.videoOnly, copy.unsupported, copy.tooLarge, copy.unreadable, copy.searching, copy.empty];
-      const retry = [copy.slow, copy.trouble, copy.imageTrouble];
-      // A notice shows over typed text: the clear button is out while it does.
-      await page.fill(".search-bar input", "hộp đèn");
-      const { field, wide } = await page.evaluate(({ plain, retry }) => {
-        document.querySelector(".search-bar").classList.add("has-note");
-        const field = document.querySelector(".search-host .search-bar__field").getBoundingClientRect().width;
-        const font = getComputedStyle(document.querySelector(".search-host .search-bar__note")).fontFamily;
-        const context = document.createElement("canvas").getContext("2d");
-        // Notices are 600; tips are lighter, so the notice weight bounds both.
-        context.font = `600 16px ${font}`;
-        const width = (text) => context.measureText(text).width;
-        return { field, wide: [...plain.filter((text) => width(text) > field), ...retry.filter((text) => width(text) > field - 50)] };
-      }, { plain, retry });
-      assert.deepEqual(wide, [], `${locale}: too wide for the ${Math.round(field)}px field`);
-      // "None in this group" and its "Search all" button take the whole row: the image and search buttons step aside (search-bar R8).
-      const group = await page.evaluate(({ note, action }) => {
-        const bar = document.querySelector(".search-host .search-bar");
-        bar.classList.add("has-wide-note");
-        const field = bar.querySelector(".search-bar__field").getBoundingClientRect().width;
-        const context = document.createElement("canvas").getContext("2d");
-        context.font = `600 16px ${getComputedStyle(bar.querySelector(".search-bar__note")).fontFamily}`;
-        // Text, the 10px gap, the button with its 8px sides.
-        return { field, need: context.measureText(note).width + 10 + context.measureText(action).width + 16 };
-      }, { note: copy.notInGroup, action: copy.searchAll });
-      assert(group.need <= group.field, `${locale}: group note ${Math.round(group.need)}px in ${Math.round(group.field)}px`);
+      await page.waitForFunction(() => document.querySelector(".search-bar__field").clientWidth > 120 && !document.querySelector(".is-stretching"), null, { timeout: 6000 });
+      const cut = await page.evaluate((texts) => {
+        const hint = document.querySelector(".search-bar__hint").lastElementChild;
+        const shown = hint.textContent;
+        hint.style.right = `${document.querySelector(".search-bar").clientWidth - document.querySelector("[data-search-dock]").clientWidth}px`;
+        const cut = texts.filter((text) => {
+          hint.textContent = text;
+          return hint.scrollWidth > hint.clientWidth;
+        });
+        hint.textContent = shown;
+        hint.style.right = "";
+        return cut;
+      }, [...new Set(Object.values(COPY[locale].ghosts).flat())]);
+      assert.deepEqual(cut, [], locale);
       await context.close();
     }
   } finally {

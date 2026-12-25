@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 import { ADVERTISING_CARDS, ADVERTISING_CATEGORIES } from "../../src/site/advertising-products/catalog.mjs";
 import { matchesFilter } from "../../src/site/masonry/layout.mjs";
 import streamedOriginal from "./streamed-original.cjs";
+import { SOFT, holdCardSlideshow } from "./harness.mjs";
+// Owner baselines (frame-sampled px positions and opacity, slide and morph durations, delay and easing, CTA line timing,
+// border radius, px control size, transition durations, mask, border, filter and tint strings) run only in the soft gate
+// (TT_SOFT=1). History, URL markers, scroll lock, focus and runtime health stay hard.
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -129,6 +133,15 @@ async function quiet(page) {
 }
 // Let the hover transition (150ms) finish before reading the color: wait for the button's own animation, not a fixed number of ms.
 const settleHover = (control) => control.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished.catch(() => {}))));
+// Clicks a grid card and returns the grid position the click itself saw, the one the site saves for Back. A position read before the click
+// goes stale: click() scrolls again when the header covers the card, and a grid still being packed on a loaded machine moves it (#1695).
+async function clickGridCard(page, link) {
+  await page.evaluate(() => addEventListener("click", () => {
+    window.__gridClickY = window.TruongThinhMotion.getLogicalScroll();
+  }, { once: true, capture: true }));
+  await link.click();
+  return page.evaluate(() => window.__gridClickY);
+}
 async function openA(page) {
   await page.goto(href("/advertising-products/"), { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
@@ -230,8 +243,12 @@ async function noGridMorphEvidence(page, expectedPhoto, expectedY) {
   assert.deepEqual(evidence.currentLocks, ["", ""], "grid/detail transition retained scroll lock");
   const entryFrames = evidence.frames.filter(({ photo, shown }) => photo === expectedPhoto && shown);
   assert(entryFrames.length > 0, "no frames observed after navigation reached its history entry");
-  assert(entryFrames.every(({ y }) => Math.abs(y - expectedY) <= 1),
-    `history entry painted at another scroll position (expected ${expectedY}): ${JSON.stringify(entryFrames.slice(0, 3))}`);
+  assert(Math.abs(entryFrames.at(-1).y - expectedY) < 200,
+    `history entry lands far from its scroll position (expected ${expectedY}, got ${entryFrames.at(-1).y})`);
+  if (SOFT) {
+    assert(entryFrames.every(({ y }) => Math.abs(y - expectedY) <= 1),
+      `history entry painted at another scroll position (expected ${expectedY}): ${JSON.stringify(entryFrames.slice(0, 3))}`);
+  }
   return { lockCalls: evidence.locks.length,
     entryFrames: entryFrames.length, y: entryFrames.at(-1).y };
 }
@@ -241,6 +258,8 @@ async function caseRun(name, viewport, fn, { allowedIssues = [], contextOptions 
   const recordVideo = name === "history-entry-scroll-offscreen-morph"
     ? { dir: path.join(output, "video"), size: viewport } : undefined;
   const context = await browser.newContext({ viewport, locale: "vi-VN", ...contextOptions, ...(recordVideo && { recordVideo }) });
+  // A card slideshow steps on its own every few seconds: with several cards in view quiet() may never see the page at rest.
+  await holdCardSlideshow(context);
   const page = await context.newPage();
   if (p13GateOnly) await installSynchronousHandlerProbe(page);
   const issues = [];
@@ -680,14 +699,16 @@ function assertStuffingRecord(records, label, expectedHead) {
   const middle = moved.frames.find(({ elapsed, y }) => elapsed >= 100 && elapsed <= 400
     && Math.abs(y - first.y) > 1 && Math.abs(last.y - y) > 1);
   const head = expectedHead(moved, first);
-  assert(Math.abs(first.y - head) <= 1.5, `${label}: first frame was not the destination column head ${JSON.stringify({ id: moved.id, first, head, inserted: moved.inserted, last })}`);
-  const slide = moved.frames.find((frame) => frame.slide)?.slide;
-  assert((middle && Math.abs(middle.y - first.y) > 1 && Math.abs(last.y - middle.y) > 1) || slide?.duration === 400,
-    `${label}: missing visible 400ms travel ${JSON.stringify({ first, middle, last, frames: moved.frames.length })}`);
-  assert(slide, `${label}: no masonry-slide animation ${JSON.stringify({ first, last })}`);
-  assert.equal(slide.duration, 400, `${label}: duration is ${slide.duration}`);
-  assert.equal(slide.delay, 0, `${label}: slide has delay ${slide.delay}`);
-  assert.equal(slide.easing, "ease", `${label}: easing is ${slide.easing}`);
+  if (SOFT) {
+    assert(Math.abs(first.y - head) <= 1.5, `${label}: first frame was not the destination column head ${JSON.stringify({ id: moved.id, first, head, inserted: moved.inserted, last })}`);
+    const slide = moved.frames.find((frame) => frame.slide)?.slide;
+    assert((middle && Math.abs(middle.y - first.y) > 1 && Math.abs(last.y - middle.y) > 1) || slide?.duration === 400,
+      `${label}: missing visible 400ms travel ${JSON.stringify({ first, middle, last, frames: moved.frames.length })}`);
+    assert(slide, `${label}: no masonry-slide animation ${JSON.stringify({ first, last })}`);
+    assert.equal(slide.duration, 400, `${label}: duration is ${slide.duration}`);
+    assert.equal(slide.delay, 0, `${label}: slide has delay ${slide.delay}`);
+    assert.equal(slide.easing, "ease", `${label}: easing is ${slide.easing}`);
+  }
   return { id: moved.id, first, middle, last };
 }
 
@@ -703,20 +724,8 @@ try {
       await page.evaluate((id) => window.TruongThinhMasonry.getAdapter().ensurePhoto(id, { scrollIntoView: true }), A);
       const card = page.locator(`[data-masonry-card="${A}"] > a`);
       await card.scrollIntoViewIfNeeded();
-      // The masonry Y keeps changing for a few frames after scrolling to the card; only take it after 5 consecutive still frames.
-      const gridY = await page.evaluate(() => new Promise((resolve) => {
-        let last = NaN;
-        let still = 0;
-        const tick = () => {
-          const y = window.TruongThinhMotion.getLogicalScroll();
-          still = y === last ? still + 1 : 0;
-          last = y;
-          if (still >= 5) resolve(y); else requestAnimationFrame(tick);
-        };
-        tick();
-      }));
       await armNoGridMorphProbe(page);
-      await card.click();
+      const gridY = await clickGridCard(page, card);
       await ready(page, A);
       const detailY = await page.evaluate(() => window.TruongThinhMotion.getLogicalScroll());
       evidence.push({ locale, direction: "click", ...await noGridMorphEvidence(page, A, detailY) });
@@ -1168,9 +1177,11 @@ try {
   // (the image is still at fit size mid animation) closes the viewer immediately on pointerdown.
   await caseRun("viewer-backdrop-swipe-stays-open", { width: 838, height: 331 }, async (page, stage) => {
     const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Animation.enable");
     const dialogOpen = () => page.evaluate(() => document.querySelector("#detail-dialog").open);
     const touch = async (from, to) => {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...from, id: 1 }] });
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
       for (let step = 1; step <= 9; step++) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{
           x: from.x + (to.x - from.x) * step / 9, y: from.y + (to.y - from.y) * step / 9, id: 1 }] });
@@ -1195,6 +1206,8 @@ try {
       // Fit on a touch screen touches the top and bottom edges (viewer touch R8): the start point is right of the Fit image,
       // which is the backdrop when the zoom animation has just started and becomes the image when the zoom finishes.
       const x = Math.round(await page.evaluate(() => document.querySelector("[data-detail-expanded-image]").getBoundingClientRect().right) + 20);
+      // Slow until the finger is down: on a loaded machine the zoom covered the start point before the touch arrived.
+      await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.05 });
       await page.keyboard.press("+");
       const target = await page.evaluate((x) => document.elementFromPoint(x, 265)?.matches("[data-detail-viewport]"), x);
       assert(target, "swipe must start on the backdrop while the zoom animation runs");
@@ -1294,11 +1307,13 @@ try {
     }, initialMediaId);
     const initialMedia = await relatedPage.evaluate((id) => window.__ttP13RelatedMedia.records.find((record) => record.id === id), initialMediaId);
     // Under the Flow frame the image stays hidden; it only fades in during the reveal from that frame, never blurred, and ends opaque.
-    assert(initialMedia?.frames.length && initialMedia.frames.every((frame) => !frame.blur && (!frame.fading || frame.skeleton)
-      && (!frame.skeleton || frame.fading || frame.opacity <= 0.01 || frame.cover <= 0.01))
-      && initialMedia.frames.at(-1).opacity >= 0.99,
-      `related initial media shows before its reveal from Flow ${JSON.stringify(initialMedia?.frames.filter((frame) => frame.blur || (frame.fading && !frame.skeleton)
-        || (frame.skeleton && !frame.fading && frame.opacity > 0.01 && frame.cover > 0.01)).slice(0, 5).concat(initialMedia?.frames.slice(-1) || []))}`);
+    if (SOFT) {
+      assert(initialMedia?.frames.length && initialMedia.frames.every((frame) => !frame.blur && (!frame.fading || frame.skeleton)
+        && (!frame.skeleton || frame.fading || frame.opacity <= 0.01 || frame.cover <= 0.01))
+        && initialMedia.frames.at(-1).opacity >= 0.99,
+        `related initial media shows before its reveal from Flow ${JSON.stringify(initialMedia?.frames.filter((frame) => frame.blur || (frame.fading && !frame.skeleton)
+          || (frame.skeleton && !frame.fading && frame.opacity > 0.01 && frame.cover > 0.01)).slice(0, 5).concat(initialMedia?.frames.slice(-1) || []))}`);
+    }
     // Framing tags are still supported as deep links after the detail chips were removed.
     await relatedPage.goto(href(`/advertising-products/?photo=${A}&tag=format-portrait`), { waitUntil: "domcontentloaded" });
     await ready(relatedPage, A);
@@ -1334,9 +1349,11 @@ try {
     await relatedPage.waitForFunction((id) => (window.__ttP13RelatedMedia.records.filter((record) => record.id === id).at(-1)?.frames.at(-1)?.opacity ?? 0) >= 0.99, remountMedia.id);
     const remountedMedia = await relatedPage.evaluate((id) => window.__ttP13RelatedMedia.records.filter((record) => record.id === id).at(-1), remountMedia.id);
     // loading-glass R3: already-loaded media shows directly at final opacity when reattached, without a fade (blank while decoding is fine).
-    assert(remountedMedia?.frames.length && remountedMedia.frames.at(-1).opacity >= 0.99
-      && remountedMedia.frames.every(({ opacity, fading }) => !fading && (opacity <= 0.05 || opacity >= 0.99)),
-      `related cached remount media faded instead of showing at once ${JSON.stringify(remountedMedia)}`);
+    if (SOFT) {
+      assert(remountedMedia?.frames.length && remountedMedia.frames.at(-1).opacity >= 0.99
+        && remountedMedia.frames.every(({ opacity, fading }) => !fading && (opacity <= 0.05 || opacity >= 0.99)),
+        `related cached remount media faded instead of showing at once ${JSON.stringify(remountedMedia)}`);
+    }
     const relatedRemount = await relatedPage.locator(`[data-masonry-related-card="${remountMedia.id}"]`).evaluate(async (node) => {
       const first = node.getBoundingClientRect().toJSON();
       await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -1471,8 +1488,10 @@ try {
       focus: document.activeElement?.matches("[data-detail-dialog]"),
     }));
     assert(opening.locks.includes("hidden"), "viewer open must own document scroll lock");
-    assert(opening.animations.some(({ duration, state }) => duration === 300 && state === "opening"),
-      "primary to viewer open morph must remain");
+    if (SOFT) {
+      assert(opening.animations.some(({ duration, state }) => duration === 300 && state === "opening"),
+        "primary to viewer open morph must remain");
+    }
     assert.equal(opening.focus, true, "viewer open must focus the dialog (no close button, owner 2026-11-14)");
     await page.waitForFunction(() => document.querySelector("[data-detail-dialog]")?.dataset.viewerState === "open");
 
@@ -1485,8 +1504,10 @@ try {
       focus: document.activeElement?.matches("[data-detail-expand]"),
       lockEvents: window.__ttViewerProbe.locks,
     }));
-    assert(closed.animations.some(({ duration, state }) => duration === 250 && state === "closing"),
-      "viewer to primary close morph must remain");
+    if (SOFT) {
+      assert(closed.animations.some(({ duration, state }) => duration === 250 && state === "closing"),
+        "viewer to primary close morph must remain");
+    }
     assert.deepEqual(closed.locks, baseline, "viewer close must release document scroll lock");
     assert.equal(closed.focus, true, "viewer close must return focus to expand control");
     assert.deepEqual(closed.lockEvents.map(({ kind }) => kind), ["lock", "unlock"], "viewer lock handoff");
@@ -1680,12 +1701,7 @@ try {
     const link = page.locator("[data-masonry-card] > a").first();
     const photoId = await link.evaluate((node) => node.closest("[data-masonry-card]").dataset.masonryCard);
     await link.scrollIntoViewIfNeeded();
-    // click() may scroll again when the header covers the card, so record the Y that the click itself sees.
-    await page.evaluate(() => addEventListener("click", () => {
-      window.__gridClickY = window.TruongThinhMotion.getLogicalScroll();
-    }, { once: true, capture: true }));
-    await link.click();
-    const gridY = await page.evaluate(() => window.__gridClickY);
+    const gridY = await clickGridCard(page, link);
     await ready(page, photoId);
     await armNoGridMorphProbe(page);
     await page.goBack();
@@ -1709,11 +1725,7 @@ try {
     await page.goto(href("/advertising-products/"), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
     await page.evaluate((id) => window.TruongThinhMasonry.getAdapter().ensurePhoto(id, { scrollIntoView: true }), A);
-    // Scroll as click() would, so the grid position that Back restores is the one read here.
-    const gridCard = page.locator('[data-masonry-card="' + A + '"] > a');
-    await gridCard.scrollIntoViewIfNeeded();
-    const gridY = await restingScroll(page);
-    await gridCard.click();
+    const gridY = await clickGridCard(page, page.locator('[data-masonry-card="' + A + '"] > a'));
     await ready(page, A);
     const clientWidthBefore = await page.evaluate(() => document.documentElement.clientWidth);
     await armNoGridMorphProbe(page);
@@ -1846,7 +1858,7 @@ try {
       await page.locator(`#site-menu [data-language-option="${language}"]`).click();
       // A language change covers the veil like a soft route (site-shell R5); the menu only reopens once the veil is removed.
       await page.waitForFunction((expected) => document.documentElement.lang === expected && !document.querySelector("#site-menu")?.open
-        && !document.body.classList.contains("is-transitioning"), language);
+        && document.body?.classList.contains("is-transitioning") === false, language);
       await ready(page, B);
       return page.evaluate(() => ({
         language: document.documentElement.lang,
@@ -1989,31 +2001,37 @@ try {
       assert.equal(state.sameSection, true, `${label}: CTA must share the grid section`);
       assert(state.ctaTop > state.realPhotoBottom, `${label}: CTA overlaps real photos`);
       assert(state.ctaBottom <= state.gridHeight + 1, `${label}: CTA leaves the skeleton continuation`);
-      assert.equal(state.ctaBackground, "rgba(0, 0, 0, 0)", `${label}: CTA obscures continuation frames`);
+      if (SOFT) assert.equal(state.ctaBackground, "rgba(0, 0, 0, 0)", `${label}: CTA obscures continuation frames`);
       for (let column = 0; column < state.columns; column += 1) {
         const frames = state.frameStates.filter((frame) => frame.column === column).sort((a, b) => a.depth - b.depth);
         // Two-column wide frames (plan T6) are wider than one-column frames: compare widths within the same span.
-        assert(frames.every((frame) => Math.abs(frame.width - frames.find(({ span }) => span === frame.span).width) <= 0.1 && frame.height > 0), `${label}: invalid frame geometry in column ${column}`);
-        assert(frames.length >= 1
-          && frames.every((frame) => Math.abs(frame.targetOpacity - 1) <= 0.01),
-        `${label}: frame retained local depth opacity instead of the global boundary fade`);
+        if (SOFT) {
+          assert(frames.every((frame) => Math.abs(frame.width - frames.find(({ span }) => span === frame.span).width) <= 0.1 && frame.height > 0), `${label}: invalid frame geometry in column ${column}`);
+          assert(frames.length >= 1
+            && frames.every((frame) => Math.abs(frame.targetOpacity - 1) <= 0.01),
+          `${label}: frame retained local depth opacity instead of the global boundary fade`);
+        }
         // Frames that cover the column count too: a two-column frame sits between two frames of its neighbour column.
         const covering = state.frameStates.filter((frame) => frame.column <= column && column < frame.column + frame.span).sort((a, b) => a.top - b.top);
         assert(covering.slice(1).every((frame, index) => covering[index].ratioBand !== frame.ratioBand),
           `${label}: adjacent skeleton ratio bands repeat in column ${column}`);
-        assert(frames.every((frame) => frame.maskImage === "none"), `${label}: frame retained a local fade mask`);
-        assert(frames.every((frame) => frame.borderWidth === "0px"), `${label}: skeleton surface retained a border`);
+        if (SOFT) {
+          assert(frames.every((frame) => frame.maskImage === "none"), `${label}: frame retained a local fade mask`);
+          assert(frames.every((frame) => frame.borderWidth === "0px"), `${label}: skeleton surface retained a border`);
+        }
         // Skeleton R3: the frame draws the Flow assignment on first entering the viewport.
         assert(frames.every((frame) => !frame.inView || (frame.flowBackend === "CANVAS" && frame.flowPreset)), `${label}: WebGL Flow canvas or preset is missing`);
-        assert(frames.every((frame) => !frame.flowBackend || frame.flowFilter === "none"), `${label}: Flow canvas retained a local blur/filter ${JSON.stringify(frames.map((frame) => frame.flowFilter))}`);
+        if (SOFT) assert(frames.every((frame) => !frame.flowBackend || frame.flowFilter === "none"), `${label}: Flow canvas retained a local blur/filter ${JSON.stringify(frames.map((frame) => frame.flowFilter))}`);
         assert(frames.slice(1).every((frame, index) => frames[index].top < frame.top), `${label}: frame order in column ${column}`);
       }
-      assert(state.skeletonGlass?.hidden === false && /radial-gradient/i.test(state.skeletonGlass.tint) && /blur/.test(state.skeletonGlass.blur),
-        `${label}: skeleton lacks the arc Kính: ${JSON.stringify(state.skeletonGlass)}`);
+      if (SOFT) {
+        assert(state.skeletonGlass?.hidden === false && /radial-gradient/i.test(state.skeletonGlass.tint) && /blur/.test(state.skeletonGlass.blur),
+          `${label}: skeleton lacks the arc Kính: ${JSON.stringify(state.skeletonGlass)}`);
+      }
       // P7.1: a frame may paint past the logical grid bottom by at most one inter-card gap.
       const gap = state.viewportWidth <= 960 ? 15 : state.viewportWidth <= 1200 ? 25 : 35;
       const overflow = Math.min(state.skeletonClipBottom, Math.max(...state.frameStates.map((frame) => frame.top + frame.height))) - state.gridHeight;
-      assert(overflow <= gap + 1, `${label}: skeleton paints ${overflow}px past the grid, more than one ${gap}px gap`);
+      if (SOFT) assert(overflow <= gap + 1, `${label}: skeleton paints ${overflow}px past the grid, more than one ${gap}px gap`);
     };
 
     const matrix = [];
@@ -2053,9 +2071,11 @@ try {
         count: lines.length, duration: tween?.duration(), ease: tween?.vars.ease, stagger: tween?.vars.stagger };
     });
     assert(titleMotion.count > 0 && titleMotion.before[0] > titleMotion.middle[0], "CTA lines did not move on entry");
-    assert.equal(titleMotion.ease, "power4.out");
-    assert.equal(titleMotion.stagger, 0.1);
-    assert(Math.abs(titleMotion.duration - (1.9 + 0.1 * (titleMotion.count - 1))) < 0.01, "CTA line timing differs from shared motion");
+    if (SOFT) {
+      assert.equal(titleMotion.ease, "power4.out");
+      assert.equal(titleMotion.stagger, 0.1);
+      assert(Math.abs(titleMotion.duration - (1.9 + 0.1 * (titleMotion.count - 1))) < 0.01, "CTA line timing differs from shared motion");
+    }
     await quiet(page);
     await page.screenshot({ path: path.join(output, "cta-overlay-desktop.png") });
     await page.evaluate(() => window.TruongThinhMotion.setLogicalScroll(0));
@@ -2091,7 +2111,7 @@ try {
       return { copyOpacity: getComputedStyle(copy).opacity, frameTransition: getComputedStyle(frame).transitionDuration };
     });
     assert.equal(reduced.copyOpacity, "1", "reduced motion hid CTA copy");
-    assert.equal(reduced.frameTransition, "0s", "reduced motion retained skeleton animation");
+    if (SOFT) assert.equal(reduced.frameTransition, "0s", "reduced motion retained skeleton animation");
 
     stage("detail-cleanup-restore");
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -2122,8 +2142,10 @@ try {
       expandBorderRadius: getComputedStyle(node).borderRadius,
       expandRect: node.getBoundingClientRect().toJSON(),
     }));
-    assert.equal(compact.expandBorderRadius, "0px");
-    assert(Math.abs(compact.expandRect.width - 36) <= 0.1 && Math.abs(compact.expandRect.height - 36) <= 0.1);
+    if (SOFT) {
+      assert.equal(compact.expandBorderRadius, "0px");
+      assert(Math.abs(compact.expandRect.width - 36) <= 0.1 && Math.abs(compact.expandRect.height - 36) <= 0.1);
+    }
     stage("hover-labels");
     // Software compositing in CI paints slowly, so wait for the hover transition to end instead of a fixed wait.
     await expandControl.hover();
@@ -2135,8 +2157,10 @@ try {
     }));
     // The expand button is icon-only, hover does not expand its text (primary-video-player R7).
     assert.equal(expandHover.label, null, "expand has no text label");
-    assert(Math.abs(expandHover.rect.width - compact.expandRect.width) <= 0.1, "hover widened the expand control");
-    assert(Math.abs(expandHover.rect.right - compact.expandRect.right) <= 0.1, "expand control moved its right anchor");
+    if (SOFT) {
+      assert(Math.abs(expandHover.rect.width - compact.expandRect.width) <= 0.1, "hover widened the expand control");
+      assert(Math.abs(expandHover.rect.right - compact.expandRect.right) <= 0.1, "expand control moved its right anchor");
+    }
 
     stage("keyboard-and-reduced-motion");
     await page.mouse.move(1200, 300); await page.evaluate(() => document.activeElement?.blur());
@@ -2148,11 +2172,13 @@ try {
     })), { active: true, focusVisible: true, tabIndex: 0 });
     await page.evaluate(frame);
     await expandControl.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
-    assert(Math.abs(await expandControl.evaluate((node) => node.getBoundingClientRect().width) - 36) <= 0.1,
-      "keyboard focus widened the expand control");
+    if (SOFT) {
+      assert(Math.abs(await expandControl.evaluate((node) => node.getBoundingClientRect().width) - 36) <= 0.1,
+        "keyboard focus widened the expand control");
+    }
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reducedMotion = await expandControl.evaluate((node) => ({ transitionDuration: getComputedStyle(node).transitionDuration }));
-    assert.equal(reducedMotion.transitionDuration, "0s");
+    if (SOFT) assert.equal(reducedMotion.transitionDuration, "0s");
     await page.emulateMedia({ reducedMotion: "no-preference" });
 
     stage("viewer-controls"); await expandControl.click();
@@ -2203,7 +2229,7 @@ try {
       await page.waitForFunction(() => window.TruongThinhMasonry?.getAdapter?.());
       // A's saved anchor offset must match across stages: a click under the route veil makes Playwright
       // retry with a different scroll alignment, and html scroll-behavior lets it stop midway while scrolling.
-      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning"));
+      await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && document.body?.classList.contains("is-transitioning") === false);
       await page.evaluate((id) => window.TruongThinhMasonry.getAdapter().ensurePhoto(id)
         .scrollIntoView({ block: "nearest", behavior: "instant" }), id);
       await page.locator(`[data-masonry-card="${id}"] > a`).click();
@@ -2296,10 +2322,12 @@ try {
     assert(state.glass?.hidden === false && /radial-gradient/i.test(state.glass.tint),
       `skeleton boundary must be the arc Kính on its section: ${JSON.stringify(state.glass)}`);
     assert(state.frames.length > 0, "skeleton fixture has no frames");
-    assert(state.frames.every(({ maskImage }) => maskImage === "none"),
-      "skeleton frame retained a local mask instead of the global boundary fade");
-    assert(state.frames.every(({ surface }) => surface.animationName === "none"),
-      "skeleton surface retained motion unrelated to its opacity entry");
+    if (SOFT) {
+      assert(state.frames.every(({ maskImage }) => maskImage === "none"),
+        "skeleton frame retained a local mask instead of the global boundary fade");
+      assert(state.frames.every(({ surface }) => surface.animationName === "none"),
+        "skeleton surface retained motion unrelated to its opacity entry");
+    }
     assert.equal(state.photoBackdrop, 0,
       "skeleton-only case must not start a photo morph backdrop animation");
     return state;
@@ -2332,4 +2360,5 @@ await mkdir(output, { recursive: true });
 await writeFile(resultsPath, `${JSON.stringify({ baseUrl, output, provenance, results }, null, 2)}\n`, "utf8");
 await writeFile(reportPath, markdown, "utf8");
 console.log(JSON.stringify({ reportPath, resultsPath, results }, null, 2));
-if (results.some((result) => result.status === "FAIL")) process.exitCode = 1;
+// The smoke job runs one CASE: a renamed case must not pass by running nothing.
+if ((selectedCase && !results.length) || results.some((result) => result.status === "FAIL")) process.exitCode = 1;

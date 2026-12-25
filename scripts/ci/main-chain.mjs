@@ -4,7 +4,9 @@
 // (stop point: 26 hours back). node: modules only, so it stays inside merge-gate's pinned import closure; the caller
 // passes `lookup(path)`, a GET of the GitHub API under /repos/<owner>/<repo> resolving to the parsed JSON.
 
-export const REQUIRED_CHECKS = ["static-release", "qa-docs"];
+// Each required check counts only from its own workflow file (#1668): a job of the same name in another workflow is ignored.
+export const REQUIRED_WORKFLOW = { "static-release": ".github/workflows/ci.yml", "qa-docs": ".github/workflows/docs.yml" };
+export const REQUIRED_CHECKS = Object.keys(REQUIRED_WORKFLOW);
 export const MAX_WALK = 200;
 
 // Check results come from the Actions API, not /check-runs: a fine-grained token (merge-gate's tt-pc-gate) has no Checks
@@ -13,10 +15,13 @@ export const MAX_WALK = 200;
 export const runsPath = (sha) => `/actions/runs?head_sha=${sha}&per_page=100`;
 export const jobsPath = (runId) => `/actions/runs/${runId}/jobs?per_page=100`;
 
-// Every job of the latest attempt of each run in `runs` (a workflow_runs list), oldest first (job ids grow with each run).
+// Every job of the latest attempt of each run in `runs` (a workflow_runs list), oldest first (job ids grow with each run),
+// minus a required check's job from a workflow other than its own or from a run that is not a pull_request run (a
+// workflow_dispatch of a branch runs that branch's code and could report a green static-release). Every caller reads PR heads.
 export async function jobsOfRuns(runs, lookup) {
   const jobs = [];
-  for (const run of runs) jobs.push(...(await lookup(jobsPath(run.id))).jobs);
+  const trusted = (job, run) => !Object.hasOwn(REQUIRED_WORKFLOW, job.name) || (REQUIRED_WORKFLOW[job.name] === run.path && run.event === "pull_request");
+  for (const run of runs) jobs.push(...(await lookup(jobsPath(run.id))).jobs.filter((job) => trusted(job, run)));
   return jobs.sort((a, b) => a.id - b.id);
 }
 

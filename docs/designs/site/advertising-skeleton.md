@@ -6,13 +6,13 @@ source:
   - src/site/masonry/skeleton-flow-worker.mjs
   - scripts/site/image-palette.mjs
 tests:
-  - tests/site/advertising-skeleton-flow.test.mjs
+  - tests/site/advertising-skeleton-logic.test.mjs
   - tests/site/advertising-skeleton-lifecycle.e2e.mjs
-  - tests/site/advertising-skeleton-slow-network.e2e.mjs
+  - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/advertising-continuation.e2e.mjs
   - tests/site/media-colors.test.mjs
-  - tests/site/advertising-primary-flow-colors.e2e.mjs
-  - tests/site/flow-frame-edges.e2e.mjs
+  - tests/site/soft/advertising-primary-flow-colors.e2e.mjs
+  - tests/site/soft/flow-frame-edges.e2e.mjs
 updated: 2026-11-13
 ---
 
@@ -171,8 +171,10 @@ renderer. Mất context: hiện frame tĩnh, khôi phục thì dựng lại và 
 nhiều lần vẫn an toàn và không gọi `loseContext` trên context đã mất. Mỗi renderer dựng trong một task riêng sau frame
 (R8) và không chờ cuộn dừng, nhưng chờ card masonry trượt `0.4s` xong (đổi filter, resize) để dựng renderer không
 làm trễ nhịp trượt. Cuộn mượt thắng: loại máy nào trace cho thấy dựng renderer giữa lúc cuộn gây task trên 50ms thì
-hoãn dựng tới khi cuộn dừng, vẫn hiện frame tĩnh. Điện thoại (pointer coarse, có touch hoặc `clientWidth <= 750`) hoãn
-như vậy cho khung batch; khung chờ ảnh dựng ngay cả lúc đang vuốt. "Cuộn dừng" là sau `scrollend` cộng `120ms`; trình duyệt
+hoãn dựng tới khi cuộn dừng, vẫn hiện frame tĩnh. Trên điện thoại (pointer coarse, có touch hoặc `clientWidth <= 750`) Flow của batch
+chạy cả lúc ngón tay còn kéo trang (owner 2026-12-25, thay quyết định cũ hoãn tới khi cuộn dừng): lớp vẽ chung đã tạo lúc rảnh sau khi tải, nên khung vào
+màn hình chỉ thêm vào danh sách vẽ. Lúc trang còn cuộn, lớp vẽ khoảng 30 lần mỗi giây (`CALM_FRAME_MS`), dừng cuộn thì vẽ theo màn hình: Flow trôi chậm và canvas đi cùng
+trang nên nhịp thưa không lộ. Lớp chưa tạo kịp thì khung batch vẫn chờ cuộn dừng; khung chờ ảnh dựng ngay cả lúc đang vuốt. "Cuộn dừng" là sau `scrollend` cộng `120ms`; trình duyệt
 không có `scrollend` thì `120ms` sau scroll event cuối. Scroll không kèm `scrollend` (layout, mở detail nhảy về đầu
 trang) coi là đã dừng sau `500ms` không có scroll event.
 
@@ -246,12 +248,12 @@ Then mỗi renderer từ 30fps trở lên, không long task trên 50ms
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `node --test tests/site/advertising-skeleton-flow.test.mjs` (frontier thấp nhất, band giữ qua dựng lại, đáy batch, nối dưới card hai cột, band ngang trải hai cột, 200 seed x 3 và 4 cột x đáy ngẫu nhiên không lỗ và không lặp band, related không khung hai cột, số khung cấu hình); `advertising-products-layout.test.mjs` (card tạm của card hai cột); `advertising-continuation.e2e.mjs` |
-| R2 | `advertising-skeleton-flow.test.mjs` (12 preset, soften 0, fallback tĩnh không RAF) |
-| R3 | `advertising-skeleton-flow.test.mjs` (bốc assignment, tránh preset kề, pha lệch, tốc độ trong 10%; mỗi preset đủ 4 màu, field, finish; hai chuỗi random cho vị trí mảng màu khác nhau; màu ảnh chỉ thay colors, field và finish giữ của preset nguồn); `advertising-skeleton-lifecycle.e2e.mjs` (chỉ đổi chiều cao, slot chung, giữ assignment); `media-colors.test.mjs` (k-means 4 màu trên ảnh tổng hợp, sắp sáng tới tối, chạy lại ra y hệt; `dominant` khớp `sharp` ở mọi biên bin và ca hòa; `mediaColors` ra đúng `MEDIA_COLORS` của ba ảnh trong repo); `advertising-primary-flow-colors.e2e.mjs` (primary dùng 4 màu của media, batch giữ preset) |
-| R4 | `advertising-skeleton-lifecycle.e2e.mjs`; `advertising-skeleton-slow-network.e2e.mjs` (vuốt nhanh trên PC: khung và canvas hiện không fade); `advertising-continuation.e2e.mjs` (filter, reload, detail, Back/Forward; lần vào đầu tiên: mờ dần `0.6s`, không Kính, cả khi cung ngoài hay đang giao viewport); `removed-features.test.mjs` (không Kính reveal nào quay lại) |
-| R5 | `advertising-skeleton-flow.test.mjs` (mất, khôi phục, destroy, lease; frame tĩnh theo preset và pha); `advertising-skeleton-lifecycle.e2e.mjs` (ngân sách điện thoại, ngang 838px); `advertising-skeleton-slow-network.e2e.mjs` (PC cao 1920x1400: card chờ ảnh đều chạy trên context chung; mở detail từ masonry đã cuộn: Flow chạy, card related tải xong hiện mà không cần cuộn); `frost-glass-smooth.e2e.mjs` (kính mờ lúc đậm nhất không có gãy khúc ở tâm điểm ảnh của bản 20px); `flow-frame-edges.e2e.mjs` (mép khung không có lằn, ngoài khung không có viền) |
-| R6 | `advertising-continuation.e2e.mjs` (`footer-top-gap` 0, đáy batch); `glass-surface.e2e.mjs` |
+| R1 | `node --test tests/site/advertising-skeleton-logic.test.mjs` (frontier thấp nhất, band giữ qua dựng lại, đáy batch, nối dưới card hai cột, band ngang trải hai cột, 200 seed x 3 và 4 cột x đáy ngẫu nhiên không lỗ và không lặp band, related không khung hai cột, số khung cấu hình); `advertising-products-layout.test.mjs` (card tạm của card hai cột); `advertising-continuation.e2e.mjs` |
+| R2 | `advertising-skeleton-logic.test.mjs` (đủ 12 preset qua các lần bốc, fallback tĩnh không RAF); giá trị màu và finish của preset là hình thức, không còn test (card #1672) |
+| R3 | `advertising-skeleton-logic.test.mjs` (bốc assignment, tránh preset kề, pha lệch, tốc độ trong 10%; mỗi preset đủ 4 màu, field, finish; hai chuỗi random cho vị trí mảng màu khác nhau; màu ảnh chỉ thay colors, field và finish giữ của preset nguồn); `advertising-skeleton-lifecycle.e2e.mjs` (chỉ đổi chiều cao, slot chung, giữ assignment); `media-colors.test.mjs` (k-means 4 màu trên ảnh tổng hợp, sắp sáng tới tối, chạy lại ra y hệt; `dominant` khớp `sharp` ở mọi biên bin và ca hòa; `mediaColors` ra đúng `MEDIA_COLORS` của ba ảnh trong repo); `advertising-primary-flow-colors.e2e.mjs` (primary dùng 4 màu của media, batch giữ preset) |
+| R4 | `advertising-skeleton-lifecycle.e2e.mjs` (slot chung không chạy lại lượt vào: soft); `advertising-skeleton-slow-network.e2e.mjs` (vuốt nhanh trên PC: khung và canvas hiện không fade); `advertising-continuation.e2e.mjs` (filter, reload, detail, Back/Forward; vào lại không chạy Kính reveal; soft: lần vào đầu tiên mờ dần `0.6s`, vào lại hiện ngay, cả khi cung ngoài hay đang giao viewport); `removed-features.test.mjs` (không Kính reveal nào quay lại) |
+| R5 | `advertising-skeleton-logic.test.mjs` (mất, khôi phục, destroy, lease; frame tĩnh theo preset và pha); `advertising-skeleton-lifecycle.e2e.mjs` (ngân sách điện thoại, ngang 838px); `advertising-skeleton-slow-network.e2e.mjs` (PC cao 1920x1400: card chờ ảnh đều chạy trên context chung; mở detail từ masonry đã cuộn: Flow chạy, card related tải xong hiện mà không cần cuộn); `flow-frame-edges.e2e.mjs` (mép khung không có lằn, ngoài khung không có viền) |
+| R6 | `advertising-continuation.e2e.mjs` (`footer-top-gap` 0, đáy batch; soft); `glass-surface.e2e.mjs` |
 | R7 | `advertising-continuation.e2e.mjs` (Flow tĩnh khi giảm chuyển động) |
 | R8 | `advertising-continuation.e2e.mjs` (desktop 1569×912, cần Chrome có GPU); điện thoại chưa có test, đo bằng trace Chrome qua CDP ([debug Android](../../../tests/README.md#android-thật-qua-usb)) |
 

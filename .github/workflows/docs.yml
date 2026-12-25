@@ -9,6 +9,8 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  # The Done gate reads the card named in the Card: line (#1668).
+  issues: read
 
 concurrency:
   group: docs-${{ github.ref }}
@@ -39,7 +41,8 @@ jobs:
       # The script reads the PR description through the API at run time, so a re-run after editing the PR description reads the new text.
       - run: node scripts/docs/check-docs.mjs
         env:
-          # Dependabot PRs only bump action and npm versions, not specs: skip sync.
-          DOCS_BASE: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.base.sha || '' }}
+          # The branch tip, not the event's base.sha: base.sha can be older than the PR merge commit's main, and the gate then
+          # read the lines of other PRs merged in between (#1728). Dependabot PRs only bump action and npm versions, not specs: skip sync.
+          DOCS_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' && format('origin/{0}', github.event.pull_request.base.ref) || '' }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}

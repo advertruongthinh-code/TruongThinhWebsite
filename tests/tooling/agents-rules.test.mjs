@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
+import { CARD_LINE, OPS_CARD_MAP, bodyEmojiErrors, cardId, debtMarkerErrors, debtMarkerFiles, openSteps, cmsImportErrors, commentLanguageErrors, diffLines, ownerLockErrors, emojiErrors, isVietnameseProse, markdownNameErrors, secretFileErrors, secretTextErrors, secretWorkflowErrors, skipRatchetErrors, ssotPathErrors } from "../../scripts/docs/agents-rules.mjs";
 
 const reader = (files) => (file) => files[file];
 
@@ -86,6 +86,28 @@ test("token-shaped text fails, ordinary words pass", () => {
   assert.ok(!secretTextErrors(["a.mjs"], reader(files))[0].includes("AAAA"));
 });
 
+// Skip ratchet (#1671): skipped tests in test files and debt markers in code go down or stay, unless a `Skip:` line says
+// why. Whole files are compared, base against head. The markers are built from parts so this file adds none.
+test("skip ratchet: more skipped tests or debt markers than removed needs a Skip line", () => {
+  const sk = "sk" + "ip";
+  const debt = `// ${"short"}cut: no retry, add one when it flakes`;
+  const skipped = [`test.${sk}("a", () => {});`, `describe.${sk}("b", () => {});`, `it.todo` + `("c");`, `test("d", { ${sk}: true }, () => {});`,
+    `test("e", { ${sk}: !has("pwsh") && "pwsh missing" }, () => {});`, `test.fix` + `me("f", () => {});`, `test.${sk}` + `If(win)("g", () => {});`];
+  const ratchet = (files, before, after, body = "") => skipRatchetErrors(Object.keys({ ...before, ...after }).filter((f) => files.includes(f)), (f) => before[f] ?? "", (f) => after[f] ?? "", body);
+  for (const line of skipped) {
+    for (const file of ["tests/x.test.mjs", "src/ui/y.test.tsx"]) assert.equal(ratchet([file], {}, { [file]: line }).length, 1, `${file}: ${line}`);
+  }
+  assert.equal(ratchet(["src/a.mjs"], {}, { "src/a.mjs": `const a = 1; ${debt}` }).length, 1, "a trailing debt marker counts");
+  assert.equal(ratchet(["src/ui/b.jsx"], {}, { "src/ui/b.jsx": debt }).length, 1, "jsx counts");
+  const quiet = { "src/a.mjs": `${skipped[0]}\nconst s = "${debt}";`, "tests/p.test.mjs": `find({ ${sk}: 10, take: 5 });\ntest("h", { ${sk}: false }, () => {});`, "docs/c.md": debt };
+  assert.deepEqual(ratchet(Object.keys(quiet), {}, quiet), [], "skip outside test files, markers in strings, pagination, skip: false and Markdown do not count");
+  assert.deepEqual(ratchet(["tests/old.test.mjs", "tests/new.test.mjs"], { "tests/old.test.mjs": skipped[0] }, { "tests/new.test.mjs": skipped[0] }), [], "a moved skip nets to zero");
+  const more = [["tests/x.test.mjs"], { "tests/x.test.mjs": skipped[2] }, { "tests/x.test.mjs": `${skipped[0]}\n${skipped[1]}` }];
+  assert.match(ratchet(...more)[0], /adds 1 more/);
+  assert.deepEqual(ratchet(...more, "Card: x\nSkip: needs a GPU runner"), []);
+  assert.equal(ratchet(...more, "Skip: <lý do>").length, 1, "the template placeholder is no reason");
+});
+
 // Plan T26 (plan_notes 4 F1): a new debt marker says when to come back: `<marker>: <limit>, <when>`. Markers are built
 // from parts so this file holds none.
 test("debt markers: a new marker needs its come-back condition", () => {
@@ -156,11 +178,18 @@ test("owner lock: dropping or rewriting an owner-dated spec sentence or deleting
   assert.deepEqual(ownerLockErrors([relinked], ""), []);
   const reworded = { file: "docs/designs/site/b.md", removed: relinked.removed, added: ["theo [Tạo video](../../operations/a.md#x) (owner 2026-10-26)."] };
   assert.equal(ownerLockErrors([reworded], "").length, 1);
-  // Tests: an assertion deleted with none added in the same file fails; rewritten assertions pass.
+  // Tests: an assertion deleted, or rewritten (maybe weaker, #1668), needs `Test đổi: <lý do>` or `Owner đổi:`.
   const dropped = { file: "tests/site/back-to-top.e2e.mjs", removed: ['    assert(!result.shown, "PC never shows it");'], added: ["    // removed"] };
   assert.equal(ownerLockErrors([dropped], "").length, 1);
   const rewritten = { file: "tests/site/back-to-top.e2e.mjs", removed: ['    assert(!result.shown, "PC never shows it");'], added: ['      assert.equal(result.size, 0, "PC never shows it");'] };
-  assert.deepEqual(ownerLockErrors([rewritten], ""), []);
+  assert.match(ownerLockErrors([rewritten], "")[0], /rewrites assertions.*Test đổi: <lý do>/);
+  assert.deepEqual(ownerLockErrors([rewritten], "Test đổi: kiểm size thay cờ shown"), []);
+  assert.equal(ownerLockErrors([rewritten], "Test đổi: <lý do>").length, 1, "a template placeholder is no reason");
+  assert.equal(ownerLockErrors([spec], "Test đổi: x").length, 1, "Test đổi does not unlock a spec sentence");
+  assert.match(ownerLockErrors([dropped], "Test đổi: x")[0], /deletes assertions and adds none/, "a pure deletion needs Owner đổi");
+  const gateTest = { ...rewritten, file: "tests/tooling/merge-gate.test.mjs" };
+  assert.match(ownerLockErrors([gateTest], "Test đổi: x")[0], /a gate test needs Owner đổi/);
+  assert.deepEqual(ownerLockErrors([gateTest], 'Owner đổi: chat 2026-12-20 "ok"'), []);
   const reindented = { file: "tests/a.test.mjs", removed: ["  assert.equal(a, 1);"], added: ["      assert.equal(a, 1);"] };
   assert.deepEqual(ownerLockErrors([reindented], ""), []);
   // Files outside docs/designs and tests are not checked.

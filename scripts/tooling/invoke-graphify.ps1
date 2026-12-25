@@ -1,8 +1,6 @@
 param(
-  [switch]$SkipAstRefresh,
-
   [Parameter(Mandatory = $true, Position = 0)]
-  [ValidateSet("query", "path", "explain")]
+  [ValidateSet("query", "path", "explain", "affected", "def", "callers", "callees", "importers", "tests", "outline")]
   [string]$Command,
 
   [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
@@ -11,32 +9,16 @@ param(
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
-. (Join-Path $PSScriptRoot "graphify-freshness.ps1")
-Initialize-ToolingState
 
-if ($SkipAstRefresh) {
-  $graphPath = Join-Path (Get-ProjectRoot) "graphify-out\graph.json"
-  if (-not (Test-Path -LiteralPath $graphPath -PathType Leaf)) {
-    [Console]::Error.WriteLine("Graphify AST refresh was skipped, but graphify-out\graph.json is missing. Run the watcher or retry without -SkipAstRefresh.")
-    exit 1
-  }
-  [Console]::Error.WriteLine("Graphify boundary notice: AST refresh skipped; querying the existing watcher-owned graph.")
-} else {
-  $freshness = Invoke-GraphUpdateIfNeeded -EventLabel "GraphifyWrapper"
-  if (-not $freshness.fresh) {
-    [Console]::Error.WriteLine($freshness.message)
-    exit 1
-  }
+# Only the main checkout has a graph; its watcher and Git hooks keep it fresh. No freshness scan here: hashing every
+# worktree under .claude/ took minutes and failed whenever another session saved a file (#1736).
+$main = Split-Path -Parent (git -C (Get-ProjectRoot) rev-parse --path-format=absolute --git-common-dir)
+if (-not (Test-Path -LiteralPath (Join-Path $main "graphify-out\graph.json") -PathType Leaf)) {
+  [Console]::Error.WriteLine("Graphify has no graph in $main. Run node scripts/tooling/setup.mjs there, then watch-graphify.ps1.")
+  exit 1
 }
-
-$semantic = Get-GraphifySemanticStatus
-if (-not $semantic.available) {
-  [Console]::Error.WriteLine("Graphify boundary warning: semantic freshness could not be determined. $($semantic.error)")
-} elseif ([int]$semantic.pending_count -gt 0) {
-  $sample = @($semantic.pending_files | Select-Object -First 5) -join ", "
-  $suffix = if ([int]$semantic.pending_count -gt 5) { ", ..." } else { "" }
-  [Console]::Error.WriteLine("Graphify boundary warning: AST is fresh; semantic update required for $($semantic.pending_count) docs/media file(s): $sample$suffix")
-}
-
+Set-Location -LiteralPath $main
+# callers checks its answer with rg and only notes it when rg is missing.
+$env:PATH += ";$(Join-Path $main '.tooling\node\node_modules\@vscode\ripgrep-win32-x64\bin')"
 & (Get-GraphifyExe) $Command @Arguments
 exit $LASTEXITCODE

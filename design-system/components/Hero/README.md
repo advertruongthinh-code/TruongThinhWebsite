@@ -28,7 +28,7 @@ hình ([nguồn cảm hứng](../../README.md#nguồn-tham-khảo)). Markup
 | --- | --- | --- | --- |
 | Trang chủ | Slideshow ảnh full viewport, chữ trắng | Một cỡ cho hai dòng, cả hai 600, dòng 2 nghiêng; lớn hơn các trang khác một bậc | Có |
 | Residential, Commercial | Slideshow như trang chủ, `hero-shade` | Chữ hoa 500, phần nhấn `em` 600 nghiêng, line-height 1.4; Residential nhấn dòng 2, Commercial nhấn "tối ưu", "bền bỉ" | Có |
-| About | Ảnh đội ngũ, `hero-shade` | Hai dòng weight 500 | Không (owner 2026-10-18) |
+| About | Ảnh thợ lắp thùng tủ gỗ ở xưởng, `hero-shade` | Hai dòng weight 500 | Không (owner 2026-10-18) |
 | Advertising | `paper`, chữ `ink`; rail và chip dưới title | Chữ hoa 500, chỉ "tầm mắt" (EN "sight") `em` 600 nghiêng, line-height 1.4; trang Công trình nhấn "cảm hứng" | Có |
 | Trang công trình (`.project-hero`) | Ảnh công trình, `hero-shade` | `tagline` 1 đến 3 dòng, một chữ nghiêng 600; tiêu đề một dòng thì canh giữa, ba dòng thì dòng giữa canh giữa | Tên công trình (`h1`) chữ hoa 16px 600, phone vẫn hiện, canh giữa; nút "Thiết kế không gian của bạn" `.hero-cta` 16px 700 chữ hoa, cách tiêu đề 32px, kéo tới `#lien-he`, gạch chân 3px khi rê chuột (phone luôn có) |
 

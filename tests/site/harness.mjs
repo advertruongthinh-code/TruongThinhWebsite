@@ -3,6 +3,10 @@ import path from "node:path";
 
 export const BASE_URL = process.env.BASE_URL || "http://127.0.0.1:8787";
 
+// Soft gate (card #1672): owner-approved baselines (px geometry, type, colour, motion timing) assert only when TT_SOFT=1,
+// which the nightly soft job sets, and the PR job soft-changed for a baseline the PR edits. The hard gate checks behaviour and runtime health only.
+export const SOFT = process.env.TT_SOFT === "1";
+
 export const VIEWPORTS = Object.freeze({
   desktop: Object.freeze({ width: 1440, height: 900 }),
   phone: Object.freeze({ width: 390, height: 844, isMobile: true, hasTouch: true }),
@@ -45,16 +49,125 @@ export async function launchBrowser({ engine = "chromium", ...options } = {}) {
 // test can be run the way a loaded CI runner or a cheap phone runs it (ci-test-suites R15). Other engines ignore it.
 export const cpuThrottle = () => Number(process.env.TT_CPU_THROTTLE) || 1;
 
+// Viewports of the integrity checks (card #1672): phone, touch tablet, PC.
+export const INTEGRITY_VIEWPORTS = Object.freeze([
+  Object.freeze({ width: 390, height: 844, isMobile: true, hasTouch: true }),
+  Object.freeze({ width: 768, height: 1024, isMobile: true, hasTouch: true }),
+  Object.freeze({ width: 1440, height: 900 }),
+]);
+
+// Pages open with reduced motion (card #1672): animation timing never decides a hard result. A test whose subject is motion
+// passes MOTION (or { ...MOTION, ... }) as the context options.
+export const MOTION = Object.freeze({ reducedMotion: "no-preference" });
+
 // A viewport entry carries the size plus the device options (isMobile, hasTouch, deviceScaleFactor) for the context.
+// `health` collects page errors, console errors and same-origin responses >= 400 from the first request on; assertHealthy reads it.
 export async function openPage(browser, viewport, contextOptions) {
   const { width, height, ...device } = viewport;
-  const context = await browser.newContext({ viewport: { width, height }, ...device, ...contextOptions });
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce", ...device, ...contextOptions });
   const chromium = browser.browserType().name() === "chromium";
   if (cpuThrottle() > 1 && chromium) context.on("page", (page) => throttle(page).catch(() => {}));
   const page = await context.newPage();
   if (cpuThrottle() > 1 && chromium) await throttle(page);
-  return { context, page };
+  return { context, page, health: watchHealth(page) };
 }
+
+export function watchHealth(page) {
+  const health = { errors: [], badResponses: [] };
+  page.on("pageerror", (error) => health.errors.push(`pageerror: ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") health.errors.push(`console.error: ${message.text()}`); });
+  page.on("response", (response) => {
+    const url = response.url();
+    if (response.status() >= 400 && new URL(url).origin === new URL(BASE_URL).origin) health.badResponses.push(`${response.status()} ${url}`);
+  });
+  return health;
+}
+
+// Runtime integrity: no page error, no console.error, no same-origin response >= 400, every loaded <img> decoded (naturalWidth > 0).
+// `ignore` drops messages a test provokes on purpose (a mocked 500, say). Chromium logs a failed resource load as a console
+// error too, so an ignored bad response usually needs its console line ignored as well.
+export async function assertHealthy(page, health, { ignore = null } = {}) {
+  const keep = (line) => !ignore || !ignore.test(line);
+  const broken = await page.evaluate(() => [...document.images]
+    .filter((img) => img.complete && img.currentSrc && img.naturalWidth === 0)
+    .map((img) => `broken image: ${img.currentSrc}`));
+  const faults = [...health.errors, ...health.badResponses, ...broken].filter(keep);
+  if (faults.length) throw new Error(`runtime faults on ${page.url()}:\n${faults.join("\n")}`);
+}
+
+// Sideways scroll in px, with scrollbars hidden so a classic Windows scrollbar and a Linux overlay one measure the same. The
+// style is removed again, so later checks on the page see it as it was.
+export async function horizontalOverflow(page) {
+  const style = await page.addStyleTag({ content: "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}" });
+  const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth));
+  await style.evaluate((node) => node.remove());
+  return overflow;
+}
+
+// True when the element has a box inside the viewport, is not hidden or fully transparent (itself or an ancestor), is the
+// topmost thing at the centre of its visible part (or contains it), so a click lands on it, and some text or media inside it
+// (an element, or a background image) is on screen, not clipped away by an ancestor that hides overflow and not transparent,
+// so a person sees it: an entrance that never ran leaves only transparent content or text still below its line mask, while a
+// hover-only label over visible content still counts. One piece of visible content is enough: a section whose heading shows
+// while its cards never faded in reads as shown. A block with no text or media counts as its own content. Says nothing about
+// how it looks. An element with pointer-events: none at the centre is skipped by elementFromPoint, so such an element reads as
+// not shown. SHOWN is the same check as an init script (window.__isShown) for a test that polls it inside the page.
+const shownInPage = (element) => {
+  const seen = (node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  // Wider than 1px: a visually hidden label (1px, clipped) is not something a person sees.
+  const onScreen = (rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
+  // Styles read once per call: the walk below visits each ancestor once per content node.
+  const styles = new Map();
+  const styleOf = (node) => styles.get(node) ?? styles.set(node, getComputedStyle(node)).get(node);
+  // The part of a node left after every ancestor that hides overflow and contains it (a carousel track, a line mask) clips
+  // it. A fixed node escapes every such ancestor, an absolute one those below its positioned containing block, unless a
+  // transform-like property, filter, backdrop-filter, perspective, contain, container-type or will-change makes an ancestor its
+  // containing block.
+  const visible = (node) => {
+    let { left, top, right, bottom } = node.getBoundingClientRect();
+    let position = styleOf(node).position;
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const style = styleOf(parent);
+      const contains = [style.transform, style.translate, style.rotate, style.scale, style.filter, style.backdropFilter, style.perspective].some((value) => value && value !== "none")
+        || /paint|layout|strict|content/.test(style.contain) || /size/.test(style.containerType) || /transform|translate|rotate|scale|filter|perspective/.test(style.willChange);
+      if ((position === "fixed" || (position === "absolute" && style.position === "static")) && !contains) continue;
+      position = style.position === "fixed" || style.position === "absolute" ? style.position : "static";
+      if (style.display === "contents" || (style.overflowX === "visible" && style.overflowY === "visible")) continue;
+      const clip = parent.getBoundingClientRect();
+      if (style.overflowX !== "visible") [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+      if (style.overflowY !== "visible") [top, bottom] = [Math.max(top, clip.top), Math.min(bottom, clip.bottom)];
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  };
+  const box = visible(element);
+  if (!onScreen(box) || !seen(element)) return false;
+  // Centre of the part inside the viewport: a tall block half scrolled past is still shown.
+  const x = (Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2;
+  const y = (Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2;
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || !(element === hit || element.contains(hit))) return false;
+  let content = false;
+  for (const node of [element, ...element.querySelectorAll("*")]) {
+    if (node.closest("noscript, template, script, style")) continue;
+    if (!/^(img|video|canvas|svg|picture|iframe)$/i.test(node.tagName)
+      && ![...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim())
+      && !/url\(/.test(styleOf(node).backgroundImage)) continue;
+    content = true;
+    if (onScreen(visible(node)) && seen(node)) return true;
+  }
+  return !content;
+};
+export const isShown = (locator) => locator.evaluate(shownInPage);
+export const SHOWN = `window.__isShown = ${shownInPage.toString()};`;
+
+// Computed form of a declared value (for example a rule that reads a var() token), resolved on a throwaway element.
+export const resolveDeclared = (page, property, declared) => (declared ? page.evaluate(([name, value]) => {
+  const probe = document.body.appendChild(document.createElement("span"));
+  probe.style.setProperty(name, value);
+  const computed = getComputedStyle(probe).getPropertyValue(name);
+  probe.remove();
+  return computed;
+}, [property, declared]) : declared);
 
 // One CDP call per page, shared: the context "page" event and openPage both wait for the same call, so the page openPage
 // returns is already slowed.

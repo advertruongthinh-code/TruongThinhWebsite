@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cutoff } from "../../scripts/tooling/setup/mcp.mjs";
+import { denyImplicit, implicitDenied, OWNER_ONLY } from "../../scripts/tooling/setup/skills.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SETUP = join(repoRoot, "scripts", "tooling", "setup.mjs");
@@ -40,8 +42,9 @@ function commit(dir, files) {
 const EGM = {
   ".claude-plugin/plugin.json": JSON.stringify({ name: "egm", hooks: { Stop: [] } }),
   "skills/egm-draft/SKILL.md": "---\nname: egm-draft\ndisable-model-invocation: true\ndescription: Drafts a design.\n---\nRead ${CLAUDE_PLUGIN_ROOT}/docs/claude.md, then resources/execution_instructions.md and agents/synthesizer.md.\n",
+  "skills/egm-draft/agents/openai.yaml": "interface:\n  display_name: \"EGM Draft\"\n  allow_implicit_invocation: false\n",
   "skills/egm-in-chat/SKILL.md": "---\nname: egm-in-chat\ndescription: Codex only.\n---\nbody\n",
-  "agents/synthesizer.md": "---\nname: egm-synthesizer\ndescription: Aggregates findings.\n---\nFollow resources/execution_instructions.md.\n",
+  "agents/synthesizer.md": "---\nname: egm-synthesizer\ntools:\n  - Read\n  - Bash\ndescription: Aggregates findings.\n---\nFollow resources/execution_instructions.md.\n",
   "docs/claude.md": "Plugin root: ${CLAUDE_PLUGIN_ROOT}/docs\n",
   "resources/execution_instructions.md": "Steps.\n",
 };
@@ -115,6 +118,10 @@ function fixture({ extraUrls = {}, setup } = {}) {
   write(join(root, "tooling-versions.json"), JSON.stringify({ repository_urls: { ...urls, ...extraUrls }, ...(setup && { setup }) }, null, 2));
   write(join(root, ".gitignore"), ".tooling/\n.claude/skills/\n.claude/agents/\n.claude/commands/\n.claude/docs/\n.claude/resources/\n.agents/skills/\n.agents/agents/\n.agents/docs/\n.agents/resources/\n.mcp.json\n");
   write(join(root, "AGENTS.md"), "Run `/review` before a PR.\n");
+  write(join(root, ".claude/settings.json"), JSON.stringify({ skillOverrides: Object.fromEntries(OWNER_ONLY.map((n) => [n, "user-invocable-only"])) }));
+  const pre = { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "node scripts/tooling/pre-tool-guard.mjs" }] }] };
+  write(join(root, ".codex/hooks.json"), JSON.stringify({ hooks: pre }));
+  write(join(root, ".agents/hooks.json"), JSON.stringify({ "project-guard": pre }));
   git(root, "add", "-A");
   git(root, "commit", "-qm", "project");
   git(root, "remote", "add", "origin", origin);
@@ -249,6 +256,82 @@ test("--check passes on a fresh install, and fails when a flag is removed", () =
     const file = join(f.root, ".claude/skills/egm-draft/SKILL.md");
     write(file, read(file).replace("disable-model-invocation: true\n", ""));
     failed(f.run("--check"), /egm-draft/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("owner-only skills get the Codex policy, and --check fails without it, the Claude override or the guard in a hooks file", () => {
+  const f = fixture();
+  try {
+    ok(f.run());
+    const policy = (name) => read(join(f.root, `.agents/skills/${name}/agents/openai.yaml`));
+    assert.match(policy("ponytail"), /^policy:\n {2}allow_implicit_invocation: false$/m);
+    assert.match(policy("egm-draft"), /^interface:\n {2}display_name: "EGM Draft"\n {2}allow_implicit_invocation: false\npolicy:\n {2}allow_implicit_invocation: false\n$/, "the key under interface: does not count; upstream keys stay");
+    assert.equal(existsSync(join(f.root, ".agents/skills/modern-web-guidance/agents")), false, "other skills stay implicit");
+    assert.equal(existsSync(join(f.root, ".claude/skills/ponytail/agents")), false, "Claude Code uses skillOverrides");
+    const agentsHead = (path) => frontmatter(read(join(f.root, ".agents", path)));
+    assert.match(agentsHead("skills/ponytail/SKILL.md"), /^disable-model-invocation: true$/m, "Antigravity leaves the skill out of its prompt");
+    assert.doesNotMatch(agentsHead("skills/modern-web-guidance/SKILL.md"), /disable-model-invocation/);
+    assert.match(agentsHead("agents/synthesizer.md"), /^name: egm-synthesizer\ndescription: Aggregates findings\.$/m, "Antigravity drops a persona with Claude Code tool names");
+    assert.match(frontmatter(read(join(f.root, ".claude/agents/synthesizer.md"))), /^tools:/m, "Claude Code keeps them");
+    // The listing may leave a user-invocable-only skill out.
+    const claude = join(f.dir, "fake-claude.mjs");
+    write(claude, read(claude).replace('readdirSync(dir) : []', 'readdirSync(dir).filter((n) => n !== "ponytail") : []'));
+    ok(f.run("--check"));
+    /** @type {[string, string, RegExp][]} */
+    const breaks = [
+      [".agents/skills/egm-draft/agents/openai.yaml", "interface:\n  allow_implicit_invocation: false\n", /egm-draft is owner-only/],
+      [".agents/skills/ponytail/SKILL.md", "---\nname: ponytail\ndescription: Lazy senior dev.\n---\nbody\n", /ponytail lost disable-model-invocation/],
+      [".claude/settings.json", "{}", /skillOverrides lacks "user-invocable-only" for: ponytail,/],
+      [".agents/hooks.json", "{}", /\.agents\/hooks\.json has no PreToolUse hook/],
+      [".codex/hooks.json", JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ command: "node scripts/tooling/pre-tool-guard.mjs" }] }], note: "scripts/tooling/pre-tool-guard.mjs" } }), /\.codex\/hooks\.json has no PreToolUse hook/],
+    ];
+    for (const [file, text, pattern] of breaks) {
+      const before = read(join(f.root, file));
+      write(join(f.root, file), text);
+      failed(f.run("--check"), pattern);
+      write(join(f.root, file), before);
+    }
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("the Codex policy sits in the top-level policy block: added, flipped from true, merged into an existing block", () => {
+  const added = "policy:\n  allow_implicit_invocation: false\n";
+  assert.equal(denyImplicit(""), added);
+  assert.equal(denyImplicit("policy:\n  allow_implicit_invocation: true\ninterface:\n  x: 1\n"), "policy:\n  allow_implicit_invocation: false\ninterface:\n  x: 1\n");
+  assert.equal(denyImplicit("policy:\n    products: [a]\n"), "policy:\n    allow_implicit_invocation: false\n    products: [a]\n");
+  assert.equal(denyImplicit("policy: {}\n"), added);
+  assert.equal(implicitDenied("interface:\n  allow_implicit_invocation: false\n"), false);
+  assert.equal(implicitDenied("policy:\n  allow_implicit_invocation: true\n"), false);
+  for (const text of ["", "policy:\n  allow_implicit_invocation: true\n", "interface:\n  allow_implicit_invocation: false\n"]) assert.ok(implicitDenied(denyImplicit(text)), text);
+});
+
+test("the release cutoff is 7 days ago, or releases_until while that is newer, never the future", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  assert.equal(cutoff(undefined, now), "2026-12-15T12:00:00Z");
+  assert.equal(cutoff("2026-12-22T08:00:00Z", now), "2026-12-22T08:00:00Z");
+  assert.equal(cutoff("2026-12-01T00:00:00Z", now), "2026-12-15T12:00:00Z");
+  assert.equal(cutoff("2030-01-01T00:00:00Z", now), "2026-12-22T12:00:00Z");
+  assert.equal(cutoff("soon", now), "2026-12-15T12:00:00Z");
+});
+
+test("--check fails when .codex/config.toml is missing or stale, and ignores the UV_EXCLUDE_NEWER cutoff", () => {
+  const f = fixture();
+  try {
+    const versionsFile = join(f.root, "tooling-versions.json");
+    write(versionsFile, JSON.stringify({ ...JSON.parse(read(versionsFile)), tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.13.15" } }));
+    ok(f.run());
+    ok(f.run("--check"));
+    const file = join(f.root, ".codex/config.toml");
+    write(file, read(file).replace(/^UV_EXCLUDE_NEWER = .*$/m, 'UV_EXCLUDE_NEWER = "2000-01-01T00:00:00Z"'));
+    ok(f.run("--check"));
+    write(file, read(file).replace('"codex"', '"claude-code"'));
+    failed(f.run("--check"), /\.codex\/config\.toml is out of date/);
+    rmSync(file);
+    failed(f.run("--check"), /\.codex\/config\.toml is missing/);
   } finally {
     f.cleanup();
   }
@@ -472,6 +555,38 @@ test("the MCP probe passes a server that answers initialize and fails one that e
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the Codex config carries every server of .mcp.json, Serena in the codex context, as TOML", async () => {
+  const { codexServers, codexToml } = await import("../../scripts/tooling/setup/mcp.mjs");
+  const versions = { tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.13.15" }, mcp: { cloudflare: { url: "https://x" } } };
+  const servers = codexServers("C:\\repo", versions);
+  assert.deepEqual(Object.keys(servers), ["chrome-devtools", "cloudflare", "graphify", "serena"]);
+  const args = servers.serena.args;
+  assert.equal(args[args.indexOf("--context") + 1], "codex");
+  const toml = codexToml(servers);
+  assert.match(toml, /^\[mcp_servers\.serena\]\ncommand = "C:\/repo\/\.tooling\/uv-0\.13\.15\/.*"\nargs = \[.*"--context","codex".*\]\n\[mcp_servers\.serena\.env\]\n/m);
+  assert.doesNotMatch(toml, /\\/);
+  assert.match(toml, /^\[mcp_servers\.cloudflare\]\nurl = "https:\/\/x"\n/m);
+  assert.deepEqual(codexServers("C:\\repo", { ...versions, mcp: { graphify: { enabled: false }, serena: { enabled: false }, "chrome-devtools": { enabled: false } } }), {});
+});
+
+test("Antigravity gets the same local servers with an explicit project folder", async () => {
+  const { antigravityServers, mcpConfig } = await import("../../scripts/tooling/setup/mcp.mjs");
+  const versions = { tools: { "serena-agent": "2.1.0", python: "3.13", uv: "0.14.0" }, mcp: { cloudflare: { url: "https://x" } } };
+  const { mcpServers } = antigravityServers("C:\\repo", versions);
+  assert.deepEqual(Object.keys(mcpServers).sort(), Object.keys(mcpConfig("C:\\repo", versions).mcpServers).filter((name) => name !== "cloudflare").sort());
+  assert.ok(Object.values(mcpServers).every((server) => server.cwd === "C:/repo"));
+  const { args } = mcpServers.serena;
+  assert.equal(args[args.indexOf("--context") + 1], "antigravity");
+  assert.equal(args[args.indexOf("--project") + 1], "C:/repo");
+  assert.ok(!args.includes("--project-from-cwd"));
+});
+
+test("a persona becomes a Codex subagent file with its description and body", async () => {
+  const { codexAgentToml } = await import("../../scripts/tooling/setup/mcp.mjs");
+  assert.equal(codexAgentToml("qa", '---\r\nname: qa\r\ndescription: "Checks: \\"x\\""\r\n---\r\n\r\n# QA\r\nLook.\r\n').split("\n").length, 4);
+  assert.match(codexAgentToml("qa", "---\nname: qa\ndescription: Checks it\n---\n\n# QA\nLook.\n"), /^name = "qa"\ndescription = "Checks it"\ndeveloper_instructions = "# QA\\nLook\."\n$/);
 });
 
 test("the Antigravity budget drops skills in the planned order and never the protected ones", async () => {
@@ -874,29 +989,12 @@ test("the Graphify launcher finds the main checkout's .tooling from a worktree a
   }
 });
 
-// The real pwsh runs the patch against a fake Graphify module; every user-scope path points into the temp folder.
-const realPwsh = spawnSync(process.platform === "win32" ? "where" : "which", ["pwsh"], { encoding: "utf8" }).stdout?.split(/\r?\n/)[0];
-test("patch-graphify-query.ps1 keeps its backup in the folder it is given, never the old user-scope tooling root", { skip: !realPwsh && "pwsh not installed" }, () => {
-  const dir = mkdtempSync(join(tmpdir(), "setup-patch-"));
-  try {
-    const cli = join(dir, "graphify", "cli.py");
-    write(cli, "def query(stamp):\n        from graphify.paths import write_text_atomic\n        write_text_atomic(stamp, str(time.time()))\n");
-    const python = join(dir, process.platform === "win32" ? "python.cmd" : "python");
-    if (process.platform === "win32") write(python, `@echo off\r\nif "%~1"=="-c" echo ${cli}\r\nexit /b 0\r\n`);
-    else writeFileSync(python, `#!/bin/sh\nif [ "$1" = "-c" ]; then echo "${cli}"; fi\nexit 0\n`, { mode: 0o755 });
-    const globalRoot = join(dir, "global-tooling");
-    const backups = join(dir, "backups");
-    const result = spawnSync(realPwsh, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", join(repoRoot, "scripts/tooling/patch-graphify-query.ps1"),
-      "-Python", python, "-BackupRoot", backups], { encoding: "utf8", env: { ...process.env, CODEX_GLOBAL_TOOLING_ROOT: globalRoot, USERPROFILE: dir, HOME: dir } });
-    ok(result);
-    assert.match(read(cli), /stamp\.write_text/);
-    const saved = readdirSync(backups);
-    assert.equal(saved.length, 1);
-    assert.match(read(join(backups, saved[0], "cli.py")), /write_text_atomic/);
-    assert.equal(existsSync(globalRoot), false);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+// Graphify runs unpatched since the query stamp lost its only reader, hook-guard (#1671): every repo script the install
+// launches exists.
+test("every repo script setup/mcp.mjs launches exists", () => {
+  const scripts = [...read(join(repoRoot, "scripts/tooling/setup/mcp.mjs")).matchAll(/join\(root, 'scripts', 'tooling', '([\w.-]+\.(?:ps1|mjs|sh))'\)/g)].map((m) => m[1]);
+  assert.ok(scripts.includes("graphify-git-hooks.ps1"), scripts.join(", "));
+  for (const file of scripts) assert.ok(existsSync(join(repoRoot, "scripts", "tooling", file)), file);
 });
 
 // A link to a skill of the same source that setup does not install keeps its text and loses the path, so --check has

@@ -25,31 +25,18 @@
 
 
 .residential-hero .hero-content,
-.project-hero .hero-content {
+.project-hero .hero-content,
+.commercial-hero .hero-content {
   width: min(80%, 62.5rem);
   text-align: left;
 }
-
-.residential-hero .hero-kicker,
-.project-hero .hero-kicker {
-  padding-left: 0.5rem;
-  margin: 0 0 clamp(1.5rem, 3.8vh, 2.2rem);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-
-
-
-
 
 .commercial-hero .hero-content {
   top: 51%;
-  width: min(80%, 62.5rem);
-  text-align: left;
 }
 
+.residential-hero .hero-kicker,
+.project-hero .hero-kicker,
 .commercial-hero .hero-kicker {
   padding-left: 0.5rem;
   margin: 0 0 clamp(1.5rem, 3.8vh, 2.2rem);
@@ -57,11 +44,6 @@
   font-weight: 600;
   line-height: 1.4;
 }
-
-
-
-
-
 
 .detail-title__quiet,
 .detail-title__strong {
@@ -118,7 +100,7 @@
 .detail-places,
 .masonry-section,
 .detail-cta {
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
   margin-inline: auto;
 }
 
@@ -379,9 +361,6 @@
 .detail-gallery > h2,
 .detail-lead__title {
   margin: 0;
-  font-size: clamp(2.5rem, 4.45vw, 4rem);
-  font-weight: 400;
-  line-height: 1.1;
 }
 
 .detail-gallery > h2 {
@@ -484,8 +463,6 @@
 
 .detail-heading h2 {
   margin-top: 0.5rem;
-  font-size: clamp(3rem, 5.8vw, 6.8rem);
-  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -781,7 +758,7 @@
 }
 
 .masonry-section {
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
 }
 
 .project-grid {
@@ -831,7 +808,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .masonry-static-card:hover img {
-    transform: scale(1.15);
+    transform: scale(var(--hover-zoom-md));
   }
 }
 
@@ -846,7 +823,7 @@
   }
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   .project-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -864,7 +841,8 @@
   }
 
   .residential-hero .hero-kicker,
-  .project-hero .hero-kicker {
+  .project-hero .hero-kicker,
+  .commercial-hero .hero-kicker {
     padding-left: 0;
     margin-bottom: 1.5rem;
     font-size: 1rem;
@@ -876,10 +854,7 @@
   }
 
   .commercial-hero .hero-kicker {
-    padding-left: 0;
-    margin-bottom: 1.5rem;
     font-size: 0.875rem;
-    text-align: center;
   }
 
   .detail-media {
@@ -896,8 +871,6 @@
 
   .detail-heading h2 {
     margin-top: 1rem;
-    /* Two tied last words ("finished home") fit the 384px column (hero-typography R7). */
-    font-size: 3rem;
   }
 
   .detail-cta {
@@ -1028,10 +1001,13 @@
   --about-journey-top: calc(35px + var(--header-row-height, 68px) + 24px);
   --about-journey-gap: clamp(2rem, 5vw, 6rem);
   --about-journey-year: clamp(3rem, 6.4vw, 5.75rem);
+  /* Owner 2026-12-20: every milestone title one size and one line, at most the year size above. "Những năm 2000" reads about
+     7.9em wide, so a title fits its milestone's width (the item is the container) at 12cqi; landscape gives it 0.64 of it. */
+  --about-journey-fit: 12cqi;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: calc(2 * var(--about-journey-gap));
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
   margin-inline: auto;
 }
 
@@ -1047,6 +1023,28 @@
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
+}
+
+/* The thumbs hold about 6,000 <use> copies that read none of the values detail.js measures: they restart them here, so
+   setting one on the list restyles its few boxes, not every copy (card #1698). The drawing sources in the aside are outside
+   the list; --about-journey-track, set on the section, does not inherit. A new value set on the list goes here too. */
+.about-journey__thumb > svg {
+  --about-journey-strip-top: initial;
+  --about-journey-bottom: initial;
+  --about-journey-cluster: initial;
+  --about-journey-text-top: initial;
+  --about-journey-card-h: initial;
+  --about-journey-stage: initial;
+  --about-journey-fit: initial;
+  --about-journey-rail-top: initial;
+  --about-journey-rail-height: initial;
+  --about-journey-rail-tail: initial;
+  --dir: initial;
+}
+
+@property --about-journey-track {
+  syntax: "*";
+  inherits: false;
 }
 
 .about-journey__frame {
@@ -1316,7 +1314,7 @@
 
 .about-journey__node {
   position: absolute;
-  top: calc(var(--about-journey-year) * 0.61 - 6px);
+  top: calc(min(var(--about-journey-year), var(--about-journey-fit)) * 0.61 - 6px);
   left: calc(-1 * var(--about-journey-gap) - 6px);
   width: 12px;
   height: 12px;
@@ -1335,6 +1333,7 @@
 
 .about-journey__item {
   position: relative;
+  container-type: inline-size;
   --journey-art-height: min(35rem, 62vh);
   min-height: var(--journey-art-height);
 }
@@ -1370,6 +1369,18 @@
   visibility: hidden;
 }
 
+/* The pinned stage shows the print layers, or lines until they are drawn; the vector drawing (is-raw, detail.js) only at rest
+   without them. Left out, the nine and their sources need no layout or paint, 60ms in one frame as the timeline comes near.
+   The 2020 sheet keeps its layout: detail.js measures its paths in place. */
+.about-journey.is-pinned .about-journey__thumb:not(.is-raw) > svg {
+  visibility: hidden;
+}
+
+.about-journey.is-pinned .about-journey__thumb:not(.is-raw) > svg:not(.about-journey__sheet-svg),
+.about-journey.is-pinned:not(:has(.is-raw)) .about-journey__aside {
+  content-visibility: hidden;
+}
+
 @media screen and (prefers-reduced-motion: no-preference) {
   body:not(.motion-paused) .about-journey__thumb.is-queued > :is(.about-journey__plate, svg) {
     visibility: hidden;
@@ -1381,8 +1392,8 @@
 }
 
 .about-journey__year {
-  margin: 0 0 1.1rem;
-  font-size: var(--about-journey-year);
+  margin: 0 0 var(--about-journey-year-gap);
+  font-size: min(var(--about-journey-year), var(--about-journey-fit));
   font-weight: 500;
   /* Room for the digits' ink and Vietnamese stacked marks ("Hôm nay"). */
   line-height: 1.22;
@@ -1410,13 +1421,14 @@
 }
 
 /* Home News rise, sampled by scroll position. Keep the year box fixed for rail geometry. */
-/* Rolling year (owner 2026-12-14): detail.js lays this over a step's year (outside the timeline) while its digits roll; the
+/* Rolling year (owner 2026-12-14): detail.js lays this over a step's year, in the pinned stage so it leaves
+   with it, while its digits roll; the
    year itself stays put but unseen. Each digit column shows one line and slides through the digits it passes; a word part
    swaps inside its own slot. */
 .about-journey__odo-layer {
-  position: fixed;
+  position: absolute;
   font-variant-numeric: tabular-nums;
-  z-index: 10;
+  z-index: 1;
   pointer-events: none;
 }
 
@@ -1437,6 +1449,20 @@
   vertical-align: top;
 }
 
+/* A label swaps whole; each word slides inside a cell of its own size. */
+.about-journey__odo-swap {
+  height: auto;
+}
+
+.about-journey__odo-swap > span {
+  align-self: start;
+  overflow: hidden;
+}
+
+.about-journey__odo-swap > span > span {
+  display: block;
+}
+
 .about-journey__odo-swap > span,
 .about-journey__odo-col > span {
   grid-area: 1 / 1;
@@ -1447,29 +1473,21 @@
   height: 1lh;
 }
 
-/* Timeline step entry (owner 2026-12-14): from the future side of the screen's axis, see the pinned journey below. */
-/* Timeline step exit (owner 2026-12-19): the fade (ease-out, 260ms) and the 30px move toward the past (ease-in, 380ms)
-   run as two animations, each on its own curve. */
-@keyframes journey-leave-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
+/* The phone strip's step (owner 2026-12-14, option A): the entering text comes 50px from the future side. A registered length,
+   so it animates frame by frame. */
+@property --journey-in {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
-@keyframes journey-leave-move {
-  from { translate: 0 0; }
-  to { translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px); }
-}
-
-/* It shows only inside its own place, the clip shrinking as it arrives, so text coming from above never crosses the title. */
 @keyframes journey-enter {
   from {
     opacity: 0;
-    translate: calc(var(--ax-x) * var(--dir) * 50px) calc(var(--ax-y) * var(--dir) * 50px);
-    clip-path: inset(max(0px, calc(var(--ax-y) * var(--dir) * -50px)) max(0px, calc(var(--ax-x) * var(--dir) * 50px))
-      max(0px, calc(var(--ax-y) * var(--dir) * 50px)) max(0px, calc(var(--ax-x) * var(--dir) * -50px)));
+    --journey-in: 50px;
   }
 
-  to { clip-path: inset(0); }
+  to { --journey-in: 0px; }
 }
 
 @keyframes journey-rise {
@@ -1501,12 +1519,12 @@
   /* Pinned journey (detail.js adds is-pinned when every milestone fits): the section is the scroll track, the list stays
      on screen and the milestones share one cell. Locomotive pins the list through data-sticky-column; native scroll uses sticky. */
   .about-journey.is-pinned {
-    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
     height: var(--about-journey-track);
     align-items: start;
   }
 
   .about-journey.is-pinned .about-journey__list {
+    --about-journey-stage: calc(100vh - var(--about-journey-top) - 4vh);
     position: sticky;
     top: 0;
     box-sizing: border-box;
@@ -1525,86 +1543,32 @@
     padding-top: var(--about-journey-text-top, clamp(1rem, 7vh, 4.5rem));
   }
 
-  /* One milestone shows at a time. Motion follows the screen and the timeline (owner 2026-12-14, option A with the rolling
-     year): along X on desktop and landscape phones, Y on portrait phones (--ax-x, --ax-y); detail.js sets --dir to 1 going
-     forward, -1 going back. The old milestone fades out in 380ms (ease-in, about 40% faster than the entry): its text moves
-     30px and its drawing 20px toward the past. The new text comes 50px from the future and fades in over 650ms, 380ms after
-     the step (once the old text is gone), the description 90ms after the title. The year does not slide: detail.js rolls its digits like an odometer.
-     The new drawing keeps its line-then-print entry, unmoved. The rail fill follows the step glide (--dur-card, --ease).
-     Paused motion swaps at once. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
+  /* detail.js sets the shown milestone's text and drawing, in time or from a dragged scrollbar (owner 2026-12-22), the
+     text toward the past, the drawing the other way, one milestone at a time with a gap between, so nothing moves in
+     CSS. Hidden milestones stay in the accessibility tree (opacity, not visibility). */
   .about-journey {
-    --ax-x: 1;
-    --ax-y: 0;
     --dir: 1;
+    --about-journey-year-gap: 1.1rem;
   }
 
-  /* The fade ends 60ms before the new text starts (380ms), so a late frame never shows both texts at once. */
   .about-journey.is-pinned .about-journey__item {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 320ms cubic-bezier(0.4, 0, 1, 1);
   }
 
   .about-journey.is-pinned .about-journey__item.is-shown {
     opacity: 1;
     pointer-events: auto;
-    transition: none;
   }
 
-  /* transform, not translate: the desktop drawing is placed with translate. */
-  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__thumb {
-    transform: translate(calc(var(--ax-x) * var(--dir) * -20px), calc(var(--ax-y) * var(--dir) * -20px));
-    transition: transform 380ms cubic-bezier(0.4, 0, 1, 1);
+  /* One shift along X: + toward the future. Sideways, the text never passes over the year (owner 2026-12-19). */
+  .about-journey:is(.is-pinned, .is-carousel):not(.is-still) :is(.about-journey__year > span, .about-journey__copy) {
+    --journey-shift: calc(var(--dir) * var(--journey-in));
+    translate: var(--journey-shift) 0;
   }
 
   .about-journey.is-pinned :is(.about-journey__year > span, .about-journey__copy) {
-    translate: calc(var(--ax-x) * var(--dir) * -30px) calc(var(--ax-y) * var(--dir) * -30px);
     animation: none;
-    transition: translate 380ms cubic-bezier(0.4, 0, 1, 1);
-  }
-
-  /* The leaving text fades as it moves (owner 2026-12-19: it must slide and fade, not stand cut): an animation, not a
-     transition, because the shown text's entry animation ends on it and a transition would not start from there. It is
-     gone by 260ms while the ease-in move is still short (under 10px), so it never reads over the year on the portrait rail. Same
-     choreography on every pose: X for a horizontal strip (desktop, landscape phone), Y for the vertical rail. */
-  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__copy {
-    opacity: 0;
-    animation: journey-leave-fade 260ms cubic-bezier(0, 0, 0.26, 1) both, journey-leave-move 380ms cubic-bezier(0.4, 0, 1, 1) both;
-  }
-
-  /* The year swaps in place; the leaving one goes at once so it never doubles the rolling one. */
-  .about-journey.is-pinned .about-journey__item:not(.is-shown) .about-journey__year > span {
-    opacity: 0;
-    translate: none;
-    transition: none;
-  }
-
-  .about-journey.is-pinned .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
-    opacity: 1;
-    translate: none;
-    transition: none;
-    /* 380ms: the old text has faded before the new one comes, so the two never show on top of each other. */
-    animation: journey-enter 650ms var(--ease) 380ms both;
-  }
-
-  /* After a step the year rolls (detail.js) instead of sliding; only the first milestone's year comes in with its text. */
-  .about-journey.is-pinned.is-stepped .about-journey__item.is-shown .about-journey__year > span {
-    animation: none;
-  }
-
-  /* p raises the specificity over the :is() rule above. */
-  .about-journey.is-pinned .about-journey__item.is-shown p.about-journey__copy {
-    animation-delay: 470ms;
-  }
-
-
-  .about-journey.is-pinned .about-journey__rail-fill {
-    transition: transform var(--dur-card) var(--ease);
-  }
-
-  .about-journey.is-pinned.is-still :is(.about-journey__item, .about-journey__thumb, .about-journey__year > span, .about-journey__copy, .about-journey__rail-fill) {
-    animation: none !important;
-    transition: none !important;
   }
 
   /* The year marks replace the per-milestone nodes on the pinned rail: evenly spaced, label left of the mark, click to jump. */
@@ -1612,9 +1576,15 @@
     display: none;
   }
 
+  /* The line stays above the milestones: a drawing slides in from its side on an opaque canvas, which hid the bar for a few
+     frames at every change (owner 2026-12-22: "timeline bị flicking"). */
+  .about-journey.is-pinned .about-journey__rail {
+    z-index: 1;
+  }
+
   /* Above the rail and the milestones (the marks come first in the list for reading order). */
   .about-journey.is-pinned .about-journey__index {
-    z-index: 1;
+    z-index: 2;
     position: absolute;
     top: var(--about-journey-rail-top, 0);
     left: calc(-1 * var(--about-journey-gap));
@@ -1693,10 +1663,11 @@
   display: block;
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
+  /* One column; block in every mode, so pinning (or not) never rebuilds the drawings' layout (card #1698). */
   .about-journey {
     position: relative;
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
   }
 
   .about-journey__rail,
@@ -1728,8 +1699,11 @@
     gap: 4rem;
   }
 
+  .about-journey {
+    --about-journey-year-gap: 0.6rem;
+  }
+
   .about-journey__year {
-    margin-bottom: 0.6rem;
     white-space: normal;
   }
 
@@ -1737,23 +1711,20 @@
      a thin rail with nine unlabelled marks runs down the left edge; each milestone stacks its drawing, its year and its
      text, and only the text scrolls inside its own box. detail.js pins portrait phones and steps one milestone per swipe. */
   /* The stage is the screen between the phone header and the floating contact buttons (detail.js measures both). */
-  .about-journey.is-pinned {
+  .about-journey.is-pinned .about-journey__list {
     --about-journey-stage: calc(100svh - var(--about-journey-strip-top, 0px) - var(--about-journey-bottom, 0px));
-    display: block;
   }
 
-  /* Portrait phones step along Y (owner 2026-12-14: the motion follows the screen), the strip too. */
-  .about-journey:is(.is-pinned, .is-carousel):not(.is-across) {
-    --ax-x: 0;
-    --ax-y: 1;
-  }
 
   .about-journey.is-pinned:not(.is-across) .about-journey__list {
     top: var(--about-journey-strip-top, 0px);
     height: var(--about-journey-stage);
-    /* The rail sits near the screen edge, inside the page gutter. */
+    /* The rail sits near the screen edge, inside the page gutter. The stage runs to the right screen edge and clips there:
+       a text sliding in from the side must not widen the page (a phone would zoom it out). */
     margin-left: calc(0.25rem - var(--gutter));
-    padding: 0.75rem 0 1rem 3rem;
+    margin-right: calc(-1 * var(--gutter));
+    padding: 0.75rem var(--gutter) 1rem 3rem;
+    overflow-x: clip;
   }
 
   .about-journey.is-pinned:not(.is-across) .about-journey__item {
@@ -1778,6 +1749,12 @@
   .about-journey.is-pinned .about-journey__thumb > .about-journey__sheet-svg {
     height: 100%;
     max-height: none;
+  }
+
+  /* The pinned box has a set height, so off-screen drawings can skip rendering here as on desktop: pinning no longer lays
+     all nine out a second time (card #1698). */
+  .about-journey.is-pinned .about-journey__thumb > svg {
+    content-visibility: auto;
   }
 
   .about-journey.is-pinned .about-journey__thumb > .about-journey__plate {
@@ -1811,8 +1788,22 @@
     left: 17px;
   }
 
+  /* The line of marks is the playhead: a drag along it scrubs (detail.js), so the browser takes no gesture there. */
+  .about-journey.is-pinned .about-journey__index {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   .about-journey.is-pinned:not(.is-across) .about-journey__index {
     left: 18px;
+  }
+
+  /* 44px along the line, up to 8px before the text. */
+  .about-journey.is-pinned:not(.is-across) .about-journey__index::before {
+    content: "";
+    position: absolute;
+    inset: -22px;
   }
 
   /* Marks only: the label is read but not shown (sr-only, detail.js); the padding makes a 44px touch target. */
@@ -1855,11 +1846,14 @@
 
   .about-journey.is-carousel .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
     opacity: 1;
+  }
+
+  .about-journey.is-carousel.is-stepped .about-journey__item.is-shown :is(.about-journey__year > span, .about-journey__copy) {
     animation: journey-enter 650ms var(--ease) both;
   }
 
   /* p raises the specificity over the :is() rule above. */
-  .about-journey.is-carousel .about-journey__item.is-shown p.about-journey__copy {
+  .about-journey.is-carousel.is-stepped .about-journey__item.is-shown p.about-journey__copy {
     animation-delay: 90ms;
   }
 
@@ -1920,7 +1914,7 @@
     .about-journey.is-carousel .about-journey__year {
       grid-column: 2;
       grid-row: 2;
-      font-size: clamp(2rem, 6vw, 2.75rem);
+      font-size: min(clamp(2rem, 6vw, 2.75rem), var(--about-journey-fit));
     }
 
     .about-journey.is-carousel .about-journey__copy {
@@ -2079,6 +2073,8 @@
   .about-journey.is-pinned.is-across .about-journey__index > li:not(:last-child)::after {
     top: auto;
     bottom: 4px;
+    /* detail.js: how much of this slot the bar has filled, so it follows the finger as the upright bar does. */
+    background: linear-gradient(to right, var(--orange-accent) calc(var(--fill, 0) * 100%), var(--line) 0);
   }
 
   .about-journey.is-pinned.is-across .about-journey__stop::after {
@@ -2105,17 +2101,20 @@
     margin: 0;
   }
 
+  .about-journey.is-pinned.is-across .about-journey__list {
+    --about-journey-fit: 7.6cqi;
+  }
+
   .about-journey.is-pinned.is-across .about-journey__year {
     grid-column: 2;
     grid-row: 1;
-    font-size: clamp(2rem, 6vw, 2.75rem);
+    font-size: min(clamp(2rem, 6vw, 2.75rem), var(--about-journey-fit));
   }
 
+  /* The text keeps the phone's one size, upright or on its side (owner 2026-12-20); it scrolls in its box where it is long. */
   .about-journey.is-pinned.is-across .about-journey__copy {
     grid-column: 2;
     grid-row: 2;
-    font-size: 0.9375rem;
-    line-height: 1.5;
   }
 }
 
@@ -2125,7 +2124,7 @@
   }
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   .about-page .about-hero .hero-content {
     top: auto;
   }
@@ -2253,6 +2252,11 @@ body.is-masonry-browse .masonry-grid {
 }
 
 /* Late suggested results (R6): a text button above the grid; the grid relayouts only when it is pressed. */
+.masonry-summary {
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
 .masonry-offer {
   display: block;
   min-height: 44px;
@@ -2398,6 +2402,31 @@ body.is-masonry-browse .masonry-grid {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   pointer-events: none;
+}
+
+/* While the grid shows search results the name stands under the card, two lines at most (advertising-inquiry R8, owner 2026-12-25);
+   the runtime keeps 2.75rem free for it (NAME_REM) and the link reaches over it. */
+.masonry-grid[data-masonry-names] .masonry-card__title {
+  top: calc(100% + 0.375rem);
+  right: 0;
+  left: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow: none;
+  text-transform: none;
+  opacity: 1;
+  -webkit-line-clamp: 2;
+}
+
+.masonry-grid[data-masonry-names] .masonry-card > a::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 2.75rem;
+  content: "";
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2606,6 +2635,11 @@ body.is-masonry-browse .masonry-grid {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The rule above un-hides a video that left: it would share the frame with the photo that took over (owner 2026-12-24). */
+.masonry-card video.masonry-card__foreground[hidden] {
+  display: none;
 }
 
 .masonry-card img {
@@ -2916,6 +2950,12 @@ body.is-masonry-browse .site-footer {
   grid-template-rows: minmax(0, 1fr);
   gap: var(--detail-internal-gap, 16px);
   align-items: start;
+  /* Related cards sit in the room under the media when the info column is taller: the grid box must not cover them. */
+  pointer-events: none;
+}
+
+.detail-view__primary > * {
+  pointer-events: auto;
 }
 
 [data-detail-layout="pinterest"] .detail-view__primary {
@@ -3084,7 +3124,7 @@ body.is-masonry-browse .site-footer {
 .masonry-card > .detail-view__media-step svg {
   width: 16px;
   height: 16px;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+  filter: var(--shadow-d-filter);
 }
 
 @media (hover: hover) {
@@ -3166,7 +3206,7 @@ body.is-masonry-browse .site-footer {
    video dropped 8 frames every 8 s, 0 after removing the bar and icon shadows. The icon button is its own layer (will-change) so the icon shadow paints once,
    not repainted with the seek bar or time (owner 2026-10-26 chose "Giữ bóng, tách lớp"). */
 .video-player__button svg {
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+  filter: var(--shadow-d-filter);
 }
 
 .video-player__bar {
@@ -3397,6 +3437,17 @@ body.is-masonry-browse .site-footer {
     line-height: 40px;
   }
 
+  /* An upright video on a sideways phone is under 200px wide: the total time leaves its room to the seek bar. */
+  .detail-dialog__video > .video-player {
+    container-type: inline-size;
+  }
+
+  @container (width < 240px) {
+    .video-player__total {
+      display: none;
+    }
+  }
+
   .video-player__progress {
     height: 40px;
   }
@@ -3447,9 +3498,10 @@ body.is-masonry-browse .site-footer {
 
 /* The primary Kính blurs this static photo with filter, not backdrop-filter: Chrome snapshots a backdrop per raster
    tile when the page re-rasters (tab hover thumbnail), clamps the blur at tile edges and keeps the seam until
-   a full repaint. Same numbers as .glass-surface__step--full; the Kính above keeps only tint and grain. */
+   a full repaint. Softer and darker than the media so it never outshines it (owner 2026-12-24); same numbers as BAKED_FILTERS in
+   masonry/runtime.mjs. The Kính above keeps only tint and grain. */
 .detail-view__hero [data-detail-background] {
-  filter: blur(100px) saturate(1.7) brightness(1.04);
+  filter: blur(100px) saturate(0.7) brightness(0.8);
   /* The blur samples transparency beyond the image edge so the frame edge shows the gray background as a vignette; overflow the edge by 2x the blur radius like
      the realtime background canvas so the edge is solid like the middle (owner 2026-10-19). */
   inset: -200px;
@@ -3649,7 +3701,7 @@ body.is-masonry-browse .site-footer {
   width: 20px;
   height: 20px;
   fill: #fff;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.4));
+  filter: var(--shadow-d-filter);
   transform: translate(-50%, -50%);
 }
 
@@ -3738,10 +3790,13 @@ body.is-masonry-browse .site-footer {
   }
 }
 
+/* The button spans the whole info column, label left and arrow right (owner 2026-12-24). */
 .detail-view__cta {
-  display: inline-flex;
+  display: flex;
+  width: 100%;
   min-height: 48px;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 0 2px 0 0;
   border: 0;
@@ -3753,6 +3808,18 @@ body.is-masonry-browse .site-footer {
   line-height: 1.2;
   text-transform: uppercase;
   text-decoration: none;
+}
+
+/* What the price button is about, for whoever cannot paste it (advertising-inquiry R5): small, selectable, never a title. */
+.detail-view__ask {
+  /* Over the white shadow the pinned touch button casts below itself. */
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  user-select: text;
 }
 
 .detail-view__cta svg {
@@ -3774,6 +3841,33 @@ body.is-masonry-browse .site-footer {
 .detail-view__cta:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
+}
+
+/* Touch screens (owner 2026-12-24; same query as TruongThinhEnv.phone, layout.mjs fullDescription): the description runs in the page and
+   the button stays one outer margin above the screen bottom until the text ends, then rests under its last line. The page's white
+   behind and below it hides the passing text, which fades out over the gap above. */
+@media (hover: none) and (pointer: coarse) {
+  .detail-view__cta {
+    --cta-margin: calc(var(--gutter) + var(--masonry-safe-bottom));
+    position: sticky;
+    z-index: 1;
+    bottom: var(--cta-margin);
+    margin-top: 8px;
+    background: var(--paper);
+    /* Two steps cover the margin even with a home indicator; a shadow adds no scrollable overflow to info. */
+    box-shadow: 0 calc(var(--cta-margin) / 2) 0 var(--paper), 0 var(--cta-margin) 0 var(--paper);
+  }
+
+  .detail-view__cta::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 20px;
+    background: linear-gradient(transparent, var(--paper));
+    content: "";
+    pointer-events: none;
+  }
 }
 
 .detail-view__related {
@@ -4014,7 +4108,7 @@ body.is-masonry-browse .site-footer {
 }
 
 /* Not inside a lane wait layer: its frost and Flow canvases keep their own size. */
-.detail-dialog__viewport :is(img, video, canvas):not(.card-media__wait *) {
+.detail-dialog__viewport :is(img, video, canvas):not([hidden], .card-media__wait *) {
   display: block;
   width: auto;
   height: auto;
@@ -4179,6 +4273,17 @@ body.is-masonry-browse .site-footer {
   pointer-events: auto;
 }
 
+/* Phones lay the open thumbnail row over the media (owner 2026-11-23): the player bar moves up by as much as the row would cover, so every
+   control stays reachable (owner 2026-12-24); it comes back down when the row is collapsed. */
+.detail-dialog__video .video-player__bar {
+  transition: opacity 200ms ease-out, translate var(--dur-card) var(--ease-card);
+}
+
+:root:not([data-thumbs-collapsed]) .detail-dialog:has(> .thumb-dock:not([hidden])) .video-player__bar {
+  translate: 0 min(0px, (var(--site-layout-viewport-height, 100vh) - var(--viewer-fit-height)) / 2
+    - var(--dock-bottom) - var(--dock-inset) - var(--dock-thumb));
+}
+
 /* The PC viewer has no large-open button: the seek bar runs to the right margin like the left. */
 @media (hover: hover) {
   .detail-dialog__video .video-player__bar {
@@ -4186,13 +4291,11 @@ body.is-masonry-browse .site-footer {
   }
 }
 
+/* Centred by margin: `translate` belongs to the strip a finger drags (detail-viewer). */
 .detail-dialog__video > .video-player {
-  inset: auto;
-  top: 50%;
-  left: 50%;
   width: var(--viewer-fit-width);
   height: var(--viewer-fit-height);
-  translate: -50% -50%;
+  margin: auto;
 }
 
 .detail-dialog__ghost {
@@ -4323,7 +4426,7 @@ body.is-masonry-browse .floating-cta {
 }
 
 /* The intrinsic row keeps title, filter and cue apart on a short touch viewport. */
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   .detail-heading h2,
   .detail-gallery__item figcaption,
   .detail-process-editorial .editorial-item p,
@@ -4446,6 +4549,13 @@ body.is-detail .masonry-section {
    the footer slides off screen (CLS 0,44, issue #649). Keep the footer below the viewport edge from the first paint. */
 body.is-detail .page-shell > main {
   min-height: 100vh;
+}
+
+/* While a hung file keeps the runtime from showing the photo view, the card's static text and photos stand in (site-shell R7). */
+:is(html.motion-fallback body.is-detail, body.is-detail [data-mount-late]) main:not(:has(> .detail-view:not([hidden], [style*="visibility"]))) > .masonry-card-static {
+  display: block;
+  padding: 95px 15px 48px;
+  white-space: pre-line;
 }
 
 /* A detail view (advertising card, project page) keeps its section marked for assistive tech but hides the underline until hover, focus. */
@@ -4728,9 +4838,11 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
 }
 
 /* Between phone and desktop the About cue sits 30px from the hero bottom, like the subpage cue (owner 2026-12-14). */
-@media (min-width: 751px) and (max-width: 980px) {
-  .about-page .about-hero {
-    padding-bottom: 30px;
+@media (min-width: 751px) {
+  @media not all and (min-width: 981px) {
+    .about-page .about-hero {
+      padding-bottom: 30px;
+    }
   }
 }
 
@@ -4868,7 +4980,7 @@ body:is(.is-detail, .is-project-detail) .desktop-nav a[aria-current="page"]:is(:
 /* Project and News page blocks (layout-library R1, scripts/site/blocks.mjs). Learns the layout of Espacio's /en/projects/ child pages,
    following the site's text, color and spacing; same width frame as the detail blocks. */
 .blk {
-  width: min(calc(100% - 2 * var(--gutter)), 1500px);
+  width: min(calc(100% - 2 * var(--gutter)), var(--frame));
   margin-inline: auto;
 }
 
@@ -4945,7 +5057,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .blk-article-head--list .blk-news-filter__chip {
   position: relative;
   margin: 15px 25px;
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -4961,23 +5073,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* Espacio coolLink: a 3px line 4px under the text grows from the left on hover, retracts to the right; the current chip keeps it. */
 .blk-article-head--list .blk-news-filter__chip[aria-current="true"] {
   text-decoration: none;
-}
-
-.blk-article-head--list .blk-news-filter__chip::before,
-.blk-article-head__news::before,
-.home-news__group::before,
-.hero-cta::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -4px;
-  width: 100%;
-  height: 3px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--dur-base) var(--ease-underline);
-  pointer-events: none;
 }
 
 .blk-article-head--list .blk-news-filter__chip:hover::before,
@@ -5082,9 +5177,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .blk-contact__title {
   margin: 0;
   max-width: 22ch;
-  font-size: clamp(2.25rem, 4.45vw, 4rem);
-  font-weight: 400;
-  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -5357,7 +5449,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 }
 
 .blk-projects__card:hover .project-card__media img {
-  transform: scale(1.15);
+  transform: scale(var(--hover-zoom-md));
 }
 
 /* A phone, upright or on its side, swipes the strip: the next card peeks out (owner 2026-12-15). */
@@ -5423,7 +5515,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 .blk-banners--1 { --banner-columns: 1; }
 .blk-banners--2 { --banner-columns: 2; }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   .blk-image[class*="blk-image--"] .blk-image__figure,
   .blk-pair {
     width: 100%;
@@ -5528,13 +5620,13 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .blk-news-list .blk-news-card:hover img,
 .blk-news-list .blk-news-card:focus-visible img {
-  transform: scale(1.1);
+  transform: scale(var(--hover-zoom-sm));
 }
 
 /* Espacio card titles: 20.8px regular, line-height 1.4, 0.83em above and below; the large card 48px (32px phone) line-height 1.3. */
 .blk-news-list .blk-news-card__title {
   margin-block: 0.83em;
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1.3rem;
   font-weight: 400;
   line-height: 1.4;
@@ -5645,7 +5737,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 70px;
-  max-width: calc(1500px + 2 * var(--gutter));
+  max-width: calc(var(--frame) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
@@ -5679,7 +5771,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 .home-news__item:hover .home-news__media img,
 .home-news__item:focus-visible .home-news__media img {
-  transform: scale(1.2);
+  transform: scale(var(--hover-zoom-lg));
 }
 
 .home-news__text {
@@ -5691,7 +5783,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   position: relative;
   left: 0.13em;
   margin-top: 15px;
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
@@ -5839,7 +5931,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 
 /* News and project "see all" link like Espacio: the link 16px semibold capitals with a 200px arrow (150px phone). */
 :is([data-barba-namespace="news"], [data-barba-namespace="project"]) .blk-cta__link {
-  color: #2f2f2f;
+  color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -5879,7 +5971,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   gap: 15px;
   padding: 0 35px 90px;
   border-top: 0;
-  border-right: 1px solid #d3d3d3;
+  border-right: 1px solid var(--rule);
 }
 
 [data-barba-namespace="project"] .blk-facts__item:last-child {
@@ -5906,7 +5998,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-weight: 400;
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   [data-barba-namespace="project"] .blk-facts__item:nth-child(2n) {
     border-right: 0;
   }
@@ -5924,7 +6016,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   [data-barba-namespace="project"] .blk-facts__item {
     padding: 45px 15px;
     border-right: 0;
-    border-bottom: 1px solid #d3d3d3;
+    border-bottom: 1px solid var(--rule);
     text-align: center;
   }
 
@@ -5955,7 +6047,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   justify-self: center;
 }
 
-@media (max-width: 980px) {
+@media not all and (min-width: 981px) {
   [data-barba-namespace="project"] .blk-pair {
     grid-template-columns: 1fr;
   }
@@ -5964,10 +6056,7 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
 /* "Other projects": centred italic heading over the strip; phone cards 200 x 300 with every second card 120px lower. */
 .blk-projects__title {
   margin: 0 0 35px;
-  font-size: clamp(2.5rem, 4.45vw, 4rem);
   font-style: italic;
-  font-weight: 400;
-  line-height: 1.4;
   text-align: center;
 }
 
@@ -6015,19 +6104,6 @@ html[lang="en"] .blk-article-head--list .blk-article-head__title {
   font-weight: 500;
   line-height: 1.4;
   text-transform: uppercase;
-}
-
-.detail-place__name::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  content: "";
-  transform: scaleX(0);
-  transform-origin: right center;
-  background: currentColor;
-  transition: transform var(--dur-base) var(--ease-underline);
 }
 
 @media (hover: hover) and (pointer: fine) {

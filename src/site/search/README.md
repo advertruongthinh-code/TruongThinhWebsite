@@ -23,7 +23,7 @@ Giao diện tìm kiếm trên trang Advertising: thanh tìm kiếm nổi hoặc 
 - Kết quả vector đến muộn chỉ thay kết quả từ khóa khi người dùng chưa chạm trang; ngược lại đưa qua `grid.offerResults`.
 - Chữ nằm trên URL hash `#q=`, ảnh chỉ nằm trong `sessionStorage` (`session.mjs`).
 - `dock.mjs:ROW` phải khớp độ cao khe trong `search.css`.
-- Giao tiếp với lưới chỉ qua `window.TruongThinhMasonry` (`setResults`, `setPending`, `clearResults`, `offerResults`, `countInScope`); không import `runtime.mjs`.
+- Giao tiếp với lưới chỉ qua `window.TruongThinhMasonry` (`setResults`, `setPending`, `clearResults`, `offerResults`, `countInScope`, `idsInScope`); không import `runtime.mjs`.
 
 ## Side Effects
 

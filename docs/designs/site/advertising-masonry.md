@@ -13,7 +13,7 @@ source:
   - src/site/advertising-products/photo-tags.mjs
 tests:
   - tests/site/advertising-products-layout.test.mjs
-  - tests/site/advertising-products-lifecycle.test.mjs
+  - tests/site/soft/advertising-products-lifecycle.test.mjs
   - tests/site/advertising-fast-fling.e2e.mjs
   - tests/site/advertising-detached-cards.e2e.mjs
   - tests/site/advertising-products-media.test.mjs
@@ -28,7 +28,7 @@ tests:
   - tests/site/advertising-resize-card-width.e2e.mjs
   - tests/site/masonry-first-build.e2e.mjs
   - tests/site/site.e2e.cjs
-updated: 2026-11-16
+updated: 2026-12-24
 ---
 
 # Masonry Advertising
@@ -76,7 +76,7 @@ w/h: đứng `< 0.9`, gần vuông `0.9–1.1`, ngang `> 1.1`, cực `<= 0.625` 
 `presentationCanvas`, `fitMode`, `mediaCandidates`; ảnh giữ tỷ lệ gốc. Alt VI/EN là tên card; alt và mô tả không gắn nhãn
 AI, nguồn gốc ảnh chỉ ghi ở `provenance` (không hiển thị). `rank` xếp round-robin theo thứ tự cụm, trong cụm theo
 `sourceOrder`. `buildAdvertisingArtifact()` trả `datasetVersion`, `layoutAlgorithmVersion`, `settings`, `tagRegistry` (có tag nhóm `product`),
-`categories`, `clusters`, `products`, `pages`, `cards` (kèm `related`, [taxonomy R7](advertising-taxonomy.md#r7-related-có-thể-bạn-thích)); build ghi artifact và chạy preflight ([phát hành tĩnh R2](../shared/static-release.md#r2-preflight-masonry-và-catalog-artifact)).
+`categories`, `clusters`, `products`, `pages`, `cards` (kèm `related`, [taxonomy R7](advertising-taxonomy.md#r7-related-có-thể-bạn-thích)); build ghi artifact và chạy preflight ([phát hành tĩnh R2](../shared/static-release.md#r2-preflight-masonry-và-catalog-artifact)). Bản staging có thêm sản phẩm tên "TEST" xếp sau card thật của nhóm ([phát hành tĩnh R11](../shared/static-release.md#r11-phát-hành-demo-cloudflare)); site thật không có.
 Sáu URL nhóm cũ chuyển tới trang cụm mới ([R7](../shared/static-release.md#r7-sáu-trang-tương-thích-advertising)).
 
 ```gherkin
@@ -127,6 +127,7 @@ Then trước F5 thứ tự card không đổi; sau F5 seed mới, pool giữ đ
 Bề rộng tính từ `documentElement.clientWidth` (không gồm thanh cuộn). Lề ngoài 15/25/35px khi viewport `<= 750`,
 `<= 1200`, lớn hơn; khoảng giữa card 15/25/35px khi `<= 960`, `<= 1200`, lớn hơn. Masonry rộng bằng viewport trừ hai lề, không có bề rộng tối đa. Số cột `C = min(4, max(2, floor((W + G) / (220 + G))))` với `W` bề rộng masonry, `G` khoảng giữa.
 Card rộng một cột (trừ card hai cột dưới), cao bằng ảnh theo tỷ lệ gốc, mọi UI của card (tên, chấm hoặc bộ đếm) nằm trong ảnh nên card cao đúng bằng ảnh ở mọi masonry ([media-card R2](media-card.md#r2-canvas-và-hàng-pill-trong-media)). Không spacer, không giãn khoảng giữa, không crop để giả so le; chỉ cắt khép mép dưới card hai cột như đoạn sau.
+Related xếp một cột, mỗi cột bắt đầu ở đáy phần primary của chính cột đó: cột media từ đáy media, cột chữ từ đáy chữ (`primaryBottomAt` trong `masonry/runtime.mjs`, owner 2026-12-24, [detail R2](advertising-detail.md#r2-hình-học-primary)), nên cột chữ cao hơn ảnh không để ô trống dưới ảnh; card khi chuyển động đi vòng quanh hai phần này (`primaryBoxes`).
 Card hai cột (owner 2026-11-09, chỉ lưới chính trang Quảng cáo và Công trình): ảnh bìa (`layoutMedia`) ngang có `w/h >= 1.618` (`isWideMedia`: `w × 1000 >= h × 1618`, không phép chia nên không lệch do làm tròn) rộng hai cột cộng một khoảng giữa khi `C >= 3`; `C = 2` (điện thoại), ảnh dưới tỷ lệ vàng, khối gợi ý và mọi card của related masonry luôn một cột, `layoutSpan` cũ không có tác dụng.
 Lưới chính trang Quảng cáo và Công trình (owner 2026-11-10, `masonry-grid-v18`): card đặt theo bố cục máy người xem tự xếp, giữa lưới không có khoảng trống nào ngoài khoảng giữa; phần chênh dưới card hai cột khép bằng cách cắt tối đa 3 card một cột cuối của cột dài hơn, không quá `5%` media mỗi card, chỉ thấp đi; không xếp được thì đổi chỗ vài card gần, rồi cắt, rồi riêng card đó về một cột ([xếp trực tiếp R1](masonry-live-layout.md#r1-luật-hình-học)). Card bị cắt: khung media thấp đi đúng phần cắt, ảnh và video phủ khung (`object-fit: cover`, cắt đều trên dưới), mọi media của card nhiều media cắt cùng mức; hàng pill và tên card nằm trong khung đã cắt, card tạm và khung chờ ảnh (Flow trên PC, lớp màu trên điện thoại) dùng đúng khung đã cắt (`mediaBleed` trên placement). Related masonry (owner 2026-11-10) dùng bộ tìm kiếm (`compileMasonryLayout`): mọi card một cột, đúng tỷ lệ gốc, không cắt, theo thứ tự vào cột thấp nhất (hòa thì cột trái), không lỗ; `layout.holes` luôn rỗng.
 
@@ -175,7 +176,7 @@ Then focus đi theo aria-posinset tăng dần, không nhảy qua card chưa moun
 ### R8. Card và ảnh trong card
 
 Card là `figure.masonry-card[data-masonry-card]` chứa một link tới trang card `p/<id>/` ([media-seo](media-seo.md#r1-mỗi-card-có-trang-riêng)); không caption chiếm chỗ: tên card
-(`figcaption.masonry-card__title`, `aria-hidden`) nằm trên trái trong ảnh, chuột thật hiện khi hover, cảm ứng không hiện ([media-card R3](media-card.md#r3-đổi-media-trên-card)), alt theo ngôn ngữ. Ảnh dùng LazySizes (`data-src`, `data-srcset` từ biến thể của
+(`figcaption.masonry-card__title`, `aria-hidden`) nằm trên trái trong ảnh, chuột thật hiện khi hover, cảm ứng không hiện ([media-card R3](media-card.md#r3-đổi-media-trên-card)); riêng lưới kết quả tìm kiếm có tên dưới ảnh ([advertising-inquiry R8](advertising-inquiry.md#r8-tên-mẫu-dưới-ảnh-kết-quả)), alt theo ngôn ngữ. Ảnh dùng LazySizes (`data-src`, `data-srcset` từ biến thể của
 [tải ảnh](media-delivery.md#r3-runtime-advertising-chọn-biến-thể), `data-sizes` ghi bằng bề rộng card từ solver, không `auto` để khỏi đo từng ảnh). Card vào vùng nhìn
 thấy khi ảnh chưa giải mã thì ảnh hiện mờ trên nền màu chủ đạo, ảnh về thì nét lại trong `0.6s`; ảnh đã có (cache, tải trước,
 vào lại sau `intersectionRatio = 0`) thì hiện ngay, không motion ([loading glass R1–R3](loading-glass-and-page-entry.md)). Hover chuột và focus bàn phím không zoom ảnh; hover chuột hiện lớp tối Pinterest và tên card cùng lúc, làm mờ "Vừa xem" ([media-card R3](media-card.md#r3-đổi-media-trên-card)),
@@ -267,18 +268,18 @@ Unit `node --test <file>`; E2E cần `pnpm dev`, `BASE_URL`; `TT_E2E_ADVERTISING
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 | `advertising-products-static.test.mjs` (markup, noscript, CTA); `advertising-no-titles.e2e.mjs` |
+| R1 | `advertising-products-static.test.mjs` (markup, noscript, CTA); `advertising-no-titles.e2e.mjs` (mỗi card một tên ẩn khỏi trình đọc màn hình, tên related có id riêng; soft: opacity, vị trí tên, cao tile) |
 | R2 | `advertising-products-media.test.mjs` (pool, provenance); `advertising-products-layout.test.mjs` (rank); `pnpm prepare:site` (preflight) |
 | R3 | `advertising-random-browse.e2e.mjs` (thứ tự, vị trí nút, EN, slug cũ và mới); `advertising-products-media.test.mjs` (cụm, sản phẩm, slug); `advertising-hero-once.e2e.mjs` (click trước runtime, mười vòng); `TT_E2E_ADVERTISING_RAPID_FILTER_ONLY`, `_HISTORY_ONLY` |
 | R4 | `advertising-products-random-order.test.mjs` (seed, history, handoff, reload); `advertising-random-browse.e2e.mjs`; `advertising-route-footer-p75.e2e.mjs` (route mới, F5) |
-| R5 | `advertising-products-layout.test.mjs` (cột, lề, khoảng giữa mọi filter ở 320–2560px; biên 1.618, solver related một cột, card tạm hai cột); `advertising-one-column.test.mjs` (dựng lại luật một cột của solver và related); `advertising-skeleton-flow.test.mjs` (batch dưới card hai cột); `advertising-products-static.test.mjs` (CSS) |
-| R6 | `advertising-one-column.test.mjs` (so le 10%, dự phòng của related); `advertising-products-layout.test.mjs` (hash, nhịp gạch, organic); `node tests/site/advertising-solver-report.mjs`; `TT_E2E_ADVERTISING_GRID_ONLY`; bố cục lưới chính: [xếp trực tiếp](masonry-live-layout.md#kiểm-tra) |
+| R5 | `advertising-products-layout.test.mjs` (cột, lề, khoảng giữa mọi filter ở 320–2560px; biên 1.618, solver related một cột, card tạm hai cột); `advertising-one-column.test.mjs` (dựng lại luật một cột của solver và related); `advertising-skeleton-logic.test.mjs` (batch dưới card hai cột); `advertising-products-static.test.mjs` (CSS) |
+| R6 | `advertising-one-column.test.mjs` (so le 10%, dự phòng của related); `advertising-products-layout.test.mjs` (nhịp gạch, organic; hash: soft); `node tests/site/advertising-solver-report.mjs`; `TT_E2E_ADVERTISING_GRID_ONLY`; bố cục lưới chính: [xếp trực tiếp](masonry-live-layout.md#kiểm-tra) |
 | R7 | `advertising-products-layout.test.mjs` (`getVirtualWindow`, 3.000 card); `TT_E2E_ADVERTISING_KEYBOARD_ONLY`, `_3K_ONLY`; `masonry-first-build.e2e.mjs` (lần dựng đầu chia task) |
 | R8 | `advertising-card-interactions.e2e.mjs`; `advertising-no-titles.e2e.mjs`; `TT_E2E_ADVERTISING_MEDIA_ENTRANCE_ONLY` |
 | R9 | `advertising-hero-once.e2e.mjs`; `TT_E2E_ADVERTISING_HERO_ONLY` |
 | R10 | `advertising-products-lifecycle.test.mjs` (phụ thuộc tùy chọn, bắt buộc); `TT_E2E_ADVERTISING_DIRECT_FAILURE_ONLY` |
 | R11 | `advertising-route-footer-p75.e2e.mjs`; xem [skeleton](advertising-skeleton.md#kiểm-tra) |
-| R12 | `advertising-card-interactions.e2e.mjs` (ca giảm chuyển động); chưa có test reduced motion cho đổi filter |
+| R12 | chưa có test (`advertising-card-interactions.e2e.mjs` không còn ca giảm chuyển động); chưa có test reduced motion cho đổi filter |
 
 ## Gate còn mở
 

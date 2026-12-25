@@ -109,8 +109,8 @@ Motion card theo [design-system/motion.md](../../../design-system/motion.md#vị
 | --- | --- |
 | R1 | `masonry-hosts.e2e.mjs` (`MASONRY_HOSTS=projects`); `block-pages.test.mjs` |
 | R2 | `masonry-hosts.e2e.mjs` (không lên 4K) |
-| R3 | `advertising-products-layout.test.mjs`; `advertising-skeleton-flow.test.mjs` |
-| R4 | `masonry-host.test.mjs`; `advertising-mount-budget.test.mjs`; `advertising-fast-fling.e2e.mjs`; `advertising-detached-cards.e2e.mjs` |
+| R3 | `advertising-products-layout.test.mjs`; `advertising-skeleton-logic.test.mjs` |
+| R4 | `masonry-host.test.mjs`; `advertising-mount-budget.test.mjs`; `advertising-fast-fling.e2e.mjs` (soft: số card mount mỗi frame, tỷ lệ ghost, màu ghost, crossfade 0.6s); `advertising-detached-cards.e2e.mjs` |
 | R5 | `image-loading-frame.e2e.mjs`; `advertising-related-cta.e2e.mjs`; `masonry-hosts.e2e.mjs` |
 | R6 | `advertising-continuation.e2e.mjs`; `advertising-related-cta.e2e.mjs` |
 | R7 | `masonry-hosts.e2e.mjs` |

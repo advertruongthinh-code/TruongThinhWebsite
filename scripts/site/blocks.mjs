@@ -3,6 +3,7 @@
 // The same data always yields the same HTML; text is plain text only, all HTML characters are escaped.
 import { IMAGE_SRC, escapeHtml, image, localized } from "./lib-pure.mjs";
 import { variantKeyOf } from "./media-src.mjs";
+import { PROJECT_STRIP_COUNT } from "./home-projects.mjs";
 import { resolveLink } from "../../src/cms/links.mjs";
 import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, plainText, sideMarksErrors, typoWarnings } from "../../src/cms/inline-marks.mjs";
 
@@ -149,6 +150,52 @@ const renderVideo = (block, ctx) => [
   "</section>",
 ].join("\n");
 
+// Gallery track of the media-carousel block and of the Residential and Commercial galleries (partials/galleries.json): a labelled
+// region that takes focus (detail.js steps it with the arrow keys), with Swiper's dots inside it like Espacio and hidden from
+// screen readers. slot names the page-copy keys <slot>.image-N and <slot>.caption-N (cms-plan part 2 K7).
+const GALLERY_LABEL = { vi: "Bộ sưu tập ảnh", en: "Image gallery" };
+export const galleryTrack = ({ images, label, slot = "" }) => {
+  const slotOf = (name, index) => (slot ? ` data-slot="${slot}.${name}-${index + 1}"` : "");
+  return [
+    `<div class="detail-gallery__track" data-gallery-track role="region" tabindex="0" aria-label="${escapeHtml(label.vi)}" data-en-aria-label="${escapeHtml(label.en)}">`,
+    '  <div class="detail-gallery__slides">',
+    ...images.map((media, index) => `    <figure class="detail-gallery__item"><div class="detail-gallery__media">${image(media, `loading="lazy" data-motion-media${slotOf("image", index)}`)}</div>${media.caption ? localized("figcaption", media.caption, slotOf("caption", index)) : ""}</figure>`),
+    "  </div>",
+    '  <div class="detail-gallery__pagination" data-gallery-pagination aria-hidden="true"></div>',
+    "</div>",
+  ];
+};
+
+// Commitment and typology cards of the Home, Residential, Commercial and About pages (partials/portal-cards.json): image, title,
+// a two-line lead and a body. Card N takes the page-copy keys <slot>.image-N, <slot>.title-(N+1) (title-1 is the section heading)
+// and <slot>.text-(3N-2) to text-3N.
+export const portalCards = ({ slot, cards }) => cards.flatMap((card, index) => {
+  const key = (name, number) => ` data-slot="${slot}.${name}-${number}"`;
+  const [first, second] = card.lead;
+  return [
+    '<article class="service-portal">',
+    `  <img${key("image", index + 1)}`,
+    `    src="${escapeHtml(card.src)}"`,
+    `    width="${card.width}"`,
+    `    height="${card.height}"`,
+    `    alt="${escapeHtml(card.altVi)}"`,
+    `    data-en-alt="${escapeHtml(card.altEn)}"`,
+    '    loading="lazy"',
+    "  />",
+    '  <span class="portal-shade" aria-hidden="true"></span>',
+    '  <div class="portal-copy commitment-copy">',
+    `    ${localized("h3", card.title, `${key("title", index + 2)} class="commitment-title"`)}`,
+    '    <p class="portal-title-mask commitment-lead"',
+    `      >${localized("span", first, `${key("text", 3 * index + 1)} class="portal-line"`)}${localized("span", second, `${key("text", 3 * index + 2)} class="portal-line"`)}</p`,
+    "    >",
+    '    <p class="commitment-body"',
+    `      >${localized("span", card.body, `${key("text", 3 * index + 3)} class="portal-subtitle"`)}</p`,
+    "    >",
+    "  </div>",
+    "</article>",
+  ];
+});
+
 const BLOCKS = {
   "hero-project": {
     lines: { tagline: [1, 3] },
@@ -221,12 +268,7 @@ const BLOCKS = {
     // Summed image ratio and gap count let CSS grow the row height when the images are too few to fill the track (detail-pages R7).
     render: (block) => [
       `<section class="detail-gallery blk-gallery section-gap" style="--gallery-ratio: ${block.images.reduce((sum, media) => sum + media.width / media.height, 0).toFixed(4)}; --gallery-gaps: ${block.images.length - 1}" data-gallery data-header-tone="ink">`,
-      '  <div class="detail-gallery__track" data-gallery-track>',
-      '    <div class="detail-gallery__slides">',
-      ...block.images.map((media) => `      <figure class="detail-gallery__item"><div class="detail-gallery__media">${image(media, 'loading="lazy" data-motion-media')}</div></figure>`),
-      "    </div>",
-      "  </div>",
-      '  <div class="detail-gallery__pagination" data-gallery-pagination></div>',
+      ...galleryTrack({ images: block.images, label: GALLERY_LABEL }).map((line) => `  ${line}`),
       "</section>",
     ].join("\n"),
   },
@@ -260,7 +302,7 @@ const BLOCKS = {
       const variants = ["project-card--high", "project-card--low"];
       // On a project page the strip lists the other projects, so it gets Espacio's centred italic "Other projects" heading.
       const onProjectPage = ctx.projects.has(page.id);
-      const ids = block.projectIds ?? autoProjectIds(ctx, page);
+      const ids = (block.projectIds ?? autoProjectIds(ctx, page)).slice(0, PROJECT_STRIP_COUNT);
       return [
         // The strip slides in from 60px right (Espacio "animate-left"); motion.js adds the horizontal parallax of the home rail to the track.
         '<section class="blk blk-projects section-gap" data-header-tone="ink" data-motion-left>',

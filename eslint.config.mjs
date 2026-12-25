@@ -32,6 +32,31 @@ export const TEST_PATTERN_BANS = [
   },
 ];
 
+// Hard browser tests assert behaviour, not styling (owner Testing Contract, ci-test-suites R15): reading computed CSS is an
+// error outside the harness, owner baselines under `if (SOFT)` or `if (SOFT && ...)` and files in tests/site/soft/. Like every
+// rule here it blocks changed lines only (lint-changed.mjs), so reads on untouched lines stay until the line is edited.
+// Exported for its test.
+const softBranch = "IfStatement[test.name='SOFT'] > .consequent, IfStatement[test.operator='&&'][test.left.name='SOFT'] > .consequent";
+const outsideSoft = (selector) => `${selector}:not(${softBranch.split(", ").map((branch) => `${branch} ${selector}`).join(", ")})`;
+// The name is banned, not the call, so an alias, window["..."] or code sent to evaluate as a string is caught too.
+const CSS_READS = "getComputedStyle|computedStyleMap|toHaveCSS";
+const BASELINES = "toHaveClass|toMatchSnapshot|toHaveScreenshot";
+const nameOrText = (names) => [`Identifier[name=/^(${names})$/]`, `Literal[value=/\\b(${names})\\b/]`, `TemplateElement[value.raw=/\\b(${names})\\b/]`];
+const softOnly = (names, message) => nameOrText(names).map((selector) => ({ selector: outsideSoft(selector), message }));
+export const CSS_READ_BANS = [
+  ...softOnly(CSS_READS, "Reads computed CSS: assert behaviour instead (isShown, horizontalOverflow, assertHealthy from harness.mjs); an owner-approved style baseline goes under if (SOFT) or in tests/site/soft/."),
+  ...softOnly(BASELINES, "Asserts classes or a snapshot: assert behaviour instead; an owner-approved baseline goes under if (SOFT) or in tests/site/soft/."),
+  // SOFT opens the soft branch, so only the harness may define it.
+  ...[
+    "VariableDeclarator[id.name='SOFT']",
+    "AssignmentExpression[left.name='SOFT']",
+    ":function > Identifier.params[name='SOFT']",
+    "Property[value.name='SOFT'][key.name!='SOFT']",
+    "ImportSpecifier[local.name='SOFT'][imported.name!='SOFT']",
+    "ImportDeclaration:not([source.value=/harness\\.mjs$/]) > ImportSpecifier[local.name='SOFT']",
+  ].map((selector) => ({ selector, message: "SOFT comes from harness.mjs only: a local one would open the soft branch in the hard gate." })),
+];
+
 export default [
   {
     ignores: [
@@ -51,6 +76,14 @@ export default [
   { files: ["**/*.{js,mjs}"], ignores: browserOnly, languageOptions: { globals: globals.nodeBuiltin } },
   { files: ["**/*.cjs"], ignores: browserOnly, languageOptions: { globals: globals.node } },
   { files: [...browserOnly, ...browserAndNode], languageOptions: { globals: globals.browser } },
+  // Stored XSS in the CMS: its browser test runs nightly only (suite cms-editor), so this rule blocks a PR instead (card #1718).
+  {
+    files: ["src/admin/**/*.{js,mjs}"],
+    rules: {
+      "no-restricted-syntax": ["error", ...nameOrText("innerHTML|outerHTML|srcdoc|insertAdjacentHTML").map((selector) => ({
+        selector, message: "Text enters the CMS page through h() or a text node, never as HTML." }))],
+    },
+  },
   // Browser tests wait for state, not for time (ci-test-suites R15): fixed sleeps and wheel turns pass on one machine and
   // fail on a loaded or Windows runner. The harness owns the few primitives that must touch time or the wheel.
   {
@@ -58,6 +91,13 @@ export default [
     ignores: ["tests/site/harness.mjs"],
     rules: {
       "no-restricted-syntax": ["error", ...TEST_PATTERN_BANS],
+    },
+  },
+  {
+    files: ["tests/site/**/*.{js,mjs,cjs}"],
+    ignores: ["tests/site/harness.mjs", "tests/site/soft/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...TEST_PATTERN_BANS, ...CSS_READ_BANS],
     },
   },
 ];

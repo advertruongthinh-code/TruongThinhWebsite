@@ -37,13 +37,14 @@ export function budgetEntries(items, stage) {
   }));
 }
 
-// Antigravity has no session hook that adds context, so ponytail stays on at level ultra (hooks.md HK16) through an
-// always-on rule: rules/ponytail.md, written from the staged SKILL.md the same way the Claude Code hook cuts it. A rule is
+// Antigravity sends its guard no transcript, so the HK16 code-edit gate cannot see a read of the skill there; ponytail
+// stays on at level ultra through an always-on rule: rules/ponytail.md, written from the staged SKILL.md the same way the Claude Code hook cuts it. A rule is
 // loaded whole, so all its bytes count in the budget. Returns the budget entry, or null when ponytail is not staged.
 export function writePonytailRule(stage) {
   const skill = join(stage, 'skills', 'ponytail', 'SKILL.md');
   if (!existsSync(skill)) return null;
-  const text = `${instructions([skill])}\n`;
+  // Without a trigger Antigravity logs "Invalid rule trigger" and drops the file (seen 2026-12-22).
+  const text = `---\ntrigger: always_on\n---\n\n${instructions([skill])}\n`;
   mkdirSync(join(stage, 'rules'), { recursive: true });
   writeFileSync(join(stage, 'rules', 'ponytail.md'), text);
   return { name: 'rules/ponytail.md', kind: 'rule', tokens: Math.ceil(Buffer.byteLength(text, 'utf8') / 4) };

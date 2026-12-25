@@ -1,0 +1,427 @@
+{
+  "home-commitments": {
+    "slot": "nang-luc",
+    "cards": [
+      {
+        "src": "/assets/content/shared/tu-van-thiet-ke-noi-that.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Tư vấn thiết kế nội thất với mẫu gỗ, tay nắm và bản vẽ",
+        "altEn": "Interior design consultation with wood samples, handles and a floor plan",
+        "title": {
+          "vi": "Tư vấn",
+          "en": "Consultation"
+        },
+        "lead": [
+          {
+            "vi": "Lắng nghe kỹ",
+            "en": "We listen closely"
+          },
+          {
+            "vi": "và chốt phương án",
+            "en": "and make a plan"
+          }
+        ],
+        "body": {
+          "vi": "Khảo sát tận nơi, trao đổi kỹ về nhu cầu, vật liệu và ngân sách để chốt phương án phù hợp cho nhà ở, cửa hàng của bạn.",
+          "en": "We survey on site and talk through your needs, materials and budget to settle the right plan for your home or your shop."
+        }
+      },
+      {
+        "src": "/assets/content/shared/commitment-production-cnc-v3-20261117.webp",
+        "width": 1024,
+        "height": 1536,
+        "altVi": "Máy CNC trắng đang cắt tấm ván lõi đen xếp chi tiết tủ, ống hút trong suốt vòng lên cao nối máy hút bụi túi vải, cạnh tủ điều khiển có màn hình",
+        "altEn": "A white CNC router cutting a nested black-core sheet of cabinet parts, its clear dust hose looping overhead to a bag dust collector, beside a control cabinet with a monitor",
+        "title": {
+          "vi": "Sản xuất",
+          "en": "Production"
+        },
+        "lead": [
+          {
+            "vi": "Gia công chủ động",
+            "en": "Made in our"
+          },
+          {
+            "vi": "tại xưởng riêng",
+            "en": "own workshop"
+          }
+        ],
+        "body": {
+          "vi": "Sản phẩm đều được gia công và lắp thử tại xưởng của chúng tôi để kiểm soát chất lượng và giữ đúng tiến độ.",
+          "en": "Every product is made and test-assembled in our own workshop, so we check the quality and keep to schedule."
+        }
+      },
+      {
+        "src": "/assets/content/shared/commitment-quality-shop-20261117.webp",
+        "width": 1024,
+        "height": 1536,
+        "altVi": "Quầy và hệ tủ kệ vân gỗ óc chó hoàn thiện trong một quán cà phê, có đèn LED âm kệ và tranh phong cảnh sông nước",
+        "altEn": "Finished walnut counter, cabinets and lit shelving in a cafe, with a river landscape picture on the wall",
+        "title": {
+          "vi": "Chất lượng",
+          "en": "Quality"
+        },
+        "lead": [
+          {
+            "vi": "Chỉn chu",
+            "en": "Care in"
+          },
+          {
+            "vi": "đến từng chi tiết",
+            "en": "every detail"
+          }
+        ],
+        "body": {
+          "vi": "Vật liệu dùng đúng như báo giá. Từng mối ghép, đường cạnh, phụ kiện và hệ đèn đều được kiểm tra kỹ trước khi bàn giao cho bạn.",
+          "en": "Materials match the quotation. Every joint, edge, fitting and light is checked carefully before we hand the work over to you."
+        }
+      },
+      {
+        "src": "/assets/content/shared/commitment-aftercare-sign-20261118.webp",
+        "width": 1024,
+        "height": 1536,
+        "altVi": "Kỹ thuật viên đứng thang mở nắp đáy hộp bảng hiệu ốp lam gỗ trước tiệm tóc để kiểm tra bộ nguồn đèn",
+        "altEn": "A technician on a ladder opening the bottom hatch of a wood-slat shop sign to check its LED power supply",
+        "title": {
+          "vi": "Hậu mãi",
+          "en": "Aftercare"
+        },
+        "lead": [
+          {
+            "vi": "Theo sát",
+            "en": "Still with you"
+          },
+          {
+            "vi": "sau ngày bàn giao",
+            "en": "after handover"
+          }
+        ],
+        "body": {
+          "vi": "Bảo trì, căn chỉnh và sửa chữa tận nơi mỗi khi bạn cần, để mọi sản phẩm chúng tôi làm luôn dùng tốt và bền đẹp nhiều năm.",
+          "en": "We maintain, adjust and repair on site whenever you need, so everything we made for you keeps working well and looking good for years."
+        }
+      }
+    ]
+  },
+  "residential-typologies": {
+    "slot": "loai-hinh",
+    "cards": [
+      {
+        "src": "/assets/content/shared/noi-that-nha-pho-lien-thong.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Nội thất nhà phố gỗ sồi, phòng khách liên thông với bàn ăn",
+        "altEn": "Oak townhouse interior with living room open to dining and stairs",
+        "title": {
+          "vi": "Nhà phố",
+          "en": "Townhouse"
+        },
+        "lead": [
+          {
+            "vi": "Nhà ống sáng hơn",
+            "en": "A brighter, airier"
+          },
+          {
+            "vi": "và thoáng gió hơn",
+            "en": "narrow house"
+          }
+        ],
+        "body": {
+          "vi": "Nội thất bố trí theo giếng trời và luồng đi qua các tầng, tủ âm tường tận dụng gầm cầu thang và vách hẹp để nhà gọn mà vẫn rộng.",
+          "en": "Furniture follows the lightwell and the flow across floors, with built-in storage under the stairs and along narrow walls so the house stays tidy yet open."
+        }
+      },
+      {
+        "src": "/assets/content/projects/tu-am-tuong-khu-an.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Mảng tủ lưu trữ âm tường xanh xám có quầy nước ở khu ăn",
+        "altEn": "Built-in sage-grey storage wall with a drinks counter by the dining area",
+        "title": {
+          "vi": "Căn hộ",
+          "en": "Apartment"
+        },
+        "lead": [
+          {
+            "vi": "Gọn gàng",
+            "en": "Every metre"
+          },
+          {
+            "vi": "từng mét vuông",
+            "en": "put to good use"
+          }
+        ],
+        "body": {
+          "vi": "Tủ kịch trần và nội thất đa năng chia khoang đo theo đồ thật, giúp căn hộ nhỏ gọn gàng, linh hoạt theo ý chủ nhà.",
+          "en": "Ceiling-high cabinets and multi-use furniture with storage measured to what you own keep a small apartment tidy and adaptable to you."
+        }
+      },
+      {
+        "src": "/assets/content/projects/homestay-nha-vuon-phong-sinh-hoat.webp",
+        "width": 3072,
+        "height": 2048,
+        "altVi": "Phòng sinh hoạt homestay nhà vườn với mảng tủ gỗ tối, sàn gạch đỏ",
+        "altEn": "Garden homestay living room with a full-wall dark wood cabinet and terracotta floor",
+        "title": {
+          "vi": "Homestay",
+          "en": "Homestay"
+        },
+        "lead": [
+          {
+            "vi": "Bản sắc riêng",
+            "en": "A place with"
+          },
+          {
+            "vi": "để khách quay lại",
+            "en": "its own character"
+          }
+        ],
+        "body": {
+          "vi": "Nội thất giữ nét riêng của vùng đất, dùng vật liệu chịu ẩm, dễ vệ sinh giữa các lượt khách và đủ bền khi đón khách quanh năm.",
+          "en": "Furniture reflects the local character, with moisture-resistant materials that clean easily between guests and hold up to year-round stays."
+        }
+      }
+    ]
+  },
+  "residential-scope": {
+    "slot": "hang-muc",
+    "cards": [
+      {
+        "src": "/assets/content/projects/placeholder-doc.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Ảnh hệ tủ bếp đang được cập nhật",
+        "altEn": "Kitchen cabinet photo coming soon",
+        "title": {
+          "vi": "Tủ bếp",
+          "en": "Kitchens"
+        },
+        "lead": [
+          {
+            "vi": "Bếp gọn tay",
+            "en": "An easy kitchen"
+          },
+          {
+            "vi": "nấu ăn nhẹ nhàng",
+            "en": "for daily cooking"
+          }
+        ],
+        "body": {
+          "vi": "Chiều cao mặt bếp cùng luồng rửa, nấu, cất tính theo người đứng bếp. Tủ dùng ván chịu ẩm, ray giảm chấn và mặt dễ lau sau mỗi bữa.",
+          "en": "Counter height and the wash, cook, store flow fit the person who cooks. We use moisture-resistant boards, soft-close runners and surfaces that wipe clean after every meal."
+        }
+      },
+      {
+        "src": "/assets/content/projects/placeholder-doc.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Ảnh tủ áo đang được cập nhật",
+        "altEn": "Wardrobe photo coming soon",
+        "title": {
+          "vi": "Tủ áo",
+          "en": "Wardrobes"
+        },
+        "lead": [
+          {
+            "vi": "Chia khoang",
+            "en": "Zones planned"
+          },
+          {
+            "vi": "theo đồ thật",
+            "en": "to what you own"
+          }
+        ],
+        "body": {
+          "vi": "Đo đồ đang có rồi mới chia ngăn treo dài, treo ngắn, ngăn kéo, kệ giày. Tủ thêm đèn và khe thoáng để luôn khô, dễ tìm.",
+          "en": "We measure what you own before laying out long and short hanging, drawers and shoe shelves. Lighting and vents keep the wardrobe dry and easy to search."
+        }
+      },
+      {
+        "src": "/assets/content/projects/placeholder-doc.webp",
+        "width": 2048,
+        "height": 3072,
+        "altVi": "Ảnh chi tiết hoàn thiện đang được cập nhật",
+        "altEn": "Finishing detail photo coming soon",
+        "title": {
+          "vi": "Hoàn thiện",
+          "en": "Finishing"
+        },
+        "lead": [
+          {
+            "vi": "Chỉn chu",
+            "en": "Care taken"
+          },
+          {
+            "vi": "đến từng cạnh tủ",
+            "en": "to every edge"
+          }
+        ],
+        "body": {
+          "vi": "Dán cạnh bằng máy, tay nắm âm, bản lề giảm chấn và khe hở đều nhau, để tủ đẹp ngay ngày bàn giao và bền qua nhiều năm.",
+          "en": "Machine edge banding, recessed pulls, soft-close hinges and even gaps, so the cabinets look right on handover day and last for years."
+        }
+      }
+    ]
+  },
+  "commercial-typologies": {
+    "slot": "loai-hinh",
+    "cards": [
+      {
+        "src": "/assets/content/projects/cua-hang-my-pham-ke-xanh.webp",
+        "width": 3072,
+        "height": 2194,
+        "altVi": "Cửa hàng mỹ phẩm, kệ xanh đậm bo cong, đảo trưng bày trắng",
+        "altEn": "Cosmetics store with curved navy shelving and a white display island",
+        "title": {
+          "vi": "Showroom · Cửa hàng",
+          "en": "Showroom · Store"
+        },
+        "lead": [
+          {
+            "vi": "Trưng bày nổi bật",
+            "en": "Stand-out displays"
+          },
+          {
+            "vi": "bán hàng dễ hơn",
+            "en": "that sell easily"
+          }
+        ],
+        "body": {
+          "vi": "Kệ, đảo trưng bày và quầy thu ngân theo nhận diện thương hiệu, bố trí theo luồng đi để khách dễ xem, cầm thử hàng rồi mua.",
+          "en": "Shelving, display islands and cash counters match your brand identity, set along customer flow so shoppers spot items easily and pick them up to buy."
+        }
+      },
+      {
+        "src": "/assets/content/projects/commercial-portal-cafe-v2.webp",
+        "width": 1024,
+        "height": 1536,
+        "altVi": "Quán cafe nhà hàng đang mở cửa, khách ngồi bàn gỗ và quầy pha chế ốp lam gỗ",
+        "altEn": "Café-restaurant in service, guests at timber tables and a slatted timber bar counter",
+        "title": {
+          "vi": "Cafe · Nhà hàng",
+          "en": "Café · Restaurant"
+        },
+        "lead": [
+          {
+            "vi": "Phục vụ trơn tru",
+            "en": "Smooth service"
+          },
+          {
+            "vi": "khách ngồi thư thái",
+            "en": "relaxed guests"
+          }
+        ],
+        "body": {
+          "vi": "Quầy pha chế, khu bếp và lối đi tính theo nhịp giờ cao điểm. Bàn ghế và bề mặt chọn loại chịu nước, chịu nhiệt và dễ lau.",
+          "en": "Bar, kitchen and aisles follow the peak-hour pace. Tables, seating and surfaces hold up to water and heat and wipe clean fast."
+        }
+      },
+      {
+        "src": "/assets/content/projects/commercial-portal-office-v1.webp",
+        "width": 1024,
+        "height": 1536,
+        "altVi": "Văn phòng có nhóm họp quanh bàn, vách kệ gỗ cắt CNC trồng cây và dãy bàn làm việc gọn",
+        "altEn": "Office with a team meeting at a table, a CNC-cut timber shelving partition with plants and tidy workstation rows",
+        "title": {
+          "vi": "Văn phòng · Khu làm việc",
+          "en": "Office · Workspace"
+        },
+        "lead": [
+          {
+            "vi": "Gắn kết đội ngũ",
+            "en": "Teams connect"
+          },
+          {
+            "vi": "làm việc hiệu quả",
+            "en": "and get work done"
+          }
+        ],
+        "body": {
+          "vi": "Khu họp, bàn làm việc, vách kệ và tủ hồ sơ bố trí cho cả lúc tập trung lẫn lúc trao đổi, gọn gàng và dễ mở rộng khi đội ngũ lớn thêm.",
+          "en": "Meeting areas, desks, shelving partitions and file storage suit both focused work and teamwork, tidy and easy to extend as the team grows."
+        }
+      }
+    ]
+  },
+  "about-principles": {
+    "slot": "nguyen-tac",
+    "cards": [
+      {
+        "src": "/assets/content/shared/mau-van-go-nep-canh-mica.webp",
+        "width": 1536,
+        "height": 1024,
+        "altVi": "Tay người thợ chọn mẫu ván HDF lõi đen, nẹp cạnh, mica và nhôm",
+        "altEn": "A craftsperson choosing black-core HDF, edge banding, acrylic and aluminium samples",
+        "title": {
+          "vi": "Trước khi làm",
+          "en": "BEFORE THE WORK"
+        },
+        "lead": [
+          {
+            "vi": "Hiểu trước",
+            "en": "Understand first,"
+          },
+          {
+            "vi": "rồi mới làm",
+            "en": "then build"
+          }
+        ],
+        "body": {
+          "vi": "Chúng tôi hỏi rõ hiện trạng mặt bằng, thói quen sinh hoạt và ngân sách ngay từ đầu, rồi mới tư vấn vật liệu và phương án thiết kế.",
+          "en": "We clarify site conditions, daily habits and budget up front before suggesting materials or a design layout."
+        }
+      },
+      {
+        "src": "/assets/content/shared/may-dan-canh-xuong-noi-that.webp",
+        "width": 1536,
+        "height": 1024,
+        "altVi": "Thợ đưa tấm ván vào máy dán cạnh trong xưởng",
+        "altEn": "A worker feeding a panel into the edge bander",
+        "title": {
+          "vi": "Trong khi làm",
+          "en": "DURING THE WORK"
+        },
+        "lead": [
+          {
+            "vi": "Rõ ràng",
+            "en": "Clarity"
+          },
+          {
+            "vi": "ở từng bước",
+            "en": "at every step"
+          }
+        ],
+        "body": {
+          "vi": "Bản vẽ kỹ thuật, mẫu vật liệu thật và báo giá chi tiết luôn gửi kèm rõ ràng, để bạn hình dung thành phẩm trước khi xưởng bắt đầu cắt.",
+          "en": "Technical drawings, real material samples and itemised quotes always go together, so you know what to expect before the workshop makes the first cut."
+        }
+      },
+      {
+        "src": "/assets/content/projects/completed-detail-x3.webp",
+        "width": 1484,
+        "height": 1060,
+        "altVi": "Tủ trưng bày gỗ có kính và đèn trong sảnh đã hoàn thiện",
+        "altEn": "A finished glass-front wooden display cabinet with lighting in a lobby",
+        "title": {
+          "vi": "Khi bàn giao",
+          "en": "AT HANDOVER"
+        },
+        "lead": [
+          {
+            "vi": "Trọn vẹn",
+            "en": "Complete"
+          },
+          {
+            "vi": "đến ngày bàn giao",
+            "en": "through handover"
+          }
+        ],
+        "body": {
+          "vi": "Chúng tôi kiểm tra kỹ lưỡng từng cánh tủ, từng đường mép dán và chỉ bàn giao khi mọi chi tiết đều khớp đúng với những gì đã thống nhất.",
+          "en": "We inspect every cabinet door and every edge detail, handing over the space only when everything matches what we agreed upon."
+        }
+      }
+    ]
+  }
+}

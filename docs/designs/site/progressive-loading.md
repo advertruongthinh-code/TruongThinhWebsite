@@ -9,10 +9,10 @@ tests:
   - tests/site/image-reveal-complete.e2e.mjs
   - tests/site/image-upgrade.e2e.mjs
   - tests/site/image-format-fallback.e2e.mjs
-  - tests/site/advertising-skeleton-slow-network.e2e.mjs
+  - tests/site/soft/advertising-skeleton-slow-network.e2e.mjs
   - tests/site/first-load-parity.e2e.mjs
   - tests/site/image-delivery-measure.mjs
-updated: 2026-12-13
+updated: 2026-12-24
 ---
 
 # Ảnh JPEG XL progressive và thứ tự tải
@@ -95,7 +95,8 @@ Then viewer vẫn hiện ảnh 1600, chỉ đổi sang bản gốc khi load xong
 
 ### R4. Tầng tải trang và lúc veil mở
 
-Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang detail view (`?photo=`, `/p/<id>`) không có veil.
+Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang sản phẩm mở trực tiếp (`/p/<id>`, `?photo=`) cũng có veil
+(owner 2026-12-24: "giữ màn trắng cho đồng bộ"); mở detail tại chỗ từ lưới thì không ([loading glass R4](loading-glass-and-page-entry.md#r4-mở-ảnh-tại-chỗ)).
 
 | Tầng | Gồm | Kết thúc khi |
 | --- | --- | --- |
@@ -105,7 +106,7 @@ Mở trực tiếp và chuyển trang mềm dùng cùng một bộ tầng. Trang
 | 3. Nền | Ảnh ngoài viewport (lazy), slide hero sau, video, Swiper, `catalog-detail` | Không có mốc |
 
 Mọi lần vào trang đều có veil (owner 2026-10-27). Veil bắt đầu mở khi `mountPage` xong (shell, chữ hero, khung có kích thước;
-Advertising gồm khung masonry) và `document.fonts.ready` xong; không chờ ảnh nào. Không có mốc thời gian, đúng
+Advertising gồm khung masonry) và `document.fonts.ready` xong; không chờ ảnh nào. Chờ có giới hạn để một file treo không giữ veil (owner 2026-12-24), số giây ở
 [shell R7](site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache); font lỗi vẫn làm `fonts.ready` xong. Delay intro hero
 đếm từ lúc veil bắt đầu mở ([mở trực tiếp R2](first-load-parity.md#r2-motion-chữ-hero-khi-mở-trực-tiếp-giống-chuyển-mềm)).
 
@@ -126,7 +127,7 @@ Then veil bắt đầu mở khi font về, chữ hero không đổi font sau khi
 | 1 | HTML, `style.css`, `detail.css` | Render-blocking như hiện nay; không thêm CSS chặn render |
 | 2 | Hai font normal latin, vietnamese | `preload` ([phát hành tĩnh R4](../shared/static-release.md#r4-font-và-thư-viện-tự-host)), `font-display: swap` |
 | 3 | Ảnh hero | `fetchpriority="high"`, không lazy ([tải ảnh R4](media-delivery.md#r4-thứ-tự-ưu-tiên-tải)) |
-| 4 | JavaScript `defer`; Advertising: vendor, runtime, artifact | `defer`, `modulepreload` như hiện nay |
+| 4 | JavaScript `defer`; Advertising: vendor, runtime, artifact | `defer`; `modulepreload` chèn sau khi hai CSS tải xong ([phát hành tĩnh R1](../shared/static-release.md#r1-build-site-output-từ-srcsite)) |
 | 5 | Ảnh khác trong viewport | Lazy native hoặc LazySizes trong cửa sổ ảo hóa |
 | 6 | Ảnh ngoài viewport, slide hero sau, video, Swiper, `catalog-detail` | Ảnh ngoài masonry chuyển eager sau `load` ([tải ảnh R4](media-delivery.md#r4-thứ-tự-ưu-tiên-tải)); masonry lazy; `data-src`, import khi cần |
 | 7 | Bản gốc cho viewer | Chỉ khi mở viewer |
@@ -253,7 +254,7 @@ khung Flow rồi kính mờ lúc lộ (R9).
 | R1 | `node scripts/site/build-image-variants.mjs --check`; so dung lượng JXL với AVIF cùng cỡ (chưa có test) |
 | R2 | `node scripts/site/build-image-variants.mjs --check` (thiếu ngưỡng thì exit 1); kiểm ngẫu nhiên bằng `djxl --allow_partial_files` |
 | R3 | `image-reveal-complete.e2e.mjs` (proxy chậm, không đăng ký Service Worker, hero settle sau `load`, một request; card chỉ lộ từ khung Flow khi ảnh tải xong; viewer đổi sang bản gốc khi tải xong, một request) |
-| R4 | `first-load-parity.e2e.mjs`: font trễ 1s thì veil mở sau khi font về, ảnh hero trễ 3s thì veil không chờ |
+| R4 | `first-load-parity.e2e.mjs`: so với lần không trễ, font trễ 1s thì veil mở sau khi font về, ảnh hero trễ 3s thì veil không chờ; font, script vendor, runtime lưới treo thì veil vẫn mở, trang đọc được và tự hoàn chỉnh khi file về |
 | R5, R6 | Waterfall trong `image-delivery-measure.mjs` (chưa có test) |
 | R7 | Review diff: không có đường hiện ảnh thứ hai |
 | R8 | `image-delivery-measure.mjs` trên demo; A04s qua máy PC |

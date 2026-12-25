@@ -18,11 +18,13 @@ tests:
   - tests/tooling/test-pattern-lint.test.mjs
   - tests/site/harness-input.test.mjs
   - tests/site/page-invariants.e2e.mjs
+  - tests/site/motion-integrity.e2e.mjs
   - tests/tooling/audit.test.mjs
   - tests/site/live-selectors.test.mjs
   - tests/site/removed-features.test.mjs
   - tests/tooling/legacy-scan.test.mjs
-updated: 2026-12-14
+  - tests/tooling/hooks-prepush.test.mjs
+updated: 2026-12-24
 ---
 
 # Bộ test CI chia theo phần website
@@ -40,9 +42,9 @@ Runner, Automerge và Deploy demo nằm ở [phát hành tĩnh R10](static-relea
 ### R1. Manifest bộ test
 
 [`tests/ci-suites.json`](../../../tests/ci-suites.json) là nguồn duy nhất: mỗi bộ có `id`, `specs` (tên spec mà bộ bảo vệ),
-`tests` (lệnh chạy) và `smoke` tùy chọn; `ignore`, `fastOnly`, `shared`, `manual`, `pending` phân loại file. Đường kích hoạt
+`tests` (lệnh chạy) và `smoke` tùy chọn (`false`: bộ không vào job `smoke`); `ignore`, `fastOnly`, `shared`, `manual`, `pending` phân loại file. Đường kích hoạt
 của bộ là glob `source:` của các spec đó cộng file test của bộ, nên spec đổi `source:` thì bộ tự theo. Mỗi file
-`tests/site/*.e2e.*` (và mỗi mode `TT_E2E_*_ONLY` của `site.e2e.cjs`) nằm đúng một chỗ; `tests/tooling/ci-suites.test.mjs` kiểm.
+`tests/site/*.e2e.*` (và mỗi mode `TT_E2E_*_ONLY` của `site.e2e.cjs`) nằm đúng một chỗ trong gate hard; file hoặc mode có `if (SOFT)` chạy thêm đúng một lần ở một bộ soft (R20); `tests/tooling/ci-suites.test.mjs` kiểm.
 
 ```gherkin
 Given một file test e2e mới trong tests/site/
@@ -73,7 +75,7 @@ Owner chọn 2026-10-26 ("Chỉ fast"): đủ bộ tốn khoảng 106 phút job 
 chủ yếu do owner và agent review tìm ra. Vì vậy:
 
 - PR nháp, push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
-- PR sẵn sàng (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Ba shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử thì không bộ trình duyệt nào chặn PR.
+- PR sẵn sàng thêm bộ `soft-changed` khi sửa baseline soft ([R20](#r20-hard-gate-và-soft-gate)), và (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Job smoke chỉ cài Chromium, nên lệnh smoke của mọi bộ phải chạy bằng Chromium: bộ có lệnh đầu cần WebKit hoặc Firefox phải khai `smoke` riêng (`tests/tooling/ci-suites.test.mjs`, card #1662). Ba shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử, hoặc không bộ nào xanh đủ 7 đêm, thì không bộ trình duyệt nào chặn PR và job `select` hiện cảnh báo. Bộ `cms-editor` (test trình duyệt của CMS, owner 2026-12-22) chỉ chạy đêm hoặc khi dòng `Suite:` ghi tên nó; trên PR, ESLint chặn `innerHTML` và các cách chèn HTML tương tự ở dòng đổi của `src/admin/`.
 - Dòng `Suite:`: smoke không biết file dùng chung làm vỡ bộ nào (test header cũ lọt qua PR #1419, #1431, #1469, chỉ lộ ở lượt đêm 2026-12-13). PR sửa file `shared` của manifest phải ghi trong mô tả PR hoặc commit message một dòng `Suite: <id, cách nhau dấu phẩy>` (id trong `tests/ci-suites.json`, trừ `fast`) hoặc `Suite: không - <lý do>`; `qa:docs` đỏ khi thiếu, rỗng hoặc có id lạ, PR của bot được miễn. PR sẵn sàng chạy đủ các bộ được ghi bên cạnh smoke, dù ổn định hay chưa. Cơ chế: `declaredSuites`, `sharedFiles`, `prSuites` trong `scripts/ci/suites.mjs`, bước `select` của `ci.yml`. `pnpm qa:suite --changed` đọc cùng dòng này từ commit message của nhánh (`localSuites`): có dòng hợp lệ thì file `shared` chạy `fast`, smoke của mọi bộ và đủ bộ được ghi, thay vì mọi bộ; không có dòng thì như cũ (owner 2026-12-14, card #1576).
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
@@ -136,7 +138,8 @@ Cơ chế: `TT_RERUN_RED` trong `ci.yml`, `suites.mjs` (`flakyAnnotation`), `nig
 
 Comment của card "Nightly CI đỏ" kèm **PR nghi gây đỏ** cho mỗi bộ đỏ: các PR gộp từ lượt đêm gần nhất bộ đó còn xanh (tìm trong 10 lượt đêm), chia PR chạm file `src/site/` của bộ và PR chạm file dùng chung của site; test, tooling và file không thuộc bộ nào không tính. Không đỏ, chỉ để thread sửa biết xem PR nào trước (`touch`, `suspectLine` trong `nightly-card.mjs`).
 
-`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../../AGENTS.md#card-label-board)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#ngân-sách)). Không đọc issue: plan, ô tick trên card không có check. `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+`card-report.yml` mỗi đêm báo PR thiếu link card ([theo dõi việc](../../../AGENTS.md#card-label-board)) và liệt kê PR có dòng `Owner đổi:` ([owner lock](docs-system.md#r11-rule-agentsmd-máy-kiểm-được)) để điều phối đối chiếu với lời owner, cùng PR có dòng `Test đổi:` kèm việc PR có sửa spec khai test đó (`tests:`) hay không (mục này không làm đỏ); thêm dung lượng artifact, run đỏ trên `main` và dự báo ngân sách ([CI trên PC](../../../scripts/tooling/pc-ci/README.md#ngân-sách)). Ngoài issue trạng thái #1325 (đoạn dưới), không đọc issue; ô tick trên card chỉ có cổng `Done:` của `qa:docs` ([docs-system R4](docs-system.md#r4-đổi-code-là-đổi-spec)). `scripts/ci/owner-gate.mjs` không gắn `hold`, `hold` chỉ khi owner yêu cầu ([phát hành tĩnh R10](static-release.md#r10-gate-ci)).
+Từ #1668, `card-report` còn sửa một comment có dấu `<!-- daily-report -->` trên issue trạng thái #1325 (PR merge trong 24 giờ, tỉ lệ lượt `ci.yml` xanh, hàng chờ `needs:owner`; `scripts/ci/daily-report.mjs`) và gắn nhãn `stale` cho #1325 khi không có lượt `ci.yml` theo lịch trong 48 giờ (gỡ khi có lại; lúc đó run đỏ). `merge-gate` comment và gắn `needs:owner` cho PR có 3 lượt `ci.yml` đỏ liên tiếp (lượt hủy không tính).
 
 ### R10. Đo thời gian từng lệnh
 
@@ -156,7 +159,10 @@ tới chính file đó. Thao tác và motion dùng `mouseDrag`, `touchSwipe`, `t
 | Export | Việc |
 | --- | --- |
 | `BASE_URL`, `VIEWPORTS`, `DEVICES`, `SWEEP_WIDTHS`, `viewportAt` | Cổng preview và các cỡ màn hình chuẩn, đóng băng |
-| `launchBrowser`, `openPage`, `cpuThrottle`, `throttleRate` | Mở trình duyệt, trang; `TT_CPU_THROTTLE` làm chậm CPU (R15) |
+| `launchBrowser`, `openPage`, `cpuThrottle`, `throttleRate` | Mở trình duyệt, trang; trang mở với `reducedMotion: "reduce"`, test có chủ đề là motion truyền `MOTION` (card #1672); `TT_CPU_THROTTLE` làm chậm CPU (R15) |
+| `watchHealth`, `assertHealthy`, `INTEGRITY_VIEWPORTS` | `openPage` trả `health` gom `pageerror`, `console.error`, response cùng origin mã từ 400; `assertHealthy` thêm ảnh đã tải có `naturalWidth` 0; kiểm ở 390x844, 768x1024, 1440x900 |
+| `horizontalOverflow`, `isShown` | Tràn ngang khi đã ẩn thanh cuộn (Windows và Linux đo như nhau); phần tử có hộp trong viewport và nằm trên cùng ở tâm, tức thấy và bấm được |
+| `SOFT` | `TT_SOFT=1`: assertion baseline owner đã duyệt (px, chữ, màu, nhịp motion) chỉ chạy ở soft gate |
 | `frames`, `settleTransitions`, `untilSettled`, `scrollByDistance`, `quietFor` | Chờ theo trạng thái; `quietFor` là chờ cố định duy nhất được phép |
 | `holdCardSlideshow(context)` | Giữ slideshow card ([media-card R4](../site/media-card.md), owner 2026-11-13) đứng yên cho test đổi media bằng tay; slideshow có test riêng (`site-media-card-slideshow.e2e.mjs`) |
 | `mouseDrag`, `touchSwipe`, `trackMotion` | Kéo chuột, vuốt, đo bước nhảy của motion |
@@ -164,7 +170,7 @@ tới chính file đó. Thao tác và motion dùng `mouseDrag`, `touchSwipe`, `t
 ### R13. Test đã thấy đỏ
 
 PR sẵn sàng (không nháp) có code, đổi `src/site/` và thêm hoặc sửa file `tests/site/*.e2e.mjs`, `*.test.mjs`: job `red-before` dựng lại `src/site/` của `main` (giữ test của PR), build, mở preview rồi chạy từng file test đó, dừng ở file đỏ đầu tiên (owner 2026-11-23: một file đỏ là đủ; chạy hết thì `detail-view` đẩy job quá 12 phút ở PR 1098); mỗi file tối đa 4 phút, quá giờ thì ghi `timeout`, không tính đỏ, chạy file kế: `detail-view` một mình chạy hơn 11 phút ở PR 1130). Xanh khi ít nhất một file đỏ; mọi file xanh thì job đỏ, vì test chưa từng đỏ chưa chứng minh thay đổi. PR chỉ dời code hoặc chỉ sửa test cũ ghi dòng `Test đỏ trước: không áp dụng - <lý do>` (không tính dòng còn `<`). `static-release` cần job này xanh hoặc skipped.
-Job giữ cả `src/site/content/` của PR: đó là dữ liệu script build của PR đọc, không phải code được kiểm (PR 1169). Test chạy tay (`manual`, `pending`) không tính. Local: `node scripts/ci/red-before.mjs` (so với `origin/main`; `src/site/` phải sạch, script trả lại bản của branch khi xong).
+Job giữ cả `src/site/content/` của PR: đó là dữ liệu script build của PR đọc, không phải code được kiểm (PR 1169). Test chạy tay (`manual`, `pending`) không tính. File mà PR sửa một khối `if (SOFT)` thì chạy với `TT_SOFT=1`, nên baseline mới cũng được thấy đỏ. File quá giờ mà đã có ca đỏ thì tính là đỏ. PR sửa `scripts/site/` làm `src/site/` của `main` không build được thì job bỏ qua kèm cảnh báo; PR không sửa chỗ đó mà build gãy thì job đỏ. Local: `node scripts/ci/red-before.mjs` (so với `origin/main`; `src/site/` phải sạch, script trả lại bản của branch khi xong).
 
 ```gherkin
 Given PR #1061 thêm test "Hiện tất cả (N)" và sửa src/site/search/
@@ -176,9 +182,13 @@ Then advertising-search.e2e.mjs đỏ, job xanh
 
 Job `lint-types` (mỗi lượt `pull_request`) chỉ chặn lỗi PR thêm: ESLint trên dòng đổi
 ([`lint-changed.mjs`](../../../scripts/tooling/hooks/lint-changed.mjs), cấu hình `eslint.config.mjs`) và lỗi `tsc` mới so
-với merge base ([`type-diff.mjs`](../../../scripts/ci/type-diff.mjs), dự án `jsconfig.json` và mọi `tsconfig.json`). Lỗi cũ
-dọn ở card riêng. Code CMS (`src/cms`, `src/admin`, `src/worker`, chung `tsconfig.base.json`, `strict`) thì chặt hơn:
-`pnpm cms:typecheck` chạy trong bộ `fast` và phải không còn lỗi nào.
+với merge base ([`type-diff.mjs`](../../../scripts/ci/type-diff.mjs), mọi `tsconfig.json`). Lỗi cũ
+dọn ở card riêng. `jsconfig.json` chỉ để editor gợi ý, không chặn PR (owner 2026-12-22, card #1718: 35 lượt đỏ trong 10 ngày, không lượt nào là lỗi sản phẩm). Code CMS (`src/cms`, `src/admin`, `src/worker`,
+chung `tsconfig.base.json`, `strict`) thì chặt hơn: `pnpm cms:typecheck` chạy trong bộ `fast` và phải không còn lỗi nào.
+
+Bước cuối của job chạy actionlint (bản release ghim theo SHA-256 trong `ci.yml`) trên mọi workflow và chặn mọi lỗi, không
+chỉ lỗi PR thêm. shellcheck và pyflakes tắt (`-shellcheck= -pyflakes=`): runner PC không có hai tool đó, và kiểm chỉ chạy
+trên một runner thì lỗi lọt ở runner kia.
 
 ```gherkin
 Given PR sửa một dòng của file có lỗi no-undef cũ ở dòng khác
@@ -192,6 +202,8 @@ Test trình duyệt chờ trạng thái, không chờ thời gian. Ngày 2026-12
 
 Mẫu cấm và helper thay thế: `TEST_PATTERN_BANS` trong `eslint.config.mjs`. Cần chờ cứng thật thì ghi
 `// eslint-disable-next-line no-restricted-syntax -- <lý do>`.
+
+Từ card #1672 (Testing Contract của owner), `CSS_READ_BANS` cấm thêm trong test hard mọi cách đọc CSS đã tính (`getComputedStyle`, `computedStyleMap`, `toHaveCSS`, kể cả qua alias hay code dạng chuỗi), `toHaveClass`, snapshot và biến `SOFT` không lấy từ harness (card #1693): không áp cho `harness.mjs`, `tests/site/soft/` và nhánh `if (SOFT) ...` hay `if (SOFT && ...)`. Như mọi luật ESLint ở đây, luật chỉ chặn dòng đổi (`lint-changed.mjs`): các lần đọc CSS có sẵn trên dòng chưa sửa còn lại tới khi dòng đó bị sửa.
 
 ```gherkin
 Given PR thêm dòng await page.waitForTimeout(800) vào tests/site/advertising-search.e2e.mjs
@@ -227,12 +239,40 @@ Then page-invariants đỏ với "past the screen edge: footer.site-footer"
 ### R19. Test chỉ hỏi tên site còn sinh ra
 
 Test trình duyệt hỏi một class hay `data-*` mà site không sinh ra thì không bao giờ đỏ được. Bộ `fast` chạy
-`tests/site/live-selectors.test.mjs` (mọi selector của test thuộc bộ CI phải có nơi sinh trong `src/site` hoặc `scripts/site`)
+`tests/site/live-selectors.test.mjs` (mọi selector của test thuộc bộ CI, hard và soft, phải có nơi sinh trong `src/site` hoặc `scripts/site`)
 và `tests/site/removed-features.test.mjs` (danh sách `REMOVED`: phần owner đã gỡ không được quay lại).
 
 ```gherkin
 Given một PR thêm lại data-glass-reveal vào src/site
 Then removed-features đỏ với lý do "photos reveal through frosted glass on the Flow canvas"
+```
+
+### R20. Hard gate và soft gate
+
+Card #1672 (owner duyệt Pha 2 ngày 2026-12-20). Hard gate chỉ kiểm hành vi và toàn vẹn runtime: build, lỗi JS và `console.error`, request cùng origin dưới 400, ảnh đã tải có `naturalWidth` lớn hơn 0, luồng tương tác chính, nội dung chính hiện ra, không tràn ngang (390x844, 768x1024, 1440x900, đã ẩn thanh cuộn). Hard gate không kiểm font, màu, px cụ thể, class, cấu trúc div, nhịp animation hay DOM snapshot.
+
+Baseline owner đã duyệt (px, chữ, màu, nhịp motion) chạy ở soft gate: bộ có `"soft": true` trong manifest, chỉ chạy ở lượt đêm và dispatch `full` với `TT_SOFT=1` (thêm `red-before`, R13, khi PR sửa chính baseline đó). PR sẵn sàng sửa một file `tests/site/soft/`, hay dòng cách chữ `SOFT` không quá 75 dòng trong file test khác, thì chạy và bị chặn bởi lệnh soft chứa file đó trên site của PR (bộ `soft-changed`, `softChanged` trong `suites.mjs`, owner 2026-12-22: #1740 sửa test mà hai ca soft lỗi thời vẫn lọt); `site.e2e.cjs` chỉ chạy `TT_E2E_STATIC_ONLY`. PR đổi site mà không sửa test soft thì lượt đêm báo: lệnh vừa lệch so với báo cáo trước có tên trong mục "Mới lệch" tới khi khớp lại, kèm các PR gộp ở giữa chạm site, script dựng hoặc test của bộ (`driftLines` trong `soft-report.mjs`); baseline lệch kiểu đó còn lại trên `main` sẽ chặn PR kế tiếp sửa phần soft của cùng file, PR đó sửa luôn. File chỉ chứa baseline nằm ở `tests/site/soft/`; file vừa có hành vi vừa có baseline giữ ở `tests/site/` và đặt assertion baseline sau `if (SOFT)` của harness, bộ soft chạy lại file đó (test manifest đỏ khi file đọc `SOFT` mà không bộ soft nào chạy). Mode của `site.e2e.cjs` chỉ toàn baseline chạy hẳn ở bộ soft và có tên trong `SOFT_ONLY_MODES` của test manifest (hiện chỉ `BRAND_COLOR`). Mode trong `HARD_AND_SOFT_MODES` của test manifest chạy hard (lỗi runtime, tràn ngang, control không chồng nhau, navbar không bị ẩn, nội dung chính, luồng tương tác) và đặt px, chữ, màu, class, nhịp sau `if (SOFT)`. Phần đọc chữ của `style.css`, `detail.css`, `motion.js`, `detail.js` và copy hero (`assertOwnerSourceBaselines`) chỉ chạy khi `TT_SOFT=1`; `TT_E2E_STATIC_ONLY` ở `fast` giữ khung HTML, logo, script và phần đã gỡ, các mode khác không chạy lại nó (card #1718). Lệnh soft chỉ chạy file dưới `tests/site/`; bộ `fast` không bao giờ soft. Ngoài `soft-changed`, soft gate không làm đỏ CI: job `soft` continue on error, `static-release` không chờ nó, `nightly-card` bỏ qua job `soft <bộ>`; `soft-report.mjs` ghi bảng kết quả vào job summary và sửa một comment trên issue #1325. Không PR nào chọn bộ soft.
+
+Trang mở với `reducedMotion: "reduce"` (R12); bộ `motion` (`motion-integrity.e2e.mjs`) là bộ hard duy nhất quét mọi loại trang chính với motion bật (file hard nào có motion là chủ đề, như slideshow hay timeline About, vẫn truyền `MOTION`): tràn ngang, lỗi runtime, và mọi khối chính của `main` hiện ra, bấm được sau khi lăn chuột tới (ít nhất nửa khối vào khung nhìn; mỗi lần lăn là một cử chỉ riêng). Bộ chạy một shard mỗi khổ (`MI_SHARD=k/3`) để lượt chạy lại khi đỏ vừa timeout của job.
+
+```gherkin
+Given lượt đêm có soft-detail lệch baseline primary height 749px so với 739.99px
+Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft-detail FAIL
+```
+
+### R21. Test nhánh sửa phải xanh trước khi push
+
+Owner duyệt 2026-12-24 (card #1718): PR #1774 đỏ ở CI vì test do chính PR sửa chưa được chạy đúng chế độ `TT_SOFT=1` trên máy. `pnpm qa:suite --edited` chạy các lệnh, hard và soft, chứa file `tests/site/` mà nhánh sửa so với `origin/main` (`editedTests` trong `suites.mjs`); lệnh có ở cả hai gate chạy một lần với `TT_SOFT=1`, vì chế độ này cộng thêm baseline vào phần hard. Lệnh xanh ghi vào `.tmp/edited-tests.json` theo phiên bản: hash của code site, script dựng và test mà các lệnh này đọc (`TESTED` trong `suites.mjs`), gồm `package.json` và lockfile ở `HEAD`, bỏ qua file `.md`. Phải commit trước khi chạy; chạy lại thì chỉ chạy lệnh còn thiếu.
+
+`pre-push` ([HK7](../../hooks.md#hk7-pre-push)) gọi `--edited-check`, chỉ đọc kết quả nên không làm chậm push, và chặn khi còn lệnh thiếu. Dòng `Test chưa chạy: <lý do>` trong message của commit cuối cho lượt push đó qua; CI vẫn chạy test.
+
+Giới hạn: không bắt được test cũ mà nhánh chưa sửa, CI vẫn là lưới cuối; sửa `site.e2e.cjs` chỉ đòi mode `TT_E2E_STATIC_ONLY`; sửa file dùng chung như `harness.mjs`, test trong `manual`, hoặc test ngoài `tests/site/` thì không đòi lệnh nào; biến môi trường lọc ca (`CASE`, `MI_ROUTES`) còn trong shell vẫn thu hẹp lượt chạy.
+
+```gherkin
+Given nhánh sửa tests/site/detail-view.e2e.mjs, đã commit và chưa chạy test
+When git push
+Then push bị chặn, in ba lệnh PHOTO_VIEW_SHARD
+And chạy pnpm qa:suite --edited xanh thì push qua; sửa thêm src/site/ rồi commit thì lại bị chặn; chỉ sửa .md thì vẫn qua
 ```
 
 ## Giao diện và dữ liệu
@@ -242,7 +282,8 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | Data | `tests/ci-suites.json` | Bộ, spec, lệnh test, phân loại file |
 | Script | `scripts/ci/suites.mjs`, `pnpm qa:suite` | Chọn bộ, chạy bộ, đo thời gian; dùng chung local và CI |
 | Script | `scripts/ci/stable-suites.mjs`, `red-before.mjs`, `lint-changed.mjs`, `type-diff.mjs`, `audit.mjs`, `legacy-scan.mjs` | R4, R13, R14, R16, R17 |
-| Helper | `tests/site/harness.mjs` | R12 |
+| Helper | `tests/site/harness.mjs` | R12, R20 |
+| Script | `scripts/ci/soft-report.mjs` | Báo cáo soft gate (R20) |
 | Check | `static-release` | Check tổng (R5); `nightly-report.yml` báo lượt đêm đỏ lên card ([theo dõi việc](../../../AGENTS.md#card-label-board)) |
 
 ## Kiểm tra
@@ -258,6 +299,8 @@ Then removed-features đỏ với lý do "photos reveal through frosted glass on
 | R17 | `tests/tooling/legacy-scan.test.mjs` |
 | R18 | Bộ `pages`; đỏ trước: `footer { width: 130vw }` trong `style.css` |
 | R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` |
+| R20 | `tests/tooling/ci-suites.test.mjs`, bộ `motion`; lượt đêm có job `soft` và comment trên #1325 |
+| R21 | `tests/tooling/ci-suites.test.mjs`, `tests/tooling/hooks-prepush.test.mjs` |
 
 ## Gate còn mở
 

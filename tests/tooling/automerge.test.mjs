@@ -40,7 +40,7 @@ const notRegistered = Object.assign(new Error("Required status check \"qa-docs\"
 // Fake client: records every call; list endpoints filter like the GitHub API does for the parameters they receive.
 // `pr` is one override or a list of overrides, one per pulls.get call (the last one repeats). `mergeErrors` are thrown
 // by pulls.merge in order, then it succeeds.
-function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], statuses = [], mergeErrors = [] } = {}) {
+function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], statuses = [], mergeErrors = [], ciRuns = null, graphqlError = null } = {}) {
   const calls = [];
   const record = (name, result) => async (params) => {
     calls.push({ name, params });
@@ -79,12 +79,26 @@ function fakeGithub({ pr = {}, checks = GREEN_CHECKS, gateRuns = [gateRun()], st
             && (!p.status || p.status === run.conclusion || p.status === run.status)),
         })),
         createWorkflowDispatch: record("actions.createWorkflowDispatch", {}),
+        // Two workflow runs on the head, ci.yml and docs.yml; a check is a job of its `path` run, by default its own
+        // workflow (qa-docs in docs.yml, the rest in ci.yml).
+        listWorkflowRunsForRepo: record("actions.listWorkflowRunsForRepo", (p) => ({
+          workflow_runs: p.head_sha === pullAt(0).head.sha
+            ? (ciRuns ?? ["ci", "docs"].map((wf) => ({ id: wf, event: "pull_request", path: `.github/workflows/${wf}.yml` }))).map((r) => ({ head_sha: p.head_sha, ...r })) : [],
+        })),
+        listJobsForWorkflowRun: record("actions.listJobsForWorkflowRun", (p) => ({
+          jobs: checks.filter((c) => (c.run ?? c.path ?? (c.name === "qa-docs" ? "docs" : "ci")) === p.run_id),
+        })),
       },
       git: { deleteRef: record("git.deleteRef", {}) },
     },
     paginate: async (method, params) => {
       const { data } = await method(params);
-      return Array.isArray(data) ? data : (data.check_runs ?? data.workflow_runs ?? data.statuses ?? []);
+      return Array.isArray(data) ? data : (data.check_runs ?? data.workflow_runs ?? data.jobs ?? data.statuses ?? []);
+    },
+    graphql: async (query, variables) => {
+      calls.push({ name: "graphql", params: { query, ...variables } });
+      if (graphqlError) throw graphqlError;
+      return {};
     },
   };
   return { github, calls };
@@ -104,10 +118,11 @@ function contextFor({ event = "pull_request", headSha = HEAD, title = "CI", pull
 async function run(clientOptions, contextOptions) {
   const { github, calls } = fakeGithub(clientOptions);
   const warnings = [];
-  const core = { info() {}, warning(message) { warnings.push(message); } };
+  const failed = [];
+  const core = { info() {}, warning(message) { warnings.push(message); }, setFailed(message) { failed.push(message); } };
   await merge(github, contextFor(contextOptions), core, noWait);
   const named = (name) => calls.filter((call) => call.name === name);
-  return { calls, named, merges: named("pulls.merge"), warnings };
+  return { calls, named, merges: named("pulls.merge"), warnings, failed };
 }
 
 test("1: pull_request run, static-release, qa-docs and a successful Owner gate run on the head merge with that sha", async () => {
@@ -203,6 +218,8 @@ test("6: a pull_request_target Owner gate run finds its PR from the run-name and
   const { named, merges } = await run({}, { event: "pull_request_target", title: gateTitle(), pullRequests: [] });
   assert.deepEqual([...new Set(named("pulls.get").map((call) => call.params.pull_number))], [12]);
   assert.ok(named("checks.listForRef").every((call) => call.params.ref === HEAD), "checks read on the PR head");
+  assert.ok(named("actions.listWorkflowRunsForRepo").every((call) => call.params.head_sha === HEAD), "checks read on the PR head");
+  assert.ok(named("actions.listWorkflowRunsForRepo").length, "checks read");
   assert.equal(merges.length, 1);
   assert.equal(merges[0].params.sha, HEAD);
 });
@@ -233,4 +250,37 @@ test("9: removing a label or leaving draft reruns Owner gate, whose completion w
   const types = /pull_request_target:\s*\n\s*types: \[([^\]]*)\]/.exec(read("owner-gate.yml"))?.[1].split(/,\s*/) ?? [];
   for (const type of ["unlabeled", "ready_for_review"]) assert.ok(types.includes(type), `owner-gate.yml runs on ${type}`);
   assert.match(read("automerge.yml"), /workflow_run:\s*\n\s*workflows: \[[^\]]*Owner gate[^\]]*\]\s*\n\s*types: \[completed\]/);
+});
+
+test("10: static-release counts only from ci.yml and qa-docs only from docs.yml; check runs of other apps do not count (#1668)", async () => {
+  const forged = [{ ...check("static-release"), path: "docs" }, { ...check("qa-docs"), path: "ci" }];
+  assert.equal((await run({ checks: forged })).merges.length, 0);
+  assert.equal((await run({ checks: [check("static-release"), { ...check("qa-docs"), path: "other" }] })).merges.length, 0);
+});
+
+test("11: GitHub auto-merge on the PR is turned off, also when the PR is held", async () => {
+  const { named, merges } = await run({ pr: { auto_merge: { merge_method: "merge" }, node_id: "PR_x", labels: [{ name: "hold" }] } });
+  const off = named("graphql");
+  assert.equal(off.length, 1);
+  assert.match(off[0].params.query, /disablePullRequestAutoMerge/);
+  assert.equal(off[0].params.id, "PR_x");
+  assert.equal(merges.length, 0);
+  assert.equal((await run()).named("graphql").length, 0, "nothing to turn off");
+});
+
+test("12: a static-release from a workflow_dispatch run does not count, and the latest pull_request run of each workflow decides", async () => {
+  const dispatch = [{ id: "ci", event: "workflow_dispatch", path: ".github/workflows/ci.yml" }, { id: "docs", event: "pull_request", path: ".github/workflows/docs.yml" }];
+  assert.equal((await run({ ciRuns: dispatch })).merges.length, 0);
+  const rerun = [
+    { id: 1, event: "pull_request", path: ".github/workflows/ci.yml" }, { id: 2, event: "pull_request", path: ".github/workflows/ci.yml" },
+    { id: 3, event: "pull_request", path: ".github/workflows/docs.yml" },
+  ];
+  const checks = [{ ...check("static-release"), run: 1 }, { ...check("static-release", "failure"), run: 2 }, { ...check("qa-docs"), run: 3 }];
+  assert.equal((await run({ ciRuns: rerun, checks })).merges.length, 0, "an older green run does not outvote the newer red one");
+});
+
+test("13: GitHub auto-merge that cannot be turned off fails the run and skips the PR", async () => {
+  const { merges, failed } = await run({ pr: { auto_merge: { merge_method: "merge" }, node_id: "PR_x" }, graphqlError: new Error("FORBIDDEN") });
+  assert.equal(merges.length, 0);
+  assert.match(failed[0], /#12: could not turn GitHub auto-merge off, not merged: FORBIDDEN/);
 });

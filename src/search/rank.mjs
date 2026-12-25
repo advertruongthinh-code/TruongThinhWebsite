@@ -81,6 +81,18 @@ export function rankSearch({ inputs, keyword = new Map(), config, catalogOrder, 
   };
 }
 
+// Near matches (advertising-inquiry R2): the best cards of a text query no card passes. `top` is the best score; under nearMin the
+// query is off topic and there are none. Images have another score scale, so a search with an image has none either.
+export function nearMatches({ inputs, keyword = new Map(), config, catalogOrder }) {
+  if (inputs.length !== 1 || inputs[0].kind !== "text") return { top: 0, ids: [] };
+  const score = inputScores(inputs[0], keyword, config.weights);
+  const top = Math.max(0, ...score.values());
+  if (top < config.nearMin - EPS) return { top, ids: [] };
+  const at = (id) => score.get(id) ?? 0;
+  // The sort is stable: equal scores keep the catalog order.
+  return { top, ids: catalogOrder.filter((id) => at(id) >= top * config.textRelativeMin - EPS).sort((a, b) => at(b) - at(a)) };
+}
+
 // A group whose cards span 3+ main products is too generic: offer up to 4 products by card count.
 export function suggestProducts({ ids }, productOf) {
   const counts = new Map();

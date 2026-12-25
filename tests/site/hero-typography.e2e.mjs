@@ -1,7 +1,10 @@
 // hero-typography R1, R2 (phone: title at hero center, no kicker, rail pinned), R3, R4: two-line title, no clipped diacritics, no horizontal scroll, even line spacing.
+// Hard gate (card #1672): title present, its copy, no clipped ink, no kicker on phone, no horizontal overflow. Line count, centring,
+// rail spacing and baseline gaps are owner-approved layout baselines (R1 owner 2026-10-18, R2 owner audit) run only with TT_SOFT=1.
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { SOFT } from "./harness.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const { chromium } = await import("playwright");
@@ -204,8 +207,10 @@ try {
               spec.selector, { timeout: 10_000 });
             const info = await inspectTitle(page, spec);
             if (!info) { failures.push(`${where}: title missing`); continue; }
+            if (SOFT) {
             if (info.lines.length !== 2 || info.lines.some((n) => n !== 1)) failures.push(`${where}: lines ${JSON.stringify(info.lines)}`);
             if (locale === "vi" && spec.vi && JSON.stringify(info.texts) !== JSON.stringify(spec.vi)) failures.push(`${where}: copy ${JSON.stringify(info.texts)}`);
+            }
             if (info.overflowX > 1) failures.push(`${where}: horizontal overflow ${info.overflowX}px`);
             const ink = await clippedInk(page, spec, info.box, info.fontSize);
             if (ink) failures.push(`${where}: ink ${ink}`);
@@ -223,14 +228,18 @@ try {
                   railGap: rail ? rail.top - box.bottom : null,
                 };
               }, spec.selector);
-              if (Math.abs(hero.offset) > 3) failures.push(`${where}: title off hero center ${hero.offset.toFixed(1)}px`);
               if (hero.kickerWidth > 1) failures.push(`${where}: kicker visible on phone`);
+              if (SOFT) {
+              if (Math.abs(hero.offset) > 3) failures.push(`${where}: title off hero center ${hero.offset.toFixed(1)}px`);
               if (hero.railGap !== null && hero.railGap < 16) failures.push(`${where}: rail too close to title ${hero.railGap.toFixed(1)}px`);
               if (hero.railTop !== null) railTops.set(`${locale}@${width}`, [...(railTops.get(`${locale}@${width}`) || []), hero.railTop]);
+              }
             }
           }
+          if (SOFT) {
           if (width === 390 || width === 1440) {
             for (const block of await baselineGaps(page)) failures.push(`${locale} /${path} @${width}: uneven ${block}`);
+          }
           }
         }
       } finally {

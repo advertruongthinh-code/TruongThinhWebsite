@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import process from "node:process";
+import { SOFT, isShown, quietFor } from "./harness.mjs";
 
 // site-shell R3, Advertising detail (owner 2026-11-23): with a mouse the header scrolls away with the page and comes back
 // by mouse at the top edge; touch screens keep the header shown (owner 2026-11-29, phone-header-scroll R2).
@@ -32,9 +33,11 @@ try {
   await setScroll(30);
   await desktop.waitForFunction(() => Math.abs(document.querySelector("[data-site-header]").getBoundingClientRect().top + 30) < 1.5);
   const partial = await headerState(desktop);
-  assert(!partial.hidden, `desktop: header 30px away must not be is-hidden ${JSON.stringify(partial)}`);
+  assert(partial.top + partial.height > 0, `desktop: header 30px away is still partly on screen ${JSON.stringify(partial)}`);
+  if (SOFT) assert(!partial.hidden, `desktop: header 30px away must not be is-hidden ${JSON.stringify(partial)}`);
   await setScroll(400);
-  await desktop.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"));
+  await desktop.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().bottom <= 1);
+  if (SOFT) await desktop.waitForFunction(() => document.querySelector("[data-site-header]").classList.contains("is-hidden"));
   await desktop.mouse.move(700, 10);
   await desktop.waitForFunction(() => document.querySelector("[data-site-header]").getBoundingClientRect().top > -1);
   await desktop.mouse.move(700, 600);
@@ -43,10 +46,15 @@ try {
     return header.getBoundingClientRect().bottom <= 1;
   });
   await setScroll(300);
-  await desktop.waitForTimeout(300);
-  assert((await headerState(desktop)).hidden, "desktop: scrolling up mid-page must keep the header away");
+  // The header must not come back during the window.
+  await quietFor(desktop, 300);
+  const away = await headerState(desktop);
+  assert(away.top + away.height <= 1, `desktop: scrolling up mid-page keeps the header off screen ${JSON.stringify(away)}`);
+  if (SOFT) assert((await headerState(desktop)).hidden, "desktop: scrolling up mid-page must keep the header away");
   await setScroll(0);
-  await desktop.waitForFunction(() => {
+  await desktop.waitForFunction(() => Math.abs(document.querySelector("[data-site-header]").getBoundingClientRect().top) < 1);
+  assert(await isShown(desktop.locator("[data-site-header]")), "desktop: header shown at the top");
+  if (SOFT) await desktop.waitForFunction(() => {
     const header = document.querySelector("[data-site-header]");
     return !header.classList.contains("is-hidden") && Math.abs(header.getBoundingClientRect().top) < 1;
   });
@@ -57,9 +65,12 @@ try {
   await phone.goto(`${baseUrl}${detailPath}`, { waitUntil: "domcontentloaded" });
   await ready(phone);
   await phone.evaluate(() => window.scrollTo(0, 600));
-  await phone.waitForTimeout(400);
+  await phone.waitForFunction(() => window.scrollY > 0);
+  // The header must not leave during the window.
+  await quietFor(phone, 400);
   const shown = await headerState(phone);
-  assert(Math.abs(shown.top) < 1 && !shown.hidden, `phone: header stays shown ${JSON.stringify(shown)}`);
+  assert(await isShown(phone.locator("[data-site-header]")), `phone: header stays on screen ${JSON.stringify(shown)}`);
+  if (SOFT) assert(Math.abs(shown.top) < 1 && !shown.hidden, `phone: header stays shown ${JSON.stringify(shown)}`);
   await context.close();
 } finally {
   await browser.close();

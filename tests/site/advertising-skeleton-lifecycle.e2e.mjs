@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { SOFT } from "./harness.mjs";
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 const engines = await import("playwright");
 const base = process.env.BASE_URL || "http://127.0.0.1:8792";
@@ -148,7 +149,8 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
         // The frame draws on first entry; once drawn, the draw is kept.
         if (old.assignment[1]) assert.deepEqual(sample.assignment, old.assignment, "common slot assignment remains stable");
         // A slot already fully shown (opacity 1) must not rerun its entry; a slot not yet entered (bottom of the screen) must enter.
-        if (sample.visible && old.visible && old.opacity === "1") assert.equal(sample.opacity, "1", "common visible slot must not replay entry");
+        // Owner-approved entry behaviour (advertising-skeleton R4, owner 2026-11-12) read from opacity: soft gate only (card #1672).
+        if (SOFT) if (sample.visible && old.visible && old.opacity === "1") assert.equal(sample.opacity, "1", "common visible slot must not replay entry");
       }
       previousHeight = current;
     }
@@ -163,7 +165,13 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     assert.ok(portraitLedger.live <= 12 && portraitLedger.peak <= 12, "phone budget applies during allocation transitions");
     await page.evaluate(() => window.__observeFlowNativeEvents());
     // Changing width/orientation keeps the shared slots; surplus slots still follow geometry.
-    await resizeTo({ width: 838, height: 390 }); await page.waitForTimeout(800);
+    await resizeTo({ width: 838, height: 390 });
+    // The re-layout has run (resizeTo waits for the new signature); wait until every shared slot holds its node again, or report below.
+    await page.waitForFunction(() => {
+      const kept = /** @type {any} */ (window).__lifecycleFrames;
+      return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll("[data-masonry-cta-frame]"))]
+        .every((node) => !kept.has(node.dataset.masonryCtaSlot) || kept.get(node.dataset.masonryCtaSlot) === node);
+    }, null, { timeout: 5_000 }).catch(() => {});
     const orientation = await page.evaluate(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].map(node => ({
       slot: node.dataset.masonryCtaSlot, common: window.__lifecycleFrames.has(node.dataset.masonryCtaSlot),
       same: window.__lifecycleFrames.get(node.dataset.masonryCtaSlot) === node,
@@ -302,6 +310,42 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     assert.deepEqual(errors, [], "native lifecycle introduces no runtime errors");
   } finally {
     await fs.writeFile(output + "/results.json", JSON.stringify(results.concat([{ engine, errors }]), null, 2));
+    await browser.close();
+  }
+}
+// Owner 2026-12-25: on a phone the batch's Flow runs while the finger still drags the page, not only once it lets go.
+{
+  const browser = await engines.chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await page.goto(`${base}/advertising-products/`, { waitUntil: "load" });
+    // The batch's drawing layer is made at idle after load.
+    await page.waitForSelector("[data-masonry-cta-skeleton] .masonry-grid__cta-shared-flow", { state: "attached", timeout: 20000 });
+    const visible = () => page.evaluate(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].filter((frame) => {
+      const box = frame.getBoundingClientRect();
+      return box.bottom > 0 && box.top < innerHeight;
+    }).map((frame) => frame.classList.contains("is-looping")));
+    // Stand just above the batch, then drag it into view without letting go.
+    await page.waitForFunction(() => {
+      const top = Math.min(...[...document.querySelectorAll("[data-masonry-cta-frame]")].map((frame) => frame.getBoundingClientRect().top));
+      if (Math.abs(top - innerHeight - 60) < 4) return true;
+      scrollBy({ top: Number.isFinite(top) ? top - innerHeight - 60 : 1e6, behavior: "instant" });
+      return false;
+    }, null, { polling: 400, timeout: 20000 });
+    assert.equal((await visible()).length, 0, "the batch starts out of sight");
+    const touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+    let looping = [];
+    await touch("touchStart", 790);
+    for (let step = 1; step <= 90 && !looping.some(Boolean); step += 1) {
+      await touch("touchMove", 790 - step * 8);
+      looping = await visible();
+    }
+    await touch("touchEnd");
+    assert(looping.some(Boolean), `Flow runs under the finger: ${JSON.stringify(looping)}`);
+    await context.close();
+  } finally {
     await browser.close();
   }
 }

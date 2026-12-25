@@ -1,8 +1,11 @@
-// Reading the session transcript (payload transcript_path, JSON lines) for HK11, which depends on what the owner wrote
-// ("dùng ultracode"). Transcripts run to tens of MB and a hook has
+// Reading the session transcript (payload transcript_path, JSON lines) for HK11, HK16, HK21 and HK22, which depend on
+// what the owner wrote ("dùng ultracode") or what the agent did. Transcripts run to tens of MB and a hook has
 // 10 s, so only the tail is read: first 2 MB, then 16 MB when the tail holds no answer.
-import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, openSync, readSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
+// shortcut: records older than the last 16 MB are never read, switch to a full backward scan if long sessions lose switches.
+// An owner switch or skill read typed earlier than that is lost and must be repeated.
 export const TAILS = [2 * 1024 * 1024, 16 * 1024 * 1024];
 
 // The last `bytes` of the file as parsed records; a first line cut in half is dropped. Throws when the file is unreadable.
@@ -59,14 +62,27 @@ export function isOwnerMessage(record, marked = false) {
 // A slash command the owner typed: his latest message, though it grants nothing.
 const isTypedCommand = (record) => record?.type === 'user' && !record.isMeta && (!record.origin || record.origin.kind === 'human')
   && (!record.turnOrigin || record.turnOrigin === 'human') && /^\s*<command-name>/.test(textOf(record));
-// Harness reminders the app adds inside the owner's own record are not his words.
-const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
+// Inside the owner's own record these are not his words: harness reminders, text he pasted, and what the app adds about an
+// artifact or a page he has open (others may have written it).
+const WRAP = /<(\/?)(?:system-reminder|pasted_content|artifact-view-context|browser_instruction|ide_\w+)\b/g;
+// One pass: only text outside every wrapper is his; an unclosed wrapper drops the rest.
+const typedOnly = (text) => {
+  let depth = 0;
+  let from = 0;
+  let out = '';
+  for (const m of text.matchAll(WRAP)) {
+    if (!m[1]) {
+      if (!depth++) out += text.slice(from, m.index);
+    } else if (depth && !--depth) from = text.indexOf('>', m.index) + 1 || text.length;
+  }
+  return depth ? out : out + text.slice(from);
+};
 
 // The text of the owner's latest message ('' for a typed slash command), or null when the records hold none.
 export function latestOwnerMessage(records) {
   const marked = records.some((r) => r?.origin);
   for (let i = records.length - 1; i >= 0; i--) {
-    if (isOwnerMessage(records[i], marked)) return textOf(records[i]).replace(REMINDER, '');
+    if (isOwnerMessage(records[i], marked)) return typedOnly(textOf(records[i]));
     if (isTypedCommand(records[i])) return '';
   }
   return null;
@@ -74,3 +90,41 @@ export function latestOwnerMessage(records) {
 
 // The owner's latest message in a transcript file; null when none is found. Throws when the file is unreadable.
 export const ownerMessageIn = (file) => fromTail(file, (records) => latestOwnerMessage(records) ?? undefined) ?? null;
+
+// The text of a message the owner typed, or null: a Claude Code owner record, or a Codex event_msg user_message (only
+// typed input; shape read from a real rollout, 2026-12-20). Antigravity transcripts are not read (docs/hooks.md).
+const ownerText = (record, marked) => (record?.type === 'event_msg' && record.payload?.type === 'user_message'
+  ? (typeof record.payload.message === 'string' ? typedOnly(record.payload.message) : null)
+  : isOwnerMessage(record, marked) ? typedOnly(textOf(record)) : null);
+// Of `lines` (lowercase), the latest one the owner typed as a whole line (any case, spaces around ignored), or null: an
+// owner switch that holds until he types another (HK16 "tắt ponytail", HK22 "duyệt gọi CLI"). Throws when unreadable.
+export const ownerLineIn = (file, lines) => fromTail(file, (records) => {
+  const marked = records.some((r) => r?.origin);
+  for (let i = records.length - 1; i >= 0; i--) {
+    const said = ownerText(records[i], marked);
+    if (said === null) continue;
+    const typed = said.split('\n').map((l) => l.trim().normalize('NFC').toLowerCase());
+    const found = typed.filter((l) => lines.includes(l)).at(-1);
+    if (found) return found;
+  }
+  return undefined;
+}) ?? null;
+
+// The transcript of the agent that makes the call: a subagent writes its own file next to the session's
+// (<session transcript without .jsonl>/subagents/agent-<id>.jsonl); the session's when there is none.
+export const subagentFile = (transcriptPath, agentId) => (transcriptPath && /^[\w-]+$/.test(String(agentId ?? ''))
+  ? join(dirname(transcriptPath), basename(transcriptPath, '.jsonl'), 'subagents', `agent-${agentId}.jsonl`) : null);
+export function ownTranscript(payload) {
+  const own = subagentFile(payload?.transcript_path, payload?.agent_id);
+  return own && existsSync(own) ? own : payload?.transcript_path;
+}
+
+// The model of the latest assistant turn ('' when none): what a fork or a subagent without a model inherits. Placeholder
+// models (<synthetic>, written for an API error) are skipped.
+export const latestModel = (file) => fromTail(file, (records) => {
+  for (let i = records.length - 1; i >= 0; i--) {
+    const model = records[i]?.type === 'assistant' ? records[i].message?.model : '';
+    if (typeof model === 'string' && model && !model.startsWith('<')) return model;
+  }
+  return undefined;
+}) ?? '';

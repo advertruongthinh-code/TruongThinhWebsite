@@ -113,31 +113,48 @@ test("full-span portrait primary caps height and leaves side overflow only", () 
     headerHeight: 72.59375, imageWidth: 400, imageHeight: 1000,
     descriptionHeight: 120,
   });
-  // Stacked primary has no peek (advertising-detail R2, owner 2026-11-23); the image keeps its size with the 15px gap and 50px,
-  // and a description that fits leaves primary short of the screen bottom.
+  // Stacked primary has no peek (advertising-detail R2, owner 2026-11-23): the image takes the room the description leaves above the margin.
   assert.equal(geometry.belowPeek, 0);
-  closeTo(geometry.imageZoneHeight, 800 - geometry.top - 15 - 50 - 120 - geometry.internalGap);
-  closeTo(geometry.height, 800 - geometry.top - 15 - 50);
+  closeTo(geometry.imageZoneHeight, 800 - geometry.top - 15 - 120 - geometry.internalGap);
+  closeTo(geometry.height, 800 - geometry.top - 15);
   closeTo(geometry.imageHeight, geometry.imageZoneHeight);
   assert(geometry.imageWidth < geometry.imageZoneWidth);
   assert.equal(geometry.hasContainOverflow, true);
 });
 
-test("stacked primary gives the room down to the screen bottom to a clipped description", () => {
+test("stacked primary gives a clipped description the room down to the outer margin", () => {
   const options = { layoutViewportWidth: 768, viewportHeight: 1024, columns: 3, headerHeight: 72, imageWidth: 560, imageHeight: 1000 };
   const short = computeDetailGeometry({ ...options, descriptionHeight: 150 });
   const long = computeDetailGeometry({ ...options, descriptionHeight: 300 });
   const clipped = computeDetailGeometry({ ...options, descriptionHeight: 2000 });
   assert.equal(short.mode, "pinterest");
   closeTo(short.descriptionHeight, 150);
-  assert(short.height < short.heightCap);
-  // The image keeps the size it has with the gap and 50px peek, whatever the description needs.
+  // Past the 28% floor the image keeps its size, whatever the description needs.
   closeTo(long.imageZoneHeight, clipped.imageZoneHeight);
-  closeTo(long.descriptionHeight, 300);
-  assert(long.height < long.heightCap);
-  closeTo(clipped.height, clipped.heightCap);
-  closeTo(clipped.top + clipped.height, 1024);
+  for (const geometry of [short, long, clipped]) closeTo(geometry.height, geometry.heightCap);
+  // A landscape image leaves more room than a short description needs: primary ends with the text.
+  const wide = computeDetailGeometry({ ...options, imageWidth: 2000, descriptionHeight: 150 });
+  closeTo(wide.descriptionHeight, 150);
+  assert(wide.height < wide.heightCap);
+  // The button at the end of the description keeps the margin of the sides and top from the screen bottom (owner 2026-12-24).
+  closeTo(clipped.top + clipped.height, 1024 - (clipped.top - 72));
+  closeTo(clipped.top - 72, 25);
   closeTo(clipped.descriptionHeight, clipped.heightCap - clipped.imageZoneHeight - clipped.internalGap);
+});
+
+// Owner 2026-12-24: a photo on an upright phone either fills the width or leaves strips wide enough to look meant; the button margin stays.
+test("zoom blur strips of a stacked primary are never a thin sliver", () => {
+  for (const [width, height] of [[360, 553], [360, 640], [375, 667], [360, 740], [390, 664], [390, 844], [430, 932], [820, 1180]]) {
+    for (let ratio = 0.5; ratio <= 2; ratio += 0.01) {
+      const geometry = computeDetailGeometry({ layoutViewportWidth: width, viewportHeight: height, headerHeight: 80,
+        imageWidth: 1000 * ratio, imageHeight: 1000, descriptionHeight: 5000, minimumDescriptionHeight: 165 });
+      const strip = (geometry.imageZoneWidth - geometry.imageWidth) / 2;
+      const label = `${width}x${height} ratio ${ratio.toFixed(2)}: strip ${strip}`;
+      assert(strip < 0.01 || strip >= geometry.imageZoneWidth / 10 - 0.01, label);
+      if (geometry.width / ratio <= geometry.heightCap - geometry.internalGap - 165) assert(strip < 0.01, `${label}, though the photo fits`);
+      closeTo(geometry.top + geometry.height, height - (width <= 750 ? 15 : 25));
+    }
+  }
 });
 
 test("stacked primary on a very short viewport sizes the image from the full height", () => {
@@ -218,10 +235,10 @@ test("keeps responsive gaps and safe insets while capping full-span primary at t
     assert.equal(geometry.gap, sample.gap);
     assert.equal(geometry.belowPeek, sample.peek);
     closeTo(geometry.top, 70 + sample.gap + 5);
-    // Split leaves the gap and peek; stacked (pinterest) primary reaches the bottom at any column count (advertising-detail R2).
+    // Split leaves the gap and peek; stacked (pinterest) primary leaves the outer margin at any column count (advertising-detail R2).
     closeTo(
       geometry.heightCap,
-      sample.height - geometry.top - (sample.peek && sample.gap + sample.peek) - 7,
+      sample.height - geometry.top - (sample.peek ? sample.gap + sample.peek : geometry.top - 70 - 5) - 7,
     );
     assert.equal(geometry.mode, geometry.span === geometry.columns && sample.width <= sample.height ? "pinterest" : "split");
     if (geometry.mode === "split") {
@@ -425,4 +442,16 @@ test("validates finite inputs and rejects physically impossible geometry", () =>
   assert.equal(compactPinterest.mode, "pinterest");
   assert.ok(compactPinterest.top + compactPinterest.height <= 400);
   assert.ok(infoWithinCap(compactPinterest, 400));
+});
+
+test("touch shows the whole description: the info column grows, the media keeps its size", () => {
+  for (const viewport of [{ layoutViewportWidth: 390, viewportHeight: 844 }, { layoutViewportWidth: 844, viewportHeight: 390 }]) {
+    const options = { ...viewport, headerHeight: 80, imageWidth: 2000, imageHeight: 3000, descriptionHeight: 575, minimumDescriptionHeight: 170 };
+    const clipped = computeDetailGeometry(options);
+    const whole = computeDetailGeometry({ ...options, fullDescription: true });
+    closeTo(whole.descriptionHeight, 575);
+    assert(clipped.descriptionHeight < 575);
+    closeTo(whole.imageZoneHeight, clipped.imageZoneHeight);
+    closeTo(whole.height, whole.mode === "split" ? 575 : whole.imageZoneHeight + whole.internalGap + 575);
+  }
 });

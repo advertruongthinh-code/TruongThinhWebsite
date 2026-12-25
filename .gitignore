@@ -34,6 +34,8 @@ graphify-out/
 .agents/mcp_config.json
 .agents/rules/ponytail.md
 .mcp.json
+.codex/config.toml
+.codex/agents/
 CLAUDE.local.md
 
 # Secret local, chưa dùng nhưng CMS phase sẽ cần.

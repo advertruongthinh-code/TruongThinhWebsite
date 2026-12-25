@@ -15,11 +15,33 @@ tiết nằm trong workflow và script; trang này chỉ giữ cách chọn đư
 | Biến | Job PR của `ci.yml`, `docs.yml` | Gate và merge | Deploy staging, admin | Card |
 | --- | --- | --- | --- | --- |
 | Rỗng (hiện nay: repo public từ 2026-12-12) | `ubuntu-latest` | `owner-gate.yml`, `automerge.yml` | Job `deploy-demo`, `deploy-admin` của `ci.yml` sau khi `static-release` xanh trên `main` | `card-close.yml` |
-| Có giá trị (ví dụ `pc`; khi repo private lại) | Runner PC cho lượt owner tạo, `ubuntu-latest` cho Dependabot | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy (mục [Deploy](#deploy)) | Thread tự `card.mjs move <số> done` |
+| Có giá trị (ví dụ `pc`; khi repo private lại) | Runner PC cho lượt owner tạo, `ubuntu-latest` cho Dependabot | `merge-gate` trên Windows | `deploy-demo.yml`, `deploy-admin.yml` tự chạy (mục [Deploy](#deploy)) | `merge-gate` chạy `close-card.mjs` sau mỗi lần merge của nó (`card-close.yml` tắt); merge tay thì `Card sweep` đóng card ban đêm |
 
 Bật đường PC: `gh variable set CI_RUNNER --body pc` (vòng phục vụ PC phải đang chạy). Quay lại: `gh variable delete CI_RUNNER`.
 Workflow có điều kiện `vars.CI_RUNNER == ''` chỉ chạy ở đường đầu. Lần dựng nội dung CMS (`ci.yml` với `content: true`)
 chỉ chạy job `content-deploy`, bất kể biến.
+
+## Fallback khi GitHub từ chối
+
+Học theo `runner-fallback.yml` của PrintWork (#1670). Mỗi vòng `merge-gate` chạy `scripts/ci/runner-fallback.mjs` trước khi
+gate. Bước này chỉ chạy khi repo private (kể cả khi `CI_RUNNER` rỗng) và chỉ xét run của chính repo do owner kích (cùng luật
+`refusal()` trong `pick-job.mjs`):
+
+- Run `ci.yml` hay `docs.yml` có job hỏng mà không có runner, không có bước nào, và annotation nói về billing, spending
+  limit hay quota: đặt `CI_RUNNER_SINCE=<tháng UTC>` rồi `CI_RUNNER=pc`, sau đó chạy lại các job hỏng (tối đa tới lượt 3). Lượt
+  chạy lại đi sang PC.
+- Sang tháng mới: `CI_RUNNER` có `CI_RUNNER_SINCE` cũ thì bị xóa cả hai, CI quay về GitHub. `CI_RUNNER` owner tự đặt (không
+  có `CI_RUNNER_SINCE`) thì không động tới.
+- Job trên PC mất runner giữa chừng (annotation `lost communication`, `shutdown signal`): chạy lại một lần.
+
+Token `tt-pc-gate` cần quyền ghi Variables và Actions của repo này (`scripts/tooling/tokens.mjs`); owner sửa quyền token.
+Quyền ghi này cũng cho token dispatch workflow (kể cả `release.yml`) và đổi biến repo, nên lộ token trên PC là rủi ro lớn hơn.
+Thiếu quyền ghi thì vòng ghi `HTTP 403` kèm lời nhắc vào `gate.log` và thử lại vòng sau. Không đọc được annotation thì job chưa
+chạy bước nào vẫn tính là bị từ chối, còn job mất runner thì bỏ qua. File `stopped` dừng cả bước này.
+
+Giới hạn, kiểm thật khi repo chuyển private (card #1673): lượt chạy lại giữ `github.actor` của lượt đầu, nên run do
+`github-actions[bot]` kích (Automerge) vẫn chạy trên GitHub và bị từ chối tiếp; owner đặt `CI_RUNNER` bằng tay trong tháng
+fallback đã bật thì sang tháng vẫn bị xóa (xóa luôn `CI_RUNNER_SINCE` để giữ).
 
 ## Deploy
 
@@ -43,15 +65,16 @@ Repo private trên Free bỏ qua environment secret, nên job đọc secret mứ
 
 `scripts/ci/merge-gate.mjs`, chạy mỗi phút từ bản ghim trên PC: kiểm chuỗi cha của `main` (`scripts/ci/main-chain.mjs`;
 sai thì tạo `E:\tt-ci\gate\stopped` và ngừng merge tới khi agent điều tra, xóa file), gắn `type:task` bằng `gate()` của
-`scripts/ci/owner-gate.mjs` (không bao giờ gắn `hold`, owner 2026-12-13), rồi merge PR có `static-release` và `qa-docs`
-xanh, không draft, không `hold`. Repo public thì nó chạy cạnh Automerge để gộp PR sửa `.github/workflows/` (token của
+`scripts/ci/owner-gate.mjs` (không bao giờ gắn `hold`, owner 2026-12-13), rồi merge PR có `static-release` (từ `ci.yml`) và `qa-docs`
+(từ `docs.yml`) xanh, không draft, không `hold`, và chạy `scripts/ci/close-card.mjs` cho PR vừa merge; PR bật auto-merge
+gốc của GitHub thì tắt (#1668). Repo public thì nó chạy cạnh Automerge để gộp PR sửa `.github/workflows/` (token của
 Automerge không có quyền `workflows`); repo private mà `CI_RUNNER` rỗng thì thoát. `--dry-run` in việc sẽ làm mà không ghi gì.
 
 ## Ngân sách
 
 Quota 2.000 phút Linux mỗi tháng của cả tài khoản (chỉ tính khi repo private). `merge-gate` mỗi sáng ghi issue "Ngân sách
 Actions <YYYY-MM>" theo `scripts/ci/budget.mjs`; từ ngày 3, dự báo trên 1.700 phút là đỏ (`priority:P1`, `needs:owner`).
-`card-report` mỗi đêm báo dung lượng artifact, run đỏ trên `main` và dòng dự báo đó.
+`card-report` mỗi đêm báo run đỏ trên `main`; khi repo private thì thêm dung lượng artifact và dòng dự báo đó.
 
 ## Runner trên PC
 

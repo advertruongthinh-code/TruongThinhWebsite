@@ -3,9 +3,11 @@ title: Trang Chính sách bảo mật
 status: live
 source:
   - src/site/privacy/**
+  - src/site/partials/privacy.json
 tests:
   - tests/site/static-locales.test.mjs
-updated: 2026-11-29
+  - tests/site/blocks.test.mjs
+updated: 2026-12-20
 ---
 
 # Trang Chính sách bảo mật
@@ -30,14 +32,16 @@ thì sửa trang này trong cùng PR và đưa owner duyệt nội dung mới.
 ```gherkin
 Given một PR thêm công cụ đo lượng truy cập vào site
 When PR mở
-Then PR sửa cả src/site/privacy/index.html và có owner duyệt nội dung
+Then PR sửa cả nội dung trang (src/site/partials/privacy.json hoặc src/site/privacy/index.html) và có owner duyệt nội dung
 ```
 
 ### R2. Công khai hai ngôn ngữ
 
 Trang có ở cả VI và EN, tự canonical và hreflang, có trong `sitemap-pages.xml`, không `noindex`. Bố cục chỉ chữ: đầu
 trang như bài News (`.blk-article-head--post`), tiêu đề mục `.blk-title`, đoạn `.blk-paragraph`; không ảnh, không thành
-phần mới; namespace `privacy` có chuyển động chữ và khoảng cách điện thoại như News. Footer các trang khác không có
+phần mới. Tiêu đề mục và đoạn là block `section-title`, `paragraph` của bộ khối News trong `src/site/partials/privacy.json`,
+trang giữ mốc `<!-- blocks:privacy -->` và `renderDataParts` (`scripts/site/shell.mjs`) render bằng `renderBlocks`; đầu trang
+và nhóm "Quyền của anh chị" (số điện thoại qua `data-channel`) viết trong trang; namespace `privacy` có chuyển động chữ và khoảng cách điện thoại như News. Footer các trang khác không có
 link tới trang này.
 
 ```gherkin
@@ -62,7 +66,7 @@ Dùng lại [Footer](../../../design-system/components/Footer/README.md) và kh�
 | R | Test hoặc command |
 | --- | --- |
 | R1 | Owner duyệt nội dung trong PR; chưa có test máy |
-| R2 | `tests/site/static-locales.test.mjs` |
+| R2 | `tests/site/static-locales.test.mjs`; `tests/site/blocks.test.mjs` (chữ từ `privacy.json`, chỉ nhóm quyền viết tay) |
 
 ## Gate còn mở
 

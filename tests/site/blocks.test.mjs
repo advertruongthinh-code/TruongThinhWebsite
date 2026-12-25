@@ -4,7 +4,7 @@ import test from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fileImageCheck } from "../../scripts/site/content-files.mjs";
-import { BLOCK_TYPES, duplicatePageFields, newsTeaser, renderBlocks, validateBlockPage } from "../../scripts/site/blocks.mjs";
+import { BLOCK_TYPES, duplicatePageFields, newsTeaser, portalCards, renderBlocks, validateBlockPage } from "../../scripts/site/blocks.mjs";
 
 const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/site");
 const photo = { src: "/assets/content/projects/thiet-ke-quan-cafe-ban-go.webp", width: 2304, height: 3072, altVi: "Quán cà phê nhà phố", altEn: "Shophouse café" };
@@ -219,4 +219,44 @@ test("mark errors carry the block field and the kind of text slot", async () => 
   assert.ok(errors.some((error) => error.startsWith("sample.blocks[2].text:") && error.includes("no closing mark")), errors.join("\n"));
   assert.ok(errors.some((error) => error.startsWith("sample.blocks[8].items[0].label:") && error.includes("not allowed")), errors.join("\n"));
   assert.ok(errors.some((error) => error.startsWith("sample.blocks[11].text:") && error.includes("not allowed")), errors.join("\n"));
+});
+
+test("the media-carousel block and the Residential, Commercial galleries share one track: a labelled focusable region, dots inside it hidden", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { readPageSource } = await import("../../scripts/site/sync-site-menu.mjs");
+  const block = renderBlocks({ blocks: [{ type: "media-carousel", images: [photo, photo2] }] }, {});
+  for (const html of [block, readPageSource("residential/index.html"), readPageSource("commercial/index.html")]) {
+    const track = html.match(/<div class="detail-gallery__track"[\s\S]*?<div class="detail-gallery__pagination"[^>]*><\/div>\s*<\/div>/);
+    assert.ok(track, "the dots sit inside the track");
+    assert.match(track[0], /^<div class="detail-gallery__track" data-gallery-track role="region" tabindex="0" aria-label="[^"]+" data-en-aria-label="[^"]+">/);
+    assert.match(track[0], /data-gallery-pagination aria-hidden="true"/);
+  }
+  // Hand-written gallery tracks must not come back: a page gallery is a <!-- gallery:NAME --> marker.
+  const pages = readdirSync(siteRoot, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".html"));
+  for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /detail-gallery__(track|item)/, file);
+});
+
+test("commitment and typology cards come from portalCards: page-copy keys by card number, no hand-written card in a page", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const card = { ...photo, title: t("Tư vấn", "Consultation"), lead: [t("Lắng nghe", "We listen"), t("và chốt", "and plan")], body: t("Khảo sát", "Survey") };
+  const html = portalCards({ slot: "nang-luc", cards: [card, card] }).join("\n");
+  assert.deepEqual([...html.matchAll(/data-slot="nang-luc\.([a-z]+-\d+)"/g)].map((match) => match[1]),
+    ["image-1", "title-2", "text-1", "text-2", "text-3", "image-2", "title-3", "text-4", "text-5", "text-6"]);
+  assert.match(html, /<h3 data-slot="nang-luc\.title-2" class="commitment-title" data-en="Consultation">Tư vấn<\/h3>/);
+  // Hand-written cards must not come back: a page's cards are a <!-- portal-cards:NAME --> marker.
+  const pages = readdirSync(siteRoot, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".html"));
+  for (const file of pages) assert.doesNotMatch(readFileSync(path.join(siteRoot, file), "utf8"), /<article class="service-portal"/, file);
+});
+
+test("privacy text comes from partials/privacy.json through renderBlocks; only the rights group with data-channel numbers stays in the page", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { blocks } = JSON.parse(readFileSync(path.join(siteRoot, "partials/privacy.json"), "utf8"));
+  // The blocks pass the News block rules; the page fields around them only satisfy the validator.
+  const page = { id: "privacy", slugVi: "privacy", slugEn: "privacy", title: t("Chính sách bảo mật", "Privacy Policy"), description: t("Chính sách bảo mật", "Privacy Policy"), cover: photo, blocks };
+  assert.deepEqual(await validateBlockPage(page, { checkImage: async () => [] }), []);
+  assert.deepEqual([...new Set(blocks.map(({ type }) => type))], ["paragraph", "section-title"]);
+  const source = readFileSync(path.join(siteRoot, "privacy/index.html"), "utf8");
+  assert.match(source, /^ {8}<!-- blocks:privacy -->$/m);
+  assert.equal(source.match(/<section class="blk /g)?.length, 2, "privacy/index.html: only the rights title and its paragraph are hand-written");
+  assert.deepEqual([...source.matchAll(/data-channel="([a-z]+)"/g)].map((match) => match[1]), ["hotline", "office"]);
 });

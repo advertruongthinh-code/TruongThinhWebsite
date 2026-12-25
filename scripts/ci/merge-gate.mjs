@@ -7,7 +7,8 @@
 //   2. checks the first-parent chain of main since the last verified commit; a foreign commit creates `stopped`;
 //   3. once a day after 07:00 Vietnam time reads the account's billing usage and updates the issue "Ngân sách Actions";
 //   4. reads open PRs with an ETag; gates a new <pr>:<base>:<head> (type:task, display status owner-gate; never hold) into
-//      gated.json; merges a PR gated in an earlier round whose static-release and qa-docs are green, after reading it again.
+//      gated.json; merges a PR gated in an earlier round whose static-release (from ci.yml) and qa-docs (from docs.yml) are
+//      green, after reading it again, then runs close-card.mjs for it; turns GitHub's own auto-merge off on any PR.
 // --dry-run skips step 1, gates in memory and writes nothing: it prints "would gate" and "would merge".
 // Only node: modules and relative files: the closure is pinned without node_modules (scripts/ci/import-closure.mjs).
 //   node scripts/ci/merge-gate.mjs [--dry-run] | --self-test
@@ -16,12 +17,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { actionsMinutes, budgetBody, budgetSearch, budgetTitle, forecast } from './budget.mjs';
 import { importClosure } from './import-closure.mjs';
-import { jobsOfRuns, mainChainErrors, runsPath } from './main-chain.mjs';
+import { closeFor } from './close-card.mjs';
+import { jobsOfRuns, mainChainErrors, REQUIRED_CHECKS, runsPath } from './main-chain.mjs';
 import { gate } from './owner-gate.mjs';
+import { fallbackRound } from './runner-fallback.mjs';
 
-export const REQUIRED = ['static-release', 'qa-docs'];
 const ICT = 7 * 3600e3; // Vietnam time, no daylight saving.
 const KEEP_MERGED = 500;
+const DISABLE_AUTO_MERGE = 'mutation($id:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$id}){clientMutationId}}';
 
 export const gateKey = (pr) => `${pr.number}:${pr.base.ref}:${pr.head.sha}`;
 const hasLabel = (pr, name) => pr.labels.some((l) => l.name === name);
@@ -41,7 +44,7 @@ export function decide({ pr, repo, gated, checks, roundStart }) {
   if (pr.draft) return { action: 'wait', reason: 'draft' };
   if (hasLabel(pr, 'hold')) return { action: 'wait', reason: 'hold' };
   if (entry.at >= roundStart) return { action: 'wait', reason: 'gated in this round' };
-  const red = REQUIRED.filter((name) => checks[name] !== 'success');
+  const red = REQUIRED_CHECKS.filter((name) => checks[name] !== 'success');
   if (red.length) return { action: 'wait', reason: `${red.join(', ')} not green` };
   return { action: 'merge', reason: 'gated in an earlier round, checks green' };
 }
@@ -49,7 +52,7 @@ export function decide({ pr, repo, gated, checks, roundStart }) {
 // Latest job per check name (job ids grow with each run); the Actions API lists only GitHub Actions jobs (main-chain.mjs).
 const latestChecks = (jobs) => Object.fromEntries(jobs.map((job) => [job.name, job.conclusion]));
 const slim = (pr) => ({
-  number: pr.number, draft: pr.draft, updated_at: pr.updated_at, labels: pr.labels.map(({ name }) => ({ name })),
+  number: pr.number, node_id: pr.node_id, auto_merge: Boolean(pr.auto_merge), draft: pr.draft, updated_at: pr.updated_at, labels: pr.labels.map(({ name }) => ({ name })),
   head: { sha: pr.head.sha, ref: pr.head.ref, repo: { full_name: pr.head.repo?.full_name } }, base: { ref: pr.base.ref },
 });
 
@@ -87,6 +90,7 @@ export async function runRound(ctx) {
   const keep = (map, keys) => Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => keys.has(key)));
   const gated = keep(store.read('gated.json', {}), new Set(pulls.map(gateKey)));
   cache.checks = keep(cache.checks, new Set(pulls.map((pr) => pr.head.sha)));
+  cache.red = keep(cache.red, new Set(pulls.map((pr) => String(pr.number))));
   const said = cache.said ?? {};
   cache.said = {};
   // One PR's failure (a merge conflict answered 405, a moved head 409) is logged; the other PRs and the state still go on.
@@ -105,7 +109,20 @@ export async function runRound(ctx) {
 
 async function onePr(ctx) {
   const { api, store, now, repo, dryRun = false, log = console.log, must, r, pr, gated, cache, said } = ctx;
+  // GitHub's own auto-merge ignores hold and merges after the thread stopped (static-release R10): turn it off first.
+  if (pr.auto_merge) {
+    if (dryRun) log(`would disable auto-merge on #${pr.number}`);
+    else {
+      const { data } = await must('POST', '/graphql', { body: { query: DISABLE_AUTO_MERGE, variables: { id: pr.node_id } } });
+      if (data?.errors) throw new Error(`auto-merge not disabled: ${data.errors[0]?.message}`);
+      pr.auto_merge = false;
+      log(`#${pr.number}: disabled GitHub auto-merge`);
+    }
+  }
   const checks = await readChecks({ api, r, cache, sha: pr.head.sha });
+  // A draft PR's summary check is static-release-draft (ci.yml).
+  const ciRun = cache.checks[pr.head.sha]?.ci ?? pr.head.sha;
+  if ([checks['static-release'], checks['static-release-draft']].includes('failure') && cache.red?.[pr.number] !== ciRun) await redStreak({ ...ctx, ciRun });
   let decision = decide({ pr, repo, gated, checks, roundStart: now });
   if (decision.action === 'gate') {
     const details = (await must('GET', `${r}/pulls/${pr.number}`)).data;
@@ -132,6 +149,22 @@ async function onePr(ctx) {
   }
   await merge(ctx);
 }
+// CI red three times in a row on one PR means stop and ask the owner (AGENTS.md "Nguyên tắc làm việc"): comment once and add
+// needs:owner. Cancelled and skipped runs (a newer push) neither count nor break the streak.
+// Read again only when the latest ci.yml run of the head (id and attempt) changed since the last look.
+async function redStreak({ dryRun, log, must, r, pr, cache, ciRun }) {
+  cache.red = { ...cache.red, [pr.number]: ciRun };
+  if (hasLabel(pr, 'needs:owner') || pr.head.repo?.full_name !== r.slice('/repos/'.length)) return;
+  const listed = (await must('GET', `${r}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(pr.head.ref)}&event=pull_request&status=completed&per_page=20`)).data.workflow_runs;
+  const last = listed.filter((run) => !['cancelled', 'skipped'].includes(run.conclusion)).slice(0, 3);
+  if (last.length < 3 || last.some((run) => run.conclusion !== 'failure')) return;
+  if (dryRun) return log(`would ask the owner on #${pr.number}: CI red 3 times in a row`);
+  const body = `CI đỏ 3 lần liên tiếp trên PR này (${last.map((run) => run.html_url).join(', ')}): dừng sửa, hỏi owner (AGENTS.md "Nguyên tắc làm việc"). merge-gate đã gắn \`needs:owner\`.`;
+  await must('POST', `${r}/issues/${pr.number}/comments`, { body: { body } });
+  await must('POST', `${r}/issues/${pr.number}/labels`, { body: { labels: ['needs:owner'] } });
+  log(`#${pr.number}: CI red 3 times in a row, asked the owner`);
+}
+
 // Check results of a head: its workflow runs, read every round with an ETag (a 304 is free, and a re-run changes the list),
 // then the jobs of each run when the list changed.
 async function readChecks({ api, r, cache, sha }) {
@@ -145,11 +178,12 @@ async function readChecks({ api, r, cache, sha }) {
     return jobs.data;
   };
   const map = latestChecks(await jobsOfRuns(res.data.workflow_runs, get));
-  cache.checks[sha] = { etag: res.etag, map };
+  const ci = res.data.workflow_runs.filter((run) => run.path === '.github/workflows/ci.yml').sort((a, b) => b.id - a.id)[0];
+  cache.checks[sha] = { etag: res.etag, map, ci: ci && `${ci.id}:${ci.run_attempt ?? 1}` };
   return map;
 }
 
-async function merge({ store, dryRun, log, must, r, repo, pr }) {
+async function merge({ store, dryRun, log, must, r, repo, pr, closeCard }) {
   const { data: latest } = await must('GET', `${r}/pulls/${pr.number}`);
   const late = latest.state !== 'open' ? 'not open' : latest.draft ? 'draft' : hasLabel(latest, 'hold') ? 'hold'
     : latest.head.sha !== pr.head.sha ? `head moved to ${latest.head.sha}` : latest.base.ref !== pr.base.ref ? `base changed to ${latest.base.ref}`
@@ -162,6 +196,8 @@ async function merge({ store, dryRun, log, must, r, repo, pr }) {
   log(`merged #${pr.number} at ${pr.head.sha} as ${data.sha}`);
   await must('DELETE', `${r}/git/refs/heads/${encodeURIComponent(pr.head.ref).replaceAll('%2F', '/')}`)
     .catch((error) => log(`#${pr.number}: branch not deleted: ${error.message}`));
+  // A merge by this process is the merge step that ticks the PR's Done: boxes and closes its card (close-card.mjs).
+  if (closeCard && pr.base.ref === 'main') log(`close-card: ${await closeCard(pr.number).catch((error) => `#${pr.number}: ${error.message}`)}`);
 }
 
 // Design "Bảo vệ main" 2-3: every commit on main's first-parent chain since lastVerified is a merge this process made or the
@@ -289,11 +325,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(text);
       if (!dryRun) appendFileSync(join(gateDir, 'gate.log'), `${text}\n`);
     };
+    const repo = process.env.GITHUB_REPOSITORY ?? 'advertruongthinh-code/TruongThinhWebsite';
     const ctx = {
-      api: githubApi(process.env.GH_TOKEN), store, now: Date.now(), log, dryRun,
-      repo: process.env.GITHUB_REPOSITORY ?? 'advertruongthinh-code/TruongThinhWebsite',
+      api: githubApi(process.env.GH_TOKEN), store, now: Date.now(), log, dryRun, repo,
+      closeCard: (number) => closeFor(number, { GITHUB_REPOSITORY: repo, GH_TOKEN: process.env.GH_TOKEN }),
       pin: process.env.TT_CI_PIN, closureRoot: resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
     };
+    // Before runRound: a private repo with CI_RUNNER empty ends runRound early, and that is exactly when GitHub refuses jobs.
+    await fallbackRound(ctx).catch((error) => log(`fallback: ${error.message}`));
     await runRound(ctx);
   }
 }

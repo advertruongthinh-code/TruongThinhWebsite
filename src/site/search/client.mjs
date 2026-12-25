@@ -1,7 +1,10 @@
 // Text search against /api/search with the keyword fallback (advertising-search R6). Results go to the grid only (R9).
-import { keywordOnly, rankSearch } from "../../search/rank.mjs";
+import { keywordOnly, nearMatches, rankSearch } from "../../search/rank.mjs";
 import { keywordScores, modelQuery, warmIndex } from "../../search/keywords.mjs";
 import cfg from "../../search/score-config.json" with { type: "json" };
+
+// The visitor's words inside the summary line: a long query must not push "similar samples" out of sight (advertising-inquiry R3).
+const short = (text) => ([...text].length > 60 ? `${[...text].slice(0, 60).join("")}…` : text);
 
 const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
 
@@ -38,13 +41,29 @@ export function createClient(ui) {
     clearTimers();
   };
 
+  // The line above the grid for the search in hand (advertising-inquiry R3); the grid fills in how many cards it shows.
+  const describer = (near = false) => {
+    const text = short(lastText);
+    return (count) => (near ? copy.near(count, text) : text ? copy.results(count, text) : copy.imageResults(count));
+  };
   // Results land inside the filter in use (search-bar R8); a group with none of them keeps its grid, says so and offers all.
-  const show = (ids, scope) => {
-    const count = scope ? ids.length : grid.countInScope?.(ids) ?? ids.length;
-    if (!count) return finishEmpty(copy.notInGroup, { label: copy.searchAll, text: true, onClick: () => show(ids, "all") });
-    grid.setResults(ids, scope && { scope });
+  // Near matches are cut after the filter, so a group is not called empty for cards ranked below the cut. True when cards show.
+  const show = (ids, { scope, near = false } = {}) => {
+    const inScope = grid.idsInScope?.(ids, scope) ?? ids;
+    if (!inScope.length) {
+      finishEmpty(copy.notInGroup, { label: copy.searchAll, onClick: () => show(ids, { scope: "all", near }) });
+      return false;
+    }
+    const cards = near ? inScope.slice(0, cfg.nearMax) : ids;
+    const describe = describer(near);
+    grid.setResults(cards, { scope, describe });
     inSearch = true;
-    ui.announce(copy.results(count, lastText || copy.imageCount(lastImages)));
+    ui.announce(describe(Math.min(cards.length, inScope.length)));
+    return true;
+  };
+  const offer = (ids) => {
+    grid.offerResults(ids, { describe: describer(), onShow: () => { inSearch = true; } });
+    ui.announce(copy.more);
   };
   const finishEmpty = (note = copy.empty, action) => {
     grid.setPending(false);
@@ -52,8 +71,8 @@ export function createClient(ui) {
       inSearch = false;
       grid.clearResults(); // its masonry:search-left carries reason "clear" and is ignored
     }
-    // A short grey line in the bar (owner 2026-11-18), gone after 4 s like the image notes.
-    ui.notice(note, action);
+    // It stays until the visitor types or searches: gone after 4 s, the whole catalogue under the typed words read as their results.
+    ui.notice(note, { ...action, stay: true });
   };
 
   // images: JPEG base64 strings from images.mjs. Text alone gets the keyword fallback at 0.8 s; with images the grid waits for
@@ -77,8 +96,9 @@ export function createClient(ui) {
     }
     grid.setPending(true);
     ui.announce(copy.searching);
-    abort = new AbortController();
+    const request = abort = new AbortController();
     let shown = null;
+    let landed = false; // the keyword results are on the grid, not only in another group
     // Set once the image wait ends: an answer after that goes behind the offer button if the visitor has moved (owner 2026-11-23).
     let late = false;
     if (images.length) {
@@ -93,16 +113,14 @@ export function createClient(ui) {
       timers.push(setTimeout(() => {
         if (my !== turn) return;
         const ids = keywordOnly(keyword, order, cfg);
-        if (ids.length) {
-          shown = ids;
-          show(ids);
-          touched = false;
-        } else {
-          // The model often takes 1.5 to 6 s for a new query (measured on production 2026-11-29); giving up at 3 s showed
-          // "Search error" on a first search that would have answered.
-          timers.push(setTimeout(() => my === turn && (stop(), finishEmpty(copy.trouble, retry)), cfg.timing.textGiveUpMs - cfg.timing.textWaitMs));
-        }
+        if (!ids.length) return;
+        shown = ids;
+        landed = show(ids);
+        touched = false;
       }, cfg.timing.textWaitMs));
+      // The model often takes 1.5 to 6 s for a new query (measured on production 2026-11-29); giving up at 3 s showed
+      // "Search error" on a first search that would have answered. Giving up counts as server trouble below.
+      timers.push(setTimeout(() => request.abort(new DOMException("", "TimeoutError")), cfg.timing.textGiveUpMs));
     }
     let data = !images.length && lastAnswer?.text === text ? lastAnswer.data : null;
     if (!data) try {
@@ -110,7 +128,7 @@ export function createClient(ui) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...(text && { text: modelQuery(text, locale, artifact) }), images }),
-        signal: abort.signal,
+        signal: request.signal,
       });
       data = response.ok ? await response.json() : null;
     } catch (error) {
@@ -121,14 +139,18 @@ export function createClient(ui) {
     if (data?.status !== "ok") {
       // Server trouble: keyword results if any, and a note that says so instead of "no match", which would blame the visitor.
       const ids = shown ?? keywordOnly(keyword, order, cfg);
-      const note = images.length ? copy.imageTrouble : copy.trouble;
+      let note = images.length ? copy.imageTrouble : copy.trouble;
       if (!ids.length) return finishEmpty(note, retry), true;
       const offered = !shown && late && touched;
-      if (offered) grid.offerResults(ids);
-      else if (!shown) show(ids);
+      if (offered) offer(ids);
+      else if (!shown) landed = show(ids);
+      // Matches in another group only: "None in this group" with its "Search all" stays, it leads somewhere.
+      if (!offered && !landed) return true;
+      // With keyword results on the grid "Search error" read as if they were wrong: say what they may lack.
+      if (!offered && !images.length) note = copy.partial;
       ui.notice(note, retry);
       // Screen readers hear the results and the trouble, the note alone would hide the count.
-      if (!offered) ui.announce(`${copy.results(ids.length, text || copy.imageCount(images.length))}. ${note}`);
+      if (!offered) ui.announce(`${describer()(grid.countInScope?.(ids) ?? ids.length)}. ${note}`);
       return true;
     }
     if (!images.length) lastAnswer = { text, data };
@@ -137,16 +159,15 @@ export function createClient(ui) {
     if (shown) {
       if (ranked.ids.length && !sameIds(ranked.ids, shown)) {
         if (!touched) show(ranked.ids);
-        else {
-          grid.offerResults(ranked.ids);
-          ui.announce(copy.more);
-        }
+        else offer(ranked.ids);
       }
     } else if (late && touched && ranked.ids.length) {
-      grid.offerResults(ranked.ids);
-      ui.announce(copy.more);
+      offer(ranked.ids);
+    } else if (ranked.ids.length) {
+      show(ranked.ids);
     } else {
-      ranked.ids.length ? show(ranked.ids) : finishEmpty();
+      const near = nearMatches({ inputs: data.inputs, keyword, config: cfg, catalogOrder: order }).ids;
+      near.length ? show(near, { near: true }) : finishEmpty();
     }
     return true;
   }
@@ -156,7 +177,8 @@ export function createClient(ui) {
   const warm = () => {
     if (warming) return;
     warming = warmIndex(artifact, locale);
-    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(() => fn({ timeRemaining: () => 8 }), 16));
+    // Where idle callbacks are missing (Safari, no deadline): 16ms later with a constant 8ms deadline, as before (the loop then builds it all in that task).
+    const idle = (fn) => globalThis.TruongThinhEnv.tick.idle((deadline) => fn(deadline ?? { timeRemaining: () => 8 }), undefined, 16);
     const step = (deadline) => {
       while (deadline.timeRemaining() > 4) {
         if (ui.signal?.aborted) return;
@@ -184,5 +206,5 @@ export function createClient(ui) {
     ui.announce("");
     ui.notice("");
   };
-  return { submit, cancel, reset, stop, warm, get active() { return Boolean(lastText || lastImages); } };
+  return { submit, cancel, reset, stop, warm, get active() { return Boolean(lastText || lastImages); }, get inResults() { return inSearch; } };
 }

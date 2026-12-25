@@ -2,7 +2,7 @@
 // Graphify MCP launcher written into .mcp.json by setup.mjs (it replaces the graphify branch of global-mcp.ps1). Keeps
 // graph.json current: one detached watcher per checkout (hooks/graphify_hook.py watch: graphify update, then graphify
 // watch with Markdown rebuilt like code), reused across sessions and started only where Graphify is in use; then serves
-// MCP on stdio. The agent hook (strict) is hooks/graphify-guard.mjs, HK17.
+// MCP on stdio.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,8 +18,8 @@ if (!tooling) {
 }
 const { graphifyPython } = JSON.parse(readFileSync(tooling, 'utf8'));
 const graphDir = join(root, 'graphify-out');
-// The watcher kind this launcher starts: hooks/graphify_hook.py watch (HK17).
-const WATCHER = 'hk17';
+// The watcher kind this launcher starts: hooks/graphify_hook.py watch of the installed version, so an upgrade replaces it.
+const WATCHER = `hk17-${/venv-graphify-([^\\/]+)/.exec(graphifyPython)?.[1] ?? ''}`;
 const env = { ...process.env, PYTHONUTF8: '1' };
 
 if (existsSync(graphDir) || existsSync(join(root, '.graphifyignore'))) {

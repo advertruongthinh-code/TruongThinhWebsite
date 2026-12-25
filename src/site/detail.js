@@ -209,6 +209,17 @@
     return advertisingCarouselModulesPromise;
   };
 
+  // What the two Swipers share (detail-pages R7). The slide gap (10px, 20px from 600px) stays with each: Swiper takes it per
+  // breakpoint and the two lay their breakpoints out differently. It is not read from --gallery-gap (detail.css): CSS holds only the
+  // current value, and between 599 and 600px (zoom) its max-width: 599px and Swiper's min-width: 600px disagree.
+  const swiperBase = (reduceMotion, pagination) => ({
+    slidesPerView: "auto",
+    speed: reduceMotion ? 0 : 500,
+    grabCursor: true,
+    watchOverflow: true,
+    pagination: { el: pagination, clickable: true },
+  });
+
   const mountAdvertisingDetailCarousels = (container, state, reduceMotion) => {
     const sections = [...container.querySelectorAll("[data-masonry-carousel]")];
     if (!sections.length) return Promise.resolve();
@@ -229,23 +240,16 @@
           image.draggable = false;
         });
         const carousel = new Swiper(viewport, {
+          ...swiperBase(reduceMotion, pagination),
           modules: [Mousewheel, Pagination, A11y],
-          slidesPerView: "auto",
           autoHeight: true,
-          speed: reduceMotion ? 0 : 500,
           spaceBetween: 10,
           breakpoints: {
             600: { spaceBetween: 20 },
           },
-          grabCursor: true,
-          watchOverflow: true,
           mousewheel: {
             forceToAxis: true,
             releaseOnEdges: true,
-          },
-          pagination: {
-            el: pagination,
-            clickable: true,
           },
           a11y: {
             enabled: true,
@@ -274,6 +278,12 @@
 
   /** @type {WeakMap<Element, { full: HTMLCanvasElement, lines: HTMLCanvasElement }>} */
   const journeyPlates = new WeakMap();
+  // Locomotive marks its scrollbar thumb while it is held. No print layer is drawn then: rasterising the pieces (hundreds of paths
+  // in one go) and, on a browser's first visit, compiling the dot screens' shaders freeze the screen for up to 200ms.
+  const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
+  const letGo = async () => {
+    while (thumbHeld()) await new Promise((done) => { window.setTimeout(done, 100); });
+  };
 
   // One tram for all nine drawings (owner 2026-12-14: printed on one sheet, a printer screens every picture the same): the
   // pitch in CSS px and one angle per ink come from --tram-* on .about-journey (detail.css). Each dot pattern keeps its
@@ -394,13 +404,22 @@
       }
       return extra;
     };
-    const pause = () => new Promise((done) => { window.setTimeout(done, 16); });
+    // On a desktop the CPU draws the pieces: on the GPU their hundreds of paths, and on a browser's first visit the shaders of the
+    // dot screens, kept the screen from showing a frame for 70 to 300ms while the reader scrolled. A piece goes on in bands, as
+    // many per idle moment as fit in 6ms, so none holds the main thread either.
+    const cpu = journeyWindow.TruongThinhEnv.desktop.matches;
+    const BANDS = cpu ? 4 : 1;
+    const pause = () => new Promise((done) => {
+      if (cpu) journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 50, 16);
+      else window.setTimeout(done, 16);
+    }).then(letGo);
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
       layer.width = Math.round(width * fine);
       layer.height = Math.round(height * fine);
-      const ctx = layer.getContext("2d");
+      const ctx = layer.getContext("2d", { willReadFrequently: cpu });
       if (!ctx) throw new Error("No canvas");
+      let began = 0;
       for (const piece of pieces) {
         // The lines layer: screened base fills turn to paper (journey-lines-only in detail.css does the rest).
         const body = (html) => (lines ? html.replace(/(--ht-[\w-]+:\s*)url\([^)]*\)/g, "$1var(--paper)") : html);
@@ -412,8 +431,20 @@
         const image = new Image();
         image.src = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
         await image.decode().finally(() => URL.revokeObjectURL(image.src));
-        ctx.drawImage(image, 0, 0, layer.width, layer.height);
-        await pause();
+        for (let band = 0; band < BANDS; band += 1) {
+          const [top, end] = [band, band + 1].map((n) => Math.round((layer.height * n) / BANDS));
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, top, layer.width, end - top);
+          ctx.clip();
+          ctx.drawImage(image, 0, 0, layer.width, layer.height);
+          ctx.restore();
+          // Reading a pixel makes the CPU canvas draw now, so the clock sees it.
+          if (cpu) ctx.getImageData(0, 0, 1, 1);
+          if (cpu && performance.now() - began < 6) continue;
+          await pause();
+          began = performance.now();
+        }
       }
       const shown = document.createElement("canvas");
       shown.width = Math.round(width * density);
@@ -421,8 +452,13 @@
       const out = shown.getContext("2d");
       if (!out) throw new Error("No canvas");
       out.imageSmoothingQuality = "high";
-      out.drawImage(layer, 0, 0, shown.width, shown.height);
-      layer.width = layer.height = 0;
+      // Scaled down on the GPU either way: its filter gives the approved tone steps, the CPU's blurs the dots away.
+      const sheetOf = document.createElement("canvas");
+      sheetOf.width = layer.width;
+      sheetOf.height = layer.height;
+      sheetOf.getContext("2d")?.drawImage(layer, 0, 0);
+      out.drawImage(sheetOf, 0, 0, shown.width, shown.height);
+      layer.width = layer.height = sheetOf.width = sheetOf.height = 0;
       return shown;
     };
     return { full: await draw(false), lines: await draw(true) };
@@ -462,10 +498,7 @@
     });
     // The section, not each thumb: from 981px the thumbs sit outside their clipped items and never report an intersection.
     // One drawing at a time, each when the main thread is idle, so scrolling keeps its frames.
-    const idle = () => new Promise((done) => {
-      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => done(undefined), { timeout: 1500 });
-      else setTimeout(done, 50);
-    });
+    const idle = () => new Promise((done) => journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 1500, 50));
     // In page order, but a milestone about to print jumps the queue: a print that starts before its layers are drawn
     // runs on the single-layer fallback mask for its whole pass (2020: the parts' holes then showed only with the dots).
     const queue = [...journey.querySelectorAll(".about-journey__thumb")];
@@ -475,6 +508,7 @@
       running = true;
       while (queue.length) {
         await idle();
+        await letGo();
         if (state.abort.signal.aborted) return;
         const thumb = /** @type {Element} */ (queue.shift());
         await refresh(thumb);
@@ -489,7 +523,12 @@
     }, { rootMargin: "200% 0px" });
     plates.observe(journey);
     state.observers.push(plates, resized);
-    state.abort.signal.addEventListener("abort", () => clearTimeout(timer));
+    // Where a scrollbar drag can bring the reader here in one move, start once the page has settled: the nine take seconds.
+    const early = journeyWindow.TruongThinhEnv.desktop.matches ? window.setTimeout(run, 500) : 0;
+    state.abort.signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      clearTimeout(early);
+    });
     return {
       /** @param {Element | undefined} thumb */
       want: (thumb) => {
@@ -500,7 +539,9 @@
   };
 
   // Keep the mask between forward steps. Rebuild only the visible prefix when rewinding.
-  const printJourneyArt = (thumb, box) => {
+  // A draft (a drag there before the layers are drawn) strokes the lines itself, the vector out of the way: showing that costs
+  // one frame of 80 to 240ms.
+  const printJourneyArt = (thumb, box, draft) => {
     const svg = thumb.querySelector("svg");
     const source = svg.querySelector("use")?.href.baseVal;
     const drawing = source ? document.getElementById(source.slice(1)) : svg;
@@ -550,7 +591,7 @@
       const corner = new DOMPoint(own.x, own.y).matrixTransform(offset);
       const box = { x: corner.x, y: corner.y, width: own.width, height: own.height };
       const at = Math.max(0, Math.min(1, (box.x + box.width / 2 - x + box.y + box.height / 2 - y) / (width + height)));
-      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke };
+      const shape = { path, length: node.getTotalLength(), at, box, closed: /[zZ]/.test(d), pen: stroke, ink: look.stroke };
       seen.set(d, shape);
       shapes.push(shape);
     }
@@ -671,8 +712,9 @@
             ctx.fill(shape.path, "evenodd");
           }
           if (!shape.pen) continue;
-          ctx.globalCompositeOperation = "destination-out";
-          ctx.lineWidth = shape.pen + 0.6 * pen;
+          if (draft) ctx.strokeStyle = shape.ink;
+          else ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = shape.pen + (draft ? 0 : 0.6 * pen);
           ctx.setLineDash([shape.length * t, shape.length]);
           ctx.stroke(shape.path);
         }
@@ -684,6 +726,7 @@
           drawnLayer.getContext("2d")?.drawImage(canvas, 0, 0);
         }
       }
+      if (draft) return;
       ctx.setTransform(view);
       ctx.globalCompositeOperation = "destination-out";
       const filled = (progress - HALFTONE[0]) / (HALFTONE[1] - HALFTONE[0]);
@@ -694,22 +737,22 @@
       }
       canvas.style.opacity = String(Math.min(1, (1 - progress) / (1 - HALFTONE[1])));
     };
-    return { seek, layered: false, remove: () => canvas.remove() };
+    return { seek, layered: false, draft, remove: () => canvas.remove() };
   };
 
   const journeyWindow = /** @type {typeof window & {
-   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string },
+   *   TruongThinhEnv: { reducedMotion: MediaQueryList, desktop: MediaQueryList, scrollBehavior(): ScrollBehavior, locale(): string,
+   *     tick: { idle(run: () => void, timeout?: number, fallback?: number | null): () => void } },
    *   TruongThinhTokens: { DUR: Record<string, number>, CURVE: Record<string, number[]> },
-   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number, headerBottom(): number }
+   *   TruongThinhMotion?: { glideTo(y: number, duration: number, easing?: number[]): void, getLogicalScroll(): number,
+   *     setLogicalScroll(y: number): boolean, headerBottom(): number }
    * }} */ (window);
 
-  // About R9 journey. From 981px, when every milestone fits the stage, the list pins (owner 2026-12-13: scrolling should not
-  // feel like scrolling; the drawings and text appear as the user scrolls). The section grows to a scroll track and each
-  // milestone owns one step of it: it rises and prints in, holds, then fades as the next one rises. One wheel or swipe
-  // gesture, or Page Up / Page Down, glides to the next milestone, however long it runs (owner 2026-12-13); the year marks on
-  // the rail jump to theirs.
-  // Up to 980px the milestones become a swipe strip, one milestone per swipe, with the year marks in a strip above
-  // (owner 2026-12-13: redesign the timeline on phones). Otherwise each milestone rises and prints in from its position.
+  // About R9 journey. The list pins when every milestone fits the stage (always on phones with room for one) and the section
+  // grows to a scroll track, one screen per milestone. One wheel, swipe or Page Up / Page Down gesture plays one milestone in
+  // time, however long it runs (owner 2026-12-13); a year mark plays straight to its own. Dragging the scrollbar, or the line of
+  // marks on a phone, scrubs it like a video (owner 2026-12-22). A phone too short to pin gets a swipe strip with the marks
+  // above it. Otherwise each milestone rises and prints in from its position.
   const mountAboutJourney = (container, state) => {
     const journey = container.querySelector(".about-journey");
     if (!journey) return;
@@ -727,19 +770,33 @@
     const list = journey.querySelector(".about-journey__list");
     const pageY = () => journeyWindow.TruongThinhMotion?.getLogicalScroll?.() ?? window.scrollY;
     const clamp = (n) => Math.max(0, Math.min(1, n));
-    // Pinned track: one step per milestone; the first starts rising while the section is half a viewport away.
-    const STEP = 0.8;
+    // Pinned track, in steps from a settled milestone: hold, the old one leaves, a short gap, the next one comes in. The two
+    // parts never overlap, so no position holds two texts or two drawings.
+    const STEP = 1;
     const LEAD = 0.5;
-    const FADE = 0.15;
-    // A milestone is settled once its print and text are complete.
-    const SETTLE = FADE + 0.7;
-    // A step glides on the site's card beat (--dur-card, --ease: an ease-out, so it answers the gesture at once).
+    const SETTLE = 0.65;
+    // The change sits late, next to the mark ahead: the new milestone is whole as the bar touches its mark, and going back the
+    // old one returns soon after the bar leaves it, so the lit mark and the milestone shown part for a third of a step at most.
+    const HOLD = 0.1;
+    // Nearer than this to a settled point the page is at rest on it.
+    const REST = 0.02;
+    const OUT = 0.4;
+    const OUT_END = 0.62;
+    const SWAP = 0.635;
+    const IN = 0.65;
+    const TEXT_IN = 0.2;
+    const DONE = 0.93;
+    // A gesture plays the same change in time: [ms, step position]. The bar reaches the mark as the milestones swap
+    // (owner 2026-12-22: the bar ran behind the milestone), the year has rolled by ROLL and the drawing takes the longest.
+    const PLAY = [[0, OUT], [270, OUT_END], [300, SWAP], [310, IN], [860, IN + TEXT_IN], [1800, DONE]];
+    const SWAP_MS = 300;
+    const ROLL = 650;
+    // The next gesture counts once the new milestone has begun to come in.
+    const PLAY_MIN = 330;
     const { DUR, CURVE } = journeyWindow.TruongThinhTokens;
-    const GLIDE = DUR.card;
-    const EASE_OUT = CURVE.standard;
     // The shown milestone prints in after the old one has faded (--dur-base). Time runs linearly: printJourneyArt eases each
     // line and block in its own window, so the drawing and the halftone stay smooth from start to end (owner 2026-12-14).
-    const PRINT = { duration: 2.2, ease: "none", delay: DUR.base / 1000 };
+    const PRINT = { duration: 2.2, ease: "none" };
     let pinned = false;
     let start = 0;
     let marks = [];
@@ -750,6 +807,7 @@
     let length = 0;
     let shown = -2;
     let onScreen = false;
+    let touch = 0;
     let carousel = false;
     let lastStop = -1;
     let wasLandscape = landscape.matches;
@@ -806,13 +864,13 @@
     };
     // Year marks: the current one and those passed (shared by the pinned rail and the phone strip).
     const markStops = (current) => {
+      if (current === lastStop) return;
       stops.forEach((stop, i) => {
         // aria-current needs a token: an empty value reads as false.
         if (i === current) stop.setAttribute("aria-current", "step");
         else stop.removeAttribute("aria-current");
         stop.classList.toggle("is-on", i < current);
       });
-      if (current === lastStop) return;
       const first = lastStop < 0;
       lastStop = current;
       clearTimeout(announce);
@@ -823,26 +881,43 @@
       index.scrollTo({ left: entry.offsetLeft - (index.clientWidth - entry.offsetWidth) / 2, behavior: journeyWindow.TruongThinhEnv.scrollBehavior() });
     };
     let tween;
+    let rawTimer = 0;
     const paint = (i, progress) => {
       const print = prints[i];
-      if (progress === print.progress) return;
-      print.progress = progress;
+      const layered = journeyPlates.has(thumbs[i]);
+      // Without its layers a drawing shows the vector (is-raw), except where a held scrollbar or, on a desktop, a step brought it:
+      // its lines, then at rest, once its layers are drawn, the halftone.
+      print.raw ||= !pinned || (onScreen && !print.draft && !thumbHeld() && !(jump && desktop.matches));
+      const draft = onScreen && !layered && !print.raw;
+      clearTimeout(rawTimer);
+      const finish = (tries) => window.setTimeout(() => {
+        if (tries && !journeyPlates.has(thumbs[i])) {
+          rawTimer = finish(tries - 1);
+          return;
+        }
+        print.raw = true;
+        const gsap = /** @type {any} */ (window).gsap;
+        if (progress < 1 || !gsap) paint(i, progress);
+        // From where the lines are whole (LINES in printJourneyArt).
+        else tween = gsap.fromTo(print, { fill: 0.62 }, { fill: 1, duration: 0.6, ease: "none", onUpdate: () => paint(i, print.fill) });
+      }, 250);
+      if (draft) rawTimer = finish(12);
+      thumbs[i].classList.toggle("is-raw", !layered && print.raw);
+      if (progress === print.progress && draft === print.draft && layered === print.layered) return;
+      Object.assign(print, { progress, draft, layered });
       thumbs[i].classList.toggle("is-queued", progress === 0);
       // A milestone about to print, then the one after it, get their layers first.
       if (progress === 0) {
         layers?.want(thumbs[i + 1]);
         layers?.want(thumbs[i]);
       }
-      if (progress === 0 || progress === 1) {
+      // A print begun on the fallback mask moves to its own layers as soon as they are drawn.
+      if (progress === 0 || (progress === 1 && !draft) || (print.mask && (print.mask.layered !== layered || !!print.mask.draft !== draft))) {
         print.mask?.remove();
         print.mask = null;
-      } else {
-        // A print begun on the fallback mask moves to its own layers as soon as they are drawn.
-        if (print.mask && !print.mask.layered && journeyPlates.has(thumbs[i])) {
-          print.mask.remove();
-          print.mask = null;
-        }
-        print.mask ??= printJourneyArt(thumbs[i], print.box);
+      }
+      if (progress > 0 && (progress < 1 || draft)) {
+        print.mask ??= printJourneyArt(thumbs[i], print.box, draft);
         print.mask?.seek(progress);
       }
     };
@@ -856,24 +931,24 @@
       }
       paint(i, progress);
     };
-    // Rolling year (owner 2026-12-14): between two shown milestones the new year rolls from the old one like an odometer.
-    // Each digit column passes the digits between the two (up going forward, down going back), the rightmost first; a
-    // word ("Hôm nay") swaps in its slot the same way. The year keeps its final text throughout (so its
-    // accessible name is right); the roll plays on a layer laid over it outside the timeline, because new boxes inside the
-    // heading make the browser lay out every drawing again on each frame of the step glide. The layer goes when the roll
-    // ends, or at once when the next step starts, so steps never stack.
-    let rolling = [];
+    // Rolling year (owner 2026-12-14): between two milestones the new year rolls from the old one like an odometer, sought by
+    // the scroll. Each digit column passes the digits between the two, the rightmost first; a label with words ("Những năm
+    // 2000", "Hôm nay") swaps whole in its slot. The years keep their text (so the accessible names are right); the roll plays
+    // on a layer laid over them, not inside the heading, where new boxes make the browser lay out every drawing again on each
+    // frame. The layer sits in the pinned stage, so a reader who scrolls on before the roll ends takes the title along.
+    /** @type {{ key: string, pair: HTMLElement[], layer: HTMLElement, runs: Animation[], end: number } | null} */
+    let rolling = null;
     let resetTimer = 0;
     const settleRoll = () => {
-      const done = rolling;
-      rolling = [];
-      done.forEach(({ year, layer, runs }) => {
-        runs.forEach((run) => run.cancel());
-        layer.remove();
-        year.classList.remove("is-rolling");
-      });
+      rolling?.runs.forEach((run) => run.cancel());
+      rolling?.layer.remove();
+      rolling?.pair.forEach((year) => year.classList.remove("is-rolling"));
+      rolling = null;
     };
-    const rollYear = (year, from, to, dir) => {
+    const rollYear = (a0, b0) => {
+      const [from, to] = [years[a0], years[b0]].map((year) => year.textContent.trim());
+      const dir = b0 > a0 ? 1 : -1;
+      const year = years[a0];
       const span = year.firstElementChild;
       const box = span.getBoundingClientRect();
       const style = getComputedStyle(span);
@@ -882,14 +957,18 @@
       const timing = (delay, duration = 450) => ({ duration, delay, easing: "cubic-bezier(0.3, 0.1, 0.2, 1)", fill: "both" });
       const swap = (a, b) => {
         if (a === b) return document.createTextNode(b);
+        // Each word sits in a cell of its own height: "Những năm 2000" can take two lines where a year takes one, and each
+        // slides only through its own box.
         const slot = node("span", "about-journey__odo-swap");
-        const old = slot.appendChild(node("span", "", a));
-        const neu = slot.appendChild(node("span", "", b));
+        const old = slot.appendChild(node("span")).appendChild(node("span", "", a));
+        const neu = slot.appendChild(node("span")).appendChild(node("span", "", b));
         runs.push(old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-100 * dir}%)`, opacity: 0 }], timing(120)));
         runs.push(neu.animate([{ transform: `translateY(${100 * dir}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], timing(120)));
         return slot;
       };
-      const split = (text) => text.match(/^(.*?)(\d{4})$/);
+      // Year to year rolls digit by digit; a label with words at either end ("Những năm 2000", "Hôm nay") swaps whole
+      // (owner 2026-12-19).
+      const split = (text) => text.match(/^()(\d{4})$/);
       const a = split(from);
       const b = split(to);
       const visual = node("span", "about-journey__odo");
@@ -912,36 +991,68 @@
       }
       const layer = node("span", "about-journey__odo-layer");
       // Longhands, not the font shorthand: with tabular digits the shorthand reads back empty and the layer fell back to 16px.
-      Object.assign(layer.style, { left: `${box.left}px`, top: `${box.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
+      const stage = list.getBoundingClientRect();
+      Object.assign(layer.style, { left: `${box.left - stage.left}px`, top: `${box.top - stage.top}px`, fontFamily: style.fontFamily, fontSize: style.fontSize,
         fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: style.lineHeight, fontVariantNumeric: style.fontVariantNumeric,
         letterSpacing: style.letterSpacing, color: style.color });
       layer.append(visual);
-      document.body.append(layer);
-      year.classList.add("is-rolling");
-      const entry = { year, layer, runs };
-      rolling.push(entry);
-      Promise.all(runs.map((run) => run.finished)).then(() => {
-        if (!rolling.includes(entry)) return;
-        rolling = rolling.filter((other) => other !== entry);
-        layer.remove();
-        year.classList.remove("is-rolling");
-      }, () => {});
+      list.append(layer);
+      const pair = [years[a0], years[b0]];
+      pair.forEach((one) => one.classList.add("is-rolling"));
+      runs.forEach((run) => run.pause());
+      rolling = { key: `${a0}-${b0}`, pair, layer, runs, end: Math.max(1, ...runs.map((run) => Number(run.effect?.getComputedTiming().endTime))) };
     };
-    // Pinned: one milestone is shown at a time. CSS moves the old one out and the new text in along the screen's axis, in
-    // the timeline's direction (detail.css); the year rolls and the drawing prints in here. Milestones out of view reset,
-    // so coming back replays them.
+    // The text and print share last shown: a gesture during a change leaves from there, not from a whole milestone.
+    let last = { text: 1, draw: 1 };
+    // The pinned stage between milestones a and b at u (0: a settled, 1: b settled). A pure function of the place, so a drag
+    // back and Back / Forward land on the same frame. Texts move toward the past, the drawings the other way (owner 2026-12-22).
+    const scrub = (a, b, u, draws, base = { text: 1, draw: 1 }, turn = clamp((u - OUT) / (DONE - OUT))) => {
+      const late = u > SWAP;
+      const k = late ? b : a;
+      const dir = b >= a ? 1 : -1;
+      const out = clamp((u - OUT) / (OUT_END - OUT)) ** 2;
+      const text = late ? 1 - (1 - clamp((u - IN) / TEXT_IN)) ** 3 : 1;
+      if (k !== shown) {
+        shown = k;
+        items.forEach((item, i) => item.classList.toggle("is-shown", i === k));
+        setShown(k);
+        // Out of sight the others rest printed: a print left half way would keep its canvases.
+        prints.forEach((print, i) => {
+          if (i === k) return;
+          print.mask?.remove();
+          Object.assign(print, { mask: null, progress: undefined });
+          thumbs[i].classList.remove("is-queued", "is-raw");
+        });
+        layers?.want(thumbs[k - 1]);
+        layers?.want(thumbs[k + 1]);
+      }
+      tween?.kill();
+      last = { text: late ? text : base.text * (1 - out), draw: late && draws ? clamp((u - IN) / (DONE - IN)) : base.draw };
+      copies[k].style.opacity = String(last.text);
+      copies[k].style.translate = `${dir * (late ? 50 * (1 - text) : -30 * out)}px 0`;
+      thumbs[k].style.opacity = String(late ? 1 : 1 - out);
+      thumbs[k].style.transform = `translateX(${dir * (late ? -50 * (1 - text) : 30 * out)}px)`;
+      paint(k, last.draw);
+      if (a !== b && turn > 0 && turn < 1) {
+        if (rolling?.key !== `${a}-${b}`) {
+          settleRoll();
+          rollYear(a, b);
+        }
+        rolling?.runs.forEach((run) => { run.currentTime = turn * rolling.end; });
+      } else settleRoll();
+    };
+    const unscrub = () => {
+      settleRoll();
+      copies.forEach((copy) => { copy.style.opacity = copy.style.translate = ""; });
+      thumbs.forEach((thumb) => { thumb.style.opacity = thumb.style.transform = ""; });
+    };
+    // The phone strip: the card swiped in raises its text and prints its drawing in time.
     const showPinned = (next, still, draws) => {
       if (next === shown) return;
-      settleRoll();
       const from = shown;
       const dir = from < 0 ? 1 : next < 0 ? (from >= items.length / 2 ? 1 : -1) : Math.sign(next - from);
-      journey.style.setProperty("--dir", String(dir));
+      list.style.setProperty("--dir", String(dir));
       journey.classList.toggle("is-stepped", from >= 0 && next >= 0);
-      if (pinned && !still && from >= 0 && next >= 0) {
-        const old = years[from].textContent.trim();
-        const neu = years[next].textContent.trim();
-        if (old !== neu) rollYear(years[next], old, neu, dir);
-      }
       shown = next;
       tween?.kill();
       items.forEach((item, i) => item.classList.toggle("is-shown", i === next));
@@ -953,14 +1064,15 @@
       if (from >= 0 && from !== next) resetTimer = window.setTimeout(() => { if (shown !== from) paint(from, still ? 1 : 0); }, still ? 0 : 400);
       if (next < 0) return;
       const gsap = /** @type {any} */ (window).gsap;
-      if (!draws || !gsap) {
+      // The milestone the page comes in on shows printed; only a step prints the new drawing (owner 2026-12-20).
+      if (!draws || !gsap || from < 0) {
         paint(next, 1);
         return;
       }
       paint(next, 0);
       const state = { p: 0 };
-      // A step prints at once, so the new drawing starts while the old one fades; the first milestone keeps its short wait.
-      tween = gsap.to(state, { p: 1, ...PRINT, delay: from >= 0 ? 0 : PRINT.delay, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
+      // A step prints at once, so the new drawing starts while the old one fades.
+      tween = gsap.to(state, { p: 1, ...PRINT, onUpdate: () => paint(next, state.p), onComplete: () => paint(next, 1) });
     };
     const setCurrent = (next) => {
       if (next === target) return;
@@ -977,17 +1089,34 @@
       const still = reduced.matches || document.body.classList.contains("motion-paused");
       const draws = !still && !!window.Path2D;
       if (pinned) {
-        // The nearest settled milestone is shown; none until the section is half a step from its first one.
         const at = (y - start) / (height * STEP) - SETTLE;
-        const current = Math.min(prints.length - 1, Math.max(0, Math.round(at)));
-        // The first milestone plays as soon as the stage comes into view, so the rail never stands over an empty stage
-        // (owner 2026-12-14); before that nothing is shown, so it still plays in front of the reader.
-        const entering = list.getBoundingClientRect().top < height * 0.75;
-        showPinned(entering ? current : -1, still, draws);
+        const end = prints.length - 1;
+        // Before the first and after the last settled point the end milestone holds, whole.
+        const place = Math.max(0, Math.min(end, at));
+        const i = Math.min(end - 1, Math.floor(place));
+        const u = still ? Math.round(place - i) : place - i;
+        // The thumb was grabbed during a change: it plays on until the drag leaves its milestone, then the drag decides.
+        if (jump && (!jump.adrift || thumbHeld()) && !byHand() && Math.abs(at - jump.to) > HOLD) dropJump();
+        // A gesture's own scroll (a fling into the timeline) does not scrub: the shown milestone holds until it rests.
+        held = !jump && byHand() && shown >= 0;
+        if (jump) scrub(jump.from, jump.to, jump.u, draws, jump.base, jump.turn);
+        else if (held) scrub(shown, shown, 0, draws);
+        else scrub(i, i + 1, u, draws);
         journey.classList.toggle("is-still", still);
-        fill.style.transform = `scaleY(${entering ? current / (prints.length - 1) : 0})`;
-        setCurrent(current);
-        markStops(current);
+        // The bar, the marks and the milestone share one place. The bar lights a mark as its tip touches it: going back it
+        // leaves the marks it uncovers, except in a play, which lights each as it comes to it.
+        const tip = jump ? jump.tip : held ? shown : place;
+        fill.style.transform = `scaleY(${tip / end})`;
+        if (landscape.matches && !desktop.matches) {
+          stops.forEach((stop, n) => {
+            const part = String(clamp(tip - n));
+            const slot = stop.parentElement;
+            if (slot.style.getPropertyValue("--fill") !== part) slot.style.setProperty("--fill", part);
+          });
+        }
+        const lit = jump && jump.to < jump.from ? Math.ceil(tip - touch) : Math.floor(tip + touch);
+        setCurrent(lit);
+        markStops(lit);
         return;
       }
       // Phones: the milestones sit side by side in a swipe strip and play like a pinned step (owner 2026-12-13: keep the swipe,
@@ -995,7 +1124,7 @@
       // once the strip is on screen.
       if (carousel) {
         const current = Math.min(prints.length - 1, Math.max(0, Math.round(list.scrollLeft / Math.max(1, list.clientWidth))));
-        showPinned(list.getBoundingClientRect().top > height * 0.85 ? -1 : current, still, draws);
+        showPinned(list.getBoundingClientRect().top > height ? -1 : current, still, draws);
         journey.classList.toggle("is-still", still);
         // The strip is as tall as the card in view, so a short card leaves no gap below it.
         const tall = `${items[current].offsetHeight}px`;
@@ -1018,7 +1147,7 @@
     // Every title starts at one spot, set so the tallest text block is centred in the given height (owner 2026-12-13: keep
     // the text block as near the vertical centre as possible, at the same place for every milestone).
     const centreText = (height) => {
-      journey.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
+      list.style.setProperty("--about-journey-text-top", `${Math.max(0, Math.round((height - tallestText()) / 2))}px`);
     };
     const pin = (height, phone = false) => {
       journey.classList.add("is-pinned");
@@ -1026,7 +1155,7 @@
       // Phones lay out their own stage; a title offset left by the strip (centred on a taller card) would push the landscape
       // milestone down onto the year marks.
       if (phone) {
-        journey.style.removeProperty("--about-journey-text-top");
+        list.style.removeProperty("--about-journey-text-top");
         return true;
       }
       const stage = list.clientHeight - parseFloat(getComputedStyle(list).paddingTop) - parseFloat(getComputedStyle(list).paddingBottom);
@@ -1059,7 +1188,6 @@
       measuredWidth = window.innerWidth;
       // Phones keep the header on screen: everything sticky in the timeline starts under it.
       const stripTop = !desktop.matches ? Math.ceil(journeyWindow.TruongThinhMotion?.headerBottom() ?? 0) : 0;
-      journey.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
       // Phones also keep the floating contact buttons at the bottom: the timeline stops above them (owner 2026-12-14).
       // Their box is measured even while they slide out sideways, so the space stays the same as they come and go.
       // offsetLeft/offsetTop ignore the slide transform. Landscape (owner 2026-12-14) puts the year strip at the stage bottom beside
@@ -1067,8 +1195,12 @@
       const across = !desktop.matches && landscape.matches;
       const buttons = /** @type {HTMLElement | null} */ (!desktop.matches ? document.querySelector(".floating-cta") : null);
       const bottom = !buttons ? 0 : Math.max(0, Math.ceil(height - buttons.offsetTop - (across ? buttons.offsetHeight : 0)));
-      journey.style.setProperty("--about-journey-bottom", `${bottom}px`);
-      journey.style.setProperty("--about-journey-cluster", `${buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0}px`);
+      const cluster = buttons ? Math.max(0, Math.ceil(window.innerWidth - buttons.offsetLeft)) : 0;
+      // Set only after every read above (a read after a write restyles once more), and on the list, which holds all that reads
+      // them: set on the section they also restyle the drawing sources beside it, about 6,500 nodes (card #1698).
+      list.style.setProperty("--about-journey-strip-top", `${stripTop}px`);
+      list.style.setProperty("--about-journey-bottom", `${bottom}px`);
+      list.style.setProperty("--about-journey-cluster", `${cluster}px`);
       // Desktop pins when the text fits; portrait phones always pin (their text scrolls in its own box) for the vertical
       // timeline; landscape phones get the horizontal strip (owner 2026-12-13).
       // A phone pins only with room for drawing, year and some text (about 340px between header and buttons; a 200% zoom
@@ -1082,8 +1214,10 @@
       pinned = !reduced.matches && (desktop.matches ? pin(height) : roomy && pin(height, true));
       // Landscape (owner 2026-12-19): the strip's marks end as far above the screen bottom as the year's ink starts below the
       // header, so the two bands match; the stage ends there instead of at the buttons' bottom line.
-      if (pinned && across) journey.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
+      if (pinned && across) list.style.setProperty("--about-journey-bottom", `${Math.round(yearInkTop())}px`);
       if (!pinned) {
+        grab = -1;
+        unscrub();
         journey.classList.remove("is-pinned");
         journey.style.removeProperty("--about-journey-track");
       }
@@ -1105,7 +1239,7 @@
         if (landscape.matches) {
           // The zones win over size: on the smallest landscape screens the card shrinks rather than slide under them.
           const card = Math.max(60, height - stripTop - bottom - index.offsetHeight - parseFloat(getComputedStyle(index).marginBottom) - 8);
-          journey.style.setProperty("--about-journey-card-h", `${card}px`);
+          list.style.setProperty("--about-journey-card-h", `${card}px`);
           centreText(card);
         }
       } else {
@@ -1114,12 +1248,17 @@
         list.style.removeProperty("height");
       }
       items.forEach((item) => item.classList.remove("is-shown"));
+      // Laid out for the old size: the next update lays it again where the year now stands.
+      settleRoll();
       tween?.kill();
       shown = -2;
       const y = pageY();
       const box = list.getBoundingClientRect();
       start = journey.getBoundingClientRect().top + y - height * LEAD;
       const boxes = years.map((year) => year.getBoundingClientRect());
+      // Half a mark, in steps along the line.
+      const [near, far] = [stops[0], stops.at(-1)].map((stop) => stop.getBoundingClientRect());
+      touch = 6 * (stops.length - 1) / Math.max(6, Math.hypot(far.left - near.left, far.top - near.top));
       marks = boxes.map((b) => b.top + y);
       const centers = boxes.map((b) => b.top + b.height / 2 - box.top);
       if (pinned) {
@@ -1172,11 +1311,135 @@
 
     const { signal } = state.abort;
     const settleY = (i) => start + (i + SETTLE) * window.innerHeight * STEP;
+    // A gesture or a year mark: the page goes to the milestone at once under the pinned stage while the stage plays from the one
+    // shown straight to it, so the milestones between never show (owner 2026-12-19).
+    /** @type {{ from: number, to: number, u: number, tip: number, turn: number, base: { text: number, draw: number },
+     *   adrift: boolean } | null} */
+    let jump = null;
+    let jumpFrame = 0;
     let busyUntil = 0;
-    const go = (i, duration = GLIDE) => {
-      busyUntil = performance.now() + duration;
-      journeyWindow.TruongThinhMotion?.glideTo(settleY(i), duration, EASE_OUT);
+    // A scroll belongs to a wheel, finger or key until HAND_MS after its last event or the last scroll that followed from it
+    // (long enough for the frames of a slow phone); any other is a scrollbar drag (Locomotive marks its own thumb, a native
+    // scrollbar sends no event) or the page's return to a place.
+    const HAND_MS = 500;
+    let handUntil = 0;
+    let touching = false;
+    let held = false;
+    const byHand = () => !thumbHeld() && (touching || performance.now() < handUntil);
+    const dropJump = () => {
+      cancelAnimationFrame(jumpFrame);
+      jump = null;
     };
+    const scrollPage = (top) => {
+      if (!journeyWindow.TruongThinhMotion?.setLogicalScroll?.(top)) window.scrollTo({ top, behavior: "instant" });
+    };
+    const go = (to) => {
+      const base = last;
+      const from = shown;
+      const still = reduced.matches || document.body.classList.contains("motion-paused");
+      dropJump();
+      const top = settleY(to);
+      const at = (pageY() - start) / window.innerHeight;
+      // Off the pinned stretch the stage still moves with the page: glide there.
+      const adrift = at < LEAD || at > STEP * items.length;
+      if (adrift || (from === to && !still)) glide(top);
+      else scrollPage(top);
+      if (from === to || from < 0 || still) {
+        if (still) scrub(to, to, 0, false);
+        update();
+        return;
+      }
+      layers?.want(thumbs[to]);
+      busyUntil = performance.now() + PLAY_MIN;
+      jump = { from, to, u: OUT, tip: from, turn: 0, base, adrift };
+      // An ease-out whose tip touches the mark exactly at the swap, whatever the distance, then settles on its centre.
+      const steps = to - from;
+      const barMs = SWAP_MS / (1 - Math.cbrt(Math.min(0.5, touch / Math.abs(steps))));
+      const began = performance.now();
+      const play = (now) => {
+        if (!jump) return;
+        const t = Math.max(0, now - began);
+        const k = PLAY.findIndex(([ms]) => ms > t);
+        // Played out before a slow glide has brought the page there: hold the end until it has.
+        if (k < 0 && jump.adrift && t < 6000 && Math.abs(pageY() - top) > HOLD * window.innerHeight) Object.assign(jump, { u: 1, tip: to });
+        else if (k < 0) dropJump();
+        else {
+          jump.tip = from + steps * (1 - (1 - clamp(t / barMs)) ** 3);
+          jump.turn = clamp(t / ROLL);
+          jump.u = PLAY[k - 1][1] + (PLAY[k][1] - PLAY[k - 1][1]) * (t - PLAY[k - 1][0]) / (PLAY[k][0] - PLAY[k - 1][0]);
+        }
+        update();
+        if (jump) jumpFrame = requestAnimationFrame(play);
+      };
+      update();
+      jumpFrame = requestAnimationFrame(play);
+    };
+    let gliding = 0;
+    const glide = (top) => {
+      gliding = performance.now() + DUR.card + 60;
+      busyUntil = gliding;
+      if (journeyWindow.TruongThinhMotion) journeyWindow.TruongThinhMotion.glideTo(top, DUR.card, CURVE.standard);
+      else window.scrollTo({ top, behavior: "smooth" });
+    };
+    // Once the scroll rests the page settles on a milestone, so it never stops on the gap. A held scrollbar or finger is not
+    // a rest: native scroll reports scrollend on release, Locomotive marks its own thumb drag.
+    let restTimer = 0;
+    const rest = () => {
+      if (!pinned || jump || touching || (dragged && grab >= 0) || shown < 0 || performance.now() < gliding) return;
+      if (thumbHeld()) {
+        restSoon();
+        return;
+      }
+      const at = (pageY() - start) / (window.innerHeight * STEP) - SETTLE;
+      const end = items.length - 1;
+      const near = Math.round(at);
+      // Left past an end (Home, End): that end's milestone waits there.
+      if (at <= 0 || at >= end) scrub(at <= 0 ? 0 : end, at <= 0 ? 0 : end, 0, false);
+      // A short scroll of the reader's own (arrow keys) still moves on, the way it went: it is never pulled back. Tab does not
+      // scroll: where the scroller brings the focused text to the middle, the page goes back to its milestone.
+      else if (held && Math.abs(at - shown) > REST && !(tabbed && list.contains(document.activeElement))) {
+        go(at > shown ? Math.max(shown + 1, near) : Math.min(shown - 1, near));
+      } else if (Math.abs(at - (held ? shown : near)) > REST) {
+        glide(settleY(shown));
+        busyUntil = 0;
+      }
+    };
+    const restSoon = () => {
+      clearTimeout(restTimer);
+      restTimer = window.setTimeout(rest, 180);
+    };
+    let tabbed = false;
+    const taken = (event) => {
+      tabbed = event.key === "Tab";
+      handUntil = performance.now() + HAND_MS;
+      gliding = 0;
+      restSoon();
+    };
+    window.addEventListener("wheel", taken, { capture: true, passive: true, signal });
+    window.addEventListener("keydown", taken, { capture: true, signal });
+    window.addEventListener("touchstart", (event) => {
+      if (onRail(event.target) || (dragged && grab >= 0)) return;
+      touching = true;
+      taken(event);
+    }, { capture: true, passive: true, signal });
+    for (const type of ["touchend", "touchcancel"]) {
+      window.addEventListener(type, (event) => {
+        touching = [.../** @type {TouchEvent} */ (event).touches].some((touch) => !onRail(touch.target));
+        restSoon();
+      }, { passive: true, signal });
+    }
+    // Baseline Newly available since 2025-12: without it a pause in the scroll events counts as the rest.
+    const ends = "onscrollend" in window;
+    window.addEventListener(ends ? "scrollend" : "scroll", ends ? rest : restSoon, { passive: true, signal });
+    window.addEventListener("site:scroll", restSoon, { signal });
+    const carry = () => {
+      if (!byHand()) return;
+      handUntil = performance.now() + HAND_MS;
+      // A fling is not at rest while it still scrolls.
+      restSoon();
+    };
+    window.addEventListener("scroll", carry, { capture: true, passive: true, signal });
+    window.addEventListener("site:scroll", carry, { capture: true, signal });
     // The year marks on the rail: built from the headings so each locale keeps its own words.
     const index = document.createElement("ol");
     index.className = "about-journey__index";
@@ -1194,8 +1457,7 @@
           revealCard();
           return;
         }
-        const from = Math.round((pageY() - start) / (window.innerHeight * STEP) - SETTLE);
-        go(i, Math.min(1100, GLIDE + 70 * Math.abs(i - from)));
+        go(i);
       }, { signal });
       entry.append(stop);
       index.append(entry);
@@ -1204,6 +1466,52 @@
     list.append(index);
     // legacy-scan-exempt scrollspy/js: the strip's scroll drives the print mask and the card height, not only the marks; scroll-target-group is not Baseline.
     list.addEventListener("scroll", update, { passive: true, signal });
+    // Phones cannot always grab the page's scrollbar, so there the line of year marks is the playhead too (owner 2026-12-22):
+    // a drag along it scrubs, a tap on a mark still jumps. The marks stay buttons, for the keyboard and screen readers.
+    let grab = -1;
+    let grabbed = { x: 0, y: 0 };
+    let dragged = false;
+    const onRail = (target) => pinned && !desktop.matches && index.contains(target);
+    index.addEventListener("pointerdown", (event) => {
+      if (grab >= 0 && index.hasPointerCapture(grab)) return;
+      dragged = false;
+      grab = onRail(event.target) && event.button === 0 ? event.pointerId : -1;
+      grabbed = { x: event.clientX, y: event.clientY };
+    }, { signal });
+    index.addEventListener("pointermove", (event) => {
+      // Let go outside the line before the drag began.
+      if (!event.buttons) grab = -1;
+      if (event.pointerId !== grab) return;
+      if (!dragged) {
+        if (Math.hypot(event.clientX - grabbed.x, event.clientY - grabbed.y) < 8) return;
+        dragged = true;
+        index.setPointerCapture(grab);
+        dropJump();
+        handUntil = gliding = 0;
+      }
+      const across = journey.classList.contains("is-across");
+      const [first, end] = [stops[0], stops.at(-1)].map((stop) => {
+        const box = stop.getBoundingClientRect();
+        return across ? box.left + box.width / 2 : box.top + box.height / 2;
+      });
+      const place = clamp(((across ? event.clientX : event.clientY) - first) / (end - first)) * (stops.length - 1);
+      scrollPage(settleY(place));
+    }, { signal });
+    const letGo = (event) => {
+      // A finger is captured by the mark it touches first; that capture passing to the line is not a release.
+      if (event.pointerId !== grab || (event.type === "lostpointercapture" && event.target !== index)) return;
+      grab = -1;
+      const tapped = stops.indexOf(event.target.closest?.(".about-journey__stop"));
+      if (dragged) restSoon();
+      // Chromium drops the click of the first tap after a quick drag; when it does come, going there twice changes nothing.
+      else if (event.type === "pointerup" && tapped >= 0) go(tapped);
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) index.addEventListener(type, letGo, { signal });
+    // The click that ends a drag on a mark is not a tap.
+    index.addEventListener("click", (event) => {
+      if (dragged && event.detail > 0) event.stopPropagation();
+      dragged = false;
+    }, { capture: true, signal });
     // Inside the track a gesture moves one milestone: its first event picks the next settled point, every later event of the
     // same gesture (wheel inertia, a long swipe) is swallowed until it pauses. Past either end the page scrolls on.
     let gestureUntil = 0;
@@ -1217,9 +1525,9 @@
       if (down ? y >= settleY(items.length - 1) - 2 || y < top - height * 0.25
         : y <= settleY(0) + 2 || y > start + STEP * items.length * height + height * 0.25) return false;
       const at = (y - start) / (height * STEP) - SETTLE;
-      // Near a settled point (or the tail of a glide into it) count from that milestone; between two, go to the next one.
-      const near = Math.round(at);
-      const next = Math.abs(at - near) < 0.25 ? near + (down ? 1 : -1) : down ? Math.ceil(at) : Math.floor(at);
+      // Count from the milestone shown.
+      const near = shown >= 0 && Math.abs(at - shown) <= 1 ? shown : Math.round(at);
+      const next = at < -HOLD && down ? 0 : at > items.length - 1 + HOLD && !down ? items.length - 1 : near + (down ? 1 : -1);
       go(Math.max(0, Math.min(items.length - 1, next)));
       return true;
     };
@@ -1276,7 +1584,7 @@
     let lastFinger = 0;
     let fingerX = 0;
     window.addEventListener("touchstart", (event) => {
-      finger = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+      finger = event.touches.length === 1 && !onRail(event.target) ? event.touches[0].clientY : undefined;
       fingerX = event.touches[0]?.clientX ?? 0;
       lastFinger = finger ?? 0;
       touchTarget = event.target;
@@ -1298,8 +1606,14 @@
       const dx = fingerX - event.touches[0].clientX;
       // On the horizontal timeline a sideways swipe steps too: leftwards to the next milestone.
       if (owner === undefined && pinned && journey.classList.contains("is-across") && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 12) {
-        owner = "step";
         claim(event, dx > 0);
+        owner = event.defaultPrevented ? "stepped" : "step";
+        return;
+      }
+      // One touch moves one milestone, however slowly its events come.
+      if (owner === "stepped") {
+        event.preventDefault();
+        event.stopPropagation();
         return;
       }
       if (Math.abs(dy) < 12) return;
@@ -1307,7 +1621,8 @@
       if (owner === "step") {
         claim(event, dy > 0);
         const onText = pinned && touchTarget?.closest?.(".about-journey__copy");
-        if (!event.defaultPrevented && onText) {
+        if (event.defaultPrevented) owner = "stepped";
+        else if (onText) {
           owner = "page";
           lastFinger = y;
         }
@@ -1367,6 +1682,10 @@
       prints.forEach((print) => print.mask?.remove());
       tween?.kill();
       clearTimeout(announce);
+      clearTimeout(restTimer);
+      clearTimeout(rawTimer);
+      dropJump();
+      unscrub();
       setStrip(false);
       bars.forEach((bar) => bar.remove());
       items.forEach((item) => { item.inert = false; });
@@ -1429,8 +1748,7 @@
           const loadSearch = () => !abort.signal.aborted && import("/advertising-products/search.mjs")
             .then((search) => !abort.signal.aborted && search.mount(container, { signal: abort.signal, softNavigation }))
             .catch(() => {});
-          if (window.requestIdleCallback) window.requestIdleCallback(loadSearch, { timeout: 1500 });
-          else setTimeout(loadSearch, 200);
+          journeyWindow.TruongThinhEnv.tick.idle(loadSearch, 1500, 200);
           return result;
         });
     }
@@ -1946,25 +2264,18 @@
             .then(({ Mousewheel, Pagination, Swiper }) => {
               if (abort.signal.aborted) return;
               state.carousels.add(new Swiper(track, {
+                ...swiperBase(reduceMotion, gallery.querySelector("[data-gallery-pagination]")),
                 modules: [Mousewheel, Pagination],
                 wrapperClass: "detail-gallery__slides",
                 slideClass: "detail-gallery__item",
-                speed: reduceMotion ? 0 : 500,
-                slidesPerView: "auto",
                 breakpoints: {
                   120: { spaceBetween: 10, pagination: { dynamicBullets: true } },
                   600: { spaceBetween: 20 },
                 },
-                grabCursor: true,
                 // The whole track (gap under the caption, dot row) accepts drag, not just the image wrapper: dragging from there does not select the caption text.
                 touchEventsTarget: "container",
                 edgeSwipeDetection: true,
-                watchOverflow: true,
                 mousewheel: { forceToAxis: true },
-                pagination: {
-                  el: gallery.querySelector("[data-gallery-pagination]"),
-                  clickable: true,
-                },
               }));
             })
             // Swiper failed to load: keep the track natively scrollable.

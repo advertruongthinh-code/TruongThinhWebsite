@@ -18,6 +18,7 @@ import {
   normalizeMasonrySettings,
   validateMasonryCards,
 } from "./layout.mjs";
+import { bindAskPrice } from "./ask-price.mjs";
 import { createDetailViewer } from "./detail-viewer.mjs";
 import { bandKey, replayLayout, stackLayout } from "./replay.mjs";
 import { LAYOUT_BANDS, LIVE_CANDIDATES, bestEntries, livePool, packCandidate, phonePacksStamp, seededOrder } from "./pack.mjs";
@@ -70,6 +71,8 @@ const thumbRatio = (card) => {
 let activeInstance;
 // The latest setResults call made before a grid mounted (masonry-live-layout R6); the next mount applies it before its first build.
 let heldResults = null;
+// Two lines of a card's name and the space above them, as .masonry-grid[data-masonry-names] draws it.
+const NAME_REM = 2.75;
 
 const startLayoutWorker = () => new Worker(new URL("./layout-worker.mjs", import.meta.url), { type: "module" });
 // One compile on a dedicated Worker; null when the Worker or clone fails so the caller compiles synchronously.
@@ -562,10 +565,18 @@ export function selectSuggestions({ cards = [], heroId, activeTag = null, limit 
   });
 }
 
+// Where the primary ends in one of its columns: split puts the media in all of them but the last, which holds the info.
+const primaryBottomAt = ({ mode, span, height, imageZoneHeight }, column) => mode === "split" && column < span - 1 ? imageZoneHeight : height;
+// The boxes cards go around: the whole primary, or the media and the taller info column apart.
+const primaryBoxes = (primary) => primaryBottomAt(primary, 0) === primary.height ? [{ x: 0, y: 0, width: primary.width, height: primary.height }] : [
+  { x: 0, y: 0, width: primary.imageZoneWidth, height: primary.imageZoneHeight },
+  { x: primary.imageZoneWidth + primary.gap, y: 0, width: primary.descriptionWidth, height: primary.height },
+];
+
 export function compileRelatedLayout({
   cards = [], categoryOrder = [], columns: requestedColumns, datasetVersion, heroId,
   layoutViewportWidth, viewportHeight = 900, headerHeight = 0, safeTop = 0, safeBottom = 0,
-  settings, measureDescriptionHeight, measureDescriptionMinimumHeight, minimumImageZoneHeight = 0,
+  settings, measureDescriptionHeight, measureDescriptionMinimumHeight, minimumImageZoneHeight = 0, fullDescription = false,
   suggestionCard = null, tag = null, seed = null, primaryMedia = null,
   compile = compileMasonryLayout,
 } = {}) {
@@ -578,7 +589,7 @@ export function compileRelatedLayout({
   const geometryOptions = {
     layoutViewportWidth, viewportHeight, columns, headerHeight, safeTop, safeBottom,
     imageWidth: primaryMedia?.width || hero.media.width,
-    imageHeight: primaryMedia?.height || hero.media.height, minimumImageZoneHeight,
+    imageHeight: primaryMedia?.height || hero.media.height, minimumImageZoneHeight, fullDescription,
   };
   const basePrimary = computeDetailGeometry(geometryOptions);
   const primary = typeof measureDescriptionHeight === "function" || typeof measureDescriptionMinimumHeight === "function"
@@ -589,7 +600,8 @@ export function compileRelatedLayout({
   const { gap } = primary;
   const hasSuggestion = suggestionCard?.kind === "suggestion";
   const singlePhotoBesidePrimary = !hasSuggestion && related.length === 1 && primary.span < columns;
-  const initialColumnBottoms = Array.from({ length: columns }, (_, index) => index < primary.span ? primary.height : 0);
+  // Related starts under what each column holds: the media columns end at the media, so no gap opens beside a taller info column.
+  const initialColumnBottoms = Array.from({ length: columns }, (_, index) => index < primary.span ? primaryBottomAt(primary, index) : 0);
   const solverCategory = categoryOrder[0];
   const solverSource = hasSuggestion ? [suggestionCard, ...related] : related;
   const solverCards = solverSource.map((card, index) => ({
@@ -1027,12 +1039,12 @@ const packInWorker = (job, s) => new Promise((resolve) => {
 // beats booting Workers (plan, A04s 2026-11-15); a phone's first grid usually comes prebuilt with the page (phonePacks, R3).
 // A background warm (`idle`) packs each candidate in an idle period, so no candidate task lands inside a click (A04s, PR 3 review).
 const usesGridWorkers = (band) => band?.columns > 2;
-const nextIdle = () => new Promise((resolve) => (globalThis.requestIdleCallback ?? setTimeout)(resolve, { timeout: 250 }));
+const nextIdle = () => new Promise((resolve) => env.tick.idle(resolve, 250));
 const packGrid = async (job, { idle = false } = {}) => {
   const candidates = usesGridWorkers(job.band) ? await Promise.all(Array.from({ length: LIVE_CANDIDATES }, (_, s) => packInWorker(job, s))) : [];
   for (let s = 0; s < LIVE_CANDIDATES; s += 1) {
     if (candidates[s]) continue;
-    await (idle ? nextIdle() : new Promise((resolve) => setTimeout(resolve)));
+    await (idle ? nextIdle() : env.tick.task());
     candidates[s] = packCandidate(job, s);
   }
   return bestEntries(candidates);
@@ -1054,8 +1066,6 @@ export const preloadMasonry = () => {
     if (artifact.cards.some((card) => card.mediaItems?.some((item) => item.hlsSrc))) void loadHls();
   }).catch(() => {});
 };
-
-const currentLocale = () => document.documentElement.lang === "en" ? "en" : "vi";
 
 function surfaceLayoutStatus(grid, layout) {
   const diagnosticCode = layout?.diagnostics?.code;
@@ -1896,9 +1906,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const photoView = container.querySelector("[data-detail-view]");
   // On first detail show, Blink lazily parses the CSS declarations matching the photo view inside the card-tap task. Read computed
   // style at idle to parse ahead; first style cost drops about 3x (decision phone-frame-budget).
-  if (photoView?.hidden) globalThis.requestIdleCallback?.(() => {
+  if (photoView?.hidden) env.tick.idle(() => {
     if (photoView.hidden) for (const node of [photoView, ...photoView.querySelectorAll("*")]) getComputedStyle(node).color;
-  });
+  }, undefined, null);
   const photoCanvas = photoView?.querySelector("[data-detail-canvas]");
   const photoPrimary = photoView?.querySelector("[data-detail-primary]");
   const photoImage = photoView?.querySelector("[data-detail-image]");
@@ -2030,7 +2040,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   window.addEventListener("resize", resetVisibleViewport, { signal: controller.signal });
   window.visualViewport?.addEventListener("resize", resetVisibleViewport, { signal: controller.signal });
   window.visualViewport?.addEventListener("scroll", resetVisibleViewport, { signal: controller.signal });
-  let locale = currentLocale();
+  let locale = env.locale();
   const reducedMotionQuery = env.reducedMotion;
   let reduced = reducedMotionQuery.matches;
   const geometries = new Map();
@@ -2094,6 +2104,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     video: photoVideo,
     player: photoPlayer,
     videoHost: photoDialog?.querySelector("[data-detail-video-host]"),
+    mediaAt: (step) => primaryItems()[primaryIndex() + step],
+    mediaSource: (item) => primarySource(item),
     // The viewer's media still loading slides in under the same lane wait as the primary strip (owner 2026-11-13).
     laneWait: (media, item, live) => waitLaneMedia(media, item, primaryWaitColor(item), { reduced, live }),
     onOpen: () => {
@@ -2277,6 +2289,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }));
   };
   const syncRail = ({ animate = false } = {}) => {
+    // Results show each card's name under it (advertising-inquiry R8); browsing keeps the images bare.
+    grid.toggleAttribute("data-masonry-names", Boolean(search));
     // Entries that stay slide from their old place (FLIP); entries that come back enter like the chips below.
     const slide = animate && !reducedMotionQuery.matches;
     const before = slide ? new Map(railEntries().filter(shown).map((node) => [node, node.getBoundingClientRect()])) : null;
@@ -2437,8 +2451,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Measure the revealed state: remove the line's current reveal offset, then place it at 0.1em like detail.js.
     const reveal = line ? new DOMMatrixReadOnly(getComputedStyle(line).transform).m42
       + 0.1 * Number.parseFloat(getComputedStyle(gridCtaHeading).fontSize) : 0;
+    // The heading steps up while the search bar carries a notice (search-bar R3): measure where it rests.
+    const lift = Number.parseFloat(getComputedStyle(gridCtaHeading).translate.split(" ")[1]) || 0;
     let copyRect = gridCtaCopy.getBoundingClientRect();
-    const baseline = ctaBaselineProbe.getBoundingClientRect().top - copyRect.top - reveal;
+    const baseline = ctaBaselineProbe.getBoundingClientRect().top - copyRect.top - reveal - lift;
     ctaBaselineProbe.remove();
     const gridCtaSlot = ctaSlot();
     if (!gridCtaSlot) return { baseline, below: copyRect.height - baseline };
@@ -2451,7 +2467,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     copyRect = gridCtaCopy.getBoundingClientRect();
     slotRect = gridCtaSlot.getBoundingClientRect();
     // "baseline" is the anchor: the centre between the heading's top and the bar's bottom.
-    const anchor = (gridCtaHeading.getBoundingClientRect().top + slotRect.bottom) / 2 - copyRect.top;
+    const anchor = (gridCtaHeading.getBoundingClientRect().top - lift + slotRect.bottom) / 2 - copyRect.top;
     return { baseline: anchor, below: copyRect.height - anchor };
   };
   // Distance from the batch bottom (the footer's top at the scroll limit) up to the anchor. Search slot: the optical centre of the room
@@ -2622,7 +2638,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       const order = search && targetFilter === gridKey() ? search.order.filter((card) => matchesFilter(card, searchFilter)) : [];
       return {
         key: [artifactCacheIdentity.datasetVersion, targetFilter, layoutViewportWidth].join(":"),
-        compile: () => stackLayout({ order, layoutViewportWidth, filter: targetFilter, settings, source: "search" }),
+        compile: () => stackLayout({ order, layoutViewportWidth, filter: targetFilter, settings, source: "search",
+          caption: NAME_REM * parseFloat(getComputedStyle(document.documentElement).fontSize) }),
       };
     }
     const band = bandFor(layoutViewportWidth);
@@ -2898,7 +2915,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     || (frame.parentElement && frame.parentElement === photoImage?.parentElement ? frame.parentElement : null);
   const sharedFlowLayer = (container) => {
     if (!sharedSkeletonFlows.has(container)) {
-      const layer = createSharedSkeletonFlowLayer();
+      const layer = createSharedSkeletonFlowLayer({ calm: () => skeletonPhone() && phoneScrollWait() > 0 });
       sharedSkeletonFlows.set(container, layer);
       // A soft navigation fires no pagehide and replaces the grid: the layer lives as long as this mount.
       const dispose = () => { layer?.dispose(); layer?.canvas.remove(); sharedSkeletonFlows.delete(container); };
@@ -3043,10 +3060,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // A non-phone device mounts without waiting for scroll to stop, so Flow runs while the scrollbar is held (R5).
   let skeletonMountWanted = new Set();
   let skeletonMountTimer = 0;
-  // Compiling the shader and creating the context stalls the card's 0.4s slide frame, so mount waits for it to finish. Batch frames
-  // on phones also wait for the swipe to stop (R5 "smooth scroll wins"); card frames mount immediately during a swipe (owner 18/10).
+  // Compiling the shader and creating the context stalls the card's 0.4s slide frame, so mount waits for it to finish. On phones a batch
+  // whose layer is not there yet also waits for the swipe to stop; with the layer made at idle after load, a frame only joins its
+  // drawing list, so Flow runs while the finger still drags the page (owner 2026-12-25).
   const skeletonMountWait = (frame) => Math.max(gridHost.motionUntil - performance.now(),
-    skeletonPhone() && frame.dataset.masonryCtaFrame ? phoneScrollWait() : 0);
+    skeletonPhone() && frame.dataset.masonryCtaFrame && !sharedSkeletonFlows.get(sharedFlowContainer(frame)) ? phoneScrollWait() : 0);
   const pendingSkeletonMounts = () => [...skeletonMountWanted].filter((node) => node.isConnected && !skeletonFlowByFrame.has(node));
   const scheduleSkeletonMount = () => {
     if (skeletonMountTimer || controller.signal.aborted) return;
@@ -3187,14 +3205,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       renderer?.stop();
     });
   };
-  let skeletonAssignTimer = 0;
+  let skeletonAssignPending = false;
   const scheduleSkeletonAssign = () => {
-    if (skeletonAssignTimer || controller.signal.aborted) return;
+    if (skeletonAssignPending || controller.signal.aborted) return;
     // Runs at idle after the frame: layout is clean so reading rects forces no style, and the budget fits the frame's idle part
     // instead of a 17ms task wedged between two frames during a fast swipe on an old A05s (decision phone-frame-budget). Always assign at least
     // one frame per pass so it does not hang when idle expires.
     const run = (deadline) => {
-      skeletonAssignTimer = 0;
+      skeletonAssignPending = false;
       if (controller.signal.aborted) return;
       // A PC busy enough that idle times out (tall window, every card waiting) still assigns a full budget: one frame per pass left
       // cards without Flow for seconds. The phone keeps the idle remainder (decision phone-frame-budget).
@@ -3205,7 +3223,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       skeletonAssignIdle = false;
       skeletonAssignBudget = SKELETON_ASSIGN_BUDGET_MS;
     };
-    skeletonAssignTimer = globalThis.requestIdleCallback?.(run, { timeout: 250 }) ?? setTimeout(run);
+    env.tick.idle(run, 250);
+    skeletonAssignPending = true;
   };
   const skeletonObserver = typeof IntersectionObserver === "function"
     ? new IntersectionObserver(syncSkeletonMotion) : null;
@@ -3298,7 +3317,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // The realtime background of the spare area draws into a 1/8-frame canvas with the last tier's blur then scales up 8x (detail.css): a CSS filter on a
   // scaled-up image is recomputed by the GPU at screen size every frame, a canvas is not.
   const BAKED_SCALE = 8;
-  const BAKED_FILTERS = [[100, 1.7, 1.04]]
+  const BAKED_FILTERS = [[100, 0.7, 0.8]]
     .map(([blur, saturate, brightness]) => `blur(${blur / BAKED_SCALE}px) saturate(${saturate}) brightness(${brightness})`);
   // Late-loading media waits under a Flow frame in the image's 4 colors and shows through frosted glass over 0.6s once loaded (PC), or under the color layer (phone);
   // already-loaded media shows immediately (loading-glass-and-page-entry R1-R3).
@@ -3499,11 +3518,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       const size = { width: Math.max(before.width, after.width), height: Math.max(before.height, after.height) };
       // Pinned items as on related cards: the primary, then the pinned suggestion card (detail R5).
       const pin = suggestionNode && !suggestionNode.hidden && suggestionNode.getBoundingClientRect();
-      const pinned = [{ x: 0, y: 0, width: box.width, height: box.height },
+      const pinned = [...primaryBoxes(relatedLayout.primary),
         ...(pin?.width ? [{ x: pin.left - box.left, y: pin.top - box.top, width: pin.width, height: pin.height }] : [])];
       const to = { x: after.left - box.left, y: after.top - box.top };
       const { from, plan } = planAroundPinned({ from: { x: before.left - box.left, y: before.top - box.top }, to, size,
-        pinned, gap: relatedLayout?.primary.gap || 0 });
+        pinned, gap: relatedLayout.primary.gap });
       corner = plan && { translate: `${plan.corner.x - to.x}px ${plan.corner.y - to.y}px`, offset: plan.cornerOffset };
       [dx, dy] = [from.x - to.x, from.y - to.y];
     }
@@ -3996,16 +4015,35 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Already at the grid top with the header as it is now: stay, or repeated searches step between the header-in and header-out stops.
     const header = document.querySelector("[data-site-header]");
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
-    if (header && Math.abs(grid.getBoundingClientRect().top - Math.max(0, header.getBoundingClientRect().bottom) - outer) <= 1) return;
+    if (header && Math.abs((summary ?? grid).getBoundingClientRect().top - Math.max(0, header.getBoundingClientRect().bottom) - outer) <= 1) return;
     const y = getLogicalScroll();
     const target = scroll?.masonryTop?.(y);
     // In step with the cards sliding to their new places: --dur-card (search-bar R9, owner 2026-11-23).
     if (target != null && Math.abs(target - y) > 1) scroll.glideTo(target, DUR.card);
   }));
+  // The line above the grid while it shows results (advertising-inquiry R3). The search page words it, the grid counts: a rail
+  // click inside the results changes the number.
+  const inScope = (order, scope) => order.filter((card) => scope === "all" || matchesFilter(card, scope));
+  let summary = null;
+  const syncSummary = () => {
+    const text = search?.describe?.(inScope(search.order, searchFilter).length);
+    if (!text) {
+      summary?.remove();
+      summary = null;
+      return;
+    }
+    if (!summary) {
+      summary = Object.assign(document.createElement("p"), { className: "masonry-summary" });
+      summary.dataset.masonrySummary = "";
+      grid.before(summary);
+    }
+    summary.textContent = text;
+  };
   const relayoutTo = (apply, { animate = false, reason = "filter", toGrid } = {}) => {
     const visualOrigins = animate && performance.now() < gridHost.motionUntil ? gridHost.visualCoordinates() : undefined;
     const leftSearch = search;
     apply();
+    syncSummary();
     syncSearchOff();
     if (leftSearch && !search) window.dispatchEvent(new CustomEvent("masonry:search-left", { detail: { reason } }));
     const origins = animate ? cachedCoordinates(visualOrigins) : undefined;
@@ -4044,7 +4082,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }, { animate: true, toGrid: "cta" });
   };
   let offer = null;
-  const setOffer = (ids) => {
+  const setOffer = (ids, { describe, onShow } = {}) => {
     const had = Boolean(offer);
     offer?.remove();
     offer = null;
@@ -4061,7 +4099,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     offer.dataset.en = "More suggested results";
     offer.textContent = locale === "en" ? offer.dataset.en : offer.dataset.vi;
     // Late results with none in the filter open on the whole catalogue (search-bar R8).
-    offer.addEventListener("click", () => setResults(ids, countInScope(ids) ? undefined : { scope: "all" }));
+    offer.addEventListener("click", () => {
+      setResults(ids, { describe, scope: countInScope(ids) ? undefined : "all" });
+      onShow?.();
+    });
     grid.before(offer);
     renderCtaSkeleton();
   };
@@ -4072,14 +4113,20 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // Search API (masonry-live-layout R6): ids in score order; unknown and repeated ids are skipped, the latest call wins.
   // A search runs inside the filter in use, browse or within results (search-bar R8, owner 2026-11-23); scope "all" widens it.
-  const countInScope = (ids, scope = railFilter()) => searchFor(ids).order.filter((card) => scope === "all" || matchesFilter(card, scope)).length;
-  const setResults = (ids, { scope = railFilter() } = {}) => {
+  const idsInScope = (ids, scope = railFilter()) => inScope(searchFor(ids).order, scope).map((card) => card.id);
+  const countInScope = (ids, scope) => idsInScope(ids, scope).length;
+  const setResults = (ids, { scope = railFilter(), describe } = {}) => {
     cancelLayoutWait();
     setPending(false);
     setOffer(null);
-    const next = searchFor(ids);
+    const next = { ...searchFor(ids), describe };
     // The same results again still glide to the grid top (search-bar R9, owner 2026-11-23).
-    if (next.key === search?.key && searchFilter === scope) return glideToGrid(true);
+    if (next.key === search?.key && searchFilter === scope) {
+      // Another query with the same cards ("bảng hiệu", "bảng hiệu Vĩnh Long") still changes the line.
+      search = next;
+      syncSummary();
+      return glideToGrid(true);
+    }
     relayoutTo(() => {
       search = next;
       searchFilter = scope;
@@ -4360,8 +4407,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       width: suggestionPlacement.pixelWidth, height: suggestionPlacement.pixelHeight,
     } : null;
     // Pinned items: primary, then the pinned suggestion card; cards go around both, not sliding underneath (owner 2026-11-07).
-    const pinned = [{ x: 0, y: 0, width: relatedLayout.primary.width, height: relatedLayout.primary.height },
-      ...(suggestionBox ? [suggestionBox] : [])];
+    const pinned = [...primaryBoxes(relatedLayout.primary), ...(suggestionBox ? [suggestionBox] : [])];
     const planDetour = (id, node, origin, destination) => {
       const placement = placementById?.get(id);
       const start = origins?.get(id);
@@ -4378,7 +4424,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       // A new card enters from the top of the column: below the primary, or below the suggestion in its column.
       const columnHead = suggestionBox && destination.x >= suggestionBox.x - 1 && destination.x < suggestionBox.x + suggestionBox.width
         ? suggestionBox.y + suggestionBox.height + relatedLayout.primary.gap
-        : destination.x < relatedLayout.primary.width ? relatedLayout.primary.height + relatedLayout.primary.gap : 0;
+        : destination.x < relatedLayout.primary.width ? relatedLayout.primary.gap + primaryBottomAt(relatedLayout.primary,
+          Math.round(destination.x / (relatedLayout.primary.cardWidth + relatedLayout.primary.gap))) : 0;
       let origin = motion ? origins?.get(id) || { x: destination.x, y: columnHead } : destination;
       if (motion) origin = planDetour(id, node, origin, destination);
       relatedHost.place(node, origin);
@@ -4535,6 +4582,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       measureDescriptionHeight: measureInfo,
       measureDescriptionMinimumHeight: measureInfo,
       minimumImageZoneHeight: imageControlMinimum,
+      fullDescription: env.phone.matches,
       compile: relatedCompile,
     });
     relatedLayoutKey = nextLayoutKey;
@@ -4962,6 +5010,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     videoTimeHold = Boolean(slide) && video && activePrimaryItem?.kind === "video";
     activePrimaryMediaId = item.id;
     activePrimaryItem = item;
+    syncAskLine();
     primaryFailed = false;
     heroFrame.classList.remove("is-media-error");
     photoView.dataset.masonryActiveMediaId = item.id;
@@ -5080,6 +5129,18 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   const primaryItems = () => cards.find((card) => card.id === activePhotoId)?.mediaItems || [];
   const primaryIndex = () => primaryItems().findIndex((entry) => entry.id === activePrimaryMediaId);
+  // A card merged from several samples keeps each one's own name on its media.
+  const syncAskLine = bindAskPrice({
+    link: photoView?.querySelector("[data-detail-cta]"),
+    line: photoView?.querySelector("[data-ask-sample]"),
+    sampleOf: () => {
+      const record = cards.find((card) => card.id === activePhotoId);
+      const title = locale === "en" ? "titleEn" : "titleVi";
+      return { locale, title: activePrimaryItem?.[title] ?? record[title], url: `${window.location.origin}${advertisingCardPath(locale, record.id)}`,
+        index: primaryIndex() + 1, total: primaryItems().length };
+    },
+    signal: controller.signal,
+  });
   const stepPrimaryMedia = (step) => showPrimaryMedia(primaryItems()[primaryIndex() + step]);
   // A thumbnail runs the light streak (LoadSweep) until its media's primary file has loaded or failed, then the streak crossfades out over the
   // picture (owner 2026-11-14); the primary and viewer strips carry the same mark.
@@ -5110,14 +5171,14 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { signal: controller.signal });
   const renderPrimaryThumbs = (record) => {
     const items = record.mediaItems || [];
-    const authored = items.length > 1 || items.some((item) => item.id !== record.id
-      || item.kind !== "image" || item.src !== record.media.src);
+    // One media, photo or video, has nothing to choose: no thumbnail row (owner 2026-12-24).
+    const several = items.length > 1;
     if (photoViewerThumbs) {
-      photoViewerThumbs.hidden = !authored;
+      photoViewerThumbs.hidden = !several;
       photoViewerThumbs.replaceChildren();
       photoViewerThumbs.scrollLeft = 0;
     }
-    if (!authored) {
+    if (!several) {
       if (photoMediaThumbs) scrollHintObserver.unobserve(photoMediaThumbs);
       photoMediaThumbs?.remove();
       photoMediaThumbs = null;
@@ -5336,7 +5397,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // A touch swipe drags the strip with the finger (R6 like card R3); arrow keys when focus is in the frame change media, the seek bar and
   // volume keep their keys. A finger on the seek bar and volume only seeks and adjusts sound (primary-video-player R10).
   if (heroFrame) trackStripSwipe(heroFrame, {
-    accepts: (event) => event.pointerType === "touch" && !event.target.closest("input[type='range']"),
+    // One media has nothing to change to: it stays still under the finger (owner 2026-12-24).
+    accepts: (event) => event.pointerType === "touch" && primaryItems().length > 1 && !event.target.closest("input[type='range']"),
     width: primaryWidth,
     canStep: (step) => Boolean(primaryItems()[primaryIndex() + step]),
     drag: (offset) => {
@@ -5445,9 +5507,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // Each phase is its own task so no phase blocks input over 50ms on an Android phone (docs/designs/site/advertising-detail.md R7):
   // primary without related, solver warm-up on a few cards, full solver, then mount cards.
   // Restoring scroll needs the full height in one pass.
-  const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+  const nextTask = env.tick.task;
   // A task right after the frame: the dirty style and layout of the previous phase were computed in the frame, not forced again in the mount task.
-  const afterNextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+  const afterNextFrame = () => env.tick.frame().then(env.tick.task);
   // The full related solver is a long task on an Android phone (decision phone-frame-budget): run layoutRelated with a dummy
   // compile, each missing compile is computed on the Worker then rerun; DOM measurement stays on the main thread. Returns false when
   // replaced; on Worker error compile synchronously.
@@ -5675,8 +5737,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const adapter = {
     clearResults,
     ensurePhoto,
-    offerResults: (ids) => setOffer(Array.isArray(ids) ? ids : null),
+    offerResults: (ids, options) => setOffer(Array.isArray(ids) ? ids : null, options),
     countInScope,
+    idsInScope,
     getCardLink: (id) => gridHost.rendered.get(id)?.querySelector("a") || null,
     releasePhoto(id) {
       retainedPhotoIds.delete(id);
@@ -6118,7 +6181,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   }, { signal: controller.signal });
   addEventListener("languagechange", () => {
     browseHistory.syncHref();
-    const nextLocale = currentLocale();
+    const nextLocale = env.locale();
     if (pendingLocaleSeedHandoff?.locale === nextLocale) pendingLocaleSeedHandoff = null;
     locale = nextLocale;
     gridHost.detached.clear();
@@ -6309,7 +6372,7 @@ window.TruongThinhMasonry = {
   handleViewerPopState: () => activeInstance?.photoViewer.popState() || false,
   mount: mountMasonry,
   navigatePhoto: (id) => Boolean(activeInstance?.browseHistory.openPhoto(id)),
-  offerResults: (ids) => activeInstance?.adapter.offerResults(ids),
+  offerResults: (ids, options) => activeInstance?.adapter.offerResults(ids, options),
   navigateQuery: (href, { reason = "navbar" } = {}) => {
     if (!activeInstance) return false;
     const next = new URL(href, window.location.href);
@@ -6330,5 +6393,7 @@ window.TruongThinhMasonry = {
   },
   // How many of the ids the current filter holds (search-bar R8); null before a grid mounts.
   countInScope: (ids) => activeInstance?.adapter.countInScope(ids) ?? null,
+  // The ones it holds, in score order (advertising-inquiry R2).
+  idsInScope: (ids, scope) => activeInstance?.adapter.idsInScope(ids, scope) ?? null,
   unmount: unmountMasonry,
 };

@@ -8,7 +8,7 @@ tests:
   - tests/site/detail-view.e2e.mjs
   - tests/site/advertising-photo-transitions.e2e.mjs
   - tests/site/advertising-viewer-stale-image.e2e.mjs
-updated: 2026-11-24
+updated: 2026-12-24
 ---
 
 # Viewer Advertising theo cử chỉ tay
@@ -73,6 +73,12 @@ một ngón mà ngón thứ hai chạm xuống thì chuyển sang pinch từ đ�
 đang hiện, không nhảy. Đang pinch mà nhấc một ngón: nếu `s` trong khoảng thì
 ngón còn lại kéo tiếp từ vị trí hiện tại, không nhảy; nếu đang vượt thì áp
 dụng R2 và ngón còn lại bị bỏ qua tới khi nhấc.
+
+Ở Fit, card nhiều media (owner 2026-12-24): vuốt ngang đổi sang media kế hoặc trước, cả dọc và ngang màn hình, bắt đầu ở bất kỳ đâu trong viewer
+trừ dãy thumbnail và thanh điều khiển video, kể cả trên video. Dải chạy theo ngón tay như primary ([media-card R3](media-card.md#r3-đổi-media-trên-card),
+cùng `trackStripSwipe`): qua nửa bề rộng ảnh hoặc vuốt nhanh thì sang media kế, chưa tới thì bật về, ở đầu và cuối dãy chỉ đi `1/3` quãng ngón. Đang
+phóng to thì ngón chỉ kéo ảnh, không đổi media. Card một media đứng yên. Nhấc tay thì dải chạy ngay, không chờ file: video chưa tải
+xong hiện poster. Back hoặc xoay máy giữa lúc kéo thì dải được dọn, lần sau mở sạch.
 
 ```gherkin
 Given viewer ở s = 1.5 và một ngón đang kéo ảnh
@@ -169,7 +175,7 @@ Then viewer mở ở Fit, không zoom
 Viewer không có nút đóng, `+`, `−` trên mọi máy (owner 2026-11-14 bỏ hẳn; trước đó desktop có nút, cảm ứng ẩn khỏi mắt):
 đóng bằng chạm, click nền, Escape, Back; zoom bằng pinch (R1), chạm (R4), wheel, phím `+`/`-`.
 Dãy thumbnail nổi (`.thumb-dock`) chỉ còn ở viewer, trên mọi máy và mọi chiều màn là một hàng ở đáy (owner 2026-11-24; trước đó màn dọc là cột sát trái và dãy primary cảm ứng cũng nổi trên ảnh, owner 2026-11-23). Dãy primary trên mọi máy nằm trong phần mô tả như PC. Thumbnail viewer cao `--thumb-base` (`7%` chiều cao màn hình, `36px` tới `80px`, chung mọi dãy thumbnail, owner 2026-11-24); sau dãy là vùng đen mờ dần lên theo đường cosine như hero; chỗ trống giữa thumbnail không nhận chạm nên ảnh dưới vẫn vuốt, zoom. Dãy mặc định mở; nút (`[data-thumbs-toggle]`, `aria-expanded`) chỉ là mũi tên tam giác trắng `18×10px`, không còn thanh trắng (vùng bấm `44×24px`, owner 2026-11-29) giữa màn, dưới hàng, nằm trong lề đáy nên không chiếm chỗ (owner 2026-11-24). Tam giác chỉ xuống (▼) khi dãy mở, chỉ lên (▲) khi dãy thu (owner 2026-11-29). Bấm nút thì dãy và vùng đen trượt hẳn xuống, ẩn `0.4s` `--ease-card`, không chừa thumbnail nào; nút đứng yên tại chỗ và là cách duy nhất mở lại, media không đổi (owner 2026-11-29; trước đó chừa `16px` thumbnail thò lên và chạm phần thò thì mở, owner 2026-11-23). Trạng thái giữ tới khi rời trang. Dãy và nút đặt theo mép đáy visual viewport (`--viewer-visible-bottom`), trên phần trình duyệt che ở đáy (iOS Safari thanh địa chỉ ở đáy, owner 2026-11-29).
-Viewer mở thì dãy và nút trượt vào sau morph, đóng thì trượt ra cùng lúc. Dãy không tự ẩn, tự hiện: chỉ nút thu mới thu dãy (owner 2026-11-28 bỏ luật chuột PC đứng yên 3s thì dãy trượt xuống của 2026-10-26). Lề quanh ảnh viewer `48px`, phone (cạnh nào tới `600px`) `24px`, trên mọi máy kể cả cảm ứng. Tablet và PC: dãy nằm dưới ảnh, ảnh cách dãy `16px` và phía trên chừa bằng để ảnh giữa màn hình (`VIEWER_GAP`); phone: dãy đè lên ảnh.
+Viewer mở thì dãy và nút trượt vào một lần sau morph, trước đó không hiện (trạng thái `opening` đặt trước `showModal`, owner 2026-12-24 báo dãy trượt ra rồi vào lại), đóng thì trượt ra cùng lúc. Dãy không tự ẩn, tự hiện: chỉ nút thu mới thu dãy (owner 2026-11-28 bỏ luật chuột PC đứng yên 3s thì dãy trượt xuống của 2026-10-26). Lề quanh ảnh viewer `48px`, phone (cạnh nào tới `600px`) `24px`, trên mọi máy kể cả cảm ứng. Tablet và PC: dãy nằm dưới ảnh, ảnh cách dãy `16px` và phía trên chừa bằng để ảnh giữa màn hình (`VIEWER_GAP`); phone: dãy đè lên ảnh. Video thì thanh điều khiển nhấc lên đúng phần bị dãy che, dãy thu lại thì thanh về đáy video (owner 2026-12-24: màn ngang không tua, không bật tiếng được). Đóng viewer bằng ngón tay thì focus về nút mở lớn không kèm viền (`focusVisible: false`), nên nút vẫn ẩn trên ảnh; trình duyệt chưa có tùy chọn này thì nút hiện tới lần chạm sau.
 
 ```gherkin
 Given điện thoại dọc 384×724 cảm ứng, card nhiều media
@@ -273,7 +279,7 @@ Trên màn cảm ứng không còn nút hiện trên viewer và primary.
 | R | Test hoặc command |
 | --- | --- |
 | R7 (ảnh chưa tải) | `node tests/site/advertising-viewer-stale-image.e2e.mjs`; phone thật thêm `DEVICE_CDP=http://127.0.0.1:9223 PROXY_PORT=8790` sau `adb forward tcp:9223 localabstract:chrome_devtools_remote` và `adb reverse tcp:8790 tcp:8790`; ảnh thumbnail related trên phone là chính file detail (WebP 960), nên test giữ ảnh của các card mới trong trình duyệt tới khi card B mở |
-| R1–R11 | `node tests/site/advertising-viewer-touch.e2e.mjs`: Chromium `isMobile`, `hasTouch`, touch qua CDP `Input.dispatchTouchEvent`, dọc VI và ngang EN, reduced motion, chạm một lần, vặn xoay và hít góc, ngưỡng xoay 20°, vùng chết pan 10px, chạm đúp, double-click desktop, vuốt đóng, back |
+| R1–R11 | `node tests/site/advertising-viewer-touch.e2e.mjs`: Chromium `isMobile`, `hasTouch`, touch qua CDP `Input.dispatchTouchEvent`, dọc VI và ngang EN, reduced motion, chạm một lần, vặn xoay và hít góc, ngưỡng xoay 20°, chạm đúp, double-click desktop, vuốt đóng, back; soft: ảnh lệch khỏi ngón tối đa 1px, vùng chết pan (rung ngón 7px không pan) |
 | R5, R6 | `PHOTO_VIEW_CONTROLS_ONLY=1 node tests/site/detail-view.e2e.mjs`: nút, con lăn, middle-click, phím, resize trên Chromium, Firefox, WebKit |
 | R3 (nền) | `CASE=viewer-backdrop-swipe-stays-open node tests/site/advertising-photo-transitions.e2e.mjs` |
 | R1–R6 | phone Android thật: `DEVICE_CDP=http://127.0.0.1:9222 node tests/site/advertising-viewer-touch.e2e.mjs` sau `adb forward tcp:9222 localabstract:chrome_devtools_remote` và `adb reverse tcp:8787 tcp:8787`; mỗi lượt một tab mới, tự chạy dọc rồi ngang ([`device-orientation.mjs`](../../../tests/site/device-orientation.mjs)); R7 đến R10 thêm nút back phần cứng `adb shell input keyevent KEYCODE_BACK` và vuốt `adb shell input swipe` 30% chiều cao; pinch và xoay hai ngón R11 thử tay. R1 đến R10 đạt trên phone Android thật (SM-A057F) |

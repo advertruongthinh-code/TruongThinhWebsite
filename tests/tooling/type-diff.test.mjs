@@ -82,6 +82,8 @@ write("old-name.js", "/** @type {number} */\nexport const r = \"renamed\";\n");
 git("add", ".");
 git("commit", "-q", "-m", "base");
 git("switch", "-q", "-c", "feature");
+write("tsconfig.json", config(["**/*.js"]));
+// Editors read jsconfig.json; the gate does not (owner 2026-12-22, card #1718).
 write("jsconfig.json", config(["**/*.js"]));
 // The old error moves down two lines.
 write("a.js", "// moved\n// down\n/** @type {number} */\nexport const n = \"old\";\n");
@@ -98,10 +100,10 @@ write("test-results/bundle.js", "/** @type {number} */\nexport const built = \"o
 
 test("new errors block; a moved old error, a renamed file and ignored files on disk do not; a project missing at the base still runs there", () => {
   const { projects, added } = typeDiff({ cwd: dir, base: "main" });
-  assert.deepEqual(projects, ["jsconfig.json", "cms/tsconfig.json"]);
+  assert.deepEqual(projects, ["cms/tsconfig.json", "tsconfig.json"]);
   assert.deepEqual(added.map(({ file, code }) => ({ file, code })), [
-    { file: "b.js", code: "TS2322" },
     { file: "cms/view.ts", code: "TS2322" },
+    { file: "b.js", code: "TS2322" },
   ]);
 });
 

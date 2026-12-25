@@ -3,7 +3,7 @@
 // Run: pnpm dev, then BASE_URL=http://127.0.0.1:8787 node --test tests/site/header-tap-glide.e2e.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE_URL, launchBrowser, openPage } from "./harness.mjs";
+import { BASE_URL, launchBrowser, openPage, MOTION } from "./harness.mjs";
 
 const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
 
@@ -19,7 +19,7 @@ const touch = async (page, selector, dy = 0) => {
 };
 
 const ready = async (browser, path) => {
-  const { context, page } = await openPage(browser, PHONE);
+  const { context, page } = await openPage(browser, PHONE, MOTION);
   await page.goto(`${BASE_URL}${path}`, { waitUntil: "load" });
   await page.waitForFunction(() => !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning"), null, { timeout: 20000 });
   // A gliding iOS page: the browser's own click never arrives. Count the clicks that do reach the page.

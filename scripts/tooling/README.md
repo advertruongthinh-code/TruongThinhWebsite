@@ -3,6 +3,7 @@ source:
   - scripts/tooling/setup.mjs
   - scripts/tooling/setup/**
   - scripts/tooling/*graphify*
+  - scripts/tooling/uses.mjs
   - scripts/tooling/hooks/graphify*
   - scripts/tooling/cloud-setup.sh
   - tooling-versions.json
@@ -29,8 +30,37 @@ node scripts/tooling/setup.mjs --check
 skill và MCP. Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`: cùng bộ skill, khác đường dẫn
 EGM và lệnh nên không gộp bằng link.
 
+Skill chỉ owner gọi (`OWNER_ONLY` trong `setup/skills.mjs`, [routing](../../AGENTS.md#routing)): Claude Code ẩn với model qua
+`skillOverrides` `user-invocable-only` trong `.claude/settings.json`, vẫn giữ `/tên`; Codex qua `agents/openai.yaml` có
+`policy: allow_implicit_invocation: false` mà `setup.mjs` ghi cho các skill đó và mọi skill EGM; Antigravity qua
+`disable-model-invocation: true` trong bản `.agents/skills/` (skill đó không còn trong prompt; xem ở Antigravity Settings,
+Projects, tên project). `--check` lỗi khi skill trong danh sách thiếu override hoặc policy, hoặc `.codex/hooks.json`, `.agents/hooks.json`
+không chạy `pre-tool-guard.mjs`.
+
 Worktree do Claude Code tạo trong `.claude/worktrees/` nạp skill, persona của checkout chính; `.worktreeinclude` chỉ chép
 phần còn thiếu (lý do ghi trong file đó).
+
+Ba app dùng chung một bộ, `setup.mjs` sinh file riêng cho từng app từ cùng dữ liệu (Git bỏ qua):
+
+| | Claude desktop | Codex (ChatGPT desktop) | Antigravity (IDE, VS Code) |
+| --- | --- | --- | --- |
+| MCP | `.mcp.json` | `.codex/config.toml` | `.agents/mcp_config.json` |
+| Skill | `.claude/skills/` | `.agents/skills/` | `.agents/skills/` |
+| Subagent | `.claude/agents/` | `.codex/agents/*.toml` | `.agents/agents/` |
+| Hook (trong Git) | `.claude/settings.json` | `.codex/hooks.json` | `.agents/hooks.json` |
+| Rule | `AGENTS.md` | `AGENTS.md` | `AGENTS.md`, `.agents/rules/` |
+
+MCP giống nhau: Graphify, Serena (mỗi app một `--context`), Chrome DevTools, Cloudflare. Riêng Cloudflare trên Antigravity đi qua
+plugin scope user của owner. `--check` lỗi khi file của app nào thiếu hoặc lệch.
+
+Mỗi app cần owner làm một lần: Codex trust project và trust từng hook (hook đổi thì trust lại), đăng nhập Cloudflare;
+Antigravity trust thư mục project, chưa trust thì MCP, hook, subagent bị chặn.
+
+Antigravity bỏ rule không có `trigger:` và persona có `tools:` kiểu Claude Code, nên `setup.mjs` thêm và gỡ hai khóa đó. MCP
+của project ở Antigravity chỉ khởi động khi có hội thoại trong project đó, nên trang cài đặt chưa thấy chúng trước lúc ấy.
+
+Worktree: Claude Code tạo thì chép theo `.worktreeinclude`, Codex cũng đọc file đó (theo tài liệu, chưa thử); worktree của
+Antigravity và `pnpm worktree:new` không có bản chép, nên mở hai app đó ở checkout chính.
 
 Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
 adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản adopted, `--check` lỗi thì tự cài lại bản cũ.
@@ -38,8 +68,14 @@ adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản ad
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
 và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
 
-Không cài: lifecycle hook của upstream (ponytail luôn ở `ultra` qua hook riêng HK16; ngoại lệ owner 2026-12-13: graphify
-`hook-guard`, `serena-hooks` qua HK17, HK18), statusline ponytail, bước per-repo `graphify claude install`.
+Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; graphify `hook-guard`,
+`serena-hooks` bỏ từ #1671, Graphify và Serena chỉ là rule trong `AGENTS.md`), statusline ponytail, bước per-repo
+`graphify claude install`.
+
+## Handoff
+
+`node scripts/tooling/handoff.mjs save --done "<đã xong>" --next "<bước tiếp>"` ghi ghi chú của nhánh vào `.dev/handoff/` của
+checkout chính và sửa một comment trên card; `overview`, `resume`, `status`. Hook và cổng sửa tệp heavy: [HK23](../../docs/hooks.md#hk23-ghi-chú-handoff-trước-khi-sửa-tệp-heavy).
 
 ## Graphify
 
@@ -47,14 +83,40 @@ Chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.j
 không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 
 ```powershell
-& ".\scripts\tooling\invoke-graphify.ps1" query "specific architecture question"
+& ".\scripts\tooling\invoke-graphify.ps1" query "slideshow"
+& ".\scripts\tooling\invoke-graphify.ps1" callers "isHeavyFile"
+& ".\scripts\tooling\invoke-graphify.ps1" outline "src/site/masonry/runtime.mjs"
+& ".\scripts\tooling\invoke-graphify.ps1" affected "isHeavyFile"
 & ".\scripts\tooling\invoke-graphify.ps1" path "source" "target"
 & ".\scripts\tooling\invoke-graphify.ps1" explain "node"
 ```
 
 Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự build graph trong sandbox, không commit
-`graphify-out/`. Wrapper chặn query khi structural refresh lỗi. Watcher đang chạy và đã xử lý save gần nhất thì thêm
-`-SkipAstRefresh` để không tranh refresh lock; chưa chắc watcher đã xử lý thì không dùng.
+`graphify-out/`. Wrapper hỏi thẳng graph của checkout chính; watcher và Git hook giữ graph mới. Code của worktree chưa
+vào `main` thì không có trong graph.
+
+Chọn lệnh nào: mục "Tìm code" trong [AGENTS.md](../../AGENTS.md).
+
+`uses.mjs` tìm theo chữ (`git grep`, cả file mới chưa commit, không đọc file bị ignore) và in riêng code, dòng chỉ có comment, tài liệu.
+Nó cũng tìm cách viết kia của data attribute (`cardState` và `data-card-state`). Số đo 2026-12-22 trên 20 ca khó ở hai repo (import
+đổi tên, `window.X`, HTML, XAML, macro): `callers` và Serena gộp lại thấy 45/60 file, tìm theo chữ thấy đủ 60. Vẫn sót: tên ghép lúc
+chạy (`api[name]`) và re-export đổi tên (`export { a as b }`, phải chạy thêm với tên mới); vì vậy vẫn cần test sau khi sửa.
+
+Số đo trước đó trong ngày (#1741), Graphify 0.9.132, Serena 2.1.0, tỉ lệ file
+dùng symbol được tìm ra:
+
+| Câu hỏi | `callers` | Graph (MCP, `affected`) | Serena |
+| --- | --- | --- | --- |
+| Import tĩnh `import {}` | 79/105 | 1897/1897 | đủ mẫu |
+| `const {} = await import()` | 23/28 | 67/137 | 28/29 |
+
+- `callers` chỉ thấy lời gọi hàm; hằng số, tên trùng nhau thì sót. Nó đối chiếu bằng `rg` (`@vscode/ripgrep` trong
+  `.tooling/node`), mất khoảng 1 đến 2 giây mỗi lần.
+- `callers` in `ambiguous` khi nhiều symbol trùng tên và không liệt kê nơi gọi: truyền `FILE:NAME`.
+- `query` hỏi cả câu thì từ chung như "card", "image" kéo theo kết quả lạc đề.
+- Rule và hook có sẵn của Graphify (`graphify claude install`, `hook-guard`) viết cho repo bất kỳ: bảo dùng graph trước mọi lần
+  tìm và không grep lại sau `callers`. Repo này không dùng vì hai điều đó sai với số đo trên, và hook nhắc ở mỗi lần Read, Grep
+  (bỏ từ #1671). Lệnh `file:line` thì lấy từ đó.
 
 Markdown vào graph theo cấu trúc (heading, link, tên code trong backtick), không cần LLM: `graphify update`, Git hook và
 watcher (`hooks/graphify_hook.py watch`) build lại khi Markdown đổi (owner 2026-12-13). HTML, `.txt` nằm trong
@@ -65,7 +127,10 @@ Khắc phục:
 - Thiếu executable: `node scripts/tooling/setup.mjs` ở checkout chính.
 - Git hook: `pwsh -NoProfile -File scripts/tooling/graphify-git-hooks.ps1 -Action status` phải có `post-commit: installed`,
   `post-checkout: installed`, `merge driver: registered`; thiếu thì `-Action install`. Không sửa tay `.git/hooks/`.
-- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17`); `needs_update` còn thì watcher cũ đang chạy, dừng PID
+- Rebuild chạy nền: hook upstream bỏ qua worktree phụ (chỉ checkout chính rebuild); trong một checkout, Git hook và
+  watcher dùng chung khóa `graphify-out/.rebuild.lock` của `graphifyy`, tiến trình không lấy được khóa ghi thay đổi vào
+  `.pending_changes` cho tiến trình đang giữ khóa, nên repo không thêm khóa riêng.
+- Watcher: PID và loại ở `graphify-out/.watch.pid` (`<pid> hk17-<bản>`; nâng Graphify thì phiên sau tự thay watcher cũ); `needs_update` còn thì watcher cũ đang chạy, dừng PID
   đó để launcher MCP bật watcher mới; chạy tay `watch-graphify.ps1`. Log Git hook: `%USERPROFILE%\.cache\graphify-rebuild.log`.
 - Vẫn lỗi: đọc changelog bản `graphifyy` đang cài (<https://pypi.org/project/graphifyy/>) trước khi thêm workaround.
 

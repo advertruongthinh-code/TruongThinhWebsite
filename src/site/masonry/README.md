@@ -19,14 +19,14 @@ Module theo vai trò và spec sở hữu (theo glob `source:`):
 | Skeleton Flow (WebGL) | `skeleton-flow.mjs`, `skeleton-flow-worker.mjs` | [advertising-skeleton](../../../docs/designs/site/advertising-skeleton.md) |
 | Kính glass và grain | `glass-surface.mjs`, `grain.mjs`, `grain-worker.mjs` | [glass-surface](../../../docs/designs/site/glass-surface.md) |
 | CTA và đường vòng của card | `cta-batch.mjs`, `detour-path.mjs` | [advertising-cta-center-parallax](../../../docs/designs/site/advertising-cta-center-parallax.md) |
-| Chi tiết: slideshow gợi ý, xoay đẩy ngang | `suggestion-slideshow.mjs`, `push-rotator.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
+| Chi tiết: nút hỏi giá, slideshow gợi ý, xoay đẩy ngang | `ask-price.mjs`, `suggestion-slideshow.mjs`, `push-rotator.mjs` | [advertising-detail](../../../docs/designs/site/advertising-detail.md) |
 | Viewer ảnh/video (zoom, kéo, vuốt đóng) | `detail-viewer.mjs` | [advertising-viewer-touch-zoom](../../../docs/designs/site/advertising-viewer-touch-zoom.md) |
 | Dải media liên tục của card | `strip.mjs` | [media-card](../../../docs/designs/site/media-card.md) |
 | Hằng số chuyển động (khớp token CSS) | `motion-tokens.mjs` | [design-system](../../../docs/designs/shared/design-system.md) |
 
 Export chính:
 
-- `runtime.mjs`: `mountMasonry(container, opts)` trả hàm cleanup, `unmountMasonry`, `preloadMasonry`, `selectRelated`, `selectSuggestions`, `parseBrowseLocation`, `serializeBrowseLocation`, `createBrowseHistoryController`, `writeVisitSeedHandoff`, `consumeVisitSeedHandoff`; gán `window.TruongThinhMasonry` (gồm `mount`, `unmount`, `setResults`, `clearResults`, `offerResults`, `countInScope`, `navigateQuery`, `handlePopState`).
+- `runtime.mjs`: `mountMasonry(container, opts)` trả hàm cleanup, `unmountMasonry`, `preloadMasonry`, `selectRelated`, `selectSuggestions`, `parseBrowseLocation`, `serializeBrowseLocation`, `createBrowseHistoryController`, `writeVisitSeedHandoff`, `consumeVisitSeedHandoff`; gán `window.TruongThinhMasonry` (gồm `mount`, `unmount`, `setResults`, `clearResults`, `offerResults`, `countInScope`, `idsInScope`, `navigateQuery`, `handlePopState`).
 - `layout.mjs`: `MASONRY_LAYOUT_VERSION`, `compileMasonryLayout`, `validateMasonryCards`, `scheduleRank`, `getVirtualWindow`, `computeDetailGeometry`, `gridFrame` (bề rộng card của mọi lưới), `layoutMedia` (media bìa).
 - `host.mjs`: `createMasonryHost`, `pickMounts`, `plainLeftClick`, `env`; `push-rotator.mjs`: `mountPushRotator`, `pushSlide`, `PUSH_TIMING`; `detail-viewer.mjs`: `createDetailViewer`; `glass-surface.mjs`: `createGlassSurface`; `cta-batch.mjs`: `createCtaBatch`.
 
@@ -52,4 +52,4 @@ Export chính:
 
 - Run: `pnpm qa:suite adv-grid`, `adv-load`, `adv-detail`, `adv-related`, `adv-viewer`, `masonry-hosts` (xem `tests/ci-suites.json`).
 - Run: `node --test tests/site/masonry-pack.test.mjs tests/site/masonry-replay.test.mjs tests/site/masonry-layout-fuzz.test.mjs tests/site/masonry-host.test.mjs`
-- Run: `node --test tests/site/advertising-mount-budget.test.mjs tests/site/advertising-detour-path.test.mjs tests/site/advertising-skeleton-flow.test.mjs tests/site/glass-surface.test.mjs tests/site/push-rotator.test.mjs tests/site/motion-tokens.test.mjs`
+- Run: `node --test tests/site/advertising-mount-budget.test.mjs tests/site/advertising-detour-path.test.mjs tests/site/advertising-skeleton-logic.test.mjs tests/site/soft/glass-surface.test.mjs tests/site/push-rotator.test.mjs tests/site/motion-tokens.test.mjs`

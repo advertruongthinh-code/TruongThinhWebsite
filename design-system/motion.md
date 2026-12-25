@@ -19,8 +19,7 @@ Motion owner đã duyệt nhưng chưa có code nằm trong spec sở hữu ph�
   `window.TruongThinhEnv.reducedMotion` do `head-inline.js` gán; module masonry đọc qua `env` của `masonry/host.mjs`.
 - Ưu tiên `transform` và `opacity`. Ngoại lệ đang chạy, mỗi cái ghi ở mục riêng: `background-size`
   gạch chân news, `margin-bottom` cụm CTA Advertising, `height` shutter menu, màu và nền khi hover,
-  `visibility` pop âm lượng video, `filter` blur ảnh card đang tải, biến CSS `--header-surface-shift`
-  (GSAP, dịch `::before` của header).
+  `visibility` pop âm lượng video, `filter` blur ảnh card đang tải.
 - Vòng đời (dọn observer, listener, timeline; BFCache) ở [shell](../docs/designs/site/site-shell.md#r7-veil-khi-tải-trực-tiếp-fallback-và-bfcache)
   và [ba trang con](../docs/designs/site/detail-pages.md#r6-reveal-parallax-đổi-ngôn-ngữ-và-vòng-đời); thư viện animation ở
   [phát hành tĩnh](../docs/designs/shared/static-release.md#r4-font-và-thư-viện-tự-host).
@@ -44,6 +43,13 @@ Thời lượng và đường cong lặp lại khai một lần ở `:root` củ
 | `--dur-card` | `400ms` | Trượt `margin-bottom`, mũi tên CTA, card đổi vị trí hoặc kích thước trên masonry; mọi chuyển động của [thanh tìm kiếm](components/SearchBar/README.md) cùng `ease` (owner 2026-11-23) |
 | `--dur-fade` | `450ms` | `media-fade-in`, card tạm hiện dần |
 | `--dur-hover` | `600ms` | Zoom ảnh hover, reveal, nền badge, card hiện ảnh (`--media-hover-duration` trỏ về đây) |
+| `--hover-zoom-sm` | `1.1` | Phóng ảnh khi rê chuột: BannerCta, card danh sách tin (rê hoặc focus) |
+| `--hover-zoom-md` | `1.15` | Phóng ảnh khi rê chuột: `.media-hover-zoom` (rê hoặc focus), card tĩnh Sản phẩm quảng cáo, card dự án |
+| `--hover-zoom-lg` | `1.2` | Phóng ảnh khi rê chuột: tin trang chủ (rê hoặc focus) |
+
+Ba mức phóng giữ nguyên giá trị cũ, chờ owner chọn một (#1677); CSS đọc `scale(var(--hover-zoom-*))`. Zoom vào của
+hero (`1.2`), khung đầu slideshow điện thoại (`1.1`, khớp tween trong `motion.js`) và cỡ icon footer (`1.2`) là vai trò
+khác, giữ literal. `tests/site/css-tokens.test.mjs` chặn gõ lại các giá trị có token.
 
 Script masonry không gõ lại các giá trị trên: `src/site/masonry/motion-tokens.mjs` export `EASE` và `DUR` với đúng
 chuỗi của token, và `tests/site/motion-tokens.test.mjs` so từng giá trị với `:root`. Riêng đường cong đẩy ngang
@@ -100,11 +106,11 @@ zoom, pan, vuốt đóng ([Viewer](components/Viewer/README.md)); trượt vào 
 | Chuyển động | Thông số |
 | --- | --- |
 | Header intro | Chỉ khi tải trực tiếp: lockup `scale 0 → 1` `1.5s power4.out`; mục nav `y -150 → 0` `1.5s power4.out`, stagger 0.1, tại 0.3s; hamburger `scaleX 0 → 1` `1s power4.out` tại 1.5s. Vào bằng route mềm thì không chạy lại |
-| Header collapse | Khi `scrollY > 100`. Một nhịp ([Brand Motion](brand.md#motion)): lockup FLIP scale, nav và icon menu trượt bằng `translateY`, nền co bằng `translateY` của `::before`, cùng `0.3s expo.out` (`cubic-bezier(.16, 1, .3, 1)`); nền trắng, viền và chữ đậm crossfade tuyến tính dài một phần năm nhịp (owner 2026-12-13); thu gọn: fade vào từ đầu nhịp, nền bắt đầu ở cao cũ rồi co cùng logo, mark lật `0.41s` ngay; mở ra: nền giãn cùng logo, giữ tới bốn phần năm nhịp rồi fade ra, mark lật sang trắng lúc fade bắt đầu; cỡ lớn nhất của nền là lúc logo lớn nhất cách đều cạnh trên và cạnh dưới nền. Padding đổi ngay (không transition layout). Transform ẩn/hiện `1s cubic-bezier(0, 0, .1, .99)` |
+| Header collapse | Khi `scrollY > 100`: nền trắng quét theo mép nghiêng từ logo ra, mở ra thì thu về logo, `0.24s` tới `0.45s` theo tốc độ cuộn, mép chậm qua cụm logo rồi nhanh dần; màu, cỡ logo và vị trí nav đổi trong cùng lượt, đổi hướng thì đi ngược từ chỗ đang đứng ([Brand Motion](brand.md#motion), owner 2026-12-24). GSAP, chỉ `transform`. Padding đổi ngay (không transition layout). Transform ẩn/hiện `1s cubic-bezier(0, 0, .1, .99)` |
 | Đổi tone header | Chữ logo, nav và nét hamburger đổi màu ngay, không motion, cùng frame nền header đổi, theo `data-header-tone` của section dưới header ([Brand Motion](brand.md#motion), owner 2026-11-09); chuyển trang thì đổi dần `0.3s expo.out` như Espacio: sang đậm lúc bấm, sang tone trang đích lúc trang đích gắn vào dưới veil ([logo đổi màu](../docs/designs/site/logo-route-crossfade.md), owner 2026-11-15) |
 | Header ẩn/hiện | Chỉ trong vùng giữa `0.5 × viewportHeight < scrollY < pageHeight - 1.25 × viewportHeight`: đi xuống quá 150px thì ẩn, đi lên không làm hiện (owner 2026-11-22). Ngoài vùng hiện ngay; chuột lên 350px trên cùng màn hình cũng hiện. Màn cảm ứng (`(hover: none) and (pointer: coarse)`): header luôn hiện, chạm logo giữa trang thì về đầu trang, ở đầu trang thì về trang chủ (owner 2026-11-29, [spec](../docs/designs/site/phone-header-scroll.md)). Trang chi tiết Advertising có chuột: header trôi theo trang, không transition ([shell R3](../docs/designs/site/site-shell.md#r3-header-ẩn-khi-cuộn-xuống)) |
 | Pointer reveal | Chuột (hover thật) có `mousemove.screenY <= 350` thì hiện header đang ẩn; touch và pen không giả hover |
-| Route veil | Lớp trắng toàn màn hình `z-index 999` (header 1000, trừ lúc vào thẳng trang). Cover `0.75s power4.inOut`, không giữ phủ kín tối thiểu (owner 2026-11-15, như Espacio), uncover `1s power4.inOut` ngay khi trang đích sẵn sàng; lúc bấm header đang hiện (kể cả nhờ chuột ở mép trên) thì ghim lại; header đang ẩn vì cuộn thì giữ ẩn suốt lúc phủ và trượt vào bằng transition `1s` của nó khi veil mở (như Espacio, owner 2026-12-14); chữ đổi dần sang đậm, mark lật sang CMYK; trang đích mount dưới veil, header về trạng thái theo vị trí cuộn của trang đích (thường là mở ra) bằng FLIP `0.3s expo.out` như khi cuộn, chạy trên veil; cụm logo header luôn hiện trên veil; trang đích gắn vào thì chữ đổi dần, mark lật sang màu trang đích ([R7](../docs/designs/site/logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil)); body có `is-transitioning` trong lúc chuyển |
+| Route veil | Lớp trắng toàn màn hình `z-index 999` (header 1000, trừ lúc vào thẳng trang). Cover `0.75s power4.inOut`, không giữ phủ kín tối thiểu (owner 2026-11-15, như Espacio), uncover `1s power4.inOut` ngay khi trang đích sẵn sàng; lúc bấm header đang hiện (kể cả nhờ chuột ở mép trên) thì ghim lại; header đang ẩn vì cuộn thì giữ ẩn suốt lúc phủ và trượt vào bằng transition `1s` của nó khi veil mở (như Espacio, owner 2026-12-14); chữ đổi dần sang đậm, mark lật sang CMYK; trang đích mount dưới veil, header về trạng thái theo vị trí cuộn của trang đích (thường là mở ra) bằng FLIP `0.3s expo.out`, chạy trên veil; cụm logo header luôn hiện trên veil; trang đích gắn vào thì chữ đổi dần, mark lật sang màu trang đích ([R7](../docs/designs/site/logo-route-crossfade.md#r7-cụm-logo-luôn-hiện-trên-veil)); body có `is-transitioning` trong lúc chuyển |
 | Vào thẳng trang | F5, gõ link, mở link từ ứng dụng khác, Back/Forward không qua bfcache: veil phủ cả trang lẫn header từ khung hình đầu; trang dựng xong thì uncover `1s power4.inOut`, header intro chạy khi veil tan và kết thúc đúng trạng thái theo vị trí cuộn (quá 100px thì thu gọn), entrance của trang chạy tiếp. Mạng chậm giữ veil tới khi trang dựng xong; script motion lỗi thì gỡ veil ngay, không motion. Back từ bfcache và reduced motion không có veil |
 | Route từ full menu | Menu reverse và route cover chạy đồng thời; menu đóng khi veil phủ kín và chữ menu đã reverse xong, không chờ shutter (trùng màu veil) và page scale; URL chỉ commit khi cả hai xong |
 | Gạch chân nav, footer, menu | [Gạch chân chạy](#motion-theo-bề-mặt-ui); mục Advertising ở trang detail không gạch chân khi nghỉ |
@@ -146,23 +152,24 @@ trượt `margin-bottom 0.4s ease-out`
 
 ### Lockup header
 
-Intro, FLIP scale `300ms expo.out` (điện thoại không chạy vì header đầu trang và thu gọn cùng cỡ), tone cụm chữ và bốn dải màu lật của
+Intro, nền quét khi cuộn, FLIP scale khi chuyển trang, tone cụm chữ và bốn dải màu lật của
 mark ở [Brand guideline](brand.md#motion).
 
 ### Full menu
 
 Timeline GSAP mở trong `motion.js`, dựng một lần rồi chạy lại mỗi lần mở. Cột thời điểm là vị trí trong timeline;
 timeline chạy `timeScale 1.15` nên giây thật bằng vị trí chia 1.15 (shutter
-phủ xong khoảng 0.91s). Chữ chỉ hiện sau khi shutter phủ xong.
+phủ xong khoảng 0.78s). Mốc lấy đúng của Espacio (owner 2026-12-24): chữ vào khi shutter còn đang phủ, mỗi phần trên cột đã trắng.
+Người xem đóng menu thì trang nhận thao tác ngay, timeline chạy ngược phía trên.
 
 | Phần | Thông số |
 | --- | --- |
 | Shutter | `height 0 → 100vh`, `0.6s power4.inOut`, stagger `0.15`; 3/2/1 cột ở mặc định, 960, 578px |
-| Nav menu | opacity `0 → 1`, `0.6s`, tại `1.05s` |
-| Nhóm link | `y -140 → 0`, opacity `0 → 1`, `1s expo.out`, stagger `0.02`, tại `1.1s` |
-| Brand, locale, CTA hẹn | `y -140` (brand) hoặc `-20`, `0.6s expo.out`, tại `1.15s`; mark có màu CMYK ngay từ frame đầu |
-| Mục con | `y -20 → 0`, `0.6s expo.out`, stagger `0.03`, tại `1.35s` |
-| Nút đóng | opacity `0 → 1`, rotate `90° → 0`, `0.6s expo.out`, tại `1.4s` |
+| Nav menu | opacity `0 → 1`, `0.6s`, tại `0.3s` |
+| Nhóm link | `y -140 → 0`, opacity `0 → 1`, `1s expo.out`, stagger `0.02`, tại `0.15s` |
+| Brand, locale, CTA hẹn | `y -140` (brand) hoặc `-20`, `0.6s expo.out`, tại `0.3s`, `0.6s`, `0.8s`; mark có màu CMYK ngay từ frame đầu |
+| Mục con | `y -20 → 0`, `0.6s expo.out`, stagger `0.03`, tại `0.75s` |
+| Nút đóng | opacity `0 → 1`, rotate `90° → 0`, `0.6s expo.out`, tại `1.15s` |
 | Page scale | trang phía sau `scale 1 → 0.9`, `0.7s power2.out`, origin là giữa màn hình (đo theo vị trí từng child lúc mở, kể cả khi đã cuộn sâu), ngoài timeline; khi đóng, timeline reverse `timeScale 2.25`, scale về 1 sau delay `0.85s` |
 | Đường kẻ | CSS, ngoài timeline: dưới hàng đầu `scaleX 0 → 1` `0.7s cubic-bezier(.56, 0, .38, 1)` sau 0.7s; giữa các cột `scaleY 0 → 1` `0.3s linear`, delay 0.9, 1.1, 1.3s theo cột |
 
