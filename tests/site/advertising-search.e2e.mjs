@@ -695,9 +695,20 @@ for (const viewport of [WIDE, PHONE]) {
         const widths = await page.evaluate(() => new Promise((resolve) => {
           const seen = [];
           const start = performance.now();
-          const frame = () => {
-            const box = document.querySelector(".search-bar__shell").getBoundingClientRect();
+          const shell = document.querySelector(".search-bar__shell");
+          const measure = () => {
+            const box = shell.getBoundingClientRect();
             seen.push(box.left >= -1 && box.right <= innerWidth + 1 ? Math.round(box.width) : -1);
+          };
+          // The morph held at each quarter, so a runner that draws two frames a second still sees it move.
+          const morph = shell.getAnimations();
+          for (const part of [0.25, 0.5, 0.75]) {
+            for (const animation of morph) { animation.pause(); animation.currentTime = part * animation.effect.getTiming().duration; }
+            if (morph.length) measure();
+          }
+          for (const animation of morph) animation.play();
+          const frame = () => {
+            measure();
             if (performance.now() - start < 1300) requestAnimationFrame(frame);
             else resolve(seen);
           };
