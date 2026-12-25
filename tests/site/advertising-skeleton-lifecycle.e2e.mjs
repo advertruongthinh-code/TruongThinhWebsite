@@ -313,4 +313,40 @@ for (const engine of (process.env.LIFECYCLE_ENGINES || "chromium,firefox,webkit"
     await browser.close();
   }
 }
+// Owner 2026-12-25: on a phone the batch's Flow runs while the finger still drags the page, not only once it lets go.
+{
+  const browser = await engines.chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await page.goto(`${base}/advertising-products/`, { waitUntil: "load" });
+    // The batch's drawing layer is made at idle after load.
+    await page.waitForSelector("[data-masonry-cta-skeleton] .masonry-grid__cta-shared-flow", { state: "attached", timeout: 20000 });
+    const visible = () => page.evaluate(() => [...document.querySelectorAll("[data-masonry-cta-frame]")].filter((frame) => {
+      const box = frame.getBoundingClientRect();
+      return box.bottom > 0 && box.top < innerHeight;
+    }).map((frame) => frame.classList.contains("is-looping")));
+    // Stand just above the batch, then drag it into view without letting go.
+    await page.waitForFunction(() => {
+      const top = Math.min(...[...document.querySelectorAll("[data-masonry-cta-frame]")].map((frame) => frame.getBoundingClientRect().top));
+      if (Math.abs(top - innerHeight - 60) < 4) return true;
+      scrollBy({ top: Number.isFinite(top) ? top - innerHeight - 60 : 1e6, behavior: "instant" });
+      return false;
+    }, null, { polling: 400, timeout: 20000 });
+    assert.equal((await visible()).length, 0, "the batch starts out of sight");
+    const touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+    let looping = [];
+    await touch("touchStart", 790);
+    for (let step = 1; step <= 90 && !looping.some(Boolean); step += 1) {
+      await touch("touchMove", 790 - step * 8);
+      looping = await visible();
+    }
+    await touch("touchEnd");
+    assert(looping.some(Boolean), `Flow runs under the finger: ${JSON.stringify(looping)}`);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
 console.log("PASS skeleton lifecycle " + results.length + " engines");
