@@ -85,13 +85,12 @@ for (const [name, answer, message] of [
   });
 }
 
-for (const [name, move] of [
-  ["on another branch", (repo) => { repo.run("checkout", "-q", "-b", "other"); repo.commit("o.txt", "o", "other"); const live = repo.run("rev-parse", "HEAD"); repo.run("checkout", "-q", "main"); return live; }],
-  ["newer than this build", (repo) => { repo.commit("n.txt", "n", "newer"); const live = repo.run("rev-parse", "HEAD"); repo.run("checkout", "-q", "--detach", "HEAD~1"); return live; }],
-]) {
+// commit-tree adds a commit to the repository and leaves the branch and the build folder alone.
+for (const [name, parent] of [["with another history", []], ["newer than this build", ["-p", "HEAD"]]]) {
   test(`unknown: a live commit ${name}`, async (t) => {
     const repo = site(t);
-    const { diff } = await run(t, repo, json({ commit: move(repo), snapshotAt: SNAPSHOT_AT }));
+    const commit = repo.run("commit-tree", "HEAD^{tree}", ...parent, "-m", "live");
+    const { diff } = await run(t, repo, json({ commit, snapshotAt: SNAPSHOT_AT }));
     assert.deepEqual([diff.baseline, diff.code], [UNKNOWN, []]);
   });
 }
