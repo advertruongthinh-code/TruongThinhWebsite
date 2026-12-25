@@ -39,7 +39,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 - Plan thiếu thì implementer hỏi điều phối. Cùng check đỏ hai lần sau khi sửa: chẩn đoán trước; ba lần: dừng, hỏi owner.
 - Trước khi xóa: kiểm nơi dùng và target, không xóa hàng loạt; file `untracked` không phải file thừa, không stage hàng loạt.
 - `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs` và ESLint dòng đổi (HK7).
-- Test trình duyệt chạy trên CI của GitHub, PC bận nên kết quả không ổn định (owner 2026-12-25): push, đọc kết quả CI. PR nháp chỉ chạy `fast`; PR sẵn sàng chạy đủ, xanh thì tự merge. Trên PC chỉ chạy một ca để tìm lỗi khi log CI không đủ ([R21](docs/designs/shared/ci-test-suites.md#r21-test-trình-duyệt-chạy-trên-máy-github)).
+- Test trình duyệt chạy trên CI của GitHub, PC bận nên kết quả không ổn định (owner 2026-12-25): push, đọc kết quả CI. PR nháp chỉ chạy `fast`; PR sẵn sàng chạy thêm mọi bộ có test nó sửa, xanh thì tự merge; sửa helper, `site.e2e.cjs` hay `tests/admin/` thì ghi thêm `Suite: <id>`. Trên PC chỉ chạy một ca để tìm lỗi khi log CI không đủ, và test `manual` ([R21](docs/designs/shared/ci-test-suites.md#r21-test-trình-duyệt-chạy-trên-máy-github)).
 
 ## Hiến pháp test
 
