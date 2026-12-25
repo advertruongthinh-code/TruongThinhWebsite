@@ -68,8 +68,9 @@ Mỗi trạng thái cần thể hiện rõ, không ẩn sau thao tác thêm; dan
 ## Constraints
 
 - Chỉ PC/laptop ([editor R1](../../docs/designs/cms/cms-editor.md#r1-khung-làm-việc)).
-- Phím tắt theo [tài khoản CMS R6](../../docs/designs/cms/cms-account.md#r6-phím-tắt).
-- Stack: kế hoạch chuyển React + `DockviewReact` ở card ops #16, chưa vào spec; khi PR React sửa
+- Phím tắt theo [bảng phím CMS](../../docs/designs/cms/cms-keymap.md); tới khi có code thì theo
+  [tài khoản CMS R6](../../docs/designs/cms/cms-account.md#r6-phím-tắt).
+- Stack: kế hoạch chuyển React + `DockviewReact` ở card [#1304](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1304), chưa vào spec; khi PR React sửa
   `docs/architecture.md` và `cms-editor.md` thì spec là nguồn.
 
 ## Open decisions
@@ -78,9 +79,11 @@ Cần owner chốt trong spec trước khi code, không tự quyết khi build:
 
 - Panel nào ẩn với nhân viên: bảng panel ở [editor R1](../../docs/designs/cms/cms-editor.md#r1-khung-làm-việc) hiện ghi mọi
   panel "Mọi người"; chỉ phần Tài khoản trong Cài đặt là riêng owner.
-- Tên mới của panel "Xem trước" và đổi tên trong spec, e2e.
-- Panel Thành phần là panel mới: nằm ở mép nào, chung nhóm với Nội dung hay tách.
 - Kéo thả đổi vị trí khối: [nội dung CMS R5](../../docs/designs/cms/cms-content.md#r5-layout-khóa-theo-số-media) hiện cấm
   thêm, bớt, đổi thứ tự khối; phải sửa R5 trước, rồi mới chọn khối nào kéo được.
+
+Đã chốt:
+
 - Font và màu nhấn: đã chốt ở [CMS design system](../../docs/designs/cms/cms-ui-system.md): chữ hệ thống, một màu nhấn
   thương hiệu. Sửa chữ tại chỗ, panel Thành phần và thanh trạng thái để đợt sau (owner 2026-12-14).
+- Panel "Xem trước" thành panel "Bài", chứa canvas nhiều viewport ([bố cục CMS R2](../../docs/designs/cms/cms-layout.md#r2-panel-chính)).
