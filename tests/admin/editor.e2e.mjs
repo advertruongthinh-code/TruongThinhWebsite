@@ -365,6 +365,7 @@ try {
 
   // R3, R10: an edge icon only moves to its other edges.
   await edgeTab(page, "Nháp").click({ button: "right" });
+  await page.getByRole("menuitem").first().waitFor(); // Linux opens the menu just after the button is up
   assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Chuyển tới"]);
   await page.getByRole("menuitem", { name: "Chuyển tới" }).click();
   assert.deepEqual(await page.getByRole("menuitem").allTextContents(), ["Chuyển tới", "Mép trái"]);
