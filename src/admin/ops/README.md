@@ -19,4 +19,4 @@ Panel dành cho chủ CMS: Tài khoản, nơi owner thêm người bằng email,
 
 ## Verification
 
-- Run: `node tests/admin/accounts.e2e.mjs` (cần `node scripts/cms/build-admin.mjs` và server preview trước; xem đầu file test).
+- Run: `node tests/admin/accounts.e2e.mjs` (cần `pnpm cms:build` trước; test tự chạy Worker local).

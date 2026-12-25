@@ -32,24 +32,6 @@ test("an old error that only moved lines is not new; one more copy of the same e
   assert.deepEqual(newErrors(old, [...moved, ...moved]), moved);
 });
 
-test("an old error printed with its union members in another order is not new; a new code or file is", () => {
-  const base = parseTsc([
-    "a.js(3,7): error TS2345: Argument of type 'X' is not assignable to parameter of type '{ a?: undefined; b: string; } | { a: string; }'.",
-    "a.js(5,1): error TS2322: Type 'string' is not assignable to type 'number'.",
-  ].join("\n"));
-  const reordered = parseTsc([
-    "a.js(3,7): error TS2345: Argument of type 'X' is not assignable to parameter of type '{ a: string; } | { a?: undefined; b: string; }'.",
-    "a.js(5,1): error TS2322: Type 'string' is not assignable to type 'number'.",
-  ].join("\n"));
-  assert.deepEqual(newErrors(base, reordered), []);
-  const added = parseTsc("a.js(8,1): error TS2339: Property 'port' does not exist on type 'string'.\nb.js(3,7): error TS2345: Argument of type 'X' is not assignable.");
-  assert.deepEqual(newErrors(base, [...reordered, ...added]), added);
-  assert.deepEqual(newErrors(base, [...reordered, reordered[0]]), [reordered[0]], "one more copy is still new");
-  // Accepted trade-off: fixing one error and adding another with the same file and code keeps the count, so it does not block.
-  const swapped = parseTsc("a.js(3,7): error TS2345: Argument of type 'Y' is not assignable.\na.js(5,1): error TS2322: Type 'string' is not assignable to type 'number'.");
-  assert.deepEqual(newErrors(base, swapped), []);
-});
-
 const root = fileURLToPath(new URL("../..", import.meta.url));
 // Inside the repo so tsc in the temporary repository resolves from the repo's node_modules.
 mkdirSync(path.join(root, ".tmp"), { recursive: true });

@@ -9,11 +9,11 @@ import { startLocalWorker } from "./local-worker.mjs";
 const shots = process.env.SHOTS; // optional folder for 1440px screenshots
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 
-const localWorker = await startLocalWorker("editor.e2e");
-const { baseUrl } = localWorker;
-
+// The browser first: when it cannot start, no Worker is left running.
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+const localWorker = await startLocalWorker("editor.e2e");
+const { baseUrl } = localWorker;
 const errors = [];
 
 async function open({ width = 1440, height = 900, screen = { width, height }, touch = false, mobile = touch, routes = {}, colorScheme = "light" } = {}) {
@@ -528,6 +528,6 @@ try {
   assert.deepEqual(errors.filter((error) => !error.includes("whoami 403")), []);
   console.log("[editor.e2e] PASS");
 } finally {
-  await browser.close();
   localWorker.stop();
+  await browser.close();
 }

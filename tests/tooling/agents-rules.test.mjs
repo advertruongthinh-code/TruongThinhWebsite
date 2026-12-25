@@ -47,10 +47,11 @@ test("the site build and the shared core never import CMS-only code, the core ne
     "src/cms/ok.ts": 'import { ID } from "./contract.mjs";\nimport { LIST } from "../../scripts/site/blocks.mjs";\n',
     "src/cms/a.ts": 'import type { Env } from "../worker/env.ts";\n',
     "src/cms/b.mjs": 'import { readFileSync } from "node:fs";\nconst p = await import("node:path");\n',
+    "src/cms/c.mjs": 'import sharp from "sharp";\n',
     "src/admin/ok.tsx": 'import { ID } from "../cms/contract.ts";\nimport { readFileSync } from "node:fs";\n',
   };
   const errors = cmsImportErrors(Object.keys(files), reader(files));
-  assert.deepEqual(errors.map((e) => e.split(" ")[2]), ["scripts/site/bad.mjs", "src/site/d.tsx", "src/cms/a.ts", "src/cms/b.mjs", "src/cms/b.mjs"]);
+  assert.deepEqual(errors.map((e) => e.split(" ")[2]), ["scripts/site/bad.mjs", "src/site/d.tsx", "src/cms/a.ts", "src/cms/b.mjs", "src/cms/b.mjs", "src/cms/c.mjs"]);
 });
 
 test(".tsx files get the emoji, comment language and owner lock checks", () => {

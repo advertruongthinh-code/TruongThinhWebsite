@@ -1,6 +1,6 @@
 // Type gate (docs/designs/shared/ci-test-suites.md R14): run `tsc --noEmit -p` on every tsconfig.json of HEAD, in
-// clean checkouts of the merge base and of HEAD, and block only errors HEAD adds. Errors compare by file, code and message
-// (then by file and code, see newErrors), not line, so an old error that moved does not block, and a base error in a file the branch renamed counts under the new
+// clean checkouts of the merge base and of HEAD, and block only errors HEAD adds. Errors compare by file, code and message,
+// not line, so an old error that moved does not block, and a base error in a file the branch renamed counts under the new
 // name. Both sides use HEAD's configs and HEAD's tsc, so only the code differs; a project the base lacks (this PR, a new
 // TypeScript project) still runs there. Clean checkouts keep untracked and ignored files on disk (test-results/, _temp/)
 // out of the HEAD side, so a local run compares commits as CI does. jsconfig.json only serves editors: checked JavaScript blocked
@@ -29,21 +29,13 @@ export function parseTsc(output) {
 
 const key = (error) => `${error.file}\0${error.code}\0${error.message}`;
 
-const loose = (error) => `${error.file}\0${error.code}`;
-
-// Errors in head beyond what base already has, counted per key so one more copy of an old error is still new. Exact matches
-// go first; a head error left over then matches a base error left over in the same file with the same code, because tsc
-// prints the members of a union in type-creation order, which a new file elsewhere in the project can change.
+// Errors in head beyond what base already has, counted per key so one more copy of an old error is still new.
 export function newErrors(base, head) {
   const left = new Map();
-  for (const error of base) left.set(key(error), [...(left.get(key(error)) ?? []), error]);
-  // Each pass keeps the head errors it cannot pair and removes the paired base error from `left`.
-  const unpaired = head.filter((error) => !left.get(key(error))?.pop());
-  const loosely = new Map();
-  for (const error of [...left.values()].flat()) loosely.set(loose(error), (loosely.get(loose(error)) ?? 0) + 1);
-  return unpaired.filter((error) => {
-    const count = loosely.get(loose(error)) ?? 0;
-    if (count) loosely.set(loose(error), count - 1);
+  for (const error of base) left.set(key(error), (left.get(key(error)) ?? 0) + 1);
+  return head.filter((error) => {
+    const count = left.get(key(error)) ?? 0;
+    if (count) left.set(key(error), count - 1);
     return !count;
   });
 }

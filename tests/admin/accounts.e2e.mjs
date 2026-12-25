@@ -7,10 +7,11 @@ import { startLocalWorker } from "./local-worker.mjs";
 // answered by an in-page fake: add, role change, lock through the dialog, last owner 409, Access 502, accessSynced false; staff see no panel.
 const shot = process.env.SHOT; // optional path for a 1440px screenshot of the panel
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
-const localWorker = await startLocalWorker("accounts.e2e");
-const { baseUrl } = localWorker;
+// The browser first: when it cannot start, no Worker is left running.
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
+const localWorker = await startLocalWorker("accounts.e2e");
+const { baseUrl } = localWorker;
 
 async function open(role, fake) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -109,6 +110,6 @@ try {
   assert.equal(await staffView.page.locator(".panel--accounts").isVisible(), false);
   console.log("accounts e2e ok");
 } finally {
-  await browser.close();
   localWorker.stop();
+  await browser.close();
 }

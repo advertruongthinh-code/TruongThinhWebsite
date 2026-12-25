@@ -24,10 +24,6 @@ export async function startLocalWorker(name) {
   });
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  mkdirSync(".tmp/cms", { recursive: true });
-  spawnSync("node", ["scripts/cms/seed.mjs", "--out", seed], { stdio: "inherit" });
-  wrangler("d1", "migrations", "apply", "DB", "--local");
-  wrangler("d1", "execute", "DB", "--local", "--file", seed);
   // `wrangler dev` sometimes exits during start-up on CI (#1303): a Worker that dies before it answers is started once more.
   // One that dies later fails the run with that cause, instead of a later assertion or a kill on a process that is gone.
   let worker;
@@ -50,17 +46,35 @@ export async function startLocalWorker(name) {
       if (error.code !== "ESRCH") console.error(`[${name}] could not stop the local Worker: ${error.message}`);
     }
   };
-  for (let attempt = 1; ; attempt++) {
-    startWorker();
-    let ready = false;
-    for (let i = 0; i <= 60 && !workerExit; i++) {
-      if (await fetch(`${baseUrl}/api/admin/whoami`).then((r) => r.ok, () => false)) { ready = true; break; }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    if (ready) break;
+  // On Windows workerd can still hold the D1 files for a moment after the kill; a folder left behind is only a warning.
+  const clean = () => {
     stopWorker();
-    if (attempt === 2 || !workerExit) throw new Error(`local Worker did not start on ${baseUrl} (${workerExit ?? "timeout"}, attempt ${attempt})`);
-    console.warn(`[${name}] wrangler dev ended during start-up (${workerExit}); starting it again`);
+    try {
+      rmSync(persist, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    } catch (error) {
+      console.warn(`[${name}] could not remove ${persist}: ${error.code}`);
+    }
+  };
+  try {
+    mkdirSync(".tmp/cms", { recursive: true });
+    spawnSync("node", ["scripts/cms/seed.mjs", "--out", seed], { stdio: "inherit" });
+    wrangler("d1", "migrations", "apply", "DB", "--local");
+    wrangler("d1", "execute", "DB", "--local", "--file", seed);
+    for (let attempt = 1; ; attempt++) {
+      startWorker();
+      let ready = false;
+      for (let i = 0; i <= 60 && !workerExit; i++) {
+        if (await fetch(`${baseUrl}/api/admin/whoami`).then((r) => r.ok, () => false)) { ready = true; break; }
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      if (ready) break;
+      stopWorker();
+      if (attempt === 2 || !workerExit) throw new Error(`local Worker did not start on ${baseUrl} (${workerExit ?? "timeout"}, attempt ${attempt})`);
+      console.warn(`[${name}] wrangler dev ended during start-up (${workerExit}); starting it again`);
+    }
+  } catch (error) {
+    clean();
+    throw error;
   }
 
   return {
@@ -69,13 +83,7 @@ export async function startLocalWorker(name) {
     exited: () => workerExit,
     stop() {
       if (workerExit) console.error(`[${name}] the local Worker ended during the run (${workerExit}); failures above may come from that`);
-      stopWorker();
-      // On Windows workerd can still hold the D1 files for a moment after the kill; a folder left behind is only a warning.
-      try {
-        rmSync(persist, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-      } catch (error) {
-        console.warn(`[${name}] could not remove ${persist}: ${error.code}`);
-      }
+      clean();
     },
   };
 }

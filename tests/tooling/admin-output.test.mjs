@@ -30,11 +30,10 @@ test("build-admin writes .admin-output with the editor bundle and no service wor
     "admin/vendor/dockview/dockview.css"]) {
     assert.equal(existsSync(path.join(ADMIN_OUTPUT, file)), true, file);
   }
-  // Sources and the old browser copies stay out: the bundle replaces them.
-  for (const file of ["admin/lib", "admin/editor.js", "admin/main.ts", "admin/dock-tools.js", "admin/panels", "admin/tsconfig.json", "admin/README.md",
-    "admin/vendor/dockview/dockview.min.js"]) {
-    assert.equal(existsSync(path.join(ADMIN_OUTPUT, file)), false, file);
-  }
+  // Nothing else is published next to the bundle: no source, no README, no old browser copy.
+  assert.deepEqual(readdirSync(path.join(ADMIN_OUTPUT, "admin")).sort(), ["app.js", "app.js.map", "editor.css", "head-inline.js", "overlay.css", "overlay.js",
+    "page-editor.css", "pages", "preview.html", "records.html", "records.js", "repo-files.json", "status.html", "status.js", "vendor"]);
+  assert.equal(existsSync(path.join(ADMIN_OUTPUT, "admin/vendor/dockview/dockview.min.js")), false);
   const app = readFileSync(path.join(ADMIN_OUTPUT, "admin/app.js"), "utf8");
   assert.match(app, /sourceMappingURL=app\.js\.map\s*$/);
   assert.doesNotMatch(app, /window\.dockview|["']\.\.?\/lib\//, "no global Dockview and no admin/lib import left");
