@@ -2,7 +2,7 @@
 // overflow row while a touch swipe does, and trackMotion scores a snap as 1 and a CSS transition well below it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assertHealthy, horizontalOverflow, isShown, launchBrowser, mouseDrag, openPage, scrollByDistance, throttleRate, touchSwipe, trackMotion, untilSettled, VIEWPORTS, MOTION } from "./harness.mjs";
+import { assertHealthy, horizontalOverflow, isShown, launchBrowser, mouseDrag, openPage, routeWithCache, scrollByDistance, throttleRate, touchSwipe, trackMotion, untilSettled, VIEWPORTS, MOTION } from "./harness.mjs";
 
 const ROW = `<div id="row" style="display:flex;gap:8px;width:300px;overflow-x:auto;white-space:nowrap">
   ${Array.from({ length: 20 }, (_, i) => `<button style="flex:none;width:80px;height:40px">${i}</button>`).join("")}</div>
@@ -19,6 +19,30 @@ test("mouseDrag and touchSwipe: only touch scrolls a plain overflow row", async 
       assert.equal(left > 50, scrolls, `${swipe.name}: scrollLeft ${left}`);
       await context.close();
     }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("routeWithCache: a second <img> of a loaded file reuses it, as it does for a visitor", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { page } = await openPage(browser, VIEWPORTS.desktop);
+    let requests = 0;
+    await page.route("http://harness.test/", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+    await page.goto("http://harness.test/");
+    await page.unrouteAll();
+    await routeWithCache(page, "*/dot.svg", (route) => {
+      requests += 1;
+      return route.fulfill({ contentType: "image/svg+xml", body: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>') });
+    });
+    const reused = await page.evaluate(async () => {
+      const first = Object.assign(new Image(), { src: "/dot.svg" });
+      await first.decode();
+      const second = Object.assign(new Image(), { src: "/dot.svg" });
+      return second.complete && second.naturalWidth > 0;
+    });
+    assert.deepEqual({ reused, requests }, { reused: true, requests: 1 });
   } finally {
     await browser.close();
   }

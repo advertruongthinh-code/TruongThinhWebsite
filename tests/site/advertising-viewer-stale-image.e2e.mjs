@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import path from "node:path";
 import { orientationPass, waitForOrientation } from "./device-orientation.mjs";
+import { routeWithCache } from "./harness.mjs";
 
 const orientation = await orientationPass();
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
@@ -17,7 +18,7 @@ let slow = false;
 // Card B's photo must not be in the page yet when B opens, but a phone's related thumbnail is the very file its detail
 // shows (WebP capped at 960, progressive-loading R1). So once card A is chosen, every image first asked for after that
 // waits for the release, which comes when card B is open: B is a related card whose thumbnail is still waiting. The wait
-// happens in the browser (page.route), not in the proxy: a held proxy answer keeps one of Chrome's 6 sockets for this host,
+// happens in the browser (routeWithCache), not in the proxy: a held proxy answer keeps one of Chrome's 6 sockets for this host,
 // and 6 held thumbnails left card A's own photo queued behind them.
 const imageFile = /\.(?:jxl|webp|avif|jpe?g|png)$/;
 const stemOf = (pathname) => pathname.replace(/(?:-\d+)?\.\w+$/, "");
@@ -27,7 +28,9 @@ const held = new Set();
 let release = () => {};
 let released = Promise.resolve();
 const hold = async (route) => {
-  const stem = stemOf(new URL(route.request().url()).pathname);
+  const { pathname } = new URL(route.request().url());
+  if (!imageFile.test(pathname)) return route.continue();
+  const stem = stemOf(pathname);
   if (!holding) seen.add(stem);
   else if (!seen.has(stem)) {
     held.add(stem);
@@ -72,7 +75,7 @@ try {
     seen.clear();
     held.clear();
     released = new Promise((resolve) => { release = resolve; });
-    await page.route((url) => imageFile.test(url.pathname), hold);
+    await routeWithCache(page, "*", hold);
     await page.goto(`${origin}/advertising-products/`);
     const cardA = page.locator("[data-project-grid] [data-masonry-card]").first();
     // Card A's own media passes, whatever layer its detail opens on; the grid mounts its pictures after load.

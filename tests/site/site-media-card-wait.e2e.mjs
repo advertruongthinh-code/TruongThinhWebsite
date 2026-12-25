@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ADVERTISING_CATALOG_ARTIFACT } from "../../.site-output/advertising-products/catalog-artifact.mjs";
-import { BASE_URL, VIEWPORTS, launchBrowser, openPage, MOTION, SOFT } from "./harness.mjs";
+import { BASE_URL, VIEWPORTS, launchBrowser, openPage, routeWithCache, MOTION, SOFT } from "./harness.mjs";
 
 // media-card R3, R5 (owner 2026-11-12): the strip slides at once to a media still loading, which rides in under a wait layer (PC frosted
 // glass, phone color layer) until its file has decoded; the shared queue never runs more than its cap plus the viewed media.
@@ -25,7 +25,7 @@ function slowArtifact() {
 async function setup(page) {
   const live = { now: 0, max: 0 };
   await page.exposeFunction("__mediaWaitCount", () => live.max);
-  await page.route("**/*media-wait=*", async (route) => {
+  await routeWithCache(page, "*media-wait=*", async (route) => {
     live.now += 1;
     live.max = Math.max(live.max, live.now);
     await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
@@ -163,7 +163,7 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
     page.on("pageerror", (error) => errors.push(error.message));
     const requested = new Set();
     try {
-      await page.route("**/*media-wait=*", async (route) => {
+      await routeWithCache(page, "*media-wait=*", async (route) => {
         requested.add(new URL(route.request().url()).searchParams.get("media-wait"));
         await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
         await route.continue().catch(() => {});
@@ -222,7 +222,7 @@ for (const [label, viewport, touch] of [["PC 1440", VIEWPORTS.desktop, false], [
 
 // Opens the photo of the fixture card; `slowCover` also delays the cover, so the primary is still under its first-load wait.
 async function openSlowPhoto(page, { slowCover = false } = {}) {
-  await page.route("**/*media-wait=*", async (route) => {
+  await routeWithCache(page, "*media-wait=*", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
     await route.continue().catch(() => {});
   });

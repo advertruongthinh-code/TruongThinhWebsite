@@ -73,8 +73,7 @@ nên 7 ngày chờ là lớp chặn duy nhất: gộp xong thì chạy `setup.mj
 cho bản hỏng trong `dependabot.yml` (thiếu nó, tuần sau Dependabot mở lại đúng bản đó); thread cloud tự cài bản mới ở
 lần dựng kế tiếp. Python và libjxl vẫn nâng tay.
 
-`cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
-và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
+`cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL.
 
 Không cài: lifecycle hook của upstream (ponytail `ultra` qua cổng riêng HK16 khi sửa code; graphify `hook-guard`,
 `serena-hooks` bỏ từ #1671, Graphify và Serena chỉ là rule trong `AGENTS.md`), statusline ponytail, bước per-repo
