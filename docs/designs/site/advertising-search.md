@@ -272,6 +272,7 @@ Thanh và CTA theo mock owner duyệt 2026-11-22 (link ở R7), audit theo [Than
 
 ## Gate còn mở
 
+- Chưa code: phần thêm ở spec con [Từ tìm kiếm tới hỏi giá](advertising-inquiry.md) (bỏ tên địa phương, mẫu gần giống, dòng số kết quả, Back qua từng câu, `/api/tally`). Khi code xong, spec đó thay các câu tương ứng ở R2, R4, R5, R6, R9, R10.
 - Chưa code: ảnh trong R10 (link chia sẻ).
 - Token `CLOUDFLARE_API_TOKEN` của workflow có quyền Workers AI và R2 chưa kiểm; thiếu thì owner thêm quyền.
 - Binding rate limit trên gói Free: tài liệu Cloudflare chưa nói rõ; kiểm bằng deploy thử trước khi code R4.
