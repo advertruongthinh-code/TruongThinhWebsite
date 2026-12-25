@@ -55,14 +55,22 @@ body.is-detail .search-host {
 }
 
 /* A notice grows the bar upward, where the CTA heading stands: the heading steps up by the notice's row meanwhile, as a transform so the
-   page keeps its height (search-bar R3). The runtime turns h2 transitions off to measure its size; `translate` does not touch that. */
+   page keeps its height (search-bar R3). */
 .detail-cta[data-masonry-grid-cta] .detail-cta__copy[data-noted] h2 {
   translate: 0 -50px;
 }
 
+/* A low window has no room above: the heading would slide under the header, so it steps out instead. */
+@media (max-height: 480px) {
+  .detail-cta[data-masonry-grid-cta] .detail-cta__copy[data-noted] h2 {
+    translate: none;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .detail-cta[data-masonry-grid-cta] .detail-cta__copy h2 {
-    transition: translate var(--dur-card) ease !important;
+    transition: translate var(--dur-card) ease, opacity var(--dur-card) ease !important;
   }
 }
 
@@ -136,7 +144,9 @@ body.is-detail .search-host {
 .search-bar__shell {
   position: relative;
   display: grid;
-  grid-template-rows: var(--search-note-row, 0fr) var(--search-chips-row, 0fr) auto;
+  grid-template-rows: var(--search-chips-row, 0fr) var(--search-note-row, 0fr) auto;
+  /* The input row holds still at the bottom while a row above it opens or folds. */
+  align-content: end;
   width: min(560px, 100%);
   margin-inline: auto;
   border: 1px solid var(--ink);
@@ -230,8 +240,15 @@ body.is-detail .search-host {
   color: var(--ink);
 }
 
+/* Not one of the gliding chips: it comes in once they have cleared its place. */
 .search-bar__rest {
   color: var(--ink);
+  opacity: 0;
+}
+
+.search-bar__all[data-open] .search-bar__rest {
+  opacity: 1;
+  transition: opacity var(--dur-quick, 250ms) ease 200ms;
 }
 
 .search-bar__chip[aria-pressed="true"] b {
@@ -292,13 +309,18 @@ body.is-detail .search-host {
   background: var(--paper);
   box-shadow: var(--search-shadow);
   clip-path: inset(-48px -48px 0 -48px);
-  transition: grid-template-rows var(--search-morph) var(--search-ease), visibility 0s linear var(--search-morph);
+  transition: grid-template-rows var(--search-morph) var(--search-ease), bottom var(--search-morph) var(--search-ease), visibility 0s linear var(--search-morph);
+}
+
+/* A notice sits between the chips and the input: the panel stands on it instead of covering its button. */
+.search-bar.has-note .search-bar__all {
+  bottom: calc(var(--search-row-h, 48px) + var(--search-chip-h));
 }
 
 .search-bar__all[data-open] {
   grid-template-rows: 1fr;
   visibility: visible;
-  transition: grid-template-rows var(--search-morph) var(--search-ease);
+  transition: grid-template-rows var(--search-morph) var(--search-ease), bottom var(--search-morph) var(--search-ease);
 }
 
 .search-bar__fold {
@@ -412,13 +434,14 @@ body.is-detail .search-host {
   pointer-events: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
+/* Under 480px it would sit on the longest search. */
+@media (hover: hover) and (pointer: fine) and (min-width: 481px) {
   .search-bar[data-tab-fills] input:focus:placeholder-shown ~ .search-bar__key {
     display: block;
   }
 }
 
-/* Notices (search-bar R3): a row of their own on top of the block, so the typed text stays (owner 2026-12-25). It folds like the chip row. */
+/* Notices (search-bar R3): a row of their own right above the input, so the typed text stays (owner 2026-12-25). It folds like the chip row. */
 .search-bar__notes {
   min-height: 0;
   overflow: hidden;
@@ -478,7 +501,8 @@ body.is-detail .search-host {
   color: var(--muted);
 }
 
-.search-bar__row:has(input:placeholder-shown) .search-bar__clear {
+/* With results on the grid the x stays: on a phone it is the way out of a search whose words were deleted. */
+.search-bar:not([data-results]) .search-bar__row:has(input:placeholder-shown) .search-bar__clear {
   display: none;
 }
 
@@ -537,10 +561,11 @@ body.is-detail .search-host {
   cursor: pointer;
 }
 
-/* 14px to the eye, 32px to the finger. */
+/* 14px to the eye, 24px by 32px to the finger. */
 .search-bar__unthumb::before {
   position: absolute;
-  inset: -9px;
+  /* Clear of the picture's centre, which swaps it, and of the search button. */
+  inset: -14px -3px -4px -7px;
   content: "";
 }
 
@@ -623,12 +648,12 @@ body.is-detail .search-host {
 <div style="position: relative; height: 110px; transform: translateZ(0);"><div class="search-host"><div class="search-bar">
   <span class="search-bar__sr" data-search-live aria-live="polite"></span>
   <div class="search-bar__shell">
-    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <div class="search-bar__chips" data-search-chips role="group" aria-label="Lọc kết quả"></div>
+    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <form class="search-bar__row" role="search">
       <label class="search-bar__sr" for="search-bar-input">Tìm sản phẩm quảng cáo</label>
       <span class="search-bar__field">
-        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="Tìm biển hiệu, hộp đèn, chữ nổi...">
+        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="bảng hiệu quán cà phê">
         <span class="search-bar__hint" data-search-hint aria-hidden="true"><span>bảng hiệu quán cà phê</span></span>
         <kbd class="search-bar__key" aria-hidden="true">Tab</kbd>
       </span>
@@ -648,12 +673,12 @@ body.is-detail .search-host {
 <div class="detail-cta" data-masonry-grid-cta style="display: block; padding: 24px 35px;"><div class="detail-cta__copy"><div data-search-dock><div class="search-bar is-docked" data-dock="cta">
   <span class="search-bar__sr" data-search-live aria-live="polite"></span>
   <div class="search-bar__shell">
-    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <div class="search-bar__chips" data-search-chips role="group" aria-label="Lọc kết quả"></div>
+    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <form class="search-bar__row" role="search">
       <label class="search-bar__sr" for="search-bar-input">Tìm sản phẩm quảng cáo</label>
       <span class="search-bar__field">
-        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="Tìm biển hiệu, hộp đèn, chữ nổi...">
+        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="bảng hiệu quán cà phê">
         <span class="search-bar__hint" data-search-hint aria-hidden="true"><span>bảng hiệu quán cà phê</span></span>
         <kbd class="search-bar__key" aria-hidden="true">Tab</kbd>
       </span>

@@ -7,7 +7,7 @@ import { COPY } from "../../src/site/search/bar.mjs";
 import { matchesFilter } from "../../src/site/masonry/layout.mjs";
 // Owner-approved look, place geometry, timing and motion assert only under SOFT (card #1672); MOTION stays because the R7 place
 // changes and the R9 glide run as timed motion (owner 2026-11-23) and the bar's place follows the smooth scroller.
-import { BASE_URL, SOFT, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, touchSwipe, viewportAt, MOTION } from "./harness.mjs";
+import { BASE_URL, SOFT, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, quietFor, touchSwipe, viewportAt, MOTION } from "./harness.mjs";
 
 const PAGE = `${BASE_URL}/advertising-products/`;
 const WIDE = { width: 1440, height: 900 };
@@ -118,7 +118,7 @@ test("R6, R9: no keyword match keeps the grid pending until the Worker answers e
     assert(await page.locator(".search-bar [data-search-note]").isVisible());
     assert.equal(await page.inputValue(".search-bar input"), "xyzzy qwerty", "the typed text stays");
     // The line stays with the words it is about, and goes once they change.
-    await page.waitForTimeout(4500);
+    await quietFor(page, 4500);
     assert(await page.locator(".search-bar [data-search-note]").isVisible(), "still says so after 4.5 s");
     await page.type(".search-bar input", "x");
     await page.waitForFunction(() => document.querySelector(".search-bar [data-search-note]").hidden, null, { timeout: 3000 });
@@ -490,7 +490,7 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
     }, null, { timeout: 4000 });
     await page.click(".search-bar__more");
     await page.click(".search-bar [data-search-note] button");
-    await page.waitForTimeout(1500); // a fast second error lands while the first note still folds
+    await quietFor(page, 1500); // a fast second error lands while the first note still folds
     assert.equal(calls, 2, "Try again asks the server again");
     await note(new RegExp(`^${COPY.vi.partial}`));
     // No keyword match: the trouble note, not "no match", and the page does not move.
@@ -584,7 +584,7 @@ test("search-bar R1, R2: one white block in the three places; floating it narrow
     await scrollToSlot(page);
     await page.evaluate(() => window.TruongThinhMotion?.setLogicalScroll(1e6) || scrollTo({ top: 1e6, behavior: "instant" }));
     await page.waitForTimeout(600);
-    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: false, width: 1000, height: 100 }, "cta slot: no chip row, no shadow; the trouble note stays");
+    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: false, width: 1000, height: 50 }, "cta slot: no chip row, no shadow; the chip folded the note");
     await context.close();
   } finally {
     await browser.close();
@@ -852,8 +852,8 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
       return {
         open: node.hasAttribute("data-open"),
         chips: node.querySelectorAll(".search-bar__chip").length,
-        // It takes the chip row's place (owner 2026-11-23: no chip twice): joined to the input row, over the whole chip row.
-        joined: Math.abs(box.bottom - document.querySelector(".search-bar__row").getBoundingClientRect().top) < 0.5 && box.top <= shell.top + 0.5 && Math.abs(box.left - shell.left) < 0.5 && Math.abs(box.right - shell.right) < 0.5,
+        // It takes the chip row's place (owner 2026-11-23: no chip twice): joined to the input row, or to the notice above it, over the whole chip row.
+        joined: Math.abs(box.bottom - document.querySelector(".has-note .search-bar__notes, .search-bar__row").getBoundingClientRect().top) < 0.5 && box.top <= shell.top + 0.5 && Math.abs(box.left - shell.left) < 0.5 && Math.abs(box.right - shell.right) < 0.5,
         rowHidden: [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].every((chip) => {
           const at = chip.getBoundingClientRect();
           return !chip.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2));
@@ -1259,11 +1259,15 @@ test("search-bar R3 at 360px: every grey search fits the field", async () => {
       await page.waitForFunction(() => document.querySelector(".search-bar__field").clientWidth > 120 && !document.querySelector(".is-stretching"), null, { timeout: 6000 });
       const cut = await page.evaluate((texts) => {
         const hint = document.querySelector(".search-bar__hint").lastElementChild;
-        const slot = document.querySelector("[data-search-dock]").clientWidth;
-        const field = Math.min(hint.clientWidth, hint.clientWidth - (document.querySelector(".search-bar").clientWidth - slot));
-        const canvas = document.createElement("canvas").getContext("2d");
-        canvas.font = `500 16px ${getComputedStyle(document.body).fontFamily}`;
-        return texts.filter((text) => canvas.measureText(text).width > field);
+        const shown = hint.textContent;
+        hint.style.right = `${document.querySelector(".search-bar").clientWidth - document.querySelector("[data-search-dock]").clientWidth}px`;
+        const cut = texts.filter((text) => {
+          hint.textContent = text;
+          return hint.scrollWidth > hint.clientWidth;
+        });
+        hint.textContent = shown;
+        hint.style.right = "";
+        return cut;
       }, [...new Set(Object.values(COPY[locale].ghosts).flat())]);
       assert.deepEqual(cut, [], locale);
       await context.close();
