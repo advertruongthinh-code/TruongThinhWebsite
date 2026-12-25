@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { chordOf, handleKey, keymap } from "../../src/admin/app/keymap.ts";
+
+// The one shortcut table of the editor (cms-keymap R1, cms-editor R1): first enabled entry wins, IME input runs nothing.
+const press = (key, more = {}) => {
+  const event = { key, target: null, prevented: false, preventDefault() { this.prevented = true; }, ...more };
+  return event;
+};
+function setup(open = {}) {
+  const ran = [];
+  const closable = (name) => ({ isOpen: () => Boolean(open[name]), close: () => { open[name] = false; ran.push(`close ${name}`); } });
+  const row = { menu: () => ran.push("row menu"), move: (step) => ran.push(`move ${step}`) };
+  const table = keymap({
+    dialogOpen: () => Boolean(open.dialog), panelMenu: closable("panelMenu"), rowMenu: closable("rowMenu"), tabMenu: closable("tabMenu"),
+    undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
+    row: (target) => (target === "row" ? row : target === "fixed row" ? { ...row, move: null } : undefined),
+  });
+  return { ran, table, open };
+}
+
+test("each id is unique and every entry has a Vietnamese label", () => {
+  const { table } = setup();
+  assert.equal(new Set(table.map((entry) => entry.id)).size, table.length);
+  assert.ok(table.every((entry) => entry.label && entry.keys.length));
+});
+
+test("Esc closes one thing at a time: dialog, Bảng menu, row menu, tab menu", () => {
+  const { ran, table, open } = setup({ dialog: true, panelMenu: true, rowMenu: true, tabMenu: true });
+  const first = press("Escape");
+  handleKey(table, first);
+  assert.deepEqual([ran.length, first.prevented], [0, false], "the browser closes the dialog itself");
+  open.dialog = false;
+  for (let i = 0; i < 3; i += 1) handleKey(table, press("Escape"));
+  assert.deepEqual(ran, ["close panelMenu", "close rowMenu", "close tabMenu"]);
+  const last = press("Escape");
+  handleKey(table, last);
+  assert.equal(last.prevented, false, "nothing open: Esc stays with the browser");
+});
+
+test("undo, layout and pin keys, with Ctrl or Cmd and any letter case", () => {
+  const { ran, table } = setup();
+  for (const event of [press("z", { ctrlKey: true }), press("Z", { metaKey: true }), press("z", { ctrlKey: true, altKey: true }), press("y", { ctrlKey: true, altKey: true }),
+    press("Z", { ctrlKey: true, altKey: true, shiftKey: true }), press("Enter", { ctrlKey: true, shiftKey: true })]) {
+    handleKey(table, event);
+    assert.equal(event.prevented, true, chordOf(event));
+  }
+  assert.deepEqual(ran, ["undo", "undo", "undoLayout", "redoLayout", "redoLayout", "pin"]);
+  const inField = press("z", { ctrlKey: true, target: { matches: () => true } });
+  handleKey(table, inField);
+  assert.equal(inField.prevented, false, "Ctrl+Z in a field is the field's own undo");
+  assert.equal(ran.length, 6);
+});
+
+test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for the browser", () => {
+  const { ran, table } = setup();
+  handleKey(table, press("F10", { shiftKey: true, target: "row" }));
+  handleKey(table, press("ArrowUp", { altKey: true, target: "row" }));
+  handleKey(table, press("ArrowDown", { altKey: true, target: "row" }));
+  handleKey(table, press("ArrowDown", { altKey: true, target: "fixed row" }));
+  handleKey(table, press("ContextMenu"));
+  assert.deepEqual(ran, ["row menu", "move -1", "move 1"]);
+});
+
+test("no key runs during IME composition", () => {
+  const { ran, table } = setup({ panelMenu: true });
+  for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
+    handleKey(table, press("Escape", ime));
+    handleKey(table, press("z", { ctrlKey: true, ...ime }));
+  }
+  assert.deepEqual(ran, []);
+});

@@ -1,0 +1,55 @@
+// Commands on the open record (cms-editor R1, R8): open, save, and the two answers of the conflict dialog.
+import { MESSAGES } from "../api.js";
+import { draftKey, session as draftSession } from "../drafts.js";
+import { refreshContext } from "../site-context.js";
+import { selectBlock, setOpen, state } from "../state.js";
+import { pageProps } from "./panel-hosts.ts";
+import { recordName, store, syncRecord, toast, type Session } from "./store.ts";
+
+const session: Session & Pick<typeof draftSession, "open" | "save" | "resolve" | "otherTab"> = draftSession;
+const sync = () => syncRecord(store, session, state);
+const announce = () => setOpen({ ...session.state.record, data: session.state.data, name: recordName(session) });
+
+// Opens a record in the editor (get + its draft); a missing record falls back to Trang chủ.
+export async function openRecord(type: string, id: string): Promise<void> {
+  const result = await session.open(type, id);
+  if (result.error) {
+    if (result.status === 404 && !(type === "page-copy" && id === "home")) return openRecord("page-copy", "home");
+    return toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
+  }
+  selectBlock(null);
+  announce();
+}
+
+export async function saveRecord() {
+  const saving = session.save();
+  sync(); // the button waits until this save is back
+  afterSave(await saving);
+}
+
+// R8 table: what the editor shows after a save; the record is already reloaded when it went through.
+function afterSave(result: { kind: string; message: string; errors?: unknown[] }) {
+  if (result.kind === "conflict") return sync(); // opens the conflict dialog
+  toast(result.message);
+  if (["saved", "draft"].includes(result.kind)) {
+    refreshContext();
+    announce();
+    if (result.kind === "draft") pageProps?.show("missing");
+  } else if (result.errors) pageProps?.showErrors(result.errors) || pageProps?.show("missing");
+  else if (result.kind === "slug") pageProps?.show("info");
+  sync();
+}
+
+export async function resolveConflict(choice: "take" | "keep") {
+  const result = await session.resolve(choice);
+  if (choice === "keep") return afterSave(result);
+  if (result.error) toast("Chưa lấy được bản mới. Nháp vẫn ở máy này, thử lại sau.");
+  else selectBlock(null);
+  sync();
+}
+
+// The same record edited in another tab of this browser.
+export function onStorage(event: StorageEvent) {
+  const { record } = session.state;
+  if (record && event.key === draftKey(record.type, record.id)) session.otherTab();
+}

@@ -21,7 +21,7 @@ const admin = path.join(ADMIN_OUTPUT, "admin");
 const STATIC_FILES = ["editor.css", "page-editor.css", "overlay.js", "overlay.css", "records.html", "records.js", "status.html", "status.js"];
 
 // What the bundle may contain: the admin, the shared core, the pure modules of the site listed here (a new one is added on purpose,
-// never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview packages.
+// never pulled in by accident: catalog.mjs, for example, would bring the whole Advertising manifest) and the Dockview and React packages.
 const ALLOWED_DIRS = ["src/admin/", "src/cms/"];
 const ALLOWED_SITE_MODULES = [
   ...["taxonomy", "media-contract"].map((name) => `src/site/advertising-products/${name}.mjs`),
@@ -29,6 +29,10 @@ const ALLOWED_SITE_MODULES = [
     "page-finish", "slots", "tie-orphans"].map((name) => `scripts/site/${name}.mjs`),
 ];
 const ALLOWED_PACKAGES = ["dockview", "dockview-core"];
+// React only from pnpm's store, where esbuild finds every installed package; a hoisted copy would be a second React.
+const STORE_PACKAGES = ["react", "react-dom", "scheduler"];
+// Two copies of dockview-core have two sets of classes that do not see each other's panels; with two Reacts the hooks fail.
+const SINGLE_PACKAGES = ["dockview-core", "react"];
 
 // Package name of an esbuild input path, from its last node_modules/ segment (pnpm keeps packages under
 // node_modules/.pnpm/<name>@<version>/node_modules/<name>/); null for a repo file, also one in a node_modules folder under src/.
@@ -40,21 +44,22 @@ function packageOf(input) {
 }
 
 // Errors for a bundle's metafile inputs (paths relative to the repo; a Windows backslash counts as `/`): a file outside the allowed
-// set, or more than one copy of dockview-core (two copies would give two sets of classes that do not see each other's panels).
+// set, or more than one copy of a package in SINGLE_PACKAGES.
 // `external` lists what the bundle would load at run time: esbuild leaves https: imports out of the inputs.
 export function bundleInputErrors(inputs, external = []) {
   const errors = external.map((url) => `admin bundle loads ${url} at run time: not allowed`);
-  const cores = new Set();
+  const copies = new Map(SINGLE_PACKAGES.map((name) => [name, new Set()]));
   for (const input of inputs.map((file) => file.replaceAll("\\", "/"))) {
     const pkg = packageOf(input);
     if (pkg) {
-      if (!ALLOWED_PACKAGES.includes(pkg)) errors.push(`admin bundle imports ${input}: not allowed`);
-      if (pkg === "dockview-core") cores.add(input.slice(0, input.lastIndexOf("node_modules/dockview-core/")));
+      const allowed = ALLOWED_PACKAGES.includes(pkg) || (STORE_PACKAGES.includes(pkg) && input.includes("node_modules/.pnpm/"));
+      if (!allowed) errors.push(`admin bundle imports ${input}: not allowed`);
+      copies.get(pkg)?.add(input.slice(0, input.lastIndexOf(`node_modules/${pkg}/`)));
     } else if (input.includes("node_modules/") || (!ALLOWED_DIRS.some((dir) => input.startsWith(dir)) && !ALLOWED_SITE_MODULES.includes(input))) {
       errors.push(`admin bundle imports ${input}: not allowed`);
     }
   }
-  if (cores.size > 1) errors.push(`admin bundle has ${cores.size} copies of dockview-core: ${[...cores].join(", ")}`);
+  for (const [name, roots] of copies) if (roots.size > 1) errors.push(`admin bundle has ${roots.size} copies of ${name}: ${[...roots].join(", ")}`);
   return errors;
 }
 
@@ -68,6 +73,7 @@ async function bundleAdmin() {
     format: "esm",
     platform: "browser",
     target: "es2022",
+    jsx: "automatic",
     minify: true,
     sourcemap: true,
     charset: "utf8",

@@ -1,7 +1,7 @@
 // Content panel (cms-editor R2, CMS plan E12): records by group, read with `list` per type and loaded further on scroll;
 // labels, search without marks, three filters, a context menu, the Create dialog and drag to reorder (`reorder`).
 import { call } from "../api.js";
-import { h, time, toast } from "../dom.js";
+import { h, time } from "../dom.js";
 import { slugOf } from "../slug.mjs";
 import { hasDraft, state } from "../state.js";
 import { ID } from "../../cms/contract.ts";
@@ -34,7 +34,7 @@ const firstLayout = (kind) => Object.keys(LAYOUTS).find((id) => LAYOUTS[id].kind
 const fold = (value) => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
 export const nameOf = (type, item) => FIXED[type]?.[item.id]?.[0] ?? item.name ?? item.id;
 
-export function mountContent(root, { open }) {
+export function mountContent(root, { open, toast }) {
   const store = new Map(); // type -> { items, next, loading, error, done }
   const view = { query: "", filter: "all", expanded: new Set(GROUPS.filter((group) => !group.closed).map((group) => group.key)), products: new Set() };
   const bodies = new Map();
@@ -78,6 +78,7 @@ export function mountContent(root, { open }) {
     ].filter(Boolean).map(([text, kind]) => h("span", { className: `badge badge--${kind}` }, text));
   }
 
+  const rowKeys = new WeakMap(); // row button -> what the keys of app/keymap.ts do on it
   // list: the ordered items a drag moves within (null: no reorder), scope: main product of a card list.
   function row(type, item, list = null, scope) {
     const current = state.open?.type === type && state.open?.id === item.id;
@@ -91,17 +92,6 @@ export function mountContent(root, { open }) {
         event.preventDefault();
         menu(type, item, event.clientX, event.clientY, button);
       },
-      onkeydown: (event) => {
-        if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
-          event.preventDefault();
-          const box = button.getBoundingClientRect();
-          menu(type, item, box.left + 24, box.bottom, button);
-        } else if (draggable && event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-          event.preventDefault();
-          const index = list.indexOf(item);
-          move(type, list, index, index + (event.key === "ArrowUp" ? -1 : 1), scope);
-        }
-      },
     },
     draggable && h("span", { className: "row__handle", ariaHidden: "true" }),
     h("span", { className: "row__main" },
@@ -110,6 +100,13 @@ export function mountContent(root, { open }) {
         // The email (last editor, owner 2026-11-28) shrinks with an ellipsis; the time never gets cut.
         h("span", { className: "row__meta", title: [item.updatedBy, time(item.updatedAt)].filter(Boolean).join(" · ") },
           h("span", { className: "row__who" }, item.updatedBy), item.updatedBy && item.updatedAt && " · ", h("span", { className: "row__when" }, time(item.updatedAt))))));
+    rowKeys.set(button, {
+      menu: () => {
+        const box = button.getBoundingClientRect();
+        menu(type, item, box.left + 24, box.bottom, button);
+      },
+      move: draggable ? (step) => move(type, list, list.indexOf(item), list.indexOf(item) + step, scope) : null,
+    });
     if (draggable) {
       button.addEventListener("dragstart", (event) => {
         event.dataTransfer.effectAllowed = "move";
@@ -175,12 +172,6 @@ export function mountContent(root, { open }) {
   let opener = null;
   const closeMenu = () => (menuNode.hidden = true);
   document.addEventListener("pointerdown", (event) => menuNode.contains(event.target) || closeMenu());
-  // Esc gives the focus back to the row the menu came from.
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || menuNode.hidden) return;
-    closeMenu();
-    opener?.focus();
-  });
 
   function stagingPath(type, item) {
     if (FIXED[type]) return FIXED[type][item.id]?.[1] ?? "/";
@@ -422,4 +413,10 @@ export function mountContent(root, { open }) {
     dialog.showModal();
     name.focus();
   }
+
+  return {
+    row: (target) => rowKeys.get(target),
+    // Esc gives the focus back to the row the menu came from.
+    menu: { isOpen: () => !menuNode.hidden, close: () => { closeMenu(); opener?.focus(); } },
+  };
 }

@@ -91,7 +91,9 @@ export function dockOptions({ icons = {} } = {}) {
 // isWorkspace(panel): whether the panel belongs in the workspace (record tabs, Tài khoản) rather than an edge group.
 // edgeFooter(group): an element for the end of an edge group's tab strip (the account button on the left edge), or null.
 export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => null, onHistoryChange = () => {} }) {
-  const later = (fn) => setTimeout(fn, 0);
+  const gone = new AbortController(); // dispose() ends every listener below
+  const { signal } = gone;
+  const later = (fn) => setTimeout(() => signal.aborted || fn(), 0);
   const edgeGroup = (position) => dock.groups.find((group) => edgeOf(group) === position);
   const gridGroups = () => dock.groups.filter((group) => group.api.location.type === "grid");
 
@@ -151,9 +153,8 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     menu.style.top = `${event.clientY}px`;
     menu.hidden = false;
     menu.querySelector("button").focus();
-  });
-  document.addEventListener("pointerdown", (event) => { if (!menu.contains(event.target)) hideMenu(); });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideMenu(); });
+  }, { signal });
+  document.addEventListener("pointerdown", (event) => { if (!menu.contains(event.target)) hideMenu(); }, { signal });
 
   // ---------- Layout history ----------
   // Each step is a `toJSON()` snapshot; comparison ignores the active group and tab so switching tabs back and forth adds no step.
@@ -188,7 +189,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     timer = setTimeout(record, HISTORY_MERGE_MS);
   });
   // Resizing the window resizes every panel; it does not count as a step.
-  window.addEventListener("resize", () => { quietUntil = Date.now() + HISTORY_MERGE_MS * 2; });
+  window.addEventListener("resize", () => { quietUntil = Date.now() + HISTORY_MERGE_MS * 2; }, { signal });
 
   function restore(from, to) {
     if (timer) record();
@@ -292,8 +293,8 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
       bands.forEach((band) => { band.hidden = dock.isEdgeGroupVisible(band.dataset.edge); });
     });
   });
-  document.addEventListener("dragend", endDrag, true);
-  document.addEventListener("drop", () => later(endDrag), true);
+  document.addEventListener("dragend", endDrag, { capture: true, signal });
+  document.addEventListener("drop", () => later(endDrag), { capture: true, signal });
 
   function moveToEdge(panel, position) {
     const group = ensureEdge(position, { size: EDGE_SIZE[position] });
@@ -335,7 +336,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     }
   }
   let fitTimer;
-  addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+  addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); }, { signal });
   function expand(group) {
     if (!group.api.isCollapsed()) return;
     group.api.expand();
@@ -349,7 +350,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     const tab = event.button === 0 && event.target.closest?.(".dv-edge-group .dv-tab[data-tab-panel-id]");
     const panel = tab && dock.getPanel(tab.dataset.tabPanelId);
     pressed = panel ? { panel, open: !panel.group.api.isCollapsed() && panel.group.activePanel === panel, collapsed: panel.group.api.isCollapsed() } : null;
-  }, true);
+  }, { capture: true, signal });
   root.addEventListener("click", (event) => {
     const tab = event.target.closest?.(".dv-edge-group .dv-tab[data-tab-panel-id]");
     if (!tab || !pressed || pressed.panel.id !== tab.dataset.tabPanelId) return;
@@ -361,7 +362,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
       if (panel.group.api.isCollapsed()) panel.group.api.expand();
       makeRoom(edgeOf(panel.group));
     }
-  });
+  }, { signal });
   // Enter or Space on a focused edge tab does what a click does (focus, not a shortcut).
   root.addEventListener("keydown", (event) => {
     const tab = (event.key === "Enter" || event.key === " ") && event.target.closest?.(".dv-edge-group .dv-tab[data-tab-panel-id]");
@@ -372,7 +373,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     panel.api.setActive();
     if (panel.group.api.isCollapsed()) panel.group.api.expand();
     makeRoom(edgeOf(panel.group));
-  });
+  }, { signal });
 
   // Dragging an edge under its threshold collapses it on release; reopening it brings back the size from before that drag.
   let before = null;
@@ -382,7 +383,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
       const group = edgeGroup(position);
       return [position, group && !group.api.isCollapsed() ? (position === "bottom" ? group.api.height : group.api.width) : null];
     }));
-  }, true);
+  }, { capture: true, signal });
   document.addEventListener("pointerup", () => {
     if (!before) return;
     const sizes = before;
@@ -400,7 +401,7 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
         group.api.setSize(position === "bottom" ? { height: sizes[position] } : { width: sizes[position] });
       }
     });
-  }, true);
+  }, { capture: true, signal });
 
   // Opening a panel from the Bảng menu also opens the edge group that holds it.
   function reveal(panel) {
@@ -428,15 +429,6 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     };
   }
 
-  // Shortcuts: Ctrl+Alt+Z undoes the layout, Ctrl+Alt+Y or Ctrl+Alt+Shift+Z redoes, Ctrl+Shift+Enter pins the active tab.
-  document.addEventListener("keydown", (event) => {
-    if (!event.ctrlKey && !event.metaKey) return;
-    const key = event.key.toLowerCase();
-    if (event.altKey && key === "z") { event.preventDefault(); (event.shiftKey ? redo : undo)(); }
-    else if (event.altKey && key === "y") { event.preventDefault(); redo(); }
-    else if (event.shiftKey && key === "enter") { event.preventDefault(); togglePin(dock.activePanel); }
-  });
-
   return {
     onLayoutChange: (listener) => layoutListeners.add(listener),
     headerActions,
@@ -445,6 +437,14 @@ export function setupDockTools(dock, root, { isWorkspace, edgeFooter = () => nul
     undo,
     redo,
     reveal,
+    pinActive: () => togglePin(dock.activePanel),
+    menu: { isOpen: () => !menu.hidden, close: hideMenu },
+    dispose() {
+      gone.abort();
+      clearTimeout(timer);
+      clearTimeout(fitTimer);
+      [menu, ...bands].forEach((node) => node.remove());
+    },
     start() { fit(); settle(); current = snap(); undoStack.length = redoStack.length = 0; notify(); },
   };
 }

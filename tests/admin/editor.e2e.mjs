@@ -524,6 +524,109 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem("tt-cms-theme")), "system");
   await page.context().close();
 
+  // (g) The React frame (R1, R8). One News post open; `loads` counts the preview iframe loads, which may not rise.
+  page = await open();
+  await page.locator("#record-name").filter({ hasNotText: "Đang tải" }).waitFor();
+  let loads = 0;
+  page.on("request", (request) => { if (request.url().includes("/admin/preview.html")) loads += 1; });
+  const preview = page.frameLocator(".preview__frame");
+  const overlay = () => page.waitForFunction(() => globalThis.document.querySelector(".preview__frame")?.contentWindow?.TTOverlay);
+  const news = page.locator('.group[data-group="news"] .row').nth(2);
+  await news.click();
+  await preview.locator("h1").first().waitFor();
+  await overlay();
+  assert.ok(loads <= 1, `opening a record loads the preview once, not ${loads} times`);
+  const title = page.locator('[data-field="title"] input').first();
+  loads = 0;
+  await title.evaluate((input) => {
+    for (const letter of "0123456789") {
+      input.value += letter;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+  await preview.locator("h1", { hasText: "0123456789" }).waitFor();
+  assert.ok(loads <= 1, `ten fast letters load the preview once, not ${loads} times`);
+  loads = 0;
+  await page.locator(".preview__bar .seg", { hasText: "English" }).click();
+  await preview.locator("html[lang=en]").waitFor();
+  await page.locator(".preview__bar .seg", { hasText: "Tiếng Việt" }).click();
+  await preview.locator("h1", { hasText: "0123456789" }).waitFor();
+  assert.ok(loads <= 2, `VI/EN loads the preview once per switch, not ${loads} times for two`);
+
+  // Collapsing an edge keeps the preview; a layout undo loads it once and gives every panel its own element back.
+  await page.evaluate(() => { globalThis.__panels = [...globalThis.document.querySelectorAll(".panel")]; });
+  loads = 0;
+  await edgeTab(page, "Nội dung").click();
+  await page.waitForFunction(() => globalThis.document.querySelector("#layout-undo").disabled === false);
+  assert.ok((await layoutOf(page)).includes("left[thu]: Nội dung,Media"));
+  assert.equal(loads, 0, "collapsing an edge does not load the preview");
+  await page.keyboard.press("Control+Alt+z");
+  await page.locator(".panel--content .row").first().waitFor();
+  await overlay();
+  assert.ok(loads <= 1, `a layout undo loads the preview once, not ${loads} times`);
+  assert.ok(await page.evaluate(() => globalThis.__panels.length >= 3 && globalThis.__panels.every((node) => node.isConnected && globalThis.document.querySelector(`.${node.classList[1]}`) === node)), "the panels are the same elements after a layout undo");
+
+  // Lưu waits while a save is out, also when the author keeps typing.
+  let answer;
+  await page.route("**/api/admin/save", (route) => { answer = () => route.fulfill({ status: 503, json: {} }); });
+  await page.click("#save");
+  await page.locator("#save:disabled").waitFor();
+  await title.fill("Gõ khi đang lưu");
+  assert.equal(await page.locator("#save").isDisabled(), true, "Lưu stays disabled until the save is back");
+  answer();
+  await page.locator("#toast", { hasText: "Chưa lưu được, nháp vẫn ở máy này. Thử lại sau." }).waitFor();
+  await page.locator("#save:enabled").waitFor();
+  await page.unroute("**/api/admin/save");
+
+  // The same record in a second tab: its draft shows here, and its edits are not this tab's history.
+  const second = await page.context().newPage();
+  await second.goto(`${baseUrl}/`);
+  await second.locator("#record-unsaved", { hasText: "Chưa lưu" }).waitFor();
+  await second.locator('[data-field="title"] input').first().fill("Sửa ở tab kia");
+  await page.waitForFunction(() => globalThis.document.querySelector("#record-name").textContent === "Sửa ở tab kia");
+  assert.equal(await title.inputValue(), "Sửa ở tab kia");
+  assert.equal(await page.locator("#undo").isDisabled(), true);
+  await second.close();
+
+  // Esc closes one thing at a time: the dialog, the Bảng menu, the row menu, the tab menu.
+  await edgeTab(page, "Media").dispatchEvent("contextmenu", { clientX: 300, clientY: 300 });
+  await news.focus();
+  await page.keyboard.press("Shift+F10");
+  await page.locator(".topbar__menu > summary").focus();
+  await page.keyboard.press("Enter");
+  await page.locator('.group[data-group="news"] .group__create').dispatchEvent("click");
+  const floating = () => page.evaluate(() => ["dialog[open]", ".topbar__menu[open]", ".ctx-menu:not([hidden])", ".dock-menu:not([hidden])"].filter((selector) => globalThis.document.querySelector(selector)));
+  const stack = ["dialog[open]", ".topbar__menu[open]", ".ctx-menu:not([hidden])", ".dock-menu:not([hidden])"];
+  for (let left = stack.length; left > 0; left -= 1) {
+    assert.deepEqual(await floating(), stack.slice(-left));
+    await page.keyboard.press("Escape");
+  }
+  assert.deepEqual(await floating(), []);
+
+  // A key that belongs to the input method runs nothing; the same key afterwards does.
+  await title.fill("Một thay đổi");
+  await page.click(".topbar__menu > summary");
+  const keys = (isComposing) => page.evaluate((composing) => {
+    for (const init of [{ key: "Escape" }, { key: "z", ctrlKey: true }]) globalThis.document.body.dispatchEvent(new globalThis.KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true, isComposing: composing }));
+  }, isComposing);
+  await keys(true);
+  assert.deepEqual([await floating(), await page.textContent("#record-name")], [[".topbar__menu[open]"], "Một thay đổi"]);
+  await keys(false);
+  assert.deepEqual([await floating(), await page.textContent("#record-name")], [[], "Sửa ở tab kia"]);
+
+  // A full browser storage says so and keeps the text on the page.
+  await page.evaluate(() => {
+    const write = globalThis.Storage.prototype.setItem;
+    globalThis.Storage.prototype.setItem = function setItem(key, value) {
+      if (key.startsWith("tt-cms-draft:")) throw new DOMException("full", "QuotaExceededError");
+      return write.call(this, key, value);
+    };
+  });
+  await title.fill("Bộ nhớ đầy");
+  await page.locator("#toast", { hasText: "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm." }).waitFor();
+  assert.equal(await page.textContent("#record-name"), "Bộ nhớ đầy");
+  await page.context().close();
+
   // The two stubbed failure pages above throw on purpose (whoami 403); nothing else may.
   assert.deepEqual(errors.filter((error) => !error.includes("whoami 403")), []);
   console.log("[editor.e2e] PASS");
