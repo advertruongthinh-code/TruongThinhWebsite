@@ -8,8 +8,13 @@ export function placeStrip(lanes, width, offset) {
   lanes.forEach(({ nodes, slot }) => nodes.forEach((node) => { node.style.translate = `${slot * width + offset}px 0`; }));
 }
 export function moveStrip(lanes, width, from, to, timing) {
-  return lanes.flatMap(({ nodes, slot }) => nodes.map((node) => node.animate(
+  const animations = lanes.flatMap(({ nodes, slot }) => nodes.map((node) => node.animate(
     { translate: [`${slot * width + from}px 0`, `${slot * width + to}px 0`] }, timing)));
+  // A media still hidden under its wait layer starts a frame or more after the rest: it would trail that layer and land after the strip.
+  // The first lane to start sets the time for those still pending.
+  Promise.any(animations.map(({ ready }) => ready)).then(({ startTime }) => animations.filter(({ pending }) => pending)
+    .forEach((animation) => { animation.startTime = startTime; }), () => {});
+  return animations;
 }
 
 // Strip offset as it is on screen now (rule 1 of the interruptible strip, media-card R3): read the first lane's computed translate before any

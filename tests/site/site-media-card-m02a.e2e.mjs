@@ -16,7 +16,7 @@ const clip = path.join(root, "tests/site/fixtures/site-media-card-clip-audio-3x2
 const poster = path.join(root, "tests/site/fixtures/site-media-card-poster-3x2.webp");
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.join(root, ".tooling/browsers");
 const { chromium } = await import("playwright");
-const { holdCardSlideshow, resolveDeclared, SOFT } = await import("./harness.mjs");
+const { holdCardSlideshow, resolveDeclared, routeWithCache, SOFT } = await import("./harness.mjs");
 // Owner baselines (shadows, colours, 36px squares, 40px row, 8px gap, backdrop vignette pixels, per-frame strip continuity) run only in the
 // soft gate (TT_SOFT=1); player, audio, viewer and route behaviour stay hard.
 
@@ -78,8 +78,8 @@ async function openFixture(page, locale, { videoCover = false, direct = false, p
   singleton = false, relatedMedia = false, hasAudio = true, wideVideo = false, crowded = false, twoVideos = false, otherImages = 0 } = {}) {
   const { artifact, card, related } = fixtureArtifact(videoCover,
     { singleton, relatedMedia, hasAudio, wideVideo, crowded, twoVideos, otherImages });
-  await page.route(`**${fixturePrefix}*`, async (route) => {
-    if (!route.request().url().endsWith(".mp4")) return route.fulfill({ path: poster, contentType: "image/webp" });
+  await routeWithCache(page, `*${fixturePrefix}*`, async (route) => {
+    if (!route.request().url().endsWith(".mp4")) return route.fulfill({ body: await readFile(poster), contentType: "image/webp" });
     // Return 206 for Range so Chrome treats the clip as seekable, otherwise the seek bar cannot change currentTime.
     const body = await readFile(clip);
     const [start, end = body.length - 1] = (/bytes=(\d+)-(\d*)/.exec(route.request().headers().range || "") || [])
@@ -1270,10 +1270,16 @@ test("M02a rapid viewer steps keep one continuous strip and rest on the media be
   });
 });
 
-test("M02a video stands still in the strip, its sound fades between play and pause, and the blur backdrop follows the video", async () => {
+// With the cache off the poster loads again, so its lane rides under a wait layer as on a slow first visit; the lanes must still stop together.
+for (const [label, reload] of [["", false], [", with the poster still loading", true]]) test(`M02a video stands still in the strip, its sound fades between play and pause, and the blur backdrop follows the video${label}`, async () => {
   await withPage("en", async (page) => {
     await page.setViewportSize(cappedViewport);
     await openFixture(page, "en", { videoCover: true, direct: true });
+    if (reload) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    }
     await page.waitForFunction(() => document.querySelector("[data-detail-video]").readyState >= 2);
     assert.equal(await page.locator("[data-detail-view]").getAttribute("data-detail-glass"), "true");
     const backdrop = () => page.evaluate(() => {

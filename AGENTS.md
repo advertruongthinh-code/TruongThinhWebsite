@@ -11,7 +11,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 | --- | --- |
 | Cài, kiểm tool (máy mới, sau khi `tooling-versions.json`, `scripts/tooling/pins/` đổi) | `corepack enable`, `node scripts/tooling/setup.mjs` (`--check`, `--update`); xong mở session mới |
 | Chạy site | `pnpm dev` |
-| QA | `pnpm qa:docs`, `pnpm qa:suite --changed`, `pnpm qa:*` |
+| QA | `pnpm qa:docs`; test trình duyệt chạy trên CI của GitHub, không chạy trên PC (owner 2026-12-25) |
 | Graphify | `scripts/tooling/invoke-graphify.ps1` (`.sh`) `callers`, `outline`, `importers`, `tests`, `query`, `affected`; MCP `graphify` |
 | Worktree | `pnpm worktree:new <nhánh>` (HK20); dọn: `pnpm worktree:clean` (HK19, tự chạy đầu phiên) |
 | Card | `node scripts/tooling/card.mjs create`, `tick`, `move`, `sync` (chạy không tham số để xem cách dùng) |
@@ -38,7 +38,8 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
   - Chưa biết tên: Graphify `query` một, hai từ khóa (thử cả tiếng Việt, tiếng Anh); file lớn: `outline <file>`; tầm ảnh hưởng: `importers <file>`, `affected X`, `tests X`.
 - Plan thiếu thì implementer hỏi điều phối. Cùng check đỏ hai lần sau khi sửa: chẩn đoán trước; ba lần: dừng, hỏi owner.
 - Trước khi xóa: kiểm nơi dùng và target, không xóa hàng loạt; file `untracked` không phải file thừa, không stage hàng loạt.
-- `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs`, ESLint dòng đổi, và chặn khi test trong `tests/site/` mà nhánh sửa chưa xanh trên commit đó: commit rồi chạy `pnpm qa:suite --edited` ở nền trước khi push (HK7).
+- `git push` chờ tới 600.000 ms: `pre-push` chạy `qa:docs` và ESLint dòng đổi (HK7).
+- Test trình duyệt chạy trên CI của GitHub, PC bận nên kết quả không ổn định (owner 2026-12-25): push, đọc kết quả CI. PR nháp chỉ chạy `fast`; PR sẵn sàng chạy thêm mọi bộ có test nó sửa, xanh thì tự merge; sửa helper, `site.e2e.cjs` hay `tests/admin/` thì ghi thêm `Suite: <id>`. Trên PC chỉ chạy một ca để tìm lỗi khi log CI không đủ, và test `manual` ([R21](docs/designs/shared/ci-test-suites.md#r21-test-trình-duyệt-chạy-trên-máy-github)).
 
 ## Hiến pháp test
 
@@ -74,7 +75,7 @@ work_profiles:
   tooling_ci: { skills: [ci-cd-and-automation, security-and-hardening], tools: [serena, "node --test tests/tooling"], subagent: "code-reviewer, security-auditor", claude: opus high, codex: high, antigravity: neon-high }
   debug: { skills: [debugging-and-error-recovery, browser-testing-with-devtools], tools: [chrome-devtools, playwright, "Android: tests/README.md"], claude: opus high, codex: high, antigravity: "neon-high > helium-xhigh" }
   performance: { skills: [web-perf, performance-optimization], tools: [devtools-trace, "playwright firefox, webkit", "Android: ca xấu nhất"], subagent: web-performance-auditor, claude: opus high, codex: high, antigravity: "neon-high > helium-xhigh" }
-  qa: { skills: [test-driven-development, accessibility-engineering], tools: ["qa:suite --changed", playwright], subagent: test-engineer, claude: opus high, codex: high, antigravity: "neon-high > helium-high" }
+  qa: { skills: [test-driven-development, accessibility-engineering], tools: ["CI GitHub", playwright], subagent: test-engineer, claude: opus high, codex: high, antigravity: "neon-high > helium-high" }
   refactor: { skills: [code-simplification, deprecation-and-migration], tools: [graphify, serena], claude: opus high, codex: high, antigravity: "neon-high > helium-xhigh" }
   review: { skills: [ponytail-review, code-review-and-quality], tools: [graphify], subagent: code-reviewer, claude: opus high, codex: high, antigravity: neon-high }
   security: { skills: [security-and-hardening], tools: [graphify, serena], subagent: security-auditor, claude: opus xhigh, codex: xhigh, antigravity: neon-xhigh }

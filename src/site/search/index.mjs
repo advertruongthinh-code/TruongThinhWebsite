@@ -49,6 +49,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   const announce = (text) => { liveNode.textContent = text; };
   // Notices open a row above the input for 4 seconds, the typed text stays (search-bar R3, owner 2026-12-25); one with an action
   // ("Try again", "Search all") or `stay` stays until the visitor types, searches, filters or presses it.
+  const notes = bar.querySelector(".search-bar__notes");
   let noteTimer;
   let noteTurn = 0; // a note shown while the last one folds stays: the late end must not hide it
   const notice = (text, action) => {
@@ -58,7 +59,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       bar.classList.remove("has-note");
       slot.parentElement.removeAttribute("data-noted");
       const done = () => { if (turn === noteTurn) { noteNode.hidden = true; noteNode.replaceChildren(); } };
-      Promise.allSettled(shell.getAnimations().map((animation) => animation.finished)).then(done);
+      Promise.allSettled(notes.getAnimations().map((animation) => animation.finished)).then(done);
       return;
     }
     announce(text);
@@ -192,23 +193,25 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   }, { signal });
 
   // Floating chip row (search-bar R2): the products with results, mirrored from the page's chips, which own the filter and its counts.
-  // Most cards first (owner 2026-11-23). When the row overflows, a chevron stays pinned at its right end and opens every product in a
-  // panel joined to the top of the bar, one frame that grows up and shrinks back with the bar's morph (owner 2026-11-23).
+  // Most cards first (owner 2026-11-23). When the row overflows, a chevron stays pinned at its right end and opens the
+  // products in lines. Row and lines share one frame inside the bar's own box, which grows up and folds back (owner 2026-12-25).
   const railRoot = container.querySelector("[data-masonry-filter]")?.closest(".detail-index-hero, section") ?? container;
   const allFilter = () => container.querySelector('[data-masonry-filter="all"]');
   const countOf = (product) => Number.parseInt(product.querySelector("sup")?.textContent ?? "", 10) || 0;
-  // Closed, the panel stays in the layout at no height so it can morph; inert keeps it out of Tab and screen readers.
+  // Drawn like a blind (owner 2026-12-25): the lines stand where they end from the start, the row rides the frame's top edge over them.
+  // Closed, inert keeps them out of Tab and screen readers.
   const panel = Object.assign(document.createElement("div"), { className: "search-bar__all", id: "search-bar-all", inert: true });
   panel.setAttribute("role", "group");
   panel.setAttribute("aria-label", copy.chips);
-  // The fold is the panel's one grid row (0fr closed, 1fr open); the list inside it scrolls and keeps its padding.
-  const fold = Object.assign(document.createElement("div"), { className: "search-bar__fold" });
   const list = Object.assign(document.createElement("div"), { className: "search-bar__list" });
   // The panel opens on the products with most cards; one button brings in the rest (owner 2026-12-25: 16 names filled half a phone).
   const rest = Object.assign(document.createElement("button"), { type: "button", className: "search-bar__rest" });
   rest.addEventListener("click", () => {
     const next = list.querySelector(".search-bar__chip[hidden]");
+    // Already open, the new lines come up from the input: everything rides the top edge.
+    panel.toggleAttribute("data-rides", true);
     showRest(true);
+    sizeFrame();
     next?.focus({ preventScroll: true });
   });
   const showRest = (all) => {
@@ -220,121 +223,53 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     rest.textContent = copy.rest(over.length);
     panelFade();
   };
-  fold.append(list);
-  panel.append(fold);
-  shell.append(panel);
+  panel.append(list);
+  const frame = Object.assign(document.createElement("div"), { className: "search-bar__frame" });
+  frame.append(panel);
+  chips.append(frame);
   const more = Object.assign(document.createElement("button"), { type: "button", className: "search-bar__chip search-bar__more", hidden: true, innerHTML: icon("chevron") });
   more.setAttribute("aria-controls", panel.id);
   let total = 0;
+  const chipRow = () => frame.querySelector(".search-bar__chiprow");
   const isOpen = () => panel.hasAttribute("data-open");
-  // Every chip glides between its place in the one-line row and its place in the panel, in the frame's 0.4s ease, and back the
-  // same way on close (owner 2026-11-29: "mỗi chip trượt từ chỗ của nó ở hàng 1 dòng tới chỗ mới trong bảng"), so the switch from
-  // one line to many never shows as a jump. Chips cut off at the row's faded edge or hidden past it come in from that edge and
-  // fade with it. The frame's height is not linear in time (its first line is a minimum), so each frame places the chips from
-  // the list's actual position. Reduced motion: no glide.
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  // CSS `ease` (--search-ease), solved for x.
-  const ease = (x) => {
-    const bez = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 20; i++) {
-      const mid = (lo + hi) / 2;
-      if (bez(mid, 0.25, 0.25) < x) lo = mid;
-      else hi = mid;
-    }
-    return bez((lo + hi) / 2, 0.1, 1);
-  };
-  let glide = 0;
-  // Where a chip of the row is: its box (past the row's ends too, so hidden chips slide in from the edge in order), and how much
-  // of it the row's edge fade lets through.
-  const rowPlaces = () => {
-    const row = chips.querySelector(".search-bar__chiprow");
-    if (!row) return [];
-    const box = row.getBoundingClientRect();
-    const fadeFrom = box.left + box.width * 0.85;
-    return [...row.children].map((chip) => {
-      const at = chip.getBoundingClientRect();
-      const x = at.left;
-      const centre = x + at.width / 2;
-      const alpha = !row.hasAttribute("data-more") || centre <= fadeFrom ? (at.right < box.left ? 0 : 1)
-        : Math.max(0, (box.right - centre) / (box.right - fadeFrom));
-      return { x, y: at.top, alpha };
-    });
-  };
-  const glideChips = (open) => {
-    cancelAnimationFrame(glide);
-    const items = [...list.querySelectorAll(".search-bar__chip")];
-    const running = items.some((chip) => chip.style.transform);
-    if (reduceMotion.matches || !items.length) {
-      for (const chip of items) chip.style.transform = chip.style.opacity = "";
-      return;
-    }
-    const seen = items.map((chip) => chip.getBoundingClientRect());
-    const fromOpacity = items.map((chip) => (chip.style.opacity === "" ? 1 : Number(chip.style.opacity)));
-    for (const chip of items) chip.style.transform = chip.style.opacity = "";
-    const listBox = list.getBoundingClientRect();
-    // Each chip's place inside the list, which keeps its layout whether the panel is open or not.
-    const inList = items.map((chip) => {
-      const at = chip.getBoundingClientRect();
-      return { x: at.left - listBox.left, y: at.top - listBox.top };
-    });
-    // The open panel: the list's bottom sits on the panel's, which stays joined to the input row.
-    const panelBox = panel.getBoundingClientRect();
-    const foldMin = parseFloat(getComputedStyle(fold).minHeight) || 0;
-    const openTop = panelBox.bottom - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0) - Math.max(list.offsetHeight, foldMin);
-    const inPanel = inList.map((place) => ({ x: listBox.left + place.x, y: openTop + place.y, alpha: 1 }));
-    // Where the list's top ends: open, as above; closed, the fold's one line over the row.
-    const endTop = open ? openTop : openTop + Math.max(list.offsetHeight, foldMin) - foldMin;
-    const inRow = rowPlaces();
-    const from = items.map((chip, i) => (running || !open
-      ? { x: seen[i].left, y: seen[i].top, alpha: running ? fromOpacity[i] : 1 }
-      : inRow[i] ?? inPanel[i]));
-    // Closing, the row may still scroll (a pick far right is brought into view) or be rebuilt: its places are read every frame.
-    const targets = () => (open ? inPanel : rowPlaces());
-    let to = items.map((chip, i) => (open ? inPanel[i] : inRow[i] ?? { ...from[i], alpha: 0 }));
-    // The chips follow the frame's own transition clock, so they stay in step with it (and with a slowed timeline in QA).
-    const morph = panel.getAnimations().find((animation) => animation.transitionProperty === "grid-template-rows");
-    const step = () => {
-      const time = morph?.currentTime;
-      const p = morph && morph.playState !== "finished" && time != null ? Math.min(1, Math.max(0, time / morph.effect.getTiming().duration)) : 1;
-      const e = ease(p);
-      if (!open) {
-        const now = targets();
-        to = to.map((place, i) => now[i] ?? place);
-      }
-      const box = list.getBoundingClientRect();
-      // Up and down the chips follow how far the frame has really moved (its first line is a minimum height, so it lags the
-      // curve at first): the first line rides with the frame's top and no chip runs ahead of it.
-      const g = Math.abs(endTop - listBox.top) < 1 ? e : Math.min(1, Math.max(0, (box.top - listBox.top) / (endTop - listBox.top)));
-      items.forEach((chip, i) => {
-        if (p === 1) return void (chip.style.transform = chip.style.opacity = "");
-        const x = from[i].x + (to[i].x - from[i].x) * e - box.left - inList[i].x;
-        const y = from[i].y + (to[i].y - from[i].y) * g - box.top - inList[i].y;
-        chip.style.transform = `translate(${x}px, ${y}px)`;
-        chip.style.opacity = String(from[i].alpha + (to[i].alpha - from[i].alpha) * e);
-      });
-      if (p < 1) glide = requestAnimationFrame(step);
-    };
-    step();
-    glide = requestAnimationFrame(step);
-  };
+  const sizeFrame = () => frame.style.setProperty("--search-open-h", `${list.offsetHeight + 1}px`);
   let pending = null;
   const fillList = () => {
     if (pending) list.replaceChildren(...pending.map(chipFor), rest);
     pending = null;
   };
+  // The chip in use stays in sight, clear of the pinned button (a pick from the panel may sit far right).
+  const showPressed = (row) => {
+    const pressed = row.querySelector("[aria-pressed=true]");
+    if (!pressed) return;
+    const box = row.getBoundingClientRect();
+    const chip = pressed.getBoundingClientRect();
+    if (chip.left < box.left || chip.right > box.right) row.scrollBy({ left: chip.left - box.left - 8, behavior: reduced() ? "instant" : "smooth" });
+  };
   const setPanel = (open) => {
     const turning = open !== isOpen();
+    const row = chipRow();
     if (turning && open) {
       fillList();
       showRest(false);
+      sizeFrame();
+      // The row lies over the panel's first line while it rides: only the chips of that line stay in it.
+      const top = list.firstElementChild?.offsetTop;
+      const inLine = [...list.children].filter((chip) => !chip.hidden && chip !== rest && chip.offsetTop === top).length;
+      [...(row?.children ?? [])].forEach((chip, i) => chip.toggleAttribute("data-over", i >= inLine));
+      row?.scrollTo({ left: 0, behavior: reduced() ? "instant" : "smooth" });
     }
+    if (turning && !open && row) {
+      // Closed while still gliding: end the glide, or it would take the row back from the next wheel or drag.
+      row.scrollTo({ left: 0, behavior: "instant" });
+      showPressed(row);
+    }
+    // Closed while "N more types" still rises: the lines go back down the way they came, a change of anchor would throw them.
+    if (turning && (open || !frame.getAnimations().length)) panel.removeAttribute("data-rides");
     panel.toggleAttribute("data-open", open);
-    if (turning) glideChips(open);
+    frame.toggleAttribute("data-open", open);
     panel.inert = !open;
     // The panel covers the row: its chips leave Tab and screen readers while it is open.
-    const row = chips.querySelector(".search-bar__chiprow");
     if (row) row.inert = open;
     more.setAttribute("aria-expanded", String(open));
     more.title = open ? copy.showLess : copy.showAll(total);
@@ -371,7 +306,6 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   };
   // A mouse cannot swipe: dragging the row or turning the wheel over it scrolls the chips sideways (owner 2026-11-23). Touch keeps the
   // native swipe. A drag does not count as a click on the chip under the pointer.
-  const chipRow = () => chips.querySelector(".search-bar__chiprow");
   let drag = null;
   let swallowClick = false;
   chips.addEventListener("pointerdown", (event) => {
@@ -401,7 +335,8 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   }, { capture: true, signal });
   chips.addEventListener("wheel", (event) => {
     const row = chipRow();
-    if (event.ctrlKey || !event.cancelable || !row || row.scrollWidth <= row.clientWidth + 1) return;
+    // Open, the wheel is the list's.
+    if (isOpen() || event.ctrlKey || !event.cancelable || !row || row.scrollWidth <= row.clientWidth + 1) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     const end = row.scrollWidth - row.clientWidth - 1;
     // At either end the wheel goes back to the page.
@@ -410,22 +345,24 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     event.stopPropagation();
     row.scrollLeft += delta;
   }, { passive: false, signal });
+  const fadeRow = (row) => {
+    const cut = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    row.toggleAttribute("data-more", cut);
+    frame.toggleAttribute("data-fade", cut);
+  };
   const rowObserver = new ResizeObserver(([entry]) => {
     const row = entry.target;
     more.hidden = true;
     more.hidden = row.scrollWidth <= row.clientWidth + 1;
     // No button, no way to close: a panel left open when the row stops overflowing closes with it.
     if (more.hidden && isOpen()) setPanel(false);
-    // The chip in use stays in sight, clear of the pinned button (a pick from the panel may sit far right).
-    const pressed = row.querySelector("[aria-pressed=true]");
-    if (pressed) {
-      const box = row.getBoundingClientRect();
-      const chip = pressed.getBoundingClientRect();
-      if (chip.left < box.left || chip.right > box.right) row.scrollLeft += chip.left - box.left - 8;
-    }
-    row.toggleAttribute("data-more", row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+    if (isOpen()) sizeFrame();
+    showPressed(row);
+    fadeRow(row);
   });
   signal?.addEventListener("abort", () => rowObserver.disconnect(), { once: true });
+  // The list is capped by the window's height, which the row does not see.
+  window.addEventListener("resize", () => isOpen() && sizeFrame(), { signal });
   let chipsQueued = false;
   // The group picked on the hero sets which products the row offers; picking one of them keeps the whole row (owner 2026-11-23), so
   // while searching the scope is read only while no product is picked. A search started on a product keeps its group's row (R8).
@@ -453,15 +390,14 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       lastQuery = input.value.trim().toLowerCase();
     }
     syncGhosts();
-    const scrollLeft = chips.querySelector(".search-bar__chiprow")?.scrollLeft ?? 0;
+    const scrollLeft = chipRow()?.scrollLeft ?? 0;
     // Re-inserting the button drops its focus: a keyboard pick from the panel keeps focus on it.
     const focused = document.activeElement === more;
-    chips.replaceChildren(row, more);
+    frame.replaceChildren(panel, row, more);
     if (focused) more.focus({ preventScroll: true });
     setPanel(isOpen() && total > 0);
     row.scrollLeft = scrollLeft;
-    const fade = () => row.toggleAttribute("data-more", row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
-    row.addEventListener("scroll", fade, { passive: true });
+    row.addEventListener("scroll", () => fadeRow(row), { passive: true });
     // The row's width follows the bar (the results morph, resize): the button shows while any chip is cut off.
     rowObserver.disconnect();
     rowObserver.observe(row);
@@ -514,7 +450,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     floater()?.style.setProperty("--search-bar-offset", `${floating ? bar.offsetHeight + 12 : 0}px`);
   };
   // The width and chip row morph: measure again where they end.
-  shell.addEventListener("transitionend", (event) => event.target === shell && syncOffset(), { signal });
+  shell.addEventListener("transitionend", (event) => [shell, notes, frame].includes(event.target) && syncOffset(), { signal });
   let dock;
   dock = mountDock({ host, bar, top: topSlot, cta: slot, input, signal, onChange: syncOffset });
   syncOffset();

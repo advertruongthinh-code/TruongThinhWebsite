@@ -17,6 +17,7 @@ export function initTheme({ storage, root, media, onChange }) {
   apply();
   return {
     get: () => pref,
+    stop: () => media.removeEventListener("change", apply),
     set(next) {
       pref = normalizePref(next);
       try { storage.setItem(THEME_KEY, pref); } catch { /* private mode: the choice lasts until reload */ }

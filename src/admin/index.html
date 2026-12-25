@@ -13,29 +13,6 @@
     <script type="module" src="./app.js"></script>
   </head>
   <body>
-    <header class="topbar">
-      <strong class="topbar__brand">Trường Thịnh CMS</strong>
-      <span class="topbar__sep" aria-hidden="true"></span>
-      <div class="topbar__record">
-        <span class="topbar__name" id="record-name">Đang tải</span>
-        <span class="topbar__status" id="record-status"></span>
-        <span class="topbar__unsaved" id="record-unsaved"></span>
-      </div>
-      <button type="button" id="undo" disabled title="Hoàn tác thay đổi nội dung cuối">Hoàn tác</button>
-      <button type="button" class="is-primary" id="save" disabled title="Lưu bản ghi đang mở">Lưu</button>
-      <details class="topbar__menu">
-        <summary>Bảng</summary>
-        <div id="panel-menu"></div>
-      </details>
-      <div class="theme-pill" role="group" aria-label="Giao diện CMS">
-        <button type="button" data-theme-pref="light" aria-label="Giao diện sáng" title="Giao diện sáng"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
-        <button type="button" data-theme-pref="dark" aria-label="Giao diện tối" title="Giao diện tối"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-        <button type="button" data-theme-pref="system" aria-label="Theo hệ thống" title="Theo hệ thống"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
-      </div>
-    </header>
-    <main class="dock" id="dock"></main>
-    <div class="gate" id="gate" role="alert" hidden></div>
-    <p class="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>
-    <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+    <div id="app"></div>
   </body>
 </html>

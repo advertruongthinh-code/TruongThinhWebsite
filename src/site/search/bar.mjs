@@ -105,7 +105,7 @@ export const barMarkup = (copy, place = "") => `<div class="search-bar${place ? 
   <span class="search-bar__sr" data-search-live aria-live="polite"></span>
   <div class="search-bar__shell">
     <div class="search-bar__chips" data-search-chips role="group" aria-label="${escape(copy.chips)}"></div>
-    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
+    <div class="search-bar__notes"><div><div class="search-bar__note" data-search-note hidden></div></div></div>
     <form class="search-bar__row" role="search">
       <label class="search-bar__sr" for="search-bar-input">${escape(copy.label)}</label>
       <span class="search-bar__field">

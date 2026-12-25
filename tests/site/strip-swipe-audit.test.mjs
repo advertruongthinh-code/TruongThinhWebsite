@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trackStripSwipe as trackSwipe } from "../../src/site/masonry/strip.mjs";
+import { moveStrip, trackStripSwipe as trackSwipe } from "../../src/site/masonry/strip.mjs";
 
 test("a short horizontal swipe without pointermove advances once", () => {
   const handlers = new Map();
@@ -19,4 +19,15 @@ test("a short horizontal swipe without pointermove advances once", () => {
   handlers.get("pointermove")({ ...down, clientY: 130, timeStamp: 30 });
   handlers.get("pointerup")({ ...down, clientX: 80, clientY: 140, timeStamp: 100 });
   assert.deepEqual(releases, [1], "vertical scrolling must not advance");
+});
+
+test("every lane of a strip starts with the first one that starts", async () => {
+  const lane = (ready) => ({ animate: () => ({ ready, pending: true, startTime: null }) });
+  const shown = Promise.withResolvers();
+  const hidden = new Promise(() => {});
+  const [first, late] = moveStrip([{ nodes: [lane(shown.promise)], slot: 0 }, { nodes: [lane(hidden)], slot: 1 }], 300, 0, -300, {});
+  Object.assign(first, { pending: false, startTime: 40 });
+  shown.resolve(first);
+  await new Promise(setImmediate);
+  assert.equal(late.startTime, 40, "a media hidden under its wait layer does not trail the strip");
 });

@@ -274,6 +274,25 @@ export const slowPacks = (target, ms, filter = null) => target.route(/\/masonry\
     const job = event.data?.pack; if (job && (${JSON.stringify(filter)} === null || job.filter === ${JSON.stringify(filter)})) setTimeout(() => real(event), ${ms}); else real(event); };`,
 }));
 
+// page.route for a test that shows the same image twice. page.route turns the browser cache off (Network.setCacheDisabled), and from
+// Chromium 161 that also skips the images the page already holds: a second <img> of a loaded file downloads it again, which no visitor
+// sees. This holds requests with the cache left on. `urlPattern` is CDP's (`*` any characters, `?` one); the route has what callers use.
+export async function routeWithCache(page, urlPattern, handler) {
+  const cdp = await page.context().newCDPSession(page);
+  // The page may be gone, or the request cancelled, by the time a held request is answered.
+  const answer = (method, params) => cdp.send(method, params).catch(() => {});
+  cdp.on("Fetch.requestPaused", ({ requestId, request }) => handler({
+    request: () => ({ url: () => request.url,
+      headers: () => Object.fromEntries(Object.entries(request.headers).map(([name, value]) => [name.toLowerCase(), value])) }),
+    continue: () => answer("Fetch.continueRequest", { requestId }),
+    fulfill: ({ status = 200, body, contentType, headers = {} }) => answer("Fetch.fulfillRequest", { requestId, responseCode: status,
+      responseHeaders: Object.entries({ "content-type": contentType, "content-length": String(body.length), ...headers })
+        .map(([name, value]) => ({ name, value })),
+      body: body.toString("base64") }),
+  }));
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern }] });
+}
+
 // Real pointer input (verification roles, role 2): goes through the browser's input pipeline like a person, unlike
 // locator.click() or element.scrollLeft. Points are viewport pixels { x, y }.
 export async function mouseDrag(page, from, to, steps = 12) {
