@@ -23,7 +23,7 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
   dừng khi focus hoặc hover; reduced motion không đổi. Có ảnh mà chưa gõ chữ thì hiện "Thêm chữ để lọc". Mọi câu vừa nguyên ô chữ phone 360px. Chữ "Tab" `.search-bar__key` chỉ hiện khi phím đó nhận câu. Nút ảnh là hình máy ảnh.
 - Một ảnh: thumbnail 30px `[data-search-thumb]` thế chỗ nút ảnh, thanh không cao thêm; bấm thumbnail để thay ảnh, badge bỏ
   14px (vùng bấm 32px). Thêm ảnh khác thì thay ảnh cũ.
-- Thông báo `[data-search-note]`: dòng riêng cao 50px trên cùng của khung, chữ `orange` 15px/600, không đè lên chữ khách gõ ([R3](../../../docs/designs/site/search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)). Tự gấp sau 4 giây; có nút chữ `.search-bar__action` ("Thử lại", "Tìm tất cả") thì ở lại.
+- Thông báo `[data-search-note]`: dòng riêng cao 50px ngay trên ô chữ, chữ `orange` 15px/600, không đè lên chữ khách gõ ([R3](../../../docs/designs/site/search-bar.md#r3-chữ-gợi-ý-ảnh-và-thông-báo)). Thông báo về ảnh tự gấp sau 4 giây; "Chưa thấy mẫu nào" và dòng có nút chữ `.search-bar__action` ("Thử lại", "Tìm tất cả") ở lại.
   Screen reader đọc số kết quả qua vùng `aria-live` ẩn.
 - Khe CTA: link "Trao đổi ý tưởng" dưới thanh như link trang Công trình; khoảng trên và dưới thanh bằng nhau theo mắt, cụm
   tiêu đề và thanh nằm ở tâm thị giác khi cuộn tới cuối ([R4](../../../docs/designs/site/search-bar.md#r4-khe-cta)).
@@ -31,7 +31,7 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
 - Nhịp: mọi chuyển động của thanh (bề rộng, hàng chip, bảng, khe, bay lên, trượt xuống) theo nhịp card masonry, `--search-morph` = `--dur-card` 400ms, `--search-ease` = `ease` (owner 2026-11-23); trượt về đầu lưới cùng 400ms; câu gợi ý `--dur-fade` `--ease-expo-out` như ảnh lưới hiện dần; dòng thông báo gấp mở như hàng chip.
 - Tìm xong về đầu lưới ([R9](../../../docs/designs/site/search-bar.md#r9-tìm-xong-về-đầu-lưới)): `glideToGrid` trong `masonry/runtime.mjs` gọi `TruongThinhMotion.glideTo` (`--dur-card` 400ms, đường `--ease-card`, cùng lúc card trượt).
 - Trang gốc, trang nhóm, trang sản phẩm có thanh; đang lọc thì tìm trong bộ lọc ([R8](../../../docs/designs/site/search-bar.md#r8-thanh-khi-đang-lọc-tìm-trong-nhóm)). Trang card có `data-search-off`, khe ẩn, thanh nổi trượt xuống rồi ẩn (`.search-host.is-off`).
-- Thanh nổi đẩy nút nổi lên bằng `--search-bar-offset`; `body[data-search-place]` và `--search-block-h`
+- Thanh nổi đẩy nút nổi lên bằng `--search-bar-offset` (đặt trên chính nút); `body[data-search-place]`
   giữ chỗ cho nút ([Floating CTA](../FloatingCta/README.md)). Mọi máy cảm ứng (phone, tablet, dọc và ngang): thanh nổi và nút chung một hàng cách đáy 16px,
   thẳng mép lưới (`--masonry-outer` đặt trên `.detail-page`), `.search-host` chừa làn nút 60px bằng padding phải. Bàn phím điện thoại mở
   thì hàng chip gập lại. Ẩn khi menu hoặc detail view mở. Giảm chuyển động: đổi trạng thái ngay.

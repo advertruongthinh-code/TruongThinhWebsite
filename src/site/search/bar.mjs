@@ -6,7 +6,6 @@
 export const COPY = {
   vi: {
     label: "Tìm sản phẩm quảng cáo",
-    placeholder: "Tìm biển hiệu, hộp đèn, chữ nổi...",
     ghosts: {
       all: ["bảng hiệu quán cà phê", "chữ nổi inox", "kệ mỹ phẩm", "biển số nhà", "xe bán cà phê"],
       signage: ["hộp đèn", "chữ nổi inox", "biển vẫy quán cà phê", "mặt dựng alu"],
@@ -36,6 +35,7 @@ export const COPY = {
     slow: "Tìm ảnh chậm",
     retry: "Thử lại",
     trouble: "Lỗi tìm kiếm",
+    partial: "Kết quả có thể còn thiếu",
     imageTrouble: "Lỗi tìm ảnh",
     searching: "Đang tìm...",
     results: (n, text) => `${n} kết quả cho “${text}”`,
@@ -48,7 +48,6 @@ export const COPY = {
   },
   en: {
     label: "Search advertising products",
-    placeholder: "Search signs, lightboxes, raised letters...",
     ghosts: {
       all: ["light boxes", "steel letters", "cosmetics shelves", "house numbers", "coffee cart"],
       signage: ["light boxes", "steel letters", "projecting signs", "aluminium facade"],
@@ -78,6 +77,7 @@ export const COPY = {
     slow: "Image is slow",
     retry: "Try again",
     trouble: "Search error",
+    partial: "Some may be missing",
     imageTrouble: "Image error",
     searching: "Searching...",
     results: (n, text) => `${n} ${n === 1 ? "result" : "results"} for “${text}”`,
@@ -104,12 +104,12 @@ const escape = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 export const barMarkup = (copy, place = "") => `<div class="search-bar${place ? `" data-dock="${place}` : ""}">
   <span class="search-bar__sr" data-search-live aria-live="polite"></span>
   <div class="search-bar__shell">
-    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <div class="search-bar__chips" data-search-chips role="group" aria-label="${escape(copy.chips)}"></div>
+    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <form class="search-bar__row" role="search">
       <label class="search-bar__sr" for="search-bar-input">${escape(copy.label)}</label>
       <span class="search-bar__field">
-        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="${escape(copy.placeholder)}">
+        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="${escape(copy.ghosts.all[0])}">
         <span class="search-bar__hint" data-search-hint aria-hidden="true"><span>${escape(copy.ghosts.all[0])}</span></span>
         <kbd class="search-bar__key" aria-hidden="true">Tab</kbd>
       </span>

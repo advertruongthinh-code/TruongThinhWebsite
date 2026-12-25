@@ -199,11 +199,11 @@ Then không có bản ghi mới
 
 Ô trống hiện sẵn một câu tìm bằng chữ mờ, làm như app Claude gợi ý câu tiếp theo; không mở bảng gợi ý nào (owner 2026-12-25, thay bảng năm nút cùng ngày). Khách nhận câu bằng một trong ba cách:
 
-- Bấm kính lúp, hoặc phím Tìm khi ô trống: tìm ngay câu đang hiện. Đây là cách trên điện thoại.
+- Bấm kính lúp, hoặc phím Tìm khi ô trống: tìm ngay câu đang hiện. Đây là cách trên điện thoại. Câu vừa đổi chưa quá 0,6 giây thì tìm câu trước đó, là câu khách đang nhắm.
 - Phím → trong ô: chữ mờ thành chữ thật để sửa tiếp, chưa tìm.
-- Phím Tab trong ô: như phím →, chỉ khi khách vào ô bằng chuột hoặc đã gõ; lúc đó có chữ "Tab" nhỏ ở cuối ô. Khách đi qua ô bằng Tab thì Tab đi tiếp, ô vẫn trống (suy luận: WCAG 2.1.2, không giữ người dùng bàn phím).
+- Phím Tab trong ô: như phím →, chỉ khi khách vào ô bằng chuột hoặc đã gõ; lúc đó có chữ "Tab" nhỏ ở cuối ô (cửa sổ từ 481px). Khách đi qua ô bằng Tab thì Tab đi tiếp, ô vẫn trống (suy luận: WCAG 2.1.2, không giữ người dùng bàn phím).
 
-Gõ chữ khác thì chữ mờ mất. Câu lấy theo nhóm đang chọn trên trang; trang gốc thì lấy theo nhóm của sản phẩm có nhiều kết quả nhất trong lần tìm vừa rồi, chưa tìm thì lấy danh sách chung. Câu vừa tìm không gợi ý lại. Danh sách viết sẵn ở `ghosts` của `COPY` trong `bar.mjs`, mỗi câu có mẫu trong nhóm của nó.
+Gõ chữ khác thì chữ mờ mất. Câu lấy theo nhóm đang chọn trên trang; trang gốc thì lấy theo nhóm của sản phẩm có nhiều kết quả nhất trong lần tìm vừa rồi, chưa tìm thì lấy danh sách chung. Câu vừa tìm không gợi ý lại. Đang có kết quả mà xóa hết chữ thì nút xóa vẫn còn, bấm là thoát tìm. Danh sách viết sẵn ở `ghosts` của `COPY` trong `bar.mjs`, mỗi câu có mẫu trong nhóm của nó.
 
 ```gherkin
 Given trang gốc ở 384px, ô trống đang hiện "chữ nổi inox"

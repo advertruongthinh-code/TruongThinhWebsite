@@ -58,9 +58,10 @@ Không ai dùng thanh thì câu đổi mỗi 3 giây: câu cũ trượt lên 60%
 chữ trắng (vùng bấm 32px); thanh không cao thêm, không có khay ảnh. Bấm thumbnail thì mở chọn ảnh để thay. Đưa ảnh mới (một hay nhiều file) thì ảnh đầu thay ảnh
 cũ ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)). Bỏ ảnh thì focus về nút ảnh. Phần tìm (1 ảnh gửi API) thuộc thread rà soát tìm kiếm ([Tìm kiếm R8](advertising-search.md#r8-ảnh-khách-đưa-vào)).
 
-**Thông báo.** ("Chưa thấy mẫu nào", thông báo về ảnh của R8, đang chậm, lỗi tìm, "Nhóm này chưa có"): một dòng riêng cao 50px ở trên cùng của thanh, trong cùng khung, mở và gấp cùng nhịp hàng chip; chữ khách gõ luôn còn nguyên trong ô (owner 2026-12-25: "chữ thông báo không được đè lên nội dung user nhập").
-Chữ `orange` 15px/600 (owner 2026-11-30, không dùng màu đen). Thông báo thường tự gấp sau 4 giây. Thông báo có việc để làm thì có nút chữ gạch chân ở cuối dòng ("Thử lại" / "Try again", "Tìm tất cả" / "Search all") và ở lại tới khi khách gõ, tìm lại hoặc bấm nút.
-Ở khe dưới tiêu đề CTA, tiêu đề nhích lên 50px trong lúc có thông báo (`translate`, trang không đổi chiều cao) nên không bị che. Mọi thông báo cũng đọc qua vùng `aria-live` ẩn.
+**Thông báo.** ("Chưa thấy mẫu nào", thông báo về ảnh của R8, đang chậm, lỗi tìm, "Nhóm này chưa có"): một dòng riêng cao 50px ngay trên ô chữ, dưới hàng chip, trong cùng khung, mở và gấp cùng nhịp hàng chip; chữ khách gõ luôn còn nguyên trong ô (owner 2026-12-25: "chữ thông báo không được đè lên nội dung user nhập").
+Chữ `orange` 15px/600 (owner 2026-11-30, không dùng màu đen). Hàng chữ đứng yên khi dòng này hay hàng chip mở và gấp. Thông báo về ảnh tự gấp sau 4 giây. "Chưa thấy mẫu nào" và thông báo có nút chữ gạch chân ở cuối dòng ("Thử lại" / "Try again", "Tìm tất cả" / "Search all") ở lại tới khi khách gõ, tìm lại, bấm chip hoặc bấm nút.
+Máy chủ lỗi mà lưới vẫn có kết quả theo từ khóa thì ghi "Kết quả có thể còn thiếu" / "Some may be missing", không ghi "Lỗi tìm kiếm". Mở bảng chip thì bảng đứng trên dòng thông báo, không che nút.
+Ở khe dưới tiêu đề CTA, tiêu đề nhích lên 50px trong lúc có thông báo (`translate`, trang không đổi chiều cao) nên không bị che; cửa sổ cao dưới 480px thì tiêu đề ẩn trong lúc đó. Mọi thông báo cũng đọc qua vùng `aria-live` ẩn.
 
 ### R4. Khe CTA
 
@@ -143,7 +144,7 @@ trang Công trình không có thanh, không có khe.
 - Bỏ tìm (Esc, nút xoá): lưới về danh sách đang lọc, URL vẫn là trang nhóm.
 - Nhóm không có kết quả: trang đứng yên, lưới giữ danh sách đang lọc, thanh báo "Nhóm này chưa có" / "None in this group" kèm nút chữ "Tìm tất cả" /
   "Search all" ở dòng thông báo ([R3](#r3-chữ-gợi-ý-ảnh-và-thông-báo)); thông báo ở lại tới khi
-  khách chạm vào ô, gõ chữ hoặc bấm nút. Bấm "Tìm tất cả" thì kết quả hiện trên cả danh mục (rail về "Tất cả") và trang trượt về đầu lưới (R9).
+  khách gõ chữ, bấm chip hoặc bấm nút. Bấm "Tìm tất cả" thì kết quả hiện trên cả danh mục (rail về "Tất cả") và trang trượt về đầu lưới (R9).
 - Mở chi tiết một card: thanh đang nổi trượt xuống khỏi màn hình (`--search-morph`, giảm chuyển động thì tắt ngay) rồi ẩn; thanh đang ở khe mất cùng
   khe. Đóng card: thanh hiện lại ngay ở chỗ đúng theo R7.
 

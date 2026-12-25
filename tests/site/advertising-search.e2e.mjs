@@ -116,8 +116,12 @@ test("R6, R9: no keyword match keeps the grid pending until the Worker answers e
     assert.match(await liveText(page), /chưa thấy/i);
     assert.match(await page.locator(".search-bar [data-search-note]").textContent(), new RegExp(COPY.vi.empty, "i"), "short notice above the input");
     assert(await page.locator(".search-bar [data-search-note]").isVisible());
-    await page.waitForFunction(() => document.querySelector(".search-bar [data-search-note]").hidden, null, { timeout: 6000 });
     assert.equal(await page.inputValue(".search-bar input"), "xyzzy qwerty", "the typed text stays");
+    // The line stays with the words it is about, and goes once they change.
+    await page.waitForTimeout(4500);
+    assert(await page.locator(".search-bar [data-search-note]").isVisible(), "still says so after 4.5 s");
+    await page.type(".search-bar input", "x");
+    await page.waitForFunction(() => document.querySelector(".search-bar [data-search-note]").hidden, null, { timeout: 3000 });
     await context.close();
   } finally {
     await browser.close();
@@ -460,7 +464,7 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
       return !node.hidden && new RegExp(source, "i").test(node.textContent) && node.querySelector("button");
     }, pattern.source, { timeout: 5000 });
     await search(page, "hộp đèn");
-    await note(/^Lỗi tìm kiếm/);
+    await note(new RegExp(`^${COPY.vi.partial}`));
     // The note and its button fit inside the bar on a phone.
     await barStill(page);
     const fits = await page.evaluate(() => {
@@ -477,10 +481,18 @@ test("R6 at 384px: server trouble keeps keyword results with a short note and Tr
       const note = document.querySelector(".search-bar [data-search-note]").getBoundingClientRect();
       return note.bottom <= text.top + 1 && document.elementFromPoint(text.left + 10, text.top + text.height / 2) === input && input.value === "hộp đèn";
     }, null, { timeout: 3000 });
+    // The open chip panel stands on the note: its button stays in reach.
+    await page.click(".search-bar__more");
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".search-bar [data-search-note] button"), box = button.getBoundingClientRect();
+      return document.querySelector(".search-bar__all").hasAttribute("data-open") && !document.querySelector(".search-bar__all").getAnimations({ subtree: true }).length
+        && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === button;
+    }, null, { timeout: 4000 });
+    await page.click(".search-bar__more");
     await page.click(".search-bar [data-search-note] button");
     await page.waitForTimeout(1500); // a fast second error lands while the first note still folds
     assert.equal(calls, 2, "Try again asks the server again");
-    await note(/^Lỗi tìm kiếm/);
+    await note(new RegExp(`^${COPY.vi.partial}`));
     // No keyword match: the trouble note, not "no match", and the page does not move.
     await backToTop(page);
     const before = await page.evaluate(() => window.TruongThinhMotion?.getLogicalScroll?.() ?? scrollY);
@@ -974,6 +986,7 @@ test("advertising-inquiry R7 at 1440px: Tab or Right arrow takes the grey search
     const input = page.locator(".search-bar input");
     await page.locator("[data-menu-open]").focus();
     for (let step = 0; step < 12 && !(await input.evaluate((node) => node === document.activeElement)); step += 1) await page.keyboard.press("Tab");
+    assert(await input.evaluate((node) => node === document.activeElement), "Tab reaches the field");
     await page.keyboard.press("Tab");
     assert.deepEqual([await input.inputValue(), await input.evaluate((node) => node === document.activeElement)], ["", false], "Tab passes through");
 
@@ -1003,6 +1016,11 @@ test("advertising-inquiry R7 at 384px: the search button runs the grey search; t
     await searchedFor(page, ghost);
     assert.equal(await page.inputValue(".search-bar input"), ghost);
     await page.waitForFunction((text) => document.querySelector(".search-bar__hint").lastElementChild.textContent !== text, ghost, { timeout: 5000 });
+
+    // Words deleted by hand: the x stays and leaves the search, a phone has no Esc.
+    await page.fill(".search-bar input", "");
+    await page.click(".search-bar__clear");
+    await page.waitForFunction(() => !document.querySelector("[data-masonry-summary]"), null, { timeout: 6000 });
 
     await page.goto(`${PAGE}in-an-decal/`, { waitUntil: "load" });
     await page.waitForFunction((list) => list.includes(document.querySelector(".search-bar__hint")?.lastElementChild.textContent), COPY.vi.ghosts["printing-decals"], { timeout: 20000 });
