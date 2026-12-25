@@ -13,6 +13,7 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | [cms-editor-media.md](cms-editor-media.md) | planned | `src/admin/media/**` | CMS editor, media và khung crop |
 | [cms-editor-ops.md](cms-editor-ops.md) | live | `src/admin/ops/**`, `.github/workflows/release.yml` | CMS editor, vận hành và phát hành |
 | [cms-editor.md](cms-editor.md) | live | `src/admin/**`, `scripts/cms/**` | CMS editor |
+| [cms-insights.md](cms-insights.md) | planned | spec con, không sở hữu file | CMS số liệu tìm kiếm và lượt hỏi giá |
 | [cms-keymap.md](cms-keymap.md) | planned | `src/admin/app/keymap.ts` | CMS phím tắt: một bảng phím cho mọi lệnh |
 | [cms-layout.md](cms-layout.md) | planned | `src/admin/dock/**`, `src/admin/popout.html` | CMS bố cục: panel, group, mép, tab, cửa sổ rời |
 | [cms-presence.md](cms-presence.md) | planned | `src/worker/commands/presence.mjs`, `src/admin/app/presence.ts`, ... | CMS báo người khác đang sửa |
