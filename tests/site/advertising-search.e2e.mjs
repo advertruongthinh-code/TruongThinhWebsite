@@ -7,7 +7,7 @@ import { COPY } from "../../src/site/search/bar.mjs";
 import { matchesFilter } from "../../src/site/masonry/layout.mjs";
 // Owner-approved look, place geometry, timing and motion assert only under SOFT (card #1672); MOTION stays because the R7 place
 // changes and the R9 glide run as timed motion (owner 2026-11-23) and the bar's place follows the smooth scroller.
-import { BASE_URL, SOFT, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, quietFor, touchSwipe, viewportAt, MOTION } from "./harness.mjs";
+import { BASE_URL, SOFT, SWEEP_WIDTHS, launchBrowser, mouseDrag, openPage, quietFor, scrollByDistance, touchSwipe, viewportAt, MOTION } from "./harness.mjs";
 
 const PAGE = `${BASE_URL}/advertising-products/`;
 const WIDE = { width: 1440, height: 900 };
@@ -890,7 +890,7 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     await page.waitForFunction(() => !document.querySelector(".search-bar__frame").getAnimations().length, null, { timeout: 3000 });
     const lines = await page.locator(".search-bar__list").boundingBox();
     await page.mouse.move(lines.x + lines.width / 2, lines.y + lines.height / 2);
-    await page.mouse.wheel(0, 60);
+    await scrollByDistance(page, 60, { maxTurns: 2 });
     assert(await page.waitForFunction(() => document.querySelector(".search-bar__list").scrollTop > 0, null, { timeout: 5000 }).then(() => true, () => false), "the wheel scrolls the open lines");
     await page.evaluate(() => { document.querySelector(".search-bar__list").scrollTop = 0; });
     await inPanel.last().click();
@@ -938,7 +938,8 @@ test("search-bar R2 at 1440px: dragging or wheeling over the chip row scrolls it
     await page.click(".search-bar__more");
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.querySelector(".search-bar__all").hasAttribute("data-open")), false, "Esc closes the panel");
-    // At the row's end the wheel goes back to the page.
+    // At the row's end the wheel goes back to the page. Once the frame has closed: a glide it cut short may still nudge the row by a pixel or two.
+    await page.waitForFunction(() => !document.querySelector(".search-bar__frame").getAnimations().length, null, { timeout: 3000 });
     await page.evaluate(() => { const row = document.querySelector(".search-bar__chiprow"); row.scrollLeft = row.scrollWidth; });
     await page.mouse.wheel(0, 300);
     // The glide starts a few frames later, more on a busy machine: wait for it, not for a fixed time.
