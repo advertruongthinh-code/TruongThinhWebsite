@@ -1,17 +1,12 @@
 // What the React frame shows: one small store read with useSyncExternalStore, fed by the draft session and by the frame itself.
 import { useSyncExternalStore } from "react";
+import type { createSession } from "../../cms/draft-session.ts";
 import { nameOf } from "../panels/content.js";
 import { hasDraft } from "../state.js";
 
 export type User = { email: string; role: string; stagingOrigin: string | null };
 export type Conflict = { current: { updatedBy: string | null; updatedAt: string } };
-// The part of createSession (src/cms/draft-session.ts, no types yet) that the frame reads.
-export type Session = {
-  state: { record: { type: string; id: string; status: string } | null; data: any; changes: number; conflict: Conflict | null };
-  events: EventTarget;
-  canUndo(): boolean;
-  saving(): boolean;
-};
+export type Session = ReturnType<typeof createSession>;
 
 const initial = {
   user: null as User | null,
@@ -53,8 +48,12 @@ export const store = createStore();
 export const useApp = () => useSyncExternalStore(store.subscribe, store.get);
 export const toast = (text: string) => store.set({ toast: { text, shown: true } });
 
-export const recordName = ({ state: { record, data } }: Session): string =>
-  record ? nameOf(record.type, { id: record.id, name: data?.title?.vi ?? data?.titleVi ?? data?.name }) : "";
+// Every record type opens here, and each keeps its name in one of these fields.
+type Named = { title?: { vi?: string }; titleVi?: string; name?: string } | null;
+export function recordName({ state: { record, data } }: Session): string {
+  const named = data as Named;
+  return record ? nameOf(record.type, { id: record.id, name: named?.title?.vi ?? named?.titleVi ?? named?.name }) : "";
+}
 
 // Top bar and conflict dialog from the session (R8); "draft" on `state` tells the lists that a "Chưa lưu" label came or went.
 export function syncRecord(target: Store, session: Session, state: EventTarget) {

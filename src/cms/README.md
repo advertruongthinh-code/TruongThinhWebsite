@@ -19,11 +19,12 @@ Các module thuần (không DOM, không `node:` API) dùng chung cho Worker, b�
 
 - Module chạy trong trình duyệt qua bundle admin (`scripts/cms/build-admin.mjs`, esbuild): không import `node:` và không import `src/worker`, `src/admin`, `src/db` (check `cms import`).
 - `contract.ts` không import `catalog.mjs` (comment đầu file: manifest thẻ quá lớn cho Worker).
+- `shapeErrors` nhận dữ liệu bất kỳ và trả lỗi, không ném lỗi; `fullErrors` chỉ gọi với dữ liệu đã qua `shapeErrors`.
 - `slots.generated.ts` do `scripts/cms/assign-slots.mjs` sinh ra; không sửa tay.
 - Một nguồn cho luật kiểm tra: Worker, bản dựng và editor gọi cùng các hàm ở đây, không chép lại.
 - Thư mục này đọc từ `scripts/site/` và `src/site/advertising-products/`; chiều ngược lại (site import code CMS) bị `qa:docs` chặn.
 - `package.json` ở đây chỉ khai `"type": "module"`, để Node đọc file `.ts` là ES module mà không báo cảnh báo.
-- `// @ts-nocheck` ở đầu mỗi file là tạm: bước C2 của card #1304 thêm kiểu rồi bỏ dòng đó.
+- Kiểu của bản ghi (`RecordType`, `RecordDataMap`, `RecordData`, `Media`, `Block`, `Snapshot`, `RecordError`) ở `contract.ts`; kiểu của từng phần (`MediaRef`, `MarkToken`, `LinkContext`, `LayoutRow`) ở module sở hữu phần đó. Dữ liệu chưa kiểm là `unknown`, `Loose` hoặc `Raw<T>`; `shapeErrors` là chỗ kiểm.
 
 ## Side Effects
 

@@ -1,4 +1,5 @@
 // Commands on the open record (cms-editor R1, R8): open, save, and the two answers of the conflict dialog.
+import type { RecordType } from "../../cms/contract.ts";
 import { MESSAGES } from "../api.js";
 import { draftKey, session as draftSession } from "../drafts.js";
 import { refreshContext } from "../site-context.js";
@@ -6,13 +7,13 @@ import { selectBlock, setOpen, state } from "../state.js";
 import { pageProps } from "./panel-hosts.ts";
 import { recordName, store, syncRecord, toast, type Session } from "./store.ts";
 
-const session: Session & Pick<typeof draftSession, "open" | "save" | "resolve" | "otherTab"> = draftSession;
+const session: Session = draftSession;
 const sync = () => syncRecord(store, session, state);
 const announce = () => setOpen({ ...session.state.record, data: session.state.data, name: recordName(session) });
 
 // Opens a record in the editor (get + its draft); a missing record falls back to Trang chủ.
 export async function openRecord(type: string, id: string): Promise<void> {
-  const result = await session.open(type, id);
+  const result = await session.open(type as RecordType, id); // the server refuses a type it does not know
   if (result.error) {
     if (result.status === 404 && !(type === "page-copy" && id === "home")) return openRecord("page-copy", "home");
     return toast(result.error === "forbidden" ? MESSAGES.forbidden : "Chưa mở được mục này. Thử lại sau.");
@@ -42,7 +43,7 @@ function afterSave(result: { kind: string; message: string; errors?: unknown[] }
 
 export async function resolveConflict(choice: "take" | "keep") {
   const result = await session.resolve(choice);
-  if (choice === "keep") return afterSave(result);
+  if ("kind" in result) return afterSave(result); // "keep" saves again
   if (result.error) toast("Chưa lấy được bản mới. Nháp vẫn ở máy này, thử lại sau.");
   else selectBlock(null);
   sync();
