@@ -18,7 +18,7 @@ Khách ở Vĩnh Long, Bến Tre và miền Tây gõ nhu cầu trên trang Sản
 [Tìm kiếm](advertising-search.md), [Thanh tìm kiếm](search-bar.md), [chế độ tìm kiếm của lưới](masonry-live-layout.md#r6-chế-độ-tìm-kiếm) và [Detail](advertising-detail.md). Các spec đó link tới đây
 cho phần thêm, không chép lại. Báo cáo cho owner thuộc [Số liệu tìm kiếm trong CMS](../cms/cms-insights.md).
 
-Ngoài phạm vi (owner 2026-12-25): gợi ý khi đang gõ, đổi giao diện thanh, giá trên site, chatbot, nội dung SEO.
+Ngoài phạm vi (owner 2026-12-25): gợi ý khi đang gõ, giá trên site, chatbot, nội dung SEO.
 
 Từ dùng: **mẫu đúng** là card đạt điều kiện vào kết quả ở [Tìm kiếm R5](advertising-search.md#r5-chấm-điểm-và-gộp-input); **mẫu gần giống** là card chọn theo mức thấp hơn khi không có mẫu đúng nào (R2); **bộ lọc** là
 nhóm hoặc sản phẩm đang chọn trên rail; **chế độ kết quả** là lúc lưới hiện card của câu đang tìm; K là điểm khớp từ khóa ở [Tìm kiếm R2](advertising-search.md#r2-lớp-từ-khóa).
@@ -195,6 +195,26 @@ When lưới hiện lại kết quả
 Then không có bản ghi mới
 ```
 
+### R7. Gợi ý khi ô còn trống
+
+Ô chữ đang được dùng mà chưa có chữ và ảnh thì một bảng gợi ý mở liền phía trên thanh, ở cả ba chỗ (owner 2026-12-25). Bảng có dòng "Gợi ý tìm kiếm" / "Search suggestions" và năm nút cao 44px:
+
+| VI | EN |
+| --- | --- |
+| Bảng hiệu quán cà phê | Coffee shop signs |
+| Hộp đèn | Light boxes |
+| Chữ nổi inox | Steel letters |
+| Menu quán ăn | Menus |
+| Biển số nhà | House numbers |
+
+Bấm một nút thì ô có chữ đó và tìm ngay. Gõ chữ, có ảnh, Esc, hay rời ô thì bảng đóng; Tab đi từ thanh vào các nút. Ở đầu trang bảng che một phần khẩu hiệu trong lúc mở. Danh sách cố định ở `COPY` trong `bar.mjs`; đổi theo báo cáo câu khách hay tìm.
+
+```gherkin
+Given trang gốc ở 384px, ô chữ trống
+When khách chạm ô chữ rồi chạm "Hộp đèn"
+Then bảng đóng, ô chữ là "Hộp đèn", lưới hiện kết quả của câu đó
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -221,6 +241,7 @@ Dòng số kết quả dùng chữ thân bài; dòng dưới nút dùng chữ ch
 | R3 | cùng lệnh e2e của R2; chỗ trang dừng: ca `search-bar R9` (soft) |
 | R4 | chưa có test; sẽ vào `tests/site/advertising-search.e2e.mjs`, `tests/site/advertising-products-history.test.mjs` |
 | R5 | chưa có test; sẽ vào `tests/site/advertising-ask-price.e2e.mjs` |
+| R7 | `advertising-inquiry R7` trong `tests/site/advertising-search.e2e.mjs` |
 | R6 | chưa có test; sẽ vào `tests/search/tally.test.mjs` và hai file e2e trên |
 
 ## Gate còn mở

@@ -10,6 +10,7 @@ import { hashOf, prepareImage } from "./images.mjs";
 import cfg from "../../search/score-config.json" with { type: "json" };
 import * as session from "./session.mjs";
 
+const TOP_CHIPS = 6;
 const reduced = () => window.TruongThinhEnv?.reducedMotion.matches;
 // Tips and notices change like the grid's images appear: --dur-fade, --ease-expo-out (search-bar R3, R5).
 const TEXT_SLIDE = { duration: DUR.fade, easing: EASE.expoOut };
@@ -93,11 +94,41 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     slideText(hint, copy.tips[tip]);
   }, 3000);
 
+  // Suggestions to tap while the field is in use and empty (owner 2026-12-25): a visitor who does not know what to type starts here.
+  const suggest = Object.assign(document.createElement("div"), { className: "search-bar__suggest", hidden: true });
+  suggest.setAttribute("role", "group");
+  suggest.setAttribute("aria-label", copy.suggest);
+  suggest.append(Object.assign(document.createElement("p"), { textContent: copy.suggest }), ...copy.suggestions.map((text) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", innerHTML: icon("search") });
+    button.append(text);
+    button.addEventListener("click", () => {
+      input.value = text;
+      suggest.hidden = true;
+      form.requestSubmit();
+    });
+    return button;
+  }));
+  bar.querySelector(".search-bar__shell").append(suggest);
+  const syncSuggest = () => { suggest.hidden = document.activeElement !== input || Boolean(input.value || image); };
+  input.addEventListener("focus", syncSuggest, { signal });
+  input.addEventListener("input", syncSuggest, { signal });
+  // Pressing a suggestion keeps the field focused, else the panel would close under the finger; Tab into the panel keeps it open.
+  suggest.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
+  for (const node of [input, suggest]) node.addEventListener("focusout", ({ relatedTarget }) => {
+    if (relatedTarget !== input && !suggest.contains(relatedTarget)) suggest.hidden = true;
+  }, { signal });
+  suggest.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    input.focus();
+    suggest.hidden = true;
+  }, { signal });
+
   const renderImage = () => {
     thumb.hidden = !image;
     imageButton.hidden = Boolean(image);
     if (image) thumb.querySelector("img").src = image.url;
     syncHint();
+    suggest.hidden ||= Boolean(image);
   };
   const dropImage = () => {
     if (image) URL.revokeObjectURL(image.url);
@@ -171,6 +202,22 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   // The fold is the panel's one grid row (0fr closed, 1fr open); the list inside it scrolls and keeps its padding.
   const fold = Object.assign(document.createElement("div"), { className: "search-bar__fold" });
   const list = Object.assign(document.createElement("div"), { className: "search-bar__list" });
+  // The panel opens on the products with most cards; one button brings in the rest (owner 2026-12-25: 16 names filled half a phone).
+  const rest = Object.assign(document.createElement("button"), { type: "button", className: "search-bar__rest" });
+  rest.addEventListener("click", () => {
+    const next = list.querySelector(".search-bar__chip[hidden]");
+    showRest(true);
+    next?.focus({ preventScroll: true });
+  });
+  const showRest = (all) => {
+    const over = [...list.querySelectorAll(".search-bar__chip")].slice(TOP_CHIPS);
+    // One name left over takes the button's own place.
+    const folded = !all && over.length > 1;
+    over.forEach((chip) => { chip.hidden = folded; });
+    rest.hidden = !folded;
+    rest.replaceChildren(Object.assign(document.createElement("b"), { textContent: copy.rest[0] }), Object.assign(document.createElement("sup"), { textContent: copy.rest[1](over.length) }));
+    panelFade();
+  };
   fold.append(list);
   panel.append(fold);
   shell.append(panel);
@@ -215,7 +262,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   };
   const glideChips = (open) => {
     cancelAnimationFrame(glide);
-    const items = [...list.children];
+    const items = [...list.querySelectorAll(".search-bar__chip")];
     const running = items.some((chip) => chip.style.transform);
     if (reduceMotion.matches || !items.length) {
       for (const chip of items) chip.style.transform = chip.style.opacity = "";
@@ -272,12 +319,15 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   };
   let pending = null;
   const fillList = () => {
-    if (pending) list.replaceChildren(...pending.map(chipFor));
+    if (pending) list.replaceChildren(...pending.map(chipFor), rest);
     pending = null;
   };
   const setPanel = (open) => {
     const turning = open !== isOpen();
-    if (turning && open) fillList();
+    if (turning && open) {
+      fillList();
+      showRest(false);
+    }
     panel.toggleAttribute("data-open", open);
     if (turning) glideChips(open);
     panel.inert = !open;
@@ -390,7 +440,10 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     row.append(...products.map(chipFor));
     // Closed or closing, the panel keeps its chips so they fade out with the frame; it gets the new ones as it opens.
     pending = products;
-    if (isOpen()) fillList();
+    if (isOpen()) {
+      fillList();
+      showRest(false);
+    }
     total = products.length;
     const scrollLeft = chips.querySelector(".search-bar__chiprow")?.scrollLeft ?? 0;
     // Re-inserting the button drops its focus: a keyboard pick from the panel keeps focus on it.
@@ -481,7 +534,9 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   input.addEventListener("pointerdown", () => notice(""), { signal });
   form.addEventListener("focusin", client.warm, { once: true, signal });
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") leave(true);
+    if (event.key !== "Escape") return;
+    leave(true);
+    suggest.hidden = true;
   }, { signal });
   // The x clears the text and, with a search on the grid, leaves the search too.
   clearText.addEventListener("click", () => {
