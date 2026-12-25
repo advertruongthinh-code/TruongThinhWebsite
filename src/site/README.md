@@ -57,6 +57,6 @@ Side effects chính của nhóm file này: `localStorage` khóa `tt-lang` (ngôn
 ## System Verification
 
 - Run: `pnpm qa:docs`
-- Run: `pnpm qa:suite --changed` (suite theo thay đổi); toàn bộ suite xem `tests/ci-suites.json`.
+- Run: CI trên GitHub chạy suite theo thay đổi của PR (`pnpm qa:suite --changed` là lệnh tương ứng); toàn bộ suite xem `tests/ci-suites.json`.
 - Run: `pnpm qa:suite fast` (gồm `node --test tests/site/*.test.mjs` và `tests/search/*.test.mjs`)
 - Suite theo vùng: `shell`, `route`, `home`, `pages`, `detail-pages`, `block-pages`, `entry`, `media`, `adv-grid`, `adv-load`, `search`.
