@@ -280,7 +280,9 @@
   const journeyPlates = new WeakMap();
   // Locomotive marks its scrollbar thumb while it is held. No print layer is drawn then: rasterising the pieces (hundreds of paths
   // in one go) and, on a browser's first visit, compiling the dot screens' shaders freeze the screen for up to 200ms.
-  const thumbHeld = () => document.documentElement.classList.contains("has-scroll-dragging");
+  // On a phone the line of year marks is dragged the same way; mountAboutJourney says when.
+  let railHeld = () => false;
+  const thumbHeld = () => railHeld() || document.documentElement.classList.contains("has-scroll-dragging");
   const letGo = async () => {
     while (thumbHeld()) await new Promise((done) => { window.setTimeout(done, 100); });
   };
@@ -404,20 +406,16 @@
       }
       return extra;
     };
-    // On a desktop the CPU draws the pieces: on the GPU their hundreds of paths, and on a browser's first visit the shaders of the
-    // dot screens, kept the screen from showing a frame for 70 to 300ms while the reader scrolled. A piece goes on in bands, as
-    // many per idle moment as fit in 6ms, so none holds the main thread either.
-    const cpu = journeyWindow.TruongThinhEnv.desktop.matches;
-    const BANDS = cpu ? 4 : 1;
-    const pause = () => new Promise((done) => {
-      if (cpu) journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 50, 16);
-      else window.setTimeout(done, 16);
-    }).then(letGo);
+    // The CPU draws the pieces: on the GPU their hundreds of paths, and on a browser's first visit the shaders of the dot screens,
+    // kept the screen from showing a frame for 70 to 300ms while the reader scrolled, longer on a phone. A piece goes on in bands,
+    // as many per idle moment as fit in 6ms, so none holds the main thread either.
+    const BANDS = 4;
+    const pause = () => new Promise((done) => { journeyWindow.TruongThinhEnv.tick.idle(() => done(undefined), 50, 16); }).then(letGo);
     const draw = async (lines) => {
       const layer = document.createElement("canvas");
       layer.width = Math.round(width * fine);
       layer.height = Math.round(height * fine);
-      const ctx = layer.getContext("2d", { willReadFrequently: cpu });
+      const ctx = layer.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("No canvas");
       let began = 0;
       for (const piece of pieces) {
@@ -440,8 +438,8 @@
           ctx.drawImage(image, 0, 0, layer.width, layer.height);
           ctx.restore();
           // Reading a pixel makes the CPU canvas draw now, so the clock sees it.
-          if (cpu) ctx.getImageData(0, 0, 1, 1);
-          if (cpu && performance.now() - began < 6) continue;
+          ctx.getImageData(0, 0, 1, 1);
+          if (performance.now() - began < 6) continue;
           await pause();
           began = performance.now();
         }
@@ -1020,11 +1018,12 @@
         prints.forEach((print, i) => {
           if (i === k) return;
           print.mask?.remove();
-          Object.assign(print, { mask: null, progress: undefined });
+          Object.assign(print, { mask: null, progress: undefined, raw: false });
           thumbs[i].classList.remove("is-queued", "is-raw");
         });
         layers?.want(thumbs[k - 1]);
         layers?.want(thumbs[k + 1]);
+        layers?.want(thumbs[k]);
       }
       tween?.kill();
       last = { text: late ? text : base.text * (1 - out), draw: late && draws ? clamp((u - IN) / (DONE - IN)) : base.draw };
@@ -1472,6 +1471,7 @@
     let grabbed = { x: 0, y: 0 };
     let dragged = false;
     const onRail = (target) => pinned && !desktop.matches && index.contains(target);
+    railHeld = () => dragged && grab >= 0 && !signal.aborted;
     index.addEventListener("pointerdown", (event) => {
       if (grab >= 0 && index.hasPointerCapture(grab)) return;
       dragged = false;
