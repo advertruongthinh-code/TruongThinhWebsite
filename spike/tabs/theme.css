@@ -1,0 +1,30 @@
+/* One variable set for both themes: every --dv-* points at a token, only the tokens change. */
+:root { --paper:#fff; --card:#f5f4ef; --ink:#1a1a18; --muted:#6b6a64; --line:#d8d6cc; --line-soft:#e8e6dc; --line-strong:#8a887f; --hover:#eeece2; --selected:#e3e0d3; --pop:#fff; --resize:#2a78d6; --ok-text:#1d7a3a; --warn-text:#8a5a00; --danger:#b3261e; --en-text:#6a3fb5; --accent:#c4532d; }
+:root[data-theme=dark] { --paper:#1f1e1c; --card:#262522; --ink:#f2f0e8; --muted:#a5a39a; --line:#45433d; --line-soft:#35332f; --line-strong:#8f8d84; --hover:#33312d; --selected:#403e38; --pop:#2b2a27; --resize:#6aa8f0; --ok-text:#7ccf95; --warn-text:#e0b45c; --danger:#f0857c; --en-text:#b99af0; }
+.dockview-theme-tt {
+  --dv-group-view-background-color:var(--paper); --dv-tabs-and-actions-container-background-color:var(--paper); --dv-tabs-and-actions-container-height:44px;
+  --dv-tabs-and-actions-container-font-size:14px; --dv-tab-font-size:14px;
+  --dv-activegroup-visiblepanel-tab-background-color:var(--paper); --dv-inactivegroup-visiblepanel-tab-background-color:var(--paper);
+  --dv-activegroup-hiddenpanel-tab-background-color:transparent; --dv-inactivegroup-hiddenpanel-tab-background-color:transparent;
+  --dv-activegroup-visiblepanel-tab-color:var(--ink); --dv-activegroup-hiddenpanel-tab-color:var(--ink); --dv-inactivegroup-visiblepanel-tab-color:var(--ink); --dv-inactivegroup-hiddenpanel-tab-color:var(--ink);
+  --dv-tab-divider-color:transparent; --dv-tab-margin:6px 2px; --dv-border-radius:0px; --dv-separator-border:var(--line); --dv-sash-color:transparent; --dv-active-sash-color:var(--resize);
+  --dv-active-sash-transition-delay:0ms; --dv-active-sash-transition-duration:60ms; --dv-drag-over-background-color:var(--hover);
+  --dv-drag-over-border-color:color-mix(in srgb, var(--ink) 20%, transparent); --dv-edge-dock-indicator-color:var(--resize); --dv-edge-drop-strip-size:8px;
+  --dv-icon-hover-background-color:var(--hover); --dv-context-menu-background-color:var(--pop); --dv-context-menu-color:var(--ink); --dv-overlay-z-index:999;
+  --dv-tab-group-chip-border-radius:6px; --dv-tab-group-chip-font-size:12px; --dv-tab-group-chip-padding:2px 8px; --dv-tab-group-line-height:2px; --dv-transition-duration:160ms;
+  --dv-tab-group-color-grey:var(--muted); --dv-tab-group-color-blue:var(--resize); --dv-tab-group-color-green:var(--ok-text); --dv-tab-group-color-yellow:var(--warn-text); --dv-tab-group-color-red:var(--danger); --dv-tab-group-color-purple:var(--en-text);
+}
+.dockview-theme-tt .dv-edge-group { --dv-group-view-background-color:var(--card); --dv-tabs-and-actions-container-background-color:var(--card); }
+.dockview-theme-tt .dv-tab { box-sizing:border-box; border-radius:8px; border:1px solid transparent; padding:0; }
+.dockview-theme-tt .dv-active-tab { border-color:var(--line); }
+.dock-tab { display:flex; align-items:center; gap:6px; height:100%; padding:0 10px 0 9px; box-sizing:border-box; white-space:nowrap; }
+.dv-tab:has(.dock-tab--pinned) { width:36px; }
+.dock-tab--pinned { justify-content:center; padding:0; }
+.dock-tab--pinned .dock-name { display:none; }
+.dock-tab svg, .dock-btn svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.75; }
+.dock-close, .dock-btn { all:unset; width:22px; height:22px; display:grid; place-items:center; border-radius:6px; }
+.dock-btn { width:28px; height:28px; margin:8px 2px; }
+.dock-list { position:fixed; z-index:1000; background:var(--pop); }
+.dv-tab:focus-visible, .dv-sash:focus-visible { outline:2px solid var(--accent) !important; outline-offset:2px; }
+/* Valid targets while dragging. */
+[data-drop=ok] { box-shadow:inset 0 0 0 1px var(--resize); }

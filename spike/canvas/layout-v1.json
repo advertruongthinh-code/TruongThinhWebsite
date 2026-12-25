@@ -1,0 +1,139 @@
+{
+  "grid": {
+    "root": {
+      "type": "branch",
+      "data": [
+        {
+          "type": "leaf",
+          "data": {
+            "views": [
+              "accounts",
+              "preview"
+            ],
+            "activeView": "accounts",
+            "id": "3"
+          },
+          "size": 1016
+        }
+      ],
+      "size": 817
+    },
+    "width": 1016,
+    "height": 817,
+    "orientation": "HORIZONTAL"
+  },
+  "panels": {
+    "content": {
+      "id": "content",
+      "contentComponent": "content",
+      "tabComponent": "tab",
+      "title": "Nội dung"
+    },
+    "props": {
+      "id": "props",
+      "contentComponent": "props",
+      "tabComponent": "tab",
+      "title": "Thuộc tính"
+    },
+    "log": {
+      "id": "log",
+      "contentComponent": "log",
+      "tabComponent": "tab",
+      "title": "Nhật ký"
+    },
+    "drafts": {
+      "id": "drafts",
+      "contentComponent": "drafts",
+      "tabComponent": "tab",
+      "title": "Nháp"
+    },
+    "missing": {
+      "id": "missing",
+      "contentComponent": "missing",
+      "tabComponent": "tab",
+      "title": "Còn thiếu"
+    },
+    "media": {
+      "id": "media",
+      "contentComponent": "media",
+      "tabComponent": "tab",
+      "title": "Media"
+    },
+    "status": {
+      "id": "status",
+      "contentComponent": "status",
+      "tabComponent": "tab",
+      "title": "Trạng thái"
+    },
+    "trash": {
+      "id": "trash",
+      "contentComponent": "trash",
+      "tabComponent": "tab",
+      "title": "Thùng rác"
+    },
+    "accounts": {
+      "id": "accounts",
+      "contentComponent": "accounts",
+      "tabComponent": "tab",
+      "params": {
+        "pinned": true
+      },
+      "title": "Tài khoản"
+    },
+    "preview": {
+      "id": "preview",
+      "contentComponent": "preview",
+      "tabComponent": "tab",
+      "title": "Xem trước"
+    }
+  },
+  "activeGroup": "edge-left",
+  "edgeGroups": {
+    "left": {
+      "size": 280,
+      "visible": true,
+      "collapsed": true,
+      "collapsedSize": 35,
+      "group": {
+        "views": [
+          "content"
+        ],
+        "activeView": "content",
+        "id": "edge-left",
+        "headerPosition": "left"
+      }
+    },
+    "right": {
+      "size": 380,
+      "visible": true,
+      "collapsedSize": 35,
+      "group": {
+        "views": [
+          "props",
+          "log",
+          "drafts"
+        ],
+        "activeView": "log",
+        "id": "edge-right",
+        "headerPosition": "right"
+      }
+    },
+    "bottom": {
+      "size": 240,
+      "visible": true,
+      "collapsed": true,
+      "collapsedSize": 35,
+      "group": {
+        "views": [
+          "missing",
+          "media",
+          "status",
+          "trash"
+        ],
+        "activeView": "media",
+        "id": "edge-bottom",
+        "headerPosition": "bottom"
+      }
+    }
+  }
+}

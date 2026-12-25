@@ -1,0 +1,5 @@
+@import "dockview-react/dist/styles/dockview.css";
+:root{--probe:rgb(1, 2, 3)}
+[data-theme="dark"]{--probe:rgb(200, 201, 202)}
+.probe{height:100%;overflow:auto;color:var(--probe)}
+.own-head{height:36px}

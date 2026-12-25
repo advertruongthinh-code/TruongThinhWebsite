@@ -1,0 +1,15 @@
+.dv-view.tt-under { overflow: hidden !important; }
+.tt-under > * { position: absolute; opacity: var(--fade); }
+.tt-under.tt-wide > * { width: var(--min) !important; }
+.tt-under:not(.tt-wide) > * { height: var(--min) !important; }
+.tt-under.tt-wide.tt-before > * { right: 0; }
+.tt-under:not(.tt-wide).tt-before > * { bottom: 0; }
+.tt-under-overlay { clip-path: var(--clip) !important; opacity: var(--fade); }
+.tt-armed::after { content: ""; position: absolute; inset: 0; background: rgb(200 0 0 / 10%); z-index: 2; pointer-events: none; }
+.tt-armed-sash { background: rgb(200 0 0) !important; }
+.dv-sash::before { content: ""; position: absolute; inset: 0 -4px; }
+.dv-vertical > .dv-sash-container > .dv-sash::before { inset: -4px 0; }
+.tt-zone { position: absolute; z-index: 100; cursor: ew-resize; touch-action: none; }
+.tt-zone-left { inset: 0 auto 0 0; width: 12px; }
+.tt-zone-right { inset: 0 0 0 auto; width: 12px; }
+.tt-zone-bottom { inset: auto 0 0 0; height: 12px; cursor: ns-resize; }

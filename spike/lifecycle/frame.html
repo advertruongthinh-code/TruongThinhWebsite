@@ -1,0 +1,5 @@
+<!doctype html><title>frame</title><style>body{height:3000px}</style>
+<script>
+  // Same reads as scripts/cms/build-admin.mjs PREVIEW_SHELL, plus the opener paths a popout needs.
+  window.reads = { parent: window.parent.TTPreview?.html() ?? null, opener: window.opener?.TTPreview?.html() ?? null, parentOpener: window.parent.opener?.TTPreview?.html() ?? null };
+</script>

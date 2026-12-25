@@ -1,0 +1,56 @@
+/* global dock, document, getComputedStyle, saved, setDark, window */
+import { start, show } from "./lib.mjs";
+const s = await start();
+const { page, errors } = s;
+const state = () => page.evaluate(() => { const g = dock.getPanel("A").group; return { order: g.panels.map((p) => p.id).join(""), groups: dock.getTabGroups({ groupId: g.id }).map((t) => [t.label, t.color, t.collapsed, t.panelIds.join("")]) }; });
+const make = async (flags, color = "blue") => { await s.mount(flags); await page.evaluate((c) => { const g = dock.getPanel("A").group; const t = dock.createTabGroup({ groupId: g.id, label: "Nhóm 1", color: c }); for (const id of ["B", "C"]) dock.addPanelToTabGroup({ groupId: g.id, tabGroupId: t.id, panelId: id }); }, color); await page.waitForTimeout(300); };
+const box = (id) => s.tab(id).boundingBox();
+const chip = () => page.locator(".dv-tab-group-chip").first();
+for (const anim of ["smooth", "default"]) {
+  await make({ anim, tabs: 5 });
+  show(anim + " start", await state());
+  let b = await box("C"); await s.drag("D", [b.x + b.width * 0.35, b.y + 15]); show(anim + " D between B and C", await state());
+  await make({ anim, tabs: 5 });
+  b = await box("E"); await s.drag("B", [b.x + b.width * 0.9, b.y + 15]); show(anim + " B out, past E", await state());
+  await make({ anim, tabs: 5 });
+  b = await box("A"); await s.drag("C", [b.x + 5, b.y + 15]); show(anim + " C out, before A", await state());
+  await make({ anim, tabs: 5 });
+  b = await box("D"); await s.drag("D", [b.x + b.width * 0.5 - 62, b.y + 15]); show(anim + " D nudged left to C's end", await state());
+  await make({ anim, tabs: 5 });
+  b = await box("D"); await s.drag("E", [b.x + (anim === "smooth" ? b.width * 0.5 : 8), b.y + 15]); show(anim + " E between C (last member) and D", await state());
+  await make({ anim, tabs: 5 });
+  b = await box("B"); await s.drag("D", [b.x + (anim === "smooth" ? b.width * 0.55 : 8), b.y + 15]); show(anim + " D just after the chip", await state());
+  await make({ anim, tabs: 5 });
+  b = await chip().boundingBox(); await s.drag("E", [b.x + b.width / 2, b.y + b.height / 2]); show(anim + " E on the chip", await state());
+  await make({ anim, tabs: 5 });
+  b = await box("E"); await s.drag(chip(), [b.x + b.width * 0.95, b.y + 15]); show(anim + " chip dragged past E", await state());
+  await make({ anim, tabs: 5 });
+  await page.evaluate(() => { const g = dock.getPanel("A").group; dock.getTabGroups({ groupId: g.id })[0].removePanel("C"); }); await page.waitForTimeout(100);
+  const one = await state(); b = await box("E"); await s.drag("B", [b.x + b.width * 0.9, b.y + 15]); show(anim + " last member dragged out", [one, await state()]);
+  await make({ anim, tabs: 5, split: true });
+  b = await box("Z"); await s.drag("B", [b.x + b.width * 0.9, b.y + 15]); show(anim + " B to the other group", [await state(), await s.order("Z"), await page.evaluate(() => dock.getTabGroups({ groupId: dock.getPanel("Z").group.id }).length)]);
+}
+// collapse by click, colours, JSON
+await make({ tabs: 5, menu: true });
+await chip().click(); await page.waitForTimeout(400);
+show("chip click collapses; tab widths", [await state(), await page.evaluate(() => ["A", "B", "C", "D"].map((id) => Math.round(document.querySelector(`[data-tab-panel-id=${id}]`).getBoundingClientRect().width)))]);
+const json = await page.evaluate(() => { const j = dock.toJSON(); window.saved = JSON.stringify(j); return j.grid.root.data[0].data.tabGroups; });
+show("toJSON tabGroups", json);
+show("active moves off a collapsed group", await page.evaluate(() => { dock.getPanel("B").api.setActive(); return [dock.activePanel.id, dock.getTabGroups({ groupId: dock.getPanel("A").group.id })[0].collapsed]; }));
+await page.evaluate(() => dock.clear()); await page.evaluate(() => dock.fromJSON(JSON.parse(saved))); await page.waitForTimeout(300);
+show("fromJSON", await state());
+await page.locator(".dv-tab-group-chip").first().click({ button: "right" });
+show("library colour picker swatches", await page.evaluate(() => [...document.querySelectorAll(".dv-context-menu-color-swatch")].map((e) => [e.title, getComputedStyle(e).backgroundColor])));
+await page.locator(".dv-context-menu-color-swatch").nth(5).click();
+show("picked", await state());
+show("chip colour light/dark", [await chip().evaluate((e) => getComputedStyle(e).backgroundColor), await (async () => { await page.evaluate(() => setDark(true)); await page.waitForTimeout(400); return chip().evaluate((e) => getComputedStyle(e).backgroundColor); })()]);
+await page.keyboard.press("Escape");
+await page.addStyleTag({ content: ".dockview-theme-tt .dv-tab-group-chip{background:color-mix(in srgb, var(--dv-tab-group-color) 14%, var(--paper));color:var(--dv-tab-group-color)}.dockview-theme-tt .dv-tab-group-underline{display:none}" }); await page.waitForTimeout(300);
+show("chip tinted by selector", await chip().evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color, [...document.querySelectorAll(".dv-tab-group-underline")].map((u) => getComputedStyle(u).display)]));
+show("chip DOM/keyboard", await chip().evaluate((e) => ({ tag: e.tagName, role: e.getAttribute("role"), tabIndex: e.tabIndex, expanded: e.getAttribute("aria-expanded"), html: e.outerHTML.slice(0, 200) })));
+await s.mount({ tabs: 5, bare: true, menu: true });
+await page.evaluate(() => { const g = dock.getPanel("A").group; const t = dock.createTabGroup({ groupId: g.id, label: "x" }); dock.addPanelToTabGroup({ groupId: g.id, tabGroupId: t.id, panelId: "B" }); });
+await page.waitForTimeout(200); await chip().click({ button: "right" });
+show("default palette", await page.evaluate(() => [...document.querySelectorAll(".dv-context-menu-color-swatch")].map((e) => e.title)));
+show("errors", errors);
+await s.browser.close();

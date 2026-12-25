@@ -1,0 +1,53 @@
+/* global dock, document, edge, fill, inner, lock, look, saved, setEdge, window */
+import { open } from "../run.mjs";
+import { dragTab } from "./drag.mjs";
+const { browser, page, errors } = await open(import.meta.dirname, "host.tsx");
+await page.waitForTimeout(500);
+const state = () => page.evaluate(() => JSON.stringify({ ...Object.fromEntries(["left", "bottom", "right"].map((n) => [n, edge(n).map((g) => `${g.panels.map((p) => p.id)} ${g.element.offsetWidth}x${g.element.offsetHeight}`)])), inner: inner.groups.map((g) => g.panels.map((p) => p.id).join()) }));
+const seen = (id) => page.evaluate((id) => { const { loads, mounts, text, scroll } = look(id); return JSON.stringify({ loads, mounts, text, scroll }); }, id);
+const zone = async (id, fx, fy) => { const b = await page.evaluate((id) => { const r = dock.getPanel(id).group.element.querySelector(".dv-content-container").getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, id); return { x: b[0] + b[2] * fx, y: b[1] + b[3] * fy }; };
+// height per left group, whatever order the API lists the groups in
+const tidy = () => page.evaluate(() => ["l1", "l2", "l3"].map((id) => dock.getPanel(id).group.element.offsetHeight));
+const step = async (name, tab, to) => { const overlay = await dragTab(page, tab, to); await page.evaluate(() => lock()); console.log(name.padEnd(38), "overlay", JSON.stringify(overlay), await state()); };
+await page.evaluate(() => { fill("m1"); fill("m2"); });
+console.log("start", await state());
+await page.evaluate(() => { dock.getPanel("l2").api.setActive(); }); await page.waitForTimeout(100); await page.evaluate(() => fill("l2"));
+await step("l2 on bottom half of left", "l2", await zone("l1", 0.5, 0.9));
+console.log("  l2 state", await seen("l2"));
+await step("l3 on side half of left (refused)", "l3", await zone("l1", 0.05, 0.5));
+await step("l3 on bottom half: third group", "l3", await zone("l1", 0.5, 0.9));
+await step("l4 on bottom half: fourth (refused)", "l4", await zone("l2", 0.5, 0.9));
+await step("l4 on the tab strip of l2", "l4", await page.evaluate(() => { const r = dock.getPanel("l2").group.element.querySelector(".dv-tabs-and-actions-container").getBoundingClientRect(); return { x: r.x + 120, y: r.y + 12 }; }));
+await step("bot2 on right half of bottom", "bot2", await zone("bot1", 0.9, 0.5));
+await step("l4 to bottom edge centre", "l4", await zone("bot1", 0.5, 0.5));
+await step("bot2 onto workspace centre (refused)", "bot2", { x: 520, y: 350 });
+await step("m1 onto left edge (refused)", "m1", await zone("l1", 0.5, 0.5));
+await step("m1 on bottom half of m2 (workspace)", "m1", await page.evaluate(() => { const r = inner.getPanel("m2").group.element.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.bottom - 25 }; }));
+console.log("  m1", await seen("m1"), "m2", await seen("m2"));
+// hide and show the whole left edge with its stacked groups
+await page.evaluate(() => { dock.getPanel("l1").group.api.setSize({ height: 200 }); lock(); }); await page.waitForTimeout(100);
+const before = await state(), before2 = JSON.stringify(await tidy());
+await page.evaluate(() => setEdge("left", "off")); await page.waitForTimeout(100); console.log("left off", await state());
+await page.evaluate(() => { window.saved = JSON.parse(JSON.stringify([dock.toJSON(), inner.toJSON()])); });
+await page.evaluate(() => setEdge("left", "open")); await page.waitForTimeout(100); console.log("left open again, same as before:", (await state()) === before, "l2", await seen("l2"));
+// empty the bottom edge: the outer grid drops a branch around the centre
+await page.evaluate(() => { for (const id of ["bot1", "bot2", "l4"]) dock.getPanel(id).api.moveTo({ group: edge("right")[0] }); lock(); }); await page.waitForTimeout(150);
+console.log("bottom emptied", await state(), "m1", await seen("m1"), "m2", await seen("m2"));
+await page.evaluate(() => { const g = dock.addGroup({ referenceGroup: dock.getPanel("centre").group, direction: "below", initialHeight: 180 }); dock.getPanel("bot1").api.moveTo({ group: g }); lock(); }); await page.waitForTimeout(150);
+console.log("bottom refilled", await state(), "m1", await seen("m1"));
+console.log("active groups", await page.evaluate(() => JSON.stringify({ outer: dock.activePanel?.id, inner: inner.activePanel?.id })));
+await page.evaluate(() => { inner.getPanel("m1").api.setActive(); inner.getPanel("m1").group.api.maximize(); }); await page.waitForTimeout(100);
+console.log("maximise m1 in workspace: edges stay", await state());
+await page.evaluate(() => inner.exitMaximizedGroup());
+await page.evaluate(() => { dock.fromJSON(saved[0], { reuseExistingPanels: true }); lock(); }); await page.waitForTimeout(250);
+console.log("outer fromJSON(reuse), left was off", await state(), "m1", await seen("m1"), "l2", await seen("l2"));
+await page.evaluate(() => setEdge("left", "open")); await page.waitForTimeout(100); console.log("  then open: same as before:", JSON.stringify(await tidy()) === before2, await state());
+await page.evaluate(() => { dock.getPanel("centre").api.setRenderer("onlyWhenVisible"); }); await page.waitForTimeout(150); const loads = await seen("m1");
+await page.evaluate(() => { for (const id of ["bot1", "bot2", "l4"]) dock.getPanel(id).api.moveTo({ group: edge("right")[0] }); }); await page.waitForTimeout(200);
+console.log("centre as onlyWhenVisible, bottom emptied: m1 before", loads, "after", await seen("m1"));
+await page.evaluate(() => dock.fromJSON(saved[0])); await page.waitForTimeout(400);
+console.log("outer fromJSON(no reuse)", "m1", await seen("m1"));
+await page.evaluate(() => [...inner.panels].forEach((p) => inner.removePanel(p))); await page.waitForTimeout(100);
+console.log("workspace emptied", await state(), "watermark", await page.evaluate(() => !!document.querySelector(".dv-watermark-container, .dv-watermark")));
+console.log("errors", errors);
+await browser.close();
