@@ -240,7 +240,7 @@ chưa được dựng); card Advertising giữ đúng các `position` mà card c
 | Code | `src/cms/layouts.mjs`, `src/cms/legacy-layouts.mjs` | Bảng layout khóa; chuỗi khối đóng băng của trang có trước CMS |
 | Biến môi trường | `TT_CONTENT_DIR` | Thư mục nội dung build đọc, mặc định `src/site/content` |
 | Biến và secret CI | `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN`, `SITE_ORIGIN`, `CMS_ADMIN_ORIGIN`, `R2_PUBLIC_BUCKET`; service token, token R2 chỉ ghi bucket public | R6 |
-| File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt` của bản đang chạy |
+| File sinh | `build-info.json` ở gốc site | `commit`, `snapshotId`, `snapshotAt` của bản đang chạy; bản staging thêm `diffBaseline` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)) |
 
 ## UI
 
@@ -262,6 +262,6 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
 biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
-Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2) và trường `diffBaseline` của
+Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2) và bước bỏ qua lần dựng xét `diffBaseline` của
 `build-info.json` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)).
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.

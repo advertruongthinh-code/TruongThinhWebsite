@@ -7,20 +7,12 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
+import { findBash } from "./find-bash.mjs";
 
 const script = resolve("scripts/tooling/cloud-setup.sh");
 const slash = (p) => p.replace(/\\/g, "/");
 
-// On Windows, plain "bash" may be WSL's; use the Git for Windows bash next to git.
-const findBash = () => {
-  if (process.platform !== "win32") return "bash";
-  for (let dir = execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim(); dir !== dirname(dir); dir = dirname(dir)) {
-    const candidate = join(dir, "bin", "bash.exe");
-    if (existsSync(candidate)) return candidate;
-  }
-  throw new Error("Git Bash not found");
-};
 const bash = findBash();
 
 // Tools the script must never reach in a test: network installs and the Claude CLI.
