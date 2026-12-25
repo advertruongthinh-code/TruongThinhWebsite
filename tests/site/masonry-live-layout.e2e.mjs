@@ -291,6 +291,8 @@ try {
       signage: document.querySelector('[data-masonry-filter="signage"]').getAttribute("aria-current"),
       all: document.querySelector('[data-masonry-filter="all"]').getAttribute("aria-current"),
     }));
+    // The entry can still cover the chip once the grid is still; a click then scrolls the page to reach it and mounts more cards.
+    await chip.click({ trial: true });
     const before = await settled(page);
     await chip.click();
     await page.waitForTimeout(150);
