@@ -1151,13 +1151,20 @@ for (const viewport of [WIDE, PHONE]) {
       assert((await names()).every(({ shown }) => !shown), "browsing keeps the images bare");
       await search(page, "hộp đèn");
       await page.waitForFunction(() => document.querySelector("[data-masonry-summary]"), null, { timeout: 8000 });
-      await page.waitForFunction(() => document.querySelectorAll(".masonry-grid[data-masonry-names] .masonry-card:not([hidden])").length > 3 && !document.querySelector(".masonry-grid").getAnimations({ subtree: true }).some(({ id }) => id === "masonry-slide"), null, { timeout: 8000 });
-      const found = await names();
-      assert(found.length > 3 && found.every(({ text, shown, below, clear }) => text && shown && below && clear), JSON.stringify(found.filter((entry) => !entry.clear || !entry.below || !entry.shown).slice(0, 3)));
-      // The name is part of the link: a click below the photo opens the card.
-      const link = page.locator(".masonry-grid .masonry-card:visible > a").first();
-      const { height } = await link.boundingBox();
-      await link.click({ position: { x: 20, y: height + 12 } });
+      // The cards slide into the new layout, so ask again until every name has its place.
+      let found = [];
+      const settled = ({ text, shown, below, clear }) => text && shown && below && clear;
+      for (const end = Date.now() + 8000; Date.now() < end && !(found.length > 3 && found.every(settled));) found = await names();
+      assert(found.length > 3 && found.every(settled), `${found.length} cards, wrong: ${JSON.stringify(found.filter((entry) => !settled(entry)).slice(0, 3))}`);
+      // The name is part of the link: what a finger finds on the name is the card's own link.
+      await page.waitForFunction(() => {
+        const card = [...document.querySelectorAll(".masonry-grid .masonry-card")].find((node) => !node.hidden);
+        const name = card.querySelector("figcaption").getBoundingClientRect();
+        const link = document.elementFromPoint(name.left + 20, name.top + 8)?.closest("a");
+        if (link?.parentElement !== card) return false;
+        link.click();
+        return true;
+      }, null, { timeout: 8000 });
       await page.waitForFunction(() => document.body.classList.contains("is-detail"), null, { timeout: 8000 });
       await context.close();
     } finally {
