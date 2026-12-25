@@ -9,7 +9,7 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | [cms-account.md](cms-account.md) | live | `src/db/migrations/0003_account_settings.sql`, `src/worker/session.mjs`, `src/worker/commands/account-signout.mjs`, ... | CMS tài khoản, phiên và cài đặt |
 | [cms-content.md](cms-content.md) | live | `src/site/content/**`, `scripts/site/**` | Nội dung CMS |
 | [cms-data.md](cms-data.md) | live | `src/cms/**`, `src/db/migrations/**`, `scripts/cms/**`, ... | Dữ liệu và đường xuất bản của CMS |
-| [cms-dock.md](cms-dock.md) | live | `src/admin/dock-tools.js` | CMS dock |
+| [cms-dock.md](cms-dock.md) | live | `src/admin/dock-tools.js` | CMS dock (sẽ thay bằng [cms-layout](cms-layout.md)) |
 | [cms-editor-media.md](cms-editor-media.md) | planned | `src/admin/media/**` | CMS editor, media và khung crop |
 | [cms-editor-ops.md](cms-editor-ops.md) | live | `src/admin/ops/**`, `.github/workflows/release.yml` | CMS editor, vận hành và phát hành |
 | [cms-editor.md](cms-editor.md) | live | `src/admin/**`, `scripts/cms/**` | CMS editor |

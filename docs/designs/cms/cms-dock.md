@@ -5,7 +5,7 @@ source:
   - src/admin/dock-tools.js
 tests:
   - tests/admin/editor.e2e.mjs
-updated: 2026-11-28
+updated: 2026-12-25
 ---
 
 # CMS dock
@@ -170,3 +170,7 @@ Theo [CMS UI](cms.md#ui) và `editor.css`; tab giữ DOM `dv-default-tab` để 
 
 - Mép trên chưa có dải (thanh trên đã ở đó).
 - Icon riêng của từng panel (task I1) chờ owner duyệt trong ảnh 1440px.
+- Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
+  R1 tới R4 thay bằng [bố cục CMS](cms-layout.md#mục-đích), gồm ba trạng thái của mép và chia mép trái, mép dưới; R5 bỏ
+  cỡ, ngôn ngữ, zoom từng nhóm và thanh đáy, panel "Còn thiếu" thành "Kiểm tra hiển thị"; R6 thay bằng
+  [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).

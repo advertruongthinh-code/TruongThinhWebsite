@@ -12,7 +12,7 @@ tests:
   - tests/tooling/fetch-snapshot.test.mjs
   - tests/tooling/deploy-marker.test.mjs
   - tests/worker/schema.test.mjs
-updated: 2026-12-06
+updated: 2026-12-25
 ---
 
 # Dữ liệu và đường xuất bản của CMS
@@ -262,4 +262,6 @@ cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký 
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
 biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
+Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2) và trường `diffBaseline` của
+`build-info.json` ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)).
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.

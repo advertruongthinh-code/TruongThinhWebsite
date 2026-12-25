@@ -16,7 +16,7 @@ tests:
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
-updated: 2026-11-30
+updated: 2026-12-25
 ---
 
 # CMS tài khoản, phiên và cài đặt
@@ -95,16 +95,15 @@ còn sống khi `active_at` cách hiện tại dưới 180 giây. `whoami` trả
 trang gọi `claim` ngay, còn lại hỏi "CMS đang mở ở nơi khác. Dùng ở đây?" (bấm "Không" thì không mở dock, chỉ còn dòng
 "CMS đang mở ở nơi khác" và nút "Dùng ở đây"). `claim` ghi nơi giữ, chỉ ghi nhật ký khi lấy chỗ từ nơi khác còn sống,
 rồi trang tải lại bản ghi, nháp và bố cục. Nơi đang giữ gọi `presence` mỗi 60 giây kể cả khi trang ẩn hoặc thu nhỏ, và khi
-cửa sổ được focus lại; trường lạ trong body bị bỏ qua để spec khóa từng bài thêm trường.
+cửa sổ được focus lại; trường lạ trong body bị bỏ qua, nên [báo người đang sửa](cms-presence.md) thêm được trường `watch`.
 
 Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `client`; lệnh POST khi nơi giữ khác header và còn
-sống thì 409 `moved`, có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`, và kiểm trước lỗi khóa
-`locked`, `lock-lost`); `claim`, `presence` thiếu header thì 400 `client`. Tới PR 3, lệnh khác thiếu header thì cho qua
+sống thì 409 `moved`, có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Tới PR 3, lệnh khác thiếu header thì cho qua
 để admin hiện tại và trang tạm vẫn chạy; PR 3 bỏ quy tắc chuyển tiếp này. Nơi cũ bị thay (owner 2026-11-29) thì tự đăng
 xuất: hiện "CMS đã mở ở nơi khác, máy này đăng xuất" khoảng 3 giây rồi làm bước xóa khóa và điều hướng của R1, không hỏi
 về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server bị mất. Nơi cũ đã đóng hoặc máy đã ngủ quá 3
-phút thì trang mới tự nhận, không hỏi. Khóa từng bài (người mở sau chỉ xem, owner chiếm quyền) thuộc spec xung đột nhiều
-người dùng, khóa theo email và lấy độ sống từ `active_at` này.
+phút thì trang mới tự nhận, không hỏi. Không có khóa từng bài: hai tài khoản mở cùng một bài thì cả hai sửa được, người lưu sau
+được hỏi giữ bản nào ([CMS R4](cms.md#r4-phiên-bản-xung-đột-và-nhật-ký)) (owner 2026-12-14).
 
 ```gherkin
 Given owner đang sửa bài News A trên PC B, hai tab mở, mép phải thu, giao diện tối, nháp đã lên server
@@ -166,8 +165,7 @@ bản server; `dirty` và server còn đúng `rev` thì dùng bản trên máy v
 này" hay "Lấy bản trên server", không ghi đè mà không hỏi. Mỗi bản ghi chỉ một `draft-put` đang gửi; Lưu hủy lần chờ, đợi
 lần đang gửi xong rồi mới `save`. `save` thành công xóa nháp của người gọi trong cùng batch, 409 `version` thì giữ;
 `purge` xóa nháp của mọi người cho bản ghi đó. Bỏ nháp, Lấy bản mới, Hủy thay đổi gọi `draft-delete` hoặc `draft-put`
-tương ứng. Panel Nháp đọc `draft-list`. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3). Ai được sửa
-một bài khi nhiều người cùng mở là việc của spec khóa từng bài; nhận 409 `lock-lost` thì ngừng gửi lại nháp đó.
+tương ứng. Panel Nháp đọc `draft-list`. Sự kiện `storage` giữa hai tab bị bỏ vì mỗi lúc một nơi sửa (R3).
 
 ```gherkin
 Given owner sửa bài A, nháp đã lên server với rev 3
@@ -219,8 +217,7 @@ người đó (403) ngay từ lệnh kế tiếp. Sau batch gọi `revoke_user` 
 `access-not-synced`, không thử lại vì tài khoản đã hết (policy không còn email, Worker vẫn chặn). Lịch sử giữ email dạng
 chữ: `created_by`, `updated_by`, `versions.saved_by`, nhật ký. Thêm lại đúng email đó là một tài khoản mới, trống:
 `account-add` xóa cài đặt, nháp còn sót và đặt mốc đá phiên bằng giờ thêm, nên JWT cũ không dùng lại được. Xóa hai lần cùng
-lúc thì lần sau 404. Khóa
-từng bài (spec khóa từng bài, task L1) sống theo `account_session.active_at`, nên nhả khi dòng đó bị xóa.
+lúc thì lần sau 404.
 
 Nút Xóa mở hộp "Xóa tài khoản <email>? Không hoàn tác được. Còn N nháp chưa lưu của người này sẽ mất." (N là `drafts`
 của dòng trong `account-list`; N = 0 thì bỏ câu sau) với "Hủy" và nút đỏ "Xóa"; không bắt gõ lại email.
@@ -264,3 +261,7 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 ## Gate còn mở
 
 - Phím Chrome và popout chưa kiểm (PR 3).
+- Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
+  R3 thêm trường `watch` cho `presence` ([báo người đang sửa R1](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào)); R4 theo
+  [bố cục R12, R13, R14](cms-layout.md#r12-cửa-sổ-rời) cho cửa sổ rời, workspace trống và dạng lưu, `workspace` thêm
+  bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); R6 thay bằng [bảng phím](cms-keymap.md#r2-bảng-phím).
