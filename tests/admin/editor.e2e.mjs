@@ -119,16 +119,16 @@ try {
   assert.ok((await rowNames(page, "projects")).includes('<img src=x onerror="window.__xss=1">Bếp'));
   assert.equal(await page.evaluate(() => window.__xss), undefined);
 
+  // Listens before the action: a fast answer comes back before a wait that starts after it.
+  const reordered = () => page.waitForResponse((response) => response.url().includes("/api/admin/reorder"));
   // (d) Drag the second project above the first, move another with the keyboard, reload: the order stays.
   const before = await rowNames(page, "projects");
   const rows = page.locator('.group[data-group="projects"] .row');
-  await rows.nth(1).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 4 } });
-  await page.waitForResponse((response) => response.url().includes("/api/admin/reorder"));
+  await Promise.all([reordered(), rows.nth(1).dragTo(rows.nth(0), { targetPosition: { x: 40, y: 4 } })]);
   const dragged = [before[1], before[0], ...before.slice(2)];
   assert.deepEqual(await rowNames(page, "projects"), dragged);
   await rows.nth(2).focus();
-  await page.keyboard.press("Alt+ArrowDown");
-  await page.waitForResponse((response) => response.url().includes("/api/admin/reorder"));
+  await Promise.all([reordered(), page.keyboard.press("Alt+ArrowDown")]);
   const moved = [...dragged.slice(0, 2), dragged[3], dragged[2], ...dragged.slice(4)];
   await page.reload();
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
@@ -535,7 +535,7 @@ try {
   await news.click();
   await preview.locator("h1").first().waitFor();
   await overlay();
-  assert.ok(loads <= 1, `opening a record loads the preview once, not ${loads} times`);
+  assert.equal(loads, 1, `opening a record loads the preview once, not ${loads} times`);
   const title = page.locator('[data-field="title"] input').first();
   loads = 0;
   await title.evaluate((input) => {
@@ -545,13 +545,13 @@ try {
     }
   });
   await preview.locator("h1", { hasText: "0123456789" }).waitFor();
-  assert.ok(loads <= 1, `ten fast letters load the preview once, not ${loads} times`);
+  assert.equal(loads, 1, `ten fast letters load the preview once, not ${loads} times`);
   loads = 0;
   await page.locator(".preview__bar .seg", { hasText: "English" }).click();
   await preview.locator("html[lang=en]").waitFor();
   await page.locator(".preview__bar .seg", { hasText: "Tiếng Việt" }).click();
   await preview.locator("h1", { hasText: "0123456789" }).waitFor();
-  assert.ok(loads <= 2, `VI/EN loads the preview once per switch, not ${loads} times for two`);
+  assert.equal(loads, 2, `VI/EN loads the preview once per switch, not ${loads} times for two`);
 
   // Collapsing an edge keeps the preview; a layout undo loads it once and gives every panel its own element back.
   await page.evaluate(() => { globalThis.__panels = [...globalThis.document.querySelectorAll(".panel")]; });
@@ -563,7 +563,7 @@ try {
   await page.keyboard.press("Control+Alt+z");
   await page.locator(".panel--content .row").first().waitFor();
   await overlay();
-  assert.ok(loads <= 1, `a layout undo loads the preview once, not ${loads} times`);
+  assert.equal(loads, 1, `a layout undo loads the preview once, not ${loads} times`);
   assert.ok(await page.evaluate(() => globalThis.__panels.length >= 3 && globalThis.__panels.every((node) => node.isConnected && globalThis.document.querySelector(`.${node.classList[1]}`) === node)), "the panels are the same elements after a layout undo");
 
   // Lưu waits while a save is out, also when the author keeps typing.
@@ -578,6 +578,38 @@ try {
   await page.locator("#save:enabled").waitFor();
   await page.unroute("**/api/admin/save");
 
+  // Someone else saved first: Esc puts the dialog away and keeps the draft, the next edit asks again, and a second conflict asks
+  // once more without an empty toast.
+  const theirs = { version: 99, data: {}, updatedBy: "khac@example.com", updatedAt: "2026-12-25T01:00:00.000Z" };
+  await page.route("**/api/admin/save", (route) => route.fulfill({ status: 409, json: { error: "version", current: theirs } }));
+  const asked = page.locator("dialog.conflict[open]");
+  await page.click("#save");
+  await asked.waitFor();
+  await page.keyboard.press("Escape");
+  await asked.waitFor({ state: "detached" });
+  assert.equal(await title.inputValue(), "Gõ khi đang lưu");
+  await title.fill("Gõ sau khi đóng");
+  await asked.waitFor();
+  await page.locator("#toast").waitFor({ state: "hidden" });
+  await asked.locator("button", { hasText: "Giữ bản của tôi" }).click();
+  await asked.locator("button", { hasText: "Lấy bản mới" }).waitFor();
+  assert.equal(await page.locator("#toast").isVisible(), false, "a second conflict shows no toast");
+  // The real server: version 99 is not its own, so it asks once more, then takes the text.
+  await page.unroute("**/api/admin/save");
+  await asked.locator("p", { hasText: "khac@example.com" }).waitFor();
+  await asked.locator("button", { hasText: "Giữ bản của tôi" }).click();
+  await asked.locator("p").filter({ hasNotText: "khac@example.com" }).waitFor();
+  await asked.locator("button", { hasText: "Giữ bản của tôi" }).click();
+  await page.locator("#save:disabled").waitFor();
+  await page.waitForFunction(() => globalThis.document.querySelector("#record-unsaved").textContent === "");
+  await title.fill("Gõ sau khi lưu");
+
+  // The browser can open the Bảng menu by itself (find in page); Esc and a click outside still close it.
+  await page.evaluate(() => { globalThis.document.querySelector(".topbar__menu").open = true; });
+  await page.waitForFunction(() => globalThis.document.querySelector("#panel-menu").checkVisibility());
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !globalThis.document.querySelector(".topbar__menu").open);
+
   // The same record in a second tab: its draft shows here, and its edits are not this tab's history.
   const second = await page.context().newPage();
   await second.goto(`${baseUrl}/`);
@@ -587,13 +619,16 @@ try {
   assert.equal(await title.inputValue(), "Sửa ở tab kia");
   assert.equal(await page.locator("#undo").isDisabled(), true);
   await second.close();
+  await page.bringToFront();
 
   // Esc closes one thing at a time: the dialog, the Bảng menu, the row menu, the tab menu.
   await edgeTab(page, "Media").dispatchEvent("contextmenu", { clientX: 300, clientY: 300 });
   await news.focus();
   await page.keyboard.press("Shift+F10");
+  await page.locator(".ctx-menu:not([hidden])").waitFor();
   await page.locator(".topbar__menu > summary").focus();
   await page.keyboard.press("Enter");
+  await page.locator("#panel-menu").waitFor();
   await page.locator('.group[data-group="news"] .group__create').dispatchEvent("click");
   const floating = () => page.evaluate(() => ["dialog[open]", ".topbar__menu[open]", ".ctx-menu:not([hidden])", ".dock-menu:not([hidden])"].filter((selector) => globalThis.document.querySelector(selector)));
   const stack = ["dialog[open]", ".topbar__menu[open]", ".ctx-menu:not([hidden])", ".dock-menu:not([hidden])"];
@@ -627,8 +662,7 @@ try {
   assert.equal(await page.textContent("#record-name"), "Bộ nhớ đầy");
   await page.context().close();
 
-  // The two stubbed failure pages above throw on purpose (whoami 403); nothing else may.
-  assert.deepEqual(errors.filter((error) => !error.includes("whoami 403")), []);
+  assert.deepEqual(errors, []);
   console.log("[editor.e2e] PASS");
 } finally {
   localWorker.stop();

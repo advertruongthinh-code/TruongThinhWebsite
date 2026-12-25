@@ -46,7 +46,7 @@ export function chordOf(event: KeyboardEvent) {
 }
 
 export function handleKey(table: Key[], event: KeyboardEvent) {
-  if (event.isComposing || event.keyCode === 229) return; // the key belongs to the input method (Telex, VNI)
+  if (!event.key || event.isComposing || event.keyCode === 229) return; // no key: autofill; else it belongs to the input method (Telex, VNI)
   const chord = chordOf(event);
   const entry = table.find(({ keys, enabled }) => keys.includes(chord) && enabled(event));
   if (!entry?.run) return;

@@ -7,7 +7,7 @@ import { initTheme } from "../theme.mjs";
 import { ConflictDialog } from "./ConflictDialog.tsx";
 import { Gate, gateMessage } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
-import { EmptyPanel } from "./Panel.tsx";
+import { Boundary, EmptyPanel } from "./Panel.tsx";
 import { content, mountPanels } from "./panel-hosts.ts";
 import { onStorage, openRecord } from "./record.ts";
 import { followSession, store, toast, useApp } from "./store.ts";
@@ -82,7 +82,11 @@ export function Editor() {
       <Gate message={gate} />
       <p className="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>
       <Toast />
-      {conflict && <ConflictDialog current={conflict.current} />}
+      {conflict && (
+        <Boundary fallback={<p className="toast" role="alert">Chưa mở được hộp thoại xung đột. Nháp vẫn ở máy này, tải lại trang.</p>}>
+          <ConflictDialog current={conflict.current} />
+        </Boundary>
+      )}
       {user && <>
         <EmptyPanel id="media" title="Thư viện media" text="Ảnh và video của site, upload và khung crop sẽ ở đây." />
         <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />

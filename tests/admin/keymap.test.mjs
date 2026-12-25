@@ -19,6 +19,12 @@ function setup(open = {}) {
   return { ran, table, open };
 }
 
+test("a keydown without a key, as autofill sends it, runs nothing", () => {
+  const { ran, table } = setup({ panelMenu: true });
+  handleKey(table, press(undefined));
+  assert.deepEqual(ran, []);
+});
+
 test("each id is unique and every entry has a Vietnamese label", () => {
   const { table } = setup();
   assert.equal(new Set(table.map((entry) => entry.id)).size, table.length);

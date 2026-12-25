@@ -57,7 +57,7 @@ test("a full browser storage says so", async () => {
   const { store, session, storage } = await setup();
   storage.setItem = () => { throw new Error("QuotaExceededError"); };
   session.mutate(rename("Bài B"));
-  assert.deepEqual(store.get().toast, { text: "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm.", shown: true });
+  assert.deepEqual(store.get().toast, { text: "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm.", shown: true, turn: 1 });
 });
 
 test("a version conflict reaches the dialog, and comes back with the next change after Esc", async () => {

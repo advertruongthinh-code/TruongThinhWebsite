@@ -52,8 +52,9 @@ function PanelMenu() {
     store.set({ menuOpen: false });
     action();
   };
+  // The browser opens a <details> by itself too (find in page), so its state is read back.
   return (
-    <details className="topbar__menu" open={menuOpen} ref={menu}>
+    <details className="topbar__menu" open={menuOpen} ref={menu} onToggle={(event) => store.set({ menuOpen: event.currentTarget.open })}>
       <summary onClick={(event) => { event.preventDefault(); store.set({ menuOpen: !menuOpen }); }}>Bảng</summary>
       <div id="panel-menu">
         {user && <>
