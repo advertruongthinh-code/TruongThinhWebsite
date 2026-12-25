@@ -1,8 +1,8 @@
 ---
 title: CMS dock
-status: live
+status: planned
 source:
-  - src/admin/dock-tools.js
+  - src/admin/panels/preview.js
 tests:
   - tests/admin/editor.e2e.mjs
 updated: 2026-12-25
@@ -12,10 +12,8 @@ updated: 2026-12-25
 
 ## Mục đích
 
-Owner yêu cầu 2026-11-01 hành vi giống bốn tính năng Dockview Enterprise (auto-hide edge groups, auto edge groups, pinned
-tabs, layout history). Không có fork MIT nào có sẵn, gói `dockview-enterprise` là giấy phép thương mại; `dock-tools.js`
-tự viết trên API công khai của `dockview` (phiên bản ở `package.json`; edge group, `collapse`, `moveTo`, `toJSON`/`fromJSON`), không dùng
-module enterprise. Dock, panel và bố cục mặc định thuộc [editor R1](cms-editor.md#r1-khung-làm-việc).
+[Bố cục CMS](cms-layout.md) đã thay R1 tới R4 và đã có code; bốn mục đó ở lại đây tới khi các spec khác thôi dẫn tới chúng.
+Còn hiệu lực và chưa có code: tab bản ghi (R5, đọc theo [bố cục CMS](cms-layout.md#mục-đích)) và nút định dạng chữ của R6.
 
 Owner 2026-11-28 (phỏng vấn, card trong frontmatter): CMS theo triết lý của một IDE, học VS Code, cả giao diện và cách
 vận hành. Vùng giữa là workspace chứa trang đang sửa như tab code trong IDE; mọi panel khác nằm ở các nhóm mép như
@@ -149,28 +147,24 @@ Then cụm ngữ cảnh hiện nút Đậm, Nghiêng, Chỉ số trên, Link, Xu
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/dock-tools.js` | Ghim tab, lịch sử bố cục, luật chỗ thả workspace và mép, ngưỡng thu (R2, R3); hàm xuất ở [README admin](../../../src/admin/README.md) |
-| File | `src/admin/editor.css` | dải mép, tab icon và chữ, chấm chưa lưu, toolbar của panel xem trước (class `dock-*`) |
+| File | `src/admin/dock/` | Dock đang chạy, theo [bố cục CMS](cms-layout.md#giao-diện-và-dữ-liệu) |
 | Data | `params.pinned`, `params.transient` của panel; `edgeGroups`, mốc cỡ, ngôn ngữ, zoom từng nhóm, mép và trạng thái thu của toolbar trong `tt-cms-layout`, sau này trong `account_prefs.workspace` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) | Lưu cùng bố cục (R1, R5, R6) |
 
 ## UI
 
-Theo [CMS UI](cms.md#ui) và `editor.css`; tab giữ DOM `dv-default-tab` để theo theme `themeLight` hoặc `themeDark` ([editor R10](cms-editor.md#r10-giao-diện-sáng-tối-hoặc-theo-hệ-thống)). Icon của tab mép là SVG nội tuyến một màu theo `currentColor`.
+Theo [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview).
 
 ## Kiểm tra
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R4 | `tests/admin/editor.e2e.mjs` (ghim, hoàn tác bố cục) |
-| R2, R3 | `tests/admin/editor.e2e.mjs` (chặn thả giữa workspace và mép, tab icon và chữ theo mép, bấm mở và thu, tự thu dưới 170px, cửa sổ 768px, bố cục cũ về mặc định) |
-| R5 | cần: e2e tab tạm, tab giữ, chấm chưa lưu, chia cùng bản ghi và đồng bộ, khôi phục sau tải lại |
+| R1 tới R4 | [bố cục CMS](cms-layout.md#kiểm-tra) |
+| R5 | `tests/admin/editor.e2e.mjs` (tên, trạng thái, chưa lưu của tab bản ghi); cần: e2e tab tạm, tab giữ, chấm chưa lưu, chia cùng bản ghi và đồng bộ, khôi phục sau tải lại |
 | R6 | cần: e2e zoom và Vừa khung, toolbar đổi mép, cụm ngữ cảnh theo chỗ chọn |
 
 ## Gate còn mở
 
-- Mép trên chưa có dải (thanh trên đã ở đó).
-- Icon riêng của từng panel (task I1) chờ owner duyệt trong ảnh 1440px.
-- Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
-  R1 tới R4 thay bằng [bố cục CMS](cms-layout.md#mục-đích), gồm ba trạng thái của mép và chia mép trái, mép dưới; R5 bỏ
-  cỡ, ngôn ngữ, zoom từng nhóm và thanh đáy, panel "Còn thiếu" thành "Kiểm tra hiển thị"; R6 thay bằng
-  [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).
+- R5: mới có một tab cho bản ghi đang mở, tên tab là tên bản ghi, kèm chấm trạng thái và chấm chưa lưu. Nhiều tab bản ghi, tab
+  tạm, tab giữ và chia cùng một bản ghi chưa có code ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510));
+  R5 bỏ cỡ, ngôn ngữ, zoom từng nhóm và thanh đáy, panel "Còn thiếu" thành "Kiểm tra hiển thị".
+- R6 thay bằng [thanh viewport](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng).

@@ -2,6 +2,7 @@
    scripts/cms/build-admin.mjs bundles the imports into this one file. */
 @import "./ui/tokens.css";
 @import "./ui/ui.css";
+@import "./ui/dockview-theme.css";
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -24,47 +25,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 .is-primary { border-color: transparent !important; background: var(--primary) !important; color: var(--on-primary) !important; }
 .is-primary:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 90%, transparent) !important; }
 
-.dock { position: absolute; inset: var(--bar) 0 0 0; }
-/* Both Dockview themes read the CMS tokens (cms-ui-system R9), so the scheme alone changes the colours. Its sizes and the parts of R10
-   come with the new dock. */
-.dock :is(.dockview-theme-light, .dockview-theme-dark) {
-  --dv-group-view-background-color: var(--paper);
-  --dv-tabs-and-actions-container-background-color: var(--paper);
-  --dv-tabs-and-actions-container-font-size: 14px;
-  --dv-activegroup-visiblepanel-tab-background-color: var(--paper);
-  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-inactivegroup-visiblepanel-tab-background-color: var(--paper);
-  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-activegroup-visiblepanel-tab-color: var(--ink);
-  --dv-activegroup-hiddenpanel-tab-color: var(--ink);
-  --dv-inactivegroup-visiblepanel-tab-color: var(--ink);
-  --dv-inactivegroup-hiddenpanel-tab-color: var(--ink);
-  --dv-tab-divider-color: transparent;
-  --dv-tab-margin: 3px 2px;
-  --dv-separator-border: var(--line);
-  --dv-active-sash-color: var(--resize);
-  --dv-active-sash-transition-delay: 0ms;
-  --dv-active-sash-transition-duration: 60ms;
-  --dv-drag-over-background-color: var(--hover);
-  --dv-drag-over-border-color: color-mix(in srgb, var(--ink) 20%, transparent);
-  --dv-edge-dock-indicator-color: var(--resize);
-  --dv-icon-hover-background-color: var(--hover);
-  --dv-scrollbar-background-color: var(--line-strong);
-  --dv-tabs-container-scrollbar-color: var(--line-strong);
-}
-.dock .dv-edge-group {
-  --dv-group-view-background-color: var(--card);
-  --dv-tabs-and-actions-container-background-color: var(--card);
-}
-/* A text tab: the open one is a pill with a hairline, not a filled block (R10). */
-.dock .dv-tab { border: 1px solid transparent; border-radius: var(--radius); }
-.dock .dv-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.dock .dv-tabs-container:not(.dv-tabs-container-vertical) > .dv-inactive-tab:hover {
-  --dv-activegroup-hiddenpanel-tab-background-color: var(--hover);
-  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--hover);
-}
-.dock .dv-tab.dv-active-tab { border-color: var(--line); }
-.dock .dv-inactive-group .dv-tab.dv-active-tab { border-color: var(--line-soft); }
 .gate { position: absolute; inset: var(--bar) 0 0 0; display: grid; place-items: center; padding: 24px; background: var(--paper); }
 .gate p { max-width: 420px; margin: 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-align: center; }
 .gate[hidden] { display: none; }
@@ -97,7 +57,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .empty { display: grid; place-content: center; gap: 4px; height: 100%; padding: 24px; color: var(--muted); text-align: center; }
 .empty p { max-width: 300px; margin: 0; }
 .empty__title { color: var(--ink); font: var(--type-title); }
-.panel--preview { background: var(--stage); }
+.panel--record { background: var(--stage); }
 
 /* Content panel (R2): sticky search and filters, groups with a count and Tạo, two-line rows with text labels. */
 .panel--content { display: flex; flex-direction: column; padding: 0; }
@@ -167,61 +127,6 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .dialog__actions button:not(:disabled):hover { background: var(--hover); }
 .dialog__reason { flex: 1; margin: 0; color: var(--muted); font: var(--type-caption); }
 
-/* Dock additions (cms-dock): pinned tab, edge groups, drag band at a hidden edge, tab menu. z-index exceeds Dockview's sash and
-   overlay (up to 1001). */
-.dock .dv-tab .dv-default-tab.is-pinned .dv-default-tab-action { visibility: visible; }
-.dock .dv-default-tab-action svg { display: block; width: 12px; height: 12px; }
-.dock-tab-icon { display: none; }
-/* Edge tabs close from the right-click menu only, like the bars of an IDE. */
-.dock .dv-edge-group .dv-tab .dv-default-tab-action { display: none; }
-/* Left and right edges: an icon strip (cms-dock R2); the name shows on hover through the tab's title. */
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) {
-  --dv-activegroup-visiblepanel-tab-background-color: transparent;
-  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
-  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
-}
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) > .dv-tabs-and-actions-container { width: 44px; }
-.dock .dv-edge-group[data-edge="left"] > .dv-tabs-and-actions-container { border-right: 1px solid var(--line-soft); }
-.dock .dv-edge-group[data-edge="right"] > .dv-tabs-and-actions-container { border-left: 1px solid var(--line-soft); }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-tabs-container-vertical { flex-direction: column; writing-mode: horizontal-tb; }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-tabs-container .dv-tab { width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: none; }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-tabs-overflow-dropdown-root { display: none; }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-tab::before { display: none; }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-default-tab { justify-content: center; }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-default-tab-content { display: none; }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dock-tab-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius); }
-.dock-tab-icon svg { width: var(--icon-l); height: var(--icon-l); }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]) .dv-tab:hover .dock-tab-icon { background: var(--hover); }
-.dock .dv-edge-group:is([data-edge="left"], [data-edge="right"]):not(.dv-edge-collapsed) .dv-tab.dv-active-tab .dock-tab-icon { background: var(--selected); }
-/* Bottom edge: text tabs on top of the open panel, like an IDE's bottom panel. */
-.dock .dv-edge-group[data-edge="bottom"] { flex-direction: column; }
-.dock .dv-edge-group[data-edge="bottom"] > .dv-tabs-and-actions-container { border-top: 1px solid var(--line); }
-/* A collapsed bottom strip shows no open tab. */
-.dock .dv-edge-group[data-edge="bottom"].dv-edge-collapsed {
-  --dv-activegroup-visiblepanel-tab-background-color: transparent;
-  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
-  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
-  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
-}
-.dock .dv-edge-group.dv-edge-collapsed .dv-tab.dv-active-tab { border-color: transparent; }
-/* Foot of the left strip: the round account button (cms-editor R1). */
-.dock-edge-actions { display: flex; align-items: center; justify-content: center; height: 100%; }
-.dock .dv-edge-group[data-edge="left"] .dv-right-actions-container { margin-top: auto; }
-.dock-account { display: grid; place-items: center; width: 34px; height: 34px; margin: 6px 0 8px; padding: 0; border: 0; border-radius: var(--radius); background: none; }
-.dock-account:hover { background: var(--hover); }
-.dock-account svg { width: var(--icon-l); height: var(--icon-l); }
-.dock-band { position: absolute; z-index: 1600; background: var(--hover); }
-.dock-band[hidden] { display: none; }
-.dock-band--left { top: 0; bottom: 0; left: 0; width: 16px; border-left: 3px solid transparent; }
-.dock-band--right { top: 0; right: 0; bottom: 0; width: 16px; border-right: 3px solid transparent; }
-.dock-band--bottom { right: 0; bottom: 0; left: 0; height: 16px; border-bottom: 3px solid transparent; }
-.dock-band.is-over { background: var(--selected); border-color: var(--resize); }
-.dock-menu { position: fixed; z-index: 2000; display: grid; min-width: 160px; padding: 6px; border-radius: var(--radius-pop); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
-.dock-menu[hidden] { display: none; }
-.dock-menu button { padding: 4px 10px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
-.dock-menu button:hover, .dock-menu button:focus-visible { background: var(--hover); }
-
 /* Accounts panel (cms-editor-ops.md R6) */
 .acc-add { display: grid; gap: 10px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .acc-add .field { margin: 0; }
@@ -233,7 +138,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .acc-role small { color: var(--muted); font: var(--type-caption); }
 .acc-role:has(input:checked) { background: var(--selected); }
 .acc-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.panel--accounts > * { max-width: 760px; }
+.panel--settings > * { max-width: 760px; }
 .acc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
 .acc-row.is-locked { background: var(--card); }
 .acc-row.is-locked .acc-who strong, .acc-row.is-locked .acc-avatar { opacity: 0.55; }
@@ -256,7 +161,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {
-  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"],
+  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"], .dock-strip [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
   :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .badge, small) { background: none; color: inherit; }
 }

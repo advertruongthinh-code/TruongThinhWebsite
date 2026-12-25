@@ -38,7 +38,7 @@ test("build-admin writes .admin-output with the editor bundle and no service wor
   assert.match(app, /sourceMappingURL=app\.js\.map\s*$/);
   assert.doesNotMatch(app, /window\.dockview|["']\.\.?\/lib\//, "no global Dockview and no admin/lib import left");
   assert.doesNotMatch(app, /\b(?:from|import)\s*\(?\s*["']node:/);
-  assert.ok(inputs.includes("src/admin/main.ts") && inputs.includes("src/admin/editor.js"));
+  assert.ok(inputs.includes("src/admin/main.ts") && inputs.includes("src/admin/app/Editor.tsx"));
   assert.ok(inputs.some((input) => input.endsWith("node_modules/dockview-core/dist/package/main.esm.mjs")));
   assert.deepEqual(bundleInputErrors(inputs), []);
   // The React frame is in the bundle, as React's production build.
