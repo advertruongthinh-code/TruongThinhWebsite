@@ -506,7 +506,7 @@ try {
   await page.click('[data-theme-pref="light"]');
   now = await scheme();
   assert.deepEqual([now.pref, now.pressed, now.dock], ["light", ["light"], "dockview-theme-light"]);
-  assert.notEqual(now.bg, "rgb(18, 22, 27)");
+  assert.notEqual(now.bg, "rgb(25, 25, 25)");
   await shot(page, "theme-2-sang");
   await page.reload();
   await page.locator('.group[data-group="projects"] .row').first().waitFor();
@@ -514,7 +514,7 @@ try {
   assert.deepEqual([now.pref, now.pressed, now.dock], ["light", ["light"], "dockview-theme-light"]);
   await page.click('[data-theme-pref="dark"]');
   now = await scheme();
-  assert.deepEqual([now.pref, now.dock, now.bg], ["dark", "dockview-theme-dark", "rgb(18, 22, 27)"]);
+  assert.deepEqual([now.pref, now.dock, now.bg], ["dark", "dockview-theme-dark", "rgb(25, 25, 25)"]);
   await shot(page, "theme-3-toi");
   await page.click('[data-theme-pref="system"]');
   await page.emulateMedia({ colorScheme: "light" });

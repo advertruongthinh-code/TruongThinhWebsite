@@ -79,7 +79,7 @@
     "cms-editor": {
       "smoke": false,
       "specs": [],
-      "tests": ["node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs && node tests/admin/accounts.e2e.mjs"]
+      "tests": ["node tests/admin/ui-kit.e2e.mjs && node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs && node tests/admin/accounts.e2e.mjs"]
     },
     "shell": {
       "smoke": "node tests/site/shared-header-single-line.e2e.mjs",

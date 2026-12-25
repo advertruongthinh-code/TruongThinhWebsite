@@ -1,0 +1,134 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { ariaKeys, Button, type ButtonProps } from "./Button.tsx";
+import { Icon } from "./Icon.tsx";
+import { place, pointBox } from "./place.ts";
+
+const HOVER = 200; // rest on an item this long before a submenu opens or closes: the pointer may cut a corner on its way into one
+
+// One row. `keys` is the letter ("L") or shortcut ("Ctrl+W") on its right, which runs it while the menu is open. null is a separator.
+// An entry that does not apply is left out of the list, never greyed (cms-layout R10); the caller opens no menu without entries.
+export type MenuEntry = { label: string; keys?: string } & ({ run: () => void } | { items: MenuEntry[] }) | null;
+type Point = { x: number; y: number };
+/** What a submenu asks of its parent. */
+type Parent = { stay: () => void; back: () => void; closeAll: () => void; enter: boolean };
+
+function pressed(keys: string, event: KeyboardEvent) {
+  const parts = keys.split("+");
+  const key = parts.pop()!;
+  // Letters go by the place of the key: a Vietnamese input method changes `key` (cms-keymap R1).
+  return (/^[A-Z]$/.test(key) ? event.code === `Key${key}` : event.key === key)
+    && parts.includes("Ctrl") === (event.ctrlKey || event.metaKey) && parts.includes("Alt") === event.altKey && parts.includes("Shift") === event.shiftKey;
+}
+
+// Mounted means open. The browser's popover closes it on Esc or a press outside and gives the focus back to where it was; every way
+// out ends in `onClose`, which takes it off the page.
+export function Menu({ label, items, at, onClose, parent }: { label: string; items: MenuEntry[]; at: HTMLElement | Point; onClose: () => void; parent?: Parent }) {
+  const node = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [sub, setSub] = useState<{ index: number; row: HTMLElement; enter: boolean } | null>(null);
+  const rows = () => [...node.current!.querySelectorAll<HTMLElement>(":scope > button")];
+  const closeAll = parent?.closeAll ?? (() => node.current?.hidePopover());
+
+  useLayoutEffect(() => {
+    const menu = node.current!;
+    const byKeyboard = document.activeElement?.matches(":focus-visible");
+    menu.showPopover();
+    place(menu, at instanceof HTMLElement ? at.getBoundingClientRect() : pointBox(at.x, at.y), parent ? "beside" : "below", at instanceof HTMLElement ? 4 : 0);
+    if (parent ? parent.enter : byKeyboard) rows()[0].focus();
+    else if (!parent) menu.focus();
+  }, []);
+
+  useEffect(() => {
+    if (parent) return;
+    const gone = new AbortController();
+    // A press inside the preview iframe only reaches this window as a blur (cms-layout R10).
+    for (const type of ["blur", "resize"]) window.addEventListener(type, closeAll, { signal: gone.signal });
+    return () => gone.abort();
+  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const openSub = (index: number, enter: boolean) => {
+    clearTimeout(timer.current);
+    setSub({ index, row: rows()[items.slice(0, index).filter(Boolean).length], enter });
+  };
+  const choose = (index: number, byKeyboard: boolean) => {
+    const entry = items[index]!;
+    if ("items" in entry) return openSub(index, byKeyboard);
+    closeAll(); // first, so that `run` finds the focus back in place and may move it
+    entry.run();
+  };
+  const hover = (index: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => ("items" in items[index]! ? sub?.index !== index && openSub(index, false) : setSub(null)), HOVER);
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const all = rows();
+    const now = all.indexOf(document.activeElement as HTMLElement);
+    const entry = items.filter(Boolean)[now];
+    const step = (index: number) => all[(index + all.length) % all.length].focus();
+    const keys: Record<string, (() => void) | false | null | undefined> = {
+      ArrowDown: () => step(now + 1),
+      ArrowUp: () => step(now < 0 ? -1 : now - 1),
+      Home: () => step(0),
+      End: () => step(-1),
+      ArrowRight: entry && "items" in entry && (() => openSub(items.indexOf(entry), true)),
+      ArrowLeft: parent?.back,
+      Escape: parent?.back ?? closeAll,
+    };
+    const shortcut = items.findIndex((item) => item?.keys && pressed(item.keys, event));
+    const run = shortcut >= 0 ? () => choose(shortcut, true) : keys[event.key];
+    if (event.key === "Tab") closeAll(); // the focus is back at the opener, and Tab goes on from there
+    if (!run) return;
+    event.preventDefault();
+    event.stopPropagation();
+    run();
+  };
+
+  return (
+    <div ref={node} className="ui-menu" popover="auto" role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown}
+      onPointerEnter={parent?.stay} onToggle={(event) => event.target === node.current && event.newState === "closed" && onClose()}>
+      {items.map((entry, index) => {
+        if (!entry) return <hr key={index} aria-hidden="true" />;
+        const more = "items" in entry;
+        const open = more && sub?.index === index;
+        return [
+          <button key={index} type="button" role="menuitem" tabIndex={-1} aria-keyshortcuts={ariaKeys(entry.keys)} aria-haspopup={more ? "menu" : undefined} aria-expanded={more ? open : undefined}
+            onClick={(event) => choose(index, event.detail === 0)} onPointerEnter={() => hover(index)}
+            // One item at a time is current: the arrows go on from where the pointer is.
+            onPointerMove={({ currentTarget }) => document.activeElement === currentTarget || currentTarget.focus({ preventScroll: true })}>
+            <span className="ui-menu__label">{entry.label}</span>
+            {entry.keys && <span className="ui-menu__keys" aria-hidden="true">{entry.keys}</span>}
+            {more && <Icon name="chevron-right" />}
+          </button>,
+          open && <Menu key={`${index}-sub`} label={entry.label} items={entry.items} at={sub.row} onClose={() => setSub(null)}
+            parent={{ enter: sub.enter, closeAll, stay: () => clearTimeout(timer.current), back: () => { sub.row.focus(); setSub(null); } }} />,
+        ];
+      })}
+    </div>
+  );
+}
+
+// A button and its menu. A press while the menu is open only closes it: the browser has already done so when the click arrives.
+export function MenuButton({ items, ...button }: ButtonProps & { items: MenuEntry[] }) {
+  const [at, setAt] = useState<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  return (
+    <>
+      <Button caret {...button} aria-haspopup="menu" aria-expanded={at !== null}
+        onPointerDown={() => { wasOpen.current = at !== null; }}
+        onClick={({ currentTarget }) => { if (!wasOpen.current) setAt(currentTarget); wasOpen.current = false; }}
+        onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); setAt(event.currentTarget); } }} />
+      {at && <Menu label={button.label} items={items} at={at} onClose={() => setAt(null)} />}
+    </>
+  );
+}
+
+// For onContextMenu: opens at the pointer, or at the focused element for the menu key. macOS and Linux send the event while the button is
+// still down, and its release would close a menu that opened before it.
+export function openAtPointer(event: MouseEvent, open: (at: Point) => void) {
+  event.preventDefault();
+  const at = { x: event.clientX, y: event.clientY };
+  if (event.buttons) addEventListener("pointerup", () => setTimeout(open, 0, at), { once: true });
+  else open(at);
+}

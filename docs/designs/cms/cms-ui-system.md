@@ -6,6 +6,9 @@ source:
   - src/admin/editor.css
 tests:
   - tests/admin/editor.e2e.mjs
+  - tests/admin/tokens.test.mjs
+  - tests/admin/admin-colors.test.mjs
+  - tests/admin/ui-kit.e2e.mjs
 updated: 2026-12-25
 ---
 
@@ -30,8 +33,9 @@ nhân viên văn phòng dùng vài lần mỗi tuần, owner dùng sâu; chỉ P
 
 ### R1. Token màu của hai theme
 
-Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component và CSS khác không viết mã màu. Giữ tên token đang
-có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi giá trị và thêm bảy token mới (đánh dấu "mới").
+Mọi màu trong CMS lấy từ token ở `src/admin/ui/tokens.css`; component và CSS khác không viết mã màu. Token viết bằng
+`light-dark()` (Baseline Widely available từ 2026-11), chạy theo `color-scheme` mà `data-theme` trên `<html>` đặt. Ngoại lệ:
+`overlay.css` vẽ lên trang public trong khung xem trước; `records.html`, `status.html` là trang tạm có style riêng.
 
 | Token | Vai trò | Sáng | Tối |
 | --- | --- | --- | --- |
@@ -54,18 +58,21 @@ có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi g
 | `--danger-fill` (mới) | Nền đặc báo sắp ẩn khi kéo vạch chia, chữ trên nó màu trắng | `#d63435` | `#d63435` |
 | `--accent` | Màu nhấn, xem R2 | `#ba5b3c` | `#d97757` |
 
-Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào nền, viết bằng
-`color-mix()`; không thêm mã màu mới. Bỏ `--faint`, `--accent-solid`, `--accent-solid-hover`, `--en-soft` sau khi chỗ
-dùng cuối cùng chuyển sang token trên; giữ `--en-text` (tím `#5b3a9b` sáng, `#c3aff0` tối) cho nhãn tiếng Anh và màu tím
+Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào `--paper`, viết bằng
+`color-mix()`; không thêm mã màu mới. Nền này đặc, không trong suốt: pha vào trong suốt thì chữ cảnh báo tối chỉ còn 4,46:1 trên
+`--pop` và thấp hơn nữa trên dòng đang chọn. `--on-danger-fill` là chữ trắng trên `--danger-fill`; `--scrim` là lớp phủ sau hộp thoại (đen 32% sáng, 60% tối).
+Đã bỏ `--faint`, `--accent-solid`, `--accent-solid-hover`, `--accent-soft`, `--accent-text`, `--en-soft`, `--warn-line`; giữ `--en-text` (tím `#5b3a9b` sáng, `#c3aff0` tối) cho nhãn tiếng Anh và màu tím
 của chip.
 
 Giữ tên không có nghĩa là giữ chỗ dùng: ở theme sáng `--paper` nay sáng hơn `--card` (trước đây ngược lại), và menu,
 popover hiện lấy nền từ `--card` phải chuyển sang `--pop`. Mỗi chỗ đang dùng `--paper`, `--card` phải gán lại theo cột
 Vai trò khi panel đó được dựng lại.
 
+Trong lúc chờ dựng lại, editor đang chạy đã dùng bộ token này cho màu, chữ và bo góc; bố cục của nó chưa đổi.
+
 Tương phản đã tính (WCAG 2.1): chữ chính 17,6:1 (sáng) và 15,3:1 (tối); chữ phụ 5,7:1 trên `--card` sáng, 6,4:1 trên
 `--paper` tối, 5,4:1 trên `--pop` tối; ba màu báo từ 6,0:1 tới 7,9:1 trên `--paper`; `--line-strong` từ 3,1:1 tới 3,4:1
-trên nền của nó. `--line` chỉ 1,3:1 tới 1,4:1 nên chỉ dùng để chia vùng, không dùng làm viền duy nhất của một ô nhập.
+trên nền của nó. Trên nền `--selected` của lớp nổi tối, chữ phụ chỉ 3,9:1: mục đang chọn trong lớp nổi chỉ dùng chữ `--ink`. `--line` chỉ 1,3:1 tới 1,4:1 nên chỉ dùng để chia vùng, không dùng làm viền duy nhất của một ô nhập.
 
 Trang trong viewport xem thử giữ giao diện của site public, không theo theme của CMS.
 
@@ -90,7 +97,7 @@ Màu nhấn lấy theo claude.ai cho cả hai theme (owner 2026-12-14): `#ba5b3c
 | Tối | `#d97757` | 5,6:1 trên `#191919`; 5,3:1 trên `#1f1f1f`; 4,2:1 trên `#303030` |
 
 Hai chỗ dưới 4,5:1 là nền panel sáng (`--card`) và nền lớp nổi tối (`--pop`): ở đó màu nhấn không dùng cho chữ nhỏ, và
-link có gạch chân. Vòng focus, vạch và viền chỉ cần 3:1 nên đạt ở mọi nền. Màu nhấn gần màu cảnh báo, nên chỗ nào dùng
+link có gạch chân: chữ link màu `--ink`, gạch chân màu nhấn. Vòng focus, vạch và viền chỉ cần 3:1 nên đạt ở mọi nền. Màu nhấn gần màu cảnh báo, nên chỗ nào dùng
 màu để phân biệt trạng thái thì có thêm chữ, icon hoặc kiểu viền.
 
 ```gherkin
@@ -110,7 +117,7 @@ không nạp font web, không dùng font của site public hay của claude.ai. 
 | --- | --- | --- | --- |
 | Tiêu đề panel | 14px / 20px | 600 | Tên panel, tiêu đề hộp thoại |
 | Thân | 14px / 20px | 400 | Dòng danh sách, trường, mục menu |
-| Nhãn điều khiển | 13px / 18px | 500 | Chữ trên nút, tab, tooltip, dòng phụ của mục menu |
+| Nhãn điều khiển | 13px / 18px | 500; tooltip và dòng phụ, phím của mục menu: 400 | Chữ trên nút, tab, tooltip, dòng phụ của mục menu |
 | Chú thích | 12px / 16px | 400 | Nhãn trường, badge, chip, đầu cột bảng |
 
 Số trong bảng và trong ô kích thước dùng `font-variant-numeric: tabular-nums`. Không viết hoa toàn bộ, không giãn chữ.
@@ -154,7 +161,7 @@ lớp nổi có bóng, và chỉ hai mức:
 | Mức | Dùng cho | Viền | Bóng (tối) | Bóng (sáng) |
 | --- | --- | --- | --- | --- |
 | Lớp nổi | Menu, popover, hộp thoại, thẻ nổi của dải mép | vòng trong 1px `--line-soft` | `0 8px 24px rgb(0 0 0 / .32), 0 2px 6px rgb(0 0 0 / .2)` | `0 8px 24px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .08)` |
-| Tooltip | Tooltip | không | `0 2px 8px rgb(0 0 0 / .24)` | `0 2px 8px rgb(0 0 0 / .08)` |
+| Tooltip | Tooltip | vòng trong 1px `--line-soft` (thiếu nó thì ở theme sáng tooltip trắng chìm vào nền trắng) | `0 2px 8px rgb(0 0 0 / .24)` | `0 2px 8px rgb(0 0 0 / .08)` |
 
 Thứ tự lớp: nội dung, lớp phủ của Dockview (999, giá trị mặc định của thư viện), menu và popover của CMS (2100, giá trị
 hiện có), hộp thoại, tooltip trên cùng.
@@ -178,7 +185,8 @@ Ba dạng: chỉ icon, chỉ chữ, icon kèm chữ. Dạng chọn theo công n�
 | Chỉ chữ | Nút trong hộp thoại và hành động ít gặp chưa có icon quen mắt |
 
 Nút icon kèm chữ tự rút về chỉ icon khi vùng chứa hẹp lại (container query); lúc đó nó có tooltip và `aria-label` như
-nút chỉ icon. Bốn kiểu:
+nút chỉ icon. Mốc chung là vùng chứa dưới 96px; thanh có nhiều nút đặt mốc riêng, bằng bề rộng mà các nút của nó hết chỗ, trong CSS
+của thanh đó ([ui/README](../../../src/admin/ui/README.md)). Bốn kiểu:
 
 | Kiểu | Nghỉ | Rê chuột | Dùng cho |
 | --- | --- | --- | --- |
@@ -217,7 +225,8 @@ Then không còn icon mặc định nào của Dockview
 | Dòng danh sách | Cao 32px, bo 8px, rê `--hover`, đang chọn `--selected` và chữ `--ink`; không vạch chia giữa các dòng |
 | Ô nhập | Nền `--pop`, viền `--line-strong`, bo 8px; focus theo R11; lỗi: viền `--danger` và một dòng chữ lỗi ngay dưới |
 | Menu, popover | Nền `--pop`, bo 14px (đo trên claude.ai 2026-12-15), lề trong 6px, rộng tối thiểu 128px, lớp nổi theo R5. Mục: cao 28px, bo 8px, lề 4px 10px, chữ thân, dòng phụ 13px `--muted`, rê `--hover`; chữ tắt hoặc phím của mục canh phải, chữ 13px `--muted`, không khung. Vạch chia: 1px `--line-soft`, cách trên dưới 6px |
-| Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px; hiện sau 500 ms, có phím tắt nếu lệnh có |
+| Cách dựng menu | `ui/Menu.tsx`: `popover="auto"` của trình duyệt lo Esc, bấm ra ngoài, trả focus và lớp trên cùng. Popover là Baseline Newly available (2025-01); Chrome, Edge, trình duyệt của CMS ([bảng phím R1](cms-keymap.md#r1-luật-chung)), có từ bản 116 nên không có đường lùi. Mở bằng phím thì focus vào mục đầu, mở bằng chuột thì chưa mục nào được chọn |
+| Tooltip | Nền `--pop`, chữ 13px / 18px, lề 3px 8px, bo 6px, rộng tối đa 260px; hiện sau 500 ms (đang có một tooltip mở thì chuyển sang cái kế tiếp ngay), có phím tắt trong khung `kbd` nếu lệnh có. Nút đã hiện đủ chữ và không có phím thì không có tooltip |
 | Hộp thoại | Chỉ cho việc khó lùi và xung đột lưu (surface brief). Rộng tối đa 480px, bo 14px, nút chính bên phải. [Chưa đo trên claude.ai] |
 | Badge | Chữ chú thích, lề 1px 8px, bo 6px, nền mềm của màu báo hoặc `--hover`; luôn có chữ, không chỉ có màu |
 | Bảng dữ liệu | `<table>` thật; đầu cột chữ chú thích `--muted`, dòng cao 32px, vạch `--line-soft` giữa các dòng, rê `--hover` |
@@ -226,7 +235,7 @@ Then không còn icon mặc định nào của Dockview
 | Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
 | Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
 | Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Icon chỉ hiện khi rê chuột lên hoặc focus vào vùng chứa nó (dòng, tiêu đề, mục menu, canvas); lúc khác icon ẩn nhưng vẫn giữ chỗ, để bố cục không nhảy. Trong menu, lời giải thích của một mục là icon cạnh tên mục, không phải dòng chữ cuối menu (owner 2026-12-14). Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
-| Cách dựng icon giải thích | Icon là một `<button>` có `aria-label` nêu nó giải thích gì, mở lời giải thích bằng hai đường: `interestfor` (rê chuột, focus, nhấn giữ) và `popovertarget` với `popovertargetaction="show"` (bấm, chạm, Enter). Lời giải thích là phần tử `popover="hint"` đặt ngay sau nút, có `role="tooltip"`, neo vào nút bằng anchor positioning. Không vẽ lời giải thích bằng `::after`: chuột phải rê lên được lời giải thích mà nó không biến mất, Esc đóng được (WCAG 1.4.13). Thiết bị không có rê chuột (`@media (hover: none)`) luôn hiện icon. `interestfor`, `popover="hint"` và anchor positioning chưa có ở mọi trình duyệt: nạp polyfill có điều kiện theo hướng dẫn của modern-web-guidance (`interest-triggered-tooltips`) |
+| Cách dựng tooltip và icon giải thích | Cả trang có một phần tử tooltip, `popover="manual"` và `role="tooltip"`; nó đọc `data-tip`, `data-tip-keys` của phần tử đang được rê hoặc focus bằng phím, nên dock viết bằng JavaScript thuần dùng được. Icon giải thích là một `<button>` có `aria-label` nêu nó giải thích gì và `aria-describedby` trỏ tới lời giải thích; bấm hoặc Enter thì hiện ngay. Chuột phải rê lên được tooltip mà nó không biến mất, Esc đóng được và chỉ đóng nó (WCAG 1.4.13). Thiết bị không có rê chuột (`@media (hover: none)`) luôn hiện icon. Không dùng `interestfor`, `popover="hint"`, anchor positioning: chưa có ở mọi trình duyệt và cần thêm ba gói polyfill; vị trí tính bằng script (`ui/place.ts`) |
 | Toolbar canvas | Màn editor nhiều viewport có ba khối tách nhau (owner 2026-12-14). Thanh viewport nằm trên canvas, cao 44px, nút cỡ nhỏ 28px, các nhóm nút ngăn bằng vạch 1px `--line` cao 20px; nhóm Cả bản ghi canh phải, nhóm Ngữ cảnh chỉ hiện khi có chỗ đang chọn và nằm trong khoảng trống giữa hai bên nên không đẩy nút nào (agent đề xuất). Cụm điều hướng nổi ở góc dưới phải canvas, cách mép 12px, rộng 168px: hàng nút cao 32px nằm trên minimap cao 108px, cách nhau 6px. Cụm công cụ nổi giữa mép dưới canvas, cao 32px. Hai cụm nổi dùng nền `--pop`, vòng trong 1px `--line-soft`, bóng của lớp nổi, bo 8px. Hành vi ở [canvas R4, R5, R7](cms-viewports.md#r7-thanh-viewport-và-mở-viewport-thành-panel-riêng) |
 | Vùng chọn trên canvas | Chọn nằm trọn: viền liền 1.5px `--resize`, nền `--resize` pha 10% vào trong suốt. Chọn cắt ngang: viền nét đứt 6px 4px màu `--ok-text`, nền `--ok-text` pha 10%. Nét và khoảng đứt giữ cỡ màn hình khi zoom. Viewport trong vùng chọn: viền 1.5px `--resize`. Viewport chính (nhận chuột như trang thật): viền 2px và nhãn màu nhấn, để phân biệt được trong vùng chọn nhiều viewport (agent đề xuất). Hành vi ở [canvas R4](cms-viewports.md#r4-chọn-nhiều-viewport) |
 | Vùng trống | Một dòng tiêu đề, một dòng hướng dẫn việc làm tiếp, tối đa một nút; không hình minh họa |
@@ -378,9 +387,11 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
-| File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme |
+| File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme. Cỡ của dock (dãy tab 44px, dải 52px) là biến của file theme Dockview |
+| File | `src/admin/ui/ui.css` | Kiểu của thành phần dùng chung, vòng focus, thanh cuộn; `editor.css` nạp hai file này bằng `@import`, build gom thành một file |
 | File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
-| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Field.tsx`, `Badge.tsx`, `DataTable.tsx` | Thành phần dùng chung của R8 |
+| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx` | Thành phần dùng chung của R8 đã có |
+| Component | `src/admin/ui/Field.tsx`, `DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
 | Component | watermark, đầu panel mép, tab ghim, tràn tab, thẻ nổi của dải, vùng mép khi mép tắt hẳn, lớp và viên của trạng thái sắp ẩn | Phần tự dựng của R10, nằm trong `src/admin/dock/` |
@@ -396,17 +407,20 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2 | chưa có test; cần một test tính tương phản từng cặp chữ và nền của hai theme từ `tokens.css`, và một check không có mã màu ngoài `tokens.css` trong `src/admin/` |
-| R3, R4, R6 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab và kiểm nút rút về chỉ icon khi hẹp |
-| R5, R8 | chưa có test; cần e2e soát bóng đổ khi không có lớp nổi, và ô nhập lỗi có dòng chữ lỗi |
-| R7 | chưa có test; cần e2e soát không còn icon mặc định của Dockview |
+| R1, R2 | `tests/admin/tokens.test.mjs` (tương phản từng cặp chữ và nền, viền ô nhập, vòng focus ở hai theme), `tests/admin/admin-colors.test.mjs` (không mã màu ngoài `tokens.css`); `tests/admin/editor.e2e.mjs` (đổi theme) |
+| R3, R4 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab |
+| R6 | `tests/admin/ui-kit.e2e.mjs`: nút rút về chỉ icon khi vùng chứa hẹp mà vẫn có tên, nút đang chạy không bấm được và giữ bề rộng |
+| R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích). Cần thêm: soát bóng đổ khi không có lớp nổi, ô nhập lỗi có dòng chữ lỗi |
+| R7 | kiểu `IconName` buộc `dock/panels.ts` chỉ dùng icon có trong `icons.ts`; cần e2e soát không còn icon mặc định của Dockview |
 | R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; e2e kéo panel vào mép không được phép; e2e kéo vạch chia tới khi sắp ẩn rồi đọc màu lớp, vạch và viên "Ẩn" ở hai theme |
 | R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo người khác đang sửa không làm thanh trên đổi bề rộng |
 
 ## Gate còn mở
 
 - Các dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab, vùng bắt chuột 12px của vạch kéo) đóng khi dựng phần đó.
-- Chưa có code: mọi luật của spec này.
+- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), menu, tooltip, icon giải thích và badge của R8. Editor đang chạy mới đổi màu, chữ và bo
+  góc; nút, menu, icon của nó chuyển sang `src/admin/ui/` khi dựng thanh trên và dock mới. Chưa có code: R9, R10 và phần còn lại của R8.
+- Chưa thử trên macOS và Linux: menu chuột phải khi `contextmenu` tới trước lúc nhả nút (test giả lập sự kiện này trên Windows).
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
   `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,
   `License`, `MultiRowTabs`, `PinnedTabs`, `SmartGuides`); bản miễn phí chỉ có CSS của chúng, không có code chạy.

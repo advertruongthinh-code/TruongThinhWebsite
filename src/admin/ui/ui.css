@@ -1,0 +1,86 @@
+/* Shared parts of the CMS (cms-ui-system R3 to R8, R11). Loaded through the @import in editor.css, never from a .tsx file: that would make
+   the bundle write one more file. */
+:root { accent-color: var(--primary); scrollbar-color: var(--line-strong) transparent; }
+* { scrollbar-width: thin; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+kbd { height: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--muted); font: var(--type-caption); }
+
+.ui-icon { flex: none; width: var(--icon); height: var(--icon); fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ui-spin { animation: ui-spin 1s linear infinite; }
+@keyframes ui-spin { to { transform: rotate(1turn); } }
+
+/* Buttons (R6). A container under 96px takes the text away; a toolbar that runs out of room earlier sets the same two properties at its
+   own width: `@container (width < 900px) { .ui-btn--both { --pad: 0; --label: none; } }`. */
+.ui-btn {
+  --size: var(--control);
+  --pad: var(--space-4);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size);
+  height: var(--size);
+  padding: 0 var(--pad);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: var(--type-control);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.ui-btn--s { --size: var(--control-s); --pad: var(--space-3); }
+.ui-btn--l { --size: var(--control-l); --pad: 14px; }
+.ui-btn--icon { --pad: 0; }
+.ui-btn__label { display: var(--label, inline); }
+@container (width < 96px) { .ui-btn--both { --pad: 0; --label: none; } }
+
+.ui-btn--primary { background: var(--primary); color: var(--on-primary); }
+.ui-btn--secondary { border-color: var(--line-strong); }
+.ui-btn--ghost { color: var(--muted); }
+.ui-btn--danger { border-color: var(--danger); color: var(--danger); }
+.ui-btn:not(:disabled, [aria-disabled]):hover { background: var(--hover); }
+.ui-btn--ghost:not(:disabled, [aria-disabled]):hover { color: var(--ink); }
+.ui-btn--danger:not(:disabled, [aria-disabled]):hover { background: var(--danger-soft); }
+.ui-btn:not(:disabled, [aria-disabled]):active, .ui-btn:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--selected); color: var(--ink); }
+.ui-btn--primary:not(:disabled, [aria-disabled]):hover { background: color-mix(in srgb, var(--primary) 90%, transparent); }
+.ui-btn--primary:not(:disabled, [aria-disabled]):active, .ui-btn--primary[aria-expanded="true"] { background: color-mix(in srgb, var(--primary) 80%, transparent); color: var(--on-primary); }
+.ui-btn:disabled { cursor: default; opacity: 0.5; }
+.ui-btn[aria-busy] { cursor: default; }
+/* A text button has no icon to replace: the spinner covers the text, which still holds the width. */
+.ui-btn--text[aria-busy] > .ui-spin { position: absolute; }
+.ui-btn--text[aria-busy] > .ui-btn__label { visibility: hidden; }
+
+.ui-badge { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); padding: 1px var(--space-3); border-radius: var(--radius-chip); background: var(--hover); font: var(--type-caption); white-space: nowrap; }
+.ui-badge > .ui-icon { width: 12px; height: 12px; }
+.ui-badge--ok { background: var(--ok-soft); color: var(--ok-text); }
+.ui-badge--warn { background: var(--warn-soft); color: var(--warn-text); }
+.ui-badge--danger { background: var(--danger-soft); color: var(--danger); }
+
+/* Floating layers (R5, R8) sit in the browser's top layer, so nothing clips them; place.ts sets left and top. The transparent outline is the
+   edge that forced colours show in place of the shadow. */
+.ui-menu, .ui-tip { position: fixed; inset: auto; margin: 0; border: 0; outline: 1px solid transparent; outline-offset: -1px; background: var(--pop); color: var(--ink); transition: opacity 120ms ease-out; }
+@starting-style { :is(.ui-menu, .ui-tip):popover-open { opacity: 0; } }
+
+.ui-menu { min-width: 128px; max-width: 320px; max-height: calc(100dvh - 16px); padding: var(--space-2); overflow: auto; border-radius: var(--radius-pop); box-shadow: var(--ring), var(--shadow-pop); }
+.ui-menu > button { display: flex; align-items: center; gap: var(--space-3); width: 100%; height: var(--control-s); padding: var(--space-1) 10px; border: 0; border-radius: var(--radius); background: none; color: inherit; font: var(--type-body); text-align: left; cursor: pointer; }
+.ui-menu > button:is(:hover, :focus-visible, [aria-expanded="true"]) { background: var(--hover); }
+.ui-menu > button:active { background: var(--selected); }
+.ui-menu > button:focus-visible { outline-offset: -2px; }
+.ui-menu > hr { height: 1px; margin: var(--space-2) 0; border: 0; background: var(--line-soft); }
+.ui-menu__label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-menu__keys { padding-left: var(--space-5); color: var(--muted); font: var(--type-control); font-weight: 400; }
+.ui-menu > button > .ui-icon { margin-right: -4px; color: var(--muted); }
+
+.ui-tip { max-width: 260px; padding: 3px var(--space-3); border-radius: var(--radius-chip); box-shadow: var(--ring), var(--shadow-tip); font: var(--type-control); font-weight: 400; overflow-wrap: anywhere; }
+.ui-tip > kbd { display: inline-block; margin-left: var(--space-3); }
+
+/* Help icon (R8): keeps its place, shows itself while the pointer or the focus is in the row, title or item that holds it. */
+.ui-help { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); cursor: help; transition: opacity 120ms ease-out; }
+.ui-help:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) { :not(:hover, :focus-within) > .ui-help { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .ui-spin { animation: none; } }
