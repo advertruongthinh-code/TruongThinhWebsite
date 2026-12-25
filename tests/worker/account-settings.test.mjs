@@ -43,7 +43,7 @@ test("another live place gets 409 moved with an audit row; claim and presence st
   assert.equal((await call("prefs-set", { body: { theme: "dark" }, client: A })).status, 200);
   // Without the header the transition rule still lets the old admin through.
   assert.equal((await call("prefs-set", { body: { theme: "light" } })).status, 200);
-  assert.deepEqual((await call("presence", { body: { watch: ["x"] }, client: B })).body.active.mine, false);
+  assert.deepEqual((await call("presence", { body: { later: ["x"] }, client: B })).body.active.mine, false);
   assert.deepEqual(audits(), ["prefs-set 409 moved"]);
   // claim from B takes the place from live A, so it has an audit row; A is now the one moved.
   assert.equal((await call("claim", { body: {}, client: B })).status, 200);

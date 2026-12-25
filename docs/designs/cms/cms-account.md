@@ -95,7 +95,7 @@ còn sống khi `active_at` cách hiện tại dưới 180 giây. `whoami` trả
 trang gọi `claim` ngay, còn lại hỏi "CMS đang mở ở nơi khác. Dùng ở đây?" (bấm "Không" thì không mở dock, chỉ còn dòng
 "CMS đang mở ở nơi khác" và nút "Dùng ở đây"). `claim` ghi nơi giữ, chỉ ghi nhật ký khi lấy chỗ từ nơi khác còn sống,
 rồi trang tải lại bản ghi, nháp và bố cục. Nơi đang giữ gọi `presence` mỗi 60 giây kể cả khi trang ẩn hoặc thu nhỏ, và khi
-cửa sổ được focus lại; trường lạ trong body bị bỏ qua, nên [báo người đang sửa](cms-presence.md) thêm được trường `watch`.
+cửa sổ được focus lại; trường `watch` theo [báo người đang sửa](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào), trường lạ khác trong body bị bỏ qua.
 
 Router kiểm sau rate limit, trước vai trò: header sai dạng thì 400 `client`; lệnh POST khi nơi giữ khác header và còn
 sống thì 409 `moved`, có ghi nhật ký (không áp cho `claim`, `presence`, `account-signout`); `claim`, `presence` thiếu header thì 400 `client`. Tới PR 3, lệnh khác thiếu header thì cho qua
@@ -261,6 +261,6 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 
 - Phím Chrome và popout chưa kiểm (PR 3).
 - Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
-  R3 thêm trường `watch` cho `presence` ([báo người đang sửa R1](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào)); R4 theo
+  R4 theo
   [bố cục R12, R13, R14](cms-layout.md#r12-cửa-sổ-rời) cho cửa sổ rời, workspace trống và dạng lưu, `workspace` thêm
   bố cục canvas ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); R6 thay bằng [bảng phím](cms-keymap.md#r2-bảng-phím).

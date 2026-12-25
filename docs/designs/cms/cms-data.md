@@ -204,7 +204,8 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `account-add`, `account-update` | `{ email, role, status }` | 201, 200; 409 `one-owner` khi lệnh tạo owner thứ hai (CMS có đúng một owner); `account-add` xóa cài đặt, nháp còn sót của email và đặt mốc đá phiên ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |
 | `account-delete` | `{ email }`; chỉ owner, chỉ dòng nhân viên | 200 `{ email, accessSynced }`; 409 `owner`, 404 email lạ, 502 `access` ([tài khoản CMS R7](cms-account.md#r7-thêm-và-xóa-tài-khoản)) |
 | `account-signout` | `{ email }`; nhân viên chỉ cho chính mình | 200 `{ accessSynced }`; 403 `role`, 404 email lạ ([tài khoản CMS R2](cms-account.md#r2-đá-phiên)) |
-| `claim`, `presence` | `{}`; header `X-CMS-Client` bắt buộc; `presence` bỏ qua trường lạ (spec khóa từng bài thêm `watch`, `ack`) | 200 `{ active }` (`presence` của spec khóa thêm `locks`, `notices`); 400 `client` ([tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) |
+| `claim` | `{}`; header `X-CMS-Client` bắt buộc | 200 `{ active }`; 400 `client` ([tài khoản CMS R3](cms-account.md#r3-một-nơi-sửa-một-lúc)) |
+| `presence` | `{ watch? }`, `watch` là `[{ type, id }]`; header `X-CMS-Client` bắt buộc; bỏ qua trường lạ khác | 200 `{ active, editing, versions }` ([báo người đang sửa R1](cms-presence.md#r1-ai-đang-sửa-bản-ghi-nào)); 400 `client`, 400 `shape` |
 | `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
 | `draft-put` | Thân là JSON nháp (tối đa 600.000 byte); query `type`, `id`, `rev`, `baseVersion`, `changes` | 200 `{ rev }`; 404 bản ghi không có hoặc trong thùng rác, 409 `stale` kèm `rev`, 409 `limit`, 413 ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)) |
 | `draft-delete` | `{ type, id }` | 200 cả khi không có nháp |
