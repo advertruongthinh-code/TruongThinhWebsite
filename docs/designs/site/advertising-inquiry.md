@@ -195,24 +195,24 @@ When lưới hiện lại kết quả
 Then không có bản ghi mới
 ```
 
-### R7. Gợi ý khi ô còn trống
+### R7. Câu gợi ý khi ô còn trống
 
-Ô chữ đang được dùng mà chưa có chữ và ảnh thì một bảng gợi ý mở liền phía trên thanh, ở cả ba chỗ (owner 2026-12-25). Bảng có dòng "Gợi ý tìm kiếm" / "Search suggestions" và năm nút cao 44px:
+Ô trống hiện sẵn một câu tìm bằng chữ mờ, làm như app Claude gợi ý câu tiếp theo; không mở bảng gợi ý nào (owner 2026-12-25, thay bảng năm nút cùng ngày). Khách nhận câu bằng một trong ba cách:
 
-| VI | EN |
-| --- | --- |
-| Bảng hiệu quán cà phê | Coffee shop signs |
-| Hộp đèn | Light boxes |
-| Chữ nổi inox | Steel letters |
-| Menu quán ăn | Menus |
-| Biển số nhà | House numbers |
+- Bấm kính lúp, hoặc phím Tìm khi ô trống: tìm ngay câu đang hiện. Đây là cách trên điện thoại.
+- Phím → trong ô: chữ mờ thành chữ thật để sửa tiếp, chưa tìm.
+- Phím Tab trong ô: như phím →, chỉ khi khách vào ô bằng chuột hoặc đã gõ; lúc đó có chữ "Tab" nhỏ ở cuối ô. Khách đi qua ô bằng Tab thì Tab đi tiếp, ô vẫn trống (suy luận: WCAG 2.1.2, không giữ người dùng bàn phím).
 
-Bấm một nút thì ô có chữ đó và tìm ngay. Gõ chữ, có ảnh, Esc, hay rời ô thì bảng đóng; Tab đi từ thanh vào các nút. Ở đầu trang bảng che một phần khẩu hiệu trong lúc mở. Danh sách cố định ở `COPY` trong `bar.mjs`; đổi theo báo cáo câu khách hay tìm.
+Gõ chữ khác thì chữ mờ mất. Câu lấy theo nhóm đang chọn trên trang; trang gốc thì lấy theo nhóm của sản phẩm có nhiều kết quả nhất trong lần tìm vừa rồi, chưa tìm thì lấy danh sách chung. Câu vừa tìm không gợi ý lại. Danh sách viết sẵn ở `ghosts` của `COPY` trong `bar.mjs`, mỗi câu có mẫu trong nhóm của nó.
 
 ```gherkin
-Given trang gốc ở 384px, ô chữ trống
-When khách chạm ô chữ rồi chạm "Hộp đèn"
-Then bảng đóng, ô chữ là "Hộp đèn", lưới hiện kết quả của câu đó
+Given trang gốc ở 384px, ô trống đang hiện "chữ nổi inox"
+When khách bấm kính lúp
+Then ô chữ là "chữ nổi inox", lưới hiện kết quả của câu đó
+
+Given khách bấm chuột vào ô trống ở 1440px
+When bấm Tab
+Then chữ mờ thành chữ thật, con trỏ vẫn ở trong ô
 ```
 
 ### R8. Tên mẫu dưới ảnh kết quả
@@ -252,7 +252,7 @@ Dòng số kết quả dùng chữ thân bài; dòng dưới nút dùng chữ ch
 | R3 | cùng lệnh e2e của R2; chỗ trang dừng: ca `search-bar R9` (soft) |
 | R4 | chưa có test; sẽ vào `tests/site/advertising-search.e2e.mjs`, `tests/site/advertising-products-history.test.mjs` |
 | R5 | `node --test tests/site/advertising-ask-price.e2e.mjs` |
-| R7 | `advertising-inquiry R7` trong `tests/site/advertising-search.e2e.mjs` |
+| R7 | `advertising-inquiry R7` trong `tests/site/advertising-search.e2e.mjs`; mỗi câu có mẫu: `node --test tests/search/keywords.test.mjs` |
 | R8 | `advertising-inquiry R8` trong `tests/site/advertising-search.e2e.mjs`; khoảng chừa: `tests/site/masonry-live-layout.e2e.mjs` mục 7, `node --test tests/site/masonry-replay.test.mjs` |
 | R6 | chưa có test; sẽ vào `tests/search/tally.test.mjs` và hai file e2e trên |
 

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
+import { COPY } from "../../src/site/search/bar.mjs";
 import { canonical, cardTerms, decodeTelex, decodeVni, keywordScores, modelQuery, plain, warmIndex, withoutPlace } from "../../src/search/keywords.mjs";
 
 const card = (id, titleVi, extra = {}) => ({ id, titleVi, titleEn: extra.titleEn ?? titleVi, mediaItems: [], ...extra });
@@ -320,4 +321,14 @@ test("real catalog: a query with a place name, or asking for a price, scores as 
   }
   const found = (query) => [...keywordScores(query, "vi", artifact)].filter(([, k]) => k >= 0.6).map(([id]) => id).sort();
   assert.deepEqual(found("báo giá hộp đèn"), found("hộp đèn"));
+});
+
+// search-bar R3 (owner 2026-12-25): a tap on the search button runs the grey search of an empty field, so each must find samples in its own group.
+test("every grey search of the empty field has results in its group", () => {
+  const artifact = buildAdvertisingArtifact();
+  const groupsOf = new Map(artifact.cards.map((entry) => [entry.id, entry.productIds.map((id) => id.split("/")[0])]));
+  for (const locale of ["vi", "en"]) for (const [group, texts] of Object.entries(COPY[locale].ghosts)) for (const text of texts) {
+    const hits = [...keywordScores(text, locale, artifact)].filter(([id, score]) => score >= 0.6 && (group === "all" || groupsOf.get(id).includes(group)));
+    assert(hits.length > 0, `${locale} ${group}: ${text}`);
+  }
 });
