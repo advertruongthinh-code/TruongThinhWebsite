@@ -1,9 +1,12 @@
-// @ts-nocheck types come in step C2 (card #1304)
 // Allowed crop ratios per placement (layout-library R7, cms-plan part 2 E10). Pure module: Worker, build and editor share it.
 import { isFullCrop, isLegacy } from "./media-ref.ts";
+import type { Block, RecordData, RecordError, RecordType } from "./contract.ts";
+import type { Loose, MediaById, MediaRef, Raw } from "./media-ref.ts";
+
+export type Ratio = readonly [w: number, h: number];
 
 export const RATIO_TOLERANCE = 0.01;
-const R = (w, h) => [w, h];
+const R = (w: number, h: number): Ratio => [w, h];
 const WIDE = [R(3, 2), R(4, 3), R(16, 9), R(1, 1)];
 const TWO_THIRDS = [R(3, 2), R(4, 3), R(1, 1)];
 // Card frames of the masonry (Advertising and project cards, media-card R1).
@@ -18,16 +21,17 @@ export const RATIOS = {
 // Frame width at the 1920 breakpoint, for the blur warning of the crop editor (E16).
 export const FRAME_WIDTH_1920 = { "media-single": { wide: 1500, "left-2-3": 1128, "right-2-3": 1128 }, "media-text": 488, "media-pair": { equal: 733, large: 733, small: 440 }, "media-carousel": 960 };
 
-export const ratioOf = (crop) => crop[2] / crop[3];
-export const matchesRatio = (crop, [w, h]) => Math.abs(ratioOf(crop) / (w / h) - 1) <= RATIO_TOLERANCE;
-export const ratioLabel = ([w, h]) => `${w}:${h}`;
+export const ratioOf = (crop: readonly number[]) => crop[2] / crop[3];
+export const matchesRatio = (crop: readonly number[], [w, h]: Ratio) => Math.abs(ratioOf(crop) / (w / h) - 1) <= RATIO_TOLERANCE;
+export const ratioLabel = ([w, h]: Ratio) => `${w}:${h}`;
 
 // Ratios allowed for one placement, or null when the placement has a free frame (cover, hero, slider card, logo, page slot)
 // or a position R7 has no row for (media-single 1-2 is not in any locked layout).
-export function allowedRatios(type, block, index = 0) {
+export function allowedRatios(type: RecordType, block: "card" | Raw<Block> | null | undefined, index = 0): Ratio[] | null {
   if (block === "card") return CARD_RATIOS;
   if (type !== "news" && type !== "project") return null;
-  if (block?.type === "media-single") return RATIOS["media-single"][block.position] ?? null;
+  // An unknown position finds no row.
+  if (block?.type === "media-single") return RATIOS["media-single"][block.position as keyof (typeof RATIOS)["media-single"]] ?? null;
   if (block?.type === "media-text" || block?.type === "media-carousel") return RATIOS[block.type];
   if (block?.type !== "media-pair") return null;
   if (block.layout === "equal") return RATIOS["media-pair"].equal;
@@ -35,26 +39,29 @@ export function allowedRatios(type, block, index = 0) {
   return large < 0 ? null : RATIOS["media-pair"][index === large ? "large" : "small"];
 }
 
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const list = (value) => (Array.isArray(value) ? value.filter(isObject) : []);
+const isObject = <T>(value: T): value is T & Loose => value !== null && typeof value === "object" && !Array.isArray(value);
+const list = (value: unknown): Loose[] => (Array.isArray(value) ? value.filter(isObject) : []);
 
 // Placements whose ratio is checked: [{ ref, ratios, where, pair }]; pair groups the two images of an equal pair.
-export function ratioPlacements(type, data) {
+export interface RatioPlacement<R = MediaRef> { ref: R; ratios: Ratio[]; where: string; pair?: number }
+export function ratioPlacements(type: RecordType, data: RecordData): RatioPlacement[];
+export function ratioPlacements(type: RecordType, data: Loose): RatioPlacement<Raw<MediaRef>>[];
+export function ratioPlacements(type: RecordType, data: unknown): RatioPlacement<Raw<MediaRef>>[] {
   if (!isObject(data)) return [];
   if (type === "advertising-card") return [...(isObject(data.media) ? [data.media] : []), ...list(data.mediaItems)].map((ref) => ({ ref, ratios: CARD_RATIOS, where: "card" }));
   if (type !== "news" && type !== "project") return [];
-  const places = list(data.blocks).flatMap((block, at) => [...(isObject(block.image) ? [block.image] : []), ...list(block.images)].map((ref, index) => ({
+  const places: (Omit<RatioPlacement<Raw<MediaRef>>, "ratios"> & { ratios: Ratio[] | null })[] = list(data.blocks).flatMap((block, at) => [...(isObject(block.image) ? [block.image] : []), ...list(block.images)].map((ref, index) => ({
     ref, ratios: allowedRatios(type, block, index), where: `blocks[${at}]`, ...(block.type === "media-pair" && block.layout === "equal" ? { pair: at } : {}),
   })));
   if (type === "project" && isObject(data.card)) places.push(...list(data.card.media).map((ref) => ({ ref, ratios: CARD_RATIOS, where: "card" })));
-  return places.filter(({ ratios }) => ratios);
+  return places.filter(({ ratios }) => ratios) as RatioPlacement<Raw<MediaRef>>[]; // the filter leaves no null
 }
 
 // crop-ratio errors (K10): skipped for a seeded placement (legacySrc) and for the whole frame of a media that predates the CMS.
 // mediaById: the placed media (unknown ids are reported by shapeErrors already).
-export function ratioErrors(type, data, mediaById, at) {
-  const errors = [];
-  const pairs = new Map();
+export function ratioErrors(type: RecordType, data: Loose, mediaById: MediaById, at: unknown): RecordError[] {
+  const errors: RecordError[] = [];
+  const pairs = new Map<number, Ratio>();
   for (const { ref, ratios, where, pair } of ratioPlacements(type, data)) {
     const media = isLegacy(ref) ? undefined : mediaById.get(ref.mediaId);
     if (!media || media.kind === "video") continue;
