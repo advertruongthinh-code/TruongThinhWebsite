@@ -1,0 +1,56 @@
+// Decisions of the dock that need no DOM (cms-layout R1, R4, R5, R6, R15): sizes, allowed drops, edge states, drag to hide, pins.
+import type { Edge, Panel } from "./panels.ts";
+
+export interface Size { width: number; height: number }
+
+export const WORKSPACE_MIN: Size = { width: 320, height: 200 };
+/** Smallest size of an open edge: its width, or its height for the bottom edge. */
+export const EDGE_MIN: Record<Edge, number> = { left: 200, right: 280, bottom: 120 };
+export const edgeMax = (edge: Edge, windowHeight: number): number => (edge === "bottom" ? windowHeight * 0.6 : 560);
+
+export type Half = "top" | "bottom" | "left" | "right";
+/** How an edge splits (R15); `min` is the smallest group along the split. */
+export const EDGE_SPLIT: Record<Edge, { halves: readonly Half[]; groups: number; min: number }> = {
+  left: { halves: ["top", "bottom"], groups: 3, min: 120 },
+  right: { halves: [], groups: 1, min: 0 },
+  bottom: { halves: ["left", "right"], groups: 3, min: 170 },
+};
+/** A half reaches this share of the group in from each side; the rest is the centre (R4). */
+export const HALF_SHARE = 0.3;
+
+/** May the panel become a tab there? `edge` is null for a workspace group. */
+export const canDrop = (panel: Panel, edge: Edge | null): boolean => (edge ? panel.edges.includes(edge) : panel.kind === "main");
+
+/** May the panel take that half of a group? `groups` counts the groups the edge has now. */
+export function canSplit(panel: Panel, edge: Edge | null, half: Half, group: Size, groups: number): boolean {
+  if (!canDrop(panel, edge)) return false;
+  if (!edge) return true;
+  const split = EDGE_SPLIT[edge];
+  return split.halves.includes(half) && groups < split.groups && (edge === "bottom" ? group.width : group.height) >= split.min * 2;
+}
+
+// ---------- Edge states (R5) ----------
+
+export type Closed = "strip" | "off";
+/** `closed` is the closed state the user chose last: the edge's key goes back to it. */
+export interface EdgeState { state: "open" | Closed; closed: Closed }
+
+/** The user closes an edge this way. An edge closed to make room for the other one keeps its own `closed` instead. */
+export const closeEdge = (how: Closed): EdgeState => ({ state: how, closed: how });
+export const toggleEdge = ({ state, closed }: EdgeState): EdgeState => ({ state: state === "open" ? closed : "open", closed });
+/** The edge after a release while hiding; `gap` is the distance from the pointer to the window's side. */
+export const hiddenEdge = (gap: number): EdgeState => closeEdge(gap <= 20 ? "off" : "strip");
+
+// ---------- Drag to hide (R15) ----------
+
+/** Would a release hide the area? `hiding` is the answer before this move, so the state does not flicker at the threshold. */
+export const isHiding = (size: number, min: number, hiding: boolean): boolean => size <= min * 0.4 + (hiding ? 20 : 0);
+export const fade = (size: number, min: number): number => Math.min(1, Math.max(0.1, 1 - 1.1 * (1 - size / min)));
+
+// ---------- Pinned tabs (R6) ----------
+
+type Tab = { params?: { pinned?: unknown } };
+const isPinned = (tab: Tab): boolean => Boolean(tab.params?.pinned);
+export const pinnedFirst = <T extends Tab>(tabs: readonly T[]): T[] => [...tabs.filter(isPinned), ...tabs.filter((tab) => !isPinned(tab))];
+/** An edge panel has no close at all; a pinned tab is unpinned first. */
+export const canClose = (panel: Panel, tab: Tab): boolean => panel.kind === "main" && !isPinned(tab);

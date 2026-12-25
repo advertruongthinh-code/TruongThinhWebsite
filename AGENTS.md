@@ -9,7 +9,7 @@ Repo website Trường Thịnh: trang public tĩnh (`src/site/`) và CMS riêng 
 
 | Việc | Lệnh |
 | --- | --- |
-| Cài, kiểm tool (máy mới, sau khi `tooling-versions.json` đổi) | `corepack enable`, `node scripts/tooling/setup.mjs` (`--check`, `--update`); xong mở session mới |
+| Cài, kiểm tool (máy mới, sau khi `tooling-versions.json`, `scripts/tooling/pins/` đổi) | `corepack enable`, `node scripts/tooling/setup.mjs` (`--check`, `--update`); xong mở session mới |
 | Chạy site | `pnpm dev` |
 | QA | `pnpm qa:docs`, `pnpm qa:suite --changed`, `pnpm qa:*` |
 | Graphify | `scripts/tooling/invoke-graphify.ps1` (`.sh`) `callers`, `outline`, `importers`, `tests`, `query`, `affected`; MCP `graphify` |
@@ -88,7 +88,7 @@ work_profiles:
 
 ## Tool, MCP, hook
 
-- Skill: Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`; không commit bản cài. Skill theo commit `adopted` của từng nguồn (workflow `skill-bump.yml`, chờ 7 ngày); runtime, CLI ghim trong `tooling-versions.json`; dependency, GitHub Actions qua Dependabot (cooldown 7 ngày).
+- Skill: Claude Code đọc `.claude/skills/`, Codex và Antigravity đọc `.agents/skills/`; không commit bản cài. Skill theo commit `adopted` của từng nguồn (workflow `skill-bump.yml`, chờ 7 ngày); runtime ghim trong `tooling-versions.json`; tool agent (`scripts/tooling/pins/`), dependency, GitHub Actions qua Dependabot (cooldown 7 ngày).
 - MCP bắt buộc (owner 2026-10-31): Graphify, Serena, Chrome DevTools (`--headless`, không cướp focus trên PC; QA gate vẫn là Playwright). Cloudflare API tùy chọn (`mcp.cloudflare.enabled`), owner đăng nhập OAuth, chỉ tick quyền đọc.
 - Baseline target của site là Baseline Widely available; tính năng mới hơn cần fallback ghi trong spec sở hữu (owner 2026-11-30).
 - Hook đăng ký ở `.claude/settings.json`, `.codex/hooks.json`, `.agents/hooks.json`, Git `pre-push`; thread cloud qua `scripts/tooling/cloud-setup.sh` ([tooling](scripts/tooling/README.md)). Thêm hoặc đổi lời chặn thì sửa [hooks](docs/hooks.md) cùng PR (`tests/tooling/hooks-doc.test.mjs`).

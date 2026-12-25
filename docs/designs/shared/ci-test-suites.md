@@ -224,7 +224,7 @@ Then bộ fast đỏ với lời "critical advisory(ies) in shipped dependencies
 
 ### R17. Mẫu web cũ trên file site đổi
 
-Job `lint-types` chạy [`scripts/ci/legacy-scan.mjs`](../../../scripts/ci/legacy-scan.mjs): `legacy-scan` của Modern Web Guidance (bản ghim trong `tooling-versions.json`) chặn phát hiện trong file `src/site/` PR đổi, trừ dòng đó hoặc dòng trên có `legacy-scan-exempt <ruleId>: <lý do>`; mục tiêu trình duyệt là Baseline Widely available (`.mwgrc`), tính năng mới hơn phải dò hỗ trợ trước khi dùng.
+Job `lint-types` chạy [`scripts/ci/legacy-scan.mjs`](../../../scripts/ci/legacy-scan.mjs): `legacy-scan` của Modern Web Guidance (bản ghim trong `scripts/tooling/pins/package.json`) chặn phát hiện trong file `src/site/` PR đổi, trừ dòng đó hoặc dòng trên có `legacy-scan-exempt <ruleId>: <lý do>`; mục tiêu trình duyệt là Baseline Widely available (`.mwgrc`), tính năng mới hơn phải dò hỗ trợ trước khi dùng.
 
 ### R18. Bất biến mọi trang
 

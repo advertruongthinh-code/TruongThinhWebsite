@@ -7,7 +7,7 @@ type Answer = { [field: string]: unknown } | null | undefined;
 export async function collectSnapshot(get: (query: string) => Promise<Answer>, tries = 3) {
   for (let attempt = 0; attempt < tries; attempt += 1) {
     const index = await get("");
-    if (typeof index?.stamp !== "string" || !((index.pageSize as number) > 0) || typeof index.types !== "object") throw new Error("snapshot index has no stamp, pageSize or types");
+    if (typeof index?.stamp !== "string" || !((index.pageSize as number) > 0) || typeof index.types !== "object" || !index.types) throw new Error("snapshot index has no stamp, pageSize or types");
     const records: Record<string, unknown[]> = {};
     let changed = false;
     for (const [type, count] of Object.entries(index.types as Record<string, number>)) {

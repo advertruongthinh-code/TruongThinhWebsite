@@ -1,0 +1,48 @@
+// Layout history (cms-layout R11): snapshots go in as values, the caller loads the one that comes out. No timers: a change close to
+// the one before it joins that step.
+const DEPTH = 25;
+const MERGE_MS = 400;
+// Choosing a tab or a group, maximizing a group and a new tab title are not steps.
+const NOT_A_STEP = new Set(["activeGroup", "activeView", "maximizedNode", "title"]);
+const keyOf = (snapshot: unknown): string => JSON.stringify(snapshot, (key, value) => (NOT_A_STEP.has(key) ? undefined : value));
+
+export function createHistory<T>(first: T, now: () => number = () => performance.now()) {
+  // Copies both ways: Dockview keeps and changes the `params` it is given.
+  const entry = (snapshot: T) => ({ snapshot: structuredClone(snapshot), key: keyOf(snapshot) });
+  let current = entry(first);
+  let undos: (typeof current)[] = [];
+  let redos: (typeof current)[] = [];
+  let last = -Infinity;
+
+  function step(from: typeof undos, to: typeof undos): T | undefined {
+    const next = from.pop();
+    if (!next) return undefined;
+    to.push(current);
+    current = next;
+    last = -Infinity; // the next change is a step of its own
+    return structuredClone(next.snapshot);
+  }
+
+  return {
+    /** The layout after a change of the user. */
+    record(snapshot: T): void {
+      const next = entry(snapshot);
+      if (next.key !== current.key) {
+        const at = now();
+        redos = [];
+        if (at - last >= MERGE_MS) undos = [...undos, current].slice(-DEPTH);
+        last = at;
+        if (undos.at(-1)?.key === next.key) { // moved and moved back: nothing to undo
+          undos.pop();
+          last = -Infinity;
+        }
+      }
+      current = next;
+    },
+    /** The layout after something that is no step: the window's size, a panel's own window, the load of an undo. */
+    replace(snapshot: T): void { current = entry(snapshot); },
+    /** The snapshot to load, or undefined when there is none. */
+    undo: () => step(undos, redos),
+    redo: () => step(redos, undos),
+  };
+}

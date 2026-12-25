@@ -127,7 +127,7 @@ các máy đó cũng đăng xuất."; xong thì máy này làm như R1). Tài kh
 
 `account_prefs` giữ `theme`, `workspace` (bố cục đang dùng) và `layouts` (bố cục có tên); `prefs-set` thay nguyên giá
 trị của khóa có trong body. Bố cục đang dùng gồm tab đang mở, cách chia workspace, cỡ mép và nhóm, ngôn ngữ và zoom từng
-nhóm xem trước, dạng `{ v: 1, dockview: "<major.minor>", layout }` (layout là `toJSON` đã bỏ `popoutGroups`); tự lưu 3 giây sau
+nhóm xem trước; dạng lưu và luật đọc ở [bố cục CMS R14](cms-layout.md#r14-bố-cục-mặc-định-và-lưu); tự lưu 3 giây sau
 thay đổi cuối khi khác lần gửi trước, gửi nốt khi trang ẩn, và lúc `pagehide` bằng `fetch` `keepalive` khi body dưới
 60.000 byte; khác major.minor dockview thì dùng Mặc định. Bố cục có tên (tối đa 20, tên trim 1 tới 40 ký tự, không trùng
 không phân biệt hoa thường, khác "Mặc định") chỉ giữ khung: panel phụ ở mép nào, thứ tự, mở hay thu, cỡ mép, vị trí
@@ -137,9 +137,8 @@ Theme: `index.html` vẫn áp `tt-cms-theme` trước lần vẽ đầu, giá tr
 thì client gửi giao diện đang dùng lên. Bố cục và nháp cũ trong `localStorage` không chuyển lên server: lần đầu sau PR 3
 bố cục về Mặc định, và owner Lưu hoặc bỏ hết nháp trước khi PR 3 lên production (owner 2026-11-29).
 
-Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải tab, "Mở thành cửa sổ riêng", popout group của dockview
-với `popout.html` cùng host); đóng cửa sổ hoặc tải lại CMS thì panel về chỗ cũ. Phần này làm cuối PR 3 sau một thử nghiệm
-nhỏ; thử nghiệm không qua thì hỏi owner tách card hay chờ. Workspace trống hiện watermark logo mờ và "Chọn một trang ở
+Panel chính tách được ra cửa sổ trình duyệt riêng (chuột phải tab, "Mở thành cửa sổ riêng", mở `popout.html` cùng host theo
+[bố cục CMS R12](cms-layout.md#r12-cửa-sổ-rời)); đóng cửa sổ hoặc tải lại CMS thì panel về chỗ cũ. Workspace trống hiện watermark logo mờ và "Chọn một trang ở
 panel Nội dung để mở"; tải lại vẫn trống; chỉ lần đầu tài khoản dùng CMS (`firstUse`) mới tự mở Trang chủ.
 
 ```gherkin
@@ -175,8 +174,8 @@ Then hộp thoại hỏi "Giữ bản trên máy này" hoặc "Lấy bản trên
 
 ### R6. Phím tắt
 
-Chưa chạy bảng phím chung (PR 3). Admin hiện chỉ có phím rời: Ctrl+Z hoàn tác nội dung (`src/admin/editor.js`,
-`src/admin/overlay.js`), Ctrl+Alt+Z, Ctrl+Alt+Y và Ctrl+Shift+Enter cho bố cục (`src/admin/dock-tools.js`). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
+Chưa chạy bảng phím chung (PR 3). Admin hiện chỉ có phím rời: Ctrl+Z hoàn tác nội dung, Ctrl+Alt+Z,
+Ctrl+Alt+Y và Ctrl+Shift+Enter cho bố cục, gom ở `src/admin/app/keymap.ts` (khung xem trước tự chuyển Ctrl+Z ở `src/admin/overlay.js`). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
 label, when }`; nút ghi `title` "Tên (phím)", phần Phím tắt của Cài đặt đọc bảng, một bộ nghe phím gắn ở trang chính và
 mỗi cửa sổ tách. Owner 2026-11-29 thay quyết định "Không thêm phím tắt cho mép" (cms-dock, 2026-11-28). Menu Bảng bị bỏ
 (task I2); hoàn tác, làm lại bố cục chỉ qua phím.

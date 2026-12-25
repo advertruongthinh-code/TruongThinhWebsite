@@ -15,7 +15,7 @@ type Version = { version: number; data: PageData; updatedBy: string; updatedAt: 
 // Answers of the Worker commands get and save (src/worker/commands/), which are not checked again here.
 type SessionRecord = { type: RecordType; id: string; status: string; version: number; pending: number; updatedBy: string; updatedAt: string; variants: { key: string; mediaId: string; status: string; error: string | null }[]; data?: undefined };
 type GetAnswer = Omit<SessionRecord, "data"> & { data: PageData; media?: Record<string, Media> };
-type SaveAnswer = { status: string; missing: RecordError[]; pending: number };
+type SaveAnswer = { version: number; status: string; missing: RecordError[]; pending: number };
 type SaveRefusal = { errors?: RecordError[]; missing?: RecordError[]; current: Version };
 type StoredDraft = { baseVersion: number; data: PageData; media?: PageMedia[] | null; changes?: number; records?: Record<string, Media> };
 // data is a page: the editor opens other types too, but only a page has its layout and media edited (media is null for the others).
@@ -225,12 +225,13 @@ export function createSession({ call, storage, now = Date.now }: { call: Call; s
       const sentChanges = s.changes;
       const result = await call("save", { body: { type, id, version: s.baseVersion, data: wireData(type, s.data) } });
       if (!result.error) {
-        const { status, missing, pending } = result.data as SaveAnswer;
+        const { version, status, missing, pending } = result.data as SaveAnswer;
         // Edits typed while the request was out stay in a new draft on top of the saved version.
         const later = rev !== sent ? { data: s.data, media: s.media, changes: Math.max(1, s.changes - sentChanges), records: placedRecords() } : null;
         s.changes = 0;
         persist();
-        await this.open(type, id);
+        // The save went through: without the reload the next save must still start from the new version, not meet its own as a conflict.
+        if ((await this.open(type, id)).error) s.baseVersion = version;
         if (later) {
           for (const [rid, record] of Object.entries(later.records)) s.mediaById.set(rid, record);
           Object.assign(s, { data: later.data, media: later.media, changes: later.changes });

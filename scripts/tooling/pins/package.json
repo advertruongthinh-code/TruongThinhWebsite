@@ -1,0 +1,11 @@
+{
+  "name": "truong-thinh-agent-tools",
+  "private": true,
+  "description": "npm tools of the agent stack at exact versions; setup.mjs installs them into .tooling/node, Dependabot raises them after 7 days (scripts/tooling/README.md)",
+  "dependencies": {
+    "@vscode/ripgrep": "1.18.0",
+    "chrome-devtools-mcp": "1.17.0",
+    "impeccable": "4.13.20",
+    "modern-web-guidance": "1.0.5"
+  }
+}

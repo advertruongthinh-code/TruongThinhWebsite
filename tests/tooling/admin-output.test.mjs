@@ -41,6 +41,9 @@ test("build-admin writes .admin-output with the editor bundle and no service wor
   assert.ok(inputs.includes("src/admin/main.ts") && inputs.includes("src/admin/editor.js"));
   assert.ok(inputs.some((input) => input.endsWith("node_modules/dockview-core/dist/package/main.esm.mjs")));
   assert.deepEqual(bundleInputErrors(inputs), []);
+  // The React frame is in the bundle, as React's production build.
+  assert.ok(inputs.includes("src/admin/app/main.tsx") && inputs.some((input) => input.endsWith("node_modules/react-dom/cjs/react-dom-client.production.js")));
+  assert.ok(!inputs.some((input) => input.endsWith(".development.js")));
   const files = JSON.parse(readFileSync(path.join(ADMIN_OUTPUT, "admin/repo-files.json"), "utf8"));
   assert.ok(files.length > 0 && files.every((file) => file.startsWith("/assets/content/")));
 });
@@ -65,6 +68,10 @@ test("the bundle guard refuses files outside the admin set and a second dockview
   assert.deepEqual(bundleInputErrors(["node_modules/react/index.js"]), ["admin bundle imports node_modules/react/index.js: not allowed"]);
   assert.deepEqual(bundleInputErrors(["node_modules/.pnpm/@scope+pkg@1.0.0/node_modules/@scope/pkg/index.js"]),
     ["admin bundle imports node_modules/.pnpm/@scope+pkg@1.0.0/node_modules/@scope/pkg/index.js: not allowed"]);
+  // React, react-dom and scheduler come from pnpm's store only, in one copy.
+  const store = (name, version) => `node_modules/.pnpm/${name}@${version}/node_modules/${name}/index.js`;
+  assert.deepEqual(bundleInputErrors([store("react", "19.2.9"), store("react-dom", "19.2.9"), store("scheduler", "0.27.0")]), []);
+  assert.match(bundleInputErrors([store("react", "19.2.9"), store("react", "19.1.0")]).join("\n"), /admin bundle has 2 copies of react:/);
   assert.deepEqual(bundleInputErrors(["src/site/advertising-products/catalog.mjs"]),
     ["admin bundle imports src/site/advertising-products/catalog.mjs: not allowed"]);
 });

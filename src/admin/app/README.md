@@ -1,0 +1,32 @@
+# Khung trang React của editor
+
+## Overview
+
+React giữ khung trang của admin: thanh trên, trang chặn, thông báo, hộp thoại xung đột, bảng phím và phần tử chứa của từng panel. Dock (`../editor.js`, `../dock-tools.js`) và các panel cũ vẫn là JavaScript thuần, chạy bên trong khung này. Spec sở hữu: [cms-editor.md](../../../docs/designs/cms/cms-editor.md) (R1, R8, R9, R10); đích của bảng phím ở [cms-keymap.md](../../../docs/designs/cms/cms-keymap.md).
+
+## Interface
+
+- `main.tsx`: gắn `Editor` vào `#app` của `../index.html`.
+- `Editor.tsx:Editor`: hỏi `whoami`, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; hiệu ứng nào cũng có hàm gỡ.
+- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`: từng phần của khung, đọc `store`.
+- `store.ts:store`, `useApp`, `toast`: trạng thái khung đang hiện; `followSession`, `syncRecord` chép từ phiên nháp sang; `createStore` cho test.
+- `record.ts:openRecord`, `saveRecord`, `resolveConflict`, `onStorage`: lệnh trên bản ghi đang mở (bảng R8).
+- `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng.
+- `panel-hosts.ts:panelHost(id)`, `mountPanels`, `panelTitles(role)`: phần tử chứa của panel và tên panel theo vai.
+- `Panel.tsx:Panel`, `EmptyPanel`: panel React vẽ vào phần tử chứa, có khung chặn lỗi riêng.
+
+## Invariants
+
+- Phần tử chứa của một panel chỉ tạo một lần; dock mượn nó, không dựng lại panel khi đổi bố cục.
+- Không có tác dụng phụ trong lúc render; không dùng `innerHTML` hay `dangerouslySetInnerHTML`.
+- Phím mới của editor là một dòng trong `keymap.ts`, không thêm bộ nghe `keydown` trên `document`. Phím trên dãy tab của dock ở `../dock-tools.js`.
+- `keymap.ts` và phần logic của `store.ts` chạy được trong Node, không cần DOM.
+
+## Side Effects
+
+- Gọi admin API qua `../api.js`; đọc, ghi `localStorage` qua phiên nháp, `../state.js` và `../theme.mjs`.
+- Đặt `data-theme` trên `<html>`; nghe `keydown`, `pointerdown`, `storage` của trang.
+
+## Verification
+
+- Run: `node --test tests/admin/keymap.test.mjs tests/admin/store.test.mjs tests/admin/panel.test.mjs`; luồng giao diện ở `tests/admin/editor.e2e.mjs` (cần `pnpm cms:build` trước).
