@@ -9,10 +9,10 @@ import { contentDirOf, fileImageCheck, loadVariants } from "../site/content-file
 import { resolveVideoRungs } from "../site/media-src.mjs";
 import { validateHomeProjects } from "../site/home-projects.mjs";
 import { duplicatePageFields, validateBlockPage } from "../site/blocks.mjs";
-import { LINE_END_PUNCT } from "../../src/cms/inline-marks.mjs";
+import { LINE_END_PUNCT } from "../../src/cms/inline-marks.ts";
 import { PROJECT_TYPES, kindFieldErrors, menuErrors } from "../site/block-pages.mjs";
 import { ADVERTISING_CLUSTERS } from "../../src/site/advertising-products/taxonomy.mjs";
-import { isPlaceholder, mayShare } from "../../src/cms/rules.mjs";
+import { isPlaceholder, mayShare } from "../../src/cms/rules.ts";
 
 // Skip `$`: paths built in inline scripts (`${name}`) are not files.
 const CONTENT_PATH = /\/assets\/content\/[^"')\s?#$`]+/g;
@@ -62,7 +62,7 @@ function ownImageReuse(siteRoot, kind, pages, label) {
   return errors;
 }
 
-// One photo, one page (owner 2026-11-16; the CMS checks the same rule on save, src/cms/rules.mjs): a photo in a hand-written page may not appear in another hand-written page.
+// One photo, one page (owner 2026-11-16; the CMS checks the same rule on save, src/cms/rules.ts): a photo in a hand-written page may not appear in another hand-written page.
 // Link cards (an <img> inside <a href>) point at the page that owns the photo, so they are exempt; so are logos (SVG or supplier-logos/) and placeholders.
 function pageImageReuse(siteRoot, files) {
   const errors = [];

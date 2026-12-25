@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filesToRecords, recordsToSnapshot, snapshotId, snapshotToFiles } from "../../src/cms/projection.mjs";
+import { filesToRecords, recordsToSnapshot, snapshotId, snapshotToFiles } from "../../src/cms/projection.ts";
 import { FILE_NAMES, repoFiles } from "./seed.mjs";
 
 const SEED_FIELDS = ["mediaId", "crop", "legacySrc"];

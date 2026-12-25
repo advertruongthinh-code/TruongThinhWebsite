@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { filesToRecords, recordsToSnapshot, snapshotId, snapshotToFiles } from "../../src/cms/projection.mjs";
+import { filesToRecords, recordsToSnapshot, snapshotId, snapshotToFiles } from "../../src/cms/projection.ts";
 import { repoFiles } from "../cms/seed.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../../scripts/cms/fetch-snapshot.mjs", import.meta.url));

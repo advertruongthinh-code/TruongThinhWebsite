@@ -1,6 +1,7 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Page layouts of News posts and project pages locked by media count (cms-content R5, cms-plan Q5). Pure module: the build,
 // the admin Worker and the editor import it. A layout is a fixed block chain; media blocks take [min..max] media in chain order.
-import { LEGACY_LAYOUTS } from "./legacy-layouts.mjs";
+import { LEGACY_LAYOUTS } from "./legacy-layouts.ts";
 
 const p = { type: "paragraph" };
 const facts = { type: "facts-grid" };

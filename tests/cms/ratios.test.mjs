@@ -1,8 +1,8 @@
 // Allowed crop ratios per placement (layout-library R7, cms-plan part 2 E10).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CARD_RATIOS, RATIOS, allowedRatios, matchesRatio, ratioErrors } from "../../src/cms/ratios.mjs";
-import { shapeErrors } from "../../src/cms/contract.mjs";
+import { CARD_RATIOS, RATIOS, allowedRatios, matchesRatio, ratioErrors } from "../../src/cms/ratios.ts";
+import { shapeErrors } from "../../src/cms/contract.ts";
 import { seed } from "./seed.mjs";
 
 const R = (w, h) => [w, h];

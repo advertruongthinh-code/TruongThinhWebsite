@@ -1,6 +1,6 @@
 // POST /api/admin/save (CMS plan P1, Q9, Q10; cms.md R4): optimistic version check, validation, one guarded batch.
-import { OPEN_TYPES, ID, SINGLETON_TYPES, fullErrors, recordName, recordSlugs, shapeErrors } from "../../cms/contract.mjs";
-import { materialize } from "../../cms/media-ref.mjs";
+import { OPEN_TYPES, ID, SINGLETON_TYPES, fullErrors, recordName, recordSlugs, shapeErrors } from "../../cms/contract.ts";
+import { materialize } from "../../cms/media-ref.ts";
 import { cronStale, dispatchVariants, flushBuild, wantBuildStatement } from "../dispatch.mjs";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.mjs";
 import { contentRevStatement, FIXED_TYPES, guard, isUniqueSlug, lastSlide, mediaUses, slugStatements, validationContext } from "../records.mjs";

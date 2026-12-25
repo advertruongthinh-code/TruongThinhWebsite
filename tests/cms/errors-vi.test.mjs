@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explain } from "../../src/cms/errors-vi.mjs";
+import { explain } from "../../src/cms/errors-vi.ts";
 
 test("explain words an error and says where it is", () => {
   assert.deepEqual(explain({ message: "chon: blocks[3].text: missing VI text", level: "missing" }), { text: "Chưa có chữ tiếng Việt.", block: 3, field: null, chip: "VI: Khối 4, chữ" });

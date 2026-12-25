@@ -1,6 +1,6 @@
 // GET /api/admin/snapshot for the build (CMS plan Q2, Q12). Workers Free has 10 ms CPU per request, and the whole snapshot
 // (1.26 MB on the seed) measured 17-38 ms in S4, so it is served in pages: no query = index, ?type=&page= = one page.
-// Pages join stored JSON text without parsing it. collectSnapshot (src/cms/collect-snapshot.mjs) puts them back together.
+// Pages join stored JSON text without parsing it. collectSnapshot (src/cms/collect-snapshot.ts) puts them back together.
 // The index also carries cronAt for the nightly dead-Cron check (scripts/cms/check-cron.mjs); collectSnapshot leaves it out.
 import { HttpError } from "../http.mjs";
 

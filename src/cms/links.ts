@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // One link syntax for menu, marked text and CTA (cms-plan part 2, K1). Pure module: build, preview and Worker share it.
 // VI paths sit at the root, EN under /en (static-release R5); every locale path goes through localePrefix.
 import { groupSlug, localePrefix } from "../../scripts/site/lib-pure.mjs";

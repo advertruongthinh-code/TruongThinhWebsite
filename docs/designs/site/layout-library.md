@@ -123,7 +123,7 @@ Then dừng lại và gửi owner bản thiết kế
 ### R4. Dữ liệu và render tĩnh
 
 Bộ dựng là `scripts/site/blocks.mjs` (`validateBlockPage`, `renderBlocks`, version 1); `content-contract` kiểm
-`src/site/content/projects.json` và `news.json`. Chữ tách đoạn bằng dòng trống và nhận dấu đậm, nghiêng, link (`src/cms/inline-marks.mjs`); `tagline` của `hero-project` có tối đa một cụm `*nghiêng*` mỗi dòng. Ảnh tham chiếu bằng đường dẫn `/assets/content/*.webp` hoặc biến thể trên media origin, kèm kích thước thật (kiểm bằng `validateImage` của `scripts/site/lib.mjs`, [phát hành tĩnh R1](../shared/static-release.md#r1-build-site-output-từ-srcsite)). Mỗi khối có schema dữ liệu có version: trường chữ VI/EN, media tham chiếu theo id, link nội bộ theo id trang. Chữ chỉ có
+`src/site/content/projects.json` và `news.json`. Chữ tách đoạn bằng dòng trống và nhận dấu đậm, nghiêng, link (`src/cms/inline-marks.ts`); `tagline` của `hero-project` có tối đa một cụm `*nghiêng*` mỗi dòng. Ảnh tham chiếu bằng đường dẫn `/assets/content/*.webp` hoặc biến thể trên media origin, kèm kích thước thật (kiểm bằng `validateImage` của `scripts/site/lib.mjs`, [phát hành tĩnh R1](../shared/static-release.md#r1-build-site-output-từ-srcsite)). Mỗi khối có schema dữ liệu có version: trường chữ VI/EN, media tham chiếu theo id, link nội bộ theo id trang. Chữ chỉ có
 đoạn, đậm, nghiêng, link; không nhận HTML, CSS hay script. Cùng dữ liệu luôn ra cùng HTML. Mọi trường chữ cần đủ VI và EN; thiếu EN thì
 bài không đăng được và lần dựng dừng, không đoán, không lấy chữ VI thay ([nội dung CMS R2](../cms/cms-content.md#r2-hai-ngôn-ngữ)).
 

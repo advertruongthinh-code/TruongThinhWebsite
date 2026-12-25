@@ -31,10 +31,10 @@ là bộ file này, qua cùng validator với build (một module dùng chung, k
 | `hero-slide` | `content/hero-slides.json` | `validateHeroSlides` (`scripts/site/hero-slides.mjs`) |
 | `home-projects` | `content/home-projects.json` | `validateHomeProjects` (`scripts/site/home-projects.mjs`): 3 tới 5 id, vì mọi dải công trình hiện 5 thẻ (owner 2026-12-19) |
 | `menu` | `content/menu.json` (mở rộng theo R7) | `menuErrors` |
-| `client-logo` | `content/client-logos.json` | `shapeErrors` (`src/cms/contract.mjs`): media phải là SVG, không crop; SVG kiểm bằng `isSafeSvg` (`src/cms/svg.mjs`); `name` là alt VI, `nameEn` là alt EN, thiếu `nameEn` thì chỉ lưu nháp (tên EN chính thức của đối tác, không có thì dịch loại hình giữ tên, ví dụ "Minh Đức Hospital"; owner 2026-11-29) |
-| `advertising-card` | `content/advertising-cards.json` | `shapeErrors`, `fullErrors` (`src/cms/contract.mjs`), `validateAdvertisingCardMedia` (`src/site/advertising-products/media-contract.mjs`) |
-| `page-copy` | `content/page-copy.json` (chỉ có trong bản chụp, không commit) | `pageCopyErrors` (`src/cms/contract.mjs`), `scripts/site/slots.mjs`: chữ và media theo slot trang chuẩn (R6) |
-| `contact` | `content/contact.json` | `contactErrors` (`src/cms/contract.mjs`): cách liên hệ và nút CTA (R7) |
+| `client-logo` | `content/client-logos.json` | `shapeErrors` (`src/cms/contract.ts`): media phải là SVG, không crop; SVG kiểm bằng `isSafeSvg` (`src/cms/svg.ts`); `name` là alt VI, `nameEn` là alt EN, thiếu `nameEn` thì chỉ lưu nháp (tên EN chính thức của đối tác, không có thì dịch loại hình giữ tên, ví dụ "Minh Đức Hospital"; owner 2026-11-29) |
+| `advertising-card` | `content/advertising-cards.json` | `shapeErrors`, `fullErrors` (`src/cms/contract.ts`), `validateAdvertisingCardMedia` (`src/site/advertising-products/media-contract.mjs`) |
+| `page-copy` | `content/page-copy.json` (chỉ có trong bản chụp, không commit) | `pageCopyErrors` (`src/cms/contract.ts`), `scripts/site/slots.mjs`: chữ và media theo slot trang chuẩn (R6) |
+| `contact` | `content/contact.json` | `contactErrors` (`src/cms/contract.ts`): cách liên hệ và nút CTA (R7) |
 
 Định danh: `id` khớp `^[a-z0-9][a-z0-9-]{0,79}$`, không đổi sau khi tạo. `slugVi`, `slugEn` kebab-case theo
 [SEO media](../site/media-seo.md); đổi slug sau khi đăng thì bản dựng thêm redirect 301 từ slug cũ. Khóa slot của `page-copy` đặt lại bằng `data-slot` cố định, và `page-copy` có bốn bản ghi cố định, mỗi trang chuẩn một bản ghi ([editor R6](cms-editor.md#r6-trang-chuẩn)).
@@ -79,7 +79,7 @@ trang công trình và News nhận cả ảnh lẫn video, nên gọi chung là 
 - Khung: mỗi chỗ media có khung tỷ lệ khóa theo [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối); người
   soạn kéo, phóng ảnh đều trong khung, CMS lưu vùng crop cùng bản gốc, lần dựng cắt biến thể theo vùng đó.
 - Upload: bỏ EXIF và GPS; tên file theo slug nội dung cộng số thứ tự. Đầu vào nhận JPEG, PNG, WebP, AVIF cho ảnh, MP4
-  cho video; SVG chỉ cho `client-logo` qua `isSafeSvg` (`src/cms/svg.mjs`); media SVG ở kiểu khác là lỗi `media-kind`.
+  cho video; SVG chỉ cho `client-logo` qua `isSafeSvg` (`src/cms/svg.ts`); media SVG ở kiểu khác là lỗi `media-kind`.
 - Bản public: biến thể theo chuẩn site ([tải ảnh R1](../site/media-delivery.md#r1-biến-thể-ảnh-nội-dung),
   [tải video](../site/video-delivery.md)) sinh một lần khi upload hoặc lưu vùng crop, bằng một job GitHub Actions (sharp không
   chạy trong Worker); key theo hash của bản gốc, vùng crop và công thức biến thể, đổi công thức thì key đổi. Biến thể
@@ -260,7 +260,7 @@ Then card tìm được trên site theo từ khóa và theo vector, lần lưu k
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | `src/site/content/*.json` | File chiếu R1 |
-| Hàm | validator ở bảng R1 và `src/cms/contract.mjs` | R1 tới R5; Worker và build gọi cùng module |
+| Hàm | validator ở bảng R1 và `src/cms/contract.ts` | R1 tới R5; Worker và build gọi cùng module |
 
 ## UI
 

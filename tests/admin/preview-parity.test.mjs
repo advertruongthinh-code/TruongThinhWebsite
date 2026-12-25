@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { previewContext, renderPreview } from "../../src/cms/preview-data.mjs";
+import { previewContext, renderPreview } from "../../src/cms/preview-data.ts";
 import { KINDS, pageHref } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";

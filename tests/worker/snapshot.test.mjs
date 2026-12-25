@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { route } from "../../src/worker/router.mjs";
 import snapshot, { PAGE_SIZE } from "../../src/worker/commands/snapshot.mjs";
-import { collectSnapshot } from "../../src/cms/collect-snapshot.mjs";
+import { collectSnapshot } from "../../src/cms/collect-snapshot.ts";
 import { HttpError } from "../../src/worker/http.mjs";
 import { createD1, MIGRATIONS } from "./d1-fake.mjs";
 

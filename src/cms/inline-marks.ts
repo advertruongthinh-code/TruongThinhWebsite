@@ -1,8 +1,9 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Marked text of the CMS (cms-content R8, cms-editor R5, cms-plan part 2 K2): **bold**, *italic*, ^sup^, [text](link), a line break
 // in a paragraph, U+00A0 kept. One pure module for build, preview and Worker. Every other HTML character is escaped, so no raw
 // HTML reaches the page. The site keeps its two-locale model: each segment is a leaf element with VI inside and EN in data-en.
 import { escapeHtml } from "../../scripts/site/lib-pure.mjs";
-import { LINK, hrefAttrs, resolveLink } from "./links.mjs";
+import { LINK, hrefAttrs, resolveLink } from "./links.ts";
 
 // Where each kind of text slot accepts which marks; "list" is the bullet and numbered list of a body paragraph, "paragraph"
 // a blank line between paragraphs (only kinds rendered as paragraphs take it).

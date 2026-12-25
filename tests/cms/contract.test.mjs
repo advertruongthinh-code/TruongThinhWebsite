@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fullErrors, recordName, recordSlugs, shapeErrors } from "../../src/cms/contract.mjs";
+import { fullErrors, recordName, recordSlugs, shapeErrors } from "../../src/cms/contract.ts";
 import { seed } from "./seed.mjs";
 
 test("every seeded record has no shape and no missing errors", async () => {

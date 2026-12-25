@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ID } from "../../src/cms/contract.mjs";
+import { ID } from "../../src/cms/contract.ts";
 import { slugOf } from "../../src/admin/slug.mjs";
 
 test("slugOf drops Vietnamese marks and joins words", () => {

@@ -1,7 +1,8 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Snapshot projection (cms-plan Q2): repo content files <-> CMS records <-> snapshot <-> content files the build reads.
 // Pure module: callers read and write files; fileFacts carries each media file's { hash, bytes } computed by the seed.
-import { HERO_PAGES, OPEN_TYPES, SINGLETON_TYPES, SVG } from "./contract.mjs";
-import { mediaRefs } from "./media-ref.mjs";
+import { HERO_PAGES, OPEN_TYPES, SINGLETON_TYPES, SVG } from "./contract.ts";
+import { mediaRefs } from "./media-ref.ts";
 
 const FILES = { news: "news.json", project: "projects.json", "advertising-card": "advertising-cards.json", "hero-slide": "hero-slides.json", "home-projects": "home-projects.json", menu: "menu.json", "page-copy": "page-copy.json", contact: "contact.json", "client-logo": "client-logos.json" };
 // Media id = file name without extension, cut to the 80-character id limit (a few Advertising audit files are longer).

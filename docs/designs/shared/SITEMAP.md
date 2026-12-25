@@ -28,4 +28,4 @@ Lối vào duy nhất từ `AGENTS.md` cùng hai README Hay; mọi tài liệu k
 | [design-system.md](design-system.md) | live | `scripts/docs/build-design-system.mjs`, `scripts/docs/capture-design-system.mjs`, `scripts/docs/stage-design-system.mjs`, ... | Design System và Impeccable |
 | [docs-system.md](docs-system.md) | live | `scripts/docs/check-docs.mjs`, `scripts/docs/agents-rules.mjs`, `scripts/docs/issue-pr-rules.mjs`, ... | Hệ thống tài liệu gọn, spec sống theo code |
 | [static-release.md](static-release.md) | live | `scripts/site/prepare-static-assets.mjs`, `scripts/site/lib.mjs`, `scripts/site/non-public-source-assets.mjs`, ... | Phát hành tĩnh |
-| [versioning.md](versioning.md) | planned | `src/cms/version.mjs`, `src/site/version.mjs` | Số phiên bản của site và CMS |
+| [versioning.md](versioning.md) | planned | `src/cms/version.ts`, `src/site/version.mjs` | Số phiên bản của site và CMS |

@@ -1,9 +1,9 @@
 // Client logo type (cms-plan part 2 K9, E8): seed media are SVG sized from the viewBox; SVG media only go into logos.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fullErrors, shapeErrors } from "../../src/cms/contract.mjs";
-import { materialize } from "../../src/cms/media-ref.mjs";
-import { filesToRecords, recordsToSnapshot, snapshotToFiles } from "../../src/cms/projection.mjs";
+import { fullErrors, shapeErrors } from "../../src/cms/contract.ts";
+import { materialize } from "../../src/cms/media-ref.ts";
+import { filesToRecords, recordsToSnapshot, snapshotToFiles } from "../../src/cms/projection.ts";
 import { repoFiles } from "./seed.mjs";
 
 const records = filesToRecords(repoFiles());

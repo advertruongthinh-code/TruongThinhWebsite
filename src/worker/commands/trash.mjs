@@ -1,5 +1,5 @@
 // POST /api/admin/trash (CMS plan P1, Q9, Q10): moves a list record to the trash after the cross-record checks.
-import { ID, OPEN_TYPES } from "../../cms/contract.mjs";
+import { ID, OPEN_TYPES } from "../../cms/contract.ts";
 import { wantBuildStatement } from "../dispatch.mjs";
 import { auditStatement, HttpError, json, readJson } from "../http.mjs";
 import { contentRevStatement, FIXED_TYPES, guard, referencedBy, trashRefusal } from "../records.mjs";

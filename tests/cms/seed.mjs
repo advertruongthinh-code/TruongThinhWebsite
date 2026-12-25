@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ADVERTISING_MEDIA_MANIFEST } from "../../src/site/advertising-products/media-manifest.mjs";
-import { filesToRecords } from "../../src/cms/projection.mjs";
+import { filesToRecords } from "../../src/cms/projection.ts";
 import { fileImageCheck } from "../../scripts/site/content-files.mjs";
 
 // fileURLToPath, not .pathname: on Windows .pathname is /E:/... and reads fail.

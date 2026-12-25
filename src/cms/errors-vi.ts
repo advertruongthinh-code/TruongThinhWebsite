@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Vietnamese wording and place of a save error (cms-editor R4, R8). Pure module. `error` is one entry of the Worker's `errors` or
 // `missing` list: { message, level, code? }. Returns { text, block, field, chip }: block is the block index the preview selects, field
 // the page field the Thông tin tab marks (null for neither), chip names an empty VI or EN field ("EN: Mô tả", cms-editor R4) or is

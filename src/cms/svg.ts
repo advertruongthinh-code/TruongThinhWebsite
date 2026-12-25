@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // SVG logo check (cms-plan part 2 K9): a string check, not an XML parser. It is the first line only: logos are shown with <img>,
 // where scripts never run, and the media domain adds CSP sandbox (E21). Pure module: Worker and browser share it.
 

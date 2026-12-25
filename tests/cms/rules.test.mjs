@@ -1,9 +1,9 @@
 // Cross-record rules of the CMS (cms-plan part 2 K10, E10): each rule passes once and fails once; the repo data passes all.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { altDuplicate, crossErrors, mayShare, missingRatioClasses, poolEntry, poolLoss } from "../../src/cms/rules.mjs";
-import { fullErrors } from "../../src/cms/contract.mjs";
-import { mediaRefs } from "../../src/cms/media-ref.mjs";
+import { altDuplicate, crossErrors, mayShare, missingRatioClasses, poolEntry, poolLoss } from "../../src/cms/rules.ts";
+import { fullErrors } from "../../src/cms/contract.ts";
+import { mediaRefs } from "../../src/cms/media-ref.ts";
 import { seed } from "./seed.mjs";
 
 const codes = (errors) => errors.map(({ code, level }) => `${code} ${level}`);

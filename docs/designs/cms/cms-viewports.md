@@ -4,7 +4,7 @@ status: planned
 source:
   - src/admin/canvas/**
   - src/worker/commands/viewport-profiles.mjs
-  - src/cms/viewport-profiles.mjs
+  - src/cms/viewport-profiles.ts
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/preview-parity.test.mjs
@@ -37,7 +37,7 @@ Mỗi bản ghi đang mở có một canvas. Mỗi viewport là một khung xem 
 màu nhấn.
 
 - Một bản ghi có tối đa 4 viewport, kể cả viewport đang mở thành panel riêng (R7), vì mỗi viewport chạy đủ CSS, JS và
-  chuyển động của site. Số này ghi ở một chỗ, hàm kiểm của `src/cms/viewport-profiles.mjs`.
+  chuyển động của site. Số này ghi ở một chỗ, hàm kiểm của `src/cms/viewport-profiles.ts`.
 - Chỉ panel đang hiện mới giữ khung xem thử. Panel Bài hay Viewport riêng bị che (tab khác đang chọn) thì bỏ khung; hiện
   lại thì dựng lại khung và cuộn về vị trí đã giữ.
 - Viewport nằm ngoài vùng nhìn của canvas thì khung có `display: none` và không cập nhật, cho tới khi vào lại vùng nhìn; trang

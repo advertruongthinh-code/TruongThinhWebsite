@@ -1,6 +1,6 @@
 // POST /api/admin/upload-media (CMS plan P2, Q6, Q9): the body is the file; it streams into the private bucket, never into memory.
-import { ID } from "../../cms/contract.mjs";
-import { variantKey } from "../../cms/media-ref.mjs";
+import { ID } from "../../cms/contract.ts";
+import { variantKey } from "../../cms/media-ref.ts";
 import { dispatchVariants } from "../dispatch.mjs";
 import { auditStatement, HttpError, json } from "../http.mjs";
 import { hex, IMAGE_EXT, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, nextMediaId, sniff } from "../media.mjs";

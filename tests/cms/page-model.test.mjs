@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LAYOUTS, layoutErrors } from "../../src/cms/layouts.mjs";
-import { ratioErrors } from "../../src/cms/ratios.mjs";
-import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../src/cms/page-model.mjs";
+import { LAYOUTS, layoutErrors } from "../../src/cms/layouts.ts";
+import { ratioErrors } from "../../src/cms/ratios.ts";
+import { blockTexts, fitCrops, kindOf, layoutChoices, layoutSketch, pageMedia, relayout } from "../../src/cms/page-model.ts";
 
 const item = (n) => ({ image: { mediaId: `m${n}`, crop: [0, 0, 1200, 800] } });
 const media = (count) => Array.from({ length: count }, (_, n) => item(n));

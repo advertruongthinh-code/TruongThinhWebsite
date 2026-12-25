@@ -1,3 +1,4 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Shared record contract of the CMS (cms-plan Q1, Q5, Q10): record types, names and slugs, and the two error levels the
 // Worker and the build both use. Pure module: must not import catalog.mjs (it drags the 733 KB card manifest into the Worker).
 import { BLOCK_TYPES, blockMarksErrors, validateBlockPage } from "../../scripts/site/blocks.mjs";
@@ -7,14 +8,14 @@ import { validateHomeProjects } from "../../scripts/site/home-projects.mjs";
 import { validateAdvertisingCardMedia } from "../../src/site/advertising-products/media-contract.mjs";
 import { IMAGE_SRC } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../src/site/advertising-products/taxonomy.mjs";
-import { layoutErrors } from "./layouts.mjs";
-import { isLegacy, mediaRefs } from "./media-ref.mjs";
-import { SLOTS } from "./slots.generated.mjs";
-import { marksErrors } from "./inline-marks.mjs";
-import { ratioErrors } from "./ratios.mjs";
-import { crossErrors } from "./rules.mjs";
+import { layoutErrors } from "./layouts.ts";
+import { isLegacy, mediaRefs } from "./media-ref.ts";
+import { SLOTS } from "./slots.generated.ts";
+import { marksErrors } from "./inline-marks.ts";
+import { ratioErrors } from "./ratios.ts";
+import { crossErrors } from "./rules.ts";
 import { CONTACT_CHANNELS, CTA_KEYS, SLOT_PAGES } from "../../scripts/site/slots.mjs";
-import { CONTACT_HREF } from "./links.mjs";
+import { CONTACT_HREF } from "./links.ts";
 
 export const TYPES = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "client-logo", "contact", "page-copy"];
 export const SINGLETON_TYPES = ["home-projects", "menu", "contact"];

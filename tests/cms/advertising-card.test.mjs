@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { deriveCard, fullErrors, shapeErrors } from "../../src/cms/contract.mjs";
-import { snapshotToFiles } from "../../src/cms/projection.mjs";
+import { deriveCard, fullErrors, shapeErrors } from "../../src/cms/contract.ts";
+import { snapshotToFiles } from "../../src/cms/projection.ts";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../../src/site/advertising-products/taxonomy.mjs";
 
 const cards = JSON.parse(readFileSync(new URL("../../src/site/content/advertising-cards.json", import.meta.url), "utf8"));

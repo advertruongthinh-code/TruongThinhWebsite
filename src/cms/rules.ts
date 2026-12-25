@@ -1,12 +1,13 @@
+// @ts-nocheck types come in step C2 (card #1304)
 // Cross-record rules of the CMS (cms-plan part 2 K10, E10): one media one page, the Advertising pool, alt of card media and
 // link targets. Pure module: the Worker (save, trash, update-media), the build checks and the editor share these functions.
 import { blockTextFields } from "../../scripts/site/blocks.mjs";
 import { PROJECT_TYPES, menuLinkErrors, menuShapeErrors } from "../../scripts/site/block-pages.mjs";
 import { ADVERTISING_CLUSTERS, ADVERTISING_PRODUCTS } from "../site/advertising-products/taxonomy.mjs";
-import { linksOf } from "./inline-marks.mjs";
-import { resolveLink } from "./links.mjs";
-import { mediaRefs } from "./media-ref.mjs";
-import { SLOTS } from "./slots.generated.mjs";
+import { linksOf } from "./inline-marks.ts";
+import { resolveLink } from "./links.ts";
+import { mediaRefs } from "./media-ref.ts";
+import { SLOTS } from "./slots.generated.ts";
 
 const missing = (message, code) => ({ message, level: "missing", code });
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

@@ -1,6 +1,6 @@
 // GET /api/admin/list?type=&status=&cursor= (CMS plan P1, Q9; part 2 K11): 100 rows a page by position, then id, one D1 query.
 // trash writes updated_by and trashed_at, so a trashed row's updated_by is who trashed it (no audit_log join).
-import { OPEN_TYPES } from "../../cms/contract.mjs";
+import { OPEN_TYPES } from "../../cms/contract.ts";
 import { HttpError, json } from "../http.mjs";
 
 const PAGE = 100;

@@ -8,7 +8,7 @@ import { PROJECT_TYPES } from "./block-pages.mjs";
 import { contentDirOf, loadBlockContent } from "./content-files.mjs";
 import { escapeHtml, readJsonSync, siteRoot } from "./lib.mjs";
 import { PUBLIC_ORIGIN, ldScript, localized, replaceCounted } from "./lib-pure.mjs";
-import { hrefAttrs, resolveLink } from "../../src/cms/links.mjs";
+import { hrefAttrs, resolveLink } from "../../src/cms/links.ts";
 import { fillClientLogos } from "./client-logos.mjs";
 import { OFFICE, renderDataParts, renderShell } from "./shell.mjs";
 import { fillContact } from "./slots.mjs";

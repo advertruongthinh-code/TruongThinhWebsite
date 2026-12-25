@@ -1,7 +1,7 @@
 // GET /api/admin/get?type=&id= (CMS plan P1, Q9; part 2 K11): the record, the variants its placements use and the media records
 // it places (`media`, id -> data), which the editor needs to validate and preview a draft (cms-editor R3, R4), and the caller's
 // server draft (`draft`, docs/designs/cms/cms-account.md R5) with its body spliced in as stored text, never parsed here.
-import { mediaRefs } from "../../cms/media-ref.mjs";
+import { mediaRefs } from "../../cms/media-ref.ts";
 import { HttpError, json } from "../http.mjs";
 import { loadMedia } from "../records.mjs";
 

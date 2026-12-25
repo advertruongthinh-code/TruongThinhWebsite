@@ -10,7 +10,7 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 
 - `api.js:call(command, { query, body, upload })`: gọi `/api/admin/<lệnh>`, không bao giờ throw, trả `{ status, error, data }`; `SESSION_EVENT` và `MESSAGES` cho phiên Access hết hạn.
 - `state.js:state`, `setOpen`, `lastOpen`, `hasDraft`, `selectBlock`: trạng thái chung (người dùng, bản ghi đang mở, block chọn).
-- `drafts.js:session`: phiên nháp duy nhất của editor (logic ở `src/cms/draft-session.mjs`), kèm `draftKey`, `listDrafts`, `DRAFT_PREFIX`.
+- `drafts.js:session`: phiên nháp duy nhất của editor (logic ở `src/cms/draft-session.ts`), kèm `draftKey`, `listDrafts`, `DRAFT_PREFIX`.
 - `site-context.js:loadContext`, `refreshContext`, `loadContact`, `loadFrame`, `loadHeadInline`, `loadRepoFiles`, `validationContext`: dữ liệu preview và kiểm tra, có cache.
 - `dock-tools.js:dockOptions`, `setupDockTools`, `EDGES`, `EDGE_SIZE`, `WORKSPACE_MIN`, `edgeOf`, `icon`: ghim tab, lịch sử bố cục, workspace và nhóm cạnh trên Dockview.
 - `dom.js:h`, `time`, `toast`: dựng DOM và thông báo.

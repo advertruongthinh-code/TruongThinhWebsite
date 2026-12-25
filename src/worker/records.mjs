@@ -1,9 +1,9 @@
 // Shared helpers of the record commands (CMS plan P1, Q3, Q9, Q10): context for the validators, write guard, slug history.
 import { IMAGE_SRC, imageFieldErrors } from "../../scripts/site/lib-pure.mjs";
 import { ADVERTISING_CLUSTERS } from "../site/advertising-products/taxonomy.mjs";
-import { SINGLETON_TYPES } from "../cms/contract.mjs";
-import { isLegacy, mediaRefs } from "../cms/media-ref.mjs";
-import { poolEntry, poolLoss } from "../cms/rules.mjs";
+import { SINGLETON_TYPES } from "../cms/contract.ts";
+import { isLegacy, mediaRefs } from "../cms/media-ref.ts";
+import { poolEntry, poolLoss } from "../cms/rules.ts";
 import { HttpError } from "./http.mjs";
 
 // cms.md R4: these types only have get and save, are always published, never trashed or created.

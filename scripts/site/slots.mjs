@@ -3,8 +3,8 @@
 // Pure module, no Node built-ins: build, Worker, seed and tests share it.
 import { htmlElements } from "./html-elements.mjs";
 import { escapeHtml } from "./lib-pure.mjs";
-import { markedInner } from "../../src/cms/inline-marks.mjs";
-import { resolveLink } from "../../src/cms/links.mjs";
+import { markedInner } from "../../src/cms/inline-marks.ts";
+import { resolveLink } from "../../src/cms/links.ts";
 
 export const SLOT_ID = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 // Page-copy record id -> source page.

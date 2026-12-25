@@ -23,7 +23,7 @@ test("media-manifest.mjs gives back the two content files, deeply frozen", () =>
 test("the CMS contract and browser code do not load the card data modules", () => {
   const files = (dir, keep) => readdirSync(path.join(projectRoot, dir), { recursive: true }).filter(keep).map((name) => path.join(projectRoot, dir, name));
   const hits = (list, pattern) => list.filter((file) => pattern.test(readFileSync(file, "utf8")));
-  assert.deepEqual(hits(files("src/cms", (name) => name.endsWith(".mjs")), /from "(\.\/|\.\.\/\.\.\/src\/site\/advertising-products\/)catalog\.mjs"/), []);
+  assert.deepEqual(hits(files("src/cms", (name) => name.endsWith(".ts")), /from "(\.\/|\.\.\/\.\.\/src\/site\/advertising-products\/)catalog\.mjs"/), []);
   assert.deepEqual(hits(files("src/site", (name) => name.endsWith(".js") || name.endsWith("runtime.mjs")), /media-manifest|catalog\.mjs/), []);
 });
 

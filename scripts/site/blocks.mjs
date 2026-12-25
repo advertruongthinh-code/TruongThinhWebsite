@@ -4,8 +4,8 @@
 import { IMAGE_SRC, escapeHtml, image, localized } from "./lib-pure.mjs";
 import { variantKeyOf } from "./media-src.mjs";
 import { PROJECT_STRIP_COUNT } from "./home-projects.mjs";
-import { resolveLink } from "../../src/cms/links.mjs";
-import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, plainText, sideMarksErrors, typoWarnings } from "../../src/cms/inline-marks.mjs";
+import { resolveLink } from "../../src/cms/links.ts";
+import { listHtml, listOf, markedInner, marksErrors, paragraphs, parseMarks, plainText, sideMarksErrors, typoWarnings } from "../../src/cms/inline-marks.ts";
 
 export const BLOCK_SCHEMA_VERSION = 1;
 

@@ -1,12 +1,12 @@
 // Xem trước panel (cms-editor R3, CMS plan E13): the page of the open News or project as the build writes it, in an iframe at one of
-// six widths. The HTML comes from the build's own pure modules (src/cms/preview-data.mjs); the iframe shell /admin/preview.html writes it.
+// six widths. The HTML comes from the build's own pure modules (src/cms/preview-data.ts); the iframe shell /admin/preview.html writes it.
 import { h } from "../dom.js";
 import { session } from "../drafts.js";
 import { loadContact, loadContext, loadFrame, loadHeadInline, loadRepoFiles, validationContext } from "../site-context.js";
 import { selectBlock, state } from "../state.js";
-import { shapeErrors } from "../../cms/contract.mjs";
-import { kindOf } from "../../cms/page-model.mjs";
-import { previewContext, previewPath, renderPreview, unsafeFields, viewData } from "../../cms/preview-data.mjs";
+import { shapeErrors } from "../../cms/contract.ts";
+import { kindOf } from "../../cms/page-model.ts";
+import { previewContext, previewPath, renderPreview, unsafeFields, viewData } from "../../cms/preview-data.ts";
 import { KINDS } from "../../../scripts/site/block-pages.mjs";
 
 const WIDTHS = [384, 768, 1024, 1280, 1440, 1920];

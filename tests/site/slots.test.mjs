@@ -8,9 +8,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { PLACEHOLDER_IMAGES, PLACEHOLDER_TEXT, SLOT_ID, SLOT_PAGES, fillSlots, slotIds, slotValues, slotsOf } from "../../scripts/site/slots.mjs";
 import { renderDataParts } from "../../scripts/site/shell.mjs";
-import { shapeErrors } from "../../src/cms/contract.mjs";
-import { mediaRefs } from "../../src/cms/media-ref.mjs";
-import { filesToRecords, snapshotToFiles } from "../../src/cms/projection.mjs";
+import { shapeErrors } from "../../src/cms/contract.ts";
+import { mediaRefs } from "../../src/cms/media-ref.ts";
+import { filesToRecords, snapshotToFiles } from "../../src/cms/projection.ts";
 
 const root = new URL("../../", import.meta.url);
 const fixture = JSON.parse(readFileSync(new URL("tests/site/fixtures/slots.json", root), "utf8"));
