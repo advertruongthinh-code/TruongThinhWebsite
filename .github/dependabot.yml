@@ -1,6 +1,7 @@
 # Dependabot PRs merge like any PR once CI is green; hold comes only from the owner (owner 2026-12-13).
-# Covers GitHub Actions and the project npm dependencies (package.json, pnpm-lock.yaml).
-# cooldown: only propose releases at least 7 days old (supply-chain delay, same as the tool pins in tooling-versions.json).
+# Covers GitHub Actions, the project npm dependencies (package.json, pnpm-lock.yaml) and the agent tools of
+# scripts/tooling/pins (npm and PyPI; owner 2026-12-25, card #1745).
+# cooldown: only propose releases at least 7 days old (supply-chain delay, same as the other pins in tooling-versions.json).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -10,6 +11,30 @@ updates:
     labels: ["dependencies"]
     cooldown:
       default-days: 7
+  - package-ecosystem: pip
+    directory: /scripts/tooling/pins
+    schedule:
+      interval: weekly
+    labels: ["dependencies"]
+    cooldown:
+      default-days: 7
+    groups:
+      agent-tools:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: npm
+    directory: /scripts/tooling/pins
+    schedule:
+      interval: weekly
+    labels: ["dependencies"]
+    cooldown:
+      default-days: 7
+    groups:
+      agent-tools:
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: npm
     directory: /
     schedule:
