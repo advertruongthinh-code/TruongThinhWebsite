@@ -1,0 +1,98 @@
+import { useEffect, useRef } from "react";
+import { call, MESSAGES, SESSION_EVENT } from "../api.js";
+import { session } from "../drafts.js";
+import { focusPanel, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, tabMenu, undoLayout } from "../editor.js";
+import { lastOpen, state } from "../state.js";
+import { initTheme } from "../theme.mjs";
+import { ConflictDialog } from "./ConflictDialog.tsx";
+import { Gate, gateMessage } from "./Gate.tsx";
+import { keymap, listenKeys } from "./keymap.ts";
+import { Boundary, EmptyPanel } from "./Panel.tsx";
+import { content, mountPanels } from "./panel-hosts.ts";
+import { onStorage, openRecord } from "./record.ts";
+import { followSession, store, toast, useApp } from "./store.ts";
+import { Toast } from "./Toast.tsx";
+import { TopBar } from "./TopBar.tsx";
+
+// The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
+export function Editor() {
+  const { user, gate, conflict } = useApp();
+  const root = useRef<HTMLElement>(null);
+  const theme = useRef<ReturnType<typeof initTheme>>(null);
+
+  useEffect(() => {
+    const expired = () => store.set({ gate: MESSAGES.session });
+    window.addEventListener(SESSION_EVENT, expired);
+    let here = true;
+    call("whoami").then(({ error, data }) => {
+      if (!here) return;
+      if (error) return store.set({ gate: gateMessage(error) });
+      state.user = data;
+      store.set({ user: data });
+    });
+    return () => {
+      here = false;
+      window.removeEventListener(SESSION_EVENT, expired);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    mountPanels({ role: user.role, open: openRecord, toast, setTitle: setPanelTitle, reveal: focusPanel });
+    const stops = [
+      followSession(store, session, state),
+      startDock(root.current, { user, onHistoryChange: ({ canUndo, canRedo }: Record<string, boolean>) => store.set({ canUndoLayout: canUndo, canRedoLayout: canRedo }) }),
+      listenKeys(keymap({
+        dialogOpen: () => document.querySelector("dialog[open]") !== null,
+        panelMenu: { isOpen: () => store.get().menuOpen, close: () => store.set({ menuOpen: false }) },
+        rowMenu: content!.menu,
+        tabMenu,
+        undo: () => session.undo(),
+        undoLayout,
+        redoLayout,
+        pinTab,
+        row: content!.row,
+      })),
+    ];
+    // Colour scheme (R10): the pill sets light, dark or system; the dock takes its matching theme.
+    theme.current = initTheme({
+      // Reading `localStorage` itself throws when site data is blocked, so access stays inside the calls initTheme guards.
+      storage: { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) },
+      root: document.documentElement,
+      media: matchMedia("(prefers-color-scheme: dark)"),
+      onChange: (resolved: string, pref: string) => {
+        setDockTheme(resolved);
+        store.set({ pref });
+      },
+    });
+    window.addEventListener("storage", onStorage);
+    const { type, id } = lastOpen();
+    openRecord(type, id);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      theme.current!.stop();
+      stops.forEach((stop) => stop());
+    };
+  }, [user]);
+
+  return (
+    <>
+      <TopBar onTheme={(pref) => theme.current?.set(pref)} />
+      <main className="dock" id="dock" ref={root} hidden={gate !== ""} />
+      <Gate message={gate} />
+      <p className="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>
+      <Toast />
+      {conflict && (
+        <Boundary fallback={<p className="toast" role="alert">Chưa mở được hộp thoại xung đột. Nháp vẫn ở máy này, tải lại trang.</p>}>
+          <ConflictDialog current={conflict.current} />
+        </Boundary>
+      )}
+      {user && <>
+        <EmptyPanel id="media" title="Thư viện media" text="Ảnh và video của site, upload và khung crop sẽ ở đây." />
+        <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
+        <EmptyPanel id="log" title="Nhật ký" text="Ai đã sửa gì, lúc nào, sẽ ở đây." />
+        <EmptyPanel id="trash" title="Thùng rác" text="Bản ghi đã đưa vào thùng rác sẽ ở đây, khôi phục được." />
+      </>}
+    </>
+  );
+}

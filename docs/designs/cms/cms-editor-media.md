@@ -16,7 +16,7 @@ Phần media của [editor](cms-editor.md): thư viện, upload ảnh và video,
 card Advertising và card công trình. Luật dữ liệu của media, biến thể và giới hạn file thuộc
 [nội dung CMS R3, R4](cms-content.md#r3-media) và [dữ liệu CMS R5](cms-data.md#r5-media-crop-và-biến-thể); tỷ lệ khung
 của từng chỗ thuộc [layout-library R7](../site/layout-library.md#r7-khung-ảnh-cố-định-từng-khối). Spec này chỉ định giao diện
-và thứ tự gọi lệnh. Chưa có code; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/editor.js`.
+và thứ tự gọi lệnh. Chưa có code; panel Media hiện chỉ là chỗ giữ chỗ trong `src/admin/app/Editor.tsx`.
 
 ## Hành vi
 
