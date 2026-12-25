@@ -3,7 +3,7 @@ title: SEO cho người, Google và AI
 status: planned
 source: []
 tests: []
-updated: 2026-11-30
+updated: 2026-12-25
 ---
 
 # SEO cho người, Google và AI
@@ -13,7 +13,7 @@ updated: 2026-11-30
 Khi người ở Nam Bộ tìm trên Google hoặc hỏi AI (ChatGPT, Gemini, Perplexity, Google AI Overview), Trường
 Thịnh được gợi ý nhiều nhất và dẫn về site hoặc Zalo OA. Spec đang tạm dừng: owner muốn tối ưu và làm đủ
 feature website trước. Requirement dưới là intent owner đã trao đổi qua `interview-me` ngày 2026-10-10,
-chưa qua gate duyệt spec; chưa có code nào thuộc spec này.
+chưa qua gate duyệt spec; mới có phần redirect của R4 chạy trong code.
 
 ## Hành vi
 
@@ -54,15 +54,21 @@ Then bot đã xác minh vẫn đọc được trang, bot lạ bị giới hạn
 
 ### R4. Thay site cũ trên truongthinhads.vn
 
-Site mới thay hẳn site cũ (Sapo, sitemap 84 URL) trên cùng domain. Mỗi URL cũ redirect 301 sang URL mới tương
-ứng. Chuyển domain là việc owner duyệt riêng lúc phát hành. Ngày đổi DNS: gửi sitemap mới trong Search Console
-(cùng domain nên không dùng công cụ Chuyển địa chỉ), kiểm vài URL cũ trả 301; vài tuần sau theo dõi báo cáo lập
-chỉ mục và lỗi 404.
+Site mới đã thay hẳn site cũ (Sapo, sitemap 84 URL) trên cùng domain. URL cũ có trang mới gần nghĩa trả 301 một bước
+tới trang đó; danh sách là `OLD_SITE_PATHS` trong `scripts/site/redirects.mjs` (79 URL), build ghi vào `_redirects`
+([phát hành tĩnh R9](../shared/static-release.md#r9-cache-header)). Đích là trang cố định (trang chính, cụm, sản phẩm,
+trang lọc công trình), không phải bài viết hay công trình lẻ, vì những trang đó đổi slug hoặc xóa được trong CMS.
+URL cũ không có trang tương ứng giữ 404, không dồn về trang chủ: `/san-pham-moi`, `/san-pham-noi-bat`,
+`/san-pham-khuyen-mai` và bài quà Giáng sinh 2017. URL cũ còn lại là `/`, site mới dùng tiếp.
+
+Sau khi phát hành: gửi sitemap mới trong Search Console (cùng domain nên không dùng công cụ Chuyển địa chỉ), kiểm
+vài URL cũ trả 301; vài tuần sau theo dõi báo cáo lập chỉ mục và lỗi 404.
 
 ```gherkin
-Given một URL trong sitemap site cũ
-When truy cập sau khi chuyển domain
-Then nhận 301 tới trang mới tương ứng
+Given site mới đã phát hành trên truongthinhads.vn
+When truy cập https://truongthinhads.vn/gioi-thieu
+Then nhận 301 thẳng tới /about/, trang đó trả 200
+And /san-pham-khuyen-mai, URL cũ không có trang tương ứng, trả 404
 ```
 
 ### R5. Nền đo
@@ -82,7 +88,7 @@ Then property đã xác minh và có dữ liệu index
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data local | `.tmp/seo-keywords/keywords-input.txt` | 50 từ khóa cần tra, trên máy owner |
-| Data local | `.tmp/seo-keywords/old-site-urls.txt` | 84 URL site cũ từ sitemap, trên máy owner |
+| Code | `OLD_SITE_PATHS` trong `scripts/site/redirects.mjs` | URL site cũ ghép với trang mới (R4) |
 
 ## UI
 
@@ -92,7 +98,8 @@ Chưa có; trang dịch vụ theo khu vực sẽ dùng component trong [Design S
 
 | R | Test hoặc command |
 | --- | --- |
-| R1 đến R5 | chưa có test |
+| R4 | `tests/site/static-locales.test.mjs` |
+| R1, R2, R3, R5 | chưa có test |
 
 ## Gate còn mở
 
