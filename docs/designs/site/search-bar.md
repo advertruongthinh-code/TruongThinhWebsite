@@ -87,7 +87,7 @@ khối (gồm hàng chip) + 12px.
 `--search-morph` `--search-ease`. Mọi chuyển động của thanh theo nhịp masonry (owner 2026-11-23: "cân chỉnh lại nhịp motion của toàn bộ các thứ liên quan tới searchbar để nó phù hợp với nhịp của các thứ thuộc masonry"): đổi chỗ, đổi bề rộng, hàng chip, bảng chip, mũi tên, kéo dài ở khe đầu trang, bay lên, trượt xuống khi ẩn chạy `--dur-card` 400ms, đường `ease` như card đổi vị trí trên lưới; cú trượt về đầu lưới (R9) cùng 400ms, giữ đường `--ease-card` của trượt trang; chữ gợi ý và thông báo đổi như ảnh lưới hiện dần, `--dur-fade` `--ease-expo-out`. Giảm chuyển động: morph đó và cú trượt lên của R7 đổi ngay.
 
 **Giữ nguyên.** Enter tìm, Esc bỏ tìm; đang tìm thì nút xoá chữ cũng bỏ tìm. Đang gõ thì Home, End, PageUp, PageDown, mũi tên, Space chỉ di con trỏ. Không có dòng
-trạng thái trên màn hình (owner 2026-11-17). Thanh nổi đẩy Floating CTA lên bằng `--search-bar-offset`. Không có JavaScript thì CTA vẫn có link cũ. Chữ trên thanh,
+trạng thái trong thanh (owner 2026-11-17); số kết quả ghi ở [dòng trên lưới](advertising-inquiry.md#r3-dòng-số-kết-quả). Thanh nổi đẩy Floating CTA lên bằng `--search-bar-offset`. Không có JavaScript thì CTA vẫn có link cũ. Chữ trên thanh,
 chữ gợi ý, thông báo có bản EN. Không cuộn ngang ở 384, 768, 1024, 1280, 1440, 1920px.
 
 ```gherkin
@@ -172,7 +172,7 @@ chỉ đọc vị trí hai khe và đáy header.
 
 ### R9. Tìm xong về đầu lưới
 
-Owner 2026-11-23: tìm xong (Enter, kính lúp, thêm ảnh) thì trang trượt tới đầu lưới, ở cả ba chỗ (khe đầu trang, nổi giữa lưới, khe CTA),
+Owner 2026-11-23: tìm xong (Enter, kính lúp, thêm ảnh) thì trang trượt tới đầu lưới (tính từ [dòng số kết quả](advertising-inquiry.md#r3-dòng-số-kết-quả) khi có), ở cả ba chỗ (khe đầu trang, nổi giữa lưới, khe CTA),
 PC và phone. Đầu lưới nằm dưới đáy header một khoảng bằng lề trái, phải của lưới so với mép trang (`--masonry-outer`); trên PC header ẩn khi cuộn
 xuống giữa trang (Shell R3) nên cuộn xuống thì khoảng đó tính từ mép trên màn hình; màn cảm ứng header luôn hiện
 ([header cảm ứng](phone-header-scroll.md#r2-header-luôn-hiện)) nên luôn tính từ đáy header. Trượt `--dur-card` 400ms theo đường `--ease-card`, cùng lúc và cùng độ dài với card trượt khi lưới xếp lại (owner 2026-11-23); chạm, lăn chuột hoặc bấm phím thì dừng; giảm chuyển động

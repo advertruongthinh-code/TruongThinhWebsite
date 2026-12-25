@@ -2,7 +2,11 @@
 title: Từ tìm kiếm tới hỏi giá một mẫu
 status: planned
 source: []
-tests: []
+tests:
+  - tests/search/keywords.test.mjs
+  - tests/search/rank.test.mjs
+  - tests/site/advertising-search.e2e.mjs
+  - tests/site/advertising-search-slow.e2e.mjs
 updated: 2026-12-25
 ---
 
@@ -11,8 +15,8 @@ updated: 2026-12-25
 ## Mục đích
 
 Khách ở Vĩnh Long, Bến Tre và miền Tây gõ nhu cầu trên trang Sản phẩm quảng cáo, thấy mẫu đúng hoặc gần giống, mở mẫu rồi nhắn Zalo hỏi giá đúng mẫu đó. Spec này tả phần thêm lên
-[Tìm kiếm](advertising-search.md), [Thanh tìm kiếm](search-bar.md), [chế độ tìm kiếm của lưới](masonry-live-layout.md#r6-chế-độ-tìm-kiếm) và [Detail](advertising-detail.md). Code của phần nào xong thì phần đó chuyển
-vào spec sở hữu trong cùng PR. Báo cáo cho owner thuộc [Số liệu tìm kiếm trong CMS](../cms/cms-insights.md).
+[Tìm kiếm](advertising-search.md), [Thanh tìm kiếm](search-bar.md), [chế độ tìm kiếm của lưới](masonry-live-layout.md#r6-chế-độ-tìm-kiếm) và [Detail](advertising-detail.md). Các spec đó link tới đây
+cho phần thêm, không chép lại. Báo cáo cho owner thuộc [Số liệu tìm kiếm trong CMS](../cms/cms-insights.md).
 
 Ngoài phạm vi (owner 2026-12-25): gợi ý khi đang gõ, đổi giao diện thanh, giá trên site, chatbot, nội dung SEO.
 
@@ -198,7 +202,7 @@ Then không có bản ghi mới
 | Data | `src/search/places.json` | Tên địa phương và từ chỉ chỗ (R1) |
 | Data | `src/search/score-config.json`: `nearMin`, `nearMax` | Mức điểm và số card gần giống (R2) |
 | Hàm public | `withoutPlace(query, locale)` (`keywords.mjs`), `nearMatches({ inputs, keyword, config, catalogOrder })` (`rank.mjs`) | R1; R2, trả `{ top, ids }` |
-| Hàm lưới | `setResults(ids, { scope, describe, scrollY })`, `clearResults({ scrollY })`, `offerResults(ids, { describe, onShow })`, `countInScope(ids, scope)`, `idsInScope(ids, scope)`, `pushSearch(href)`, `syncHref()` | R2, R3, R4 |
+| Hàm lưới | `setResults(ids, { scope, describe, scrollY })`, `clearResults({ scrollY })`, `offerResults(ids, { describe, onShow })`, `countInScope(ids)`, `idsInScope(ids, scope)`, `pushSearch(href)`, `syncHref()` | R2, R3, R4 |
 | DOM hook | `[data-masonry-summary]`, `[data-ask-sample]` | Dòng số kết quả (R3); dòng dưới nút (R5) |
 | Sự kiện | `masonry:history-grid` trên `window`, `detail: { href, scrollY }` | Lịch sử vừa dừng ở một mục lưới (R4) |
 | Endpoint | `POST /api/tally` | R6; 204, 400, 403, 405, 413, 429 |
@@ -212,14 +216,16 @@ Dòng số kết quả dùng chữ thân bài; dòng dưới nút dùng chữ ch
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2 | chưa có test; sẽ vào `tests/search/keywords.test.mjs`, `tests/search/rank.test.mjs`, `tests/search/calibrate.test.mjs`, `tests/site/advertising-search.e2e.mjs` |
-| R3, R4 | chưa có test; sẽ vào `tests/site/advertising-search.e2e.mjs`, `tests/site/advertising-products-history.test.mjs` |
+| R1 | `node --test tests/search/keywords.test.mjs` (bỏ tên địa phương, danh sách từ khóa như câu không có tên tỉnh) |
+| R2 | `node --test tests/search/rank.test.mjs`, `tests/search/calibrate.test.mjs` (bộ câu `near`, `off`); `node --test --test-name-pattern="advertising-inquiry" tests/site/advertising-search.e2e.mjs tests/site/advertising-search-slow.e2e.mjs` |
+| R3 | cùng lệnh e2e của R2; chỗ trang dừng: ca `search-bar R9` (soft) |
+| R4 | chưa có test; sẽ vào `tests/site/advertising-search.e2e.mjs`, `tests/site/advertising-products-history.test.mjs` |
 | R5 | chưa có test; sẽ vào `tests/site/advertising-ask-price.e2e.mjs` |
 | R6 | chưa có test; sẽ vào `tests/search/tally.test.mjs` và hai file e2e trên |
 
 ## Gate còn mở
 
-- Chưa có code. Thứ tự PR: R1 tới R3, rồi R4, R5, R6.
+- R4, R5, R6 chưa có code. `scrollY`, `pushSearch`, `syncHref`, `[data-ask-sample]`, `masonry:history-grid`, `/api/tally` ở bảng trên thuộc các phần này.
 - R5: bản ghi `contact` trong CMS phải đổi cùng chữ nút, người có tài khoản CMS làm ngay sau khi PR vào `main`; chưa đổi thì staging hiện chữ cũ và không chạy workflow `cms-pull`.
 - R5: chưa thử chép rồi mở Zalo trong trình duyệt nhúng của Facebook, của Zalo và trên Safari iOS; thử trên staging.
 - R6: owner duyệt chữ mới của trang Chính sách bảo mật.

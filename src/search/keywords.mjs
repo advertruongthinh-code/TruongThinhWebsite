@@ -2,6 +2,7 @@
 // A card's K score is the best match level of the query against the phrases of its title, alt text, product, cluster and tag labels.
 // A query that is exactly a service group name (groups.json) also reaches every card of that group.
 import groups from "./groups.json" with { type: "json" };
+import places from "./places.json" with { type: "json" };
 import stopwords from "./stopwords.json" with { type: "json" };
 import synonyms from "./synonyms.json" with { type: "json" };
 
@@ -164,6 +165,34 @@ const stopsFor = (locale) => (stopPhrases[locale] ??= (stopwords[locale] ?? []).
 
 // A query word with marks must equal the catalog word with marks; a word typed without marks is compared without marks.
 const wordAt = (candidate, i, words, plainWords, at) => (candidate.marked[i] ? words[at] === candidate.words[i] : plainWords[at] === candidate.plainWords[i]);
+
+// Place names say where the visitor is, not what a card shows, and no card carries one: they only make a query miss.
+const placePhrases = (list) => list.map((entry) => ({ words: tokens(entry).map(canonical), plainWords: tokens(entry).map(plain) }))
+  .sort((a, b) => b.words.length - a.words.length);
+const PLACES = placePhrases(places.places);
+const [BEFORE, AFTER] = [places.before, places.after].map((sides) => ({ vi: placePhrases(sides.vi), en: placePhrases(sides.en) }));
+
+/** The query without place names and the words that point at them ("bảng hiệu tại tỉnh Bến Tre" -> "bảng hiệu"); as typed when nothing else is left. */
+export function withoutPlace(query, locale) {
+  const typed = tokens(query);
+  const parts = typed.map(split);
+  const candidate = { words: parts.map(join), plainWords: parts.map(({ base }) => plain(base)), marked: parts.map(({ base, tone }) => Boolean(tone) || plain(base) !== base) };
+  const keep = typed.map(() => true);
+  const at = (from, list) => list.find(({ words, plainWords }) => from >= 0 && from + words.length <= typed.length
+    && words.every((_, i) => keep[from + i] && wordAt(candidate, from + i, words, plainWords, i)))?.words.length ?? 0;
+  const endingAt = (end, list) => list.find((entry) => at(end - entry.words.length, [entry]))?.words.length ?? 0;
+  for (let from = 0; from < typed.length; from++) {
+    let end = from + at(from, PLACES);
+    if (end === from) continue;
+    let start = from;
+    for (let n; (n = endingAt(start, BEFORE[locale] ?? []));) start -= n;
+    for (let n; (n = at(end, AFTER[locale] ?? []));) end += n;
+    keep.fill(false, start, end);
+    from = end - 1;
+  }
+  const left = typed.filter((_, i) => keep[i]);
+  return left.length && left.length < typed.length ? left.join(" ") : query;
+}
 
 // The candidate without filler words ("làm", "cho", "quảng cáo"); null when nothing or nothing new is left.
 function stripped(candidate, locale, ambiguous) {
@@ -350,6 +379,7 @@ function withGroups(scores, list, locale, artifact) {
  * @param {{ cards: any[], products?: any[], tagRegistry?: any[] }} artifact advertising catalog artifact
  */
 export function keywordScores(query, locale, artifact) {
+  query = withoutPlace(query, locale);
   const index = indexFor(artifact, locale);
   const all = candidates(query, locale, vocabularyOf(index).ambiguous);
   closeMemo = new Map();
@@ -366,9 +396,10 @@ export function keywordScores(query, locale, artifact) {
 
 /**
  * Text to send to the embedding model: a Telex or VNI query is replaced by the catalog words it decodes to, with marks
- * ("hoopj ddenf" -> "hộp đèn"), because the model cannot read the raw keys. Any other query is returned as typed.
+ * ("hoopj ddenf" -> "hộp đèn"), because the model cannot read the raw keys. Any other query is returned as typed, without place names.
  */
 export function modelQuery(query, locale, artifact) {
+  query = withoutPlace(query, locale);
   const decoded = candidates(query, locale).filter(({ kind }) => kind === "telex" || kind === "vni");
   for (const { words } of decoded) {
     for (const { terms } of indexFor(artifact, locale)) {

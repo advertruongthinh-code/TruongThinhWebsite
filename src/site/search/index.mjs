@@ -383,7 +383,8 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       const cluster = [...container.querySelectorAll("[data-masonry-filter][aria-current=\"true\"]")].find((node) => node.dataset.masonryFilter !== "all");
       scope = (cluster && container.querySelector(`[data-masonry-chips="${cluster.dataset.masonryFilter}"]`)) || container;
     }
-    const products = client.active ? [...scope.querySelectorAll("[data-masonry-product]")].filter((node) => !node.hasAttribute("data-search-empty")) : [];
+    // Only while the grid shows results: a query that found nothing left the row with the whole catalogue's counts.
+    const products = client.inResults ? [...scope.querySelectorAll("[data-masonry-product]")].filter((node) => !node.hasAttribute("data-search-empty")) : [];
     products.sort((a, b) => countOf(b) - countOf(a)); // stable: equal counts keep the rail order
     const row = Object.assign(document.createElement("div"), { className: "search-bar__chiprow" });
     row.append(...products.map(chipFor));

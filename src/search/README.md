@@ -16,9 +16,9 @@ Lõi tìm kiếm theo nghĩa cho sản phẩm Advertising, dùng chung giữa ba
 - `embed-input.mjs`: `MODEL`, `DIMS`, `TEXT_BATCH`, `IMAGE_BATCH`, `cardMedia`, `documentText`, `queryText`, `mediaInput`, `modelRequest`, `readVectors`, `embedRest`. Định dạng gọi embedding có đúng một nơi.
 - `index-format.mjs`: `unit`, `quantize`, `encodeIndex`, `unavailableMeta`, `decodeIndex` (meta JSON cộng `.bin` int8, `DIMS` byte mỗi hàng).
 - `score.mjs`: `normalize`, `scoreInput`. `jpeg.mjs`: `jpegSize`.
-- `keywords.mjs`: `plain`, `canonical`, `decodeTelex`, `decodeVni`, `cardTerms`, `warmIndex`, `keywordScores`, `modelQuery`.
-- `rank.mjs`: `rankSearch`, `suggestProducts`, `keywordOnly`.
-- Cấu hình: `score-config.json` (dùng ở cả ba nơi chạy), `groups.json`, `stopwords.json`, `synonyms.json` (đọc qua `keywords.mjs`).
+- `keywords.mjs`: `plain`, `canonical`, `decodeTelex`, `decodeVni`, `cardTerms`, `warmIndex`, `withoutPlace`, `keywordScores`, `modelQuery` (hai hàm sau tự bỏ tên địa phương).
+- `rank.mjs`: `rankSearch`, `nearMatches` (mẫu gần giống, khi `rankSearch` không trả card nào), `suggestProducts`, `keywordOnly`.
+- Cấu hình: `score-config.json` (dùng ở cả ba nơi chạy), `groups.json`, `stopwords.json`, `synonyms.json`, `places.json` (đọc qua `keywords.mjs`).
 
 ## Invariants
 

@@ -4006,16 +4006,35 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Already at the grid top with the header as it is now: stay, or repeated searches step between the header-in and header-out stops.
     const header = document.querySelector("[data-site-header]");
     const outer = Number.parseFloat(getComputedStyle(grid.closest(".masonry-section") || grid).getPropertyValue("--masonry-outer")) || 0;
-    if (header && Math.abs(grid.getBoundingClientRect().top - Math.max(0, header.getBoundingClientRect().bottom) - outer) <= 1) return;
+    if (header && Math.abs((summary ?? grid).getBoundingClientRect().top - Math.max(0, header.getBoundingClientRect().bottom) - outer) <= 1) return;
     const y = getLogicalScroll();
     const target = scroll?.masonryTop?.(y);
     // In step with the cards sliding to their new places: --dur-card (search-bar R9, owner 2026-11-23).
     if (target != null && Math.abs(target - y) > 1) scroll.glideTo(target, DUR.card);
   }));
+  // The line above the grid while it shows results (advertising-inquiry R3). The search page words it, the grid counts: a rail
+  // click inside the results changes the number.
+  const inScope = (order, scope) => order.filter((card) => scope === "all" || matchesFilter(card, scope));
+  let summary = null;
+  const syncSummary = () => {
+    const text = search?.describe?.(inScope(search.order, searchFilter).length);
+    if (!text) {
+      summary?.remove();
+      summary = null;
+      return;
+    }
+    if (!summary) {
+      summary = Object.assign(document.createElement("p"), { className: "masonry-summary" });
+      summary.dataset.masonrySummary = "";
+      grid.before(summary);
+    }
+    summary.textContent = text;
+  };
   const relayoutTo = (apply, { animate = false, reason = "filter", toGrid } = {}) => {
     const visualOrigins = animate && performance.now() < gridHost.motionUntil ? gridHost.visualCoordinates() : undefined;
     const leftSearch = search;
     apply();
+    syncSummary();
     syncSearchOff();
     if (leftSearch && !search) window.dispatchEvent(new CustomEvent("masonry:search-left", { detail: { reason } }));
     const origins = animate ? cachedCoordinates(visualOrigins) : undefined;
@@ -4054,7 +4073,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }, { animate: true, toGrid: "cta" });
   };
   let offer = null;
-  const setOffer = (ids) => {
+  const setOffer = (ids, { describe, onShow } = {}) => {
     const had = Boolean(offer);
     offer?.remove();
     offer = null;
@@ -4071,7 +4090,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     offer.dataset.en = "More suggested results";
     offer.textContent = locale === "en" ? offer.dataset.en : offer.dataset.vi;
     // Late results with none in the filter open on the whole catalogue (search-bar R8).
-    offer.addEventListener("click", () => setResults(ids, countInScope(ids) ? undefined : { scope: "all" }));
+    offer.addEventListener("click", () => {
+      setResults(ids, { describe, scope: countInScope(ids) ? undefined : "all" });
+      onShow?.();
+    });
     grid.before(offer);
     renderCtaSkeleton();
   };
@@ -4082,14 +4104,20 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   };
   // Search API (masonry-live-layout R6): ids in score order; unknown and repeated ids are skipped, the latest call wins.
   // A search runs inside the filter in use, browse or within results (search-bar R8, owner 2026-11-23); scope "all" widens it.
-  const countInScope = (ids, scope = railFilter()) => searchFor(ids).order.filter((card) => scope === "all" || matchesFilter(card, scope)).length;
-  const setResults = (ids, { scope = railFilter() } = {}) => {
+  const idsInScope = (ids, scope = railFilter()) => inScope(searchFor(ids).order, scope).map((card) => card.id);
+  const countInScope = (ids, scope) => idsInScope(ids, scope).length;
+  const setResults = (ids, { scope = railFilter(), describe } = {}) => {
     cancelLayoutWait();
     setPending(false);
     setOffer(null);
-    const next = searchFor(ids);
+    const next = { ...searchFor(ids), describe };
     // The same results again still glide to the grid top (search-bar R9, owner 2026-11-23).
-    if (next.key === search?.key && searchFilter === scope) return glideToGrid(true);
+    if (next.key === search?.key && searchFilter === scope) {
+      // Another query with the same cards ("bảng hiệu", "bảng hiệu Vĩnh Long") still changes the line.
+      search = next;
+      syncSummary();
+      return glideToGrid(true);
+    }
     relayoutTo(() => {
       search = next;
       searchFilter = scope;
@@ -5687,8 +5715,9 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const adapter = {
     clearResults,
     ensurePhoto,
-    offerResults: (ids) => setOffer(Array.isArray(ids) ? ids : null),
+    offerResults: (ids, options) => setOffer(Array.isArray(ids) ? ids : null, options),
     countInScope,
+    idsInScope,
     getCardLink: (id) => gridHost.rendered.get(id)?.querySelector("a") || null,
     releasePhoto(id) {
       retainedPhotoIds.delete(id);
@@ -6321,7 +6350,7 @@ window.TruongThinhMasonry = {
   handleViewerPopState: () => activeInstance?.photoViewer.popState() || false,
   mount: mountMasonry,
   navigatePhoto: (id) => Boolean(activeInstance?.browseHistory.openPhoto(id)),
-  offerResults: (ids) => activeInstance?.adapter.offerResults(ids),
+  offerResults: (ids, options) => activeInstance?.adapter.offerResults(ids, options),
   navigateQuery: (href, { reason = "navbar" } = {}) => {
     if (!activeInstance) return false;
     const next = new URL(href, window.location.href);
@@ -6342,5 +6371,7 @@ window.TruongThinhMasonry = {
   },
   // How many of the ids the current filter holds (search-bar R8); null before a grid mounts.
   countInScope: (ids) => activeInstance?.adapter.countInScope(ids) ?? null,
+  // The ones it holds, in score order (advertising-inquiry R2).
+  idsInScope: (ids, scope) => activeInstance?.adapter.idsInScope(ids, scope) ?? null,
   unmount: unmountMasonry,
 };

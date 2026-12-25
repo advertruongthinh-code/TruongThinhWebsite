@@ -14,11 +14,11 @@ const WIDE = { width: 1440, height: 900 };
 const PHONE = { width: 384, height: 724, isMobile: true, hasTouch: true };
 const VECTOR_IDS = ["kiosk-posm-01", "kiosk-posm-02", "kiosk-posm-03"];
 
-// The Worker answer after `delay` ms: every listed id scores 1 (passes the threshold), nothing else.
-const mockApi = (page, { delay = 0, ids = VECTOR_IDS, status = 200 } = {}) => page.route("**/api/search", async (route) => {
+// The Worker answer after `delay` ms: every listed id scores `score` (1 passes the threshold, 0.75 is a near match), nothing else.
+const mockApi = (page, { delay = 0, ids = VECTOR_IDS, status = 200, score = 1 } = {}) => page.route("**/api/search", async (route) => {
   await new Promise((resolve) => setTimeout(resolve, delay));
   const body = status === 200
-    ? { status: "ok", inputs: [{ kind: "text", scores: ids.map((id) => [id, 1, 1]) }] }
+    ? { status: "ok", inputs: [{ kind: "text", scores: ids.map((id) => [id, score, score]) }] }
     : { status: "unavailable" };
   await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }).catch(() => {});
 });
@@ -728,7 +728,7 @@ for (const viewport of [WIDE, PHONE]) {
         if (from === "cta") await to(1e6);
         await page.waitForTimeout(800);
         const atGridTop = () => page.waitForFunction(() => {
-          const grid = document.querySelector("[data-project-grid]").getBoundingClientRect().top;
+          const grid = document.querySelector("[data-masonry-summary]").getBoundingClientRect().top;
           const header = Math.max(0, document.querySelector(".site-header").getBoundingClientRect().bottom);
           const outer = Number.parseFloat(getComputedStyle(document.querySelector(".masonry-section")).getPropertyValue("--masonry-outer"));
           return Math.abs(grid - header - outer) <= 2;
@@ -1021,6 +1021,94 @@ test("search-bar R8: the bar stays on a filter, searches inside it, offers all w
     await page.waitForTimeout(600);
     assert.deepEqual(await state(), { off: true, hidden: true, slots: false }, "card page");
     await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+// advertising-inquiry R2, R3: a query with no exact sample shows near ones and says so; one line above the grid counts what it shows.
+const summaryOf = (page) => page.evaluate(() => document.querySelector("[data-masonry-summary]")?.textContent ?? null);
+const summaryIs = (page, text) => page.waitForFunction((wanted) => (document.querySelector("[data-masonry-summary]")?.textContent ?? null) === wanted, text, { timeout: 8000 });
+const chipCount = (page) => page.locator(".search-bar__chiprow .search-bar__chip").count();
+const answer = async (page, api) => { await page.unroute("**/api/search"); await mockApi(page, api); };
+const NEAR_IDS = ADVERTISING_CARDS.filter((card) => matchesFilter(card, "signage")).slice(0, 14).map((card) => card.id);
+
+for (const viewport of [WIDE, PHONE]) {
+  test(`advertising-inquiry R2, R3 at ${viewport.width}px: near matches are named as such, the line counts the grid, nothing found leaves no line and no chips`, async () => {
+    const browser = await launchBrowser();
+    try {
+      const { context, page } = await open(browser, viewport, PAGE, { ids: NEAR_IDS, score: 0.75 });
+      await search(page, "zzqx nha khoa");
+      await summaryIs(page, COPY.vi.near(12, "zzqx nha khoa"));
+      assert.match(await liveText(page), /12 mẫu gần giống/);
+      assert.equal(await page.locator(".masonry-section [data-masonry-summary] ~ a, [data-masonry-summary] a").count(), 0, "no invitation to Zalo on the grid");
+      const chip = page.locator(".search-bar__chiprow .search-bar__chip").first();
+      const inChip = Number(await chip.locator("sup").textContent());
+      await barStill(page);
+      await chip.click();
+      await summaryIs(page, COPY.vi.near(inChip, "zzqx nha khoa"));
+
+      // Two queries with the same cards: the line follows the query.
+      await answer(page, { status: 503 });
+      await search(page, "bảng hiệu");
+      await announced(page, /cho “bảng hiệu”/);
+      const count = Number((await summaryOf(page)).match(/^\d+/)[0]);
+      await search(page, "bảng hiệu Vĩnh Long");
+      await summaryIs(page, COPY.vi.results(count, "bảng hiệu Vĩnh Long"));
+
+      await answer(page, { ids: [] });
+      await search(page, "xqzw vbnk");
+      await announced(page, /chưa thấy/);
+      await summaryIs(page, null);
+      await page.waitForFunction(() => !document.querySelector(".search-bar__chiprow .search-bar__chip"), null, { timeout: 4000 });
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+test("advertising-inquiry R2: matches only outside the group offer the whole catalogue, near ones and with a broken server too", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, WIDE, `${PAGE}bien-van-phong/`, { ids: NEAR_IDS, score: 0.75 });
+    const noteIs = (text) => page.waitForFunction((wanted) => document.querySelector(".search-bar__note span")?.textContent === wanted, text, { timeout: 8000 });
+    await search(page, "zzqx nha khoa");
+    await noteIs(COPY.vi.notInGroup);
+    assert.equal(await summaryOf(page), null);
+    await page.click(`.search-bar__note button:text("${COPY.vi.searchAll}")`);
+    await summaryIs(page, COPY.vi.near(12, "zzqx nha khoa"));
+    await page.press(".search-bar input", "Escape");
+    await summaryIs(page, null);
+
+    await answer(page, { status: 503 });
+    await search(page, "gian hàng hội chợ");
+    await noteIs(COPY.vi.notInGroup);
+    assert.equal(await chipCount(page), 0);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("advertising-inquiry R3 at 360px: a long query is cut, never the words after it, and stays text; one result reads as one", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, { ...PHONE, width: 360 }, PAGE, { ids: NEAR_IDS, score: 0.75 });
+    const long = `<b>zzqx</b> ${"w".repeat(290)}`;
+    await search(page, long);
+    await summaryIs(page, COPY.vi.near(12, `${long.slice(0, 60)}…`));
+    const line = await page.evaluate(() => {
+      const node = document.querySelector("[data-masonry-summary]");
+      return { tags: node.children.length, cut: node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1, overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.deepEqual(line, { tags: 0, cut: false, overflow: 0 });
+    await context.close();
+
+    const en = await open(browser, WIDE, `${BASE_URL}/en/advertising-products/`, { ids: NEAR_IDS.slice(0, 1) });
+    await search(en.page, "zzqx");
+    await summaryIs(en.page, "1 result for “zzqx”");
+    await en.context.close();
   } finally {
     await browser.close();
   }

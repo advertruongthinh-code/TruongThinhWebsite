@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { keywordOnly, rankSearch, suggestProducts } from "../../src/search/rank.mjs";
+import { keywordOnly, nearMatches, rankSearch, suggestProducts } from "../../src/search/rank.mjs";
 
 const config = {
   weights: { text: { sText: 0.45, sMedia: 0.35, k: 0.2 }, image: { sText: 0.3, sMedia: 0.7 } },
@@ -167,4 +167,16 @@ test("text with keyword matches keeps cards from textRelativeMin of the best sco
   assert.deepEqual(run([vectors], new Map([["a1", 1], ["a3", 0.6]])), ["a1", "a2", "a3"]);
   assert.deepEqual(run([vectors]), ["a1", "a2", "a3"]);
   assert.deepEqual(run([image({ a1: [1, 1], a2: [0.5, 0.5] })], new Map([["a1", 1]])), ["a1", "a2"]);
+});
+
+// Real queries with no exact sample ("bảng hiệu nha khoa") top out at 0.57 to 0.74 on the site; off-topic ones mostly stay below (2026-12-25).
+test("near matches: the best cards of a text query, none under nearMin or with an image", () => {
+  const near = (inputs, keyword) => nearMatches({ inputs, keyword, config: { ...config, nearMin: 0.5, textRelativeMin: 0.8 }, catalogOrder });
+  const found = near([text({ a1: [0.6, 0.6], a2: [0.7, 0.7], a3: [0.7, 0.7], a4: [0.5, 0.5] })], new Map([["a1", 0.4]]));
+  // a1 0.48 + 0.08 = 0.56 ties a2 and a3 at 0.56; a4 at 0.4 is under 0.8 of the best.
+  assert.deepEqual(found.ids, ["a1", "a2", "a3"]);
+  assert.ok(Math.abs(found.top - 0.56) < 1e-9);
+  assert.deepEqual(near([text({ a1: [0.6, 0.6] })]).ids, []);
+  assert.deepEqual(near([image({ a1: [0.9, 0.9] })]).ids, []);
+  assert.deepEqual(near([text({ a1: [0.9, 0.9] }), image({ a1: [0.9, 0.9] })]).ids, []);
 });
