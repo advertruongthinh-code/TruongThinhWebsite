@@ -71,6 +71,8 @@ const thumbRatio = (card) => {
 let activeInstance;
 // The latest setResults call made before a grid mounted (masonry-live-layout R6); the next mount applies it before its first build.
 let heldResults = null;
+// Two lines of a card's name and the space above them, as .masonry-grid[data-masonry-names] draws it.
+const NAME_REM = 2.75;
 
 const startLayoutWorker = () => new Worker(new URL("./layout-worker.mjs", import.meta.url), { type: "module" });
 // One compile on a dedicated Worker; null when the Worker or clone fails so the caller compiles synchronously.
@@ -2287,6 +2289,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     }));
   };
   const syncRail = ({ animate = false } = {}) => {
+    // Results show each card's name under it (advertising-inquiry R8); browsing keeps the images bare.
+    grid.toggleAttribute("data-masonry-names", Boolean(search));
     // Entries that stay slide from their old place (FLIP); entries that come back enter like the chips below.
     const slide = animate && !reducedMotionQuery.matches;
     const before = slide ? new Map(railEntries().filter(shown).map((node) => [node, node.getBoundingClientRect()])) : null;
@@ -2632,7 +2636,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       const order = search && targetFilter === gridKey() ? search.order.filter((card) => matchesFilter(card, searchFilter)) : [];
       return {
         key: [artifactCacheIdentity.datasetVersion, targetFilter, layoutViewportWidth].join(":"),
-        compile: () => stackLayout({ order, layoutViewportWidth, filter: targetFilter, settings, source: "search" }),
+        compile: () => stackLayout({ order, layoutViewportWidth, filter: targetFilter, settings, source: "search",
+          caption: NAME_REM * parseFloat(getComputedStyle(document.documentElement).fontSize) }),
       };
     }
     const band = bandFor(layoutViewportWidth);

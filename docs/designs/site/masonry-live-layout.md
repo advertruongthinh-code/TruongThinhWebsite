@@ -120,7 +120,7 @@ kiểm `packLive` không `throw`, replay không lỗ trên 5 dải ở bề rộ
 ### R6. Chế độ tìm kiếm
 
 Trang tìm kiếm đưa danh sách id card xếp theo điểm; lưới chính bỏ pool của filter và đặt đúng danh sách đó: mọi card một cột,
-card thứ i vào cột đang thấp nhất (`stackLayout`, source `search`), không đổi chỗ, không cắt, không Worker, không xếp sẵn; CTA và
+card thứ i vào cột đang thấp nhất (`stackLayout`, source `search`, chừa thêm chỗ cho [tên mẫu dưới ảnh](advertising-inquiry.md#r8-tên-mẫu-dưới-ảnh-kết-quả)), không đổi chỗ, không cắt, không Worker, không xếp sẵn; CTA và
 khung Flow vẫn ở cuối lưới (plan Q2, Q3, Q6, owner 2026-11-15 19:30). Id lạ và id lặp bị bỏ, lượt gọi mới nhất thắng, đổi dải
 chỉ đặt lại tọa độ. Thứ tự media trong card không đổi; lưới không nhận `mediaId` (thread tìm kiếm chốt 2026-11-16).
 

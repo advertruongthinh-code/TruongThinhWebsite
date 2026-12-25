@@ -176,7 +176,7 @@ Then focus đi theo aria-posinset tăng dần, không nhảy qua card chưa moun
 ### R8. Card và ảnh trong card
 
 Card là `figure.masonry-card[data-masonry-card]` chứa một link tới trang card `p/<id>/` ([media-seo](media-seo.md#r1-mỗi-card-có-trang-riêng)); không caption chiếm chỗ: tên card
-(`figcaption.masonry-card__title`, `aria-hidden`) nằm trên trái trong ảnh, chuột thật hiện khi hover, cảm ứng không hiện ([media-card R3](media-card.md#r3-đổi-media-trên-card)), alt theo ngôn ngữ. Ảnh dùng LazySizes (`data-src`, `data-srcset` từ biến thể của
+(`figcaption.masonry-card__title`, `aria-hidden`) nằm trên trái trong ảnh, chuột thật hiện khi hover, cảm ứng không hiện ([media-card R3](media-card.md#r3-đổi-media-trên-card)); riêng lưới kết quả tìm kiếm có tên dưới ảnh ([advertising-inquiry R8](advertising-inquiry.md#r8-tên-mẫu-dưới-ảnh-kết-quả)), alt theo ngôn ngữ. Ảnh dùng LazySizes (`data-src`, `data-srcset` từ biến thể của
 [tải ảnh](media-delivery.md#r3-runtime-advertising-chọn-biến-thể), `data-sizes` ghi bằng bề rộng card từ solver, không `auto` để khỏi đo từng ảnh). Card vào vùng nhìn
 thấy khi ảnh chưa giải mã thì ảnh hiện mờ trên nền màu chủ đạo, ảnh về thì nét lại trong `0.6s`; ảnh đã có (cache, tải trước,
 vào lại sau `intersectionRatio = 0`) thì hiện ngay, không motion ([loading glass R1–R3](loading-glass-and-page-entry.md)). Hover chuột và focus bàn phím không zoom ảnh; hover chuột hiện lớp tối Pinterest và tên card cùng lúc, làm mờ "Vừa xem" ([media-card R3](media-card.md#r3-đổi-media-trên-card)),

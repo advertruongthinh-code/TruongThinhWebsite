@@ -98,13 +98,14 @@ export function replayLayout({ entries, cards, layoutViewportWidth, filter = "al
 
 // Every card one column, in `order` (card objects), into the lowest column: the whole-grid fallback (owner O3 last step, source "stack")
 // and search results in score order (masonry-live-layout R6, source "search").
-export function stackLayout({ order, layoutViewportWidth, filter = "all", settings, source = "stack" }) {
+// caption: room kept under every card for its name while the grid shows search results (advertising-inquiry R8).
+export function stackLayout({ order, layoutViewportWidth, filter = "all", settings, source = "stack", caption = 0 }) {
   const f = gridFrame(layoutViewportWidth);
   const bottoms = Array(f.columns).fill(0), count = Array(f.columns).fill(0);
   const placed = order.map((card) => {
     const column = bottoms.indexOf(Math.min(...bottoms));
     const p = placementAt(card, column, 1, count[column] ? bottoms[column] + f.interCardGap : 0, f.cardWidth, f.interCardGap);
-    bottoms[column] = p.y + p.pixelHeight;
+    bottoms[column] = p.y + p.pixelHeight + caption;
     count[column] += 1;
     return p;
   });
@@ -113,7 +114,7 @@ export function stackLayout({ order, layoutViewportWidth, filter = "all", settin
 
 // Build and test check, not called at runtime: no holes, exact gaps, trim within the cap, wide cards on adjacent columns.
 // tolerance: px a column may drift; the DOM test passes 0.05 because inline styles carry two decimals.
-export function verifyLayout(layout, { tolerance = 0.01 } = {}) {
+export function verifyLayout(layout, { tolerance = 0.01, caption = 0 } = {}) {
   const { columns, interCardGap: gap, placements } = layout;
   const errors = [];
   let maxCrop = 0;
@@ -126,7 +127,7 @@ export function verifyLayout(layout, { tolerance = 0.01 } = {}) {
     if (crop > CROP_CAP + 1e-6) errors.push(`${p.card.id}: crop ${(100 * crop).toFixed(2)}%`);
   }
   byColumn.forEach((list, column) => list.sort((a, b) => a.y - b.y).forEach((p, i) => {
-    const expected = i ? list[i - 1].y + list[i - 1].pixelHeight + gap : 0;
+    const expected = i ? list[i - 1].y + list[i - 1].pixelHeight + gap + caption : 0;
     if (Math.abs(p.y - expected) > tolerance) errors.push(`${p.card.id}: column ${column} off by ${(p.y - expected).toFixed(3)}px`);
   }));
   return { ok: errors.length === 0, errors, maxCrop };

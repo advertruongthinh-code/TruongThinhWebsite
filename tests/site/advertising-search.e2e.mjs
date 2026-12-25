@@ -369,6 +369,8 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
     await announced(page, /kết quả/);
     assert.equal(await page.inputValue(".search-bar input"), "hộp đèn");
 
+    // The glide to the results hides the header and can carry the bar under it: back to the top before a click on either.
+    await backToTop(page);
     await page.click("[data-menu-open]");
     await page.click('[data-language-option="en"]');
     await page.waitForURL(/\/en\/advertising-products\//);
@@ -389,6 +391,7 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
       window.__ttSearchLeft = null;
       addEventListener("masonry:search-left", (e) => { window.__ttSearchLeft = e.detail?.reason ?? ""; }, { once: true });
     });
+    await backToTop(page);
     await page.click(".search-bar [data-search-clear-text]");
     await page.waitForFunction(() => window.__ttSearchLeft !== null, null, { timeout: 10_000 });
     assert.equal(await page.evaluate(() => window.__ttSearchLeft), "clear");
@@ -1133,6 +1136,45 @@ test("advertising-inquiry R2: matches only outside the group offer the whole cat
     await browser.close();
   }
 });
+
+for (const viewport of [WIDE, PHONE]) {
+  test(`advertising-inquiry R8 at ${viewport.width}px: results name every card under it, a tap on the name opens the card, browsing shows none`, async () => {
+    const browser = await launchBrowser();
+    try {
+      const { context, page } = await open(browser, viewport);
+      const names = () => page.evaluate(() => {
+        const cards = [...document.querySelectorAll(".masonry-grid .masonry-card")].filter((card) => !card.hidden);
+        const boxes = cards.map((card) => ({ card: card.getBoundingClientRect(), name: card.querySelector("figcaption") }));
+        return boxes.map(({ card, name }) => {
+          const box = name.getBoundingClientRect();
+          const under = boxes.filter((other) => Math.abs(other.card.left - card.left) < 2 && other.card.top > card.top).map((other) => other.card.top);
+          return { text: name.textContent, shown: name.checkVisibility({ opacityProperty: true }), below: box.top >= card.bottom, clear: box.bottom <= Math.min(Infinity, ...under) };
+        });
+      });
+      assert((await names()).every(({ shown }) => !shown), "browsing keeps the images bare");
+      await search(page, "hộp đèn");
+      await page.waitForFunction(() => document.querySelector("[data-masonry-summary]"), null, { timeout: 8000 });
+      // The cards slide into the new layout, so ask again until every name has its place.
+      let found = [];
+      const settled = ({ text, shown, below, clear }) => text && shown && below && clear;
+      for (const end = Date.now() + 8000; Date.now() < end && !(found.length > 3 && found.every(settled));) found = await names();
+      assert(found.length > 3 && found.every(settled), `${found.length} cards, wrong: ${JSON.stringify(found.filter((entry) => !settled(entry)).slice(0, 3))}`);
+      // The name is part of the link: what a finger finds on the name is the card's own link.
+      await page.waitForFunction(() => {
+        const card = [...document.querySelectorAll(".masonry-grid .masonry-card")].find((node) => !node.hidden);
+        const name = card.querySelector("figcaption").getBoundingClientRect();
+        const link = document.elementFromPoint(name.left + 20, name.top + 8)?.closest("a");
+        if (link?.parentElement !== card) return false;
+        link.click();
+        return true;
+      }, null, { timeout: 8000 });
+      await page.waitForFunction(() => document.body.classList.contains("is-detail"), null, { timeout: 8000 });
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+}
 
 test("advertising-inquiry R3 at 360px: a long query is cut, never the words after it, and stays text; one result reads as one", async () => {
   const browser = await launchBrowser();

@@ -215,6 +215,17 @@ When khách chạm ô chữ rồi chạm "Hộp đèn"
 Then bảng đóng, ô chữ là "Hộp đèn", lưới hiện kết quả của câu đó
 ```
 
+### R8. Tên mẫu dưới ảnh kết quả
+
+Khi lưới đang hiện kết quả tìm kiếm (kể cả mẫu gần giống), tên từng mẫu hiện dưới ảnh, ở cả điện thoại và máy tính (owner 2026-12-25). Chữ 14px/600 màu `ink`, không in hoa, cách ảnh 6px, tối đa hai dòng rồi dấu ba chấm.
+Lưới chừa `2.75rem` dưới mọi ảnh, dù tên dài một hay hai dòng, nên ảnh giữ nguyên cỡ; chữ to theo cài đặt trình duyệt thì chỗ chừa to theo. Bấm vào tên cũng mở mẫu. Rời tìm kiếm thì lưới về như lúc duyệt: ảnh sạch, tên theo [media-card R3](media-card.md#r3-đổi-media-trên-card).
+
+```gherkin
+Given khách tìm "hộp đèn" ở 384px
+When lưới kết quả hiện
+Then dưới mỗi ảnh có tên mẫu, không tên nào bị ảnh dưới che, và chạm vào tên thì mở mẫu đó
+```
+
 ## Giao diện và dữ liệu
 
 | Loại | Tên | Vai trò |
@@ -242,6 +253,7 @@ Dòng số kết quả dùng chữ thân bài; dòng dưới nút dùng chữ ch
 | R4 | chưa có test; sẽ vào `tests/site/advertising-search.e2e.mjs`, `tests/site/advertising-products-history.test.mjs` |
 | R5 | `node --test tests/site/advertising-ask-price.e2e.mjs` |
 | R7 | `advertising-inquiry R7` trong `tests/site/advertising-search.e2e.mjs` |
+| R8 | `advertising-inquiry R8` trong `tests/site/advertising-search.e2e.mjs`; khoảng chừa: `tests/site/masonry-live-layout.e2e.mjs` mục 7, `node --test tests/site/masonry-replay.test.mjs` |
 | R6 | chưa có test; sẽ vào `tests/search/tally.test.mjs` và hai file e2e trên |
 
 ## Gate còn mở
