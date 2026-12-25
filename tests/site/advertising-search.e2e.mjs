@@ -369,6 +369,8 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
     await announced(page, /kết quả/);
     assert.equal(await page.inputValue(".search-bar input"), "hộp đèn");
 
+    // The glide to the results hides the header and can carry the bar under it: back to the top before a click on either.
+    await backToTop(page);
     await page.click("[data-menu-open]");
     await page.click('[data-language-option="en"]');
     await page.waitForURL(/\/en\/advertising-products\//);
@@ -389,6 +391,7 @@ test("R10: a language switch keeps the query; Esc and the x clear it; the rail f
       window.__ttSearchLeft = null;
       addEventListener("masonry:search-left", (e) => { window.__ttSearchLeft = e.detail?.reason ?? ""; }, { once: true });
     });
+    await backToTop(page);
     await page.click(".search-bar [data-search-clear-text]");
     await page.waitForFunction(() => window.__ttSearchLeft !== null, null, { timeout: 10_000 });
     assert.equal(await page.evaluate(() => window.__ttSearchLeft), "clear");
