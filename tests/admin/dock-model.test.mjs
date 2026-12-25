@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createHistory } from "../../src/admin/dock/history.ts";
-import { defaultWorkspace, DOCKVIEW, MAX_CHARS, readWorkspace, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
+import { defaultWorkspace, DOCKVIEW, MAX_CHARS, readWorkspace, takeBack, VERSION, writeWorkspace } from "../../src/admin/dock/layout.ts";
 import { EDGES, panelOf, PANELS } from "../../src/admin/dock/panels.ts";
 import { canClose, canDrop, canSplit, closeEdge, fade, hiddenEdge, isHiding, pinnedFirst, toggleEdge } from "../../src/admin/dock/rules.ts";
 
@@ -14,7 +14,8 @@ const read = (value, view = WINDOW) => readWorkspace(value, DOCK, view);
 
 const leaf = (views, extra = {}) => ({ type: "leaf", size: 300, data: { id: views.join("+"), views, activeView: views[0], ...extra } });
 const branch = (...data) => ({ type: "branch", size: 300, data });
-const dock = (root, panels = {}, extra = {}) => ({ grid: { root, width: 1388, height: 850, orientation: "HORIZONTAL" }, panels, ...extra });
+// Dockview only writes and loads a branch at the root.
+const dock = (root, panels = {}, extra = {}) => ({ grid: { root: root.type === "leaf" ? branch(root) : root, width: 1388, height: 850, orientation: "HORIZONTAL" }, panels, ...extra });
 const record = (id, params = {}) => ({ id, contentComponent: "record", title: `Bài ${id}`, params });
 const mains = (...ids) => Object.fromEntries(ids.map((id) => [id, panelOf(id) ? { id, contentComponent: id } : record(id)]));
 const saved = (layout, extra = {}) => ({ v: VERSION, dockview: DOCKVIEW, layout, edges: {}, canvas: {}, ...extra });
@@ -186,6 +187,73 @@ test("write puts panels of their own windows back and refuses what the server wo
   assert.ok(EDGE_IDS.every((id) => Object.hasOwn(value.layout.outer.panels, id)));
 });
 
+const written = (value) => writeWorkspace({ ...value.layout, edges: value.edges, canvas: value.canvas });
+
+test("write: tabs of one group come back in their old order, whichever left first; a group left empty keeps its id (R12)", () => {
+  const all = ["a", "b", "c"];
+  for (const out of [["b", "c"], ["a", "b"], ["c", "a"], ["a", "b", "c"], ["c", "b", "a"], ["b", "a", "c"]]) {
+    const views = [...all];
+    const popouts = out.map((id) => {
+      const index = views.indexOf(id);
+      views.splice(index, 1);
+      return { panel: record(id), group: "g", index };
+    });
+    const inner = views.length ? dock(leaf(views, { id: "g" }), mains(...views)) : dock(branch());
+    const { root } = writeWorkspace({ ...defaultWorkspace(DOCK, WINDOW), outer: {}, inner, popouts }).layout.inner.grid;
+    assert.deepEqual([groupsOf(root), root.data[0].data.id], [[all], "g"], `out: ${out}`);
+    // The windows close one by one, the first one out first or in alphabetical order.
+    for (const back of [out, out.toSorted(), out.toReversed()]) {
+      const live = [...views];
+      let left = popouts;
+      for (const id of back) {
+        const { index, rest } = takeBack(left, id);
+        live.splice(index, 0, id);
+        left = rest;
+      }
+      assert.deepEqual([live, left], [all, []], `out: ${out}, back: ${back}`);
+    }
+  }
+  const popouts = [{ panel: record("x"), group: "gone", index: 0 }, { panel: record("y"), group: "gone", index: 0 }];
+  assert.deepEqual(innerOf(writeWorkspace({ ...defaultWorkspace(DOCK, WINDOW), outer: {}, inner: dock(leaf(["a"]), mains("a")), popouts })), [["a", "x", "y"]]);
+});
+
+test("a tab coming back never lands before the pinned ones (R6, R12)", () => {
+  const inner = dock(leaf(["p", "q"], { id: "g" }), { ...mains("q"), p: record("p", { pinned: true }) });
+  const popouts = [{ panel: record("b"), group: "g", index: 0 }];
+  assert.deepEqual(innerOf(writeWorkspace({ ...defaultWorkspace(DOCK, WINDOW), outer: {}, inner, popouts })), [["p", "b", "q"]]);
+});
+
+test("read closes the right edge, then the left one, when the workspace would get under 320px (R14)", () => {
+  const edges = { left: { state: "open", closed: "off" }, right: { state: "open", closed: "off" }, bottom: { state: "strip", closed: "strip" } };
+  const outer = outerWith({ ...leaf(["content", "media-picker"]), size: 500 }, leaf(["checks"]), { ...leaf(["props", "drafts"]), size: 560 });
+  const at = (width) => {
+    const value = readWorkspace(saved({ outer }, { edges }), { width, height: 850 }, WINDOW);
+    const [left, middle, right] = value.layout.outer.grid.root.data;
+    return { states: [value.edges.left.state, value.edges.right.state], closed: [value.edges.left.closed, value.edges.right.closed], sizes: [left.size, middle.size, right.size], hidden: [left.visible, right.visible] };
+  };
+  assert.deepEqual(at(1380), { states: ["open", "open"], closed: ["off", "off"], sizes: [500, 320, 560], hidden: [undefined, undefined] });
+  assert.deepEqual(at(1048), { states: ["open", "strip"], closed: ["off", "off"], sizes: [500, 548, 560], hidden: [undefined, false] });
+  assert.deepEqual(at(819), { states: ["strip", "strip"], closed: ["off", "off"], sizes: [500, 819, 560], hidden: [false, false] });
+  const narrow = defaultWorkspace({ width: 972, height: 850 }, { width: 1024, height: 900 });
+  assert.deepEqual(EDGES.map((edge) => narrow.edges[edge].state), ["open", "strip", "strip"]);
+});
+
+test("reading a written layout again changes nothing", () => {
+  const { layout: { outer }, edges } = defaultWorkspace(DOCK, WINDOW);
+  const closed = Object.fromEntries(EDGES.map((edge) => [edge, closeEdge("off")]));
+  const split = dock(branch(leaf(["a"]), branch(leaf(["b"]), leaf(["c"]))), mains("a", "b", "c"));
+  const cases = {
+    default: null,
+    "one group": saved({ outer, inner: dock(leaf(["a", "b"]), mains("a", "b")) }, { edges }),
+    split: saved({ outer: outerWith(LEFT, leaf(["checks"]), leaf(["props"])), inner: split }, { edges }),
+    "all edges closed": saved({ outer: outerWith(LEFT, leaf(["checks"]), leaf(["props"])), inner: split }, { edges: closed }),
+  };
+  for (const [name, value] of Object.entries(cases)) assert.deepEqual(read(written(read(value))), read(value), name);
+  // Only a branch that is gone turns the grid: [gone, [b, c]] becomes b above c.
+  const { grid } = read(saved({ inner: dock(branch(leaf(["gone"]), branch(leaf(["b"]), leaf(["c"]))), mains("b", "c")) })).layout.inner;
+  assert.deepEqual([grid.orientation, groupsOf(grid.root)], ["VERTICAL", [["b"], ["c"]]]);
+});
+
 function historyAt(first) {
   const clock = { at: 0 };
   const history = createHistory(first, () => clock.at);
@@ -233,4 +301,27 @@ test("history: tab and group choice, maximizing and replaced layouts are no step
   history.replace({ width: 1200 });
   after(1000, { width: 1200, left: "off" });
   assert.deepEqual(history.undo(), { width: 1200 });
+});
+
+test("history: a new tab title is no step and keeps redo (R11)", () => {
+  const shot = (title, left) => ({ inner: dock(leaf(["a"]), { a: { ...record("a"), title } }), left });
+  const { history, after } = historyAt(shot("Bài", "open"));
+  after(1000, shot("Bài", "off"));
+  history.undo();
+  after(1000, shot("Bài mới", "open"));
+  assert.deepEqual(history.redo(), shot("Bài", "off"));
+  assert.deepEqual(history.undo(), shot("Bài mới", "open"));
+  assert.equal(history.undo(), undefined);
+});
+
+test("history: later changes to a snapshot do not reach the kept one", () => {
+  const first = { left: "open" };
+  const { history, after } = historyAt(first);
+  first.left = "changed";
+  after(1000, { left: "off" });
+  const loaded = history.undo();
+  assert.deepEqual(loaded, { left: "open" });
+  loaded.left = "changed";
+  history.redo();
+  assert.deepEqual(history.undo(), { left: "open" });
 });

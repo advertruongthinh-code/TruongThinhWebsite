@@ -338,7 +338,7 @@ Then menu đóng và các khung xem thử của tab đó tải lại
 - Mỗi thay đổi bố cục là một bước: thêm, đóng, di chuyển, sắp lại, ghim tab, chia, ẩn một nhóm mép (R15), mở, thu về dải hoặc tắt hẳn một mép,
   kéo đổi cỡ, tạo, sửa, bỏ tab group, áp "Bố cục mặc định" hoặc một bố cục có tên.
 - Thay đổi cách nhau dưới 400 ms gộp thành một bước. Giữ tối đa 25 bước.
-- Không tạo bước: đổi tab hoặc group đang chọn, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
+- Không tạo bước: đổi tab hoặc group đang chọn, đổi tên tab, phóng to, mở hoặc đóng thẻ nổi của dải, mở hoặc đưa về cửa
   sổ rời, đổi cỡ cửa sổ. Vì vậy ghim và tab group mà tab mất khi đưa ra cửa sổ rời (R6, R9) không về khi hoàn tác.
 - Hoàn tác và làm lại bố cục chỉ qua phím của [bảng phím](cms-keymap.md#r2-bảng-phím); khác hoàn tác nội dung.
 - Hoàn tác không mở hay đóng cửa sổ rời; panel đang ở cửa sổ rời đứng yên.
@@ -421,6 +421,8 @@ Lưu theo [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục): bố 
   ([canvas R9](cms-viewports.md#r9-bố-cục-canvas-lưu-theo-người)); panel phụ thiếu về mép mặc định; panel chính thiếu thì không
   mở; panel phụ ở mép không được phép, hoặc panel chính ở mép, thì về mép mặc định hoặc group workspace; mép có nhiều nhóm
   mép hơn mức tối đa của R15 thì các nhóm thừa gộp vào nhóm đứng trước chúng.
+- Đọc bố cục, kể cả Mặc định, mà mép trái và mép phải đang mở để lại cho workspace dưới 320px thì mép phải về dải; vẫn chưa đủ
+  thì mép trái cũng về dải. Cỡ và trạng thái thu chọn lần cuối của mép giữ nguyên (agent đề xuất).
 - Khác bản major.minor của Dockview thì `layout` về Mặc định; `edges` và `canvas` giữ nguyên.
 - Bố cục có tên giữ cả `edges`, vì đó là một phần của khung.
 - Server từ chối lần lưu, hoặc dạng lưu vượt giới hạn của [tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục), thì CMS

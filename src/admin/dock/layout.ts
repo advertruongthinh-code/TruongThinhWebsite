@@ -3,7 +3,7 @@
 // A read never hands the saved JSON on: both docks are built again from the parts that pass, so Dockview gets only what it can load.
 import type { GroupviewPanelState, Orientation, SerializedDockview, SerializedGridObject, SerializedTabGroup } from "dockview";
 import { EDGES, PANELS, panelOf, type Edge, type Panel } from "./panels.ts";
-import { EDGE_MIN, EDGE_SPLIT, edgeMax, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
+import { EDGE_MIN, EDGE_SPLIT, edgeMax, pinnedFirst, WORKSPACE_MIN, type EdgeState, type Size } from "./rules.ts";
 
 export const VERSION = 1;
 /** major.minor of the installed Dockview; a layout written by another one is not read. */
@@ -75,11 +75,12 @@ function readNode(value: unknown, keep: (id: string) => boolean, depth = 0): Nod
 function readGrid(dock: Json, keep: (id: string) => boolean, size: Size): Grid {
   const saved = objectOf(dock.grid);
   const horizontal = saved.orientation !== "VERTICAL";
-  const nodes = readNode(saved.root, keep);
+  const nodes = listOf(objectOf(saved.root).data).flatMap((node) => readNode(node, keep, 1));
   const box = { width: lengthOf(saved.width, size.width), height: lengthOf(saved.height, size.height) };
   const [only] = nodes;
-  if (nodes.length === 1 && only.type === "branch") return { root: only, horizontal, ...box };
-  return { root: { type: "branch", data: nodes, size: horizontal ? box.width : box.height }, horizontal: !horizontal, ...box };
+  // A branch left alone becomes the root, and it runs along the other axis.
+  if (nodes.length === 1 && only.type === "branch") return { root: { ...only, size: horizontal ? box.width : box.height }, horizontal: !horizontal, ...box };
+  return { root: { type: "branch", data: nodes, size: horizontal ? box.height : box.width }, horizontal, ...box };
 }
 
 // ---------- Panels ----------
@@ -102,15 +103,16 @@ function readMain(dock: Json, id: string): GroupviewPanelState | null {
   return panelState(panel, id, saved);
 }
 
-/** Puts a panel in a workspace group: the one with `groupId` at `index`, else the active one, else a new one. */
+/** Puts a panel in a workspace group: the one with `groupId` at `index`, else the active one, else a new one with that id. */
 function addMain(inner: SerializedDockview, state: GroupviewPanelState, groupId?: string, index = Infinity): void {
   const root = inner.grid.root as Branch;
   const groups = leavesOf(root).map((leaf) => leaf.data);
   const old = groups.find((group) => group.id === groupId);
   const group = old ?? groups.find(({ id }) => id === inner.activeGroup) ?? groups[0];
   inner.panels[state.id] = state;
-  if (group) group.views.splice(old ? index : Infinity, 0, state.id);
-  else root.data.push({ type: "leaf", size: inner.grid.width, data: { id: "", views: [state.id], activeView: state.id } });
+  if (!group) return void root.data.push({ type: "leaf", size: inner.grid.width, data: { id: groupId ?? "", views: [state.id], activeView: state.id } });
+  group.views.splice(old ? index : Infinity, 0, state.id);
+  group.views = pinnedFirst(group.views.map((id) => inner.panels[id])).map(({ id }) => id);
 }
 
 // ---------- The two docks ----------
@@ -200,6 +202,16 @@ function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, ed
   ]);
 }
 
+/** Closes the right edge, then the left one, until the workspace keeps its smallest width; size and `closed` stay. */
+function fitEdges(edges: Edges, sizes: Record<Edge, number>, width: number): Edges {
+  const wide = (edge: Edge) => (edges[edge].state === "open" ? sizes[edge] : 0);
+  const fitted = { ...edges };
+  if (wide("left") + wide("right") + WORKSPACE_MIN.width <= width) return fitted;
+  if (wide("right")) fitted.right = { ...edges.right, state: "strip" };
+  if (wide("left") + WORKSPACE_MIN.width > width) fitted.left = { ...edges.left, state: "strip" };
+  return fitted;
+}
+
 function readEdges(value: unknown, windowWidth: number): Edges {
   const saved = objectOf(value);
   const read = (edge: Edge): EdgeState => {
@@ -217,9 +229,9 @@ export function readWorkspace(value: unknown, dock: Size, view: Size): Workspace
   const saved = objectOf(value);
   const known = saved.v === VERSION ? saved : {};
   const layout = known.dockview === DOCKVIEW ? objectOf(known.layout) : {};
-  const edges = readEdges(known.edges, view.width);
   const { groups, sizes, strays } = readOuter(objectOf(layout.outer), dock);
   for (const edge of EDGES) sizes[edge] = Math.max(EDGE_MIN[edge], Math.min(edgeMax(edge, view.height), sizes[edge]));
+  const edges = fitEdges(readEdges(known.edges, view.width), sizes, dock.width);
   const inner = readInner(objectOf(layout.inner), dock);
   for (const id of strays) {
     const state = Object.hasOwn(inner.panels, id) ? null : readMain(objectOf(layout.outer), id);
@@ -230,13 +242,31 @@ export function readWorkspace(value: unknown, dock: Size, view: Size): Workspace
 
 export const defaultWorkspace = (dock: Size, view: Size): Workspace => readWorkspace(null, dock, view);
 
-/** A panel in its own window, with the workspace group and tab index it left (R12). */
+/** A panel in its own window, with the workspace group and tab index it left (R12). Lists of them are in the order they left. */
 export interface Popout { panel: GroupviewPanelState; group: string; index: number }
+
+/** Closes one window: the tab index its panel takes now, and the popouts left, their indexes counting that tab again. */
+export function takeBack(popouts: readonly Popout[], id: string): { index: number; rest: Popout[] } {
+  const at = popouts.findIndex(({ panel }) => panel.id === id);
+  let { index } = popouts[at];
+  const rest = popouts.filter((popout) => popout.panel.id !== id).map((popout, i) => {
+    if (i < at || popout.group !== popouts[at].group) return popout;
+    if (popout.index >= index) return { ...popout, index: popout.index + 1 };
+    index -= 1;
+    return popout;
+  });
+  return { index, rest };
+}
 
 /** The value to save, or null when the server would refuse its length. `outer` and `inner` are the `toJSON()` of the two docks. */
 export function writeWorkspace({ outer, inner, edges, canvas, popouts = [] }: Workspace["layout"] & Pick<Workspace, "edges" | "canvas"> & { popouts?: Popout[] }): Workspace | null {
   const kept = structuredClone(inner);
-  for (const { panel, group, index } of popouts) addMain(kept, panel, group, index);
+  // The last one out goes back first, so each index counts the tabs that were there; then those whose group is gone, in order.
+  const last = popouts.at(-1);
+  const groups = new Set(leavesOf(kept.grid.root as Branch).map((leaf) => leaf.data.id));
+  if (!groups.size && last) groups.add(last.group);
+  for (const { panel, group, index } of popouts.filter((popout) => groups.has(popout.group)).reverse()) addMain(kept, panel, group, index);
+  for (const { panel } of popouts.filter((popout) => !groups.has(popout.group))) addMain(kept, panel);
   const value: Workspace = { v: VERSION, dockview: DOCKVIEW, layout: { outer, inner: kept }, edges, canvas };
   return JSON.stringify(value).length <= MAX_CHARS ? value : null;
 }

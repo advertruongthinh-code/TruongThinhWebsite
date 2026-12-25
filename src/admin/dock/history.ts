@@ -2,12 +2,13 @@
 // the one before it joins that step.
 const DEPTH = 25;
 const MERGE_MS = 400;
-// Choosing a tab or a group and maximizing a group are not steps.
-const NOT_A_STEP = new Set(["activeGroup", "activeView", "maximizedNode"]);
+// Choosing a tab or a group, maximizing a group and a new tab title are not steps.
+const NOT_A_STEP = new Set(["activeGroup", "activeView", "maximizedNode", "title"]);
 const keyOf = (snapshot: unknown): string => JSON.stringify(snapshot, (key, value) => (NOT_A_STEP.has(key) ? undefined : value));
 
 export function createHistory<T>(first: T, now: () => number = () => performance.now()) {
-  const entry = (snapshot: T) => ({ snapshot, key: keyOf(snapshot) });
+  // Copies both ways: Dockview keeps and changes the `params` it is given.
+  const entry = (snapshot: T) => ({ snapshot: structuredClone(snapshot), key: keyOf(snapshot) });
   let current = entry(first);
   let undos: (typeof current)[] = [];
   let redos: (typeof current)[] = [];
@@ -19,7 +20,7 @@ export function createHistory<T>(first: T, now: () => number = () => performance
     to.push(current);
     current = next;
     last = -Infinity; // the next change is a step of its own
-    return next.snapshot;
+    return structuredClone(next.snapshot);
   }
 
   return {
