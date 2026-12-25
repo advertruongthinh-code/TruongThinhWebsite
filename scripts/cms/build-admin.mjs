@@ -50,7 +50,7 @@ export function bundleInputErrors(inputs, external = []) {
     if (pkg) {
       if (!ALLOWED_PACKAGES.includes(pkg)) errors.push(`admin bundle imports ${input}: not allowed`);
       if (pkg === "dockview-core") cores.add(input.slice(0, input.lastIndexOf("node_modules/dockview-core/")));
-    } else if (!ALLOWED_DIRS.some((dir) => input.startsWith(dir)) && !ALLOWED_SITE_MODULES.includes(input)) {
+    } else if (input.includes("node_modules/") || (!ALLOWED_DIRS.some((dir) => input.startsWith(dir)) && !ALLOWED_SITE_MODULES.includes(input))) {
       errors.push(`admin bundle imports ${input}: not allowed`);
     }
   }
