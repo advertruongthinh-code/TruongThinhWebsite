@@ -51,6 +51,11 @@ try {
   const away = await headerState(desktop);
   assert(away.top + away.height <= 1, `desktop: scrolling up mid-page keeps the header off screen ${JSON.stringify(away)}`);
   if (SOFT) assert((await headerState(desktop)).hidden, "desktop: scrolling up mid-page must keep the header away");
+  // The page end brings the header back like on every page (owner 2026-12-25, site-shell R14).
+  await desktop.waitForFunction(() => {
+    window.TruongThinhMotion.setLogicalScroll(document.documentElement.scrollHeight);
+    return document.querySelector("[data-site-header]").getBoundingClientRect().top > -1;
+  }, null, { polling: 300 });
   await setScroll(0);
   await desktop.waitForFunction(() => Math.abs(document.querySelector("[data-site-header]").getBoundingClientRect().top) < 1);
   assert(await isShown(desktop.locator("[data-site-header]")), "desktop: header shown at the top");

@@ -5362,7 +5362,8 @@ async function runAdvertisingFreshBarbaReadinessChecks({ expectedCardCount = nul
               return {
                 ids,
                 minHeight: layout.totalPixelHeight,
-                maxHeight: layout.totalPixelHeight + state.viewportHeight + 2 * layout.interCardGap,
+                // Under the cards: a third of a screen where the tiles dissolve, then the page end (site-shell R14).
+                maxHeight: layout.totalPixelHeight + 1.5 * state.viewportHeight + 2 * layout.interCardGap,
               };
             })()
           : null;
@@ -6975,7 +6976,7 @@ async function runAdvertisingMediaFocusedChecks() {
         }),
       boundedDom: state.tiles.length > 0 && state.tiles.length < expectedCardCount && state.totalDomCount === state.tiles.length,
       gridHeight: state.gridHeight >= layout.totalPixelHeight - 0.05
-        && state.gridHeight <= layout.totalPixelHeight + state.viewportHeight + 2 * layout.interCardGap + 0.05,
+        && state.gridHeight <= layout.totalPixelHeight + 1.5 * state.viewportHeight + 2 * layout.interCardGap + 0.05,
       safeSurface: state.overflow <= 1 && !overlap && !state.rawHtmlText && !state.noscript,
     };
     assert(Object.values(checks).every(Boolean),

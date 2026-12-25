@@ -137,6 +137,7 @@ try {
         const { left, endHidden } = await aboveEnd(page);
         assert.deepEqual(left, [], `${label}: content above the page end is still on the last screen`);
         assert(endHidden <= 1, `${label}: the navbar covers ${endHidden}px of the page end`);
+        assert(await headerShown(page), `${label}: the navbar is on screen at the page end`);
       } catch (error) {
         failures.push(`${label}: ${error.message}`);
       } finally {

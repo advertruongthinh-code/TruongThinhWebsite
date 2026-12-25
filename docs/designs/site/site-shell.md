@@ -77,7 +77,7 @@ ngay. Vì vậy trên PC header vẫn ẩn khi ảnh, bài còn trôi qua đỉn
 và `any-pointer: fine`) lên vùng 350px trên cùng màn hình thì header hiện; focus trong header cũng
 giữ hiện. Màn cảm ứng (`(hover: none) and (pointer: coarse)`, mọi cỡ) không theo R3: header luôn hiện, logo đưa về đầu trang rồi về trang chủ ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
-Trang chi tiết Advertising (`body.is-detail`, owner 2026-11-23) bỏ vùng giữa: máy có hover thì header trôi theo trang như nội dung (`translateY(-scrollY)`, `is-scroll-away`, không transition), trôi hết chiều cao thì `is-hidden`, cuộn lên giữa trang không hiện, chuột lên vùng 350px vẫn hiện; màn cảm ứng không hover luôn hiện header ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
+Trang chi tiết Advertising (`body.is-detail`, owner 2026-11-23) bỏ vùng giữa: máy có hover thì header trôi theo trang như nội dung (`translateY(-scrollY)`, `is-scroll-away`, không transition), trôi hết chiều cao thì `is-hidden`, cuộn lên giữa trang không hiện, chuột lên vùng 350px vẫn hiện, tới khu cuối thì header trượt vào như mọi trang ([R14](#r14-khu-cuối-trang), owner 2026-12-25 "mọi trang trên public site"); màn cảm ứng không hover luôn hiện header ([header cảm ứng](phone-header-scroll.md), owner 2026-11-29).
 
 ```gherkin
 Given trang chủ ở 1440×900 với chuột, đã cuộn quá nửa cửa sổ và header đang ẩn

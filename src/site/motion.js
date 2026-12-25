@@ -745,12 +745,19 @@
 
   // The page end (site-shell R14) starts with its top margin, where the content above it ends. Its height is the screen minus the footer, which
   // is as tall as its text; written only on change, and not on masonry, whose runtime sizes its own page end.
-  const measurePageEnd = () => {
-    const end = pageState.container.querySelector("[data-page-end]");
-    if (end && !end.matches("[data-masonry-grid-cta]")) {
-      const footerHeight = `${pageState.container.querySelector(".site-footer").getBoundingClientRect().height}px`;
+  const fitPageEnd = (container) => {
+    const end = container.querySelector("[data-page-end]");
+    const footer = container.querySelector(".site-footer");
+    if (end && footer && !end.matches("[data-masonry-grid-cta]")) {
+      const footerHeight = `${footer.getBoundingClientRect().height}px`;
       if (end.style.getPropertyValue("--footer-height") !== footerHeight) end.style.setProperty("--footer-height", footerHeight);
     }
+    return end;
+  };
+  // Before the page's scripts mount, so its picture keeps the box it is drawn with.
+  fitPageEnd(document);
+  const measurePageEnd = () => {
+    const end = fitPageEnd(pageState.container);
     pageEndTop = end ? pageTop(end) - Number.parseFloat(getComputedStyle(end).marginTop) : undefined;
   };
 
@@ -880,9 +887,10 @@
     } else if (phoneQuery.matches) {
       // Touch screens, phone and tablet: the navbar always shows (owner 2026-11-29, site-shell R3).
       showHeader();
-    } else if (headerHoverMedia.matches && document.body.classList.contains("is-detail")) {
+    } else if (headerHoverMedia.matches && document.body.classList.contains("is-detail") && !(settledY >= pageEndTop)) {
       // Advertising detail with a mouse (owner 2026-11-23, site-shell R3): the header scrolls away with the page like content and
-      // shows again only near the page top or by mouse at the top edge (once fully gone it is is-hidden so forceShow slides it in).
+      // shows again only near the page top, by mouse at the top edge (once fully gone it is is-hidden so forceShow slides it in), or at
+      // the page end like every page (owner 2026-12-25, R14).
       if (headerFollowStale) {
         headerFollowHeight = header.offsetHeight;
         headerFollowStale = false;
