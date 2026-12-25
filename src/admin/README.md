@@ -17,7 +17,7 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 - `theme.mjs:initTheme`, `normalizePref`, `resolveTheme`, `THEME_KEY`, `PREFS`: giao diện sáng, tối, theo hệ thống.
 - `slug.mjs:slugOf`: sinh id và slug VI từ tên.
 - `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover).
-- Thư mục con: [./panels/README.md](./panels/README.md) (panel dock), [./ops/README.md](./ops/README.md) (panel Tài khoản).
+- Thư mục con: [./panels/README.md](./panels/README.md) (panel dock), [./ops/README.md](./ops/README.md) (panel Tài khoản), [./dock/README.md](./dock/README.md) (logic của bố cục mới, chưa nối vào editor).
 
 ## Invariants
 
@@ -33,4 +33,4 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 
 ## Verification
 
-- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `preview-parity`). Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).
+- Run: `node --test tests/admin/*.test.mjs` (unit `slug`, `theme`, `preview-parity`, `dock-model`). Các file `tests/admin/*.e2e.mjs` chạy riêng bằng `node`, cần `pnpm cms:build` trước, rồi `pnpm qa:admin` (mỗi e2e tự chạy Worker local).
