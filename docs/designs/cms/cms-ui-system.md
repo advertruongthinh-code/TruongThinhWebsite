@@ -6,7 +6,7 @@ source:
   - src/admin/editor.css
 tests:
   - tests/admin/editor.e2e.mjs
-updated: 2026-12-15
+updated: 2026-12-25
 ---
 
 # CMS design system
@@ -51,6 +51,7 @@ có trong `src/admin/editor.css` và cách viết `light-dark()`, chỉ đổi g
 | `--ok-text` | Chữ báo xong | `#006c10` | `#53c556` |
 | `--warn-text` | Chữ cảnh báo | `#895902` | `#e49c06` |
 | `--resize` (mới) | Vạch báo khi kéo đổi cỡ vùng | `#257de0` | `#257de0` |
+| `--danger-fill` (mới) | Nền đặc báo sắp ẩn khi kéo vạch chia, chữ trên nó màu trắng | `#d63435` | `#d63435` |
 | `--accent` | Màu nhấn, xem R2 | `#ba5b3c` | `#d97757` |
 
 Nền mềm của ba màu báo (`--danger-soft`, `--ok-soft`, `--warn-soft`) là màu chữ tương ứng pha 14% vào nền, viết bằng
@@ -319,7 +320,7 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Thẻ nổi của dải | Lớp nổi theo R5, nền `--pop`, bo 14px, rộng 320px, cao theo nội dung tới tối đa 8 dòng; đặt sát cạnh dải về phía workspace, đầu thẻ ngang icon được rê; mép dưới: thẻ ở phía trên dãy tab. Đầu thẻ là tên panel kiểu Tiêu đề panel và phím trong khung `kbd`; dòng theo Dòng danh sách của R8. Hiện và ẩn bằng mờ 120 ms, không đẩy bố cục. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) (agent đề xuất cỡ) | tự dựng |
 | Vùng mép khi mép tắt hẳn | Vùng bắt chuột rộng 12px dọc cạnh cửa sổ, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật] |
 | Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên [CẦN LÀM RÕ: thử trên Dockview thật, phần đi bằng phím của Dockview thuộc gói trả phí, có thể phải tự dựng] | biến, tự dựng |
-| Sắp ẩn | Khi kéo vạch chia của mép trái, mép dưới hoặc giữa hai nhóm mép làm một vùng nhỏ hơn cỡ tối thiểu ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)): vạch `--resize` tắt; vùng sắp ẩn phủ một lớp `--danger` pha 12% vào trong suốt (`color-mix(in srgb, var(--danger) 12%, transparent)`); mép trong của vùng, phía giáp vạch chia, có vạch 1px `--danger`; cạnh con trỏ, cách 8px, có viên chữ "Ẩn": nền `--danger`, chữ `--paper`, chữ Chú thích 12px / 16px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột. Chữ `--paper` thay cho chữ trắng: ở theme sáng nó là trắng (7,3:1 trên `#a42528`); ở theme tối `--danger` là hồng nhạt `#f49090`, chữ trắng chỉ 2,3:1 nên dùng `#191919` (7,7:1). Kéo lại quá cỡ tối thiểu thì lớp, vạch đỏ và viên tắt ngay, vạch `--resize` hiện lại | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật, đọc được cỡ vùng trong lúc kéo vạch chia không] |
+| Sắp ẩn | Khi kéo vạch chia làm một vùng nhỏ hơn cỡ tối thiểu, nội dung vùng đó trượt và mờ dần, vạch vẫn màu `--resize` ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)). Vào trạng thái sắp ẩn: phần còn lại của vùng phủ một lớp `--danger-fill` đậm 10%; vạch chia đổi sang `--danger-fill`; cạnh con trỏ, lệch phải 14px và xuống 9px, có viên chữ "Ẩn": nền `--danger-fill`, chữ trắng (4,8:1), chữ thân 14px / 20px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột, luôn nằm trong cửa sổ. Lớp đỏ và viên hiện trong 120 ms; giảm chuyển động thì hiện ngay. Hết sắp ẩn thì cả ba tắt, vạch về `--resize` | tự dựng [CẦN LÀM RÕ: thử trên Dockview thật, đọc được cỡ vùng trong lúc kéo vạch chia không] |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
 | Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; chữ tắt hoặc phím canh phải; các cụm cách nhau bằng vạch chia. Không có kiểu mục làm mờ. Mục nào có ở chỗ bấm nào: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
 | Phóng to group | Nút phóng to đổi icon và tooltip thành "Hiện lại bố cục" khi group đang phóng to, như nút "Show session" của claude.ai (owner 2026-12-15, theo claude.ai). Hành vi ở [bố cục CMS R8](cms-layout.md#r8-phóng-to-group) | có sẵn, đổi icon |
@@ -338,9 +339,9 @@ Then chấm đổi thành nút đóng
 
 ```gherkin
 Given mép trái mở và người dùng đang kéo vạch chia của nó
-When mép trái nhỏ hơn cỡ tối thiểu
-Then mép trái phủ lớp đỏ nhạt, mép trong có vạch đỏ 1px và cạnh con trỏ có viên "Ẩn"
-When người dùng kéo lại quá cỡ tối thiểu
+When mép trái còn 40% cỡ tối thiểu
+Then mép trái phủ lớp đỏ nhạt, vạch chia màu đỏ và cạnh con trỏ có viên "Ẩn"
+When người dùng kéo lại quá ngưỡng đó thêm 20px
 Then lớp đỏ, vạch đỏ và viên "Ẩn" mất, vạch kéo màu `--resize` hiện lại
 ```
 
@@ -396,7 +397,7 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | R3, R4, R6 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab và kiểm nút rút về chỉ icon khi hẹp |
 | R5, R8 | chưa có test; cần e2e soát bóng đổ khi không có lớp nổi, và ô nhập lỗi có dòng chữ lỗi |
 | R7 | chưa có test; cần e2e soát không còn icon mặc định của Dockview |
-| R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; e2e kéo panel vào mép không được phép; e2e kéo vạch chia qua cỡ tối thiểu rồi đọc màu lớp, vạch và viên "Ẩn" ở hai theme |
+| R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; e2e kéo panel vào mép không được phép; e2e kéo vạch chia tới khi sắp ẩn rồi đọc màu lớp, vạch và viên "Ẩn" ở hai theme |
 | R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo người khác đang sửa không làm thanh trên đổi bề rộng |
 
 ## Gate còn mở
