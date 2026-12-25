@@ -2913,7 +2913,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     || (frame.parentElement && frame.parentElement === photoImage?.parentElement ? frame.parentElement : null);
   const sharedFlowLayer = (container) => {
     if (!sharedSkeletonFlows.has(container)) {
-      const layer = createSharedSkeletonFlowLayer();
+      const layer = createSharedSkeletonFlowLayer({ calm: () => skeletonPhone() && phoneScrollWait() > 0 });
       sharedSkeletonFlows.set(container, layer);
       // A soft navigation fires no pagehide and replaces the grid: the layer lives as long as this mount.
       const dispose = () => { layer?.dispose(); layer?.canvas.remove(); sharedSkeletonFlows.delete(container); };
@@ -3058,10 +3058,11 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   // A non-phone device mounts without waiting for scroll to stop, so Flow runs while the scrollbar is held (R5).
   let skeletonMountWanted = new Set();
   let skeletonMountTimer = 0;
-  // Compiling the shader and creating the context stalls the card's 0.4s slide frame, so mount waits for it to finish. Batch frames
-  // on phones also wait for the swipe to stop (R5 "smooth scroll wins"); card frames mount immediately during a swipe (owner 18/10).
+  // Compiling the shader and creating the context stalls the card's 0.4s slide frame, so mount waits for it to finish. On phones a batch
+  // whose layer is not there yet also waits for the swipe to stop; with the layer made at idle after load, a frame only joins its
+  // drawing list, so Flow runs while the finger still drags the page (owner 2026-12-25).
   const skeletonMountWait = (frame) => Math.max(gridHost.motionUntil - performance.now(),
-    skeletonPhone() && frame.dataset.masonryCtaFrame ? phoneScrollWait() : 0);
+    skeletonPhone() && frame.dataset.masonryCtaFrame && !sharedSkeletonFlows.get(sharedFlowContainer(frame)) ? phoneScrollWait() : 0);
   const pendingSkeletonMounts = () => [...skeletonMountWanted].filter((node) => node.isConnected && !skeletonFlowByFrame.has(node));
   const scheduleSkeletonMount = () => {
     if (skeletonMountTimer || controller.signal.aborted) return;

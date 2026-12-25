@@ -171,8 +171,10 @@ renderer. Mất context: hiện frame tĩnh, khôi phục thì dựng lại và 
 nhiều lần vẫn an toàn và không gọi `loseContext` trên context đã mất. Mỗi renderer dựng trong một task riêng sau frame
 (R8) và không chờ cuộn dừng, nhưng chờ card masonry trượt `0.4s` xong (đổi filter, resize) để dựng renderer không
 làm trễ nhịp trượt. Cuộn mượt thắng: loại máy nào trace cho thấy dựng renderer giữa lúc cuộn gây task trên 50ms thì
-hoãn dựng tới khi cuộn dừng, vẫn hiện frame tĩnh. Điện thoại (pointer coarse, có touch hoặc `clientWidth <= 750`) hoãn
-như vậy cho khung batch; khung chờ ảnh dựng ngay cả lúc đang vuốt. "Cuộn dừng" là sau `scrollend` cộng `120ms`; trình duyệt
+hoãn dựng tới khi cuộn dừng, vẫn hiện frame tĩnh. Trên điện thoại (pointer coarse, có touch hoặc `clientWidth <= 750`) Flow của batch
+chạy cả lúc ngón tay còn kéo trang (owner 2026-12-25, thay quyết định cũ hoãn tới khi cuộn dừng): lớp vẽ chung đã tạo lúc rảnh sau khi tải, nên khung vào
+màn hình chỉ thêm vào danh sách vẽ. Lúc trang còn cuộn, lớp vẽ khoảng 30 lần mỗi giây (`CALM_FRAME_MS`), dừng cuộn thì vẽ theo màn hình: Flow trôi chậm và canvas đi cùng
+trang nên nhịp thưa không lộ. Lớp chưa tạo kịp thì khung batch vẫn chờ cuộn dừng; khung chờ ảnh dựng ngay cả lúc đang vuốt. "Cuộn dừng" là sau `scrollend` cộng `120ms`; trình duyệt
 không có `scrollend` thì `120ms` sau scroll event cuối. Scroll không kèm `scrollend` (layout, mở detail nhảy về đầu
 trang) coi là đã dừng sau `500ms` không có scroll event.
 

@@ -1101,7 +1101,10 @@ export function createSkeletonFlowSharedRenderer(canvas, { preset, initialPhase 
 // One layer per container (batch, main grid, related grid, primary frame); the runtime disposes it with the mount that made it.
 // Share of a reveal spent turning Flow into frosted glass; the rest clears the glass (sample 10 the owner chose, 2026-11-12).
 const FROST_SHARE = 0.45;
-export function createSharedSkeletonFlowLayer() {
+// `calm()` true: the page is under a finger on a phone. Flow then draws about 30 times a second instead of every frame, which leaves the
+// other frames to the scroll; it drifts slowly and the canvas itself moves with the page, so the lower rate does not show.
+const CALM_FRAME_MS = 30;
+export function createSharedSkeletonFlowLayer({ calm = () => false } = {}) {
   const scale = 0.5;
   const canvas = document.createElement("canvas");
   canvas.className = "masonry-grid__cta-shared-flow";
@@ -1203,6 +1206,10 @@ export function createSharedSkeletonFlowLayer() {
   function tick(timestamp) {
     frameId = 0;
     if (!entries.size || lost || !locations || !canvas.parentElement) return;
+    if (lastTimestamp >= 0 && timestamp - lastTimestamp < CALM_FRAME_MS && calm()) {
+      frameId = requestAnimationFrame(tick);
+      return;
+    }
     const delta = lastTimestamp < 0 ? 0 : (timestamp - lastTimestamp) / 1000;
     lastTimestamp = timestamp;
     placeBand();
