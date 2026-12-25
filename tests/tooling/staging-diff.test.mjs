@@ -75,12 +75,24 @@ for (const [name, answer, message] of [
   ["no answer in time", () => {}, /timeout/],
   ["a body that is not JSON", (response) => response.writeHead(200).end("<html>"), /JSON/],
   ["no commit in build-info.json", json({ commit: null, snapshotAt: SNAPSHOT_AT }), /bad commit/],
-  ["a live commit that is not in this checkout", json({ commit: "d".repeat(40), snapshotAt: SNAPSHOT_AT }), /git log/],
+  ["a live commit that is not in this checkout", json({ commit: "d".repeat(40), snapshotAt: SNAPSHOT_AT }), /merge-base/],
+  ["a snapshotAt that is not a time", (response) => json({ commit: "d".repeat(40), snapshotAt: "x".repeat(99) })(response), /bad snapshotAt/],
 ]) {
   test(`unknown, exit 0: ${name}`, async (t) => {
     const { diff, stderr } = await run(t, site(t), answer);
     assert.deepEqual(diff, { baseline: UNKNOWN, truncated: false, pages: [], unplaced: [], code: [] });
     assert.match(stderr, message);
+  });
+}
+
+for (const [name, move] of [
+  ["on another branch", (repo) => { repo.run("checkout", "-q", "-b", "other"); repo.commit("o.txt", "o", "other"); const live = repo.run("rev-parse", "HEAD"); repo.run("checkout", "-q", "main"); return live; }],
+  ["newer than this build", (repo) => { repo.commit("n.txt", "n", "newer"); const live = repo.run("rev-parse", "HEAD"); repo.run("checkout", "-q", "--detach", "HEAD~1"); return live; }],
+]) {
+  test(`unknown: a live commit ${name}`, async (t) => {
+    const repo = site(t);
+    const { diff } = await run(t, repo, json({ commit: move(repo), snapshotAt: SNAPSHOT_AT }));
+    assert.deepEqual([diff.baseline, diff.code], [UNKNOWN, []]);
   });
 }
 

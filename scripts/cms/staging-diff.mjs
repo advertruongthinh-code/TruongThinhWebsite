@@ -14,11 +14,15 @@ async function liveBaseline() {
   const { commit, snapshotAt } = await response.json();
   // The commit goes into a git argument.
   if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("live build-info.json: bad commit");
+  // It is copied into two public files.
+  if (snapshotAt && !/^\d{4}-\d\d-\d\dT[\d:.]{8,15}Z$/.test(snapshotAt)) throw new Error("live build-info.json: bad snapshotAt");
   return snapshotAt ? { state: "ok", commit, snapshotAt } : { state: "no-cms", commit };
 }
 
-// GitHub writes the PR title as the body of its merge commit. git fails when the live commit is not in this checkout.
+// GitHub writes the PR title as the body of its merge commit. merge-base fails when the live commit is not in the history of this
+// build: unknown to the checkout, on another branch, or newer.
 function codeSince(commit) {
+  execFileSync("git", ["merge-base", "--is-ancestor", commit, "HEAD"], { stdio: "ignore" });
   const log = execFileSync("git", ["log", "--first-parent", "-z", "--format=%s%n%b", `${commit}..HEAD`], { encoding: "utf8" });
   return log.split("\0").filter(Boolean).map((message) => {
     const [subject, ...body] = message.split("\n").map((line) => line.trim()).filter(Boolean);
