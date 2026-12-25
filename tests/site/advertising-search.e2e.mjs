@@ -886,16 +886,24 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     await page.click(".search-bar__rest");
     assert.equal(await inPanel.count(), row.counts.length, "Khác shows every product");
     assert.equal(await page.locator(".search-bar__rest").isVisible(), false);
+    // The wheel over the open lines scrolls them, not the row they cover.
+    await page.waitForFunction(() => !document.querySelector(".search-bar__frame").getAnimations().length, null, { timeout: 3000 });
+    const lines = await page.locator(".search-bar__list").boundingBox();
+    await page.mouse.move(lines.x + lines.width / 2, lines.y + lines.height / 2);
+    await page.mouse.wheel(0, 60);
+    assert(await page.waitForFunction(() => document.querySelector(".search-bar__list").scrollTop > 0, null, { timeout: 5000 }).then(() => true, () => false), "the wheel scrolls the open lines");
+    await page.evaluate(() => { document.querySelector(".search-bar__list").scrollTop = 0; });
     await inPanel.last().click();
-    await page.waitForFunction(() => {
+    const inSight = () => page.waitForFunction(() => {
       const chip = document.querySelector(".search-bar__chiprow [aria-pressed=true]")?.getBoundingClientRect(), row = document.querySelector(".search-bar__chiprow").getBoundingClientRect();
-      return chip && chip.left >= row.left - 1 && chip.right <= row.right + 1;
-    }, null, { timeout: 4000 }).catch(() => {});
-    assert(await page.evaluate(() => {
-      const chip = document.querySelector(".search-bar__chiprow [aria-pressed=true]").getBoundingClientRect();
-      const row = document.querySelector(".search-bar__chiprow").getBoundingClientRect();
-      return chip.left >= row.left - 1 && chip.right <= row.right + 1;
-    }), "the picked chip is in sight");
+      return chip && !document.querySelector(".search-bar__chiprow").inert && chip.left >= row.left - 1 && chip.right <= row.right + 1;
+    }, null, { timeout: 4000 }).then(() => true, () => false);
+    assert(await inSight(), "the picked chip is in sight");
+    // Opened and closed again without a pick, it still is.
+    await page.click(".search-bar__more");
+    await page.waitForFunction(() => document.querySelector(".search-bar__chiprow").scrollLeft === 0, null, { timeout: 3000 });
+    await page.click(".search-bar__more");
+    assert(await inSight(), "the picked chip is in sight after the panel closes");
     // Picking a chip keeps the whole row (owner 2026-11-23).
     assert.equal(await page.locator(".search-bar__chiprow .search-bar__chip").count(), row.counts.length);
     await context.close();

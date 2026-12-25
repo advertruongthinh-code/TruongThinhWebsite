@@ -238,6 +238,14 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     if (pending) list.replaceChildren(...pending.map(chipFor), rest);
     pending = null;
   };
+  // The chip in use stays in sight, clear of the pinned button (a pick from the panel may sit far right).
+  const showPressed = (row) => {
+    const pressed = row.querySelector("[aria-pressed=true]");
+    if (!pressed) return;
+    const box = row.getBoundingClientRect();
+    const chip = pressed.getBoundingClientRect();
+    if (chip.left < box.left || chip.right > box.right) row.scrollBy({ left: chip.left - box.left - 8, behavior: reduced() ? "instant" : "smooth" });
+  };
   const setPanel = (open) => {
     const turning = open !== isOpen();
     const row = chipRow();
@@ -251,9 +259,13 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       [...(row?.children ?? [])].forEach((chip, i) => chip.toggleAttribute("data-over", i >= inLine));
       row?.scrollTo({ left: 0, behavior: reduced() ? "instant" : "smooth" });
     }
-    // Closed while still gliding: end the glide, or it would take the row back from the next wheel or drag.
-    if (turning && !open) row?.scrollTo({ left: 0, behavior: "instant" });
-    if (turning) panel.removeAttribute("data-rides");
+    if (turning && !open && row) {
+      // Closed while still gliding: end the glide, or it would take the row back from the next wheel or drag.
+      row.scrollTo({ left: 0, behavior: "instant" });
+      showPressed(row);
+    }
+    // Closed while "N more types" still rises: the lines go back down the way they came, a change of anchor would throw them.
+    if (turning && (open || !frame.getAnimations().length)) panel.removeAttribute("data-rides");
     panel.toggleAttribute("data-open", open);
     frame.toggleAttribute("data-open", open);
     panel.inert = !open;
@@ -323,7 +335,8 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   }, { capture: true, signal });
   chips.addEventListener("wheel", (event) => {
     const row = chipRow();
-    if (event.ctrlKey || !event.cancelable || !row || row.scrollWidth <= row.clientWidth + 1) return;
+    // Open, the wheel is the list's.
+    if (isOpen() || event.ctrlKey || !event.cancelable || !row || row.scrollWidth <= row.clientWidth + 1) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     const end = row.scrollWidth - row.clientWidth - 1;
     // At either end the wheel goes back to the page.
@@ -344,16 +357,12 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     // No button, no way to close: a panel left open when the row stops overflowing closes with it.
     if (more.hidden && isOpen()) setPanel(false);
     if (isOpen()) sizeFrame();
-    // The chip in use stays in sight, clear of the pinned button (a pick from the panel may sit far right).
-    const pressed = row.querySelector("[aria-pressed=true]");
-    if (pressed) {
-      const box = row.getBoundingClientRect();
-      const chip = pressed.getBoundingClientRect();
-      if (chip.left < box.left || chip.right > box.right) row.scrollBy({ left: chip.left - box.left - 8, behavior: reduced() ? "instant" : "smooth" });
-    }
+    showPressed(row);
     fadeRow(row);
   });
   signal?.addEventListener("abort", () => rowObserver.disconnect(), { once: true });
+  // The list is capped by the window's height, which the row does not see.
+  window.addEventListener("resize", () => isOpen() && sizeFrame(), { signal });
   let chipsQueued = false;
   // The group picked on the hero sets which products the row offers; picking one of them keeps the whole row (owner 2026-11-23), so
   // while searching the scope is read only while no product is picked. A search started on a product keeps its group's row (R8).
@@ -441,7 +450,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     floater()?.style.setProperty("--search-bar-offset", `${floating ? bar.offsetHeight + 12 : 0}px`);
   };
   // The width and chip row morph: measure again where they end.
-  shell.addEventListener("transitionend", (event) => (event.target === shell || event.target === notes) && syncOffset(), { signal });
+  shell.addEventListener("transitionend", (event) => [shell, notes, frame].includes(event.target) && syncOffset(), { signal });
   let dock;
   dock = mountDock({ host, bar, top: topSlot, cta: slot, input, signal, onChange: syncOffset });
   syncOffset();

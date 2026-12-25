@@ -351,6 +351,15 @@ body.is-detail .search-host {
 .search-bar__all[data-open] {
   visibility: visible;
   transition: none;
+  /* While the row rides over the lines, a press on one of its names must not reach the line under it. */
+  animation: search-bar-settle var(--search-morph);
+}
+
+@keyframes search-bar-settle {
+  from,
+  99% {
+    pointer-events: none;
+  }
 }
 
 /* "N more types" while open: the lines ride the top edge and the new ones follow them up from the input. */
@@ -695,6 +704,7 @@ body.is-detail .search-host {
   .search-bar *,
   .search-bar *::before,
   .search-bar *::after {
+    animation: none !important;
     transition: none !important;
   }
 }
