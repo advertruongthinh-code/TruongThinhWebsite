@@ -325,6 +325,23 @@ test("the tool versions come from scripts/tooling/pins, one exact version each, 
   for (const version of [tools.graphifyy, tools["serena-agent"], tools.uv, ...Object.values(tools.npm)]) assert.match(version, /^\d+\.\d+\.\d+$/);
 });
 
+test("setup.mjs starts Serena at the version of scripts/tooling/pins, and --check names a tool behind its pin", () => {
+  const f = fixture();
+  try {
+    const versionsFile = join(f.root, "tooling-versions.json");
+    write(versionsFile, JSON.stringify({ ...JSON.parse(read(versionsFile)), tools: { python: "3.13" } }));
+    write(join(f.root, "scripts/tooling/pins/requirements.txt"), "serena-agent==9.8.7\nuv==0.14.0\n");
+    write(join(f.root, "scripts/tooling/pins/package.json"), JSON.stringify({ dependencies: { impeccable: "1.2.3" } }));
+    ok(f.run());
+    assert.match(read(join(f.root, ".mcp.json")), /serena-agent==9\.8\.7/);
+    const checked = f.run("--check");
+    ok(checked);
+    assert.match(checked.stdout, /impeccable missing, pinned 1\.2\.3/);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("a requirements.txt line that is not name==x.y.z stops the setup instead of being read in part", () => {
   const root = mkdtempSync(join(tmpdir(), "pins-"));
   try {

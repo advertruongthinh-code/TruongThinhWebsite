@@ -20,7 +20,9 @@ updates:
       default-days: 7
     groups:
       agent-tools:
-        patterns: ["*"]
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: npm
     directory: /scripts/tooling/pins
     schedule:
@@ -30,7 +32,9 @@ updates:
       default-days: 7
     groups:
       agent-tools:
-        patterns: ["*"]
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: npm
     directory: /
     schedule:

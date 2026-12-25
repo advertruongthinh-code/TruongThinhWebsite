@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkoutDir, headOf, readState, resolvePins } from './sources.mjs';
 import { BUILTIN, deniedKeyOf, implicitDenied, keyValue, OWNER_ONLY, ownerOnly } from './skills.mjs';
-import { antigravityServers, codexServers, codexToml, probeMcp } from './mcp.mjs';
+import { antigravityServers, codexServers, codexToml, graphifyVenv, probeMcp } from './mcp.mjs';
 
 const SKILL_VERSION = /--skill-version (\S+)/;
 
@@ -218,6 +218,15 @@ export async function runCheck({ root, user, versions, offline, claudeScript, en
     else if (have !== wanted) fails.push(`modern-web-guidance: pinned CLI serves --skill-version ${have}, the installed skill asks for ${wanted}; pin the CLI that matches the adopted skill`);
     else passes.push(`modern-web-guidance CLI matches --skill-version ${have}`);
   }
+
+  // Dependabot raises scripts/tooling/pins and the PR merges on its own, so say when this machine still runs the old release.
+  const stale = Object.entries(versions.tools?.npm ?? {}).flatMap(([name, pin]) => {
+    const have = readJson(join(root, '.tooling', 'node', 'node_modules', name, 'package.json'))?.version;
+    return have === pin ? [] : [`${name} ${have ?? 'missing'}, pinned ${pin}`];
+  });
+  const graphify = versions.tools?.graphifyy;
+  if (graphify && !existsSync(graphifyVenv(root, versions.tools))) stale.push(`graphifyy is not ${graphify}`);
+  if (stale.length) (offline ? warns : fails).push(`tools behind scripts/tooling/pins: ${stale.join('; ')}: run node scripts/tooling/setup.mjs in the main checkout`);
 
   // Slash commands named in the rules.
   if (claudeTarget) {

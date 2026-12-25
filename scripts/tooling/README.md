@@ -69,7 +69,8 @@ adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản ad
 Cập nhật tool: bản ghim của tool npm và PyPI (Graphify, Serena, uv, Chrome DevTools MCP, impeccable, Modern Web Guidance,
 ripgrep) nằm ở `pins/package.json` và `pins/requirements.txt`, vì đó là hai dạng file Dependabot đọc được. Mỗi tuần
 Dependabot mở PR cho bản đã ra đủ 7 ngày, CI xanh thì tự gộp như PR khác (owner 2026-12-25). CI không chạy thử bản mới,
-nên 7 ngày chờ là lớp chặn duy nhất: gộp xong thì chạy `setup.mjs` ở checkout chính, lỗi thì revert PR; thread cloud tự cài bản mới ở
+nên 7 ngày chờ là lớp chặn duy nhất: gộp xong thì chạy `setup.mjs` ở checkout chính, lỗi thì revert PR kèm mục `ignore`
+cho bản hỏng trong `dependabot.yml` (thiếu nó, tuần sau Dependabot mở lại đúng bản đó); thread cloud tự cài bản mới ở
 lần dựng kế tiếp. Python và libjxl vẫn nâng tay.
 
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
