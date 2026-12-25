@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cutoff } from "../../scripts/tooling/setup/mcp.mjs";
+import { cutoff, loadVersions } from "../../scripts/tooling/setup/mcp.mjs";
 import { denyImplicit, implicitDenied, OWNER_ONLY } from "../../scripts/tooling/setup/skills.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -316,6 +316,46 @@ test("the release cutoff is 7 days ago, or releases_until while that is newer, n
   assert.equal(cutoff("2026-12-01T00:00:00Z", now), "2026-12-15T12:00:00Z");
   assert.equal(cutoff("2030-01-01T00:00:00Z", now), "2026-12-22T12:00:00Z");
   assert.equal(cutoff("soon", now), "2026-12-15T12:00:00Z");
+});
+
+test("the tool versions come from scripts/tooling/pins, one exact version each, beside what tooling-versions.json holds", () => {
+  const { tools } = loadVersions(repoRoot);
+  assert.deepEqual(Object.keys(tools).sort(), ["graphifyy", "npm", "python", "serena-agent", "uv"]);
+  assert.deepEqual(Object.keys(tools.npm).sort(), ["@vscode/ripgrep", "chrome-devtools-mcp", "impeccable", "modern-web-guidance"]);
+  for (const version of [tools.graphifyy, tools["serena-agent"], tools.uv, ...Object.values(tools.npm)]) assert.match(version, /^\d+\.\d+\.\d+$/);
+});
+
+test("setup.mjs starts Serena at the version of scripts/tooling/pins, and --check names a tool behind its pin", () => {
+  const f = fixture();
+  try {
+    const versionsFile = join(f.root, "tooling-versions.json");
+    write(versionsFile, JSON.stringify({ ...JSON.parse(read(versionsFile)), tools: { python: "3.13" } }));
+    write(join(f.root, "scripts/tooling/pins/requirements.txt"), "serena-agent==9.8.7\nuv==0.14.0\n");
+    write(join(f.root, "scripts/tooling/pins/package.json"), JSON.stringify({ dependencies: { impeccable: "1.2.3" } }));
+    ok(f.run());
+    assert.match(read(join(f.root, ".mcp.json")), /serena-agent==9\.8\.7/);
+    const checked = f.run("--check");
+    ok(checked);
+    assert.match(checked.stdout, /impeccable missing, pinned 1\.2\.3/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("a requirements.txt line that is not name==x.y.z stops the setup instead of being read in part", () => {
+  const root = mkdtempSync(join(tmpdir(), "pins-"));
+  try {
+    write(join(root, "tooling-versions.json"), '{"tools":{"python":"3.13"}}');
+    const pin = (line) => write(join(root, "scripts/tooling/pins/requirements.txt"), `# note\n${line}\n`);
+    pin("uv==0.14.0");
+    assert.deepEqual(loadVersions(root).tools, { python: "3.13", uv: "0.14.0" });
+    for (const line of ["uv==0.14.*", "uv>=0.14.0", "uv==0.14.0 --hash=sha256:aa"]) {
+      pin(line);
+      assert.throws(() => loadVersions(root), /is not name==x\.y\.z/, line);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("--check fails when .codex/config.toml is missing or stale, and ignores the UV_EXCLUDE_NEWER cutoff", () => {
