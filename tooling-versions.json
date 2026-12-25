@@ -1,6 +1,6 @@
 {
   "schema": 4,
-  "policy": "node scripts/tooling/setup.mjs installs the agent stack into the project (.claude/, .agents/, .mcp.json, .tooling/). Skill sources are the repository_urls below, each at the commit adopted in tooling-skills.json on the skills-state branch (skill-bump.yml adopts a default-branch HEAD after 7 days; scripts/ci/skill-bump.mjs SEED covers a source the branch does not list yet). The runtimes and tools below are pinned to releases at least 7 days old; setup.mjs --update applies a newly adopted skill commit and rolls back when --check fails. releases_until lets in every release up to that moment (owner 2026-12-22: newest versions); once it is over 7 days old the 7-day wait applies again. Nothing updates on a schedule.",
+  "policy": "node scripts/tooling/setup.mjs installs the agent stack into the project (.claude/, .agents/, .mcp.json, .tooling/). Skill sources are the repository_urls below, each at the commit adopted in tooling-skills.json on the skills-state branch (skill-bump.yml adopts a default-branch HEAD after 7 days; scripts/ci/skill-bump.mjs SEED covers a source the branch does not list yet). The npm and PyPI tools are pinned in scripts/tooling/pins, where Dependabot raises them; those and the runtimes below stay on releases at least 7 days old; setup.mjs --update applies a newly adopted skill commit and rolls back when --check fails. releases_until lets in every release up to that moment (owner 2026-12-22: newest versions); once it is over 7 days old the 7-day wait applies again.",
   "releases_until": "2026-12-22T08:00:00Z",
   "scope": {
     "project": [
@@ -18,16 +18,7 @@
     }
   },
   "tools": {
-    "uv": "0.14.0",
-    "python": "3.13",
-    "graphifyy": "0.9.132",
-    "serena-agent": "2.1.0",
-    "npm": {
-      "chrome-devtools-mcp": "1.17.0",
-      "modern-web-guidance": "1.0.5",
-      "impeccable": "4.13.20",
-      "@vscode/ripgrep": "1.18.0"
-    }
+    "python": "3.13"
   },
   "mcp": {
     "graphify": {

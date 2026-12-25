@@ -13,6 +13,20 @@ export const toolingDir = (root) => join(root, '.tooling');
 // Releases at least 7 days old, or out by `until` when the owner asked for the newest (tooling-versions.json releases_until).
 export const cutoff = (until, now = Date.now()) => new Date(Math.max(now - 7 * 86400e3, Math.min(Date.parse(until ?? '') || 0, now))).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
+// tooling-versions.json with `tools` completed from scripts/tooling/pins: package.json (npm) and requirements.txt (PyPI),
+// the two formats Dependabot can raise. A project without them (the test fixtures) keeps what the JSON says.
+export function loadVersions(root) {
+  const read = (...path) => {
+    const file = join(root, ...path);
+    return existsSync(file) ? readFileSync(file, 'utf8') : '';
+  };
+  const versions = JSON.parse(readFileSync(join(root, 'tooling-versions.json'), 'utf8'));
+  const pins = ['scripts', 'tooling', 'pins'];
+  const pypi = Object.fromEntries([...read(...pins, 'requirements.txt').matchAll(/^([\w.-]+)==([\w.]+)/gm)].map(([, name, version]) => [name, version]));
+  const npm = JSON.parse(read(...pins, 'package.json') || '{}').dependencies;
+  return { ...versions, tools: { ...versions.tools, ...pypi, ...(npm && { npm }) } };
+}
+
 function uvEnv(root, versions) {
   const t = toolingDir(root);
   return {

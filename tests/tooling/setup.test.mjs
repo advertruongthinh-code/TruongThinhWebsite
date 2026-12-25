@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cutoff } from "../../scripts/tooling/setup/mcp.mjs";
+import { cutoff, loadVersions } from "../../scripts/tooling/setup/mcp.mjs";
 import { denyImplicit, implicitDenied, OWNER_ONLY } from "../../scripts/tooling/setup/skills.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -316,6 +316,16 @@ test("the release cutoff is 7 days ago, or releases_until while that is newer, n
   assert.equal(cutoff("2026-12-01T00:00:00Z", now), "2026-12-15T12:00:00Z");
   assert.equal(cutoff("2030-01-01T00:00:00Z", now), "2026-12-22T12:00:00Z");
   assert.equal(cutoff("soon", now), "2026-12-15T12:00:00Z");
+});
+
+test("the tool versions come from scripts/tooling/pins, one exact version each, beside what tooling-versions.json holds", () => {
+  const { tools } = loadVersions(repoRoot);
+  assert.deepEqual(Object.keys(tools).sort(), ["graphifyy", "npm", "python", "serena-agent", "uv"]);
+  assert.deepEqual(Object.keys(tools.npm).sort(), ["@vscode/ripgrep", "chrome-devtools-mcp", "impeccable", "modern-web-guidance"]);
+  for (const version of [tools.graphifyy, tools["serena-agent"], tools.uv, ...Object.values(tools.npm)]) assert.match(version, /^\d+\.\d+\.\d+$/);
+  // A line of requirements.txt that is not name==version would leave that tool out in silence.
+  const lines = readFileSync(join(repoRoot, "scripts/tooling/pins/requirements.txt"), "utf8").split(/\r?\n/).filter((line) => line && !line.startsWith("#"));
+  assert.equal(lines.length, 3);
 });
 
 test("--check fails when .codex/config.toml is missing or stale, and ignores the UV_EXCLUDE_NEWER cutoff", () => {
