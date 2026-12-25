@@ -963,6 +963,27 @@ test("search-bar R2 at 1440px: dragging or wheeling over the chip row scrolls it
   }
 });
 
+// The bar docks inside the hero whose rail it watches: its own chip row must not ask for the next rebuild, once per frame (owner 2026-12-25).
+test("search-bar R2: at rest in the hero the bar rebuilds nothing", async () => {
+  const browser = await launchBrowser();
+  try {
+    const { context, page } = await open(browser, WIDE);
+    await barStill(page);
+    const rebuilds = await page.evaluate(() => new Promise((resolve) => {
+      let count = 0;
+      const observer = new MutationObserver(() => { count += 1; });
+      observer.observe(document.querySelector("[data-search-chips]"), { childList: true });
+      let frames = 60;
+      const step = () => (frames-- ? requestAnimationFrame(step) : (observer.disconnect(), resolve(count)));
+      step();
+    }));
+    assert(rebuilds <= 2, `${rebuilds} rebuilds in 60 frames at rest`);
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 // advertising-inquiry R7 (owner 2026-12-25): an empty field in use offers searches to tap.
 for (const viewport of [WIDE, PHONE]) {
   test(`advertising-inquiry R7 at ${viewport.width}px: the empty field offers suggestions, a tap searches, typing or Esc closes them`, async () => {

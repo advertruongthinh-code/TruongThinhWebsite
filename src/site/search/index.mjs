@@ -465,7 +465,8 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     chipsQueued = true;
     requestAnimationFrame(syncChips);
   };
-  const railObserver = new MutationObserver(queueChips);
+  // The bar docks inside this same hero: its own chips and tips must not count, or every rebuild asks for the next one, each frame.
+  const railObserver = new MutationObserver((records) => records.some(({ target }) => !bar.contains(target)) && queueChips());
   railObserver.observe(railRoot, { subtree: true, attributes: true, attributeFilter: ["aria-current", "data-search-empty", "hidden"], characterData: true, childList: true });
 
   // Dropping files anywhere on the page: a full-screen layer says where they go.
