@@ -8,10 +8,10 @@ React giữ khung trang của admin: thanh trên, trang chặn, thông báo, h�
 
 - `main.tsx`: gắn `Editor` vào `#app` của `../index.html`.
 - `Editor.tsx:Editor`: hỏi `whoami`, rồi dựng panel, dock, phím, giao diện màu và mở bản ghi lần trước; hiệu ứng nào cũng có hàm gỡ.
-- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`: từng phần của khung, đọc `store`.
+- `TopBar.tsx`, `Gate.tsx`, `Toast.tsx`, `ConflictDialog.tsx`: từng phần của khung, đọc `store`. Thanh trên chỉ dùng bộ phận của [../ui](../ui/README.md); bước D2 bỏ menu Bảng và chuyển tên, trạng thái, nhãn chưa lưu sang tab.
 - `store.ts:store`, `useApp`, `toast`: trạng thái khung đang hiện; `followSession`, `syncRecord` chép từ phiên nháp sang; `createStore` cho test.
-- `record.ts:openRecord`, `saveRecord`, `resolveConflict`, `onStorage`: lệnh trên bản ghi đang mở (bảng R8).
-- `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng. `DOCK_KEYS`: phím của các lệnh dock, tooltip và menu đọc từ đây.
+- `record.ts:openRecord`, `saveRecord` (nút Lưu và Ctrl+S; không có thay đổi hoặc đang lưu thì không làm gì), `resolveConflict`, `onStorage`: lệnh trên bản ghi đang mở (bảng R8).
+- `keymap.ts:keymap`, `listenKeys`: một bảng phím, một bộ nghe `keydown`; dòng đầu tiên khớp phím và đang bật thì chạy, nên thứ tự các dòng Esc là thứ tự đóng. `KEYS`: phím mà nút hoặc mục menu cũng hiện. `DOCK_KEYS`: phím của các lệnh dock, tooltip và menu đọc từ đây.
 - `panel-hosts.ts:panelHost(id)`, `mountPanels`, `panelTitles()`: phần tử chứa của panel theo id của `../dock/panels.ts`, và tên các panel đã có nội dung.
 - `Panel.tsx:Panel`, `EmptyPanel`: panel React vẽ vào phần tử chứa, có khung chặn lỗi riêng.
 

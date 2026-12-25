@@ -22,7 +22,9 @@ export async function openRecord(type: string, id: string): Promise<void> {
   announce();
 }
 
+// The Lưu button and Ctrl+S.
 export async function saveRecord() {
+  if (session.state.changes === 0 || session.saving()) return;
   const saving = session.save();
   sync(); // the button waits until this save is back
   afterSave(await saving);

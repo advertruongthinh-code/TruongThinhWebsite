@@ -28,12 +28,11 @@
     }
   }, true);
 
-  // Focus inside the iframe must not take Ctrl+Z away from the editor.
+  // Focus inside the iframe must not take the editor's shortcuts away (cms-keymap R1): keys with Ctrl or Alt go to its key table, and
+  // one that the table takes does nothing here.
   document.addEventListener("keydown", (event) => {
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "z") {
-      event.preventDefault();
-      parent.undo();
-    }
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) return;
+    if (!window.parent.document.dispatchEvent(new window.parent.KeyboardEvent("keydown", event))) event.preventDefault();
   });
 
   // Selected block: outline it, and scroll it to the middle when the editor asks.

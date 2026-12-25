@@ -146,7 +146,6 @@ export function mountPreview(root) {
     html: () => html,
     editMode: () => editMode,
     select: (index) => selectBlock(index),
-    undo: () => session.undo(),
     blocked: (href) => say(`Link rời trang bị chặn trong xem trước: ${href}`),
     ready: (win) => {
       const centre = recenter && state.block !== null;

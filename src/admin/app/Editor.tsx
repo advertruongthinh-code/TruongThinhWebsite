@@ -11,7 +11,7 @@ import { Gate, gateMessage } from "./Gate.tsx";
 import { keymap, listenKeys } from "./keymap.ts";
 import { Boundary, EmptyPanel } from "./Panel.tsx";
 import { content, mountPanels } from "./panel-hosts.ts";
-import { onStorage, openRecord } from "./record.ts";
+import { onStorage, openRecord, saveRecord } from "./record.ts";
 import { followSession, store, toast, useApp } from "./store.ts";
 import { Toast } from "./Toast.tsx";
 import { TopBar } from "./TopBar.tsx";
@@ -48,12 +48,12 @@ export function Editor() {
       startDock(root.current!, store.set),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
-        panelMenu: { isOpen: () => store.get().menuOpen, close: () => store.set({ menuOpen: false }) },
         rowMenu: content!.menu,
         maximized,
         maximize: () => maximize(),
         switchEdge,
         openSettings: () => focusPanel("settings"),
+        save: saveRecord,
         undo: () => session.undo(),
         undoLayout,
         redoLayout,
@@ -61,7 +61,7 @@ export function Editor() {
         row: content!.row,
       })),
     ];
-    // Colour scheme (R10): the pill sets light, dark or system; the dock takes its matching theme.
+    // Colour scheme (R10): the top bar sets light, dark or system; the dock takes its matching theme.
     theme.current = initTheme({
       // Reading `localStorage` itself throws when site data is blocked, so access stays inside the calls initTheme guards.
       storage: { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) },

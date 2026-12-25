@@ -102,8 +102,9 @@ try {
   assert.deepEqual(errors, []);
 
   const staffView = await open("staff", fake);
-  await staffView.page.click(".topbar__menu > summary");
-  assert.equal(await staffView.page.locator("#panel-menu button", { hasText: /Tài khoản|Cài đặt/ }).count(), 0);
+  await staffView.page.click("#panels");
+  await staffView.page.getByRole("menuitem", { name: "Nội dung" }).waitFor();
+  assert.equal(await staffView.page.getByRole("menuitem", { name: /Tài khoản|Cài đặt/ }).count(), 0);
   await staffView.page.keyboard.press("Escape");
   await staffView.page.locator(".dock-settings").click();
   await staffView.page.locator(".panel--settings").waitFor();

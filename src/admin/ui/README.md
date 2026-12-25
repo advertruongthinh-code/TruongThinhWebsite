@@ -2,7 +2,7 @@
 
 ## Overview
 
-Token và các bộ phận nhỏ của giao diện admin. Dock dùng cả các bộ phận; thanh trên và các panel cũ mới dùng `tokens.css` và phần nền của `ui.css`. Spec sở hữu: [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R1 tới R11).
+Token và các bộ phận nhỏ của giao diện admin. Dock và thanh trên dùng các bộ phận này; các panel cũ mới dùng `tokens.css` và phần nền của `ui.css`. Spec sở hữu: [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R1 tới R11).
 
 ## Interface
 
@@ -11,6 +11,7 @@ Token và các bộ phận nhỏ của giao diện admin. Dock dùng cả các b
 - `Button.tsx:Button({ label, kind, size, icon, iconOnly, keys, busy, caret, ...thuộc tính của <button> })`: `kind` là `primary`, `secondary` (mặc định), `ghost`, `danger`; `size` là `s`, `m` (mặc định), `l`; `label` luôn là tên cho trình đọc màn hình.
 - `Menu.tsx:MenuButton({ items, ...Button })`: nút và menu của nó. `Menu({ label, items, at, onClose })`: gắn vào trang là mở, `at` là phần tử hoặc `{ x, y }`. `MenuEntry` là `{ label, keys, run }`, `{ label, keys, items }` (menu con) hoặc `null` (vạch chia). `openAtPointer(event, open)`: dùng trong `onContextMenu`.
 - `Tooltip.tsx:Tooltips()`: đặt một lần ở gốc trang; hiện `data-tip`, `data-tip-keys` của bất kỳ phần tử nào. `Help({ about, children })`: icon giải thích, dạng duy nhất của chữ hướng dẫn.
+- `Segmented.tsx:Segmented({ label, options, value, onChange })`: nút chọn một trong vài, chỉ có icon; mỗi lựa chọn là `{ id, label, icon }`.
 - `Badge.tsx:Badge({ tone, icon, children })`: `tone` là `ok`, `warn`, `danger` hoặc bỏ trống.
 - `place.ts:place`, `pointBox`: đặt lớp nổi cạnh phần tử neo, lật và giữ trong cửa sổ.
 

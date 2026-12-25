@@ -21,7 +21,8 @@ export function Tooltips() {
 
   useEffect(() => {
     let over: HTMLElement | null = null; // the anchor under the pointer: leaving it is what lets it show its tooltip again
-    let shown = false;
+    let shown: HTMLElement | null = null;
+    let [x, y] = [-1, -1]; // the pointer: in a modal dialog the tooltip is inert, so no event says that the pointer is on it
     let timer: ReturnType<typeof setTimeout>;
     const gone = new AbortController();
     const listen = <K extends keyof DocumentEventMap>(type: K, run: (event: DocumentEventMap[K]) => void) =>
@@ -29,41 +30,49 @@ export function Tooltips() {
     const anchorOf = (event: Event) => (event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tip]") : null);
     const hide = () => {
       clearTimeout(timer);
-      shown = false;
+      shown = null;
       setTip(null);
     };
     const show = (anchor: HTMLElement, delay = shown ? 0 : DELAY) => {
       clearTimeout(timer);
+      if (shown === anchor) return;
       timer = setTimeout(() => {
         const { tip: text = "", tipKeys: keys } = anchor.dataset;
         // Text the element already shows needs no tooltip, unless there is a shortcut to tell.
         if (!anchor.checkVisibility() || (!keys && anchor.innerText.trim() === text)) return hide();
-        shown = true;
+        shown = anchor;
         setTip({ anchor, text, keys });
       }, delay);
+    };
+    const onTip = () => {
+      const { left, top, right, bottom } = node.current!.getBoundingClientRect();
+      return shown !== null && x >= left && x <= right && y >= top && y <= bottom;
     };
     const leave = () => {
       over = null;
       clearTimeout(timer);
-      timer = setTimeout(hide, GRACE);
+      timer = setTimeout(() => (onTip() ? leave() : hide()), GRACE);
     };
+    const move = (event: PointerEvent) => { [x, y] = [event.clientX, event.clientY]; };
+    listen("pointermove", move);
     listen("pointerover", (event) => {
       if (event.pointerType === "touch") return;
-      if (node.current!.contains(event.target as Node)) return clearTimeout(timer);
+      move(event);
+      if (onTip()) return leave(); // it waits there as long as the pointer does
       const anchor = anchorOf(event);
       if (anchor === over) return;
       if (!anchor) return leave();
       over = anchor;
       show(anchor);
     });
-    listen("pointerout", (event) => { if (!event.relatedTarget) leave(); }); // into the preview iframe or out of the window
+    listen("pointerout", (event) => { if (!event.relatedTarget) { move(event); leave(); } }); // into the preview iframe or out of the window
     listen("focusin", (event) => {
       const anchor = anchorOf(event);
       if (anchor?.matches(":focus-visible")) show(anchor);
     });
     listen("focusout", hide);
     listen("pointerdown", hide);
-    listen("scroll", hide);
+    listen("scroll", () => { if (shown) hide(); }); // not one still to come: the focus itself may have scrolled its button into view
     // A help button has nothing else to do, so a press or Enter answers at once.
     listen("click", (event) => {
       const anchor = anchorOf(event);

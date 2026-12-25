@@ -15,7 +15,7 @@ Trang vào: `index.html` (editor, nạp bundle `app.js` có entry `main.ts`, ent
 - `dom.js:h`, `time`: dựng DOM và ghi ngày giờ.
 - `theme.mjs:initTheme`, `normalizePref`, `resolveTheme`, `THEME_KEY`, `PREFS`: giao diện sáng, tối, theo hệ thống.
 - `slug.mjs:slugOf`: sinh id và slug VI từ tên.
-- `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover).
+- `overlay.js`: nạp vào iframe xem trước, nói chuyện với `window.parent.TTPreview` (chọn block, viền hover); chuyển phím kèm Ctrl hoặc Alt lên bảng phím của editor (`app/keymap.ts`).
 - Thư mục con: [./ui/README.md](./ui/README.md) (token và bộ phận giao diện dùng chung), [./app/README.md](./app/README.md) (khung trang React), [./panels/README.md](./panels/README.md) (panel dock), [./ops/README.md](./ops/README.md) (phần Tài khoản của panel Cài đặt), [./dock/README.md](./dock/README.md) (dock và bố cục).
 
 ## Invariants

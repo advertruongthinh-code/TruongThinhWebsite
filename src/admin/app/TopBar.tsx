@@ -1,69 +1,46 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { focusPanel, redoLayout, resetLayout, undoLayout } from "../dock/controller.ts";
-import { PREFS } from "../theme.mjs";
 import { session } from "../drafts.js";
+import { focusPanel, redoLayout, resetLayout, undoLayout } from "../dock/controller.ts";
+import { Badge } from "../ui/Badge.tsx";
+import { Button } from "../ui/Button.tsx";
+import { MenuButton } from "../ui/Menu.tsx";
+import { Segmented, type Option } from "../ui/Segmented.tsx";
+import { KEYS } from "./keymap.ts";
 import { panelTitles } from "./panel-hosts.ts";
 import { saveRecord } from "./record.ts";
-import { STATUS, store, useApp } from "./store.ts";
+import { STATUS, useApp } from "./store.ts";
 
-const THEMES: Record<string, { label: string; icon: ReactNode }> = {
-  light: { label: "Giao diện sáng", icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></> },
-  dark: { label: "Giao diện tối", icon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /> },
-  system: { label: "Theo hệ thống", icon: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></> },
-};
+const THEMES: Option[] = [
+  { id: "light", label: "Giao diện sáng", icon: "sun" },
+  { id: "dark", label: "Giao diện tối", icon: "moon" },
+  { id: "system", label: "Theo hệ thống", icon: "monitor" },
+];
 
-// Top bar (R1, R8, R10): record name, status, "Chưa lưu · n thay đổi", Hoàn tác, Lưu, the Bảng menu and the theme pill.
+// Top bar (cms-editor R1, R8, R10). The buttons come first, so nothing that changes in the bar moves them.
 export function TopBar({ onTheme }: { onTheme: (pref: string) => void }) {
-  const { name, status, changes, canUndo, saving, pref } = useApp();
+  const { user, name, status, changes, canUndo, saving, pref, canUndoLayout, canRedoLayout } = useApp();
   return (
     <header className="topbar">
-      <strong className="topbar__brand">Trường Thịnh CMS</strong>
-      <span className="topbar__sep" aria-hidden="true" />
+      <h1 className="topbar__brand">Trường Thịnh CMS</h1>
+      <div className="topbar__actions">
+        <Button id="undo" kind="ghost" icon="undo-2" label="Hoàn tác" keys={KEYS.undo} disabled={!canUndo} onClick={() => session.undo()} />
+        <Button id="save" kind="primary" icon="save" label="Lưu" keys={KEYS.save} busy={saving} disabled={changes === 0 && !saving} onClick={saveRecord} />
+        {/* Goes away with the settings panel, which holds the layouts (step S1). */}
+        <MenuButton id="panels" kind="ghost" label="Bảng" disabled={!user} items={user ? [
+          ...Object.entries(panelTitles()).filter(([id]) => id !== "settings").map(([id, title]) => ({ label: title, run: () => focusPanel(id) })),
+          null,
+          { label: "Bố cục mặc định", run: resetLayout },
+          ...(canUndoLayout ? [{ label: "Hoàn tác bố cục", keys: KEYS.undoLayout, run: undoLayout }] : []),
+          ...(canRedoLayout ? [{ label: "Làm lại bố cục", keys: KEYS.redoLayout, run: redoLayout }] : []),
+        ] : []} />
+      </div>
       <div className="topbar__record">
-        <span className="topbar__name" id="record-name">{name}</span>
-        <span className="topbar__status" id="record-status" data-status={status || undefined}>{STATUS[status]}</span>
-        <span className="topbar__unsaved" id="record-unsaved">{changes > 0 && `Chưa lưu · ${changes} thay đổi`}</span>
+        <span className="topbar__name" id="record-name" title={name}>{name}</span>
+        <span id="record-status">{status && <Badge tone={status === "published" ? "ok" : undefined}>{STATUS[status]}</Badge>}</span>
+        <span id="record-unsaved">{changes > 0 && <Badge tone="warn">{`Chưa lưu · ${changes} thay đổi`}</Badge>}</span>
       </div>
-      <button type="button" id="undo" disabled={!canUndo} title="Hoàn tác thay đổi nội dung cuối" onClick={() => session.undo()}>Hoàn tác</button>
-      <button type="button" className="is-primary" id="save" disabled={changes === 0 || saving} title="Lưu bản ghi đang mở" onClick={saveRecord}>Lưu</button>
-      <PanelMenu />
-      <div className="theme-pill" role="group" aria-label="Giao diện CMS">
-        {PREFS.map((id) => (
-          <button key={id} type="button" data-theme-pref={id} aria-label={THEMES[id].label} title={THEMES[id].label} aria-pressed={pref ? pref === id : undefined} onClick={() => onTheme(id)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{THEMES[id].icon}</svg>
-          </button>
-        ))}
-      </div>
+      {/* Someone else is editing (cms-presence R3): empty until that step, and as wide as it will be then. */}
+      <div className="topbar__presence" id="presence" role="status" />
+      <Segmented label="Giao diện CMS" options={THEMES} value={pref} onChange={onTheme} />
     </header>
-  );
-}
-
-function PanelMenu() {
-  const { user, menuOpen, canUndoLayout, canRedoLayout } = useApp();
-  const menu = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const outside = (event: PointerEvent) => menu.current!.contains(event.target as Node) || store.set({ menuOpen: false });
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [menuOpen]);
-  const pick = (action: () => void) => () => {
-    store.set({ menuOpen: false });
-    action();
-  };
-  // The browser opens a <details> by itself too (find in page), so its state is read back.
-  return (
-    <details className="topbar__menu" open={menuOpen} ref={menu} onToggle={(event) => store.set({ menuOpen: event.currentTarget.open })}>
-      <summary onClick={(event) => { event.preventDefault(); store.set({ menuOpen: !menuOpen }); }}>Bảng</summary>
-      <div id="panel-menu">
-        {user && <>
-          {Object.entries(panelTitles()).filter(([id]) => id !== "settings").map(([id, title]) => <button key={id} type="button" onClick={pick(() => focusPanel(id))}>{title}</button>)}
-          <hr />
-          <button type="button" onClick={pick(resetLayout)}>Bố cục mặc định</button>
-          <button type="button" id="layout-undo" title="Ctrl+Alt+Z" disabled={!canUndoLayout} onClick={pick(undoLayout)}>Hoàn tác bố cục</button>
-          <button type="button" id="layout-redo" title="Ctrl+Alt+Y" disabled={!canRedoLayout} onClick={pick(redoLayout)}>Làm lại bố cục</button>
-        </>}
-      </div>
-    </details>
   );
 }

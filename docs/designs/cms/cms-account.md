@@ -174,8 +174,8 @@ Then hộp thoại hỏi "Giữ bản trên máy này" hoặc "Lấy bản trên
 
 ### R6. Phím tắt
 
-Chưa chạy bảng phím chung (PR 3). Admin hiện chỉ có phím rời: Ctrl+Z hoàn tác nội dung, Ctrl+Alt+Z,
-Ctrl+Alt+Y và Ctrl+Shift+Enter cho bố cục, gom ở `src/admin/app/keymap.ts` (khung xem trước tự chuyển Ctrl+Z ở `src/admin/overlay.js`). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
+Chưa chạy bảng phím chung (PR 3). Admin hiện chỉ có phím rời: Ctrl+S lưu, Ctrl+Z hoàn tác nội dung, Ctrl+Alt+Z,
+Ctrl+Alt+Y và Ctrl+Shift+Enter cho bố cục, gom ở `src/admin/app/keymap.ts` (khung xem trước chuyển phím kèm Ctrl hoặc Alt lên bảng này, ở `src/admin/overlay.js`). Một bảng phím duy nhất cho cả CMS (bảng của kế hoạch React từ bước B3a), mỗi dòng `{ command, keys,
 label, when }`; nút ghi `title` "Tên (phím)", phần Phím tắt của Cài đặt đọc bảng, một bộ nghe phím gắn ở trang chính và
 mỗi cửa sổ tách. Owner 2026-11-29 thay quyết định "Không thêm phím tắt cho mép" (cms-dock, 2026-11-28). Menu Bảng bị bỏ
 (task I2); hoàn tác, làm lại bố cục chỉ qua phím.

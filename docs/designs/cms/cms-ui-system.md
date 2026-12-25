@@ -232,7 +232,7 @@ Then không còn icon mặc định nào của Dockview
 | Bảng dữ liệu | `<table>` thật; đầu cột chữ chú thích `--muted`, dòng cao 32px, vạch `--line-soft` giữa các dòng, rê `--hover` |
 | Vùng thả file hoặc mục | Viền 1px nét đứt màu chữ pha 20%, bo 12px, cao 64px, một dòng chữ 13px `--muted` ở giữa |
 | Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
-| Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
+| Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper`, vòng trong 1px `--line-strong` vì nền của nó chỉ lệch 1,17:1 với nút bên cạnh (agent đề xuất). Dựng bằng `<input type="radio">` thật (`ui/Segmented.tsx`), nên trình duyệt lo phím mũi tên và một chỗ dừng của phím Tab |
 | Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
 | Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Icon chỉ hiện khi rê chuột lên hoặc focus vào vùng chứa nó (dòng, tiêu đề, mục menu, canvas); lúc khác icon ẩn nhưng vẫn giữ chỗ, để bố cục không nhảy. Trong menu, lời giải thích của một mục là icon cạnh tên mục, không phải dòng chữ cuối menu (owner 2026-12-14). Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
 | Cách dựng tooltip và icon giải thích | Cả trang có một phần tử tooltip, `popover="manual"` và `role="tooltip"`; nó đọc `data-tip`, `data-tip-keys` của phần tử đang được rê hoặc focus bằng phím, nên dock viết bằng JavaScript thuần dùng được. Icon giải thích là một `<button>` có `aria-label` nêu nó giải thích gì và `aria-describedby` trỏ tới lời giải thích; bấm hoặc Enter thì hiện ngay. Chuột phải rê lên được tooltip mà nó không biến mất, Esc đóng được và chỉ đóng nó (WCAG 1.4.13). Thiết bị không có rê chuột (`@media (hover: none)`) luôn hiện icon. Không dùng `interestfor`, `popover="hint"`, anchor positioning: chưa có ở mọi trình duyệt và cần thêm ba gói polyfill; vị trí tính bằng script (`ui/place.ts`) |
@@ -375,6 +375,8 @@ And thả ra thì panel về lại chỗ cũ
 - `prefers-reduced-motion: reduce`: bỏ dịch chỗ, chỉ còn đổi tức thì hoặc mờ 120 ms.
 - Không nhảy bố cục: thứ có thể xuất hiện rồi biến mất (ô báo người khác đang sửa, badge đếm, nút hiện khi rê, thanh cuộn) giữ
   sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
+- Chế độ màu tương phản cao của hệ điều hành (`forced-colors`) bỏ mọi nền: mục đang chọn dùng cặp `Highlight`, `HighlightText`, vạch
+  chia của menu là viền (agent đề xuất).
 - Đang tải: khung xám `--hover` đúng cỡ nội dung sẽ hiện; không vòng quay giữa panel.
 
 ```gherkin
@@ -390,7 +392,7 @@ Then mỗi chỗ dừng đều có viền focus 2px màu nhấn
 | File | `src/admin/ui/tokens.css` | Token của R1 tới R5 cho hai theme. Cỡ của dock (dãy tab 44px, dải 52px) là biến của file theme Dockview |
 | File | `src/admin/ui/ui.css` | Kiểu của thành phần dùng chung, vòng focus, thanh cuộn; `editor.css` nạp hai file này bằng `@import`, build gom thành một file |
 | File | `src/admin/ui/dockview-theme.css` | Class `dockview-theme-tt`: đủ biến nền của Dockview, biến của R9 và selector của R10. File theme duy nhất |
-| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx` | Thành phần dùng chung của R8 đã có |
+| Component | `src/admin/ui/Menu.tsx`, `Tooltip.tsx`, `Badge.tsx`, `Segmented.tsx` | Thành phần dùng chung của R8 đã có |
 | Component | `src/admin/ui/Field.tsx`, `DataTable.tsx` | Thành phần của R8 chưa có, thêm cùng panel đầu tiên dùng tới |
 | Component | `src/admin/ui/Button.tsx` | Ba dạng, ba cỡ, bốn kiểu; tự rút về chỉ icon (R6) |
 | File | `src/admin/ui/icons.ts` | Đường nét icon chép từ Lucide (R7) |
@@ -409,19 +411,20 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | --- | --- |
 | R1, R2 | `tests/admin/tokens.test.mjs` (tương phản từng cặp chữ và nền, viền ô nhập, vòng focus ở hai theme), `tests/admin/admin-colors.test.mjs` (không mã màu ngoài `tokens.css`); `tests/admin/editor.e2e.mjs` (đổi theme) |
 | R3, R4 | chưa có test; cần e2e đo cỡ chữ, cỡ nút, dòng, tab |
-| R6 | `tests/admin/ui-kit.e2e.mjs`: nút rút về chỉ icon khi vùng chứa hẹp mà vẫn có tên, nút đang chạy không bấm được và giữ bề rộng |
+| R6 | `tests/admin/ui-kit.e2e.mjs`: nút rút về chỉ icon khi vùng chứa hẹp mà vẫn có tên, nút đang chạy không bấm được và giữ bề rộng; `tests/admin/editor.e2e.mjs`: nút thanh trên rút về icon ở 1024px |
 | R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích). Cần thêm: soát bóng đổ khi không có lớp nổi, ô nhập lỗi có dòng chữ lỗi |
 | R7 | kiểu `IconName` buộc `dock/panels.ts` chỉ dùng icon có trong `icons.ts`; cần e2e soát không còn icon mặc định của Dockview |
 | R9, R10 | `tests/admin/editor.e2e.mjs` (một class theme cho hai giao diện, dock đổi màu theo; kéo panel vào mép không được phép; viên "Ẩn" hiện và tắt đúng mốc); cần e2e đọc màu của tab, vạch kéo, menu ở hai theme |
-| R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo người khác đang sửa không làm thanh trên đổi bề rộng |
+| R11 | `tests/admin/editor.e2e.mjs`: tên dài, nhãn chưa lưu, lúc đang lưu và chữ trong ô báo không làm phần nào của thanh trên đổi chỗ; cần thêm e2e đi bằng phím Tab và kiểm viền focus |
 
 ## Gate còn mở
 
 - Dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab) đóng khi dựng phần đó.
-- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích và badge của R8. R10 còn thiếu chip tab group,
-  tràn tab, chuyển tab nhanh, thẻ nổi của dải, tab tạm và cửa sổ rời. Nút của thanh trên và của các panel cũ chưa dùng
-  `src/admin/ui/`.
+- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích, badge và nút chọn một trong vài của R8. R10 còn thiếu chip tab group,
+  tràn tab, chuyển tab nhanh, thẻ nổi của dải, tab tạm và cửa sổ rời. Nút của các panel cũ chưa dùng `src/admin/ui/`.
 - R9 đặt vạch chia giữa hai vùng là `--line`, dòng "Vạch kéo" của R10 ghi `--line-soft`; code theo R9 và mockup.
+- Icon giải thích cạnh tên mục trong menu (R8, dòng Chữ giải thích) chưa có trong `Menu.tsx`: chưa menu nào ở
+  [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải) cần; thêm cùng mục đầu tiên có lời giải thích.
 - Chưa thử trên macOS và Linux: menu chuột phải khi `contextmenu` tới trước lúc nhả nút (test giả lập sự kiện này trên Windows).
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
   `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,
