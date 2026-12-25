@@ -556,7 +556,7 @@ test("search-bar R1, R2: one white block in the three places; floating it narrow
     await search(page, "hộp đèn");
     await announced(page, /kết quả/);
     await page.waitForFunction(() => document.querySelectorAll(".search-bar__chip").length > 1, null, { timeout: 5000 });
-    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: true, width: 760, height: 94 }, "floating with results: chip row");
+    if (SOFT) assert.deepEqual(await look(), { ...block, shadow: true, width: 760, height: 110 }, "floating with results: chip row");
     // A chip filters within the results and keeps the query; again on it returns to all results.
     const chip = page.locator(".search-bar__chiprow .search-bar__chip").nth(1);
     const label = await chip.locator("b").textContent();
@@ -815,7 +815,7 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     const starts = await page.evaluate(() => {
       const row = [...document.querySelectorAll(".search-bar__chiprow .search-bar__chip")].map((chip) => chip.getBoundingClientRect());
       document.querySelector(".search-bar__more").click();
-      return [...document.querySelectorAll(".search-bar__list .search-bar__chip")].map((chip, i) => {
+      return [...document.querySelectorAll(".search-bar__list .search-bar__chip:not([hidden])")].map((chip, i) => {
         const at = chip.getBoundingClientRect();
         return Math.round(Math.max(Math.abs(at.left - row[i].left), Math.abs(at.top - row[i].top)));
       });
@@ -875,7 +875,13 @@ test("search-bar R2 at 384px: chips sort by cards and a cut-off row offers all o
     assert.deepEqual(picked, { open: false, pressed: 1, query: "đèn" });
     // A pick from the panel shows in the row, clear of the pinned button.
     await page.click(".search-bar__more");
-    await page.click(".search-bar__all .search-bar__chip:last-child");
+    // The panel opens on the products with most cards; "Khác" brings in the rest (owner 2026-12-25).
+    const inPanel = page.locator(".search-bar__all .search-bar__chip:visible");
+    assert.equal(await inPanel.count(), 6, "the panel opens on six products");
+    await page.click(".search-bar__rest");
+    assert.equal(await inPanel.count(), row.counts.length, "Khác shows every product");
+    assert.equal(await page.locator(".search-bar__rest").isVisible(), false);
+    await inPanel.last().click();
     // At the very end of the close the picked chip sits on its row chip, after the row scrolled it into sight: no jump when the
     // panel hides (review 2026-11-29).
     const landing = await page.evaluate(async () => {
@@ -953,6 +959,43 @@ test("search-bar R2 at 1440px: dragging or wheeling over the chip row scrolls it
     await browser.close();
   }
 });
+
+// advertising-inquiry R7 (owner 2026-12-25): an empty field in use offers searches to tap.
+for (const viewport of [WIDE, PHONE]) {
+  test(`advertising-inquiry R7 at ${viewport.width}px: the empty field offers suggestions, a tap searches, typing or Esc closes them`, async () => {
+    const browser = await launchBrowser();
+    try {
+      const { context, page } = await open(browser, viewport);
+      const panel = page.locator(".search-bar__suggest");
+      assert.equal(await panel.isVisible(), false, "closed until the field is used");
+      await barStill(page);
+      await page.click(".search-bar input");
+      await panel.waitFor({ state: "visible" });
+      const inside = await page.evaluate(() => {
+        const box = document.querySelector(".search-bar__suggest").getBoundingClientRect();
+        return box.top >= 0 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      });
+      assert(inside, "the panel is on screen");
+      await page.keyboard.type("x");
+      assert.equal(await panel.isVisible(), false, "typing closes it");
+      await page.fill(".search-bar input", "");
+      await panel.waitFor({ state: "visible" });
+      await page.press(".search-bar input", "Escape");
+      assert.equal(await panel.isVisible(), false, "Esc closes it");
+
+      await page.evaluate(() => document.activeElement.blur());
+      await page.click(".search-bar input");
+      const pick = COPY.vi.suggestions[1];
+      await panel.getByRole("button", { name: pick }).click();
+      await page.waitForFunction((text) => document.querySelector("[data-masonry-summary]")?.textContent.endsWith(`kết quả cho “${text}”`), pick, { timeout: 8000 });
+      assert.equal(await page.inputValue(".search-bar input"), pick);
+      assert.equal(await panel.isVisible(), false);
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  });
+}
 
 // search-bar R8 (owner 2026-11-23): the bar also shows while filtering (group and product pages, a rail or chip click) and searches
 // inside that filter; a group with no result says so and offers the whole catalogue; card pages have no bar.

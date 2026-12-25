@@ -12,8 +12,8 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
   nền `paper`, viền 1px `ink`, hàng chữ cao 48px (khe cao 50px); chỉ vị trí, bề rộng và bóng đổi.
 - Bề rộng: dừng ở khe tới 1000px, không bóng; nổi 560px khi chưa có kết quả, 760px khi có, bóng
   `0 12px 32px rgb(0 0 0 / 18%)`; điện thoại nổi rộng màn hình trừ 16px mỗi bên. Cách đáy 35px (điện thoại 16px cộng safe-area).
-- Hàng chip `[data-search-chips]` (chỉ thanh nổi, chỉ khi có kết quả): cao 44px trên hàng chữ, chữ 13px/600, khoảng 18px,
-  chip đang chọn gạch chân 2px; số kết quả `sup` 10px. Không có chip "Tất cả": bấm lại chip đang chọn để về tất cả. Chip
+- Hàng chip `[data-search-chips]` (chỉ thanh nổi, chỉ khi có kết quả): cao 60px trên hàng chữ, chip là nút có viền cao 44px, chữ 15px/600, khoảng 8px,
+  chip đang chọn nền `ink` chữ `paper`; số kết quả `sup` 14px. Bảng mở ra với 6 chip và nút "Khác (N loại)" `.search-bar__rest`. Không có chip "Tất cả": bấm lại chip đang chọn để về tất cả. Chip
   lấy từ chip của lưới, lọc trong kết quả, nhiều card xếp trước; bấm chip giữ đủ hàng. Tràn ngang thì mờ mép phải, chuột kéo hoặc lăn trên hàng để cuộn và nút icon mũi tên `.search-bar__more`
   (nhãn "Hiện tất cả (N)" / "Thu gọn") ghim cuối hàng mở bảng `.search-bar__all` thế chỗ hàng chip, liền hàng nhập thành một khung (mọi chip,
   xuống dòng, lúc bắt đầu mở dòng đầu đúng chỗ chip của hàng, chỗ nối là đường mảnh); mở thì hàng chip bị phủ và `inert`, không chip nào hiện hai lần. Bảng mọc lên từ đúng hàng chip và thu về bằng morph chiều cao, mũi tên đứng trên bảng, quay 180 độ cùng nhịp. Mỗi chip trượt từ chỗ của nó trên hàng tới chỗ trong bảng cùng nhịp khung (0.4s ease), thu lại trượt ngược về hàng; chip ở mép mờ hay khuất đi vào từ mép phải, độ đậm theo mép mờ.
@@ -23,6 +23,7 @@ Thanh tìm kiếm trên mọi trang Advertising. JavaScript dựng thanh sau lư
   đầu. Có ảnh mà chưa gõ chữ thì hiện "Thêm chữ để lọc". Mọi câu vừa nguyên ô chữ phone 360px (khoảng 157px).
 - Một ảnh: thumbnail 30px `[data-search-thumb]` thế chỗ nút ảnh, thanh không cao thêm; bấm thumbnail để thay ảnh, badge bỏ
   14px (vùng bấm 32px). Thêm ảnh khác thì thay ảnh cũ.
+- Gợi ý `.search-bar__suggest`: ô trống đang được dùng thì mở liền trên thanh, năm nút cao 44px ([R7](../../../docs/designs/site/advertising-inquiry.md#r7-gợi-ý-khi-ô-còn-trống)). Nút ảnh là hình máy ảnh.
 - Thông báo `[data-search-note]` phủ lên ô chữ 4 giây; dòng chậm, lỗi tìm ("Lỗi tìm kiếm", "Lỗi tìm ảnh") giữ lại kèm nút icon vòng xoay 40px (`aria-label` "Thử lại") ở cuối ô; nút xoá chữ ẩn trong lúc đó. Gõ chữ thì tắt.
   Screen reader đọc số kết quả qua vùng `aria-live` ẩn.
 - Khe CTA: link "Trao đổi ý tưởng" dưới thanh như link trang Công trình; khoảng trên và dưới thanh bằng nhau theo mắt, cụm
