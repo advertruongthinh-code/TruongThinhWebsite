@@ -1,8 +1,8 @@
 // DOM helpers of the editor. Text always goes in through text nodes (append of a string), never innerHTML (CMS plan E-b rules).
 export const h = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
-  // aria-* have no JS property of their own name: they go in as attributes (the camel-case ariaPressed form still works as a property).
-  for (const [name, value] of Object.entries(props)) (name.startsWith("aria-") ? node.setAttribute(name, value) : (node[name] = value));
+  // aria-* and data-* have no JS property of their own name: they go in as attributes (the camel-case ariaPressed form still works as a property).
+  for (const [name, value] of Object.entries(props)) (/^(?:aria|data)-/.test(name) ? node.setAttribute(name, value) : (node[name] = value));
   node.append(...children.flat().filter((child) => child != null && child !== false));
   return node;
 };

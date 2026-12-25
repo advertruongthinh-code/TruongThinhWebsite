@@ -807,7 +807,38 @@ try {
       await press("Delete");
       assert.match(await focusAt(), /dock-watermark/);
     },
+    "a row keeps the focus while its record opens": async () => {
+      const second = page.locator('.group[data-group="news"] .row').nth(1);
+      const name = await second.locator(".row__name").textContent();
+      await second.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForFunction((text) => globalThis.document.querySelector("#record-name").textContent === text, name);
+      await settled(page);
+      assert.equal(await page.evaluate(() => globalThis.document.activeElement.querySelector(".row__name")?.textContent), name);
+    },
+    // R5
+    "an edge that loads closed opens at its own size and the other one makes way": async () => {
+      await page.setViewportSize({ width: 960, height: 900 });
+      await page.waitForTimeout(600);
+      if (await page.locator('.dock[data-left="open"]').count() === 0) await press("Control+b");
+      await edgeIs("right", "strip");
+      await page.reload();
+      await page.locator('.group[data-group="news"] .row').first().waitFor();
+      await settled(page);
+      await press("Control+Alt+b");
+      await edgeIs("right", "open", 380);
+      await edgeIs("left", "strip");
+    },
     // R11
+    "a drag that a window resize ends is no step": async () => {
+      await press("Control+j"); // the one step there is
+      await sash(page, "left", [230]);
+      await page.setViewportSize({ width: 1400, height: 900 });
+      await page.waitForTimeout(800);
+      await page.mouse.up();
+      await press("Control+Alt+z");
+      await edgeIs("bottom", "strip");
+    },
     "an action right after a window resize is a step of its own": async () => {
       // 100 ms after the resize; Playwright itself comes back too late for that.
       await page.evaluate(() => globalThis.addEventListener("resize", () => setTimeout(() => {

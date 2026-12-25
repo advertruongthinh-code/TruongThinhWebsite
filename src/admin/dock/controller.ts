@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { createDockview, LocalSelectionTransfer, PanelTransfer, type DockviewApi, type DockviewComponentOptions, type DockviewGroupPanel, type DockviewPanelApi, type IDockviewPanel } from "dockview";
 import { panelHost } from "../app/panel-hosts.ts";
 import { createHistory } from "./history.ts";
-import { DOCKVIEW, EDGE_SIZE, readWorkspace, VERSION, WORKSPACE, writeWorkspace, type Edges, type Workspace } from "./layout.ts";
+import { DOCKVIEW, EDGE_SIZE, readWorkspace, savedSizes, VERSION, WORKSPACE, writeWorkspace, type Edges, type Workspace } from "./layout.ts";
 import { EDGES, panelOf, type Edge } from "./panels.ts";
 import { canClose, canDrop, canSplit, closeEdge, EDGE_MIN, EDGE_SPLIT, edgeMax, HALF_SHARE, hiddenEdge, pinnedFirst, toggleEdge, WORKSPACE_MIN, type EdgeState, type Half } from "./rules.ts";
 import { dragToHide, pullEdge } from "./sash.ts";
@@ -37,7 +37,7 @@ let busy = false; // a load or a sash drag: what the docks say meanwhile is no c
 let queued = false;
 let resizing: ReturnType<typeof setTimeout> | undefined; // the window changes its size: what moves now is no step
 let fitted = { width: 0, height: 0 }; // the room the workspace's groups needed when the edges last made way for them
-let held: { node: Element; id: string | undefined } | null = null; // what had the keyboard focus in the dock
+let held: { node: Element; id: string | undefined; inPanel: boolean } | null = null; // what had the keyboard focus in the dock
 let made = 0;
 const parts = new Map<HTMLElement, Part>();
 const titles = new Map<string, string>(); // names that change while the CMS runs; a loaded layout has the ones of the table
@@ -218,8 +218,9 @@ function holdFocus() {
   const now = document.activeElement;
   if (!held || !sashes.length || (now && now !== document.body && !now.closest("[inert]"))) return;
   if (held.node.isConnected && held.node.checkVisibility() && !held.node.closest("[inert]")) return; // the user left it
-  const { id } = held;
+  const { id, inPanel } = held;
   held = null;
+  if (inPanel && id && (outer.getPanel(id) ?? inner.getPanel(id))?.api.isVisible) return; // the panel only drew its content again
   focusTab(id);
   if (!root.contains(document.activeElement) || document.activeElement!.closest("[inert]")) focusWorkspace();
 }
@@ -404,6 +405,8 @@ function load(value: unknown) {
   ({ edges, canvas } = next);
   outer.fromJSON(next.layout.outer, { reuseExistingPanels: true });
   inner.fromJSON(next.layout.inner, { reuseExistingPanels: true });
+  const sizes = savedSizes(next.layout.outer);
+  for (const edge of EDGES) if (!isOpen(edge)) resizeEdge(edge, sizes[edge]); // a closed edge opens at its own size
   pin();
   show();
   layOut();
@@ -543,15 +546,19 @@ export function startDock(main: HTMLElement, onHistoryChange: typeof onHistory) 
 
   window.addEventListener("resize", () => {
     if (resizing === undefined) {
-      rest(); // a sash drag measures in the old size
-      if (queued) commit(); // the user's last change is still a step
+      const pending = queued;
+      rest(); // a sash drag measures in the old size, and going back to its start is no step
+      if (pending) commit(); // the user's last change still is one
     }
     clearTimeout(resizing);
     resizing = setTimeout(rest, RESIZED_MS);
   }, { signal });
   window.addEventListener("pointerdown", rest, { capture: true, signal });
   window.addEventListener("keydown", ({ key }) => { if (!["Control", "Shift", "Alt", "Meta"].includes(key)) rest(); }, { capture: true, signal });
-  document.addEventListener("focusin", ({ target }) => { held = root.contains(target as Element) ? { node: target as Element, id: panelIdAt(target as Element) } : null; }, { signal });
+  document.addEventListener("focusin", ({ target }) => {
+    const node = target as Element;
+    held = root.contains(node) ? { node, id: panelIdAt(node), inPanel: node.closest(".panel") !== null } : null;
+  }, { signal });
 
   return () => {
     gone.abort();

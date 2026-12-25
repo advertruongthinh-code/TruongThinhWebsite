@@ -181,6 +181,9 @@ function readOuter(dock: Json, size: Size) {
   return { groups, sizes, strays };
 }
 
+/** The edge sizes of an outer dock, also of the edges that are closed. */
+export const savedSizes = (outer: SerializedDockview): Record<Edge, number> => readOuter(outer as unknown as Json, outer.grid).sizes;
+
 function outerDock(groups: Record<Edge, Leaf[]>, sizes: Record<Edge, number>, edges: Edges, { width, height }: Size): SerializedDockview {
   const room = (edge: Edge) => (edges[edge].state === "open" && groups[edge].length > 0 ? sizes[edge] : 0);
   const nodesOf = (edge: Edge): Node[] => {

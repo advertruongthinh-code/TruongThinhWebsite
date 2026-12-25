@@ -85,6 +85,7 @@ export function mountContent(root, { open, toast }) {
     const draggable = Boolean(list) && !filtering();
     const button = h("button", {
       type: "button", className: "row", draggable,
+      "data-key": `${type}/${item.id}`,
       ariaCurrent: current ? "true" : null,
       title: draggable ? "Kéo để xếp thứ tự (hoặc Alt + mũi tên lên, xuống)" : "",
       onclick: () => open(type, item.id),
@@ -226,8 +227,14 @@ export function mountContent(root, { open, toast }) {
     return null;
   }
 
+  // Drawing a list again keeps the keyboard focus on the same row.
   function renderGroup(group) {
     const body = bodies.get(group.key);
+    const key = body.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
+    fillGroup(group, body);
+    if (key) body.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  }
+  function fillGroup(group, body) {
     if (!view.expanded.has(group.key)) return void body.replaceChildren();
     if (group.key === "cards") return renderCards(body);
     const parts = [];
@@ -262,7 +269,7 @@ export function mountContent(root, { open, toast }) {
         const shown = items.filter((item) => matches(type, item)).length;
         if (filtering() && !shown) return null;
         const openNow = view.products.has(product.id) || (view.query !== "" && shown > 0);
-        const toggle = h("button", { type: "button", className: "sub__toggle", ariaExpanded: String(openNow), onclick: () => flip(view.products, product.id) },
+        const toggle = h("button", { type: "button", className: "sub__toggle", "data-key": `product/${product.id}`, ariaExpanded: String(openNow), onclick: () => flip(view.products, product.id) },
           h("span", { className: "sub__title" }, product.labelVi), h("span", { className: "count" }, filtering() ? `${shown}/${items.length}` : String(items.length)));
         const inner = openNow ? listBody(type, items, { reorder: true, scope: product.id })[0] : null;
         return h("div", { className: "sub sub--product" }, toggle, inner,
