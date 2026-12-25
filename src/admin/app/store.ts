@@ -12,7 +12,6 @@ const initial = {
   user: null as User | null,
   gate: "", // a page-wide message in place of the dock
   toast: { text: "", shown: false, turn: 0 },
-  menuOpen: false, // Bảng menu
   pref: null as string | null, // light, dark or system once the theme is running
   canUndoLayout: false,
   canRedoLayout: false,

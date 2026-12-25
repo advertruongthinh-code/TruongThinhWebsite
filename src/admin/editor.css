@@ -10,34 +10,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.5; }
 
-/* Top bar (R1): record name and status, then the undo, save and panel menu buttons. */
-.topbar { display: flex; align-items: center; gap: 8px; height: var(--bar); padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); background: var(--card); }
-.topbar__brand { font: var(--type-title); white-space: nowrap; }
-.topbar__sep { width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
-.topbar__record { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 42vw; margin-right: 8px; }
-.topbar__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topbar__status { flex: none; padding: 1px 8px; border-radius: var(--radius-chip); background: var(--hover); font: var(--type-caption); }
-.topbar__status:empty { display: none; }
-.topbar__status[data-status="published"] { background: var(--ok-soft); color: var(--ok-text); }
-.topbar > button, .topbar__menu > summary { height: var(--control); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); line-height: 30px; }
-.topbar > button:not(:disabled):hover, .topbar__menu > summary:hover { background: var(--hover); }
-.topbar__menu { position: relative; }
-.topbar__menu > summary { list-style: none; cursor: pointer; user-select: none; }
-.topbar__menu > summary::-webkit-details-marker { display: none; }
-.topbar__menu > summary::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.topbar__menu[open] > summary { background: var(--selected); }
-.topbar__menu > div { position: absolute; left: 0; z-index: 2100; display: grid; min-width: 200px; margin-top: 4px; padding: 6px; border-radius: var(--radius-pop); background: var(--pop); box-shadow: var(--ring), var(--shadow-pop); }
-.topbar__menu > div button { padding: 4px 10px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
-.topbar__menu > div button:not(:disabled):hover { background: var(--hover); }
-.topbar__menu hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--line-soft); }
+/* Top bar (cms-editor R1): the parts of ui/ in one row. The record takes the room that is left and gives it back first, its name before
+   its badges. */
+.topbar { display: flex; align-items: center; gap: var(--space-4); height: var(--bar); padding: 0 var(--space-4) 0 var(--space-5); border-bottom: 1px solid var(--line); background: var(--card); container-type: inline-size; }
+.topbar__brand { flex: none; margin: 0; font: var(--type-title); white-space: nowrap; }
+.topbar__actions { display: flex; flex: none; align-items: center; gap: var(--space-1); }
+.topbar__record { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.topbar__name { overflow: hidden; text-overflow: ellipsis; }
+.topbar__presence { flex: none; width: 300px; overflow: hidden; }
+@container (width < 1100px) { .topbar .ui-btn--both { --pad: 0; --label: none; } .topbar__presence { width: 200px; } }
+@container (width < 800px) { .topbar__brand { display: none; } .topbar__presence { width: 64px; } }
+
 .is-primary { border-color: transparent !important; background: var(--primary) !important; color: var(--on-primary) !important; }
 .is-primary:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 90%, transparent) !important; }
-
-/* Theme pill (R10): one segmented control, icon only, pushed to the right end of the bar. */
-.theme-pill { display: inline-flex; flex: none; height: var(--control-s); margin-left: auto; padding: 1px; border-radius: var(--radius); background: var(--hover); }
-.theme-pill button { display: grid; place-items: center; width: 34px; height: 26px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--muted); }
-.theme-pill button:hover { color: var(--ink); }
-.theme-pill button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 .dock { position: absolute; inset: var(--bar) 0 0 0; }
 /* Both Dockview themes read the CMS tokens (cms-ui-system R9), so the scheme alone changes the colours. Its sizes and the parts of R10
@@ -271,7 +256,7 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 
 /* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
 @media (forced-colors: active) {
-  :is(.seg, .theme-pill button, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"],
+  :is(.seg, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"],
   .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
   :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .badge, small) { background: none; color: inherit; }
 }

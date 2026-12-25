@@ -87,8 +87,6 @@
 .drafts__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .drafts__name small { color: var(--muted); font: var(--type-caption); }
 
-.topbar__unsaved { flex: none; color: var(--warn-text); font: var(--type-caption); }
-.topbar__unsaved:empty { display: none; }
 .conflict { max-width: 420px; padding: 20px; }
 .conflict menu { display: flex; justify-content: flex-end; gap: 8px; margin: 16px 0 0; padding: 0; }
 .conflict button { height: var(--control); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }

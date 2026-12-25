@@ -5,6 +5,7 @@ import { Button } from "../../../src/admin/ui/Button.tsx";
 import { Icon } from "../../../src/admin/ui/Icon.tsx";
 import { ICONS, type IconName } from "../../../src/admin/ui/icons.ts";
 import { Menu, MenuButton, openAtPointer, type MenuEntry } from "../../../src/admin/ui/Menu.tsx";
+import { Segmented } from "../../../src/admin/ui/Segmented.tsx";
 import { Help, Tooltips } from "../../../src/admin/ui/Tooltip.tsx";
 
 // Every shared part of the CMS in every state, for tests/admin/ui-kit.e2e.mjs and for a look by eye (KIT_SHOTS). Never shipped.
@@ -31,6 +32,7 @@ const LOOKS: Record<(typeof KINDS)[number], { label: string; icon: IconName }> =
 
 function Kit() {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [scheme, setScheme] = useState("dark");
   return (
     <main>
       <h1>Bộ phận dùng chung của CMS</h1>
@@ -63,7 +65,7 @@ function Kit() {
       </section>
       <section className="line">
         <div className="segs"><button type="button" className="seg" aria-pressed="true">Tất cả</button><button type="button" className="seg" aria-pressed="false">Nháp</button></div>
-        <div className="theme-pill">{(["sun", "moon"] as const).map((icon) => <button key={icon} type="button" aria-label={icon} aria-pressed={icon === "sun"}><Icon name={icon} /></button>)}</div>
+        <Segmented label="Giao diện" options={[{ id: "sun", label: "Sáng", icon: "sun" }, { id: "moon", label: "Tối", icon: "moon" }]} value="sun" onChange={() => {}} />
         <div className="props__tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Thông tin</button><button type="button" role="tab" aria-selected="false">Layout</button></div>
         <div className="dock" style={{ position: "static" }}><div className="dv-groupview"><button type="button" className="dv-tab dv-active-tab">Tab dock</button></div></div>
         <div id="scroller"><button type="button" id="before">Trước</button><Button label="Ở dưới" icon="search" iconOnly /></div>
@@ -71,6 +73,7 @@ function Kit() {
       <dialog id="dialog"><Button label="Tìm trong hộp thoại" icon="search" iconOnly /></dialog>
       <section className="line" id="badges">
         <Badge>Nháp</Badge><Badge tone="ok" icon="upload">Đã lên staging</Badge><Badge tone="warn" icon="triangle-alert">Thiếu 2</Badge><Badge tone="danger" icon="x">Dựng lỗi</Badge>
+        <Segmented label="Giao diện" value={scheme} onChange={setScheme} options={[{ id: "light", label: "Sáng", icon: "sun" }, { id: "dark", label: "Tối", icon: "moon" }, { id: "system", label: "Theo hệ thống", icon: "monitor" }]} />
       </section>
       <section className="line">{(Object.keys(ICONS) as IconName[]).map((name) => <span key={name} title={name} data-icon={name}><Icon name={name} /></span>)}</section>
       <section className="card">
