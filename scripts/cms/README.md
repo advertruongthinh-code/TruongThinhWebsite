@@ -72,6 +72,12 @@ repo và đè bản đã quay về. Run rollback bị hủy (deploy khác chen v
 - Biến repo `CMS_SNAPSHOT_URL`, `CMS_MEDIA_ORIGIN` được đọc lúc run được tạo: đặt hay xóa biến xong thì dispatch một run CI
   trên `main` và kiểm `build-info.json` của staging.
 
+## Khác biệt của staging so với site thật
+
+`deploy-demo.yml` chạy `node scripts/cms/staging-diff.mjs` sau build, chỉ cho đích staging, ghi `.site-output/staging-diff.json`
+([HUD staging R4](../../docs/designs/cms/cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging)). Mốc `unknown` không chặn deploy: lý do
+nằm ở dòng `staging-diff:` trong log của run. Chạy tay: `pnpm prepare:site` rồi lệnh trên.
+
 ## Migration D1
 
 - Migration sau `0001` chỉ thêm (bảng, cột, index), không xóa, đổi tên hay đổi kiểu, để Worker bản cũ vẫn chạy.

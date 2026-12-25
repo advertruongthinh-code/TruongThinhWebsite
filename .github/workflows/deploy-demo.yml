@@ -156,6 +156,11 @@ jobs:
           mkdir -p .tmp
           pnpm qa:content
           pnpm prepare:site
+      # How this build differs from the live site, for the staging HUD (cms-staging-hud R4). It never stops a deploy, also not on a
+      # content run that rebuilds a commit older than the script.
+      - if: (inputs.target || 'staging') == 'staging' && steps.snapshot.outputs.skip != 'true'
+        continue-on-error: true
+        run: node scripts/cms/staging-diff.mjs
       - if: steps.snapshot.outputs.skip != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -172,6 +177,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
+          # The staging HUD never reaches the live site (cms-staging-hud R5).
+          shopt -s globstar nullglob dotglob
+          hud=(.site-output/**/staging-{diff.json,hud.js})
+          if [ "$TARGET" = production ] && [ ${#hud[@]} -gt 0 ]; then echo "::error::staging-only files in a production build: ${hud[*]}"; exit 1; fi
           if [ "$TARGET" = production ]; then env_flag="--env=production"; else env_flag="--env="; fi
           pnpm demo:wrangler deploy --config wrangler.static.toml "$env_flag" 2>&1 | tee .tmp/deploy.log
       - if: (inputs.target || 'staging') == 'staging' && steps.snapshot.outputs.skip != 'true'
