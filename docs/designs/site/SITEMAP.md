@@ -7,7 +7,7 @@ Spec dùng chung: [shared](../shared/SITEMAP.md).
 | Tài liệu | Trạng thái | Thành phần | Mô tả |
 | --- | --- | --- | --- |
 | [advertising-cta-center-parallax.md](advertising-cta-center-parallax.md) | live | `src/site/masonry/cta-batch.mjs`, `src/site/masonry/detour-path.mjs` | CTA Advertising giữa viewport, cỡ tiêu đề, footer cửa sổ nhỏ, parallax, CTA cuối related |
-| [advertising-detail.md](advertising-detail.md) | live | `src/site/masonry/suggestion-slideshow.mjs`, `src/site/masonry/push-rotator.mjs` | Detail Advertising |
+| [advertising-detail.md](advertising-detail.md) | live | `src/site/masonry/ask-price.mjs`, `src/site/masonry/suggestion-slideshow.mjs`, `src/site/masonry/push-rotator.mjs` | Detail Advertising |
 | [advertising-inquiry.md](advertising-inquiry.md) | planned | spec con, không sở hữu file | Từ tìm kiếm tới hỏi giá: bỏ tên tỉnh, mẫu gần giống, Back qua từng câu, nút hỏi giá, số liệu ẩn danh |
 | [advertising-masonry.md](advertising-masonry.md) | live | `src/site/advertising-products/index.html`, `src/site/advertising-products/catalog.mjs`, `src/site/masonry/runtime.mjs`, ... | Masonry Advertising |
 | [advertising-search.md](advertising-search.md) | live | `src/search/**`, `src/site/search/**`, `scripts/search/**`, ... | Tìm kiếm theo nghĩa cho sản phẩm quảng cáo |

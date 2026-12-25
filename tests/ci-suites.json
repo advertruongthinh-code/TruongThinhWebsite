@@ -268,7 +268,8 @@
         "node tests/site/advertising-suggestion-layout.e2e.mjs",
         "node tests/site/advertising-return-p74.e2e.mjs",
         "node tests/site/advertising-viewer-touch.e2e.mjs",
-        "node tests/site/advertising-viewer-stale-image.e2e.mjs"
+        "node tests/site/advertising-viewer-stale-image.e2e.mjs",
+        "node tests/site/advertising-ask-price.e2e.mjs"
       ]
     },
     "adv-related": {
