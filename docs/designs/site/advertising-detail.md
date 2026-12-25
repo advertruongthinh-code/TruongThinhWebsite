@@ -2,6 +2,7 @@
 title: Detail Advertising
 status: live
 source:
+  - src/site/masonry/ask-price.mjs
   - src/site/masonry/suggestion-slideshow.mjs
   - src/site/masonry/push-rotator.mjs
 tests:
@@ -91,7 +92,7 @@ vuốt, phím mũi tên, `End`; khi còn chữ để cuộn, các input này kh�
 `data-fade-end`, chung mask với dãy thumbnail). Thanh cuộn kiểu B theo ngôn ngữ player: rãnh 4px
 `rgba(32,33,32,0.16)`, viên 4px `rgba(32,33,32,0.6)` dài theo tỷ lệ chữ đang thấy; chỉ hiện (fade 150ms) khi trỏ chuột vào
 hoặc focus bàn phím trong mô tả và khi đang kéo; kéo viên bằng pointer capture. Cảm ứng không có thanh và không cuộn trong khung: mô tả hiện đủ (R2).
-Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Trao đổi ý tưởng` / `Discuss an idea` mở Zalo tab mới, nằm trong flow và cuộn theo trang, trên cảm ứng ghim ở đáy màn hình khi đang đọc mô tả (R2); rộng hết cột, chữ bên trái, mũi tên bên phải (owner 2026-12-24); là CTA kinh doanh duy nhất trong info. Cuối related là batch skeleton và CTA cuối masonry, footer không có
+Breadcrumb (owner 2026-11-14): cluster (tên rail) › sản phẩm chính, không có cấp gốc, link thật; bấm: đóng detail (push), lọc tại chỗ như rail. Đổi media hoặc card thì mô tả về đầu. CTA `Hỏi giá mẫu này qua Zalo` / `Ask for a price on Zalo` mở Zalo tab mới, chép tên mẫu và link, có dòng chú thích nhỏ ngay dưới ([nút hỏi giá](advertising-inquiry.md#r5-nút-hỏi-giá-ở-trang-mẫu)), nằm trong flow và cuộn theo trang, trên cảm ứng ghim ở đáy màn hình khi đang đọc mô tả (R2); rộng hết cột, chữ bên trái, mũi tên bên phải (owner 2026-12-24); là CTA kinh doanh duy nhất trong info. Cuối related là batch skeleton và CTA cuối masonry, footer không có
 khoảng phía trên ([CTA giữa viewport R2, R9](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)).
 
 ```gherkin

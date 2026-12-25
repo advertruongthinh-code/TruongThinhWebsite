@@ -7,6 +7,7 @@ tests:
   - tests/search/rank.test.mjs
   - tests/site/advertising-search.e2e.mjs
   - tests/site/advertising-search-slow.e2e.mjs
+  - tests/site/advertising-ask-price.e2e.mjs
 updated: 2026-12-25
 ---
 
@@ -146,9 +147,8 @@ Then lưới hiện lại kết quả "hộp đèn" ở chỗ cuộn cũ
 ### R5. Nút hỏi giá ở trang mẫu
 
 - Chữ nút: "Hỏi giá mẫu này qua Zalo" / "Ask for a price on Zalo", khóa `advertising-2` của `contact.json`. Nút cuối lưới (`advertising-1`) không đổi.
-- Ngay dưới nút có một dòng chữ nhỏ luôn hiện, bôi đen chọn được:
-  - Tên mẫu: "Mẫu: Hộp đèn tròn inox cho cà phê rang xay, ảnh 2/4." / "Sample: …, photo 2/4." Card có một media thì không có số. Video cũng đếm là ảnh. Dòng đổi theo media đang xem.
-  - Hướng dẫn: "Bấm nút là tên và link được chép để dán vào Zalo; không dán được thì anh chị gửi tên mẫu này." / "The button copies the name and link to paste into Zalo. If pasting fails, just send this sample name."
+- Ngay dưới nút có một dòng chữ nhỏ luôn hiện, bôi đen chọn được: "Bấm nút để chép và dán vào Zalo: Hộp đèn tròn inox cho cà phê rang xay, ảnh 2/4." / "The button copies this to paste into Zalo: …, photo 2/4."
+  Không dán được thì khách vẫn có tên mẫu để gõ lại hoặc chụp màn hình. Card có một media thì không có số; video cũng đếm là ảnh; card gộp nhiều mẫu thì ghi tên của mẫu đang xem. Dòng đổi theo media đang xem. Chỉ một câu, để chữ phóng 200% không ép ảnh.
 - Bấm nút thì link Zalo mở như link thường, đồng thời chép "Tôi muốn hỏi giá mẫu “<tên>”, ảnh 2/4: <link>" / "I would like a price for “<name>”, photo 2/4: <link>". Link là địa chỉ đầy đủ của trang mẫu, không có `#`. Link mở ảnh bìa, nên số ảnh
   là cách chỉ đúng ảnh. Trình duyệt không cho chép thì bỏ qua, nút vẫn mở Zalo.
 - Không dựa vào tin nhắn điền sẵn của Zalo: chưa tìm thấy tài liệu chính thức nói link Zalo hỗ trợ.
@@ -220,12 +220,12 @@ Dòng số kết quả dùng chữ thân bài; dòng dưới nút dùng chữ ch
 | R2 | `node --test tests/search/rank.test.mjs`, `tests/search/calibrate.test.mjs` (bộ câu `near`, `off`); `node --test --test-name-pattern="advertising-inquiry" tests/site/advertising-search.e2e.mjs tests/site/advertising-search-slow.e2e.mjs` |
 | R3 | cùng lệnh e2e của R2; chỗ trang dừng: ca `search-bar R9` (soft) |
 | R4 | chưa có test; sẽ vào `tests/site/advertising-search.e2e.mjs`, `tests/site/advertising-products-history.test.mjs` |
-| R5 | chưa có test; sẽ vào `tests/site/advertising-ask-price.e2e.mjs` |
+| R5 | `node --test tests/site/advertising-ask-price.e2e.mjs` |
 | R6 | chưa có test; sẽ vào `tests/search/tally.test.mjs` và hai file e2e trên |
 
 ## Gate còn mở
 
-- R4, R5, R6 chưa có code. `scrollY`, `pushSearch`, `syncHref`, `[data-ask-sample]`, `masonry:history-grid`, `/api/tally` ở bảng trên thuộc các phần này.
+- R4, R6 chưa có code. `scrollY`, `pushSearch`, `syncHref`, `masonry:history-grid`, `/api/tally` ở bảng trên thuộc các phần này.
 - R5: bản ghi `contact` trong CMS phải đổi cùng chữ nút, người có tài khoản CMS làm ngay sau khi PR vào `main`; chưa đổi thì staging hiện chữ cũ và không chạy workflow `cms-pull`.
 - R5: chưa thử chép rồi mở Zalo trong trình duyệt nhúng của Facebook, của Zalo và trên Safari iOS; thử trên staging.
 - R6: owner duyệt chữ mới của trang Chính sách bảo mật.
