@@ -232,7 +232,7 @@ Then không còn icon mặc định nào của Dockview
 | Bảng dữ liệu | `<table>` thật; đầu cột chữ chú thích `--muted`, dòng cao 32px, vạch `--line-soft` giữa các dòng, rê `--hover` |
 | Vùng thả file hoặc mục | Viền 1px nét đứt màu chữ pha 20%, bo 12px, cao 64px, một dòng chữ 13px `--muted` ở giữa |
 | Bảng tìm nhanh | Hộp rộng 672px giữa màn hình, bo 20px, nền `--pop`. Trên cùng là ô tìm không viền chữ 16px và nút đóng; dưới là nhãn nhóm 12px `--muted`; dòng cao 36px, lề 8px 12px, bo 8px, icon 20px, dòng đang chọn nền `--selected`; đáy là một dòng gợi ý phím, mỗi phím trong khung cao 18px bo 4px viền 1px |
-| Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper` |
+| Nút chọn một trong vài (segmented) | Khung cao 28px bo 8px nền `--hover`, lề trong 1px; mỗi lựa chọn cao 26px bo 6px; lựa chọn đang bật nền `--paper`, vòng trong 1px `--line-strong` vì nền của nó chỉ lệch 1,17:1 với nút bên cạnh; nút giao diện sáng, tối cũng vậy (agent đề xuất) |
 | Chọn giao diện | Một cụm nút chọn một trong vài trên thanh trên, ba nút chỉ có icon: Sáng, Tối, Theo hệ thống; rê hiện tên (owner 2026-12-14) |
 | Chữ giải thích | Giao diện không có dòng chữ giải thích nằm thường trực. Lời giải thích nằm trong tooltip của một icon thông tin 24px đặt cạnh thứ nó giải thích; rê chuột hoặc focus bằng phím thì hiện. Icon chỉ có mặt khi ngữ cảnh cần: ví dụ icon về mục đã xóa chỉ nằm ở dòng của mục đã xóa. Icon chỉ hiện khi rê chuột lên hoặc focus vào vùng chứa nó (dòng, tiêu đề, mục menu, canvas); lúc khác icon ẩn nhưng vẫn giữ chỗ, để bố cục không nhảy. Trong menu, lời giải thích của một mục là icon cạnh tên mục, không phải dòng chữ cuối menu (owner 2026-12-14). Dữ liệu và trạng thái (số đếm, giờ, câu báo lỗi, câu báo vùng trống) không phải lời giải thích và vẫn hiện thẳng (owner 2026-12-14) |
 | Cách dựng tooltip và icon giải thích | Cả trang có một phần tử tooltip, `popover="manual"` và `role="tooltip"`; nó đọc `data-tip`, `data-tip-keys` của phần tử đang được rê hoặc focus bằng phím, nên dock viết bằng JavaScript thuần dùng được. Icon giải thích là một `<button>` có `aria-label` nêu nó giải thích gì và `aria-describedby` trỏ tới lời giải thích; bấm hoặc Enter thì hiện ngay. Chuột phải rê lên được tooltip mà nó không biến mất, Esc đóng được và chỉ đóng nó (WCAG 1.4.13). Thiết bị không có rê chuột (`@media (hover: none)`) luôn hiện icon. Không dùng `interestfor`, `popover="hint"`, anchor positioning: chưa có ở mọi trình duyệt và cần thêm ba gói polyfill; vị trí tính bằng script (`ui/place.ts`) |
@@ -375,6 +375,8 @@ And thả ra thì panel về lại chỗ cũ
 - `prefers-reduced-motion: reduce`: bỏ dịch chỗ, chỉ còn đổi tức thì hoặc mờ 120 ms.
 - Không nhảy bố cục: thứ có thể xuất hiện rồi biến mất (ô báo người khác đang sửa, badge đếm, nút hiện khi rê, thanh cuộn) giữ
   sẵn chỗ của nó; lớp nổi không đẩy nội dung (owner 2026-12-14).
+- Chế độ màu tương phản cao của hệ điều hành (`forced-colors`) bỏ mọi nền: mục đang chọn dùng cặp `Highlight`, `HighlightText`, vạch
+  chia của menu là viền (agent đề xuất).
 - Đang tải: khung xám `--hover` đúng cỡ nội dung sẽ hiện; không vòng quay giữa panel.
 
 ```gherkin
@@ -420,6 +422,8 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 - Các dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab, vùng bắt chuột 12px của vạch kéo) đóng khi dựng phần đó.
 - Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), menu, tooltip, icon giải thích và badge của R8. Editor đang chạy mới đổi màu, chữ và bo
   góc; nút, menu, icon của nó chuyển sang `src/admin/ui/` khi dựng thanh trên và dock mới. Chưa có code: R9, R10 và phần còn lại của R8.
+- Icon giải thích cạnh tên mục trong menu (R8, dòng Chữ giải thích) chưa có trong `Menu.tsx`: chưa menu nào ở
+  [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải) cần; thêm cùng mục đầu tiên có lời giải thích.
 - Chưa thử trên macOS và Linux: menu chuột phải khi `contextmenu` tới trước lúc nhả nút (test giả lập sự kiện này trên Windows).
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
   `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,

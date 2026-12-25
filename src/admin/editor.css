@@ -37,7 +37,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .theme-pill { display: inline-flex; flex: none; height: var(--control-s); margin-left: auto; padding: 1px; border-radius: var(--radius); background: var(--hover); }
 .theme-pill button { display: grid; place-items: center; width: 34px; height: 26px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--muted); }
 .theme-pill button:hover { color: var(--ink); }
-.theme-pill button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.theme-pill button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 .dock { position: absolute; inset: var(--bar) 0 0 0; }
 /* Both Dockview themes read the CMS tokens (cms-ui-system R9), so the scheme alone changes the colours. Its sizes and the parts of R10
@@ -121,7 +121,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .segs { display: flex; padding: 1px; border-radius: var(--radius); background: var(--hover); }
 .seg { flex: 1; height: 26px; padding: 0; border: 0; border-radius: var(--radius-chip); background: none; color: var(--muted); font: var(--type-control); white-space: nowrap; }
 .seg:hover { color: var(--ink); }
-.seg[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.seg[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
 .content__groups { flex: 1; padding: 4px 0 16px; }
 .group + .group { border-top: 1px solid var(--line-soft); }
 .group__head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 4px; }
@@ -268,3 +268,10 @@ dialog h2 { margin: 0 0 16px; font: var(--type-title); }
 .acc-dialog { max-width: 420px; }
 .acc-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .acc-dialog__actions button { height: var(--control); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: none; font: var(--type-control); }
+
+/* Forced colours replace every ground, so what is selected says it in the system's own pair. !important: Dockview's tab rules are longer. */
+@media (forced-colors: active) {
+  :is(.seg, .theme-pill button, .ui-btn)[aria-pressed="true"], .ui-btn[aria-expanded="true"], .row[aria-current="true"], .layout.is-current, .props__tabs [aria-selected="true"],
+  .dock .dv-groupview:not(.dv-edge-collapsed) .dv-tab.dv-active-tab { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  :is(.row[aria-current="true"], .layout.is-current) :is(.row__meta, .badge, small) { background: none; color: inherit; }
+}

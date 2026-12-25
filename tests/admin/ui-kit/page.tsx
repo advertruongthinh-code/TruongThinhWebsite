@@ -57,8 +57,18 @@ function Kit() {
           <Button label="Chỉ có chữ" id="plain" />
           <MenuButton label="Bảng" items={TAB_MENU} id="menu-button" />
           <MenuButton label="Thêm thao tác" icon="settings" iconOnly kind="ghost" items={TAB_MENU} />
+          <MenuButton label="Đang chạy" items={TAB_MENU} id="busy-menu" busy />
+          <MenuButton label="Tên dài" id="long-menu" items={[{ label: "Chuyển sang nhóm tab Công trình nhà ở và kinh doanh đang làm dở", run: run("dài") }, { label: "Ngắn", run: run("Ngắn") }]} />
         </div>
       </section>
+      <section className="line">
+        <div className="segs"><button type="button" className="seg" aria-pressed="true">Tất cả</button><button type="button" className="seg" aria-pressed="false">Nháp</button></div>
+        <div className="theme-pill">{(["sun", "moon"] as const).map((icon) => <button key={icon} type="button" aria-label={icon} aria-pressed={icon === "sun"}><Icon name={icon} /></button>)}</div>
+        <div className="props__tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Thông tin</button><button type="button" role="tab" aria-selected="false">Layout</button></div>
+        <div className="dock" style={{ position: "static" }}><div className="dv-groupview"><button type="button" className="dv-tab dv-active-tab">Tab dock</button></div></div>
+        <div id="scroller"><button type="button" id="before">Trước</button><Button label="Ở dưới" icon="search" iconOnly /></div>
+      </section>
+      <dialog id="dialog"><Button label="Tìm trong hộp thoại" icon="search" iconOnly /></dialog>
       <section className="line" id="badges">
         <Badge>Nháp</Badge><Badge tone="ok" icon="upload">Đã lên staging</Badge><Badge tone="warn" icon="triangle-alert">Thiếu 2</Badge><Badge tone="danger" icon="x">Dựng lỗi</Badge>
       </section>
