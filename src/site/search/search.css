@@ -387,7 +387,7 @@ body.is-detail .search-host {
 }
 
 .search-bar__field input::-webkit-search-cancel-button {
-  appearance: none;
+  display: none;
 }
 
 .search-bar__hint {
