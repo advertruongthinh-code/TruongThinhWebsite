@@ -1,19 +1,25 @@
 // Search bar markup (search-bar R1 to R5, mock approved 2026-11-22): one white block in the three places. No visible status line
-// (owner 2026-11-17): results show on the grid, the outcome is announced to screen readers; short notices take the input's place.
-// Tips and notices fit the narrowest phone field: 157px at 360px, 107px next to the retry icon (search-bar R3);
-// the group note with its "Search all" button takes the whole row (search-bar R8).
+// (owner 2026-11-17): results show on the grid, the outcome is announced to screen readers; notices have a row of their own above the
+// input, so the typed text stays (owner 2026-12-25).
+// `ghosts`: a ready search shown grey in the empty field, by group of products ("all" elsewhere). Each has results in its group
+// (tests/search/keywords.test.mjs) and fits the narrowest phone field, 157px at 360px (search-bar R3).
 export const COPY = {
   vi: {
     label: "Tìm sản phẩm quảng cáo",
-    placeholder: "Tìm biển hiệu, hộp đèn, chữ nổi...",
-    tips: ["Tìm hộp đèn, chữ nổi", "Thử: chữ nổi inox", "Mẹo: tìm bằng ảnh", "Gõ không dấu được", "Thử: kệ mỹ phẩm"],
-    suggest: "Gợi ý tìm kiếm",
-    suggestions: ["Bảng hiệu quán cà phê", "Hộp đèn", "Chữ nổi inox", "Menu quán ăn", "Biển số nhà"],
+    ghosts: {
+      all: ["bảng hiệu quán cà phê", "chữ nổi inox", "kệ mỹ phẩm", "biển số nhà", "xe bán cà phê"],
+      signage: ["hộp đèn", "chữ nổi inox", "biển vẫy quán cà phê", "mặt dựng alu"],
+      "displays-booths": ["kệ mỹ phẩm", "gian hàng hội chợ", "quầy lễ tân"],
+      "printing-decals": ["túi giấy", "decal dán kính", "menu quán ăn"],
+      "led-displays": ["bảng LED chạy chữ", "màn hình LED", "neon quán cà phê"],
+      "office-signs": ["biển số nhà", "kỷ niệm chương", "bảng tên để bàn"],
+      "mobile-retail": ["xe bán cà phê", "xe bán bánh mì"],
+    },
     imageHint: "Thêm chữ để lọc",
     chips: "Lọc kết quả",
     showAll: (n) => `Hiện tất cả (${n})`,
     showLess: "Thu gọn",
-    rest: ["Khác", (n) => `${n} loại`],
+    rest: (n) => `Thêm ${n} loại`,
     clearText: "Xóa chữ",
     image: "Tìm bằng ảnh",
     replaceImage: "Đổi ảnh tìm",
@@ -29,6 +35,7 @@ export const COPY = {
     slow: "Tìm ảnh chậm",
     retry: "Thử lại",
     trouble: "Lỗi tìm kiếm",
+    partial: "Kết quả có thể còn thiếu",
     imageTrouble: "Lỗi tìm ảnh",
     searching: "Đang tìm...",
     results: (n, text) => `${n} kết quả cho “${text}”`,
@@ -41,15 +48,20 @@ export const COPY = {
   },
   en: {
     label: "Search advertising products",
-    placeholder: "Search signs, lightboxes, raised letters...",
-    tips: ["Search lightboxes…", "Try: steel letters", "Tip: search by photo", "Typos are fine", "Try: display shelves"],
-    suggest: "Search suggestions",
-    suggestions: ["Coffee shop signs", "Light boxes", "Steel letters", "Menus", "House numbers"],
+    ghosts: {
+      all: ["light boxes", "steel letters", "cosmetics shelves", "house numbers", "coffee cart"],
+      signage: ["light boxes", "steel letters", "projecting signs", "aluminium facade"],
+      "displays-booths": ["cosmetics shelves", "exhibition booth", "reception counter"],
+      "printing-decals": ["paper bags", "window decals", "restaurant menu"],
+      "led-displays": ["scrolling LED sign", "LED screen", "neon cafe sign"],
+      "office-signs": ["house numbers", "award plaque", "desk nameplate"],
+      "mobile-retail": ["coffee cart", "banh mi cart"],
+    },
     imageHint: "Add a few words",
     chips: "Filter results",
     showAll: (n) => `Show all (${n})`,
     showLess: "Show less",
-    rest: ["More", (n) => `${n} types`],
+    rest: (n) => `${n} more types`,
     clearText: "Clear text",
     image: "Search by image",
     replaceImage: "Change search image",
@@ -65,6 +77,7 @@ export const COPY = {
     slow: "Image is slow",
     retry: "Try again",
     trouble: "Search error",
+    partial: "Some may be missing",
     imageTrouble: "Image error",
     searching: "Searching...",
     results: (n, text) => `${n} ${n === 1 ? "result" : "results"} for “${text}”`,
@@ -80,7 +93,6 @@ export const COPY = {
 const ICON = {
   chevron: '<path d="m6 15 6-6 6 6"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
-  retry: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   image: '<path d="M4 8h3.2l1.6-2.6h6.4L16.8 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
 };
@@ -93,12 +105,13 @@ export const barMarkup = (copy, place = "") => `<div class="search-bar${place ? 
   <span class="search-bar__sr" data-search-live aria-live="polite"></span>
   <div class="search-bar__shell">
     <div class="search-bar__chips" data-search-chips role="group" aria-label="${escape(copy.chips)}"></div>
+    <div class="search-bar__notes"><div class="search-bar__note" data-search-note hidden></div></div>
     <form class="search-bar__row" role="search">
       <label class="search-bar__sr" for="search-bar-input">${escape(copy.label)}</label>
       <span class="search-bar__field">
-        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="${escape(copy.placeholder)}">
-        <span class="search-bar__hint" data-search-hint aria-hidden="true"><span>${escape(copy.tips[0])}</span></span>
-        <span class="search-bar__note" data-search-note hidden></span>
+        <input id="search-bar-input" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="${escape(copy.ghosts.all[0])}">
+        <span class="search-bar__hint" data-search-hint aria-hidden="true"><span>${escape(copy.ghosts.all[0])}</span></span>
+        <kbd class="search-bar__key" aria-hidden="true">Tab</kbd>
       </span>
       <button type="button" class="search-bar__tool search-bar__clear" data-search-clear-text aria-label="${escape(copy.clearText)}" title="${escape(copy.clearText)}">${icon("close")}</button>
       <span class="search-bar__sep" aria-hidden="true"></span>

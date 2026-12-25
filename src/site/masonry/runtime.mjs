@@ -2451,8 +2451,10 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // Measure the revealed state: remove the line's current reveal offset, then place it at 0.1em like detail.js.
     const reveal = line ? new DOMMatrixReadOnly(getComputedStyle(line).transform).m42
       + 0.1 * Number.parseFloat(getComputedStyle(gridCtaHeading).fontSize) : 0;
+    // The heading steps up while the search bar carries a notice (search-bar R3): measure where it rests.
+    const lift = Number.parseFloat(getComputedStyle(gridCtaHeading).translate.split(" ")[1]) || 0;
     let copyRect = gridCtaCopy.getBoundingClientRect();
-    const baseline = ctaBaselineProbe.getBoundingClientRect().top - copyRect.top - reveal;
+    const baseline = ctaBaselineProbe.getBoundingClientRect().top - copyRect.top - reveal - lift;
     ctaBaselineProbe.remove();
     const gridCtaSlot = ctaSlot();
     if (!gridCtaSlot) return { baseline, below: copyRect.height - baseline };
@@ -2465,7 +2467,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     copyRect = gridCtaCopy.getBoundingClientRect();
     slotRect = gridCtaSlot.getBoundingClientRect();
     // "baseline" is the anchor: the centre between the heading's top and the bar's bottom.
-    const anchor = (gridCtaHeading.getBoundingClientRect().top + slotRect.bottom) / 2 - copyRect.top;
+    const anchor = (gridCtaHeading.getBoundingClientRect().top - lift + slotRect.bottom) / 2 - copyRect.top;
     return { baseline: anchor, below: copyRect.height - anchor };
   };
   // Distance from the batch bottom (the footer's top at the scroll limit) up to the anchor. Search slot: the optical centre of the room

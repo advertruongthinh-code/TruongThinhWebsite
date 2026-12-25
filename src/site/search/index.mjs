@@ -12,9 +12,9 @@ import * as session from "./session.mjs";
 
 const TOP_CHIPS = 6;
 const reduced = () => window.TruongThinhEnv?.reducedMotion.matches;
-// Tips and notices change like the grid's images appear: --dur-fade, --ease-expo-out (search-bar R3, R5).
+// The grey searches change like the grid's images appear: --dur-fade, --ease-expo-out (search-bar R3, R5).
 const TEXT_SLIDE = { duration: DUR.fade, easing: EASE.expoOut };
-// Text that slides in from below while the old text slides up (search-bar R3): tips and notices share it.
+// The grey search in the empty field slides in from below while the old one slides up (search-bar R3).
 const slideText = (node, text, { animate = !reduced() } = {}) => {
   const old = node.lastElementChild;
   if (old?.textContent === text) return;
@@ -45,90 +45,93 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   host.append(bar, fileInput);
   document.body.append(host);
 
+  const shell = bar.querySelector(".search-bar__shell");
   const announce = (text) => { liveNode.textContent = text; };
-  // Notices take the input's place for 4 seconds (search-bar R3); slow and error notes stay, with "Try again", until the visitor acts.
+  // Notices open a row above the input for 4 seconds, the typed text stays (search-bar R3, owner 2026-12-25); one with an action
+  // ("Try again", "Search all") or `stay` stays until the visitor types, searches, filters or presses it.
   let noteTimer;
-  let noteTurn = 0; // a note shown during the fade-out of the last one stays: the late fade end must not hide it
+  let noteTurn = 0; // a note shown while the last one folds stays: the late end must not hide it
   const notice = (text, action) => {
     clearTimeout(noteTimer);
     const turn = ++noteTurn;
     if (!text) {
-      if (noteNode.hidden) return;
-      const done = () => { if (turn !== noteTurn) return; noteNode.hidden = true; noteNode.replaceChildren(); bar.classList.remove("has-note", "has-wide-note"); syncHint(); };
-      if (reduced()) return done();
-      noteNode.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-60%)", opacity: 0 }], TEXT_SLIDE)
-        .finished.then(done, done);
+      bar.classList.remove("has-note");
+      slot.parentElement.removeAttribute("data-noted");
+      const done = () => { if (turn === noteTurn) { noteNode.hidden = true; noteNode.replaceChildren(); } };
+      Promise.allSettled(shell.getAnimations().map((animation) => animation.finished)).then(done);
       return;
     }
     announce(text);
     noteNode.replaceChildren(Object.assign(document.createElement("span"), { textContent: text }));
-    if (action) {
-      // Retry is an icon, so the notice keeps room beside it in the phone field (search-bar R3, owner 2026-11-23); a text action
-      // ("Search all", R8) takes the whole row instead.
-      const button = action.text
-        ? Object.assign(document.createElement("button"), { type: "button", className: "search-bar__action", textContent: action.label })
-        : Object.assign(document.createElement("button"), { type: "button", className: "search-bar__tool", title: action.label, innerHTML: icon("retry") });
-      if (!action.text) button.setAttribute("aria-label", action.label);
-      button.addEventListener("click", () => { notice(""); action.onClick(); });
+    if (action?.onClick) {
+      const button = Object.assign(document.createElement("button"), { type: "button", className: "search-bar__action", textContent: action.label });
+      button.addEventListener("click", (event) => {
+        notice("");
+        action.onClick();
+        if (!event.detail) input.focus({ preventScroll: true }); // pressed by keyboard: the button is gone, focus must not be
+      });
       noteNode.append(button);
     }
     noteNode.hidden = false;
     bar.classList.add("has-note");
-    bar.classList.toggle("has-wide-note", Boolean(action?.text));
-    if (!reduced()) noteNode.animate([{ transform: "translateY(60%)", opacity: 0 }, { transform: "none", opacity: 1 }], TEXT_SLIDE);
+    slot.parentElement.dataset.noted = "";
     if (!action) noteTimer = setTimeout(() => notice(""), 4000);
   };
   const client = createClient({ grid, artifact, locale, copy, announce, notice, session, signal });
   let image = null; // { base64, hash, url }
   const query = () => ({ text: input.value, images: image ? [image.base64] : [] });
 
-  // Tips rotate while the input is empty, unfocused and not hovered; an image shows its own fixed hint (search-bar R3).
-  let tip = 0;
+  // The empty field shows a ready search in grey, as Claude's app offers the next prompt (search-bar R3, owner 2026-12-25): Tab or
+  // Right arrow takes it, the search button runs it. It comes from the group in use, or from the group of the last results, and
+  // changes every 3 s only while nobody uses the bar; an image shows its own fixed hint.
+  let ghosts = copy.ghosts.all;
+  let ghostAt = 0;
+  let ghostSince = 0;
+  let lastGroup = "all";
+  let lastQuery = "";
   let hovered = false;
-  const syncHint = () => slideText(hint, image ? copy.imageHint : copy.tips[tip], { animate: false });
+  const showHint = (animate) => {
+    input.placeholder = image ? copy.imageHint : ghosts[ghostAt];
+    slideText(hint, input.placeholder, { animate });
+    syncTab();
+  };
+  // A tap aimed at one search may land just as the next slides in: for a moment the search button still means the one before.
+  const aimedGhost = () => ghosts[(performance.now() - ghostSince < 600 ? ghostAt + ghosts.length - 1 : ghostAt) % ghosts.length];
+  const syncGhosts = () => {
+    const group = [...container.querySelectorAll('[data-masonry-filter][aria-current="true"]')].map((node) => node.dataset.masonryFilter).find((id) => id !== "all");
+    const next = copy.ghosts[group ?? lastGroup].filter((text) => text.toLowerCase() !== lastQuery);
+    if (next.join() === ghosts.join()) return;
+    ghosts = next;
+    ghostAt = 0;
+    showHint(false);
+  };
+  // Tab into an empty field and on again must not write into it: only a visitor who came by pointer, or typed, gets Tab to fill.
+  let byTab = true;
+  const syncTab = () => bar.toggleAttribute("data-tab-fills", !byTab && !image);
+  window.addEventListener("keydown", (event) => { if (event.key === "Tab") byTab = document.activeElement !== input; }, { capture: true, signal });
+  window.addEventListener("pointerdown", () => { byTab = false; syncTab(); }, { capture: true, signal });
+  input.addEventListener("focus", syncTab, { signal });
+  input.addEventListener("input", () => { byTab = false; syncTab(); }, { signal });
+  input.addEventListener("keydown", (event) => {
+    const takes = event.key === "ArrowRight" || (event.key === "Tab" && bar.hasAttribute("data-tab-fills"));
+    if (!takes || input.value || image || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    input.value = ghosts[ghostAt];
+  }, { signal });
   bar.addEventListener("pointerenter", () => { hovered = true; }, { signal });
   bar.addEventListener("pointerleave", () => { hovered = false; }, { signal });
-  const tipTimer = setInterval(() => {
-    if (reduced() || image || hovered || input.value || document.activeElement === input || !noteNode.hidden || document.hidden) return;
-    tip = (tip + 1) % copy.tips.length;
-    slideText(hint, copy.tips[tip]);
+  const ghostTimer = setInterval(() => {
+    if (reduced() || image || hovered || input.value || document.activeElement === input || document.hidden) return;
+    ghostAt = (ghostAt + 1) % ghosts.length;
+    ghostSince = performance.now();
+    showHint();
   }, 3000);
-
-  // Suggestions to tap while the field is in use and empty (owner 2026-12-25): a visitor who does not know what to type starts here.
-  const suggest = Object.assign(document.createElement("div"), { className: "search-bar__suggest", hidden: true });
-  suggest.setAttribute("role", "group");
-  suggest.setAttribute("aria-label", copy.suggest);
-  suggest.append(Object.assign(document.createElement("p"), { textContent: copy.suggest }), ...copy.suggestions.map((text) => {
-    const button = Object.assign(document.createElement("button"), { type: "button", innerHTML: icon("search") });
-    button.append(text);
-    button.addEventListener("click", () => {
-      input.value = text;
-      suggest.hidden = true;
-      form.requestSubmit();
-    });
-    return button;
-  }));
-  bar.querySelector(".search-bar__shell").append(suggest);
-  const syncSuggest = () => { suggest.hidden = document.activeElement !== input || Boolean(input.value || image); };
-  input.addEventListener("focus", syncSuggest, { signal });
-  input.addEventListener("input", syncSuggest, { signal });
-  // Pressing a suggestion keeps the field focused, else the panel would close under the finger; Tab into the panel keeps it open.
-  suggest.addEventListener("mousedown", (event) => event.preventDefault(), { signal });
-  for (const node of [input, suggest]) node.addEventListener("focusout", ({ relatedTarget }) => {
-    if (relatedTarget !== input && !suggest.contains(relatedTarget)) suggest.hidden = true;
-  }, { signal });
-  suggest.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    input.focus();
-    suggest.hidden = true;
-  }, { signal });
 
   const renderImage = () => {
     thumb.hidden = !image;
     imageButton.hidden = Boolean(image);
     if (image) thumb.querySelector("img").src = image.url;
-    syncHint();
-    suggest.hidden ||= Boolean(image);
+    showHint(false);
   };
   const dropImage = () => {
     if (image) URL.revokeObjectURL(image.url);
@@ -191,7 +194,6 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   // Floating chip row (search-bar R2): the products with results, mirrored from the page's chips, which own the filter and its counts.
   // Most cards first (owner 2026-11-23). When the row overflows, a chevron stays pinned at its right end and opens every product in a
   // panel joined to the top of the bar, one frame that grows up and shrinks back with the bar's morph (owner 2026-11-23).
-  const shell = bar.querySelector(".search-bar__shell");
   const railRoot = container.querySelector("[data-masonry-filter]")?.closest(".detail-index-hero, section") ?? container;
   const allFilter = () => container.querySelector('[data-masonry-filter="all"]');
   const countOf = (product) => Number.parseInt(product.querySelector("sup")?.textContent ?? "", 10) || 0;
@@ -215,7 +217,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     const folded = !all && over.length > 1;
     over.forEach((chip) => { chip.hidden = folded; });
     rest.hidden = !folded;
-    rest.replaceChildren(Object.assign(document.createElement("b"), { textContent: copy.rest[0] }), Object.assign(document.createElement("sup"), { textContent: copy.rest[1](over.length) }));
+    rest.textContent = copy.rest(over.length);
     panelFade();
   };
   fold.append(list);
@@ -362,6 +364,7 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       // A pick from the panel by keyboard keeps focus on the bar: the panel turns inert and its chips are rebuilt.
       if (panel.contains(document.activeElement)) more.focus();
       setPanel(false);
+      notice("");
       (pressed ? allFilter() : product)?.click();
     });
     return button;
@@ -445,6 +448,11 @@ export function mount(container, { signal, softNavigation = false } = {}) {
       showRest(false);
     }
     total = products.length;
+    if (products.length) {
+      lastGroup = products[0].dataset.masonryProduct.split("/")[0];
+      lastQuery = input.value.trim().toLowerCase();
+    }
+    syncGhosts();
     const scrollLeft = chips.querySelector(".search-bar__chiprow")?.scrollLeft ?? 0;
     // Re-inserting the button drops its focus: a keyboard pick from the panel keeps focus on it.
     const focused = document.activeElement === more;
@@ -496,15 +504,14 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   }, { signal });
 
   // The floating buttons stand above the floating bar (search-bar R5).
+  const floater = () => document.querySelector(".floating-cta");
   const syncOffset = () => {
     const floating = !dock?.docked && !dock?.off;
     // Out of the floating place the chip rows hide: the panel closes too, so the bar comes back without it.
     if (!floating && isOpen()) setPanel(false);
     document.body.dataset.searchPlace = dock?.off ? "off" : dock?.place ?? "float";
-    document.body.style.setProperty("--search-bar-offset", `${floating ? bar.offsetHeight + 12 : 0}px`);
-    if (!floating) return;
-    const rect = shell.getBoundingClientRect();
-    document.body.style.setProperty("--search-block-h", `${rect.height}px`);
+    // On the button itself: set on <body>, every size change of the bar restyled the whole page.
+    floater()?.style.setProperty("--search-bar-offset", `${floating ? bar.offsetHeight + 12 : 0}px`);
   };
   // The width and chip row morph: measure again where they end.
   shell.addEventListener("transitionend", (event) => event.target === shell && syncOffset(), { signal });
@@ -519,10 +526,12 @@ export function mount(container, { signal, softNavigation = false } = {}) {
   const offObserver = new MutationObserver(syncOff);
   offObserver.observe(container, { attributes: true, attributeFilter: ["data-search-off"] });
   syncOff();
+  showHint(false);
+  syncGhosts();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!input.value.trim() && !image) return input.focus();
+    if (!input.value && !image) input.value = aimedGhost();
     // Phones: close the keyboard so the results show (and the bar may dock).
     if (window.TruongThinhEnv?.phone.matches) input.blur();
     clearTimeout(reSearch);
@@ -532,17 +541,16 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     client.cancel();
     notice("");
   }, { signal });
-  input.addEventListener("pointerdown", () => notice(""), { signal });
   form.addEventListener("focusin", client.warm, { once: true, signal });
   input.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     leave(true);
-    suggest.hidden = true;
   }, { signal });
   // The x clears the text and, with a search on the grid, leaves the search too.
   clearText.addEventListener("click", () => {
     if (client.active) leave(true);
     input.value = "";
+    notice("");
     input.focus();
   }, { signal });
   // Leaving search from the grid (chip, navbar, Back/Forward) clears the bar; "clear" is our own clearResults.
@@ -559,12 +567,12 @@ export function mount(container, { signal, softNavigation = false } = {}) {
     overlay.remove();
     clearTimeout(noteTimer);
     clearTimeout(reSearch);
-    clearInterval(tipTimer);
+    clearInterval(ghostTimer);
     railObserver.disconnect();
     offObserver.disconnect();
     dropImage();
     host.remove();
-    ["--search-bar-offset", "--search-block-h"].forEach((name) => document.body.style.removeProperty(name));
+    floater()?.style.removeProperty("--search-bar-offset");
     delete document.body.dataset.searchPlace;
   }, { once: true });
 

@@ -45,7 +45,7 @@ test("advertising-inquiry R2: no answer in 10 s keeps the keyword cards and says
     const line = () => page.evaluate(() => document.querySelector("[data-masonry-summary]")?.textContent);
     await page.waitForFunction(() => /kết quả cho “hộp đèn”/.test(document.querySelector("[data-masonry-summary]")?.textContent || ""), null, { timeout: 5000 });
     const before = await line();
-    await page.waitForFunction(() => /Lỗi tìm kiếm/.test(document.querySelector(".search-bar__note")?.textContent || ""), null, { timeout: 13000 });
+    await page.waitForFunction(() => /Kết quả có thể còn thiếu/.test(document.querySelector(".search-bar__note")?.textContent || ""), null, { timeout: 13000 });
     assert.equal(await line(), before, "the cards stay");
     await context.close();
   } finally {

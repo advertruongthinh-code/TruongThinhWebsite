@@ -51,7 +51,7 @@ export function createClient(ui) {
   const show = (ids, { scope, near = false } = {}) => {
     const inScope = grid.idsInScope?.(ids, scope) ?? ids;
     if (!inScope.length) {
-      finishEmpty(copy.notInGroup, { label: copy.searchAll, text: true, onClick: () => show(ids, { scope: "all", near }) });
+      finishEmpty(copy.notInGroup, { label: copy.searchAll, onClick: () => show(ids, { scope: "all", near }) });
       return false;
     }
     const cards = near ? inScope.slice(0, cfg.nearMax) : ids;
@@ -71,8 +71,8 @@ export function createClient(ui) {
       inSearch = false;
       grid.clearResults(); // its masonry:search-left carries reason "clear" and is ignored
     }
-    // A short grey line in the bar (owner 2026-11-18), gone after 4 s like the image notes.
-    ui.notice(note, action);
+    // It stays until the visitor types or searches: gone after 4 s, the whole catalogue under the typed words read as their results.
+    ui.notice(note, { ...action, stay: true });
   };
 
   // images: JPEG base64 strings from images.mjs. Text alone gets the keyword fallback at 0.8 s; with images the grid waits for
@@ -139,13 +139,15 @@ export function createClient(ui) {
     if (data?.status !== "ok") {
       // Server trouble: keyword results if any, and a note that says so instead of "no match", which would blame the visitor.
       const ids = shown ?? keywordOnly(keyword, order, cfg);
-      const note = images.length ? copy.imageTrouble : copy.trouble;
+      let note = images.length ? copy.imageTrouble : copy.trouble;
       if (!ids.length) return finishEmpty(note, retry), true;
       const offered = !shown && late && touched;
       if (offered) offer(ids);
       else if (!shown) landed = show(ids);
       // Matches in another group only: "None in this group" with its "Search all" stays, it leads somewhere.
       if (!offered && !landed) return true;
+      // With keyword results on the grid "Search error" read as if they were wrong: say what they may lack.
+      if (!offered && !images.length) note = copy.partial;
       ui.notice(note, retry);
       // Screen readers hear the results and the trouble, the note alone would hide the count.
       if (!offered) ui.announce(`${describer()(grid.countInScope?.(ids) ?? ids.length)}. ${note}`);
