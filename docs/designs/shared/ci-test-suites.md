@@ -75,7 +75,7 @@ Owner chọn 2026-10-26 ("Chỉ fast"): đủ bộ tốn khoảng 106 phút job 
 chủ yếu do owner và agent review tìm ra. Vì vậy:
 
 - PR nháp, push và `workflow_dispatch` không có input: chỉ `fast` khi R3 chọn ít nhất một bộ, không thì không bộ nào. Mục tiêu: xong trong khoảng 3 phút.
-- PR sẵn sàng thêm bộ `soft-changed` khi sửa baseline soft ([R20](#r20-hard-gate-và-soft-gate)), và (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub, nay CI chạy trên PC): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm. PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Job smoke chỉ cài Chromium, nên lệnh smoke của mọi bộ phải chạy bằng Chromium: bộ có lệnh đầu cần WebKit hoặc Firefox phải khai `smoke` riêng (`tests/tooling/ci-suites.test.mjs`, card #1662). Ba shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử, hoặc không bộ nào xanh đủ 7 đêm, thì không bộ trình duyệt nào chặn PR và job `select` hiện cảnh báo. Bộ `cms-editor` (test trình duyệt của CMS, owner 2026-12-22) chỉ chạy đêm hoặc khi dòng `Suite:` ghi tên nó; trên PR, ESLint chặn `innerHTML` và các cách chèn HTML tương tự ở dòng đổi của `src/admin/` (file `.ts`, `.tsx`, `.jsx` do `qa:docs` chặn, vì ESLint không đọc cú pháp đó).
+- PR sẵn sàng thêm bộ `soft-changed` khi sửa baseline soft ([R20](#r20-hard-gate-và-soft-gate)), và (owner 2026-12-12, đề xuất B1, B3 của card #1379: "đồng ý cả B1-B4"; lý do cũ là phút runner GitHub; CI từng chuyển sang PC, nay chạy trên máy GitHub, R21): `fast` cộng các bộ R3 chọn mà **ổn định**, tức xanh ở cả 7 lượt đêm gần nhất có chạy (`scripts/ci/stable-suites.mjs` đọc Actions API; lượt bị hủy, chưa xong hoặc job `select` không qua thì không tính). Bộ chưa ổn định vẫn chạy mỗi đêm và vẫn báo đỏ ở đó, nhưng không chặn PR tới khi xanh đủ 7 đêm, trừ PR sửa test của chính bộ đó ([R21](#r21-test-trình-duyệt-chạy-trên-máy-github)). PR chạm file `shared` chọn mọi bộ, nên thay vào đó chạy một job `smoke`: lệnh `smoke` của mỗi bộ ổn định (lệnh nhanh nhất của bộ theo số đo trên PC; bộ không khai thì lệnh đầu tiên), mỗi lệnh một lần, trên một preview (`SMOKE_SUITES`). Job smoke chỉ cài Chromium, nên lệnh smoke của mọi bộ phải chạy bằng Chromium: bộ có lệnh đầu cần WebKit hoặc Firefox phải khai `smoke` riêng (`tests/tooling/ci-suites.test.mjs`, card #1662). Ba shard `detail-view` chung một lượt `PHOTO_VIEW_QUICK=1`. Tổng khoảng 7 phút (số đo run 48937722933). Không đọc được lịch sử, hoặc không bộ nào xanh đủ 7 đêm, thì không bộ trình duyệt nào chặn PR và job `select` hiện cảnh báo. Bộ `cms-editor` (test trình duyệt của CMS, owner 2026-12-22) chỉ chạy đêm hoặc khi dòng `Suite:` ghi tên nó; trên PR, ESLint chặn `innerHTML` và các cách chèn HTML tương tự ở dòng đổi của `src/admin/` (file `.ts`, `.tsx`, `.jsx` do `qa:docs` chặn, vì ESLint không đọc cú pháp đó).
 - Dòng `Suite:`: smoke không biết file dùng chung làm vỡ bộ nào (test header cũ lọt qua PR #1419, #1431, #1469, chỉ lộ ở lượt đêm 2026-12-13). PR sửa file `shared` của manifest phải ghi trong mô tả PR hoặc commit message một dòng `Suite: <id, cách nhau dấu phẩy>` (id trong `tests/ci-suites.json`, trừ `fast`) hoặc `Suite: không - <lý do>`; `qa:docs` đỏ khi thiếu, rỗng hoặc có id lạ, PR của bot được miễn. PR sẵn sàng chạy đủ các bộ được ghi bên cạnh smoke, dù ổn định hay chưa. Cơ chế: `declaredSuites`, `sharedFiles`, `prSuites` trong `scripts/ci/suites.mjs`, bước `select` của `ci.yml`. `pnpm qa:suite --changed` đọc cùng dòng này từ commit message của nhánh (`localSuites`): có dòng hợp lệ thì file `shared` chạy `fast`, smoke của mọi bộ và đủ bộ được ghi, thay vì mọi bộ; không có dòng thì như cũ (owner 2026-12-14, card #1576).
 - `schedule` mỗi đêm lúc 19:00 UTC (02:00 giờ Việt Nam) trên `main`, hoặc `workflow_dispatch` với `full: true`: mọi bộ. `workflow_dispatch` với `content: true` (admin CMS gọi sau khi lưu, [đường dựng CMS](../cms/cms-data.md#r6-đường-dựng-trong-ci)): không bộ nào vì code không đổi; run mang tên `CMS content build` (`run-name`), dùng nhóm concurrency `ci-content` thay cho `ci-<ref>`, chỉ job `content-deploy` chạy, trên runner GitHub, gọi `deploy-demo.yml` với `content: true` (chỉ staging); các job bộ test và `deploy-admin` bỏ qua.
 
@@ -113,7 +113,7 @@ Then workflow đỏ, job summary nêu adv-viewer và Deploy demo không chạy
 ### R6. Chạy local cùng lệnh với CI
 
 `pnpm qa:suite <id>` chạy một bộ, `pnpm qa:suite --changed` chạy các bộ R3 chọn so với `origin/main` (chạy `qa:docs`
-trước rồi mới chạy bộ); CI gọi đúng lệnh này. Trên Windows `suites.mjs` chạy lệnh của manifest bằng Git Bash.
+trước rồi mới chạy bộ); CI gọi đúng lệnh này. Mặc định để CI chạy, không chạy trên PC ([R21](#r21-test-trình-duyệt-chạy-trên-máy-github)). Trên Windows `suites.mjs` chạy lệnh của manifest bằng Git Bash.
 
 ### R7. Đưa test chạy tay vào bộ
 
@@ -261,19 +261,21 @@ Given lượt đêm có soft-detail lệch baseline primary height 749px so vớ
 Then workflow vẫn xanh, job summary và comment soft gate trên #1325 ghi soft-detail FAIL
 ```
 
-### R21. Test nhánh sửa phải xanh trước khi push
+### R21. Test trình duyệt chạy trên máy GitHub
 
-Owner duyệt 2026-12-24 (card #1718): PR #1774 đỏ ở CI vì test do chính PR sửa chưa được chạy đúng chế độ `TT_SOFT=1` trên máy. `pnpm qa:suite --edited` chạy các lệnh, hard và soft, chứa file `tests/site/` mà nhánh sửa so với `origin/main` (`editedTests` trong `suites.mjs`); lệnh có ở cả hai gate chạy một lần với `TT_SOFT=1`, vì chế độ này cộng thêm baseline vào phần hard. Lệnh xanh ghi vào `.tmp/edited-tests.json` theo phiên bản: hash của code site, script dựng và test mà các lệnh này đọc (`TESTED` trong `suites.mjs`), gồm `package.json` và lockfile ở `HEAD`, bỏ qua file `.md`. Phải commit trước khi chạy; chạy lại thì chỉ chạy lệnh còn thiếu.
+Owner 2026-12-25 (card #1833): "chạy trên máy github đc ko?, máy pc đang làm rất nhiều việc -> test sẽ ko ổn định", rồi "Áp dụng hết". Vì vậy `pre-push` không còn đòi test nhánh sửa phải xanh trên PC (luật cũ 2026-12-24, card #1718).
 
-`pre-push` ([HK7](../../hooks.md#hk7-pre-push)) gọi `--edited-check`, chỉ đọc kết quả nên không làm chậm push, và chặn khi còn lệnh thiếu. Dòng `Test chưa chạy: <lý do>` trong message của commit cuối cho lượt push đó qua; CI vẫn chạy test.
+CI chạy các test đó thay cho PC: PR sẵn sàng luôn thêm mọi bộ có file `tests/site/` mà PR sửa (`editedSuites` trong `suites.mjs`), chạy đủ bộ, dù bộ ổn định hay chưa (R4). Baseline soft mà PR sửa chạy ở `soft-changed` ([R20](#r20-hard-gate-và-soft-gate)). PR nháp vẫn chỉ chạy `fast`.
 
-Giới hạn: không bắt được test cũ mà nhánh chưa sửa, CI vẫn là lưới cuối; sửa `site.e2e.cjs` chỉ đòi mode `TT_E2E_STATIC_ONLY`; sửa file dùng chung như `harness.mjs`, test trong `manual`, hoặc test ngoài `tests/site/` thì không đòi lệnh nào; biến môi trường lọc ca (`CASE`, `MI_ROUTES`) còn trong shell vẫn thu hẹp lượt chạy.
+Trên PC chỉ chạy một ca để tìm lỗi khi log CI không đủ, và test `manual` (R8). Khi repo chuyển sang private thì xem lại luật này cùng biến `CI_RUNNER`.
+
+Giới hạn, PR ghi dòng `Suite: <id>` (R4) để bộ liên quan chạy đủ: sửa `site.e2e.cjs` chỉ chắc chắn chạy mode `TT_E2E_STATIC_ONLY` trong `fast`; sửa helper dùng chung như `harness.mjs` không thêm bộ nào; sửa `tests/admin/` cần `Suite: cms-editor`. Test trong `manual` không thuộc bộ nào, vẫn chạy tay (R8).
 
 ```gherkin
-Given nhánh sửa tests/site/detail-view.e2e.mjs, đã commit và chưa chạy test
-When git push
-Then push bị chặn, in ba lệnh PHOTO_VIEW_SHARD
-And chạy pnpm qa:suite --edited xanh thì push qua; sửa thêm src/site/ rồi commit thì lại bị chặn; chỉ sửa .md thì vẫn qua
+Given PR chỉ sửa tests/site/masonry-live-layout.e2e.mjs, bộ adv-grid có đêm đỏ trong 7 đêm gần nhất
+When PR rời nháp
+Then CI chạy fast và adv-grid
+And PR nháp với cùng thay đổi chỉ chạy fast
 ```
 
 ## Giao diện và dữ liệu
@@ -301,7 +303,7 @@ And chạy pnpm qa:suite --edited xanh thì push qua; sửa thêm src/site/ rồ
 | R18 | Bộ `pages`; đỏ trước: `footer { width: 130vw }` trong `style.css` |
 | R19 | `tests/site/live-selectors.test.mjs`, `tests/site/removed-features.test.mjs` |
 | R20 | `tests/tooling/ci-suites.test.mjs`, bộ `motion`; lượt đêm có job `soft` và comment trên #1325 |
-| R21 | `tests/tooling/ci-suites.test.mjs`, `tests/tooling/hooks-prepush.test.mjs` |
+| R21 | `tests/tooling/ci-suites.test.mjs` |
 
 ## Gate còn mở
 
