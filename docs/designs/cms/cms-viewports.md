@@ -8,7 +8,7 @@ source:
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/preview-parity.test.mjs
-updated: 2026-12-14
+updated: 2026-12-25
 ---
 
 # CMS canvas xem thử và profile màn hình
@@ -40,7 +40,8 @@ màu nhấn.
   chuyển động của site. Số này ghi ở một chỗ, hàm kiểm của `src/cms/viewport-profiles.mjs`.
 - Chỉ panel đang hiện mới giữ khung xem thử. Panel Bài hay Viewport riêng bị che (tab khác đang chọn) thì bỏ khung; hiện
   lại thì dựng lại khung và cuộn về vị trí đã giữ.
-- Viewport nằm ngoài vùng nhìn của canvas không dựng lại khi nội dung đổi, cho tới khi vào lại vùng nhìn.
+- Viewport nằm ngoài vùng nhìn của canvas thì khung có `display: none` và không cập nhật, cho tới khi vào lại vùng nhìn; trang
+  bên trong và vị trí cuộn còn nguyên. Khung vẫn hiện mà ở ngoài vùng nhìn thì tốn CPU gần bằng khung đang thấy.
 - Viewport của nhóm Điện thoại và Tablet có nhãn "Chưa giống máy thật". Lý do nằm trong tooltip của icon thông tin cạnh
   nhãn ([design system R8](cms-ui-system.md#r8-thành-phần-dùng-chung), dòng "Chữ giải thích"): khung trên máy tính không
   giả lập được cảm ứng và `(hover: none)`, nên site chạy nhánh của chuột.
@@ -53,11 +54,15 @@ Then không viewport nào được thêm và nút ghi lý do "Tối đa 4 viewpo
 
 ### R2. Mọi viewport cập nhật theo nội dung
 
-Người dùng sửa ở viewport chính hoặc ở panel Thuộc tính. Mọi viewport vẽ lại từ cùng một lần dựng, không có renderer
-thứ hai. Nhịp dựng lại:
+Người dùng sửa ở viewport chính hoặc ở panel Thuộc tính. Mọi viewport cập nhật từ cùng một lần dựng, không có renderer
+thứ hai. Nhịp cập nhật:
 
-- Mọi viewport dựng lại 300 ms sau phím cuối.
-- Đang sửa chữ tại chỗ thì khung đang sửa không dựng lại, như [editor R3](cms-editor.md#r3-xem-trước) đã ghi; các viewport
+- Mọi viewport cập nhật 300 ms sau phím cuối.
+- Đổi chữ, thuộc tính hoặc ảnh thì chỉ các phần tử đã đổi được ghi vào trang đang mở; trang không tải lại và không mất vị trí
+  cuộn. Đổi cấu trúc (thêm, bớt, sắp lại khối), đổi VI/EN hoặc đổi bản ghi thì khung tải lại, vì script của site phải chạy lại.
+- Từ lúc hết nhịp chờ tới lúc viewport chính hiện chữ mới dưới 100 ms trên PC. Đo ở spike B0 với 4 viewport, 30 lần: chậm nhất
+  42 ms; khi giả lập CPU chậm 4 lần, trung vị 94 ms và 7 tới 8 trên 30 lần vượt 100 ms. Tải lại khung như hiện nay thì không đạt.
+- Đang sửa chữ tại chỗ thì khung đang sửa không cập nhật, như [editor R3](cms-editor.md#r3-xem-trước) đã ghi; các viewport
   khác vẫn theo nhịp trên.
 - Bộ gõ tiếng Việt đang ghép chữ thì chưa dựng; dựng sau khi ghép xong (`compositionend`).
 - Mỗi lần dựng có số thứ tự; kết quả về sau một lần dựng mới hơn thì bỏ.
@@ -68,7 +73,7 @@ riêng (media, logo khách hàng) xem thử trên trang đang dùng nó.
 ```gherkin
 Given canvas có viewport điện thoại và viewport máy tính
 When người dùng gõ thêm chữ vào ô Tên card ở panel Thuộc tính
-Then cả hai viewport dựng lại với tên mới 300 ms sau phím cuối
+Then cả hai viewport hiện tên mới 300 ms sau phím cuối và không khung nào tải lại
 ```
 
 ### R3. Kéo viewport, đường gióng, zoom và pan
@@ -240,11 +245,12 @@ Viewport chính nhận chuột như một trang thật; các viewport khác là 
 - Viewport khác: một lớp trong suốt phủ trên khung. Bấm thì chọn viewport đó (nó thành viewport chính); kéo thì dời nó.
 - Kéo nhãn phía trên bất kỳ viewport nào luôn dời viewport đó.
 - Lăn chuột trên nền canvas hoặc trên lớp trong suốt của viewport khác thì pan. Ctrl+lăn chuột ở bất kỳ đâu trên
-  canvas, kể cả trên viewport chính, thì zoom canvas. [CẦN LÀM RÕ: lăn chuột trong khung cùng origin đi tới trang trong khung; spike B0 thử chuyển Ctrl+lăn từ overlay của khung
-  lên canvas.]
+  canvas, kể cả trên viewport chính, thì zoom canvas quanh con trỏ; chụm hai ngón
+  trên touchpad cũng vậy. Khung của viewport chính bắt Ctrl+lăn, chặn trình duyệt zoom trang rồi chuyển lên canvas.
 - Đang kéo viewport, pan, vẽ vùng chọn hoặc kéo tab của Dockview thì lớp trong suốt phủ mọi khung, để con trỏ không rơi
   vào trang bên trong.
 - Viewport trong panel Viewport riêng (R7) nhận chuột và phím như viewport chính.
+- Giữ Space trong khung khi focus không ở chỗ gõ chữ thì vẫn là kéo canvas (R3), không cuộn trang.
 - Phím khi focus ở trong khung đi vào trang; phím kèm Ctrl hoặc Alt chỉ chuyển lên CMS khi khớp một dòng của bảng phím
   ([bảng phím R1](cms-keymap.md#r1-luật-chung)). Phím một chữ của canvas chỉ chạy khi chính canvas có focus.
 - Esc khi focus ở trong khung: đang sửa chữ tại chỗ thì theo editor R5; không thì focus về canvas.
@@ -293,7 +299,8 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
   Đóng ở bước xem thử cho trang chuẩn và card của card #1510.
 - Thứ tự card trên điện thoại hiện chỉ đúng ở bản dựng thật; canvas ghi nhãn chỗ chưa giống máy thật cho tới khi sửa.
   Đóng cùng bước xem thử cho trang chuẩn và card, vì cùng nguồn dựng xem thử.
-- Dòng CẦN LÀM RÕ ở R10 chờ spike B0 của plan #1304.
+- Thử tay trên Chrome thật khi làm canvas: Ctrl+lăn trong khung không làm trình duyệt zoom cả trang. Trình duyệt chạy tự động
+  không tạo được zoom thật nên spike B0 không chứng minh được.
 - [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),
   mà thanh viewport (R7) thay. Chỗ mới của các nút đó quyết ở đợt sửa chữ tại chỗ (owner 2026-12-14 để đợt sau); tới lúc
   đó thanh viewport không có nút định dạng.
@@ -312,4 +319,4 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 - **Lasso**: vùng chọn vẽ tự do bằng con trỏ.
 - **Chọn cắt ngang**: kiểu chọn lấy cả viewport chỉ chạm vào vùng vẽ, không cần nằm trọn.
 - **Đường chéo màn hình**: căn bậc hai của rộng bình phương cộng cao bình phương, dùng để so cỡ màn hình.
-- **Spike B0**: bước thử kỹ thuật của plan chuyển CMS sang React (#1304), không gộp code.
+- **Spike B0**: bước thử kỹ thuật của plan chuyển CMS sang React (#1304), không gộp code; code ở nhánh `claude/cms-b0-spike`.
