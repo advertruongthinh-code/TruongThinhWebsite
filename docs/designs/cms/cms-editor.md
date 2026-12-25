@@ -13,7 +13,7 @@ tests:
   - tests/cms/draft-session.test.mjs
   - tests/cms/errors-vi.test.mjs
   - tests/tooling/admin-output.test.mjs
-updated: 2026-12-06
+updated: 2026-12-25
 ---
 
 # CMS editor
@@ -276,3 +276,8 @@ Admin không thuộc Design System ([CMS UI](cms.md#ui)): nền sáng hoặc t�
 - Số mục của các cụm trên trang chuẩn (ảnh gallery, mốc thời gian, cam kết) cố định ở bản đầu; thêm, bớt mục cần đổi `page-copy` thành danh sách và là việc sau bản đầu.
 - Motion trong bản xem trước giữ nguyên (owner 2026-10-31): preview chạy cùng JS và motion của site; sửa chữ tại chỗ gộp dòng đã tách rồi tách lại.
 - Editor trên điện thoại: ngoài phạm vi.
+- Chưa code, theo spec đã duyệt của đợt thiết kế lại ([#1510](https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/1510)):
+  sáu mốc bề rộng, nhịp dựng 250 ms và toolbar của R3 thay bằng [canvas xem thử R2, R7](cms-viewports.md#r2-mọi-viewport-cập-nhật-theo-nội-dung);
+  nút định dạng chữ của R5 giữ tới đợt sửa chữ tại chỗ. Tab Layout của R4: mỗi layout một dòng; bên trái hình thu nhỏ
+  cùng cỡ, không số, trích dẫn là dấu ngoặc kép; bên phải tên layout, ô xanh kèm khoảng số ảnh, ô vàng kèm khoảng số ảnh
+  slider, dòng "thêm n media" hoặc "bớt n media" ở đáy (owner 2026-12-14).
