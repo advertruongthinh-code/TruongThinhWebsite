@@ -13,7 +13,7 @@ const js = await bundle({ entryPoints: ["tests/admin/ui-kit/page.tsx"], format: 
 const css = (await Promise.all(["editor", "page-editor"].map((name) => bundle({ entryPoints: [`src/admin/${name}.css`] })))).join("\n");
 const page_css = `html, body { height: auto; overflow: auto; } main { display: grid; gap: 16px; padding: 20px; } h1 { margin: 0; font: var(--type-title); }
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #buttons { display: grid; gap: 10px; } #buttons > .line > .line { margin-right: 16px; }
-  .slot { container-type: inline-size; } .card { width: 340px; padding: 12px; background: var(--card); }`;
+  .slot { container-type: inline-size; } .props__tabs { position: static; margin: 0; } .theme-pill { margin: 0; } #dialog { width: 400px; height: 200px; } #scroller { height: 40px; overflow: auto; } #scroller > .ui-btn { display: flex; margin-top: 200px; } .card { width: 340px; padding: 12px; background: var(--card); }`;
 const html = `<!doctype html><html lang="vi"><meta charset="utf-8"><title>UI kit</title><style>${css}\n${page_css}</style><body><div id="app"></div><iframe title="Khung" srcdoc="<p>khung</p>" width="200" height="60"></iframe><script>${js.replaceAll("</script", "<\\/script")}</script></body></html>`;
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
@@ -178,7 +178,7 @@ try {
   await tip.waitFor({ state: "hidden" }); // the text button already says it
   await page.waitForFunction(() => new Promise((done) => { setTimeout(() => done(true), 700); }));
   assert.equal(await tip.isVisible(), false, "no tooltip that repeats the text on the button");
-  // A tooltip over an open menu: Esc takes the tooltip, then the menu.
+  // The help icon: hidden until its row has the focus or the pointer; Enter and a press answer at once.
   const help = page.locator(".ui-help");
   assert.equal(await help.evaluate((node) => globalThis.getComputedStyle(node).opacity), "0");
   await help.focus();
@@ -190,6 +190,118 @@ try {
   await help.click();
   await tip.waitFor();
   await page.close();
+
+  // --- One page per case, so that a failure hides no other.
+  const failures = [];
+  const check = async (name, run) => {
+    const fresh = await open();
+    const at = (label) => fresh.getByRole("menuitem", { name: label, exact: true });
+    const inside = (label) => at(label).evaluate((node) => node === globalThis.document.activeElement);
+    const pause = (ms) => fresh.waitForFunction((wait) => new Promise((done) => { setTimeout(() => done(true), wait); }), ms);
+    try {
+      await run({ page: fresh, at, inside, pause, menus: fresh.locator("[role=menu]"), tip: fresh.locator("[role=tooltip]"), button: fresh.locator("#menu-button") });
+    } catch (error) {
+      failures.push(`${name}: ${error.message.split("\n")[0]}`);
+    }
+    await fresh.close();
+  };
+  for (const key of ["ArrowRight", "Enter", "n"]) {
+    await check(`a submenu opened by hover is entered with ${key}`, async ({ page, at, inside, button }) => {
+      await button.click();
+      await at("Thêm vào nhóm tab").hover();
+      await at("Nhóm mới").waitFor();
+      await page.keyboard.press(key);
+      assert.equal(await inside("Nhóm mới"), true);
+    });
+  }
+  await check("Esc closes a submenu opened by hover, then the menu", async ({ page, at, inside, menus, button }) => {
+    await button.click();
+    await at("Chuyển tới").hover();
+    await at("Trái").waitFor();
+    await page.keyboard.press("Escape");
+    await at("Trái").waitFor({ state: "detached" });
+    assert.deepEqual([await menus.count(), await inside("Chuyển tới")], [1, true]);
+    await page.keyboard.press("Escape");
+    await menus.waitFor({ state: "detached" });
+  });
+  await check("the pointer may rest on a tooltip over a modal dialog, and leaving it hides it", async ({ page, tip, pause }) => {
+    await page.locator("#dialog").evaluate((node) => node.showModal());
+    await page.locator("#dialog button").hover();
+    await tip.waitFor();
+    const box = await tip.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    await pause(400);
+    assert.equal(await tip.isVisible(), true);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 40, { steps: 4 });
+    await tip.waitFor({ state: "hidden", timeout: 2000 });
+  });
+  await check("a button that the focus scrolls into view gets its tooltip", async ({ page, tip }) => {
+    await page.locator("#before").focus();
+    await page.keyboard.press("Tab");
+    await tip.waitFor({ timeout: 3000 });
+    assert.equal(await tip.textContent(), "Ở dưới");
+    assert.ok(await page.locator("#scroller").evaluate((node) => node.scrollTop) > 0);
+    await page.locator("#scroller").evaluate((node) => node.scrollTo(0, 0));
+    await tip.waitFor({ state: "hidden", timeout: 2000 });
+  });
+  await check("Esc closes a tooltip and leaves the open menu below it", async ({ page, menus, tip, button }) => {
+    await button.click();
+    await page.locator("#narrow button").hover();
+    await tip.waitFor();
+    await page.keyboard.press("Escape");
+    assert.deepEqual([await tip.isVisible(), await menus.count()], [false, 1]);
+    await page.keyboard.press("Escape");
+    await menus.waitFor({ state: "detached", timeout: 2000 });
+  });
+  await check("forced colours show what is selected and the separators", async ({ page, pause, button }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await pause(200); // the ground of a button fades
+    // The browser reports the author's ground, not the forced one it paints: only a system colour is painted as written.
+    const same = await page.evaluate((selectors) => {
+      const { document, getComputedStyle } = globalThis;
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.backgroundColor = "Highlight";
+      const highlight = getComputedStyle(probe).backgroundColor;
+      return selectors.filter((selector) => getComputedStyle(document.querySelector(selector)).backgroundColor !== highlight);
+    }, [".seg[aria-pressed=true]", ".theme-pill [aria-pressed=true]", ".props__tabs [aria-selected=true]", ".row[aria-current=true]", ".ui-btn[aria-pressed=true]", ".dv-active-tab"]);
+    await button.click();
+    if (await page.locator("[role=menu] hr").first().evaluate((node) => globalThis.getComputedStyle(node).borderTopStyle) !== "solid") same.push("hr");
+    assert.deepEqual(same, [], `look the same: ${same.join(", ")}`);
+  });
+  await check("holding Enter on the button only opens the menu", async ({ page, menus, button }) => {
+    await button.focus();
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter"); // a second down without an up is a repeat
+    assert.deepEqual([await menus.count(), await page.textContent("#log")], [1, ""]);
+    await page.keyboard.up("Enter");
+  });
+  await check("a running menu button opens nothing", async ({ page, menus }) => {
+    await page.locator("#busy-menu").focus();
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await menus.count(), 0);
+  });
+  await check("Enter works after a press on the open button that ends elsewhere", async ({ page, menus, button }) => {
+    await button.click();
+    const box = await button.boundingBox();
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(1100, 20);
+    await page.mouse.up();
+    await page.keyboard.press("Escape");
+    await menus.waitFor({ state: "detached" });
+    await button.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await menus.count(), 1);
+  });
+  await check("a label that is cut has its full text as title", async ({ page, at }) => {
+    await page.locator("#long-menu").click();
+    const long = page.getByRole("menuitem").first();
+    await long.hover();
+    assert.match(await long.getAttribute("title") ?? "", /^Chuyển sang nhóm tab.*đang làm dở$/);
+    await at("Ngắn").hover();
+    assert.equal(await at("Ngắn").getAttribute("title") ?? "", "");
+  });
+  assert.deepEqual(failures, []);
 
   if (process.env.KIT_SHOTS) {
     for (const scheme of ["light", "dark"]) {

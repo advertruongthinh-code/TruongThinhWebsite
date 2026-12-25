@@ -124,7 +124,8 @@ test("landscape phones: the band above the year equals the band below the year m
   try {
     const bands = [];
     for (const [width, height] of [[568, 320], [844, 390], [932, 430]]) {
-      const { context, page } = await openPage(browser, viewportAt(width, height), MOTION);
+      // Touch at every width: with a mouse the header hides on the way down (site-shell R3), and the band above would include it.
+      const { context, page } = await openPage(browser, { width, height, isMobile: true, hasTouch: true }, MOTION);
       await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
       await page.waitForSelector(".about-journey.is-pinned.is-across", { timeout: 10_000 });
       await page.evaluate(() => {

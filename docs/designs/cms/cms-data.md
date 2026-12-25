@@ -246,6 +246,7 @@ chưa được dựng); card Advertising giữ đúng các `position` mà card c
 
 Không có UI public. Trang vận hành tạm `/admin/status.html` (trạng thái dựng, lưu thử, dựng lại, rollback, tài khoản)
 cho owner tới khi [editor](cms-editor.md) có panel Trạng thái, Nhật ký và Tài khoản; lúc đó trang tạm bị xóa.
+Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.md#r1-token-màu-của-hai-theme).
 
 ## Kiểm tra
 

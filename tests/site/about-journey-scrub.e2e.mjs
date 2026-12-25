@@ -336,6 +336,69 @@ test("1280: a held scrollbar draws no print layer and shows no vector drawing wh
   }
 });
 
+// Card #1823: on a Galaxy A05s the first drag along the line of marks stood still for 0.4 to 0.8s at a time.
+test("412px: a drag along the line of marks draws no print layer and shows no vector drawing on the way, there and back", async () => {
+  const browser = await launchBrowser();
+  const { context, page } = await openPage(browser, { ...viewportAt(412, 915), hasTouch: true, isMobile: true }, MOTION);
+  try {
+    await page.addInitScript(() => {
+      const work = /** @type {any} */ (window).work = { held: false, pieces: 0, gpu: 0, vectors: [], lines: 0 };
+      const draw = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = /** @type {any} */ (function drawImage(...args) {
+        if (args[0] instanceof HTMLImageElement) {
+          if (work.held) work.pieces += 1;
+          if (!this.getContextAttributes().willReadFrequently) work.gpu += 1;
+        }
+        return /** @type {any} */ (draw).apply(this, args);
+      });
+    });
+    await page.goto(`${BASE_URL}/about/`, { waitUntil: "load" });
+    await page.waitForSelector(".about-journey.is-pinned");
+    await logicalScroll(page, await stepAt(page, 1, SETTLE));
+    await shownIs(page, 0);
+    const [a, b] = await page.evaluate(() => [0, 8].map((k) => {
+      const box = document.querySelectorAll(".about-journey__stop")[k].getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    }));
+    // Grab the line as soon as the page's opening veil lets a finger through, before the nine are drawn.
+    await page.waitForFunction(({ x, y }) => document.elementFromPoint(x, y)?.closest(".about-journey__index"), a);
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await touch("touchStart", a);
+    const moves = 60;
+    for (let i = 1; i <= 2 * moves; i++) {
+      const part = i <= moves ? i / moves : 2 - i / moves;
+      await touch("touchMove", { x: a.x, y: a.y + (b.y - a.y) * part });
+      await frames(page, 1);
+      // The piece under way as the drag begins is finished, and the milestone at rest leaves as it stands.
+      await page.evaluate((n) => {
+        const { work } = /** @type {any} */ (window);
+        if (n < 10) return;
+        work.held = true;
+        const shown = document.querySelector(".about-journey__item.is-shown .about-journey__thumb");
+        if (shown.querySelector(".about-journey__plate")) return;
+        if (shown.querySelector(":scope > svg").checkVisibility({ visibilityProperty: true })) work.vectors.push(n);
+        if (shown.querySelector(":scope > canvas")) work.lines += 1;
+      }, i);
+    }
+    const held = await page.evaluate(() => {
+      const { work } = /** @type {any} */ (window);
+      work.held = false;
+      return { ...work };
+    });
+    assert.equal(held.pieces, 0, "layer pieces drawn while the line is held");
+    assert.deepEqual(held.vectors, [], "moves that showed the whole vector drawing");
+    assert(held.lines > moves / 2, `the drawing shows its lines meanwhile, on ${held.lines} moves`);
+    // Let go: the layers come, and none of their pieces is painted on a GPU canvas.
+    await touch("touchEnd");
+    await page.locator(".about-journey__item.is-shown .about-journey__plate").waitFor({ timeout: 20_000 });
+    assert.equal(await page.evaluate(() => /** @type {any} */ (window).work.gpu), 0, "SVG pieces painted on a GPU canvas");
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 for (const [width, height] of [[1280, 800], [412, 915]]) {
   test(`${width}: a milestone reached without a drag shows its whole drawing when no print layer can be drawn`, async () => {
     const browser = await launchBrowser();
