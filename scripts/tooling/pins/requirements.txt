@@ -1,0 +1,5 @@
+# PyPI tools of the agent stack at exact versions; setup.mjs installs each into its own .tooling folder, Dependabot raises
+# them after 7 days (scripts/tooling/README.md). Never installed together with pip -r.
+graphifyy==0.9.132
+serena-agent==2.1.0
+uv==0.14.0

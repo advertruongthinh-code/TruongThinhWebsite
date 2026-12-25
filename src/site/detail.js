@@ -1290,7 +1290,7 @@
       list.style.setProperty("--about-journey-rail-tail", pinned ? "0px" : `${(length - centers.at(-1) + centers[0]).toFixed(1)}px`);
       update();
       if (turned && list.getBoundingClientRect().bottom > 0 && list.getBoundingClientRect().top < window.innerHeight) revealCard();
-      copies.forEach((_, i) => syncCopy(i));
+      syncCopies();
       // Switching timelines keeps the same milestone in view; so does turning the phone while both sides pin, since the
       // pinned track scales with the screen height (a width change: the browser bars only change the height).
       const turnedPinned = pinned && before.pinned && before.width > 0 && before.width !== measuredWidth;
@@ -1640,12 +1640,18 @@
     });
     const thumbs2 = bars.map(() => 0);
     let scrollBox;
-    const syncCopy = (i) => {
+    // All sizes are read before the first write: one restyle for the nine boxes instead of one each (card #1698).
+    const syncCopies = (which = copies.map((_, i) => i)) => {
       if (!scrollBox) return;
-      const copy = copies[i];
-      bars[i].style.setProperty("--bar-top", `${copy.offsetTop}px`);
-      bars[i].style.setProperty("--bar-height", `${copy.offsetHeight}px`);
-      thumbs2[i] = scrollBox.syncScrollBox(copy, bars[i]);
+      const boxes = which.map((i) => {
+        const { offsetTop, offsetHeight, scrollTop, scrollHeight, clientHeight } = copies[i];
+        return { offsetTop, offsetHeight, scrollTop, scrollHeight, clientHeight };
+      });
+      which.forEach((i, n) => {
+        bars[i].style.setProperty("--bar-top", `${boxes[n].offsetTop}px`);
+        bars[i].style.setProperty("--bar-height", `${boxes[n].offsetHeight}px`);
+        thumbs2[i] = scrollBox.syncScrollBox(copies[i], bars[i], boxes[n]);
+      });
     };
     // A served path, not a source path: the type check cannot follow it (like the masonry runtime above).
     const scrollBoxUrl = "/masonry/scroll-box.mjs";
@@ -1653,10 +1659,10 @@
       if (signal.aborted) return;
       scrollBox = module;
       copies.forEach((copy, i) => {
-        copy.addEventListener("scroll", () => syncCopy(i), { passive: true, signal });
+        copy.addEventListener("scroll", () => syncCopies([i]), { passive: true, signal });
         module.dragScrollBar(copy, bars[i], () => thumbs2[i], signal);
-        syncCopy(i);
       });
+      syncCopies();
     }).catch(() => { /* The text still scrolls without the fades and bar. */ });
     reduced.addEventListener("change", measure, { signal });
     const pauseObserver = new MutationObserver(update);

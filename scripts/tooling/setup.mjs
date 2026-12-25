@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { CATALOGUE, checkout, firstLine, readState, resolvePins } from './setup/sources.mjs';
 import { installTarget } from './setup/skills.mjs';
 import { budgetEntries, LIMIT, trimToBudget, writePonytailRule } from './setup/budget.mjs';
-import { antigravityServers, codexAgentToml, codexServers, codexToml, installTools, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
+import { antigravityServers, codexAgentToml, codexServers, codexToml, installTools, loadVersions, mcpConfig, toolingDir, writeJson } from './setup/mcp.mjs';
 import { runCheck } from './setup/check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -25,7 +25,7 @@ const root = resolve(process.env.SETUP_ROOT || join(here, '..', '..'));
 const offline = process.env.SETUP_OFFLINE === '1';
 const user = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const versions = readJson(join(root, 'tooling-versions.json'));
+const versions = loadVersions(root);
 const installedFile = join(toolingDir(root), 'installed.json');
 
 function targets(cloud, previous) {

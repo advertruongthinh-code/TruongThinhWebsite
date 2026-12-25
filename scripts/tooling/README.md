@@ -7,6 +7,7 @@ source:
   - scripts/tooling/hooks/graphify*
   - scripts/tooling/cloud-setup.sh
   - tooling-versions.json
+  - scripts/tooling/pins/**
 ---
 
 # scripts/tooling
@@ -16,7 +17,7 @@ chặn của hook ở [hooks](../../docs/hooks.md), CI trên PC ở [pc-ci](pc-c
 
 ## Cài và cập nhật
 
-Máy mới, repair, hoặc sau khi `main` đổi `tooling-versions.json`, chạy ở checkout chính:
+Máy mới, repair, hoặc sau khi `main` đổi `tooling-versions.json` hay `scripts/tooling/pins/`, chạy ở checkout chính:
 
 ```powershell
 corepack enable
@@ -65,6 +66,13 @@ Antigravity và `pnpm worktree:new` không có bản chép, nên mở hai app đ
 Cập nhật skill: workflow `skill-bump.yml` (`scripts/ci/skill-bump.mjs`) ghi commit mới mỗi nguồn lên nhánh `skills-state`,
 adopt sau 7 ngày chờ; `node scripts/tooling/setup.mjs --update` cài bản adopted, `--check` lỗi thì tự cài lại bản cũ.
 
+Cập nhật tool: bản ghim của tool npm và PyPI (Graphify, Serena, uv, Chrome DevTools MCP, impeccable, Modern Web Guidance,
+ripgrep) nằm ở `pins/package.json` và `pins/requirements.txt`, vì đó là hai dạng file Dependabot đọc được. Mỗi tuần
+Dependabot mở PR cho bản đã ra đủ 7 ngày, CI xanh thì tự gộp như PR khác (owner 2026-12-25). CI không chạy thử bản mới,
+nên 7 ngày chờ là lớp chặn duy nhất: gộp xong thì chạy `setup.mjs` ở checkout chính, lỗi thì revert PR kèm mục `ignore`
+cho bản hỏng trong `dependabot.yml` (thiếu nó, tuần sau Dependabot mở lại đúng bản đó); thread cloud tự cài bản mới ở
+lần dựng kế tiếp. Python và libjxl vẫn nâng tay.
+
 `cjxl`, `djxl` (libjxl, cài bằng `install-jxl.sh`) chỉ cần khi sinh JXL. `patches/playwright-core@1.64.1.patch` bật JPEG XL
 và chặn Service Worker trong Chromium của Playwright; nâng Playwright thì xem lại patch.
 
@@ -79,7 +87,7 @@ checkout chính và sửa một comment trên card; `overview`, `resume`, `statu
 
 ## Graphify
 
-Chỉ dùng bản cài local (package `graphifyy` ghim trong `tooling-versions.json`, cài vào `.tooling/venv-graphify-<bản>`),
+Chỉ dùng bản cài local (package `graphifyy` ghim trong `pins/requirements.txt`, cài vào `.tooling/venv-graphify-<bản>`),
 không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 
 ```powershell

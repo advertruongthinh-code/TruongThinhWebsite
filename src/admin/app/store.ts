@@ -11,7 +11,7 @@ export type Session = ReturnType<typeof createSession>;
 const initial = {
   user: null as User | null,
   gate: "", // a page-wide message in place of the dock
-  toast: { text: "", shown: false },
+  toast: { text: "", shown: false, turn: 0 },
   menuOpen: false, // Bảng menu
   pref: null as string | null, // light, dark or system once the theme is running
   canUndoLayout: false,
@@ -46,7 +46,9 @@ export type Store = ReturnType<typeof createStore>;
 
 export const store = createStore();
 export const useApp = () => useSyncExternalStore(store.subscribe, store.get);
-export const toast = (text: string) => store.set({ toast: { text, shown: true } });
+// `turn` makes the same sentence a new node, so a screen reader says it again.
+const show = (target: Store, text: string) => target.set({ toast: { text, shown: true, turn: target.get().toast.turn + 1 } });
+export const toast = (text: string) => show(store, text);
 
 // Every record type opens here, and each keeps its name in one of these fields.
 type Named = { title?: { vi?: string }; titleVi?: string; name?: string } | null;
@@ -69,6 +71,6 @@ export function followSession(target: Store, session: Session, state: EventTarge
   const gone = new AbortController();
   const { signal } = gone;
   for (const name of ["open", "change", "other-tab"]) session.events.addEventListener(name, () => syncRecord(target, session, state), { signal });
-  session.events.addEventListener("storage-full", () => target.set({ toast: { text: "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm.", shown: true } }), { signal });
+  session.events.addEventListener("storage-full", () => show(target, "Bộ nhớ trình duyệt đầy, nháp chưa ghi được. Lưu bài sớm."), { signal });
   return () => gone.abort();
 }

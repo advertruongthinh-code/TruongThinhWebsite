@@ -1,7 +1,7 @@
 // Legacy pattern gate (docs/designs/shared/ci-test-suites.md R17): runs the pinned Modern Web Guidance CLI `legacy-scan --json`
 // once on src/site and blocks a finding in a file the PR changed, unless the finding line or the line above carries
 // `legacy-scan-exempt <ruleId>: <reason>`. Findings in unchanged files are reported, not blocking. The CLI version comes
-// from tooling-versions.json; telemetry is off. The Baseline target in .mwgrc steers the guides, not the scan rules.
+// from scripts/tooling/pins/package.json; telemetry is off. The Baseline target in .mwgrc steers the guides, not the scan rules.
 // node scripts/ci/legacy-scan.mjs [--base <ref>] [--install]   (CI: --base HEAD^1 --install; local default origin/main)
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -49,7 +49,9 @@ const git = (cwd, ...args) => execFileSync("git", ["-c", "core.quotePath=false",
 
 // The pinned CLI entry: this checkout's .tooling/node, then the main checkout's (a worktree shares it), else install.
 function cliEntry(cwd, install) {
-  const pin = JSON.parse(readFileSync(path.join(cwd, "tooling-versions.json"), "utf8")).tools.npm[PACKAGE];
+  const pin = JSON.parse(readFileSync(path.join(cwd, "scripts/tooling/pins/package.json"), "utf8")).dependencies[PACKAGE];
+  // It goes through a shell on Windows below.
+  if (!/^\d+\.\d+\.\d+$/.test(pin)) throw new Error(`${PACKAGE}: "${pin}" is not an exact version`);
   const main = path.dirname(git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"));
   const pkgDir = (root) => path.join(root, ".tooling", "node", "node_modules", PACKAGE);
   const version = (root) => existsSync(path.join(pkgDir(root), "package.json")) && JSON.parse(readFileSync(path.join(pkgDir(root), "package.json"), "utf8")).version;
