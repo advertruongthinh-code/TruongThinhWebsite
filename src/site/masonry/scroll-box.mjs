@@ -8,9 +8,9 @@ export const syncScrollFade = (node, before, after) => {
   node.toggleAttribute("data-fade-end", after > 1);
 };
 
-// Fades and bar for a vertical scroller; returns the thumb height the drag needs.
-export function syncScrollBox(scroller, bar) {
-  const { scrollTop, scrollHeight, clientHeight } = scroller;
+// Fades and bar for a vertical scroller; returns the thumb height the drag needs. `box`: the sizes when already read.
+export function syncScrollBox(scroller, bar, box = scroller) {
+  const { scrollTop, scrollHeight, clientHeight } = box;
   const room = scrollHeight - clientHeight;
   syncScrollFade(scroller, scrollTop, room - scrollTop);
   if (!bar) return 0;
