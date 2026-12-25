@@ -236,6 +236,7 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 | Data | `src/site/content/*.json` | File chiếu ([nội dung CMS](cms-content.md)); build tĩnh đọc như hiện tại |
 | Module | `src/cms/*.ts` | Hợp đồng và luật dùng chung cho Worker, bản dựng site và admin; không import `node:`, gói ngoài hay code Worker, admin |
 | File sinh | `.admin-output/admin/app.js` | Code admin gom thành một file từ `src/admin/main.ts` ([editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)) |
+| File sinh | `.admin-output/admin/editor.css` | CSS admin gom từ `src/admin/editor.css` và các file `src/admin/ui/*.css` nó nạp; font hoặc file từ nguồn khác làm build dừng |
 | Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
 | Secret | `CMS_BOOTSTRAP_OWNER`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, token Access API, id chính sách Access, service token, token GitHub Actions, token D1 export; ở CI: token R2 chỉ ghi bucket public | R2, R6; không ghi trong repo |
 | Header | `Cf-Access-Jwt-Assertion`, `Origin` | Đầu vào R2, R5 |
@@ -244,7 +245,7 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 
 ## UI
 
-Admin là [editor](cms-editor.md), không thuộc Design System, không đưa token admin vào route public
+Admin là [editor](cms-editor.md), theo [hệ giao diện CMS](cms-ui-system.md), không thuộc Design System, không đưa token admin vào route public
 ([Design System](../../../design-system/README.md#dont)). Trang public giữ UI của spec từng trang.
 
 ## Kiểm tra

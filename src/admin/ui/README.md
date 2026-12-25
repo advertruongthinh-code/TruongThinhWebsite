@@ -1,0 +1,32 @@
+# Bộ phận giao diện dùng chung của CMS
+
+## Overview
+
+Token và các bộ phận nhỏ của giao diện admin. Editor đang chạy dùng `tokens.css` và phần nền của `ui.css`; thanh trên và dock mới dùng cả các bộ phận. Spec sở hữu: [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R1 tới R8, R11).
+
+## Interface
+
+- `tokens.css`: mọi màu, cỡ chữ, khoảng cách, cỡ, bo góc, bóng. `ui.css`: kiểu của các bộ phận, vòng focus, thanh cuộn. `../editor.css` nạp hai file bằng `@import`.
+- `icons.ts:ICONS`, `IconName`; `Icon.tsx:Icon({ name })`: icon Lucide, 16px, luôn ẩn với trình đọc màn hình.
+- `Button.tsx:Button({ label, kind, size, icon, iconOnly, keys, busy, caret, ...thuộc tính của <button> })`: `kind` là `primary`, `secondary` (mặc định), `ghost`, `danger`; `size` là `s`, `m` (mặc định), `l`; `label` luôn là tên cho trình đọc màn hình.
+- `Menu.tsx:MenuButton({ items, ...Button })`: nút và menu của nó. `Menu({ label, items, at, onClose })`: gắn vào trang là mở, `at` là phần tử hoặc `{ x, y }`. `MenuEntry` là `{ label, keys, run }`, `{ label, keys, items }` (menu con) hoặc `null` (vạch chia). `openAtPointer(event, open)`: dùng trong `onContextMenu`.
+- `Tooltip.tsx:Tooltips()`: đặt một lần ở gốc trang; hiện `data-tip`, `data-tip-keys` của bất kỳ phần tử nào. `Help({ about, children })`: icon giải thích, dạng duy nhất của chữ hướng dẫn.
+- `Badge.tsx:Badge({ tone, icon, children })`: `tone` là `ok`, `warn`, `danger` hoặc bỏ trống.
+- `place.ts:place`, `pointBox`: đặt lớp nổi cạnh phần tử neo, lật và giữ trong cửa sổ.
+
+## Invariants
+
+- Không `import` CSS trong file `.tsx`: esbuild sẽ sinh thêm một file trong output của admin.
+- Nút icon kèm chữ mất chữ khi vùng chứa (phần tử có `container-type: inline-size`) dưới 96px. Thanh cần mốc khác viết trong CSS của nó: `@container (width < 900px) { .ui-btn--both { --pad: 0; --label: none; } }`.
+- `data-tip` không thay tên: phần tử chỉ có icon phải có `aria-label`.
+- Mục không áp dụng thì bỏ khỏi `items`, không có mục mờ; `items` trống thì không gắn `Menu`.
+- Menu mở từ `contextmenu` phải đi qua `openAtPointer`: trên macOS và Linux sự kiện tới trước lúc nhả nút, mở ngay thì lần nhả đó đóng menu.
+
+## Side Effects
+
+- `Tooltips` nghe sự kiện chuột, focus, phím, cuộn của `document`; Esc khi tooltip đang mở không đi tiếp tới phím của editor.
+- `Menu` giữ các phím nó xử lý và đóng khi cửa sổ mất focus hoặc đổi cỡ.
+
+## Verification
+
+- Run: `node --test tests/admin/tokens.test.mjs tests/admin/admin-colors.test.mjs`; `node tests/admin/ui-kit.e2e.mjs` (trang mẫu `tests/admin/ui-kit/page.tsx`, không cần build; `KIT_SHOTS=<thư mục>` để chụp mọi bộ phận ở hai giao diện).

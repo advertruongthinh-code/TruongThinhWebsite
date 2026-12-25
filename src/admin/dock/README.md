@@ -6,7 +6,7 @@ Logic không cần DOM của dock mới: bảng panel, luật thả, trạng th�
 
 ## Interface
 
-- `panels.ts:PANELS`, `panelOf(id)`, `EDGES`: bảng panel duy nhất; mép được phép, mép mặc định, việc ra cửa sổ rời đọc từ dòng của panel.
+- `panels.ts:PANELS`, `panelOf(id)`, `EDGES`: bảng panel duy nhất; mép được phép, mép mặc định, việc ra cửa sổ rời đọc từ dòng của panel; `icon` là tên trong `../ui/icons.ts`.
 - `rules.ts:canDrop`, `canSplit`: panel có vào được mép hoặc workspace, có chia được một nửa của group không. `closeEdge`, `toggleEdge`, `hiddenEdge`: đổi trạng thái mép. `isHiding`, `fade`: kéo để ẩn. `pinnedFirst`, `canClose`: tab ghim. Các cỡ: `WORKSPACE_MIN`, `EDGE_MIN`, `edgeMax`, `EDGE_SPLIT`, `HALF_SHARE`.
 - `layout.ts:readWorkspace(value, dock, view)`: giá trị đã lưu bất kỳ thành bố cục nạp được; `dock` là cỡ dock ngoài, `view` là cỡ cửa sổ. `defaultWorkspace(dock, view)`: bố cục mặc định. `writeWorkspace({ outer, inner, edges, canvas, popouts })`: giá trị để lưu, hoặc `null` khi vượt giới hạn của server; `popouts` xếp theo thứ tự tách ra.
 - `layout.ts:takeBack(popouts, id)`: khi đóng một cửa sổ rời, trả vị trí tab của panel đó lúc này và danh sách `popouts` còn lại đã tính lại vị trí, nên đóng theo thứ tự nào tab cũng về đúng chỗ.
