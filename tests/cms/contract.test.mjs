@@ -95,3 +95,17 @@ test("bad marks in a block are shape errors with a code, reported once (cms-plan
   const full = await fullErrors("news", post, ctx);
   assert.ok(!full.some(({ message }) => message.includes("no closing mark")), JSON.stringify(full));
 });
+
+test("a broken block, tag list or media list is a shape error, never a crash", async () => {
+  const { ctx, find, records } = seed();
+  for (const type of ["news", "project"]) {
+    const page = find(type, records.find((record) => record.type === type).id);
+    page.blocks[1] = null;
+    assert.match((await shapeErrors(type, page, ctx))[0].message, /blocks\[1\] unknown block type/);
+  }
+  const card = records.find((record) => record.type === "advertising-card");
+  for (const [field, bad] of [["tagIds", {}], ["tagIds", [null]], ["mediaItems", "x"], ["mediaItems", [null]]]) {
+    const errors = await shapeErrors("advertising-card", { ...structuredClone(card.data), [field]: bad }, ctx);
+    assert.ok(errors.some(({ message }) => message.includes(`${field} must be a list`)), `${field} ${JSON.stringify(bad)}`);
+  }
+});
