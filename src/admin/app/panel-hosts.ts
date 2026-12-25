@@ -5,13 +5,10 @@ import { mountContent } from "../panels/content.js";
 import { mountDrafts } from "../panels/drafts.js";
 import { mountPreview } from "../panels/preview.js";
 import { mountPageProps } from "../panels/props/page.js";
+import { panelOf, PANELS } from "../dock/panels.ts";
 
-const PANELS: Record<string, string> = {
-  content: "Nội dung", preview: "Xem trước", props: "Thuộc tính", media: "Media", drafts: "Nháp",
-  missing: "Còn thiếu", status: "Trạng thái", log: "Nhật ký", trash: "Thùng rác",
-};
-// Panels this account may see, id to title.
-export const panelTitles = (role: string) => (role === "owner" ? { ...PANELS, accounts: "Tài khoản" } : PANELS);
+// Panels that have something to show, id to title: `viewport` and `media-manager` get their host with their own step.
+export const panelTitles = () => Object.fromEntries(PANELS.filter(({ id }) => !["viewport", "media-manager"].includes(id)).map(({ id, title }) => [id, title]));
 
 const hosts = new Map<string, HTMLElement>();
 export function panelHost(id: string) {
@@ -37,12 +34,12 @@ export function mountPanels({ role, open, toast, setTitle, reveal }: {
 }) {
   if (content) return;
   content = mountContent(panelHost("content"), { open, toast });
-  mountPreview(panelHost("preview"));
+  mountPreview(panelHost("record"));
   pageProps = mountPageProps(panelHost("props"), {
-    missingRoot: panelHost("missing"),
-    onCount: (count: number) => setTitle("missing", `${PANELS.missing}${count ? ` (${count})` : ""}`),
+    missingRoot: panelHost("checks"),
+    onCount: (count: number) => setTitle("checks", `${panelOf("checks")!.title}${count ? ` (${count})` : ""}`),
     reveal,
   });
   mountDrafts(panelHost("drafts"), { open });
-  if (role === "owner") mountAccounts(panelHost("accounts"), { toast });
+  if (role === "owner") mountAccounts(panelHost("settings"), { toast });
 }

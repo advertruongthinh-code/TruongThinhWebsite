@@ -1,9 +1,8 @@
 ---
 title: CMS bố cục
-status: planned
+status: live
 source:
   - src/admin/dock/**
-  - src/admin/popout.html
 tests:
   - tests/admin/editor.e2e.mjs
   - tests/admin/dock-model.test.mjs
@@ -36,7 +35,7 @@ Phần thuộc gói trả phí `dockview-enterprise` tự làm trên API miễn 
 Spec này giữ panel, group và hành vi của dock. Giao diện từng phần của Dockview ở
 [design system R10](cms-ui-system.md#r10-tùy-biến-từng-phần-của-dockview); phím ở
 [bảng phím](cms-keymap.md#r2-bảng-phím); canvas trong panel Bài ở [canvas xem thử](cms-viewports.md); cách lưu bố cục ở
-[tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục). Khi code xong, R1 tới R6 và R11 của spec này thay
+[tài khoản R4](cms-account.md#r4-cài-đặt-và-bố-cục). R1 tới R6 và R11 của spec này thay
 [dock R1 tới R4](cms-dock.md#r1-ghim-tab). Các ngưỡng tự thu của [dock R3](cms-dock.md#r3-mở-thu-và-đổi-cỡ-nhóm-mép) đọc
 như sau: 170px và 120px không còn là ngưỡng tự thu; cỡ tối thiểu của mép ở R5, kéo để ẩn ở R15. Hai câu "dải icon trái
 luôn còn" và "Ctrl+B thu mép trái, không ẩn dải icon" của [dock R2](cms-dock.md#r2-workspace-và-nhóm-mép) thôi hiệu lực
@@ -497,15 +496,16 @@ Then mép trái thu về dải và focus về group workspace đang chọn
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | File | `src/admin/dock/panels.ts` | Bảng panel duy nhất: `{ id, kind: 'main' \| 'edge', edges, homeEdge, popout, single, reload, peek, icon, title }` (R2, R3). Luật thả, menu chuột phải, dải icon mép, thẻ nổi, danh sách tab, watermark và bố cục mặc định đọc từ bảng này |
-| File | `src/admin/dock/sash.ts` | Kéo để ẩn, đổi cỡ vạch chia bằng phím, vùng mép khi mép tắt hẳn (R5, R15) |
+| File | `src/admin/dock/sash.ts` | Kéo để ẩn, tên và phím của vạch chia, kéo mép ra từ trạng thái tắt hẳn (R4, R5, R15) |
 | File | `src/admin/dock/popout.ts` | Mở, đưa về và đồng bộ theme cửa sổ rời (R12) |
 | File | `src/admin/dock/rules.ts` | Phần quyết định không cần DOM: cỡ tối thiểu, chỗ thả và nửa được phép (R4, R15), đổi trạng thái mép (R5), ngưỡng và độ mờ khi kéo để ẩn (R15), thứ tự và việc đóng tab ghim (R6) |
 | File | `src/admin/dock/history.ts` | Các bước của lịch sử bố cục, nhận bản chụp bố cục (R11) |
-| File | `src/admin/dock/controller.ts` | Nối `rules.ts`, `history.ts`, `layout.ts` vào hai dock: luật thả (R4), ba trạng thái của mép (R5), chia mép và kéo để ẩn (R15), tab ghim (R6), phóng to chỉ cho group workspace (R8), lịch sử bố cục (R11) |
+| File | `src/admin/dock/controller.ts` | Nối `rules.ts`, `history.ts`, `layout.ts` vào hai dock: luật thả (R4), ba trạng thái của mép (R5), chia mép và kéo để ẩn (R15), tab ghim (R6), phóng to chỉ cho group workspace (R8), lịch sử bố cục (R11). Bố cục đang lưu ở `localStorage` `tt-cms-workspace`, tới khi lưu trên server (R14) |
+| Component | `src/admin/dock/Dock.tsx` | Khung quanh hai dock: dải icon, dãy tab của mép dưới đang thu, vùng mép khi mép tắt hẳn, vùng thả ở mép trống, tab, menu chuột phải (R4, R5, R10) |
 | File | `src/admin/dock/layout.ts` | Bố cục mặc định, đọc và ghi dạng lưu (R14) |
 | File | `src/admin/dock/tab-menu.ts` | Mục menu chuột phải theo chỗ bấm và `kind`, bỏ mục không áp dụng được (R10) |
 | Component | `src/admin/dock/TabList.tsx` | Một danh sách tab có ô tìm, vẽ bằng `ui/Menu.tsx`; phạm vi một group (tràn tab) hoặc mọi group (chuyển tab nhanh); thứ tự trên dãy tab hoặc mới dùng trước (R7) |
-| Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true`, và vùng mép khi mép tắt hẳn (R5) |
+| Component | `src/admin/dock/EdgePeek.tsx` | Thẻ nổi của dải cho panel có `peek: true` (R5) |
 | Component | `src/admin/dock/EdgeHeader.tsx` | Đầu panel mép: tên panel, nút riêng của panel, nút "Thu mép" (R5) |
 | Component | `src/admin/dock/Watermark.tsx` | Watermark (R13) |
 | File | `src/admin/popout.html`, `src/admin/dock/PopoutBar.tsx` | Trang của cửa sổ rời và dải đầu của nó (R12) |
@@ -545,26 +545,28 @@ mép, thẻ nổi của dải, vùng mép khi tắt hẳn, trạng thái sắp �
 
 | R | Test hoặc command |
 | --- | --- |
-| R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); cần e2e gộp group khi đóng tab cuối, mở lại panel một bản đã có tab |
-| R4 | `tests/admin/editor.e2e.mjs` có ca chặn thả giữa workspace và mép của `dock-tools.js`; `tests/admin/dock-model.test.mjs` kiểm luật thả theo `edges`; cần thêm e2e kéo "Nháp" về mép dưới không nhận |
-| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); cần e2e kéo mép để ẩn thì về dải, kéo tới sát cạnh cửa sổ thì tắt hẳn, phím của mép nhớ trạng thái thu chọn lần cuối, bấm vùng mép thì mở, thẻ nổi không đổi bề rộng workspace và Esc đóng thẻ |
-| R6 | `tests/admin/editor.e2e.mjs` có ca ghim của `dock-tools.js`; `tests/admin/dock-model.test.mjs` kiểm thứ tự và việc đóng tab ghim; cần thêm: ghim ở tab mép và tab cửa sổ rời bị từ chối, "Đóng tất cả" bỏ qua tab ghim |
+| R1, R2, R3 | `tests/admin/dock-model.test.mjs` (bảng `panels.ts`: mỗi panel phụ có `homeEdge` nằm trong `edges`, panel chính không có `edges`, không id nào trùng); `tests/admin/editor.e2e.mjs`: đóng tab cuối của một group, mở lại panel một bản đã có tab |
+| R4 | `tests/admin/dock-model.test.mjs` (luật thả theo `edges`); `tests/admin/editor.e2e.mjs` (kéo "Nháp" về mép dưới, panel phụ vào workspace, Bài vào mép đều không nhận và chỉ chỗ hợp lệ sáng, đổi thứ tự trên dải, "Chuyển tới", tên vạch chia) |
+| R5 | `tests/admin/dock-model.test.mjs` (phím của mép nhớ trạng thái thu chọn lần cuối, mốc 20px); `tests/admin/editor.e2e.mjs` (kéo để ẩn thì về dải, 21px và 20px cách cạnh cửa sổ, phím của mép nhớ trạng thái thu, bấm và kéo vùng mép, nút "Thu mép", cửa sổ 768px); cần e2e thẻ nổi không đổi bề rộng workspace và Esc đóng thẻ |
+| R6 | `tests/admin/dock-model.test.mjs` (thứ tự và việc đóng tab ghim); `tests/admin/editor.e2e.mjs` (ghim, Delete không đóng tab ghim, menu tab mép không có "Ghim tab"); cần thêm: tab cửa sổ rời không ghim được, "Đóng tất cả" bỏ qua tab ghim |
 | R7 | chưa có test; cần e2e nút tràn tab chỉ liệt kê tab của group và lọc theo ô tìm, phím chuyển tab nhanh tới panel phụ |
-| R8, R9, R10 | chưa có test; cần e2e phóng to rồi Esc trả về, tạo và thu tab group, menu của tab mép không có "Phóng to group", "Ghim tab", menu của tab đầu không có "Sang trái", nhấn chữ tắt khi menu mở thì chạy mục, "Chia phải" mở thêm tab cùng bản ghi, bấm vào khung xem thử thì menu đóng |
-| R11 | `tests/admin/editor.e2e.mjs` có ca hoàn tác bố cục; `tests/admin/dock-model.test.mjs` kiểm gộp dưới 400 ms, 25 bước, việc không tạo bước; cần thêm: tắt hẳn một mép là một bước, hoàn tác giữ vị trí cuộn của khung xem thử |
+| R8 | `tests/admin/editor.e2e.mjs` (phóng to, mép giữ nguyên, Esc đóng menu rồi mới trả group về) |
+| R9, R10 | `tests/admin/editor.e2e.mjs` (menu của tab mép chỉ có "Chuyển tới"); cần e2e tạo và thu tab group, menu của tab đầu không có "Sang trái", nhấn chữ tắt khi menu mở thì chạy mục, "Chia phải" mở thêm tab cùng bản ghi, bấm vào khung xem thử thì menu đóng |
+| R11 | `tests/admin/dock-model.test.mjs` (gộp dưới 400 ms, 25 bước, việc không tạo bước); `tests/admin/editor.e2e.mjs` (thu mép và chuyển panel là một bước, hoàn tác giữ chữ, vùng chọn, vị trí cuộn và không tải lại khung xem thử) |
 | R12 | chưa có test; cần e2e mở cửa sổ rời rồi đóng thì tab về chỗ cũ, mở cửa sổ rời rồi tải lại thì tab ở group cũ, kéo tab khác vào cửa sổ rời không nhận |
-| R13 | chưa có test; cần e2e đóng hết tab workspace thì thấy watermark có câu hướng dẫn và danh sách panel kèm phím, bấm một dòng thì panel mở |
-| R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài); cần e2e bố cục có panel ở mép không được phép về mép mặc định, bố cục giữ sau khi tải lại, `prefs-set` trả lỗi thì bố cục đang dùng không đổi |
-| R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 3 nhóm, ngưỡng sắp ẩn, độ mờ); cần e2e thả tab vào nửa dưới của nhóm mép trái thì chia, mép đủ 3 nhóm thì nửa không sáng, kéo tới 40% cỡ tối thiểu thì sắp ẩn và kéo lại thì hủy, thả sớm thì bật về cỡ tối thiểu, thả khi sắp ẩn thì tab gộp vào nhóm bên kia, Shift+Mũi tên trên vạch thì ẩn, mép phải không chia |
+| R13 | `tests/admin/editor.e2e.mjs` (đóng hết tab thì thấy watermark, tải lại vẫn trống, bấm một dòng thì panel mở) |
+| R14 | `tests/admin/dock-model.test.mjs` (bố cục mặc định, từng luật đọc, dữ liệu hỏng, ghi panel ở cửa sổ rời, giới hạn độ dài); `tests/admin/editor.e2e.mjs` (giữ sau khi tải lại, panel ở mép không được phép về mép mặc định, dữ liệu hỏng); cần e2e `prefs-set` trả lỗi thì bố cục đang dùng không đổi |
+| R15 | `tests/admin/dock-model.test.mjs` (nửa được phép, tối đa 3 nhóm, ngưỡng sắp ẩn, độ mờ); `tests/admin/editor.e2e.mjs` kéo bằng chuột thật: chia mép trái, mép phải không chia, mốc 40% và 20px, bật về cỡ tối thiểu, gộp tab khi ẩn một nhóm, mũi tên và Shift+Mũi tên trên vạch, giảm chuyển động. Chạy lại cả file này mỗi khi nâng Dockview |
 
 ## Gate còn mở
 
 - Dòng CẦN LÀM RÕ ở R7 đóng bằng một lần thử tay trên Chrome, khi làm cửa sổ rời.
 - Chưa thử cùng nhau: hoàn tác bố cục trên cả hai dock khi có cửa sổ rời đang mở. Thử ở bước dựng khung bố cục.
-- Đã có code nhưng chưa nối vào editor: phần logic không cần DOM trong `src/admin/dock/` (`panels.ts`, `rules.ts`, `layout.ts`,
-  `history.ts`). Editor vẫn chạy `dock-tools.js`; bước dựng khung bố cục sẽ nối.
-- Chưa có code: phần còn lại của spec này. Đóng theo các bước bố cục của card #1510 (ba trạng thái của mép, danh sách tab,
-  tab group, cửa sổ rời). Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
+- Chưa có code: thẻ nổi của dải (R5), danh sách tab và chuyển tab nhanh (R7), tab group (R9), các mục còn lại của menu chuột phải
+  (R10), cửa sổ rời (R12), lưu bố cục trên server và bố cục có tên (R14), nhiều tab Bài (R2). Tới khi có R7, tab thừa mở bằng
+  danh sách có sẵn của Dockview. Đóng theo các bước bố cục của card #1510. Dòng So sánh (R2) vào `panels.ts` cùng lệnh Phát hành.
+- Watermark (R13) mới có ba dòng Nội dung, Nháp, Cài đặt; dòng khác thêm cùng thứ nó mở. Cài đặt (R2) mới có phần Tài khoản của
+  owner. Dải icon trái giữ chỗ cả khi mép trái không còn panel nào, vì nút Cài đặt nằm ở đó (suy luận của agent).
 
 ## Chú thích thuật ngữ
 

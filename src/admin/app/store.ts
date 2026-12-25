@@ -8,6 +8,9 @@ export type User = { email: string; role: string; stagingOrigin: string | null }
 export type Conflict = { current: { updatedBy: string | null; updatedAt: string } };
 export type Session = ReturnType<typeof createSession>;
 
+/** Words for a record's status. */
+export const STATUS: Record<string, string> = { draft: "Nháp", published: "Đã đăng", trashed: "Trong thùng rác" };
+
 const initial = {
   user: null as User | null,
   gate: "", // a page-wide message in place of the dock

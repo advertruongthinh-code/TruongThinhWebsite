@@ -4,7 +4,7 @@ import process from "node:process";
 import { startLocalWorker } from "./local-worker.mjs";
 
 // Accounts panel (cms-editor-ops R6) on the local admin Worker (local-worker.mjs) after `pnpm cms:build`, with the account commands
-// answered by an in-page fake: add, role change, lock through the dialog, last owner 409, Access 502, accessSynced false; staff see no panel.
+// answered by an in-page fake: add, role change, lock through the dialog, last owner 409, Access 502, accessSynced false; staff see Cài đặt without accounts.
 const shot = process.env.SHOT; // optional path for a 1440px screenshot of the panel
 process.env.PLAYWRIGHT_BROWSERS_PATH ||= path.resolve(".tooling/browsers");
 // The browser first: when it cannot start, no Worker is left running.
@@ -26,7 +26,7 @@ async function open(role, fake) {
     return route.fulfill({ status, json });
   });
   await page.goto(`${baseUrl}/`);
-  await page.waitForSelector(".dv-tab");
+  await page.waitForSelector(".dock-strip [role=tab]");
   return { page, errors };
 }
 
@@ -54,8 +54,8 @@ function fake(command, body) {
 
 try {
   const { page, errors } = await open("owner", fake);
-  await page.locator(".dock-account").click();
-  const panel = page.locator(".panel--accounts");
+  await page.locator(".dock-settings").click();
+  const panel = page.locator(".panel--settings");
   await panel.locator(".acc-row").first().waitFor();
   assert.equal(await panel.locator(".acc-row").count(), 3);
   assert.equal(await panel.locator(".acc-row.is-locked").count(), 1);
@@ -103,11 +103,11 @@ try {
 
   const staffView = await open("staff", fake);
   await staffView.page.click(".topbar__menu > summary");
-  assert.equal(await staffView.page.locator("#panel-menu button", { hasText: "Tài khoản" }).count(), 0);
+  assert.equal(await staffView.page.locator("#panel-menu button", { hasText: /Tài khoản|Cài đặt/ }).count(), 0);
   await staffView.page.keyboard.press("Escape");
-  await staffView.page.locator(".dock-account").click();
-  await staffView.page.waitForTimeout(300);
-  assert.equal(await staffView.page.locator(".panel--accounts").isVisible(), false);
+  await staffView.page.locator(".dock-settings").click();
+  await staffView.page.locator(".panel--settings").waitFor();
+  assert.equal(await staffView.page.locator(".panel--settings :is(form, input, .acc-row)").count(), 0);
   console.log("accounts e2e ok");
 } finally {
   localWorker.stop();

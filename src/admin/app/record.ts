@@ -35,8 +35,8 @@ function afterSave(result: { kind: string; message: string; errors?: unknown[] }
   if (["saved", "draft"].includes(result.kind)) {
     refreshContext();
     announce();
-    if (result.kind === "draft") pageProps?.show("missing");
-  } else if (result.errors) pageProps?.showErrors(result.errors) || pageProps?.show("missing");
+    if (result.kind === "draft") pageProps?.show("checks");
+  } else if (result.errors) pageProps?.showErrors(result.errors) || pageProps?.show("checks");
   else if (result.kind === "slug") pageProps?.show("info");
   sync();
 }

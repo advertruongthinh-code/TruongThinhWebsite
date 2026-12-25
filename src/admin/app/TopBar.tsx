@@ -1,12 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { focusPanel, redoLayout, resetLayout, undoLayout } from "../editor.js";
+import { focusPanel, redoLayout, resetLayout, undoLayout } from "../dock/controller.ts";
 import { PREFS } from "../theme.mjs";
 import { session } from "../drafts.js";
 import { panelTitles } from "./panel-hosts.ts";
 import { saveRecord } from "./record.ts";
-import { store, useApp } from "./store.ts";
+import { STATUS, store, useApp } from "./store.ts";
 
-const STATUS: Record<string, string> = { draft: "Nháp", published: "Đã đăng", trashed: "Trong thùng rác" };
 const THEMES: Record<string, { label: string; icon: ReactNode }> = {
   light: { label: "Giao diện sáng", icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></> },
   dark: { label: "Giao diện tối", icon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /> },
@@ -58,7 +57,7 @@ function PanelMenu() {
       <summary onClick={(event) => { event.preventDefault(); store.set({ menuOpen: !menuOpen }); }}>Bảng</summary>
       <div id="panel-menu">
         {user && <>
-          {Object.entries(panelTitles(user.role)).filter(([id]) => id !== "accounts").map(([id, title]) => <button key={id} type="button" onClick={pick(() => focusPanel(id))}>{title}</button>)}
+          {Object.entries(panelTitles()).filter(([id]) => id !== "settings").map(([id, title]) => <button key={id} type="button" onClick={pick(() => focusPanel(id))}>{title}</button>)}
           <hr />
           <button type="button" onClick={pick(resetLayout)}>Bố cục mặc định</button>
           <button type="button" id="layout-undo" title="Ctrl+Alt+Z" disabled={!canUndoLayout} onClick={pick(undoLayout)}>Hoàn tác bố cục</button>

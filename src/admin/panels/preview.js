@@ -78,7 +78,16 @@ export function mountPreview(root) {
     frame.parentElement.style.height = `${stage.clientHeight - 24}px`;
     size.textContent = `${prefs.width}px · ${Math.round(scale * 100)}%`;
   }
-  new ResizeObserver(fit).observe(stage);
+  // A closed tab takes the frame off the page. Back on it, the frame would load its old page and then the current one.
+  let onPage = false;
+  new ResizeObserver(() => {
+    if (frame.isConnected !== onPage) {
+      onPage = !onPage;
+      if (!onPage) frame.removeAttribute("src");
+      else if (!frame.hasAttribute("src")) rebuild();
+    }
+    fit();
+  }).observe(stage);
 
   const say = (text) => {
     note.hidden = !text;
@@ -98,12 +107,12 @@ export function mountPreview(root) {
       // A draft with a shape error or markup in a bare field is not rendered: the iframe is same-origin, the old preview stays.
       if (unsafeFields(view).length || (await shapeErrors(record.type, view, await validationContext(record, mediaById))).length) {
         if (mine !== token) return;
-        return say("Xem trước giữ bản cũ vì bài có chỗ chưa hợp lệ. Xem panel Còn thiếu ở mép dưới.");
+        return say("Xem trước giữ bản cũ vì bài có chỗ chưa hợp lệ. Xem panel Kiểm tra hiển thị.");
       }
       const frameHtml = await loadFrame(KINDS[kindOf(record.type)].frame(view));
       const context = previewContext(news, contact, record.type, view, { editor: true });
       const result = renderPreview(record.type, frameHtml, view, context, { locale: prefs.locale, finish: { hasFile: (url) => files.has(url), mediaOrigin: "", headInline } });
-      if (mine !== token) return;
+      if (mine !== token || !frame.isConnected) return;
       html = result;
       say("");
       state.previewError = "";
@@ -117,7 +126,7 @@ export function mountPreview(root) {
     } catch (error) {
       if (mine !== token) return;
       state.previewError = String(error?.message ?? error);
-      say("Chưa dựng được xem trước. Sửa các mục ở panel Còn thiếu rồi thử lại.");
+      say("Chưa dựng được xem trước. Sửa các mục ở panel Kiểm tra hiển thị rồi thử lại.");
     }
   }
   function rebuild({ soon = false } = {}) {

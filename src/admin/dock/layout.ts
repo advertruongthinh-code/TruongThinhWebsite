@@ -12,7 +12,7 @@ export const DOCKVIEW = "8.11";
 export const WORKSPACE = "workspace";
 /** What `prefs-set` takes, in characters. */
 export const MAX_CHARS = 48_000;
-const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 380, bottom: 240 };
+export const EDGE_SIZE: Record<Edge, number> = { left: 280, right: 380, bottom: 240 };
 const NARROW = 1024; // cms-dock R3: the side edges start closed in a window under this width
 const MAX_DEPTH = 20; // no screen has room for a deeper split at the smallest group size
 

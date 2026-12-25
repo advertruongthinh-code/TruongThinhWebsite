@@ -12,8 +12,9 @@ function setup(open = {}) {
   const closable = (name) => ({ isOpen: () => Boolean(open[name]), close: () => { open[name] = false; ran.push(`close ${name}`); } });
   const row = { menu: () => ran.push("row menu"), move: (step) => ran.push(`move ${step}`) };
   const table = keymap({
-    dialogOpen: () => Boolean(open.dialog), panelMenu: closable("panelMenu"), rowMenu: closable("rowMenu"), tabMenu: closable("tabMenu"),
+    dialogOpen: () => Boolean(open.dialog), panelMenu: closable("panelMenu"), rowMenu: closable("rowMenu"), maximized: closable("maximized"),
     undo: () => ran.push("undo"), undoLayout: () => ran.push("undoLayout"), redoLayout: () => ran.push("redoLayout"), pinTab: () => ran.push("pin"),
+    maximize: () => ran.push("maximize"), switchEdge: (edge) => ran.push(edge), openSettings: () => ran.push("settings"),
     row: (target) => (target === "row" ? row : target === "fixed row" ? { ...row, move: null } : undefined),
   });
   return { ran, table, open };
@@ -31,14 +32,14 @@ test("each id is unique and every entry has a Vietnamese label", () => {
   assert.ok(table.every((entry) => entry.label && entry.keys.length));
 });
 
-test("Esc closes one thing at a time: dialog, Bảng menu, row menu, tab menu", () => {
-  const { ran, table, open } = setup({ dialog: true, panelMenu: true, rowMenu: true, tabMenu: true });
+test("Esc closes one thing at a time: dialog, Bảng menu, row menu, maximized group", () => {
+  const { ran, table, open } = setup({ dialog: true, panelMenu: true, rowMenu: true, maximized: true });
   const first = press("Escape");
   handleKey(table, first);
   assert.deepEqual([ran.length, first.prevented], [0, false], "the browser closes the dialog itself");
   open.dialog = false;
   for (let i = 0; i < 3; i += 1) handleKey(table, press("Escape"));
-  assert.deepEqual(ran, ["close panelMenu", "close rowMenu", "close tabMenu"]);
+  assert.deepEqual(ran, ["close panelMenu", "close rowMenu", "close maximized"]);
   const last = press("Escape");
   handleKey(table, last);
   assert.equal(last.prevented, false, "nothing open: Esc stays with the browser");
@@ -56,6 +57,13 @@ test("undo, layout and pin keys, with Ctrl or Cmd and any letter case", () => {
   handleKey(table, inField);
   assert.equal(inField.prevented, false, "Ctrl+Z in a field is the field's own undo");
   assert.equal(ran.length, 6);
+});
+
+test("dock keys: the three edges, Cài đặt, maximize; Esc in a field stays there while a group is maximized", () => {
+  const { ran, table, open } = setup({ maximized: true });
+  for (const event of [press("b", { ctrlKey: true }), press("b", { ctrlKey: true, altKey: true }), press("j", { ctrlKey: true }), press(",", { ctrlKey: true }), press("m", { ctrlKey: true, altKey: true }),
+    press("Escape", { target: { matches: () => true } })]) handleKey(table, event);
+  assert.deepEqual([ran, open.maximized], [["left", "right", "bottom", "settings", "maximize"], true]);
 });
 
 test("row keys run on a focused row; a row that cannot move keeps Alt+arrow for the browser", () => {

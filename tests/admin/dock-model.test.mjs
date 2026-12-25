@@ -266,7 +266,9 @@ test("history: undo and redo, changes under 400 ms are one step, a new change dr
   after(399, "c");
   after(399, "d");
   after(400, "e");
+  assert.deepEqual([history.canUndo(), history.canRedo()], [true, false]);
   assert.deepEqual([history.undo(), history.undo(), history.undo()], ["d", "a", undefined]);
+  assert.deepEqual([history.canUndo(), history.canRedo()], [false, true]);
   assert.deepEqual([history.redo(), history.redo(), history.redo()], ["d", "e", undefined]);
   history.undo();
   after(1, "f"); // right after an undo it is still a step of its own

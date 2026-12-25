@@ -1,5 +1,5 @@
 /* Preview, Thuộc tính tabs of a page, Nháp panel and the conflict dialog (cms-editor R3, R4, R8). Tokens come from ui/tokens.css. */
-.panel--preview { display: flex; flex-direction: column; padding: 0; }
+.panel--record { display: flex; flex-direction: column; padding: 0; }
 .preview__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .preview__bar .segs { flex: none; }
 .preview__bar .seg { padding: 0 8px; }
@@ -76,7 +76,7 @@
 
 .problem { width: 100%; padding: 6px 8px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
 .problem:hover { background: var(--hover); }
-/* Còn thiếu: one chip per empty VI or EN field (cms-editor R4). */
+/* Kiểm tra hiển thị: one chip per empty VI or EN field (cms-editor R4). */
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
 .chips__label { color: var(--muted); font: var(--type-caption); }
 .chip { height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius-chip); font: var(--type-caption); white-space: nowrap; }

@@ -1,0 +1,182 @@
+/* The dock (cms-ui-system R9, R10, R11): Dockview's theme class and the parts the CMS draws around it. Every colour is a token, so the
+   scheme alone changes them. A theme class of our own inherits nothing: each variable that dockview.css reads has its value here. */
+.dockview-theme-tt {
+  --dv-group-view-background-color: var(--paper);
+  --dv-tabs-and-actions-container-background-color: var(--paper);
+  --dv-tabs-and-actions-container-height: 44px;
+  --dv-tabs-and-actions-container-font-size: 14px;
+  --dv-tab-font-size: 14px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--paper);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--paper);
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: var(--ink);
+  --dv-activegroup-hiddenpanel-tab-color: var(--ink);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--ink);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--ink);
+  --dv-tab-divider-color: transparent;
+  --dv-tab-margin: 6px 2px;
+  --dv-border-radius: 0px;
+  --dv-separator-border: var(--line);
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: var(--resize);
+  --dv-active-sash-transition-delay: 0ms;
+  --dv-active-sash-transition-duration: 60ms;
+  --dv-drag-over-background-color: var(--hover);
+  --dv-drag-over-border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+  --dv-drag-over-border: 1px dashed var(--dv-drag-over-border-color);
+  --dv-edge-dock-indicator-color: var(--resize);
+  --dv-edge-drop-strip-size: 8px;
+  --dv-icon-hover-background-color: var(--hover);
+  --dv-context-menu-background-color: var(--pop);
+  --dv-context-menu-color: var(--ink);
+  --dv-floating-box-shadow: var(--shadow-pop);
+  --dv-floating-border: 1px solid var(--line);
+  --dv-floating-group-border: 1px solid var(--line);
+  --dv-scrollbar-background-color: var(--line-strong);
+  --dv-tabs-container-scrollbar-color: var(--line-strong);
+  --dv-tab-group-chip-border-radius: 6px;
+  --dv-tab-group-chip-font-size: 12px;
+  --dv-tab-group-chip-padding: 2px 8px;
+  --dv-tab-group-line-height: 2px;
+  --dv-tab-group-line-opacity: 0;
+  --dv-tab-group-color-grey: var(--muted);
+  --dv-tab-group-color-blue: var(--resize);
+  --dv-tab-group-color-green: var(--ok-text);
+  --dv-tab-group-color-yellow: var(--warn-text);
+  --dv-tab-group-color-red: var(--danger);
+  --dv-tab-group-color-purple: var(--en-text);
+  --dv-transition-duration: 160ms;
+  --dv-overlay-z-index: 999;
+}
+
+/* Frame: strip, outer dock, strip. Hiding an edge leaves its strip, turning it off takes the strip away too (cms-layout R5). */
+/* sash.ts and Dock.tsx set these four on the element that needs them. */
+.dock { --least: 0px; --fade: 1; --cut: none; --over: 0; }
+.dock { position: absolute; inset: var(--bar) 0 0 0; display: flex; overflow: hidden; }
+.dock[hidden] { display: none; }
+.dock-outer { position: relative; flex: 1; min-width: 0; }
+.dock-centre { display: flex; flex-direction: column; height: 100%; }
+.dock-inner { flex: 1; min-height: 0; }
+.dock[data-left="off"] > .dock-strip--left, .dock:is([data-right="off"], [data-right="none"]) > .dock-strip--right, .dock:is([data-bottom="open"], [data-bottom="none"]) .dock-bottom { display: none; }
+
+/* ---------- Tabs ---------- */
+.dockview-theme-tt .dv-tabs-and-actions-container { padding: 0 6px 0 4px; border-bottom: 1px solid var(--line-soft); }
+.dockview-theme-tt .dv-tab { height: 32px; margin: 5px 2px 6px; padding: 0; border: 1px solid transparent; border-radius: var(--radius); transition: background-color 120ms ease-out; }
+.dockview-theme-tt .dv-tab::before, .dockview-theme-tt .dv-tab::after { display: none; }
+.dockview-theme-tt .dv-tab.dv-active-tab { border-color: var(--line-soft); }
+.dockview-theme-tt .dv-active-group .dv-tab.dv-active-tab { border-color: var(--line); }
+.dockview-theme-tt .dv-groupview > .dv-tabs-and-actions-container .dv-tabs-container > .dv-tab.dv-inactive-tab:hover { background-color: var(--hover); }
+.dockview-theme-tt .dv-tab:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -2px; }
+.dock-tab-slot, .dock-tab { height: 100%; }
+.dock-tab { position: relative; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 9px; }
+.dock-tab__icon { position: relative; display: grid; }
+.dock-tab .dock-tab__icon > .ui-icon, .dock-strip .ui-icon { width: var(--icon-l); height: var(--icon-l); }
+/* The record's status: a full dot when it is on the site, a ring while it is a draft; the tooltip and the description say it in words. */
+.dock-tab__icon > i { position: absolute; right: -2px; bottom: -1px; box-sizing: content-box; width: 4px; height: 4px; border: 2px solid var(--warn-text); border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--paper); }
+.dock-tab__icon > i[data-status="published"] { border-color: var(--ok-text); background: var(--ok-text); }
+.dock-tab__icon > i[data-status="trashed"] { border-color: var(--danger); background: var(--danger); }
+.dock-tab__name { max-width: 160px; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, var(--primary) 144px, transparent 160px); }
+.dock-tab[data-pinned] { justify-content: center; width: 34px; padding: 0; }
+.dock-tab[data-unsaved] { padding-right: 30px; }
+.dock-tab__end { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-chip); }
+.dock-tab__end > button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-chip); background: linear-gradient(var(--hover), var(--hover)) var(--paper); color: var(--ink); opacity: 0; }
+.dock-tab__end > button:hover { background: linear-gradient(var(--selected), var(--selected)) var(--paper); }
+.dv-tab:is(:hover, :focus-visible) .dock-tab__end > button { opacity: 1; }
+.dock-tab[data-unsaved] .dock-tab__end::before { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dv-tab:is(:hover, :focus-visible) .dock-tab[data-unsaved] .dock-tab__end::before { display: none; }
+.dockview-theme-tt .dv-right-actions-container { align-items: center; }
+
+/* ---------- Edges ---------- */
+.dockview-theme-tt .dv-groupview:is([data-edge="left"], [data-edge="right"], [data-edge="bottom"]) { --dv-group-view-background-color: var(--card); --dv-tabs-and-actions-container-background-color: var(--card); }
+/* The strip has the tabs of a side edge, its head the name of the panel. The empty part of the head still takes a drop. */
+.dv-groupview:is([data-edge="left"], [data-edge="right"]) > .dv-tabs-and-actions-container { padding-left: 12px; }
+.dv-groupview:is([data-edge="left"], [data-edge="right"]) > .dv-tabs-and-actions-container > :is(.dv-scrollable, .dv-tabs-container, .dv-left-actions-container) { display: none; }
+.dockview-theme-tt .dv-pre-actions-container { display: flex; align-items: center; min-width: 0; }
+.dock-edge-title { margin: 0; overflow: hidden; font: var(--type-title); text-overflow: ellipsis; white-space: nowrap; }
+
+.dock-strip { display: flex; flex: none; background: var(--card); }
+.dock-strip button { flex: none; border: 0; border-radius: var(--radius); background: none; color: var(--ink); transition: background-color 120ms ease-out; }
+.dock-strip button:hover { background: var(--hover); }
+.dock-strip button:is(:active, [aria-selected="true"]) { background: var(--selected); }
+.dock-strip button:focus-visible { outline-offset: -2px; }
+.dock-strip > [role="tablist"] { display: flex; gap: 2px; }
+.dock-strip:is(.dock-strip--left, .dock-strip--right) { flex-direction: column; align-items: center; gap: 14px; width: 52px; padding: 4px 0 8px; overflow: hidden auto; scrollbar-width: none; }
+.dock-strip:is(.dock-strip--left, .dock-strip--right) > [role="tablist"] { flex-direction: column; }
+.dock-strip:is(.dock-strip--left, .dock-strip--right) button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+.dock-strip--left { border-right: 1px solid var(--line-soft); }
+.dock-strip--right { border-left: 1px solid var(--line-soft); }
+.dock-settings { margin-top: auto; }
+.dock-bottom { position: relative; flex: none; }
+.dock[data-bottom="strip"] .dock-bottom { height: 28px; }
+.dock-strip--bottom { align-items: center; height: 28px; padding: 0 6px; overflow: auto hidden; scrollbar-width: none; border-top: 1px solid var(--line); }
+.dock-strip--bottom button { height: 24px; padding: 0 8px; font: var(--type-body); white-space: nowrap; }
+.dock-strip--bottom > [role="tablist"] + [role="tablist"]::before { content: ""; align-self: center; width: 1px; height: 16px; margin: 0 6px; background: var(--line-soft); }
+
+.dock-zone { position: absolute; z-index: 100; padding: 0; border: 0; background: none; touch-action: none; }
+.dock-zone--left { inset: 0 auto 0 0; width: 12px; cursor: col-resize; }
+.dock-zone--right { inset: 0 0 0 auto; width: 12px; cursor: col-resize; }
+.dock-zone--bottom { inset: auto 0 0; height: 12px; cursor: row-resize; }
+.dock-zone::after { content: ""; position: absolute; background: var(--resize); opacity: 0; transition: opacity 60ms ease-out; }
+.dock-zone:is(:hover, :focus-visible)::after { opacity: 1; }
+.dock-zone--left::after { inset: 0 auto 0 0; width: 1px; }
+.dock-zone--right::after { inset: 0 0 0 auto; width: 1px; }
+.dock-zone--bottom::after { inset: auto 0 0; height: 1px; }
+.dock-zone:focus-visible { outline-offset: -2px; }
+
+/* ---------- Sashes and hiding (cms-layout R15) ---------- */
+.dockview-theme-tt .dv-sash.dv-sash { background: none !important; cursor: col-resize; }
+.dockview-theme-tt .dv-vertical > .dv-sash-container > .dv-sash.dv-sash { cursor: row-resize; }
+.dockview-theme-tt .dv-sash::before, .dockview-theme-tt .dv-sash::after { content: ""; position: absolute; }
+.dockview-theme-tt .dv-horizontal > .dv-sash-container > .dv-sash::before { inset: 0 -4px; }
+.dockview-theme-tt .dv-vertical > .dv-sash-container > .dv-sash::before { inset: -4px 0; }
+.dockview-theme-tt .dv-sash::after { background: var(--dv-active-sash-color); opacity: 0; transition: opacity var(--dv-active-sash-transition-duration) ease-out; }
+.dockview-theme-tt .dv-horizontal > .dv-sash-container > .dv-sash::after { inset: 0 auto 0 2px; width: 1px; }
+.dockview-theme-tt .dv-vertical > .dv-sash-container > .dv-sash::after { inset: 2px 0 auto; height: 1px; }
+.dockview-theme-tt .dv-sash:is(:hover, :focus-visible, .is-dragged)::after { opacity: 1; }
+.dockview-theme-tt .dv-sash.is-hiding::after { background: var(--danger-fill); }
+.dockview-theme-tt .dv-sash:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The content of an area under its smallest size keeps that size, stays at the sash and slides out of sight at the far side. */
+.dv-view.is-short { overflow: hidden !important; }
+.dv-view.is-short > * { position: absolute; opacity: var(--fade); }
+.dv-view.is-short.is-wide > * { width: var(--least) !important; }
+.dv-view.is-short:not(.is-wide) > * { height: var(--least) !important; }
+.dv-view.is-short.is-before.is-wide > * { right: 0; }
+.dv-view.is-short.is-before:not(.is-wide) > * { bottom: 0; }
+.dv-render-overlay.is-short { clip-path: var(--cut) !important; opacity: var(--fade); }
+.dock-red, .dock-pill { position: fixed; z-index: 1002; opacity: 0; pointer-events: none; transition: opacity 120ms ease-out; }
+.dock-red { background: var(--danger-fill); }
+.dock-red.is-hiding { opacity: 0.1; }
+.dock-pill { padding: 2px 8px; border-radius: 999px; background: var(--danger-fill); color: var(--on-danger-fill); font: var(--type-body); white-space: nowrap; }
+.dock-pill.is-hiding { opacity: 1; }
+
+/* ---------- Drops (cms-layout R4) ---------- */
+.dockview-theme-tt .dv-drop-target-selection { border-radius: 12px; }
+.dock.is-dragging iframe { pointer-events: none; }
+.dock-band { position: absolute; z-index: 1001; border: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 12px; background: linear-gradient(var(--hover), var(--hover)) var(--pop); }
+.dock-band::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--selected); opacity: var(--over); transition: opacity 120ms ease-out; }
+.dock-band--left { inset: 8px auto 8px 8px; width: 64px; }
+.dock-band--right { inset: 8px 8px 8px auto; width: 64px; }
+.dock-band--bottom { inset: auto 60px 8px; height: 64px; }
+.dock-strip[data-takes] { outline: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); outline-offset: -4px; background: linear-gradient(var(--hover), var(--hover)) var(--card); }
+.dock-strip [data-mark] { position: relative; overflow: visible; }
+.dock-strip [data-mark]::after { content: ""; position: absolute; border-radius: 1px; background: var(--resize); }
+.dock-strip:is(.dock-strip--left, .dock-strip--right) [data-mark]::after { inset: -2px 0 auto; height: 2px; }
+.dock-strip:is(.dock-strip--left, .dock-strip--right) [data-mark="after"]::after { inset: auto 0 -2px; }
+.dock-strip--bottom [data-mark]::after { inset: 0 auto 0 -2px; width: 2px; }
+.dock-strip--bottom [data-mark="after"]::after { inset: 0 -2px 0 auto; }
+
+/* ---------- Empty workspace (cms-layout R13) ---------- */
+.dock-watermark { height: 100%; }
+.dock-watermark__body { display: grid; justify-items: center; align-content: center; gap: var(--space-5); height: 100%; padding: var(--space-6); color: var(--muted); text-align: center; }
+.dock-watermark__mark { width: 48px; height: 48px; background: var(--muted); mask: center / contain no-repeat; opacity: 0.4; }
+.dock-watermark p { margin: 0; }
+.dock-watermark ul { display: grid; gap: 2px; width: 280px; margin: 0; padding: 0; list-style: none; }
+.dock-watermark button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--control); padding: 0 var(--space-4); border: 0; border-radius: var(--radius); background: none; color: var(--ink); text-align: left; transition: background-color 120ms ease-out; }
+.dock-watermark button:hover { background: var(--hover); }
+.dock-watermark button:active { background: var(--selected); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-red, .dock-pill { transition: none; }
+  .dockview-theme-tt, .dockview-theme-tt .dv-drop-target, .dockview-theme-tt .dv-drop-target-container { --dv-transition-duration: 0ms; }
+}

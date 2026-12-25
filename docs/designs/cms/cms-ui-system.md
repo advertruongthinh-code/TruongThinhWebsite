@@ -329,7 +329,7 @@ của CMS, không dùng lại class `dv-*` của tính năng trả phí: file CS
 | Đầu panel ở mép | Cao 44px. Tên panel kiểu Tiêu đề panel, bên phải là các nút riêng của panel rồi nút "Thu mép", kiểu Ẩn cỡ 28px bo 8px; tooltip của nút "Thu mép" có phím của mép. Không có nút ghim ở đầu panel (owner 2026-12-14). Luật ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) | tự dựng |
 | Thẻ nổi của dải | Lớp nổi theo R5, nền `--pop`, bo 14px, rộng 320px, cao theo nội dung tới tối đa 8 dòng; đặt sát cạnh dải về phía workspace, đầu thẻ ngang icon được rê; mép dưới: thẻ ở phía trên dãy tab. Đầu thẻ là tên panel kiểu Tiêu đề panel và phím trong khung `kbd`; dòng theo Dòng danh sách của R8. Hiện và ẩn bằng mờ 120 ms, không đẩy bố cục. Hành vi ở [bố cục CMS R5](cms-layout.md#r5-ba-trạng-thái-của-mép) (agent đề xuất cỡ) | tự dựng |
 | Vùng mép khi mép tắt hẳn | Vùng bắt chuột rộng 12px dọc cạnh cửa sổ, trong suốt; rê thì hiện vạch 1px `--resize` và tooltip "Kéo để đổi cỡ, bấm để mở"; con trỏ đổi cỡ. Không chiếm chỗ của workspace | tự dựng |
-| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên. Vạch của Dockview rộng 4px, không có `role` và không nhận focus, nên cả ba phần tự thêm [CẦN LÀM RÕ: vùng bắt chuột 12px chưa thử] | biến, tự dựng |
+| Vạch kéo | Vùng bắt chuột rộng 12px, trong suốt lúc nghỉ; có `role="separator"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax` và tên theo [bố cục CMS R4](cms-layout.md#r4-kéo-thả-và-dock-vào-mép), như claude.ai; giữa hai vùng luôn có vạch chia 1px `--line-soft`. Rê hoặc đang kéo: hiện vạch 1px màu `--resize`, mờ dần vào trong 60 ms, không chờ. Dùng phím: focus vào vạch rồi mũi tên. Vạch của Dockview rộng 4px, không có `role` và không nhận focus, nên cả ba phần tự thêm | biến, tự dựng |
 | Sắp ẩn | Khi kéo vạch chia làm một vùng nhỏ hơn cỡ tối thiểu, nội dung vùng đó trượt và mờ dần, vạch vẫn màu `--resize` ([bố cục CMS R15](cms-layout.md#r15-chia-mép-trái-mép-dưới-và-kéo-để-ẩn)). Vào trạng thái sắp ẩn: phần còn lại của vùng phủ một lớp `--danger-fill` đậm 10%; vạch chia đổi sang `--danger-fill`; cạnh con trỏ, lệch phải 14px và xuống 9px, có viên chữ "Ẩn": nền `--danger-fill`, chữ trắng (4,8:1), chữ thân 14px / 20px, lề 2px 8px, bo `999px`, không bóng, không nhận chuột, luôn nằm trong cửa sổ. Lớp đỏ và viên hiện trong 120 ms; giảm chuyển động thì hiện ngay. Hết sắp ẩn thì cả ba tắt, vạch về `--resize` | tự dựng |
 | Vùng thả khi kéo panel | Vùng sẽ nhận: nền `--hover`, viền 1px nét đứt màu chữ pha 20%, bo 12px, như vùng thả ở R8. Mép không được phép với panel đó thì không hiện vùng thả | biến, selector, phần "mép được phép" tự dựng |
 | Menu chuột phải | Vẽ bằng component menu dùng chung của CMS (`ui/Menu.tsx`), không dùng menu của Dockview (quyết định của plan #1304). Theo Menu ở R8: mục cao 28px, chỉ có chữ, không icon đầu dòng; mục có menu con có mũi tên phải ở cuối dòng; chữ tắt hoặc phím canh phải; các cụm cách nhau bằng vạch chia. Không có kiểu mục làm mờ. Mục nào có ở chỗ bấm nào: [bố cục CMS R10](cms-layout.md#r10-menu-chuột-phải). Tab đang được bấm chuột phải giữ nền `--hover` khi menu mở. Bảng chọn màu của chip: sáu ô tròn 16px trong vùng bấm 24px | tự dựng |
@@ -412,14 +412,16 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
 | R6 | `tests/admin/ui-kit.e2e.mjs`: nút rút về chỉ icon khi vùng chứa hẹp mà vẫn có tên, nút đang chạy không bấm được và giữ bề rộng |
 | R5, R8 | `tests/admin/ui-kit.e2e.mjs`: menu (phím, menu con, chữ tắt, trả focus, bấm ra ngoài, bấm vào khung, không ra khỏi cửa sổ), tooltip (rê, focus, trễ, Esc, rê lên tooltip, icon giải thích). Cần thêm: soát bóng đổ khi không có lớp nổi, ô nhập lỗi có dòng chữ lỗi |
 | R7 | kiểu `IconName` buộc `dock/panels.ts` chỉ dùng icon có trong `icons.ts`; cần e2e soát không còn icon mặc định của Dockview |
-| R9, R10 | chưa có test; cần e2e đổi theme rồi đọc màu tính được của tab, vạch kéo, menu; e2e kéo panel vào mép không được phép; e2e kéo vạch chia tới khi sắp ẩn rồi đọc màu lớp, vạch và viên "Ẩn" ở hai theme |
+| R9, R10 | `tests/admin/editor.e2e.mjs` (một class theme cho hai giao diện, dock đổi màu theo; kéo panel vào mép không được phép; viên "Ẩn" hiện và tắt đúng mốc); cần e2e đọc màu của tab, vạch kéo, menu ở hai theme |
 | R11 | chưa có test; cần e2e đi bằng phím Tab và kiểm viền focus, và e2e ô báo người khác đang sửa không làm thanh trên đổi bề rộng |
 
 ## Gate còn mở
 
-- Các dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab, vùng bắt chuột 12px của vạch kéo) đóng khi dựng phần đó.
-- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), menu, tooltip, icon giải thích và badge của R8. Editor đang chạy mới đổi màu, chữ và bo
-  góc; nút, menu, icon của nó chuyển sang `src/admin/ui/` khi dựng thanh trên và dock mới. Chưa có code: R9, R10 và phần còn lại của R8.
+- Dòng CẦN LÀM RÕ còn lại của R10 (cỡ danh sách tràn tab) đóng khi dựng phần đó.
+- Đã có code: R1 tới R5 (token), R6, R7 (bộ icon), R9, menu, tooltip, icon giải thích và badge của R8. R10 còn thiếu chip tab group,
+  tràn tab, chuyển tab nhanh, thẻ nổi của dải, tab tạm và cửa sổ rời. Nút của thanh trên và của các panel cũ chưa dùng
+  `src/admin/ui/`.
+- R9 đặt vạch chia giữa hai vùng là `--line`, dòng "Vạch kéo" của R10 ghi `--line-soft`; code theo R9 và mockup.
 - Chưa thử trên macOS và Linux: menu chuột phải khi `contextmenu` tới trước lúc nhả nút (test giả lập sự kiện này trên Windows).
 - Đã kiểm trong `node_modules/dockview/dist/dockview.js` 8.11.1: mười một module thuộc gói trả phí (`AdvancedOverflow`,
   `AutoEdgeGroup`, `AutoHideEdgeGroup`, `DndCompass`, `KeyboardDocking`, `KeyboardNavigation`, `LayoutHistory`,
@@ -429,4 +431,3 @@ Impeccable (sáu khối) chưa viết: surface brief yêu cầu lập sau khi c�
   vùng thả lấy theo vùng thả file của nó.
 - Sửa chữ tại chỗ trong vùng editor, panel cây Thành phần và thanh trạng thái (surface brief 2026-12-01) để đợt sau
   (owner 2026-12-14); spec này chưa có luật cho ba thứ đó.
-- File dấu logo Trường Thịnh dạng một màu cho watermark: chưa kiểm có trong repo.
