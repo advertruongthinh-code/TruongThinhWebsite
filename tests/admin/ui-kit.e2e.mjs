@@ -13,7 +13,7 @@ const js = await bundle({ entryPoints: ["tests/admin/ui-kit/page.tsx"], format: 
 const css = (await Promise.all(["editor", "page-editor"].map((name) => bundle({ entryPoints: [`src/admin/${name}.css`] })))).join("\n");
 const page_css = `html, body { height: auto; overflow: auto; } main { display: grid; gap: 16px; padding: 20px; } h1 { margin: 0; font: var(--type-title); }
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #buttons { display: grid; gap: 10px; } #buttons > .line > .line { margin-right: 16px; }
-  .slot { container-type: inline-size; } .props__tabs { position: static; margin: 0; } .theme-pill { margin: 0; } #dialog { width: 400px; height: 200px; } #scroller { height: 40px; overflow: auto; } #scroller > .ui-btn { display: flex; margin-top: 200px; } .card { width: 340px; padding: 12px; background: var(--card); }`;
+  .slot { container-type: inline-size; } .props__tabs { position: static; margin: 0; } #dialog { width: 400px; height: 200px; } #scroller { height: 40px; overflow: auto; } #scroller > .ui-btn { display: flex; margin-top: 200px; } .card { width: 340px; padding: 12px; background: var(--card); }`;
 const html = `<!doctype html><html lang="vi"><meta charset="utf-8"><title>UI kit</title><style>${css}\n${page_css}</style><body><div id="app"></div><iframe title="Khung" srcdoc="<p>khung</p>" width="200" height="60"></iframe><script>${js.replaceAll("</script", "<\\/script")}</script></body></html>`;
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH });
@@ -263,7 +263,7 @@ try {
       probe.style.backgroundColor = "Highlight";
       const highlight = getComputedStyle(probe).backgroundColor;
       return selectors.filter((selector) => getComputedStyle(document.querySelector(selector)).backgroundColor !== highlight);
-    }, [".seg[aria-pressed=true]", ".theme-pill [aria-pressed=true]", ".props__tabs [aria-selected=true]", ".row[aria-current=true]", ".ui-btn[aria-pressed=true]", ".dv-active-tab"]);
+    }, [".seg[aria-pressed=true]", ".ui-segmented input:checked", ".props__tabs [aria-selected=true]", ".row[aria-current=true]", ".ui-btn[aria-pressed=true]", ".dv-active-tab"]);
     await button.click();
     if (await page.locator("[role=menu] hr").first().evaluate((node) => globalThis.getComputedStyle(node).borderTopStyle) !== "solid") same.push("hr");
     assert.deepEqual(same, [], `look the same: ${same.join(", ")}`);

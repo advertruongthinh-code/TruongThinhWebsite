@@ -65,7 +65,7 @@ function Kit() {
       </section>
       <section className="line">
         <div className="segs"><button type="button" className="seg" aria-pressed="true">Tất cả</button><button type="button" className="seg" aria-pressed="false">Nháp</button></div>
-        <div className="theme-pill">{(["sun", "moon"] as const).map((icon) => <button key={icon} type="button" aria-label={icon} aria-pressed={icon === "sun"}><Icon name={icon} /></button>)}</div>
+        <Segmented label="Giao diện" options={[{ id: "sun", label: "Sáng", icon: "sun" }, { id: "moon", label: "Tối", icon: "moon" }]} value="sun" onChange={() => {}} />
         <div className="props__tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Thông tin</button><button type="button" role="tab" aria-selected="false">Layout</button></div>
         <div className="dock" style={{ position: "static" }}><div className="dv-groupview"><button type="button" className="dv-tab dv-active-tab">Tab dock</button></div></div>
         <div id="scroller"><button type="button" id="before">Trước</button><Button label="Ở dưới" icon="search" iconOnly /></div>
