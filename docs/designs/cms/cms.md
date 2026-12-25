@@ -11,7 +11,7 @@ tests:
   - tests/worker/auth.test.mjs
   - tests/worker/snapshot.test.mjs
   - tests/worker/bundle.test.mjs
-updated: 2026-12-06
+updated: 2026-12-25
 ---
 
 # CMS xuất bản ra trang tĩnh
@@ -234,6 +234,8 @@ And test so HTML preview và HTML build của cùng dữ liệu trả kết qu�
 | Loại | Tên | Vai trò |
 | --- | --- | --- |
 | Data | `src/site/content/*.json` | File chiếu ([nội dung CMS](cms-content.md)); build tĩnh đọc như hiện tại |
+| Module | `src/cms/*.ts` | Hợp đồng và luật dùng chung cho Worker, bản dựng site và admin; không import `node:`, gói ngoài hay code Worker, admin |
+| File sinh | `.admin-output/admin/app.js` | Code admin gom thành một file từ `src/admin/main.ts` ([editor R9](cms-editor.md#r9-dựng-admin-chạy-local-và-ci)) |
 | Binding | `DB` (D1, `apac`), `MEDIA_ORIGINALS`, `MEDIA_PUBLIC` (Cloudflare R2), `ADMIN_WRITE_LIMIT`, `ADMIN_UPLOAD_LIMIT` (`[[ratelimits]]`) | Chỉ ở admin Worker; khai và chốt hạn mức ở slice Storage |
 | Secret | `CMS_BOOTSTRAP_OWNER`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, token Access API, id chính sách Access, service token, token GitHub Actions, token D1 export; ở CI: token R2 chỉ ghi bucket public | R2, R6; không ghi trong repo |
 | Header | `Cf-Access-Jwt-Assertion`, `Origin` | Đầu vào R2, R5 |
@@ -264,3 +266,5 @@ Plan chi tiết đã chốt bảng D1, bản chụp, redirect 301 khi đổi slu
 [dữ liệu CMS](cms-data.md); chuỗi khối cố định ở [News R3](../site/news.md#r3-trang-bài), [công trình R4](../site/projects.md#r4-ảnh-và-video-công-trình).
 
 Phần 2 (editor nối API theo [cms-editor](cms-editor.md), build đọc ảnh R2 qua `CMS_MEDIA_ORIGIN`) còn mở và kết thúc bằng task bật hẳn dựng từ bản chụp: biến `CMS_SNAPSHOT_URL` và `CMS_MEDIA_ORIGIN` chưa đặt ở repo hay environment `cloudflare-deploy`, nên staging và site thật dựng từ repo.
+
+Admin đang chuyển sang React + TypeScript (card #1304) và giao diện mới (card #1510). Tới khi xong, sáu mốc bề rộng của R7 còn hiệu lực; sau đó [canvas xem thử](cms-viewports.md) thay. Hẹn giờ đăng có card riêng #1352.
