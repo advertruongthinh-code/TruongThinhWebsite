@@ -1,25 +1,29 @@
-// @ts-nocheck types come in step C2 (card #1304)
 // Page model of the News and project editor (cms-editor R4, CMS plan E13): which media a page holds, which layouts that count
 // opens, and how the block chain is rebuilt when the layout or the media list changes. Pure module: the editor and tests import it.
 import { LAYOUTS, expandLayout } from "./layouts.ts";
+import type { Block, BlockVideo, PageData, RecordData, RecordType, Text } from "./contract.ts";
+import type { LayoutMisfit, LayoutPlan, PageKind } from "./layouts.ts";
+import type { Crop, Loose, MediaById, MediaRef } from "./media-ref.ts";
+import type { Ratio } from "./ratios.ts";
 import { isLegacy } from "./media-ref.ts";
 import { matchesRatio, ratioPlacements } from "./ratios.ts";
 
-export const kindOf = (type) => (type === "project" ? "projects" : "news");
+export const kindOf = (type: RecordType): PageKind => (type === "project" ? "projects" : "news");
 
 // Media of a page in block order, the cover left out: { image } or { video } (what a media block holds).
-export const pageMedia = (page) => (page.blocks ?? []).flatMap((block) => [
+export interface PageMedia { image?: MediaRef; video?: BlockVideo }
+export const pageMedia = (page: Pick<PageData, "blocks">): PageMedia[] => (page.blocks ?? []).flatMap((block) => [
   ...(block.image ? [{ image: block.image }] : []),
   ...(block.video ? [{ video: block.video }] : []),
   ...(block.images ?? []).map((image) => ({ image })),
 ]);
 
 // Whether two media lists hold the same media in the same order.
-const mediaKey = (item) => item.image?.mediaId ?? item.video?.src;
-export const sameMedia = (a, b) => a.length === b.length && a.every((item, index) => mediaKey(item) === mediaKey(b[index]));
+const mediaKey = (item: PageMedia) => item.image?.mediaId ?? item.video?.src;
+export const sameMedia = (a: readonly PageMedia[], b: readonly PageMedia[]) => a.length === b.length && a.every((item, index) => mediaKey(item) === mediaKey(b[index]));
 
 // Layout tab rows of a kind for a media count (R4): open, or what is missing or too much. The lowest layout always opens.
-export function layoutChoices(kind, count) {
+export function layoutChoices(kind: PageKind, count: number) {
   const rows = Object.entries(LAYOUTS).filter(([, row]) => row.kind === kind);
   const lowest = Math.min(...rows.map(([, row]) => row.min));
   return rows.map(([id, { min, max }]) => ({
@@ -36,11 +40,12 @@ const SHARED_END = new Set(["contact-quick", "news-cards", "cta-arrow", "project
 
 // What the Layout tab thumbnail draws for `layoutId` (R4): the block chain top to bottom, the page's media count clamped into the
 // layout's range so each media block shows its real number of frames; the optional quote only when the page has one.
-export function layoutSketch(layoutId, count, withQuote) {
+export function layoutSketch(layoutId: string, count: number, withQuote: boolean) {
   const { min, max } = LAYOUTS[layoutId];
-  return expandLayout(layoutId, Math.min(max, Math.max(min, count))).blocks
+  // The clamped count always fits, and every signature is one the layout table wrote.
+  return (expandLayout(layoutId, Math.min(max, Math.max(min, count))) as LayoutPlan).blocks
     .map(({ signature, optional }) => {
-      const [, type, extra, frames] = SIGNATURE.exec(signature);
+      const [, type, extra, frames] = SIGNATURE.exec(signature) as RegExpExecArray;
       return { type, extra, frames: frames === undefined ? 0 : Number(frames), optional };
     })
     .filter(({ type, optional }) => !SHARED_END.has(type) && (!optional || withQuote));
@@ -48,7 +53,7 @@ export function layoutSketch(layoutId, count, withQuote) {
 
 const empty = () => ({ vi: "", en: "" });
 // A block the new layout needs that the page had none of: text empty, so the Còn thiếu tab lists it.
-const DEFAULTS = {
+const DEFAULTS: Record<string, () => Partial<Block>> = {
   paragraph: () => ({ text: empty() }),
   "section-title": () => ({ text: empty() }),
   quote: () => ({ text: empty() }),
@@ -61,26 +66,26 @@ const DEFAULTS = {
 
 // The block list of `layoutId` holding `media` (items of pageMedia), or { error } when the count does not fit. Blocks of the same
 // type keep their text and id in order; media blocks take media in chain order; `quote` stays only if the page has one.
-export function relayout(kind, page, layoutId, media) {
+export function relayout(_kind: PageKind, page: Pick<PageData, "blocks">, layoutId: string, media: readonly PageMedia[]): { blocks: Block[]; error?: undefined } | LayoutMisfit | { error: "layout-unknown" | "video-slot" } {
   if (!LAYOUTS[layoutId]) return { error: "layout-unknown" }; // "legacy" pages keep their own blocks until a layout is chosen
   const plan = expandLayout(layoutId, media.length);
   if (plan.error) return plan;
   const old = Map.groupBy(page.blocks ?? [], (block) => block.type);
   const taken = new Set((page.blocks ?? []).map((block) => block.id));
-  const freshId = (type) => {
+  const freshId = (type: string) => {
     for (let n = 1; ; n += 1) if (!taken.has(`${type}-${n}`)) return taken.add(`${type}-${n}`) && `${type}-${n}`;
   };
   const hasQuote = old.has("quote");
   let next = 0;
-  const blocks = [];
+  const blocks: Block[] = [];
   for (const { signature, optional } of plan.blocks) {
-    const [, type, extra, count] = SIGNATURE.exec(signature);
+    const [, type, extra, count] = SIGNATURE.exec(signature) as RegExpExecArray;
     if (optional && !hasQuote) continue;
-    const block = { ...(old.get(type)?.shift() ?? { id: freshId(type), type, ...DEFAULTS[type]?.() }) };
+    const block: Block = { ...(old.get(type)?.shift() ?? { id: freshId(type), type, ...DEFAULTS[type]?.() }) };
     if (count !== undefined) {
       const items = media.slice(next, next + Number(count));
       next += Number(count);
-      for (const field of ["image", "images", "video"]) delete block[field];
+      for (const field of ["image", "images", "video"] as const) delete block[field];
       if (type !== "media-single" && items.some((item) => item.video)) return { error: "video-slot" }; // only a single frame holds a video
       if (type === "media-single") Object.assign(block, items[0], { position: extra });
       else if (type === "media-pair" || type === "media-carousel") Object.assign(block, { images: items.map((item) => item.image) }, extra ? { layout: extra } : {});
@@ -94,12 +99,12 @@ export function relayout(kind, page, layoutId, media) {
 // Placements the page just got (no crop that fits their frame) get the largest centred crop at the allowed ratio nearest to the
 // media's own (E16 lets the owner move it). A seeded placement and the whole frame of a repo media are exempt like ratioErrors.
 // Mutates `data`; mediaById holds the media records. The two images of an equal pair share one ratio.
-export function fitCrops(type, data, mediaById) {
-  const pairs = new Map();
+export function fitCrops(type: RecordType, data: RecordData, mediaById: MediaById) {
+  const pairs = new Map<number | undefined, Ratio>();
   for (const { ref, ratios, pair } of ratioPlacements(type, data)) {
     const media = isLegacy(ref) ? undefined : mediaById.get(ref.mediaId);
     if (!media || media.kind === "video") continue;
-    if (ref.crop && ratios.some((ratio) => matchesRatio(ref.crop, ratio))) continue;
+    if (ref.crop && ratios.some((ratio) => matchesRatio(ref.crop as Crop, ratio))) continue;
     if (!ref.crop && media.source === "repo") continue;
     const own = media.width / media.height;
     const [w, h] = pairs.get(pair) ?? ratios.toSorted((a, b) => Math.abs(Math.log(own / (a[0] / a[1]))) - Math.abs(Math.log(own / (b[0] / b[1]))))[0];
@@ -111,8 +116,9 @@ export function fitCrops(type, data, mediaById) {
 }
 
 // Every { vi, en } text of a block with its path, for the generic text inputs of the Thông tin tab; image refs have altVi, not vi.
-export function blockTexts(block, path = []) {
+export interface BlockText { path: string[]; text: Text }
+export function blockTexts(block: unknown, path: string[] = []): BlockText[] {
   if (block === null || typeof block !== "object") return [];
-  if (typeof block.vi === "string" && typeof block.en === "string") return [{ path, text: block }];
+  if (typeof (block as Loose).vi === "string" && typeof (block as Loose).en === "string") return [{ path, text: block as Text }];
   return Object.entries(block).flatMap(([key, value]) => (["image", "images", "video"].includes(key) ? [] : blockTexts(value, [...path, key])));
 }

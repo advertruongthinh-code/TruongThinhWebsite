@@ -1,9 +1,10 @@
-// @ts-nocheck types come in step C2 (card #1304)
 // Vietnamese wording and place of a save error (cms-editor R4, R8). Pure module. `error` is one entry of the Worker's `errors` or
 // `missing` list: { message, level, code? }. Returns { text, block, field, chip }: block is the block index the preview selects, field
 // the page field the Thông tin tab marks (null for neither), chip names an empty VI or EN field ("EN: Mô tả", cms-editor R4) or is
 // null. Anything not listed reads "Chưa hợp lệ: <message>".
-const BY_CODE = {
+import type { RecordError } from "./contract.ts";
+
+const BY_CODE: Record<string, (error: RecordError) => string> = {
   "layout-locked": (error) => `Layout này cần thêm ${error.missing} media.`,
   "media-min": (error) => `Cần thêm ${error.missing} media cho layout này.`,
   "media-max": (error) => `Thừa ${error.extra} media so với layout này: bớt media hoặc chọn layout lớn hơn.`,
@@ -23,7 +24,7 @@ const BY_CODE = {
   "marks-mismatch": () => "Dấu định dạng tiếng Việt và tiếng Anh không khớp.",
   "list-mismatch": () => "Danh sách tiếng Việt và tiếng Anh không khớp.",
 };
-const BY_TEXT = [
+const BY_TEXT: [RegExp, string][] = [
   [/seoTitle: missing VI text/, "Tiêu đề SEO chưa có chữ tiếng Việt."],
   [/seoTitle: missing EN text/, "Tiêu đề SEO chưa có chữ tiếng Anh."],
   [/missing VI text/, "Chưa có chữ tiếng Việt."],
@@ -47,9 +48,9 @@ const BY_TEXT = [
 const FIELDS = /(?:\.|: |missing )(title|description|cover|slugVi|slugEn|published|group|sector|type|seoTitle)\b/;
 
 // Chip of an empty field: language from the message, place from the field path (top-level field, or block, item and field).
-const PLACES = { title: "Tên", description: "Mô tả", seoTitle: "Tiêu đề SEO" };
-const BLOCK_FIELDS = { text: "chữ", title: "tiêu đề", caption: "chú thích", label: "nhãn", author: "tác giả", tagline: "dòng", hrefVi: "link", hrefEn: "link", image: "ảnh" };
-function chipOf(message) {
+const PLACES: Record<string, string> = { title: "Tên", description: "Mô tả", seoTitle: "Tiêu đề SEO" };
+const BLOCK_FIELDS: Record<string, string> = { text: "chữ", title: "tiêu đề", caption: "chú thích", label: "nhãn", author: "tác giả", tagline: "dòng", hrefVi: "link", hrefEn: "link", image: "ảnh" };
+function chipOf(message: string) {
   const slug = /missing slug(Vi|En)\b/.exec(message);
   if (slug) return `${slug[1].toUpperCase()}: Link`;
   const alt = /missing alt(Vi|En)\b/.exec(message);
@@ -70,15 +71,16 @@ function chipOf(message) {
   return `${lang}: ${place}, ${BLOCK_FIELDS[name] ?? name}${line !== undefined ? ` ${Number(line) + 1}` : ""}`;
 }
 
-export function explain(error) {
+export function explain(error: RecordError): { text: string; block: number | null; field: string | null; chip: string | null } {
   const message = String(error?.message ?? "");
   const block = /blocks\[(\d+)\]/.exec(message);
   const field = block ? null : FIELDS.exec(message)?.[1] ?? null;
-  const text = BY_CODE[error?.code]?.(error) ?? BY_TEXT.find(([pattern]) => pattern.test(message))?.[1] ?? `Chưa hợp lệ: ${message}`;
+  // An error without a code finds no entry and falls through to its text.
+  const text = BY_CODE[error?.code as string]?.(error) ?? BY_TEXT.find(([pattern]) => pattern.test(message))?.[1] ?? `Chưa hợp lệ: ${message}`;
   return { text, block: block ? Number(block[1]) : null, field, chip: chipOf(message) };
 }
 
 // Why the layout cannot hold the media list (relayout error code or "stale"), for the Save block and the Media tab.
-export const fitMessage = (code) => (code === "video-slot"
+export const fitMessage = (code: string) => (code === "video-slot"
   ? "Video chỉ đặt được ở khung một media. Đổi thứ tự hoặc layout để video vào khung đó."
   : "Số media chưa khớp layout. Chọn layout ở tab Layout.");

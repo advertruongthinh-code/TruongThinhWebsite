@@ -1,30 +1,40 @@
-// @ts-nocheck types come in step C2 (card #1304)
 // Marked text of the CMS (cms-content R8, cms-editor R5, cms-plan part 2 K2): **bold**, *italic*, ^sup^, [text](link), a line break
 // in a paragraph, U+00A0 kept. One pure module for build, preview and Worker. Every other HTML character is escaped, so no raw
 // HTML reaches the page. The site keeps its two-locale model: each segment is a leaf element with VI inside and EN in data-en.
 import { escapeHtml } from "../../scripts/site/lib-pure.mjs";
 import { LINK, hrefAttrs, resolveLink } from "./links.ts";
+import type { LinkContext } from "./links.ts";
+import type { RecordError } from "./contract.ts";
+
+export type MarkToken =
+  | { t: "text" | "b" | "i" | "sup"; s: string; link?: undefined }
+  | { t: "a"; s: string; link: string }
+  | { t: "br"; s?: undefined; link?: undefined };
+// What a field may hold besides plain text: a mark, or one of the two paragraph structures.
+export type AllowedMark = Exclude<MarkToken["t"], "text"> | "list" | "paragraph";
+export type MarksKind = "title" | "body" | "quote" | "small" | "plain";
+type Allowed = MarksKind | readonly AllowedMark[];
 
 // Where each kind of text slot accepts which marks; "list" is the bullet and numbered list of a body paragraph, "paragraph"
 // a blank line between paragraphs (only kinds rendered as paragraphs take it).
-export const MARKS_BY_KIND = {
+export const MARKS_BY_KIND: Record<MarksKind, readonly AllowedMark[]> = {
   title: ["i", "br"],
   body: ["b", "i", "sup", "a", "br", "list", "paragraph"],
   quote: ["b", "i", "br", "paragraph"],
   small: ["sup"],
   plain: [],
 };
-const MARK_TAG = { b: "strong", i: "em", sup: "sup", text: "span" };
+const MARK_TAG: Partial<Record<MarkToken["t"], string>> = { b: "strong", i: "em", sup: "sup", text: "span" };
 const ESCAPABLE = new Set(["*", "^", "[", "\\"]);
 const MARK_START = new Set(["*", "^", "["]);
-const shape = (message, code) => ({ message, level: "shape", code });
+const shape = (message: string, code: string): RecordError => ({ message, level: "shape", code });
 
 // One line of text, no line breaks: returns { tokens, errors }. Text inside a mark is plain (escapes allowed); marks do not nest.
-function scanLine(line, tokens, errors) {
+function scanLine(line: string, tokens: MarkToken[], errors: RecordError[]) {
   let text = "";
   const flush = () => { if (text) tokens.push({ t: "text", s: text }); text = ""; };
   // Plain text from `from` up to the closing string; null when a mark starts inside or the close is missing.
-  const inner = (from, close) => {
+  const inner = (from: number, close: string): { s: string; end: number; nested?: undefined } | { nested: true } | null => {
     let out = "";
     for (let at = from; at < line.length; at += 1) {
       const character = line[at];
@@ -39,7 +49,7 @@ function scanLine(line, tokens, errors) {
     const character = line[at];
     if (character === "\\" && ESCAPABLE.has(line[at + 1])) { text += line[at + 1]; at += 1; continue; }
     if (!MARK_START.has(character)) { text += character; continue; }
-    const [type, open, close] = line.startsWith("**", at) ? ["b", 2, "**"] : character === "*" ? ["i", 1, "*"] : character === "^" ? ["sup", 1, "^"] : ["a", 1, "]("];
+    const [type, open, close]: ["a" | "b" | "i" | "sup", number, string] = line.startsWith("**", at) ? ["b", 2, "**"] : character === "*" ? ["i", 1, "*"] : character === "^" ? ["sup", 1, "^"] : ["a", 1, "]("];
     const found = inner(at + open, close);
     if (!found) { errors.push(shape(`"${line}": ${close === "](" ? "[" : close} has no closing mark on the same line`, "mark-unclosed")); return; }
     if (found.nested) { errors.push(shape(`"${line}": marks cannot be nested`, "mark-nested")); return; }
@@ -55,9 +65,9 @@ function scanLine(line, tokens, errors) {
   flush();
 }
 
-function scan(text) {
-  const tokens = [];
-  const errors = [];
+function scan(text: unknown) {
+  const tokens: MarkToken[] = [];
+  const errors: RecordError[] = [];
   String(text ?? "").split("\n").forEach((line, index) => {
     if (index) tokens.push({ t: "br" });
     scanLine(line, tokens, errors);
@@ -66,49 +76,52 @@ function scan(text) {
 }
 
 // Tokens of one string: [{ t: "text" | "b" | "i" | "sup" | "a" | "br", s?, link? }]. Throws on bad marks (validate first).
-export function parseMarks(text) {
+export function parseMarks(text: unknown): MarkToken[] {
   const { tokens, errors } = scan(text);
   if (errors.length) throw new Error(errors[0].message);
   return tokens;
 }
 // Link targets of one string (never throws: bad marks are a shape error reported elsewhere).
-export const linksOf = (text) => scan(text).tokens.filter(({ t }) => t === "a").map(({ link }) => link);
-export const skeleton = (tokens) => tokens.filter(({ t }) => t !== "text").map(({ t }) => t).join(",");
+export const linksOf = (text: unknown) => scan(text).tokens.filter(({ t }) => t === "a").map(({ link }) => link as string); // only "a" tokens are left
+export const skeleton = (tokens: readonly MarkToken[]) => tokens.filter(({ t }) => t !== "text").map(({ t }) => t).join(",");
 // Never throws: text with bad marks comes back as typed (search and related-post ranking must not stop the build).
-export const plainText = (text) => {
+export const plainText = (text: unknown) => {
   const { tokens, errors } = scan(text);
   return errors.length ? String(text ?? "") : tokens.map((token) => (token.t === "br" ? "\n" : token.s)).join("");
 };
 
 // Paragraphs split by a blank line, as the block renderer does.
-export const paragraphs = (text) => String(text ?? "").split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+export const paragraphs = (text: unknown) => String(text ?? "").split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
 // A paragraph whose every line starts with "• " (ul) or "<n>. " (ol) is a list; returns null otherwise.
 const LIST = { ul: /^• /, ol: /^(\d+)\. / };
-export function listOf(paragraph) {
+export interface MarkedList { tag: string; start: number; items: string[] }
+export function listOf(paragraph: string): MarkedList | null {
   const lines = paragraph.split("\n");
   for (const [tag, pattern] of Object.entries(LIST)) {
-    if (lines.every((line) => pattern.test(line))) return { tag, start: tag === "ol" ? Number(lines[0].match(pattern)[1]) : 1, items: lines.map((line) => line.replace(pattern, "")) };
+    // match cannot be null: every line just passed the pattern.
+    if (lines.every((line) => pattern.test(line))) return { tag, start: tag === "ol" ? Number((lines[0].match(pattern) as RegExpMatchArray)[1]) : 1, items: lines.map((line) => line.replace(pattern, "")) };
   }
   return null;
 }
 
 // Tie the last two words of the whole token list with U+00A0, same rule as tieLastWord of the build: a word without a letter or
 // digit (a separator such as "·") stays with the word after it. Only spaces and tabs split words; an author's U+00A0 is kept.
-function tieTokens(tokens) {
+function tieTokens(tokens: readonly MarkToken[]) {
   const tail = tokens.slice(tokens.findLastIndex(({ t }) => t === "br") + 1).filter((token) => token.s !== undefined);
   const chars = tail.flatMap((token, index) => [...token.s].map((character, offset) => ({ index, offset, character })));
-  const words = [];
+  const words: { start: number; text: string }[] = [];
   for (const [at, { character }] of chars.entries()) {
     const space = /[ \t\n]/.test(character);
     if (!space && (!at || /[ \t\n]/.test(chars[at - 1].character))) words.push({ start: at, text: "" });
-    if (!space) words.at(-1).text += character;
+    // The first character that is no space opened a word just above.
+    if (!space) (words.at(-1) as (typeof words)[number]).text += character;
   }
   if (words.length < 2) return;
-  const glue = new Set();
+  const glue = new Set<number>();
   let last = words.length - 1;
   glue.add(last);
   while (last > 1 && !/[\p{L}\p{N}]/u.test(words[last - 1].text)) glue.add((last -= 1));
-  const replace = new Map();
+  const replace = new Map<number, string>();
   for (const word of glue) {
     let at = words[word].start - 1;
     replace.set(at, "\u00a0");
@@ -120,13 +133,13 @@ function tieTokens(tokens) {
 }
 
 // text, mark, text, mark, …, text: every mark (and break) sits between two text slots, empty or not.
-const slots = (tokens) => tokens.reduce((list, token) => {
+const slots = (tokens: readonly MarkToken[]) => tokens.reduce<MarkToken[]>((list, token) => {
   if (token.t === "text") list[list.length - 1] = token;
   else list.push(token, { t: "text", s: "" });
   return list;
 }, [{ t: "text", s: "" }]);
 
-function segmentsHtml(viTokens, enTokens, ctx) {
+function segmentsHtml(viTokens: MarkToken[], enTokens: MarkToken[], ctx: LinkContext) {
   tieTokens(viTokens);
   tieTokens(enTokens);
   const en = slots(enTokens);
@@ -147,25 +160,26 @@ function segmentsHtml(viTokens, enTokens, ctx) {
 
 // Inner HTML of one marked text (no paragraph or list), or null when VI has no mark and no break: callers then keep their
 // existing plain-text path, so current data renders the same HTML. Call only with text that passed marksErrors.
-export function markedInner(vi, en, ctx = {}) {
+export function markedInner(vi: unknown, en: unknown, ctx: LinkContext = {}) {
   const viTokens = parseMarks(vi);
   // Plain only when both sides read as typed: an escape (5\^) must render without its backslash, so it takes the segment path.
-  const asTyped = (text, tokens) => tokens.every(({ t }) => t === "text") && tokens.map(({ s }) => s).join("") === String(text ?? "");
+  const asTyped = (text: unknown, tokens: MarkToken[]) => tokens.every(({ t }) => t === "text") && tokens.map(({ s }) => s).join("") === String(text ?? "");
   if (asTyped(vi, viTokens) && asTyped(en, parseMarks(en))) return null;
   return segmentsHtml(viTokens, parseMarks(en), ctx);
 }
 
+// Call only with a VI paragraph that listOf reads as a list.
 // A list paragraph as <ul> or <ol>; every item is a row of segments, so the parent never carries data-en.
-export function listHtml(vi, en, ctx = {}) {
-  const viList = listOf(vi);
+export function listHtml(vi: string, en?: string | null, ctx: LinkContext = {}) {
+  const viList = listOf(vi) as MarkedList;
   const enItems = listOf(en ?? "")?.items ?? [];
   const start = viList.tag === "ol" && viList.start !== 1 ? ` start="${viList.start}"` : "";
   return `<${viList.tag}${start}>${viList.items.map((item, index) => `<li>${segmentsHtml(parseMarks(item), parseMarks(enItems[index] ?? ""), ctx)}</li>`).join("")}</${viList.tag}>`;
 }
 
 // Errors of one side only; allowed is a MARKS_BY_KIND key or a list of token types.
-export function sideMarksErrors(text, allowed) {
-  const kinds = new Set(typeof allowed === "string" ? MARKS_BY_KIND[allowed] : allowed);
+export function sideMarksErrors(text: unknown, allowed: Allowed): RecordError[] {
+  const kinds = new Set<MarkToken["t"] | AllowedMark>(typeof allowed === "string" ? MARKS_BY_KIND[allowed] : allowed);
   const { tokens, errors } = scan(text);
   // A plain field renders as typed, so an escape would show its backslash there.
   if (!kinds.size && /\\[*^[\\]/.test(String(text ?? ""))) errors.push(shape(`"${text}": escapes are not allowed here`, "mark-not-allowed"));
@@ -176,19 +190,19 @@ export function sideMarksErrors(text, allowed) {
 }
 
 // Errors of a VI and EN pair: syntax, allowed marks, and the same mark sequence on both sides (per paragraph and list item).
-export function marksErrors(vi, en, allowed) {
+export function marksErrors(vi: unknown, en: unknown, allowed: Allowed): RecordError[] {
   const kinds = typeof allowed === "string" ? MARKS_BY_KIND[allowed] : allowed;
   // Empty EN (a draft being typed): only VI is checked; fullErrors reports the missing EN (cms-content R2).
   if (!String(en ?? "").trim()) return !String(vi ?? "").trim() ? [] : marksErrors(vi, vi, kinds).filter((error, index, list) => list.findIndex(({ message }) => message === error.message) === index);
   const lists = kinds.includes("list");
-  const errors = [];
-  const pair = (viText, enText) => {
+  const errors: RecordError[] = [];
+  const pair = (viText: string, enText: string) => {
     const found = [...sideMarksErrors(viText, kinds), ...sideMarksErrors(enText, kinds)];
     if (found.length) return errors.push(...found);
     if (skeleton(parseMarks(viText)) !== skeleton(parseMarks(enText))) errors.push(shape(`"${viText}": VI and EN must use the same marks and line breaks in the same order`, "marks-mismatch"));
   };
   // A blank line is a paragraph break only where the field renders paragraphs; elsewhere it would print two <br>.
-  const split = kinds.includes("paragraph") ? paragraphs : (text) => [String(text ?? "")];
+  const split = kinds.includes("paragraph") ? paragraphs : (text: unknown) => [String(text ?? "")];
   for (const text of kinds.includes("paragraph") ? [] : [vi, en]) if (/\n\s*\n/.test(String(text ?? ""))) errors.push(shape(`"${text}": a blank line is not allowed here`, "mark-not-allowed"));
   const viParts = split(vi);
   const enParts = split(en);
@@ -197,8 +211,9 @@ export function marksErrors(vi, en, allowed) {
     const viList = lists ? listOf(viPart) : null;
     const enList = lists ? listOf(enPart) : null;
     if (!viList && !enList) { pair(viPart, enPart); continue; }
-    if (viList?.tag !== enList?.tag || viList.items.length !== enList.items.length) { errors.push(shape(`"${viPart}": VI and EN lists must have the same kind and number of lines`, "list-mismatch")); continue; }
-    viList.items.forEach((item, line) => pair(item, enList.items[line]));
+    // One of the two is a list; with equal tags both are, which the compiler cannot follow.
+    if (viList?.tag !== enList?.tag || (viList as MarkedList).items.length !== (enList as MarkedList).items.length) { errors.push(shape(`"${viPart}": VI and EN lists must have the same kind and number of lines`, "list-mismatch")); continue; }
+    (viList as MarkedList).items.forEach((item, line) => pair(item, (enList as MarkedList).items[line]));
   }
   return errors;
 }
@@ -206,7 +221,7 @@ export function marksErrors(vi, en, allowed) {
 // Writing checks of cms-editor R5 (warnings, the editor underlines them): an intentional line break must not end with , . or ;
 // (the break carries the pause, hero-typography R7), and a word must not stand alone on the line after a break.
 export const LINE_END_PUNCT = /[,.;]\s*$/;
-export function typoWarnings(text) {
+export function typoWarnings(text: unknown): { code: string; message: string }[] {
   const lines = String(text ?? "").split("\n");
   return lines.flatMap((line, index) => [
     ...(index < lines.length - 1 && line.trim() && LINE_END_PUNCT.test(line) ? [{ code: "line-end-punct", message: `"${line}": a line must not end with , . or ;` }] : []),

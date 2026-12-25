@@ -1,4 +1,3 @@
-// @ts-nocheck types come in step C2 (card #1304)
 // Shared record contract of the CMS (cms-plan Q1, Q5, Q10): record types, names and slugs, and the two error levels the
 // Worker and the build both use. Pure module: must not import catalog.mjs (it drags the 733 KB card manifest into the Worker).
 import { BLOCK_TYPES, blockMarksErrors, validateBlockPage } from "../../scripts/site/blocks.mjs";
@@ -16,15 +15,128 @@ import { ratioErrors } from "./ratios.ts";
 import { crossErrors } from "./rules.ts";
 import { CONTACT_CHANNELS, CTA_KEYS, SLOT_PAGES } from "../../scripts/site/slots.mjs";
 import { CONTACT_HREF } from "./links.ts";
+import type { MarksKind } from "./inline-marks.ts";
+import type { PageKind } from "./layouts.ts";
+import type { Loose, MediaById, MediaRef, Raw } from "./media-ref.ts";
+import type { CrossContext } from "./rules.ts";
 
-export const TYPES = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "client-logo", "contact", "page-copy"];
-export const SINGLETON_TYPES = ["home-projects", "menu", "contact"];
-export const OPEN_TYPES = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "page-copy", "contact", "client-logo"];
+export const TYPES = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "client-logo", "contact", "page-copy"] as const;
+export type RecordType = (typeof TYPES)[number];
+export const SINGLETON_TYPES: readonly RecordType[] = ["home-projects", "menu", "contact"];
+export const OPEN_TYPES: readonly RecordType[] = ["media", "news", "project", "advertising-card", "hero-slide", "home-projects", "menu", "page-copy", "contact", "client-logo"];
 export const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 export const SVG = "image/svg+xml";
-export const HERO_PAGES = ["home", "residential", "commercial"];
+export const HERO_PAGES = ["home", "residential", "commercial"] as const;
 
-export function recordName(type, data) {
+// Data shapes of the records, as they are after shapeErrors passed: a field that only fullErrors asks for is optional.
+export interface Text { vi: string; en: string }
+export interface Media {
+  id: string;
+  kind: "image" | "video";
+  source: "repo" | "r2";
+  path?: string;
+  originalKey?: string;
+  hash: string;
+  bytes: number;
+  mime: string;
+  width: number;
+  height: number;
+  viewBox?: string;
+  duration?: number;
+  posterId?: string;
+  altVi: string;
+  altEn: string;
+  tags: string[];
+}
+export interface BlockVideo { src: string; poster: string; width: number; height: number }
+export interface Block {
+  id: string;
+  type: string;
+  image?: MediaRef;
+  images?: MediaRef[];
+  video?: BlockVideo;
+  position?: string;
+  layout?: string;
+  text?: Text;
+  title?: Text;
+  caption?: Text;
+  tagline?: Text[];
+  items?: { label: Text; text: Text }[];
+  hrefVi?: string;
+  hrefEn?: string;
+  projectIds?: string[];
+}
+export interface PageData {
+  id: string;
+  layout: string;
+  blocks?: Block[];
+  cover?: MediaRef;
+  title?: Text;
+  description?: Text;
+  seoTitle?: Text;
+  slugVi?: string;
+  slugEn?: string;
+}
+export interface NewsData extends PageData { group?: string; published?: string; homeNews?: boolean }
+export interface ProjectData extends PageData { sector?: string; type?: string; card?: { width?: number; height?: number; media?: MediaRef[] } }
+export interface CardMedia extends MediaRef { id?: string; kind?: "image" | "video"; sourceId?: string; source?: string; sha256?: string; provenance?: string }
+export interface CardData {
+  id: string;
+  category?: string;
+  productKey?: string;
+  productIds?: string[];
+  tagIds?: string[];
+  titleVi?: string;
+  titleEn?: string;
+  descriptionVi?: string;
+  descriptionEn?: string;
+  media?: CardMedia;
+  mediaItems?: CardMedia[];
+  coverMediaId?: string;
+  sourceOrder?: number;
+}
+type Point = { x: number; y: number };
+export interface HeroSlideData extends MediaRef { id: string; page: (typeof HERO_PAGES)[number]; phoneMove?: { kind: string; from?: Point; to?: Point } }
+export interface MenuItem { label?: Text; link: string }
+export interface MenuData { groups: { title: Text; aria?: Text; link: string; items: MenuItem[] }[] }
+export interface ContactData {
+  channels: Record<string, { href: string; text?: string }>;
+  cta: Record<string, Text & { channel: string; aria?: Text }>;
+}
+export interface LogoData extends MediaRef { id: string; name: string; nameEn?: string }
+export type SlotValue = Partial<Text> & MediaRef;
+export interface PageCopyData { id: string; slots: Record<string, SlotValue> }
+export type Slot = { kind: "text"; marks: MarksKind } | { kind: "media"; ratio?: number };
+
+export interface RecordDataMap {
+  media: Media;
+  news: NewsData;
+  project: ProjectData;
+  "advertising-card": CardData;
+  "hero-slide": HeroSlideData;
+  "home-projects": { ids: string[] };
+  menu: MenuData;
+  "client-logo": LogoData;
+  contact: ContactData;
+  "page-copy": PageCopyData;
+}
+type Merge<U> = (U extends unknown ? (value: U) => void : never) extends (value: infer All) => void ? All : never;
+// Data of a record whose type is only known at run time: every field of every type, each one possibly absent.
+export type RecordData = Partial<Merge<RecordDataMap[Exclude<RecordType, "media">]>>;
+
+export interface StoredRecord { type: RecordType; id: string; data: RecordData | Media; position: number }
+export interface Redirect { type: string; locale: string; slug: string; id: string }
+export interface Snapshot {
+  schema: number;
+  takenAt: string;
+  records: { [T in RecordType]?: RecordDataMap[T][] };
+  redirects: Redirect[];
+  held: { type: string; id: string }[];
+}
+// One validation error. missing and extra count the media a layout lacks or has too many of.
+export interface RecordError { message: string; level: "shape" | "missing"; code?: string; missing?: number; extra?: number }
+
+export function recordName(type: RecordType, data: RecordData | null | undefined): string | undefined {
   if (SINGLETON_TYPES.includes(type)) return "main";
   if (type === "news" || type === "project") return data?.title?.vi;
   if (type === "advertising-card") return data?.titleVi;
@@ -32,18 +144,18 @@ export function recordName(type, data) {
   return data?.id;
 }
 
-export const recordSlugs = (type, data) => (type === "news" || type === "project" ? { vi: data?.slugVi || null, en: data?.slugEn || null } : { vi: null, en: null });
+export const recordSlugs = (type: RecordType, data: RecordData | null | undefined) => (type === "news" || type === "project" ? { vi: data?.slugVi || null, en: data?.slugEn || null } : { vi: null, en: null });
 
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const isSize = (value) => Number.isSafeInteger(value) && value > 0;
-const shape = (message, code) => ({ message, level: "shape", ...(code ? { code } : {}) });
-const missing = (message) => ({ message, level: "missing" });
-const pageKind = (type) => (type === "project" ? "projects" : "news");
+const isObject = <T>(value: T): value is T & Loose => value !== null && typeof value === "object" && !Array.isArray(value);
+const isSize = (value: unknown) => Number.isSafeInteger(value) && (value as number) > 0;
+const shape = (message: string, code?: string): RecordError => ({ message, level: "shape", ...(code ? { code } : {}) });
+const missing = (message: string): RecordError => ({ message, level: "missing" });
+const pageKind = (type: RecordType): PageKind => (type === "project" ? "projects" : "news");
 
-export function mediaErrors(media) {
+export function mediaErrors(media: Raw<Media> | null | undefined): string[] {
   const at = media?.id ?? "media";
   return [
-    ...["altVi", "altEn"].filter((field) => typeof media?.[field] !== "string" || !media[field].trim()).map((field) => `${at}: missing ${field}`),
+    ...(["altVi", "altEn"] as const).filter((field) => typeof media?.[field] !== "string" || !media[field].trim()).map((field) => `${at}: missing ${field}`),
     ...(isSize(media?.width) && isSize(media?.height) ? [] : [`${at}: width and height must be positive integers`]),
     ...(media?.kind === "video" ? [
       ...(typeof media.duration === "number" && media.duration > 0 && media.duration <= 600 ? [] : [`${at}: duration must be a number in (0, 600]`]),
@@ -52,7 +164,7 @@ export function mediaErrors(media) {
   ];
 }
 
-const cropErrors = (crop, media, where) => {
+const cropErrors = (crop: unknown, media: Media, where: string) => {
   if (crop === undefined) return [];
   const [x, y, w, h] = Array.isArray(crop) ? crop : [];
   const ok = Array.isArray(crop) && crop.length === 4 && crop.every(Number.isSafeInteger) && x >= 0 && y >= 0 && w >= 1 && h >= 1
@@ -64,13 +176,14 @@ const cropErrors = (crop, media, where) => {
 // (else slugEn) of the main product's cluster; productKey: <category>-product-<id> for a new card. A card that already has
 // them keeps them (10 seeded cards sit in another category than their main product's cluster; changing that moves cards).
 // tagIds: one group-<category>; a framing tag from the cover ratio when none is set. sourceOrder: snapshotToFiles renumbers.
-export function deriveCard(data, { products = ADVERTISING_PRODUCTS, clusters = ADVERTISING_CLUSTERS } = {}) {
+export function deriveCard<T extends Partial<CardData>>(data: T, { products = ADVERTISING_PRODUCTS, clusters = ADVERTISING_CLUSTERS } = {}) {
   const product = products.find(({ id }) => id === data.productIds?.[0]);
   const cluster = clusters.find(({ id }) => id === product?.cluster);
   const category = data.category ?? cluster?.legacySlug ?? cluster?.slugEn;
   const productKey = data.productKey ?? `${category}-product-${data.id}`;
   const cover = data.mediaItems?.find(({ id }) => id === data.coverMediaId) ?? data.mediaItems?.[0] ?? data.media;
-  const ratio = cover?.width / cover?.height;
+  // NaN without a cover size: the framing check below takes that as "no ratio".
+  const ratio = (cover?.width as number) / (cover?.height as number);
   const tags = (data.tagIds ?? []).filter((tag) => !tag.startsWith("group-"));
   const framing = tags.some((tag) => tag.startsWith("format-")) || !(ratio > 0) ? []
     : [ratio < 0.9 ? "format-portrait" : ratio <= 1.1 ? "format-square" : "format-landscape"];
@@ -80,10 +193,10 @@ export function deriveCard(data, { products = ADVERTISING_PRODUCTS, clusters = A
 // Page copy (cms-plan part 2 K7): one record per standard page; every key is a slot of that page, text checked by its kind's
 // marks, media by the placement rules below. An empty slot is valid (the page shows a placeholder); a text slot with only one
 // language is a missing error (pageCopyMissing), and page-copy has no drafts, so its save is a 400 (cms-content R2).
-function pageCopyErrors(data, at) {
+function pageCopyErrors(data: Loose & { id: string }, at: unknown) {
   if (!Object.hasOwn(SLOT_PAGES, data.id)) return [shape(`${at}: page-copy id must be ${Object.keys(SLOT_PAGES).join(", ")}`, "page-id")];
   if (!isObject(data.slots)) return [shape(`${at}: slots must be an object`)];
-  const errors = [];
+  const errors: RecordError[] = [];
   for (const [key, value] of Object.entries(data.slots)) {
     const slot = SLOTS[data.id]?.[key];
     if (!slot) errors.push(shape(`${at}: ${key} is not a slot of this page`, "slot-unknown"));
@@ -95,10 +208,10 @@ function pageCopyErrors(data, at) {
 }
 
 // contact.json (K8): the six channels and the fixed CTA keys, nothing more; href is empty or one of the allowed schemes.
-const sameKeys = (value, keys) => isObject(value) && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
-const isText = (value) => typeof value === "string" && value.trim() !== "";
-function contactErrors(data) {
-  const errors = [];
+const sameKeys = (value: unknown, keys: readonly string[]): value is Loose => isObject(value) && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+const isText = (value: unknown) => typeof value === "string" && value.trim() !== "";
+function contactErrors(data: Loose) {
+  const errors: RecordError[] = [];
   if (!sameKeys(data.channels, CONTACT_CHANNELS)) errors.push(shape(`contact: channels must be exactly ${CONTACT_CHANNELS.join(", ")}`, "contact-channels"));
   else for (const [key, channel] of Object.entries(data.channels)) {
     if (!isObject(channel) || typeof channel.href !== "string" || (channel.href && !CONTACT_HREF.test(channel.href))) errors.push(shape(`contact: ${key}.href must be empty, https://, tel: or mailto:`, "contact-href"));
@@ -106,19 +219,19 @@ function contactErrors(data) {
   }
   if (!sameKeys(data.cta, CTA_KEYS)) return [...errors, shape(`contact: cta must be exactly ${CTA_KEYS.join(", ")}`, "contact-cta")];
   for (const [key, cta] of Object.entries(data.cta)) {
-    const aria = cta?.aria;
+    const aria = (cta as Loose | null | undefined)?.aria; // cta itself is checked on the next line
     if (!isObject(cta) || !isText(cta.vi) || !isText(cta.en)) errors.push(shape(`contact: cta ${key} needs vi and en`));
-    else if (!CONTACT_CHANNELS.includes(cta.channel)) errors.push(shape(`contact: cta ${key} channel must be one of ${CONTACT_CHANNELS.join(", ")}`, "contact-channel"));
+    else if (!(CONTACT_CHANNELS as unknown[]).includes(cta.channel)) errors.push(shape(`contact: cta ${key} channel must be one of ${CONTACT_CHANNELS.join(", ")}`, "contact-channel"));
     else if (aria !== undefined && !(isObject(aria) && isText(aria.vi) && isText(aria.en))) errors.push(shape(`contact: cta ${key} aria needs vi and en`));
   }
   return errors;
 }
 
-// ctx: { id, mediaById }. mediaById holds media that are not trashed, so a trashed id reads as unknown.
-export async function shapeErrors(type, data, ctx = {}) {
+// mediaById holds media that are not trashed, so a trashed id reads as unknown.
+export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: string; mediaById?: MediaById } = {}): Promise<RecordError[]> {
   if (!isObject(data)) return [shape(`${type}: data must be an object`)];
   if (!TYPES.includes(type)) return [shape(`unknown type ${type}`)];
-  const errors = [];
+  const errors: RecordError[] = [];
   if (SINGLETON_TYPES.includes(type)) {
     if (Object.hasOwn(data, "id")) errors.push(shape(`${type}: a single record has no id field`));
   } else if (typeof data.id !== "string" || !ID.test(data.id)) errors.push(shape(`${type}: id must match ${ID}`));
@@ -128,11 +241,12 @@ export async function shapeErrors(type, data, ctx = {}) {
     for (const [index, block] of (Array.isArray(data.blocks) ? data.blocks : []).entries()) {
       if (!BLOCK_TYPES.includes(block?.type)) errors.push(shape(`${at}: blocks[${index}] unknown block type ${block?.type}`));
     }
-    errors.push(...layoutErrors(pageKind(type), data).filter((error) => error.level === "shape").map((error) => ({ ...error, message: `${at}: ${error.message}` })));
+    // layoutErrors checks the layout and the block chain itself.
+    errors.push(...layoutErrors(pageKind(type), data as unknown as PageData).filter((error) => error.level === "shape").map((error) => ({ ...error, message: `${at}: ${error.message}` })));
     errors.push(...blockMarksErrors(data, at));
   }
-  if (type === "advertising-card" && !ADVERTISING_PRODUCTS.some(({ id }) => id === data.productIds?.[0])) errors.push(shape(`${at}: a card needs a known main product (productIds[0])`, "card-product"));
-  if (type === "page-copy") errors.push(...pageCopyErrors(data, at));
+  if (type === "advertising-card" && !ADVERTISING_PRODUCTS.some(({ id }) => id === (data.productIds as unknown[] | undefined)?.[0])) errors.push(shape(`${at}: a card needs a known main product (productIds[0])`, "card-product"));
+  if (type === "page-copy") errors.push(...pageCopyErrors(data as Loose & { id: string }, at)); // an id that is no string is no page either
   if (type === "contact") errors.push(...contactErrors(data));
   // Client logo (K9): the name is the alt; src and viewBox come from the SVG media on save; a logo is never cropped.
   if (type === "client-logo") {
@@ -141,7 +255,7 @@ export async function shapeErrors(type, data, ctx = {}) {
     if (data.crop !== undefined) errors.push(shape(`${at}: a logo is not cropped`, "crop"));
   }
   // Menu (cms-content R7): 6 groups, item and link shape; a deleted group is a 400.
-  if (type === "menu") errors.push(...menuShapeErrors(data, "menu").map((message) => shape(message, "menu-shape")));
+  if (type === "menu") errors.push(...menuShapeErrors(data, "menu").map((message: string) => shape(message, "menu-shape")));
   const mediaById = ctx.mediaById ?? new Map();
   for (const ref of mediaRefs(type, data)) {
     // legacySrc keeps seeded fields as is, so it must not let a client keep its own src (Q6: legacySrc equals the seeded src).
@@ -160,9 +274,9 @@ export async function shapeErrors(type, data, ctx = {}) {
   // crop-ratio (K10): only once every crop is a valid rectangle.
   if (!errors.some((error) => error.code === "crop")) errors.push(...ratioErrors(type, data, mediaById, at));
   // Project card (cms-content R4): card media come from the page's own media; seeded crops (legacySrc) are exempt.
-  if (type === "project" && Array.isArray(data.card?.media)) {
+  if (type === "project" && Array.isArray((data.card as Raw<{ media: unknown }> | undefined)?.media)) {
     const pageMedia = pageMediaIds(data);
-    for (const [index, ref] of data.card.media.entries()) {
+    for (const [index, ref] of (data.card as { media: unknown[] }).media.entries()) {
       if (isObject(ref) && !isLegacy(ref) && !pageMedia.has(ref.mediaId)) errors.push(shape(`${at}: card.media[${index}] must be a media of this page`, "card-foreign"));
     }
   }
@@ -170,26 +284,30 @@ export async function shapeErrors(type, data, ctx = {}) {
 }
 
 // Media ids of a news or project page: cover and every block image (a project card may use only these).
-export const pageMediaIds = (data) => new Set(mediaRefs("news", data).map((ref) => ref.mediaId).filter((id) => id !== undefined));
+export const pageMediaIds = (data: Loose): Set<unknown> => new Set(mediaRefs("news", data).map((ref) => ref.mediaId).filter((id) => id !== undefined));
 
 // Text slots: vi and en; image slots: the alts of the placed media (a draft media may lack one).
-const pageCopyMissing = (data, at) => Object.entries(isObject(data?.slots) ? data.slots : {}).flatMap(([key, value]) => {
-  const text = SLOTS[data.id]?.[key]?.kind === "text";
+const pageCopyMissing = (data: RecordData, at: string) => Object.entries(isObject(data?.slots) ? data.slots : {}).flatMap(([key, value]) => {
+  const text = SLOTS[data.id as string]?.[key]?.kind === "text";
   const [vi, en] = text ? [value?.vi, value?.en] : [value?.altVi, value?.altEn];
   if (!isObject(value) || isText(vi) === isText(en)) return [];
   return [`${at}.${key}: missing ${text ? `${isText(vi) ? "EN" : "VI"} text` : `alt${isText(vi) ? "En" : "Vi"}`}`];
 });
 
-// ctx: { checkImage, projects, news (Maps id -> published data), id, mediaById, usage, pool (crossErrors) }.
-export async function fullErrors(type, data, ctx = {}) {
+export interface FullContext extends CrossContext {
+  id?: string;
+  checkImage?: (image: Raw<MediaRef>, where: string) => string[] | Promise<string[]>;
+}
+// Call with data that passed shapeErrors.
+export async function fullErrors(type: RecordType, data: RecordData, ctx: FullContext = {}): Promise<RecordError[]> {
   const at = data?.id ?? type;
   const projects = ctx.projects ?? new Map();
-  let messages = [];
-  let layout = [];
-  const cardMin = [];
+  let messages: string[] = [];
+  let layout: RecordError[] = [];
+  const cardMin: RecordError[] = [];
   if (type === "news" || type === "project") {
     const kind = pageKind(type);
-    layout = layoutErrors(kind, data);
+    layout = layoutErrors(kind, data as PageData);
     // kindFieldErrors already appends every layout error as text; keep only the field errors and add the missing-level layout ones below.
     // Mark errors are shape errors (shapeErrors reports them), so the mark check does not run again here.
     const reported = new Set(layout.map(({ message }) => `${at}: ${message}`));
@@ -202,15 +320,15 @@ export async function fullErrors(type, data, ctx = {}) {
   } else if (type === "hero-slide") {
     messages = [
       ...await heroSlideErrors(data, at, ctx.checkImage),
-      ...(HERO_PAGES.includes(data.page) ? [] : [`${at}: page must be ${HERO_PAGES.join(", ")}`]),
+      ...((HERO_PAGES as readonly unknown[]).includes(data.page) ? [] : [`${at}: page must be ${HERO_PAGES.join(", ")}`]),
     ];
   } else if (type === "home-projects") messages = validateHomeProjects(data.ids, projects);
   else if (type === "advertising-card") {
     const card = deriveCard(data);
     // Title and description in both languages (cms-content R2): the build's card check needs them too.
-    for (const field of ["title", "description"]) for (const [side, lang] of [["Vi", "VI"], ["En", "EN"]]) if (!isText(data[`${field}${side}`])) messages.push(`${at}.${field}: missing ${lang} text`);
+    for (const field of ["title", "description"]) for (const [side, lang] of [["Vi", "VI"], ["En", "EN"]]) if (!isText((data as Loose)[`${field}${side}`])) messages.push(`${at}.${field}: missing ${lang} text`);
     if (!card.tagIds.length) messages.push(`${at}: a card needs tagIds`);
-    try { validateAdvertisingCardMedia(card); } catch (error) { messages.push(error.message); }
+    try { validateAdvertisingCardMedia(card); } catch (error) { messages.push((error as Error).message); }
   } else if (type === "media") messages = mediaErrors(data);
   else if (type === "page-copy") messages = pageCopyMissing(data, at);
   else if (type === "client-logo") messages = [...(isText(data.name) ? [] : [`${at}: logo cần tên (alt)`]), ...(isText(data.nameEn) ? [] : [`${at}: logo cần tên EN (alt EN)`])];
