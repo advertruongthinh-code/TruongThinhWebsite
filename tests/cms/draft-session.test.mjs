@@ -278,3 +278,15 @@ test("a video the layout cannot place blocks the save and says so", async () => 
   assert.equal(result.kind, "fit");
   assert.match(result.message, /video/i);
 });
+
+test("a save that went through but could not reload: the next save starts from the new version", async () => {
+  const api = fake({ current: record(page()) }, { status: 200, body: { version: 5, status: "published", missing: [], pending: 0 } }, { status: 200, body: { version: 6, status: "published", missing: [], pending: 0 } });
+  let online = true;
+  const { session } = await open({ call: (command, args) => (command === "get" && !online ? Promise.resolve({ status: 0, error: "offline", data: null }) : api.call(command, args)) });
+  session.mutate((s) => { s.data.title.vi = "Mới"; });
+  online = false;
+  assert.equal((await session.save()).kind, "saved");
+  session.mutate((s) => { s.data.title.vi = "Mới hơn"; });
+  await session.save();
+  assert.deepEqual(api.calls.filter(([command]) => command === "save").map(([, { body }]) => body.version), [4, 5]);
+});

@@ -109,3 +109,7 @@ test("the site built from the seeded D1 snapshot equals the site built from the 
     for (const dir of [work, before, after]) if (dir) rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a snapshot index without types is refused by name", async () => {
+  await assert.rejects(collectSnapshot(async () => ({ stamp: "a", pageSize: 10, types: null })), /snapshot index has no stamp, pageSize or types/);
+});

@@ -241,11 +241,15 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
     for (const [index, block] of (Array.isArray(data.blocks) ? data.blocks : []).entries()) {
       if (!BLOCK_TYPES.includes(block?.type)) errors.push(shape(`${at}: blocks[${index}] unknown block type ${block?.type}`));
     }
+    if (errors.length && Array.isArray(data.blocks) && !data.blocks.every(isObject)) return errors; // nothing below can read such a block
     // layoutErrors checks the layout and the block chain itself.
     errors.push(...layoutErrors(pageKind(type), data as unknown as PageData).filter((error) => error.level === "shape").map((error) => ({ ...error, message: `${at}: ${error.message}` })));
     errors.push(...blockMarksErrors(data, at));
   }
   if (type === "advertising-card" && !ADVERTISING_PRODUCTS.some(({ id }) => id === (data.productIds as unknown[] | undefined)?.[0])) errors.push(shape(`${at}: a card needs a known main product (productIds[0])`, "card-product"));
+  // fullErrors reads both lists.
+  if (type === "advertising-card" && data.tagIds != null && !(Array.isArray(data.tagIds) && data.tagIds.every((tag) => typeof tag === "string"))) errors.push(shape(`${at}: tagIds must be a list of strings`));
+  if (type === "advertising-card" && data.mediaItems != null && !(Array.isArray(data.mediaItems) && data.mediaItems.every(isObject))) errors.push(shape(`${at}: mediaItems must be a list of objects`));
   if (type === "page-copy") errors.push(...pageCopyErrors(data as Loose & { id: string }, at)); // an id that is no string is no page either
   if (type === "contact") errors.push(...contactErrors(data));
   // Client logo (K9): the name is the alt; src and viewBox come from the SVG media on save; a logo is never cropped.
