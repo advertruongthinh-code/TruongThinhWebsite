@@ -4,6 +4,7 @@ import type { IconName } from "../ui/icons.ts";
 
 export type Edge = "left" | "right" | "bottom";
 export const EDGES: readonly Edge[] = ["left", "right", "bottom"];
+export const EDGE_NAMES: Record<Edge, string> = { left: "Mép trái", right: "Mép phải", bottom: "Mép dưới" };
 
 export interface Panel {
   id: string;

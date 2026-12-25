@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { call, MESSAGES, SESSION_EVENT } from "../api.js";
 import { session } from "../drafts.js";
-import { focusPanel, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, tabMenu, undoLayout } from "../editor.js";
+import { focusPanel, maximize, maximized, pinTab, redoLayout, setDockTheme, setPanelTitle, startDock, switchEdge, undoLayout } from "../dock/controller.ts";
+import { Dock } from "../dock/Dock.tsx";
 import { lastOpen, state } from "../state.js";
 import { initTheme } from "../theme.mjs";
 import { Tooltips } from "../ui/Tooltip.tsx";
@@ -17,7 +18,7 @@ import { TopBar } from "./TopBar.tsx";
 
 // The page frame (cms-editor R1): who is signed in, then the dock and its panels, then the record opened last.
 export function Editor() {
-  const { user, gate, conflict } = useApp();
+  const { user, gate, conflict, name } = useApp();
   const root = useRef<HTMLElement>(null);
   const theme = useRef<ReturnType<typeof initTheme>>(null);
 
@@ -39,19 +40,24 @@ export function Editor() {
 
   useEffect(() => {
     if (!user) return;
-    mountPanels({ role: user.role, open: openRecord, toast, setTitle: setPanelTitle, reveal: focusPanel });
+    // A row the user picks shows its record even when the record's tab was closed; the record opened by itself below does not.
+    const open = (type: string, id: string) => openRecord(type, id).then((opened) => { if (opened) focusPanel("record"); });
+    mountPanels({ role: user.role, open, toast, setTitle: setPanelTitle, reveal: focusPanel });
     const stops = [
       followSession(store, session, state),
-      startDock(root.current, { user, onHistoryChange: ({ canUndo, canRedo }: Record<string, boolean>) => store.set({ canUndoLayout: canUndo, canRedoLayout: canRedo }) }),
+      startDock(root.current!, store.set),
       listenKeys(keymap({
         dialogOpen: () => document.querySelector("dialog[open]") !== null,
         rowMenu: content!.menu,
-        tabMenu,
+        maximized,
+        maximize: () => maximize(),
+        switchEdge,
+        openSettings: () => focusPanel("settings"),
         save: saveRecord,
         undo: () => session.undo(),
         undoLayout,
         redoLayout,
-        pinTab,
+        pinTab: () => pinTab(),
         row: content!.row,
       })),
     ];
@@ -75,12 +81,13 @@ export function Editor() {
       stops.forEach((stop) => stop());
     };
   }, [user]);
+  useEffect(() => setPanelTitle("record", name), [name]);
 
   return (
     <>
       <TopBar onTheme={(pref) => theme.current?.set(pref)} />
+      <Dock ref={root} hidden={gate !== ""} />
       <Tooltips />
-      <main className="dock" id="dock" ref={root} hidden={gate !== ""} />
       <Gate message={gate} />
       <p className="narrow">CMS chỉ dùng trên máy tính. Hãy mở lại bằng PC.</p>
       <Toast />
@@ -90,7 +97,8 @@ export function Editor() {
         </Boundary>
       )}
       {user && <>
-        <EmptyPanel id="media" title="Thư viện media" text="Ảnh và video của site, upload và khung crop sẽ ở đây." />
+        {user.role !== "owner" && <EmptyPanel id="settings" title="Cài đặt" text="Giao diện, bố cục đã lưu và bảng phím tắt của bạn sẽ ở đây." />}
+        <EmptyPanel id="media-picker" title="Media chọn nhanh" text="Ảnh và video để kéo vào trường ảnh của Thuộc tính sẽ ở đây." />
         <EmptyPanel id="status" title="Trạng thái" text="Trạng thái dựng staging và site chính sẽ ở đây." />
         <EmptyPanel id="log" title="Nhật ký" text="Ai đã sửa gì, lúc nào, sẽ ở đây." />
         <EmptyPanel id="trash" title="Thùng rác" text="Bản ghi đã đưa vào thùng rác sẽ ở đây, khôi phục được." />

@@ -2,11 +2,11 @@
 
 ## Overview
 
-Token và các bộ phận nhỏ của giao diện admin. Thanh trên của editor dùng các bộ phận này; dock và panel cũ mới dùng `tokens.css` và phần nền của `ui.css`. Spec sở hữu: [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R1 tới R8, R11).
+Token và các bộ phận nhỏ của giao diện admin. Dock và thanh trên dùng các bộ phận này; các panel cũ mới dùng `tokens.css` và phần nền của `ui.css`. Spec sở hữu: [cms-ui-system.md](../../../docs/designs/cms/cms-ui-system.md) (R1 tới R11).
 
 ## Interface
 
-- `tokens.css`: mọi màu, cỡ chữ, khoảng cách, cỡ, bo góc, bóng. `ui.css`: kiểu của các bộ phận, vòng focus, thanh cuộn. `../editor.css` nạp hai file bằng `@import`.
+- `tokens.css`: mọi màu, cỡ chữ, khoảng cách, cỡ, bo góc, bóng. `ui.css`: kiểu của các bộ phận, vòng focus, thanh cuộn. `dockview-theme.css`: theme `dockview-theme-tt` của Dockview và mọi phần nhìn thấy của dock. `../editor.css` nạp ba file bằng `@import`.
 - `icons.ts:ICONS`, `IconName`; `Icon.tsx:Icon({ name })`: icon Lucide, 16px, luôn ẩn với trình đọc màn hình.
 - `Button.tsx:Button({ label, kind, size, icon, iconOnly, keys, busy, caret, ...thuộc tính của <button> })`: `kind` là `primary`, `secondary` (mặc định), `ghost`, `danger`; `size` là `s`, `m` (mặc định), `l`; `label` luôn là tên cho trình đọc màn hình.
 - `Menu.tsx:MenuButton({ items, ...Button })`: nút và menu của nó. `Menu({ label, items, at, onClose })`: gắn vào trang là mở, `at` là phần tử hoặc `{ x, y }`. `MenuEntry` là `{ label, keys, run }`, `{ label, keys, items }` (menu con) hoặc `null` (vạch chia). `openAtPointer(event, open)`: dùng trong `onContextMenu`.

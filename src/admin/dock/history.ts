@@ -44,5 +44,7 @@ export function createHistory<T>(first: T, now: () => number = () => performance
     /** The snapshot to load, or undefined when there is none. */
     undo: () => step(undos, redos),
     redo: () => step(redos, undos),
+    canUndo: () => undos.length > 0,
+    canRedo: () => redos.length > 0,
   };
 }
