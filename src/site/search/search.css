@@ -188,6 +188,9 @@ body.is-detail .search-host {
   display: flex;
   min-height: 0;
   overflow: hidden;
+  /* The hairline is the row's, not the chips': their fade at the right end must not take it along (owner 2026-12-25). A shadow, so a
+     folded row leaves no line. */
+  box-shadow: inset 0 -1px var(--search-hair);
 }
 
 .search-bar__chiprow {
@@ -197,9 +200,8 @@ body.is-detail .search-host {
   align-items: center;
   gap: 22px;
   min-height: var(--search-chip-h);
-  padding: 0 18px;
+  padding: 0 18px 1px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--search-hair);
   scrollbar-width: none;
   white-space: nowrap;
   user-select: none;
@@ -268,7 +270,7 @@ body.is-detail .search-host {
   display: grid;
   place-items: center;
   width: 44px;
-  border-bottom: 1px solid var(--search-hair);
+  padding-bottom: 1px;
   color: var(--ink);
 }
 
