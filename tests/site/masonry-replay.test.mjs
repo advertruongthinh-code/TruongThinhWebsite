@@ -46,7 +46,10 @@ test("stackLayout puts every card in one column without holes", () => {
     assert.ok(layout.placements.every(({ width: span }) => span === 1));
     assert.equal(layout.placements.length, cards.length);
     assert.ok(verifyLayout(layout).ok);
-    assert.ok(verifyLayout(stackLayout({ order: cards, layoutViewportWidth: width, caption: 44 }), { caption: 44 }).ok, "room for a name under every card");
+    const named = stackLayout({ order: cards, layoutViewportWidth: width, caption: 44 });
+    assert.ok(verifyLayout(named, { caption: 44 }).ok);
+    const [first, second] = named.placements.filter(({ left }) => left === 0).toSorted((a, b) => a.y - b.y);
+    assert.ok(Math.abs(second.y - first.y - first.pixelHeight - named.interCardGap - 44) < 0.01, "room for a name under the card");
   }
 });
 
