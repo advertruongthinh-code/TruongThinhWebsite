@@ -26,7 +26,7 @@ export async function startAccount() {
     else store.set({ gate: MESSAGES.session });
   });
   window.addEventListener("focus", place.presence);
-  window.addEventListener("pagehide", place.clear);
+  window.addEventListener("pagehide", place.clear, { once: true }); // once: a page that Back brings back must not clear what a new sign-in wrote
   // Back after Đăng xuất brings the page back from memory with everything on it: ask the server who this is again.
   window.addEventListener("pageshow", ({ persisted }) => { if (persisted) location.reload(); });
   const user = await place.start();
