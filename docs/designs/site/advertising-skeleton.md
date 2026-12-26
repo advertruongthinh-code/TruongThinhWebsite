@@ -13,7 +13,7 @@ tests:
   - tests/site/media-colors.test.mjs
   - tests/site/soft/advertising-primary-flow-colors.e2e.mjs
   - tests/site/soft/flow-frame-edges.e2e.mjs
-updated: 2026-11-13
+updated: 2026-12-26
 ---
 
 # Skeleton cuối masonry Advertising
@@ -79,7 +79,8 @@ preset của khung kề đang có assignment (trên, dưới cùng cột, hoặc
 thì được trùng, nhưng pha phải lệch ít nhất một phần tư vòng so với khung kề cùng preset. Trạng thái trang mới (tải trang,
 đổi filter, mở hoặc đóng detail, Back/Forward) bỏ mọi assignment và bốc lại. Trong một trạng thái trang, khung giữ
 assignment khi ra vào viewport, mount lại hay đổi bề rộng, chiều cao cửa sổ: batch theo slot, skeleton chờ ảnh theo
-media id. Đổi kích thước chỉ bỏ slot nằm ngoài đáy batch mới; slot quay lại nhận lại assignment cũ.
+media id. Đổi kích thước chỉ bỏ slot nằm ngoài đáy batch mới; slot quay lại nhận lại assignment cũ. Xoay máy: batch đứng yên
+tới khi lưới của bề rộng mới xếp xong rồi dựng trên lưới đó, không dựng trên lưới của bề rộng cũ.
 
 ```gherkin
 Given batch đang hiện trên điện thoại dọc
