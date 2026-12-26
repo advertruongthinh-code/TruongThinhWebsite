@@ -38,7 +38,7 @@ const enabled = (name, fallback) => (typeof CONFIG.modules?.[name] === 'boolean'
 // that the owner still restores from.
 // .netrc, _netrc, .pypirc and ~/.claude.json (with its .backup copies) hold registry or account tokens.
 //
-// Every regex here runs on agent-controlled text inside a 10 s hook, so each must stay linear: no two quantifiers that
+// Every regex here runs on agent-controlled text inside a 30 s hook, so each must stay linear: no two quantifiers that
 // can match the same characters next to each other, no `[...]+$` on user text. Windows spellings (trailing dots and
 // spaces, `.` segments, trailing separators, NTFS streams) are not chased with more regex: normalizePath() rewrites a
 // path or command word to its plain spelling in one pass, and every rule runs on the raw and the normalized text.
@@ -136,7 +136,7 @@ function closeKey(line) {
 }
 
 // Every heredoc of a command line in one pass (security confirm-review of 6995cd86: a search per heredoc grew with the
-// square of the length and let a long command outlast the hook's 10 s): closing lines come from an index of the lines,
+// square of the length and let a long command outlast the hook's 30 s): closing lines come from an index of the lines,
 // and one heredoc per opening line is read (bash stacks more; their bodies are then read as commands). Quotes are not
 // known here, so commandSegments only uses the spans it meets outside quotes. Map(index of << -> { start, end, after }).
 function heredocSpans(command) {
