@@ -2097,11 +2097,14 @@ try {
     // The message of the save before may still be on screen, so its answer tells.
     const save = async () => {
       const [answer] = await Promise.all([page.waitForResponse((response) => response.url().endsWith("/api/admin/save")), page.keyboard.press("Control+s")]);
-      assert.equal(answer.status(), 200);
+      assert.equal(answer.status(), 200, await answer.text());
     };
     const panel = page.locator(".props__head").locator("..");
     const site = page.frameLocator(".preview__frame");
     const group = (index) => panel.locator(`[data-field="groups.${index}"]`);
+    // Photos of its own: the cases before put some of the library on their pages (one photo, one page).
+    const [pageShot, heroShot] = [await upload("anh-trang-chu"), await upload("anh-hero-moi")];
+    const tileOf = (scope, { id }) => scope.locator(".picker__tile", { has: page.locator(`img[src*="${id}"]`) });
     const choose = (scope, label) => scope.getByLabel("Link tới").selectOption({ label });
     await page.locator('.group[data-group="site"] .row', { hasText: "Menu" }).dblclick();
     await panel.getByRole("button", { name: /^Nhà ở · \d+ mục con$/ }).click();
@@ -2147,7 +2150,7 @@ try {
     await site.locator('[data-slot="dich-vu.image-1"]').click({ force: true });
     const photo = panel.locator('[data-field="dich-vu.image-1"]');
     await photo.getByRole("button", { name: "Đổi ảnh" }).click();
-    await photo.locator(".picker__tile").nth(1).click();
+    await tileOf(photo, pageShot).click();
     await photo.locator(".picker").waitFor({ state: "detached" });
     await panel.getByRole("button", { name: "Gỡ ảnh 2" }).click();
     await panel.getByText("1 chỗ đang hiện chữ mẫu trên site: ").waitFor();
@@ -2175,7 +2178,7 @@ try {
     await listed("hero").getByRole("button", { name: "Tạo" }).click();
     const adding = page.getByRole("dialog", { name: "Thêm ảnh hero" });
     await adding.getByLabel("Trang").selectOption("commercial");
-    await adding.locator(".picker__tile").first().click();
+    await tileOf(adding, heroShot).click();
     await panel.getByText("Ảnh hero, Kinh doanh").waitFor();
     await panel.getByLabel("Chuyển động trên điện thoại").selectOption("right");
     await panel.getByLabel(/^Ngang/).fill("30");
