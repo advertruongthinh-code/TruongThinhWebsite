@@ -269,7 +269,7 @@ staging, `content` lấy `commit` của site chính đang chạy, cả hai lấy
 | 10 | 409 `release-running` | Run của `live_job` chưa kết thúc; không có `runId` hoặc không đọc được GitHub thì coi là đang chạy trong 30 phút |
 
 Qua hết thì `live_job` được ghi bằng một câu có điều kiện "giá trị còn đúng như lúc đọc", cùng batch với dòng nhật ký, nên hai lần
-bấm cùng lúc chỉ một lần qua. GitHub trả lỗi thì xóa khóa và trả 502 `dispatch`, không tự gọi lại (trừ 429). GitHub không trả lời thì có thể run đã được tạo: khóa giữ nguyên, trả 202, và dòng 10 coi là đang chạy trong 30 phút. Không đọc được run dựng thì không chặn:
+bấm cùng lúc chỉ một lần qua. GitHub trả lỗi thì xóa khóa và trả 502 `dispatch`, không tự gọi lại (trừ 429). GitHub không trả lời trong 5 giây hoặc trả 502, 504 thì có thể run đã được tạo: khóa giữ nguyên, trả 202, và dòng 10 coi là đang chạy trong 30 phút. Không đọc được run dựng thì không chặn:
 workflow kiểm lại trước khi deploy (R6). `releaseBlock` là `{ content, all }`, mỗi trường là mã đầu tiên đang chặn (trừ
 `staging-changed`) hoặc `null`, tính bằng cùng hàm với `release`.
 

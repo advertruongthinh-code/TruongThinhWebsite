@@ -24,7 +24,7 @@ export const githubGet = (env: Env, url: string) => {
 // Four calls at most (retries after 1, 2, 4 s, only for 5xx, 429 and network errors). A sent dispatch clears that workflow's
 // error and gives the run id (null when GitHub did not name the run); a failed one records the error and gives null.
 // once: for a workflow that changes the live site. GitHub may have started a run although its answer was lost, so only a 429 is
-// tried again, and no answer counts as sent with an unknown run.
+// tried again, and no answer in 5 s or a gateway error (502, 504) counts as sent with an unknown run.
 export async function dispatchWorkflow(env: Env, file: string, inputs: Record<string, string>, { once = false } = {}): Promise<{ runId: number | null } | null> {
   let status: string | number = "no-token";
   if (env.GITHUB_ACTIONS_TOKEN) {
@@ -35,14 +35,14 @@ export async function dispatchWorkflow(env: Env, file: string, inputs: Record<st
         method: "POST",
         headers: { Authorization: `Bearer ${env.GITHUB_ACTIONS_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "tt-cms" },
         body: JSON.stringify({ ref: "main", inputs, return_run_details: true }),
-        signal: AbortSignal.timeout(5000),
+        signal: once ? AbortSignal.timeout(5000) : undefined, // a retried workflow must not start twice because GitHub is slow
       }).catch(() => null);
       if (response?.ok) {
         await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(dispatchErrorKey(file)).run();
         const run = await response.json<{ workflow_run_id?: unknown }>().catch(() => null);
         return { runId: Number.isSafeInteger(run?.workflow_run_id) ? run!.workflow_run_id as number : null };
       }
-      if (!response && once) return { runId: null };
+      if (once && (!response || response.status === 502 || response.status === 504)) return { runId: null };
       status = response ? response.status : "network";
     }
   }
