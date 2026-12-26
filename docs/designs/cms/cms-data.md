@@ -201,7 +201,7 @@ Mọi lần deploy site chính, kể cả không input, ghi dấu `releases/<kh�
 
 `build-info.json` có trường `contract`: mã băm của luật nội dung (`scripts/site/content-rules-hash.mjs`), gồm `contract.ts` và `projection.ts` sau khi gom mọi file chúng dùng, thêm chữ nguyên văn của `contract.ts`, `media-ref.ts`, `home-news.mjs`, `collect-snapshot.ts`, `fetch-snapshot.mjs`. Hai bản cùng mã thì nội dung làm cho bản này dựng được bằng code của bản kia. Khác mã thì không: code cũ có thể bỏ qua một trường mới mà không báo lỗi.
 
-Phần 2 còn lại: `rollback` đích `production` chỉ nhận id trong 10 dấu phát hành gần nhất và không đặt cờ tạm dừng.
+Quay về bản trước: `rollback.yml` nhận `version_id` và `target` (`staging` là mặc định, hoặc `production`), chỉ nhận id trong 10 deployment gần nhất của Worker đó. Đích `staging` dùng hàng đợi `deploy-staging` và hủy lần deploy đang chạy. Đích `production` dùng hàng đợi `release-site` của `release.yml` và chờ lần phát hành đang chạy, không hủy nó; chạy lại run cũ thì dừng như lần phát hành; xong thì job `refresh-staging` dựng lại staging để HUD lấy mốc mới.
 
 ```gherkin
 Given staging đang chạy commit X và main đã có commit Y chưa deploy xong
@@ -229,7 +229,7 @@ Then lần dựng đó dùng code của commit X với nội dung mới
 | `prefs-set` | `{ theme?, workspace?, layouts? }`, khóa có mặt thì thay nguyên | 200; 400 kèm tên trường, 400 `empty` ([tài khoản CMS R4](cms-account.md#r4-cài-đặt-và-bố-cục)) |
 | `draft-put` | Thân là JSON nháp (tối đa 600.000 byte); query `type`, `id`, `rev`, `baseVersion`, `changes` | 200 `{ rev }`; 404 bản ghi không có hoặc trong thùng rác, 409 `stale` kèm `rev`, 409 `limit`, 413 ([tài khoản CMS R5](cms-account.md#r5-nháp-trên-server)) |
 | `draft-delete` | `{ type, id, draft? }` | 200 cả khi không có nháp; có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp đó, `save` cũng vậy |
-| `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó | 202; đích `staging` thì tự đăng tạm dừng |
+| `rollback` | `{ versionId, target }`; `target` là `staging` (mặc định) hoặc `production`; `versionId` là một trong 10 dấu gần nhất của đích đó và không phải bản đang chạy | 202; đích `staging` thì tự đăng tạm dừng. 400 `version`; đích `production` dùng khóa `live_job` nên 409 `release-running` khi một việc khác của site chính chưa xong |
 | `release` | `{ scope, commit, snapshotId }`; `scope` là `content` hoặc `all`, hai trường sau là bản staging mà người bấm đang xem | 202; 403 `role` khi nhân viên gửi `all`; 409, 502, 503 theo bảng dưới |
 | `reorder` | `{ type, ids }`: mọi id chưa vào thùng rác của kiểu, theo thứ tự mới; card Advertising thêm `scope` (id sản phẩm chính), chỉ xếp card của sản phẩm đó | 200; 409 khi tập id khác hiện tại |
 | `retry-variant` | `{ key }` của một biến thể `error` | 202, biến thể về `pending` |
@@ -272,6 +272,8 @@ Qua hết thì `live_job` được ghi bằng một câu có điều kiện "gi�
 bấm cùng lúc chỉ một lần qua. Gọi GitHub không được thì xóa khóa và trả 502 `dispatch`. Không đọc được run dựng thì không chặn:
 workflow kiểm lại trước khi deploy (R6). `releaseBlock` là `{ content, all }`, mỗi trường là mã đầu tiên đang chặn (trừ
 `staging-changed`) hoặc `null`, tính bằng cùng hàm với `release`.
+
+`rollback` đích `production` không cần `cms_live` và vẫn chạy khi không đọc được site chính, vì đó là lúc cần nó nhất.
 
 `liveJob` là `null` hoặc `{ kind, scope, phase, reason, by, at, url }`. `phase` là `running`, `done` (run xanh, hoặc site chính đang
 chạy đúng bản đã gửi dù một bước sau deploy lỗi) hoặc `failed`. `reason` của `failed`: tên bước dừng ở R6 (`staging-changed`, `ci-red`,
@@ -316,6 +318,5 @@ Trang tạm có style riêng, không theo [hệ giao diện CMS](cms-ui-system.m
 
 Code CMS đang chạy (`src/cms/`, `src/worker/`, `src/db/`). Site thật vẫn dựng từ repo; staging dựng từ bản chụp D1 khi
 biến `CMS_SNAPSHOT_URL` có giá trị (`deploy-demo.yml`). Việc còn mở theo [CMS](cms.md#gate-còn-mở). Việc còn mở: editor ([spec editor](cms-editor.md)); task cuối seed lại D1, đặt `cms_live` và bật hẳn dựng từ bản chụp.
-Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2) và lệnh
-`rollback` đích `production` của Worker (R6).
+Chưa code: nhánh `snapshot?part=changes&since=&until=` của lệnh `snapshot` (R2).
 Video upload có thang chất lượng trên R2 từ phần 1 (owner 2026-11-22); khối và card dùng video đó ở phần 2, cùng ảnh R2.

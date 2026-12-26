@@ -26,7 +26,7 @@ Entry: `index.ts` xuất `{ fetch, scheduled }`, chuyển tới `router.ts:route
 - Kiểu dùng chung, không có code chạy: `env.ts` (`Env`: mọi binding, biến, tên secret; `Ctx`), `command.ts` (`Command`, `Actor`, `ServiceActor`, `Session`), `rows.ts` (cột D1 mà Worker đọc).
 - `records.ts`: `loadContext`, `validationContext`, `guard`, `contentRevStatement`, `slugStatements`, `trashRefusal`, `FIXED_TYPES`.
 - `media.ts`: `MAX_UPLOAD_BYTES`, `MAX_VIDEO_BYTES`, `sniff`, `nextMediaId`, `patchAlt`, `originalResponse`.
-- `release.ts`: `readBuildInfo`, `readSettings`, `readRun`, `releaseState`, `releaseBlock`, `isStagingBehind` (bản đang chạy của staging và site chính, lý do chặn phát hành); `changes.ts:changesSince` (thay đổi nội dung giữa hai bản chụp, từ nhật ký).
+- `release.ts`: `readBuildInfo`, `readSettings`, `readRun`, `releaseState`, `releaseBlock`, `startLiveJob`, `isStagingBehind` (bản đang chạy của staging và site chính, lý do chặn phát hành); `changes.ts:changesSince` (thay đổi nội dung giữa hai bản chụp, từ nhật ký).
 - `dispatch.ts`: `githubGet`, `dispatchWorkflow` (trả id của run), `dispatchBuild`, `dispatchVariants`, `wantBuildStatement`, `flushBuild`, `cronStale`.
 - `variants.ts:settleVariants`: đánh dấu variant `ready` hoặc `error` theo `manifest.json` trong `MEDIA_PUBLIC`.
 - `backup.ts`: `exportDatabase`, `exportIfMissing`, `pruneBackups`, `latestBackupAt`; bản dump nằm dưới `backups/d1/` của `MEDIA_ORIGINALS`.

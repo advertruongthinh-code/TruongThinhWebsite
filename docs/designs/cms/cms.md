@@ -189,10 +189,10 @@ chụp không trả lời thì lần dựng lỗi, không dùng file trong repo.
 lý do và nút "dựng lại"; lần lưu kế tiếp cũng dựng lại. Admin đọc trạng thái run qua API GitHub bằng cùng token: chờ,
 đang dựng, đã lên, lỗi.
 
-Owner quay staging về deployment trước bằng lệnh `rollback` (phần 1 chỉ staging, site thật theo phần 2; nút trong admin vì owner không chạy lệnh shell; lệnh
+Owner quay staging hoặc site chính về deployment trước bằng lệnh `rollback` (nút trong admin vì owner không chạy lệnh shell; lệnh
 `pnpm demo:wrangler rollback` ở [phát hành tĩnh](../shared/static-release.md) là đường dự phòng): admin Worker gọi workflow `rollback.yml`
-(input `version_id`), workflow chỉ nhận id một trong 10 deployment gần nhất và dùng token deploy Cloudflare sẵn có của `Deploy
-demo`; admin Worker không giữ token deploy. D1 không đổi theo, nên rollback đặt cờ tạm dừng trong D1; trong lúc dừng,
+(input `version_id`, `target`), workflow chỉ nhận id một trong 10 deployment gần nhất và dùng token deploy Cloudflare sẵn có của `Deploy
+demo`; admin Worker không giữ token deploy. D1 không đổi theo, nên rollback staging đặt cờ tạm dừng trong D1 (rollback site chính thì không, vì site chính chỉ đổi khi có người bấm); trong lúc dừng,
 `snapshot` trả 423 nên mọi lần dựng, kể cả merge code, dừng ở bước lấy bản chụp. Owner sửa hoặc đưa bản ghi lỗi vào
 thùng rác rồi bấm "tiếp tục đăng"; bản sửa code khẩn cũng chờ tới lúc đó. Bản đầu không dọn biến thể public tự động: biến thể chỉ bị xóa khi
 `purge` bản gốc của nó, nên deployment cũ vẫn có đủ ảnh khi rollback, trừ media đã `purge`.

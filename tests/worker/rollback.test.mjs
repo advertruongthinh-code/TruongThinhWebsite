@@ -1,4 +1,4 @@
-// Rollback and resume (CMS plan P6 item 6): owner only, 10 latest markers, pause, dispatch of rollback.yml.
+// Rollback and resume (CMS plan P6 item 6): owner only, 10 latest markers of staging or the live site, pause, dispatch of rollback.yml.
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { seedSql } from "../../scripts/cms/seed.mjs";
@@ -74,7 +74,7 @@ test("a rollback pauses publishing, snapshot answers 423 and GitHub gets rollbac
   assert.equal(t.setting("publish_paused"), "1");
   assert.equal(t.calls.length, 1);
   assert.match(t.calls[0].url, /\/workflows\/rollback\.yml\/dispatches$/);
-  assert.equal(t.calls[0].body, `{"ref":"main","inputs":{"version_id":"${version(10)}"},"return_run_details":true}`);
+  assert.equal(t.calls[0].body, `{"ref":"main","inputs":{"version_id":"${version(10)}","target":"staging"},"return_run_details":true}`);
   await assert.rejects(COMMANDS.snapshot.run(new Request(`${ORIGIN}/api/admin/snapshot`), t.env, {}, { service: true }, new URL(`${ORIGIN}/api/admin/snapshot`)), (error) => error.status === 423);
   assert.deepEqual(t.audits(), [`rollback ${version(10)} ok`]);
 });
@@ -102,4 +102,53 @@ test("build-status lists the three latest rollback runs with five fields, or nul
   assert.ok(t.calls.some((c) => c.url.endsWith("/rollback.yml/runs?per_page=3")));
   globalThis.fetch = async () => new Response("no", { status: 500 });
   assert.equal((await t.call("build-status")).body.rollbackRuns, null);
+});
+
+const CODE = "d".repeat(40);
+const CONTENT = "1".repeat(64);
+// Release markers: 1 is the newest; the live site runs marker 1 unless `live` says otherwise.
+async function liveSetup({ live = { commit: CODE, snapshotId: CONTENT }, ...options } = {}) {
+  const t = await setup(options);
+  const at = Date.UTC(2026, 10, 23, 12);
+  const content = (n) => `${CONTENT.slice(String(n).length)}${n}`;
+  for (let n = 1; n <= 12; n += 1) await t.env.MEDIA_PUBLIC.put(`releases/${9999999999999 - at + n * 60000}-${n}.json`, JSON.stringify({ versionId: version(100 + n), commit: CODE, snapshotId: n === 9 ? null : content(n) }));
+  t.env.SITE_LIVE = { fetch: async () => (live ? Response.json(live) : new Response("", { status: 500 })) };
+  t.to = (n) => t.call("rollback", { versionId: version(100 + n), target: "production" });
+  t.content = content;
+  return t;
+}
+
+test("the live site goes back to one of its 10 latest releases and nothing is paused", async () => {
+  const t = await liveSetup();
+  assert.deepEqual(await t.to(2), { status: 202, body: {} });
+  assert.deepEqual(t.calls.filter(({ method }) => method === "POST").map(({ url, body }) => [url.split("/workflows/")[1], JSON.parse(body).inputs]), [["rollback.yml/dispatches", { version_id: version(102), target: "production" }]]);
+  assert.equal(t.setting("publish_paused"), undefined);
+  const { at, ...job } = JSON.parse(t.setting("live_job"));
+  assert.deepEqual(job, { kind: "rollback", scope: null, commit: CODE, snapshotId: t.content(2), versionId: version(102), by: "a", runId: null });
+  assert.deepEqual(t.audits(), [`rollback ${version(102)} ok`]);
+  assert.deepEqual(await t.to(3), { status: 409, body: { error: "release-running" } }, "one job on the live site at a time");
+});
+
+test("the live site: not the running release, not a staging version, not one past the 10 latest", async () => {
+  const t = await liveSetup();
+  for (const id of [version(101), version(2), version(111)]) assert.deepEqual(await t.call("rollback", { versionId: id, target: "production" }), { status: 400, body: { error: "version" } });
+  assert.deepEqual(await t.call("rollback", { versionId: version(102), target: "live" }), { status: 400, body: { error: "shape" } });
+  assert.deepEqual(await t.call("rollback", { versionId: version(102) }), { status: 400, body: { error: "version" } }, "without target it is staging");
+  assert.equal(t.calls.length, 0);
+  // After a rollback the newest marker is not what runs, so it can be chosen again.
+  const back = await liveSetup({ live: { commit: CODE, snapshotId: t.content(2) } });
+  assert.equal((await back.to(2)).status, 400);
+  assert.equal((await back.to(1)).status, 202);
+});
+
+test("a rollback works while the live site does not answer, and to a release built from the repo", async () => {
+  const t = await liveSetup({ live: null });
+  assert.equal((await t.to(9)).status, 202);
+  assert.equal(JSON.parse(t.setting("live_job")).snapshotId, null);
+});
+
+test("a failed dispatch of a live rollback is 502 and gives the lock back", async () => {
+  const t = await liveSetup({ status: 500 });
+  assert.deepEqual(await t.to(2), { status: 502, body: { error: "dispatch" } });
+  assert.equal(t.setting("live_job"), undefined);
 });

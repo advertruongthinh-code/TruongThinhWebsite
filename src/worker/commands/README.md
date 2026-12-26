@@ -21,7 +21,7 @@ Mỗi file `export default` một object `{ method, run(request, env, ctx, actor
 - Ghi bản ghi là một batch D1 có điều kiện: các câu lệnh sau `UPDATE` đầu gắn `records.ts:guard` nên chỉ ghi khi `UPDATE` đó đã ghi (xem `save.ts:writeStatements`).
 - `save` và `draft-delete` có `draft` `{ rev, puts }` thì chỉ xóa đúng nháp mà trang biết; lệnh tới muộn không xóa nháp mới hơn.
 - Lệnh ghi bản ghi không gửi dispatch dựng site: chỉ đặt `build_wanted` (`dispatch.ts:wantBuildStatement`), Cron gửi workflow `ci.yml`. Ngoại lệ là dựng tay (`rebuild`, `resume-publish`); `rollback` gửi `rollback.yml`, `release` gửi `release.yml`.
-- `release` và `build-status` lấy lý do chặn từ cùng hàm `../release.ts:releaseBlock`. `settings.live_job` là khóa chung của mọi việc làm đổi site chính: chỉ ghi bằng câu có điều kiện "còn đúng giá trị đã đọc".
+- `release` và `build-status` lấy lý do chặn từ cùng hàm `../release.ts:releaseBlock`. `settings.live_job` là khóa chung của mọi việc làm đổi site chính: `release` và `rollback` đích `production` chỉ ghi nó qua `../release.ts:startLiveJob` (câu có điều kiện "còn đúng giá trị đã đọc").
 - Việc tạo variant ảnh/video (`dispatchVariants`, workflow `cms-variants.yml`) do `save`, `create`, `update-media`, `upload-media`, `retry-variant` gửi qua `ctx.waitUntil`.
 - Lệnh `snapshot` đọc JSON dạng chuỗi và ghép lại, không parse, để nằm trong giới hạn CPU của Workers Free; `context` làm tương tự.
 - Thứ tự ghi tài khoản: `account-add`, `account-delete` và mở lại khóa trong `account-update` ghi Access policy trước, D1 sau; khóa trong `account-update` và `account-signout` ghi D1 trước rồi mới gọi Access (lỗi Access hoặc revoke được báo bằng `accessSynced: false` hoặc 502, xem đầu từng file).
