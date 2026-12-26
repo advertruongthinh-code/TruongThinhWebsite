@@ -22,10 +22,11 @@ type Answer = { error: string | null; data: any };
 export const gateMessage = (error: string) =>
   error === "forbidden" ? "Tài khoản của bạn chưa được mở trong CMS." : error === "session" ? MESSAGES.session : "Chưa kết nối được CMS. Tải lại trang sau ít phút.";
 
-export function createPlace({ call, setClient, channel, tab, local, origin, gate, go, reload }: {
+export function createPlace({ call, setClient, channel, lock, tab, local, origin, gate, go, reload }: {
   call: (command: string, request?: { body: unknown }) => Promise<Answer>;
   setClient: (id: string) => void;
   channel: Pick<BroadcastChannel, "postMessage" | "onmessage">;
+  lock: <T>(run: () => Promise<T>) => Promise<T>; // one tab of this browser at a time
   tab: DraftStorage; // sessionStorage
   local: DraftStorage; // localStorage
   origin: string;
@@ -35,6 +36,7 @@ export function createPlace({ call, setClient, channel, tab, local, origin, gate
 }) {
   let id = "";
   let open = false; // the dock is on screen: this page holds the place, or has just lost it
+  let left: boolean | undefined; // set once this page signs out: whether the drafts stay
   let beat: ReturnType<typeof setInterval> | undefined;
   let bye: ReturnType<typeof setTimeout> | undefined;
 
@@ -67,12 +69,14 @@ export function createPlace({ call, setClient, channel, tab, local, origin, gate
     };
   }
 
-  async function claim() {
+  // The other tabs hear of a claim before the next one goes out, so the last to be told is the one that has the place. A claim without an
+  // answer may have reached the server, so they hear of it too.
+  const claim = () => lock(async () => {
     const { error } = await call("claim", { body: {} });
     if (error) gate(gateMessage(error));
-    else say("claimed");
+    if (!error || error === "offline") say("claimed");
     return !error;
-  }
+  });
 
   /** Another machine has the place: say so, then sign this one out. */
   function moved() {
@@ -91,17 +95,25 @@ export function createPlace({ call, setClient, channel, tab, local, origin, gate
   /** Signs this browser out (R1). Drafts are only on this machine until G4c, so they stay unless the person let them go. */
   function leave(keepDrafts: boolean) {
     stop();
+    left = keepDrafts;
+    clear();
+    go(`/cdn-cgi/access/logout?${new URLSearchParams({ returnTo: origin })}`);
+  }
+
+  /** What leave() lets go, once more when the page goes away: a save answered in between writes a draft again. */
+  function clear() {
+    if (left === undefined) return;
     for (const storage of [local, tab]) {
       const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)!);
-      for (const key of keys) if (key.startsWith(PREFIX) && !(keepDrafts && key.startsWith(DRAFT_PREFIX))) storage.removeItem(key);
+      for (const key of keys) if (key.startsWith(PREFIX) && !(left && key.startsWith(DRAFT_PREFIX))) storage.removeItem(key);
     }
-    go(`/cdn-cgi/access/logout?${new URLSearchParams({ returnTo: origin })}`);
   }
 
   return {
     moved,
     presence,
     leave,
+    clear,
     /** Who is signed in once this page holds the place; null while the gate says why it does not. */
     async start(): Promise<User | null> {
       await takeId();

@@ -19,7 +19,7 @@ tests:
   - tests/worker/account-settings.test.mjs
   - tests/worker/accounts.test.mjs
   - tests/worker/auth.test.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # CMS tài khoản, phiên và cài đặt
@@ -43,7 +43,9 @@ Có code ở `src/admin/app/session.ts`. Đáy dải icon trái có nút bánh r
 xuất bây giờ sẽ mất phần đó." với "Ở lại" và "Vẫn đăng xuất". Phiên staging trên trình duyệt đó cũng hết, vì Access dùng
 chung một phiên. Tới G4c nháp chỉ nằm trên máy: chưa có gì để gửi nốt, N đếm mọi nháp trên máy, và chỉ "Vẫn đăng xuất" mới xóa
 nháp. Bị đăng xuất vì `moved` (R3) hoặc `signed-out` (R2) thì giữ nguyên các khóa `tt-cms-draft:*`, chỉ xóa khóa còn lại
-của CMS. Trang sau đăng xuất là trang đăng nhập Access (Google, mã PIN gửi qua email dự phòng) `[CẦN LÀM RÕ: returnTo có dẫn về trang đăng nhập
+của CMS; nháp giữ lại chưa ghi thuộc tài khoản nào, nên người đăng nhập sau trên trình duyệt đó thấy được và "Vẫn đăng xuất" của họ xóa luôn.
+Lúc trang rời đi thì xóa thêm một lần, vì lần lưu trả lời muộn có thể ghi lại nháp; bấm Back về trang CMS cũ thì trang tải lại từ đầu, không hiện
+lại nội dung cũ. Trang sau đăng xuất là trang đăng nhập Access (Google, mã PIN gửi qua email dự phòng) `[CẦN LÀM RÕ: returnTo có dẫn về trang đăng nhập
 không; bước 0 của PR 2 kiểm]`. Phiên Access hết hạn vẫn tới client dạng chuyển hướng như hiện nay, không phải 401.
 
 ```gherkin
@@ -107,7 +109,8 @@ hai trang tạm `records.*`, `status.*` không gửi header và router không bi
 xuất: hiện "CMS đã mở ở nơi khác, máy này đăng xuất" khoảng 3 giây rồi làm bước xóa khóa và điều hướng của R1, không hỏi
 về nháp, không có chế độ chỉ xem; phần sửa vài giây cuối chưa lên server bị mất. Nơi thay là một tab khác của cùng trình duyệt
 thì tab cũ không đăng xuất, vì hai tab chung một phiên Access và tab mới sẽ bị đăng xuất theo: tab cũ bỏ dock, chỉ còn dòng
-"CMS đang mở ở nơi khác" và nút "Dùng ở đây"; tab mới báo cho nó qua `BroadcastChannel` (agent đề xuất). Nơi cũ đã đóng hoặc máy đã ngủ quá 3
+"CMS đang mở ở nơi khác" và nút "Dùng ở đây"; tab mới báo cho nó qua `BroadcastChannel` (agent đề xuất). Các tab của một trình duyệt gửi `claim` lần lượt (`navigator.locks`), nên tab
+được báo cuối đúng là tab server ghi nhận. Nơi cũ đã đóng hoặc máy đã ngủ quá 3
 phút thì trang mới tự nhận, không hỏi. Không có khóa từng bài: hai tài khoản mở cùng một bài thì cả hai sửa được, người lưu sau
 được hỏi giữ bản nào ([CMS R4](cms.md#r4-phiên-bản-xung-đột-và-nhật-ký)) (owner 2026-12-14).
 
@@ -264,7 +267,7 @@ dùng token Design System. Ảnh 1440px cho owner duyệt trước khi bỏ draf
 | R2 | `tests/worker/auth.test.mjs` (không có `iat` khi đã đá phiên thì 401, `iat` trước mốc 401, bằng mốc qua, khóa vẫn 403, dev bỏ qua); `tests/worker/accounts.test.mjs` (`account-signout` theo vai trò, 404, URL và body thu hồi, lỗi Cloudflare, Cron thử lại); `tests/tooling/tokens.test.mjs` (đủ hai nhóm quyền) |
 | R7 | `tests/worker/accounts.test.mjs` (`account-delete` xóa khỏi Access và D1 cùng phiên, cài đặt, nháp; nhật ký còn email; nhân viên đã khóa; xóa hai lần thì 404; thêm lại ngay và trống, có mốc đá phiên; owner 409, 404, 400, Access lỗi 502 không đổi gì, revoke lỗi vẫn xóa; `account-list` đếm `drafts`); `tests/worker/auth.test.mjs` (tài khoản bị xóa 403 ngay, JWT cũ sau khi thêm lại 401) |
 | R3, R4, R5 | `tests/worker/account-settings.test.mjs` (thiếu header cho qua, header sai 400, 409 `moved` có nhật ký, hết hạn 180 giây, `prefs-set` từng phần, giới hạn đúng và vượt một đơn vị, `quiet` khi 429, `draft-put` 409 `stale`, `limit`, 404, nháp riêng từng người, `save` và `purge` xóa nháp) |
-| R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa) |
+| R1, R2, R3 | `tests/admin/session.test.mjs` (`BroadcastChannel` và đồng hồ giả: tab nhân bản nhận id mới, `claim` theo `whoami.active`, `presence` 60 giây và khi focus, `moved` rồi đăng xuất sau 3 giây và giữ nháp, tab cùng trình duyệt không đăng xuất, hai tab mở cùng lúc, `claim` lỗi, xóa thêm lần nữa khi trang rời đi, header và ba lý do mất phiên của `api.js`); `tests/admin/editor.e2e.mjs` (tab thứ hai và máy thứ hai cùng tài khoản, hỏi trước khi mất nháp, xóa khóa) |
 | R4 tới R7 | cần: e2e PR 3 cho CUJ trong gherkin, phím trên Chrome, tách cửa sổ |
 | Không dùng AI | `rg -n "anthropic\|openai\|ai\.run" src/worker/commands` không có kết quả trong các lệnh của spec này |
 

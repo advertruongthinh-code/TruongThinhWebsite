@@ -36,12 +36,12 @@ const server = () => {
   };
   return held;
 };
-function page({ remote = server(), channel = browser()(), tab = storage(), local = storage() } = {}) {
+function page({ remote = server(), channel = browser()(), lock = (run) => run(), tab = storage(), local = storage() } = {}) {
   const seen = { gate: "", went: null, reloads: 0, client: "", tab, local };
   seen.place = createPlace({
     call: async (command) => remote.answer(command, seen.client),
     setClient: (id) => { seen.client = id; },
-    channel, tab, local, origin: "https://cms.example",
+    channel, lock, tab, local, origin: "https://cms.example",
     gate: (message) => { seen.gate = message; },
     go: (url) => { seen.went = url; },
     reload: () => { seen.reloads += 1; },
@@ -99,6 +99,38 @@ test("a CMS that does not open says why and claims nothing", async () => {
   }
 });
 
+test("a claim that fails opens nothing and reloads nothing", async () => {
+  const remote = server();
+  const { answer } = remote;
+  remote.answer = (command, client) => (command === "claim" ? { error: "offline", data: {} } : answer(command, client));
+  const seen = page({ remote });
+  assert.equal(await seen.start(), null);
+  assert.equal(seen.gate, gateMessage("offline"));
+  await seen.place.take();
+  assert.equal(seen.reloads, 0);
+  mock.timers.tick(60_000);
+  assert.deepEqual(remote.calls, ["whoami"], "no presence without the place");
+});
+
+test("two tabs that start together: the one the server heard last has the place, the other waits", async () => {
+  const [open, remote] = [browser(), server()];
+  // The answers come back in the wrong order when both claims are out at once.
+  const { answer } = remote;
+  let claims = 0;
+  const slow = { answer: async (command, client) => {
+    const said = answer(command, client);
+    if (command === "claim" && (claims += 1) === 1) for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
+    return said;
+  } };
+  let last = Promise.resolve();
+  const lock = (run) => { last = last.then(run); return last; };
+  const [one, two] = [page({ remote: slow, channel: open(), lock }), page({ remote: slow, channel: open(), lock })];
+  const users = [one.place.start(), two.place.start()];
+  await Promise.all(users);
+  assert.equal(remote.by, two.client);
+  assert.deepEqual([one.gate, two.gate], [AWAY, ""]);
+});
+
 test("presence goes out every 60 seconds and on focus; a lost place says so for 3 seconds, then signs out", async () => {
   const remote = server();
   const seen = page({ remote, local: storage({ "tt-cms-draft:news:a": "{}", "tt-cms-theme": "dark", "tt-cms-open": "{}", other: "1" }) });
@@ -135,6 +167,15 @@ test("Đăng xuất that lets the drafts go clears every key of the CMS", () => 
   const seen = page({ local: storage({ "tt-cms-draft:news:a": "{}", "tt-cms-theme": "dark", other: "1" }), tab: storage({ "tt-cms-client": "x" }) });
   seen.place.leave(false);
   assert.deepEqual([seen.local.keys(), seen.tab.keys(), seen.went], [["other"], [], LOGOUT]);
+  seen.local.setItem("tt-cms-draft:news:a", "{}"); // a save answered while the browser goes to the login page
+  seen.place.clear();
+  assert.deepEqual(seen.local.keys(), ["other"]);
+});
+
+test("a page that goes away without signing out keeps everything", () => {
+  const seen = page({ local: storage({ "tt-cms-draft:news:a": "{}" }) });
+  seen.place.clear();
+  assert.deepEqual(seen.local.keys(), ["tt-cms-draft:news:a"]);
 });
 
 test("a place taken by a tab of the same browser waits instead of signing both out", async () => {
@@ -189,6 +230,8 @@ test("every command carries X-CMS-Client; 409 moved, 401 signed-out and an expir
   answer = () => new Response("<html>", { headers: { "Content-Type": "text/html" } });
   assert.equal((await call("save", { body: {} })).error, "session");
   assert.deepEqual(heard, ["moved", "signed-out", "session"]);
+  answer = () => new Response("<html>", { status: 502, headers: { "Content-Type": "text/html" } });
+  assert.equal((await call("presence", { body: {} })).error, "unavailable", "a gateway page is no lost session");
   says(409, { error: "version", current: { version: 2 } });
   assert.deepEqual(await call("save", { body: {} }), { status: 409, error: "version", data: { error: "version", current: { version: 2 } } });
   assert.equal(heard.length, 3, "a save conflict is not a lost place");
