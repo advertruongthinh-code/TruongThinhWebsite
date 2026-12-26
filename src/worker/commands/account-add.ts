@@ -1,18 +1,18 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/account-add { email, role } (CMS plan P7; cms.md R2): Access policy first, D1 only after it succeeds.
 // The CMS has exactly one owner (owner 2026-11-29), so a new account is always staff: role owner is 409 one-owner.
 import { addPolicyEmail, removePolicyEmail } from "../access.ts";
 import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { nowSeconds } from "../session.ts";
+import type { Command, Role } from "../command.ts";
 
 export const EMAIL = /^[^@\s"'<>(),;:\\[\]]+@[^@\s"'<>(),;:\\[\]]+\.[^@\s"'<>(),;:\\[\]]+$/;
-export const ROLES = ["owner", "staff"];
+export const ROLES: readonly Role[] = ["owner", "staff"];
 
 export default {
   method: "POST",
   owner: true,
   async run(request, env, _ctx, actor) {
-    const body = await readJson(request);
+    const body = await readJson<{ email?: unknown; role: Role }>(request);
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     if (email.length > 254 || !EMAIL.test(email) || !ROLES.includes(body.role)) throw new HttpError(400, { error: "shape" });
     const target = { type: "account", id: email };
@@ -21,7 +21,7 @@ export default {
     try {
       await addPolicyEmail(env, email);
     } catch (error) {
-      console.error("account-add access", error.message);
+      console.error("account-add access", (error as Error).message);
       throw new HttpError(502, { error: "access" }, target);
     }
     const now = new Date().toISOString();
@@ -42,4 +42,4 @@ export default {
     });
     return json({ email, role: body.role, status: "active" }, 201);
   },
-};
+} satisfies Command;

@@ -1,4 +1,3 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/upload-media (CMS plan P2, Q6, Q9): the body is the file; it streams into the private bucket, never into memory.
 import { ID } from "../../cms/contract.ts";
 import { variantKey } from "../../cms/media-ref.ts";
@@ -6,15 +5,18 @@ import { dispatchVariants } from "../dispatch.ts";
 import { auditStatement, HttpError, json } from "../http.ts";
 import { hex, IMAGE_EXT, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, nextMediaId, sniff } from "../media.ts";
 import { contentRevStatement, guard, isUniqueId } from "../records.ts";
+import type { Command } from "../command.ts";
+import type { Media } from "../../cms/contract.ts";
+import type { RecordRow } from "../rows.ts";
 
-const bounded = (value, max) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= max;
-const UPLOAD_EXT = { ...IMAGE_EXT, "video/mp4": "mp4" };
+const bounded = (value: string, max: number) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= max;
+const UPLOAD_EXT: Record<string, string> = { ...IMAGE_EXT, "video/mp4": "mp4" };
 
 export default {
   method: "POST",
   upload: true,
   async run(request, env, ctx, actor, url) {
-    const type = request.headers.get("Content-Type");
+    const type = request.headers.get("Content-Type") as string; // null is no key of UPLOAD_EXT
     const ext = Object.hasOwn(UPLOAD_EXT, type) ? UPLOAD_EXT[type] : undefined;
     if (!ext) throw new HttpError(415, { error: "type" });
     // shortcut: one PUT through the Worker, capped at 95 MB by the 100 MB request body limit of the Cloudflare Free plan; switch to R2 multipart parts when larger videos are needed
@@ -28,8 +30,8 @@ export default {
     if (video && (!/^\d+(\.\d+)?$/.test(durationText) || !(duration > 0 && duration <= 600) || !ID.test(posterId))) throw new HttpError(400, { error: "query" });
     const [width, height] = [Number(widthText), Number(heightText)];
     if (video) {
-      const poster = await env.DB.prepare("SELECT status, data FROM records WHERE type = 'media' AND id = ?").bind(posterId).first();
-      const shot = poster && poster.status !== "trashed" ? JSON.parse(poster.data) : null;
+      const poster = await env.DB.prepare("SELECT status, data FROM records WHERE type = 'media' AND id = ?").bind(posterId).first<Pick<RecordRow, "status" | "data">>();
+      const shot: Media | null = poster && poster.status !== "trashed" ? JSON.parse(poster.data) : null;
       // Only an uploaded raster image can be a poster: repo media have no original in R2 and SVG has no frame size.
       if (shot?.kind !== "image" || shot.source !== "r2" || !Object.hasOwn(IMAGE_EXT, shot.mime)) throw new HttpError(400, { error: "poster" });
       if (Math.abs(shot.width * height - shot.height * width) > 0.01 * shot.width * height) throw new HttpError(400, { error: "poster-ratio" });
@@ -46,13 +48,13 @@ export default {
       await env.MEDIA_ORIGINALS.delete(key);
       throw new HttpError(400, { error: "bytes" }, target);
     }
-    const hash = `md5:${hex(object.checksums.md5)}`;
+    const hash = `md5:${hex(object.checksums.md5!)}`;
     const variant = await variantKey(hash, [0, 0, width, height]);
     const status = altVi.trim() && altEn.trim() ? "published" : "draft";
     const text = JSON.stringify({ id, kind: video ? "video" : "image", source: "r2", originalKey: key, hash, bytes: length, mime: type, width, height, ...(video ? { duration, posterId } : {}), altVi, altEn, tags: [] });
     const now = new Date().toISOString();
     const G = guard("media", id, writeId);
-    let written;
+    let written: D1Result[];
     try {
       written = await env.DB.batch([
         // A video row is written only while its poster is still not trashed, checked in the same batch as the
@@ -79,4 +81,4 @@ export default {
     ctx?.waitUntil?.(dispatchVariants(env, [variant]));
     return json({ id, version: 1, status, variant: { key: variant, status: "pending" } }, 201);
   },
-};
+} satisfies Command;

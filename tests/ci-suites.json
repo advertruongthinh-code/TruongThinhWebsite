@@ -82,6 +82,10 @@
       "specs": [],
       "tests": ["node tests/admin/ui-kit.e2e.mjs && node scripts/cms/build-admin.mjs && node tests/admin/editor.e2e.mjs && node tests/admin/accounts.e2e.mjs && node tests/admin/presence.e2e.mjs"]
     },
+    "staging-hud": {
+      "specs": ["cms-staging-hud"],
+      "tests": ["node tests/site/staging-hud.e2e.mjs"]
+    },
     "shell": {
       "smoke": "node tests/site/shared-header-single-line.e2e.mjs",
       "specs": ["site-shell", "phone-header-scroll"],

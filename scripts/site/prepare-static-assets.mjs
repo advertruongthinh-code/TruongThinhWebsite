@@ -25,6 +25,7 @@ import { linkContext, renderStandardPage } from "./page-source.mjs";
 import { embedVietnameseText, finishPage } from "./page-finish.mjs";
 import { PUBLIC_ORIGIN, alternateLinks, breadcrumbLd, cardHref, collectionLd, descriptionPatch, emit, escapeHtml, homePath, languageLinks, localeHtml, localized, localizedLd, ogImageTag, pageName, pageNameHeading, localePrefix, phonePacksScript, projectRoot, readJson, replaceCounted, routeLocale, siteRoot as sourceRoot, titleTag } from "./lib.mjs";
 import { ROUTES } from "../tooling/serve-static-parity.mjs";
+import { addStagingHud } from "./staging-hud.mjs";
 
 // TT_SITE_OUT lets a test build into a temp dir instead of the shared .site-output.
 const outputRoot = process.env.TT_SITE_OUT || path.join(projectRoot, ".site-output");
@@ -59,6 +60,8 @@ const swiperStyleSources = [
 if (path.dirname(outputRoot) !== projectRoot || path.dirname(sourceRoot) !== path.join(projectRoot, "src")) {
   throw new Error("Static source or output escaped the project root.");
 }
+const stagingHud = process.env.TT_STAGING_HUD === "1";
+if (stagingHud && process.env.TARGET === "production") throw new Error("TT_STAGING_HUD must not reach the live site");
 
 const artifact = buildAdvertisingArtifact();
 
@@ -468,6 +471,7 @@ for (const cluster of ADVERTISING_PAGES.filter(({ filter, cluster }) => filter =
     await writeFile(destination, localeHtml(embedVietnameseText(html, destination), locale), "utf8");
   }
 }
+if (stagingHud) await addStagingHud(outputRoot);
 // What this build is made of; a CMS content run reads it from staging to rebuild the same commit (docs/designs/cms/cms-data.md R6).
 await writeFile(path.join(outputRoot, "build-info.json"), `${JSON.stringify({ commit: process.env.TT_BUILD_COMMIT || null, snapshotId: process.env.TT_SNAPSHOT_ID || null, snapshotAt: process.env.TT_SNAPSHOT_AT || null })}\n`, "utf8");
 

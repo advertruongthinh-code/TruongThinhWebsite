@@ -39,6 +39,14 @@ test("src/site importing CMS code fails", () => {
   assert.equal(cmsImportErrors(Object.keys(files), reader(files)).length, 2);
 });
 
+test("the staging HUD never imports CMS code", () => {
+  const files = {
+    "src/staging-hud/bad.ts": 'import { ICONS } from "../admin/ui/icons.ts";\n',
+    "src/staging-hud/ok.ts": 'import css from "./hud.css";\n',
+  };
+  assert.deepEqual(cmsImportErrors(Object.keys(files), reader(files)).map((e) => e.split(" ")[2]), ["src/staging-hud/bad.ts"]);
+});
+
 test("the site build and the shared core never import CMS-only code, the core never imports node:", () => {
   const files = {
     "scripts/site/ok.mjs": 'import { resolveLink } from "../../src/cms/links.mjs";\n',

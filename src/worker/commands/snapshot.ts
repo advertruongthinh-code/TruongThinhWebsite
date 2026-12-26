@@ -1,9 +1,10 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // GET /api/admin/snapshot for the build (CMS plan Q2, Q12). Workers Free has 10 ms CPU per request, and the whole snapshot
 // (1.26 MB on the seed) measured 17-38 ms in S4, so it is served in pages: no query = index, ?type=&page= = one page.
 // Pages join stored JSON text without parsing it. collectSnapshot (src/cms/collect-snapshot.ts) puts them back together.
 // The index also carries cronAt for the nightly dead-Cron check (scripts/cms/check-cron.mjs); collectSnapshot leaves it out.
 import { HttpError } from "../http.ts";
+import type { Command } from "../command.ts";
+import type { RecordRow } from "../rows.ts";
 
 export const PAGE_SIZE = 40;
 const LIVE = "r.status = 'published' AND r.type != 'media' AND (r.pending = 0 OR r.live_version IS NOT NULL)";
@@ -23,27 +24,30 @@ const REDIRECTS_SQL = "SELECT type, locale, slug, id FROM slug_history ORDER BY 
 const CRON_SQL = "SELECT value FROM settings WHERE key = 'cron_at'";
 const HELD_SQL = "SELECT type, id FROM records WHERE status = 'published' AND type != 'media' AND pending > 0 AND live_version IS NULL";
 
-const reply = (text) => new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+interface Stamp { stamp: string }
+const reply = (text: string) => new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 export default {
   method: "GET",
   service: true,
   async run(request, env) {
-    const paused = await env.DB.prepare("SELECT value FROM settings WHERE key = 'publish_paused'").first();
+    const paused = await env.DB.prepare("SELECT value FROM settings WHERE key = 'publish_paused'").first<{ value: string }>();
     if (paused?.value === "1") throw new HttpError(423, { error: "publish paused" });
     const params = new URL(request.url).searchParams;
     const type = params.get("type");
     if (type === null && !params.has("page")) {
-      const [stamp, types, redirects, held, cron] = await env.DB.batch([STAMP_SQL, TYPES_SQL, REDIRECTS_SQL, HELD_SQL, CRON_SQL].map((sql) => env.DB.prepare(sql)));
+      const [stamp, types, redirects, held, cron] = await env.DB.batch([STAMP_SQL, TYPES_SQL, REDIRECTS_SQL, HELD_SQL, CRON_SQL].map((sql) => env.DB.prepare(sql))) as [
+        D1Result<Stamp>, D1Result<{ type: string; n: number }>, D1Result, D1Result, D1Result<{ value: string }>,
+      ];
       const counts = Object.fromEntries(types.results.map((row) => [row.type, row.n]));
       return reply(JSON.stringify({ schema: 1, takenAt: new Date().toISOString(), stamp: stamp.results[0].stamp, pageSize: PAGE_SIZE, types: counts, redirects: redirects.results, held: held.results, cronAt: cron.results[0]?.value ?? null }));
     }
     const pageText = params.get("page") ?? "";
     if (!type || !/^\d{1,6}$/.test(pageText)) throw new HttpError(400, { error: "bad page" });
     const page = Number(pageText);
-    const [stamp, rows] = await env.DB.batch([env.DB.prepare(STAMP_SQL), env.DB.prepare(PAGE_SQL).bind(type, page * PAGE_SIZE)]);
+    const [stamp, rows] = await env.DB.batch([env.DB.prepare(STAMP_SQL), env.DB.prepare(PAGE_SQL).bind(type, page * PAGE_SIZE)]) as [D1Result<Stamp>, D1Result<Pick<RecordRow, "type" | "data">>];
     let body = "";
     for (const row of rows.results) body += (body ? "," : "") + row.data;
     return reply(`{"stamp":${JSON.stringify(stamp.results[0].stamp)},"type":${JSON.stringify(type)},"page":${page},"records":[${body}]}`);
   },
-};
+} satisfies Command;

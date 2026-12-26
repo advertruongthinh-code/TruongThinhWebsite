@@ -1,7 +1,7 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/prefs-set { theme?, workspace?, layouts? } (docs/designs/cms/cms-account.md R4): each key present replaces its value.
 // Named layouts are edited by the client on the whole array; one editing place per account (R3) means no cross overwrite.
 import { HttpError, isPlainObject, json, readJson } from "../http.ts";
+import type { Command } from "../command.ts";
 
 const THEMES = ["light", "dark", "system"];
 const MAX_WORKSPACE = 48_000;
@@ -9,9 +9,9 @@ const MAX_LAYOUTS = 40_000;
 const MAX_LAYOUT_COUNT = 20;
 const RESERVED = "mặc định";
 
-const layoutName = (name) => (typeof name === "string" ? name.normalize("NFC").trim() : "");
+const layoutName = (name: unknown) => (typeof name === "string" ? name.normalize("NFC").trim() : "");
 
-function layoutsText(layouts) {
+function layoutsText(layouts: unknown) {
   if (!Array.isArray(layouts) || layouts.length > MAX_LAYOUT_COUNT) return null;
   const seen = new Set();
   const clean = [];
@@ -19,7 +19,7 @@ function layoutsText(layouts) {
     const name = layoutName(layout?.name);
     const key = name.toLowerCase();
     if (!isPlainObject(layout) || name.length < 1 || name.length > 40 || key === RESERVED || seen.has(key)
-      || !isPlainObject(layout.frame) || !Number.isInteger(layout.updatedAt) || layout.updatedAt < 0) return null;
+      || !isPlainObject(layout.frame) || !Number.isInteger(layout.updatedAt) || (layout.updatedAt as number) < 0) return null;
     seen.add(key);
     clean.push({ name, frame: layout.frame, updatedAt: layout.updatedAt });
   }
@@ -31,7 +31,7 @@ export default {
   method: "POST",
   quiet: true,
   async run(request, env, _ctx, actor) {
-    const body = await readJson(request);
+    const body = await readJson<{ theme?: string; workspace?: unknown; layouts?: unknown }>(request);
     const sets = [];
     if (body.theme !== undefined) {
       if (!THEMES.includes(body.theme)) throw new HttpError(400, { error: "theme" });
@@ -54,4 +54,4 @@ export default {
     ]);
     return json({ ok: true });
   },
-};
+} satisfies Command;

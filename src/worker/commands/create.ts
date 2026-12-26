@@ -1,15 +1,16 @@
-// @ts-nocheck -- renamed only (step C3); types arrive in C4.
 // POST /api/admin/create (CMS plan P1, Q9): a new draft of a list type; singletons and media are refused.
 import { ID, OPEN_TYPES, recordName, recordSlugs } from "../../cms/contract.ts";
 import { dispatchVariants } from "../dispatch.ts";
 import { auditStatement, HttpError, isPlainObject, json, readJson } from "../http.ts";
 import { contentRevStatement, FIXED_TYPES, guard, isUniqueId, isUniqueSlug } from "../records.ts";
 import { prepare, writeStatements } from "./save.ts";
+import type { Command } from "../command.ts";
+import type { RecordType } from "../../cms/contract.ts";
 
 export default {
   method: "POST",
   async run(request, env, ctx, actor) {
-    const { type, id, data } = await readJson(request);
+    const { type, id, data } = await readJson<{ type: RecordType; id: unknown; data: unknown }>(request);
     if (!OPEN_TYPES.includes(type) || type === "media" || FIXED_TYPES.includes(type) || typeof id !== "string" || !ID.test(id) || !isPlainObject(data)) throw new HttpError(400, { error: "shape" });
     const target = { type, id };
     if (JSON.stringify(data).length > 512_000) throw new HttpError(400, { error: "too-large" }, target);
@@ -37,4 +38,4 @@ export default {
     if (prepared.redo.length) ctx?.waitUntil?.(dispatchVariants(env, prepared.redo));
     return json({ type, id, version: 1, status: "draft" }, 201);
   },
-};
+} satisfies Command;
