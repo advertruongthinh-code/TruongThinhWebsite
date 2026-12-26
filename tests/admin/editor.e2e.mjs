@@ -1243,7 +1243,8 @@ try {
   await page.getByText("CMS đang mở ở nơi khác", { exact: true }).waitFor();
   assert.equal(await page.locator(".dock").isVisible(), false);
   await second.locator('[data-field="title"] input').first().fill("Sửa ở tab kia");
-  await page.getByRole("button", { name: "Dùng ở đây" }).click();
+  // The waiting page already hears of the new name, so its text does not tell that the page has started again.
+  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Dùng ở đây" }).click()]);
   await page.waitForFunction(() => globalThis.document.querySelector("#record-name")?.textContent === "Sửa ở tab kia");
   assert.equal(await title.inputValue(), "Sửa ở tab kia");
   assert.equal(await page.locator("#undo").isDisabled(), true);
