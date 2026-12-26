@@ -7807,7 +7807,7 @@ body.is-masonry-browse .site-footer {
 .detail-cta[data-masonry-grid-cta] .detail-cta__copy {
   z-index: 2;
   width: min(78rem, 100%);
-  /* --masonry-cta-anchor: with the search slot the anchor is the heading-and-bar cluster's centre at the optical centre (search-bar R4). */
+  /* --masonry-cta-anchor: with the search slot the anchor is the heading-and-bar cluster's centre, else the last baseline (CTA R1). */
   margin-bottom: calc(max(var(--masonry-cta-anchor, 50dvh - var(--masonry-cta-footer-height, 0px)),
     var(--masonry-gap) + var(--masonry-cta-copy-below, 0px)) - var(--masonry-cta-copy-below, 0px));
 }

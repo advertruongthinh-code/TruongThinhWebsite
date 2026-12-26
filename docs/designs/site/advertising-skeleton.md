@@ -23,7 +23,7 @@ updated: 2026-12-25
 Batch skeleton nối tiếp [masonry](advertising-masonry.md) từ đáy card thật tới footer, mặt là Flow WebGL với 12
 preset, làm nền cho CTA cuối trang. Spec sở hữu hình học batch, preset, assignment, vòng đời và WebGL context. Card
 PC, iPhone và iPad chờ ảnh bằng khung Flow trong 4 màu của ảnh, điện thoại khác bằng lớp màu ([tải theo nấc R9](progressive-loading.md#r9-card-chờ-ảnh-bằng-flow-hoặc-lớp-màu)). Vị trí chữ CTA ở
-[CTA giữa viewport](advertising-cta-center-parallax.md), kính ở [Kính](glass-surface.md).
+[CTA cuối lưới](advertising-cta-center-parallax.md), kính ở [Kính](glass-surface.md).
 
 ## Hành vi
 
@@ -37,7 +37,7 @@ khi lưới từ 3 cột và lỗ không quá nửa cột, không có chỗ thì
 ([masonry R5](advertising-masonry.md#r5-hình-học-masonry)): hai đáy chênh nhau thì khung một cột cuối của cột ngắn hơn
 (trong batch) kéo dài đúng phần chênh, đáy là card thật hay khung hai cột thì khung hai cột chỉ đặt khi hai đáy bằng nhau.
 Masonry không còn lỗ, nên batch không có khung lấp lỗ. Hai trang lưới chính (Sản phẩm quảng cáo và Công trình) đặt `data-skeleton-ratios="landscape:0.72 square:1 portrait:1.32 wide:0.5"` nên có khung ngang `wide` trải hai cột từ lưới 3 cột; batch cuối related ở detail (`spanSkeleton: false`) bỏ mọi band trải hai cột. Band mặc định (w/h tối đa 1.39) đều giữ một cột. Trang đổi band và số khung bằng attribute trên batch: `data-skeleton-ratios="landscape:0.72 square:1 wide:0.5"`
-(id:cao/rộng), `data-skeleton-count` (tối đa N khung, cột có thể dừng trước đáy batch; mặc định lấp tới đáy), tỷ lệ dưới `0.1` bị bỏ. Card tạm chờ dựng phủ đúng khung card thật kể cả card hai cột (card cao đúng bằng media, [media-card R2](media-card.md#r2-canvas-và-hàng-pill-trong-media)). Batch kết thúc ở đáy CTA, ngay trên footer; chiều cao đuôi theo [CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn).
+(id:cao/rộng), `data-skeleton-count` (tối đa N khung, cột có thể dừng trước đáy batch; mặc định lấp tới đáy), tỷ lệ dưới `0.1` bị bỏ. Card tạm chờ dựng phủ đúng khung card thật kể cả card hai cột (card cao đúng bằng media, [media-card R2](media-card.md#r2-canvas-và-hàng-pill-trong-media)). Ở đỉnh khu cuối batch bắt đầu một hàng mới ([CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)). Batch kết thúc ở đáy CTA, ngay trên footer; chiều cao đuôi theo [CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn).
 Khung đặt vào cột có đáy thấp nhất trước, cao bằng bề rộng khung nhân một band; mặc định ba band ngang `0.72`, vuông
 `1`, đứng `1.32`; khung không chừa chỗ tên vì tên nằm trong media ở mọi lưới, kể cả trang Công trình. Một cột không có hai khung liền cùng band; cùng độ sâu ưu tiên band khác. Runtime thử tối đa 8 phương án theo
 seed lượt duyệt, chọn phương án có ít nhất 2 band trong 4 khung đầu và không quá 3 khung liền cùng band trong 12 khung
@@ -186,11 +186,11 @@ Then batch chỉ dùng một context, tổng không lúc nào quá 12, không l�
 
 ### R6. CTA, Kính và footer trên batch
 
-CTA `section.detail-cta[data-masonry-grid-cta]` là [khu cuối trang](site-shell.md#r14-khu-cuối-trang), đỉnh khu ở `--masonry-cta-top` (đáy masonry cộng một phần ba
-chiều cao màn), CTA cao `--masonry-cta-tail-height`; hình học, chân chữ, cỡ tiêu đề, parallax theo
-[CTA giữa viewport](advertising-cta-center-parallax.md). Kính dạng cung đặt theo đáy batch, đáy card thật, đỉnh khu cuối, bề rộng card
-và cụm CTA (`arcGlassGeometry`): card phía trên vẫn nét, ô màu nhòe dần và tan hết ở đỉnh khu cuối, Flow vẫn chạy bên dưới nên nền khu cuối là màu trôi mềm, không còn cạnh ô
-(owner 2026-12-25), đáy batch trắng tuyệt đối
+CTA `section.detail-cta[data-masonry-grid-cta]` là [khu cuối trang](site-shell.md#r14-khu-cuối-trang), đỉnh khu ở `--masonry-cta-top` (đáy masonry) cộng
+khoảng trên của khu, CTA cao `--masonry-cta-tail-height`; hình học, vị trí chữ, cỡ tiêu đề, parallax theo
+[CTA cuối lưới](advertising-cta-center-parallax.md). Kính dạng cung đặt theo đáy batch, đỉnh khu cuối, bề rộng card
+và cụm CTA (`arcGlassGeometry`): khoảng nửa trên khu cuối là ô nét, từ ngay trên tiêu đề xuống ô mờ dần dưới kính, Flow vẫn chạy bên dưới
+(owner 2026-12-26), đáy batch trắng tuyệt đối
 ([Kính R2–R3](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần)). Khi duyệt masonry footer không có khoảng
 phía trên, floating CTA ẩn ([shell R10](site-shell.md#r10-floating-cta-và-footer)).
 
@@ -198,7 +198,7 @@ phía trên, floating CTA ẩn ([shell R10](site-shell.md#r10-floating-cta-và-f
 Given trang Advertising ở bất kỳ filter nào
 When cuộn tới cuối trang
 Then batch kết thúc ngay trên footer, đáy batch trắng, CTA đọc được trên kính
-And từ đáy navbar tới footer không thấy cạnh ô màu nào
+And khoảng nửa trên khu cuối thấy các ô Flow nét, navbar không cắt ngang ô nào
 ```
 
 ### R7. Reduced motion và fallback

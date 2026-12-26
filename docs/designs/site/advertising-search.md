@@ -173,7 +173,7 @@ And lần sau trang đứng yên, thanh báo "Lỗi tìm kiếm" kèm "Thử l�
 ### R7. Thanh tìm kiếm
 
 Giao diện, chỗ đứng, chuyển động và audit của thanh theo spec con [Thanh tìm kiếm](search-bar.md) (owner duyệt mock 2026-11-22): một khối trắng ở khe đầu trang,
-nổi ở đáy và khe CTA; hàng chip lọc trong kết quả khi nổi; một ảnh; chữ gợi ý; link CTA dưới thanh ở tâm thị giác.
+nổi ở đáy và khe CTA; hàng chip lọc trong kết quả khi nổi; một ảnh; chữ gợi ý; link CTA dưới thanh, cả cụm ở nửa dưới màn cuối.
 
 ### R8. Ảnh khách đưa vào
 

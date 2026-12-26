@@ -301,7 +301,7 @@ ngang. Lời mời mang `data-page-end`, mỗi trang tối đa một:
 | Trang chủ, Tin tức (danh sách, nhóm), bài viết | `.site-invitation` nền trắng, chung một markup ([News R6](news.md#r6-lời-mời-cuối-trang)) |
 | Nhà ở, Kinh doanh, Giới thiệu | `.detail-cta#tu-van`: ảnh là nền của chính lời mời, hiện trọn, cách navbar và footer mỗi phía một `--gutter` |
 | Chi tiết công trình | `.blk-contact` khi là khối cuối |
-| Sản phẩm quảng cáo, trang nhóm, sản phẩm, chi tiết card, Công trình và trang lọc | `.detail-cta[data-masonry-grid-cta]` ([CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)); ô màu tan hết trước khu cuối ([Kính R2](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần)) |
+| Sản phẩm quảng cáo, trang nhóm, sản phẩm, chi tiết card, Công trình và trang lọc | `.detail-cta[data-masonry-grid-cta]` ([CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)); nền là các ô Flow, khoảng nửa trên nét, xuống cụm chữ thì mờ dần dưới kính ([Kính R2](glass-surface.md#r2-dạng-cung-nền-cho-cụm-cta-nhòe-tăng-dần), owner 2026-12-26) |
 | Bảo mật | Mục cuối "Quyền của anh chị", tiêu đề và đoạn là một nhóm; không thêm lời mời ([privacy R2](privacy-page.md#r2-công-khai-hai-ngôn-ngữ)) |
 | 404 | Không có: vừa đúng một màn |
 
@@ -311,7 +311,14 @@ Chiều cao định nghĩa một chỗ, rule `[data-page-end]` trong `style.css`
 vị trí riêng của nó. Màn thấp: chữ và khoảng cách của lời mời nhỏ lại (`svh`, nút sát hơn khi cao tới 640px) để vẫn vừa một màn; lời mời vẫn cao hơn thì khu cao theo chữ, phần đầu
 nằm dưới navbar và cuộn lên là thấy đủ.
 
+Luật chung (owner 2026-12-26: "2 gap này phải bằng nhau, đó là luật chung"): khoảng từ navbar tới khu cuối bằng khoảng từ khu cuối tới footer. Trang đang ở tận cuối mà cửa sổ đổi
+chiều cao (thanh công cụ trình duyệt, kéo cửa sổ) thì vẫn ở tận cuối: Locomotive tính lại giới hạn cuộn theo chiều cao mới (`requestLayoutUpdate`); trước đó trang trôi quá hoặc hụt đúng phần chênh nên hai khoảng lệch nhau.
+
 ```gherkin
+Given trang Nhà ở hoặc Sản phẩm quảng cáo ở 1440×900 với chuột, đã cuộn hết trang
+When cửa sổ thấp đi 40px rồi cao lại
+Then khoảng navbar tới khu cuối và khoảng khu cuối tới footer vẫn bằng nhau
+
 Given trang chủ, Giới thiệu, Tin tức, một bài viết, Sản phẩm quảng cáo, một card, Công trình hoặc một công trình, ở 390×844, 768×1024 cảm ứng hoặc 1440×900
 When cuộn hết trang
 Then dưới navbar không còn ảnh, chữ hay thẻ nào của phần phía trên, lời mời hiện trọn giữa navbar và footer

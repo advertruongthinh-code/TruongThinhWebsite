@@ -879,6 +879,7 @@
     }
 
     const settledY = Math.max(0, Math.min(scrollY, maxScroll));
+    atPageEnd = maxScroll > 0 && scrollY >= maxScroll - 2;
     if (routeTransitionActive) {
       // Soft route: pinHeaderForRoute decides at the click; a scrolled-away header waits for playRouteEnter.
       if (!routeInFlight) showHeader();
@@ -1222,8 +1223,14 @@
     void header.offsetHeight;
     header.style.removeProperty("transition-duration");
   };
+  // Smooth scroll keeps its old position when the window changes size, so a page read to its end would stop short of the new end or run past it
+  // (owner 2026-12-26: the page end's top and bottom gaps differed): at the end it stays at the end, for a second, since masonry
+  // rebuilds its page end after the resize.
+  let atPageEnd = false;
+  let keepPageEndUntil = 0;
   let layoutUpdateFrame;
-  const requestLayoutUpdate = () => {
+  const requestLayoutUpdate = (event) => {
+    if (event?.type === "resize" && atPageEnd) keepPageEndUntil = performance.now() + 1000;
     if (layoutUpdateFrame) return;
     layoutUpdateFrame = window.requestAnimationFrame(() => {
       layoutUpdateFrame = undefined;
@@ -1231,7 +1238,12 @@
       headerFollowStale = true;
       if (headerReel && headerReel.width !== header.getBoundingClientRect().width) finishHeaderReel();
       measureDesktopNav();
-      pageState?.smoothScroll?.update();
+      if (pageState?.smoothScroll) {
+        // Locomotive reads the new window height one callback later; its scroll limit must not come from the old height.
+        pageState.smoothScroll.scroll.windowHeight = window.innerHeight;
+        pageState.smoothScroll.update();
+        if (performance.now() < keepPageEndUntil) setPageScroll(pageState, Infinity);
+      }
       updateToneRanges();
       updateHeader();
       scheduleTextMaskMeasurement(false);

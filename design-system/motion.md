@@ -148,7 +148,7 @@ tức trôi chậm hơn cuộn 10% và bằng 0 đúng tại cuối trang; độ
 khoảng trống phía trên cụm chữ nên tiêu đề không bị cắt. Giảm chuyển động hoặc
 đang xem ảnh thì không lệch. Vị trí cuối của cụm CTA đổi theo thanh địa chỉ thì
 trượt `margin-bottom 0.4s ease-out`
-([CTA giữa viewport](../docs/designs/site/advertising-cta-center-parallax.md)).
+([CTA cuối lưới](../docs/designs/site/advertising-cta-center-parallax.md)).
 
 ### Lockup header
 

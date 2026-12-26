@@ -66,11 +66,13 @@ assert.match(css, new RegExp(`^${arc} > \\.glass-surface__grain \\{\\s*backgroun
 assert.doesNotMatch(css, /\.glass-surface \{[^}]*(?:opacity|mask|filter)/, "R1: the Kính box has no opacity, mask or filter");
 
 // R2, R3: the owner's numbers and the limits.
-const desktop = arcGlassGeometry({ width: 1440, batchBottom: 1165, realBottom: 50, cardWidth: 320, endTop: 350, clusterTop: 700, clusterBottom: 860 });
+const desktop = arcGlassGeometry({ width: 1440, batchBottom: 1165, cardWidth: 320, endTop: 500, clusterTop: 800, clusterBottom: 1100 });
 assert.equal(desktop.radius, 3.5 * 1440, "R2: radius 3.5 viewport widths");
 assert.equal(desktop.cy, desktop.yIn + desktop.radius, "R2: centre under the batch, middle of the screen");
-assert.equal(desktop.cy - desktop.dTint, 676, "R3: the tint starts 15% of the CTA cluster above the heading");
-assert.equal(desktop.cy - desktop.dClear, 350, "R3: no white above the page end");
+assert.equal(Math.round(desktop.yIn - desktop.band), 755, "R2: the band starts 15% of the CTA cluster above the heading");
+assert.equal(Math.round(desktop.band * (1 + ARC_DESKTOP_BITE)), 210, "R2: frosted to clear runs over 70% of the CTA cluster");
+assert.equal(Math.round(desktop.cy - desktop.dClear), 755, "R3: no white above the band");
+assert.equal(Math.round(desktop.cy - desktop.dTint), 815, "R3: full tint 5% inside the CTA cluster");
 for (let seed = 1; seed < 400; seed += 1) {
   const random = (n) => ((seed * 9301 + n * 49297) % 233280) / 233280;
   const width = 300 + 1700 * random(1);
@@ -78,14 +80,11 @@ for (let seed = 1; seed < 400; seed += 1) {
   const batchBottom = 2000;
   const clusterBottom = batchBottom - 40 - 300 * random(3);
   const clusterTop = clusterBottom - 60 - 200 * random(4);
-  const endTop = clusterTop - 60 - 400 * random(5);
-  const realBottom = endTop - 100 - 300 * random(6);
-  const arc = arcGlassGeometry({ width, batchBottom, realBottom, cardWidth, endTop, clusterTop, clusterBottom });
+  const endTop = clusterTop + 40 - 400 * random(5);
+  const arc = arcGlassGeometry({ width, batchBottom, cardWidth, endTop, clusterTop, clusterBottom });
   assert(arc.dFull <= arc.dTint - 0.35 * cardWidth + 1e-6, `R3: batch corners stay pure white (seed ${seed})`);
-  assert(arc.yIn - arc.band >= realBottom - 1e-6, `R2: the band edge stops at the real photos (seed ${seed})`);
-  // Site-shell R14: at the page end the blur is at its ceiling from the middle to both sides of the screen, so no frame edge shows below it.
-  const ceiling = arc.radius - arc.band * ARC_DESKTOP_BITE;
-  assert(Math.hypot(width / 2, arc.cy - endTop) <= ceiling + 2, `R2: the frames are dissolved at the page end (seed ${seed})`);
+  // Site-shell R14: the frames between the navbar and the CTA cluster stay clear of glass, and so do the real photos above the page end.
+  assert(arc.yIn - arc.band >= Math.max(endTop, clusterTop - 0.15 * (clusterBottom - clusterTop)) - 1e-6, `R2: glass over the clear frames (seed ${seed})`);
 }
 // R2: nine steps of the PC arc: level rises from 4.5 to 100px, each step carries only its increment so the quadrature sum is exactly 100px.
 assert.equal(ARC_DESKTOP_LEVELS.length, 9, "R2: nine desktop band steps");

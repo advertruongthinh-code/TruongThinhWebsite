@@ -27,16 +27,16 @@ Không bề mặt nào khác tự viết `backdrop-filter`.
   Dạng cung cũng dùng một lớp làm lõi bên trong cung (`100px` mọi máy), các bậc chỉ phủ dải;
   lõi chuyển sang các bậc qua `160px` bên trong cung nên không thấy đường nối:
   lõi hiện đủ ở nửa ngoài trước khi các bậc tắt ở nửa trong, nên trang nét không lọt qua.
-- **Dạng cung:** làm nền cho [khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang) (owner 2026-12-25): ô skeleton đầu dải
-  vẫn nét và thấy chuyển động, tới đỉnh khu cuối thì tan hết, trong khu chỉ còn nền chuyển màu mềm. Biên là cung tròn, tâm giữa màn hình và dưới
+- **Dạng cung:** làm nền cho [khu cuối trang](../../../docs/designs/site/site-shell.md#r14-khu-cuối-trang) (owner 2026-12-26): khoảng nửa trên
+  khu không có kính, ô skeleton nét và chuyển động; từ ngay trên tiêu đề xuống kính đi dần từ rõ sang mờ, thấy bằng mắt. Biên là cung tròn, tâm giữa màn hình và dưới
   batch. Nhòe tăng liên tục từ 0 ở mép dải qua 9 bậc (PC), đạt trần `100px` sau khi lấn vào trong cung
   một đoạn bằng `1/3` bề rộng dải (owner 2026-11-01), từ đó vào trong đều `100px`. Số lớp cố định theo máy, không đo fps: PC lõi
-  và 9 bậc dải; điện thoại 1 lớp (lõi `100px`). Vòng đạt trần nhòe đi qua hai mép
-  màn tại đỉnh khu cuối, bán kính `3.5` × bề rộng màn, dải giảm nhòe chạy từ đáy ảnh thật
-  (một phần ba chiều cao màn; lõi điện thoại tan qua hết dải, mép mask mỗi bậc
+  và 9 bậc dải; điện thoại 1 lớp (lõi `100px`). Mép ngoài dải cao hơn
+  tiêu đề `15%` chiều cao cụm CTA, bán kính `3.5` × bề rộng màn, đoạn chuyển từ rõ sang mờ hẳn dài `70%` chiều cao cụm
+  (lõi điện thoại tan qua hết dải, mép mask mỗi bậc
   theo smoothstep), vùng trắng tuyệt đối `0.35` × bề rộng card. Dải không
   lên quá ảnh thật; bán kính tăng nếu cần để hai góc đáy batch trắng tuyệt đối.
-- **Trắng theo cùng cung:** trắng bằng 0 ở đỉnh khu cuối (hạt nhiễu thu theo), đạt tint ở vòng cao hơn mép trên tiêu đề `15%` chiều cao cụm CTA, vào
+- **Trắng theo cùng cung:** trắng bằng 0 ở mép ngoài dải (hạt nhiễu thu theo), đạt tint ở đỉnh chữ hoa dòng đầu tiêu đề, vào
   trong tăng tới trắng tuyệt đối ở vòng qua hai góc đáy batch.
 - **Hạt nhiễu:** đơn sắc, tĩnh, đậm `3%` trên tông giữa, hòa trộn `overlay`, một
   hạt một pixel thiết bị; ở dạng cung, hạt mờ dần tới vòng trắng tuyệt đối nên

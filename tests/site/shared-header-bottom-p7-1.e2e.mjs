@@ -146,6 +146,33 @@ try {
     }
   }
 
+  // The gap between navbar and page end equals the gap between page end and footer, also after the window changes height at the end (owner 2026-12-26).
+  for (const route of ["residential/", "advertising-products/"]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    try {
+      await page.goto(`${baseUrl}/${route}`, { waitUntil: "load" });
+      await page.waitForFunction(() => document.documentElement.classList.contains("has-scroll-smooth"));
+      await catalogSettled(page);
+      await toPageEnd(page);
+      for (const height of [900, 860, 900]) {
+        await page.setViewportSize({ width: 1440, height });
+        const even = () => {
+          const end = document.querySelector("[data-page-end]").getBoundingClientRect();
+          const top = end.top - document.querySelector("[data-site-header]").getBoundingClientRect().bottom;
+          const bottom = [...document.querySelectorAll(".site-footer")].at(-1).getBoundingClientRect().top - end.bottom;
+          return Math.abs(top - bottom) <= 2 || [top, bottom];
+        };
+        await page.waitForFunction(even, null, { timeout: 5_000 }).catch(() => {});
+        const gaps = await page.evaluate(even);
+        assert.equal(gaps, true, `page end gaps ${route} at height ${height}: ${gaps} (navbar, footer)`);
+      }
+    } catch (error) {
+      failures.push(error.message);
+    } finally {
+      await page.close();
+    }
+  }
+
   for (const route of ["", "advertising-products/"]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const label = `desktop/${route || "home"}`;

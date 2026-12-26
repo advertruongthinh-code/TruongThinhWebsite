@@ -74,6 +74,9 @@ let heldResults = null;
 // Two lines of a card's name and the space above them, as .masonry-grid[data-masonry-names] draws it.
 const NAME_REM = 2.75;
 
+// The page end copy is at most this share of the room between header and footer, so the Flow frames keep the rest (owner 2026-12-26).
+const CTA_COPY_SHARE = 0.5;
+
 const startLayoutWorker = () => new Worker(new URL("./layout-worker.mjs", import.meta.url), { type: "module" });
 // One compile on a dedicated Worker; null when the Worker or clone fails so the caller compiles synchronously.
 const compileInWorker = (options, worker) => new Promise((resolve) => {
@@ -1895,7 +1898,7 @@ export async function mountMasonry(container = document.querySelector('[data-bar
   const gridCta = container.querySelector("[data-masonry-grid-cta]");
   const gridCtaHeading = gridCta?.querySelector("h2");
   const gridCtaCopy = gridCta?.querySelector(".detail-cta__copy");
-  // With the search slot the CTA anchors the heading-and-bar cluster at the optical centre instead of the last baseline (search-bar R4).
+  // With the search slot the CTA anchors by the centre of the heading-and-bar cluster instead of the last baseline (CTA R1).
   const gridCtaSlotNode = gridCtaCopy?.querySelector("[data-search-dock]");
   // The search bar lives on the root grid only (search-bar R8): elsewhere the slots are off and the CTA keeps its plain layout.
   const ctaSlot = () => (gridCtaSlotNode && !container.hasAttribute("data-search-off") ? gridCtaSlotNode : null);
@@ -2470,23 +2473,23 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const anchor = (gridCtaHeading.getBoundingClientRect().top - lift + slotRect.bottom) / 2 - copyRect.top;
     return { baseline: anchor, below: copyRect.height - anchor };
   };
-  // Distance from the batch bottom (the footer's top at the scroll limit) up to the anchor. Search slot: the optical centre of the room
-  // between header and footer, 5% of that room above its middle; otherwise the viewport's middle.
+  // The copy sits in the lower half of the room between header and footer, so the frames above it show whole (owner 2026-12-26). This is the
+  // distance from the batch bottom (the footer's top at the scroll limit) up to its anchor when the copy is centred in that half.
   // At the scroll limit the header is shown collapsed, on touch screens too (site-shell R3).
-  const ctaAnchorGap = (viewportHeight, footerHeight, headerHeight) => (ctaSlot()
-    ? 0.55 * (viewportHeight - headerHeight - footerHeight) : viewportHeight / 2 - footerHeight);
-  // Shrink the heading just enough that the space below the last baseline is sufficient, no smaller than 1.3rem.
+  const ctaAnchorGap = (room) => 0.25 * room + (ctaCopyMetrics.below - ctaCopyMetrics.baseline) / 2;
+  const copyHeight = ({ baseline, below }) => baseline + below;
+  // Shrink the heading just enough that the copy fits `room`, no smaller than 1.3rem.
   const fitGridCtaHeading = (room) => {
     gridCtaHeading.style.removeProperty("font-size");
     const css = measureCtaCopy();
-    if (css.below <= room) return css;
+    if (copyHeight(css) <= room) return css;
     const cssSize = Number.parseFloat(getComputedStyle(gridCtaHeading).fontSize);
     const minSize = 1.3 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     gridCtaHeading.style.fontSize = `${minSize}px`;
     const floor = measureCtaCopy();
-    if (floor.below >= room || cssSize <= minSize) return floor;
-    // The space below the baseline grows linearly with font size.
-    gridCtaHeading.style.fontSize = `${minSize + (cssSize - minSize) * (room - floor.below) / (css.below - floor.below)}px`;
+    if (copyHeight(floor) >= room || cssSize <= minSize) return floor;
+    // The copy grows linearly with font size.
+    gridCtaHeading.style.fontSize = `${minSize + (cssSize - minSize) * (room - copyHeight(floor)) / (copyHeight(css) - copyHeight(floor))}px`;
     return measureCtaCopy();
   };
   // The copy part is 10% slower than the page and returns to offset 0 at the scroll limit.
@@ -3565,7 +3568,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     const headerHeight = collapsedHeaderHeight();
     // The page end's room under the navbar: the content above it leaves the screen before the page ends (style.css [data-page-end]).
     const endMargin = gridCta ? Number.parseFloat(getComputedStyle(gridCta).marginTop) : 0;
-    const room = ctaAnchorGap(viewportHeight, footerHeight, headerHeight) - gap;
+    const endHeight = viewportHeight - headerHeight - footerHeight;
+    const room = CTA_COPY_SHARE * endHeight;
     const copyKey = `${room}:${gridCtaCopy?.clientWidth}:${document.documentElement.lang}:${Boolean(ctaSlot())}`;
     if (gridCtaHeading && gridCtaCopy && copyKey !== ctaCopyKey) {
       ctaCopyKey = copyKey;
@@ -3577,13 +3581,13 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       // CSS sets the copy by dynamic viewport, so the address bar never rebuilds the batch.
       gridCta.style.setProperty("--masonry-cta-footer-height", `${footerHeight}px`);
       gridCta.style.setProperty("--masonry-cta-copy-below", `${ctaCopyMetrics.below}px`);
-      if (ctaSlot()) gridCta.style.setProperty("--masonry-cta-anchor", `calc(0.55 * (100dvh - ${headerHeight + footerHeight}px))`);
-      else gridCta.style.removeProperty("--masonry-cta-anchor");
+      gridCta.style.setProperty("--masonry-cta-anchor",
+        `calc(0.25 * (100dvh - ${headerHeight + footerHeight}px) + ${(ctaCopyMetrics.below - ctaCopyMetrics.baseline) / 2}px)`);
       // The settled mark (it turns on the copy's transition) waits until the batch build has computed style with these values; a frame
       // between the fit task and the build task would otherwise animate the copy into place.
       ctaSettlePending = true;
     }
-    return { viewportHeight, footerHeight, headerHeight, endMargin };
+    return { viewportHeight, endHeight, endMargin };
   };
   // `split` (first load only): build the frames into the hidden batch in this task, then reveal it, place the Kính and start Flow in a task after
   // the next frame, so the batch's style and layout do not land in the build task (A04s: the 52ms first-load build, PR 5 device run 2).
@@ -3612,16 +3616,16 @@ export async function mountMasonry(container = document.querySelector('[data-bar
       setStyleVar(gridCta, "--masonry-gap", `${gap}px`);
       gridCta?.style.removeProperty("visibility");
     }
-    const { viewportHeight, footerHeight, headerHeight, endMargin } = fitCtaCopy(gap);
+    const { viewportHeight, endHeight, endMargin } = fitCtaCopy(gap);
     lastCtaViewportHeight = viewportHeight;
-    // The page end (site-shell R14) starts a third of a screen below the real photos: over that third the Kính dissolves the frames.
-    const endTop = hostGeometry.totalPixelHeight + viewportHeight / 3;
+    // The page end (site-shell R14) starts under the real photos; its top margin takes them off the screen before the page ends.
+    const endTop = hostGeometry.totalPixelHeight;
     // Set directly on the CTA cluster (the only place that uses it), in both yards: an inherited variable changed on the canvas
     // or on .masonry-section recomputes style for every card under it (A04s-class CPU: about 20ms per build).
     setStyleVar(gridCta, "--masonry-cta-top", `${endTop + gridShift}px`);
     // The last baseline sits D above the batch bottom; if the window is too short, the button keeps a gap from it.
-    const baselineGap = Math.max(ctaAnchorGap(viewportHeight, footerHeight, headerHeight), gap + ctaCopyMetrics.below);
-    const tailHeight = Math.ceil(Math.max(viewportHeight - headerHeight - footerHeight, baselineGap + ctaCopyMetrics.baseline));
+    const baselineGap = Math.max(ctaAnchorGap(endHeight), gap + ctaCopyMetrics.below);
+    const tailHeight = Math.ceil(Math.max(endHeight, baselineGap + ctaCopyMetrics.baseline));
     const nextCtaGeometryHash = `${detailHost ? "detail" : "grid"}:${hostGeometry.coordinateHash}:${(endTop + endMargin).toFixed(3)}:${tailHeight.toFixed(3)}:${gridShift}`;
     // Same geometry: layoutRelated just rewrote the canvas height to the related height, so reset the CTA bottom.
     if (ctaGeometryHash === nextCtaGeometryHash) {
@@ -3639,17 +3643,23 @@ export async function mountMasonry(container = document.querySelector('[data-bar
     // The batch ends right above the footer.
     const skeletonBoundaryBottom = gridBottom;
     const fragment = document.createDocumentFragment();
-    const frameLayout = createSkeletonFlowFrameLayout({
-      columnBottoms: hostGeometry.columnBottoms,
+    const layoutFrames = (columnBottoms, boundaryBottom, offset = 0) => createSkeletonFlowFrameLayout({
+      columnBottoms,
       columns: hostGeometry.columns,
       cardWidth: hostGeometry.cardWidth,
       gap: hostGeometry.interCardGap,
-      boundaryBottom: skeletonBoundaryBottom,
+      boundaryBottom,
       ...skeletonBatchConfig,
       seed: browseHistory.current.seed,
-      bandAssignments: skeletonRatioBandBySlot,
+      bandAssignments: { get: (slot) => skeletonRatioBandBySlot.get(String(Number(slot) + offset)) },
       spanSkeleton: !detailHost,
-    });
+    }).map((frame) => ({ ...frame, slot: String(Number(frame.slot) + offset) }));
+    // A new row starts at the page end, so the navbar cuts no frame on the last screen (site-shell R14). With no room for a whole frame
+    // above that row, the batch runs on in one piece. The row above ends 2px early: subpixel scroll would show a sliver of it under the navbar.
+    const pageEndTop = endTop + endMargin;
+    const lead = endMargin - gap >= hostGeometry.cardWidth * 0.25 ? layoutFrames(hostGeometry.columnBottoms, pageEndTop - 2) : [];
+    const frameLayout = [...lead, ...layoutFrames(lead.length ? Array(hostGeometry.columns).fill(pageEndTop) : hostGeometry.columnBottoms,
+      skeletonBoundaryBottom, lead.length)];
     frameLayout.forEach(({ slot, band }) => skeletonRatioBandBySlot.set(slot, band));
     const neededSlots = new Set(frameLayout.map(({ slot }) => slot));
     for (const [slot, frame] of skeletonFrameBySlot) {
@@ -3703,9 +3713,8 @@ export async function mountMasonry(container = document.querySelector('[data-bar
         layoutArcGlass(arcGlass, arcGlassGeometry({
           width: arcGlass.clientWidth,
           batchBottom: skeletonBoundaryBottom + gridShift,
-          realBottom: hostGeometry.totalPixelHeight + gridShift,
+          endTop: pageEndTop + gridShift,
           cardWidth: hostGeometry.cardWidth,
-          endTop: endTop + gridShift,
           clusterTop: clusterBottom + gridShift - ctaCopyMetrics.baseline - ctaCopyMetrics.below,
           clusterBottom: clusterBottom + gridShift,
         }));

@@ -5,8 +5,9 @@ import { env } from "./host.mjs";
 // The blur steps (increments in detail.css), then a white tint and grain. Levels 16.07, 57.14, 100px (ceiling 100px, owner 06/10); the arc band
 // has nine on PC (ARC_DESKTOP_LEVELS, owner 2026-11-01) and none on phone, where the 100px core fades out across the band itself.
 // The owner's arc (06/10): radius 3.5 viewport widths, pure white from 0.35 card width inside the batch corners, white tint 0.55 (owner 10/10,
-// previously 0.35) from -15% of the CTA group (above the title edge, owner 10/10) so the text sits on it.
-const ARC = Object.freeze({ centre: -0.15, radius: 3.5, whiteRamp: 0.35, tint: 0.55 });
+// previously 0.35) so the text sits on it. Heights in shares of the CTA cluster (owner 2026-12-26, frosted to clear in plain sight over clear
+// frames): the glass starts `lead` above it, blurs up over `reach`, and the tint is full at `centre`, the top of the heading's first capitals.
+const ARC = Object.freeze({ centre: 0.05, radius: 3.5, whiteRamp: 0.35, tint: 0.55, lead: 0.15, reach: 0.7 });
 // Phone: core 100px (owner 2026-11-23, like PC so the CTA is not noisy over the batch). PC (owner 2026-11-01): nine blur steps growing geometrically from 4.5px
 // up to the 100px ceiling (4.5 x (100 / 4.5)^(i / 8)), running from the outer band edge across the arc boundary and biting into ARC_DESKTOP_BITE of the band width;
 // inside the arc, the core blurs uniformly at 100px (CEILING).
@@ -113,24 +114,24 @@ export function createGlassSurface(shape, steps = shape === "arc" ? arcLayers().
   return glass;
 }
 
-// The blur arc in glass-box coordinates: apex yIn, radius R, band T, center (W / 2, cy). The band runs from the real photos down to the page
-// end (`endTop`, site-shell R14): there the blur is at its ceiling across the whole width, so no frame edge shows below it.
-// White follows circles around the same center, by radius: none at `dClear` (the page end), the tint at `dTint` (above the CTA cluster), pure white
-// at `dFull`, the circle through the two bottom batch corners.
-export function arcGlassGeometry({ width, batchBottom, realBottom, cardWidth, endTop, clusterTop, clusterBottom }) {
+// The blur arc in glass-box coordinates: apex yIn, radius R, band T, center (W / 2, cy). About the upper half of the page end (from `endTop`,
+// site-shell R14) stays free of glass, so the Flow frames show there (owner 2026-12-26); the band runs from there into the CTA cluster.
+// White follows circles around the same center, by radius: none at `dClear` (the band's outer edge), the tint at `dTint` (the top of the
+// heading), pure white at `dFull`, the circle through the two bottom batch corners.
+export function arcGlassGeometry({ width, batchBottom, cardWidth, endTop, clusterTop, clusterBottom }) {
   const whiteRamp = ARC.whiteRamp * cardWidth;
-  const tintTop = Math.min(clusterTop + ARC.centre * (clusterBottom - clusterTop), batchBottom - 2 * whiteRamp);
+  const clusterHeight = clusterBottom - clusterTop;
+  const tintTop = Math.min(clusterTop + ARC.centre * clusterHeight, batchBottom - 2 * whiteRamp);
   const { bite } = arcLayers();
-  // The arc drops by this much from its apex to the sides of the screen.
-  const drop = width / (8 * ARC.radius);
-  const band = Math.max(8, (endTop - drop - realBottom) / (1 + bite));
-  const yIn = endTop - drop - bite * band;
+  const clearBottom = Math.max(endTop, clusterTop - ARC.lead * clusterHeight);
+  const band = Math.max(8, ARC.reach * clusterHeight / (1 + bite));
+  const yIn = clearBottom + band;
   const depth = batchBottom - tintTop;
   // The smallest radius keeps both whiteRamp bottom corners inside the tint circle, so they stay pure white.
   const minRadius = (depth * depth - whiteRamp * whiteRamp + width * width / 4) / (2 * (depth - whiteRamp));
   const radius = Math.max(ARC.radius * width, minRadius + tintTop - yIn);
   const cy = yIn + radius;
-  return { width, batchBottom, yIn, band, radius, cy, dClear: cy - endTop, dTint: cy - tintTop, dFull: Math.hypot(width / 2, cy - batchBottom) };
+  return { width, batchBottom, yIn, band, radius, cy, dClear: cy - clearBottom, dTint: cy - tintTop, dFull: Math.hypot(width / 2, cy - batchBottom) };
 }
 
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -186,7 +187,7 @@ export function layoutArcGlass(glass, geometry) {
     place(step, stepTop, Math.min(batchBottom + 2, cy - Math.sqrt(inner * inner - width * width / 4) + Math.ceil(blur)));
     setMask(step, `radial-gradient(${circle(stepTop)}, transparent ${inner}px, #000 ${(edge + inner) / 2}px, ${easedEdge(on, off)})`);
   });
-  // White follows the same circles: pure from the corner circle, the tint above the text, none at the page end.
+  // White follows the same circles: pure from the corner circle, the tint above the text, none where the band starts.
   // Grain (mask m below) adds on average GRAIN_WHITE * m, so the tint keeps that part back.
   const white = (alpha, m) => Math.max(0, (alpha - GRAIN_WHITE * m) / (1 - GRAIN_WHITE * m)).toFixed(4);
   const stops = [];

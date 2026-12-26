@@ -37,7 +37,7 @@ const arcState = () => {
     centreY: top(steps[0]) + Number.parseFloat(steps[0].style.maskImage.match(/circle at [\d.]+px ([\d.]+)px/)[1]),
     clusterTop: copy.querySelector("h2").getBoundingClientRect().top - box.top - parallax,
     clusterBottom: copy.getBoundingClientRect().bottom - box.top - parallax,
-    realBottom: Number(document.querySelector("[data-masonry-cta-skeleton]").dataset.masonryCtaRealBottom),
+    endTop: document.querySelector("[data-page-end]").getBoundingClientRect().top - box.top,
     cardWidth: document.querySelector("[data-masonry-cta-frame]").getBoundingClientRect().width,
     batchBottom: top(tint) + Number.parseFloat(tint.style.height) - 2,
     batchBottomOnScreen: box.top + top(tint) + Number.parseFloat(tint.style.height) - 2,
@@ -84,20 +84,20 @@ try {
       const band = (state.sLast - state.s0) / ((7.7 / 9) * (4 / 3));
       const yIn = state.s0 + band;
       const cluster = state.clusterBottom - state.clusterTop;
-      check(Math.abs(state.s0 - state.realBottom) <= 1, `${label}: R2 the band starts at ${state.s0}, not at the real photos ${state.realBottom}`);
-      // The circle where the blur reaches its ceiling meets the sides of the screen at the page end, a third of a screen under the photos.
-      const endTop = state.centreY - Math.sqrt((state.centreY - yIn - band / 3) ** 2 - width ** 2 / 4);
-      check(Math.abs(endTop - state.realBottom - height / 3) <= 2, `${label}: R2 the blur ceiling meets the screen sides at ${endTop.toFixed(1)}, not at the page end`);
+      // The frames above the CTA cluster stay clear of glass; frosted to clear runs over 70% of the cluster (owner 2026-12-26).
+      const clearBottom = Math.max(state.endTop, state.clusterTop - 0.15 * cluster);
+      check(Math.abs(state.s0 - clearBottom) <= 2, `${label}: R2 the band starts at ${state.s0}, not at the bottom of the clear frames ${clearBottom.toFixed(1)}`);
+      check(Math.abs(band * 4 / 3 - 0.7 * cluster) <= 2, `${label}: R2 the band is ${(band * 4 / 3).toFixed(1)}px, not 70% of the cluster ${cluster.toFixed(1)}`);
       check(Math.abs(state.centreX - width / 2) <= 1, `${label}: R2 arc centre ${state.centreX} is off the middle of the screen`);
       check(Math.abs(state.centreY - yIn - 3.5 * width) <= 1 || state.centreY - yIn > 3.5 * width,
         `${label}: R2 radius ${(state.centreY - yIn).toFixed(1)} under 3.5 viewport widths`);
-      // R3: white is 0 at the page end; the tint (minus grain) starts 15% of the CTA cluster above the heading, raised only to keep the two pure-white
+      // R3: white is 0 where the band starts; the tint (minus grain) is full 5% inside the CTA cluster, raised only to keep the two pure-white
       // ramps (each 0.35 of the card width) on the batch bottom.
       const [lastAlpha, lastPx] = state.tintStops.at(-1);
-      const tintAt = state.centreY - Math.min(state.clusterTop - 0.15 * cluster, state.batchBottom - 0.7 * state.cardWidth);
+      const tintAt = state.centreY - Math.min(state.clusterTop + 0.05 * cluster, state.batchBottom - 0.7 * state.cardWidth);
       const atTint = state.tintStops.find(([, px]) => Math.abs(px - tintAt) < 2)?.[0];
-      check(lastAlpha === 0 && Math.abs(state.centreY - lastPx - state.realBottom - height / 3) <= 1, `${label}: R3 white does not reach 0 at the page end (${lastAlpha} at ${lastPx})`);
-      check(atTint > 0.5 && atTint < 0.55, `${label}: R3 tint above the heading is ${atTint}, not about 0.55`);
+      check(lastAlpha === 0 && Math.abs(state.centreY - lastPx - state.s0) <= 1, `${label}: R3 white does not reach 0 where the band starts (${lastAlpha} at ${lastPx})`);
+      check(atTint > 0.5 && atTint < 0.55, `${label}: R3 tint inside the heading is ${atTint}, not about 0.55`);
       // R4: the arc's grain is white noise with normal blend (a layer blend makes the steps lose blur in Chromium).
       check(state.grain.every((url) => url.startsWith("url(blob:")) && state.grainBlend === "normal", `${label}: R4 grain missing`);
       // R3, R4: the last row on the batch bottom (corners lie on the pure-white circle) stays white
@@ -113,17 +113,17 @@ try {
       check(lineData <= 230, `${label}: footer top line hidden by the arc Kính (darkest channel ${lineData})`);
       if (width === 1440) {
         // R2: black and white stripes under the core, under the CTA copy, are lost to blur (a sharp edge jumps about 255).
-        const stripesTop = await page.evaluate(() => {
+        const stripes = await page.evaluate(() => {
           const skeleton = document.querySelector("[data-masonry-cta-skeleton]");
           const bottom = document.querySelector(".masonry-section > .glass-surface[data-glass-shape=arc] .glass-surface__tint").getBoundingClientRect().bottom;
           const node = Object.assign(document.createElement("div"), { id: "glass-stripes" });
-          Object.assign(node.style, { position: "absolute", left: "0", width: "300px", height: "200px",
-            top: `${bottom - skeleton.getBoundingClientRect().top - 200}px`, background: "repeating-linear-gradient(90deg, #000 0 40px, #fff 40px 80px)" });
+          Object.assign(node.style, { position: "absolute", left: "250px", width: "300px", height: "110px",
+            top: `${bottom - skeleton.getBoundingClientRect().top - 110}px`, background: "repeating-linear-gradient(90deg, #000 0 40px, #fff 40px 80px)" });
           skeleton.append(node);
-          return bottom - 200;
+          return { x: node.getBoundingClientRect().left, y: bottom - 110 };
         });
         await page.waitForTimeout(600);
-        const shot = await page.screenshot({ clip: { x: 0, y: stripesTop, width: 300, height: 160 } });
+        const shot = await page.screenshot({ clip: { ...stripes, width: 300, height: 80 } });
         const pixels = await sharp(shot).removeAlpha().greyscale().raw().toBuffer();
         let step = 0;
         for (let index = 0; index < pixels.length - 4; index += 1) if (index % 300 < 296) step = Math.max(step, Math.abs(pixels[index] - pixels[index + 4]));

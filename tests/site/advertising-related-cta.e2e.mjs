@@ -11,7 +11,7 @@ const ready = (page) => page.waitForFunction(() => document.querySelector("[data
   && !document.documentElement.classList.contains("route-enter") && !document.body.classList.contains("is-transitioning"),
 null, { timeout: 20000 });
 
-// Scroll to the end, wait for reveal and parallax to return to 0, measure the baseline of the last text line like advertising-continuation.
+// Scroll to the end, wait for reveal and parallax to return to 0, measure the copy like advertising-continuation.
 const measureEnd = (page) => page.evaluate(async () => {
   const motion = window.TruongThinhMotion;
   const lastScroll = document.documentElement.scrollHeight - innerHeight;
@@ -24,17 +24,11 @@ const measureEnd = (page) => page.evaluate(async () => {
     Math.abs(new DOMMatrixReadOnly(getComputedStyle(line).transform).m42 + 0.1 * fontSize) > 0.5); wait += 1) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  const lastLine = lines.at(-1) || [...heading.querySelectorAll("[data-motion-line-source]")].at(-1);
-  const leaf = [...lastLine.querySelectorAll("*")].filter((node) => !node.children.length).at(-1) || lastLine;
-  const probe = document.createElement("span");
-  probe.style.cssText = "display: inline-block; width: 0; height: 0;";
-  leaf.append(probe);
-  const baseline = probe.getBoundingClientRect().top;
-  probe.remove();
   const batch = document.querySelector("[data-masonry-cta-skeleton]");
   const cta = document.querySelector("[data-masonry-grid-cta]");
   const footer = document.querySelector("footer.site-footer").getBoundingClientRect();
   const link = cta.querySelector(".detail-cta__copy a").getBoundingClientRect();
+  const copy = cta.querySelector(".detail-cta__copy").getBoundingClientRect();
   const primary = document.querySelector(".detail-view__primary").getBoundingClientRect();
   return {
     host: batch.dataset.masonryCtaHost,
@@ -45,7 +39,8 @@ const measureEnd = (page) => page.evaluate(async () => {
     ctaBottom: cta.getBoundingClientRect().bottom,
     footerTop: footer.top,
     linkBottom: link.bottom,
-    baseline, viewportHeight: innerHeight,
+    copyCentre: (copy.top + copy.bottom) / 2,
+    navbar: Math.max(0, document.querySelector("[data-site-header]").getBoundingClientRect().bottom),
     primaryBottom: primary.bottom,
     infoCta: Boolean(document.querySelector("[data-detail-cta]")?.getClientRects().length),
     parallax: new DOMMatrixReadOnly(getComputedStyle(cta.querySelector(".detail-cta__copy")).transform).m42,
@@ -130,7 +125,7 @@ try {
     assert.ok(end.inCanvas, `${label}: CTA is not in the detail canvas`);
     assert.ok(end.frames > 0, `${label}: batch has no frames`);
     assert.ok(end.infoCta, `${label}: CTA button in primary info is missing`);
-    // Owner baselines (arc width, px flush with the footer, parallax, baseline at the viewport centre, frame motion sampling and
+    // Owner baselines (arc width, px flush with the footer, parallax, copy in the lower half, frame motion sampling and
     // detours, reduced-motion frame placement) run only in the soft gate (TT_SOFT=1).
     if (SOFT) {
       assert.ok(Math.abs(end.arc - end.viewportWidth) <= 1, `${label}: Kính arc does not span the viewport ${end.arc}/${end.viewportWidth}`);
@@ -138,7 +133,7 @@ try {
       assert.ok(Math.abs(end.batchBottom - end.ctaBottom) <= 1.5, `${label}: batch bottom differs from CTA bottom ${JSON.stringify(end)}`);
       assert.ok(Math.abs(end.parallax) <= 0.5, `${label}: parallax has not returned to 0 at the end of the page`);
       const shortWindow = Math.abs(end.ctaBottom - end.linkBottom - end.gap) <= 1;
-      assert.ok(shortWindow || Math.abs(end.baseline - end.viewportHeight / 2) <= 1, `${label}: baseline is off the viewport center ${JSON.stringify(end)}`);
+      assert.ok(shortWindow || Math.abs(end.copyCentre - end.navbar - 0.75 * (end.footerTop - end.navbar)) <= 1.5, `${label}: copy is off the middle of the lower half ${JSON.stringify(end)}`);
     }
     assert.ok(end.ctaTop >= end.primaryBottom - 1, `${label}: CTA overlaps primary`);
 

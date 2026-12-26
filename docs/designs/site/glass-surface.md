@@ -9,7 +9,7 @@ tests:
   - tests/site/soft/glass-surface.test.mjs
   - tests/site/advertising-audit.test.mjs
   - tests/site/soft/glass-surface.e2e.mjs
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Kính dùng chung cho mọi bề mặt glass
@@ -47,15 +47,15 @@ And không phần tử nào ngoài component Kính có backdrop-filter
 
 ### R2. Dạng cung: nền cho cụm CTA, nhòe tăng dần
 
-Kính dạng cung làm nền cho [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (tiêu đề và nút "Trao đổi ý tưởng"): dải giảm nhòe chạy từ đáy ảnh thật xuống đỉnh khu cuối, ở
-đỉnh khu cuối độ nhòe đã đạt trần trên suốt bề ngang, nên trong khu không còn cạnh ô nào (owner 2026-12-25; trước đó cung bám cụm chữ và ô màu còn thấy trong màn cuối).
-Ô skeleton ở đầu dải vẫn nét và thấy chuyển động.
+Kính dạng cung làm nền cho cụm chữ ở [khu cuối trang](site-shell.md#r14-khu-cuối-trang) (tiêu đề, thanh tìm nếu có, nút "Trao đổi ý tưởng"). Khoảng nửa trên của khu không có
+kính: các ô Flow nét, thấy rõ chuyển động; từ ngay trên tiêu đề xuống thì kính đi dần từ rõ sang mờ, thấy được bằng mắt, rồi trắng ở đáy (owner 2026-12-26: "phần phải thấy được cỡ
+1/2 nền phía dưới là các card flow ko bị che bởi kính mờ", "phải làm sao cho thấy các lớp kính chuyển từ kính mờ -> rõ"; thay bản 2026-12-25 để ô tan hết trước khu cuối).
 
 Biên kính là một cung tròn, tâm ở giữa theo chiều ngang và nằm dưới batch.
 Độ nhòe tăng liên tục từ mép dải vào trong, không có đoạn phẳng. Số lớp cố định theo loại máy, không đo fps, và
 lúc cuộn hay dừng máy dùng cùng số lớp, không thay bằng ảnh nhòe dựng sẵn.
 
-- **PC** (owner 2026-11-01): chín bậc nhòe tăng dần đi từ mép ngoài dải (đáy ảnh thật), qua biên cung, lấn
+- **PC** (owner 2026-11-01): chín bậc nhòe tăng dần đi từ mép ngoài dải (ngay trên tiêu đề), qua biên cung, lấn
   vào trong cung một đoạn bằng `1/3` bề rộng dải (owner 2026-11-01 chọn lấn sâu để vùng lõi 100px nhỏ lại, trước là `1/9`). Mức tăng theo cấp số nhân từ `4.5px` tới trần `100px`, `4.5 × (100 / 4.5)^(i / 8)` (`ARC_DESKTOP_LEVELS`, `masonry/glass-surface.mjs`). Quãng từ mép ngoài tới cuối đoạn lấn
   chia chín phần bằng nhau, bậc `i` đạt mức của nó ở cuối phần `i`; bậc kề chồng mép `0.3` phần để mắt không thấy ranh giới hay
   bóng ma hai lớp. Từ cuối đoạn lấn vào trong, cả vùng trong cung (lõi, gồm vùng trắng tuyệt đối R3) nhòe đều `100px`.
@@ -73,15 +73,15 @@ subpixel; footer xếp trên kính nên đường kẻ trên cùng của footer 
 
 | Giá trị | Số đã chốt |
 | --- | --- |
-| Đỉnh cung, giao của cung với trục giữa | đủ cao để vòng đạt trần nhòe đi qua hai mép màn ngay tại đỉnh khu cuối: đỉnh khu cuối - `1/28` bề rộng viewport - đoạn lấn (PC) |
+| Mép ngoài dải ở trục giữa, phía trên là vùng rõ | mép trên tiêu đề - `0.15` × chiều cao cụm CTA; hai mép màn thấp hơn khoảng `1/28` bề rộng viewport theo cung |
 | Bán kính | `3.5` × bề rộng viewport |
-| Dải giảm nhòe, đo từ cung ra ngoài | tới đáy ảnh thật; PC thêm đoạn lấn `1/3` bề rộng dải vào trong cung. Từ đáy ảnh thật tới đỉnh khu cuối là một phần ba chiều cao màn ([CTA R2](advertising-cta-center-parallax.md#r2-batch-skeleton-dưới-cta-co-giãn)) |
-| Vòng tint | đỉnh ở mép trên tiêu đề - `0.15` × chiều cao cụm CTA, cùng tâm với cung |
+| Đoạn chuyển từ rõ sang mờ hẳn | `0.7` × chiều cao cụm CTA; PC gồm cả đoạn lấn `1/3` bề rộng dải vào trong cung |
+| Vòng tint | đỉnh ở mép trên tiêu đề + `0.05` × chiều cao cụm CTA (đỉnh chữ hoa dòng đầu, để chữ đọc được trên ô tối), cùng tâm với cung |
 | Vùng trắng tuyệt đối | `0.35` × bề rộng card |
 | Trần nhòe | `100px`: PC đạt ở cuối đoạn lấn, phone ở biên cung; từ đó đều tới vòng trắng tuyệt đối |
 
-Ba giới hạn tự động: mép ngoài dải là đáy cột ảnh thật cao
-nhất, nên Kính không bao giờ phủ ảnh thật; đỉnh vòng tint dời lên nếu cần để cách đáy
+Ba giới hạn tự động: mép ngoài dải không cao hơn đỉnh khu cuối,
+nên Kính không bao giờ phủ ảnh thật; đỉnh vòng tint dời lên nếu cần để cách đáy
 batch ít nhất hai lần vùng trắng tuyệt đối; bán kính tăng lên nếu cần, để vòng tint
 cách hai góc đáy batch ít nhất một vùng trắng tuyệt đối và hai góc đó vẫn trắng
 tuyệt đối (R3).
@@ -89,7 +89,7 @@ tuyệt đối (R3).
 ```gherkin
 Given trang Advertising cuộn tới cuối masonry
 When người xem nhìn từ card skeleton đầu tiên xuống cụm CTA
-Then card skeleton đầu dải còn nét và chuyển động, tới đỉnh khu cuối thì không còn cạnh ô nào
+Then khoảng nửa trên của khu cuối là ô Flow nét và chuyển động, từ ngay trên tiêu đề xuống thấy rõ ô chuyển dần từ nét sang mờ
 And PC: độ nhòe tăng liên tục qua chín bậc từ mép ngoài dải, đạt 100px ở 1/3 bề rộng dải bên trong cung rồi đều 100px, không thấy ranh giới hay bóng ma hai lớp
 And phone chỉ có 1 lớp
 And khi bật chuyển động, mép card dưới lõi cung nhòe như khi giảm chuyển động
@@ -98,16 +98,16 @@ And ảnh thật không bị phủ
 
 ### R3. Màu trắng theo cùng cung
 
-Lớp phủ trắng của kính đi theo các cung đồng tâm với biên kính: bằng `0` ở đỉnh khu cuối (hạt nhiễu R4 thu theo cùng mép) để màu còn đậm sát navbar, đạt tint `0.55` ở vòng tint
-trên tiêu đề (R2), vào trong tăng tới trắng tuyệt đối ở vòng tròn đi qua hai
-góc đáy batch (owner 2026-12-25; trước đó trắng về 0 ở `0.85` dải và đạt tint tại biên kính). Hai đoạn chuyển dùng smoothstep để không gãy ở vòng tint. Áp cả PC và phone, không thêm lớp nào. Quy tắc đáy trắng tuyệt đối của
+Lớp phủ trắng của kính đi theo các cung đồng tâm với biên kính: bằng `0` ở mép ngoài dải (hạt nhiễu R4 thu theo cùng mép) để ô phía trên giữ nguyên màu, đạt tint `0.55` ở vòng tint
+đầu tiêu đề (R2), vào trong tăng tới trắng tuyệt đối ở vòng tròn đi qua hai
+góc đáy batch (owner 2026-12-26). Hai đoạn chuyển dùng smoothstep để không gãy ở vòng tint. Áp cả PC và phone, không thêm lớp nào. Quy tắc đáy trắng tuyệt đối của
 [skeleton R6](advertising-skeleton.md#r6-cta-kính-và-footer-trên-batch)
 giữ nguyên.
 
 ```gherkin
 Given kính dạng cung
 When so đường đồng mức của độ nhòe và của màu trắng
-Then đường đồng mức của trắng và của độ nhòe cùng là các cung đồng tâm; trắng chỉ bắt đầu từ đỉnh khu cuối, nơi độ nhòe đã đạt trần
+Then đường đồng mức của trắng và của độ nhòe cùng là các cung đồng tâm; trắng và độ nhòe cùng bắt đầu từ mép ngoài dải
 And từ đáy batch trở xuống mỗi kênh màu lệch trắng tối đa 1/255
 ```
 
