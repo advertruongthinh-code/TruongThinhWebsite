@@ -7,7 +7,7 @@ import type { Command } from "../command.ts";
 
 export default {
   method: "POST",
-  async run(request, env, _ctx, actor) {
+  async run(request, env, ctx, actor) {
     const { scope, commit, snapshotId } = await readJson(request);
     if ((scope !== "content" && scope !== "all") || typeof commit !== "string" || !COMMIT.test(commit) || typeof snapshotId !== "string" || !HASH.test(snapshotId)) throw new HttpError(400, { error: "shape" });
     if (scope === "all" && actor.role !== "owner") throw new HttpError(403, { error: "role" });
@@ -19,7 +19,7 @@ export default {
     if (block) throw new HttpError(block.endsWith("-unreadable") ? 503 : 409, { error: block });
 
     const target = targetCommit(scope, state)!;
-    await startLiveJob(env, actor, settings, { kind: "release", scope, commit: target, snapshotId, versionId: null },
+    await startLiveJob(env, ctx, actor, settings, { kind: "release", scope, commit: target, snapshotId, versionId: null },
       { file: "release.yml", inputs: { commit: target, snapshot_id: snapshotId }, id: scope, detail: `${target} ${snapshotId}` });
     return json({}, 202);
   },

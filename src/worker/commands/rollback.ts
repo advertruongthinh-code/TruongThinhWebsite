@@ -6,12 +6,12 @@ import { auditStatement, HttpError, json, readJson } from "../http.ts";
 import { COMMIT, readBuildInfo, readRun, readSettings, releaseState, runIds, startLiveJob } from "../release.ts";
 import { readMarkers } from "./build-status.ts";
 import type { Actor, Command } from "../command.ts";
-import type { Env } from "../env.ts";
+import type { Ctx, Env } from "../env.ts";
 
 const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // Works before cms_live and while the live site does not answer: that is when it is needed.
-async function rollbackLive(env: Env, actor: Actor, versionId: string) {
+async function rollbackLive(env: Env, ctx: Ctx, actor: Actor, versionId: string) {
   const settings = await readSettings(env);
   const [markers, live, jobRun] = await Promise.all([readMarkers(env, "releases"), readBuildInfo(env.SITE_LIVE), readRun(env, runIds(settings).job)]);
   const marker = markers.find((item) => item.versionId === versionId);
@@ -20,18 +20,18 @@ async function rollbackLive(env: Env, actor: Actor, versionId: string) {
   // The running build: after a rollback it is not the newest marker.
   if (live?.commit === commit && live.snapshotId === snapshotId) throw new HttpError(400, { error: "version" });
   if (releaseState(settings, { staging: null, live, buildRun: null, jobRun }).jobPhase === "running") throw new HttpError(409, { error: "release-running" });
-  await startLiveJob(env, actor, settings, { kind: "rollback", scope: null, commit, snapshotId: snapshotId as string | null, versionId },
+  await startLiveJob(env, ctx, actor, settings, { kind: "rollback", scope: null, commit, snapshotId: snapshotId as string | null, versionId },
     { file: "rollback.yml", inputs: { version_id: versionId, target: "production" }, id: versionId, detail: "production" });
 }
 
 export default {
   method: "POST",
   owner: true,
-  async run(request, env, _ctx, actor) {
+  async run(request, env, ctx, actor) {
     const { versionId, target = "staging" } = await readJson(request);
     if (typeof versionId !== "string" || !VERSION_ID.test(versionId) || (target !== "staging" && target !== "production")) throw new HttpError(400, { error: "shape" });
     if (target === "production") {
-      await rollbackLive(env, actor, versionId);
+      await rollbackLive(env, ctx, actor, versionId);
       return json({}, 202);
     }
     const deployments = await readMarkers(env, "deploys");
