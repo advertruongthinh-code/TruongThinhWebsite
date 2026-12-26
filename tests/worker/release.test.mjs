@@ -154,6 +154,23 @@ test("a failed dispatch is 502 and gives the lock back; an answer without a run 
   assert.equal(JSON.parse(old.setting("live_job")).runId, null);
 });
 
+test("GitHub errors are not sent again, except 429; a lost answer keeps the lock for the 30 minutes", async () => {
+  const tries = async (...answers) => {
+    const t = setup({ dispatch: () => { const answer = answers.shift(); if (!answer) throw new TypeError("network"); return answer === 200 ? Response.json({ workflow_run_id: 5 }) : new Response("", { status: answer }); } });
+    const { status } = await t.call("release", content);
+    return [status, t.sent.length, t.setting("live_job") && JSON.parse(t.setting("live_job")).runId];
+  };
+  assert.deepEqual(await tries(502), [502, 1, undefined], "GitHub may have started a run");
+  assert.deepEqual(await tries(429, 200), [202, 2, 5]);
+  assert.deepEqual(await tries(0), [202, 1, null]);
+});
+
+test("a closed tab does not stop the dispatch: the work is handed to waitUntil", async () => {
+  const t = setup();
+  await t.call("release", content);
+  assert.equal(t.waits.length, 1);
+});
+
 test("build-status: what runs, what blocks each kind, the newest release markers", async () => {
   const t = setup({ staging: { ...STAGING, contract: NEW_RULES } });
   for (let n = 1; n <= 12; n += 1) await t.env.MEDIA_PUBLIC.put(`releases/${String(n).padStart(13, "0")}-1.json`, JSON.stringify({ versionId: `v${n}` }));

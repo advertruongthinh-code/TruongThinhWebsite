@@ -76,6 +76,9 @@ Nút nằm trên thanh trên và trong panel Trạng thái. Trường `releaseBl
 | `needs-code` | Chỉ kiểu nội dung: luật nội dung của hai bản khác nhau (`contract`, [dữ liệu CMS R6](cms-data.md#r6-đường-dựng-trong-ci)), hoặc site chính chưa từng dựng từ CMS | "Cần owner phát hành code mới trước" |
 | `release-running` | Một lần phát hành hoặc quay về của site chính chưa xong | "Đang phát hành" |
 
+Người khác lưu hoặc dựng lại liên tục, hay một run chờ máy quá lâu, có thể giữ nút của owner ở `staging-behind` hoặc `release-running`.
+Lối ra: hủy run ở link trong panel Trạng thái, hoặc khóa tài khoản đang bấm; mọi lần bấm đều có trong nhật ký.
+
 Bấm nút mở hộp thoại xác nhận: giờ của bản staging, link "Mở staging", và danh sách thay đổi từ lệnh `release-changes`
 ([HUD staging R4](cms-staging-hud.md#r4-dữ-liệu-ghi-lúc-dựng-staging): nhãn Mới, Sửa, Xóa, tên bản ghi, người, giờ; gộp theo bản
 ghi; quá 50 bản ghi thì ghi tổng số). Hai bản khác code (`codeChanged`) thì hộp thoại ghi thêm "Kèm code mới của site" với kiểu
@@ -103,7 +106,7 @@ Trước khi CMS bật hẳn, staging còn dựng từ repo nên nút mờ kèm 
 
 Sau khi bấm, hộp thoại đổi thành tiến độ theo `liveJob` của `build-status`: "Đang phát hành" (`running`) rồi "Đã lên site chính
 lúc <giờ>" (`done`) kèm link mở site, hoặc "Phát hành lỗi: <lý do>" (`failed`) kèm "Thử lại". Lý do `snapshot-changed` ghi là "Nội dung vừa có thay đổi mới. Chờ staging cập
-nhật rồi phát hành lại." Lý do `build` của kiểu nội dung ghi là "Dựng lỗi trên code cũ, cần owner phát hành code mới". Từ khi CMS bật hẳn, mọi lần phát hành, kể cả phát hành code mới, đi qua lệnh này; `release.yml`
+nhật rồi phát hành lại." Lý do `build` ghi là "Dựng hoặc deploy lỗi, thử lại; vẫn lỗi thì báo owner", vì bước lỗi có thể chỉ là mạng. Từ khi CMS bật hẳn, mọi lần phát hành, kể cả phát hành code mới, đi qua lệnh này; `release.yml`
 không còn chạy không kèm input.
 
 ```gherkin

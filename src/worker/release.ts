@@ -1,8 +1,9 @@
 // Release state of the live site (docs/designs/cms/cms-data.md R7, cms-editor-ops R1, R2): what staging and the live site run,
 // the content build and the job on the live site. The release command and build-status share releaseBlock, so the button and
 // the command never disagree.
-import { ACTIONS, dispatchErrorKey, githubGet } from "./dispatch.ts";
-import type { Env } from "./env.ts";
+import { ACTIONS, dispatchErrorKey, dispatchWorkflow, githubGet } from "./dispatch.ts";
+import { auditStatement, HttpError } from "./http.ts";
+import type { Ctx, Env } from "./env.ts";
 import type { SettingRow } from "./rows.ts";
 
 export type Scope = "content" | "all";
@@ -134,4 +135,31 @@ export function releaseBlock(scope: Scope, state: ReleaseState, asked?: { commit
   if (live?.commit && live.commit === targetCommit(scope, state) && live.snapshotId === staging.snapshotId) return "already-released";
   if (scope === "content" && !(live?.commit && live.snapshotId && live.contract && live.contract === staging.contract)) return "needs-code";
   return state.jobPhase === "running" ? "release-running" : null;
+}
+
+// Takes the lock, writes the audit row (command = job.kind) and dispatches the workflow of a job on the live site. waitUntil: a tab
+// closed during the press must not leave the lock without a run.
+export async function startLiveJob(
+  env: Env, ctx: Ctx, actor: { email: string }, settings: Settings, fields: Omit<LiveJob, "by" | "at" | "runId">,
+  { file, inputs, id, detail }: { file: string; inputs: Record<string, string>; id: string; detail: string },
+) {
+  const job: LiveJob = { ...fields, by: actor.email.split("@")[0], at: new Date().toISOString(), runId: null };
+  const value = JSON.stringify(job);
+  const start = async () => {
+    // Written only when live_job is still what was read: of two presses at once, one gets the lock.
+    const [locked] = await env.DB.batch([
+      env.DB.prepare("INSERT INTO settings (key, value) SELECT 'live_job', ? WHERE (SELECT value FROM settings WHERE key = 'live_job') IS ? ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(value, settings.live_job ?? null),
+      auditStatement(env, actor, job.kind, null, id, "ok", { detail, guard: { sql: "EXISTS (SELECT 1 FROM settings WHERE key = 'live_job' AND value = ?)", args: [value] } }),
+    ]);
+    if (locked.meta.changes !== 1) throw new HttpError(409, { error: "release-running" });
+    const sent = await dispatchWorkflow(env, file, inputs, { once: true });
+    if (!sent) {
+      await env.DB.prepare("DELETE FROM settings WHERE key = 'live_job' AND value = ?").bind(value).run();
+      throw new HttpError(502, { error: "dispatch" });
+    }
+    await env.DB.prepare("UPDATE settings SET value = ? WHERE key = 'live_job' AND value = ?").bind(JSON.stringify({ ...job, runId: sent.runId }), value).run();
+  };
+  const started = start();
+  ctx?.waitUntil(started.catch(() => {})); // the caller reports the error
+  await started;
 }
