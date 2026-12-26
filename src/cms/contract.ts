@@ -262,6 +262,11 @@ export async function shapeErrors(type: RecordType, data: unknown, ctx: { id?: s
   if (type === "menu") errors.push(...menuShapeErrors(data, "menu").map((message: string) => shape(message, "menu-shape")));
   const mediaById = ctx.mediaById ?? new Map();
   for (const ref of mediaRefs(type, data)) {
+    // A video's poster is written into the card page as it is; no media record gives it yet.
+    const { kind, posterSrc, posterWidth, posterHeight }: Loose = ref;
+    if (kind === "video" && !(typeof posterSrc === "string" && IMAGE_SRC.test(posterSrc) && isSize(posterWidth) && isSize(posterHeight))) {
+      errors.push(shape(`${at}: posterSrc must be a repo image path with its size`, "poster-src"));
+    }
     // legacySrc keeps seeded fields as is, so it must not let a client keep its own src (Q6: legacySrc equals the seeded src).
     if (isLegacy(ref)) {
       if (typeof ref.legacySrc !== "string" || ref.src !== ref.legacySrc || !IMAGE_SRC.test(ref.src)) errors.push(shape(`${at}: legacySrc must equal src and be a repo image path`, "legacy-src"));
@@ -330,7 +335,9 @@ export async function fullErrors(type: RecordType, data: RecordData, ctx: FullCo
     ];
   } else if (type === "home-projects") messages = validateHomeProjects(data.ids, projects);
   else if (type === "advertising-card") {
-    const card = deriveCard(data);
+    // A variant gets the media origin in snapshotToFiles; the validator tells a media of the library by it.
+    const served = <M extends MediaRef | undefined>(media: M): M => (media?.src?.startsWith("/v/") ? { ...media, src: `https://media${media.src}` } : media);
+    const card = deriveCard({ ...data, media: served(data.media), mediaItems: data.mediaItems?.map(served) });
     // Title and description in both languages (cms-content R2): the build's card check needs them too.
     for (const field of ["title", "description"]) for (const [side, lang] of [["Vi", "VI"], ["En", "EN"]]) if (!isText((data as Loose)[`${field}${side}`])) messages.push(`${at}.${field}: missing ${lang} text`);
     if (!card.tagIds.length) messages.push(`${at}: a card needs tagIds`);

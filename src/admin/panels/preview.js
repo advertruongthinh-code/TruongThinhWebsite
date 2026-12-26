@@ -2,11 +2,11 @@
 // six widths. The HTML comes from the build's own pure modules (src/cms/preview-data.ts); the iframe shell /admin/preview.html writes it.
 import { h } from "../dom.js";
 import { session } from "../drafts.js";
-import { loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
+import { loadAdvertising, loadContext, loadFrame, loadHeadInline, loadHeroOrder, loadRepoFiles, loadStandardPage, validationContext } from "../site-context.js";
 import { selectBlock, state } from "../state.js";
 import { shapeErrors } from "../../cms/contract.ts";
 import { kindOf } from "../../cms/page-model.ts";
-import { previewContext, previewPath, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData } from "../../cms/preview-data.ts";
+import { previewContext, previewPath, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData } from "../../cms/preview-data.ts";
 import { KINDS } from "../../../scripts/site/block-pages.mjs";
 
 const WIDTHS = [384, 768, 1024, 1280, 1440, 1920];
@@ -25,6 +25,7 @@ const saved = () => {
 export function mountPreview(root) {
   const prefs = { width: 1440, locale: "vi", ...saved() };
   let html = "";
+  let catalog = null; // of an open Advertising card: its page asks for the cards with the open one in them
   let timer = 0;
   let token = 0;
   let editMode = true;
@@ -55,7 +56,7 @@ export function mountPreview(root) {
 
   const open = () => {
     const { record, data } = session.state;
-    return record !== null && (["news", "project"].includes(record.type) || standardPageOf(record.type, data) !== null);
+    return record !== null && (["news", "project", "advertising-card"].includes(record.type) || standardPageOf(record.type, data) !== null);
   };
   function syncBar() {
     widths.forEach((button, index) => button.setAttribute("aria-pressed", String(WIDTHS[index] === prefs.width)));
@@ -117,11 +118,18 @@ export function mountPreview(root) {
       }
       const options = { locale: prefs.locale, finish: { hasFile: (url) => files.has(url), mediaOrigin: "", headInline } };
       const standard = standardPageOf(record.type, view);
-      const result = standard
+      const card = record.type === "advertising-card" ? renderCardPreview(view, await loadAdvertising(), context, options) : undefined;
+      if (card === null) {
+        if (mine !== token) return;
+        frame.hidden = true;
+        return say("Card chưa có ảnh nên chưa xem trước được.");
+      }
+      const result = card ? card.html : standard
         ? renderStandardPreview(record.type, await loadStandardPage(standard), view, context, { ...options, orderScript: await loadHeroOrder() })
         : renderPreview(record.type, await loadFrame(KINDS[kindOf(record.type)].frame(view)), view, previewContext(context, context.shared.contact[0], record.type, view, { editor: true }), options);
       if (mine !== token || !frame.isConnected) return;
       html = result;
+      catalog = card?.catalog;
       say("");
       state.previewError = "";
       try {
@@ -152,6 +160,7 @@ export function mountPreview(root) {
   }
   window.TTPreview = {
     html: () => html,
+    catalog: (built) => catalog(built),
     editMode: () => editMode,
     select: (index) => selectBlock(index),
     blocked: (href) => say(`Link rời trang bị chặn trong xem trước: ${href}`),

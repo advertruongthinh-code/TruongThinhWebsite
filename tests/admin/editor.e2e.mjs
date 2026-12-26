@@ -214,6 +214,7 @@ try {
   await dialog.getByRole("button", { name: "Tạo" }).click();
   await nameIs(page, "Biển hiệu thử E13");
   assert.equal(await recordSays(page), "Nháp");
+  await page.locator(".preview__note", { hasText: "Card chưa có ảnh" }).waitFor(); // cms-editor R3
 
   // (E13) R3, R4, R8 on a seeded News post.
   const post = (await api(page, "list?type=news")).items[1];
@@ -1191,6 +1192,14 @@ try {
       await page.locator('.group[data-group="site"] .row', { hasText: "Menu" }).click();
       await frame.locator('link[rel="canonical"][href$="truongthinhads.vn/"]').waitFor({ state: "attached" });
       assert.ok(await frame.locator(".menu-group").count() >= 6);
+      // A card opens as its own page, drawn by the site's scripts from the catalog with the open card in it.
+      await page.locator('.group[data-group="cards"] .group__toggle').click();
+      await page.locator(".sub--product .sub__toggle").first().click();
+      const card = page.locator(".sub--product .row").first();
+      const name = await card.locator(".row__name").textContent();
+      await card.click();
+      await frame.locator("[data-masonry-card-static] h1", { hasText: name }).waitFor({ state: "attached" });
+      await frame.locator("[data-detail-related-title]").waitFor(); // what only the scripts show
       assert.deepEqual(errors, []);
     },
     // cms-editor R3
@@ -2020,6 +2029,66 @@ try {
   assert.equal(await page.getByRole("button", { name: "Lưu", exact: true }).count(), 1);
   await page.locator("#save").hover();
   await page.locator("[role=tooltip]", { hasText: "LưuCtrl+S" }).waitFor();
+  await page.context().close();
+
+  // Thuộc tính of an Advertising card (cms-editor-media R6): a new card is filled in from the library, and an alt saved in the panel reaches
+  // the card on the server.
+  page = await open();
+  const props = page.locator(".props__head").locator("..");
+  const part = (name) => props.locator(`[data-field="${name}"]`);
+  const add = async (name, label) => {
+    await part(name).locator("select").selectOption({ label });
+    await part(name).getByRole("button", { name: "Thêm", exact: true }).click();
+  };
+  const read = (id) => api(page, `get?type=advertising-card&id=${id}`);
+  await page.locator('.group[data-group="cards"] .group__head .ui-btn').click();
+  // A new card: everything it lacks is told, then filled in.
+  dialog = page.locator("dialog.dialog");
+  await dialog.getByLabel("Tên tiếng Việt").fill("Hộp đèn thử");
+  await dialog.getByLabel("Sản phẩm chính").selectOption("signage/light-boxes");
+  await dialog.getByRole("button", { name: "Tạo" }).click();
+  await nameIs(page, "Hộp đèn thử");
+  await props.getByText("Card chưa có media.").waitFor();
+  await props.getByText("Chưa chọn tag.").waitFor();
+  await props.getByLabel("Tên (EN)").fill("Trial light box");
+  await props.getByLabel("Mô tả (VI)").fill("Hộp đèn mặt tiền.\n\n• Khung sắt\n• Mặt mica");
+  await props.getByLabel("Mô tả (EN)").fill("A front light box.\n\n• Steel frame\n• Acrylic face");
+  await add("tagIds", "Hộp đèn hắt sáng viền");
+  await add("productIds", await part("productIds").locator("option").nth(2).textContent());
+  assert.equal(await part("productIds").locator("li").count(), 2);
+  await part("mediaItems").getByRole("button", { name: "Thêm media" }).click();
+  const tiles = part("mediaItems").locator(".picker__tile:enabled");
+  await tiles.first().click();
+  await tiles.first().click();
+  await part("mediaItems").getByRole("button", { name: "Xong" }).click();
+  await part("mediaItems").locator(".media-row").nth(1).waitFor();
+  await props.getByText("Card chưa có media.").waitFor({ state: "detached" });
+  await part("frame").getByRole("button", { name: "1:1" }).click();
+  assert.equal(await part("frame").locator('[aria-pressed="true"]').textContent(), "1:1");
+  await page.frameLocator(".preview__frame").locator("[data-detail-related-title]").waitFor(); // the grid of the site takes the new card
+  await page.frameLocator(".preview__frame").locator('img[data-detail-image][style*="object-view-box"]').first().waitFor(); // cut to the frame, also in what the scripts draw
+  await shot(page, "15-card-moi");
+
+  // The cover: the second media, then taken out, so the card has none.
+  await part("mediaItems").getByRole("button", { name: "Đặt làm bìa" }).click();
+  await part("mediaItems").getByRole("button", { name: "Gỡ khỏi card" }).nth(1).click();
+  await props.getByText("Chưa chọn ảnh bìa.").waitFor();
+  await part("mediaItems").getByRole("button", { name: "Đặt làm bìa" }).click();
+  await props.getByText("Chưa chọn ảnh bìa.").waitFor({ state: "detached" });
+
+  await page.keyboard.press("Control+s");
+  await page.getByText(/^Đã lưu/).first().waitFor();
+  const stored = await read("hop-den-thu");
+  const [item] = stored.data.mediaItems;
+  assert.equal(stored.data.coverMediaId, item.id);
+  assert.equal(item.crop[2], item.crop[3]);
+  assert.equal(stored.data.media.src, item.src);
+
+  // The alt is the media's: the button names the places, the card on the server takes it without a save of the card.
+  await part("mediaItems").getByLabel("Mô tả ảnh, alt (VI)").fill("Hộp đèn mica trước quán");
+  await part("mediaItems").getByRole("button", { name: /^Lưu alt cho \d+ chỗ dùng$/ }).click();
+  await part("mediaItems").getByRole("button", { name: /^Lưu alt/ }).waitFor({ state: "detached" });
+  assert.equal((await read("hop-den-thu")).data.mediaItems[0].altVi, "Hộp đèn mica trước quán");
   await page.context().close();
 
   assert.deepEqual(errors, []);

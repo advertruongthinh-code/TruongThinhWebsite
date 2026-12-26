@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { shapeErrors } from "../../src/cms/contract.ts";
-import { previewContext, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData } from "../../src/cms/preview-data.ts";
+import { previewContext, renderCardPreview, renderPreview, renderStandardPreview, standardPageOf, unsafeFields, viewData } from "../../src/cms/preview-data.ts";
 import { KINDS } from "../../scripts/site/block-pages.mjs";
 import { loadBlockContent } from "../../scripts/site/content-files.mjs";
 import { siteRoot } from "../../scripts/site/lib.mjs";
+import { buildAdvertisingArtifact } from "../../src/site/advertising-products/catalog.mjs";
+import { renderAdvertisingTemplate } from "../../scripts/site/advertising-template.mjs";
 import { SLOT_PAGES } from "../../scripts/site/slots.mjs";
 import { contact, readFrameSource, readShellSource } from "../../scripts/site/sync-site-menu.mjs";
 import { repoPageCopy } from "../../scripts/cms/seed.mjs";
@@ -76,5 +78,19 @@ test("no string of a shared record reaches a standard page as markup", async () 
       assert.ok(!html.includes(PAYLOAD), `${type} ${path.join(".")} reaches the HTML raw`);
     }
   }
-  assert.ok(["page-copy", "menu", "contact", "client-logo"].every((type) => reached.get(type) > 0), JSON.stringify([...reached]));
+  const { template } = renderAdvertisingTemplate(readShellSource("advertising-products/index.html"));
+  const { pages } = buildAdvertisingArtifact();
+  const [photo] = published("advertising-card");
+  const video = structuredClone(photo);
+  Object.assign(video.mediaItems[0], { kind: "video", posterSrc: photo.media.src, posterWidth: 1500, posterHeight: 1000 });
+  for (const data of [photo, video]) for (const path of leaves(data)) {
+    const draft = structuredClone(data);
+    path.slice(0, -1).reduce((node, key) => node[key], draft)[path.at(-1)] = PAYLOAD;
+    const view = await viewData("advertising-card", draft, ctx.mediaById);
+    if (unsafeFields(view).length || (await shapeErrors("advertising-card", view, { mediaById: ctx.mediaById })).length) continue;
+    const { html } = renderCardPreview(view, { template, pages }, context, { finish });
+    reached.set("advertising-card", (reached.get("advertising-card") ?? 0) + 1);
+    assert.ok(!html.includes(PAYLOAD), `card ${path.join(".")} reaches the HTML raw`);
+  }
+  assert.ok(["page-copy", "menu", "contact", "client-logo", "advertising-card"].every((type) => reached.get(type) > 0), JSON.stringify([...reached]));
 });

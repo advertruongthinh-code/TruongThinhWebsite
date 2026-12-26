@@ -297,10 +297,6 @@ nổi, dòng "Vùng chọn trên canvas" cho vùng chọn và viewport chính, d
 ## Gate còn mở
 
 - Chưa có code trừ `geometry.ts`: canvas, thanh viewport, cụm điều hướng và profile làm ở các bước canvas của card #1510.
-- Xem thử chạy cho News, công trình, trang chuẩn và dữ liệu chung ([editor R3](cms-editor.md#r3-xem-trước)); card quảng cáo
-  chưa có nguồn dựng xem thử. Đóng ở bước xem thử cho trang chuẩn và card của card #1510.
-- Thứ tự card trên điện thoại hiện chỉ đúng ở bản dựng thật; canvas ghi nhãn chỗ chưa giống máy thật cho tới khi sửa.
-  Đóng cùng bước xem thử cho trang chuẩn và card, vì cùng nguồn dựng xem thử.
 - Thử tay trên Chrome thật khi làm canvas: Ctrl+lăn trong khung không làm trình duyệt zoom cả trang. Trình duyệt chạy tự động
   không tạo được zoom thật nên spike B0 không chứng minh được.
 - [Editor R5](cms-editor.md#r5-soạn-chữ) đặt nút định dạng chữ trên toolbar của [dock R6](cms-dock.md#r6-toolbar-trong-panel-xem-trước),

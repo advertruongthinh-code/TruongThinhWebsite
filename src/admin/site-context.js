@@ -24,6 +24,7 @@ export const loadContext = () => once("context", async () => {
 export const refreshContext = () => cache.delete("context");
 export const loadFrame = (name) => once(`frame:${name}`, async () => (await text(`/admin/pages/frames/${name}.html`)).text());
 export const loadStandardPage = (id) => once(`standard:${id}`, async () => (await text(`/admin/pages/standard/${id}.html`)).text());
+export const loadAdvertising = () => once("advertising", async () => (await text("/admin/pages/advertising.json")).json());
 export const loadHeroOrder = () => once("hero-order", async () => (await text("/admin/pages/hero-order-inline.js")).text());
 export const loadHeadInline = () => once("head", async () => `<script>\n${await (await text("/admin/head-inline.js")).text()}</script>`);
 export const loadRepoFiles = () => once("files", async () => new Set(await (await text("/admin/repo-files.json")).json()));

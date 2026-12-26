@@ -1,3 +1,4 @@
+import { compileCard } from "../../../scripts/site/advertising-card-page.mjs";
 import {
   MASONRY_LAYOUT_VERSION,
   scheduleRank,
@@ -60,8 +61,6 @@ validateAdvertisingMediaPool(ADVERTISING_MEDIA_MANIFEST, {
   products: ADVERTISING_PRODUCTS,
 });
 
-const clusterIdByProductId = new Map(ADVERTISING_PRODUCTS.map((product) => [product.id, product.cluster]));
-
 // The six old groups remain only for compatibility pages /advertising-products/<old slug>/ (static release R7).
 export const ADVERTISING_LEGACY_CATEGORIES = deepFreeze(LEGACY_CATEGORY_TAXONOMY.map((entry) => {
   const [coverRecord, ...galleryRecords] = ADVERTISING_MEDIA_MANIFEST.filter((record) => record.category === entry.slug);
@@ -85,26 +84,11 @@ function selectCardMedia(record) {
   for (const legacyField of ["presentationCanvas", "fitMode", "mediaCandidates"]) {
     if (Object.hasOwn(record, legacyField)) throw new Error(`Legacy card field is not supported: ${legacyField}: ${record.id}`);
   }
-  const { media, mediaItems: _mediaItems, coverMediaId: _coverMediaId, rank: _rank, layoutSpan: _legacyLayoutSpan, ...card } = record;
+  const { media } = record;
   if (typeof media?.src !== "string" || !media.src || !Number.isFinite(media.width) || media.width <= 0 || !Number.isFinite(media.height) || media.height <= 0) {
-    throw new Error(`Invalid media: ${card.id}`);
+    throw new Error(`Invalid media: ${record.id}`);
   }
-  const { id: _mediaId, sourceOrder: _mediaSourceOrder, ...selectedMedia } = media;
-  const { mediaItems, coverMediaId } = validateAdvertisingCardMedia(record);
-  return {
-    ...card,
-    // A card belongs to the cluster of its main product (taxonomy R1); test fixtures without productIds keep their category.
-    category: card.productIds ? clusterIdByProductId.get(card.productIds[0]) : card.category,
-    // The photo's products are also product-group tags, so ?tag= and the suggestion button work with the new products (taxonomy R7).
-    // clusterIds: the cluster of each product, in productIds order, for filtering and ranking by cluster (taxonomy R1).
-    ...(card.productIds ? {
-      tagIds: [...card.productIds, ...card.tagIds],
-      clusterIds: card.productIds.map((id) => clusterIdByProductId.get(id)),
-    } : {}),
-    media: selectedMedia,
-    mediaItems,
-    coverMediaId,
-  };
+  return compileCard(record, validateAdvertisingCardMedia(record));
 }
 
 function compileCards(cards, categories) {
