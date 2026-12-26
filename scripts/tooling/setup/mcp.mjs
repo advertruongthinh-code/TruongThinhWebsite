@@ -6,6 +6,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { installGitHooks } from '../hooks/install.mjs';
+import { timeLeft } from './sources.mjs';
 
 const posix = (path) => path.replace(/\\/g, '/');
 const WIN = process.platform === 'win32';
@@ -60,14 +61,15 @@ export function mcpConfig(root, versions, { host = 'claude' } = {}) {
     servers.serena = {
       command: host === 'cloud' ? 'uvx' : posix(uvxPath(root, tools)),
       args: ['--python', tools.python, '--from', `serena-agent==${tools['serena-agent']}`, 'serena', 'start-mcp-server', '--transport', 'stdio',
-        '--context', 'claude-code', '--project-from-cwd', '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
+        '--context', 'claude-code', ...(host === 'cloud' ? ['--project', posix(root)] : ['--project-from-cwd']), '--agent-interface', 'tools', '--enable-web-dashboard', 'false', '--open-web-dashboard', 'false'],
       env: { ...uvEnv(root, versions), SERENA_HOME: posix(join(toolingDir(root), 'serena', host)), PYTHONUTF8: '1' },
     };
   }
   if (on('chrome-devtools')) {
     const args = [posix(chromeDevtoolsEntry(root)), '--headless', '--isolated', '--no-usage-statistics', '--no-performance-crux', '--redact-network-headers'];
-    // Cloud VMs have no Chrome; the Playwright Chromium there is untested (T23).
-    if (host === 'cloud' && existsSync('/opt/pw-browsers/chromium')) args.push('--executablePath', '/opt/pw-browsers/chromium', '--chromeArg=--no-sandbox');
+    // The cloud image names its browser by path; which one it has changed between images.
+    const chrome = host === 'cloud' && ['/usr/bin/google-chrome', '/opt/pw-browsers/chromium'].find((path) => existsSync(path));
+    if (chrome) args.push('--executablePath', chrome, '--chromeArg=--no-sandbox');
     servers['chrome-devtools'] = { command: posix(process.execPath), args, env: { CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS: '1' } };
   }
   if (host === 'claude' && on('cloudflare') && mcp.cloudflare?.url) servers.cloudflare = { type: 'http', url: mcp.cloudflare.url };
@@ -121,7 +123,7 @@ function chromeDevtoolsEntry(root) {
 // ---- runtimes --------------------------------------------------------------------------------------------------------
 
 const run = (command, args, options = {}) => {
-  const result = spawnSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
+  const result = spawnSync(command, args, { ...timeLeft(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...options });
   if (result.error || result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')}: ${result.error?.message ?? String(result.stderr || result.stdout).trim().split('\n').slice(-3).join(' ')}`);
   }
@@ -181,10 +183,25 @@ export function installTools(root, versions, { host = 'claude', skipBrowsers = f
     run(command, [...prefix, 'install', '--prefix', nodeToolsDir(root), '--no-audit', '--no-fund', '--no-save', '--ignore-scripts', `--before=${cutoff(versions.releases_until)}`,
       ...Object.entries(tools.npm).map(([n, v]) => `${n}@${v}`)], { shell: command === 'npm' && WIN });
   });
+  if (host === 'cloud') {
+    // qa:docs and the pre-push hook compare with origin/main and need the merge base, which a clone of one branch or a
+    // shallow clone lacks; the history comes without old file contents, which Git fetches when one is asked for.
+    step('git fetch origin/main', () => {
+      const shallow = run('git', ['rev-parse', '--is-shallow-repository'], { cwd: root }).trim() === 'true';
+      run('git', ['fetch', '-q', ...(shallow ? ['--unshallow', '--filter=blob:none'] : []), 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: root });
+    });
+  }
+  step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN }));
+  const playwright = join(root, 'node_modules', 'playwright', 'cli.js');
+  if (host === 'cloud' && !skipBrowsers) {
+    // Into PLAYWRIGHT_BROWSERS_PATH (cloud-setup.sh), outside the clone, so the environment snapshot keeps them.
+    step('Playwright browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'], { cwd: root }));
+    // An apt run cut off earlier leaves dpkg half configured, and every later one refuses to start.
+    step('Playwright system libraries', () => { if (hasCommand('dpkg')) run('dpkg', ['--configure', '-a']); run(process.execPath, [playwright, 'install-deps', 'chromium', 'firefox', 'webkit'], { cwd: root }); });
+  }
   if (host === 'claude') {
-    step('pnpm install --frozen-lockfile', () => run('pnpm', ['install', '--frozen-lockfile'], { cwd: root, shell: WIN }));
     if (!skipBrowsers) {
-      step('Playwright browsers in .tooling/browsers', () => run(process.execPath, [join(root, 'node_modules', 'playwright', 'cli.js'), 'install', 'chromium', 'firefox', 'webkit'],
+      step('Playwright browsers in .tooling/browsers', () => run(process.execPath, [playwright, 'install', 'chromium', 'firefox', 'webkit'],
         { cwd: root, env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(toolingDir(root), 'browsers') } }));
     }
     // Git hooks: Graphify refresh (Windows), and the HK7 pre-push hook (hooks/install.mjs) everywhere.

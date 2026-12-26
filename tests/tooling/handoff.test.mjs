@@ -1,7 +1,8 @@
 // Handoff notes and their hooks (#1668, docs/hooks.md HK23): save, overview, the heavy-tier edit gate, the Stop reminder and
 // the statusLine, in a throwaway Git repository with a fake gh.
 import assert from "node:assert/strict";
-import { existsSync, utimesSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { isHeavyFile } from "../../scripts/docs/agents-rules.mjs";
@@ -24,11 +25,12 @@ function fakeGh({ cards = [], prs = [] } = {}) {
   let comments = [JSON.stringify([9, "other", "<!-- handoff:claude/x -->\nnot mine"])];
   const run = (cwd, ...args) => {
     calls.push(args);
-    if (args[0] === "issue") return JSON.stringify(cards);
-    if (args[0] === "pr") return JSON.stringify(prs);
+    assert.equal(args[0], "api", "REST only: a cloud thread has no GraphQL, so no gh issue or gh pr");
+    if (args[1].includes("/issues?")) return JSON.stringify(cards);
+    if (args[1].includes("/pulls?")) return JSON.stringify(prs);
     if (args[1] === "user") return "me";
     if (args.includes("--jq")) return comments.join("\n");
-    if (args.includes("-X")) { comments = [...comments, JSON.stringify([55, "me", "<!-- handoff:claude/x -->\nmine"])]; return "{}"; }
+    if (args.includes("-X")) { comments = [comments[0], JSON.stringify([55, "me", args.at(-1).slice("body=".length)])]; return "{}"; }
     return JSON.stringify({ body: "- [x] a\n- [ ] b\n- [ ] c" });
   };
   return { run, calls };
@@ -77,8 +79,9 @@ test("overview: cards in progress, worktrees, notes; a note whose PR merged or w
   save(repo.dir, { done: "a", next: "gone step" }, { run: gh.run });
   repo.run("checkout", "-q", "claude/x");
   repo.run("branch", "-q", "-D", "claude/gone");
-  const prs = [{ number: 9, state: "MERGED", headRefName: "claude/old", body: "" }, { number: 8, state: "OPEN", headRefName: "claude/x", body: "Card: https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/7" }];
-  const text = overview(repo.dir, { run: fakeGh({ cards: [{ number: 7, title: "Merge an toàn", body: "- [x] a\n- [ ] b" }], prs }).run });
+  const prs = [{ number: 9, state: "merged", headRefName: "claude/old" }, { number: 8, state: "open", headRefName: "claude/x" }];
+  const text = overview(repo.dir, { run: fakeGh({ cards: [{ number: 7, title: "Merge an toàn", body: "- [x] a\n- [ ] b" }, { number: 8, title: "Its PR", body: "", pull_request: {} }], prs }).run });
+  assert.doesNotMatch(text, /Its PR/, "the issues list also returns pull requests");
   assert.match(text, /Card đang làm: #7 1\/2 Merge an toàn/);
   assert.match(text, /Worktree: claude\/x → PR #8 open → card #7/);
   assert.match(text, /Ghi chú claude\/x \(#7 1\/3\).*tiếp b step/);
@@ -88,6 +91,43 @@ test("overview: cards in progress, worktrees, notes; a note whose PR merged or w
   assert.ok(readNote(notes, "claude/x"));
   const offline = overview(repo.dir, { run: () => { throw new Error("gh missing"); } });
   assert.match(offline, /gh không đọc được[\s\S]*Ghi chú claude\/x/);
+});
+
+test("resume in a fresh clone prints the note from the card comment of this account", (t) => {
+  const repo = project(t);
+  const gh = fakeGh();
+  assert.match(resume(repo.dir, { run: gh.run }), /^handoff: no note for claude\/x$/, "another account's comment does not count");
+  save(repo.dir, { done: "a", next: "b" }, { run: gh.run });
+  const notes = join(repo.dir, ".dev", "handoff", "claude_x.json");
+  const pc = readFileSync(notes, "utf8");
+  rmSync(notes);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, Handoff [\s\S]*Xong: a\n- Tiếp: b$/);
+  assert.match(save(repo.dir, { done: "c", next: "d" }, { run: gh.run }).said, /it replaced the note of another machine:\n[\s\S]*Tiếp: b$/, "the old text is shown before it is lost");
+  assert.doesNotMatch(save(repo.dir, { done: "e", next: "f" }, { run: gh.run }).said, /another machine/);
+  // Back on the first machine, whose note is now the older one.
+  writeFileSync(notes, pc);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, [\s\S]*Tiếp: f$/);
+  assert.match(save(repo.dir, { done: "g", next: "h" }, { run: gh.run }).said, /another machine:[\s\S]*Tiếp: f$/);
+  const offline = { run: () => { throw new Error("offline"); } };
+  // A note saved while the card could not be reached is newer than this machine's own comment.
+  save(repo.dir, { done: "i", next: "k" }, offline);
+  assert.match(resume(repo.dir, { run: gh.run }), /^claude\/x card #7 [\s\S]*Tiếp: k$/);
+  assert.doesNotMatch(save(repo.dir, { done: "g", next: "h" }, { run: gh.run }).said, /another machine/);
+  // Another machine wrote to the card, then this one saved offline: both are shown.
+  gh.run("", "api", "x", "-X", "PATCH", "-f", "body=<!-- handoff:claude/x -->\ncloud note");
+  save(repo.dir, { done: "l", next: "m" }, offline);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, cloud note\nGhi chú local chưa lên card:\n[\s\S]*Tiếp: m$/);
+  assert.match(resume(repo.dir, offline), /Tiếp: m; card #7 could not be read \(offline\)$/);
+  rmSync(notes);
+  // The first note of a machine that cannot reach the card is not on it either.
+  save(repo.dir, { done: "n", next: "o" }, offline);
+  assert.match(resume(repo.dir, { run: gh.run }), /^card #7, cloud note\nGhi chú local chưa lên card:\n[\s\S]*Tiếp: o$/);
+  rmSync(notes);
+  assert.match(resume(repo.dir, offline), /^handoff: no note for claude\/x; card #7 could not be read \(offline\)$/);
+  repo.run("checkout", "-q", "main");
+  repo.run("checkout", "-q", "-b", "claude/y");
+  assert.match(resume(repo.dir, { run: gh.run }), /no note for claude\/y; name its card/);
+  assert.match(resume(repo.dir, { run: gh.run, card: "7" }), /^handoff: no note for claude\/y$/);
 });
 
 test("hooks: SessionStart context, PreCompact auto note, Stop says once per session (then every 30 minutes) when heavy files changed, statusLine", (t) => {
@@ -110,6 +150,16 @@ test("hooks: SessionStart context, PreCompact auto note, Stop says once per sess
   assert.equal(answer({ workspace: { current_dir: repo.dir } }), "#7 1/3");
   const start = JSON.parse(answer({ hook_event_name: "SessionStart", cwd: repo.dir }, { run: gh.run }));
   assert.match(start.hookSpecificOutput.additionalContext, /^Handoff [\s\S]*Ghi chú claude\/x/);
+});
+
+test("a session outside the clone (a cloud thread in /home/user) still gets the overview of the project", (t) => {
+  const repo = project(t);
+  save(repo.dir, { done: "a", next: "b step" }, { run: fakeGh().run });
+  const before = process.env.CLAUDE_PROJECT_DIR;
+  process.env.CLAUDE_PROJECT_DIR = repo.dir;
+  t.after(() => { if (before === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = before; });
+  const start = answer({ hook_event_name: "SessionStart", cwd: tmpdir() }, { run: fakeGh().run });
+  assert.match(JSON.parse(start).hookSpecificOutput.additionalContext, /tiếp b step/);
 });
 
 test("HK23 through the guard: Edit of a heavy file blocks until save; Codex apply_patch paths count from cwd", async (t) => {

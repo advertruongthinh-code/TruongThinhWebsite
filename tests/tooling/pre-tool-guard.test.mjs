@@ -272,7 +272,7 @@ test("every command-running tool passes through the guard", async () => {
   }
   // The cloud setup writes the same hooks into ~/.claude/settings.json (tests/tooling/cloud-setup.test.mjs).
   for (const tool of ["MultiEdit", "mcp__graphify__query_graph", "mcp__serena__find_symbol", "Workflow", "Agent", "Task", "mcp__ccd_session__start_session", "mcp__ccd_session_mgmt__set_session_model", "mcp__ccd_pr__set_auto_merge",
-    "mcp__plugin_probe-mcp_serena__find_symbol", "mcp__plugin_graphify_graphify__query_graph"]) {
+    "mcp__github__create_or_update_file", "mcp__github__push_files", "mcp__github__delete_file", "mcp__plugin_probe-mcp_serena__find_symbol", "mcp__plugin_graphify_graphify__query_graph"]) {
     assert.ok(matchers.some((m) => m.test(tool)), tool);
   }
   assert.ok(verdict({ tool_name: "PowerShell", tool_input: { command: "Get-Content .env" } }));

@@ -365,6 +365,7 @@ export const MESSAGES = {
   config: 'Blocked HK1 guard: scripts/tooling/guard-config.json does not parse',
   autoMerge: 'Blocked HK3 merge: auto-merge merges without merge-gate',
   pushMain: 'Blocked HK3 merge: pushing main skips the PR and merge-gate',
+  fileTool: 'Blocked HK3 merge: GitHub file tools commit past the pre-push checks',
   visibility: 'Blocked HK3 merge: only the owner changes the repository visibility',
   ownerGate: 'Blocked HK3 merge: only merge-gate and Owner gate write the owner-gate status',
   patchUnread: 'Blocked HK2 git: an apply_patch with no file header the guard can read may write the Git hooks',
@@ -821,7 +822,9 @@ export function verdict(payload, { branch = /** @type {((dir?: string) => string
   // Arguments parsed from text (call_mcp_tool) are measured again.
   if (tooDeep(input)) return block('long', `Nested deeper than ${MAX_DEPTH} levels: send flat arguments`);
   // Any MCP tool that merges; one that turns auto-merge on or off is blocked only when it turns it on.
-  if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || input.enabled !== false)) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
+  if (/^mcp__.*merge/i.test(tool) && (!/auto_?merge/i.test(tool) || (input.enabled !== false && !/disable/i.test(tool)))) return block(/auto_?merge/i.test(tool) ? 'autoMerge' : 'merge');
+  // GitHub's file tools commit straight to a branch of a public repository, past the pre-push checks (secrets, qa:docs).
+  if (/^mcp__.*(create_or_update_file|push_files|delete_file)$/i.test(tool) && (input.repo || input.repository)) return block('fileTool');
   // HK21: the model a spawn asks for (Claude Agent/Task model, Codex spawn_agent model, Antigravity invoke_subagent Model
   // and Subagents[].Model); a fork ignores it and runs on the parent's model (sessionVerdict). Never lifted.
   // A spawn that names no model (or inherit, default) runs on the session's: payload model, currentModel or sessionModel

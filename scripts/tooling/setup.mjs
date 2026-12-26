@@ -6,7 +6,8 @@
 //   node scripts/tooling/setup.mjs --update   re-pin every source to its adopted commit (no per-source choice until the
 //                                             CLI version PR), --check, roll back on a failure; .tooling/update-status.json
 //   node scripts/tooling/setup.mjs --cloud    cloud thread: skills as a user-scope plugin, Serena and chrome-devtools in
-//                                             its .mcp.json, then .tooling/host.json; exit 0 when done (cloud-setup.sh)
+//                                             its .mcp.json, pnpm install, Playwright browsers, then .tooling/host.json;
+//                                             exit 0 when done (cloud-setup.sh)
 // Options: --skip-browsers. Environment for tests and trials: SETUP_ROOT (project root), SETUP_OFFLINE=1 (no runtime
 // download, no MCP start), SETUP_CLAUDE (a script standing in for the claude CLI), CLAUDE_CONFIG_DIR (user scope).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -61,10 +62,6 @@ function installSkills(pins, { cloud }) {
     record.targets[target.name] = { base: target.baseLabel, ...done };
     console.log(`OK   ${target.baseLabel}: ${Object.keys(done.skills).length} skills, ${Object.keys(done.personas).length} personas, ${Object.keys(done.commands).length} commands`);
   }
-  if (cloud) {
-    writeJson(join(user, 'skills', 'truongthinh-website', '.claude-plugin', 'plugin.json'), { name: 'truongthinh-website', version: '1.0.0',
-      description: 'TruongThinh Website agent stack installed by scripts/tooling/setup.mjs --cloud' });
-  }
   writeJson(installedFile, record);
   return record;
 }
@@ -95,7 +92,10 @@ function tools(cloud) {
   const failed = offline ? [] : installTools(root, versions, { host: cloud ? 'cloud' : 'claude', skipBrowsers: args.includes('--skip-browsers') });
   const file = cloud ? join(user, 'skills', 'truongthinh-website', '.mcp.json') : join(root, '.mcp.json');
   writeJson(file, mcpConfig(root, versions, { host: cloud ? 'cloud' : 'claude' }));
-  if (!cloud) {
+  if (cloud) {
+    writeJson(join(user, 'skills', 'truongthinh-website', '.claude-plugin', 'plugin.json'), { name: 'truongthinh-website', version: '1.0.0',
+      description: 'TruongThinh Website agent stack installed by scripts/tooling/setup.mjs --cloud' });
+  } else {
     mkdirSync(join(root, '.codex'), { recursive: true });
     writeFileSync(join(root, '.codex', 'config.toml'), codexToml(codexServers(root, versions)));
     writeJson(join(root, '.agents', 'mcp_config.json'), antigravityServers(root, versions));
@@ -151,13 +151,16 @@ async function main() {
     process.exit(1);
   }
   const pins = pinsOrExit();
+  const failed = [];
   try {
     installSkills(pins, { cloud });
   } catch (error) {
-    console.error(`FAIL ${error.message}`);
-    process.exit(1);
+    console.error(`FAIL skills: ${error.message}`);
+    // A cloud thread still needs its MCP servers, dependencies and host.json.
+    if (!cloud) process.exit(1);
+    failed.push('skills');
   }
-  const failed = tools(cloud);
+  failed.push(...tools(cloud));
   if (cloud) {
     const mcp = Object.keys(mcpConfig(root, versions, { host: 'cloud' }).mcpServers);
     writeJson(join(toolingDir(root), 'host.json'), {

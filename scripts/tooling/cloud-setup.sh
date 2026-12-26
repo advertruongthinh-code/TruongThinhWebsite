@@ -16,20 +16,25 @@ mkdir -p "$T/githooks" "$CFG"
 # Redirect to a regular file, not a tee process substitution, so the script never waits on tee.
 exec >"$T/setup.log" 2>&1 </dev/null
 export DO_NOT_TRACK=1 GIT_TERMINAL_PROMPT=0
+# setup.mjs --cloud installs the engines here; the user settings below give a thread the same path.
+export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
+# The script has about 5 minutes: setup.mjs cuts its steps off here, so the log still says which one was late.
+export CLOUD_SETUP_DEADLINE=$(( $(date +%s) + 270 ))
 ok() { echo "OK   $*"; }; fail() { echo "FAIL $*"; }
 # (1) Runtime for Serena (pinned uvx in setup.mjs); chrome-devtools uses node and the image Chromium.
 if [ -n "${CLOUD_SETUP_OFFLINE:-}" ]; then echo "SKIP runtime: offline"
 elif ! command -v uv >/dev/null; then fail "runtime: uv missing, Serena will not start"
-elif uv python install -q 3.13; then ok "runtime: uv $(uv --version), Python 3.13"
+elif timeout 90 uv python install -q 3.13; then ok "runtime: uv $(uv --version), Python 3.13"
 else fail "runtime: uv python install 3.13"; fi
 # (2) User hooks mirroring .claude/settings.json; a missing script passes and says so as hook JSON on stdout.
 if node -e '
 const fs = require("fs"), [f, home] = process.argv.slice(1);
 const s = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {};
 s.hooks = s.hooks || {};
+s.env = { ...s.env, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH };
 const table = [
   ["PreToolUse", "Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal|Read|Edit|Write|Grep|Glob", "pre-tool-guard.mjs", 30],
-  ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*merge.*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 30],
+  ["PreToolUse", "MultiEdit|NotebookEdit|Workflow|mcp__.*(merge|create_or_update_file|push_files|delete_file).*|mcp__(plugin_[^_]+_)?(graphify|serena)__.*", "pre-tool-guard.mjs", 30],
   ["PreToolUse", "Agent|Task|Skill|mcp__ccd_session(_mgmt)?__(start_session|set_session_model)|mcp__scheduled-tasks__(create|update)_scheduled_task", "pre-tool-guard.mjs", 30],
   ["SessionStart", "startup", "worktree-clean.mjs", 20],
   ["SessionStart", "startup|resume", "hooks/handoff.mjs", 20],
@@ -74,7 +79,7 @@ exit 0
 EOF
 chmod +x "$T/githooks/pre-push"
 git config --global core.hooksPath "$T/githooks" && ok "git core.hooksPath: $T/githooks" || fail "git core.hooksPath"
-# (4) Project install from each clone (skills, Serena, chrome-devtools, .tooling/host.json).
+# (4) Project install from each clone (skills, MCP servers, pnpm install, Playwright browsers, .tooling/host.json).
 found=
 for g in "$ROOT"/home/user/*/.git; do
   [ -e "$g" ] || continue
@@ -84,4 +89,6 @@ for g in "$ROOT"/home/user/*/.git; do
   else fail "setup.mjs --cloud in $c (exit $?)"; fi
 done
 [ -n "$found" ] || echo "SKIP setup.mjs: no clone under $ROOT/home/user yet; the cloud thread runs it first"
+# A run cut off at the time limit has no FAIL line, only no DONE.
+echo DONE
 exit 0

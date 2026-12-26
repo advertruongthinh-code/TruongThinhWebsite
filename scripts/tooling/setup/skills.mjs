@@ -239,6 +239,13 @@ export function installTarget(sources, target, context) {
   for (const item of items) cpSync(item.from, join(target.stage, item.to), { recursive: true });
   const installed = new Set(items.filter((i) => i.kind === 'skill').map((i) => i.name));
   for (const item of items) editItem(item, target.stage, target, context, installed);
+  // A Project thread ignores the skillOverrides of .claude/settings.json, so the plugin carries the owner-only mark itself.
+  if (target.plugin) {
+    for (const item of items.filter((i) => i.kind === 'skill' && ownerOnly(i.name, i.repo))) {
+      const skill = join(target.stage, item.to, 'SKILL.md');
+      writeFileSync(skill, setKey(readFileSync(skill, 'utf8'), 'disable-model-invocation', true));
+    }
+  }
   if (target.host === 'agents') {
     for (const item of items.filter((i) => i.kind === 'skill' && ownerOnly(i.name, i.repo))) {
       const file = join(target.stage, item.to, 'agents', 'openai.yaml');

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux/cloud version of invoke-graphify.ps1: installs the latest Graphify on first use,
+# Linux/cloud version of invoke-graphify.ps1: installs the pinned Graphify on first use,
 # refreshes the AST graph when the working tree changes, then runs the query.
 #   scripts/tooling/invoke-graphify.sh query "a specific question"
 set -euo pipefail
@@ -12,9 +12,12 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
-# Install Graphify (newest release at least 7 days old) only when missing.
-if ! uv tool list 2>/dev/null | grep -q '^graphifyy '; then
-  uv tool install --quiet --exclude-newer "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" "graphifyy[all]" >&2
+# The release pinned in pins/requirements.txt, its dependencies under the age rule of setup.mjs.
+version="$(sed -n 's/^graphifyy==\([0-9.]*\).*/\1/p' scripts/tooling/pins/requirements.txt)"
+[ -n "$version" ] || { echo "$0: no graphifyy pin in scripts/tooling/pins/requirements.txt" >&2; exit 1; }
+if ! uv tool list 2>/dev/null | grep -qxF "graphifyy v$version"; then
+  newest="$(node -e 'import("./scripts/tooling/setup/mcp.mjs").then((m) => console.log(m.cutoff(m.loadVersions(".").releases_until)))')"
+  uv tool install --quiet --exclude-newer "$newest" "graphifyy[all]==$version" >&2
 fi
 export PATH="$(uv tool dir --bin):$PATH"
 

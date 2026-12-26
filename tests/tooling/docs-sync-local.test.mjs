@@ -223,6 +223,18 @@ test("the Done gate checks an open PR only", async (t) => {
   assert.equal(closed.status, 0, closed.stderr);
 });
 
+// A cloud thread's GH_TOKEN is a placeholder, so its pre-push run cannot read the card; the PR run still must.
+test("the Done gate only warns before the push when the card cannot be read", async (t) => {
+  const body = "Card: https://github.com/advertruongthinh-code/TruongThinhWebsite/issues/7\nDone: Step one\n";
+  const { run } = fixture(t, { PR_BODY: body, GH_TOKEN: "x", GITHUB_API_URL: "http://127.0.0.1:9" });
+  const local = run();
+  assert.equal(local.status, 0, local.stderr);
+  assert.match(local.stderr, /WARN done: cannot read card #7/);
+  const pr = await prRun(t, { body, state: "open", user: { login: "claude" } }, null);
+  assert.equal(pr.status, 1);
+  assert.match(pr.stderr, /done: cannot read card #7, HTTP 404/);
+});
+
 // Plan T26 (plan_notes 4 F1): a new debt marker without its come-back condition fails on every run, local too.
 test("docs gate fails a new debt marker without its come-back condition", (t) => {
   const { root, git, run } = fixture(t);

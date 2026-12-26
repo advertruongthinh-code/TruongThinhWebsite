@@ -2,7 +2,7 @@
 // the short-term memory of a thread, tied to its card, the long-term memory. Notes live in .dev/handoff/ of the main
 // checkout, so every worktree of the clone shares them; `save` also keeps one marked comment on the card up to date.
 //   node scripts/tooling/handoff.mjs save --done "<what is done>" --next "<next step>" [--blocked "<what blocks>"] [--card <n>]
-//   node scripts/tooling/handoff.mjs overview | resume | status
+//   node scripts/tooling/handoff.mjs overview | resume [--card <n>] | status
 // Hooks (scripts/tooling/hooks/handoff.mjs, docs/hooks.md HK23) print the overview at session start, save an automatic note
 // before a compaction, remind at Stop, and the guard refuses a first heavy-tier edit on a branch without a note.
 import { execFileSync } from "node:child_process";
@@ -58,6 +58,19 @@ const branchCard = (top) => {
   return null;
 };
 
+// The marked comment `save` keeps on the card, as [id, login, body]. Only this account's own comment counts; the filter runs
+// here, so no branch name reaches a jq program.
+const cardComment = (run, top, card, branch) => {
+  const me = run(top, "api", "user", "--jq", ".login");
+  return run(top, "api", `repos/${CARD_REPO}/issues/${card}/comments`, "--paginate", "--jq", ".[] | [.id, .user.login, .body] | @json").split("\n").filter(Boolean)
+    .map((line) => JSON.parse(line)).find(([, login, text]) => login === me && String(text).startsWith(MARK(branch)));
+};
+
+// `posted` is the comment text this machine last put on the card (a note saved offline is not there yet; a note of an older
+// version has no `posted`). Any other text on the card was written by another machine.
+const posted = (note) => note?.posted ?? (note?.saved ? commentBody(note) : "");
+const fromElsewhere = (text, note) => text.replace(/\r\n/g, "\n").trim() !== posted(note).trim();
+
 // save: the note, then the one marked comment on the card (edited, never a second one) and the card's x/y for statusLine.
 // `auto` (PreCompact) keeps the agent's text, makes no network call and does not count as a note for the HK23 gate.
 export function save(dir, { done = "", next = "", blocked = "", card = "", auto = false } = {}, { run = gh, now = new Date() } = {}) {
@@ -73,19 +86,19 @@ export function save(dir, { done = "", next = "", blocked = "", card = "", auto 
   }
   if (!done.trim() || !next.trim()) throw new Error('handoff: save needs --done "<what is done>" and --next "<next step>"');
   Object.assign(note, { done: done.trim(), next: next.trim(), blocked: blocked.trim(), saved: now.toISOString() });
+  note.posted = posted(old);
   let said = "note saved";
   if (note.card) {
     try {
       const repo = `repos/${CARD_REPO}/issues/${note.card}`;
       note.progress = progress(JSON.parse(run(at.top, "api", repo)).body);
-      // Only this account's own marked comment is edited; the filter runs here, so no branch name reaches a jq program.
-      const me = run(at.top, "api", "user", "--jq", ".login");
-      const id = run(at.top, "api", `${repo}/comments`, "--paginate", "--jq", ".[] | [.id, .user.login, .body] | @json").split("\n").filter(Boolean)
-        .map((line) => JSON.parse(line)).find(([, login, text]) => login === me && String(text).startsWith(MARK(note.branch)))?.[0];
+      const [id, , before] = cardComment(run, at.top, note.card, note.branch) ?? [];
       const body = `body=${commentBody(note)}`;
       if (id) run(at.top, "api", "-X", "PATCH", `repos/${CARD_REPO}/issues/comments/${id}`, "-f", body);
       else run(at.top, "api", "-X", "POST", `${repo}/comments`, "-f", body);
+      note.posted = commentBody(note);
       said += `, comment on card #${note.card} ${id ? "edited" : "added"}`;
+      if (id && fromElsewhere(before, old)) said += `; it replaced the note of another machine:\n${before}`;
     } catch (error) {
       said += `; card #${note.card} not updated (${String(error.message).split("\n")[0]})`;
     }
@@ -105,25 +118,27 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
   const lines = ["Handoff (node scripts/tooling/handoff.mjs save|resume, docs/hooks.md#HK23):"];
   let prs = null;
   try {
-    const cards = JSON.parse(run(at.top, "issue", "list", "--repo", CARD_REPO, "--label", "status:in-progress", "--state", "open", "--limit", "20", "--json", "number,title,body"));
+    // REST, not `gh issue` and `gh pr`: a cloud thread cannot call GraphQL. The issues list also holds pull requests.
+    const cards = JSON.parse(run(at.top, "api", `repos/${CARD_REPO}/issues?labels=status:in-progress&state=open&per_page=50`, "--jq", "[.[] | {number, title, body, pull_request}]"))
+      .filter((issue) => !issue.pull_request);
     if (cards.length) lines.push(`Card đang làm: ${few(cards.map((c) => `#${c.number} ${progress(c.body)} ${c.title.slice(0, 40)}`))}`);
-    prs = JSON.parse(run(at.top, "pr", "list", "--repo", CARD_REPO, "--state", "all", "--limit", "100", "--json", "number,state,headRefName"));
+    prs = JSON.parse(run(at.top, "api", `repos/${CARD_REPO}/pulls?state=all&per_page=100`, "--jq", '[.[] | {number, headRefName: .head.ref, state: (if .merged_at then "merged" else .state end)}]'));
   } catch { lines.push("(gh không đọc được: chỉ ghi chú local)"); }
-  // gh lists the newest PR first: the first one per branch is its current PR.
+  // GitHub lists the newest PR first: the first one per branch is its current PR.
   const prOf = (branch) => prs?.find((p) => p.headRefName === branch);
   const branches = git(at.top, "worktree", "list", "--porcelain").split("\n").filter((l) => l.startsWith("branch refs/heads/")).map((l) => l.slice(18));
   const tree = branches.filter((b) => b !== "main").map((b) => {
     // PR bodies are not listed (they make gh slow at session start): the card comes from the branch's note.
     const pr = prOf(b);
     const card = readNote(at.notes, b)?.card;
-    return `${b}${pr ? ` → PR #${pr.number} ${pr.state.toLowerCase()}` : ""}${card ? ` → card #${card}` : ""}`;
+    return `${b}${pr ? ` → PR #${pr.number} ${pr.state}` : ""}${card ? ` → card #${card}` : ""}`;
   });
   if (tree.length) lines.push(`Worktree: ${few(tree)}`);
   const notes = existsSync(at.notes) ? readdirSync(at.notes).filter((f) => f.endsWith(".json")) : [];
   for (const file of notes) {
     const note = (() => { try { return JSON.parse(readFileSync(join(at.notes, file), "utf8")); } catch { return null; } })();
     if (!note?.branch) continue;
-    let gone = prOf(note.branch)?.state === "MERGED";
+    let gone = prOf(note.branch)?.state === "merged";
     try { git(at.top, "rev-parse", "--verify", "--quiet", `refs/heads/${note.branch}`); } catch { gone = true; }
     if (gone) {
       rmSync(join(at.notes, file), { force: true });
@@ -134,12 +149,26 @@ export function overview(dir, { run = gh, max = 12 } = {}) {
   return lines.length > 1 ? lines.slice(0, max).join("\n") : "";
 }
 
-export const resume = (dir) => {
+// The note of the branch, or the card's comment when another machine (a cloud thread, another PC) wrote it; both when this
+// machine also has a note that never reached the card.
+export const resume = (dir, { run = gh, card: asked = "" } = {}) => {
   const at = where(dir);
   const note = at && readNote(at.notes, at.branch);
-  if (!note?.saved) return `handoff: no note for ${at?.branch ?? "this checkout"}`;
-  return [`${note.branch}${note.card ? ` card #${note.card} ${note.progress ?? ""}` : ""} (${note.saved})`, `Xong: ${note.done}`,
-    ...(note.blocked ? [`Vướng: ${note.blocked}`] : []), `Tiếp: ${note.next}`].join("\n");
+  const card = at && (asked || note?.card || branchCard(at.top));
+  let unread = "";
+  let other = "";
+  if (card) {
+    try {
+      const comment = cardComment(run, at.top, card, at.branch);
+      if (comment && fromElsewhere(comment[2], note)) other = `card #${card}, ${comment[2].slice(MARK(at.branch).length).trim()}`;
+    } catch (error) {
+      unread = `; card #${card} could not be read (${String(error.message).split("\n")[0]})`;
+    }
+  }
+  if (other && (!note?.saved || posted(note) === commentBody(note))) return other;
+  if (!note?.saved) return `handoff: no note for ${at?.branch ?? "this checkout"}${unread || (card ? "" : "; name its card: resume --card <n>")}`;
+  return [...(other ? [other, "Ghi chú local chưa lên card:"] : []), `${note.branch}${note.card ? ` card #${note.card} ${note.progress ?? ""}` : ""} (${note.saved})`, `Xong: ${note.done}`,
+    ...(note.blocked ? [`Vướng: ${note.blocked}`] : []), `Tiếp: ${note.next}${unread}`].join("\n");
 };
 
 // statusLine: `#<card> x/y` of the branch, from the note only (no network).
@@ -178,10 +207,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const { values } = parseArgs({ args: rest, options: { done: { type: "string" }, next: { type: "string" }, blocked: { type: "string" }, card: { type: "string" } } });
       if (values.card && !/^\d+$/.test(values.card)) throw new Error(`handoff: --card "${values.card}" is not a number`);
       console.log(`handoff: ${save(process.cwd(), values).said}`);
+    } else if (command === "resume") {
+      const { values } = parseArgs({ args: rest, options: { card: { type: "string" } } });
+      if (values.card && !/^\d+$/.test(values.card)) throw new Error(`handoff: --card "${values.card}" is not a number`);
+      console.log(resume(process.cwd(), values));
     } else if (command === "overview") console.log(overview(process.cwd()) || "handoff: nothing to show");
-    else if (command === "resume") console.log(resume(process.cwd()));
     else if (command === "status") console.log(status(process.cwd()));
-    else throw new Error("usage: handoff.mjs save --done <text> --next <text> [--blocked <text>] [--card <n>] | overview | resume | status");
+    else throw new Error("usage: handoff.mjs save --done <text> --next <text> [--blocked <text>] [--card <n>] | overview | resume [--card <n>] | status");
   } catch (error) {
     console.error(String(error.message));
     process.exitCode = 1;

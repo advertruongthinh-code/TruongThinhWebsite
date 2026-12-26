@@ -38,16 +38,20 @@ export const CATALOGUE = {
 };
 
 const SHA = /^[0-9a-f]{40}$/;
+// The cloud Setup script has about 5 minutes in all: cloud-setup.sh exports when its time is up (epoch seconds), and a step
+// still running then is cut off and logged as FAIL. A run by hand has no limit.
+export const timeLeft = () => (process.env.CLOUD_SETUP_DEADLINE ? { timeout: Math.max(1, Number(process.env.CLOUD_SETUP_DEADLINE) * 1000 - Date.now()) } : {});
 const git = (cwd, args, options = {}) =>
   execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'advice.detachedHead=false', ...args], {
-    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options,
+    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...timeLeft(), ...options,
   }).trim();
 
 // tooling-skills.json of origin/skills-state after a fetch. A failed fetch falls back to the last fetched copy.
 export function readState(root) {
   const notes = [];
   try {
-    git(root, ['fetch', '-q', 'origin', 'skills-state']);
+    // The refspec is spelled out: a clone of one branch (a cloud thread) would only write FETCH_HEAD.
+    git(root, ['fetch', '-q', 'origin', '+refs/heads/skills-state:refs/remotes/origin/skills-state']);
   } catch (error) {
     notes.push(`could not fetch origin skills-state, using the last fetched copy: ${firstLine(error)}`);
   }
@@ -92,7 +96,8 @@ export function checkout(root, repo, url, sha) {
   }
   if (headOf(dir) === sha) return dir;
   git(dir, ['fetch', '-q', '--depth', '1', url, sha], { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  git(dir, ['checkout', '-q', '--detach', sha]);
+  // No deadline: a checkout cut halfway leaves local changes, which stop every later run.
+  git(dir, ['checkout', '-q', '--detach', sha], { timeout: 0 });
   return dir;
 }
 

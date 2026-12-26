@@ -467,3 +467,15 @@ test("worktree:new makes the worktree under .claude/worktrees on a new branch an
   assert.equal(parseArgs(["x", "--name", "y"]).name, "y");
   assert.throws(() => parseArgs([]), /usage/);
 });
+test("worktree-new starts from the current origin/main in a clone of another branch only", (t) => {
+  const box = fixture(t);
+  box.git(box.root, "push", "-q", "origin", "main:refs/heads/claude/other");
+  const clone = join(box.base, "clone");
+  box.git(box.base, "clone", "-q", "--single-branch", "-b", "claude/other", join(box.base, "origin.git"), clone);
+  writeFileSync(join(box.root, "new.txt"), "x\n");
+  box.git(box.root, "add", "-A");
+  box.git(box.root, "commit", "-q", "-m", "later");
+  box.git(box.root, "push", "-q", "origin", "main");
+  const path = createWorktree(["claude/from-main"], { cwd: clone, install: () => {} });
+  assert.equal(box.git(path, "rev-parse", "HEAD"), box.git(box.root, "rev-parse", "HEAD"));
+});

@@ -36,7 +36,9 @@ export function createWorktree(argv, { cwd = process.cwd(), git = runGit, instal
   if (!found) throw new Error('not inside a Git repository');
   const path = join(found.root, '.claude', 'worktrees', name);
   if (existsSync(path)) throw new Error(`${path} already exists: pass --name <folder>`);
-  if (base.startsWith('origin/')) git(found.root, ['fetch', '--quiet', 'origin', base.slice('origin/'.length)], 60000);
+  // The refspec is spelled out: a clone of one branch (a cloud thread) would only write FETCH_HEAD.
+  const remote = base.startsWith('origin/') && base.slice('origin/'.length);
+  if (remote) git(found.root, ['fetch', '--quiet', 'origin', `+refs/heads/${remote}:refs/remotes/origin/${remote}`], 60000);
   git(found.root, ['worktree', 'add', '-b', branch, path, base], 60000);
   (install ?? ((dir) => execFileSync('pnpm', ['install', '--frozen-lockfile', '--prefer-offline'], { cwd: dir, stdio: 'inherit', shell: process.platform === 'win32' })))(path);
   return path;

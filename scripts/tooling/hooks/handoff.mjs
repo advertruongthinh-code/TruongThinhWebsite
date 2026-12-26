@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isHeavyFile } from "../../docs/agents-rules.mjs";
 import { overview, save, status, unsavedHeavy, where } from "../handoff.mjs";
+import { workRoot } from "../pre-tool-guard.mjs";
 
 const QUIET = 30 * 60e3;
 
@@ -17,7 +18,8 @@ export const MESSAGES = {
 // The hook's stdout for one payload ('' for nothing). `run` replaces gh in tests.
 /** @param {any} payload @param {{ run?: (cwd: string, ...args: string[]) => string, now?: number }} [options] */
 export function answer(payload, { run, now = Date.now() } = {}) {
-  const dir = payload.cwd || payload.workspace?.current_dir || process.cwd();
+  // A cloud thread works in /home/user, outside the clone: workRoot then answers the clone this script sits in.
+  const dir = workRoot({ cwd: payload.cwd || payload.workspace?.current_dir || process.cwd() });
   const event = payload.hook_event_name;
   if (event === "SessionStart") {
     const text = overview(dir, run ? { run } : {});

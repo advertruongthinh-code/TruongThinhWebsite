@@ -98,7 +98,7 @@ không dùng dịch vụ cloud hay repo upstream của Graphify Labs.
 & ".\scripts\tooling\invoke-graphify.ps1" explain "node"
 ```
 
-Linux, cloud: `invoke-graphify.sh` hoặc MCP `graphify`; thread cloud tự build graph trong sandbox, không commit
+Linux, cloud: `invoke-graphify.sh`; thread cloud tự build graph trong sandbox, không commit
 `graphify-out/`. Wrapper hỏi thẳng graph của checkout chính; watcher và Git hook giữ graph mới. Code của worktree chưa
 vào `main` thì không có trong graph.
 
@@ -145,21 +145,47 @@ Khắc phục:
 
 ## Thread cloud
 
-Owner dán nguyên file `cloud-setup.sh` vào ô **Setup script** của cloud environment, hoặc nhờ agent dán bằng tool
-`update_environment`. Script chạy bằng root trước phiên, có thể trước khi clone repo, và luôn exit 0; kết quả từng bước ghi
-vào `/opt/agent-tools/setup.log`. Bốn bước: (1) runtime `uv` và Python cho Serena; (2) hook scope user cho mọi sự kiện của
-`.claude/settings.json`, vì thread Projects (thử ngày 2026-12-06) chỉ chạy hook scope user; (3) `core.hooksPath` toàn cục
-với `pre-push` gọi `hooks/pre-push.mjs` của repo; (4) `setup.mjs --cloud` trong mỗi clone dưới `/home/user` (cài bộ skill
-thành plugin scope user, không cài Graphify). Logic cài nằm ở `setup.mjs`, nên đổi ở đó không cần dán lại; đổi bảng hook
-trong script thì dán lại.
+Chuẩn bị environment, owner làm trong hộp thoại sửa environment ở claude.ai/code:
+
+1. **Setup script**: dán nguyên file `cloud-setup.sh`, dán lại mỗi khi file này đổi. Chỉ owner dán, vì script
+   chạy bằng root và cài lớp chặn của agent.
+2. **Network access**: `Limited`, giữ `Allow package managers`, thêm `cdn.playwright.dev` và
+   `playwright.download.prss.microsoft.com` (engine Playwright). Kiểm site thật thì thêm
+   `truongthinhads.vn`; staging nằm sau Cloudflare Access, trình duyệt cloud không đăng nhập được.
+3. Mở một thread, đọc `/opt/agent-tools/setup.log`: mỗi bước một dòng `OK` hoặc `FAIL`, dòng cuối là
+   `DONE` (thiếu là script bị ngắt vì quá giờ).
+
+Script chạy bằng root sau khi clone repo, trước phiên, và luôn exit 0. Kết quả được chụp lại; script chạy lại khi nó hoặc danh
+sách tên miền đổi, hoặc sau khoảng hai ngày ([tài liệu](https://code.claude.com/docs/en/cloud-environments)). Bốn bước: (1)
+runtime `uv` và Python cho Serena; (2) hook scope user cho mọi sự kiện của `.claude/settings.json`, vì thread Projects chỉ
+chạy hook scope user, và biến `PLAYWRIGHT_BROWSERS_PATH`; (3) `core.hooksPath` toàn cục với `pre-push` gọi
+`hooks/pre-push.mjs` của repo; (4) `setup.mjs --cloud` trong mỗi clone dưới `/home/user`: bộ skill thành plugin scope user,
+Serena, Chrome DevTools, `pnpm install`, engine Playwright (không cài Graphify). Setup script chỉ có khoảng năm phút: sau
+270 giây (`CLOUD_SETUP_DEADLINE`) bước đang chạy của (4) bị ngắt, ghi `FAIL`, các bước sau cũng `FAIL` nhưng `.mcp.json` và `host.json` vẫn được ghi; chạy tay thì không giới hạn. Logic cài nằm ở `setup.mjs`, đổi ở đó không cần dán lại.
+
+Trước các bước cài, `setup.mjs --cloud` lấy `origin/main` (clone nông thì lấy đủ lịch sử), vì `qa:docs` và `pre-push` so với nó.
+
+Bước nào `FAIL`, log thiếu `DONE`, hoặc clone chưa có `node_modules`: chạy lại `node scripts/tooling/setup.mjs --cloud` trong clone.
 
 Ô Setup script nhận tối đa 100 dòng, mỗi dòng tối đa 200 byte, không ký tự điều khiển trừ tab;
 `tests/tooling/cloud-setup.test.mjs` kiểm. Script chỉ giữ chú thích ngắn, lý do ghi ở mục này. Biến cho test:
 `CLOUD_SETUP_ROOT` thêm tiền tố cho mọi đường dẫn máy, `CLOUD_SETUP_OFFLINE=1` bỏ bước cài qua mạng; thiếu
 `CLOUD_SETUP_ROOT` thì script chỉ chạy trên Linux bằng root.
 
-GitHub trên cloud chỉ có `gh api` REST. Playwright trên cloud cài engine vào cache user:
+Khác PC:
 
-```bash
-PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright pnpm exec playwright install --with-deps firefox webkit chromium
-```
+- GitHub: `gh api` REST chạy, GraphQL thì không, nên `gh pr`, `gh issue` hỏng: dùng tool GitHub có sẵn của Claude hoặc `gh api`.
+- Nhận việc dở của máy khác: `git fetch origin <nhánh>:<nhánh>`, `git switch <nhánh>` (đang ở nhánh đó: `git pull origin <nhánh>`), rồi
+  `node scripts/tooling/handoff.mjs resume` (thêm `--card <số>` khi commit không có dòng `Card:`): in comment trên card khi nó mới
+  hơn ghi chú local.
+- Skill nằm ở `~/.claude/skills/truongthinh-website/skills/`; `${CLAUDE_PLUGIN_ROOT}` trong skill EGM là
+  `~/.claude/skills/truongthinh-website`.
+- Graphify: chỉ `invoke-graphify.sh`, không có MCP. `setup.mjs --check` là của PC, trên cloud đọc `setup.log`.
+  `worktree-clean` không dọn được trên cloud (cần `gh pr`), máy ảo tự mất nên không cần dọn.
+- Owner không mở được `127.0.0.1` của cloud, nên PR cần owner xem bản chạy thì để nháp và ghi vào card; owner xem trên PC (hoặc
+  bản xem thử ở #1333 khi có).
+- Chỉ chạy trên PC: `pnpm token:*`, `tests/README.md` phần điện thoại và lệnh PowerShell có đường dẫn `E:/`. Trên cloud không
+  tự đặt `PLAYWRIGHT_BROWSERS_PATH`.
+- Việc video (`build-video-ladder.mjs`, `build-variants.mjs`) cần ffmpeg: `apt-get install -y ffmpeg` trong thread.
+- Không có: điện thoại đo (A05s), file ngoài Git trên PC (`.dev/`, `.local/`), memory của PC. Việc cần chúng thì ghi vào card,
+  để PC làm.
